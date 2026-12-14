@@ -4409,5 +4409,65 @@ test.describe("format Safari iPhone", () => {
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+
+    // VOIR LE CALCUL (Greg, 14 décembre 2026) : une flèche discrète sous chaque ligne calculée, fermée par défaut ; elle
+    // déroule la formule en clair, jusqu'au total de la ligne.
+    const fleche = liste.getByRole("button", { name: /^Voir le calcul : Ardoises/ }).first();
+    await expect(fleche).toHaveAttribute("aria-expanded", "false");
+    await fleche.tap();
+    const detail = liste.locator("[data-voir-le-calcul]").first();
+    await expect(detail).toContainText(/m² × .* = [\d  ]+ /);
+    await detail.locator("xpath=../..").screenshot({ path: test.info().outputPath("voir-le-calcul.png") });
+
+    // LISIBILITÉ (Greg, 14 décembre 2026 : « Ta liste est prête. » noir sur noir) : chaque texte visible du quantitatif,
+    // en sombre puis en clair, au contraste AA (4,5 ; 3 pour un grand texte).
+    for (const theme of ["sombre", "clair"] as const) {
+      await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
+      await page.reload();
+      await expect(liste).toBeVisible({ timeout: 30_000 });
+      await liste.getByRole("button", { name: /^Voir le calcul : Ardoises/ }).first().tap();
+      // La sonde : un fond clair posé seulement sur ordinateur, comme la carte du suivi (« Ta liste est prête. »).
+      await page.evaluate(() => {
+        const p = document.createElement("p");
+        p.className = "flex flex-col lg:rounded-xl lg:bg-surface lg:p-4";
+        p.textContent = "Ta liste est prête (sonde).";
+        document.querySelector("main")!.prepend(p);
+      });
+      const fautes = await page.evaluate(() => {
+        const toile = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        const rgb = (c: string) => {
+          toile.clearRect(0, 0, 1, 1);
+          toile.fillStyle = c;
+          toile.fillRect(0, 0, 1, 1);
+          const [r, g, b, a] = toile.getImageData(0, 0, 1, 1).data;
+          return [r!, g!, b!, a! / 255];
+        };
+        const lum = (c: number[]) => [0, 1, 2].reduce((s, i) => { const x = c[i]! / 255; return s + [0.2126, 0.7152, 0.0722][i]! * (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0);
+        const fond = (el: Element | null): number[] => {
+          for (let e = el; e; e = e.parentElement) {
+            const c = rgb(getComputedStyle(e).backgroundColor);
+            if (c[3]! > 0.9) return c;
+          }
+          return rgb(getComputedStyle(document.body).backgroundColor);
+        };
+        const out: string[] = [];
+        for (const el of document.querySelectorAll("main *")) {
+          const texte = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("").trim();
+          if (!texte) continue;
+          const st = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          if (st.visibility === "hidden" || st.opacity === "0" || r.width < 2 || r.height < 2 || el.closest("[aria-hidden='true'], .sr-only, [disabled]")) continue;
+          const t = rgb(st.color);
+          const f = fond(el);
+          const m = [0, 1, 2].map((i) => t[i]! * t[3]! + f[i]! * (1 - t[3]!));
+          const [a, b] = [lum(m), lum(f)].sort((x, y) => y - x);
+          const ratio = (a! + 0.05) / (b! + 0.05);
+          const grand = parseFloat(st.fontSize) >= 24 || (parseFloat(st.fontSize) >= 18.66 && Number(st.fontWeight) >= 700);
+          if (ratio < (grand ? 3 : 4.5)) out.push(`${texte.slice(0, 40)} (${ratio.toFixed(2)})`);
+        }
+        return out;
+      });
+      expect(fautes, `textes illisibles en ${theme}`).toEqual([]);
+    }
   });
 });

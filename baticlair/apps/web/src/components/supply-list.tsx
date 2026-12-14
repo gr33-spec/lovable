@@ -1255,6 +1255,19 @@ function Row({
             }}
           />
         ) : null}
+        {/* VOIR LE CALCUL (Greg, 21 novembre puis 14 décembre 2026) : sous chaque ligne calculée, une flèche discrète déroule le
+            détail en clair ; une valeur par défaut s'y dit et se change d'un toucher (la ligne se recalcule). Fermé par défaut ;
+            jamais sur une ligne écrite à la main. */}
+        {!open && postes.length > 0 && !item?.parLArtisan && item?.quantity ? (
+          <VoirLeCalcul
+            label={label}
+            postes={postes}
+            total={item.quantity}
+            defauts={editable ? (item?.defautsModifiables ?? []) : []}
+            pending={pending}
+            onChoix={(cle, v) => handlers.onAnswer(cle, v)}
+          />
+        ) : null}
         {hypothese?.cle && modifierHypothese && !open && !dot.ok ? (
           <ModifierHypothese
             label={label}
@@ -1592,6 +1605,86 @@ function CalculPropose({
         </p>
       ))}
     </section>
+  );
+}
+
+/**
+ * « Voir le calcul » sur la ligne fermée (Greg, 14 décembre 2026) : la formule en une ou deux lignes, en gris, petit
+ * (« Surface 55 m² × 10,3 au m² + 5 % de perte = 596 ardoises ») ; les valeurs prises par défaut dessous, chacune avec ses
+ * choix : un toucher recalcule la ligne.
+ */
+function VoirLeCalcul({
+  label,
+  postes,
+  total,
+  defauts,
+  pending,
+  onChoix,
+}: {
+  label: string;
+  postes: readonly Poste[];
+  total: string;
+  defauts: readonly { texte: string; cle: string; choix: readonly { label: string; value: string }[] }[];
+  pending: boolean;
+  onChoix: (cle: string, valeur: string) => Promise<void>;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [change, setChange] = useState<string | null>(null);
+  const termes = postes.filter((x) => !x.info).map((x) => (x.perte ? x.texte.replace(/^Perte\s+(.+)$/, "$1 de perte") : x.texte));
+  const aide = postes.filter((x) => x.info).map((x) => x.texte);
+  return (
+    <div className="pl-0.5" data-voir-le-calcul>
+      <button
+        type="button"
+        aria-expanded={ouvert}
+        aria-label={`${ouvert ? "Masquer" : "Voir"} le calcul : ${label}`}
+        onClick={() => setOuvert((o) => !o)}
+        className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-muted"
+      >
+        Voir le calcul
+        <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${ouvert ? "rotate-180" : ""}`} />
+      </button>
+      {ouvert ? (
+        <div className="flex flex-col gap-1.5 pb-1 text-[13px] leading-snug text-muted">
+          <p>
+            {termes.join(" + ")} = <span className="font-semibold tabular-nums">{total}</span>
+          </p>
+          {aide.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+          {defauts.map((d) => (
+            <div key={d.cle} className="flex flex-col gap-1.5">
+              <p>
+                {d.texte}
+                {" · "}
+                <button type="button" onClick={() => setChange(change === d.cle ? null : d.cle)} aria-label={`Changer : ${d.texte}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">
+                  Changer
+                </button>
+              </p>
+              {change === d.cle ? (
+                <div className="flex flex-wrap gap-2">
+                  {d.choix.map((c) => (
+                    <button
+                      key={c.value}
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        setChange(null);
+                        void onChoix(d.cle, c.value);
+                      }}
+                      aria-label={`${c.label} : ${label}`}
+                      className={OPTION}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
