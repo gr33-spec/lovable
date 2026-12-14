@@ -44,7 +44,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
       "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
     ]);
     expect(r.liste).toEqual([
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 095 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces", // table Cupa, crochet 10 cm (14 décembre 2026 ; avant 2 095)
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
       "Gouttière dév. 25 = 4 longueurs de 4 m",

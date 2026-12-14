@@ -108,6 +108,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
     const ventilation = slots.filter((x) => x.endsWith("/sortie_ventilation : Sortie de ventilation (VMC, extraction d'air)"));
     expect(ventilation.map((x) => x.split("/")[0]).sort()).toEqual(["couverture-ardoises-crochet", "couverture-ardoises-fibres-ciment", "couverture-bac-acier", "couverture-tuiles-canal", "couverture-tuiles-emboitement", "couverture-zinc-joint-debout", "couverture-zinc-tasseaux"]);
     expect(slots.filter((x) => !ventilation.includes(x))).toEqual([
+      // Adhésif d'écran (Greg, 14 décembre 2026 ; fiches Edilians ADHEO COVEO et Ubbink 820315) : seulement avec un écran.
+      "couverture-tuiles-emboitement/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       // Pointes de liteaux (skill du fondateur ; une par croisement liteau / chevron, recherche fixations du 20/11/2026).
       "couverture-tuiles-emboitement/pointe : Pointes pour liteaux",
       // Rives (skill du fondateur : « rive absente du devis : d'abord en Suggestion »).
@@ -119,6 +121,7 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "couverture-ardoises-crochet/liteau : Liteaux",
       "couverture-ardoises-crochet/contre_liteau : Contre-liteaux (sous l'écran)",
       "couverture-ardoises-crochet/ecran : Écran sous-toiture",
+      "couverture-ardoises-crochet/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       "couverture-ardoises-crochet/faitiere : Faîtage en faîtières",
       "couverture-ardoises-crochet/pointe : Pointes pour liteaux",
       "couverture-ardoises-crochet/clou : Clous d'ardoise (égout, rives, faîtage)",
@@ -126,6 +129,7 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       // les crochets de l'ardoise fibres-ciment reviennent en case, déjà calculés (le 12 décembre : d'office).
       "couverture-ardoises-fibres-ciment/clou : Clous inox (2 par ardoise)",
       "couverture-ardoises-fibres-ciment/antivent : Crochets (1 par ardoise)",
+      "couverture-ardoises-fibres-ciment/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       // Velux (skill du fondateur, 18/11/2026 ; BFX : tarif Velux France 2024) : un par fenêtre, à sa taille.
       "fenetre-de-toit/isolation : Kits d'isolation de fenêtre de toit (type BDX)",
       "fenetre-de-toit/pare_vapeur : Pare-vapeur de fenêtre de toit (type BBX)",
@@ -152,6 +156,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "descente/coude : Coudes de descente",
       "descente/collier : Colliers de descente",
       "descente/dauphin : Dauphins (pied de descente)",
+    // Greg, 14 décembre 2026 : des descentes sans gouttière gardent leur case « Naissances ».
+    "descente/naissance : Naissances (une par descente)",
       "descente/cuvette : Cuvettes (jambons) en tête de descente",
     ]);
   });

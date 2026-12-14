@@ -16,6 +16,8 @@ import { CONVERSATIONS, type Conversation, type Entree } from "./banc-conversati
 
 /**
  * LE BANC CONVERSATIONNEL (Greg, 29 novembre 2026). Pour chaque conversation : la liste finale attendue, ligne par ligne,
+ * RÈGLE CHANGÉE (Greg, 14 décembre 2026) : les ardoises se comptent par la table Cupa, format ET crochet ; les attendus
+ * des conversations d'ardoise ont bougé d'environ 3 % (crochet arrondi au cm, recouvrement posé = celui du crochet).
  * IDENTIQUE à celle de la fiche corrigée donnée directement ; par le lecteur en code et par l'IA enregistrée (relue par le
  * code) ; jamais une phrase dite dans la liste ; le contrôle final passe avant l'envoi.
  */

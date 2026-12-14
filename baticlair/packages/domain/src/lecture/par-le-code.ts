@@ -276,7 +276,9 @@ function lesArticlesDesOuvragesDuDevis(ref: Referential, lignes: readonly Lectur
     // 13 décembre 2026), sauf quand la ligne nomme l'autre ouvrage (« crochets de gouttière »).
     const nommeAutre = (w: WorkItemType) => w.triggers.some((f) => motsDeFamille(ref, f).some((k) => contient(titre, k)));
     const auToit = trouves.length > 1 && !trouves.some((t) => !estUnToit(t.w) && nommeAutre(t.w)) ? trouves.filter((t) => estUnToit(t.w)) : [];
-    const candidats = auToit.length > 0 ? auToit : trouves;
+    // Un emplacement qui cède sa place à un autre ouvrage du devis (`suggested.unlessWorks` : les naissances d'une descente
+    // cèdent à la gouttière, Greg, 14 décembre 2026) ne le lui dispute pas.
+    const candidats = (auToit.length > 0 ? auToit : trouves).filter((t, _, all) => !(t.sl.suggested?.unlessWorks ?? []).some((id) => all.some((o) => o.w.id === id)));
     const nommes = candidats.length > 1 ? candidats.filter((t) => contient(titre, motsDeLaFiche(t.sl.label))) : candidats;
     if (nommes.length !== 1) return l;
     const { w, sl } = nommes[0]!;
@@ -640,6 +642,10 @@ function piecesSurUnArticleMesure(lignes: readonly LectureLigne[]): LectureLigne
  */
 function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const work = (id: string | null | undefined) => (id ? ref.workItems.find((w) => w.id === id) : undefined);
+  // Un emplacement qui cède sa place à un autre ouvrage (`suggested.unlessWorks` : les naissances d'une descente cèdent à la
+  // gouttière, Greg, 14 décembre 2026) ne le dispute jamais à cet ouvrage.
+  const cede = (porteurs: readonly WorkItemType[], famille: string | undefined) =>
+    porteurs.filter((x) => !(x.slots.find((s) => s.family === famille)?.suggested?.unlessWorks ?? []).some((id) => porteurs.some((o) => o.id === id)));
   const nommeParLaLigne = (l: LectureLigne) => ouvrageNomme(ref, titreDe(l.designation)) ?? ouvrageNomme(ref, l.designation);
   const auDevis = new Set<string>();
   for (const l of lignes) {
@@ -692,7 +698,7 @@ function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[
       const seulSansMesure = !!w && auDevis.has(w.id) && !mesure(l) && !auDevisMesure.has(w.id);
       if (seulSansMesure) {
         const famille = w!.slots.find((x) => x.key === f.emplacement)?.family;
-        const porteurs = [...auDevisMesure].map((id) => work(id)!).filter((x) => x.id !== w!.id && x.slots.some((s) => s.family === famille));
+        const porteurs = cede([...auDevisMesure].map((id) => work(id)!).filter((x) => x.id !== w!.id && x.slots.some((s) => s.family === famille)), famille);
         if (porteurs.length === 1) {
           const cible = porteurs[0]!;
           const slot = cible.slots.find((s) => s.family === famille)!;
@@ -707,7 +713,7 @@ function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[
         nomme && nomme.id !== w.id
           ? nomme
           : (() => {
-              const porteurs = [...auDevis].map((id) => work(id)!).filter((x) => x.slots.some((s) => s.family === famille));
+              const porteurs = cede([...auDevis].map((id) => work(id)!).filter((x) => x.slots.some((s) => s.family === famille)), famille);
               return porteurs.length === 1 ? porteurs[0]! : null;
             })();
       if (!cible) return f;

@@ -46,16 +46,19 @@ describe("couverture en ardoises au crochet : chaque composant détaillé", () =
     // Table Cupa (§34) : 42,5/m² × 200 = 8 500 ardoises + 5 % = 8 925 ; crochets = un par ardoise commandée, 8 925 ;
     // 200 / 0,1055 = 1 895,73 ml + 10 % de chute = 2 085,31 ml. (Avant, ancien tableau : recouvrement 95 mm, 9 271 ardoises.)
     // Règle changée (Greg, 22 novembre 2026) : 10 % de chute au total sur les liteaux, contre-liteaux 5 % ; avant (hier) 2 189,57 → 2 085,31 ml (200 ÷ 0,1055 × 1,10).
-    expect(ardoises.need).toEqual({ value: "8925", unit: "u" });
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU (89 mm) choisit le crochet (10 cm) ; la table Cupa
+    // donne le recouvrement posé à ce crochet (97 mm) : pureau 10,15 cm, 44,1/m² × 200 = 8 820 + 5 % = 9 261 ; crochets
+    // 7 409 + 1 853 ; liteaux 200 / 0,1015 × 1,10 = 2 167,49 ml.
+    expect(ardoises.need).toEqual({ value: "9261", unit: "u" });
     // À agrafe (Greg, 22 novembre 2026) : 8 925 × 0,8 = 7 140 agrafes, 8 925 × 0,2 = 1 785 pointes ; 7 140 + 1 785 = 8 925,
     // toujours un crochet par ardoise commandée (avant : une ligne de 8 925).
-    expect(crochets.need).toEqual({ value: "7140", unit: "u" });
-    expect(pointes.need).toEqual({ value: "1785", unit: "u" });
-    expect(liteaux.need).toEqual({ value: "2085.31", unit: "ml" });
+    expect(crochets.need).toEqual({ value: "7409", unit: "u" });
+    expect(pointes.need).toEqual({ value: "1853", unit: "u" });
+    expect(liteaux.need).toEqual({ value: "2167.49", unit: "ml" });
     expect(ardoises.assumptions.map((a) => `${a.key}=${a.value}`)).toEqual([
       // Greg, 21 novembre 2026 : les ouvrages au mètre se lisent au devis ; il n'en écrit aucun : zéro, jamais dit en hypothèse.
       // Le rampant (Greg, 8 décembre 2026) : répondu, plus une hypothèse.
-      "param:pente=45", "param:zone=III", "param:situation=normale", "derived:recouvrement=89", "param:pureau=10,55", "param:diametre_crochet=standard",
+      "param:pente=45", "param:zone=III", "param:situation=normale", "derived:recouvrement=89", "param:longueur_crochet=10", "param:pureau=10,15", "param:diametre_crochet=standard",
     ]);
     // Le devis ne précise pas la section : 18×40 par défaut, dit comme hypothèse (modifiable).
     expect(liteaux.label).toBe("Liteaux 18×40");
@@ -63,7 +66,7 @@ describe("couverture en ardoises au crochet : chaque composant détaillé", () =
     for (const n of [ardoises, crochets, pointes, liteaux]) expect(n).toMatchObject({ provisional: false, state: "verified" });
     // À pointe : une seule ligne, un crochet à pointe par ardoise commandée (8 925), aucun à agrafe.
     const aPointe = read({ ...EGOUT_COMPRIS_OUI, ...CROCHETS_A_POINTE }).ouvrage("a1");
-    expect(aPointe.needs.find((n) => n.slot === "crochet_pointe")!.need).toEqual({ value: "8925", unit: "u" });
+    expect(aPointe.needs.find((n) => n.slot === "crochet_pointe")!.need).toEqual({ value: "9261", unit: "u" });
     expect(aPointe.needs.find((n) => n.slot === "crochet")).toBeUndefined();
   });
 

@@ -2297,10 +2297,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Marque à préciser"
+    "raison": "Marque, qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Marque, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2367,11 +2374,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc",
    "fiche:marque_des_ardoises"
@@ -2384,10 +2390,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2454,11 +2467,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -2753,7 +2765,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Égout et coupes à préciser"
    },
    {
     "designation": "Crochets d'ardoise inox standard",
@@ -2764,7 +2776,6 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2902,10 +2913,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2972,11 +2990,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -3006,10 +3023,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -3076,11 +3100,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -4935,10 +4958,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5005,11 +5035,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5085,10 +5114,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5155,11 +5191,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5233,10 +5268,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5303,11 +5345,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5322,11 +5363,10 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Égout et coupes à préciser"
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5339,10 +5379,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5409,11 +5456,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],

@@ -106,6 +106,15 @@
       "retrievedAt": "2026-12-12"
     },
     {
+      "id": "adhesif-ecran-60x25",
+      "kind": "manufacturer",
+      "title": "Fiches techniques ADHEO COVEO Universel HD et Noir UV HD (Edilians), adhésif 820315 (Ubbink)",
+      "publisher": "Edilians, Ubbink",
+      "url": "https://edilians.com/media/productattach/a/d/adheo_coveo_universel_hd_2017.pdf",
+      "retrievedAt": "2026-12-14",
+      "note": "Adhésif simple face pour les recouvrements des lés d'écran de sous-toiture, rouleau de 60 mm × 25 m (Edilians ADHEO COVEO ; Ubbink 820315, https://cdn-blob.ubbink.com/syncforce/f9dd9904-f325-4ce6-aee0-96c781496dce/F0014276_0001.pdf)."
+    },
+    {
       "id": "soprema-sop-ecran-hpv-r2",
       "kind": "manufacturer",
       "title": "Fiche technique SOP'ÉCRAN HPV R2 (Soprema)",
@@ -1576,6 +1585,18 @@
       "needUnit": "u",
       "attributes": [],
       "keyAttributes": []
+    },
+    {
+      "code": "underlay_tape",
+      "label": "Adhésif d'écran sous-toiture",
+      "needUnit": "ml",
+      "attributes": [],
+      "keyAttributes": [],
+      "keywords": [
+        "adhesif",
+        "scotch",
+        "bande adhesive"
+      ]
     },
     {
       "code": "tile_clip",
@@ -3588,6 +3609,38 @@
               "verifiedBy": "BatiClair (définition)"
             },
             "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "adhesif-ecran-60x25",
+      "family": "underlay_tape",
+      "label": "Adhésif pour recouvrement d'écran sous-toiture, rouleau de 60 mm × 25 m",
+      "shortLabel": "Adhésif d'écran, rouleau 60 mm × 25 m",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "rouleau",
+          "label": {
+            "one": "rouleau de 25 m",
+            "many": "rouleaux de 25 m"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "25",
+            "unit": "m",
+            "source": "adhesif-ecran-60x25",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-14",
+              "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (14 décembre 2026)"
+            },
+            "version": 1,
+            "note": "Rouleau de 60 mm × 25 m (Edilians ADHEO COVEO, Ubbink 820315)."
           },
           "primary": true
         }
@@ -8692,6 +8745,25 @@
           }
         },
         {
+          "key": "adhesif_ecran",
+          "family": "underlay_tape",
+          "label": "Adhésif d'écran",
+          "keywords": [
+            "adhesif"
+          ],
+          "usual": {
+            "text": "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.",
+            "source": "adhesif-ecran-60x25",
+            "productId": "adhesif-ecran-60x25"
+          },
+          "suggested": {
+            "label": "Adhésif pour l'écran sous-toiture",
+            "onlyWith": [
+              "ecran"
+            ]
+          }
+        },
+        {
           "key": "pointe",
           "family": "batten_nail",
           "label": "Pointes de liteaux",
@@ -8919,6 +8991,20 @@
           "version": 1,
           "note": "Écran sous toiture, pente au-dessus de 30 % : surface + 10 %. Règle du fondateur (« surface + 10 % », 18/11/2026), confirmée par la recherche du 19/11/2026 au-dessus de 30 % de pente : recouvrement des lés 10 cm et des abouts 10 cm (NF DTU 40.29 via Edilians, Siplast, Dörken), consommation Siplast 1,10 m²/m²."
         },
+        "largeur_le_ecran": {
+          "kind": "installation_condition",
+          "value": "1.5",
+          "unit": "m",
+          "source": "soprema-sop-ecran-hpv-r2",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Lé de 1,5 m (fiche Soprema)."
+        },
         "zone_littorale": {
           "kind": "installation_condition",
           "value": "3",
@@ -9068,6 +9154,22 @@
             "verifiedAt": "2026-10-02",
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Validée sur présentation de la formule et d'un exemple chiffré (D-2026-015)."
+          },
+          "version": 1
+        },
+        {
+          "id": "adhesif-ecran",
+          "slot": "adhesif_ecran",
+          "formula": "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente) / regle.largeur_le_ecran",
+          "unit": "ml",
+          "core": false,
+          "precision": "une bande par jonction de lés de 1,5 m",
+          "exclusions": "Hors raccords autour des sorties et fenêtres.",
+          "source": "adhesif-ecran-60x25",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-14",
+            "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (14 décembre 2026)"
           },
           "version": 1
         },
@@ -9661,7 +9763,7 @@
             }
           },
           "default": {
-            "formula": "(ardoise.longueur - recouvrement) / 2",
+            "formula": "(ardoise.longueur - points.recouvrement_crochet) / 2",
             "source": "fondateur-referentiel-2026-10-03",
             "verification": {
               "status": "verified",
@@ -9679,6 +9781,10 @@
           "unit": "cm",
           "kind": "artisan_preference",
           "question": "Tes crochets d'ardoise font quelle taille ?",
+          "horsTable": {
+            "dit": "Crochets de {v} cm, valeur la plus proche des tables",
+            "modifier": "longueur_crochet"
+          },
           "choices": [
             {
               "label": "8 cm",
@@ -9719,7 +9825,7 @@
             "changer": "{ecrit} (le devis)"
           },
           "default": {
-            "formula": "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
+            "formula": "arrondi_sup((recouvrement + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
             "source": "cupa-pureau-ardoises-m2",
             "verification": {
               "status": "verified",
@@ -10439,6 +10545,25 @@
           }
         },
         {
+          "key": "adhesif_ecran",
+          "family": "underlay_tape",
+          "label": "Adhésif d'écran",
+          "keywords": [
+            "adhesif"
+          ],
+          "usual": {
+            "text": "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.",
+            "source": "adhesif-ecran-60x25",
+            "productId": "adhesif-ecran-60x25"
+          },
+          "suggested": {
+            "label": "Adhésif pour l'écran sous-toiture",
+            "onlyWith": [
+              "ecran"
+            ]
+          }
+        },
+        {
           "key": "faitiere",
           "family": "ridge_tile",
           "label": "Faîtières",
@@ -10560,6 +10685,20 @@
           },
           "version": 1,
           "note": "Écran sous toiture, pente au-dessus de 30 % : surface + 10 %. Règle du fondateur (« surface + 10 % », 18/11/2026), confirmée par la recherche du 19/11/2026 au-dessus de 30 % de pente : recouvrement des lés 10 cm et des abouts 10 cm (NF DTU 40.29 via Edilians, Siplast, Dörken), consommation Siplast 1,10 m²/m²."
+        },
+        "largeur_le_ecran": {
+          "kind": "installation_condition",
+          "value": "1.5",
+          "unit": "m",
+          "source": "soprema-sop-ecran-hpv-r2",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Lé de 1,5 m (fiche Soprema)."
         },
         "supplement_expose": {
           "kind": "installation_condition",
@@ -11959,6 +12098,456 @@
               "76.6"
             ]
           ]
+        },
+        "recouvrement_crochet": {
+          "label": "Recouvrement du crochet",
+          "unit": "mm",
+          "keys": [
+            {
+              "variable": "ardoise.longueur",
+              "unit": "cm"
+            },
+            {
+              "variable": "ardoise.largeur",
+              "unit": "cm"
+            },
+            {
+              "variable": "longueur_crochet",
+              "unit": "cm"
+            }
+          ],
+          "otherwise": "longueur_crochet - regle.marge_crochet",
+          "source": "cupa-pureau-ardoises-m2",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Tirée de la table Cupa (§34) : pour un format et une longueur de crochet, le plus grand recouvrement que ce crochet couvre.",
+          "rows": [
+            [
+              "50",
+              "25",
+              "16",
+              "153"
+            ],
+            [
+              "46",
+              "30",
+              "16",
+              "153"
+            ],
+            [
+              "46",
+              "25",
+              "16",
+              "153"
+            ],
+            [
+              "50",
+              "25",
+              "15",
+              "147"
+            ],
+            [
+              "46",
+              "30",
+              "15",
+              "147"
+            ],
+            [
+              "46",
+              "25",
+              "15",
+              "147"
+            ],
+            [
+              "50",
+              "25",
+              "14",
+              "137"
+            ],
+            [
+              "46",
+              "30",
+              "14",
+              "137"
+            ],
+            [
+              "46",
+              "25",
+              "14",
+              "137"
+            ],
+            [
+              "40",
+              "25",
+              "14",
+              "133"
+            ],
+            [
+              "40",
+              "22",
+              "14",
+              "133"
+            ],
+            [
+              "40",
+              "20",
+              "14",
+              "130"
+            ],
+            [
+              "40",
+              "25",
+              "13",
+              "127"
+            ],
+            [
+              "40",
+              "22",
+              "13",
+              "127"
+            ],
+            [
+              "40",
+              "20",
+              "13",
+              "127"
+            ],
+            [
+              "40",
+              "25",
+              "12",
+              "117"
+            ],
+            [
+              "40",
+              "22",
+              "12",
+              "117"
+            ],
+            [
+              "40",
+              "20",
+              "12",
+              "117"
+            ],
+            [
+              "35",
+              "25",
+              "12",
+              "117"
+            ],
+            [
+              "35",
+              "22",
+              "12",
+              "117"
+            ],
+            [
+              "35",
+              "20",
+              "12",
+              "113"
+            ],
+            [
+              "33",
+              "23",
+              "12",
+              "110"
+            ],
+            [
+              "40",
+              "22",
+              "11",
+              "107"
+            ],
+            [
+              "40",
+              "20",
+              "11",
+              "107"
+            ],
+            [
+              "35",
+              "25",
+              "11",
+              "107"
+            ],
+            [
+              "35",
+              "22",
+              "11",
+              "107"
+            ],
+            [
+              "35",
+              "20",
+              "11",
+              "107"
+            ],
+            [
+              "33",
+              "23",
+              "11",
+              "107"
+            ],
+            [
+              "32",
+              "22",
+              "11",
+              "103"
+            ],
+            [
+              "30",
+              "22",
+              "11",
+              "100"
+            ],
+            [
+              "30",
+              "20",
+              "11",
+              "100"
+            ],
+            [
+              "30",
+              "18",
+              "11",
+              "100"
+            ],
+            [
+              "40",
+              "22",
+              "10",
+              "97"
+            ],
+            [
+              "40",
+              "20",
+              "10",
+              "97"
+            ],
+            [
+              "35",
+              "25",
+              "10",
+              "97"
+            ],
+            [
+              "35",
+              "22",
+              "10",
+              "97"
+            ],
+            [
+              "35",
+              "20",
+              "10",
+              "97"
+            ],
+            [
+              "33",
+              "23",
+              "10",
+              "97"
+            ],
+            [
+              "32",
+              "22",
+              "10",
+              "97"
+            ],
+            [
+              "30",
+              "22",
+              "10",
+              "97"
+            ],
+            [
+              "30",
+              "20",
+              "10",
+              "97"
+            ],
+            [
+              "30",
+              "18",
+              "10",
+              "97"
+            ],
+            [
+              "27",
+              "18",
+              "10",
+              "89"
+            ],
+            [
+              "27",
+              "16",
+              "10",
+              "89"
+            ],
+            [
+              "35",
+              "20",
+              "9",
+              "87"
+            ],
+            [
+              "33",
+              "23",
+              "9",
+              "87"
+            ],
+            [
+              "32",
+              "22",
+              "9",
+              "87"
+            ],
+            [
+              "30",
+              "22",
+              "9",
+              "87"
+            ],
+            [
+              "30",
+              "20",
+              "9",
+              "87"
+            ],
+            [
+              "30",
+              "18",
+              "9",
+              "87"
+            ],
+            [
+              "27",
+              "18",
+              "9",
+              "87"
+            ],
+            [
+              "27",
+              "16",
+              "9",
+              "87"
+            ],
+            [
+              "25",
+              "18",
+              "9",
+              "83"
+            ],
+            [
+              "25",
+              "15",
+              "9",
+              "83"
+            ],
+            [
+              "32",
+              "22",
+              "8",
+              "77"
+            ],
+            [
+              "30",
+              "22",
+              "8",
+              "77"
+            ],
+            [
+              "30",
+              "20",
+              "8",
+              "77"
+            ],
+            [
+              "30",
+              "18",
+              "8",
+              "77"
+            ],
+            [
+              "27",
+              "18",
+              "8",
+              "77"
+            ],
+            [
+              "27",
+              "16",
+              "8",
+              "77"
+            ],
+            [
+              "25",
+              "18",
+              "8",
+              "77"
+            ],
+            [
+              "25",
+              "15",
+              "8",
+              "77"
+            ],
+            [
+              "22",
+              "16",
+              "8",
+              "73"
+            ],
+            [
+              "30",
+              "20",
+              "7",
+              "67"
+            ],
+            [
+              "30",
+              "18",
+              "7",
+              "67"
+            ],
+            [
+              "27",
+              "18",
+              "7",
+              "67"
+            ],
+            [
+              "27",
+              "16",
+              "7",
+              "67"
+            ],
+            [
+              "25",
+              "18",
+              "7",
+              "67"
+            ],
+            [
+              "25",
+              "15",
+              "7",
+              "67"
+            ],
+            [
+              "22",
+              "16",
+              "7",
+              "67"
+            ]
+          ]
         }
       },
       "tables": {
@@ -12375,7 +12964,7 @@
           "postes": [
             {
               "id": "surface",
-              "libelle": "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m²",
+              "libelle": "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})",
               "formule": "surface * points.ardoises_m2",
               "cle": "surface"
             },
@@ -12504,7 +13093,7 @@
           "slot": "liteau",
           "formula": "surface / pureau",
           "unit": "ml",
-          "precision": "lattage {surface|m2}, une file tous les {pureau|cm}",
+          "precision": "lattage {surface|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
           "core": true,
           "exclusions": "Une file par rang ; hors doublis à l'égout et liteaux de faîtage.",
           "source": "baticlair-geometrie-ardoise",
@@ -12614,6 +13203,22 @@
             "verifiedAt": "2026-10-02",
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Validée sur présentation de la formule et d'un exemple chiffré (D-2026-015)."
+          },
+          "version": 1
+        },
+        {
+          "id": "adhesif-ecran",
+          "slot": "adhesif_ecran",
+          "formula": "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente) / regle.largeur_le_ecran",
+          "unit": "ml",
+          "core": false,
+          "precision": "une bande par jonction de lés de 1,5 m",
+          "exclusions": "Hors raccords autour des sorties et fenêtres.",
+          "source": "adhesif-ecran-60x25",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-14",
+            "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (14 décembre 2026)"
           },
           "version": 1
         },
@@ -12911,6 +13516,25 @@
           }
         },
         {
+          "key": "adhesif_ecran",
+          "family": "underlay_tape",
+          "label": "Adhésif d'écran",
+          "keywords": [
+            "adhesif"
+          ],
+          "usual": {
+            "text": "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.",
+            "source": "adhesif-ecran-60x25",
+            "productId": "adhesif-ecran-60x25"
+          },
+          "suggested": {
+            "label": "Adhésif pour l'écran sous-toiture",
+            "onlyWith": [
+              "ecran"
+            ]
+          }
+        },
+        {
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
@@ -12973,6 +13597,20 @@
           },
           "version": 1,
           "note": "Écran sous toiture, pente au-dessus de 30 % : surface + 10 %. Règle du fondateur (« surface + 10 % », 18/11/2026), confirmée par la recherche du 19/11/2026 au-dessus de 30 % de pente : recouvrement des lés 10 cm et des abouts 10 cm (NF DTU 40.29 via Edilians, Siplast, Dörken), consommation Siplast 1,10 m²/m²."
+        },
+        "largeur_le_ecran": {
+          "kind": "installation_condition",
+          "value": "1.5",
+          "unit": "m",
+          "source": "soprema-sop-ecran-hpv-r2",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Lé de 1,5 m (fiche Soprema)."
         },
         "clous_par_ardoise": {
           "kind": "installation_condition",
@@ -13104,6 +13742,22 @@
             "verifiedAt": "2026-10-02",
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Validée sur présentation de la formule et d'un exemple chiffré (D-2026-015)."
+          },
+          "version": 1
+        },
+        {
+          "id": "adhesif-ecran",
+          "slot": "adhesif_ecran",
+          "formula": "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente) / regle.largeur_le_ecran",
+          "unit": "ml",
+          "core": false,
+          "precision": "une bande par jonction de lés de 1,5 m",
+          "exclusions": "Hors raccords autour des sorties et fenêtres.",
+          "source": "adhesif-ecran-60x25",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-14",
+            "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (14 décembre 2026)"
           },
           "version": 1
         },
@@ -27211,6 +27865,24 @@
           }
         },
         {
+          "key": "naissance",
+          "family": "gutter_outlet",
+          "label": "Naissances",
+          "charsFrom": "tube",
+          "usual": {
+            "text": "Une naissance par descente.",
+            "source": "fondateur-referentiel-2026-10-03",
+            "productId": "naissance-standard"
+          },
+          "suggested": {
+            "label": "Naissances (une par descente)",
+            "unlessWorks": [
+              "gouttiere",
+              "gouttiere-pvc-alu"
+            ]
+          }
+        },
+        {
           "key": "cuvette",
           "family": "downpipe_hopper",
           "label": "Cuvettes",
@@ -27330,6 +28002,26 @@
             "status": "verified",
             "verifiedAt": "2026-10-05",
             "verifiedBy": "Fondateur (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "naissances-descente",
+          "slot": "naissance",
+          "formula": "nb_descentes",
+          "unit": "u",
+          "core": false,
+          "exclusions": "Une naissance par descente.",
+          "designation": "Naissances {matiere_descente} Ø{diametre_descente|mm#}",
+          "precisionRequires": [
+            "diametre_descente"
+          ],
+          "source": "baticlair-pratique-accessoires",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-02",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Validée sur présentation de la formule et d'un exemple chiffré (D-2026-015)."
           },
           "version": 1
         },

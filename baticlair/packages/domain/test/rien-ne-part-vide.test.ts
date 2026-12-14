@@ -37,7 +37,9 @@ describe("l'envoi attend une liste pleine et sans question", () => {
       { ref: "1", designation: "Couverture en ardoises naturelles 30x22 posées au crochet", quantity: "200", unit: "m²" },
       { ref: "2", designation: "Gouttière demi-ronde zinc développé 33", quantity: "24", unit: "ml" },
     ], CROCHETS_A_AGRAFE, [], {});
-    expect(crochetsRepondus.questions.filter((q) => q.question)).toHaveLength(3);
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le rampant ne change plus la commande d'ardoises (table Cupa par format et
+    // crochet) : il n'est plus demandé. Restent deux réponses (avant : trois).
+    expect(crochetsRepondus.questions.filter((q) => q.question)).toHaveLength(2);
     expect(crochetsRepondus.canValidate).toBe(false);
   });
 });

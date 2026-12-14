@@ -56,13 +56,16 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       // Le rampant (il choisit la table du DTU) n'est plus une hypothèse : répondu (Greg, 8 décembre 2026).
       // Situation normale par défaut ; exposée quand la commune du chantier est au bord de mer (fiche couverture).
       ["Situation du chantier", "1", "u"],
-      // NF DTU 40.11 (fiche couverture) : 45°, région III → recouvrement 89 mm → pureau (300 − 89) / 2.
-      ["Pureau", "10,55", "cm"],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : NF DTU 40.11 (45°, région III → recouvrement 89 mm) donne la taille du
+      // crochet, 89 + 3 mm arrondi au cm = 10 cm ; la table Cupa donne le recouvrement posé pour 30×22 au crochet de 10 :
+      // 97 mm → pureau (300 − 97) / 2 = 10,15 cm (avant : (300 − 89) / 2 = 10,55, sans le crochet).
+      ["Taille des crochets", "10", "cm"],
+      ["Pureau", "10,15", "cm"],
       // Formule Cupa (§34) : crochet courant 1 mm sans département littoral connu.
       ["Crochets", "1", "mm"],
     ]);
     expect(ardoises.trace.find((t) => t.label === "Région ardoise")).toMatchObject({ value: "3", shown: "III" });
-    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:pente", "param:zone", "param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);
+    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:pente", "param:zone", "param:situation", "derived:recouvrement", "param:longueur_crochet", "param:pureau", "param:diametre_crochet"]);
     // Les hypothèses à boutons gardent leurs réponses proposées (l'artisan ne tape rien).
     expect(ardoises.assumptions.find((a) => a.key === "param:pente")?.choices?.map((c) => c.label)).toEqual(["30°", "35°", "45°"]);
     expect(need(r, "contre-liteaux-ardoise").assumptions.map((a) => a.key)).toEqual(["product:contre_liteau", "param:entraxe_supports"]);
@@ -71,10 +74,11 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
   it("une réponse de l'artisan remplace l'hypothèse, et seulement elle", () => {
     const r = computeWorkItem(REFERENTIEL_COMPLET, { ...ARDOISE, params: { ...ARDOISE.params, pente: { value: "100", unit: "%", origin: "artisan" }, zone: { value: "1", unit: "u", origin: "artisan" } } });
     const ardoises = need(r, "ardoises");
-    // Pente 100 % (une ancienne réponse en %) = 45°, zone 1 : recouvrement 73 mm (NF DTU 40.11), dans la table Cupa :
-    // 39,5/m² × 200 = 7 900 + 5 % = 8 295 (avant, ancien tableau : 80 mm, 8 547).
-    expect(ardoises.quantity).toEqual({ value: "8295", unit: "u" });
-    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);
+    // Pente 100 % (une ancienne réponse en %) = 45°, zone 1 : recouvrement 73 mm (NF DTU 40.11) → crochet de 8 cm ; table
+    // Cupa 30×22 au crochet de 8 : 40,2/m² × 200 = 8 040 + 5 % = 8 442 (RÈGLE CHANGÉE le 14 décembre 2026 ; avant 8 295,
+    // pureau tiré du seul recouvrement du DTU).
+    expect(ardoises.quantity).toEqual({ value: "8442", unit: "u" });
+    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:situation", "derived:recouvrement", "param:longueur_crochet", "param:pureau", "param:diametre_crochet"]);
     expect(ardoises.trace.find((t) => t.label === "Pente du toit")).toMatchObject({ origin: "project", value: "45", unit: "°" });
   });
 
@@ -96,16 +100,19 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       expect(bas.needs.every((n) => n.status !== "question")).toBe(true);
       const ard = need(bas, "ardoises");
       expect(ard.status).toBe("calculated");
-      expect(ard.hypothese).toMatch(/^Pureau [\d,]+ cm, d'après le format et les crochets de \d+ cm/);
+      // RÈGLE CHANGÉE (14 décembre 2026) : la ⓘ dit la taille du crochet retenue, d'où vient le pureau (table Cupa).
+      expect(ard.hypothese).toMatch(/^Crochets de \d+ cm, valeur la plus proche des tables/);
       expect(ard.hypotheseCle).toBe("param:longueur_crochet");
       // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : plus aucune alerte « Pente faible ».
       expect(bas.needs.filter((n) => (n.toConfirm ?? []).some((r) => r.alerte))).toHaveLength(0);
       expect(JSON.stringify(bas)).not.toMatch(/24\.23|24,23/);
     }
-    // Des crochets écrits (11 cm) : le pureau en vient, (30 − (11 − 0,5)) ÷ 2 = 9,75 cm.
+    // Des crochets écrits (11 cm) : le pureau vient de la table Cupa (30×22, crochet 11 → recouvrement 100 mm, pureau 10 cm ;
+    // RÈGLE CHANGÉE le 14 décembre 2026, avant 9,75 cm par formule) : rien de supposé, aucune ⓘ.
     const ecrit = computeWorkItem(REFERENTIEL_COMPLET, { ...ARDOISE, params: { ...ARDOISE.params, pente: { value: "20", unit: "°", origin: "artisan" }, zone: { value: "3", unit: "u", origin: "artisan" }, longueur_crochet: { value: "11", unit: "cm", origin: "devis" } } });
     expect(need(ecrit, "ardoises").status).toBe("calculated");
-    expect(need(ecrit, "ardoises").hypothese).toMatch(/Pureau 9,8 cm, d'après le format et les crochets de 11 cm/);
+    expect(need(ecrit, "ardoises").hypothese).toBeUndefined();
+    expect(need(ecrit, "ardoises").quantity).toEqual({ value: "9408", unit: "u" });
     // Le pureau dit : ardoises calculées, sans alerte (13 décembre 2026, soir).
     const dit = computeWorkItem(REFERENTIEL_COMPLET, { ...ARDOISE, params: { ...ARDOISE.params, pente: { value: "20", unit: "°", origin: "artisan" }, zone: { value: "3", unit: "u", origin: "artisan" }, pureau: { value: "9", unit: "cm", origin: "artisan" } } });
     expect(need(dit, "ardoises").status).toBe("calculated");
@@ -134,7 +141,7 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       mentioned: ["tuile"],
     };
     // Les chatières (A-INTEGRER §1, 22 novembre 2026) : elles ont leurs données (surface, pente, modèle) ; seules les rives manquent.
-    expect(computeWorkItem(REFERENTIEL_COMPLET, tuiles).needs.map((n) => n.needId)).toEqual(["tuiles", "liteaux", "pointes-liteaux", "chatieres", "fixation-tuiles", "contre-liteaux", "ecran"]);
+    expect(computeWorkItem(REFERENTIEL_COMPLET, tuiles).needs.map((n) => n.needId)).toEqual(["tuiles", "liteaux", "pointes-liteaux", "chatieres", "fixation-tuiles", "contre-liteaux", "ecran", "adhesif-ecran"]);
     const withRives = computeWorkItem(REFERENTIEL_COMPLET, { ...tuiles, params: { ...tuiles.params, longueur_rives: { value: "24", unit: "m", origin: "devis" } } });
     // Greg, 12 décembre 2026 : pureau = milieu de la fiche HP 10 (9,9 à 12 au m² → 11 au m², 0,3392 m), le rampant n'y change
     // plus rien (avant : 15 rangs entiers au pureau maxi, 0,3667 m, 33 de chaque côté). 12 m / 0,3392 m = 35,4 → 36 de chaque.

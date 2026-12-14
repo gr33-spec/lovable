@@ -49,16 +49,19 @@ const littoral = { diametre_crochet: { value: "2.7", unit: "mm", origin: "devis"
 const pureau = (cm: string) => ({ pureau: { value: cm, unit: "cm", origin: "artisan" as const } });
 
 describe("recouvrement du NF DTU 40.11 (fiche couverture, 2026-11-19)", () => {
-  it("par défaut (45°, région III, rampant ≤ 5,50 m) : recouvrement 89 mm, pureau 10,55 cm, 42,5 ardoises/m² (table Cupa) → 8 925", () => {
+  // RÈGLE CHANGÉE (Greg, 14 décembre 2026, devis D-2026-020 : « le moteur prend TOUJOURS le nombre au m² dans la table, à
+  // partir du format et du crochet ») : le recouvrement du DTU (89 mm) donne la taille du crochet (89 + 3 mm → 10 cm) ; posé
+  // au crochet de 10 cm, l'ardoise recouvre 97 mm (crochet − 3 mm, ligne Cupa R 97) → 44,1 au m² (avant : 42,5, ligne R 89,
+  // qui ignorait le crochet).
+  it("par défaut (45°, région III, rampant ≤ 5,50 m) : recouvrement DTU 89 mm, crochet 10 cm, 44,1 ardoises/m² (table Cupa) → 9 261", () => {
     const r = computeWorkItem(REFERENTIEL_COMPLET, input());
     expect(need(r, "ardoises").trace.find((t) => t.label === "Recouvrement")?.value).toBe("89");
-    expect(need(r, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Ardoises au m² (table Cupa Pizarras)", value: "42,5" }));
-    // 200 × 42,5 = 8 500 + 5 % = 8 925 (avant, ancien tableau : recouvrement 95 mm, 9 271).
-    expect(order(r, "ardoises")).toBe(8925);
-    // À agrafe : 8 925 × 0,8 = 7 140 agrafes, 8 925 × 0,2 = 1 785 pointes ; 7 140 + 1 785 = 8 925 crochets en tout.
-    expect(pieces(r, "crochets-ardoise")).toBe(7140);
-    expect(pieces(r, "crochets-ardoise-pointe")).toBe(1785);
-    expect(order(r, "crochets-ardoise")).toBe(8925);
+    expect(need(r, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Ardoises au m² (table Cupa Pizarras)", value: "44,1" }));
+    // 200 × 44,1 = 8 820 + 5 % = 9 261.
+    expect(order(r, "ardoises")).toBe(9261);
+    // À agrafe : 9 261 × 0,8 = 7 408,8 → 7 409 agrafes, 9 261 × 0,2 = 1 852,2 → 1 853 pointes.
+    expect(pieces(r, "crochets-ardoise")).toBe(7409);
+    expect(pieces(r, "crochets-ardoise-pointe")).toBe(1853);
   });
 });
 
@@ -155,7 +158,7 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     expect(work.points!.ardoises_m2!.rows).toEqual(fromDoc);
   });
 
-  it("format écrit sur le devis, hors plage Cupa (30×22 à 30°, région III : R 119 au DTU, maximum 100) : gardé, calculé par la formule, dit « estimation », le 40×22 en conseil", () => {
+  it("format écrit sur le devis, hors plage Cupa (30×22 à 30°, région III : R 119 au DTU → crochet 13 cm, posé 127 mm, maximum 100) : gardé, calculé par la formule, dit « estimation », le 40×22 en conseil", () => {
     const r = at("30", "3");
     const ardoises = need(r, "ardoises");
     // Pas de question bloquante : le devis fait foi sur le format.
@@ -164,7 +167,7 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     expect(ardoises.trace).toContainEqual(expect.objectContaining({ label: "Ardoises au m² (formule Cupa Pizarras, hors table)" }));
     const estimation = ardoises.trace.find((t) => t.label === "Estimation")!;
     expect(estimation).toMatchObject({ estimation: true, from: "Format écrit sur le devis, gardé" });
-    expect(estimation.value).toBe("Recouvrement posé 119 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).");
+    expect(estimation.value).toBe("Recouvrement posé 127 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).");
     // Greg, 28 novembre 2026 : le format écrit n'est jamais redemandé, aucun autre format « conseillé » (avant : une hypothèse
     // à boutons « 30×22 (devis) / 40×22 (conseillé) », posée comme une question « Ardoises ? »).
     expect(ardoises.assumptions.find((a) => a.key === "product:ardoise")).toBeUndefined();
@@ -181,7 +184,7 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     });
     const ardoises = need(r, "ardoises");
     expect(ardoises).toMatchObject({ status: "question", question: { key: "product:ardoise", kind: "choose_product" } });
-    expect(ardoises.question!.text).toBe("Ardoises 30×22 non admis ici : recouvrement posé 119 mm, au-delà du maximum de 100 mm pour ce format (Cupa Pizarras). Quel format ?");
+    expect(ardoises.question!.text).toBe("Ardoises 30×22 non admis ici : recouvrement posé 127 mm, au-delà du maximum de 100 mm pour ce format (Cupa Pizarras). Quel format ?");
     // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : le format de l'artisan se garde d'un toucher, en premier ; puis les
     // formats admis, le plus proche d'abord.
     expect(ardoises.question!.options![0]).toEqual({ label: "Ardoises 30×22 (je garde)", value: "ardoise-30x22" });

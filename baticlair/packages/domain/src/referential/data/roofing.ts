@@ -104,6 +104,7 @@ const F = "fondateur-referentiel-2026-10-03";
  */
 const FICHE = "fiche-couverture";
 /** Greg, 12 décembre 2026 : fiches officielles des fabricants relevées en ligne, une à une, le 12/12/2026. */
+const FICHES_RELEVEES_14_DEC = { status: "verified", verifiedAt: "2026-12-14", verifiedBy: "Fiche officielle du fabricant relue en ligne par Mobiiz (14 décembre 2026)" } as const;
 const FICHES_RELEVEES_12_DEC = { status: "verified", verifiedAt: "2026-12-12", verifiedBy: "Fiche officielle du fabricant relue en ligne par Mobiiz (12 décembre 2026)" } as const;
 /** Données produit de la fiche (longueurs vendues, conditionnements) : relevées chez les fabricants et les négoces. */
 const FICHE_PRODUITS = "fiche-couverture-produits";
@@ -448,6 +449,35 @@ const CUPA_ARDOISES_M2 = {
       ["25", "15", "60", "68.7"],
       ["22", "16", "60", "76.6"],
   ],
+};
+/**
+ * LE CROCHET DONNE LA LIGNE DE LA TABLE (Greg, 14 décembre 2026, D-2026-020). Pour un format, chaque ligne Cupa (§34) a
+ * sa longueur de crochet : recouvrement + 3 mm, arrondi au centimètre supérieur (R 87 → 9 cm, R 97 → 10, R 103 → 11). Un
+ * crochet donné (écrit, dit, choisi, sinon tiré du DTU) prend le PLUS GRAND recouvrement de ce format qu'il couvre (32×22 :
+ * 9 cm → 87 mm, 11 cm → 103 mm). Hors table seulement : crochet − 3 mm (formule Cupa), dit comme tel.
+ */
+const RECOUVREMENT_DU_CROCHET = {
+  label: "Recouvrement du crochet",
+  unit: "mm",
+  keys: [
+    { variable: "ardoise.longueur", unit: "cm" },
+    { variable: "ardoise.largeur", unit: "cm" },
+    { variable: "longueur_crochet", unit: "cm" },
+  ],
+  otherwise: "longueur_crochet - regle.marge_crochet",
+  source: "cupa-pureau-ardoises-m2",
+  verification: FOUNDER_DOC,
+  version: 1,
+  note: "Tirée de la table Cupa (§34) : pour un format et une longueur de crochet, le plus grand recouvrement que ce crochet couvre.",
+  rows: (() => {
+    const max = new Map<string, number>();
+    for (const [h, l, r] of CUPA_ARDOISES_M2.rows) {
+      const crochet = Math.ceil((Number(r) + 3) / 10);
+      const cle = `${h}|${l}|${crochet}`;
+      max.set(cle, Math.max(max.get(cle) ?? 0, Number(r)));
+    }
+    return [...max].map(([cle, r]) => [...cle.split("|"), String(r)]);
+  })(),
 };
 /** Diamètre du crochet dans la formule Cupa (§34) : 1 mm, inox 2,7 mm sur un département littoral (posé d'office). */
 const DIAMETRE_CROCHET_PARAM: ParamDef = {
@@ -1799,6 +1829,20 @@ const ECRAN_CONSTANTS = {
   seuil_pente_ecran: condition("16.7", "°", "soprema-sop-ecran-hpv-r2", FOUNDER_CHECKED, "Fiche Soprema : « pente ≤ 30 % », soit 16,7°."),
   coef_ecran_faible_pente: deFiche("ecran.coef_pente_faible"),
   coef_ecran_forte_pente: deFiche("ecran.coef_pente_forte"),
+  largeur_le_ecran: condition("1.5", "m", "soprema-sop-ecran-hpv-r2", FOUNDER_CHECKED, "Lé de 1,5 m (fiche Soprema)."),
+};
+/** Adhésif d'écran : une bande par jonction de lés, m² d'écran ÷ largeur du lé (1,5 m, fiche Soprema). */
+const ADHESIF_ECRAN_NEED = {
+  id: "adhesif-ecran",
+  slot: "adhesif_ecran",
+  formula: "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente) / regle.largeur_le_ecran",
+  unit: "ml",
+  core: false,
+  precision: "une bande par jonction de lés de 1,5 m",
+  exclusions: "Hors raccords autour des sorties et fenêtres.",
+  source: "adhesif-ecran-60x25",
+  verification: FICHES_RELEVEES_14_DEC,
+  version: 1,
 };
 const ECRAN_FORMULA = "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente)";
 // Le comptoir sert l'écran en rouleaux entiers (§40, test du fournisseur) ; les m² à couvrir se disent sur la ligne.
@@ -1952,6 +1996,16 @@ export const ROOFING_REFERENTIAL: Referential = {
       documentRef: "Moyenne des fiches edilians-hp10, terreal-volnay-pv, edilians-romane-sans et koramic-alegra-10",
       note: "Moyenne simple des fiches de la table (HP 10, Volnay PV, Romane Sans, Alegra 10), calculée le 12/12/2026 : largeur utile (268 + 251 + 209 + 254) ÷ 4 = 245,5 mm ; pureau mini (310 + 340 + 355 + 333) ÷ 4 = 334,5 mm ; pureau maxi (376 + 408 + 355 + 370) ÷ 4 = 377,25 mm. Sert seulement quand le modèle n'est pas reconnu.",
       retrievedAt: "2026-12-12",
+    },
+    {
+      // Greg, 14 décembre 2026 : l'adhésif des jonctions de lés de l'écran, en Suggestion.
+      id: "adhesif-ecran-60x25",
+      kind: "manufacturer",
+      title: "Fiches techniques ADHEO COVEO Universel HD et Noir UV HD (Edilians), adhésif 820315 (Ubbink)",
+      publisher: "Edilians, Ubbink",
+      url: "https://edilians.com/media/productattach/a/d/adheo_coveo_universel_hd_2017.pdf",
+      retrievedAt: "2026-12-14",
+      note: "Adhésif simple face pour les recouvrements des lés d'écran de sous-toiture, rouleau de 60 mm × 25 m (Edilians ADHEO COVEO ; Ubbink 820315, https://cdn-blob.ubbink.com/syncforce/f9dd9904-f325-4ce6-aee0-96c781496dce/F0014276_0001.pdf).",
     },
     {
       id: "soprema-sop-ecran-hpv-r2",
@@ -2524,6 +2578,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     { code: "roof_window_blind", label: "Store de fenêtre de toit", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "roof_window_lining", label: "Habillage intérieur de fenêtre de toit", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "batten_nail", label: "Pointes de liteaux", needUnit: "u", attributes: [], keyAttributes: [] },
+    { code: "underlay_tape", label: "Adhésif d'écran sous-toiture", needUnit: "ml", attributes: [], keyAttributes: [], keywords: ["adhesif", "scotch", "bande adhesive"] },
     { code: "tile_clip", label: "Crochet de fixation de tuile", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "roof_window_flashing", label: "Raccord d'étanchéité de fenêtre de toit", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["raccord d'etancheite", "raccord etancheite"] },
   ],
@@ -2731,6 +2786,9 @@ export const ROOFING_REFERENTIAL: Referential = {
     }),
     generic("crochet-faitiere-standard", "ridge_fixing", "Crochet de faîtière à sec (modèle à préciser)", "Crochets de faîtière"),
     generic("about-faitage-standard", "ridge_end", "About de faîtage (modèle à préciser)", "Abouts de faîtage"),
+    generic("adhesif-ecran-60x25", "underlay_tape", "Adhésif pour recouvrement d'écran sous-toiture, rouleau de 60 mm × 25 m", "Adhésif d'écran, rouleau 60 mm × 25 m", {
+      sellingUnits: [{ id: "rouleau", label: { one: "rouleau de 25 m", many: "rouleaux de 25 m" }, contains: packaging("25", "m", "adhesif-ecran-60x25", FICHES_RELEVEES_14_DEC, "Rouleau de 60 mm × 25 m (Edilians ADHEO COVEO, Ubbink 820315)."), primary: true }],
+    }),
     generic("ecran-hpv-standard", "underlay", "Écran de sous-toiture HPV, rouleau 1,5 × 50 m (modèle à préciser)", "Écran HPV, rouleau 1,50 × 50 m", {
       attributes: {
         largeur_rouleau: spec("1.5", "m", F, FOUNDER_DOC),
@@ -3126,6 +3184,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "liteau", family: "batten", label: "Liteaux", keywords: ["lattage", "liteau", "latte"], usual: USUAL_LITEAU_TUILE },
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
+        { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
         { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).", source: RECH_FIXATIONS, productId: "pointes-liteau-31x70" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
         // A-INTEGRER §1 : les chatières se comptent d'après le modèle et la surface, jamais demandées ; proposées en Suggestion.
         { key: "fixation", family: "tile_clip", label: "Crochets de fixation des tuiles", usual: { text: "Crochet de fixation de tuile (boîtes de 400).", source: RECH_FIXATIONS, productId: "crochet-fixation-tuile" }, suggested: { label: "Fixation des tuiles (crochets)", onlyOnMeasuredWork: true } },
@@ -3250,6 +3309,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_VALIDATED,
           version: 1,
         },
+        ADHESIF_ECRAN_NEED,
         {
           id: "tuiles-de-rive-gauches",
           slot: "rive_gauche",
@@ -3445,7 +3505,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             depuis: { param: "longueur_crochet", formula: "(ardoise.longueur - (longueur_crochet - regle.jeu_tete_crochet)) / 2", note: "(hauteur de l'ardoise − crochet + jeu de tête) ÷ 2" },
           },
           default: {
-            formula: "(ardoise.longueur - recouvrement) / 2",
+            // RÈGLE CHANGÉE (Greg, 14 décembre 2026, devis D-2026-020 : « le moteur prend TOUJOURS le nombre au m² dans la
+            // table, à partir du format et du crochet ») : avant, pureau = (hauteur − recouvrement du DTU) ÷ 2, même quand
+            // l'artisan avait choisi ses crochets (9 cm à 30° : 47,9 ardoises au m² au lieu de 38,4, +36 %). Maintenant le
+            // crochet (écrit, dit, choisi, sinon tiré du recouvrement du DTU) donne le recouvrement posé, crochet − 3 mm, la
+            // ligne de la table Cupa (32×22, crochet 9 → recouvrement 87, pureau 116,5 mm, 38,4 au m², 8,58 ml de liteaux).
+            formula: "(ardoise.longueur - points.recouvrement_crochet) / 2",
             // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau ne se tire JAMAIS de la taille du crochet (le crochet découle du
             // pureau). Avant : des crochets écrits fixaient le recouvrement (crochet − 5 mm). Un crochet écrit qui ne va pas
             // avec ce pureau fait UNE question (`crochetIncoherent`, fiche chantier).
@@ -3469,6 +3534,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : jamais demandée quand elle n'est pas écrite ; tirée du pureau (DTU), dite
           // par une ⓘ sur la ligne, modifiable d'un toucher. Avant (30 novembre) : demandée en boutons.
           question: "Tes crochets d'ardoise font quelle taille ?",
+          // Greg, 14 décembre 2026 : le crochet donne maintenant le pureau ; une pente sous la table du NF DTU (32×22 à 20°) prend
+          // le crochet de la valeur la plus proche des tables, dit par une ⓘ modifiable (avant : porté par le pureau).
+          horsTable: { dit: "Crochets de {v} cm, valeur la plus proche des tables", modifier: "longueur_crochet" },
           choices: [
             { label: "8 cm", value: "8" },
             { label: "9 cm", value: "9" },
@@ -3494,7 +3562,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             changer: "{ecrit} (le devis)",
           },
           default: {
-            formula: "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
+            // Greg, 14 décembre 2026 : le recouvrement du DTU (pente, zone, rampant, situation), plus le recouvrement posé (il
+            // découle maintenant du crochet).
+            formula: "arrondi_sup((recouvrement + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
             source: "cupa-pureau-ardoises-m2",
             verification: FOUNDER_DOC,
             version: 1,
@@ -3554,6 +3624,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // le faîtage d'une ardoise dictée sans eux sont proposés en cases décochées (faux couvreur G2-r11 : l'artisan devait
         // les réclamer). Le skill du fondateur dit « écran : jamais en Suggestion » : la réponse B de Greg l'emporte.
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN, suggested: { label: "Écran sous-toiture" } },
+        { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
         { key: "faitiere", family: "ridge_tile", label: "Faîtières", usual: { text: "Faîtière courante (40 à 42 cm) : le modèle suit l'ardoise posée.", source: F, productId: "faitiere-standard" }, suggested: { label: "Faîtage en faîtières", unlessWorks: ["faitage", "faitage-zinc"] } },
         { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
         // A-INTEGRER §3 (Greg, 22 novembre 2026) : clous d'ardoise naturelle en Suggestion ; cochée, 2 clous par ardoise au
@@ -3587,7 +3658,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         noue_m2_par_ml: condition("0.50", "m2/m", F, FOUNDER_DOC, "Noue : 0,50 m² d'ardoise par mètre (manuel du CAP couvreur ; Greg, 21 novembre 2026)."),
         pas_crochet: condition("10", "mm", "cupa-pureau-ardoises-m2", FOUNDER_DOC, "Crochets vendus de centimètre en centimètre (R 100 → 11 cm, R 90 → 10)."),
       },
-      points: { ardoises_m2: CUPA_ARDOISES_M2 },
+      points: { ardoises_m2: CUPA_ARDOISES_M2, recouvrement_crochet: RECOUVREMENT_DU_CROCHET },
       // (constantes des ouvrages au mètre : voir OUVRAGES_AU_METRE_ARDOISE)
       tables: {
         // NF DTU 40.11 (2020), annexe B, relu chez Cupa et Rathscheck : une table par bande de projection horizontale du
@@ -3645,7 +3716,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           hypothese: "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           // Le détail sous la flèche (Greg, 22 novembre 2026) : les mêmes termes que la formule, un par ligne.
           postes: [
-            { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m²", formule: "surface * points.ardoises_m2", cle: "surface" },
+            { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})", formule: "surface * points.ardoises_m2", cle: "surface" },
             { id: "aretiers", libelle: "Arêtiers {longueur_aretier|ml}", formule: "si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2", cle: "longueur_aretier" },
             { id: "noues", libelle: "Noues {longueur_noue|ml}", formule: "regle.noue_m2_par_ml * longueur_noue * points.ardoises_m2", cle: "longueur_noue" },
             { id: "faitage", libelle: "Faîtage {longueur_faitage|ml}, 1 rang", formule: "longueur_faitage / ardoise.largeur", cle: "longueur_faitage" },
@@ -3732,7 +3803,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Greg, 22 novembre 2026 : 10 % de chute au total sur les liteaux (aboutage compris) : la marge de l'emplacement « liteau ».
           formula: "surface / pureau",
           unit: "ml",
-          precision: "lattage {surface|m2}, une file tous les {pureau|cm}",
+          precision: "lattage {surface|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
           core: true,
           exclusions: "Une file par rang ; hors doublis à l'égout et liteaux de faîtage.",
           source: "baticlair-geometrie-ardoise",
@@ -3809,6 +3880,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_VALIDATED,
           version: 1,
         },
+        ADHESIF_ECRAN_NEED,
       ],
     },
     {
@@ -3837,6 +3909,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
+        { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
       ],
       constants: {
         ...ECRAN_CONSTANTS,
@@ -3896,6 +3969,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_VALIDATED,
           version: 1,
         },
+        ADHESIF_ECRAN_NEED,
       ],
     },
     {
@@ -6320,6 +6394,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // §49.6 : « fixation … des tuyaux de descente » sur la ligne de pose cite les colliers sans les chiffrer.
         { key: "collier", family: "downpipe_clamp", label: "Colliers", citedBy: ["fixation", "fixations"], usual: { text: "Un collier tous les 2 m, plus un.", source: FR_REPLY_DESCENTES, productId: "collier-descente-standard" }, suggested: { label: "Colliers de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
         { key: "dauphin", family: "downpipe_shoe", label: "Dauphins", usual: { text: "Un dauphin par descente, 1 m (§15).", source: F, productId: "dauphin-standard" }, suggested: { label: "Dauphins (pied de descente)", vaut: { dauphin: "1" } } },
+        // Greg, 14 décembre 2026 (« naissances, une par descente ») : des descentes sans gouttière au chantier gardent la case
+        // « Naissances » ; avec une gouttière, c'est la sienne qui la propose (jamais deux fois).
+        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "tube", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, suggested: { label: "Naissances (une par descente)", unlessWorks: ["gouttiere", "gouttiere-pvc-alu"] } },
         { key: "cuvette", family: "downpipe_hopper", label: "Cuvettes", charsFrom: "tube", usual: { text: "Une cuvette (jambon) en tête de chaque descente, au diamètre de la descente.", source: F, productId: "cuvette-descente-standard" }, suggested: { label: "Cuvettes (jambons) en tête de descente" } },
       ],
       constants: {
@@ -6369,6 +6446,19 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precisionRequires: ["diametre_descente"],
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,
+          version: 1,
+        },
+        {
+          id: "naissances-descente",
+          slot: "naissance",
+          formula: "nb_descentes",
+          unit: "u",
+          core: false,
+          exclusions: "Une naissance par descente.",
+          designation: "Naissances {matiere_descente} Ø{diametre_descente|mm#}",
+          precisionRequires: ["diametre_descente"],
+          source: "baticlair-pratique-accessoires",
+          verification: FOUNDER_VALIDATED,
           version: 1,
         },
         {

@@ -68,13 +68,17 @@ describe("D-2026-020 : la longueur de crochet écrite au devis fait foi, et le r
   // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, le crochet écrit fixait le recouvrement (crochet − 5 mm, pureau 10,75 cm) et
   // les ardoises suivaient → le pureau vient du NF DTU 40.11 (zone 1, 45° : 73 mm, pureau 12,35 cm), le crochet écrit est
   // commandé tel quel tant que l'artisan n'a pas tranché la question de cohérence (crochets de 8 cm d'après ce pureau).
-  it("« crochet inox de 11 cm » : crochets de 11 cm commandés, pureau du DTU, ardoises inchangées, UNE question de cohérence", () => {
+  // RÈGLE CHANGÉE (Greg, 14 décembre 2026, comparaison Mobiiz / ChatGPT sur D-2026-020 : « les RATIOS doivent être justes » ;
+  // remplace la règle du 6 décembre) : le crochet écrit fixe le recouvrement posé (table Cupa : 32×22 au crochet de 11 cm,
+  // 103 mm), donc le pureau (320 − 103) / 2 = 10,85 cm et le nombre d'ardoises ; le DTU ne sert plus qu'à choisir le crochet
+  // quand le devis ne le dit pas.
+  it("« crochet inox de 11 cm » : crochets de 11 cm commandés, pureau de la table Cupa pour ce crochet, ardoises recalculées, aucune question", () => {
     const sans = readQuote([ardoises("Couverture en ardoises naturelles 32x22 au crochet")], REPONDU, ZONE_1);
     const v = readQuote([ardoises("Couverture en ardoises naturelles 32x22 posées au crochet inox de 11 cm")], REPONDU, ZONE_1);
     expect(crochets(v)?.label).toBe("Crochets d'ardoise inox à agrafe standard, longueur 11 cm");
     expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 11 cm");
-    expect(v.assumptions.find((a) => a.key === "param:pureau")?.value).toBe("12,35");
-    expect(slates(v)!.quantity).toBe(slates(sans)!.quantity);
+    expect(v.assumptions.find((a) => a.key === "param:pureau")?.value).toBe("10,85");
+    expect(slates(v)!.quantity).not.toBe(slates(sans)!.quantity);
     expect(v.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual([]); // plus de question de cohérence (13 décembre 2026, soir)
     // « inox » qualifie le crochet, pas l'ardoise.
     expect(slates(v)?.label).toBe("Ardoises naturelles Espagne 1er choix 32×22");
@@ -122,7 +126,9 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11 (30°, zone 1 : 97 mm →
       // pureau 11,15 cm, 40,2 au m²), plus du crochet de 11 écrit (avant 42,09 au m², 2 208) : 48 × 40,2 = 1 929,6 ; + 81,8 ;
       // 2 011,4 + 5 % = 2 112.
-      ["Ardoises naturelles Espagne 1er choix 32×22", "2 112 pièces"],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le nombre au m² vient de la table Cupa pour le format ET le crochet écrit
+      // (32×22, crochet 11 cm → recouvrement posé 103 mm, 41,3 au m²) : 48 × 41,3 = 1 982,4 ; + 81,8 ; 2 064,2 + 5 % = 2 168.
+      ["Ardoises naturelles Espagne 1er choix 32×22", "2 168 pièces"],
       // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, check UX point 5) : le devis dit 11 cm, le calcul 10 cm ; tant que
       // « Je garde lequel ? » attend, la ligne n'a pas de quantité (avant : « 5 boîtes de 500 » sur les 11 cm du devis).
       ["Crochets d'ardoise inox standard, longueur 11 cm", "5 boîtes de 500"], // plus de question de cohérence : calculés tout de suite (13 décembre 2026, soir),
@@ -151,7 +157,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
   it("ardoises : pièces d'après 48 m², crochet 11, pente 30°, la marge écrite ; crochets inox 11 cm = un par ardoise", () => {
     const ardoises = v.toBuy[0]!;
     // Greg, 21 novembre 2026 : la précision détaille les ouvrages au mètre (avant : « … (crochet 11 cm, pente 30°) + 5 % de marge »).
-    expect(ardoises.precision).toBe("48 m² × 40,2 ardoises/m² (crochet 11 cm, pente 30°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge");
+    expect(ardoises.precision).toBe("48 m² × 41,3 ardoises/m² (crochet 11 cm, pente 30°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge");
     expect(v.toBuy[1]!.precision).toBe("un par ardoise commandée");
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Tant qu'elle attend : la ligne sans le type, un par ardoise, orange, avec sa question.
@@ -161,12 +167,14 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     // « À agrafe » : 2 112 × 0,8 = 1 689,6 → 1 690 agrafes, 1 690 / 500 = 3,38 → 4 boîtes de 500 ; 2 112 × 0,2 = 422,4 → 423
     // pointes, comptées en pièces et arrondies à la centaine : 500 crochets (Greg, 7 décembre 2026 : la boîte dépend du modèle ;
     // avant : 1 boîte de 700). 1 690 + 423 = 2 113 ≥ 2 112. Avant (pureau d'après le crochet) : 1 767 et 442.
+    // 14 décembre 2026 (2 168 ardoises) : 2 168 × 0,8 = 1 734,4 → 1 735 agrafes, 4 boîtes ; 2 168 × 0,2 = 433,6 → 434 pointes,
+    // 500 crochets.
     const agrafe = read({ ...CROCHETS_A_AGRAFE, "param:longueur_crochet": "11" }); // point 5 : l'artisan garde les 11 cm du devis
     expect(liste(agrafe).slice(1, 3)).toEqual([
       ["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "4 boîtes de 500"],
       ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "500 crochets"],
     ]);
-    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 690 pièces", null]);
+    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 735 pièces", null]);
     expect(plan.inputs.find((i) => i.workItemId === "couverture-ardoises-crochet")?.params.pente?.value).toBe("30");
   });
 
