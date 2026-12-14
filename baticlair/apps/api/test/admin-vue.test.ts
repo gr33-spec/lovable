@@ -45,7 +45,7 @@ async function admin() {
 describe("l'espace admin, vue globale", { timeout: 120_000 }, () => {
   it("réservé à l'équipe : un artisan est refusé partout, et rien ne se lit sans session", async () => {
     const a = await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
-    for (const chemin of ["accueil", "artisans", "negoces", `artisans/${a.companyId}`, "codes-fondateurs", "reglages/alerte"]) await a.agent.get(`/v1/admin/vue/${chemin}`).expect(403);
+    for (const chemin of ["accueil", "artisans", "connexions", "negoces", `artisans/${a.companyId}`, "codes-fondateurs", "reglages/alerte"]) await a.agent.get(`/v1/admin/vue/${chemin}`).expect(403);
     await a.agent.post("/v1/admin/vue/question").send({ question: "combien d'inscrits ?" }).expect(403);
     await a.agent.post("/v1/admin/vue/reglages/alerte").send({ adresse: "pirate@example.fr" }).expect(403);
     await request(ctx.app.getHttpServer()).get("/v1/admin/vue/accueil").expect(401);
@@ -65,6 +65,24 @@ describe("l'espace admin, vue globale", { timeout: 120_000 }, () => {
       { type: "signalement", nombre: 1, lien: "/admin/signalements" },
       { type: "paiement_refuse", nombre: 1, lien: "/admin/artisans?formule=echec" },
     ]);
+  });
+
+  it("LES DERNIÈRES CONNEXIONS (Greg, 14 décembre 2026) : qui, quelle entreprise, quand, l'appareil en un mot ; jamais l'adresse IP ; tri de la liste par dernière connexion ; au journal", async () => {
+    const g = await admin();
+    const a = await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures de l'Armor", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
+    await ctx.prisma.session.updateMany({ where: { user: { email: "artisan@toitures.fr" } }, data: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1", ipAddress: "203.0.113.7" } });
+    const r = (await g.agent.get("/v1/admin/vue/connexions").expect(200)).body;
+    const ligne = r.items.find((x: { email: string }) => x.email === "artisan@toitures.fr");
+    expect(ligne).toMatchObject({ entreprise: "Toitures de l'Armor", companyId: a.companyId, appareil: "iPhone" });
+    expect(ligne.le).toMatch(/^\d{4}-/);
+    // La plus récente d'abord.
+    expect(r.items[0].email).toBe("artisan@toitures.fr");
+    expect(JSON.stringify(r)).not.toContain("203.0.113.7");
+    expect(JSON.stringify(r)).not.toContain("Mozilla");
+    // Le tri de la liste : la dernière connectée d'abord.
+    const tri = (await g.agent.get("/v1/admin/vue/artisans?tri=connexion").expect(200)).body.items.map((x: { entreprise: string }) => x.entreprise);
+    expect(tri[0]).toBe("Toitures de l'Armor");
+    expect(await ctx.prisma.journalAdmin.count({ where: { action: "vue_connexions" } })).toBe(1);
   });
 
   it("les listes : une recherche et des filtres simples ; la fiche tient sur une page, sans aucun détail de chantier ; chaque consultation est au journal", async () => {

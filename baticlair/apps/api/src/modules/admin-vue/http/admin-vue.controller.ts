@@ -23,7 +23,7 @@ import { CARTES, PERIODES, TableauDeBordService } from "../application/tableau-d
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const court = z.string().trim().max(80).optional();
-const filtresArtisans = z.object({ q: court, metier: court, departement: court, formule: z.enum(["payant", "gratuit", "pro", "promax", "echec"]).optional(), promo: court, recents: z.enum(["1"]).optional(), inscrit: z.enum(["7j", "30j", "90j", "plus"]).optional() });
+const filtresArtisans = z.object({ q: court, metier: court, departement: court, formule: z.enum(["payant", "gratuit", "pro", "promax", "echec"]).optional(), promo: court, recents: z.enum(["1"]).optional(), inscrit: z.enum(["7j", "30j", "90j", "plus"]).optional(), tri: z.enum(["connexion"]).optional() });
 const noteBody = z.object({ texte: z.string().max(4000) });
 const supportBody = z.object({ action: z.enum(ACTIONS_SUPPORT) });
 const erreurBody = z.object({ statut: z.enum(STATUTS_ERREUR_ARTISAN) });
@@ -130,7 +130,15 @@ export class AdminVueController {
   async artisans(@CurrentUser() user: AuthenticatedUser, @Query(new ZodPipe(filtresArtisans)) f: z.infer<typeof filtresArtisans>) {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "vue_liste_artisans", f.q ?? null);
-    return this.vue.artisans({ q: f.q, metier: f.metier, departement: f.departement, formule: f.formule, promo: f.promo, recents: f.recents === "1", inscrit: f.inscrit });
+    return this.vue.artisans({ q: f.q, metier: f.metier, departement: f.departement, formule: f.formule, promo: f.promo, recents: f.recents === "1", inscrit: f.inscrit, tri: f.tri });
+  }
+
+  /** Les dernières connexions des artisans (Greg, 14 décembre 2026) ; consultées au journal de l'admin. */
+  @Get("connexions")
+  async connexions(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, "vue_connexions", null);
+    return this.vue.connexions();
   }
 
   @Get("artisans/:id")

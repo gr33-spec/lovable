@@ -81,10 +81,13 @@ test("Artisans et signalements (Greg, 9 décembre 2026) : la fiche en un écran,
 
   await connecterAdmin(page);
   await page.goto("/admin/artisans");
+  // « Dernières connexions » (Greg, 14 décembre 2026) : en haut de la liste, qui s'est connecté, quand, sur quel appareil.
+  await expect(page.getByRole("list", { name: "Dernières connexions" }).getByRole("listitem").first()).toBeVisible();
+  await page.screenshot({ path: `test-results/admin-connexions-${test.info().project.name}.png`, fullPage: true });
   await page.getByLabel("Rechercher un artisan").fill(email);
   await expect(page.getByRole("status").filter({ hasText: /^1 artisan$/ })).toBeVisible();
   await capture(page, "1-liste-artisans");
-  await page.getByRole("link", { name: new RegExp(entreprise) }).click();
+  await page.getByRole("list", { name: "Artisans" }).getByRole("link", { name: new RegExp(entreprise) }).click();
   await expect(page.getByRole("heading", { name: entreprise })).toBeVisible();
   for (const bloc of ["Entreprise", "Compte", "Abonnement", "Site", "Note interne", "Actions de support", "Messages envoyés par Mobiiz", "Journal des gestes"]) await expect(page.getByRole("heading", { name: bloc, exact: true })).toBeVisible();
   await expect(page.getByText("Ses messages avec les négoces et ses clients ne s'affichent jamais ici")).toBeVisible();
