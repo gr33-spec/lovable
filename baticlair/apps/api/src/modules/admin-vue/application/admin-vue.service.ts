@@ -223,10 +223,30 @@ export class AdminVueService {
   }
 
   /**
+   * LES DERNIÈRES CONNEXIONS (Greg, 14 décembre 2026 : « voir qui s'est connecté ») : les 100 dernières connexions des
+   * artisans (comptes de démonstration exclus), la plus récente d'abord ; qui (prénom et e-mail), quelle entreprise, quand,
+   * vu pour la dernière fois, et l'appareil en un mot. Jamais l'adresse IP ni la chaîne brute du navigateur.
+   */
+  async connexions(limite = 100) {
+    const sessions = await this.prisma.session.findMany({
+      where: { user: { NOT: { email: { endsWith: "@demo.mobiiz.fr" } }, memberships: { some: {} } } },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(Math.max(limite, 1), 200),
+      select: { createdAt: true, updatedAt: true, userAgent: true, user: { select: { name: true, email: true, memberships: { take: 1, orderBy: { createdAt: "asc" }, select: { company: { select: { id: true, name: true } } } } } } },
+    });
+    return {
+      items: sessions.map((s) => {
+        const c = s.user.memberships[0]?.company ?? null;
+        return { le: s.createdAt.toISOString(), vuLe: s.updatedAt.toISOString(), personne: s.user.name || null, email: s.user.email, companyId: c?.id ?? null, entreprise: c?.name || null, appareil: appareilDe(s.userAgent) };
+      }),
+    };
+  }
+
+  /**
    * LA LISTE DES ARTISANS (Greg, 9 décembre 2026 : « pour aider un artisan au téléphone ») : une recherche sur le nom, l'e-mail,
    * le téléphone, le SIRET et la ville ; des filtres Pro / gratuit, département et date d'inscription.
    */
-  async artisans(f: FiltresArtisans & { recents?: boolean; inscrit?: string | undefined } = {}) {
+  async artisans(f: FiltresArtisans & { recents?: boolean; inscrit?: string | undefined; tri?: string | undefined } = {}) {
     const jours = f.recents ? 7 : f.inscrit === "7j" ? 7 : f.inscrit === "30j" ? 30 : f.inscrit === "90j" ? 90 : null;
     const lignes = await this.prisma.company.findMany({
       where: { ...this.vrais, ...(jours ? { createdAt: { gte: new Date(this.now().getTime() - jours * JOUR) } } : f.inscrit === "plus" ? { createdAt: { lt: new Date(this.now().getTime() - 90 * JOUR) } } : {}) },
@@ -267,6 +287,8 @@ export class AdminVueService {
       .filter((c) => !f.formule || (f.formule === "payant" ? c.formule !== "gratuit" : f.formule === "echec" ? c.paiementRefuse : c.formule === f.formule))
       // eslint-disable-next-line @typescript-eslint/no-unused-vars -- les deux champs de recherche ne sortent pas
       .map(({ _cherche, _chiffres, ...c }) => c);
+    // « Trier par dernière connexion » (Greg, 14 décembre 2026) : les plus récents d'abord, les jamais connectés à la fin.
+    if (f.tri === "connexion") items.sort((a, b) => (b.derniereConnexion ?? "").localeCompare(a.derniereConnexion ?? ""));
     return { total: items.length, items: items.slice(0, 500) };
   }
 
@@ -456,4 +478,16 @@ export function repondreParLeCode(question: string, c: ChiffresAdmin): string {
   if (/liste|demande|activit|groupe/.test(q) && morceaux.length === 0) morceaux.push(`Ce mois : ${n(c.activiteDuMois.listesCreees)} listes créées, ${n(c.activiteDuMois.demandesDePrix)} demandes de prix, ${n(c.activiteDuMois.besoinsEnAchatGroupe)} besoins en achat groupé.`);
   if (morceaux.length === 0) return "Je n'ai pas de chiffre pour cette question. Je sais répondre sur : les inscrits et leur croissance, les abonnés et les revenus, les paiements refusés, les négoces et leur taux de réponse, l'activité du mois, les bugs signalés.";
   return morceaux.join(" ");
+}
+
+/** L'appareil en un mot, d'après le navigateur (jamais la chaîne brute). */
+export function appareilDe(ua: string | null): string {
+  if (!ua) return "Inconnu";
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? "Android" : "Tablette Android";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+  if (/Windows/i.test(ua)) return "PC Windows";
+  if (/Linux/i.test(ua)) return "Ordinateur (Linux)";
+  return "Autre";
 }

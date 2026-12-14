@@ -170,9 +170,10 @@ async function menuArtisan(page: Page, entree: string) {
     await page.getByRole("button", { name: entree }).click();
     return;
   }
+  // Greg, 14 décembre 2026 : « Mes négoces » revient dans le menu (ses fournisseurs : ajouter, modifier, retirer).
   if (entree === "Mes négoces") {
-    await page.goto("/chantiers?vue=suivi");
-    await page.getByRole("navigation", { name: "Autour de mes quantitatifs" }).getByRole("link", { name: "Mes négoces" }).click();
+    await page.getByRole("button", { name: "Mon menu" }).click();
+    await page.getByRole("menuitem", { name: /^Mes négoces/ }).click();
     return;
   }
   const nom = entree === "Mon compte" ? "Profil et paramètres" : entree === "Mon abonnement" ? "Abonnement, factures et reçus" : entree;

@@ -31,6 +31,10 @@ const FILTRES = [
   { id: "gratuit", texte: "Gratuit" },
   { id: "echec", texte: "Paiement refusé" },
 ];
+const TRIS = [
+  { id: "", texte: "Dernières inscriptions" },
+  { id: "connexion", texte: "Dernières connexions" },
+];
 const INSCRITS = [
   { id: "", texte: "Toutes dates" },
   { id: "7j", texte: "7 jours" },
@@ -47,6 +51,7 @@ export default function AdminArtisansPage() {
       <EnteteAdmin href="/admin/artisans" />
       <PorteAdmin>
         <Suspense fallback={<Spinner />}>
+          <DernieresConnexions />
           <Liste />
         </Suspense>
       </PorteAdmin>
@@ -60,6 +65,7 @@ function Liste() {
   const [filtre, setFiltre] = useState(params.get("formule") ?? "");
   const [departement, setDepartement] = useState("");
   const [inscrit, setInscrit] = useState("");
+  const [tri, setTri] = useState("");
   const recents = params.get("recents") === "1";
   const charger = useCallback(
     (signal: AbortSignal) => {
@@ -69,9 +75,10 @@ function Liste() {
       if (/^(\d{2,3}|2[ab])$/i.test(departement.trim())) p.set("departement", departement.trim().toUpperCase());
       if (inscrit) p.set("inscrit", inscrit);
       else if (recents) p.set("recents", "1");
+      if (tri) p.set("tri", tri);
       return api<{ total: number; items: Artisan[] }>(`/v1/admin/vue/artisans${p.size ? `?${p}` : ""}`, { signal });
     },
-    [q, filtre, departement, inscrit, recents],
+    [q, filtre, departement, inscrit, recents, tri],
   );
   const { data, error, reload } = useResource(charger);
   return (
@@ -94,6 +101,13 @@ function Liste() {
         {INSCRITS.map((f) => (
           <button key={f.id} type="button" aria-pressed={inscrit === f.id} onClick={() => setInscrit(f.id)} className={PUCE(inscrit === f.id)}>
             {f.texte}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label="Trier" className="flex flex-wrap gap-2">
+        {TRIS.map((t) => (
+          <button key={t.id} type="button" aria-pressed={tri === t.id} onClick={() => setTri(t.id)} className={PUCE(tri === t.id)}>
+            {t.texte}
           </button>
         ))}
       </div>
@@ -139,3 +153,70 @@ function Liste() {
     </>
   );
 }
+
+interface Connexion {
+  le: string;
+  vuLe: string;
+  personne: string | null;
+  email: string;
+  companyId: string | null;
+  entreprise: string | null;
+  appareil: string;
+}
+
+/**
+ * « VOIR QUI S'EST CONNECTÉ » (Greg, 14 décembre 2026) : les dernières connexions des artisans, la plus récente d'abord
+ * (qui, quelle entreprise, quand, vu pour la dernière fois, sur quel appareil) ; 10 affichées, « Voir plus » jusqu'à 100.
+ * Chaque ligne ouvre la fiche de l'entreprise. Consultation notée au journal de l'admin.
+ */
+function DernieresConnexions() {
+  const charger = useCallback((signal: AbortSignal) => api<{ items: Connexion[] }>("/v1/admin/vue/connexions", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [tout, setTout] = useState(false);
+  if (error) return <ErrorNotice error={error} onRetry={reload} />;
+  if (!data) return null;
+  const visibles = tout ? data.items : data.items.slice(0, 10);
+  return (
+    <details open className="rounded-[20px] bg-surface p-4 shadow-card">
+      <summary className="cursor-pointer text-[17px] font-extrabold">Dernières connexions</summary>
+      {data.items.length === 0 ? (
+        <p className="mt-3 text-[15px] text-muted">Personne ne s&apos;est encore connecté.</p>
+      ) : (
+        <ul aria-label="Dernières connexions" className="mt-3 flex flex-col divide-y divide-line">
+          {visibles.map((c, i) => {
+            const contenu = (
+              <>
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="text-[16px] font-bold">{c.entreprise || "Sans nom d'entreprise"}</span>
+                  <span className="text-[14px] font-semibold">{jourEtHeure(c.le)}</span>
+                </span>
+                <span className="text-[14px] break-all text-muted">{[c.personne, c.email].filter(Boolean).join(" · ")}</span>
+                <span className="text-[14px] text-muted">
+                  {c.appareil}
+                  {c.vuLe !== c.le ? ` · vu pour la dernière fois ${jourEtHeure(c.vuLe)}` : ""}
+                </span>
+              </>
+            );
+            return (
+              <li key={`${c.le}-${i}`}>
+                {c.companyId ? (
+                  <Link href={`/admin/artisans/${c.companyId}`} className="flex min-h-11 flex-col gap-0.5 py-2.5">
+                    {contenu}
+                  </Link>
+                ) : (
+                  <div className="flex flex-col gap-0.5 py-2.5">{contenu}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!tout && data.items.length > 10 ? (
+        <button type="button" onClick={() => setTout(true)} className="mt-2 min-h-11 text-[15px] font-semibold underline">
+          Voir plus ({data.items.length})
+        </button>
+      ) : null}
+    </details>
+  );
+}
+
