@@ -464,6 +464,19 @@ export function planDeLecture(
       if (!input.mentioned.includes(cs.key)) input.mentioned.push(cs.key);
       const cp = (c.donnees.produit ? produitDe(ref, cs, c.donnees.produit) : undefined) ?? produitDansLeNom(ref, cs, c.nom);
       if (cp) input.products[cs.key] = { productId: cp.id, origin: "devis" };
+      // Ses données écrites aussi (recette R09, 14 décembre 2026 : « pose crochet inox 9 cm » sur la ligne des ardoises ;
+      // avant, les 9 cm de la fourniture citée étaient perdus et les crochets sortaient à 11 cm). Jamais par-dessus une
+      // donnée que la fourniture principale de la ligne écrit elle-même.
+      for (const [key, raw] of Object.entries(c.donnees)) {
+        if (key === "produit") continue;
+        const def = cw.params.find((p) => p.key === key) ?? paramParNom(cw.params, key);
+        if (!def || input.params[def.key]?.origin === "devis") continue;
+        const found = readValue(def, raw);
+        if (!found) continue;
+        const value: ParamValue = { value: found.value, unit: found.unit, origin: "devis", evidence: `Devis, ${l.id} (« ${raw} »)`, ...(lecture.source === "dictee" || l.ligne.dite ? { dit: true as const } : {}) };
+        input.params[def.key] = value;
+        if (!facts.some((x) => x.key === def.key && x.workItemId === wid)) facts.push({ key: def.key, value: found.value, unit: found.unit, evidence: value.evidence!, origin: "devis", workItemId: wid });
+      }
     }
     inputs.set(wid, input);
     plans.push({ ref: l.id, status: "planned", workItemId: wid, slot: slot.key, mentions, characteristics: [], ...(measures ? { measures: true as const } : {}) });
@@ -2001,9 +2014,18 @@ function ecranDeLectureBrut(input: {
     return { base: m[1]!, commune: m[2] === undefined || groupe };
   };
   const communesRepondues = new Set(Object.keys(answers).flatMap((k) => { const p = portee(k); return p?.commune ? [p.base] : []; }));
+  // Même règle pour le produit : « Quelle ardoise ? Donne son format. » (`product:ardoise`) déjà posée ou répondue, la question
+  // du modèle sur la même chose sous une clé à lui (`fiche:ardoise_raccord`, « Quelle ardoise ? ») n'est pas reposée
+  // (recette R06 et R14 à la vraie IA, 14 décembre 2026).
+  const produits = new Set([...Object.keys(answers), ...questions.map((q) => q.key)].flatMap((k) => (k.startsWith("product:") ? [k.slice("product:".length)] : [])));
+  const memeProduit = (q: Question) => {
+    const m = /^fiche:([a-z]+)_/.exec(q.key);
+    return m !== null && produits.has(m[1]!) && new RegExp(`^quel(?:le)?s? ${m[1]}s?\\b`).test(normalizeText(q.text));
+  };
   const deuxFois = (d: { question?: Question | null }) => {
     const k = d.question?.key;
     if (!k || k in answers) return false;
+    if (memeProduit(d.question!)) return true;
     const p = portee(k);
     return p !== null && p.commune && communesRepondues.has(p.base);
   };
