@@ -186,6 +186,23 @@ export function ProjectTakeoff({
     if (before === "calcul" && step === "resultat") notifyReady("Ta liste est prête", "Les matériaux sont calculés : il te reste à vérifier les lignes orange.", `chantier-${projectId}`);
   }, [step, onProjectChanged, projectId]);
 
+  // JAMAIS PERDU AU MILIEU (Greg, 14 décembre 2026, iPhone) : quand la discussion, les suggestions, le calcul ou l'assistant
+  // se ferment, et après chaque phrase qui recalcule la liste, l'écran remonte en douceur en haut de la liste (le titre du
+  // chantier et la première ligne visibles).
+  const ecranPlein = Boolean(data?.takeoff) && (phase === "questions" || phase === "calcul" || assistant || (data?.takeoff?.status === "draft" && !archived && !lotsAConfirmer(data.takeoff) && suggestionsAProposer(data.takeoff) !== null));
+  const [recalculs, setRecalculs] = useState(0);
+  const etaitPlein = useRef(ecranPlein);
+  const recalculsVus = useRef(0);
+  useEffect(() => {
+    const ferme = etaitPlein.current && !ecranPlein;
+    const recalcule = recalculs !== recalculsVus.current && !ecranPlein;
+    etaitPlein.current = ecranPlein;
+    recalculsVus.current = recalculs;
+    if (!ferme && !recalcule) return;
+    // Après le petit défilement nul de la fermeture du clavier (`useTyping`), qui arrêterait net un défilement doux.
+    const id = window.setTimeout(() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 80);
+    return () => window.clearTimeout(id);
+  }, [ecranPlein, recalculs]);
   const hasList = Boolean(data?.takeoff);
   useEffect(() => {
     onHasList?.(hasList);
@@ -270,6 +287,7 @@ export function ProjectTakeoff({
     // La phrase est passée : un refus d'avant (le contrôle avant l'envoi) n'a plus lieu d'être affiché.
     setActionError(null);
     update(q);
+    setRecalculs((n) => n + 1);
     // Un doute de la fiche chantier : ses choix sont de vrais boutons, comme les autres questions (Greg, 29 novembre 2026).
     return q.message ? { texte: q.message, boutons: q.boutons ?? [] } : null;
   };

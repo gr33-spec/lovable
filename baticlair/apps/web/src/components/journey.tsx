@@ -1347,6 +1347,8 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
 export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string; quantite?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
   // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
   const retourDuChat = useBack("/demandes");
+  // La page derrière ne bouge pas pendant les suggestions (Greg, 14 décembre 2026, iPhone).
+  useEffect(() => figerLaPage(), []);
   return (
     <div role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat onFermer={retourDuChat} />

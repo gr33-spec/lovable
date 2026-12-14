@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { devices, expect, test, type Locator, type Page } from "@playwright/test";
 import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
@@ -4379,4 +4379,35 @@ test("le rampant se demande une seule fois pour tout le chantier, même après �
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
   const posees = await repondreAuxQuestions(page, (q) => (/rampant|bacs/i.test(q) ? "Je ne sais pas" : /ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
   expect(posees.filter((q) => /rampant|bacs/i.test(q))).toHaveLength(1);
+});
+
+test.describe("format Safari iPhone", () => {
+  test.use({ viewport: devices["iPhone 13"].viewport, userAgent: devices["iPhone 13"].userAgent, isMobile: true, hasTouch: true });
+  test("JAMAIS PERDU AU MILIEU (Greg, 14 décembre 2026, iPhone) : les suggestions ne font pas bouger la page ; après « Continuer », puis après l'assistant, le haut de la liste revient", async ({ page }) => {
+    await signUp(page);
+    await page.goto("/chantiers/nouveau?mode=assistant");
+    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+    await repondreAuxQuestions(page, () => null, true);
+    const carte = carteSuggestions(page);
+    await expect(carte).toBeVisible();
+    const y = () => page.evaluate(() => Math.round(window.scrollY));
+    // Ce que fait Safari : la page derrière la fenêtre défile (clavier, glissé au bout des cases).
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+    for (const n of [/^Naissances de gouttière/, /^Talons de gouttière/]) await carte.locator("label").filter({ hasText: n }).first().tap();
+    await carte.getByRole("button", { name: "Continuer" }).tap();
+    await repondreAuxQuestions(page, () => null, true).catch(() => null);
+    const liste = page.getByRole("region", { name: "Liste des fournitures" });
+    await expect(liste).toBeVisible({ timeout: 60_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(1500);
+    await expect.poll(y, { timeout: 5_000 }).toBe(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    await expect(liste.getByRole("button", { name: /^Modifier la ligne : / }).first()).toBeInViewport();
+    // Après l'assistant de la liste (une phrase qui recalcule) : de nouveau le haut.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    expect(await y()).toBeGreaterThan(300);
+    await page.getByRole("button", { name: "Modifier avec Mobiiz" }).tap();
+    await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
+    await expect.poll(y, { timeout: 5_000 }).toBe(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  });
 });
