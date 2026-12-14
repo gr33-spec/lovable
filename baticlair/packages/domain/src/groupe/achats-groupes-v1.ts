@@ -34,7 +34,7 @@ export const libelleLot = (lot: LotV1) => LOTS_V1.find((l) => l.id === lot)!.lib
  * et au routage des négoces. Aucune donnée réécrite : le lot rangé n'a jamais changé. La table reste, vide, pour un
  * éventuel sous-lot futur.
  */
-export const LOT_PARENT_V1: Readonly<Partial<Record<LotV1, LotV1>>> = {};
+const LOT_PARENT_V1: Readonly<Partial<Record<LotV1, LotV1>>> = {};
 /** Les lots d'un filtre : lui, puis ses sous-lots s'il en a (aucun à ce jour). */
 export const lotsComprisV1 = (lot: LotV1): LotV1[] => [lot, ...LOTS_V1.map((l) => l.id).filter((id) => LOT_PARENT_V1[id] === lot)];
 
@@ -55,7 +55,7 @@ const MOTS_DES_LOTS: readonly [LotV1, RegExp][] = [
 const texteDe = (designation: string) => ` ${normalizeText(designation.replace(/m²/g, "m2")).replace(/[^a-z0-9.,×*]+/g, " ").replace(/\s+/g, " ")} `;
 
 /** Le lot d'une ligne, lu dans sa désignation (saisie manuelle comprise) ; l'artisan le corrige ligne par ligne. */
-export function lotDeLaLigne(designation: string): LotV1 {
+function lotDeLaLigne(designation: string): LotV1 {
   const t = texteDe(designation);
   return MOTS_DES_LOTS.find(([, re]) => re.test(t))?.[0] ?? "divers";
 }
@@ -89,7 +89,7 @@ export interface OptionV1 {
   valeur: string;
   libelle: string;
 }
-export interface CaracteristiqueV1 {
+interface CaracteristiqueV1 {
   attribut: string;
   libelle: string;
   feminin: boolean;
@@ -107,13 +107,12 @@ export interface CaracteristiqueV1 {
  * Les deux réponses d'une caractéristique recommandée qui ne sont pas une valeur : jamais une valeur « standard »
  * inventée, seulement ce que l'artisan choisit de laisser au fabricant ou de dire plus tard.
  */
-export const VALEUR_STANDARD = "standard";
+const VALEUR_STANDARD = "standard";
 export const VALEUR_A_PRECISER = "apreciser";
 const VALEURS_OUVERTES: readonly OptionV1[] = [
   { valeur: VALEUR_STANDARD, libelle: "Standard fabricant" },
   { valeur: VALEUR_A_PRECISER, libelle: "À préciser" },
 ];
-export const estValeurOuverte = (v: string | undefined | null) => v === VALEUR_STANDARD || v === VALEUR_A_PRECISER;
 /**
  * AUCUN CONDITIONNEMENT ÉCRIT PAR MOBIIZ (Greg, 30 novembre 2026, capture iPhone « Combien de palettes de 480 pièces ? ») :
  * une palette d'ardoises, une botte de liteaux, un paquet de voliges n'ont pas de taille fixe (carrière, format, négoce).
@@ -507,7 +506,7 @@ const UNITES_LUES: readonly [RegExp, string][] = [
   [/^(pot|pots|seau|seaux|bidon|bidons)$/, "pot"],
 ];
 /** Le code d'une unité écrite (« Palettes » → palette, « ml » → m, « m² » → m2) ; null si inconnue. */
-export function codeUnite(unite: string): string | null {
+function codeUnite(unite: string): string | null {
   return lireUnite(unite)?.code ?? null;
 }
 
@@ -515,7 +514,7 @@ export function codeUnite(unite: string): string | null {
  * L'unité écrite et, si elle le dit, son contenu (« longueurs de 4 m » → longueur de 4 ; « couronnes de 100 m » →
  * couronne de 100). Ce contenu reste une proposition : l'artisan le confirme toujours.
  */
-export function lireUnite(unite: string): { code: string; contenu: number | null } | null {
+function lireUnite(unite: string): { code: string; contenu: number | null } | null {
   const u = normalizeText(unite.replace(/m²/g, "m2")).replace(/\.$/, "").trim();
   const avec = /^(longueurs?|couronnes?|bottes?|rouleaux?|palettes?|pots?|seaux?|bidons?) de (\d+(?:[.,]\d+)?) ?(m|m2|ml|pieces?|u|l|litres?)?$/.exec(u);
   if (avec) {
@@ -531,7 +530,7 @@ export function lireUnite(unite: string): { code: string; contenu: number | null
  * « pots de 15 L » pour une peinture en litres) : le contenu ÉCRIT, jamais une taille supposée par Mobiiz (Greg,
  * 30 novembre 2026). « palettes » seul, ou un contenu dans une autre unité, ne se convertit pas : null.
  */
-export function contenuEcritDansLUnite(p: ProduitV1, unite: string): number | null {
+function contenuEcritDansLUnite(p: ProduitV1, unite: string): number | null {
   const u = normalizeText(unite.replace(/m²/g, "m2")).replace(/\.$/, "").trim();
   const avec = /^[a-z]+ de (\d+(?:[.,]\d+)?) ?([a-z0-9]+)$/.exec(u);
   if (!avec) return null;
@@ -540,7 +539,7 @@ export function contenuEcritDansLUnite(p: ProduitV1, unite: string): number | nu
 }
 
 /** L'unité écrite est-elle l'unité de référence du produit, un de ses conditionnements, ou aucune des deux ? */
-export function uniteDuProduit(p: ProduitV1, unite: string): { sorte: "reference" } | { sorte: "conditionnement"; conditionnement: ConditionnementV1 } | null {
+function uniteDuProduit(p: ProduitV1, unite: string): { sorte: "reference" } | { sorte: "conditionnement"; conditionnement: ConditionnementV1 } | null {
   const code = codeUnite(unite);
   if (!code) return null;
   if (code === p.unite.code) return { sorte: "reference" };
@@ -549,7 +548,7 @@ export function uniteDuProduit(p: ProduitV1, unite: string): { sorte: "reference
 }
 
 /** La quantité dans l'unité de référence du produit (un ancien besoin saisi en conditionnement : quantité × contenu). */
-export const quantiteReference = (quantite: number, parUnite: number | null) => Math.round(quantite * (parUnite ?? 1) * 1000) / 1000;
+const quantiteReference = (quantite: number, parUnite: number | null) => Math.round(quantite * (parUnite ?? 1) * 1000) / 1000;
 
 const nf = (n: number, decimales = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: Math.max(decimales, 3) }).replace(/ | /g, " ");
 const uniteEcrite = (u: Pick<UniteV1, "singulier" | "pluriel">, n: number) => (Math.abs(n) >= 2 ? u.pluriel : u.singulier);
@@ -565,10 +564,10 @@ export function quantiteAvecConversion(p: ProduitV1, quantite: number, condition
 
 /* ------------------------------------------------------------------------------- le circuit d'une ligne */
 
-export const CIRCUITS = ["libre", "surveillee", "demande_individuelle", "achat_groupe", "commandee"] as const;
-export type CircuitLigne = (typeof CIRCUITS)[number];
+const CIRCUITS = ["libre", "surveillee", "demande_individuelle", "achat_groupe", "commandee"] as const;
+type CircuitLigne = (typeof CIRCUITS)[number];
 
-export interface FaitsCircuit {
+interface FaitsCircuit {
   demandeEnvoyee: boolean;
   commandee: boolean;
   enRecherche: boolean;
@@ -577,7 +576,7 @@ export interface FaitsCircuit {
 }
 
 /** Le circuit d'une ligne : une commande l'emporte, puis l'achat groupé, la demande individuelle, la surveillance. */
-export function circuitDeLigne(f: FaitsCircuit): CircuitLigne {
+function circuitDeLigne(f: FaitsCircuit): CircuitLigne {
   if (f.commandee) return "commandee";
   if (f.dansUnAchatGroupe) return "achat_groupe";
   if (f.demandeEnvoyee) return "demande_individuelle";
@@ -585,8 +584,8 @@ export function circuitDeLigne(f: FaitsCircuit): CircuitLigne {
   return "libre";
 }
 
-export type ActionCircuit = "rejoindre_achat_groupe" | "envoyer_demande_individuelle";
-export type VerdictCircuit = { permis: true; arreterSurveillance?: boolean } | { permis: false; raison: CircuitLigne; message: string };
+type ActionCircuit = "rejoindre_achat_groupe" | "envoyer_demande_individuelle";
+type VerdictCircuit = { permis: true; arreterSurveillance?: boolean } | { permis: false; raison: CircuitLigne; message: string };
 
 /**
  * LES DEUX CIRCUITS SONT LIBRES (RÈGLE CHANGÉE, Greg, 7 décembre 2026 : « une ligne mise au groupé peut AUSSI partir chez
@@ -608,9 +607,9 @@ export function peutCircuit(f: FaitsCircuit, action: ActionCircuit, designation 
 
 /* ---------------------------------------------------------------- le classement des lignes d'un quantitatif */
 
-export type MentionLigneV1 = "recommande" | "compatible" | "a_preciser" | "demande_individuelle" | "deja_groupe" | "commandee" | "non_ouvert";
+type MentionLigneV1 = "recommande" | "compatible" | "a_preciser" | "demande_individuelle" | "deja_groupe" | "commandee" | "non_ouvert";
 
-export const TEXTES_MENTION: Readonly<Record<MentionLigneV1, string>> = {
+const TEXTES_MENTION: Readonly<Record<MentionLigneV1, string>> = {
   recommande: "Recommandé pour un achat groupé",
   compatible: "Compatible avec un achat groupé",
   a_preciser: "À préciser",
@@ -620,7 +619,7 @@ export const TEXTES_MENTION: Readonly<Record<MentionLigneV1, string>> = {
   non_ouvert: "Pas encore ouvert aux achats groupés",
 };
 
-export interface LigneClasseeV1 {
+interface LigneClasseeV1 {
   lot: LotV1;
   lotLu: LotV1;
   produit: { type: string; nom: string; cle: string | null; attributs: Record<string, string>; manquantes: { attribut: string; libelle: string }[]; /** Recommandé, pas encore dit : jamais bloquant. */ aPreciser: { attribut: string; libelle: string }[] } | null;
@@ -679,7 +678,7 @@ export function classerLigneV1(l: { designation: string; quantite: number; unite
 
 /* ------------------------------------------------------------------------------- le cycle de l'achat groupé */
 
-export const ETATS_ACHAT_V1 = ["ouvert", "preparation", "consultation", "offre_verification", "offre_a_examiner", "renegociation", "annule"] as const;
+const ETATS_ACHAT_V1 = ["ouvert", "preparation", "consultation", "offre_verification", "offre_a_examiner", "renegociation", "annule"] as const;
 export type EtatAchatV1 = (typeof ETATS_ACHAT_V1)[number];
 
 /** « Offre acceptée » et le second tour sont des états FUTURS : absents de la table, donc impossibles à atteindre. */
@@ -693,7 +692,7 @@ const TRANSITIONS_ACHAT_V1: Readonly<Record<EtatAchatV1, readonly EtatAchatV1[]>
   annule: [],
 };
 
-export const ETATS_BESOIN_V1 = ["indicatif", "confirme", "reconfirme", "retire"] as const;
+const ETATS_BESOIN_V1 = ["indicatif", "confirme", "reconfirme", "retire"] as const;
 export type EtatBesoinV1 = (typeof ETATS_BESOIN_V1)[number];
 
 const TRANSITIONS_BESOIN_V1: Readonly<Record<EtatBesoinV1, readonly EtatBesoinV1[]>> = {
@@ -708,14 +707,11 @@ export function transitionV1(objet: "achat" | "besoin", de: string, vers: string
   const table = (objet === "achat" ? TRANSITIONS_ACHAT_V1 : TRANSITIONS_BESOIN_V1) as Record<string, readonly string[]>;
   return (table[de] ?? []).includes(vers);
 }
-
-/** Les états où un besoin compte encore (il tient sa ligne de quantitatif). */
-export const BESOIN_ACTIF_V1: readonly EtatBesoinV1[] = ["indicatif", "confirme", "reconfirme"];
 /** Les états d'achat où la consultation est partie : le volume reconfirmé a été transmis aux négoces. */
-export const ACHAT_TRANSMIS_V1: readonly EtatAchatV1[] = ["consultation", "offre_verification", "offre_a_examiner", "renegociation"];
+const ACHAT_TRANSMIS_V1: readonly EtatAchatV1[] = ["consultation", "offre_verification", "offre_a_examiner", "renegociation"];
 
-export type ActionBesoinV1 = "modifier_quantite" | "modifier_date" | "retirer" | "reconfirmer" | "confirmer";
-export type VerdictBesoinV1 = { permis: true; vers?: EtatBesoinV1; transmis: boolean } | { permis: false; raison: string; message: string };
+type ActionBesoinV1 = "modifier_quantite" | "modifier_date" | "retirer" | "reconfirmer" | "confirmer";
+type VerdictBesoinV1 = { permis: true; vers?: EtatBesoinV1; transmis: boolean } | { permis: false; raison: string; message: string };
 
 /**
  * Ce que l'artisan peut faire de son besoin, selon l'état de l'achat et du besoin. Modifier ne retire jamais ; après la
@@ -750,7 +746,7 @@ export const apresCloture = (statut: EtatBesoinV1): EtatBesoinV1 => (statut === 
 
 /* -------------------------------------------------------------------------------------- statuts affichés */
 
-export type CodeStatutV1 =
+type CodeStatutV1 =
   | "besoin_indicatif"
   | "besoin_confirme"
   | "preparation"
@@ -800,7 +796,7 @@ export function statutAfficheV1(a: { statut: EtatAchatV1 }, b: { statut: EtatBes
 // place du volume (à une ou deux, le total laisserait deviner la quantité de l'autre). Avant (15 novembre) : dès la
 // première publication ; avant encore : 5 entreprises. Le nombre d'entreprises se voit toujours, jamais leurs noms (28 novembre 2026).
 export const SEUIL_ENTREPRISES_VOLUMES = 3;
-export const PHRASE_REGROUPEMENT = "Groupé en cours";
+const PHRASE_REGROUPEMENT = "Groupé en cours";
 
 /**
  * QUI PARTICIPE : ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre, les noms se voyaient, sauf
@@ -835,9 +831,6 @@ export function volumesV1(besoins: readonly { companyId: string; statut: EtatBes
   };
 }
 
-/** Gardée pour les anciens écrans ; plus jamais affichée : les volumes se voient dès la première entreprise (lot H). */
-export const PHRASE_SOUS_5 = "D'autres entreprises se positionnent. Les volumes seront visibles à partir de 5 entreprises.";
-
 /** L'unité d'affichage d'un achat : son conditionnement confirmé (« palettes »), sinon l'unité de référence. */
 export interface AffichageV1 {
   unite: Pick<UniteV1, "singulier" | "pluriel" | "feminin">;
@@ -862,74 +855,19 @@ export function phrasesVolumesV1(v: VolumesV1, achat: { statut: EtatAchatV1 }, a
     return { principale: `${q(v.confirmes)} de besoins confirmés par ${v.entreprises} entreprise${v.entreprises > 1 ? "s" : ""}`, sous: "À reconfirmer avant consultation", indicatif };
   return { principale: `${q(v.reconfirmes)} confirmé${e} pour la consultation`, sous: null, indicatif };
 }
-
-/* ------------------------------------------------------------------------------------ la compatibilité */
-
-/** L'écart de date toléré entre un besoin et la date de l'achat groupé. */
-export const TOLERANCE_DATE_JOURS = 14;
-/**
- * Le délai minimal entre aujourd'hui et la date de besoin pour ouvrir un achat. RÈGLE CHANGÉE (Greg, 15 novembre 2026,
- * lot E) : avant, 21 jours fixes ; maintenant 7 jours, le temps réel du circuit : 3 jours ouverts aux autres entreprises,
- * 1 jour pour reconfirmer (`PREPARATION_HEURES.min`), puis la consultation des négoces et l'offre. En dessous de
- * `DELAI_CONSEILLE_JOURS`, la demande est dite « urgente », sans promesse.
- */
-export const DELAI_MIN_JOURS = 7;
-export const DELAI_CONSEILLE_JOURS = 21;
-/** L'achat reste ouvert jusqu'à 18 jours avant la date de besoin (le 2 janvier pour un besoin du 20 janvier) ; pour une date plus proche, 3 jours. */
-export const OUVERT_AVANT_BESOIN_JOURS = 18;
-export const OUVERT_MIN_JOURS = 3;
+const DELAI_CONSEILLE_JOURS = 21;
 export const PHRASE_BESOIN_URGENT = "Date proche : les autres entreprises auront peu de temps pour te rejoindre, et une offre n'est pas garantie.";
 /** La date de besoin est-elle proche (moins de 21 jours) ? L'achat s'ouvre quand même. */
 export const besoinUrgentV1 = (dateBesoin: Date, maintenant: Date) => jour(dateBesoin) - jour(maintenant) < DELAI_CONSEILLE_JOURS;
 
 const JOUR = 86_400_000;
 const jour = (d: Date) => Math.floor(d.getTime() / JOUR);
-
-export type DifferenceV1 = "produit" | "zone" | "reception" | "date" | "ferme";
 export const RAISONS_NE_CONVIENT_PAS = [
   { id: "date", libelle: "Ma date de besoin est différente" },
   { id: "reception", libelle: "Livraison ou retrait différent" },
   { id: "produit", libelle: "Une caractéristique du produit est différente" },
 ] as const;
 export const PHRASE_BESOIN_IDENTIQUE = "Ce besoin est identique : rejoins cet achat groupé pour ne pas diviser les volumes.";
-
-/** Les différences RÉELLES entre un besoin et un achat ; vide = compatible (il faut le rejoindre, jamais en ouvrir un second). */
-export function differencesV1(
-  achat: { cle: string; departement: string; reception: string; dateBesoin: Date; statut: EtatAchatV1; ouvertJusquau: Date },
-  besoin: { cle: string; departement: string; reception: string; dateBesoin: Date },
-  maintenant: Date,
-): DifferenceV1[] {
-  const d: DifferenceV1[] = [];
-  if (achat.cle !== besoin.cle) d.push("produit");
-  if (achat.departement !== besoin.departement) d.push("zone");
-  if (achat.reception !== besoin.reception) d.push("reception");
-  if (Math.abs(jour(achat.dateBesoin) - jour(besoin.dateBesoin)) > TOLERANCE_DATE_JOURS) d.push("date");
-  if (achat.statut !== "ouvert" || achat.ouvertJusquau <= maintenant) d.push("ferme");
-  return d;
-}
-
-/** Jusqu'à quand un nouvel achat reste ouvert, ou la raison du refus (date trop proche). */
-export function ouvertureV1(dateBesoin: Date, maintenant: Date): { ok: true; ouvertJusquau: Date } | { ok: false; message: string } {
-  const delai = jour(dateBesoin) - jour(maintenant);
-  if (delai < DELAI_MIN_JOURS)
-    return { ok: false, message: `Pour un achat groupé, choisis une date de besoin au moins ${DELAI_MIN_JOURS} jours après aujourd'hui : il faut le temps de consulter les négoces.` };
-  // 18 h, heure de Paris (17 h UTC en hiver), 18 jours avant la date de besoin ; pour une date proche, 3 jours ouverts.
-  const avant = Math.min(OUVERT_AVANT_BESOIN_JOURS, delai - OUVERT_MIN_JOURS);
-  const fin = new Date((jour(dateBesoin) - avant) * JOUR + 17 * 3_600_000);
-  return { ok: true, ouvertJusquau: fin };
-}
-
-/* ---------------------------------------------------------------------- la préparation de la consultation */
-
-export const PREPARATION_HEURES = { defaut: 72, min: 24, max: 120 } as const;
-export const RAPPEL_AVANT_HEURES = 24;
-
-export function preparationV1(maintenant: Date, heures: number = PREPARATION_HEURES.defaut): { ok: true; reconfirmerAvant: Date; rappelLe: Date } | { ok: false; message: string } {
-  if (!Number.isFinite(heures) || heures < PREPARATION_HEURES.min || heures > PREPARATION_HEURES.max)
-    return { ok: false, message: `La préparation dure de ${PREPARATION_HEURES.min} heures à ${PREPARATION_HEURES.max / 24} jours.` };
-  const reconfirmerAvant = new Date(maintenant.getTime() + heures * 3_600_000);
-  return { ok: true, reconfirmerAvant, rappelLe: new Date(reconfirmerAvant.getTime() - RAPPEL_AVANT_HEURES * 3_600_000) };
-}
 
 /* --------------------------------------------------------------------------------- modifier et retirer */
 
@@ -940,15 +878,8 @@ export const MOTIFS_V1 = [
   { id: "autre", libelle: "Autre", geste: "retirer" },
 ] as const;
 export type MotifV1 = (typeof MOTIFS_V1)[number]["id"];
-export const MOTIFS_RETRAIT_V1 = MOTIFS_V1.filter((m) => m.geste === "retirer").map((m) => m.id);
 export const PHRASE_MODIFICATION_TRANSMISE = "Les nouvelles informations seront transmises aux négoces concernés.";
 export const PHRASE_RETRAIT_TRANSMIS = "Retirer ton besoin modifiera les volumes déjà transmis.";
-
-/** Bêta : 3 retraits tardifs (après l'envoi de la consultation) → un rappel ; au-delà, une vérification manuelle ; jamais de suspension. */
-export function suiviRetraitsTardifs(n: number): "aucun" | "rappel" | "verification_manuelle" {
-  if (n > 3) return "verification_manuelle";
-  return n === 3 ? "rappel" : "aucun";
-}
 
 /* ---------------------------------------------------------------------------------------- les phrases */
 
@@ -960,86 +891,7 @@ export const HABILITATIONS_V1 = [
   { id: "dirigeant", libelle: "Dirigeant" },
   { id: "autorise", libelle: "Autorisé à agir pour l'entreprise" },
 ] as const;
-export type HabilitationV1 = (typeof HABILITATIONS_V1)[number]["id"];
-
-/* -------------------------------------------------------------------------------------------- l'offre */
-
-export interface OffreV1 {
-  fournisseur: string | null;
-  prixUnitaireHt: number | null;
-  livraisonHt: number | null;
-  tvaPct: number;
-  delai: string | null;
-  lieu: string | null;
-  paiement: string | null;
-  validite: string | null;
-  annulation: string | null;
-}
-const CHAMPS_OFFRE: readonly [keyof OffreV1, string][] = [
-  ["fournisseur", "fournisseur"],
-  ["prixUnitaireHt", "prix unitaire"],
-  ["livraisonHt", "frais de livraison"],
-  ["delai", "délai"],
-  ["lieu", "lieu de livraison ou de retrait"],
-  ["paiement", "conditions de paiement"],
-  ["validite", "validité"],
-  ["annulation", "conditions d'annulation"],
-];
-
-/** Une offre complète a toutes ses informations obligatoires ; sinon « Offre reçue — vérification en cours ». */
-export function manquesOffreV1(o: OffreV1): string[] {
-  return CHAMPS_OFFRE.filter(([k]) => {
-    const v = o[k];
-    return v === null || v === undefined || (typeof v === "string" && !v.trim());
-  }).map(([, l]) => l);
-}
 
 // Recette du 13 novembre 2026 (G7) : 7 × 1,275 fait 8,93 et non 8,92 (le calcul binaire donnait 8,9249999).
 const centimes = (n: number) => Math.round(Number((n * 100).toPrecision(12))) / 100;
 export const euros = (n: number) => `${nf(centimes(n), 2)} €`;
-
-/** Le détail calculé pour UNE entreprise (sa quantité) : 4 800 × 0,98 € = 4 704,00 € + 45,00 € = 4 749,00 € HT. */
-export function calculOffreV1(quantite: number, o: Pick<OffreV1, "prixUnitaireHt" | "livraisonHt" | "tvaPct">) {
-  const prix = o.prixUnitaireHt ?? 0;
-  const livraison = o.livraisonHt ?? 0;
-  const produits = centimes(quantite * prix);
-  const ht = centimes(produits + livraison);
-  const tva = centimes((ht * o.tvaPct) / 100);
-  const ttc = centimes(ht + tva);
-  return {
-    produits,
-    ht,
-    tva,
-    ttc,
-    lignes: [
-      // Le prix unitaire s'écrit avec ses décimales (0,335 €), sinon « 3 × 0,34 = 1,01 » ne tombe pas juste.
-      `${nf(quantite)} × ${nf(prix, 2)} € = ${euros(produits)}`,
-      `${euros(produits)} + ${euros(livraison)} = ${euros(ht)} HT`,
-      `TVA ${nf(o.tvaPct)} % ${euros(tva)}`,
-      `${euros(ttc)} TTC`,
-    ],
-  };
-}
-
-/* ------------------------------------------------------------------------------------------- À faire */
-
-export interface ActionAFaireV1 {
-  cle: string;
-  texte: string;
-  href: string;
-  avant: Date | null;
-}
-
-/** Les actions des achats groupés pour « À faire » (la source de référence ; l'e-mail ne fait que rappeler). */
-export function actionsAFaireV1(besoins: readonly { id: string; nom: string; quantite: string; statut: EtatBesoinV1; achat: { statut: EtatAchatV1; reconfirmerAvant: Date | null; offreAvant: Date | null } }[], maintenant: Date): ActionAFaireV1[] {
-  const out: ActionAFaireV1[] = [];
-  for (const b of besoins) {
-    const href = `/achats-groupes/besoins/${b.id}`;
-    if (b.statut === "retire" || b.achat.statut === "annule") continue;
-    if (b.achat.statut === "preparation" && (b.statut === "confirme" || b.statut === "indicatif") && (!b.achat.reconfirmerAvant || b.achat.reconfirmerAvant > maintenant))
-      out.push({ cle: `ag-reconfirmer:${b.id}`, texte: `Reconfirme ta quantité : ${b.nom} · ${b.quantite}`, href, avant: b.achat.reconfirmerAvant });
-    else if (b.achat.statut === "offre_a_examiner" && b.statut === "reconfirme") out.push({ cle: `ag-offre:${b.id}`, texte: `Offre à examiner : ${b.nom} · ${b.quantite}`, href, avant: b.achat.offreAvant });
-    else if (b.achat.statut === "ouvert" && b.statut === "indicatif") out.push({ cle: `ag-confirmer:${b.id}`, texte: `Confirme ton besoin : ${b.nom} · ${b.quantite}`, href, avant: null });
-  }
-  return out.sort((x, y) => (x.avant?.getTime() ?? Infinity) - (y.avant?.getTime() ?? Infinity));
-}

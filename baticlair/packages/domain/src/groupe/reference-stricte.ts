@@ -13,7 +13,7 @@ import type { FamilleGroupe } from "./groupe.js";
  * regroupement.
  */
 
-export type AttributReference = "format" | "epaisseur" | "largeur" | "origine" | "qualite" | "marque" | "aspect" | "conditionnement" | "teinte" | "finition" | "reference" | "gamme" | "matiere" | "developpe" | "modele";
+type AttributReference = "format" | "epaisseur" | "largeur" | "origine" | "qualite" | "marque" | "aspect" | "conditionnement" | "teinte" | "finition" | "reference" | "gamme" | "matiere" | "developpe" | "modele";
 
 interface TypeGroupable {
   type: string;
@@ -119,7 +119,7 @@ function mesuresMm(texteSansFormats: string): number[] {
   return [...texteSansFormats.matchAll(/(\d{1,4}(?:[.,]\d+)?) ?mm\b/g)].map((m) => nombre(m[1]!));
 }
 
-export interface ReferenceStricte {
+interface ReferenceStricte {
   type: string;
   famille: FamilleGroupe;
   /** La clé du regroupement : deux lignes ne se regroupent que sur une clé IDENTIQUE. */
@@ -129,7 +129,7 @@ export interface ReferenceStricte {
   attributs: Partial<Record<AttributReference, string>>;
 }
 
-export type RefusReference = "accessoire" | "type_inconnu" | "attribut_manquant" | "ambigu";
+type RefusReference = "accessoire" | "type_inconnu" | "attribut_manquant" | "ambigu";
 
 /**
  * La référence stricte d'une ligne, ou la raison du refus. Jamais un rapprochement approché.
@@ -262,6 +262,3 @@ function referenceDepuis(typeNom: string, attributs: Partial<Record<AttributRefe
     .join(" ");
   return { ok: true, reference: { type: type.type, famille: type.famille, cle, libelle: lisible, attributs } };
 }
-
-/** Les types groupables d'une famille (pour l'admin et la doc). */
-export const typesGroupables = (famille?: string) => TYPES.filter((t) => !famille || t.famille === famille).map((t) => ({ type: t.type, libelle: t.libelle, famille: t.famille, requis: t.requis }));

@@ -1,4 +1,4 @@
-import { LISTES_PREPAREES_OFFERTES, PHRASE_LECTURES_EPUISEES, TARIFS, argumentTarif } from "@baticlair/domain";
+import { LISTES_PREPAREES_OFFERTES, TARIFS, argumentTarif } from "@baticlair/domain";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/platform/config/config.js";
 
@@ -23,7 +23,7 @@ describe("les tarifs, dits clairement", () => {
   });
 
   it("le paywall dit ce qui reste gratuit", () => {
-    expect(PHRASE_LECTURES_EPUISEES).toContain("c'est gratuit");
+    expect(TARIFS.paywallListes).toContain("c'est gratuit");
     // Achats groupés 100 % gratuits (Greg, 28 novembre 2026) : la phrase ne demande plus jamais de payer pour eux.
     expect(TARIFS.paywallAchatGroupe).toBe("Les achats groupés sont gratuits : tu participes et tu vois le négoce retenu sans abonnement. Pro ajoute l'analyse de tes devis, photos et listes.");
   });

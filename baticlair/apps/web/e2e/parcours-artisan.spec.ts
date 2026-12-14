@@ -3609,6 +3609,29 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
 });
 
+test("dictée sans IA (Greg, 14 décembre 2026) : « IA indisponible » s'affiche AVANT tout traitement, aucune liste n'est créée", async ({ page }) => {
+  await fausseDicteeContinue(page, ["55 m² d'ardoise 32 22 à Paimpol"]);
+  await signUp(page);
+  // L'IA est hors budget : la remise au propre le dit, et aucune création de liste ne doit partir.
+  let creations = 0;
+  await page.route("**/v1/quantitatifs/dictee/au-propre", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ texte: "55 m² d'ardoise 32 22 à Paimpol", versLeMoteur: false, cause: "budget", iaIndisponible: "L'IA de Mobiiz est en pause jusqu'à minuit." }) }),
+  );
+  await page.route(/\/v1\/quantitatifs(\?.*)?$/, (r) => (r.request().method() === "POST" ? (creations++, r.abort()) : r.fallback()));
+  await page.goto("/chantiers/nouveau");
+  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const voix = ecran.getByRole("region", { name: "À la voix" });
+  await voix.getByRole("button", { name: "Parler" }).click();
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
+  // Dès l'arrêt, avant toute liste : la saisie à la main s'ouvre avec la phrase qui dit pourquoi.
+  await expect(page).toHaveURL(/ia=budget/);
+  await expect(page.getByText(/L'IA de Mobiiz est en pause jusqu'à minuit\./)).toBeVisible();
+  await expect(page.getByText(/Je lis ton chantier|Je calcule ta liste/)).toHaveCount(0);
+  expect(creations).toBe(0);
+});
+
 test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « châtia » remis au propre, puis questions, calcul, suggestions et une liste sans aucun m²", async ({ page }) => {
   await fausseDicteeContinue(page, ["je dois environ 50 m² d'ardoise 32x22, j'ai une gouttière bandeau avec les crochets, gouttière bandeau de 25, et je dois prévoir également deux châtia"]);
   await signUp(page);
