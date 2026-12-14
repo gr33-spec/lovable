@@ -4,7 +4,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
-import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle } from "../lecture/dictee.js";
+import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
@@ -107,7 +107,7 @@ export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier
   // Le texte remis au propre par l'IA (« Ce que j'ai compris », une ligne par article) : chaque ligne passe seule, dans la forme
   // du comptoir (`uneLigneUnArticle` : « longueur 17 m, rampant 5,50 m » donne la surface du toit avant que le rampant parte aux
   // données) ; les lignes ne se recollent jamais (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026).
-  const physiques = brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l));
+  const physiques = leMemeArticleRedit(ref, brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l)));
   if (physiques.length >= 2) {
     const donnees: Record<string, EngineAnswer> = {};
     const lignes = physiques.map((l) => {

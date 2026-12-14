@@ -528,6 +528,16 @@ export function planDeLecture(
       if (found) input.params[p.key] = found;
     }
   }
+  // UNE DONNÉE DE GROUPE ÉCRITE UNE FOIS VAUT POUR TOUT LE GROUPE (Greg, 14 décembre 2026 : « une information dite ne se
+  // redemande jamais ») : « Velux SK06 + raccord pour tuiles » dit la couverture de TOUTES les fenêtres du devis (le volet
+  // d'une autre ligne ne la redemande plus). Seulement si le devis n'en écrit qu'une valeur : deux valeurs restent à chacun.
+  for (const p of ref.workItems.flatMap((w) => w.params.filter((x) => x.groupe).map((x) => ({ w, x })))) {
+    const duGroupe = [...inputs.values()].filter((i) => baseOf(i.workItemId) === p.w.id);
+    const valeurs = [...new Set(duGroupe.flatMap((i) => (i.params[p.x.key] ? [String(i.params[p.x.key]!.value)] : [])))];
+    if (valeurs.length !== 1) continue;
+    const source = duGroupe.find((i) => i.params[p.x.key])!.params[p.x.key]!;
+    for (const i of duGroupe) if (!i.params[p.x.key]) i.params[p.x.key] = source;
+  }
   return { lines: plans, inputs: [...inputs.values()], context, characteristicsBySlot: {}, conflicts: [], contradictions: [] };
 }
 
@@ -776,6 +786,8 @@ const motsCourts = (t: string) => {
   return m.length <= 4 ? m.join(" ") : `${m.slice(0, 4).join(" ")}…`;
 };
 export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
+/** Une ligne que l'artisan a gardée telle qu'il l'a dite (« Garder tel quel », 14 décembre 2026) : le négoce la chiffrera. */
+export const LIGNE_GARDEE = "Gardée telle que tu l'as dite : ton négoce la chiffrera.";
 export const SUGGESTIONS_KEY = "suggestions:choisies";
 /**
  * Faux couvreur D46-r12 (5 décembre 2026 : « mets-moi aussi les contre-liteaux, l'écran, les pointes et les clous », puis
@@ -1952,11 +1964,12 @@ function ecranDeLectureBrut(input: {
   // Ni une ligne dont un article a bien été lu et attend seulement une réponse (recette en ligne du 19 novembre 2026).
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
-  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
   // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
-    .filter((l) => l.ligne.dite && !answers[cleDuMotInconnu(l.ligne.designation)])
+    // Ni une ligne déjà réglée : par la réponse de ce chantier, par celle de l'entreprise (mémoire), ou gardée telle quelle.
+    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && !input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)])
     .map((l) => ({ key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] }));
   doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
   const dites = new Set(oubliees.map((l) => l.id));
@@ -1984,7 +1997,25 @@ function ecranDeLectureBrut(input: {
     });
     return dites.length ? { ...b, hypotheses: [...new Set([...dites, ...(b.hypotheses ?? [])])] } : b;
   }) };
-  return { plan, validation, roles, view, purchase: avecLexique, questions, lignes, sansFourniture, suggestions };
+  // UNE QUESTION N'EST JAMAIS POSÉE DEUX FOIS (Greg, 14 décembre 2026 : « une information dite ne se redemande jamais »,
+  // « Je ne sais pas » compris). Une donnée répondue pour tout le chantier (`param:X`) ou pour son groupe (`param:X@groupe` :
+  // le raccord de toutes les fenêtres, le pliage de toutes les pièces) ne revient jamais sous l'autre forme. Seule une donnée
+  // propre à UNE pièce ou à UN ouvrage (le développé de la rive, puis celui de la noue) se demande pour chacun.
+  const portee = (k: string) => {
+    const m = /^param:([a-z0-9_]+)(?:@(.+))?$/.exec(k);
+    if (!m) return null;
+    const groupe = m[2] !== undefined && ref.workItems.some((w) => w.params.some((p) => p.key === m[1] && p.groupe?.id === m[2]));
+    return { base: m[1]!, commune: m[2] === undefined || groupe };
+  };
+  const communesRepondues = new Set(Object.keys(answers).flatMap((k) => { const p = portee(k); return p?.commune ? [p.base] : []; }));
+  const deuxFois = (d: { question?: Question | null }) => {
+    const k = d.question?.key;
+    if (!k || k in answers) return false;
+    const p = portee(k);
+    return p !== null && p.commune && communesRepondues.has(p.base);
+  };
+  const finale = avecLexique.questions.some(deuxFois) ? { ...avecLexique, questions: avecLexique.questions.filter((d) => !deuxFois(d)) } : avecLexique;
+  return { plan, validation, roles, view, purchase: finale, questions: questions.filter((q) => !deuxFois({ question: q })), lignes, sansFourniture, suggestions };
 }
 
 /**

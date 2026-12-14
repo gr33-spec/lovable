@@ -1090,6 +1090,10 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
     const ailleurs = toutes.filter((o) => o.ref !== l.ref && preteuse(o)).map((o) => donneesEcrites([p], o.designation)[p.key]).filter((v): v is string => v !== undefined);
     if (new Set(ailleurs).size === 1) donnees[p.key] = ailleurs[0]!;
   }
+  // Une donnée DE GROUPE déjà réglée par le code sur cette ligne (« Velux SK06 + raccord pour tuiles » : la couverture des
+  // fenêtres, lue avant que la ligne ne garde que le nom de la fenêtre) n'est jamais perdue (14 décembre 2026, R7 : la
+  // couverture se redemandait). Seulement les données de groupe : la lecture du modèle ne décide toujours pas du reste.
+  for (const f of l.fournitures) if (f.ouvrage && baseOuvrage(f.ouvrage) === w.id) for (const [k, v] of Object.entries(f.donnees ?? {})) if (w.params.some((p) => p.key === k && p.groupe)) donnees[k] = v;
   Object.assign(donnees, donneesEcrites(w.params, l.designation));
   // La quantité de la ligne mesure déjà l'ouvrage (30 ml d'arêtier) : un détail du texte (« 4 arêtiers de 7,50 m ») ne la
   // remplace jamais (banc du calcul, C11, 21 novembre 2026).

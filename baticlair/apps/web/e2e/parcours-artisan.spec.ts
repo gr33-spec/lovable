@@ -4347,3 +4347,13 @@ test("SAFARI IPHONE (Greg, 13 décembre 2026) : la carte « Suggestions » tient
   // L'ancien texte n'existe plus.
   await expect(page.getByText("Réponds aux questions, puis « Calculer ma liste »")).toHaveCount(0);
 });
+
+// UNE SEULE RÉPONSE VAUT POUR TOUT LE CHANTIER (Greg, 14 décembre 2026) : zinc ET ardoise, « Je ne sais pas » compris.
+test("le rampant se demande une seule fois pour tout le chantier, même après « Je ne sais pas »", async ({ page }) => {
+  await signUp(page);
+  await createProject(page, "Toiture Kervella", "M. Kervella", "2 rue du Port, Lorient");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
+  const posees = await repondreAuxQuestions(page, (q) => (/rampant|bacs/i.test(q) ? "Je ne sais pas" : /ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
+  expect(posees.filter((q) => /rampant|bacs/i.test(q))).toHaveLength(1);
+});

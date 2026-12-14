@@ -1,4 +1,4 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { calculerLaFiche, CERVEAU_SYSTEME, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
@@ -483,6 +483,16 @@ export class QuantitatifsService {
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, lexiqueKey, choisi);
         continue;
       }
+      // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : « « Rives à Noé de… » : c'est quoi ? ». « garder », « retirer », ou
+      // ce que l'artisan écrit sous « Autre » ; la réponse va aussi au lexique de l'entreprise et la question ne revient plus.
+      // Avant (banc vraie IA du 13 décembre 2026) : la réponse n'était pas reçue et la question revenait sans fin.
+      const motKey = r.question.replace(/^engine:/, "");
+      if (motKey.startsWith(MOT_INCONNU_KEY)) {
+        const texte = r.valeur?.trim() ?? "";
+        if (!texte || texte.length > 200) throw validationFailed("Written answer must be 1 to 200 characters", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, motKey, texte);
+        continue;
+      }
       // L'apprentissage (Greg, 24 octobre 2026) : « Annuler » sur une ligne « Ajusté selon tes habitudes ».
       const habitudeKey = r.question.replace(/^engine:/, "");
       if (/^habitude:.{1,200}$/.test(habitudeKey)) {
@@ -912,7 +922,7 @@ function uniteDeLaFiche(trade: string, key: string): string | undefined {
 function cleDeFermeture(d: { key: string; question?: { key: string } | null }): string | null {
   const k = d.key.replace(/^engine:/, "");
   if (k.startsWith(A_PRECISER) && /^a-preciser:[0-9a-f-]{36}$/.test(k)) return k;
-  if (k.startsWith(ORTHOGRAPHE_KEY) || k.startsWith(LEXIQUE_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
+  if (k.startsWith(ORTHOGRAPHE_KEY) || k.startsWith(LEXIQUE_KEY) || k.startsWith(MOT_INCONNU_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
   if (k.startsWith(UNITE_KEY)) return k;
   if ([FORBIDDEN, AI_DOUBT, AI_ADDITION, MISSING_INFO, A_PRECISER, RATIO].some((p) => d.key.startsWith(p))) return null;
   if (!d.question) return null;

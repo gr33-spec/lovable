@@ -4,6 +4,7 @@
  * pièces, fixations en suggestion déjà calculée, accessoire sans questions d'ardoise, mot inconnu en une question.
  */
 import { describe, expect, it } from "vitest";
+import { leMemeArticleRedit } from "../src/lecture/dictee.js";
 import { ROOFING_REFERENTIAL, calculerLaFiche, cleDuMotInconnu, ecranDeLecture, ficheDeLaDictee, lectureDepuisLignes, precisionDeLigne } from "../src/index.js";
 
 const PROPRE = `Couverture ardoise fibrociment losange 40×40, environ 55 m²
@@ -28,7 +29,9 @@ describe("dictée de Greg : ardoise fibres-ciment losangée 40×40, 55 m²", () 
   });
   it("« crochets cosinus » garde ses mots, comptés en pièces, jamais renommés « d'antivent »", () => {
     const c = ligne(/cosinus/);
-    expect(c?.label).toMatch(/^Crochets inox 15 cm crochets cosinus$/);
+    expect(c?.label).toBe("Crochets cosinus inox 15 cm");
+    expect(c?.quantity).toBe("626 pièces");
+    expect(e.purchase.toBuy.filter((b) => /^Crochets/.test(b.label))).toHaveLength(1);
     expect(c?.quantity).toMatch(/pièces$/);
     expect(e.purchase.toBuy.some((b) => /antivent/i.test(b.label))).toBe(false);
   });
@@ -97,5 +100,19 @@ describe("ajout à la main : jamais analysé ni rangé, ligne normale", () => {
       expect(b, label).toMatchObject({ label, quantity: q, state: "ready", parLArtisan: true });
     }
     expect(e.purchase.toQuote.some((q) => q.lineIds.some((l) => l.startsWith("m")))).toBe(false);
+  });
+});
+
+describe("un article nommé deux fois est UNE ligne (Greg, 14 décembre 2026)", () => {
+  it("le texte de l'IA du rejeu : « Crochets inox 15 cm » puis « Crochets cosinus » sur deux lignes → « Crochets cosinus inox 15 cm · 626 pièces »", () => {
+    const IA = "Couverture ardoise fibrociment losangée 40×40, environ 55 m²\nCrochets inox 15 cm\nCrochets cosinus\nGouttière environ 12 m";
+    const e = calculerLaFiche(ROOFING_REFERENTIAL, ficheDeLaDictee(ROOFING_REFERENTIAL, IA), { demanderLaCommune: true });
+    expect(e.purchase.toBuy.filter((b) => /^Crochets/.test(b.label)).map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Crochets cosinus inox 15 cm · 626 pièces"]);
+  });
+  it("deux articles différents qui commencent par le même mot restent deux lignes (« Tuiles HP10 », « Tuiles de rive »)", () => {
+    expect(leMemeArticleRedit(ROOFING_REFERENTIAL, ["Tuiles HP10 90 m2", "Tuiles rive"])).toEqual(["Tuiles HP10 90 m2", "Tuiles rive"]);
+  });
+  it("dans une phrase dictée sans virgule aussi", () => {
+    expect(leMemeArticleRedit(ROOFING_REFERENTIAL, ["ardoise 40 40 55 m2 crochets inox 15 cm crochets cosinus gouttière 12 m"])).toEqual(["ardoise 40 40 55 m2 crochets cosinus inox 15 cm gouttière 12 m"]);
   });
 });

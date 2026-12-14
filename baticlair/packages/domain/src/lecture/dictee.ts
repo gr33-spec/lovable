@@ -401,6 +401,77 @@ export function surfaceDuToitDite(texte: string): string {
     .join("");
 }
 
+const ARTICLES_DU_MOT = new WeakMap<Referential, Map<string, Set<string>>>();
+/** Pour chaque mot qui, à lui seul, nomme un article de la fiche (« cosinus », « rive ») : les articles qu'il nomme. */
+function articlesDuMot(ref: Referential): Map<string, Set<string>> {
+  const deja = ARTICLES_DU_MOT.get(ref);
+  if (deja) return deja;
+  const parMot = new Map<string, Set<string>>();
+  const cle = (w: string) => normalizeText(w).replace(/(?:s|x)$/, "");
+  for (const w of ref.workItems)
+    for (const sl of w.slots)
+      for (const k of [sl.label, ...(sl.keywords ?? [])]) {
+        if (/\s/.test(k.trim())) continue;
+        parMot.set(cle(k), new Set([...(parMot.get(cle(k)) ?? []), `${w.id}/${sl.key}`]));
+      }
+  ARTICLES_DU_MOT.set(ref, parMot);
+  return parMot;
+}
+
+/**
+ * UN ARTICLE NOMMÉ DEUX FOIS EST UN SEUL ARTICLE (Greg, 14 décembre 2026, dictée losange 40×40 : « crochets inox 15 cm,
+ * crochets cosinus » donnait deux lignes, « Crochets inox 15 cm · 626 pièces » et « Crochets cosinus · sans quantité »).
+ * Le même nom redit tout de suite avec UN mot à lui (« crochets cosinus ») est le nom de l'artisan pour cet article : UNE
+ * ligne, son mot d'abord, puis ce qu'il a dit de l'article (« Crochets cosinus inox 15 cm »). Dans la même ligne, ou sur la
+ * ligne suivante quand elle n'a que ces deux mots. Jamais quand le mot redit nomme un ouvrage ou un article de la fiche
+ * (« Tuiles HP10 », puis « Tuiles de rive » : deux articles).
+ */
+export function leMemeArticleRedit(ref: Referential, lignes: readonly string[]): string[] {
+  const cle = (w: string) => normalizeText(w).replace(/(?:s|x)$/, "");
+  // Un mot à lui (« cosinus ») : jamais un mot qui nomme un ouvrage, un article ou une famille de la fiche (« rive »,
+  // « faîtière », « ardoise »), ni un petit mot, ni un nombre.
+  // Ou un mot qui ne nomme QUE cet article-là (« cosinus » est un crochet : « crochets cosinus » reste un crochet).
+  const parMot = articlesDuMot(ref);
+  const motAlui = (w: string, nom: string) => {
+    if (w.length < 4 || !/^\p{L}+$/u.test(w)) return false;
+    const siens = parMot.get(cle(w));
+    if (!siens) return !ouvrageNomme(ref, w);
+    const duNom = parMot.get(cle(nom)) ?? new Set<string>();
+    return [...siens].every((a) => duNom.has(a));
+  };
+  const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const dansLaLigne = (l: string) => {
+    const mots = l.split(/\s+/);
+    for (let j = 1; j < mots.length - 1; j++) {
+      const redit = mots[j]!.replace(/^,|,$/g, "");
+      const mot = mots[j + 1]!.replace(/[,.;]$/, "");
+      if (redit.length < 4 || !motAlui(mot, redit)) continue;
+      // Le même nom, cinq mots plus tôt au plus (« crochets inox 15 cm, crochets cosinus »).
+      for (let i = Math.max(0, j - 6); i < j - 1; i++) {
+        const nom = mots[i]!.replace(/^,|,$/g, "");
+        if (nom.length < 4 || cle(nom) !== cle(redit)) continue;
+        const milieu = mots.slice(i + 1, j).join(" ").replace(/,\s*$/, "");
+        const fin = mots[j + 1]!.match(/[,.;]$/)?.[0] ?? "";
+        return [...mots.slice(0, i), `${i === 0 ? majuscule(nom) : nom} ${mot} ${milieu}${fin}`, ...mots.slice(j + 2)].join(" ");
+      }
+    }
+    return l;
+  };
+  const out: string[] = [];
+  for (const brute of lignes) {
+    const l = dansLaLigne(brute);
+    const seul = /^\s*(\p{L}{4,})\s+(\p{L}+)\s*$/u.exec(l);
+    const avant = out[out.length - 1];
+    const tete = avant ? /^\s*(\p{L}{4,})\b(.*)$/u.exec(avant) : null;
+    if (seul && tete && cle(tete[1]!) === cle(seul[1]!) && motAlui(seul[2]!, seul[1]!)) {
+      out[out.length - 1] = `${majuscule(tete[1]!)} ${seul[2]}${tete[2]}`;
+      continue;
+    }
+    out.push(l);
+  }
+  return out;
+}
+
 export function uneLigneUnArticle(ligne: string): string {
   let l = ligne.replace(/[.;]\s*$/, "").trim();
   const m2 = /(?:^|[\s,])(?:d['’]une\s+)?(?:surface|superficie)\s+(?:de\s+|totale\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)/iu.exec(l);
@@ -456,11 +527,11 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
   // LE TEXTE REMIS AU PROPRE (une ligne par article, « Ce que j'ai compris ») : chaque ligne est UN article, jamais coupée à
   // ses virgules ni collée à la ligne d'avant (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026 : « Solin zinc, sans coude
   // Sortie de toit Ø 125… » sur une seule ligne, le toit sans surface, puis « Surface du toit ? » redemandée).
-  const physiques = texte.split(/\n+/).map((s) => s.trim()).filter((s) => /\p{L}{3,}/u.test(s));
+  const physiques = leMemeArticleRedit(ref, texte.split(/\n+/).map((s) => s.trim()).filter((s) => /\p{L}{3,}/u.test(s)));
   const unParLigne = physiques.length >= 2;
   const segments = (unParLigne
     ? physiques.map(uneLigneUnArticle)
-    : texte
+    : leMemeArticleRedit(ref, [texte]).join("\n")
     .split(/[,;.\n](?!\d)|\s+(?:et|puis|ensuite|plus)\s+/i)
     .flatMap((s) => couperParOuvrage(ref, s))
     // « deux noues de 6 m chacune sur une couverture ardoise de 60 m² » : deux ouvrages dans un même souffle, deux lignes.

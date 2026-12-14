@@ -12,7 +12,9 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // v5 (Greg, 13 décembre 2026, banc CA5) : « fête âge » = faîtage, « goûts tierce » = gouttière, « faire sonner » = façonner.
 // v6 (Greg, 13 décembre 2026, dictée losange 40×40) : « bonnes portes » = bandes porte-solin ; « crochets cosinus » est un vrai
 // terme (gardé) ; un format s'écrit « 40×40 » quelle que soit sa notation ; un mot incompris reste tel quel.
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 6 } as const;
+// v7 (Greg, 14 décembre 2026) : un article nommé deux fois de suite (« crochets inox 15 cm crochets cosinus ») est UNE ligne,
+// le mot de l'artisan d'abord (« Crochets cosinus inox 15 cm ») ; le code recolle aussi les deux lignes (`leMemeArticleRedit`).
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 7 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -24,6 +26,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- « bonnes portes », « bonne porte » sur les rives, au faîtage ou contre un mur = bandes porte-solin.",
   "- Un FORMAT s'écrit toujours « 40×40 », quelle que soit sa notation dite ou écrite (« 40-40 », « 40/40 », « 40 x 40 », « quarante quarante », « trente-deux vingt-deux » = 32×22). « Losange », « losangée » : garde le mot (ardoise losangée).",
   "- « Crochets cosinus » est un vrai mot de couvreur (crochet légèrement coudé) : garde-le, ne le remplace jamais par « crochets d'antivent » ni par autre chose. Écris « Crochets cosinus inox 15 cm » si la matière et la longueur sont dites.",
+  "- Un même article nommé deux fois de suite, la seconde fois avec son nom à lui (« crochets inox 15 cm crochets cosinus ») : UNE seule ligne, ce nom d'abord puis ce qui a été dit de l'article (« Crochets cosinus inox 15 cm »), jamais deux lignes.",
   "- Les crochets, clous, crampons et ardoises dits SANS quantité restent sans quantité : le code les compte d'après les ardoises.",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
