@@ -605,3 +605,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-13T20:50Z · Quantitatif · LIBRE (58eba496 en ligne, site et API)
 - 2026-12-14T09:53:07Z · Quantitatif · JE POUSSE (a01b2351, une réponse vaut pour tout le chantier, crochets cosinus en une ligne, grand nettoyage)
 - 2026-12-14T09:55:33Z · Quantitatif · LIBRE (69a66936 en ligne, site et API)
+- 2026-12-14T15:39:59Z · Quantitatif · JE POUSSE (f2caf4b9, ratios des ardoises par la table Cupa, format et crochet ; suggestions adhésif d'écran et naissances)
