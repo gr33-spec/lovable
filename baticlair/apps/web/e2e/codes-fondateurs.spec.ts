@@ -102,7 +102,7 @@ test("CODES FONDATEURS : l'admin crée et envoie un code ; le lien magique l'app
   await y.goto(`/code/${code}`);
   await expect(y).toHaveURL(/\/abonnement$/);
   const pro = y.getByRole("dialog").filter({ has: y.getByTestId("offre-pro") });
-  await expect(pro.getByRole("heading", { name: "3 mois offerts" })).toBeVisible();
+  await expect(pro.getByText("3 mois offerts", { exact: true })).toBeVisible();
   await expect(pro.getByTestId("phrase-code")).toHaveText("puis 19,90 € HT/mois à vie");
   // Le code n'est écrit dans aucune adresse publique : la page `/code/…` est passée, l'adresse est « Mon abonnement ».
   await capture(y, "3-lien-fenetre-pro");
@@ -153,7 +153,7 @@ test("CODES FONDATEURS : l'admin crée et envoie un code ; le lien magique l'app
   await expect(offre.getByRole("alert")).toHaveText("Ce code a déjà été utilisé. Contacte Greg si besoin.");
   await offre.getByLabel("Ton code").fill(douze);
   await offre.getByRole("button", { name: "Valider" }).click();
-  await expect(z.getByRole("heading", { name: "12 mois offerts" })).toBeVisible();
+  await expect(z.getByText("12 mois offerts", { exact: true })).toBeVisible();
   await expect(z.getByTestId("phrase-code")).toHaveText("puis 19,90 € HT/mois à vie");
   if (tel) await capture(z, "7-j-ai-un-code");
   await zctx.close();

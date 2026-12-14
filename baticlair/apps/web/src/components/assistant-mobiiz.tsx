@@ -202,9 +202,14 @@ export function AssistantMobiiz({
       }
       setSaisie("");
       setMessages((m) => [...m, { de: "moi", texte: propre }]);
-      const resteTexte = propre;
+      // Le message en morceaux (virgule, « et », point ; jamais la virgule décimale), comme l'artisan les a dits.
+      const resteTexte = propre
+        .split(/\n|;|\.(?=\s|$)|,(?!\d)|\s+et\s+/i)
+        .map((m) => m.trim())
+        .filter(Boolean)
+        .join(", ");
       // Les consignes (ajouter, retirer, quantité, adresse, livraison, passer, annuler…).
-      const consignes = interpreter(propre, lignes, null);
+      const consignes = resteTexte ? interpreter(resteTexte, lignes, null) : [];
       if (consignes.some((c) => c.type === "annuler")) {
         await annuler();
         return;

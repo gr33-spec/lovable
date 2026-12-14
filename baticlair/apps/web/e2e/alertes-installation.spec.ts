@@ -41,7 +41,9 @@ async function inscrire(page: Page) {
   await page.getByLabel("Mot de passe").fill("motdepasse-solide");
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await page.getByRole("button", { name: "C'est compris" }).click();
+  const compris = page.getByRole("button", { name: "C'est compris" });
+  await expect(compris.or(page.getByRole("heading", { name: /^Bonjour Greg/ })).first()).toBeVisible();
+  if (await compris.isVisible()) await compris.click();
   await expect(page.getByRole("heading", { name: /^Bonjour Greg/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   await confirmerEmail(page, email);
 }

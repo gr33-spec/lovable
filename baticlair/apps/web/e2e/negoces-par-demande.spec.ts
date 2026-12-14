@@ -91,6 +91,10 @@ test("Feuille « À qui j'envoie ? » : six négoces au carnet, cinq cochés ; l
 
   await page.goto(`/chantiers/${q.projetId}`);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : sans commune, « Commune du chantier ? » vient d'abord.
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
+  await commune.getByRole("button", { name: "Continuer" }).click();
   // Premier envoi : l'identité (SIRET, prénom, portable) d'abord, une seule fois.
   const avant = page.getByRole("dialog", { name: "Avant d'envoyer" });
   await expect(avant).toBeVisible();

@@ -107,10 +107,10 @@ test("À faire (Greg, 6 novembre 2026 ; UX simplifiée du 8 novembre) : un seul 
   else await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
   await depart.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
-  // Direction A (Greg, 12 novembre 2026) : le départ est le choix, « Je saisis ma liste » ou « Mobiiz m'aide ».
+  // Le départ est le choix (Greg, 13 décembre 2026) : « Déposer mon devis », « À la voix », « Je saisis ma liste ».
   await expect(page.getByRole("heading", { name: "Nouveau quantitatif" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Je saisis ma liste/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /À la voix/ })).toBeVisible();
   await page.goto("/chantiers?vue=suivi");
   await expect(page.getByRole("link", { name: "Créer un quantitatif" }).first()).toHaveAttribute("href", "/chantiers/nouveau");
   // Téléphone : l'écran vide se lit au-dessus de la barre du menu.

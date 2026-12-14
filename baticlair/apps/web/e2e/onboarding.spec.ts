@@ -270,6 +270,10 @@ test("le nom donné à l'inscription reste, même après le SIRET (RÈGLE CHANG�
   // Le nom tapé à l'inscription est celui de l'entreprise (avant : vide jusqu'au SIRET).
   expect((await appel(page, "GET", "/v1/company/identite")).body.entreprise).toBe("Toitures Martin");
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : sans commune, « Commune du chantier ? » vient d'abord.
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
+  await commune.getByRole("button", { name: "Continuer" }).click();
   const avant = page.getByRole("dialog", { name: "Avant d'envoyer" });
   await expect(avant.getByText("Pour que les négoces sachent à qui ils répondent")).toBeVisible();
   await expect(avant.getByLabel("Ton portable")).toHaveValue("06 12 34 56 78");
