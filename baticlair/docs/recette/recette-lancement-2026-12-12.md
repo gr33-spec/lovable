@@ -155,3 +155,24 @@ Notes sur 10 (justesse, lignes complètes, questions, rien d'inventé). Moyenne 
 
 Critère : envoyable tel quel 31/40 (78 %, cible 90 % non atteinte) ; 4 questions au plus 40/40 (moyenne 1,3) ; moins de
 2 minutes 40/40 (54 s au plus côté serveur). Profils iPhone (3) : 27 s, 46 s, 28 s jusqu'à l'envoi, 3 questions, note 8,5.
+
+## R04 à R15 à la vraie IA (14 décembre 2026, crédit rechargé, 0,66 $ pour 12 devis)
+
+Lectures enregistrées : `packages/domain/test/vraie-ia/recette-lancement-r04-r15.jsonl` (test `recette-r04-r15.test.ts`). Note sur 10 : la liste envoyable au négoce, le nombre de questions, rien d'inventé.
+
+| Devis | Type | Note | Ce qui reste |
+|---|---|---|---|
+| R04 | Gouttières et descentes seules | 8 | gouttière 5 × 4 m, 37 crochets, 2 naissances, 4 tubes justes ; colliers non comptés, coudes et talons seulement en Suggestions |
+| R05 | Joint debout zinc 60 m² (fautes) | 9 | tout chiffré ; bobine de 500 (zone 3 par défaut, ⓘ) |
+| R06 | 2 Velux MK04 sur ardoise | 9 (8,5 avant correction) | « Quelle ardoise ? » reposée après le format : corrigé |
+| R07 | Ardoise fibres-ciment 70 m² | 8 | crochets et naissances de la gouttière PVC non comptés |
+| R08 | Abergement cheminée + noue | 8,5 | 4 feuilles justes ; la ⓘ ne nomme pas la noue |
+| R09 | Ardoise 45 m² (abréviations) | 9 (7 avant correction) | « crochet inox 9 cm » écrit était perdu (crochets à 11 cm) : corrigé |
+| R10 | Longère 220 m², croupes, Velux | 9 | tout chiffré (noues comptées dans les feuilles) |
+| R11 | Tuile romane 95 m² + PVC | 8,5 | mortier du faîtage scellé absent |
+| R12 | Hangar bac acier 300 m² | 9,5 | — |
+| R13 | Ardoise 40 m² + lignes vagues | 9 | les trois lignes vagues restent « à chiffrer », jamais envoyées telles quelles |
+| R14 | Égout + gouttière PVC | 9 (8,5 avant correction) | « Quelle ardoise ? » reposée : corrigé |
+| R15 | Faîtage scellé + chatières | 8 | 36 faîtières (3 au mètre, modèle non dit) au lieu de ≈ 30 ; « Quelle chatière ? » reste ouverte |
+
+Moyenne : 8,7 / 10. Aucune quantité inventée. Questions : 0 à 4 par devis. Temps côté serveur : 8 à 55 s.
