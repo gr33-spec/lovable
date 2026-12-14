@@ -141,6 +141,8 @@ test("Profil › Notifications : la grille des alertes du groupé, enregistrée 
 
 test("installer Mobiiz : un guide par appareil, « Plus tard » retenu, rien sur ordinateur ni une fois installée", async ({ browser, page }) => {
   test.skip(test.info().project.name !== "telephone", "les appareils sont choisis dans le test ; une seule série suffit");
+  // Huit appareils simulés à la suite (Android, six navigateurs d'iPhone, ordinateur) : plus de 30 s sur une machine chargée.
+  test.slow();
   // Android (Chrome) : la carte de l'accueil, puis la feuille ; sans la fenêtre du téléphone, les deux étapes.
   await inscrire(page);
   // Nouvel artisan sans liste : pas encore de proposition d'installation (Greg, 11 décembre 2026).

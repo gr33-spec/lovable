@@ -3748,11 +3748,12 @@ test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de p
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
   await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 30_000 });
-  // Le pureau déduit, dit par une ⓘ sur les ardoises.
-  await expect(liste.getByText(/Pureau [\d,]+ cm, d'après le format et les crochets de \d+ cm/).first()).toBeAttached();
+  // Le crochet déduit, dit par une ⓘ sur les ardoises. RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le nombre au m² vient
+  // de la table Cupa par format et crochet ; hors table, « Crochets de N cm, valeur la plus proche des tables ».
+  await expect(liste.getByText(/Crochets de \d+ cm, valeur la plus proche des tables/).first()).toBeAttached();
   // Jamais des crochets en m², jamais de décimales dans un seuil.
   await expect(page.getByText(/24[.,]23/)).toHaveCount(0);
-  await expect(liste.getByText(/^Crochets[^\n]*m²/)).toHaveCount(0);
+  await expect(liste.getByText(/^Crochets d'ardoise[^\n]*m²/)).toHaveCount(0);
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie jamais la pente ») : plus d'alerte « Pente faible ».
   await expect(page.getByText(/Pente faible pour ce format/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^J'ai compris/ })).toHaveCount(0);
