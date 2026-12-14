@@ -292,6 +292,7 @@ export function BarreSaisie({
   dicteeEnBulle?: boolean;
 }) {
   const champ = useRef<HTMLTextAreaElement>(null);
+  const appuiMicro = useRef(0);
   const ajuster = useCallback(() => {
     const el = champ.current;
     if (!el) return;
@@ -359,7 +360,16 @@ export function BarreSaisie({
           type="button"
           aria-label={ecoute ? "Arrêter la dictée" : "Dicter"}
           aria-pressed={ecoute}
-          onClick={ecoute ? onArreter : onDicter}
+          onPointerDown={() => (appuiMicro.current = Date.now())}
+          onClick={(e) => {
+            if (ecoute) return onArreter();
+            // JAMAIS TOUT SEUL (Greg, 14 décembre 2026, iPhone : le micro partait à l'ouverture de la discussion) : il ne
+            // démarre que sur un vrai toucher de CE bouton (ou le clavier), jamais sur un clic fantôme du toucher d'avant.
+            const toucher = e.detail > 0;
+            if (!e.isTrusted || (toucher && Date.now() - appuiMicro.current > 1500)) return;
+            appuiMicro.current = 0;
+            onDicter();
+          }}
           className={`pressable flex size-11 shrink-0 items-center justify-center rounded-full ${ecoute ? "bg-[#FF5A3C] text-white" : "bg-[#111111]/[0.07] text-[#111111]"}`}
         >
           {ecoute ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}

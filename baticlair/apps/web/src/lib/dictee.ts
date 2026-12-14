@@ -17,6 +17,8 @@ type Reconnaissance = {
   onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
+  onstart?: (() => void) | null;
+  onaudiostart?: (() => void) | null;
 };
 
 function fabrique(): (new () => Reconnaissance) | null {
@@ -32,6 +34,7 @@ export const PHRASES_DICTEE = {
   indisponible: "La dictée n'est pas disponible sur ce navigateur. Utilise le micro de ton clavier, ou écris ta réponse.",
   refuse: "Le micro est bloqué. Autorise-le dans les réglages du navigateur, ou écris ta réponse.",
   rien: "Je n'ai rien entendu. Réessaie, ou écris ta réponse.",
+  pasDemarre: "Le micro n'a pas démarré, touche à nouveau.",
   erreur: "La dictée s'est arrêtée. Réessaie, ou écris ta réponse.",
 };
 
@@ -84,20 +87,74 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
   const [activite, setActivite] = useState(0);
   /** La relance passe par une référence (une fonction ne s'appelle pas elle-même dans un rappel de React). */
   const relancer = useRef<() => void>(() => undefined);
-  useEffect(
-    () => () => {
-      // Un écran qui se ferme ferme son écoute (jamais une écoute qui reste ouverte derrière l'écran suivant).
-      voulu.current = false;
-      if (ecouteActive === rec.current) ecouteActive = null;
-      rec.current?.abort();
-    },
-    [],
-  );
+  /**
+   * LE MICRO TOUJOURS RENDU (Greg, 14 décembre 2026, iPhone Safari : le micro coupé, puis un toucher qui ne faisait plus rien,
+   * l'indicateur de Safari toujours allumé). Cause : une écoute que Safari arrête sans prévenir (ni fin ni erreur) laissait
+   * « Je t'écoute » à l'écran ; « Arrêter » appelait `stop()` sur une écoute morte, rien ne repartait. Désormais, chaque fin
+   * (arrêt, erreur, coupure, écran fermé, appli en arrière-plan) LIBÈRE l'écoute (`abort`, rappels retirés), et une écoute
+   * qui ne démarre pas en 4 s est libérée avec « Le micro n'a pas démarré, touche à nouveau ».
+   */
+  const minuteurs = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const effacerMinuteurs = () => {
+    minuteurs.current.forEach(clearTimeout);
+    minuteurs.current = [];
+  };
+  const liberer = useCallback((r: Reconnaissance | null) => {
+    if (!r) return;
+    r.onend = null;
+    r.onerror = null;
+    r.onresult = null;
+    r.onstart = null;
+    r.onaudiostart = null;
+    try {
+      r.abort();
+    } catch {
+      // déjà fermée
+    }
+    if (ecouteActive === r) ecouteActive = null;
+    if (rec.current === r) rec.current = null;
+  }, []);
+  const toutLiberer = useCallback(() => {
+    voulu.current = false;
+    effacerMinuteurs();
+    liberer(rec.current);
+    setEcoute(false);
+  }, [liberer]);
+  useEffect(() => {
+    // Un écran qui se ferme, ou l'appli qui passe en arrière-plan, libère le micro.
+    const cache = () => {
+      if (document.visibilityState === "hidden") toutLiberer();
+    };
+    document.addEventListener("visibilitychange", cache);
+    window.addEventListener("pagehide", toutLiberer);
+    return () => {
+      document.removeEventListener("visibilitychange", cache);
+      window.removeEventListener("pagehide", toutLiberer);
+      toutLiberer();
+    };
+  }, [toutLiberer]);
 
   const arreter = useCallback(() => {
     voulu.current = false;
-    rec.current?.stop();
-  }, []);
+    effacerMinuteurs();
+    const r = rec.current;
+    if (!r) {
+      setEcoute(false);
+      return;
+    }
+    // `stop()` laisse arriver la fin de la phrase ; si Safari ne répond pas, l'écoute est libérée quand même.
+    try {
+      r.stop();
+    } catch {
+      // déjà fermée
+    }
+    minuteurs.current.push(
+      setTimeout(() => {
+        liberer(r);
+        setEcoute(false);
+      }, 1200),
+    );
+  }, [liberer]);
 
   const lancer = useCallback((): void => {
     const F = fabrique();
@@ -108,18 +165,9 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
     }
     try {
       // Une écoute restée ouverte ailleurs dans la page (un autre écran) est fermée d'abord : Safari n'en garde qu'une.
-      if (ecouteActive && ecouteActive !== rec.current) {
-        const ancienne = ecouteActive;
-        ecouteActive = null;
-        ancienne.onend = null;
-        ancienne.onerror = null;
-        ancienne.onresult = null;
-        try {
-          ancienne.abort();
-        } catch {
-          // déjà fermée
-        }
-      }
+      effacerMinuteurs();
+      if (ecouteActive) liberer(ecouteActive);
+      liberer(rec.current);
       const r = new F();
       r.lang = "fr-FR";
       r.interimResults = true;
@@ -148,6 +196,17 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
         // Chaque résultat qui arrive fait bouger l'onde (la voix est là), même sans accès au son du micro.
         setActivite((n) => n + 1);
         rappel.current(texte, final);
+        // Fin de phrase (écoute simple) : Safari garde parfois le micro ouvert ; il est rendu juste après.
+        if (!continu && final) {
+          minuteurs.current.push(
+            setTimeout(() => {
+              if (rec.current !== r) return;
+              voulu.current = false;
+              liberer(r);
+              setEcoute(false);
+            }, 1500),
+          );
+        }
       };
       r.onerror = (e) => {
         // En écoute continue, le silence n'est pas une fin : la reconnaissance repart (onend) avec ce qui a été dit.
@@ -155,12 +214,14 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
         // Safari coupe parfois une écoute qui vient de démarrer (« aborted », « audio-capture ») : elle repart une fois, seule.
         if (!continu && voulu.current && !recu.current && relances.current < 1 && (e.error === "aborted" || e.error === "audio-capture")) {
           relances.current += 1;
-          r.onend = null;
-          setTimeout(() => relancer.current(), 250);
+          liberer(r);
+          minuteurs.current.push(setTimeout(() => (voulu.current ? relancer.current() : setEcoute(false)), 250));
           return;
         }
         // Refus, silence ou panne : la dictée est finie, « Je t'écoute » ne reste jamais affiché (capture iPhone de Greg).
         voulu.current = false;
+        effacerMinuteurs();
+        liberer(r);
         setEcoute(false);
         setProbleme(e.error === "not-allowed" || e.error === "service-not-allowed" ? PHRASES_DICTEE.refuse : e.error === "no-speech" ? PHRASES_DICTEE.rien : e.error === "aborted" ? null : PHRASES_DICTEE.erreur);
       };
@@ -173,18 +234,37 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
           return;
         }
         voulu.current = false;
+        effacerMinuteurs();
+        liberer(r);
         setEcoute(false);
       };
+      let demarre = false;
+      const vivant = () => {
+        demarre = true;
+      };
+      r.onstart = vivant;
+      r.onaudiostart = vivant;
       rec.current = r;
       ecouteActive = r;
       r.start();
       setEcoute(true);
+      // Une écoute qui ne démarre pas (ni début, ni son, ni mot en 4 s) est libérée : jamais un bouton mort.
+      minuteurs.current.push(
+        setTimeout(() => {
+          if (demarre || recu.current || rec.current !== r) return;
+          voulu.current = false;
+          liberer(r);
+          setEcoute(false);
+          setProbleme(PHRASES_DICTEE.pasDemarre);
+        }, 4000),
+      );
     } catch {
       voulu.current = false;
+      liberer(rec.current);
       setProbleme(PHRASES_DICTEE.erreur);
       setEcoute(false);
     }
-  }, [continu]);
+  }, [continu, liberer]);
 
   useEffect(() => {
     relancer.current = lancer;
@@ -202,10 +282,8 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
 
   /** Annuler : la dictée s'arrête et ce qu'elle avait écrit est retiré par l'appelant (il garde le texte d'avant). */
   const annuler = useCallback(() => {
-    voulu.current = false;
-    rec.current?.abort();
-    setEcoute(false);
-  }, []);
+    toutLiberer();
+  }, [toutLiberer]);
 
   return { ecoute, probleme, activite, demarrer, arreter, annuler, effacerProbleme: () => setProbleme(null) };
 }

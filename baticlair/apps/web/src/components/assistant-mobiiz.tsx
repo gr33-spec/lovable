@@ -55,6 +55,20 @@ function lignesDe(t: Takeoff): LigneAssistant[] {
   return [...t.purchase.toBuy.map((b) => ({ cle: b.key, libelle: b.label })), ...t.purchase.toQuote.map((q) => ({ cle: q.key, libelle: q.label }))];
 }
 
+/**
+ * LE VRAI NOMBRE DE LIGNES (Greg, 14 décembre 2026, iPhone : « Ta liste est prête : 1 ligne » sur une liste qui en avait
+ * plus) : on compte les lignes que montre la liste (`purchase.screen`), et la phrase d'ouverture suit la liste à jour.
+ */
+function nombreDeLignes(t: Takeoff): number {
+  const ecran = t.purchase.screen?.groups.flatMap((g) => g.rows).length;
+  return ecran ?? lignesDe(t).length;
+}
+const PREFIXE_OUVERTURE = "Ta liste est prête : ";
+function phraseOuverture(t: Takeoff): string {
+  const n = nombreDeLignes(t);
+  return `${PREFIXE_OUVERTURE}${n} ligne${n > 1 ? "s" : ""}. Dis-moi ce que tu veux changer.`;
+}
+
 const PAS_DE_RESEAU = "Pas de réseau : ton message reste dans la case. Renvoie-le dès que le réseau revient.";
 
 export function AssistantMobiiz({
@@ -86,7 +100,7 @@ export function AssistantMobiiz({
   // seulement s'il dit autre chose que le dernier message de Mobiiz (audit UX, 1er novembre 2026 : il se répétait).
   const cleFil = `mobiiz-assistant-fil:${projectId}`;
   const [messages, setMessages] = useState<Message[]>(() => {
-    const ouverture: Message = { de: "mobiiz", texte: `Ta liste est prête : ${lignesDe(takeoff).length} ligne${lignesDe(takeoff).length > 1 ? "s" : ""}. Dis-moi ce que tu veux changer.` };
+    const ouverture: Message = { de: "mobiiz", texte: phraseOuverture(takeoff) };
     if (historique) return filALaReouverture(historique, ouverture);
     try {
       const garde = JSON.parse(lireStockage(cleFil) ?? "null") as { messages?: Message[] } | null;
@@ -325,7 +339,7 @@ export function AssistantMobiiz({
                 </button>
               </div>
             ) : null}
-            {messages.map((m, i) =>
+            {messages.map((m, i) => (i === messages.length - 1 && m.de === "mobiiz" && m.texte.startsWith(PREFIXE_OUVERTURE) ? { ...m, texte: phraseOuverture(courant) } : m)).map((m, i) =>
               m.de === "moi" ? (
                 <Bulle key={i} de="moi">
                   {m.texte}

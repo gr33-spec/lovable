@@ -424,3 +424,94 @@ test("après l'envoi, ce qui n'est pas parti se voit (Greg, 13 décembre 2026) :
   await expect(page.getByRole("region", { name: "À valider avant l'envoi" })).toHaveCount(0);
   }
 });
+
+test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais tout seul, libéré à chaque arrêt, retouché il repart ; le vrai nombre de lignes", async ({ page }) => {
+  test.setTimeout(180_000);
+  // Comme Safari : une seule écoute à la fois ; mode « muette » : start() ne rend RIEN (ni début, ni fin, ni erreur), le cas
+  // qui laissait « Je t'écoute » à l'écran et le micro allumé.
+  await page.addInitScript(() => {
+    const w = window as unknown as { actif: unknown; demarrages: number; liberees: number };
+    w.actif = null;
+    w.demarrages = 0;
+    w.liberees = 0;
+    class DicteeSafari {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onstart: (() => void) | null = null;
+      start() {
+        w.demarrages += 1;
+        w.actif = this;
+        if (localStorage.getItem("fausse-dictee") === "muette") return;
+        setTimeout(() => this.onstart?.(), 10);
+        setTimeout(() => {
+          this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "ajoute 4 sacs de mortier" }], { isFinal: true })] });
+        }, 60);
+      }
+      stop() {
+        if (w.actif === this) {
+          w.actif = null;
+          w.liberees += 1;
+        }
+        this.onend?.();
+      }
+      abort() {
+        if (w.actif === this) {
+          w.actif = null;
+          w.liberees += 1;
+        }
+      }
+    }
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = DicteeSafari;
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = DicteeSafari;
+  });
+  const etat = () => page.evaluate(() => {
+    const w = window as unknown as { actif: unknown; demarrages: number };
+    return { actif: w.actif !== null, demarrages: w.demarrages };
+  });
+  const { projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  const nbLignes = Number((await page.getByRole("heading", { name: /^\d+ fournitures?$/ }).first().textContent())?.match(/\d+/)?.[0]);
+  for (let tour = 0; tour < 3; tour++) {
+    await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+    const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+    // Le vrai nombre de lignes de la liste rouverte.
+    await expect(assistant.getByText(new RegExp(`^Ta liste est prête : ${nbLignes} ligne`)).last()).toBeVisible();
+    // Jamais tout seul : à l'ouverture, aucune écoute.
+    await page.waitForTimeout(500);
+    expect((await etat()).actif).toBe(false);
+    await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible();
+    // Un toucher : l'écoute part, la phrase arrive dans la case, puis le micro est rendu.
+    const avant = (await etat()).demarrages;
+    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
+    await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible({ timeout: 5000 });
+    expect((await etat()).demarrages).toBe(avant + 1);
+    await expect.poll(async () => (await etat()).actif).toBe(false);
+    // Safari muet : le micro ne démarre pas, l'écran le dit et le bouton n'est jamais mort.
+    await assistant.getByLabel("Ton message").fill("");
+    await page.evaluate(() => localStorage.setItem("fausse-dictee", "muette"));
+    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await expect(assistant.getByText("Le micro n'a pas démarré, touche à nouveau.")).toBeVisible({ timeout: 8000 });
+    expect((await etat()).actif).toBe(false);
+    // Arrêté en pleine écoute muette : libéré tout de suite.
+    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Arrêter la dictée" }).click();
+    await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible({ timeout: 3000 });
+    expect((await etat()).actif).toBe(false);
+    // Retouché, il repart.
+    await page.evaluate(() => localStorage.removeItem("fausse-dictee"));
+    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
+    // Fermé pendant une écoute : le micro est rendu.
+    await page.evaluate(() => localStorage.setItem("fausse-dictee", "muette"));
+    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
+    await expect(assistant).toHaveCount(0);
+    expect((await etat()).actif).toBe(false);
+    await page.evaluate(() => localStorage.removeItem("fausse-dictee"));
+  }
+});
