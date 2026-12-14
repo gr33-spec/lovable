@@ -44,7 +44,8 @@ describe("le quantitatif garde sa version de référentiel", () => {
   it("un quantitatif né sous une version ANCIENNE se recalcule avec elle (ici : 10 % de perte sur l'ardoise au lieu de 5)", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const q = await creer(agent);
-    expect(ardoises(q)).toBe(9383);
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : table Cupa par format et crochet ; Brest exposée, recouvrement DTU 99 mm → crochet 11 cm → 30×22 posé à 100 mm, 44,8 au m² : 8 960 + 5 % = 9 408 (avant 9 383).
+    expect(ardoises(q)).toBe(9408);
     // Une ancienne version, telle qu'elle aurait été enregistrée à l'époque : même référentiel, perte ardoise 10 %.
     const old = JSON.parse(JSON.stringify(ROOFING_REFERENTIAL)) as typeof ROOFING_REFERENTIAL;
     const ancienne = { ...old, version: "roofing-2026.09.01-0", wasteRules: old.wasteRules.map((w) => (w.family === "roof_slate" ? { ...w, rate: "10" } : w)) };
@@ -52,16 +53,16 @@ describe("le quantitatif garde sa version de référentiel", () => {
     await ctx.prisma.takeoff.updateMany({ data: { referentialVersion: ancienne.version } });
     const again = (await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q;
     expect(again.version_referentiel).toBe("roofing-2026.09.01-0");
-    // 8 936,7 × 1,10 = 9 830 ardoises (Brest exposée) : la perte de l'époque, pas celle du jour.
-    expect(ardoises(again)).toBe(9830);
+    // 8 960 × 1,10 = 9 856 ardoises (Brest exposée) : la perte de l'époque, pas celle du jour (avant 9 830).
+    expect(ardoises(again)).toBe(9856);
   });
 
   it("un instantané abîmé ne sert jamais : le référentiel du jour prend le relais", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const q = await creer(agent);
-    expect(ardoises(q)).toBe(9383);
+    expect(ardoises(q)).toBe(9408);
     await ctx.prisma.referentialSnapshot.create({ data: { trade: "roofing", version: "roofing-casse", data: { id: "x" } } });
     await ctx.prisma.takeoff.updateMany({ data: { referentialVersion: "roofing-casse" } });
-    expect(ardoises((await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q)).toBe(9383);
+    expect(ardoises((await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q)).toBe(9408);
   });
 });

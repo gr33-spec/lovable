@@ -84,17 +84,19 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     // Règle changée (Greg, 21 novembre 2026) : un rang d'ardoises à l'égout, qui fait la longueur de la gouttière écrite au devis
     // (24 m ÷ 0,22 m de large = 109,09 ardoises), compté avant la perte ; le faîtage, non écrit, vaut 0.
     // (8 936,01 + 109,09) × 1,05 = 9 497,36 → 9 498 ardoises ; avant 9 383 → 9 498.
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU (99 mm) choisit le crochet (11 cm) ; la table Cupa donne
+    // le 30×22 posé à ce crochet : 100 mm, pureau 10 cm, 44,8 au m² : (8 960 + 109,09) × 1,05 = 9 522,5 → 9 523 (avant 9 498).
     const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
-    expect(ardoises).toMatchObject({ quantite: 9498, unite: "pièces", origine: "calcul" });
+    expect(ardoises).toMatchObject({ quantite: 9523, unite: "pièces", origine: "calcul" });
     // Un crochet par ardoise commandée (fiche couverture, 2026-11-19 ; avant × 1,02 = 9 384), longueur recouvrement + 3 mm
     // arrondie au cm (avant + 1 cm : 11 cm).
     // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « agrafe ou pointe ? » ne se demande plus : à agrafe, 1 crochet à pointe sur 5.
-    // 9 498 × 0,8 = 7 598,4 → 7 599 à agrafe = 16 boîtes de 500 ; 9 498 × 0,2 = 1 899,6 → 1 900 à pointe (à la centaine).
+    // 9 523 × 0,8 = 7 618,4 → 7 619 à agrafe = 16 boîtes de 500 ; 9 523 × 0,2 = 1 904,6 → 1 905 → 2 000 à pointe (à la centaine).
     const crochets = ligne(res.body, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm");
     expect(crochets).toMatchObject({ quantite: 16, unite: "boîtes de 500" });
-    expect(ligne(res.body, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm")).toMatchObject({ quantite: 1900, unite: "crochets" });
-    expect(crochets.quantite! * 500 + 1900).toBeGreaterThanOrEqual(ardoises.quantite!);
-    expect(crochets.explication.phrase).toMatch(/^16 boîtes de 500 = type de crochet à agrafe · ardoises après marge 9 498 · marge 0 %$/);
+    expect(ligne(res.body, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm")).toMatchObject({ quantite: 2000, unite: "crochets" });
+    expect(crochets.quantite! * 500 + 2000).toBeGreaterThanOrEqual(ardoises.quantite!);
+    expect(crochets.explication.phrase).toMatch(/^16 boîtes de 500 = type de crochet à agrafe · ardoises après marge 9 523 · marge 0 %$/);
     expect(res.body.questions).toEqual([]);
     // Le prix de la ligne de devis (85 €/m² de couverture) n'est pas celui d'une ardoise.
     expect(ardoises.prix).toBeUndefined();
@@ -105,7 +107,7 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
 
     // §39 : une phrase, chaque hypothèse modifiable porte sa clé.
     expect(ardoises.explication.phrase).toBe(
-      "9 498 pièces = surface de toiture 200 m² · pente du toit 45° · région ardoise III (estimation) · longueur du rampant 5,5 m · situation du chantier exposée · recouvrement 99 mm · pureau 10,05 cm · crochets Ø 2,7 mm · ardoises au m² (formule Cupa Pizarras, hors table) 44,68 /m² · longueur de gouttière 24 m · marge recommandée 5 % · qualité de l'ardoise Espagne 1er choix",
+      "9 523 pièces = surface de toiture 200 m² · pente du toit 45° · région ardoise III (estimation) · longueur du rampant 5,5 m · situation du chantier exposée · recouvrement 99 mm · marge crochet 3 mm · taille des crochets 11 cm · recouvrement du crochet (table Cupa Pizarras) 100 mm · pureau 10 cm · crochets Ø 2,7 mm · ardoises au m² (table Cupa Pizarras) 44,8 /m² · longueur de gouttière 24 m · marge recommandée 5 % · qualité de l'ardoise Espagne 1er choix",
     );
     // Règle changée (Greg, 21 novembre 2026) : la phrase dit la longueur de gouttière, qui fait le rang d'égout (avant : absente).
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "longueur de gouttière 24 m", confiance: "devis" }));
@@ -166,8 +168,9 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     const steep = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "30" });
     const estimated = ligne(steep.body, "Ardoises naturelles Espagne 1er choix 30×22");
     expect(estimated.quantite).toBeGreaterThan(9498);
-    expect(estimated.estimation).toBe("Recouvrement posé 131 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).");
-    expect(estimated.explication.morceaux).toContainEqual({ texte: "estimation : recouvrement posé 131 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).", confiance: "estimation" });
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : 131 mm → crochet 14 cm, posé 137 mm, hors table (formule Cupa).
+    expect(estimated.estimation).toBe("Recouvrement posé 137 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).");
+    expect(estimated.explication.morceaux).toContainEqual({ texte: "estimation : recouvrement posé 137 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).", confiance: "estimation" });
     expect(steep.body.questions.some((q: { texte: string }) => /non admis|Quel format/.test(q.texte))).toBe(false);
     expect(steep.body.hypotheses.find((h: { cle: string }) => h.cle === "product:ardoise")).toBeUndefined();
     // L'artisan change le format lui-même (la flèche de la ligne) : le format change, plus d'estimation.
@@ -178,11 +181,12 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     // Règle changée (Greg, 21 novembre 2026) : le rang d'égout de la gouttière (24 m ÷ 0,22 = 109,09 ardoises) s'ajoute avant la perte :
     // pureau 9,65 cm, 200 / (0,0965 × 0,2227) = 9 306,42 ; (9 306,42 + 109,09) × 1,05 = 9 886,28 → 9 887 ; avant 9 772 → 9 887.
     const table = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "40" });
-    expect(ligne(table.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9887);
-    expect(ligne(table.body, "Ardoises naturelles Espagne 1er choix 30×22").explication.phrase).toMatch(/recouvrement 107 mm .*ardoises au m² \(formule Cupa Pizarras, hors table\)/);
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : 107 mm → crochet 11 cm → 30×22 posé à 100 mm (table), 44,8 au m² : 9 523, comme à 45° (avant 9 887).
+    expect(ligne(table.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9523);
+    expect(ligne(table.body, "Ardoises naturelles Espagne 1er choix 30×22").explication.phrase).toMatch(/recouvrement 107 mm .*taille des crochets 11 cm .*ardoises au m² \(table Cupa Pizarras\) 44,8/);
     // Une valeur choisie reste modifiable : retour à 45°, retour aux 9 498 ardoises (avant la règle du 21 novembre 2026 : 9 383).
     const back = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "45" });
-    expect(ligne(back.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9498);
+    expect(ligne(back.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9523);
     // Les crochets suivent toujours les ardoises corrigées.
     // La longueur du crochet suit le recouvrement (Cupa : R + 1 cm) : la désignation change avec la pente.
     // À agrafe (boîtes de 500) plus un crochet à pointe sur cinq (en pièces) : au moins un crochet par ardoise.
@@ -221,18 +225,20 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
   // (8 140 + 109,09) × 1,05 = 8 661,55 → 8 662 ; avant 8 547 → 8 662. Crochets : 8 662 ÷ 500 = 17,3 → 18 boîtes (inchangé).
   // Règle changée (Greg, 30 novembre 2026) : la zone n'est plus déduite de la commune ; l'artisan répond « Zone 2 ». Tant
   // qu'il n'a pas répondu, la liste prend le plus prudent (zone 3, site exposé) : plus d'ardoises, « À vérifier ».
-  it("hors littoral (Grenoble, « Zone 2 » répondue) : crochet courant 1 mm, 8 662 ardoises (ligne de la table Cupa, plus le rang d'égout), toujours au moins autant de crochets", async () => {
+  // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : zone 2, 80 mm → crochet 9 cm → 30×22 posé à 87 mm, 42,1 au m² : (8 420 + 109,09) × 1,05 = 8 955,5 → 8 956
+  // (avant 8 662) ; 8 956 × 0,8 = 7 165 → 15 boîtes de 500.
+  it("hors littoral (Grenoble, « Zone 2 » répondue) : crochet courant 1 mm, 8 956 ardoises (ligne de la table Cupa, plus le rang d'égout), toujours au moins autant de crochets", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const cree = await agent.post("/v1/quantitatifs").send({ ...RAPPIDOS, adresse: "38000 Grenoble" });
     // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la zone vient de nouveau de la commune (« Zone 2, d'après Grenoble », ⓘ) ; seule
     // l'exposition attend sa réponse (site exposé en attendant, le plus prudent). Avant : zone 3 prudente, plus d'ardoises.
-    expect(ligne(cree.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBeGreaterThanOrEqual(8662);
+    expect(ligne(cree.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBeGreaterThanOrEqual(8956);
     const res = { body: await expositionDuQuantitatif<{ lignes: Ligne[] }>(agent, cree.body.id, "2") };
     const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
-    expect(ardoises.quantite).toBe(8662);
+    expect(ardoises.quantite).toBe(8956);
     expect(ardoises.explication.phrase).toMatch(/crochets standard/);
     // À agrafe par défaut (13 décembre 2026) : 8 662 × 0,8 = 6 930 → 14 boîtes de 500, et 1 crochet à pointe sur 5.
-    expect(ligne(res.body, "Crochets d'ardoise inox à agrafe standard, longueur 9 cm")).toMatchObject({ quantite: 14, unite: "boîtes de 500" });
+    expect(ligne(res.body, "Crochets d'ardoise inox à agrafe standard, longueur 9 cm")).toMatchObject({ quantite: 15, unite: "boîtes de 500" });
   });
 
   it("range le quantitatif dans un chantier existant", async () => {
@@ -437,7 +443,8 @@ describe("le chat de l'appli passe par la porte", () => {
     // 40° : ligne 80 % du NF DTU 40.11 (38,66°), recouvrement 97 mm (fiche couverture ; avant 100 mm, 9 408).
     // Règle changée (Greg, 21 novembre 2026) : le rang d'égout de la gouttière (24 m ÷ 0,22 = 109,09 ardoises) s'ajoute avant la perte :
     // (9 306,42 + 109,09) × 1,05 = 9 886,28 → 9 887 ; avant 9 772 → 9 887.
-    expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9887);
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : 40°, crochet 11 cm, 44,8 au m² → 9 523 (avant 9 887).
+    expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9523);
     expect((await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:pente", valeur: "beaucoup", unite: "°" }] })).status).toBe(400);
     expect((await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "DROP TABLE", valeur: "1" }] })).status).toBe(400);
   });
@@ -466,7 +473,7 @@ describe("§ 41.4 : chaque ligne du quantitatif se réécrit d'un tap", () => {
     const line = ligne(renamed.body, "Ardoises Cupa 30×22 naturelles");
     // Règle changée (Greg, 21 novembre 2026) : le rang d'égout de la gouttière (24 m ÷ 0,22 = 109,09 ardoises) s'ajoute avant la perte :
     // (8 936,01 + 109,09) × 1,05 = 9 497,36 → 9 498 ; avant 9 383 → 9 498.
-    expect(line).toMatchObject({ id: "product:Ardoises naturelles Espagne 1er choix 30×22", quantite: 9498, modifie: ["libelle"] });
+    expect(line).toMatchObject({ id: "product:Ardoises naturelles Espagne 1er choix 30×22", quantite: 9523, modifie: ["libelle"] }); // table Cupa au crochet, 14 décembre 2026 (avant 9 498)
 
     const fixed = await agent.post(`/v1/quantitatifs/${q.id}/corrections`).send({ action: "fixer_quantite", id: "product:Ardoises naturelles Espagne 1er choix 30×22", quantite: "9000", unite: "pièces" });
     const after = ligne(fixed.body, "Ardoises Cupa 30×22 naturelles");

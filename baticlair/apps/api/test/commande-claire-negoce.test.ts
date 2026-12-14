@@ -76,7 +76,9 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11 (pente 30°, Ploubazlanec en bord
       // de mer), plus du crochet écrit : recouvrement plus fort, pureau plus court, 2 192 → 2 481 ; l'artisan garde les crochets
       // du DTU (premier bouton de la question de cohérence) : 14 cm au lieu des 11 cm écrits.
-      ["Ardoises naturelles Espagne 1er choix 32×22", "2 481 pièces"],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le crochet de 11 cm écrit au devis fixe le nombre au m² (table Cupa, 41,3) :
+      // 2 168 (avant 2 481, recouvrement du DTU seul).
+      ["Ardoises naturelles Espagne 1er choix 32×22", "2 168 pièces"],
       // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans
       // question : 2 192 ÷ 500 = 4,4 → 5 boîtes de 500). Répondu « À agrafe » (premier bouton) : les crochets se partagent.
       // À agrafe : ⌈2 192 × 0,8⌉ = 1 754 → 1 754 ÷ 500 = 3,5 → 4 boîtes de 500.
