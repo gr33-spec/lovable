@@ -113,6 +113,14 @@ export interface SessionBesoinV1 {
   retraitDepot?: string | null;
   peutChoisirDepot?: boolean;
   peutPasserSuivante: boolean;
+  /** Le suivi façon colis (Greg, 15 décembre 2026) : valeurs réelles du serveur. */
+  consultationLe?: string | null;
+  negocesConsultes?: number;
+  offresRecues?: number;
+  delaiJoursOuvres?: number;
+  mesNegoces?: { nom: string; supplierId: string | null; telephone: string | null; etat: "offre" | "refus" | "attente" | "non_parti" | "a_venir"; libelle: string; horsDelai: boolean; aRelancer: boolean }[];
+  /** Ce besoin vient d'une session sans le minimum, reportée ici. */
+  reporteDe?: { id: string; clotureLe: string } | null;
 }
 
 export interface BesoinV1 {

@@ -423,6 +423,26 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect(relances.map((e) => e.to)).toEqual(["muet@negoce.test"]);
     // Le lien de la relance est le même que celui d'origine.
     expect(lienDe("muet@negoce.test")).toBe(/\/negoce\/session\/([A-Za-z0-9_-]+)/.exec(ctx.emails.sent.find((e) => e.to === "muet@negoce.test")!.text)![1]);
+    // SUIVI (Greg, 15 décembre 2026) : l'artisan voit l'état de CHACUN de ses négoces, et la cloche le prévient.
+    const suivi = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session;
+    expect(suivi).toMatchObject({ negocesConsultes: 3, offresRecues: 2, delaiJoursOuvres: 3 });
+    expect(suivi.mesNegoces.map((n: { nom: string; etat: string; aRelancer: boolean }) => [n.nom, n.etat, n.aRelancer]).sort()).toEqual([
+      ["Agence Lannion", "offre", false],
+      ["Agence Paimpol", "offre", false],
+      ["Négoce muet", "attente", true],
+    ]);
+    const cloche = async (companyId: string) => (await ctx.prisma.alerteCourte.findMany({ where: { companyId }, select: { titre: true, detail: true } })).map((x) => x.titre);
+    expect(await cloche(a.companyId)).toEqual(expect.arrayContaining(["Première offre reçue", "Un négoce n'a pas encore répondu"]));
+    expect((await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, titre: "Un négoce n'a pas encore répondu" } })).detail).toContain("Négoce muet");
+    // B n'a invité personne : il n'est pas prévenu des négoces de A (jamais un nom d'un autre artisan).
+    expect(await cloche(b.companyId)).not.toContain("Un négoce n'a pas encore répondu");
+    // Fin du délai : un seul message, le négoce muet « n'a pas répondu à temps ».
+    await ctx.prisma.agSession.update({ where: { id: session.id }, data: { reponsesAvant: new Date(Date.now() - 1000) } });
+    await cron().expect(200);
+    await cron().expect(200);
+    expect((await ctx.prisma.alerteCourte.findMany({ where: { companyId: a.companyId, titre: "Fin du délai de réponse" } })).map((x) => x.detail)).toEqual([expect.stringContaining("2 offres sur 3")]);
+    const fin = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session;
+    expect(fin.mesNegoces.find((n: { nom: string }) => n.nom === "Négoce muet")).toMatchObject({ horsDelai: true, aRelancer: false });
     const vue = (await g.get(`/v1/admin/ag/sessions/${session.id}`).expect(200)).body;
     expect(vue.doublons).toHaveLength(1);
     expect(vue.doublons[0]).toHaveLength(2);

@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CARTE } from "@/components/ag-v1-commun";
 import { Button } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { CASE_BESOIN_REEL, dateAbregee, nomDArticle, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { SuiviCompact } from "@/components/ag-suivi";
+import { CASE_BESOIN_REEL, nomDArticle, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
@@ -181,11 +182,6 @@ export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; 
             <li key={l.achatId} aria-label={titreCourt(l.nom)} className="flex flex-col gap-3 overflow-hidden rounded-[22px] border border-accent/45 bg-surface p-4 shadow-card">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1">
-                  {s ? (
-                    <span className="self-start rounded-full bg-accent/20 px-2.5 py-0.5 text-[12.5px] font-bold text-ink">
-                      Groupé du {dateAbregee(s.clotureLe)}
-                    </span>
-                  ) : null}
                   <span className="text-[20px] leading-tight font-extrabold tracking-[-0.01em] break-words">{materiau}</span>
                   {precision ? <span className="text-[14px] leading-snug font-semibold text-muted">{precision}</span> : null}
                 </div>
@@ -194,6 +190,7 @@ export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; 
                   <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </div>
+              {s ? <SuiviCompact session={s} chantiers={(l.besoins[0]!.chantiers ?? []).length} /> : null}
               {s && s.statut === "ouverte" && minimum > 0 ? (
                 <div className="flex flex-col gap-1">
                   <div className="h-1.5 overflow-hidden rounded-full bg-ground" aria-hidden="true">

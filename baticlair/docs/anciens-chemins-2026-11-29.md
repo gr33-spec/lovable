@@ -782,3 +782,12 @@ Ancien supprimé :
 ## 14 décembre 2026 (suite) : l'ancien groupé dans le moteur
 
 Accord de Greg (« supprime-le, avec ses tests, l'historique Git suffit »). Supprimé de `packages/domain` : les fichiers `groupe/conversation-ag-v1.ts`, `groupe/cout-total-livre.ts`, `groupe/suivi-des-demandes.ts` ; dans `achat-groupe`, `achat-groupe-panier`, `cap-22-octobre`, `commande-du-mois`, `negocie`, `regroupements`, `achats-groupes-v1`, `espace-negoce`, `demande`, `groupe`, `notifications`, `multimetier`, `offre-artisan`, `reference-stricte`, tout ce que ni le serveur ni le site n'appelaient (357 fonctions, constantes et types). Tests supprimés avec eux : `achat-groupe`, `achat-groupe-panier`, `cap-22-octobre`, `commande-du-mois`, `negocie-humain`, `recentrage-25-octobre`, `conversation-ag-v1`, `cout-total-livre`, `suivi-des-demandes`, `quantites-reunies`, `groupe-demande`, `groupe-notifications`, et les cas de l'ancien code dans `achats-groupes-v1`, `espace-negoce`, `groupe-donnees`, `multimetier-negoces`, `coeur-metier-ecarts`. Preuve : le serveur et le site compilent sans elles ; suite complète verte.
+
+## 15 décembre 2026 : achats groupés, comprendre et suivre
+
+Ancien supprimé :
+- Le repli « Comment ça marche ? » en bas de la page Groupés (« Tu mets ta quantité… ») : remplacé par le plein écran et le ⓘ.
+- Le texte du repli de la fiche (« n'en retient qu'un seul ») : remplacé par les 4 étapes.
+- L'aide « groupe » (« Chantier signé », « Devis en attente ») de `lib/aide.ts` : retirée, remplacée dans Profil › Aide par les 4 étapes.
+- La pastille « Groupé du … » sans état sur la carte : remplacée par l'état et la prochaine étape.
+Tests : `e2e-ag-v1/achats-groupes-v1.spec.ts` (plus de repli), `sessions-groupees.spec.ts`.

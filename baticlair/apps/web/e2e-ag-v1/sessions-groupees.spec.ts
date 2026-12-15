@@ -125,8 +125,29 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: `autre-${unique()}@negoce-exemple.test`, specialites: [] })).status).toBe(201);
   expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce de la peinture", email: `peinture-${unique()}@negoce-exemple.test`, specialites: ["electricite"] })).status).toBe(201);
 
-  // L'accueil des achats groupés dit la session du département.
+  // L'accueil des achats groupés dit la session du département. COMPRENDRE ET SUIVRE (Greg, 15 décembre 2026) : à la
+  // première visite, « Comment ça marche » en plein écran (4 étapes, les vraies valeurs : 2 artisans, 3 jours ouvrés).
+  await a.page.evaluate(() => localStorage.removeItem("ag-comment-ca-marche-vu"));
   await a.page.goto("/achats-groupes");
+  const explication = a.page.getByRole("dialog", { name: "Comment ça marche ?" });
+  await expect(explication).toBeVisible();
+  await expect(explication.getByText(/au moins 2 artisans/)).toBeVisible();
+  await expect(explication.getByText(/sous 3 jours ouvrés/)).toBeVisible();
+  await capture(a.page, "comment-ca-marche");
+  await explication.getByRole("button", { name: "J'ai compris" }).click();
+  await expect(explication).toHaveCount(0);
+  // Le compte à rebours en tête, et sur la carte l'état et la prochaine étape (jamais « Groupé du … » sans état).
+  await expect(a.page.getByTestId("rebours-groupe")).toContainText(/Prochain groupé · clôture dans \d+ j/);
+  const carteBesoin = a.page.getByRole("region", { name: "Mes besoins en cours" });
+  await expect(carteBesoin.getByTestId("etat-groupe")).toContainText(/Groupé du .* · ouvert/);
+  await expect(carteBesoin.getByTestId("prochaine-etape")).toContainText(/Clôture dans .* Le groupé part à la clôture\./);
+  // Rouvrir par le ⓘ ; une seconde visite ne le rouvre pas tout seul.
+  await a.page.reload();
+  await expect(a.page.getByTestId("rebours-groupe")).toBeVisible();
+  await expect(explication).toHaveCount(0);
+  await a.page.getByRole("button", { name: "Comment ça marche ?" }).click();
+  await expect(explication).toBeVisible();
+  await explication.getByRole("button", { name: "Fermer" }).click();
   // Greg, 5 décembre 2026 : la liste des articles ; l'article de A dit « Déjà ajouté » et sa quantité, et ouvre sa fiche.
   const articles = a.page.getByRole("list", { name: `Articles : Ardoise ${dep}` });
   await expect(articles.getByRole("link", { name: /Déjà ajouté · 4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
@@ -154,9 +175,25 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await g.page.getByRole("button", { name: "Clôturer la session maintenant (essai)" }).click();
   await expect(g.page.getByText(/Négoce du Limousin .* invité par 1 artisan · envoyé/)).toBeVisible();
 
+  // Le suivi de A : envoyé, le nombre de négoces, l'état de SON négoce. À mi-délai (relance d'essai), « regarde tes spams ».
+  await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
+  const suivi = a.page.getByRole("region", { name: "Suivi du groupé" });
+  await expect(suivi.getByText("Envoyé aux négoces")).toBeVisible();
+  await expect(suivi.getByTestId("prochaine-etape")).toContainText(/Devis attendus d'ici /);
+  await expect(suivi.getByText("pas encore répondu")).toBeVisible();
+  g.page.once("dialog", (d) => void d.accept());
+  await g.page.getByRole("button", { name: "Relancer les négoces maintenant (essai)" }).click();
+  await expect(g.page.getByText(/Négoces relancés le/)).toBeVisible();
+  await a.page.reload();
+  await expect(suivi.getByText("Ton fournisseur Négoce du Limousin n'a pas encore répondu. Demande-lui de regarder ses spams.")).toBeVisible();
+  await capture(a.page, "suivi-relance");
+  await suivi.getByRole("button", { name: "Je l'ai appelé" }).click();
+  await expect(suivi.getByText("Tu l'as appelé.")).toBeVisible();
+
   // Le négoce : son lien (boîte de test), le formulaire, le PDF obligatoire, la case de conformité.
   const mails = (await (await g.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { text: string }[] };
-  expect(mails.emails).toHaveLength(1);
+  // La demande, puis la relance d'essai de mi-délai (le même lien).
+  expect(mails.emails.map((m) => (m as { subject?: string }).subject?.startsWith("Rappel"))).toEqual([false, true]);
   const lien = /\/negoce\/session\/[A-Za-z0-9_-]+/.exec(mails.emails[0]!.text)![0];
   const n = await browser.newContext({ ...(test.info().project.use as object) });
   const np = await n.newPage();
@@ -262,7 +299,8 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   const g = await admin(browser);
   const a = await artisan(browser, "Luc");
   const { dep } = zone();
-  const f = await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Ardoises · Paimpol ${unique()}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } });
+  const nomFamille = `Ardoises · Paimpol ${unique()}`;
+  const f = await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: nomFamille, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } });
   expect(f.status()).toBe(201);
   const { id } = (await f.json()) as { id: string };
   expect((await g.page.request.post(`/v1/admin/ag/sessions/familles/${id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } })).status()).toBe(201);
@@ -306,5 +344,21 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   const besoin = await apiJson<{ quantite: { valeur: number }; lieu: string; reception: string; achat: { zone: { code: string } } }>(a.page, "GET", `/v1/ag/besoins/${idBesoin}`);
   expect(besoin.status).toBe(200);
   expect(besoin.body).toMatchObject({ quantite: { valeur: 7000 }, lieu: "Paimpol (22500)", reception: "livraison", achat: { zone: { code: dep } } });
+
+  // PAS ASSEZ D'ARTISANS (Greg, 15 décembre 2026) : seul à la clôture, le besoin passe au groupé suivant, jamais perdu en
+  // silence ; deux choix : le garder, ou l'envoyer seul à ses négoces.
+  const liste = (await (await g.page.request.get("/v1/admin/ag/sessions")).json()) as { sessions: { id: string; famille: string; statut: string }[] };
+  const saSession = liste.sessions.find((x) => JSON.stringify(x).includes(nomFamille) && x.statut === "ouverte")!;
+  expect((await g.page.request.post(`/v1/admin/ag/sessions/${saSession.id}/cloture`)).status()).toBe(200);
+  await a.page.goto(`/achats-groupes/besoins/${idBesoin}`);
+  const pasAssez = a.page.getByRole("region", { name: "Pas assez d'artisans cette fois." });
+  await expect(pasAssez).toBeVisible();
+  await expect(pasAssez.getByRole("link", { name: "Envoyer seul à mes négoces" })).toBeVisible();
+  await capture(a.page, "pas-assez");
+  await pasAssez.getByRole("button", { name: /^Garder pour le prochain groupé \(/ }).click();
+  await expect(pasAssez).toHaveCount(0);
+  await a.page.reload();
+  await expect(a.page.getByRole("region", { name: "Suivi du groupé" })).toBeVisible();
+  await expect(pasAssez).toHaveCount(0);
   await Promise.all([a.ctx.close(), g.ctx.close()]);
 });

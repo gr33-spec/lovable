@@ -83,6 +83,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
+    // « Comment ça marche » des achats groupés s'ouvre en plein écran à la première visite : déjà vu dans les parcours,
+    // sauf ceux qui le regardent (ils vident la clé). Greg, 15 décembre 2026.
+    storageState: { cookies: [], origins: [{ origin: "http://localhost:3000", localStorage: [{ name: "ag-comment-ca-marche-vu", value: "e2e" }] }] },
     ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } } : {}),
   },
   projects: [

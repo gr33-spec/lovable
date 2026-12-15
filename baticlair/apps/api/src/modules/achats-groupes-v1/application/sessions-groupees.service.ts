@@ -13,6 +13,10 @@ import {
   fautesDeReference,
   INFORMATIONS_NEGOCE,
   LIBELLES_SESSION,
+  LIBELLES_ETAT_NEGOCE,
+  phraseNegoceHorsDelai,
+  phraseNegoceSilencieux,
+  type EtatNegoceSession,
   MINIMUM_ARTISANS_DEFAUT,
   negocesAConsulter,
   nomDeReference,
@@ -230,8 +234,10 @@ export class SessionsGroupeesService {
     const familles = await this.famillesActives(this.prisma, departement);
     const maintenant = this.now();
     const misesEnAvant = await this.famillesMisesEnAvant(familles);
+    // Le délai réel des négoces (réglage de l'admin), pour « Comment ça marche » (Greg, 15 décembre 2026).
+    const { delaiNegocesJoursOuvres } = await this.reglages();
     return familles.filter((f) => f.references.length > 0)
-      .map((f) => ({ ...this.vueFamillePourArtisan(f, maintenant), misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)) }))
+      .map((f) => ({ ...this.vueFamillePourArtisan(f, maintenant), misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)), delaiJoursOuvres: delaiNegocesJoursOuvres }))
       .sort((a, b) => Number(b.misEnAvant) - Number(a.misEnAvant));
   }
 
@@ -444,7 +450,37 @@ export class SessionsGroupeesService {
     // Greg, 5 décembre 2026 (lecture seule) : combien d'artisans dans la FAMILLE pour cette session (le minimum se compte
     // par famille), et le minimum. Un nombre, jamais un nom.
     const artisans = (await this.prisma.besoinGroupeV1.findMany({ where: { statut: { in: BESOIN_ACTIF }, achat: { sessionId: s.id } }, select: { companyId: true }, distinct: ["companyId"] })).length;
+    // LE SUIVI (Greg, 15 décembre 2026) : combien de négoces consultés et d'offres reçues (des nombres, jamais un nom ni un
+    // prix d'un autre), l'état de chacun des négoces que CET artisan a invités, le délai réglé par l'admin, et le report
+    // éventuel (« Pas assez d'artisans cette fois »).
+    const consultations = s.consultationLe ? await this.prisma.agConsultation.findMany({ where: { sessionId: s.id }, select: { email: true, envoyeLe: true, refuseLe: true, offre: { select: { ecarteeLe: true } } } }) : [];
+    const maintenant = this.now();
+    const parEmail = new Map(consultations.map((c) => [c.email.toLowerCase(), c]));
+    const finDelai = !!s.reponsesAvant && s.reponsesAvant <= maintenant;
+    const miDelai = !!s.relanceFaiteLe || (!!s.relanceLe && s.relanceLe <= maintenant);
+    const mesNegoces = invitations.map((i) => {
+      const c = parEmail.get(i.email.toLowerCase());
+      const etat: EtatNegoceSession = !s.consultationLe
+        ? "a_venir"
+        : !c
+          ? "a_venir"
+          : c.offre && !c.offre.ecarteeLe
+            ? "offre"
+            : c.refuseLe
+              ? "refus"
+              : !c.envoyeLe && maintenant.getTime() - s.consultationLe.getTime() > 3_600_000
+                ? "non_parti"
+                : "attente";
+      return { nom: i.nom, supplierId: i.supplierId, telephone: i.telephone, etat, libelle: LIBELLES_ETAT_NEGOCE[etat], horsDelai: etat === "attente" && finDelai, aRelancer: etat === "attente" && miDelai && !finDelai && s.statut === "consultation" };
+    });
+    const reporteDe = await this.prisma.agSession.findFirst({ where: { reporteeVersId: s.id }, orderBy: { clotureLe: "desc" }, select: { id: true, clotureLe: true } });
     return {
+      consultationLe: s.consultationLe?.toISOString() ?? null,
+      negocesConsultes: consultations.length,
+      offresRecues: consultations.filter((c) => c.offre && !c.offre.ecarteeLe).length,
+      delaiJoursOuvres: reglages.delaiNegocesJoursOuvres,
+      mesNegoces,
+      reporteDe: reporteDe ? { id: reporteDe.id, clotureLe: reporteDe.clotureLe.toISOString() } : null,
       numero: s.numero,
       famille: s.famille.nom,
       artisans,
@@ -582,7 +618,10 @@ export class SessionsGroupeesService {
     for (const s of await this.prisma.agSession.findMany({ where: { statut: "consultation", relanceLe: { lte: maintenant }, relanceFaiteLe: null, reponsesAvant: { gt: maintenant } } })) relances += await this.relancer(s.id);
     for (const s of await this.prisma.agSession.findMany({ where: { statut: "consultation", reponsesAvant: { lte: maintenant } } })) {
       const fait = await this.prisma.agSession.updateMany({ where: { id: s.id, statut: "consultation" }, data: { statut: "analyse", analyseLe: maintenant } });
-      if (fait.count) analyses++;
+      if (fait.count) {
+        analyses++;
+        await this.alertesDuSuivi(s.id, "fin").catch(() => undefined);
+      }
     }
     await this.alertesDuJour().catch(() => null);
     return { closes, reportees, relances, analyses, envois };
@@ -901,7 +940,34 @@ export class SessionsGroupeesService {
         /* La relance est complémentaire : le lien de l'e-mail d'origine reste valable jusqu'à l'échéance. */
       }
     }
+    await this.alertesDuSuivi(sessionId, "mi").catch(() => undefined);
     return n;
+  }
+
+  /**
+   * LES ALERTES DU SUIVI (Greg, 15 décembre 2026), dans la cloche, une fois chacune (clé unique) : la première offre, toutes
+   * les offres, à mi-délai les négoces que l'artisan a invités et qui n'ont pas répondu (un seul rappel, jamais de
+   * harcèlement), et la fin du délai. Jamais le nom d'un négoce qu'il n'a pas invité, jamais un prix.
+   */
+  private async alertesDuSuivi(sessionId: string, moment: "offre" | "mi" | "fin") {
+    const s = await this.prisma.agSession.findUnique({ where: { id: sessionId }, include: { famille: true } });
+    if (!s) return;
+    const consultations = await this.prisma.agConsultation.findMany({ where: { sessionId }, select: { email: true, nom: true, refuseLe: true, offre: { select: { ecarteeLe: true } } } });
+    const offres = consultations.filter((c) => c.offre && !c.offre.ecarteeLe).length;
+    const silencieux = new Set(consultations.filter((c) => !c.offre && !c.refuseLe).map((c) => c.email.toLowerCase()));
+    for (const companyId of await this.participantsDe(sessionId)) {
+      const besoin = await this.prisma.besoinGroupeV1.findFirst({ where: { companyId, achat: { sessionId }, statut: { in: BESOIN_ACTIF } }, select: { id: true } });
+      const href = besoin ? `/achats-groupes/besoins/${besoin.id}` : "/achats-groupes";
+      const miens = (await this.prisma.agInvitation.findMany({ where: { sessionId, companyId }, select: { nom: true, email: true } })).filter((i) => silencieux.has(i.email.toLowerCase())).map((i) => i.nom);
+      if (moment === "offre") {
+        if (offres === 1) await this.alerter(companyId, { titre: "Première offre reçue", detail: `${s.famille.nom} · 1 offre sur ${consultations.length}`, action: "Voir le suivi", href, cle: `ags-offre1:${sessionId}` });
+        if (offres > 0 && offres === consultations.length) await this.alerter(companyId, { titre: "Toutes les offres sont arrivées", detail: `${s.famille.nom} · ${offres} sur ${consultations.length}`, action: "Voir le suivi", href, cle: `ags-toutes:${sessionId}` });
+      } else if (moment === "mi" && miens.length) {
+        await this.alerter(companyId, { titre: "Un négoce n'a pas encore répondu", detail: miens.map((n) => phraseNegoceSilencieux(n)).join(" "), action: "Le prévenir", href, cle: `ags-mi:${sessionId}`, genre: "action" });
+      } else if (moment === "fin") {
+        await this.alerter(companyId, { titre: "Fin du délai de réponse", detail: `${s.famille.nom} · ${offres} offre${offres > 1 ? "s" : ""} sur ${consultations.length}${miens.length ? `. ${miens.map((n) => phraseNegoceHorsDelai(n)).join(" ")}` : ""}`, action: "Voir le suivi", href, cle: `ags-fin:${sessionId}` });
+      }
+    }
   }
 
   /* -------------------------------------------------------------------------- le négoce : son lien */
@@ -996,7 +1062,10 @@ export class SessionsGroupeesService {
       ...(pdf ? { pdfNom: pdf.nom.slice(0, 120) || "devis.pdf", pdf: new Uint8Array(pdf.contenu) } : {}),
     };
     if (c.offre) await this.prisma.agOffre.update({ where: { id: c.offre.id }, data });
-    else await this.prisma.agOffre.create({ data: { ...data, consultationId: c.id, pdfNom: pdf!.nom.slice(0, 120) || "devis.pdf", pdf: new Uint8Array(pdf!.contenu) } });
+    else {
+      await this.prisma.agOffre.create({ data: { ...data, consultationId: c.id, pdfNom: pdf!.nom.slice(0, 120) || "devis.pdf", pdf: new Uint8Array(pdf!.contenu) } });
+      await this.alertesDuSuivi(s.id, "offre").catch(() => undefined);
+    }
     return this.pageNegoce(jeton);
   }
 
