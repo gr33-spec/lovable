@@ -201,10 +201,10 @@ function Parcours({ periode }: { periode: Periode }) {
  * une ligne ce qu'il faudrait pour la brancher. Jamais un faux graphique ni une donnée de démonstration.
  */
 const NON_BRANCHES = [
-  { titre: "Visiteurs du site", manque: "Il faudrait un outil de mesure d'audience sans cookie (Vercel Web Analytics, par exemple) : à décider, rien n'est installé." },
+  { titre: "Visiteurs du site", manque: "Vercel Web Analytics choisi, pas encore activé : il est payant sur notre formule (à valider par Greg)." },
   { titre: "Publicité Meta : dépenses et résultats", manque: "Il faudrait relier le compte publicitaire Meta en lecture seule (une clé d'accès à créer par toi)." },
   { titre: "Coût par inscription", manque: "Viendra tout seul une fois la publicité Meta branchée : dépenses divisées par les inscriptions." },
-  { titre: "Quantités inhabituelles", manque: "Il faudrait fixer ce qui est « inhabituel » (par exemple une ligne 10 fois au-dessus des autres chantiers du métier) : à décider." },
+  { titre: "Quantités inhabituelles", manque: "Arrivera avec le lot sécurité du groupé (au-delà du seuil de l'admin, 3 000 m² par défaut, ou plus de 3 fois le quantitatif) : ses alertes s'afficheront dans « À regarder »." },
 ];
 function PasEncoreBranche() {
   return (

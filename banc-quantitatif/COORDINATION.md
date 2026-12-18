@@ -621,3 +621,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-15T19:39Z · SaaS achat artisans · LIBRE (94930797 en ligne, site et API)
 - 2026-12-18T11:35Z · Admin · JE POUSSE (centre de pilotage : vue d'ensemble rangée par thème, où ils décrochent, pas encore branché)
 - 2026-12-18T11:37Z · Admin · LIBRE (75de425c en ligne, site et API)
+- 2026-12-18T12:03Z · Admin · JE POUSSE (pas encore branché : textes Visiteurs et Quantités inhabituelles)
