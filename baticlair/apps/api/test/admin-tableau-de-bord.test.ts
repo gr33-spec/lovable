@@ -112,4 +112,49 @@ describe("la vue d'ensemble de l'admin", { timeout: 120_000 }, () => {
     const journal = await ctx.prisma.journalAdmin.findMany({ where: { action: "vue_tableau_detail" } });
     expect(journal.map((j) => j.cible).sort()).toEqual(["abonnes", "cout_ia"]);
   });
+
+  it("centre de pilotage : où ils décrochent, l'état de chaque site, les problèmes du groupé et des erreurs (Greg, 18 décembre 2026)", async () => {
+    const g = await couvreurAvecListe(ctx, "greg@example.fr", "Bati Invest", "1 rue des Ardoisiers, 22500 Paimpol", LIGNES);
+    await doubleAuthentification(ctx, g.agent, "greg@example.fr");
+    const a = await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
+    const b = await couvreurAvecListe(ctx, "b@toitures.fr", "Toitures B", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
+    await ctx.prisma.abonnement.create({ data: { companyId: a.companyId, statut: "actif", fournisseur: "simule", formule: "pro" } });
+    await ctx.prisma.pageEntreprise.create({ data: { companyId: a.companyId, adresse: "toitures-a", visible: true, publieLe: new Date() } });
+    await ctx.prisma.pageEntreprise.create({ data: { companyId: b.companyId, adresse: "toitures-b" } });
+    await couvreurAvecListe(ctx, "visiteur-1@demo.mobiiz.fr", "Visite", "1 rue X, 22300 Lannion", LIGNES);
+
+    await a.agent.get("/v1/admin/vue/parcours").expect(403);
+    const r = (await g.agent.get("/v1/admin/vue/parcours?periode=28j").expect(200)).body as { etapes: { cle: string; nombre: number }[]; autres: { cle: string; nombre: number }[] };
+    // Trois vraies inscriptions (la visite ne compte pas), trois quantitatifs, aucune demande partie, un abonné.
+    expect(r.etapes).toEqual([
+      { cle: "inscrits", nombre: 3 },
+      { cle: "quantitatif", nombre: 3 },
+      { cle: "envoi", nombre: 0 },
+      { cle: "pro", nombre: 1 },
+    ]);
+    expect(r.autres).toEqual([
+      { cle: "site_commence", nombre: 2 },
+      { cle: "site_publie", nombre: 1 },
+      { cle: "groupe", nombre: 0 },
+    ]);
+
+    const sites = (await g.agent.get("/v1/admin/vue/tableau/sites").expect(200)).body as { carte: Carte; liste: { titre: string; sousTitre: string; valeur: string }[] };
+    expect(sites.carte.valeur).toBe(1);
+    expect(sites.liste.map((x) => [x.titre, x.valeur])).toEqual([
+      ["Toitures A", "En ligne"],
+      ["Toitures B", "Brouillon"],
+    ]);
+    expect(sites.liste[0]!.sousTitre).toMatch(/^mobiiz\.fr\/e\/toitures-a · publié le /);
+
+    const famille = await ctx.prisma.agFamille.create({ data: { metier: "couverture", nom: "Ardoise" } });
+    await ctx.prisma.agSession.create({ data: { familleId: famille.id, departement: "22", clotureLe: new Date(), statut: "analyse", minimumArtisans: 2 } });
+    await ctx.prisma.erreurArtisan.create({ data: { companyId: a.companyId, sorte: "ecran", page: "/chantiers", message: "x", cle: "k" } });
+    const acc = (await g.agent.get("/v1/admin/vue/accueil").expect(200)).body as { problemes: { type: string; nombre: number; lien: string }[] };
+    expect(acc.problemes).toEqual(
+      expect.arrayContaining([
+        { type: "erreur_artisan", nombre: 1, lien: "/admin/signalements?vue=erreurs" },
+        { type: "groupe_a_valider", nombre: 1, lien: "/admin/sessions-groupees" },
+      ]),
+    );
+  });
 });

@@ -109,6 +109,13 @@ export class AdminVueController {
   }
 
   /** Le détail d'une carte : sa courbe et sa liste (noms d'entreprise, dates). Chaque ouverture est au journal de l'admin. */
+  /** Où ils décrochent : les inscrits de la période, étape par étape (des nombres, jamais un nom). */
+  @Get("parcours")
+  async parcours(@CurrentUser() user: AuthenticatedUser, @Query(new ZodPipe(periodeQuery)) q: z.infer<typeof periodeQuery>) {
+    await this.pilotage.exiger(user);
+    return this.tableau.parcours(q.periode ?? "28j");
+  }
+
   @Get("tableau/:cle")
   async detailTableau(@CurrentUser() user: AuthenticatedUser, @Param("cle") cle: string, @Query(new ZodPipe(periodeQuery)) q: z.infer<typeof periodeQuery>) {
     await this.pilotage.exiger(user);

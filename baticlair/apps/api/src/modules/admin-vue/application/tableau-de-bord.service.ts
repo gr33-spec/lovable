@@ -31,6 +31,10 @@ export interface CarteTableau {
   details?: { libelle: string; valeur: number }[];
   budget?: number;
 }
+export interface EtapeParcours {
+  cle: string;
+  nombre: number;
+}
 export interface LigneDetail {
   titre: string;
   sousTitre?: string;
@@ -218,6 +222,42 @@ export class TableauDeBordService {
     return { periode, depuis: debut.toISOString(), cartes };
   }
 
+  /**
+   * OÙ ILS DÉCROCHENT (centre de pilotage, Greg, 18 décembre 2026) : les entreprises inscrites sur la période, suivies
+   * étape par étape avec de vraies données (jamais une estimation) : premier quantitatif, première demande partie chez un
+   * négoce, passage en Pro. À côté : le site (commencé, publié) et le groupé (au moins un besoin). Des nombres seulement.
+   */
+  async parcours(periode: Periode): Promise<{ periode: Periode; etapes: EtapeParcours[]; autres: EtapeParcours[] }> {
+    const { debut } = tranches(periode, this.now());
+    const p = this.prisma;
+    const inscrits = await p.company.findMany({ where: { ...this.vraies, createdAt: { gte: debut } }, select: { id: true } });
+    const ids = inscrits.map((c) => c.id);
+    const dans = { in: ids };
+    const distincts = (lignes: { companyId: string }[]) => new Set(lignes.map((l) => l.companyId)).size;
+    const [quantitatif, envoi, pro, siteCommence, sitePublie, groupe] = await Promise.all([
+      p.quantitatif.findMany({ where: { companyId: dans, project: { demo: false } }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.priceRequest.findMany({ where: { companyId: dans, recipients: { some: { sentAt: { not: null } } } }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.abonnement.findMany({ where: { companyId: dans, OR: [{ statut: { in: PAYANT } }, { resilieLe: { not: null } }] }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.pageEntreprise.count({ where: { companyId: dans } }),
+      p.pageEntreprise.count({ where: { companyId: dans, publieLe: { not: null } } }),
+      p.besoinGroupeV1.findMany({ where: { companyId: dans }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+    ]);
+    return {
+      periode,
+      etapes: [
+        { cle: "inscrits", nombre: ids.length },
+        { cle: "quantitatif", nombre: quantitatif },
+        { cle: "envoi", nombre: envoi },
+        { cle: "pro", nombre: pro },
+      ],
+      autres: [
+        { cle: "site_commence", nombre: siteCommence },
+        { cle: "site_publie", nombre: sitePublie },
+        { cle: "groupe", nombre: groupe },
+      ],
+    };
+  }
+
   /** Les sessions d'achat groupé en cours : les artisans participants, leurs volumes par référence, leur arrivée. */
   private async groupeEnCours() {
     const besoins = await this.prisma.besoinGroupeV1.findMany({
@@ -279,8 +319,15 @@ export class TableauDeBordService {
       const g = await this.groupeEnCours();
       liste = g.volumes.map((v) => ({ titre: v.libelle, valeur: v.quantite.toLocaleString("fr-FR") }));
     } else if (cle === "sites") {
-      const s = await p.pageEntreprise.findMany({ where: { publieLe: { not: null }, visible: true, masqueeLe: null }, select: { adresse: true, publieLe: true, companyId: true, company: { select: { name: true } } }, orderBy: { publieLe: "desc" }, take: 100 });
-      liste = s.map((x) => ({ titre: x.company.name, sousTitre: `mobiiz.fr/e/${x.adresse} · mis à jour le ${date(x.publieLe!)}`, lien: fiche(x.companyId) }));
+      // Tous les sites, avec leur état (Greg, 18 décembre 2026 : « les entreprises, les dates, les adresses et les statuts »).
+      const s = await p.pageEntreprise.findMany({ where: { company: this.vraies }, select: { adresse: true, visible: true, masqueeLe: true, publieLe: true, createdAt: true, companyId: true, company: { select: { name: true } } }, orderBy: [{ publieLe: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 100 });
+      const etat = (x: (typeof s)[number]) => (x.masqueeLe ? "Masqué par l'admin" : !x.publieLe ? "Brouillon" : x.visible ? "En ligne" : "Retiré par l'artisan");
+      liste = s.map((x) => ({
+        titre: x.company.name,
+        sousTitre: `mobiiz.fr/e/${x.adresse} · ${x.publieLe ? `publié le ${date(x.publieLe)}` : `commencé le ${date(x.createdAt)}`}`,
+        valeur: etat(x),
+        lien: fiche(x.companyId),
+      }));
     } else if (cle === "cout_ia") {
       const t = await p.aiExecution.groupBy({ by: ["task"], where: { createdAt: { gte: debut } }, _sum: { costMicroUsd: true }, _count: true });
       liste = t

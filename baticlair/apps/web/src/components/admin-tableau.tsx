@@ -46,7 +46,7 @@ export const CARTES: Record<string, { titre: string; phrase: string; stock?: boo
 };
 
 const fr = (n: number, max = 0) => n.toLocaleString("fr-FR", { maximumFractionDigits: max, minimumFractionDigits: max });
-export const montant = (c: Pick<CarteTableau, "unite">, n: number) => (c.unite === "euros" ? `${fr(n, n % 1 === 0 && n >= 100 ? 0 : 2)} €` : fr(n));
+export const montant = (c: Pick<CarteTableau, "unite">, n: number) => (c.unite === "euros" ? `${fr(n, n % 1 === 0 && n >= 100 ? 0 : 2)}\u00a0€` : fr(n));
 
 /** L'évolution par rapport à la période d'avant : ▲ +12 % en vert, ▼ −5 % en rouge, « = » en gris. */
 export function Evolution({ c, inverse = false }: { c: CarteTableau; inverse?: boolean }) {
@@ -82,7 +82,7 @@ export function Sparkline({ serie, alerte = false }: { serie: Point[]; alerte?: 
   const pts = trace(serie, l, h);
   const aire = `${chemin(pts)} L${pts.at(-1)!.x},${h} L${pts[0]!.x},${h} Z`;
   return (
-    <svg viewBox={`0 0 ${l} ${h}`} width={l} height={h} aria-hidden="true" className="shrink-0 overflow-visible">
+    <svg viewBox={`0 0 ${l} ${h}`} preserveAspectRatio="none" aria-hidden="true" className="h-10 w-24 min-w-12 shrink overflow-visible">
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.55" />
@@ -125,7 +125,7 @@ export function CarteChiffre({ c, periode }: { c: CarteTableau; periode: Periode
       <span className="text-[15px] font-semibold text-muted">{info.titre}</span>
       <div className="flex items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className={`font-display text-[34px] leading-none font-extrabold tabular-nums sm:text-[38px] ${alerte ? "text-warn" : ""}`}>{montant(c, c.valeur)}</span>
+          <span className={`font-display text-[34px] leading-none font-extrabold whitespace-nowrap tabular-nums sm:text-[38px] xl:text-[34px] ${alerte ? "text-warn" : ""}`}>{montant(c, c.valeur)}</span>
           <Evolution c={c} inverse={c.cle === "resiliations"} />
         </div>
         <Sparkline serie={c.serie} alerte={alerte} />
