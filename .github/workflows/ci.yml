@@ -22,11 +22,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Audit du 18 décembre 2026 (paquet 1, point 1) : avant, UN job faisait tout (lint, types, tests, construction) en
+  # 15 minutes ; la suite de l'API (≈ 1 150 tests) n'y tenait pas et les calculs du moteur, serrés, dépassaient leurs
+  # limites. Mêmes vérifications, rien de retiré, réparties en jobs parallèles.
   checks:
-    name: Lint, types, tests, build
+    name: Lint, types, build
     runs-on: ubuntu-latest
-    # La suite de l'API prend environ 25 minutes (1 150 tests) : 15 minutes la coupaient.
-    timeout-minutes: 60
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -53,7 +55,76 @@ jobs:
           cache: pnpm
           cache-dependency-path: baticlair/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint typecheck test build
+      - run: pnpm turbo run lint typecheck build
+
+  tests-moteur:
+    name: Tests du moteur et du site
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+      # `prisma generate` (postinstall) lit la config ; aucune connexion n'est ouverte.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run test --filter=@baticlair/domain --filter=@baticlair/web
+
+  tests-serveur:
+    name: Tests du serveur, part ${{ matrix.part }} sur 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+      # `prisma generate` (postinstall) lit la config ; aucune connexion n'est ouverte.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='@baticlair/api^...'
+      - run: pnpm --filter @baticlair/api exec vitest run --shard=${{ matrix.part }}/3
 
   e2e:
     name: Parcours de bout en bout (téléphone + ordinateur), part ${{ matrix.part }} sur 4
@@ -95,3 +166,10 @@ jobs:
       # L'API tourne depuis ses sources (tsx) : ses paquets internes doivent être compilés.
       - run: pnpm turbo run build --filter=@baticlair/web --filter='@baticlair/api^...'
       - run: pnpm --filter @baticlair/web e2e --shard=${{ matrix.part }}/4 --trace off
+      # Un parcours rouge : ses captures et son contexte d'erreur restent consultables (7 jours).
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcours-part-${{ matrix.part }}
+          path: baticlair/apps/web/test-results
+          retention-days: 7

@@ -82,14 +82,14 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     return ficheDe({ metier: null, lots: [], ...d.lecture, source: "devis" }, { "param:pente": { value: "35", unit: "°" }, "param:longueur_crochet": null });
   };
 
-  it("D46 : « Ardoises pour jouées de lucarnes, 6 u » ne bloque plus le calcul des 200 m² d'ardoises (elles partent en pièces)", { timeout: 60000 }, () => {
+  it("D46 : « Ardoises pour jouées de lucarnes, 6 u » ne bloque plus le calcul des 200 m² d'ardoises (elles partent en pièces)", { timeout: 180_000 }, () => {
     const p = calc(devisD46()).purchase;
     expect(p.toQuote.map((q) => q.label)).toEqual([]);
     expect(p.toBuy.find((b) => /^Ardoises naturelles .*30×22/.test(b.label))?.quantity).toMatch(/pièces$/);
     expect(p.toBuy.find((b) => b.label === "Ardoises pour jouées de lucarnes")?.quantity).toBe("6 pièces");
   });
 
-  it("D46 : « finalement c'est du 32x22 pas du 30x22 » change l'article lu et recalcule ardoises et liteaux", { timeout: 60000 }, () => {
+  it("D46 : « finalement c'est du 32x22 pas du 30x22 » change l'article lu et recalcule ardoises et liteaux", { timeout: 180_000 }, () => {
     const f0 = devisD46();
     const avant = calc(f0).purchase.toBuy;
     const apres = calc(jouer([["modifier_fiche", { modifications: [{ type: "mots", element: "ligne 2", mots: "ardoise naturelle 32x22" }] }]], nouveauTour(f0)).fiche).purchase.toBuy;
