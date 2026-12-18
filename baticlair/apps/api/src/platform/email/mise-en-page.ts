@@ -1,4 +1,4 @@
-import { NOM_APP, SIGNATURE_APP } from "@baticlair/domain";
+import { NOM_APP } from "@baticlair/domain";
 import type { TransactionalEmail } from "./email.port.js";
 
 /**
@@ -36,16 +36,29 @@ const liens = (t: string) => t.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="$
 const STYLE_SOMBRE = [
   `:root{color-scheme:light dark;supported-color-schemes:light dark}`,
   `@media (prefers-color-scheme: dark){`,
-  `.m-fond{background:#0D0601 !important;color:#F4F1EA !important}`,
-  `.m-carte{background:#1E1A16 !important;color:#F4F1EA !important}`,
+  `.m-fond{background:#111111 !important;color:#F4F1EA !important}`,
+  `.m-carte{background:#1C1C1C !important;color:#F4F1EA !important}`,
   `.m-carte a,.m-lien{color:#FED206 !important}`,
   `.m-carte a.m-bouton{color:#130901 !important}`,
   `.m-carte a.m-contour{color:#F4F1EA !important;border-color:#F4F1EA !important}`,
   `.m-pied,.m-pied a{color:#B9B2A8 !important}`,
-  `.m-citation{background:#2A2520 !important;color:#F4F1EA !important}`,
+  `.m-citation{background:#262626 !important;color:#F4F1EA !important}`,
   `.m-signature{color:#F4F1EA !important}`,
   `}`,
 ].join("");
+
+/**
+ * TUTOIEMENT OU VOUVOIEMENT DU PIED (Greg, 12 décembre 2026, capture « Devis bien reçu » : « Gérer tes e-mails » chez un
+ * négoce). Un e-mail à un négoce ou à un client vouvoie, jusque dans son pied : le drapeau `vous` du service, sinon un
+ * e-mail parti au nom de l'artisan (demande, commande, réponse, relance, transfert : toujours vers un négoce ou un client),
+ * sinon le texte lui-même (« vous », « votre » et jamais « tu », « ton », « tes »). L'artisan, lui, est tutoyé.
+ */
+export function vouvoie(email: Pick<TransactionalEmail, "text" | "vous" | "envoi">): boolean {
+  if (email.vous !== undefined) return email.vous;
+  if (email.envoi) return true;
+  const t = email.text.replace(LIGNE_STOP, "");
+  return /\b(vous|votre|vos)\b/i.test(t) && !/\b(tu|ton|tes|toi|t'as)\b/i.test(t);
+}
 
 /** Le lien de désabonnement de l'e-mail : celui qu'il écrit, sinon la page de ses réglages. */
 export function lienDesabonnement(email: Pick<TransactionalEmail, "text">, webAppUrl: string): { url: string; propre: boolean } {
@@ -57,6 +70,7 @@ export function lienDesabonnement(email: Pick<TransactionalEmail, "text">, webAp
 export function miseEnPage(email: TransactionalEmail, webAppUrl: string): TransactionalEmail & { headers: Record<string, string> } {
   // Un message externe n'est jamais habillé en Mobiiz : ni logo, ni pied, ni lien cliquable ; le texte tel quel.
   if (email.externe) return { ...email, html: htmlExterne(email.text), headers: {} };
+  if (email.client) return miseEnPageClient(email, email.client, webAppUrl);
   const stop = lienDesabonnement(email, webAppUrl);
   const texteSansStop = stop.propre ? email.text.replace(LIGNE_STOP, "").trimEnd() : email.text.trimEnd();
   const corps =
@@ -65,21 +79,54 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
       .split(/\n{2,}/)
       .map((p) => `<p style="margin:0 0 14px">${liens(echapper(p)).replace(/\n/g, "<br>")}</p>`)
       .join("");
-  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : "Gérer tes e-mails";
+  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : vouvoie(email) ? "Gérer vos e-mails" : "Gérer tes e-mails";
   const html = [
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
     `<body class="m-fond" style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
     `<div class="m-fond" style="max-width:560px;margin:0 auto;padding:24px 16px;background:#F4F4F2">`,
-    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="118" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
+    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="122" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
     `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
     `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
-    `<p class="m-signature" style="margin:0 0 8px;font-weight:700;color:#0E0E0E">${echapper(SIGNATURE_APP)}</p>`,
-    `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555">Mentions légales</a></p>`,
+    `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555;white-space:nowrap">Mentions légales</a></p>`,
     `<p style="margin:0 0 8px">${echapper(PHRASE_REPONSES)}</p>`,
     `<p style="margin:0"><a href="${stop.url}" style="color:#555555">${motStop}</a></p>`,
     `</div></div></body></html>`,
   ].join("");
-  const text = `${texteSansStop}\n\n--\n${SIGNATURE_APP}\n${PIED_LEGAL} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
+  const text = `${texteSansStop}\n\n--\n${PIED_LEGAL} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
+  return { ...email, text, html, headers: { "List-Unsubscribe": `<${stop.url}>` } };
+}
+
+/**
+ * L'E-MAIL AU CLIENT DE L'ARTISAN (Greg, 11 décembre 2026). RÈGLE CHANGÉE : avant, le logo Mobiiz en tête, le slogan
+ * « Plus on est, moins on paie » et « Gérer tes e-mails » → l'artisan en premier (son logo et son nom), le corps, puis tout
+ * en bas, en petit, « Envoyé via Mobiiz », les mentions légales, la phrase sur les réponses et « Gérer vos e-mails ».
+ */
+function miseEnPageClient(email: TransactionalEmail, client: { nom: string; logo: string | null }, webAppUrl: string): TransactionalEmail & { headers: Record<string, string> } {
+  const stop = lienDesabonnement(email, webAppUrl);
+  const texteSansStop = stop.propre ? email.text.replace(LIGNE_STOP, "").trimEnd() : email.text.trimEnd();
+  const corps =
+    email.html ??
+    texteSansStop
+      .split(/\n{2,}/)
+      .map((p) => `<p style="margin:0 0 14px">${liens(echapper(p)).replace(/\n/g, "<br>")}</p>`)
+      .join("");
+  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : "Gérer vos e-mails";
+  const logo = client.logo ? (/^https?:\/\//.test(client.logo) ? client.logo : `${webAppUrl}${client.logo}`) : null;
+  const html = [
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
+    `<body class="m-fond" style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
+    `<div class="m-fond" style="max-width:560px;margin:0 auto;padding:24px 16px;background:#F4F4F2">`,
+    `<div class="m-signature" style="padding:0 0 16px;font-size:18px;font-weight:800;color:#0E0E0E">`,
+    logo ? `<img src="${echapper(logo)}" alt="" height="44" style="height:44px;width:auto;max-width:180px;display:block;border:0;margin:0 0 8px;border-radius:8px;background:#FFFFFF">` : "",
+    `${echapper(client.nom)}</div>`,
+    `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
+    `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#777777">`,
+    `<p style="margin:0 0 6px">Envoyé via ${NOM_APP} · <a href="${lienMentions(webAppUrl)}" style="color:#777777;white-space:nowrap">Mentions légales</a></p>`,
+    `<p style="margin:0 0 6px">${echapper(PHRASE_REPONSES)}</p>`,
+    `<p style="margin:0"><a href="${stop.url}" style="color:#777777">${motStop}</a></p>`,
+    `</div></div></body></html>`,
+  ].join("");
+  const text = `${texteSansStop}\n\n--\nEnvoyé via ${NOM_APP} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
   return { ...email, text, html, headers: { "List-Unsubscribe": `<${stop.url}>` } };
 }
 

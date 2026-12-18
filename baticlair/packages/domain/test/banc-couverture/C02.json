@@ -317,7 +317,7 @@
    "mots": [
     "liteau"
    ],
-   "quantite": 352,
+   "quantite": 390,
    "unite": "ml",
    "groupe": "27x40"
   },
@@ -328,7 +328,7 @@
     "!rive",
     "!faiti"
    ],
-   "quantite": 1254,
+   "quantite": 1386,
    "unite": "n"
   },
   {
@@ -337,7 +337,7 @@
     "rive",
     "gauche"
    ],
-   "quantite": 40,
+   "quantite": 45,
    "unite": "n"
   },
   {
@@ -346,7 +346,7 @@
     "rive",
     "droit|droite"
    ],
-   "quantite": 40,
+   "quantite": 45,
    "unite": "n"
   },
   {

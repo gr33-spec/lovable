@@ -58,6 +58,22 @@ describe("le cerveau : ses outils et les garde-fous du code", () => {
     expect(tour.question).toBeNull();
   });
 
+  it("banc vraie IA P3 : « mets 50000 m2 » sur 60 m² ne s'applique pas sans confirmation ; « Oui, 50 000 m² » l'applique", () => {
+    const debut = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "60", unite: "m²" }] }]]).tour;
+    const vueId = /\[([^\]]+)\]/.exec(jouer(nouveauTour(debut.fiche), [["calculer", {}]]).resultats[0]!)?.[1];
+    const mesure = { modifications: [{ type: "mesure", element: vueId, quantite: "50000", unite: "m²" }] };
+    const sans = jouer(nouveauTour(debut.fiche, "mets 50000 m2"), [["modifier_fiche", mesure]]);
+    expect(sans.resultats[0]).toMatch(/REFUSÉ : 50\s000 m² est très loin de la fiche \(avant : 60 m²\)/);
+    expect(liste(sans.tour.fiche)).toEqual(liste(debut.fiche));
+    // La question de confirmation est posée par le code, avec ses boutons (exécution 7 : sans boutons, « Tu voulais dire ? ») ;
+    // « Oui » porte la surface dite.
+    expect(sans.tour.question?.question).toMatch(/^Tu as dit 50\s000 m² \(avant : 60 m²\)\. C'est bien ça \?$/);
+    expect(sans.tour.question?.boutons.map((b) => b.label)).toEqual(["Oui, 50\u202f000 m²", "Non, je corrige"]);
+    expect(sans.tour.question?.boutons[0]!.modifications).toHaveLength(1);
+    const oui = jouer(nouveauTour(debut.fiche, "Oui, 50 000 m²"), [["modifier_fiche", mesure]]);
+    expect(oui.resultats[0]).toMatch(/^FAIT/);
+  });
+
   it("« finalement, la pente est à 45° » : la donnée change, la surface reste ; même liste qu'une fiche à 45° donnée directement", () => {
     const debut = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:pente", valeur: "30", unite: "°" }] }]]).tour;
     const apres = jouer(nouveauTour(debut.fiche), [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:pente", valeur: "45", unite: "°" }] }]]);

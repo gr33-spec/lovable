@@ -193,9 +193,9 @@ export function AdresseMobiizCard() {
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <BoutonCopier texte={adresseAffichee(data)} compact />
-            <Link href="/recus" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold">
+            <Link href="/messages" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold">
               <Inbox size={16} aria-hidden="true" />
-              Réponses à classer
+              Mes messages
             </Link>
             {data.modifiable && !ouvert ? (
               <button type="button" onClick={() => setOuvert(true)} className="inline-flex min-h-11 items-center text-[14px] font-bold text-accent-text">

@@ -1,6 +1,6 @@
 # Alertes du groupé et installation de Mobiiz : proposition (9 décembre 2026)
 
-Étape 1 seulement : rien n'est codé. Greg valide, corrige ou retire chaque point. Maquettes : `docs/maquettes/alertes-installation-2026-12-09.png`.
+Étape 1 (propositions) ; codé le 9 décembre 2026 au soir après les réponses de Greg (voir CLAUDE.md).
 
 ## Ce qui existe déjà (rien à refaire)
 

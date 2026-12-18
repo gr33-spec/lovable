@@ -199,7 +199,7 @@ describe("isolation entre entreprises", () => {
     expect((await b.agent.put(`/v1/ag/projects/${projectId}/lignes/x/lot`).send({ lot: "bois" })).status).toBe(404);
   });
 
-  it("plusieurs entreprises : le total seulement (en ardoises), jamais un nom ni la quantité de chacune (anonymes par défaut, 28 novembre 2026) ; les autres participants sont prévenus dans la cloche", async () => {
+  it("plusieurs entreprises : le total seulement (en ardoises), jamais un nom ni la quantité de chacune (anonymes par défaut, 28 novembre 2026) ; plus d'alerte « une entreprise vient de rejoindre » (remplacée par les alertes du groupé)", async () => {
     const agents = [];
     for (const i of [1, 2, 3, 4, 5]) agents.push(await entreprise(`e${i}@toitures.fr`, `Toitures E${i}`));
     const premier = (await confirmer(agents[0]!.agent, [besoin()]).expect(201)).body.besoins[0];
@@ -217,25 +217,10 @@ describe("isolation entre entreprises", () => {
     // Lot H : « +… depuis ta publication » pour le créateur, et une alerte courte, réelle, sans nom, une seule par tranche.
     const mien = (await agents[0]!.agent.get(`/v1/ag/besoins/${premier.id}`).expect(200)).body;
     expect(mien.depuisPublication).toEqual({ entreprises: 4, quantite: expect.stringMatching(/^\+7\s?680 ardoises$/u) });
-    const alertes = await ctx.prisma.alerteCourte.findMany({ where: { companyId: agents[0]!.companyId, cle: { startsWith: "ag-rejoint:" } } });
-    expect(alertes).toHaveLength(1);
-    expect(alertes[0]).toMatchObject({ titre: "Une entreprise vient de rejoindre ton besoin", href: `/achats-groupes/besoins/${premier.id}`, categorie: "groupe" });
-    expect(alertes[0]!.detail).not.toMatch(/Toitures E/);
-    // Recette du 18 novembre 2026 (bloquant) : écrite à 2 entreprises, l'alerte ne dit aucun volume (sinon le créateur
-    // déduirait la quantité de l'autre).
-    expect(alertes[0]!.detail).toMatch(/ · 2 entreprises · groupé en cours$/);
-    // Lot G : le message de Mobiiz est aussi dans la boîte unique ; le lire là le marque lu dans la cloche (un seul état).
-    const boite = (await agents[0]!.agent.get("/v1/boite").expect(200)).body.items as { cle: string; sorte: string; titre: string; sujet: string; nonLu: boolean; href: string }[];
-    const message = boite.find((i) => i.sorte === "mobiiz")!;
-    expect(message).toMatchObject({ titre: "Mobiiz", sujet: "Une entreprise vient de rejoindre ton besoin", nonLu: true, href: `/achats-groupes/besoins/${premier.id}` });
-    expect((await agents[0]!.agent.get("/v1/alertes").expect(200)).body.nonLues).toBe(1);
-    await agents[0]!.agent.post("/v1/boite/lu").send({ cle: message.cle }).expect(200);
-    expect((await agents[0]!.agent.get("/v1/alertes").expect(200)).body.nonLues).toBe(0);
-    // Isolation : une autre entreprise ne peut ni voir ni marquer ce message.
-    expect((await agents[1]!.agent.post("/v1/boite/lu").send({ cle: message.cle })).status).toBe(404);
-    expect(JSON.stringify((await agents[1]!.agent.get("/v1/boite").expect(200)).body)).not.toContain(message.cle);
-    // Celui qui rejoint n'est pas prévenu de sa propre arrivée.
-    expect(await ctx.prisma.alerteCourte.count({ where: { companyId: agents[4]!.companyId, cle: { startsWith: "ag-rejoint:" } } })).toBe(0);
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : « Une entreprise vient de rejoindre ton besoin » n'existe plus ; les alertes du
+    // groupé (« le groupé part », « un couvreur s'ajoute ») la remplacent, une par jour au plus. Ancien supprimé.
+    expect(await ctx.prisma.alerteCourte.count({ where: { cle: { startsWith: "ag-rejoint:" } } })).toBe(0);
+    expect(await ctx.prisma.alerteCourte.count({ where: { titre: "Une entreprise vient de rejoindre ton besoin" } })).toBe(0);
   });
 });
 

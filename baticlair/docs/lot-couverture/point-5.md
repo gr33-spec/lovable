@@ -26,7 +26,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises fibres-ciment bleu-noir 40×24 | 2 846 pièces |  | chiffrable |
+| Ardoises fibres-ciment bleu-noir 40×24 | 2 709 pièces |  | chiffrable |
 
 ## Ardoises fibro-ciment sans format ni teinte
 
@@ -44,13 +44,13 @@ Questions du comptoir :
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Ardoises fibres-ciment 40×24 | 2 277 pièces | Teinte à préciser |
+| Ardoises fibres-ciment 40×24 | 2 168 pièces | Teinte à préciser |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises fibres-ciment noir 40×24 | 2 277 pièces |  | chiffrable |
+| Ardoises fibres-ciment noir 40×24 | 2 168 pièces |  | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
 
@@ -64,7 +64,7 @@ Questions du comptoir :
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Ardoises naturelles 30×22 | 9 040 pièces | Qualité à préciser |
+| Ardoises naturelles 30×22 | 9 376 pièces | Qualité à préciser |
 | Crochets d'ardoise inox standard, longueur 10 cm | 19 boîtes de 500 | Qualité, crochet à préciser |
 | Naissances | — | Descentes à préciser |
 
@@ -72,9 +72,9 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises naturelles Espagne 1er choix 30×22 | 9 040 pièces | 200 m² × 42,5 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
-| Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 15 boîtes de 500 (7 232 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
-| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 1 900 crochets |  | chiffrable |
+| Ardoises naturelles Espagne 1er choix 30×22 | 9 376 pièces | 200 m² × 44,1 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
+| Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 16 boîtes de 500 (7 501 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
+| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 4 boîtes de 500 (1 876 pièces) |  | chiffrable |
 | Gouttière zinc demi-ronde dév. 33 | 7 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |
-| Naissances dév. 33 Ø80 | 1 pièce |  | chiffrable |
+| Naissances zinc demi-ronde dév. 33 Ø80 | 1 pièce |  | chiffrable |
 

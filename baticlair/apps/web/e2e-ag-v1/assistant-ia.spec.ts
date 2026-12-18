@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * L'ASSISTANT CONNECTÉ À L'IA (Greg, 12 novembre 2026, capture de l'assistant : « Ici, je veux une IA connectée. Quand
@@ -16,10 +17,11 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

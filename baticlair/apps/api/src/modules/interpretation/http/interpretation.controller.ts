@@ -1,3 +1,4 @@
+import { AnalysisMeter } from "../../ai-usage/index.js";
 import { Body, Controller, HttpCode, Inject, Post, Res, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FilesInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
@@ -46,6 +47,7 @@ export class InterpretationController {
   constructor(
     @Inject(InterpretationService) private readonly service: InterpretationService,
     @Inject(AssistantIaService) private readonly assistant: AssistantIaService,
+    @Inject(AnalysisMeter) private readonly meter: AnalysisMeter,
   ) {}
 
   /**
@@ -93,8 +95,10 @@ export class InterpretationController {
   @Post("photo")
   @HttpCode(200)
   @UseInterceptors(FilesInterceptor("file", MAX_PHOTOS, { storage: memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: MAX_PHOTOS } }))
-  photo(@Tenant() tenant: TenantContext, @UploadedFiles() files: { originalname: string; buffer: Buffer }[] | undefined, @Body(new ZodPipe(z.object({ echanges: z.string().max(60_000).optional() }))) b: { echanges?: string | undefined }) {
+  async photo(@Tenant() tenant: TenantContext, @UploadedFiles() files: { originalname: string; buffer: Buffer }[] | undefined, @Body(new ZodPipe(z.object({ echanges: z.string().max(60_000).optional() }))) b: { echanges?: string | undefined }) {
     if (!files?.length) throw validationFailed("A photo is required", { reason: "photo_absente" });
+    // Métier pas encore ouvert (Greg, 11 décembre 2026) : la photo est réservée aux couvreurs au lancement.
+    await this.meter.verifierMetier(tenant.companyId);
     const photos: PhotoAssistant[] = files.map((f) => {
       const mediaType = typeDeLImage(f.buffer);
       if (!mediaType) throw validationFailed("Not a photo", { reason: "photo_illisible", message: "Cette photo n'est pas lisible. Reprends-la, ou choisis un fichier JPEG ou PNG." });

@@ -75,7 +75,7 @@ describe("« Combien de feuilles ? » (Greg, 23 novembre 2026)", () => {
     expect(q.options?.map((o) => o.label)).toEqual(["1", "2", "3", "4"]);
     const f = feuilles(ecran({ ...base, [dev.key]: { value: "1200", unit: "mm" }, [q.key]: { value: "3", unit: "u" } }))!;
     expect(f.quantity).toBe("3 pièces");
-    expect(f.postes?.map((x) => x.texte)).toEqual(["Ta réponse : 3 feuilles"]);
+    expect(f.postes?.map((x) => x.texte)).toEqual(["Faîtage : 3 feuilles, ta réponse"]);
   });
 
   it("un développé plus large que la feuille (« Autre » : 120 cm) : la même question", () => {

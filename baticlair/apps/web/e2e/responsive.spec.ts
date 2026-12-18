@@ -86,7 +86,7 @@ for (const size of WIDTHS) {
     // Onboarding du 19 novembre 2026 : « Créer un compte » mène à /commencer (carte, métier, e-mail) ; l'inscription
     // complète reste servie pour les parcours de test.
     await expect(page.getByRole("link", { name: "Créer un compte" })).toHaveAttribute("href", "/commencer");
-    await page.goto("/inscription");
+    await page.goto("/inscription?metier=roofing");
     await shoot(page, size.name, "02-inscription");
     await page.getByLabel("Prénom et nom").fill("Jean Martin");
     await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");

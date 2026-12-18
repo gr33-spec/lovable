@@ -32,7 +32,7 @@ export function DemandesPerso({ projectId, articles, lots, canCreate, archived, 
 
   return (
     <section aria-label="Mes demandes de prix" className="flex flex-col gap-3">
-      {aPrevenir ? <PrevenirNegoce demandeId={aPrevenir} onFini={() => setAPrevenir(null)} /> : null}
+      {aPrevenir ? <PrevenirNegoce demandeIds={[aPrevenir]} onFini={() => setAPrevenir(null)} /> : null}
       {(demandes ?? []).map((d) => (
         <Demande key={d.id} d={d} onChange={reload} />
       ))}
@@ -252,7 +252,7 @@ function Demande({ d, onChange }: { d: DemandePerso; onChange: () => void }) {
           ))}
         </ol>
       ) : (
-        <p className="text-[14px] text-muted">Les réponses arrivent ici, comparées livraison comprise. Relance automatique à 48 h ouvrées.</p>
+        <p className="text-[14px] text-muted">Les réponses des négoces arrivent ici. Relance automatique à 48 h ouvrées.</p>
       )}
       {erreur ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">

@@ -12,7 +12,7 @@ const VISIBLES = 8;
 /**
  * LE CHOIX DU MÉTIER À L'INSCRIPTION (Greg, 19 novembre 2026) : « Couvreur » est ouvert (choisi d'office, Mobiiz se lance
  * pour les couvreurs). RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : les autres métiers entrent aussi, avec le
- * message « en rodage » ; la liste d'attente (`ListeAttente`) n'est plus montrée (ses données restent dans l'admin).
+ * message « Mobiiz démarre avec les couvreurs » et la liste d'attente de son métier (Greg, 11 décembre 2026).
  */
 export function ChoixMetier({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const [tous, setTous] = useState(false);
@@ -182,6 +182,12 @@ export function ListeAttente({
           className={`${INPUT} ${etat === "email" ? "border-danger" : ""}`}
         />
         {etat === "email" ? <p className="text-[14px] font-semibold text-danger">Vérifie ton adresse e-mail.</p> : null}
+        <p className="text-[13px] text-muted">
+          Ton e-mail sert uniquement à te prévenir de l’ouverture.{" "}
+          <Link href="/confidentialite" className="underline">
+            Confidentialité
+          </Link>
+        </p>
       </div>
       <ChampDepartement id="departement-attente" value={departement} onChange={onDepartement} />
       {etat === "erreur" ? <p className="text-[14px] font-semibold text-danger">Ça n’est pas passé. Réessaie dans un instant.</p> : null}

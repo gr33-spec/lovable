@@ -19,15 +19,15 @@ const calc = (texte: string, donnees: Record<string, EngineAnswer> = {}) => {
 const ardoises = (c: ReturnType<typeof calc>) => c.purchase.toBuy.find((b) => /^Ardoises/.test(b.label));
 
 describe("le rampant n'est jamais deviné", () => {
-  it("non dit : UNE question à boutons, et les ardoises attendent (aucune quantité, rien ne part)", () => {
+  it("non dit, sur l'ardoise : aucune question, les ardoises sont calculées (le rampant ne change pas la commande)", () => {
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026, devis D-2026-020) : le nombre d'ardoises au m² vient de la table Cupa, par le
+    // format et la taille du crochet (arrondi au cm). Le rampant ne règle plus que le recouvrement du DTU, d'où la taille du
+    // crochet : de 4 à 12 m, même crochet, même commande. Une donnée qui ne change rien ne se demande pas (règle des 3 %) ;
+    // elle reste dite et modifiable. Avant : « Longueur du rampant ? » et les ardoises attendaient.
     const c = calc("60 m² d'ardoise 32x22");
-    const q = c.purchase.questions.find((d) => d.question?.key === "param:longueur_rampant")?.question;
-    expect(q?.text).toBe("Longueur du rampant (de l'égout au faîtage) ?");
-    expect(q?.options?.map((o) => o.label)).toEqual(expect.arrayContaining(["Jusqu'à 5,5 m", "5,5 à 8 m", "Plus de 8 m"]));
-    expect(ardoises(c)?.quantity ?? null).toBeNull();
-    expect(c.purchase.canValidate).toBe(false);
-    // Jamais une hypothèse « Longueur du rampant 5,5 m » dite sur la liste.
-    expect((c.purchase.assumptions ?? []).map((a) => a.key)).not.toContain("param:longueur_rampant");
+    expect(c.purchase.questions.map((d) => d.question?.key)).not.toContain("param:longueur_rampant");
+    expect(ardoises(c)?.quantity).toBe(ardoises(calc("60 m² d'ardoise 32x22, rampant 12 m"))?.quantity);
+    expect(ardoises(c)?.quantity).toMatch(/pièces$/);
   });
 
   it("dit (« rampant 6 m ») : pris, jamais redemandé", () => {

@@ -98,7 +98,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   // Deux formats : l'API métier ({ error: { code } }) et l'authentification ({ code }).
   const body = (data ?? {}) as { error?: { code?: string; supportId?: string; details?: unknown }; code?: string };
-  const code = body.error?.code ?? body.code ?? (res.status >= 500 ? "internal_error" : "validation_failed");
+  const brut = body.error?.code ?? body.code ?? null;
+  // Greg, 12 décembre 2026 : Vercel refuse lui-même une requête de plus de 4,5 Mo, en JSON, avec le code « 413 » ; inconnu
+  // du site, il donnait « Un problème est survenu de notre côté ». Un code en chiffres (plateforme) se lit par son statut.
+  const code = brut && !/^\d+$/.test(brut) ? brut : res.status === 413 ? "payload_too_large" : res.status >= 500 ? "internal_error" : "validation_failed";
   const details = body.error?.details;
   const fieldErrors = Array.isArray(details) ? (details as { path: string; message: string }[]) : undefined;
   const reason = details && typeof details === "object" && "reason" in details ? String(details.reason) : undefined;
@@ -406,7 +409,7 @@ export interface Takeoff {
   devisLu?: boolean;
   /** Étape « Suggestions » : les cases à proposer avant les questions ; vide ou absent : pas d'étape. */
   /** Rangées par catégorie (Couverture, Zinguerie, Fixations, Ventilation…), Greg, 22 novembre 2026. */
-  suggestions?: { key: string; label: string; categorie?: string }[];
+  suggestions?: { key: string; label: string; categorie?: string; quantite?: string }[];
   metiersAjoutables?: { metier: string; libelle: string }[];
   /** Lecture lot par lot : « Je n'ai pas pu lire la partie …, ajoute-la à la main ou renvoie-la. » (un lot en échec). */
   lotsNonLus?: string[];
@@ -459,8 +462,12 @@ export interface PurchaseItem {
   /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Estimé sur une cheminée de 1 × 1 m », et la question que « Modifier » rouvre. */
   hypothese?: { texte: string; cle: string | null } | null;
   hypotheses?: string[];
+  /** Chaque valeur par défaut (ⓘ), sa question et ses choix : « Modifier » les propose (Greg, 13 décembre 2026). */
+  defautsModifiables?: { texte: string; cle: string; choix: { label: string; value: string }[] }[];
   /** La règle se lit sur la ligne fermée, même verte (Greg, 8 décembre 2026 : agrafe et pointe). */
   hypotheseVisible?: boolean;
+  /** Alerte technique non bloquante de la ligne (« Pente faible pour ce format… »), jusqu'au « J'ai compris ». */
+  alerte?: string;
   /** Le détail du calcul sous la flèche, poste par poste ; jamais dans le PDF ni l'e-mail. */
   postes?: { id: string; texte: string; valeur: string; unite: string; cle: string | null; perte: boolean; info: boolean; mesure: { valeur: string; unite: string } | null; modifie: boolean }[];
   /** « 1 488 pièces », « 547 ml », « 2 rouleaux » ; null si la quantité n'est pas établie. */
@@ -486,6 +493,8 @@ export interface PurchaseItem {
   estimation?: boolean;
   /** Nouveau cap (22 octobre) : ce qui manque pour se grouper (format, origine, choix, marque), en boutons ; vide : précise. */
   aPreciserPourGroupe?: { cle: string; question: string; options: string[] }[];
+  /** Écrite ou corrigée par l'artisan (Greg, 13 décembre 2026) : ligne normale, jamais « à préciser ». */
+  parLArtisan?: boolean;
 }
 
 export interface PurchaseAssumption {
@@ -516,6 +525,8 @@ export interface TakeoffPurchase {
   warnings?: string[];
   /** La commune du chantier, demandée en dernier pour la livraison (texte libre), jamais bloquante. */
   livraison?: { key: string; text: string } | null;
+  /** La commune du chantier n'est pas connue : elle se demande juste avant l'envoi au négoce. */
+  communeInconnue?: boolean;
 }
 
 export interface ScreenRow {
@@ -858,6 +869,8 @@ export interface BillingStatus {
 /** L'abonnement artisan (24 octobre 2026) : `GET /v1/abonnement`. */
 export interface Abonnement {
   actif: boolean;
+  /** Un code fondateur en cours (10 décembre 2026) : « Offert jusqu'au 10/03/2027, puis 19,90 € HT/mois ». */
+  offert?: { jusquau: string; phrase: string } | null;
   paiement: "simule" | "stripe";
   modeTest: string | null;
   acces: "essai" | "abonne" | "grace" | "bloque" | "gratuit";
@@ -955,22 +968,25 @@ export interface EmailRecu {
   tropLourdes: string[];
   /** Rangé dans les Indésirables (Greg, 22 novembre 2026). */
   indesirable?: boolean;
+  /** Classé tout seul par Mobiiz (Greg, 11 décembre 2026) : « Rangé par Mobiiz », toujours modifiable. */
+  rangeParMobiiz?: boolean;
+  /** « Aucune, c'est un simple message ». */
+  simpleMessage?: boolean;
 }
 
 /** R7 : une demande partie, à laquelle rattacher un e-mail reçu (`GET /v1/recus/demandes`). */
-export interface DemandePartie {
+export interface DemandeDevinee {
   recipientId: string;
   projectId: string;
   chantier: string;
   negoce: string;
   envoyeeLe: string | null;
   recue: boolean;
-  /** « En attente de réponse » ou « Réponse déjà reçue ». */
-  etat?: string;
 }
 
-/** Les demandes récentes pour classer un e-mail, et celle que Mobiiz propose (avec sa raison), s'il y en a une. */
+/** Pour classer un e-mail en un geste (Greg, 11 décembre 2026) : 2 ou 3 demandes devinées, puis une ligne par demande. */
 export interface DemandesPourClasser {
-  items: DemandePartie[];
+  devinees: DemandeDevinee[];
+  demandes: { priceRequestId: string; projectId: string; chantier: string; envoyeeLe: string | null; negoces: { recipientId: string; negoce: string; reconnu: boolean }[] }[];
   suggestion: { recipientId: string; raison: string } | null;
 }

@@ -4,7 +4,7 @@
  * département ; un besoin se retire tant que le lot n'est pas parti, et seul un besoin signé s'engage.
  */
 import { describe, expect, it } from "vitest";
-import { cleDeReference, FAMILLES_GROUPE, quantiteDuBesoin, FICHES, familleDuMetier, famillesDuMetier, REFERENTIALS, TRADES, fenetresCompatibles, fenetreValide, transitionBesoin, zoneDuCodePostal } from "../src/index.js";
+import { cleDeReference, FAMILLES_GROUPE, quantiteDuBesoin, FICHES, REFERENTIALS, TRADES, transitionBesoin, zoneDuCodePostal } from "../src/index.js";
 
 describe("groupé : la clé de référence (section 7, normalisation)", () => {
   it("la référence fabricant fait la clé, quelle que soit son écriture, et ne vaut que chez sa marque", () => {
@@ -31,30 +31,6 @@ describe("groupé : zone, fenêtre, famille", () => {
     expect(zoneDuCodePostal("20200 Bastia")).toBe("2B");
     expect(zoneDuCodePostal("97400 Saint-Denis")).toBe("974");
     expect(zoneDuCodePostal("Lannion")).toBeNull();
-  });
-
-  it("deux fenêtres sont compatibles quand une même date tient dans les deux", () => {
-    const d = (s: string) => new Date(`${s}T00:00:00Z`);
-    expect(fenetresCompatibles({ tot: d("2026-11-02"), tard: d("2026-11-10") }, { tot: d("2026-11-10"), tard: d("2026-11-20") })).toBe(true);
-    expect(fenetresCompatibles({ tot: d("2026-11-02"), tard: d("2026-11-09") }, { tot: d("2026-11-10"), tard: d("2026-11-20") })).toBe(false);
-    expect(fenetreValide({ tot: d("2026-11-10"), tard: d("2026-11-02") })).toBe(false);
-  });
-
-  it("onze familles (neuf du 20 octobre, plus zinguerie et étanchéité le 13 novembre) ; chaque métier du référentiel rattaché à au moins une", () => {
-    expect(FAMILLES_GROUPE).toHaveLength(11);
-    // Greg, 13 novembre 2026 : zinguerie et étanchéité sont déclarées à part par chaque négoce.
-    expect(FAMILLES_GROUPE).toEqual(expect.arrayContaining(["zinguerie", "etancheite"]));
-    expect(famillesDuMetier("roofing")).toEqual(["couverture", "zinguerie", "etancheite"]);
-    expect(familleDuMetier("waterproofing")).toBe("etancheite");
-    const metiers = new Set([...REFERENTIALS.map((r) => r.trade), ...FICHES.map((f) => f.metier), ...TRADES.map((t) => t.id).filter((id) => id !== "other")]);
-    for (const m of metiers) expect(famillesDuMetier(m).length, m).toBeGreaterThan(0);
-    expect(familleDuMetier("roofing")).toBe("couverture");
-    expect(familleDuMetier("painting")).toBe("second_oeuvre");
-    expect(familleDuMetier("joinery")).toBe("menuiseries_fermetures");
-    expect(familleDuMetier("metalwork")).toBe("serrurerie_metallerie");
-    expect(famillesDuMetier("general")).toEqual(FAMILLES_GROUPE);
-    expect(familleDuMetier("other")).toBeNull();
-    expect(familleDuMetier(null)).toBeNull();
   });
 });
 

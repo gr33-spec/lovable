@@ -1,5 +1,7 @@
 "use client";
 
+import { EtapesCommentCaMarche } from "@/components/ag-suivi";
+import { MINIMUM_ARTISANS_DEFAUT, REGLAGES_SESSIONS_DEFAUT } from "@baticlair/domain";
 import { ChevronRight, Mail } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -14,7 +16,7 @@ import { ButtonLink } from "@/components/ui";
 import { EnTeteRubrique } from "@/components/en-tete-rubrique";
 import { CarteIdentite } from "@/components/envoi-negoces";
 import { CommunauteProfil } from "@/components/communaute-accueil";
-import { NotificationsCard } from "@/components/notifications-card";
+import { CeTelephone } from "@/components/installation";
 import { PartnerKeysCard } from "@/components/partner-keys-card";
 import { CarteSiretAchatGroupe, LienMesPrix } from "@/components/profil-achat-groupe";
 import { CompanyProfileCard, EmailsActifs, MemoryCard, MetiersCard, MyData, TradesCard } from "@/components/profil-cartes";
@@ -102,7 +104,7 @@ function Contenu({ id }: { id: Exclude<RubriqueProfil, "apparence"> }) {
       return (
         <>
           <ReglagesNotifications />
-          <NotificationsCard />
+          <CeTelephone />
           <Card className="flex flex-col gap-1 p-4">
             <h2 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">E-mails</h2>
             <EmailsActifs />
@@ -263,6 +265,11 @@ function Aide() {
             ))}
           </section>
         ))}
+        {/* Le même texte que « Comment ça marche » de Groupés (Greg, 15 décembre 2026) ; ici, les réglages par défaut. */}
+        <section aria-label="Achats groupés" className="flex flex-col gap-2">
+          <h2 className="text-[15px] font-bold">Achats groupés</h2>
+          <EtapesCommentCaMarche minimum={MINIMUM_ARTISANS_DEFAUT} delaiJoursOuvres={REGLAGES_SESSIONS_DEFAUT.delaiNegocesJoursOuvres} />
+        </section>
       </Card>
       <a href={`mailto:${EDITEUR.contact}`} className="pressable flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 shadow-card">
         <Mail size={20} aria-hidden="true" className="text-muted" />

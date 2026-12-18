@@ -728,16 +728,13 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "1 208 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
-  "questions": [
-   "param:longueur_rampant",
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -855,7 +852,7 @@
   "metier": "roofing",
   "lignes": [
    {
-    "designation": "Couverture zinc joint debout à",
+    "designation": "Couverture zinc joint debout",
     "quantite": null,
     "unite": null,
     "etat": "check",
@@ -874,10 +871,10 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Longueur à préciser"
+    "quantite": "1 386 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Arêtiers",
@@ -895,9 +892,7 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
-   "param:faconnage@pieces-pliees",
-   "product:tuile"
+   "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
  },
@@ -931,7 +926,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -943,7 +945,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -1000,8 +1001,8 @@
   "lignes": [
    {
     "designation": "Tuyau de descente zinc diam. 80mm, 2 descentes de 3 m",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -1140,8 +1141,8 @@
   "lignes": [
    {
     "designation": "Tuyau de descente zinc diam. 80mm, 2 descentes de 3 m",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -1341,12 +1342,11 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
    }
   ],
   "questions": [
    "param:feuilles_cheminee",
-   "param:perimetre_cheminee",
    "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
@@ -1550,7 +1550,7 @@
   "metier": "roofing",
   "lignes": [
    {
-    "designation": "Descente d'eau pluviale, diamètre descentes 80 mm",
+    "designation": "Descente PVC d'eau pluviale, diamètre descentes 80 mm",
     "quantite": null,
     "unite": null,
     "etat": "check",
@@ -1633,7 +1633,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -1653,9 +1653,7 @@
     "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -1664,8 +1662,8 @@
   "lignes": [
    {
     "designation": "Tubes de descente PVC Ø80, longueur 4 m",
-    "quantite": "1 pièce",
-    "unite": "pièce",
+    "quantite": "1 tube de 4 m",
+    "unite": "tube de 4 m",
     "etat": "ok",
     "raison": null
    }
@@ -1813,7 +1811,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -1825,7 +1830,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -2042,9 +2046,9 @@
     "raison": null
    },
    {
-    "designation": "Tubes de descente PVC gris Ø80, longueur 2 m",
-    "quantite": "6 pièces",
-    "unite": "pièces",
+    "designation": "Tubes de descente PVC gris Ø80, longueur 4 m",
+    "quantite": "3 tubes de 4 m",
+    "unite": "tubes de 4 m",
     "etat": "ok",
     "raison": null
    }
@@ -2088,7 +2092,7 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment bleu-noir 40×24",
-    "quantite": "2 846 pièces",
+    "quantite": "2 709 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2144,7 +2148,7 @@
     "raison": null
    },
    {
-    "designation": "Descente d'eau pluviale, diamètre descentes 80 mm",
+    "designation": "Descente zinc d'eau pluviale, diamètre descentes 80 mm",
     "quantite": null,
     "unite": null,
     "etat": "check",
@@ -2203,16 +2207,13 @@
   "lignes": [
    {
     "designation": "Tuiles HP10 rouge",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "1 208 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
-  "questions": [
-   "param:longueur_rampant",
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -2263,7 +2264,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -2275,7 +2283,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -2290,10 +2297,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Marque à préciser"
+    "raison": "Marque, qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Marque, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2339,8 +2353,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -2352,7 +2366,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -2360,11 +2374,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc",
    "fiche:marque_des_ardoises"
@@ -2377,10 +2390,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2426,8 +2446,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -2439,7 +2459,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -2447,11 +2467,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -2498,7 +2517,7 @@
     "raison": "Raccord, taille à préciser"
    },
    {
-    "designation": "Raccords d'étanchéité à la taille de la fenêtre de toit",
+    "designation": "Raccords d'étanchéité MK04 (78 × 98)",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "check",
@@ -2517,7 +2536,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2530,9 +2549,7 @@
     "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -2748,7 +2765,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Égout et coupes à préciser"
    },
    {
     "designation": "Crochets d'ardoise inox standard",
@@ -2759,7 +2776,6 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2772,8 +2788,8 @@
   "lignes": [
    {
     "designation": "Tubes de descente zinc Ø100, longueur 2 m",
-    "quantite": "6 pièces",
-    "unite": "pièces",
+    "quantite": "5 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    }
@@ -2897,10 +2913,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2946,8 +2969,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -2959,7 +2982,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -2967,11 +2990,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -3001,10 +3023,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -3050,8 +3079,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -3063,7 +3092,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -3071,11 +3100,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -3269,7 +3297,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3289,9 +3317,7 @@
     "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -3338,7 +3364,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -3350,7 +3383,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:developpe",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -3365,16 +3397,13 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "1 449 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
-  "questions": [
-   "param:longueur_rampant",
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -3502,28 +3531,28 @@
    },
    {
     "designation": "Liteaux 27×40",
-    "quantite": "500 ml",
+    "quantite": "530 ml",
     "unite": "ml",
     "etat": "check",
-    "raison": "Valeur par défaut à confirmer"
+    "raison": "Deux lignes identiques se suivent"
    },
    {
     "designation": "Tuiles HP10 rouge",
-    "quantite": "1 283 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Tuiles de rive gauches",
-    "quantite": "33 pièces",
+    "quantite": "36 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Tuiles de rive droites",
-    "quantite": "33 pièces",
+    "quantite": "36 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3571,9 +3600,9 @@
     "raison": null
    },
    {
-    "designation": "Tubes de descente PVC sable Ø80, longueur 2 m",
-    "quantite": "4 pièces",
-    "unite": "pièces",
+    "designation": "Tubes de descente PVC sable Ø80, longueur 4 m",
+    "quantite": "2 tubes de 4 m",
+    "unite": "tubes de 4 m",
     "etat": "ok",
     "raison": null
    },
@@ -3585,7 +3614,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente PVC Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -3622,8 +3651,8 @@
   ],
   "questions": [
    "param:diametre_sortie",
-   "param:fixation_crochet",
-   "product:tuile"
+   "param:usage_sortie",
+   "param:fixation_crochet"
   ],
   "aChiffrer": []
  },
@@ -3815,7 +3844,7 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment bleu-noir 40×24",
-    "quantite": "2 846 pièces",
+    "quantite": "2 709 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3947,8 +3976,8 @@
    },
    {
     "designation": "Tubes de descente zinc Ø80, longueur 2 m",
-    "quantite": "4 pièces",
-    "unite": "pièces",
+    "quantite": "4 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    }
@@ -4148,7 +4177,7 @@
   "metier": "roofing",
   "lignes": [
    {
-    "designation": "Gouttière alu anthracite de",
+    "designation": "Gouttière alu anthracite",
     "quantite": "3 longueurs de 4 m",
     "unite": "longueurs de 4 m",
     "etat": "check",
@@ -4156,8 +4185,8 @@
    },
    {
     "designation": "Tubes de descente alu Ø80, longueur 2 m",
-    "quantite": "3 pièces",
-    "unite": "pièces",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    }
@@ -4193,7 +4222,7 @@
     "raison": "Façonnage à préciser"
    },
    {
-    "designation": "Gouttière dév. 25",
+    "designation": "Gouttière zinc demi-ronde dév. 25, gris",
     "quantite": "4 longueurs de 4 m",
     "unite": "longueurs de 4 m",
     "etat": "ok",
@@ -4445,17 +4474,16 @@
    },
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "242 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [
    "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
-   "product:tuile",
    "param:qualite_ardoise"
   ],
   "aChiffrer": []
@@ -4557,8 +4585,8 @@
   "lignes": [
    {
     "designation": "Tubes de descente PVC gris Ø80, longueur 2 m",
-    "quantite": "3 pièces",
-    "unite": "pièces",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -4658,8 +4686,8 @@
   "lignes": [
    {
     "designation": "Tubes de descente zinc Ø100, longueur 2 m",
-    "quantite": "6 pièces",
-    "unite": "pièces",
+    "quantite": "5 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    }
@@ -4791,8 +4819,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm, 2 descentes de 3 m",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -4912,7 +4940,7 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment 40×24",
-    "quantite": "2 277 pièces",
+    "quantite": "2 168 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Teinte à préciser"
@@ -4930,10 +4958,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -4979,8 +5014,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -4992,7 +5027,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -5000,11 +5035,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5080,10 +5114,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5129,8 +5170,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -5142,7 +5183,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -5150,11 +5191,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5228,10 +5268,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5277,8 +5324,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -5290,7 +5337,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -5298,11 +5345,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5317,11 +5363,10 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Longueur à préciser"
+    "raison": "Égout et coupes à préciser"
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5334,10 +5379,17 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": null,
-    "unite": null,
+    "quantite": "2 168 pièces",
+    "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
+   },
+   {
+    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5383,8 +5435,8 @@
    },
    {
     "designation": "Tuyau de descente zinc diam. 80mm",
-    "quantite": "2 tubes de 3 m",
-    "unite": "tubes de 3 m",
+    "quantite": "3 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    },
@@ -5396,7 +5448,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente zinc Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -5404,11 +5456,10 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:developpe_gouttiere",
    "param:qualite_ardoise",
+   "param:developpe_gouttiere",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5667,7 +5718,7 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment noir 60×40",
-    "quantite": "525 pièces",
+    "quantite": "504 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -5811,8 +5862,8 @@
    },
    {
     "designation": "Tubes de descente zinc Ø80, longueur 2 m",
-    "quantite": "4 pièces",
-    "unite": "pièces",
+    "quantite": "4 tubes de 2 m",
+    "unite": "tubes de 2 m",
     "etat": "ok",
     "raison": null
    }

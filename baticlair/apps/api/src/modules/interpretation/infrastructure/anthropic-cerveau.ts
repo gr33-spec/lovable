@@ -5,7 +5,7 @@ import type { ModeleCerveau, TourDuModele } from "../application/cerveau.service
 /**
  * LE CERVEAU EN LIGNE (Greg, 29 novembre 2026) : une boucle d'outils sur l'API Anthropic. Le modèle reçoit la consigne et les
  * outils (en cache : ils ne changent qu'avec la version du prompt), puis le dossier du tour ; il appelle ses outils (exécutés
- * par le serveur, relus par le code) jusqu'à sa réponse. Effort bas, 6 appels d'outils au plus, une échéance pour le tour.
+ * par le serveur, relus par le code) jusqu'à sa réponse. Effort bas, 6 appels d'outils au plus, une échéance pour le tour (dix appels et 75 secondes pour la première dictée d'un chantier).
  */
 export class AnthropicCerveau implements ModeleCerveau {
   readonly provider = "anthropic";
@@ -26,10 +26,12 @@ export class AnthropicCerveau implements ModeleCerveau {
     const tools: Anthropic.Tool[] = entree.outils.map((o) => ({ name: o.name, description: o.description, input_schema: o.input_schema as unknown as Anthropic.Tool.InputSchema }));
     const messages: Anthropic.MessageParam[] = [{ role: "user", content: entree.message }];
     let appels = 0;
+    const echeanceMs = entree.longue ? Math.max(this.echeanceMs, 75_000) : this.echeanceMs;
+    const maxAppels = entree.longue ? 10 : 6;
     const fin = (status: TourDuModele["status"], texte = ""): TourDuModele => ({ texte, usage, status, appels, durationMs: Date.now() - debut, model: this.model });
     try {
-      for (let iteration = 0; iteration < 8; iteration++) {
-        const reste = this.echeanceMs - (Date.now() - debut);
+      for (let iteration = 0; iteration < maxAppels + 2; iteration++) {
+        const reste = echeanceMs - (Date.now() - debut);
         if (reste < 2_000) return fin("timeout");
         const response = await this.client.messages.create(
           {
@@ -59,7 +61,7 @@ export class AnthropicCerveau implements ModeleCerveau {
         for (const t of outils) {
           appels += 1;
           // Au-delà de 6 appels, le code refuse : le modèle doit répondre.
-          const r = appels > 6 ? { resultat: "REFUSÉ : 6 appels d'outils au plus par message ; réponds maintenant.", erreur: true } : await executer(t.name, t.input);
+          const r = appels > maxAppels ? { resultat: `REFUSÉ : ${maxAppels} appels d'outils au plus par message ; réponds maintenant.`, erreur: true } : await executer(t.name, t.input);
           resultats.push({ type: "tool_result", tool_use_id: t.id, content: r.resultat, ...(r.erreur ? { is_error: true } : {}) });
         }
         messages.push({ role: "user", content: resultats });

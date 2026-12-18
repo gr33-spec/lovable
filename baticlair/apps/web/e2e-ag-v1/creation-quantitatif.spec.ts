@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * CRÉATION D'UN QUANTITATIF, direction A (Greg, 12 novembre 2026 : « Le quantitatif doit redevenir le cœur du parcours »).
@@ -17,10 +18,11 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Exemple");
   await page.getByLabel("Nom de ton entreprise").fill(`Couverture Exemple ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -44,7 +46,9 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await page.getByRole("heading", { name: "Nouveau quantitatif" }).click();
   await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   if (telephone) {
-    const carte = (await page.getByRole("link", { name: /Mobiiz m'aide/ }).boundingBox())!;
+    // Greg, 13 décembre 2026 : trois choix ; une fois en bas de page, le dernier, « Je saisis ma liste », reste au-dessus du menu.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const carte = (await page.getByRole("link", { name: /Je saisis ma liste/ }).boundingBox())!;
     const menu = (await page.getByRole("navigation", { name: "Navigation principale" }).boundingBox())!;
     expect(carte.y + carte.height).toBeLessThanOrEqual(menu.y - 8);
   }
@@ -112,7 +116,7 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await accord.getByRole("button", { name: "Analyser le document" }).click();
   await expect(chat.getByText(/Tes 3 analyses offertes sont utilisées\. .* Ta liste en cours n'a pas bougé/)).toBeVisible();
   // MOBIIZ PRO (Greg, 7 décembre 2026) : le même panneau que partout, « Débloque tout Mobiiz. » ; « Fermer » rend la liste.
-  const pro = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true }) });
+  const pro = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Accès complet à Mobiiz", exact: true }) });
   await expect(pro).toBeVisible();
   await expect(pro.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
   await expect(pro.getByText(/Je continue|Pas maintenant/)).toHaveCount(0);

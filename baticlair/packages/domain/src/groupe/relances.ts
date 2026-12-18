@@ -57,7 +57,7 @@ export function mailRelanceDemande(m: { entreprise: string; dateLimite: Date; li
           : `Je me permets de revenir vers vous au sujet de la demande de prix de ${m.entreprise}. Dans la mesure du possible, une réponse avant le ${jourFr(m.dateLimite)} lui rendrait service.`,
         "",
         "Le plus simple est de répondre directement à cet e-mail, avec votre devis en pièce jointe : il lui arrive.",
-        ...(m.lien ? [`Vous pouvez aussi chiffrer en ligne, sans inscription : ${m.lien}`] : []),
+        ...(m.lien ? [`Vous pouvez aussi déposer votre devis PDF sur cette page, sans inscription : ${m.lien}`] : []),
         "",
         "--",
         `Demande de prix envoyée avec ${NOM_APP}.`,
@@ -74,7 +74,7 @@ export function mailRelanceDemande(m: { entreprise: string; dateLimite: Date; li
       "Vous pouvez aussi répondre directement à ce mail, il lui arrive.",
       "",
       "--",
-      `${NOM_APP}, des artisans qui achètent ensemble.`,
+      `Demande de prix envoyée avec ${NOM_APP}.`,
     ].join("\n"),
   };
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * MISSIONS ENTRE ENTREPRISES, « MESSAGES ET RÉPONSES », CLOCHE, COMPTE (Greg, 10 novembre 2026, prompt maître et captures
@@ -36,7 +37,7 @@ async function capture(page: Page, nom: string) {
 async function inscrire(page: Page, prenom: string, entreprise: string): Promise<{ email: string; nom: string }> {
   const email = `artisan-${unique()}@example.fr`;
   const nom = `${entreprise} ${unique().slice(-5)}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(nom);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -65,6 +66,7 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 test("missions : publier, répondre avec un document, alerte, conversation, non-lus, pièce jointe, coordonnées après accord mutuel ; une troisième entreprise ne voit rien", async ({ page, browser }) => {
@@ -79,8 +81,12 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(page.getByRole("heading", { name: "Bonjour Greg" })).toBeVisible();
   // Accueil premium (Greg, 20 novembre 2026) : sans dossier, pas de « Mon activité » ; « Nouveau quantitatif » d'abord.
   await expect(page.getByRole("region", { name: "Mon activité" })).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: /^Voir les achats groupés|^Missions entre entreprises/ })).toHaveCount(0);
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif » et « Commencer ».
+  if ((page.viewportSize()?.width ?? 1280) < 1024) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })).toBeVisible();
+  else await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
+  // Nouvel accueil (Greg, 20 novembre et 11 décembre 2026) : plus de bloc Missions ; la zone « Achats groupés » garde son
+  // propre bouton (« Voir les achats groupés » quand rien n'est ouvert dans le département), ce n'est plus un doublon du menu.
+  await expect(page.getByRole("main").getByRole("link", { name: /^Missions entre entreprises/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Activité récente" })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   // Greg, 18 novembre 2026 : sur téléphone, Accueil · Demandes · ＋ · Groupés · Messages, et Missions passe par le ＋ ;
@@ -146,13 +152,13 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   // Accueil premium (Greg, 20 novembre 2026 ; RÈGLE CHANGÉE : avant, « Missions près de toi ») : pas de bloc Missions sur
   // l'accueil ; jamais le nom de l'entreprise qui publie.
   await b.page.goto("/");
-  await expect(b.page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(b.page.getByRole("region", { name: (b.page.viewportSize()?.width ?? 1280) < 1024 ? "Fais ton premier quantitatif" : "Nouveau quantitatif" })).toBeVisible();
   await expect(b.page.getByRole("region", { name: "Missions près de toi" })).toHaveCount(0);
   await expect(b.page.getByRole("main")).not.toContainText("Toitures Martin");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Bonjour Greg" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1280) >= 1024) await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(ville);
   await b.page.goto("/compte/documents");
   await expect(b.page.getByRole("heading", { name: "Ton dossier professionnel" })).toBeVisible();
@@ -220,28 +226,28 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(page.getByText("Coordonnées privées", { exact: true })).toBeVisible();
   await page.getByLabel("Écrire un message").fill("Bonjour, la mission est toujours disponible. Appelez-moi au 06 12 34 56 78.");
   await page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Messages", exact: true }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByLabel("Écrire un message")).toHaveValue("");
 
   // B : la boîte « Messages et réponses » (22), non lu, filtres ; la conversation (12) ; le numéro est masqué.
   await b.page.goto("/messages");
   await expect(b.page.getByRole("heading", { name: "Messages", exact: true })).toBeVisible();
   // La messagerie (Greg, 22 novembre 2026) : trois dossiers comme Gmail, plus de filtres ; une ligne Mission a sa pastille.
-  await expect(b.page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables"]);
+  await expect(b.page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
   const element = b.page.getByRole("link", { name: new RegExp(`^Mission, ${a.nom}, non lu`) });
   await expect(element).toBeVisible();
   await capture(b.page, "22-messages-et-reponses");
   await element.click();
-  await expect(b.page.getByRole("list", { name: "Messages" })).toContainText("coordonnées masquées");
-  await expect(b.page.getByRole("list", { name: "Messages" })).not.toContainText("06 12 34 56 78");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).toContainText("coordonnées masquées");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).not.toContainText("06 12 34 56 78");
   await b.page.getByLabel("Écrire un message").fill("Bonjour. Nous sommes disponibles. Peut-on échanger sur le chantier ?");
   await b.page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(b.page.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(2);
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true }).getByRole("listitem")).toHaveCount(2);
   // Pièce jointe : refusée si le format ne convient pas, envoyée sinon.
   await b.page.getByLabel(/^Joindre un fichier/).setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") });
   await expect(b.page.getByRole("alert").filter({ hasText: "Format refusé" })).toBeVisible();
   await b.page.getByLabel(/^Joindre un fichier/).setInputFiles({ name: "references.pdf", mimeType: "application/pdf", buffer: PDF });
-  await expect(b.page.getByRole("list", { name: "Messages" }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
   await capture(b.page, "12-conversation");
   // Lue : plus de pastille « non lu » dans la boîte de B.
   await b.page.goto("/messages");
@@ -259,7 +265,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(b.page.getByRole("region", { name: "Coordonnées partagées" })).toHaveCount(0);
   await page.goto(`/messages/${convId}`);
   await expect(page.getByText(`${b.nom} propose d'échanger vos coordonnées`)).toBeVisible();
-  await expect(page.getByRole("list", { name: "Messages" }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Messages", exact: true }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
   await page.getByRole("button", { name: "Répondre à la proposition d'échange" }).click();
   await page.getByRole("checkbox", { name: /J'accepte de partager mes coordonnées/ }).check();
   await page.getByRole("button", { name: "Accepter le partage" }).click();
@@ -267,7 +273,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await capture(page, "12-coordonnees-partagees");
   await b.page.reload();
   await expect(b.page.getByRole("region", { name: "Coordonnées partagées" })).toContainText(a.nom);
-  await expect(b.page.getByRole("list", { name: "Messages" })).toContainText("06 12 34 56 78");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).toContainText("06 12 34 56 78");
 
   // C, UNE TROISIÈME ENTREPRISE : rien de la conversation, ni de la réponse, ni des réponses reçues.
   const c = await nouvelArtisan(browser, "Chloé", "Couverture Bretagne");
@@ -409,59 +415,25 @@ test("compte : le menu, « Profil et paramètres », notifications par catégori
   await expect(page.getByRole("button", { name: "Revoir le guide" })).toBeVisible();
 });
 
-test("page publique, missions ouvertes : la section « Missions » à part entière, son entrée de menu, deux parcours, la ligne de confiance, deux vrais écrans ; le bloc compact des offres", async ({ page }, info) => {
+// RÈGLE CHANGÉE (Greg, 12 décembre 2026, deux fois) : le matin, la landing ne montrait jamais Mission → Missions n'ouvre
+// pas au lancement : la landing la montre « Bientôt disponible », même quand l'interrupteur de l'admin l'allume, avec un
+// « Préviens-moi » (liste d'attente) et jamais un lien vers l'app ni une ligne dans la grille de prix.
+test("page publique, missions ouvertes : la landing dit toujours « Bientôt disponible »", async ({ page }) => {
   await page.goto("/decouvrir");
-  const section = page.getByRole("region", { name: /^Besoin d’une entreprise sur un chantier \? Disponible pour une mission \?/ });
-  await expect(section).toBeVisible();
-  await expect(section.getByText("Mobiiz met en relation des entreprises du bâtiment. Publie une mission ou indique tes disponibilités, ton secteur et ton tarif journalier indicatif.")).toBeVisible();
-  await expect(section.getByRole("heading", { level: 3 })).toHaveText(["Je recherche une entreprise", "Je suis disponible"]);
-  await expect(section.getByText("Métier, lieu, dates et conditions indicatives.")).toBeVisible();
-  await expect(section.getByText("Secteur, disponibilités, profil professionnel et tarif HT/jour indicatif.")).toBeVisible();
-  await expect(section.getByText("Les échanges restent liés à une mission. Les coordonnées ne sont partagées qu’après l’accord des deux entreprises.")).toBeVisible();
-  await expect(section.getByRole("link", { name: "Créer mon compte", exact: true })).toHaveAttribute("href", "/commencer");
-  // Deux vrais écrans de l'app, chargés, dans le cadre sans marque ; l'exemple est dit.
-  const ecrans = section.locator(".mz2-tel img");
-  await expect(ecrans).toHaveCount(2);
-  for (const [i, nom] of ["ecran-disponible", "ecran-missions"].entries()) {
-    const img = ecrans.nth(i);
-    await img.scrollIntoViewIfNeeded();
-    await expect(img).toHaveAttribute("src", `/landing/v3/${nom}.webp`);
-    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth >= e.getBoundingClientRect().width)).toBe(true);
-  }
-  await expect(section.getByText("Exemple", { exact: true })).toHaveCount(1);
-  // Jamais de l'intérim, du recrutement ni une garantie ; plus les tournures familières de la première version.
-  expect(await section.innerText()).not.toMatch(/intérim|recrut|salari|garanti|déborde|propose le tien|arrangez/i);
-  // Séparée des achats groupés, à sa place dans la page et dans le menu.
-  const ordre = await Promise.all(["Comment ça marche ?", /^Achète en collectif/, /^Besoin d’une entreprise/, /^Un même matériau/, "Commence gratuitement", /^Le prochain bon prix/].map(async (t) => (await page.getByRole("heading", { name: t }).boundingBox())!.y));
-  expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
-  await expect(page.locator("#collectif").getByText(/mission/i)).toHaveCount(0);
-  await expect(page.locator(".nav-links a")).toHaveText(["Comment ça marche", "Achats groupés", "Missions", "Tarifs", "Questions", "Se connecter"]);
-  await expect(page.locator(".nav-links a", { hasText: "Missions" })).toHaveAttribute("href", "#missions");
-  // Le bloc compact : sans prix, un seul bouton, la ligne « Missions » puisqu'elles sont ouvertes.
-  const offre = page.getByRole("region", { name: "Commence gratuitement" });
-  await expect(offre.getByText("Missions entre entreprises", { exact: true })).toBeVisible();
-  await expect(offre.getByRole("link")).toHaveCount(1);
-  await expect(offre.getByRole("link", { name: "Voir les offres et les tarifs" })).toHaveAttribute("href", "/tarifs");
-  await expect(page.getByRole("region", { name: "Tu te poses des questions ?" }).locator("summary", { hasText: "Les missions entre entreprises, c’est quoi ?" })).toHaveCount(1);
-  await expect(page.getByText(/€ HT (par|\/) (mois|an)/)).toHaveCount(0);
-  expect(await page.locator("main").innerText()).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await section.scrollIntoViewIfNeeded();
-  // Captures de section : l'en-tête collant et la barre du bas passeraient devant le bloc photographié.
-  const sansBarres = await page.addStyleTag({ content: ".mzp .site-header{position:static!important}.mzp .sticky-cta{display:none!important}" });
-  await page.locator(".mz2-hero").screenshot({ path: `${CAPTURES}/${info.project.name}/landing-ouverture.png` });
-  await page.locator("#pourquoi").screenshot({ path: `${CAPTURES}/${info.project.name}/landing-pourquoi.png` });
-  await page.locator("#missions").screenshot({ path: `${CAPTURES}/${info.project.name}/landing-section-missions.png` });
-  await page.locator("#offres").screenshot({ path: `${CAPTURES}/${info.project.name}/landing-bloc-offres.png` });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await sansBarres.evaluate((e) => (e as HTMLElement).remove());
-  await page.screenshot({ path: `${CAPTURES}/${info.project.name}/landing-entier.png`, fullPage: true });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const missions = page.locator("#missions");
+  await expect(missions.getByText("Bientôt disponible")).toBeVisible();
+  await expect(missions.getByRole("link")).toHaveCount(0);
+  await expect(missions.getByRole("button", { name: "Préviens-moi" })).toBeVisible();
+  // Plus aucune section de prix sur la landing (Greg, 12 décembre 2026 : les prix sont sur la page Tarifs).
+  await expect(page.locator("#prix")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toHaveCount(0);
 });
 
 test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Achats groupés, Mission, Site web), « Passer »", async ({ page }, info) => {
   // Ici, le guide se regarde : les autres parcours le passent d'office.
   await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -496,38 +468,3 @@ test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Achats groupés
   } else await expect(nav.getByRole("link", { name: "Missions" })).toBeVisible();
 });
 
-test("« Voir Mobiiz en images », missions ouvertes : quatre écrans, le quatrième pour les missions ; rien n'est écrit", async ({ page, context }, info) => {
-  await page.goto("/decouvrir");
-  await page.waitForLoadState("networkidle");
-  await expect(page.locator("#missions")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Découvrir l'application" })).toHaveCount(0);
-  const cookies = await context.cookies();
-  const ecrites: string[] = [];
-  page.on("request", (r) => {
-    const chemin = new URL(r.url()).pathname;
-    if (chemin.startsWith("/v1/") && (r.method() !== "GET" || chemin !== "/v1/health")) ecrites.push(`${r.method()} ${chemin}`);
-  });
-  await page.getByRole("button", { name: "Voir Mobiiz en images" }).click();
-  const dialogue = page.getByRole("dialog");
-  const titres = ["Prépare ton quantitatif", "Consulte tes négoces", "Achète à plusieurs", "Missions entre entreprises"];
-  for (const [i, titre] of titres.entries()) {
-    await expect(dialogue.getByRole("heading", { name: titre, exact: true })).toBeVisible();
-    await expect(dialogue.getByText(`${i + 1} sur 4`, { exact: true })).toBeVisible();
-    await expect(dialogue.getByText("Exemple", { exact: true })).toBeVisible();
-    await expect(dialogue.getByRole("button", { name: "Fermer la présentation" })).toBeInViewport();
-    const image = dialogue.locator("img");
-    await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0)).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: `${CAPTURES}/${info.project.name}/presentation-${i + 1}.png` });
-    if (i < titres.length - 1) await dialogue.getByRole("button", { name: "Suivant" }).click();
-  }
-  await expect(dialogue.getByText(/Les coordonnées ne sont partagées qu'après l'accord des deux entreprises\./)).toBeVisible();
-  expect(await dialogue.innerText()).not.toMatch(/intérim|recrutement|€|garanti/i);
-  await expect(dialogue.getByRole("link", { name: "Commencer gratuitement" })).toHaveAttribute("href", "/commencer");
-  await dialogue.getByRole("button", { name: "Fermer", exact: true }).click();
-  await expect(dialogue).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toBeFocused();
-  expect(ecrites).toEqual([]);
-  expect(await context.cookies()).toEqual(cookies);
-});

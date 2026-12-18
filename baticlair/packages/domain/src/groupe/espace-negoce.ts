@@ -1,6 +1,4 @@
 import { PHRASE_REMUNERATION_NEGOCE } from "./demande.js";
-import { auNom, duNom, leNom } from "./nom.js";
-import { deMois, type Mois } from "./commande-du-mois.js";
 import { NOM_APP } from "./marque.js";
 
 /**
@@ -12,7 +10,7 @@ import { NOM_APP } from "./marque.js";
 
 // ——— Les paliers de livraison (point 2) ———
 
-export interface PalierPayant {
+interface PalierPayant {
   /** Ce prix HT par livraison vaut jusqu'à cette distance (km, par la route). */
   jusquaKm: number;
   prixHt: number;
@@ -77,58 +75,6 @@ export function fraisDeLivraisonPaliers(distanceKm: number | null, p: PaliersLiv
   return p.paliers.at(-1)?.prixHt ?? null;
 }
 
-/** « Gratuite jusqu'à 30 km, 80 € jusqu'à 60 km, pas de livraison au-delà de 100 km » : les paliers en une phrase. */
-export function phrasePaliers(p: PaliersLivraison): string {
-  const euros = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`;
-  const morceaux = [`gratuite jusqu'à ${p.gratuiteJusquaKm} km`, ...p.paliers.map((x) => `${euros(x.prixHt)} HT jusqu'à ${x.jusquaKm} km`), `pas de livraison au-delà de ${p.maxKm} km`];
-  return `Livraison ${morceaux.join(", ")}.`;
-}
-
-// ——— La garantie 30 jours (point 6) ———
-
-export const GARANTIE_JOURS = 30;
-
-/** Le négoce retenu tient ses prix 30 jours après la publication des résultats. */
-export function finDeGarantie(resultatsLe: Date): Date {
-  return new Date(resultatsLe.getTime() + GARANTIE_JOURS * 86_400_000);
-}
-
-const dateFr = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long" }).format(d);
-
-/** « Prix garantis jusqu'au 21 novembre » : le titre du bloc côté artisan. */
-export const titreGarantie = (jusquau: Date) => `Prix garantis jusqu'au ${dateFr(jusquau)}`;
-
-/** La mention du bon de commande d'une recommande : « Commande sur grille garantie du 15 octobre ». */
-export const mentionGarantie = (mois: Mois) => `Commande sur grille garantie ${deMois(mois)}`;
-
-/** La mention du bon de commande d'un cycle : « Prix ferme du regroupement du 15 octobre ». */
-export const mentionPrixFerme = (mois: Mois) => `Prix ferme ${duNom()} ${deMois(mois)}`;
-
-// ——— Les textes côté négoce (vouvoiement, jamais un nom d'artisan) ———
-
-/** L'invitation (point 1) : « Un artisan de votre secteur vous a ajouté… », sans le nommer. */
-export function mailInvitationNegoce(m: { lien: string; departement: string | null; conditions: string; opposition: string }): { objet: string; texte: string } {
-  const secteur = m.departement ? ` (${m.departement})` : "";
-  return {
-    objet: `Des artisans de votre secteur vous ont ajouté ${auNom()} : créez votre accès`,
-    texte: [
-      "Bonjour,",
-      "",
-      // RGPD (24 octobre 2026) : qui écrit, pourquoi, et comment ne plus jamais être contacté.
-      `Ce message vous est envoyé par ${NOM_APP} pour ${leNom()}.`,
-      `Pourquoi ce message ? Un artisan de votre secteur${secteur} vous a ajouté ${auNom()} : les artisans d'un même département regroupent leurs commandes de matériaux, une grille unique vous est envoyée toutes les deux semaines et vous faites votre prix.`,
-      "Créez votre accès en une minute (votre e-mail, vos dépôts, vos conditions de livraison) :",
-      m.lien,
-      "",
-      `Ce lien est valable 90 jours. Les conditions ${duNom()} : ${m.conditions}`,
-      "Aucun frais pour vous. Sans accès créé, vous recevez au plus trois rappels, puis vos coordonnées sont effacées.",
-      `Ne plus jamais être contacté : ${m.opposition}`,
-      "",
-      NOM_APP,
-    ].join("\n"),
-  };
-}
-
 /** Le lien magique de connexion (point 1) : pas de mot de passe. */
 export function mailLienDeConnexion(m: { lien: string }): { objet: string; texte: string } {
   return {
@@ -137,31 +83,18 @@ export function mailLienDeConnexion(m: { lien: string }): { objet: string; texte
   };
 }
 
-/** À la clôture, à un négoce invité qui n'a pas encore créé son accès (3 fois au plus). */
-export function mailClotureSansCompte(m: { mois: Mois; departement: string; lien: string; opposition: string }): { objet: string; texte: string } {
-  return {
-    objet: `La grille ${deMois(m.mois)} (${m.departement}) est prête : créez votre accès pour la chiffrer`,
-    texte: [
-      "Bonjour,",
-      "",
-      `Ce message vous est envoyé par ${NOM_APP} pour ${leNom()}, parce qu'un artisan de votre secteur vous y a ajouté.`,
-      `Les artisans du département ${m.departement} ont regroupé leurs commandes ${deMois(m.mois)}. Pour voir la grille et faire votre prix, créez votre accès (une minute) :`,
-      m.lien,
-      "",
-      "Vous recevrez ensuite chaque grille de votre secteur à sa clôture. Aucun frais pour vous.",
-      `Ne plus jamais être contacté : ${m.opposition}`,
-      "",
-      NOM_APP,
-    ].join("\n"),
-  };
-}
-
 /** Après l'inscription : la seule chose que le négoce voit. */
 /** Après l'inscription d'un négoce : ce qui arrive ensuite (les demandes de prix et les consultations d'achat groupé). */
 export const PHRASE_APRES_INSCRIPTION_NEGOCE = "C'est fait. Vous recevrez par e-mail les demandes de prix des artisans de votre secteur.";
-
-/** L'écran de réponse (point 5) : rappel au-dessus du bouton. */
-export const PHRASE_PRIX_FERMES_VOLUME = "Prix fermes, quel que soit le volume final.";
+/**
+ * L'ABONNEMENT EN UN GESTE (Greg, 13 décembre 2026), sur la page de chiffrage après le devis : la question, le texte exact
+ * du consentement (gardé avec sa date, RGPD) et la phrase de fin.
+ */
+export const QUESTION_ABONNEMENT_ZONE = "Recevoir les prochaines demandes des artisans de votre secteur ?";
+export const CONSENTEMENT_ZONE =
+  "J'accepte de recevoir par e-mail les demandes de prix et les achats groupés des artisans de mes départements. Je peux me désinscrire en un clic dans chaque e-mail.";
+export const PHRASE_APRES_ABONNEMENT_ZONE =
+  "C'est fait. Vous recevrez par e-mail les demandes des artisans de votre secteur. Pour retrouver votre espace : « Recevoir un lien de connexion », avec cette adresse e-mail.";
 
 // ——— Les conditions (point 7), 10 points, vouvoiement ———
 
@@ -181,7 +114,7 @@ export const CONDITIONS_NEGOCE_MAJEURE = "2026-10-27";
 export const conditionsNegoceAJour = (acceptee: string | null | undefined) => !!acceptee && acceptee >= CONDITIONS_NEGOCE_MAJEURE;
 
 export const CONDITIONS_NEGOCE: readonly { titre: string; texte: string }[] = [
-  { titre: "Demandes perso", texte: "Un artisan peut vous envoyer sa liste à son nom, avec son accord. Vous chiffrez en ligne, sans compte : prix par ligne, livraison, délai et validité (7 jours au moins). Une grille partielle est acceptée ; vous pouvez aussi indiquer que vous ne chiffrez pas. Une relance part après 48 heures ouvrées sans réponse." },
+  { titre: "Demandes perso", texte: "Un artisan peut vous envoyer sa liste à son nom, avec son accord. Vous répondez avec votre devis PDF : en réponse à l'e-mail, ou déposé sur la page de la demande, sans compte. La saisie des prix ligne par ligne reste possible (validité de 7 jours au moins) ; vous pouvez aussi indiquer que vous ne chiffrez pas. Une relance part après 48 heures ouvrées sans réponse." },
   { titre: "Une seule grille, la même pour tous", texte: "Pour un regroupement, une seule consultation par famille et par cycle, adressée aux négoces spécialistes de la famille et aux généralistes de la zone : les volumes des entreprises additionnés, les mêmes articles et les mêmes quantités pour chaque négoce consulté. Vous voyez le volume et la zone, jamais les noms. Vous pouvez refuser une consultation ou désactiver une famille." },
   { titre: "Prix fermes, quel que soit le volume", texte: "En répondant à une grille, vous vous engagez sur un prix unitaire HT par article, quelle que soit la quantité finalement commandée par les artisans, pendant la validité que vous fixez (7 jours au moins)." },
   { titre: "Pas d'alignement automatique", texte: "Vos prix ne sont jamais alignés automatiquement sur ceux d'un autre négoce : chaque prix comparé est celui que vous avez donné." },

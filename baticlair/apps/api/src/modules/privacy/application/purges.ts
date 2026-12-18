@@ -153,8 +153,9 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     offresSessions += offres.count;
   }
 
-  // La liste d'attente (Greg, 6 décembre 2026, ligne 24 du registre) : une inscription est gardée jusqu'à l'e-mail
-  // d'ouverture, puis 12 mois (et 12 mois au plus sans ouverture, voir plus bas) ; une désinscription 12 mois (pour ne pas réinscrire sans un nouveau choix), puis effacée.
+  // La liste d'attente (ligne 24 du registre) : une inscription est EFFACÉE DÈS QUE L'E-MAIL D'OUVERTURE EST PARTI, à la
+  // nuit qui suit (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, gardée encore 12 mois après l'ouverture) ; 12 mois au
+  // plus sans ouverture (voir plus bas) ; une désinscription 12 mois (pour ne pas réinscrire sans un nouveau choix), puis effacée.
   // Le journal de son e-mail d'ouverture part avec elle (cascade). Avec le compte : effacée avec l'entreprise (cascade).
   const finAttente = ilYa(maintenant, { mois: DUREES.listeAttenteMois });
   // Sans ouverture (Greg, 6 décembre 2026 ; RÈGLE CHANGÉE : avant, gardée sans limite) : 12 mois après le début de la
@@ -162,7 +163,7 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
   const listeAttente = await prisma.listeAttenteMetier.deleteMany({
     where: {
       OR: [
-        { prevenuLe: { lt: finAttente } },
+        { prevenuLe: { not: null } },
         { desinscritLe: { lt: finAttente } },
         { prevenuLe: null, desinscritLe: null, OR: [{ gardeDepuis: { lt: finAttente } }, { gardeDepuis: null, createdAt: { lt: finAttente } }] },
       ],

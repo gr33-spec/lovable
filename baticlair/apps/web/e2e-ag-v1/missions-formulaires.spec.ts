@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * PARCOURS MISSIONS, AIDE ET NAVIGATION (Greg, 12 novembre 2026, dossier de corrections UX, points 4, 7 et 9).
@@ -14,10 +15,11 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Exemple");
   await page.getByLabel("Nom de ton entreprise").fill(`Couverture Exemple ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

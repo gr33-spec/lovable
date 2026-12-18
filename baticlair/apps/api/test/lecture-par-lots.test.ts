@@ -153,6 +153,10 @@ describe("lecture lot par lot", { timeout: 60_000 }, () => {
   it("un gros devis d'un seul métier : l'appel unique", async () => {
     reperes = ["electrical"];
     const { agent } = await signUpWithCompany(ctx.app, "c@example.fr", "Elec C", ["electrical"]);
+    // Au lancement, la lecture des devis est réservée aux couvreurs (Greg, 11 décembre 2026) : l'électricité est ouverte ici
+    // par l'admin dans le département de l'entreprise, comme elle le sera un jour.
+    await ctx.prisma.company.updateMany({ where: { trades: { has: "electrical" } }, data: { departement: "22" } });
+    await ctx.prisma.annonceOuverture.create({ data: { metier: "electrical", departements: ["22"], auteur: "admin@example.fr", total: 0 } });
     await depose(agent);
     expect(appels).toEqual(["reperage", "electrical"]);
   });

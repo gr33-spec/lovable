@@ -17,7 +17,7 @@ import { PriceRequestsModule, PriceRequestsService } from "../price-requests/ind
 import { TenancyModule } from "../tenancy/index.js";
 import { PilotageModule } from "../pilotage/index.js";
 import { DemandePersoService } from "./application/demande-perso.service.js";
-import { AdresseMobiizModule, AdresseMobiizService } from "../adresse-mobiiz/index.js";
+import { AdresseMobiizModule, AdresseMobiizService, ReponsesRecuesService } from "../adresse-mobiiz/index.js";
 import { DroitsService } from "./application/droits.service.js";
 import { HypothesesService } from "./application/hypotheses.service.js";
 import { ObservatoireService } from "./application/observatoire.service.js";
@@ -35,13 +35,13 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
   providers: [
     {
       provide: DroitsService,
-      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig) => new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose }),
+      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig) => new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins }),
       inject: [PrismaService, AbonnementService, CONFIG],
     },
     {
       provide: DemandePersoService,
       useFactory: (p: PrismaService, pr: PriceRequestsService, d: DroitsService, espace: EspaceNegoceService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) => {
-        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
+        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, secretSms: c.authSecret, stopNegoce: (email) => espace.lienStopPourEmail(email), abonnerZone: (e, m) => espace.abonnerZone(e, m), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
         // Lot final, point 6 : les relances préviennent l'artisan comme les achats groupés (notification, puis e-mail).
         const notifs = new NotificationsGroupeService(p, push, e, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine, c.webAppUrl);
         s.brancherPrevenir((companyId, m, courriel) => notifs.prevenir(companyId, m, courriel));
@@ -83,6 +83,7 @@ export class RecentrageModule implements OnModuleInit {
     @Inject(DroitsService) private readonly droits: DroitsService,
     @Inject(DemandePersoService) private readonly demandes: DemandePersoService,
     @Inject(AdresseMobiizService) private readonly adresses: AdresseMobiizService,
+    @Inject(ReponsesRecuesService) private readonly reponses: ReponsesRecuesService,
     @Inject(ObservatoireService) private readonly observatoire: ObservatoireService,
     @Inject(VerificationNegoceService) private readonly verification: VerificationNegoceService,
     @Inject(EspaceNegoceService) private readonly espace: EspaceNegoceService,
@@ -90,9 +91,11 @@ export class RecentrageModule implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    // R7 : le SMS « Préviens ton négoce » nomme l'adresse Mobiiz qui envoie la demande.
-    this.demandes.brancherAdresseEnvoi(async (companyId) => (await this.adresses.expediteur(companyId))?.from.match(/<([^>]+)>/)?.[1] ?? null);
     this.demandes.brancherExpediteur((companyId) => this.adresses.expediteur(companyId));
+    // Greg, 11 décembre 2026 : le devis déposé par le négoce arrive dans Messages, comme une réponse par e-mail.
+    this.demandes.brancherDevisDepose((d) => this.reponses.devisDepose(d));
+    // Greg, 12 décembre 2026 : un dépôt de devis qui échoue côté serveur part en alerte (un négoce ne réessaiera pas).
+    this.demandes.brancherAlerte((m) => this.alerter.alert("depot_devis_negoce", m));
     this.priceRequests.brancherComplement((requestId, recipientId) => this.demandes.complement(requestId, recipientId));
     this.abonnement.brancherOffert((companyId) => this.droits.offertPour(companyId));
     this.meter.brancherLimiteGratuite((companyId) => this.droits.limiteGratuite(companyId));
@@ -103,6 +106,8 @@ export class RecentrageModule implements OnModuleInit {
     this.meter.brancherEmail((userId) => this.droits.verifierEmail(userId));
     this.meter.brancherDroitIa((companyId, userId) => this.droits.assistantPermis(companyId, userId));
     this.meter.brancherScan((companyId) => this.droits.verifierScan(companyId));
+    // Greg, 11 décembre 2026 : métier pas encore ouvert, le quantitatif avec l'IA (devis, photo, voix) est refusé.
+    this.meter.brancherMetier((companyId) => this.droits.verifierMetier(companyId));
     // Business model final (25 octobre 2026) : observatoire, vérification des négoces.
     this.demandes.brancherObservatoire(this.observatoire);
     this.espace.brancherVerification((i) => this.verification.verifier(i));

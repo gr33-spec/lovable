@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function inscrire(page: Page, entreprise: string) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -56,7 +56,7 @@ async function pasEncorePro(page: Page) {
   });
 }
 
-/** Le parcours en 8 étapes, jusqu'à l'étape voulue (comme un artisan : « Suivant »), ou jusqu'à « Ton site est prêt ». */
+/** Le parcours en 9 étapes, jusqu'à l'étape voulue (comme un artisan : « Suivant »), ou jusqu'à « Ton site est prêt ». */
 async function avancer(page: Page, jusqua: "Contact" | "fin") {
   await page.goto("/mon-site?guide=1");
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
@@ -83,7 +83,7 @@ test("1. Publier sans Pro : le panneau « Passe en Pro », le prix barré, le pa
   await page.getByRole("dialog", { name: "Créer ou modifier mon site" }).getByRole("button", { name: "Publier mon site" }).click();
   // MOBIIZ PRO (Greg, 7 décembre 2026) : le même composant que « Mon abonnement », un seul message.
   const panneau = page.getByRole("dialog", { name: "Mobiiz Pro" });
-  await expect(panneau.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
+  await expect(panneau.getByRole("heading", { name: "Accès complet à Mobiiz", exact: true })).toBeVisible();
   const prix = panneau.getByTestId("prix-pro");
   // Mensuel choisi d'office (Greg, 8 décembre 2026).
   await expect(prix).toContainText("19,90 €");

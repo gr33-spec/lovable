@@ -1,3 +1,4 @@
+import { valeurEtUnite } from "./unite.js";
 import { baseOf } from "../referential/model.js";
 import { Decimal } from "../shared/decimal.js";
 import { CONSUMABLES_QUESTION, DEVIS_MARK, withoutDevisMark, type Assumption, type NeedResult, type Question, type RuleToConfirm } from "../referential/engine.js";
@@ -26,6 +27,10 @@ import { withoutLabour } from "./marchandise.js";
  * quantités d'articles : elles servent au calcul, puis à la phrase « J'ai compris ».
  */
 export interface PurchaseItem {
+  /** AJOUT À LA MAIN (Greg, 13 décembre 2026) : écrite ou corrigée par l'artisan, elle part telle qu'écrite, jamais « à préciser ». */
+  parLArtisan?: true;
+  /** Alerte technique de la ligne, non bloquante (« Pente faible pour ce format… »), tant que l'artisan n'a pas dit « J'ai compris ». */
+  alerte?: string;
   /** Stable : produit, ou emplacement d'ouvrage, ou ligne du devis. */
   key: string;
   label: string;
@@ -68,6 +73,12 @@ export interface PurchaseItem {
   hypotheseVisible?: true;
   /** La question que « Modifier » rouvre sous l'hypothèse (`param:perimetre_cheminee`). */
   hypotheseCle?: string;
+  /**
+   * « Modifier » sur chaque valeur par défaut (Greg, 13 décembre 2026) : la phrase de l'ⓘ, la question qu'elle rouvre et ses
+   * choix, un toucher change la valeur et tout se recalcule. Avant : un seul « Modifier », qui ouvrait les dimensions d'une
+   * cheminée même pour la pente ou le rampant.
+   */
+  defautsModifiables?: { texte: string; cle: string; choix: { label: string; value: string }[] }[];
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
   waitsOn?: string[];
   /**
@@ -116,6 +127,8 @@ export interface PurchaseView {
    * terminées, pour tous les métiers. Hors des questions du quantitatif : elle ne bloque jamais l'envoi.
    */
   livraison?: Decision;
+  /** La commune du chantier n'est pas connue (Greg, 12 décembre 2026) : elle se demande à l'envoi, jamais dans la discussion. */
+  communeInconnue?: true;
   /**
    * §45.8 « On ajoute ? » : les consommables que le devis ne cite pas, avec une quantité déjà proposée (Oui / Non d'un
    * tap, quantité modifiable). Jamais plus de huit ; vide = le bloc n'apparaît pas. Un « Oui » les fait passer en fin
@@ -231,7 +244,8 @@ function supplyScreen(
     const decision = waits[0] ?? lineDecision ?? precise;
     // Une ligne déjà orange pour une donnée qui manque ne ressort pas une 2e fois pour son doute de lecture (§49.8).
     for (const d of [decision, precise, ...waits, item.state === "to_confirm" ? decisionFor(item.lineIds) : undefined]) if (d) used.add(d.key);
-    const missing = item.rules?.length ? { text: toConfirmText(item.rules) } : undefined;
+    const sansAlerte = (item.rules ?? []).filter((r) => !r.alerte);
+    const missing = sansAlerte.length ? { text: toConfirmText(sansAlerte) } : undefined;
     groupOf(workId, item.consumable === true).rows.push({
       key: `item:${item.key}`,
       status: check ? "check" : "ok",
@@ -313,9 +327,6 @@ function measureDoubt(d: Decision, view: ArtisanView): boolean {
   return d.key.startsWith("line:") && view.ouvrages.some((o) => d.lineIds.includes(o.lineId) && o.needs.length > 0);
 }
 
-/** §45.8 : jamais plus de huit suggestions. */
-export const MAX_SUGGESTIONS = 8;
-
 /** « 1305.43 » → « 1 305,43 ». */
 const fr = (value: string | Decimal) => {
   const [int, dec] = new Decimal(value).toFixed().split(".");
@@ -393,7 +404,13 @@ const PROFILE_WORDS = new Set(["havraise", "nantaise", "mouluree", "carree", "re
 const METAL_WORDS = /\b(zinc|cuivre|alu|aluminium|inox|acier|galva|galvanise|plomb|tole|metal)\b/;
 const SHEET_WORDS = /\b(voliges?|voligeage|osb|contreplaques?|panneaux?|ecrans?|membranes?|pare[ -]?(?:pluie|vapeur)|isolant|laine|frein[ -]?vapeur|epdm|feutre)\b/;
 const DIMENSION = /\d\s*(?:mm|cm)\b|\bd[ée]v\.?\s*\d|d[ée]velopp|ø\s*\d|\bdiam|\blargeur\b|\bep\.?\s*\d|\bepaisseur\b|\d\s*[×x]\s*\d/;
-export function supplierTest(designation: string, unit: string | null): string | null {
+/**
+ * Métiers où « du métal au mètre » se plie ou se découpe en bande (zinc, bac, couvertine) : le comptoir demande la largeur.
+ * Ailleurs, un tube de cuivre ou un rail alu au mètre se charge tel qu'écrit (Greg, 11 décembre 2026 : la liste à la main
+ * d'un plombier part telle quelle ; les calculs de couverture ne s'appliquent qu'aux couvreurs).
+ */
+const METIERS_DU_METAL_EN_BANDE = new Set(["roofing", "waterproofing", "cladding"]);
+export function supplierTest(designation: string, unit: string | null, trade?: string): string | null {
   const u = (unit ?? "").trim().toLowerCase().replace("²", "2");
   const d = norm(designation);
   // Les panneaux et rouleaux se vendent au m² (volige, OSB, écran, isolant) : le fournisseur sait les charger.
@@ -403,7 +420,7 @@ export function supplierTest(designation: string, unit: string | null): string |
   if (/\b(desamiantage|amiante|amiantees?|ligne de vie|lignes de vie)\b/.test(d)) return null;
   if (/^(m2|m²)$/.test(u)) return "Une surface en m² ne se charge pas dans un camion : il faut des pièces aux dimensions. Le fournisseur proposera pour cette mesure.";
   if (/^(lot|lots|forfait|forfaits|ft|ens|ensembles?|selon besoin)$/.test(u)) return `« ${unit!.trim()} » n'est pas une unité de commande : le fournisseur ne sait pas quoi charger.`;
-  if (/^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
+  if ((trade === undefined || METIERS_DU_METAL_EN_BANDE.has(trade)) && /^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
   return null;
 }
 
@@ -416,7 +433,9 @@ export function supplierTest(designation: string, unit: string | null): string |
  * Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau ; situation exposée, lue à la
  * commune). RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la pente aussi (valeur de la région, ⓘ), jamais « à confirmer ».
  */
-const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:pente", "param:diametre_crochet"]);
+// Greg, 12 décembre 2026 : le zinc est naturel et en 0,65 mm par défaut, sans question ni « à confirmer » (la désignation le
+// dit, modifiable d'un toucher ; une couleur ou une épaisseur dite au devis ou à la voix l'emporte).
+const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:pente", "param:diametre_crochet", "param:aspect_zinc", "param:epaisseur_zinc"]);
 export const DEFAUTS_AFFICHES: ReadonlySet<string> = SHOWN_ONLY;
 
 /**
@@ -432,15 +451,45 @@ export function hypothesePourLeNegoce(h: string): string {
     .trim();
 }
 
-function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
-  const out: RuleToConfirm[] = [];
-  const cited = group.find((n) => n.citedAs)?.citedAs;
-  if (cited) out.push({ key: `cite:${key}`, text: `Le devis parle de ${cited} sans les chiffrer : quantité calculée, à vérifier`, local: true, said: true });
-  const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
-  if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });
-  if (group.some((n) => n.consumable)) out.push({ key: `consommable:${key}`, text: "Consommable ajouté sur ton oui : retire-le s'il ne sert pas", local: true, said: true });
-  // Seulement les défauts que l'écran des questions annonce, réglables d'un tap (« Je pars sur ces valeurs ») ; la zone
-  // climatique est un défaut affiché, jamais une question (§49.4.3).
+/** Une quantité ESTIMÉE (les feuilles d'un zinc façonné, `NeedRule.estimate`). */
+const estimee = (group: readonly OwnedNeed[]) => group.some((n) => (n.toConfirm ?? []).some((r) => r.key.startsWith("estimation:")));
+
+/**
+ * La ⓘ d'une quantité estimée (Greg, 11 décembre 2026) : « Zinc naturel 0,65 mm, pièces de 2 m, quantité estimée d'après le
+ * développé, à vérifier ». Aspect et épaisseur lus dans le nom de la ligne, longueur des pièces dans ses données.
+ */
+function phraseEstimation(label: string, group: readonly OwnedNeed[]): string {
+  const m = /^Feuilles\s+(.+?)\s+2\s*×\s*1\s*m,\s*([\d,.]+\s*mm)/i.exec(label);
+  const longueur = group.flatMap((n) => n.assumptions).find((a) => /longueur des pi[eè]ces/i.test(a.label));
+  const morceaux = [
+    ...(m ? [`${m[1]!.charAt(0).toLocaleUpperCase("fr-FR")}${m[1]!.slice(1)} ${m[2]!.replace(/\s*mm$/, " mm")}`] : []),
+    ...(m ? [`pièces de ${longueur ? `${longueur.value}${longueur.unit && !/\bm$/.test(longueur.value) ? ` ${longueur.unit}` : ""}` : "2 m"}`] : []),
+  ];
+  return [...morceaux, morceaux.length ? "quantité estimée d'après le développé, à vérifier" : "Quantité estimée d'après le développé, à vérifier"].join(", ");
+}
+
+/**
+ * Greg, 12 décembre 2026 : la ⓘ des feuilles rappelle à l'artisan ce qu'il façonnera (« Pour ce que tu façonnes : solin
+ * zinc, habillage bandeau, sortie de toit Ø 125 »). Jamais chez le négoce (`hypothesesNegoce` ne la porte pas).
+ */
+function phraseDesPiecesFaconnees(group: readonly OwnedNeed[]): string | null {
+  // Seulement les pièces dites une à une (bandes, habillages, solins) et la sortie façonnée : les autres feuilles (faîtage,
+  // abergement de cheminée) disent déjà leur calcul dans leur propre phrase.
+  // La bande porte-solin aussi (Greg, 12 décembre 2026 : « la porte-solin manque ») : elle était comptée, sans être nommée.
+  const dites = group.filter((n) => n.needId === "feuilles-sortie" || n.needId === "feuilles-bandes" || n.needId === "feuilles-porte-solin");
+  const noms = [...new Set(dites.flatMap((n) => n.postes ?? []).map((p) => /^(.+?)\s*:/.exec(p.texte)?.[1]?.trim()).filter((x): x is string => !!x && !/^ta réponse/i.test(x)))];
+  if (noms.length === 0) return null;
+  return `Pour ce que tu façonnes : ${noms.map((n) => `${n.charAt(0).toLocaleLowerCase("fr-FR")}${n.slice(1)}`).join(", ")}`;
+}
+
+
+/**
+ * RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « une valeur par défaut avec une ⓘ modifiable ») : avant, une valeur par
+ * défaut du tiroir gardait la ligne orange « Valeur par défaut à confirmer : … » jusqu'au « C'est bon » (§49.2.5) → elle est
+ * dite par une ⓘ sur la ligne (« Entraxe des chevrons ou fermettes 60 cm, par défaut »), la ligne est prête, « Modifier »
+ * rouvre la donnée.
+ */
+function defautsDeLaLigne(group: readonly OwnedNeed[]): { texte: string; cle: string } | null {
   const defaults = [
     ...new Map(
       group
@@ -448,11 +497,19 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
         .filter((a) => a.key.startsWith("param:") && !a.fromQuote && !a.computed && !a.sur && (a.choices?.length ?? 0) > 1 && !SHOWN_ONLY.has(a.key) && !a.shownOnly)
         .map((a) => [a.key, a]),
     ).values(),
-  ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
-  if (defaults.length > 0) {
-    const said = defaults.map((a) => `${a.label.toLowerCase()} ${a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), "")}${a.unit && a.unit !== "u" && /\d/.test(a.value) ? `${a.unit === "°" ? "" : " "}${a.unit}` : ""}`).join(" ; ");
-    out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
-  }
+  ].sort((a, b) => a.key.localeCompare(b.key));
+  if (defaults.length === 0 || estimee(group)) return null;
+  const said = defaults.map((a) => `${a.label.toLowerCase()} ${valeurEtUnite(a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), ""), a.unit)}`).join(" ; ");
+  return { texte: `${said.charAt(0).toLocaleUpperCase("fr-FR")}${said.slice(1)}, par défaut`, cle: defaults[0]!.key };
+}
+
+function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
+  const out: RuleToConfirm[] = [];
+  const cited = group.find((n) => n.citedAs)?.citedAs;
+  if (cited) out.push({ key: `cite:${key}`, text: `Le devis parle de ${cited} sans les chiffrer : quantité calculée, à vérifier`, local: true, said: true });
+  const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
+  if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });
+  if (group.some((n) => n.consumable)) out.push({ key: `consommable:${key}`, text: "Consommable ajouté sur ton oui : retire-le s'il ne sert pas", local: true, said: true });
   return out;
 }
 
@@ -488,7 +545,8 @@ function aggregate(
     if (sameOrderUnit && orders[0]) {
       // Plusieurs besoins du même article (un consommable de deux pièces) : quand le conditionnement dit sa contenance en
       // pièces (« boîte de 200 »), le compte se refait sur le besoin additionné (108 vis = 1 boîte, pas 1 + 1).
-      const contenance = /\bde (\d+)\b/.exec(orders[0].unit.one)?.[1];
+      // « tube de 2 m » dit une longueur, pas une contenance (Greg, 14 décembre 2026 : jamais « 3 tubes de 2 m (3 pièces) »).
+      const contenance = /\bde (\d+)\b(?![,.]?\d*\s*(?:m|cm|mm|kg|l)\b)/.exec(orders[0].unit.one)?.[1];
       const pieces = group.length > 1 && contenance && quantities.every((q) => q && q.unit === "u") ? quantities.reduce((sum, q) => sum.plus(q!.value), new Decimal(0)) : null;
       // Les parts de feuille (calculateur de feuilles, Greg, 22 novembre 2026) : additionnées, puis UN arrondi.
       const parts = group.length > 1 && group.every((n) => n.partage !== undefined) ? group.reduce((sum, n) => sum.plus(n.partage!), new Decimal(0)) : null;
@@ -564,11 +622,14 @@ function aggregate(
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
-      ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese) || estimee(group) || defautsDeLaLigne(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group), ...(phraseDesPiecesFaconnees(group) ? [phraseDesPiecesFaconnees(group)!] : [])] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])), ...(defautsDeLaLigne(group) ? [defautsDeLaLigne(group)!.texte] : [])])] } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseVisible) ? { hypotheseVisible: true as const } : {}),
-      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) ? { hypothesesNegoce: [...new Set(group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? ["quantité estimée"] : [])])] } : {}),
+      // FEUILLES DE ZINC (Greg, 11 décembre 2026) : plus d'étape « C'est bon » (« Estimation d'après le développé : ajuste
+      // selon ton façonnage. Valeur par défaut à confirmer : … ») ; la ligne dit « estimation » et une ⓘ en français simple.
+      ...(estimee(group) ? { hypotheseVisible: true as const } : {}),
       // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
-      ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
+      ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); const d = defautsDeLaLigne(group); return n ? { hypotheseCle: n.hypotheseCle! } : d ? { hypotheseCle: d.cle } : {}; })()),
       ...(() => {
         const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};
@@ -657,6 +718,14 @@ export function purchaseView(
     link.plan.characteristicsBySlot,
     consumableFamilies,
   );
+  // Greg, 12 décembre 2026 : un modèle écrit par l'artisan que la table ne connaît pas se calcule avec la valeur moyenne de sa
+  // famille ; la ligne porte son nom tel qu'écrit (le négoce lit le bon modèle).
+  for (const n of engine.needs) {
+    const custom = engine.customProducts?.[n.slot];
+    if (!custom || n.status !== "calculated") continue;
+    const i = toBuy.findIndex((b) => b.key === `${n.workItemId ?? "?"}/${n.slot}` || b.key === `product:${n.label}`);
+    if (i >= 0) toBuy[i] = { ...toBuy[i]!, label: custom.charAt(0).toUpperCase() + custom.slice(1) };
+  }
   // §45.8 : les consommables suggérés (besoins non « cœur » d'une famille consommable), réunis par article comme le reste.
   // Un besoin « à proposer » (égout et faîtage du joint debout, §47.8) rejoint le bloc, sauf si le devis le cite déjà.
   const quoteText = view.ouvrages.map((o) => norm(o.designation)).join(" | ");
@@ -703,14 +772,19 @@ export function purchaseView(
     if (!o.read.quantity && travail && engine.needs.some((n) => baseOf(n.workItemId) !== travail.id && (n.postes ?? []).some((p) => p.cle && travail.params.some((x) => x.fromLineQuantity && p.cle!.startsWith(`param:${x.key}@`))))) continue;
     const written = o.read.quantity ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
-    const refused = supplierTest(o.designation, o.read.unit);
+    // Des longueurs que le devis décrit (2 descentes de 3 m) passent le test : elles se commandent en tubes, jamais au
+    // mètre (recette de lancement, R16, 13 décembre 2026 : « Tuyaux de descente zinc Ø80 », 6 ml, refusés au mètre).
+    // Tous les chemins (devis lu, dictée, liste) : jamais une descente en mètres (Greg, 14 décembre 2026). Seule une ligne
+    // ajoutée ou corrigée à la main part telle qu'écrite.
+    const pieces = o.aLaMain ? null : writtenPieces(o.lineId, v, link.plan, link.ref, o.designation);
+    // AJOUT À LA MAIN (Greg, 13 décembre 2026) : ce que l'artisan écrit ou corrige part tel qu'écrit, le négoce appellera.
+    const refused = pieces || o.aLaMain ? null : supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
       failedSupplierTest.push({ key: `line:${o.lineId}`, label: withoutLabour(o.designation), measure: [o.read.quantity, o.read.unit].filter(Boolean).join(" "), reason: refused, lineIds: [o.lineId] });
       continue;
     }
     // Une quantité écrite par l'artisan lui-même fait foi : seule celle du devis se compare au calcul.
     const gap = o.byArtisan ? null : quantityGap(o.lineId, v, link.plan, engine.checks ?? []);
-    const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref);
     toBuy.push({
       key: `line:${o.lineId}`,
       // Marchandise seule : la ligne du devis perd ses mentions de pose (« (Fourniture et pose) »).
@@ -721,7 +795,8 @@ export function purchaseView(
       kind: "direct",
       needIds: [],
       lineIds: [o.lineId],
-      state: item?.state === "verified" ? "ready" : "to_confirm",
+      state: item?.state === "verified" || o.aLaMain ? "ready" : "to_confirm",
+      ...(o.aLaMain ? { parLArtisan: true as const } : {}),
       ...(gap ? { rules: [gap], ...(gapValues(gap, pieces?.unit ?? written?.unit ?? "") ? { gap: gapValues(gap, pieces?.unit ?? written?.unit ?? "")! } : {}) } : {}),
       assumptionKeys: [],
     });
@@ -947,6 +1022,12 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
         out = rules.length ? { ...sans, rules } : sans;
       }
       edited.push("quantity");
+      // ENREGISTRER ENREGISTRE VRAIMENT (Greg, 13 décembre 2026, point 6) : une quantité donnée par l'artisan sort la ligne de
+      // « à préciser » : elle est prête, sans question ni attente. Avant : le chiffre changeait, la ligne restait orange.
+      const { waitsOn: _w, asks: _a, ...libre } = out;
+      void _w;
+      void _a;
+      out = { ...libre, state: "ready", parLArtisan: true, rules: (libre.rules ?? []).filter((r) => !r.key.startsWith("manque:") && !r.key.startsWith("ratio:")) };
     }
     return edited.length > 0 ? { ...out, edited } : item;
   };
@@ -1010,6 +1091,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
       rows: g.rows
         .map((r): ScreenRow => (r.quoteKey && chiffrees.has(r.quoteKey) ? { key: `item:${r.quoteKey}`, status: "ok", itemKey: r.quoteKey, lineIds: r.lineIds } : r))
         .filter((r) => !r.itemKey || present.has(r.itemKey))
+        .map((r): ScreenRow => (r.itemKey && r.status === "check" && toBuy.find((b) => b.key === r.itemKey)?.parLArtisan && answers[`quantite:${r.itemKey}`] ? (({ decisionKey: _d, reason: _why, ...rest }) => ({ ...rest, status: "ok" as const }))(r) : r))
         .map((r): ScreenRow => {
           if (r.decisionKey && counterClosed.has(r.decisionKey)) {
             const { decisionKey: _closed, ...open } = r;
@@ -1037,19 +1119,36 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
  * « Tuyau de descente … (2 descentes de 3 mètres), 6 m » : la longueur se commande en longueurs, telles que le devis les
  * décrit (2 longueurs de 3 m), seulement quand le compte écrit tombe juste (D-2026-020).
  */
-function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], plan: QuotePlan, ref: Referential): { count: string; unit: string } | null {
+function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], plan: QuotePlan, ref: Referential, designation: string): { count: string; unit: string } | null {
   const planned = plan.lines.find((l) => l.ref === lineId);
   if (planned?.status !== "planned" || !v.quantity || !v.unit || LINE_UNITS[v.unit] !== "m") return null;
   const from = ref.workItems.find((w) => w.id === baseOf(planned.workItemId))?.slots.find((s) => s.key === planned.slot)?.piecesFrom;
   const params = plan.inputs.find((i) => i.workItemId === planned.workItemId)?.params;
   const count = from && params?.[from.count];
   const length = from && params?.[from.length];
-  if (!count || !length || count.origin !== "devis" || length.origin !== "devis" || !sameDim(parseRefUnit(length.unit).dim, parseRefUnit("m").dim)) return null;
+  // Un total en mètres écrit sans le nombre de descentes ni leur hauteur (« Tuyaux de descente zinc Ø80, 6 ml », recette R16) :
+  // des tubes à leur longueur de vente, arrondi au-dessus (6 ml de zinc = 3 tubes de 2 m), jamais « 6 ml ».
+  if (from && (!count || !length || count.origin !== "devis" || length.origin !== "devis")) {
+    const ecriteT = params?.["longueur_tube"];
+    const pvcT = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
+    const venteT = ecriteT && ecriteT.origin === "devis" ? new Decimal(ecriteT.value).times(parseRefUnit(ecriteT.unit).factor) : new Decimal(pvcT ? 4 : 2);
+    const nT = new Decimal(v.quantity).dividedBy(venteT).ceil();
+    const pieceT = from.piece ?? { one: "longueur", many: "longueurs" };
+    return { count: fr(nT), unit: `${nT.equals(1) ? pieceT.one : pieceT.many} de ${fr(venteT)} m` };
+  }
+  if (!count || !length || !sameDim(parseRefUnit(length.unit).dim, parseRefUnit("m").dim)) return null;
   const metres = new Decimal(length.value).times(parseRefUnit(length.unit).factor);
   if (!metres.times(count.value).equals(v.quantity)) return null;
-  const n = new Decimal(count.value);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : un tube de descente se commande à sa longueur de vente, jamais à la hauteur
+  // écrite (« 2 descentes de 3 m » ne font plus « 2 tubes de 3 m ») : 2 m en zinc, 4 m en PVC ; une longueur de tube
+  // écrite au devis l'emporte.
+  const ecrite = params?.["longueur_tube"];
+  const pvc = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
+  const vente = ecrite && ecrite.origin === "devis" ? new Decimal(ecrite.value).times(parseRefUnit(ecrite.unit).factor) : new Decimal(pvc ? 4 : 2);
+  // Greg, 14 décembre 2026 : la longueur totale en tubes de vente (2 descentes de 3 m = 3 tubes de 2 m).
+  const n = new Decimal(count.value).times(metres).dividedBy(vente).ceil();
   const piece = from.piece ?? { one: "longueur", many: "longueurs" };
-  return { count: fr(n), unit: `${n.equals(1) ? piece.one : piece.many} de ${fr(metres)} m` };
+  return { count: fr(n), unit: `${n.equals(1) ? piece.one : piece.many} de ${fr(vente)} m` };
 }
 
 /**
@@ -1159,6 +1258,8 @@ function gapValues(gap: RuleToConfirm, unit: string): PurchaseItem["gap"] | null
 
 /** Clé de la confirmation d'une quantité calculée avec une règle « à vérifier » (§47.3). */
 export const RATIO = "ratio:";
+/** Le « J'ai compris » d'une alerte technique de la ligne (Greg, 13 décembre 2026). */
+export const ALERTE = "alerte:";
 
 /**
  * La liste peut partir : elle n'est pas vide, aucune question n'est ouverte (ligne douteuse ou question du calcul),
@@ -1206,13 +1307,29 @@ export function valeursConfirmees(item: PurchaseItem): string[] {
   return (item.toConfirm ?? item.rules ?? []).filter((r) => r.key.startsWith("defaut:")).flatMap((r) => r.key.slice("defaut:".length).split("&")).map((a) => `${CONFIRME}${a}`);
 }
 
+/** L'alerte technique d'une ligne (pente faible pour ce format), tant que l'artisan n'a pas dit « J'ai compris ». */
+function alerteDeLaLigne(item: PurchaseItem, answers: Record<string, unknown>): PurchaseItem {
+  const a = (item.rules ?? []).find((r) => r.alerte);
+  return a && !(`${ALERTE}${item.key}` in answers) ? { ...item, alerte: a.text } : item;
+}
+
+/** AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : chaque alerte technique se lit sur sa ligne, quel que soit le chemin. */
+export function avecLesAlertes(purchase: PurchaseView, answers: Record<string, unknown>): PurchaseView {
+  return { ...purchase, toBuy: purchase.toBuy.map((b) => alerteDeLaLigne(b, answers)) };
+}
+
 export function applyRuleConfirmations(
   purchase: PurchaseView,
   answers: Record<string, string | { value: string; unit: string } | null>,
   validated: ReadonlySet<string> = new Set(),
 ): PurchaseView {
   const decisions: Decision[] = [];
-  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
+  // Une quantité estimée (les feuilles de zinc) n'est plus une question « C'est bon » (Greg, 11 décembre 2026) : sa ⓘ le dit.
+  // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : une alerte technique (pente faible pour ce format) n'est jamais une
+  // confirmation de la ligne : elle se lit à part, sur la ligne, et son « J'ai compris » (`alerte:<ligne>`) ne règle qu'elle.
+  const enAttente = (item: PurchaseItem) =>
+    (item.rules ?? []).filter((r) => !r.alerte && !r.key.startsWith("manque:") && !r.key.startsWith("estimation:") && (r.local || !validated.has(r.key)));
+  const avecAlerte = (item: PurchaseItem): PurchaseItem => alerteDeLaLigne(item, answers);
   // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
   // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
   // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.
@@ -1243,7 +1360,7 @@ export function applyRuleConfirmations(
   const dejaPosees = new Map<string, string>();
   // Une ligne qui porte une confirmation déjà posée reste orange, rattachée à elle (un seul « C'est bon » les lève toutes).
   const rattachees = new Map<string, string>();
-  const toBuy = purchase.toBuy.map((item): PurchaseItem => {
+  const toBuy = purchase.toBuy.map(avecAlerte).map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
     if (`${RATIO}${item.key}` in answers || item.edited?.includes("quantity")) return item;
     const pending = reste(enAttente(item));
@@ -1262,6 +1379,7 @@ export function applyRuleConfirmations(
       title: item.label,
       text: toConfirmText(pending),
       lineIds: [],
+      // Une alerte technique (pente faible pour ce format) : « J'ai compris », jamais une confirmation de quantité.
       primary: { action: "keep", label: "C'est bon" },
       secondary: ["edit"],
     });

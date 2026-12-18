@@ -45,11 +45,10 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "finalement la pente est à 45°", ia: { modifications: [donnee("pente", "45", "°")], doute: null }, compris: "Compris : pente 45° au lieu de 30°." }],
     direct: { entree: { voix: "je dois environ 50 m² d'ardoise 32x22 la pente est à 45° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux chatières" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 095 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Gouttière dév. 25 = 4 longueurs de 4 m",
-      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet tous les 50 cm, défaut de la région (avant 40 cm en zone 3 : 31).
       "Crochets de gouttière bandeau dév. 25 = 25 pièces",
       "Chatières = 2 pièces",
     ],
@@ -61,9 +60,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "non la pente c'est 35 degrés", ia: { modifications: [donnee("pente", "35", "°")], doute: null }, compris: "Compris : pente 35° au lieu de 20°." }],
     direct: { entree: { voix: "60 m² d'ardoise 32x22 avec une pente de 35°" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 665 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 602 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 600 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -76,12 +75,12 @@ export const CONVERSATIONS: Conversation[] = [
     ],
     direct: { entree: { voix: "80 m² d'ardoise 30x20, 12 mètres de faîtage en zinc, un Velux 78x98" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 30×20 = 3 978 pièces",
+      "Ardoises naturelles Espagne 1er choix 30×20 = 4 137 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 800 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
       "Velux 78x98 = 1 pièce",
-      "Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98) = 1 pièce", // Greg, 7 décembre 2026 : le raccord vient avec la fenêtre
+      "Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98) = 1 pièce",
     ],
   },
   {
@@ -106,9 +105,9 @@ export const CONVERSATIONS: Conversation[] = [
     reponses: [[/qualite_ardoise/, { value: "1", unit: "u" }]],
     direct: { entree: { voix: "70 m² d'ardoise 32x22" }, donnees: { "param:qualite_ardoise": "Espagne 2e choix" } },
     attendu: [
-      "Ardoises naturelles Espagne 2e choix 32×22 = 2 852 pièces",
+      "Ardoises naturelles Espagne 2e choix 32×22 = 2 955 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 600 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -118,9 +117,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "finalement du 40x22", ia: { modifications: [{ type: "mots", element: "voix:1", mots: "Ardoise 40x22" }], doute: null }, compris: "Compris : ardoise 40x22 au lieu de 32x22." }],
     direct: { entree: { texte: "50 m² d'ardoise 40x22, 10 m de faîtage zinc" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 40×22 = 1 576 pièces",
+      "Ardoises naturelles Espagne 1er choix 40×22 = 1 602 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 3 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 400 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
     ],
   },
@@ -131,11 +130,12 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "la goutière fait 18 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "18", unite: "ml" }], doute: null }, compris: "Compris : gouttière de 33 avec crochet sur chevrons : 18 m au lieu de 15 m." }],
     direct: { entree: { voix: "60 m² de tuiles, une gouttière de 33 sur 18 mètres avec crochet sur chevrons, deux descentes de 5 mètres" } },
     attendu: [
-      "Tuiles HP10 = 642 pièces",
+      // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 626).
+      "Tuiles = 725 pièces",
       "Gouttière dév. 33 = 5 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 18 m ÷ 0,5 + 1 = 37 (avant 40 cm en zone 3 : 46).
       "Crochets de gouttière sur chevron dév. 33 = 37 pièces",
-      "Tubes de descente Ø80, longueur 2 m = 6 pièces",
+      "Tubes de descente Ø80, longueur 2 m = 5 tubes de 2 m",
     ],
   },
   {
@@ -151,7 +151,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 4 269 pièces",
       // Greg, 4 décembre 2026 : crochets d'office sur une ardoise naturelle (pas au clou), même non écrits au devis.
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 900 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
     ],
   },
@@ -178,9 +178,9 @@ export const CONVERSATIONS: Conversation[] = [
     ],
     direct: { entree: { texte: "70 m² d'ardoise 32x22" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 852 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 955 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 600 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -192,7 +192,7 @@ export const CONVERSATIONS: Conversation[] = [
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
     ],
   },
   {
@@ -202,8 +202,8 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "finalement crochets à pointe", ia: { modifications: [donnee("param:type_crochet@crochets-ardoise", "2", "u")], doute: null }, compris: "Compris : type de crochet à pointe au lieu de à agrafe." }],
     direct: { entree: { texte: "45 m² d'ardoise 32x22" }, donnees: { "param:type_crochet@crochets-ardoise": { value: "2", unit: "u" } } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 1 834 pièces",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 900 crochets",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 1 900 pièces",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 4 boîtes de 500",
     ],
   },
   {
@@ -213,9 +213,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "enlève la gouttière et la pente est à 35°", ia: { modifications: [{ type: "retirer", element: "voix:2" }, donnee("pente", "35", "°")], doute: null }, compris: "Compris : je retire « Gouttière de 25 », pente 35° au lieu de 45°." }],
     direct: { entree: { voix: "60 m² d'ardoise 32x22 pente 35°" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 665 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 602 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 600 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -228,10 +228,9 @@ export const CONVERSATIONS: Conversation[] = [
     ],
     direct: { entree: { devis: [{ designation: "Couverture en ardoises naturelles 32x22", quantite: "100", unite: "m²" }, { designation: "Noue en zinc", quantite: "6", unite: "ml" }, { designation: "Chatières", quantite: "2", unite: "u" }] } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 4 197 pièces",
-      // Greg, 4 décembre 2026 : crochets d'office sur une ardoise naturelle (pas au clou), même non écrits au devis.
+      "Ardoises naturelles Espagne 1er choix 32×22 = 4 348 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 900 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
       "Chatières = 2 pièces",
     ],
@@ -243,9 +242,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "rajoute deux châtières", ia: { modifications: [{ type: "ajouter", texte: "deux chatières" }], doute: null }, compris: "Compris : j'ajoute « deux chatières »." }],
     direct: { entree: { voix: "il me faut 40 m² d'ardoise 32x22 et 8 mètres de faîtage zinc et deux chatières" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 1 668 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 1 727 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 3 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 400 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
       "Chatières = 2 pièces",
     ],
@@ -262,7 +261,7 @@ export const CONVERSATIONS: Conversation[] = [
     // agrafe par ardoise (avant : les 4 sur 5 restaient, et 1 ardoise sur 5 n'avait plus de crochet).
     direct: { entree: { texte: "50 m² d'ardoise 32x22" }, donnees: { "retire:product:Crochets d'ardoise inox à pointe standard, longueur 10 cm": "oui", "param:type_crochet": { value: "1.5", unit: "u" } } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
     ],
   },
@@ -273,9 +272,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "bon ben voilà quoi", ia: rien("Je n'ai pas compris « bon ben voilà quoi ». Tu peux me le dire autrement ?"), compris: "Je n'ai pas compris « bon ben voilà quoi »." }],
     direct: { entree: { voix: "50 m² d'ardoise 32x22" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
     ],
   },
   {
@@ -285,9 +284,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "le toit est compliqué, il y a des noues", ia: { modifications: [donnee("toit_complique", "1", "u")], doute: null }, compris: "Compris : toit compliqué" }],
     direct: { entree: { voix: "80 m² d'ardoise 32x22, toit compliqué" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 3 415 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 3 538 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 6 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 700 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -297,9 +296,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "ajoute 2 chatières", ia: { modifications: [{ type: "ajouter", texte: "2 chatières" }], doute: null }, compris: "Compris : j'ajoute « 2 chatières »." }],
     direct: { entree: { voix: "54 m² d'ardoise 32x22, 2 chatières" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 200 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 280 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Chatières = 2 pièces",
     ],
   },
@@ -310,9 +309,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "la pente est à 35°", ia: { modifications: [donnee("pente", "35", "°")], doute: null }, compris: "Compris : pente 35° au lieu de 45°." }],
     direct: { entree: { voix: "54 m² d'ardoise 32x22, pente 35°" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 398 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 342 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 1 boîte de 500",
     ],
   },
   {
@@ -322,9 +321,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "en fait la gouttière fait 12 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "12", unite: "ml" }], doute: null }, compris: "Compris : gouttière de 25 : 12 m au lieu de 10 m." }],
     direct: { entree: { voix: "54 m² d'ardoise 32x22, une gouttière de 25 sur 12 mètres" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 258 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 337 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Gouttière dév. 25 = 4 longueurs de 4 m",
     ],
   },
@@ -335,9 +334,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "en fait c'est 54 m² pas 50", ia: { modifications: [{ type: "mesure", element: "voix:1", quantite: "54", unite: "m²" }], doute: null }, compris: "Compris : ardoise 32x22 : 54 m² au lieu de 50 m²." }],
     direct: { entree: { texte: "54 m² d'ardoise 32x22" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 200 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 280 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
     ],
   },
 
@@ -345,10 +344,10 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C22",
     titre: "« Mets 600 crochets à pointe » : la quantité d'un article calculé, ajustée à la main (« Dit par toi »)",
     entree: { voix: "50 m² d'ardoise 32x22" },
-    tours: [{ dit: "mets 600 crochets à pointe", ia: { modifications: [{ type: "quantite_article", article: "product:Crochets d'ardoise inox à pointe standard, longueur 10 cm", quantite: "600", unite: "crochets" }], doute: null }, compris: "Compris : « Crochets d'ardoise inox à pointe standard, longueur 10 cm » : 600 crochets au lieu de 500 crochets (dit par toi)." }],
+    tours: [{ dit: "mets 600 crochets à pointe", ia: { modifications: [{ type: "quantite_article", article: "product:Crochets d'ardoise inox à pointe standard, longueur 10 cm", quantite: "600", unite: "crochets" }], doute: null }, compris: "Compris : « Crochets d'ardoise inox à pointe standard, longueur 10 cm » : 600 crochets au lieu de 1 boîte de 500 (dit par toi)." }],
     direct: { entree: { voix: "50 m² d'ardoise 32x22" }, donnees: { "quantite:product:Crochets d'ardoise inox à pointe standard, longueur 10 cm": { value: "600", unit: "crochets" } } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 600 crochets",
     ],
@@ -360,9 +359,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "mets 3 chatières", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "3", unite: "u" }], doute: null }, compris: "Compris : chatières : 3 au lieu de 2." }],
     direct: { entree: { voix: "50 m² d'ardoise 32x22 et trois chatières" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Chatières = 3 pièces",
     ],
   },
@@ -376,9 +375,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "toiture ardoise 32x22 de 120 m² avec 2 croupes et arêtiers 13 m en tout" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 5 154 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 5 340 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 9 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 100 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 3 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
@@ -390,9 +389,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "80 m² d'ardoise 32x22 avec une demi-croupe" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 3 382 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 3 504 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 6 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 700 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
     ],
   },
@@ -403,9 +402,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "60 m² d'ardoise 32x22 avec 12 m de noue" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 689 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 786 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 600 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 3 pièces",
     ],
   },
@@ -417,9 +416,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "brisis en ardoise 30x20 de 40 m² et terrasson zinc joint debout de 30 m²" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 30×20 = 1 958 pièces",
+      "Ardoises naturelles Espagne 1er choix 30×20 = 2 037 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 400 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Bobine zinc naturel 0,65 mm, largeur 500 mm = 75 ml",
       "Pattes coulissantes joint debout = 156 pièces",
       "Pattes fixes joint debout = 87 pièces",
@@ -432,9 +431,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "50 m² d'ardoise 32x22 et une lucarne jacobine" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
     ],
   },
   {
@@ -444,9 +443,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "en fait c'est 54 m² pas 50", ia: { modifications: [{ type: "mesure", element: "voix:1", quantite: "54", unite: "m²" }], doute: null }, compris: "Compris : ardoise 32x22 : 54 m² au lieu de 50 m²." }],
     direct: { entree: { voix: "54 m² d'ardoise 32x22 à Paimpol" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 200 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 280 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
     ],
   },
 
@@ -458,7 +457,8 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "toiture en tuiles mécaniques de 90 m² avec 10 m de faîtage" } },
     attendu: [
-      "Tuiles HP10 = 962 pièces",
+      // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 938).
+      "Tuiles = 1 087 pièces",
       "Faîtières = 30 pièces",
     ],
   },
@@ -469,9 +469,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { devis: [{ designation: "Fourniture et pose couverture ardoise naturelle 32x22, toiture à croupe", quantite: "95", unite: "m²" }, { designation: "Arêtiers", quantite: "14", unite: "m" }] } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 4 156 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 4 306 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 900 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
@@ -483,6 +483,8 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { texte: "remplacement de 15 ardoises 32x22 cassées et 3 m de faîtage" } },
     attendu: [
       "Ardoises 32x22 = 15 pièces",
+      // Greg, 13 décembre 2026 : dans une dictée de réparation, les crochets suivent les ardoises (1 par ardoise).
+      "Crochets d'ardoise = 15 pièces",
       "Faîtières = 9 pièces",
     ],
   },
@@ -494,7 +496,7 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { voix: "18 mètres de gouttière zinc demi-ronde de 25 avec 2 descentes de 5 m en 80" } },
     attendu: [
       "Gouttière zinc demi-ronde dév. 25 = 5 longueurs de 4 m",
-      "Tubes de descente zinc Ø80, longueur 2 m = 6 pièces",
+      "Tubes de descente zinc Ø80, longueur 2 m = 5 tubes de 2 m",
     ],
   },
 ];

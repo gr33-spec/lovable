@@ -406,8 +406,9 @@
     "ardoise",
     "!crochet"
    ],
-   "quantite": 6132,
-   "unite": "n"
+   "quantite": 6225,
+   "unite": "n",
+   "note": "Table Cupa par format et crochet (Greg, 14 décembre 2026 ; avant 6132)"
   },
   {
    "article": "Crochets à agrafe",
@@ -426,8 +427,8 @@
     "pointe",
     "!gouttiere"
    ],
-   "quantite": 1300,
-   "unite": "n"
+   "quantite": 3,
+   "unite": "bt"
   },
   {
    "article": "Feuilles de zinc (arêtiers, faîtage, noues)",
@@ -467,7 +468,7 @@
     "!coude",
     "!collier"
    ],
-   "quantite": 12,
+   "quantite": 11,
    "unite": "n"
   }
  ],

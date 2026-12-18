@@ -8,13 +8,14 @@ import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
-import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
+import { COMMENCER_LES_POINTS, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
+import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
-import { AssistantMobiiz, assistantDejaOuvert, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
+import { AssistantMobiiz } from "@/components/assistant-mobiiz";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -23,8 +24,7 @@ import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
-import { api, ApiError, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
-import { attachFile } from "@/lib/upload";
+import { api, ApiError, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
 import { parseQuantity } from "@/lib/labels";
 import { unreadableMessage } from "@/lib/fr";
 import { useListPage } from "@/lib/list-page";
@@ -91,10 +91,10 @@ export function ProjectTakeoff({
   const [sent, setSent] = useState(false);
   // « Aperçu » : le mail et le PDF du fournisseur, par-dessus la liste.
   const [previewing, setPreviewing] = useState(false);
+  const [communeDemandee, setCommuneDemandee] = useState(false);
+  const [commune, setCommune] = useState("");
   // Assistant Mobiiz (Greg, 31 octobre 2026) : la conversation et le PDF, par-dessus « Ton chantier ».
   const [assistant, setAssistant] = useState(false);
-  const [autoFermee, setAutoFermee] = useState(false);
-  const [recap, setRecap] = useState(false);
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -186,6 +186,23 @@ export function ProjectTakeoff({
     if (before === "calcul" && step === "resultat") notifyReady("Ta liste est prête", "Les matériaux sont calculés : il te reste à vérifier les lignes orange.", `chantier-${projectId}`);
   }, [step, onProjectChanged, projectId]);
 
+  // JAMAIS PERDU AU MILIEU (Greg, 14 décembre 2026, iPhone) : quand la discussion, les suggestions, le calcul ou l'assistant
+  // se ferment, et après chaque phrase qui recalcule la liste, l'écran remonte en douceur en haut de la liste (le titre du
+  // chantier et la première ligne visibles).
+  const ecranPlein = Boolean(data?.takeoff) && (phase === "questions" || phase === "calcul" || assistant || (data?.takeoff?.status === "draft" && !archived && !lotsAConfirmer(data.takeoff) && suggestionsAProposer(data.takeoff) !== null));
+  const [recalculs, setRecalculs] = useState(0);
+  const etaitPlein = useRef(ecranPlein);
+  const recalculsVus = useRef(0);
+  useEffect(() => {
+    const ferme = etaitPlein.current && !ecranPlein;
+    const recalcule = recalculs !== recalculsVus.current && !ecranPlein;
+    etaitPlein.current = ecranPlein;
+    recalculsVus.current = recalculs;
+    if (!ferme && !recalcule) return;
+    // Après le petit défilement nul de la fermeture du clavier (`useTyping`), qui arrêterait net un défilement doux.
+    const id = window.setTimeout(() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 80);
+    return () => window.clearTimeout(id);
+  }, [ecranPlein, recalculs]);
   const hasList = Boolean(data?.takeoff);
   useEffect(() => {
     onHasList?.(hasList);
@@ -270,18 +287,14 @@ export function ProjectTakeoff({
     // La phrase est passée : un refus d'avant (le contrôle avant l'envoi) n'a plus lieu d'être affiché.
     setActionError(null);
     update(q);
+    setRecalculs((n) => n + 1);
     // Un doute de la fiche chantier : ses choix sont de vrais boutons, comme les autres questions (Greg, 29 novembre 2026).
     return q.message ? { texte: q.message, boutons: q.boutons ?? [] } : null;
   };
   const calculate = (answers: CounterAnswers) =>
-    run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), (q) => {
-      update(q);
-      // Greg, 16 novembre 2026 : après le calcul, un récapitulatif court DANS la discussion, puis « Voir ma liste ». La
-      // discussion a déjà posé ses questions : l'assistant de la liste ne se rouvre pas tout seul derrière.
-      if (q.phase === "questions") return;
-      setRecap(true);
-      marquerAssistantOuvert(projectId);
-    });
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « on passe directement à la liste ») : l'assistant de la liste ne se rouvre
+    // jamais tout seul derrière la discussion.
+    run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), update);
   // Étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases, « Continuer », dès qu'il y a une suggestion.
   // Règle changée (Greg, 18 novembre 2026, soir) : elle arrive À LA FIN, après les questions et juste avant le quantitatif.
   // Avant : après la lecture, avant les questions. Tant qu'une question reste à poser, la discussion la pose et montre les
@@ -315,8 +328,6 @@ export function ProjectTakeoff({
     );
   }
   if (phase === "calcul") return <CalculScreen />;
-  if (recap && takeoff.purchase.toBuy.length > 0)
-    return <RecapScreen takeoff={takeoff} pending={pending} onVoir={() => setRecap(false)} onChoix={(key, value, unit) => void repondre([{ question: key, valeur: value, unite: unit }])} onDire={dire} />;
 
   // Une liste lue avant la règle « rien ne part vide » et restée sans ligne : jamais de bouton d'envoi ; on repart du dépôt.
   if (takeoff.purchase.toBuy.length + takeoff.purchase.toQuote.length === 0 && takeoff.lines.length === 0) {
@@ -380,17 +391,6 @@ export function ProjectTakeoff({
       await call("corrections", { action: "fixer_quantite", id: item.key, quantite: e.quantite.replace(/\s/g, ""), unite: e.unite });
     }
   };
-  // Un croquis par article (couvertine, habillage…) : joint à la ligne, il part avec la commande ; la liste se relit ensuite.
-  const attachSketch = async (itemKey: string, file: File, commentaire: string) => {
-    const form = new FormData();
-    form.append("article", itemKey);
-    if (commentaire) form.append("commentaire", commentaire);
-    await attachFile(form, file);
-    await api(`/v1/projects/${encodeURIComponent(projectId)}/infos/croquis`, { method: "POST", body: form });
-    reload();
-  };
-  const detachSketch = (sketchId: string) =>
-    run(() => api<null>(`/v1/documents/${encodeURIComponent(sketchId)}`, { method: "DELETE" }), () => reload());
   // « Envoyer aux négoces » : la liste est validée (si elle ne l'est pas encore), puis l'aperçu s'ouvre (§45.9).
   const send = () => {
     setShowList(false);
@@ -404,7 +404,15 @@ export function ProjectTakeoff({
   // avant, « Demander les prix » ouvrait d'abord « … peuvent partir dans l'achat groupé. Tu les ajoutes ? » ; maintenant, la
   // demande part tout de suite, et le groupé se propose sur une carte du chantier (`CarteGroupeDuChantier`). Une ligne déjà
   // au groupé ne part pas en même temps chez les négoces (règle du serveur du 7 novembre, gardée) ; le reste, toujours.
-  const demanderLesPrix = () => send();
+  // COMMUNE ABSENTE (Greg, 12 décembre 2026, dictée zinc : « Chantier Aucun », « livraison à Aucun ») : sans commune, un champ
+  // simple la demande juste avant l'envoi au négoce ; « Envoyer sans commune » reste possible (jamais bloquant).
+  // Un chantier qui a déjà son adresse (« 5 rue du Port, Douarnenez ») ne la redemande pas : son négoce la lit déjà.
+  const demanderLesPrix = async () => {
+    if (!(takeoff?.purchase.livraison || takeoff?.purchase.communeInconnue) || !editable) return send();
+    const projet = await api<Project>(`/v1/projects/${projectId}`).catch(() => null);
+    if (projet?.address?.trim()) send();
+    else setCommuneDemandee(true);
+  };
   // « Aperçu » : le mail et le PDF tels qu'ils partiraient, liste validée ou non (lignes orange comprises) ; rien ne part.
   const preview = () => setPreviewing(true);
   // Mettre une ligne de côté : un article de la liste sort de la liste (la liste validée le reste) ; une ligne du devis
@@ -417,11 +425,8 @@ export function ProjectTakeoff({
     // Une ligne qui attend une réponse (ou qu'aucun article ne porte) : on retire la ou les lignes du devis d'où elle vient.
     else for (const id of row.lineIds) await call("corrections", { action: "retirer", id });
   };
-  // Contrôle de conformité (Greg, 31 octobre 2026, validé) : après la lecture d'un devis ou d'une photo, l'assistant s'ouvre
-  // de lui-même, une fois par liste, avant l'envoi ; « Fermer » ou « Voir ma liste » passent tout de suite. Une liste notée à
-  // la main ne l'ouvre pas (saisie manuelle indépendante).
-  const lueParMobiiz = takeoff.lines.some((l) => l.origin === "ai" || l.origin === "liste");
-  const ouvertureAuto = !autoFermee && editable && !sent && lueParMobiiz && !previewing && !showList && !assistantDejaOuvert(projectId);
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : la liste arrive prête, l'assistant ne s'ouvre plus tout seul (avant, 31 octobre :
+  // une fois par liste lue, avec ses précisions à donner). Il s'ouvre par « Mobiiz » dans la barre d'envoi.
   let body: React.ReactNode;
   if (showList) {
     body = (
@@ -430,7 +435,14 @@ export function ProjectTakeoff({
           <ArrowLeft size={18} aria-hidden="true" />
           Revenir à ma liste
         </button>
-        {editable ? (
+        {editable && quantitatif ? (
+          <AjouterUnArticle
+            onAjouter={async (l) => {
+              await call("corrections", { action: "ajouter", ligne: l });
+            }}
+            onFini={() => setShowList(false)}
+          />
+        ) : editable ? (
           <AddLine
             startOpen
             pending={pending}
@@ -457,17 +469,13 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {(assistant || ouvertureAuto) && quantitatif ? (
+      {assistant && quantitatif ? (
         <AssistantMobiiz
           takeoff={takeoff}
           projectId={projectId}
           quantitatifId={quantitatif.id}
           onUpdated={update}
-          onClose={() => {
-            marquerAssistantOuvert(projectId);
-            setAssistant(false);
-            setAutoFermee(true);
-          }}
+          onClose={() => setAssistant(false)}
           onSend={send}
         />
       ) : null}
@@ -483,12 +491,11 @@ export function ProjectTakeoff({
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
         auGroupe={lignesAuGroupe(groupe)}
-        onMobiiz={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? () => setAssistant(true) : null}
+        groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
+        onMobiiz={editable && !sent && quantitatif && !assistant ? () => setAssistant(true) : null}
         error={actionError}
         docked={false}
         sent={sent}
-        sketches={quantitatif?.infos?.croquis ?? []}
-        sketchHandlers={{ onAttach: attachSketch, onDetach: detachSketch }}
         {...(!archived ? { selection } : {})}
         {...(editable
           ? {
@@ -497,6 +504,58 @@ export function ProjectTakeoff({
             }
           : {})}
       />
+      </>
+    );
+  }
+  if (communeDemandee && (takeoff?.purchase.livraison || takeoff?.purchase.communeInconnue)) {
+    // RÈGLE CHANGÉE le 13 décembre 2026 (soir) : la commune ne se demande plus dans la discussion ; elle s'ouvre ici, à l'envoi.
+    const cle = takeoff.purchase.livraison?.key ?? "chantier:commune";
+    const valide = commune.trim().length >= 2;
+    body = (
+      <>
+        {body}
+        <div role="dialog" aria-modal="true" aria-label="Commune du chantier" className="fixed top-0 right-0 left-0 z-50 flex h-dvh items-end justify-center bg-black/50 sm:items-center">
+          <form
+            className="flex w-full max-w-md flex-col gap-3 rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[28px]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!valide) return;
+              void answer(cle, commune.trim()).then(() => {
+                setCommuneDemandee(false);
+                send();
+              });
+            }}
+          >
+            <h2 className="text-[20px] font-extrabold">Commune du chantier ?</h2>
+            <p className="text-[14px] leading-snug text-muted">Pour la livraison. Ton négoce la lit sur la demande.</p>
+            <input
+              autoFocus
+              value={commune}
+              onChange={(e) => setCommune(e.target.value)}
+              placeholder="Ex. : Paimpol"
+              aria-label="Commune du chantier"
+              autoComplete="address-level2"
+              maxLength={80}
+              className="min-h-12 rounded-2xl border border-line bg-bg px-4 text-[16px]"
+            />
+            <Button type="submit" disabled={!valide || pending}>
+              Continuer
+            </Button>
+            <button
+              type="button"
+              className="pressable min-h-11 text-[14px] font-semibold text-muted underline"
+              onClick={() => {
+                setCommuneDemandee(false);
+                send();
+              }}
+            >
+              Envoyer sans commune
+            </button>
+            <button type="button" className="pressable min-h-11 text-[14px] font-semibold" onClick={() => setCommuneDemandee(false)}>
+              Annuler
+            </button>
+          </form>
+        </div>
       </>
     );
   }
@@ -522,6 +581,8 @@ export function ProjectTakeoff({
   // §48 ÉTAPE 5 : la liste EST l'écran du chantier tant qu'elle n'est pas partie ; ensuite, les réponses des fournisseurs
   // passent devant et la liste tient en une ligne.
   const listShown = page || (!sent && !overview);
+  const envoyee = sent || selection.parts.length > 0;
+  const resteApresEnvoi = pasEncoreEnvoyes(takeoff, selection.sent, envoyee);
   // La demande perso et le prix de groupe : sous la liste quand elle est l'écran du chantier, sinon sur le chantier ; montés
   // une seule fois (business model final, 25 octobre 2026 : l'e2e ne les trouvait pas sous la liste).
   // « Qui reçoit quoi » (Greg, 1er novembre 2026) : les lots de la liste, chacun avec la spécialité qui le chiffre. Un devis
@@ -592,7 +653,6 @@ export function ProjectTakeoff({
               ))}
             </div>
           ) : null}
-          {!archived ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} /> : null}
           {body}
           {persoEtGroupe}
         </section>
@@ -634,6 +694,27 @@ export function ProjectTakeoff({
           <div className={sent ? "order-first" : undefined}>
             <ProjectPriceRequests projectId={projectId} archived={archived} canCreate={!draft} quantitatifId={quantitatif?.id ?? null} openSignal={sendSignal} refreshSignal={requestsSignal} onSentChange={setSent} onPreviewClosed={() => setOverview(false)} />
           </div>
+          {/* APRÈS L'ENVOI (Greg, 13 décembre 2026) : ce qui n'est pas parti se dit tout de suite, sous la confirmation, avec un
+              toucher pour le compléter et l'envoyer chez les mêmes négoces (sur la liste). */}
+          {envoyee && !archived && (resteApresEnvoi.aCompleter.length > 0 || resteApresEnvoi.pretes.length > 0) ? (
+            <button
+              type="button"
+              aria-label="Compléter les articles pas encore envoyés"
+              onClick={() => {
+                setOverview(false);
+                setPage(true);
+                if (resteApresEnvoi.aCompleter.length > 0) setTimeout(() => window.dispatchEvent(new CustomEvent(COMMENCER_LES_POINTS)), 50);
+              }}
+              className="order-first flex min-h-14 w-full items-center gap-3 rounded-[20px] border-2 border-accent bg-surface px-4 py-3 text-left shadow-card active:bg-ground"
+            >
+              <span className="size-3 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col leading-snug">
+                <span className="text-[16px] font-extrabold">{`${resteApresEnvoi.aCompleter.length + resteApresEnvoi.pretes.length} article${resteApresEnvoi.aCompleter.length + resteApresEnvoi.pretes.length > 1 ? "s" : ""} pas encore envoyé${resteApresEnvoi.aCompleter.length + resteApresEnvoi.pretes.length > 1 ? "s" : ""}`}</span>
+                <span className="text-[14px] text-muted">{resteApresEnvoi.aCompleter.length > 0 ? "Touche pour les compléter et les envoyer" : "Touche pour les envoyer à tes négoces"}</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
+            </button>
+          ) : null}
           {/* Recentrage (Greg, 25 octobre 2026) : la demande perso part sur les lignes de la liste, sans attendre la validation. */}
           {!listShown ? persoEtGroupe : null}
         </div>
@@ -647,6 +728,145 @@ interface LineFieldsInput {
   quantity: string | null;
   unit: string | null;
   reference: string | null;
+}
+
+/** Les unités en boutons d'un toucher (Greg, 13 décembre 2026) ; « autre » ouvre une petite case. */
+export const UNITES_RAPIDES: readonly { label: string; valeur: string }[] = [
+  { label: "pièces", valeur: "u" },
+  { label: "ml", valeur: "ml" },
+  { label: "m²", valeur: "m²" },
+  { label: "boîtes", valeur: "boîtes" },
+];
+
+/**
+ * AJOUT À LA MAIN, ULTRA SIMPLE, SANS IA (Greg, 13 décembre 2026) : une case « Article » (texte libre), une case « Quantité »
+ * (clavier chiffres), l'unité en boutons (pièces d'office, ml, m², boîtes, autre), puis « Enregistrer ». La ligne part au
+ * négoce telle qu'écrite, ligne normale ; seule règle : sans quantité, la case passe en rouge « Indique la quantité ».
+ * RÈGLE CHANGÉE : avant, une seule case (« 2 boîtes de crochets ») lue par le code, avec un micro.
+ */
+export function FormulaireArticle({
+  initial,
+  titre,
+  onEnregistrer,
+  onRetirer,
+}: {
+  initial?: { libelle: string; quantite: string | null; unite: string | null };
+  titre?: string;
+  onEnregistrer: (l: { libelle: string; quantite: string; unite: string }) => Promise<void>;
+  onRetirer?: () => void;
+}) {
+  const uniteInitiale = initial?.unite ?? "u";
+  const connue = UNITES_RAPIDES.some((u) => u.valeur === uniteInitiale) || ["pièce", "pièces", "u"].includes(uniteInitiale);
+  const [libelle, setLibelle] = useState(initial?.libelle ?? "");
+  const [quantite, setQuantite] = useState(initial?.quantite ?? "");
+  const [unite, setUnite] = useState(connue ? (["pièce", "pièces"].includes(uniteInitiale) ? "u" : uniteInitiale) : "autre");
+  const [autre, setAutre] = useState(connue ? "" : uniteInitiale);
+  const [manque, setManque] = useState<{ article?: boolean; quantite?: boolean }>({});
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState<ApiError | null>(null);
+  const enregistrer = async () => {
+    const q = quantite.trim().replace(",", ".");
+    const sansQuantite = !q || !(Number(q) > 0);
+    if (!libelle.trim() || sansQuantite) {
+      setManque({ article: !libelle.trim(), quantite: sansQuantite });
+      return;
+    }
+    if (occupe) return;
+    setOccupe(true);
+    setErreur(null);
+    try {
+      await onEnregistrer({ libelle: libelle.trim(), quantite: q, unite: unite === "autre" ? autre.trim() || "u" : unite });
+    } catch (e) {
+      setErreur(e instanceof ApiError ? e : new ApiError("network", 0));
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return (
+    <form
+      className="flex flex-col gap-3"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void enregistrer();
+      }}
+    >
+      {titre ? <h2 className="text-[18px] font-extrabold">{titre}</h2> : null}
+      <label className="flex flex-col gap-1">
+        <span className="text-[14px] font-bold">Article</span>
+        <input
+          autoFocus={!initial}
+          aria-label="Article"
+          value={libelle}
+          onChange={(e) => {
+            setLibelle(e.target.value);
+            setManque((m) => ({ ...m, article: false }));
+          }}
+          placeholder="Ex. : Ventilation 125 ardoise"
+          maxLength={300}
+          aria-invalid={manque.article || undefined}
+          className={`min-h-12 rounded-2xl bg-ground px-3 text-[16px] outline-none ${manque.article ? "ring-2 ring-danger" : ""}`}
+        />
+        {manque.article ? <span className="text-[14px] font-bold text-danger">Indique l’article</span> : null}
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-[14px] font-bold">Quantité</span>
+        <input
+          aria-label="Quantité"
+          inputMode="decimal"
+          value={quantite}
+          onChange={(e) => {
+            setQuantite(e.target.value.replace(/[^\d.,]/g, ""));
+            setManque((m) => ({ ...m, quantite: false }));
+          }}
+          placeholder="Ex. : 12"
+          aria-invalid={manque.quantite || undefined}
+          className={`min-h-12 w-32 rounded-2xl bg-ground px-3 text-[16px] tabular-nums outline-none ${manque.quantite ? "ring-2 ring-danger" : ""}`}
+        />
+        {manque.quantite ? <span className="text-[14px] font-bold text-danger">Indique la quantité</span> : null}
+      </label>
+      <div role="radiogroup" aria-label="Unité" className="flex flex-wrap gap-2">
+        {[...UNITES_RAPIDES, { label: "autre", valeur: "autre" }].map((u) => (
+          <button
+            key={u.valeur}
+            type="button"
+            role="radio"
+            aria-checked={unite === u.valeur}
+            onClick={() => setUnite(u.valeur)}
+            className={`pressable min-h-11 rounded-full px-4 text-[15px] font-bold ${unite === u.valeur ? "bg-accent text-black" : "bg-ground text-ink"}`}
+          >
+            {u.label}
+          </button>
+        ))}
+      </div>
+      {unite === "autre" ? (
+        <input aria-label="Autre unité" value={autre} onChange={(e) => setAutre(e.target.value)} placeholder="Ex. : sacs" maxLength={30} className="min-h-12 w-40 rounded-2xl bg-ground px-3 text-[16px] outline-none" />
+      ) : null}
+      {erreur ? <ErrorNotice error={erreur} /> : null}
+      <Button type="submit" pending={occupe}>
+        Enregistrer
+      </Button>
+      {onRetirer ? (
+        <button type="button" onClick={onRetirer} className="min-h-11 self-center text-[15px] font-bold text-danger">
+          Retirer de la liste
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
+function AjouterUnArticle({ onAjouter, onFini }: { onAjouter: (l: { libelle: string; quantite: string; unite: string; reference: null }) => Promise<void>; onFini: () => void }) {
+  return (
+    <Card className="p-4">
+      <FormulaireArticle
+        titre="Ajouter un article"
+        onEnregistrer={async (l) => {
+          await onAjouter({ ...l, reference: null });
+          onFini();
+        }}
+      />
+    </Card>
+  );
 }
 
 function AddLine({ pending, onAdd, startOpen = false }: { pending: boolean; onAdd: (fields: LineFieldsInput) => Promise<void>; startOpen?: boolean }) {
@@ -843,7 +1063,6 @@ function CarteGroupeDuChantier({ projectId, groupe }: { projectId: string; group
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-[16px] leading-snug font-bold">{`Ton chantier n'est pas pressé ? Mets ${texte.charAt(0).toLowerCase()}${texte.slice(1)} dans le groupé${date}.`}</p>
-          <p className="text-[14px] leading-snug text-muted">Tu peux aussi demander leurs prix à tes négoces : tu compares et tu choisis.</p>
           <ButtonLink href={`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=chantier`} variant="secondary" className="self-start">
             Ajouter au groupé
           </ButtonLink>

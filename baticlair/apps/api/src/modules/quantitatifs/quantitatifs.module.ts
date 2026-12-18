@@ -1,3 +1,4 @@
+import { AiUsageModule } from "../ai-usage/index.js";
 import { Module } from "@nestjs/common";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import { CatalogueModule } from "../catalogue/index.js";
@@ -12,7 +13,7 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
 
 /** La porte d'entrée unique /v1/quantitatifs (§38), au-dessus des modules existants. */
 @Module({
-  imports: [TenancyModule, ProjectsModule, BillingModule, DocumentsModule, TakeoffModule, CatalogueModule, InterpretationModule],
+  imports: [TenancyModule, AiUsageModule, ProjectsModule, BillingModule, DocumentsModule, TakeoffModule, CatalogueModule, InterpretationModule],
   controllers: [QuantitatifsController, InfosChantierController, ListeExistanteController, DocumentDansLaListeController],
   providers: [
     {

@@ -221,8 +221,8 @@ export class PriceRequestsService {
    */
   // Lot final, point 3 : une demande de la liste reçoit son lien « Répondre en ligne » (`lien`), dans le mail ; une demande
   // perso (avec un but) garde son bloc d'avant (`bloc`), ajouté sous la signature.
-  private complement: (requestId: string, recipientId: string) => Promise<{ bloc: string } | { lien: string; acces?: string | null } | null> = async () => null;
-  brancherComplement(f: (requestId: string, recipientId: string) => Promise<{ bloc: string } | { lien: string; acces?: string | null } | null>): void {
+  private complement: (requestId: string, recipientId: string) => Promise<(({ bloc: string } | { lien: string; acces?: string | null }) & { stop?: string | null }) | null> = async () => null;
+  brancherComplement(f: (requestId: string, recipientId: string) => Promise<(({ bloc: string } | { lien: string; acces?: string | null }) & { stop?: string | null }) | null>): void {
     this.complement = f;
   }
 
@@ -358,11 +358,13 @@ export class PriceRequestsService {
       const acces = complement && "lien" in complement ? (complement.acces ?? null) : null;
       const corps = packetMail(packet, { prenomCommercial: recipient.supplier.contactName, lien, acces });
       const texte = complement && "bloc" in complement ? `${corps}\n\n${complement.bloc}` : corps;
+      // Le vrai lien de désinscription du négoce (RGPD, en-tête List-Unsubscribe), lu par la mise en page.
+      const stop = complement?.stop ? `\n\nNe plus recevoir ces e-mails : ${complement.stop}` : "";
       await this.envoyerSupervise(tenant, recipient.supplier, {
         to: recipient.supplier.email,
         subject: via ? objetAvecRepere(packetSubject(packet), via.etiquette) : packetSubject(packet),
         // Lot final, point 5 : le texte en clair et sa version HTML (le lien en bouton).
-        text: texte,
+        text: `${texte}${stop}`,
         html: mailEnHtml(texte, lien),
         // La réponse du fournisseur revient dans Mobiiz (adresse étiquetée, R7), sinon à l'artisan ; et le mail doit
         // partir, sinon la demande ne passe pas « envoyée ».

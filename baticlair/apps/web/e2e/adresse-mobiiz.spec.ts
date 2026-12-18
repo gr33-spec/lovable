@@ -59,13 +59,13 @@ async function emailRecu(page: Page, to: string, subject: string, options: { fro
   }
   const res = await page.request.post(`${API}/v1/webhooks/resend`, { headers: { "svix-id": id, "svix-timestamp": String(ts), "svix-signature": `v1,${sig}`, "content-type": "application/json" }, data: corps });
   expect(res.status(), await res.text()).toBe(200);
-  return (await res.json()) as { traite: boolean; rattache?: boolean; raison?: string };
+  return (await res.json()) as { traite: boolean; rattache?: boolean; raison?: string; id?: string };
 }
 
 /** Un artisan inscrit par l'écran, l'écran de l'adresse vu ; rend l'entreprise et l'adresse affichée. */
 async function inscrire(page: Page): Promise<{ entreprise: string; adresse: string }> {
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -144,6 +144,32 @@ test("R7 : l'écran dédié, le bloc Compte (copier, modifier une fois), le rapp
   // Lot final, point 4 : « Voici ce que ton négoce va recevoir », puis « Envoyer ».
   await page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" }).getByRole("button", { name: "Envoyer", exact: true }).click();
   await expect(page.getByRole("region", { name: "Fournisseurs" })).toBeVisible();
+  // « PRÉVIENS TON NÉGOCE » (Greg, 13 décembre 2026) : juste après l'envoi, un écran court ; le SMS s'ouvre dans l'app
+  // Messages avec le lien direct de réponse (Mobiiz n'envoie rien) ; « Je l'ai déjà prévenu » ; « Passer ».
+  const previens = page.getByLabel("Préviens ton négoce");
+  await expect(previens).toBeVisible();
+  const sms = previens.getByRole("link", { name: "Envoyer le lien par SMS à Négoce Dupont" });
+  const href = (await sms.getAttribute("href"))!;
+  expect(href).toMatch(/^sms:/);
+  expect(decodeURIComponent(href)).toMatch(/Bonjour, je viens de t'envoyer une demande de prix par Mobiiz\. Si tu ne la vois pas, regarde tes spams\. Le lien direct : https?:\/\/\S+\/chiffrer\/[\w-]+$/);
+  await expect(previens.getByRole("button", { name: "Je l'ai déjà prévenu" })).toBeVisible();
+  await expect(previens.getByRole("link", { name: /L'appeler/ })).toHaveCount(0);
+  // Le lien long passe à la ligne : jamais de défilement de côté.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.screenshot({ path: `test-results/captures-negoces/${test.info().project.name}-previens.png`, fullPage: true });
+  // Le lien du SMS ouvre bien la page du négoce, sans compte.
+  const lienSms = decodeURIComponent(href).split("Le lien direct : ")[1]!;
+  const n = await page.context().browser()!.newPage();
+  await n.goto(lienSms.replace(/^https?:\/\/[^/]+/, ""));
+  await expect(n.getByRole("heading", { name: "Demande de prix", level: 1 })).toBeVisible();
+  await n.close();
+  // Jamais deux propositions à la fois : la feuille « Mobiiz sur ton écran d'accueil » attend que cet écran soit fermé.
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("button", { name: "Plus tard" })).toHaveCount(0);
+  await previens.getByRole("button", { name: "Passer" }).click();
+  const plusTard = page.getByRole("button", { name: "Plus tard" });
+  if (await plusTard.isVisible().catch(() => false)) await plusTard.click();
+  await expect(page.getByLabel("Préviens ton négoce")).toHaveCount(0);
   // La demande est partie de l'adresse Mobiiz, « Répondre » vers l'adresse étiquetée, le repère dans l'objet.
   const mails = (await apiJson<{ emails: { to: string; subject: string; from: string | null; replyTo: string | null }[] }>(page, "GET", "/v1/internal/test/emails?to=ventes%40dupont.example", undefined, SECRET)).body.emails;
   expect(mails.length).toBeGreaterThan(0);
@@ -236,8 +262,10 @@ test("brouillon de l'envoi aux négoces (correction du 30 octobre, point 2) : qu
   await expect(page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" }).getByLabel("Le mail à ton négoce")).toContainText("Bonjour,");
   // Et l'accueil la propose (accueil premium, 20 novembre 2026) : « Mon activité », une demande de prix « À terminer », « Continuer ».
   await page.goto("/");
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
-  await afaire.getByRole("link", { name: /^Continuer : Demande de prix, .*À terminer$/ }).click();
+  // Sur téléphone (Greg, 11 décembre 2026) : « À traiter », en carte noire.
+  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
+  const afaire = page.getByRole("region", { name: tel ? "À traiter" : "Mon activité", exact: true });
+  await afaire.getByRole("link", { name: tel ? /^Continuer : Demande de prix, / : /^Continuer : Demande de prix, .*À terminer$/ }).click();
   await page.waitForURL(new RegExp(`/chantiers/${q.body.projetId}$`));
   const recoit2 = page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" });
   await recoit2.getByRole("button", { name: "Envoyer", exact: true }).click();
@@ -248,7 +276,7 @@ test("brouillon de l'envoi aux négoces (correction du 30 octobre, point 2) : qu
   await expect(page.getByRole("region", { name: "À reprendre" })).toHaveCount(0);
 });
 
-test("R7 : la réponse du négoce arrive sur le chantier avec son PDF ; un e-mail sans repère va dans « Réponses à classer », Mobiiz propose la demande, l'artisan confirme ou corrige", async ({ page }) => {
+test("R7 : la réponse du négoce arrive sur le chantier avec son PDF ; sans repère, l'adresse du négoce range toute seule ; un e-mail inconnu se relie dans le message, en un geste, avec « Annuler »", async ({ page }) => {
   const { adresse } = await inscrire(page);
   const nom = adresse.replace(/@.*$/, "");
   const { projectId, recipientId, etiquette } = await demandeEnvoyee(page);
@@ -280,40 +308,51 @@ test("R7 : la réponse du négoce arrive sur le chantier avec son PDF ; un e-mai
   await page.getByRole("dialog", { name: "Confirmer la commande" }).getByRole("button", { name: "Confirmer la commande" }).click();
   await expect(fournisseurs.getByRole("status", { name: "Commandé" })).toContainText("Commandé chez Négoce Dupont.");
   await expect(fournisseurs.getByRole("button", { name: /^Voir les? devis reçus?$/ })).toHaveCount(0);
-  // Un e-mail sans étiquette ni repère (Greg, 12 novembre 2026) : « Réponses à classer ». Mobiiz PROPOSE la demande du
-  // même expéditeur, dit pourquoi, montre le quantitatif, la date et l'état ; rien n'est classé avant la confirmation.
-  // Le message est relu comme chez Resend, avec son authentification (sans elle, Mobiiz ne propose plus rien : saboteur,
-  // 22 novembre 2026).
+  // A (Greg, 11 décembre 2026) : sans repère, l'adresse exacte du négoce et une seule demande possible (déjà répondue,
+  // envoyée il y a moins de 30 jours : la suite du même fil) : rangé tout seul, « rangé par Mobiiz ».
   const r2 = await emailRecu(page, `${nom}@mobiiz.test`, "Notre offre spéciale", { from: "Négoce Dupont <ventes@dupont.example>", attachmentsBase64: [] });
-  expect(r2).toMatchObject({ traite: true, rattache: false });
+  expect(r2).toMatchObject({ traite: true });
+  await page.goto(`/messages/negoce/${r2.id}`);
+  await expect(page.getByText("· rangé par Mobiiz")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Relier à une demande" })).toHaveCount(0);
+  // « ··· » › « Changer de demande » : le même bandeau, toujours possible.
+  await page.getByRole("button", { name: "Plus d'actions sur ce message" }).click();
+  await page.getByRole("menuitem", { name: "Changer de demande" }).click();
+  await expect(page.getByRole("region", { name: "Relier à une demande" })).toContainText("Cette réponse va avec quelle autre demande ?");
+  await page.getByRole("region", { name: "Relier à une demande" }).getByRole("button", { name: "Fermer" }).click();
+  // B : un e-mail inconnu est un message normal, à sa date, avec la pastille « ? » ; D : le bandeau « Voir » filtre la liste.
+  const r3 = await emailRecu(page, `${nom}@mobiiz.test`, "Question livraison", { from: "Comptoir <comptoir@ailleurs.example>", attachmentsBase64: [] });
+  expect(r3).toMatchObject({ traite: true, rattache: false });
   await page.goto("/messages");
-  await expect(page.getByRole("link", { name: /1 réponse à classer/ })).toBeVisible();
-  await page.getByRole("link", { name: /1 réponse à classer/ }).click();
-  await expect(page.getByRole("heading", { name: "Réponses à classer" })).toBeVisible();
-  const aClasser = page.getByRole("region", { name: "À classer" });
-  await expect(aClasser.getByText("Notre offre spéciale")).toBeVisible();
-  const proposition = aClasser.getByRole("group", { name: "Classer cette réponse" });
-  await expect(proposition).toContainText("Mobiiz propose");
-  await expect(proposition).toContainText("L'e-mail vient de l'adresse de Négoce Dupont, à qui tu as envoyé cette demande.");
-  await expect(proposition).toContainText(/Envoyée le .+ · Réponse déjà reçue/);
-  // L'artisan peut choisir une autre demande, puis revenir à la proposition.
-  await proposition.getByRole("button", { name: "Choisir une autre demande" }).click();
-  await expect(proposition.getByRole("list", { name: "Demandes récentes" }).getByRole("button", { name: /Négoce Dupont/ })).toBeVisible();
-  await proposition.getByRole("button", { name: "Revenir à la proposition" }).click();
-  // Double appui : une seule réponse classée.
-  await proposition.getByRole("button", { name: "Oui, classer ici" }).dblclick();
-  await expect(page.getByRole("region", { name: "À classer" })).toHaveCount(0);
-  await expect(page.getByText("Rien à classer")).toBeVisible();
-  const classees = page.getByRole("region", { name: "Déjà classées" });
-  await expect(classees.getByText("Notre offre spéciale")).toBeVisible();
-  await expect(classees.getByText("Re: votre demande")).toBeVisible();
-  await expect(classees.getByText(/^Classée dans « .+ » · Négoce Dupont$/).first()).toBeVisible();
-  await expect(classees.getByRole("link", { name: "Voir la proposition" }).first()).toHaveAttribute("href", new RegExp(`/chantiers/${projectId}`));
-  // Mauvais classement : « Ce n'est pas la bonne demande » la remet à classer, puis elle se reclasse.
-  await classees.locator("div").filter({ hasText: "Notre offre spéciale" }).getByRole("button", { name: "Ce n'est pas la bonne demande" }).last().click();
-  await expect(page.getByRole("region", { name: "À classer" }).getByText("Notre offre spéciale")).toBeVisible();
-  await page.getByRole("region", { name: "À classer" }).getByRole("button", { name: "Oui, classer ici" }).click();
-  await expect(page.getByRole("region", { name: "À classer" })).toHaveCount(0);
+  const bandeau = page.getByRole("region", { name: "E-mails à relier" });
+  await expect(bandeau).toContainText("1 e-mail que Mobiiz n'a pas su relier à une demande");
+  await bandeau.getByRole("button", { name: "Voir" }).click();
+  await expect(page).toHaveURL(/\/messages/);
+  const liste = page.getByRole("list", { name: "Messages reçus" });
+  await expect(liste.getByRole("listitem")).toHaveCount(1);
+  await liste.getByRole("link", { name: /E-mail à relier à une demande, Comptoir/ }).click();
+  // C : le message se lit tout de suite ; le bandeau propose la demande en un geste, date en mots.
+  const relier = page.getByRole("region", { name: "Relier à une demande" });
+  await expect(relier).toContainText("Cette réponse va avec quelle demande ?");
+  await expect(page.getByText("Bonjour, voici notre devis. 1 200 € HT livré.").first()).toBeVisible();
+  const choix = relier.getByRole("list", { name: "Demandes proposées" }).getByRole("button").first();
+  await expect(choix).toContainText("Négoce Dupont");
+  await expect(choix).not.toContainText(/\d{4}-\d{2}-\d{2}/);
+  await choix.click();
+  const toast = page.getByRole("status").filter({ hasText: /^Rangé avec / });
+  await expect(toast).toBeVisible();
+  await expect(relier).toHaveCount(0);
+  // « Annuler » : l'e-mail redevient à relier.
+  await toast.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("region", { name: "Relier à une demande" })).toBeVisible();
+  await page.getByRole("region", { name: "Relier à une demande" }).getByRole("list", { name: "Demandes proposées" }).getByRole("button").first().click();
+  await expect(page.getByRole("region", { name: "Relier à une demande" })).toHaveCount(0);
+  // ANCIEN SUPPRIMÉ : l'écran « Réponses à classer » n'existe plus ; son adresse mène à Messages.
+  await page.goto("/recus");
+  await page.waitForURL(/\/messages\?a-relier=1/);
+  await expect(page.getByRole("heading", { name: "Réponses à classer" })).toHaveCount(0);
+  await expect(page.getByText("Rien à classer")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "E-mails à relier" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   // L'artisan a été prévenu par l'e-mail unique de notification (Greg, 6 décembre 2026), à son adresse personnelle.
   const avis = (await apiJson<{ emails: { to: string; subject: string }[] }>(page, "GET", `/v1/internal/test/emails?to=${encodeURIComponent("")}`, undefined, SECRET)).body.emails.filter((e) => /^Tu as (un nouveau message|\d+ nouveaux messages)( d'un négoce)? sur Mobiiz$/.test(e.subject));

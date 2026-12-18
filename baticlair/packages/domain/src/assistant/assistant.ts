@@ -17,44 +17,8 @@ export interface LigneAssistant {
 
 export type CleQuestion = "adresse" | "livraison" | "date";
 
-export interface QuestionAssistant {
-  cle: CleQuestion;
-  texte: string;
-  /** Réponses en un tap ; la saisie libre et « Passer » restent toujours là. */
-  choix: string[];
-}
-
-export interface EtatAssistant {
-  adresse: string | null;
-  livraison: string | null;
-  /** Les questions que l'artisan a passées (« Passer », « Je ne sais pas ») : jamais reposées. */
-  passees: readonly CleQuestion[];
-}
-
 export const LIVRAISON_CHANTIER = "Livraison sur le chantier";
 export const RETRAIT_DEPOT = "Retrait en agence";
-
-/** Les questions qui restent, dans l'ordre : où, livré ou retiré, quand. */
-export function questionsAssistant(e: EtatAssistant): QuestionAssistant[] {
-  const q: QuestionAssistant[] = [];
-  // Les mots de la maquette de Greg (31 octobre 2026).
-  if (!e.adresse && !e.passees.includes("adresse")) q.push({ cle: "adresse", texte: "Où se trouve le chantier ?", choix: [] });
-  // RÈGLE CHANGÉE (Greg, 30 novembre 2026, « LIVRAISON : aucune question à l'artisan ») : avant, « Livraison sur chantier ou
-  // retrait en agence ? » puis « Pour quand ? » → plus aucune des deux. Toute demande part en livraison (le PDF et l'e-mail le
-  // disent) ; ce que l'artisan en dit lui-même reste noté.
-  return q;
-}
-
-/**
- * Le premier message (maquette de Greg, 31 octobre 2026) : ce qui est prêt et combien de précisions il manque ; chaque
- * question vient ensuite dans sa propre bulle, la question active avec ses réponses d'un tap et « Passer ».
- */
-export function messageOuverture(nbLignes: number, aVerifier: number, questions: readonly { texte: string }[]): string {
-  const liste = `${nbLignes} ligne${nbLignes > 1 ? "s" : ""}${aVerifier > 0 ? `, dont ${aVerifier} à vérifier` : ""}`;
-  if (questions.length === 0) return `Ta liste est prête : ${liste}. Je n'ai rien à te demander : tu peux relire le PDF et l'envoyer.`;
-  const n = questions.length;
-  return `J'ai préparé ta liste : ${liste}. Il me manque ${n === 1 ? "une précision" : `${n} précisions`}. Tu peux répondre à plusieurs d'un coup, ou passer.`;
-}
 
 /**
  * LE FIL À LA RÉOUVERTURE (audit UX, 1er novembre 2026 : « J'ai préparé ta liste… » répété à chaque réouverture). Le fil
@@ -304,7 +268,9 @@ export interface LigneDecrite {
   unite: string | null;
 }
 
-const VERBES_DE_CHANTIER = /^(?:je|j'|on|il faut|il me faut|faut|prevoir|prevois|pour|avec|plus|et|puis|aussi|ensuite|alors|donc)\b\s*(?:(?:vais|va|dois|doit|refais|refait|fais|fait|pose|poser|change|changer|remplace|remplacer|mets|mettre|ai besoin d[e']|aurai besoin d[e']|prends|prendre|commande|commander)\s*)?/;
+const NOUVELLE_DEMANDE = /\s+(?=(?:j['’](?:ai|aurais|aurai)\s+besoin|il me faut|il me faudrait|je voudrais|je veux|je prends)\b)|\s+(?=\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m|mètres?|metres?|kg|litres?|l|sacs?|rouleaux?|pièces?|pieces?|boîtes?|boites?|longueurs?)\s+(?:de |d'|d’)(?!\s*(?:large|long|haut|hauteur|longueur|largeur)\b))/i;
+
+const VERBES_DE_CHANTIER = /^(?:je|j'|on|il faut|il me faut|faut|prevoir|prevois|pour|avec|plus|et|puis|aussi|ensuite|alors|donc)\b\s*(?:(?:vais|va|dois|doit|refais|refait|fais|fait|pose|poser|change|changer|remplace|remplacer|mets|mettre|ai besoin d[e']|aurais besoin d[e']|aurai besoin d[e']|prends|prendre|commande|commander)\s*)?/;
 
 export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aConfirmer: LigneDecrite[] } {
   // « 1 000 ardoises » (Greg, 7 novembre 2026) : l'espace des milliers fait partie du nombre, jamais « 1 » et « 000 ardoises ».
@@ -312,6 +278,10 @@ export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aC
   const texte = texteBrut.replace(/(?<![\d,.])(\d{1,3})(?:[ \u00a0\u202f](\d{3}))+(?!\d)/g, (m) => m.replace(/[ \u00a0\u202f]/g, ""));
   const morceaux = texte
     .split(/\n|;|(?<!\b(?:dév|dev|ép|ep|épaisseur|diam|réf|ref|env|dim|long|larg|haut|qté|n°|no))\.(?=\s|$)|,|\s+et\s+(?=\d|un\b|une\b|des\b|du\b|de la\b)|\s+(?:puis|plus|avec)\s+(?=\d)/i)
+    // DEUX MATÉRIAUX NE FUSIONNENT JAMAIS (Greg, 12 décembre 2026) : une dictée sans ponctuation (« 52 m² d'ardoise 32 22
+    // … j'ai besoin d'une gouttière… », « 52 m² d'ardoise 32x22 12 m de gouttière zinc ») se coupe aussi là où une nouvelle
+    // demande commence (« j'ai besoin », « il me faut »…) et devant une nouvelle quantité avec son unité suivie de « de ».
+    .flatMap((m) => m.split(NOUVELLE_DEMANDE))
     .map((m) => m.trim())
     .filter((m) => m.length >= 2);
   const lignes: LigneDecrite[] = [];
@@ -324,7 +294,10 @@ export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aC
     // Un nombre en chiffres : dit, la ligne est sûre. Un nombre en lettres (« un WC », « une salle de bain ») : proposé, à
     // cocher par l'artisan (« une salle de bain » n'est pas une fourniture).
     const enChiffres = new RegExp(`(^|\\s)${NOMBRE}\\s*(?:${UNITES})?\\s+(?:de |d'|d’)?\\S`, "i").exec(reste);
-    if (enChiffres) {
+    // « une gouttière de 25 … » : le nombre après « de » décrit l'article déjà compté en lettres (un développé, une taille),
+    // jamais sa quantité.
+    const caracteristique = enChiffres && /^(?:un|une)\s+\S.*\bde\s*$/i.test(reste.slice(0, enChiffres.index + enChiffres[1]!.length));
+    if (enChiffres && !caracteristique) {
       const a = lireArticle(reste.slice(enChiffres.index).trim());
       if (a.libelle && a.quantite) {
         lignes.push(a);
@@ -343,121 +316,4 @@ export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aC
     if (sans.libelle && /[a-z]/i.test(sans.libelle) && sans.libelle.length <= 120) aConfirmer.push({ libelle: sans.libelle, quantite: null, unite: null });
   }
   return { lignes, aConfirmer };
-}
-
-/**
- * LES QUESTIONS DU DOCUMENT (Greg, 31 octobre 2026, contrôle de conformité, point 2) : l'assistant ne pose pas une liste
- * générique. Il reprend, ligne par ligne, ce que le moteur sait déjà manquer DANS CE DOCUMENT :
- * - `asks` (§49.8) : la donnée qui manque au calcul ou le défaut à confirmer (pente, développé, Ø…) ; une même question
- *   partagée par plusieurs lignes n'est posée qu'une fois (une réponse les règle toutes) ;
- * - `aPreciserPourGroupe` : ce que le comptoir demanderait sur la ligne (format, origine et choix d'une ardoise, matière et
- *   longueur d'un crochet, marque et teinte d'une tuile…), seulement quand la désignation ne le dit pas déjà.
- * Une ligne déjà précise n'a aucune question ; un document complet n'en a aucune.
- */
-export interface ItemPourQuestions {
-  key: string;
-  label: string;
-  asks?: readonly { key: string; text: string; unit: string | null; options: readonly { label: string; value: string }[] }[];
-  aPreciserPourGroupe?: readonly { cle: string; question: string; options: readonly string[] }[];
-}
-
-export interface QuestionLigne {
-  /** Identifiant stable de la question (pour « Passer »). */
-  id: string;
-  /** La ligne visée (son nom affiché), ou plusieurs quand la question est partagée. */
-  lignes: string[];
-  itemKeys: string[];
-  texte: string;
-  choix: { libelle: string; valeur: string }[];
-  /** `reponse` : une réponse du moteur (clé, unité) ; `precision` : la réponse s'écrit dans la désignation. */
-  sorte: { type: "reponse"; cle: string; unite: string | null } | { type: "precision"; cle: string };
-}
-
-const sansPoint = (t: string) => t.replace(/\s*\?\s*$/, "").trim();
-/** « Matière » → « matière », mais « WC suspendu » ou « PVC » restent tels quels (sigle). */
-const minuscule = (t: string) => (t && !/^.[A-ZÀ-Ý]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
-
-export function questionsDuDocument(items: readonly ItemPourQuestions[]): QuestionLigne[] {
-  const parReponse = new Map<string, QuestionLigne>();
-  const precisions: QuestionLigne[] = [];
-  for (const it of items) {
-    for (const a of it.asks ?? []) {
-      const deja = parReponse.get(a.key);
-      if (deja) {
-        deja.lignes.push(it.label);
-        deja.itemKeys.push(it.key);
-        continue;
-      }
-      parReponse.set(a.key, { id: `reponse:${a.key}`, lignes: [it.label], itemKeys: [it.key], texte: sansPoint(a.text), choix: a.options.map((o) => ({ libelle: o.label, valeur: o.value })), sorte: { type: "reponse", cle: a.key, unite: a.unit } });
-    }
-    for (const q of it.aPreciserPourGroupe ?? [])
-      precisions.push({ id: `precision:${it.key}:${q.cle}`, lignes: [it.label], itemKeys: [it.key], texte: minuscule(sansPoint(q.question)), choix: q.options.map((o) => ({ libelle: o, valeur: o })), sorte: { type: "precision", cle: q.cle } });
-  }
-  // Ce qui bloque le calcul d'abord, puis les précisions du comptoir.
-  return [...parReponse.values(), ...precisions];
-}
-
-/** Le texte d'une question de ligne, tel que l'assistant le dit : « Crochet ardoise : matière ? ». */
-export function texteQuestionLigne(q: QuestionLigne): string {
-  const ligne = q.lignes.length > 1 ? `${q.lignes[0]} (et ${q.lignes.length - 1} autre${q.lignes.length > 2 ? "s" : ""})` : q.lignes[0];
-  // Une question qui nomme déjà sa ligne (« WC suspendu : quelle unité ») ne la redit pas.
-  if (q.lignes.length === 1 && normaliser(q.texte).startsWith(normaliser(q.lignes[0]!))) return `${q.texte} ?`;
-  return q.sorte.type === "reponse" ? `${ligne} : ${minuscule(q.texte)} ?` : `${ligne} : ${q.texte} ?`;
-}
-
-const formeOption = (t: string) =>
-  normaliser(t)
-    .replace(/[×*]/g, "x")
-    .replace(/°|degres?/g, "")
-    .replace(/ø/g, "")
-    .replace(/[^a-z0-9x,.]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-/**
- * Une réponse libre aux questions du document (« naturelles, crochets inox de 100 mm, marque Edilians ») : chaque morceau
- * qui contient UN choix proposé répond aux questions qui l'offrent ; quand le morceau nomme une ligne, seulement à elle.
- * Rien n'est deviné : un morceau sans choix reconnu n'est pas une réponse (il passe à l'interprète des consignes).
- */
-export function reponsesLibres(message: string, questions: readonly QuestionLigne[]): { reponses: { question: QuestionLigne; valeur: string; libelle: string }[]; reste: string[] } {
-  // La virgule décimale (« 2,8×40 », « 0,65 mm ») ne coupe pas un morceau.
-  const morceaux = message
-    .split(/\n|;|\.(?=\s|$)|,(?!\d)|\s+et\s+/i)
-    .map((m) => m.trim())
-    .filter(Boolean);
-  const reponses: { question: QuestionLigne; valeur: string; libelle: string }[] = [];
-  const reste: string[] = [];
-  const dejaRepondues = new Set<string>();
-  for (const m of morceaux) {
-    const f = ` ${formeOption(m)} `;
-    const trouvees: { question: QuestionLigne; choix: { libelle: string; valeur: string } }[] = [];
-    for (const q of questions) {
-      if (dejaRepondues.has(q.id)) continue;
-      // Le choix le plus long d'abord (« 1er choix » avant « choix »), mot entier.
-      const c = [...q.choix].sort((a, b) => b.libelle.length - a.libelle.length).find((o) => formeOption(o.libelle).length > 0 && f.includes(` ${formeOption(o.libelle)} `));
-      if (c) trouvees.push({ question: q, choix: c });
-    }
-    if (trouvees.length === 0) {
-      reste.push(m);
-      continue;
-    }
-    // Le morceau nomme-t-il une ligne ? Alors seulement ses questions.
-    const nommees = trouvees.filter((t) => t.question.lignes.some((l) => ligneVisee(m, [{ cle: "x", libelle: l }]) !== null));
-    for (const t of nommees.length > 0 ? nommees : trouvees) {
-      reponses.push({ question: t.question, valeur: t.choix.valeur, libelle: t.choix.libelle });
-      dejaRepondues.add(t.question.id);
-    }
-  }
-  return { reponses, reste };
-}
-
-/** « Espagne et 1er choix pour « Ardoise naturelle 32×22 », développé de la gouttière 33 » : les réponses, par ligne. */
-export function resumeReponses(reponses: readonly { question: QuestionLigne; libelle: string }[]): string {
-  const parLigne = new Map<string, string[]>();
-  for (const r of reponses) {
-    const ligne = r.question.lignes[0]!;
-    const dit = r.question.sorte.type === "reponse" ? `${minuscule(r.question.texte)} : ${r.libelle}` : r.libelle;
-    parLigne.set(ligne, [...(parLigne.get(ligne) ?? []), dit]);
-  }
-  return [...parLigne.entries()].map(([l, v]) => `${v.length > 1 ? `${v.slice(0, -1).join(", ")} et ${v.at(-1)}` : v[0]} pour « ${l} »`).join(", ");
 }

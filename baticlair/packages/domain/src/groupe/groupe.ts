@@ -46,73 +46,11 @@ export const LIBELLES_FAMILLES: Readonly<Record<FamilleGroupe, string>> = {
   serrurerie_metallerie: "Serrurerie et métallerie",
 };
 
-/**
- * Les familles d'un métier (décision du fondateur, 2026-10-20 : « chaque métier du référentiel rattaché à au moins une ») :
- * la première est celle de ses besoins ; le constructeur couvre toutes les familles. « Autre métier » n'a pas de
- * référentiel, donc pas de famille.
- */
-const FAMILLES_DU_METIER: Readonly<Record<string, readonly FamilleGroupe[]>> = {
-  roofing: ["couverture", "zinguerie", "etancheite"],
-  waterproofing: ["etancheite", "couverture"],
-  cladding: ["couverture", "zinguerie"],
-  solar: ["electricite", "couverture"],
-  carpentry: ["charpente"],
-  masonry: ["maconnerie"],
-  facade: ["maconnerie"],
-  earthworks: ["maconnerie", "amenagement_exterieur"],
-  electrical: ["electricite"],
-  plumbing: ["plomberie"],
-  hvac: ["plomberie"],
-  paving: ["amenagement_exterieur"],
-  decking: ["amenagement_exterieur"],
-  irrigation: ["amenagement_exterieur"],
-  joinery: ["menuiseries_fermetures"],
-  interior_joinery: ["menuiseries_fermetures"],
-  kitchen: ["menuiseries_fermetures"],
-  painting: ["second_oeuvre"],
-  tiling: ["second_oeuvre"],
-  drywall: ["second_oeuvre"],
-  flooring: ["second_oeuvre"],
-  ceiling: ["second_oeuvre"],
-  metalwork: ["serrurerie_metallerie"],
-  general: FAMILLES_GROUPE,
-};
-
-export function famillesDuMetier(metier: string | null | undefined): readonly FamilleGroupe[] {
-  return (metier && FAMILLES_DU_METIER[metier]) || [];
-}
-
-/** La famille des besoins d'un métier (la première des siennes), ou null sans famille. */
-export function familleDuMetier(metier: string | null | undefined): FamilleGroupe | null {
-  return famillesDuMetier(metier)[0] ?? null;
-}
-
 /** section 2, étape 2 et section 4 : la vie d'un besoin, de la proposition à la livraison. */
-export const STATUTS_BESOIN = ["en_attente", "signe", "retire", "engage", "commande", "livre"] as const;
-export type StatutBesoin = (typeof STATUTS_BESOIN)[number];
+const STATUTS_BESOIN = ["en_attente", "signe", "retire", "engage", "commande", "livre"] as const;
+type StatutBesoin = (typeof STATUTS_BESOIN)[number];
 
-/**
- * Section 2, étapes 4 à 8 : la vie d'un lot. « ouvert » : il reçoit les besoins ; « forme » : un seuil ou le lundi l'a
- * formé, il attend de partir (étape 5) ; « envoye » : parti aux négoces ; « choisi » : un négoce retenu ; « clos » ;
- * « annule ».
- */
-export const STATUTS_LOT = ["ouvert", "forme", "envoye", "choisi", "clos", "annule"] as const;
-export type StatutLot = (typeof STATUTS_LOT)[number];
-
-/** Section 4 a : un besoin se retire tant que la demande n'est pas PARTIE aux négoces (un lot formé, pas encore parti, le laisse libre). */
-export function lotParti(statut: string | null | undefined): boolean {
-  return statut === "envoye" || statut === "choisi" || statut === "clos";
-}
-
-/** section 2, étape 6 : la lecture d'un devis de négoce ; un cas douteux est « à vérifier » pour Greg, jamais bloquant. */
-export const STATUTS_EXTRACTION = ["en_attente", "lue", "a_verifier", "echec"] as const;
-export type StatutExtraction = (typeof STATUTS_EXTRACTION)[number];
-
-/** section 2, étape 8 : la confirmation d'un tap. */
-export const STATUTS_LIVRAISON = ["prevue", "livre", "probleme"] as const;
-export type StatutLivraison = (typeof STATUTS_LIVRAISON)[number];
-
-export type RefusTransition = "inconnue" | "lot_parti" | "pas_signe" | "deja_engage";
+type RefusTransition = "inconnue" | "lot_parti" | "pas_signe" | "deja_engage";
 
 /**
  * Les passages permis d'un besoin (section 4) : « en attente » bascule « signé » d'un tap (d) ; un besoin se retire librement
@@ -170,16 +108,6 @@ export function zoneDuCodePostal(codePostal: string | null | undefined): string 
 export interface FenetreLivraison {
   tot: Date;
   tard: Date;
-}
-
-/** Deux fenêtres sont compatibles quand une même date de livraison tient dans les deux (section 2, étape 4). */
-export function fenetresCompatibles(a: FenetreLivraison, b: FenetreLivraison): boolean {
-  return a.tot.getTime() <= b.tard.getTime() && b.tot.getTime() <= a.tard.getTime();
-}
-
-/** Une fenêtre se lit dans le bon sens : la date limite n'est jamais avant la date la plus tôt. */
-export function fenetreValide(f: FenetreLivraison): boolean {
-  return Number.isFinite(f.tot.getTime()) && Number.isFinite(f.tard.getTime()) && f.tot.getTime() <= f.tard.getTime();
 }
 
 /**

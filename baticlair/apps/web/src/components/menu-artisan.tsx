@@ -6,7 +6,7 @@ import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { BoutonTheme } from "@/components/bouton-theme";
 import { SignalerProbleme, type SignalementHandle } from "@/components/signaler-probleme";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, CreditCard, Globe, LayoutGrid, LifeBuoy, UserRound, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, CreditCard, Globe, LayoutGrid, LifeBuoy, Truck, UserRound, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -86,10 +86,13 @@ export function MenuArtisan() {
     }
   }
 
-  const ligne = (href: string, Icone: LucideIcon, titre: string, pastille?: React.ReactNode) => (
-    <Link role="menuitem" href={href} onClick={(e) => aller(e, href)} className="flex min-h-14 items-center gap-4 px-2 text-[16px] font-extrabold transition-[background-color] duration-150 hover:bg-black/5 active:bg-black/5">
+  const ligne = (href: string, Icone: LucideIcon, titre: string, pastille?: React.ReactNode, sous?: string) => (
+    <Link role="menuitem" href={href} onClick={(e) => aller(e, href)} className="flex min-h-14 items-center gap-4 px-2 py-2 text-[16px] font-extrabold transition-[background-color] duration-150 hover:bg-black/5 active:bg-black/5">
       <Icone size={22} aria-hidden="true" className="shrink-0 text-[#6b5300]" />
-      <span className="min-w-0 flex-1">{titre}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span>{titre}</span>
+        {sous ? <span className="text-[13px] font-semibold text-[#5c5648]">{sous}</span> : null}
+      </span>
       {pastille}
       <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
     </Link>
@@ -149,6 +152,9 @@ export function MenuArtisan() {
                 des négoces depuis les quantitatifs ; les conversations depuis Missions. */}
             <div className="flex flex-col divide-y divide-black/10 border-t border-black/10">
               {/* La page « Mon abonnement » réunit déjà l'offre, les factures et les reçus de paiement. */}
+              {/* Greg, 14 décembre 2026 : ses fournisseurs à portée du menu (ajouter, modifier, archiver ou supprimer), sur la
+                  page « Mes négoces » ; avant, seulement depuis les quantitatifs (et la colonne de l'ordinateur). */}
+              {ligne("/fournisseurs", Truck, "Mes négoces", undefined, "Tes fournisseurs : ajouter, modifier, retirer")}
               {ligne("/abonnement", CreditCard, "Abonnement, factures et reçus")}
             </div>
             {admin ? (

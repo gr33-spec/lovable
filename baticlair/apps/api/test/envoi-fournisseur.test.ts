@@ -79,12 +79,13 @@ describe("envoi fournisseur : un document, aucun prix", () => {
     // Règle changée (Greg, 21 novembre 2026) : un rang d'ardoises à l'égout, sur la longueur de la gouttière du devis (24 m ÷ 0,22 m
     // = 109,09 ardoises), compté avant la perte : (8 936,01 + 109,09) × 1,05 = 9 497,36 → 9 498 ; avant 9 383 → 9 498.
     // Crochets (Greg, 22 novembre 2026, « À agrafe ») : avant 9 498 ÷ 500 = 19 boîtes de 500, un par ardoise, sans type ; maintenant
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : table Cupa au crochet de 11 cm, 9 523 ardoises (avant 9 498), 2 000 crochets à pointe, en 4 boîtes de 500 (Greg, 14 décembre 2026).
     // à agrafe ⌈9 498 × 0,8⌉ = 7 599 → 7 599 ÷ 500 = 15,2 → 16 boîtes de 500, et à pointe ⌈9 498 × 0,2⌉ = 1 900 crochets, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 3 boîtes de 700).
     expect(packet.articles).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^Ardoises naturelles Espagne 1er choix 30×22 : 9 498 pièces/),
+        expect.stringMatching(/^Ardoises naturelles Espagne 1er choix 30×22 : 9 523 pièces/),
         expect.stringMatching(/^Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm : 16 boîtes de 500/),
-        expect.stringMatching(/^Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm : 1 900 crochets/),
+        expect.stringMatching(/^Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm : 4 boîtes de 500/),
         expect.stringMatching(/^Chatière de ventilation : 4 pièces/),
       ]),
     );
@@ -131,13 +132,13 @@ describe("envoi fournisseur : un document, aucun prix", () => {
     // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : plus de paragraphe sur la création d'un accès dans l'e-mail (elle se propose
     // en bas de la page de chiffrage). Avant (15 novembre) : une ligne « Vous pouvez aussi créer votre accès négoce… ».
     expect(mail.text).not.toMatch(/créer votre accès|negoce\/rejoindre/);
-    expect(mail.text.replace(/https?:\/\/\S+\/chiffrer\/[A-Za-z0-9_-]+/, "(votre lien personnel)").replace(/https?:\/\/\S+\/negoce\/rejoindre\/\S+/, "(son lien pour créer son accès)")).toBe(recipient.email.body);
+    expect(mail.text.replace(/\n\nNe plus recevoir ces e-mails : \S+$/, "").replace(/https?:\/\/\S+\/chiffrer\/[A-Za-z0-9_-]+/, "(votre lien personnel)").replace(/https?:\/\/\S+\/negoce\/rejoindre\/\S+/, "(son lien pour créer son accès)")).toBe(recipient.email.body);
     expect(ctx.emails.sent.filter((m) => /créez votre accès/.test(m.subject))).toHaveLength(0);
     // Lot final, point 5 : le texte en clair accompagne le HTML. Greg, 12 novembre 2026 : répondre à l'e-mail vient
     // d'abord ; la saisie en ligne est un bouton secondaire (contour), plus le bouton jaune « Répondre en ligne ».
-    expect(mail.html).toContain("Chiffrer en ligne</a>");
+    expect(mail.html).toContain("Déposer mon devis</a>");
     expect(mail.html).not.toContain("Répondre en ligne</a>");
-    expect(mail.html!.indexOf("répondre directement à cet e-mail")).toBeLessThan(mail.html!.indexOf("Chiffrer en ligne</a>"));
+    expect(mail.html!.indexOf("répondre directement à cet e-mail")).toBeLessThan(mail.html!.indexOf("Déposer mon devis</a>"));
     expect(mail.html).not.toMatch(/bit\.ly|tinyurl|<img/i);
     expect(mail.attachments).toHaveLength(1);
     expect(mail.attachments![0]).toMatchObject({ filename: "demande-de-devis-dupont-refection-toiture.pdf", contentType: "application/pdf" });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -51,25 +51,31 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
   assert.doesNotMatch(tarifs, /\d+\s?€/);
 });
 
-// La landing « premium V3 » (Greg, 30 octobre 2026) : les conditions en vigueur, jamais les mots interdits, jamais une
-// adresse écrite en dur (les liens restent ceux du site où elle est servie), l'abonnement dit à côté du premier offert.
-test("la landing premium V3 : conditions en vigueur, aucun mot interdit, aucun lien en dur", () => {
-  const landing = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
-  const client = sansCommentaires(lire("components/landing-premium.tsx"));
-  for (const texte of [landing, client]) {
-    assert.doesNotMatch(texte, INTERDITS);
-    assert.doesNotMatch(texte, /automatisée?s?/i);
-    assert.doesNotMatch(texte, /https?:\/\/[a-z.-]*mobiiz\.fr/);
-  }
-  // Greg, 30 octobre 2026 (décision 1) : les achats groupés sont gratuits ; plus d'abonnement ni de « premier offert ».
-  assert.ok(landing.includes("Gratuit, pour tous les artisans"));
-  assert.doesNotMatch(landing, /premier achat groupé est offert|Sur abonnement/);
-  assert.ok(landing.includes("TARIFS.question.r"));
-  // Discrétion (Greg, 28 novembre 2026) : le pied dit « Mobiiz · contact@mobiiz.fr » et mène aux mentions légales ; plus de
-  // bloc légal complet (adresse, SIRET, RCS, capital) en dehors de la page des mentions.
-  assert.ok(landing.includes("PAGES_LEGALES") && landing.includes('href="/mentions-legales"') && !landing.includes("BLOC_LEGAL"));
-  assert.match(client, /EXEMPLE FICTIF/);
-  assert.match(client, /Aucun prix ni pourcentage d’économie garanti/);
+// LA LANDING (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, la « premium V3 » sans prix) : jamais les mots interdits,
+// jamais une adresse écrite en dur, les prix tirés du domaine (jamais écrits à la main), ni Mission, ni magasin
+// d'applications, ni Flouzeo, ni comparaison automatique, ni avis ; le pied discret.
+test("la landing : aucun prix hors du menu, aucun mot interdit, aucun lien en dur", () => {
+  const landingBrute = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
+  // « IA » sur la carte Quantitatifs (Greg, 13 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais « IA » sur la landing) :
+  // seulement cette pastille, une fois ; partout ailleurs, toujours interdit.
+  assert.equal(landingBrute.split('badge: "IA"').length - 1, 1);
+  const landing = landingBrute.replace('badge: "IA"', "");
+  assert.doesNotMatch(landing, INTERDITS);
+  assert.doesNotMatch(landing, /automatisée?s?/i);
+  assert.doesNotMatch(landing, /https?:\/\/[a-z.-]*mobiiz\.fr/);
+  assert.doesNotMatch(landing, /App Store|Google Play|Play Store|Flouzeo|compar|témoign|aggregateRating/i);
+  // MISSIONS N'OUVRE PAS AU LANCEMENT (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais un mot de Mission) : elle
+  // apparaît avec « Bientôt disponible » et un « Préviens-moi », jamais dans la grille de prix.
+  assert.ok(landing.includes("Bientôt disponible") && landing.includes("<PrevenirMissions />"));
+  // LES PRIX SEULEMENT DANS LE MENU (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, une section « Les prix ») : aucun
+  // montant ni section de prix sur la landing ; « Prix » du menu mène à /tarifs.
+  assert.ok(!landing.includes('id="prix"') && !landing.includes("#prix"));
+  assert.doesNotMatch(landing, /€|PRIX_LANCEMENT_PRO_HT|OFFRES\.pro|\/v1\/public\/tarif|PHRASE_PRIX_GARANTI|lirePrixLanding/);
+  const menu = lire("components/landing-premium.tsx");
+  assert.ok(menu.includes('{ href: "/tarifs", label: "Prix" }') && !menu.includes('"#prix"'));
+  // Discrétion (Greg, 28 novembre 2026) : le pied mène aux mentions légales ; aucun bloc légal complet.
+  assert.ok(landing.includes("PAGES_LEGALES") && !landing.includes("BLOC_LEGAL"));
+  assert.ok(landing.includes('"Essayer gratuitement"'));
 });
 
 // RÈGLE CHANGÉE (Greg, 15 novembre 2026, nouveaux tarifs) : avant, « Analyses disponibles » et deux compteurs (devis,
@@ -82,3 +88,32 @@ test("Ma liste de matériaux : aucun compteur à l'écran ; la fenêtre « Analy
   for (const t of ["Analyser ce document ?", "Ce document semble être un devis", "Ce document semble être une liste", "Annuler", "Analyser le document"]) assert.ok(fenetre.includes(t), t);
 });
 
+
+// LE PDF DANS L'ANIMATION (Greg, 12 décembre 2026) : la demande de prix se construit dans la scène ; plus de PDF fixe, plus
+// de « Voir en grand », plus aucun fichier PDF ni image de PDF sur la landing.
+test("la landing : la demande de prix est dans l'animation, sans PDF fixe", () => {
+  const landing = lire("app/(public)/decouvrir/landing-premium.tsx");
+  const sections = lire("components/landing-sections.tsx");
+  assert.ok(!landing.includes("ApercuPdf") && !sections.includes("ApercuPdf"));
+  const scene = lire("components/scene-devis.tsx");
+  assert.ok(!sections.includes("Voir en grand") && !scene.includes("Voir en grand"));
+  assert.ok(landing.includes("<SceneDevis"));
+  assert.ok(scene.includes("Demande de prix — Matériaux") && scene.includes("Le chantier en bref") && scene.includes("1. Fournitures à chiffrer"));
+  assert.ok(!sections.includes("ListeAnimee") && !landing.includes("ListeAnimee"), "l'ancienne animation est retirée");
+  assert.ok(!/\.pdf["']/.test(scene));
+  assert.ok(!/\.pdf["']/.test(landing) && !/\.pdf["']/.test(sections), "aucun lien vers un fichier PDF");
+  for (const f of ["exemple-demande-de-prix.pdf", "pdf-demande-640.webp", "pdf-demande-1100.webp", "pdf-demande-page-1240.webp"]) assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", f)), f);
+});
+
+// L'EXEMPLE « TA LISTE DE MATÉRIAUX » (Greg, 12 décembre 2026) : 2 203 ardoises, un crochet à pointe pour 5 (environ 441 à
+// pointe, 1 762 à agrafe) en boîtes de 500, 12 ml de gouttière en 3 longueurs de 4 m ; jamais « 500 crochets ».
+test("la landing : la liste d'exemple a les quantités corrigées", () => {
+  const sections = lire("components/scene-devis.tsx");
+  assert.ok(sections.includes('qte: 2203, unite: "pièces"'));
+  assert.ok(sections.includes('qte: 4, unite: "boîtes de 500"'));
+  assert.ok(sections.includes('qte: 1, unite: "boîte de 500"'));
+  assert.ok(sections.includes('qte: 3, unite: "longueurs de 4 m"'));
+  assert.ok(!sections.includes('unite: "crochets"'));
+  assert.equal(Math.ceil(Math.round(2203 / 5) / 500), 1);
+  assert.equal(Math.ceil((2203 - Math.round(2203 / 5)) / 500), 4);
+});

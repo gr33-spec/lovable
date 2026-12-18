@@ -241,7 +241,9 @@ export function siteBrief(input: {
   if (largeur) faits.push(`largeur ${fr(largeur.value)} m`);
   // Le matériau, tel que lu (prompt A), avec l'épaisseur répondue ou lue si elle n'y est pas déjà.
   const material = mainLine?.material?.trim() || (mainLine ? materialOf(mainLine.designation) : null);
-  const epaisseur = fact("epaisseur_zinc");
+  // L'épaisseur du zinc ne qualifie que la couverture en métal (banc vraie IA V2, 11 décembre 2026 : « Couverture en
+  // ardoises, 95 m², …, épaisseur 0,65 mm », l'épaisseur des bandes de l'arêtier prêtée au toit d'ardoises).
+  const epaisseur = /zinc|cuivre|m[ée]tal/i.test(`${label} ${material ?? ""} ${mainLine?.designation ?? ""}`) ? fact("epaisseur_zinc") : undefined;
   const ep = epaisseur ? `${fr(epaisseur.value)} mm` : null;
   if (material) faits.push(ep && !material.replace(/\s/g, "").includes(ep.replace(/\s/g, "")) ? `${material} ${ep}` : material);
   else if (ep) faits.push(`épaisseur ${ep}`);
@@ -324,7 +326,10 @@ export function brefDuNegoce(brief: SiteBrief): string | null {
   // Greg, 9 décembre 2026 : jamais un mot répété (« zinc zinc », « ardoises, ardoises 32x22 ») : un mot doublé se dit une
   // fois, un morceau que le suivant redit en plus précis tombe.
   const sansDouble = (t: string) => t.replace(/(?<![\p{L}\d])(\p{L}[\p{L}'’-]*)(?:\s+\1)+(?![\p{L}\d])/giu, "$1");
-  const nets = morceaux.map((t) => sansDouble(t.replace(/\s+/g, " ").trim())).filter((t) => t && brefMorceauComplet(t));
+  // Ce que l'artisan dit de son travail (« je façonne ») n'est pas un fait du chantier pour le négoce (R2, 13 décembre 2026 :
+  // « zinc je 0,65 mm »).
+  const sansJe = (t: string) => t.replace(/\s*,?\s*\bje\b(?:\s+(?:les|le|la))?(?:\s+(?:fa[cç]onne|plie|commande|ach[eè]te)\w*)?(?:\s+(?:fa[cç]onn[ée]s?|tout))?/giu, "");
+  const nets = morceaux.map((t) => sansDouble(sansJe(t).replace(/\s+/g, " ").trim())).filter((t) => t && brefMorceauComplet(t));
   const bas = (t: string) => t.toLocaleLowerCase("fr-FR");
   const propres = nets.filter((t, n) => !nets.some((u, k) => k !== n && (bas(u) === bas(t) ? k < n : bas(u).startsWith(`${bas(t)} `) || bas(u).endsWith(` ${bas(t)}`))));
   if (propres.length === 0) return null;

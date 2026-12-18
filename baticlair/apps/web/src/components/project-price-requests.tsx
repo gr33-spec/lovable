@@ -1,11 +1,12 @@
 "use client";
 
+import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AssistantMessage, Say } from "@/components/chat";
 import { DemoAnswer, isDemoSupplier } from "@/components/demo";
-import { NotificationsPrompt } from "@/components/notifications-prompt";
+import { proposerInstallation } from "@/lib/installation";
 import { ContenuAdresseMobiiz, RappelAdresseMobiiz } from "@/components/adresse-mobiiz";
 import { OfferLines, ProjectComparison } from "@/components/project-offers";
 import { SupplierForm } from "@/components/supplier-form";
@@ -24,6 +25,7 @@ import { NEGOCES_PAR_DEMANDE } from "../../../../packages/domain/src/groupe/offr
 import { TON, phraseRelanceArtisan } from "../../../../packages/domain/src/groupe/ton";
 import { euros, type DemandePerso, type OffrePerso } from "@/lib/recentrage";
 import { dateHeureCourte, premiereLigneDuMessage } from "../../../../packages/domain/src/groupe/reponse-negoce";
+import { figerLaPage } from "../lib/figer-page";
 
 
 function toError(e: unknown): ApiError {
@@ -186,6 +188,13 @@ function SuiviDemande({
   const deliversEmail = useResource(fetchSettings).data?.deliversEmail ?? false;
   // § 43.4 : après un envoi (jamais avant), l'écran « Active tes notifications » peut se proposer.
   const [sentCount, setSentCount] = useState(0);
+  // « Préviens ton négoce » (Greg, 13 décembre 2026) : juste après l'envoi, les demandes qui viennent de partir.
+  const [aPrevenir, setAPrevenir] = useState<string[] | null>(null);
+  // LA PREMIÈRE ACTION UTILE (Greg, 9 décembre 2026) : le premier envoi aux négoces propose d'installer Mobiiz (une fois).
+  // Avant : « Active tes notifications… » (Activer / Plus tard), qui ne branchait pas le téléphone. Ancien supprimé.
+  useEffect(() => {
+    if (sentCount > 0) proposerInstallation("premiere-action");
+  }, [sentCount]);
   // §48.5 : la demande du chantier est celle de TOUTE la liste ; les sélections envoyées à part se suivent à côté.
   const requestId = focus?.id ?? null;
   // Devis déjà lus, par destinataire ; `version` fait suivre la comparaison.
@@ -290,7 +299,15 @@ function SuiviDemande({
   useActionChantier("supprimer-demande", "Supprimer la demande", () => (setSuppression(true), montrer("supprimer-demande")), actif);
 
   const request = whole[0] ?? null;
-  if (request && openSignal > 0) requestAnimationFrame(() => document.getElementById("fournisseurs")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  // Une seule fois par demande d'ouverture (Greg, 13 décembre 2026) : avant, relancé à chaque rendu, la page remontait seule
+  // à chaque rafraîchissement du bloc (le bouton qu'on visait filait sous le doigt).
+  const defile = useRef(0);
+  const aDefiler = !!request && openSignal > 0;
+  useEffect(() => {
+    if (!aDefiler || defile.current === openSignal) return;
+    defile.current = openSignal;
+    requestAnimationFrame(() => document.getElementById("fournisseurs")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [aDefiler, openSignal]);
   const offerOf = (recipientId: string) => offers.data?.items.find((o) => o.recipientId === recipientId) ?? null;
   const offerChanged = (offer: Offer) => {
     const items = (offers.data?.items ?? []).filter((o) => o.recipientId !== offer.recipientId);
@@ -356,6 +373,7 @@ function SuiviDemande({
             deliversEmail={deliversEmail}
             onSent={() => setSentCount((n) => n + 1)}
             onCreated={replace}
+            onPrevenir={setAPrevenir}
           />
         </AssistantMessage>
       </section>
@@ -385,6 +403,7 @@ function SuiviDemande({
 
   return (
     <section {...(premier ? { id: "fournisseurs" } : {})} aria-label={titre ?? "Fournisseurs"} className="flex scroll-mt-4 flex-col gap-3">
+      {aPrevenir ? <PrevenirNegoce demandeIds={aPrevenir} onFini={() => setAPrevenir(null)} /> : null}
       {titre ? <h2 className="text-[15px] font-extrabold">{titre}</h2> : null}
       {retenus.length > 0 ? (
         <div role="status" aria-label="Commandé" className="flex flex-col gap-2 rounded-xl bg-ok-bg p-4 text-ok">
@@ -478,7 +497,6 @@ function SuiviDemande({
       ) : null}
       <div id="ajouter-negoce">{!archived ? <AddRecipients request={request} open={ajout} onClose={() => setAjout(false)} onChange={replace} /> : null}</div>
       {hasOffers && retenus.length === 0 ? <ProjectComparison request={request} version={version} archived={archived} onRequestChange={replace} /> : null}
-      <NotificationsPrompt trigger={sentCount} />
       <ul className="flex flex-col gap-2" aria-label="Tes fournisseurs">
         {request.recipients.map((r) => (
           <li key={r.id}>
@@ -651,10 +669,9 @@ function DevisRecus({
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<ApiError | null>(null);
   useEffect(() => {
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     return () => {
-      document.body.style.overflow = avant;
+      avant();
     };
   }, []);
   if (choisi) {
@@ -940,8 +957,10 @@ function NewRequest({
   deliversEmail,
   onSent,
   onCreated,
+  onPrevenir,
   onPreviewClosed,
 }: {
+  onPrevenir?: (demandeIds: string[]) => void;
   openAtStart: boolean;
   onPreviewClosed?: () => void;
   projectId: string;
@@ -1027,7 +1046,11 @@ function NewRequest({
         if (deliversEmail) for (const r of request.recipients) request = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
         creees.push(request);
       }
-      if (deliversEmail) onSent();
+      // Un envoi aux seuls négoces de démonstration (chantier fictif) n'est pas une « première action utile ».
+      if (deliversEmail && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) {
+        onSent();
+        onPrevenir?.(creees.map((c) => c.id));
+      }
       b.effacer();
       setPreviewing(false);
       for (const request of creees) onCreated(request);
@@ -1212,9 +1235,8 @@ function cardState(r: PriceRequestRecipient): CardState {
     case "to_send":
       return { label: "À envoyer", tone: "warn", info: r.supplier.email };
     case "sent":
-      // Le parcours du négoce (6 novembre 2026) : sa question d'abord, puis « Va répondre ».
+      // Le parcours du négoce : sa question d'abord (« Je vais répondre » est supprimé, Greg, 11 décembre 2026).
       if (r.negoce?.precision && !r.negoce.precision.reponse) return { label: "Question", tone: "warn", info: "Il a besoin d'une précision : réponds-lui dans le Suivi." };
-      if (r.negoce?.vaRepondreLe) return { label: "Va répondre", tone: "ok", info: r.sentAt ? `Demande envoyée le ${dateHeureCourte(new Date(r.sentAt))}` : "Demande envoyée" };
       return { label: "En attente", tone: "neutral", info: r.sentAt ? `Demande envoyée le ${dateHeureCourte(new Date(r.sentAt))}` : "Demande envoyée" };
     case "received":
       // Point 7 (28 octobre 2026) : plus de « Prêt à comparer » : le devis s'ouvre tel quel.
@@ -1262,7 +1284,7 @@ function RecipientCard({
     run(async () => {
       onChange(await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" }));
       setNotice("Envoyé, avec la demande de devis en PDF.");
-      onSent();
+      if (!demo) onSent();
     });
   // Le PDF est préparé dès que la carte s'affiche : le partage doit partir au moment même de l'appui (téléphone).
   const manual = !deliversEmail && !archived && !demo && r.status === "to_send" && !!request.packet;
@@ -1519,10 +1541,9 @@ function SendSheet({
   children: React.ReactNode;
 }) {
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const previous = figerLaPage();
     return () => {
-      document.body.style.overflow = previous;
+      previous();
     };
   }, []);
   return (

@@ -1,3 +1,4 @@
+import { ReseauxSite } from "./reseaux-site";
 import { BadgeCheck, CalendarDays, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 import { lienAppel, titreAccueil } from "@baticlair/domain/page-entreprise";
 import { EnTeteSite, ListeChantiers, RetourMonSite, SuiviDefilement } from "./navigation";
@@ -196,6 +197,7 @@ export function ModeleHeritage({ contenu: c, apercu = false, annee = new Date().
                   ))}
                 </ul>
               ) : null}
+              <ReseauxSite c={c} lien={lien} />
             </div>
             <div className="ht-contact-carte">
               <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />

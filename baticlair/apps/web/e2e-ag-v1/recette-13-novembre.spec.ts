@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { continuerQuandLesSuggestionsSOuvrent } from "../e2e/discussion";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * RECETTE COMPLÈTE DU 13 NOVEMBRE 2026, corrections du 14. Chaque défaut vu à l'écran par un testeur a ici son parcours.
@@ -12,10 +14,11 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Exemple");
   await page.getByLabel("Nom de ton entreprise").fill(`Couverture Recette ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -41,6 +44,7 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 
 test("une ligne sans quantité reçoit sa quantité dans la liste ; l'ancienne page des formules mène à « Mon abonnement »", async ({ page }) => {
   test.setTimeout(180_000);
+  await continuerQuandLesSuggestionsSOuvrent(page);
   await inscrire(page);
   const q = await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix", quantite: "52", unite: "pièces" }, { libelle: "Bande de rive alu maison" }] });
   expect(q.status).toBe(201);
@@ -57,22 +61,25 @@ test("une ligne sans quantité reçoit sa quantité dans la liste ; l'ancienne p
   expect(refus.body.error.details.message).toContain("Donne d'abord une quantité à « Bande de rive alu maison »");
   await page.getByRole("button", { name: new RegExp(`^Modifier la ligne : ${ligne}`) }).click();
   const ouverte = page.getByRole("group", { name: new RegExp(`^Ligne ouverte : ${ligne}`) });
-  const form = ouverte.getByRole("form", { name: new RegExp(`^Quantité : ${ligne}`) });
-  await expect(form.getByRole("button", { name: "OK" })).toBeDisabled();
-  await form.getByLabel(new RegExp(`^Quantité à ajouter : ${ligne}`)).fill("12,5");
-  await form.getByLabel(new RegExp(`^Unité : ${ligne}`)).fill("m");
-  await form.getByRole("button", { name: "OK" }).click();
-  // La quantité est gardée par le serveur : elle se relit après rechargement, et la ligne a maintenant ses boutons − / +.
-  await expect(form).toHaveCount(0);
+  // Greg, 13 décembre 2026 : la quantité, l'unité en boutons, un seul « Enregistrer » ; sans quantité, la case passe en rouge.
+  await ouverte.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(ouverte.getByText("Indique la quantité")).toBeVisible();
+  await ouverte.getByLabel(new RegExp(`^Quantité : ${ligne}`)).fill("12,5");
+  await ouverte.getByRole("radio", { name: "ml" }).click();
+  await ouverte.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  // La quantité est gardée par le serveur : elle se relit après rechargement.
+  await expect(ouverte).toHaveCount(0);
   await page.reload();
   const relue = JSON.stringify((await apiJson(page, "GET", `/v1/projects/${q.body.projetId}/takeoff`)).body);
   expect(relue).toMatch(/12[.,]5/);
-  await expect(page.getByRole("form", { name: new RegExp(`^Quantité : ${ligne}`) })).toHaveCount(0);
   // Avec sa quantité, la ligne n'est plus orange et peut partir.
   await expect(page.getByText("Quantité à préciser")).toHaveCount(0);
-  // Avec « 12,5 m », cette bande de métal devient une ligne « à faire chiffrer » (mètre de métal sans largeur) : elle part.
-  const apres = (await apiJson<{ takeoff: { purchase: { toQuote: { key: string; measure: string | null }[] } } }>(page, "GET", `/v1/projects/${q.body.projetId}/takeoff`)).body.takeoff.purchase.toQuote;
-  const envoi = await apiJson(page, "POST", `/v1/projects/${q.body.projetId}/price-requests`, { supplierIds: [negoce], articles: [`quote:${apres.find((b) => /12[.,]5/.test(b.measure ?? ""))!.key}`] });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : la quantité donnée par l'artisan fait une ligne normale, prête, telle qu'écrite
+  // (avant : « 12,5 m » de métal sans largeur devenait une ligne « à faire chiffrer »).
+  const apres = (await apiJson<{ takeoff: { purchase: { toBuy: { key: string; label: string; parLArtisan?: boolean }[] } } }>(page, "GET", `/v1/projects/${q.body.projetId}/takeoff`)).body.takeoff.purchase.toBuy;
+  const bande = apres.find((b) => b.label.includes("Bande de rive"))!;
+  expect(bande.parLArtisan).toBe(true);
+  const envoi = await apiJson(page, "POST", `/v1/projects/${q.body.projetId}/price-requests`, { supplierIds: [negoce], articles: [bande.key] });
   expect(JSON.stringify(envoi)).toContain('"status":201');
 
   await page.goto("/formules");

@@ -106,6 +106,10 @@ const reasonMessages: Record<string, string> = {
   provider_error: "Le service de lecture n'a pas répondu. Réessaie dans un instant ; si ça recommence, écris-nous par « Contact » en bas de page.",
   invalid_output: "La lecture a rendu une réponse incomplète. Réessaie ; si ça recommence, écris-nous par « Contact » en bas de page.",
   timeout: "La lecture a pris trop de temps. Réessaie dans un instant.",
+  // Une liste que la lecture n'a pas pu lire deux fois de suite (Greg, 12 décembre 2026) : rien n'est créé, l'équipe est prévenue.
+  // Le budget IA du jour est atteint (Greg, 12 décembre 2026) : l'appel n'est pas parti, rien n'est dépensé.
+  budget_ia_jour: "Mobiiz a atteint sa limite de lecture pour aujourd'hui. Réessaie demain, ou saisis ta liste à la main. L'équipe Mobiiz est prévenue.",
+  liste_non_lue: "Je n'ai pas pu lire ta liste. Rien n'est perdu : réessaie dans un instant. L'équipe Mobiiz est prévenue.",
   refused: "Le service de lecture a refusé ce document. Écris-nous par « Contact » en bas de page.",
   email_taken: "Ce fournisseur est déjà dans ton carnet (même adresse e-mail).",
   takeoff_not_validated: "Valide d'abord la liste de matériaux.",

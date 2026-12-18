@@ -70,7 +70,8 @@ export interface LigneDemandee {
 export function blocLienChiffrage(m: { but: ButDemande; lien: string; nomApp: string }): string {
   return [
     m.but === "commander" ? "Je compte commander : merci de m'indiquer votre meilleur prix livré." : "C'est pour chiffrer un chantier.",
-    `Vous pouvez chiffrer en ligne, sans compte, en deux minutes (prix par ligne, livraison, délai et validité de votre offre) :`,
+    // Greg, 11 décembre 2026 : le devis PDF d'abord, comme la page du lien (avant : « chiffrer en ligne en deux minutes »).
+    `Pour répondre : répondez à cet e-mail avec votre devis PDF en pièce jointe, ou déposez-le sur cette page (sans compte) :`,
     m.lien,
     `Lien envoyé par ${m.nomApp} pour mon entreprise. Vos prix ne sont vus que par moi.`,
   ].join("\n");
@@ -83,14 +84,14 @@ export function blocLienChiffrage(m: { but: ButDemande; lien: string; nomApp: st
  */
 export function blocLienChiffrageListe(lien: string): string {
   // Sans le mot « prix » ni le nom de l'application : le test du §42.2 et du §45.7 vaut pour tout le mail.
-  return ["Vous pouvez aussi chiffrer en ligne, sans compte, en deux minutes (ligne par ligne, livraison, délai et validité de votre offre) :", lien, "Votre offre n'est vue que par moi."].join("\n");
+  return ["Vous pouvez aussi déposer votre devis PDF sur cette page, sans compte :", lien, "Votre offre n'est vue que par moi."].join("\n");
 }
 
 /** La relance à 48 h ouvrées (vouvoiement). */
 export function mailRelanceDemandePerso(m: { entreprise: string; lien: string }): { objet: string; texte: string } {
   return {
     objet: `Rappel : la demande de prix de ${m.entreprise} attend votre réponse`,
-    texte: ["Bonjour,", "", `${m.entreprise} attend toujours votre prix. Le lien reste ouvert jusqu'à la date de besoin :`, m.lien, "", "Si vous ne pouvez pas répondre, un clic sur « Je ne chiffre pas » suffit."].join("\n"),
+    texte: ["Bonjour,", "", `${m.entreprise} attend toujours votre prix. Le lien reste ouvert jusqu'à la date de besoin :`, m.lien, "", "Le plus simple : répondez à cet e-mail avec votre devis PDF en pièce jointe. Si vous ne pouvez pas chiffrer, dites-le sur la page en un clic."].join("\n"),
   };
 }
 

@@ -12,6 +12,7 @@ import { REFERENTIEL_COMPLET, readQuoteComplet } from "./support/complet.js";
 
 /** Les seules questions du catalogue couverture, chacune avec la raison pour laquelle Point.P la poserait. */
 const COMPTOIR: Record<string, string> = {
+  longueur_egout_ardoise: "les mètres de rang d'égout à reprendre, lus sur la ligne (Greg, 13 décembre 2026)",
   surface: "la surface à couvrir, quand le devis ne la donne pas",
   longueur_rives: "les mètres de rive à servir",
   recouvrement_canal: "à trancher par le fondateur : pas de défaut sourcé (tableau du DTU 40.22 non lu)",
@@ -146,8 +147,8 @@ describe("la règle du comptoir (§47.8)", () => {
       "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm", // §48.6 : feuilles 2 × 1 m, jamais de bobineau pour une bande ; le nom ne dit plus l'usage (Greg, 17 novembre 2026)
       "Gouttière zinc demi-ronde dév. 33",
       "Crochets de gouttière bandeau dév. 33",
-      "Naissances dév. 33 Ø80",
-      "Talons de gouttière dév. 33", // la fiche complète (tous les articles) : deux talons par ligne droite (§15) ; pour un artisan, proposés à l'étape « Suggestions »
+      "Naissances zinc demi-ronde dév. 33 Ø80",
+      "Talons de gouttière zinc demi-ronde dév. 33", // la fiche complète (tous les articles) : deux talons par ligne droite (§15) ; pour un artisan, proposés à l'étape « Suggestions »
       "Pointes annelées 2,5 × 28 mm",
     ]);
     for (const b of v.toBuy) expect(supplierTest(b.label, b.order?.unit ?? null)).toBeNull();
@@ -172,7 +173,7 @@ describe("la règle du comptoir (§47.8)", () => {
     );
     expect(complet.questions).toEqual([]);
     expect(complet.toBuy.map((b) => b.label)).toEqual(
-      expect.arrayContaining(["Ardoises naturelles Espagne 1er choix 30×22", "Crochets d'ardoise inox à agrafe standard, longueur 10 cm", "Crochets d'ardoise inox à pointe standard, longueur 10 cm", "Gouttière zinc demi-ronde dév. 33", "Naissances dév. 33 Ø80"]),
+      expect.arrayContaining(["Ardoises naturelles Espagne 1er choix 30×22", "Crochets d'ardoise inox à agrafe standard, longueur 10 cm", "Crochets d'ardoise inox à pointe standard, longueur 10 cm", "Gouttière zinc demi-ronde dév. 33", "Naissances zinc demi-ronde dév. 33 Ø80"]),
     );
   });
 

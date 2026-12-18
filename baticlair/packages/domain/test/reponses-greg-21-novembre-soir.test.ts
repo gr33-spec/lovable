@@ -33,10 +33,10 @@ describe("égout d'un toit d'ardoise (C05 : aucune gouttière au devis)", () => 
     expect(non.questions.find((x) => x.key === `param:egout_a_ajouter@${TOIT}`)!.text).toMatch(/[Qq]uelle longueur d'égout \?$/);
   });
 
-  it("C01 : la gouttière est écrite (16 m), aucune question d'égout ; 4 107 ardoises = (96 m² × 39,6 + faîtage 8 m et égout 16 m, un rang chacun) + 5 %", () => {
+  it("C01 : la gouttière est écrite (16 m), aucune question d'égout ; 4 167 ardoises = (96 m² × 40,2 [table Cupa, crochet 10 cm, 14 décembre 2026 ; avant 39,6 et 4 107] + faîtage 8 m et égout 16 m, un rang chacun) + 5 %", () => {
     const e = ecran("C01");
     expect(questions(e).join(" ")).not.toMatch(/egout/);
-    expect(ligne(e, /^Ardoises/)?.quantity).toBe("4 107 pièces");
+    expect(ligne(e, /^Ardoises/)?.quantity).toBe("4 167 pièces");
   });
 });
 

@@ -275,8 +275,19 @@ export const offreNegoceSchema = z.object({
   siret: z.string().trim().regex(/^\d{14}$/),
   lignes: z.array(offreLigneSchema).min(1).max(50),
   livraison: z.object({
-    /** Frais HT par livraison sur chantier ; 0 = franco, dit par le négoce. Absent : inconnu (jamais compté comme 0). */
-    fraisParLivraisonHt: z.number().min(0).max(100_000).nullable(),
+    /**
+     * Frais HT par livraison sur chantier ; 0 = franco, dit par le négoce. Absent : inconnu (jamais compté comme 0). Depuis le
+     * 12 décembre 2026, le prix se donne par code postal (`fraisParCodePostal`) ; ce champ reste pour les offres d'avant et
+     * vaut pour un code postal que le négoce n'a pas chiffré à part.
+     */
+    fraisParLivraisonHt: z.number().min(0).max(100_000).nullable().default(null),
+    /**
+     * LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : la livraison est toujours à chiffrer, sur une ligne à part, par code
+     * postal de chantier (dans un groupé, chaque artisan peut avoir le sien). 0 = franco.
+     */
+    fraisParCodePostal: z.record(z.string().regex(/^\d{5}$/), z.number().min(0).max(100_000)).default({}),
+    /** La ville du dépôt du négoce, montrée à l'artisan avec l'offre (où il peut venir chercher). */
+    villeDepot: z.string().trim().max(80).default(""),
     /** Franco à partir de ce montant HT par commande (facultatif). */
     francoAPartirDeHt: z.number().min(0).max(10_000_000).nullable().default(null),
     retraitPossible: z.boolean().default(true),
@@ -291,6 +302,8 @@ export const offreNegoceSchema = z.object({
   confirmeConforme: z.literal(true),
 });
 export type OffreNegoceSaisie = z.infer<typeof offreNegoceSchema>;
+/** La livraison d'une offre telle qu'on la relit : une offre d'avant le 12 décembre 2026 n'a ni prix par code postal ni ville. */
+export type LivraisonLue = Omit<OffreNegoceSaisie["livraison"], "fraisParCodePostal" | "villeDepot"> & { fraisParCodePostal?: Record<string, number>; villeDepot?: string };
 
 export interface VolumeReference {
   referenceId: string;
@@ -320,7 +333,7 @@ export const TOLERANCE_TOTAL = 0.02;
  * PDF déposé. Le coût global = Σ prix × quantité totale + frais × nombre de livraisons (franco si le seuil est atteint
  * pour la commande de chaque chantier n'est pas connu ici : les frais comptent pour chaque livraison, au pire).
  */
-export function analyserOffre(o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: OffreNegoceSaisie["livraison"]; validiteJusquau: string; totalHt: number | null; pdf: boolean }, volumes: readonly VolumeReference[], livraisons: number, aujourdhui: Date): AnalyseOffre {
+export function analyserOffre(o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: LivraisonLue; validiteJusquau: string; totalHt: number | null; pdf: boolean }, volumes: readonly VolumeReference[], livraisons: readonly (string | null)[], aujourdhui: Date): AnalyseOffre {
   const manques: string[] = [];
   const alertes: string[] = [];
   let detail = 0;
@@ -334,7 +347,10 @@ export function analyserOffre(o: { lignes: readonly z.infer<typeof offreLigneSch
     if (l.disponibilite === "delai" && (l.delaiJours === null || l.delaiJours === undefined)) manques.push(`Délai manquant : ${v.libelle}`);
     detail += l.prixUnitaireHt * v.quantite;
   }
-  if (livraisons > 0 && o.livraison.fraisParLivraisonHt === null) manques.push("Frais de livraison manquants");
+  // Une livraison par chantier (son code postal) : chacune doit avoir son prix, jamais pris pour 0.
+  const fraisLivraisons = livraisons.map((cp) => fraisLivraisonPour(o.livraison, cp));
+  const sansPrix = [...new Set(livraisons.filter((cp, i) => fraisLivraisons[i] === null).map((cp) => cp ?? "sans code postal"))];
+  if (sansPrix.length) manques.push(`Frais de livraison manquants : ${sansPrix.join(", ")}`);
   if (!o.pdf) manques.push("Devis PDF manquant");
   if (o.totalHt === null) manques.push("Montant total manquant");
   if (o.validiteJusquau < aujourdhui.toISOString().slice(0, 10)) manques.push("Offre déjà expirée");
@@ -342,7 +358,7 @@ export function analyserOffre(o: { lignes: readonly z.infer<typeof offreLigneSch
   const detailHt = complete ? arrondi2(detail) : null;
   if (complete && o.totalHt !== null && detailHt !== null && Math.abs(o.totalHt - detailHt) > Math.max(1, detailHt * TOLERANCE_TOTAL))
     alertes.push(`Le total dit (${euros(o.totalHt)}) ne correspond pas au détail (${euros(detailHt)}).`);
-  const coutGlobalHt = complete ? arrondi2(detail + (o.livraison.fraisParLivraisonHt ?? 0) * livraisons) : null;
+  const coutGlobalHt = complete ? arrondi2(detail + fraisLivraisons.reduce<number>((t, f) => t + (f ?? 0), 0)) : null;
   return { complete, fiable: complete && alertes.length === 0, manques, alertes, coutGlobalHt, detailHt };
 }
 
@@ -376,6 +392,20 @@ export interface LigneOffrePerso {
   conditionnement: string;
   disponibilite: string;
 }
+/** Le code postal d'un lieu de chantier (« Paimpol (22500) », « 22500 », « 3 rue X, 22500 Paimpol ») ; null sans code. */
+export function codePostalDe(lieu: string | null | undefined): string | null {
+  return /(?:^|\D)(\d{5})(?!\d)/.exec(lieu ?? "")?.[1] ?? null;
+}
+
+/** Le prix de la livraison d'un négoce pour un code postal : le sien s'il l'a chiffré, sinon son prix unique d'avant. */
+export function fraisLivraisonPour(l: Pick<LivraisonLue, "fraisParLivraisonHt" | "fraisParCodePostal">, cp: string | null): number | null {
+  const propre = cp ? l.fraisParCodePostal?.[cp] : undefined;
+  return propre ?? l.fraisParLivraisonHt ?? null;
+}
+
+/** La phrase de la demande au négoce sur le retrait (Greg, 12 décembre 2026). */
+export const PHRASE_RETRAIT_FACTURE = "Si l'artisan vient chercher sa commande au dépôt, la livraison est retirée de sa facture.";
+
 /** Une livraison de l'offre d'un artisan : un lieu (le sien, jamais montré à un autre), ses frais (0 = franco). */
 export interface LivraisonOffrePerso {
   lieu: string;
@@ -402,7 +432,7 @@ export interface OffrePerso {
  * livrer (offerte au-delà du franco dit par le négoce). Jamais une quantité ni un nom d'un autre artisan.
  */
 export function offrePersonnelle(
-  o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: OffreNegoceSaisie["livraison"] },
+  o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: LivraisonLue },
   besoins: readonly { referenceId: string; libelle: string; quantiteComparee: number; uniteComparaison: string; reception: string; lieu?: string }[],
 ): OffrePerso | null {
   // Greg, 5 décembre 2026 : UNE ligne par article, un seul total, même si la quantité vient de plusieurs chantiers.
@@ -444,7 +474,7 @@ export function offrePersonnelle(
   const seuil = o.livraison.francoAPartirDeHt;
   const livraisons: LivraisonOffrePerso[] = [...lieux.values()].map((x) => ({
     lieu: x.lieu,
-    fraisHt: seuil !== null && seuil !== undefined && arrondi2(x.marchandise) >= seuil ? 0 : o.livraison.fraisParLivraisonHt,
+    fraisHt: seuil !== null && seuil !== undefined && arrondi2(x.marchandise) >= seuil ? 0 : fraisLivraisonPour(o.livraison, codePostalDe(x.lieu)),
   }));
   const livre = livraisons.length > 0;
   const inconnu = livraisons.some((l) => l.fraisHt === null || l.fraisHt === undefined);
@@ -452,6 +482,17 @@ export function offrePersonnelle(
   const totalHt = arrondi2(marchandise + (livraisonHt ?? 0));
   const tvaHt = arrondi2(totalHt * 0.2);
   return { lignes, livraisonHt, livraisons, reception: livre ? "livraison" : "retrait", totalHt, tvaHt, totalTtc: arrondi2(totalHt + tvaHt) };
+}
+
+/**
+ * « JE VIENS CHERCHER AU DÉPÔT » (Greg, 12 décembre 2026) : après le choix du négoce, l'artisan peut retirer sa commande au
+ * dépôt ; la livraison sort de son offre (ligne et total). Le choix se défait jusqu'à la commande (`offreLivree` garde
+ * l'offre livrée d'origine).
+ */
+export function offreAuDepot(o: OffrePerso): OffrePerso {
+  const totalHt = arrondi2(o.lignes.reduce((t, l) => t + l.totalHt, 0));
+  const tvaHt = arrondi2(totalHt * 0.2);
+  return { ...o, livraisonHt: 0, livraisons: [], reception: "retrait", totalHt, tvaHt, totalTtc: arrondi2(totalHt + tvaHt) };
 }
 
 /** La référence Mobiiz que l'artisan donne au négoce : session et participation, sans nom (« MZ-22-S14-7F3A »). */
@@ -473,16 +514,9 @@ export const INFORMATIONS_NEGOCE = [
   "Certains artisans peuvent finalement ne pas acheter.",
   "Le tarif retenu doit rester applicable aux participants pendant sa durée de validité, malgré les éventuels désistements.",
   "Votre offre pourra être communiquée aux artisans qui vous ont invité, même si elle n'est pas retenue.",
+  "La livraison est toujours à chiffrer, sur une ligne à part, pour chaque code postal de chantier.",
+  PHRASE_RETRAIT_FACTURE,
 ] as const;
-
-/**
- * Le début du message quand l'offre est transmise (Greg, 29 novembre 2026, « Mobiiz a obtenu une offre ») : il part dans
- * l'e-mail unique de notification de message (Greg, 6 décembre 2026 ; avant, un e-mail à part « Bonne nouvelle ! Ton offre
- * groupée Mobiiz est disponible. »).
- */
-export function extraitOffreGroupee(famille: string, validite: Date): string {
-  return `Bonne nouvelle ! Mobiiz a obtenu une offre pour tes matériaux (${famille.toLowerCase()}). Ne tarde pas, elle est valable jusqu'au ${dateCourte(validite)}.`;
-}
 
 export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Tu peux passer ton besoin à la session suivante d'un toucher.";
 export const PHRASE_COMMANDE_DECLAREE = "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.";

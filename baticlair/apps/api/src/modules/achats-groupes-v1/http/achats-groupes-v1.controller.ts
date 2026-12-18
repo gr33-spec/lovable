@@ -8,10 +8,18 @@ import { CONFIG } from "../../../platform/tokens.js";
 import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
+import { SessionsGroupeesService } from "../application/sessions-groupees.service.js";
 
 const jour = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const attributs = z.record(z.string().max(40), z.string().trim().max(60));
-const reception = z.enum(["livraison", "retrait"]);
+/**
+ * LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : l'artisan ne sait pas encore quel négoce sera retenu, il ne choisit plus
+ * « livraison ou retrait » en publiant ; c'est toujours une livraison, au code postal du chantier. Le retrait au dépôt se
+ * choisit après le choix du négoce (`POST /v1/ag/besoins/:id/depot`). Avant : « livraison » ou « retrait » au choix.
+ */
+const reception = z.literal("livraison").default("livraison");
+/** Le lieu du chantier : il porte un code postal (« Paimpol (22500) », « 22500 »), qui sert au négoce pour chiffrer la livraison. */
+const lieuChantier = z.string().trim().min(5).max(300).refine((l) => /(?:^|\D)\d{5}(?!\d)/.test(l), { message: "Indique le code postal du chantier." });
 const compatibiliteBody = z.object({ type: z.string().min(1).max(40), attributs, reception, dateBesoin: jour });
 const besoinBody = z.object({
   type: z.string().min(1).max(40),
@@ -21,7 +29,7 @@ const besoinBody = z.object({
   parUnite: z.number().positive().max(1_000_000).nullable().optional(),
   conversionConfirmee: z.boolean().optional(),
   reception,
-  lieu: z.string().trim().min(3).max(300),
+  lieu: lieuChantier,
   contraintes: z.string().trim().max(300).nullable().optional(),
   dateBesoin: jour,
   achatId: z.uuid().nullable().optional(),
@@ -131,6 +139,7 @@ export class AchatsGroupesV1Controller {
 export class AchatsGroupesV1TacheController {
   constructor(
     @Inject(AchatsGroupesV1Service) private readonly ag: AchatsGroupesV1Service,
+    @Inject(SessionsGroupeesService) private readonly sessions: SessionsGroupeesService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -139,5 +148,13 @@ export class AchatsGroupesV1TacheController {
   rappels(@Headers("authorization") authorization: string | undefined) {
     if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
     return this.ag.rappels();
+  }
+
+  /** Les alertes du groupé du matin (Greg, 9 décembre 2026) : 7 h 30 à Paris (deux horaires UTC, été comme hiver). */
+  @Public()
+  @Get("achats-groupes-v1/alertes")
+  alertes(@Headers("authorization") authorization: string | undefined) {
+    if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
+    return this.sessions.alertesDuJour();
   }
 }

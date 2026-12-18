@@ -1,33 +1,25 @@
 import Link from "next/link";
 import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/landing-premium";
-import { SiMissions } from "@/components/landing-missions";
-import { PresentationImages } from "@/components/presentation-images";
 import { PAGES_LEGALES } from "@/lib/legal";
-import { ACCROCHE_APP } from "@/lib/nom";
-import { TARIFS } from "../../../../../../packages/domain/src/groupe/tarifs";
-import { TROIS_QUESTIONS } from "./landing";
+import { PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
+import { SceneDevis } from "@/components/scene-devis";
+import { DeclencheAuDefilement, SceneMessagerie, SceneMissions } from "@/components/landing-scenes";
 import "./premium.css";
 
 /**
- * LA LANDING « PREMIUM V3 » (Greg, 30 octobre 2026, maquette Mobiiz_Landing_Premium_V3), REPENSÉE LE MÊME JOUR (« Mobiiz,
- * évolution stratégique », points 1 à 5) : d'abord le collectif, ensuite le temps gagné, l'aide à la lecture en dernier.
- * L'ordre : l'accroche (regrouper ses achats, « Plus on est, moins on paie. »), « L'union fait la force » et l'animation
- * des 20 artisans, le fonctionnement en quatre étapes (seulement ce qui marche aujourd'hui), l'histoire de Greg, l'offre,
- * les questions, le dernier appel. Styles de la maquette bornés à `.mzp` (`premium.css`).
- *
- * RECENTRÉE SUR LES ÉCONOMIES (Greg, 30 octobre 2026, soir : « l'argent économisé est la finalité ») : d'abord faire
- * jouer la concurrence entre ses négoces (une demande, plusieurs négoces, les réponses au même endroit), en trois étapes ;
- * ensuite le collectif, facultatif, pour les grosses commandes (« Plus on est, moins on paie. », les 20 artisans) ; puis
- * « Pourquoi Mobiiz ? », l'offre, les questions, le dernier appel. La concurrence est saine : jamais un mot contre les négoces. Rien
- * n'est promis qui n'existe : la comparaison porte sur les prix donnés par le lien, un devis reçu par e-mail est rangé,
- * pas lu ; jamais « IA » sur la landing (règle du 27 octobre), la préparation depuis un devis est dite « on t'aide ».
- *
- * Vérifié contre les conditions en vigueur (`TARIFS`, réponses validées par Greg le 28 octobre) : depuis le 30 octobre
- * (décisions de Greg), les achats groupés sont GRATUITS ; depuis le 15 novembre, publier et rejoindre restent gratuits,
- * la commande demande Pro après la première (offerte), et les analyses sont incluses dans Pro. Le bouton reste « Rejoindre
- * le collectif », avec « Gratuit · Sans carte bancaire » dessous (décision 4). Le pied garde l'éditeur,
- * l'hébergeur, les quatre documents, le contact et l'accès négoce. L'ancienne page (`Landing`) reste pour /couvreurs et
- * /peintres.
+ * LA LANDING (Greg, 12 décembre 2026, deuxième message : « je préférais mon autre version », « on ne comprend pas la
+ * proposition de valeur », « la plus grosse proposition de valeur, c'est les achats groupés » ; RÈGLE CHANGÉE : le matin,
+ * une page claire qui ouvrait sur le quantitatif). Retour à la direction « premium V3 » sombre (`premium.css`, `.mzp`),
+ * avec ce que Greg a gardé de la version du matin : les VRAIES captures de l'appli (`public/landing/v4/`), les prix lus au
+ * serveur et les questions données aux moteurs. Dans l'ordre :
+ * 1. l'accroche : les achats groupés (« Plus on est, moins on paie. »), deux vrais écrans du groupé ;
+ * 2. comment marche le groupé, en trois étapes, chacune avec son vrai écran ;
+ * 3. « plus on est, moins on paie » en trois paliers (exemple fictif, jamais une économie promise) et trois garanties ;
+ * 4. « Et aussi » : la liste de matériaux envoyée aux négoces, et Mon site (trois modèles réels) ;
+ * 5. « Pourquoi Mobiiz ? », le dernier appel, les questions. Les prix : seulement par « Prix » du menu (page Tarifs ;
+ * Greg, 12 décembre 2026, RÈGLE CHANGÉE : avant, une section « Les prix » sur la landing).
+ * Interdits : faux avis, faux chiffres, logos de clients, magasins d'applications, Mission, comparaison automatique des
+ * devis, « IA », économie garantie.
  */
 
 /** Une visite comptée (tableau de bord, 24 octobre 2026) : ni cookie, ni adresse ; sans réponse, la page s'affiche. */
@@ -36,15 +28,20 @@ function compterLaVisite() {
   void fetch(`${api}/v1/public/visite`, { method: "POST", signal: AbortSignal.timeout(1500) }).catch(() => undefined);
 }
 
-const [OBLIGE, NEGOCES] = TROIS_QUESTIONS;
+/** Le bouton principal, partout sur la page (en haut, en bas, et fixe sur téléphone). */
+export const CTA_PRINCIPAL = { bouton: "Essayer gratuitement", sous: "Gratuit pour commencer, sans carte bancaire" } as const;
 
 /**
- * Le bouton principal (Greg, 30 octobre 2026, nuit : « Commencer gratuitement », plus universel : comparer ses négoces comme
- * rejoindre un achat groupé) : l'accroche, le bas de page et le bouton fixe du téléphone. « Rejoindre le collectif » ne
- * reste que dans la section du collectif ; sur téléphone, un seul bouton principal visible à la fois.
+ * Sous « Essayer gratuitement » (en haut et à l'appel final), la seule trace des tarifs sur la landing (Greg, 12 décembre
+ * 2026) : une petite ligne, jamais un montant, avec un lien vers la page Tarifs.
  */
-export const CTA_PRINCIPAL = { bouton: "Commencer gratuitement", sous: "Gratuit · Sans carte bancaire" } as const;
-export const CTA_COLLECTIF = { bouton: "Rejoindre le collectif" } as const;
+function LigneTarifs() {
+  return (
+    <>
+      {CTA_PRINCIPAL.sous} · <Link href="/tarifs">Voir les tarifs</Link>
+    </>
+  );
+}
 
 function Icone({ id, className }: { id: string; className?: string }) {
   return (
@@ -76,9 +73,9 @@ function Sprite() {
         <circle cx="12" cy="7.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
         <path d="M4.5 20.5v-1.6A5.9 5.9 0 0110.4 13h3.2a5.9 5.9 0 015.9 5.9v1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </symbol>
-      <symbol id="i-case" viewBox="0 0 24 24">
-        <rect x="3" y="7.5" width="18" height="12.5" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M9 7.5V6a2 2 0 012-2h2a2 2 0 012 2v1.5M3 13h18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M3.6 12h16.8M12 3.4c2.3 2.4 3.4 5.3 3.4 8.6s-1.1 6.2-3.4 8.6c-2.3-2.4-3.4-5.3-3.4-8.6S9.7 5.8 12 3.4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       </symbol>
       <symbol id="i-inbox" viewBox="0 0 24 24">
         <path d="M4 5.5h16v10H8.5L4 19.5z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
@@ -107,89 +104,43 @@ function Sprite() {
 }
 
 
-const QUESTIONS = [
-  { q: "Je peux garder mes négoces habituels ?", r: NEGOCES.r, lien: null },
-  {
-    q: "Où arrivent les réponses des négoces ?",
-    r: "Dans Mobiiz, avec ton chantier. Un négoce qui répond par le lien donne ses prix ligne par ligne, et Mobiiz te montre le moins cher. Un devis envoyé à ton adresse Mobiiz est rangé au même endroit. Tu choisis ensuite le négoce que tu veux.",
-    lien: null,
-  },
-  {
-    q: "Combien de négoces je peux consulter ?",
-    r: "Jusqu’à 5 négoces par demande, quelle que soit ta formule, la gratuite comprise. L’abonnement ajoute l’analyse de tes devis, photos et listes.",
-    lien: null,
-  },
-  { q: "Est-ce que Mobiiz est gratuit ?", r: TARIFS.question.r, lien: { href: "/tarifs", label: "Voir les tarifs détaillés" } },
-  { q: "Est-ce que je dois obligatoirement commander ?", r: OBLIGE.r, lien: { href: "/cgu", label: "Lire les CGU" } },
-  {
-    q: "Est-ce que je vais forcément payer moins cher ?",
-    r: "Non, aucun prix ni niveau d’économie n’est garanti. Les négoces proposent des prix selon les volumes et les conditions de la demande.",
-    lien: null,
-  },
-  {
-    q: "Avec qui je suis regroupé ?",
-    r: "Avec les artisans de ton métier, dans ton département. Chacun garde sa livraison sur son chantier.",
-    lien: null,
-  },
-] as const;
+/** Les questions (7), affichées ET données aux moteurs (`FAQPage`), mot pour mot. Le groupé d'abord. */
+export function questionsLanding(): { q: string; r: string; lien?: { href: string; texte: string } }[] {
+  return [
+    {
+      q: "Comment marchent les achats groupés ?",
+      r: "Les artisans d'un même métier et d'un même département mettent leurs besoins ensemble, session après session. Quand ils sont assez nombreux, Mobiiz demande un prix aux négoces pour le volume total, et chacun reçoit son offre pour sa quantité, livrée sur son chantier. Sinon, ton besoin passe à la session suivante.",
+    },
+    {
+      q: "Je suis obligé de commander ?",
+      r: "Non. Ajouter un besoin n'est pas une commande : tu décides quand l'offre arrive. Les prix dépendent des offres reçues, aucune économie n'est garantie.",
+    },
+    {
+      q: "Les autres artisans voient mon nom ?",
+      r: "Non. Les artisans d'un groupé ne voient jamais le nom ni la quantité des autres, seulement le volume total, quand le groupe est assez grand. Un négoce ne voit jamais les prix d'un autre.",
+    },
+    {
+      q: "Combien ça coûte ?",
+      r: "Les achats groupés sont gratuits, comme ta liste saisie à la main et l'envoi à tes négoces, avec 3 analyses offertes. Pro ajoute la lecture de tes devis, de tes photos et de ta voix, et la mise en ligne de ton site, sans engagement. Tous les prix sont sur la page Tarifs.",
+      lien: { href: "/tarifs", texte: "Voir les tarifs" },
+    },
+    {
+      q: "Mes négoces doivent-ils s'inscrire ?",
+      r: "Non. Ils reçoivent la demande par e-mail, avec la liste en PDF, et répondent avec leur devis : par e-mail ou sur une page simple, sans compte. Rien ne leur est facturé.",
+    },
+    {
+      q: "Et Missions, c'est quoi ?",
+      r: "Bientôt disponible : la mise en relation entre artisans. Tu te lances à ton compte et tu cherches des missions près de chez toi, ou ton carnet est plein et tu cherches du renfort. Mobiiz vous met en relation, vous vous arrangez entre vous, contrat et assurances compris. Laisse ton e-mail dans la section Missions : on te prévient à l'ouverture.",
+    },
+    {
+      q: "Mon métier est-il concerné ?",
+      r: "Mobiiz s'ouvre métier par métier. Si le tien n'est pas encore ouvert, ta liste saisie à la main, l'envoi à tes négoces et ton site marchent déjà. Inscris-toi : on te prévient dès qu'il ouvre en entier.",
+    },
+  ];
+}
 
-/**
- * Les trois étapes (Greg, 30 octobre 2026, soir, puis la maquette du 31 octobre) : préparer sa liste, consulter ses
- * négoces, comparer et choisir. L'achat groupé a sa bande à part. Pas de badge « Recommandé ».
- */
-const ETAPES = [
-  { titre: "Prépare ta liste", texte: "Écris tes matériaux, photographie ta liste ou pars de ton devis. Tu vérifies, c’est prêt." },
-  { titre: "Consulte tes négoces", texte: "Une seule demande, avec un PDF propre, envoyée jusqu’à 5 négoces." },
-  { titre: "Compare et choisis", texte: "Les réponses arrivent dans Mobiiz. Les prix donnés en ligne se comparent ligne par ligne." },
-] as const;
-
-const BENEFICES = [
-  { ico: "i-check", titre: "Simple et rapide", texte: "Une demande au lieu de cinq appels." },
-  { ico: "i-search", titre: "Plus de visibilité", texte: "Tu compares facilement les propositions." },
-  { ico: "i-people", titre: "Plus de poids", texte: "À plusieurs, on pèse plus face aux négoces." },
-] as const;
-
-/** La question des missions : seulement quand elles sont ouvertes (`SiMissions`). */
-const QUESTION_MISSIONS = {
-  q: "Les missions entre entreprises, c’est quoi ?",
-  r: "Une mise en relation entre entreprises indépendantes du bâtiment. Tu publies une mission quand tu recherches une entreprise, ou tu indiques tes disponibilités. Mobiiz met en relation, rien de plus : ce n’est ni de l’intérim ni du recrutement, et aucune mission n’est garantie. Les coordonnées ne sont partagées qu’après l’accord des deux entreprises.",
-} as const;
-
-/**
- * « Commence gratuitement » (Greg, 11 novembre 2026, après la première version) : trois grandes cartes sans prix donnaient
- * l'impression qu'une information manquait. Un bloc compact dit ce qui est gratuit et renvoie à la page Tarifs, seul
- * endroit où les trois formules et leurs prix sont détaillés. AUCUN montant ici (règle du 30 octobre 2026).
- */
-// Greg, 28 novembre 2026 : les achats groupés sont 100 % gratuits (participer et voir le négoce retenu).
-const GRATUIT = ["Quantitatifs et listes saisies à la main", "Demandes jusqu’à 5 négoces, et la comparaison des réponses", "Les achats groupés : participer et voir le négoce retenu", "3 analyses de documents offertes"] as const;
-
-/**
- * Les deux écrans de l'app de la section Missions : de VRAIES captures (données fictives, entreprises « Exemple »), dans
- * le même cadre de téléphone que les étapes. Aucune photo, aucun chiffre, aucun témoignage inventé.
- */
-const ECRANS_MISSIONS = [
-  { src: "/landing/v3/ecran-missions.webp", alt: "L'app Mobiiz : les missions publiées par des entreprises du secteur (exemple)" },
-  { src: "/landing/v3/ecran-disponible.webp", alt: "L'app Mobiiz : une entreprise disponible, son secteur et son tarif journalier indicatif (exemple)" },
-] as const;
-
-const PARCOURS_MISSIONS = [
-  { titre: "Je recherche une entreprise", texte: "Métier, lieu, dates et conditions indicatives." },
-  { titre: "Je suis disponible", texte: "Secteur, disponibilités, profil professionnel et tarif HT/jour indicatif." },
-] as const;
-
-/** Les écrans de l'app mis en scène dans un téléphone : contenu d'exemple, jamais un vrai client ni un vrai prix. */
-/**
- * LES VRAIS ÉCRANS DE L'APP (Greg, 31 octobre 2026 : « des vraies captures d'écran avec des téléphones type iPhone sans
- * nommer la marque », puis « des captures qui donnent envie : c'est une landing page »). Captures de l'app réelle, données
- * fictives (Toitures Exemple, Négoce A à E, prix d'exemple), dans un cadre de téléphone neutre : aucune marque, aucun logo.
- */
-const ECRANS = [
-  { src: "/landing/v3/ecran-liste.webp", alt: "L'app Mobiiz : ta liste de fournitures, prête à partir" },
-  { src: "/landing/v3/ecran-negoces.webp", alt: "L'app Mobiiz : la liste envoyée à cinq négoces en une fois" },
-  { src: "/landing/v3/ecran-reponses.webp", alt: "L'app Mobiiz : les devis reçus, du moins cher au plus cher (exemple)" },
-] as const;
-
-function Cadre({ src, alt, classe, exemple, tailles = "(max-width: 900px) 150px, 400px" }: { src: string; alt: string; classe: string; exemple: boolean; tailles?: string }) {
+/** Un téléphone sans marque, avec une vraie capture de l'appli (`public/landing/v4/`). */
+function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = false }: { nom: string; alt: string; classe?: string; exemple?: boolean; tailles: string; prioritaire?: boolean }) {
   return (
     <figure className={`mz2-tel ${classe}`}>
       <div className="mz2-tel-ecran">
@@ -198,17 +149,16 @@ function Cadre({ src, alt, classe, exemple, tailles = "(max-width: 900px) 150px,
           <span className="mz2-tel-ilot" />
           <span className="mz2-tel-etat" />
         </div>
-        {/* Greg, 31 octobre 2026, soir (« ça pixelise sur PC ») : la capture d'origine (1170 px) et deux tailles plus
-            légères ; l'écran incliné est servi au double de sa taille au moins, pour un texte net. */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- une capture déjà optimisée (WebP, 600 px), chargée tard */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- capture statique, deux tailles en srcset */}
         <img
-          src={src}
-          srcSet={`${src} 600w, ${src.replace(".webp", "-900.webp")} 900w, ${src.replace(".webp", "-1170.webp")} 1170w`}
+          src={`/landing/v4/${nom}-420.webp`}
+          srcSet={`/landing/v4/${nom}-420.webp 420w, /landing/v4/${nom}-720.webp 720w`}
           sizes={tailles}
           alt={alt}
-          width={1170}
-          height={2532}
-          loading="lazy"
+          width={420}
+          height={909}
+          loading={prioritaire ? "eager" : "lazy"}
+          fetchPriority={prioritaire ? "high" : "auto"}
           decoding="async"
         />
       </div>
@@ -217,20 +167,83 @@ function Cadre({ src, alt, classe, exemple, tailles = "(max-width: 900px) 150px,
   );
 }
 
-function Telephone({ n }: { n: number }) {
-  const e = ECRANS[n]!;
-  return <Cadre src={e.src} alt={e.alt} classe={`mz2-tel-${n + 1}`} exemple={n === 2} />;
+/**
+ * Le haut de page, « le couteau suisse des artisans » (dossier de Greg, 12 décembre 2026) : le téléphone s'allume avec
+ * le vrai écran du groupé, puis Quantitatifs, Négoces, Achats groupés et Mon site pro se déploient autour, reliés par un
+ * trait jaune, et « Missions · Bientôt disponible » en dernier. CSS seul : une fois au chargement, environ 5 secondes,
+ * puis fixe ; sans JavaScript comme sous « réduire les animations », l'état final.
+ */
+const OUTILS = [
+  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix", badge: "IA" },
+  { cle: "c2", ico: "i-upload", titre: "Demande de\u00a0prix", sous: "Ta liste chez 5\u00a0négoces" },
+  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
+  { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
+] as const;
+
+function HeroCouteau() {
+  return (
+    <DeclencheAuDefilement className="mz2-hero-visuel mz10">
+      <noscript>
+        <style>{".mz10 *{animation:none!important}"}</style>
+      </noscript>
+      <span className="mz10-halo" aria-hidden="true" />
+      <svg className="mz10-liens" viewBox="0 0 560 600" preserveAspectRatio="none" aria-hidden="true">
+        <ellipse className="mz10-anneau" cx="280" cy="330" rx="262" ry="250" />
+        <path className="l1" d="M96 214 C104 262 140 270 188 262" />
+        <path className="l2" d="M464 204 C456 252 420 262 372 256" />
+        <path className="l3" d="M96 478 C104 520 140 528 192 520" />
+        <path className="l4" d="M464 470 C456 514 420 522 368 516" />
+      </svg>
+      <Cadre nom="ecran-groupe" classe="mz10-tel" exemple prioritaire tailles="(max-width: 900px) 200px, 230px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
+      <ul className="mz10-cartes" aria-label="Ce que tu trouves dans Mobiiz">
+        {OUTILS.map((o) => (
+          <li key={o.cle} className={`mz10-carte ${o.cle}`}>
+            <span className="mz10-tete">
+              <span className="mz10-ico">
+                <Icone id={o.ico} />
+              </span>
+              {"badge" in o && (
+                <span className="mz10-badge" aria-label="avec l'intelligence artificielle">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 5.1L15 7l-5.3 1.9L8 14l-1.7-5.1L1 7l5.3-1.9z" /><path d="M13.2 10.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" /></svg>
+                  <span aria-hidden="true">{o.badge}</span>
+                </span>
+              )}
+            </span>
+            <b>{o.titre}</b>
+            <small>{o.sous}</small>
+          </li>
+        ))}
+        <li className="mz10-missions">
+          <Icone id="i-helmet" />
+          <b>Missions</b>
+          <em>Bientôt disponible</em>
+        </li>
+      </ul>
+    </DeclencheAuDefilement>
+  );
 }
+
+/** Le groupé en trois étapes, chacune avec son vrai écran de l'appli. */
+const ETAPES = [
+  { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
+  { titre: "Le groupe se forme", texte: "À chaque session, les besoins de ton métier et de ton département partent ensemble. Les négoces chiffrent le volume total.", ecran: "ecran-groupe-fiche", alt: "L'appli Mobiiz : le besoin dans la session du groupé, la date de clôture et le nombre d'artisans inscrits." },
+  { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
+] as const;
+
+const GARANTIES = [
+  { ico: "i-lock", titre: "Anonyme", texte: "Personne ne voit ton nom ni ta quantité." },
+  { ico: "i-check", titre: "Sans engagement", texte: "Ajouter un besoin n'est pas une commande." },
+  { ico: "i-people", titre: "Gratuit", texte: "Participer au groupé ne coûte rien." },
+] as const;
 
 export function LandingPremium() {
   compterLaVisite();
+  const questions = questionsLanding();
   return (
     <div className="mzp">
       <Sprite />
       <EntetePremium />
       <main id="haut">
-        {/* Les nappes de lumière du fond (Greg, 31 octobre 2026) : floues, très lentes, à peine visibles ; immobiles sous
-            « réduire les animations ». Purement décoratives. */}
         <div className="mz2-nappes" aria-hidden="true">
           <span className="n1" />
           <span className="n2" />
@@ -238,21 +251,25 @@ export function LandingPremium() {
           <span className="n4" />
         </div>
 
+        {/* 1. L'ACCROCHE : LES ACHATS GROUPÉS */}
         <section className="mz2-hero" aria-labelledby="heroTitle">
+          {/* Les reflets jaunes qui bougent (Greg, 12 décembre 2026 : « rendre dynamiques les reflets jaunes »). */}
+          <div className="mz12-lueurs" aria-hidden="true">
+            <span className="l1" />
+            <span className="l2" />
+            <span className="l3" />
+          </div>
           <div className="wrap mz2-hero-grid">
             <div className="mz2-hero-copy">
-              <span className="mz2-kicker">{ACCROCHE_APP.replace(/\.$/, "")}</span>
+              <span className="mz2-kicker">Plus on est, moins on paie</span>
               <h1 id="heroTitle">
-                <span className="l1">Compare les négoces.</span> Achète tes matériaux <span>au bon prix.</span>
+                <span className="l1">Groupe tes achats entre artisans.</span> <span>Achète au prix des gros.</span>
               </h1>
-              <p className="mz2-lead">Une seule demande, envoyée jusqu’à 5 négoces. Compare leurs offres et, si tu le souhaites, regroupe tes achats pour négocier plus fort.</p>
+              <p className="mz2-lead">Les artisans de ton métier et de ton département mettent leurs besoins en commun. Mobiiz demande un prix aux négoces pour tout le volume, chacun reçoit son offre et décide. Gratuit et anonyme.</p>
               <div className="hero-actions">
                 <Link id="heroPrimaryCTA" className="btn btn-yellow" href="/commencer">
                   {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
                 </Link>
-                {/* « Voir Mobiiz en images » (Greg, 11 novembre 2026) : une présentation statique, de vraies captures ; la
-                    démonstration publique (une fausse session) est retirée. */}
-                <PresentationImages />
                 <a className="text-link" href="#fonctionnement">
                   <span className="circle-down" aria-hidden="true">
                     ↓
@@ -261,41 +278,21 @@ export function LandingPremium() {
                 </a>
               </div>
               <p className="under-cta">
-                {CTA_PRINCIPAL.sous} · <Link href="/tarifs">Voir les tarifs</Link>
+                <LigneTarifs />
               </p>
             </div>
-            {/* Le visuel d'ouverture (Greg, 11 novembre 2026) : sa photo de référence (matériaux, téléphone, feuille), où l'écran du
-                téléphone est une vraie capture de l'écran Quantitatif et la feuille un vrai PDF de demande de prix produit par
-                Mobiiz, données d'exemple. Deux cadrages de la même composition : entier sur ordinateur, resserré sur téléphone
-                (le téléphone et le document ne sont jamais coupés). Derrière : un halo jaune et un reflet flou, très discrets. */}
-            <div className="mz2-hero-visuel">
-              <span className="mz2-hero-halo" aria-hidden="true" />
-              <span className="mz2-hero-reflet" aria-hidden="true" />
-              <span className="mz2-bande" aria-hidden="true" />
-              <picture>
-                <source media="(max-width: 900px)" type="image/webp" srcSet="/landing/v3/hero-quantitatif-mobile-700.webp 700w, /landing/v3/hero-quantitatif-mobile-1100.webp 1100w" sizes="calc(100vw - 32px)" width={1100} height={1100} />
-                <img
-                  src="/landing/v3/hero-quantitatif-1400.webp"
-                  srcSet="/landing/v3/hero-quantitatif-900.webp 900w, /landing/v3/hero-quantitatif-1400.webp 1400w"
-                  sizes="(max-width: 1240px) 44vw, 540px"
-                  alt="Sur un plan de travail, entre un chevron, un parpaing, de l'isolant et un mètre : un téléphone ouvert sur un quantitatif Mobiiz (ardoises, crochets, liteaux et leurs quantités) et, à côté, la demande de prix imprimée avec son tableau des fournitures à chiffrer"
-                  width={1400}
-                  height={1400}
-                  fetchPriority="high"
-                  decoding="async"
-                />
-              </picture>
-            </div>
+            <HeroCouteau />
           </div>
         </section>
 
-        {/* « Comment ça marche ? » (maquette du 31 octobre) : trois étapes courtes, chacune avec son écran de l'app mis en
-            scène (contenu d'exemple, prix marqués « Exemple »), téléphones légèrement inclinés, jamais deux fois pareil. */}
+        {/* 2. COMMENT MARCHE LE GROUPÉ */}
         <section className="mz2-carte" id="fonctionnement" aria-labelledby="stepsTitle">
           <div className="wrap">
+            <div className="mz11-pilier"><span className="mz11-num">1</span><span className="mz11-nom">Achats groupés</span></div>
             <h2 id="stepsTitle" className="mz2-souligne">
-              Comment ça marche ?
+              Les achats groupés, comment ça marche ?
             </h2>
+            <p className="mz3-exemple">Exemple : un couvreur ajoute 2 500 ardoises au groupé de son département. Le principe est le même pour chaque métier.</p>
             <ol className="mz2-etapes">
               {ETAPES.map((e, i) => (
                 <li className="mz2-etape" key={e.titre}>
@@ -308,15 +305,14 @@ export function LandingPremium() {
                       <p>{e.texte}</p>
                     </div>
                   </div>
-                  <Telephone n={i} />
+                  <Cadre nom={e.ecran} classe={`mz2-tel-${i + 1}`} alt={e.alt} tailles="(max-width: 900px) 150px, 264px" />
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* Le collectif, fortement mis en avant mais facultatif (« si tu le souhaites ») : plus on est, moins on paie, en
-            trois paliers qui s'allument au défilement (`PaliersCollectif`). Prix d'exemple, jamais une économie promise. */}
+        {/* 3. PLUS ON EST, MOINS ON PAIE */}
         <section className="mz2-collectif-wrap" id="collectif" aria-labelledby="collectiveTitle">
           <div className="wrap">
             <div className="mz2-collectif">
@@ -325,24 +321,22 @@ export function LandingPremium() {
                   <Icone id="i-people" />
                 </span>
                 <div>
-                  <h2 id="collectiveTitle">
-                    Achète en collectif <span className="mz2-pastille">si tu le souhaites</span>
-                  </h2>
-                  <p>Regroupe tes besoins avec d’autres artisans de ton métier et de ton département, et négociez ensemble un meilleur prix. Plus on est, moins on paie.</p>
+                  <h2 id="collectiveTitle">Plus on est, moins on paie</h2>
+                  <p>Seul, ta commande pèse peu. À plusieurs artisans du même métier et du même département, le volume compte face aux négoces.</p>
                   <Link id="collectifCTA" className="mz2-lien-jaune" href="/commencer">
-                    {CTA_COLLECTIF.bouton} <Icone id="i-arrow" className="arrow" />
+                    Rejoindre le groupé <Icone id="i-arrow" className="arrow" />
                   </Link>
                 </div>
               </div>
               <PaliersCollectif />
             </div>
-            <p className="mz2-note">Gratuit, pour tous les artisans. Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n’est garantie.</p>
+            <p className="mz2-note">Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n&apos;est garantie.</p>
           </div>
         </section>
 
-        <section className="mz2-benefices-wrap" aria-label="Ce que Mobiiz t'apporte">
+        <section className="mz2-benefices-wrap" aria-label="Les règles du groupé">
           <ul className="wrap mz2-benefices">
-            {BENEFICES.map((b) => (
+            {GARANTIES.map((b) => (
               <li key={b.titre}>
                 <Icone id={b.ico} />
                 <div>
@@ -354,123 +348,116 @@ export function LandingPremium() {
           </ul>
         </section>
 
-        {/* LES MISSIONS ENTRE ENTREPRISES (Greg, 11 novembre 2026 : « une véritable section dédiée, clairement séparée des
-            achats groupés ») : sur fond noir, le titre en deux questions, deux parcours, la ligne de confiance, et deux
-            vrais écrans de l'app devant la bande jaune de l'accroche. Mobiiz met en relation des entreprises indépendantes :
-            ni intérim, ni recrutement, ni mission garantie. La section n'existe que si le serveur a ouvert les missions. */}
-        <SiMissions>
-          <section className="mz2-ms" id="missions" aria-labelledby="missionsTitle">
-            <div className="wrap mz2-ms-grid">
-              <div className="mz2-ms-copy">
-                <span className="label">Missions entre entreprises</span>
-                <h2 id="missionsTitle">
-                  Besoin d’une entreprise sur un chantier ? <span>Disponible pour une mission ?</span>
-                </h2>
-                <p className="mz2-ms-lead">Mobiiz met en relation des entreprises du bâtiment. Publie une mission ou indique tes disponibilités, ton secteur et ton tarif journalier indicatif.</p>
-                <ol className="mz2-ms-parcours">
-                  {PARCOURS_MISSIONS.map((x, i) => (
-                    <li key={x.titre}>
-                      <span className="mz2-num" aria-hidden="true">
-                        {i + 1}
-                      </span>
-                      <div>
-                        <h3>{x.titre}</h3>
-                        <p>{x.texte}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                <p className="mz2-ms-confiance">
-                  <Icone id="i-lock" />
-                  <span>Les échanges restent liés à une mission. Les coordonnées ne sont partagées qu’après l’accord des deux entreprises.</span>
-                </p>
-                <Link id="missionsCTA" className="btn btn-yellow" href="/commencer">
-                  Créer mon compte <Icone id="i-arrow" className="arrow" />
-                </Link>
-              </div>
-              <div className="mz2-ms-visuel">
-                <span className="mz2-bande mz2-ms-bande" aria-hidden="true" />
-                <Cadre src={ECRANS_MISSIONS[1].src} alt={ECRANS_MISSIONS[1].alt} classe="mz2-ms-tel-arriere" exemple={false} tailles="(max-width: 900px) 190px, 420px" />
-                <Cadre src={ECRANS_MISSIONS[0].src} alt={ECRANS_MISSIONS[0].alt} classe="mz2-ms-tel-avant" exemple tailles="(max-width: 900px) 190px, 420px" />
-              </div>
+        {/* 4. TON DEVIS DEVIENT TA LISTE DE MATÉRIAUX */}
+        <section className="mz4-section mz4-liste-section" id="liste" aria-labelledby="listeTitle">
+          <div className="wrap">
+            <div className="mz4-tete">
+              <div className="mz11-pilier"><span className="mz11-num">2</span><span className="mz11-nom">Ta liste de matériaux</span></div>
+              <h2 id="listeTitle">Ton devis devient ta liste de matériaux.</h2>
+              <p>Depuis le devis de ton client, une photo ou à la voix : Mobiiz prépare ta liste, avec les quantités. Tu vérifies, tu corriges, puis elle part jusqu&apos;à 5 négoces en un envoi.</p>
             </div>
-          </section>
-        </SiMissions>
+            <SceneDevis />
+            <p className="mz4-legende">Exemple : un chantier d&apos;ardoise à Paimpol. La demande de prix est celle que reçoit le négoce.</p>
+          </div>
+        </section>
 
-        {/* « Pourquoi Mobiiz ? » (Greg, 30 octobre 2026, nuit : neutre, collectif, sans l'identité ni la photo du fondateur ;
-            son texte raccourci). Les négoces ne sont pas des adversaires : des demandes claires facilitent les échanges. */}
+        {/* 5. TON SITE PRO */}
+        <section className="mz4-section mz4-site-section" id="site" aria-labelledby="siteTitle">
+          <div className="wrap mz4-site-grille">
+            <div className="mz4-tete">
+              <div className="mz11-pilier"><span className="mz11-num">3</span><span className="mz11-nom">Ton site pro</span></div>
+              <h2 id="siteTitle">Un vrai site pour ton entreprise, fait depuis ton téléphone.</h2>
+              <p>Tes chantiers en photos, tes prestations, ta zone d&apos;intervention. Choisis un modèle, mets tes couleurs. Les demandes de devis de tes clients arrivent dans Mobiiz.</p>
+              <ul className="mz4-puces">
+                <li>
+                  <Icone id="i-check" /> Plusieurs modèles, tes couleurs
+                </li>
+                <li>
+                  <Icone id="i-check" /> Tes chantiers, avant et après
+                </li>
+                <li>
+                  <Icone id="i-check" /> Les demandes de tes clients dans tes messages
+                </li>
+              </ul>
+            </div>
+            <SitesDefilants />
+          </div>
+        </section>
+
+        {/* 6. MISSIONS ENTRE ARTISANS : BIENTÔT */}
+        <section className="mz4-section mz4-missions" id="missions" aria-labelledby="missionsTitle">
+          <div className="wrap">
+            <div className="mz4-missions-tete">
+              <div className="mz11-pilier"><span className="mz11-num">4</span><span className="mz11-nom">Missions</span></div>
+              <span className="mz4-bientot">Bientôt disponible</span>
+              <h2 id="missionsTitle">Missions entre artisans</h2>
+              <p>Mobiiz met en relation les artisans. Vous vous arrangez entre vous, contrat et assurances compris.</p>
+            </div>
+            <SceneMissions />
+            <PrevenirMissions />
+          </div>
+        </section>
+
+        {/* 7. TOUT ARRIVE AU MÊME ENDROIT */}
+        <section className="mz4-endroit" aria-labelledby="endroitTitle">
+          <div className="wrap mz4-endroit-grille">
+            <div>
+              <h2 id="endroitTitle">Tout arrive au même endroit.</h2>
+              <p>Les demandes de tes clients, les réponses de tes négoces, les nouvelles de tes groupés : dans ta messagerie Mobiiz.</p>
+            </div>
+            <SceneMessagerie />
+          </div>
+        </section>
+
+        {/* 8. POURQUOI MOBIIZ ? */}
         <section className="bridge" id="pourquoi" aria-labelledby="pourquoiTitle">
           <div className="wrap">
             <div className="bridge-content">
               <span className="label">Pourquoi Mobiiz ?</span>
               <h2 id="pourquoiTitle">
-                Un même matériau ne devrait pas être <span className="accent-underline">une surprise à chaque commande.</span>
+                Plus de volume. <span className="accent-underline">Plus de poids pour négocier.</span>
               </h2>
               <div className="histoire">
-                <p>Dans le bâtiment, on l’a tous vu : un jour, un excellent tarif grâce au volume ; le lendemain, pour quelques fournitures, des conditions très différentes. Et quand on travaille toujours avec le même fournisseur, difficile de savoir si l’on a le bon prix.</p>
-                <p>Mobiiz est né de ce constat : consulter facilement plusieurs négoces, comparer leurs propositions, et regrouper nos achats quand le volume s’y prête. Des demandes claires pour les négoces, plus de visibilité pour les artisans.</p>
+                <p>Dans le bâtiment, les volumes d&apos;achat font souvent la différence sur les prix.</p>
+                <p>Avec Mobiiz, toutes les entreprises du bâtiment peuvent unir leurs forces, quelle que soit leur taille.</p>
+                <p>En regroupant les besoins des professionnels d&apos;un même secteur, nous créons des volumes plus importants.</p>
+                <p>Et les négoces y gagnent aussi : ces volumes leur permettent de négocier plus fort auprès de leurs propres fournisseurs, pour potentiellement proposer de meilleures conditions aux artisans.</p>
+                <p>Tout le monde a intérêt à jouer collectif. Et chacun reste libre de ses achats.</p>
               </div>
               <p className="histoire-signature">Mobiiz. Plus on est, moins on paie.</p>
             </div>
           </div>
         </section>
 
-        {/* « Commence gratuitement » : un bloc compact, sans prix ; les formules se lisent sur la page Tarifs. */}
-        <section className="mz2-offre" id="offres" aria-labelledby="offreTitle">
-          <div className="wrap">
-            <div className="mz2-offre-carte">
-              <div className="mz2-offre-titre">
-                <span className="label">Sans carte bancaire</span>
-                <h2 id="offreTitle">Commence gratuitement</h2>
-              </div>
-              <div className="mz2-offre-corps">
-                <ul>
-                  {GRATUIT.map((x) => (
-                    <li key={x}>
-                      <Icone id="i-check" /> {x}
-                    </li>
-                  ))}
-                  <SiMissions>
-                    <li>
-                      <Icone id="i-check" /> Missions entre entreprises
-                    </li>
-                  </SiMissions>
-                </ul>
-                <p>Les analyses de tes devis, photos et listes sont incluses avec Pro.</p>
-              </div>
-              <Link id="offresCTA" className="btn btn-outline" href="/tarifs">
-                Voir les offres et les tarifs <Icone id="i-arrow" className="arrow" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* « Le prochain bon prix » avant les questions (Greg, 31 octobre 2026, soir). */}
+        {/* 7. LE DERNIER APPEL */}
         <section className="final-section" id="commencer" aria-labelledby="finalTitle">
           <div className="wrap">
             <div className="final-card">
-              <span className="label">Par les artisans. Pour les artisans.</span>
+              <span className="label">Par des artisans. Pour les artisans.</span>
               <h2 id="finalTitle">
-                Le prochain bon prix <span>commence ici.</span>
+                Plus on est, <span>moins on paie.</span>
               </h2>
-              <p>Inscris-toi, prépare ta première demande et consulte tes négoces. Le collectif est là quand une commande s’y prête.</p>
+              <p>Inscris-toi, ajoute ton premier besoin au groupé de ton département. Ta liste de matériaux et ton site sont là aussi.</p>
               <Link id="finalPrimaryCTA" className="btn btn-yellow" href="/commencer">
                 {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
               </Link>
-              <small>{CTA_PRINCIPAL.sous}</small>
+              <small>
+                <LigneTarifs />
+              </small>
             </div>
           </div>
         </section>
 
+        {/* 8. LES QUESTIONS */}
         <section className="faq-section" id="questions" aria-labelledby="faqTitle">
           <div className="wrap faq-layout">
             <div>
               <span className="section-kicker smallcap">On répond sans détour</span>
               <h2 id="faqTitle">Tu te poses des questions ?</h2>
-              <p className="faq-intro">Normal. Voilà l’essentiel avant de te lancer.</p>
+              <p className="faq-intro">Normal. Voilà l&apos;essentiel avant de te lancer.</p>
             </div>
             <div className="faq-list">
-              {QUESTIONS.map((x) => (
+              {questions.map((x) => (
                 <details key={x.q}>
                   <summary>{x.q}</summary>
                   <p>
@@ -478,18 +465,12 @@ export function LandingPremium() {
                     {x.lien ? (
                       <>
                         {" "}
-                        <Link href={x.lien.href}>{x.lien.label}</Link>.
+                        <Link href={x.lien.href}>{x.lien.texte}</Link>
                       </>
                     ) : null}
                   </p>
                 </details>
               ))}
-              <SiMissions>
-                <details>
-                  <summary>{QUESTION_MISSIONS.q}</summary>
-                  <p>{QUESTION_MISSIONS.r}</p>
-                </details>
-              </SiMissions>
             </div>
           </div>
         </section>
@@ -500,10 +481,11 @@ export function LandingPremium() {
           <div className="footer-flex">
             <a className="brand" href="#haut" aria-label="Mobiiz, retour en haut">
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette */}
-              <img src="/landing/v3/logo-mobiiz.png" alt="Mobiiz" width={115} height={34} loading="lazy" />
+              <img className="logo-nuit" src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={129} height={34} loading="lazy" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="logo-jour" src="/marque/logo-mobiiz-clair-334.webp" alt="" aria-hidden="true" width={129} height={34} loading="lazy" />
             </a>
-            <nav className="footer-links" aria-label="Informations et liens légaux">
-              <Link href="/tarifs">Tarifs</Link>
+            <nav className="footer-links" aria-label="Liens utiles">
               {PAGES_LEGALES.map((p) => (
                 <Link key={p.href} href={p.href}>
                   {p.label}
@@ -514,7 +496,7 @@ export function LandingPremium() {
           </div>
           <p className="footer-bottom" style={{ display: "block" }}>
             {/* Discrétion (Greg, 28 novembre 2026) : l'éditeur, son adresse et son immatriculation ne sont que dans les mentions légales. */}
-          Mobiiz · <a href="mailto:contact@mobiiz.fr">contact@mobiiz.fr</a> · <Link href="/mentions-legales">Mentions légales</Link>
+            Mobiiz · <a href="mailto:contact@mobiiz.fr">contact@mobiiz.fr</a> · <Link href="/mentions-legales">Mentions légales</Link>
           </p>
           <div className="footer-bottom">
             <span>© Mobiiz</span>
@@ -522,7 +504,7 @@ export function LandingPremium() {
           </div>
         </div>
       </footer>
-      <CtaFixePremium haut="heroPrimaryCTA" bas="finalPrimaryCTA" aussi={["collectif", "missionsCTA"]} bouton={CTA_PRINCIPAL.bouton} />
+      <CtaFixePremium haut="heroPrimaryCTA" bas="finalPrimaryCTA" aussi={["collectifCTA"]} bouton={CTA_PRINCIPAL.bouton} />
     </div>
   );
 }

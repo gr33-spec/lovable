@@ -31,7 +31,7 @@ export const carteSuggestions = (page: Page) => page.getByRole("group", { name: 
  * Passe l'étape « Suggestions » quand elle est là : coche les cases voulues (par défaut les naissances de la gouttière, ce
  * que la liste ajoutait d'office avant l'étape), puis « Continuer ».
  */
-export async function passerLesSuggestions(page: Page, cocher: readonly (string | RegExp)[] = [/^Naissances de gouttière/]) {
+export async function passerLesSuggestions(page: Page, cocher: readonly (string | RegExp)[] = [/^Naissances \(une par descente\)/]) {
   const carte = carteSuggestions(page);
   if (!(await carte.isVisible())) return;
   // Le « Continuer » automatique (`continuerQuandLesSuggestionsSOuvrent`) attend pendant qu'on coche : sinon il touchait
@@ -50,7 +50,8 @@ async function cocherEtContinuer(page: Page, carte: Locator, cocher: readonly (s
   const ventilation = carte.getByRole("checkbox", { name: /^Sortie de ventilation/ });
   if ((await ventilation.count()) > 0) {
     await expect(ventilation).toHaveCount(1);
-    await expect(carte.getByRole("checkbox", { name: SORTIE_DE_VENTILATION, exact: true })).not.toBeChecked();
+    // Greg, 11 décembre 2026 : une case dit sa quantité déjà calculée (« … 1 pièce ») après son nom.
+    await expect(carte.getByRole("checkbox", { name: new RegExp(`^${SORTIE_DE_VENTILATION.replace(/[()]/g, "\\$&")}`) })).not.toBeChecked();
   }
   for (const nom of cocher) {
     // Comme l'artisan : on touche la ligne (large), pas la case elle-même.
@@ -134,21 +135,26 @@ export async function repondreAuxQuestions(
     // Sans choix du parcours, l'artisan répond « Oui » (ses m² comprennent déjà l'égout et les coupes) : rien n'est ajouté.
     if (!voulu && question === QUESTION_EGOUT) {
       await boutons.getByRole("button", { name: "Oui", exact: true }).click();
-      await expect(reponses).toHaveCount(avant + 1);
+      await expect.poll(async () => (await reponses.count()) === avant + 1 || (await listePrete(page).first().isVisible()), { timeout: 15_000 }).toBe(true);
       continue;
     }
     // Greg, 23 novembre 2026 : « Je ne sais pas » au développé fait demander « Combien de feuilles ? » ; sans choix du
     // parcours, l'artisan dit un nombre (2), pour que la liste ait ses feuilles.
-    if (!voulu && /combien de feuilles de zinc/.test(question)) {
+    if (!voulu && /combien de feuilles/i.test(question)) {
       await boutons.getByRole("button", { name: "2", exact: true }).click();
-      await expect(reponses).toHaveCount(avant + 1);
+      await expect.poll(async () => (await reponses.count()) === avant + 1 || (await listePrete(page).first().isVisible()), { timeout: 15_000 }).toBe(true);
       continue;
     }
     // Le rampant (check UX, point 9, Greg, 8 décembre 2026) : une mesure n'est jamais devinée ; « Je ne sais pas » laisse les
     // ardoises à préciser. Sans choix du parcours, l'artisan donne la sienne (le premier bouton).
     if (!voulu && /^Longueur du rampant/.test(question)) {
-      await boutons.getByRole("button").first().click();
-      await expect(reponses).toHaveCount(avant + 1);
+      // Sans bouton chiffré (les bacs), l'artisan écrit sa mesure.
+      const chiffre = boutons.getByRole("button", { name: /\d/ });
+      if ((await chiffre.count()) > 0) await chiffre.first().click();
+      else await ecrireDansLaDiscussion(page, "6");
+      await expect
+        .poll(async () => (await reponses.count()) > avant || (await messagesMobiiz.count()) > dits || (await listePrete(page).first().isVisible()) || ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label")) !== question, { timeout: 15_000 })
+        .toBe(true);
       continue;
     }
     // La commune (Greg, 6 décembre 2026 : plus de « Je ne sais pas ») : elle ne sert qu'à la livraison ; sans choix du
@@ -195,7 +201,7 @@ export async function revenirAuxFeuilles(page: Page) {
   const voir = page.getByRole("button", { name: "Voir ma liste", exact: true });
   const boutons = boutonsDeLaQuestion(page);
   await expect(voir.or(boutons).or(page.getByRole("region", { name: "Récapitulatif" })).or(page.getByRole("region", { name: "Page des fournitures" })).first()).toBeVisible({ timeout: 120_000 });
-  if (!(await boutons.isVisible()) || !/combien de feuilles de zinc/.test((await boutons.getAttribute("aria-label")) ?? "")) return;
+  if (!(await boutons.isVisible()) || !/combien de feuilles/i.test((await boutons.getAttribute("aria-label")) ?? "")) return;
   await repondreAuxQuestions(page);
   await lancerLeCalcul(page);
 }

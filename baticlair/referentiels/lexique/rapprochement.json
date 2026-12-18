@@ -1,0 +1,769 @@
+{
+ "note": "Rapprochement du lexique avec l'existant (Greg, 12 décembre 2026). Les identifiants du lexique sont des concepts : « familles » = familles du référentiel couverture qui calculent l'article (le moteur s'en sert pour écarter une mauvaise lecture) ; « catalogue » = produits déjà au catalogue, à titre de revue. Aucun produit créé, aucune clé changée.",
+ "concepts": {
+  "ardoise_naturelle": {
+   "familles": [
+    "roof_slate"
+   ],
+   "catalogue": [
+    "couverture › Ardoises › Ardoise naturelle",
+    "couverture › Ardoises › Ardoise naturelle CUPA 10 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 13 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 17 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 3 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 4 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 5 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 6 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 7 (Cupa Pizarras)",
+    "couverture › Ardoises › Ardoise naturelle CUPA 9 (Cupa Pizarras)"
+   ]
+  },
+  "ardoise_fibrociment": {
+   "familles": [
+    "roof_slate_fc"
+   ],
+   "catalogue": [
+    "couverture › Ardoises › Ardoise fibres-ciment"
+   ]
+  },
+  "ardoise_pied": {
+   "familles": [],
+   "catalogue": []
+  },
+  "ardoise_epaufree": {
+   "familles": [],
+   "catalogue": []
+  },
+  "pureau": {
+   "familles": [],
+   "catalogue": []
+  },
+  "faux_pureau": {
+   "familles": [],
+   "catalogue": []
+  },
+  "recouvrement": {
+   "familles": [],
+   "catalogue": []
+  },
+  "doublis": {
+   "familles": [],
+   "catalogue": []
+  },
+  "crochet_cosinus": {
+   "familles": [
+    "slate_hook",
+    "slate_wind_hook"
+   ],
+   "catalogue": []
+  },
+  "crochet_ardoise": {
+   "familles": [
+    "slate_hook"
+   ],
+   "catalogue": []
+  },
+  "crochet_piquer": {
+   "familles": [
+    "slate_hook_pointe"
+   ],
+   "catalogue": []
+  },
+  "crochet_pincer": {
+   "familles": [],
+   "catalogue": []
+  },
+  "crochet_bossele": {
+   "familles": [],
+   "catalogue": []
+  },
+  "clou_ardoise": {
+   "familles": [
+    "slate_nail"
+   ],
+   "catalogue": []
+  },
+  "liteau": {
+   "familles": [
+    "batten"
+   ],
+   "catalogue": [
+    "couverture › Bois de couverture › Liteau"
+   ]
+  },
+  "contre_liteau": {
+   "familles": [
+    "batten"
+   ],
+   "catalogue": [
+    "couverture › Bois de couverture › Contre-latte"
+   ]
+  },
+  "volige": {
+   "familles": [
+    "sheathing"
+   ],
+   "catalogue": [
+    "couverture › Bois de couverture › Volige"
+   ]
+  },
+  "chevron": {
+   "familles": [],
+   "catalogue": [
+    "charpente › Bois de charpente › Chevron"
+   ]
+  },
+  "chanlatte": {
+   "familles": [],
+   "catalogue": [
+    "couverture › Bois de couverture › Chanlatte"
+   ]
+  },
+  "planche_rive": {
+   "familles": [],
+   "catalogue": [
+    "couverture › Bois de couverture › Planche de rive"
+   ]
+  },
+  "ecran_sous_toiture": {
+   "familles": [
+    "underlay"
+   ],
+   "catalogue": []
+  },
+  "hpv": {
+   "familles": [
+    "underlay"
+   ],
+   "catalogue": []
+  },
+  "rampant": {
+   "familles": [],
+   "catalogue": []
+  },
+  "versant": {
+   "familles": [],
+   "catalogue": []
+  },
+  "egout": {
+   "familles": [],
+   "catalogue": []
+  },
+  "faitage": {
+   "familles": [
+    "ridge_tile",
+    "zinc_ridge"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Faîtière angulaire",
+    "couverture › Accessoires de tuiles › Faîtière demi-ronde à sec",
+    "couverture › Accessoires de tuiles › Faîtière à emboîtement"
+   ]
+  },
+  "faitiere": {
+   "familles": [
+    "ridge_tile"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Faîtière angulaire",
+    "couverture › Accessoires de tuiles › Faîtière ventilée",
+    "couverture › Accessoires de tuiles › Faîtière à emboîtement"
+   ]
+  },
+  "arete": {
+   "familles": [
+    "hip"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Arêtier"
+   ]
+  },
+  "noue": {
+   "familles": [
+    "valley"
+   ],
+   "catalogue": [
+    "zinguerie › Bandes et pièces façonnées › Noue zinc"
+   ]
+  },
+  "rive": {
+   "familles": [
+    "verge_tile",
+    "verge_strip"
+   ],
+   "catalogue": []
+  },
+  "rive_rabat": {
+   "familles": [
+    "verge_tile"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Rive à rabat"
+   ]
+  },
+  "rive_individuelle": {
+   "familles": [
+    "verge_tile"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Tuile de rive"
+   ]
+  },
+  "pignon": {
+   "familles": [],
+   "catalogue": []
+  },
+  "croupe": {
+   "familles": [],
+   "catalogue": []
+  },
+  "brisis": {
+   "familles": [],
+   "catalogue": [
+    "zinguerie › Bandes et pièces façonnées › Membron zinc"
+   ]
+  },
+  "terrasson": {
+   "familles": [],
+   "catalogue": []
+  },
+  "pleincarre": {
+   "familles": [],
+   "catalogue": []
+  },
+  "lucarne": {
+   "familles": [],
+   "catalogue": []
+  },
+  "jouee": {
+   "familles": [],
+   "catalogue": []
+  },
+  "fenetre_toit": {
+   "familles": [
+    "roof_window"
+   ],
+   "catalogue": [
+    "couverture › Fenêtres de toit › Fenêtre de toit à projection",
+    "couverture › Fenêtres de toit › Fenêtre de toit à rotation"
+   ]
+  },
+  "raccord_fenetre": {
+   "familles": [
+    "roof_window_flashing"
+   ],
+   "catalogue": []
+  },
+  "chevetre": {
+   "familles": [],
+   "catalogue": []
+  },
+  "souche": {
+   "familles": [],
+   "catalogue": []
+  },
+  "abergement": {
+   "familles": [
+    "chimney_flashing",
+    "flashing"
+   ],
+   "catalogue": [
+    "couverture › Sorties de toit › Abergement souple pour conduit",
+    "zinguerie › Bandes et pièces façonnées › Abergement de cheminée zinc"
+   ]
+  },
+  "solin": {
+   "familles": [
+    "flashing"
+   ],
+   "catalogue": [
+    "couverture › Sorties de toit › Solin de conduit de fumée",
+    "couverture › Étanchéité › Mortier de solin",
+    "etancheite › Évacuations et relevés › Bande de solin aluminium",
+    "zinguerie › Bandes et pièces façonnées › Bande porte-solin zinc",
+    "zinguerie › Bandes et pièces façonnées › Solin zinc"
+   ]
+  },
+  "bande_solin": {
+   "familles": [
+    "zinc_strip"
+   ],
+   "catalogue": [
+    "etancheite › Membranes bitume › Bande bitume aluminium soudable",
+    "zinguerie › Bandes et pièces façonnées › Solin zinc"
+   ]
+  },
+  "porte_solin": {
+   "familles": [
+    "solin_support"
+   ],
+   "catalogue": [
+    "etancheite › Évacuations et relevés › Bande de solin aluminium",
+    "zinguerie › Bandes et pièces façonnées › Bande porte-solin zinc"
+   ]
+  },
+  "bavette": {
+   "familles": [],
+   "catalogue": [
+    "etancheite › Évacuations et relevés › Bande de solin aluminium",
+    "zinguerie › Bandes et pièces façonnées › Appui de fenêtre zinc"
+   ]
+  },
+  "larmier": {
+   "familles": [],
+   "catalogue": [
+    "couverture › Écrans et pare-vapeur › Bande d'égout ventilée",
+    "zinguerie › Bandes et pièces façonnées › Bande d'égout zinc"
+   ]
+  },
+  "bande_egout": {
+   "familles": [
+    "eaves_strip"
+   ],
+   "catalogue": [
+    "couverture › Écrans et pare-vapeur › Bande d'égout ventilée"
+   ]
+  },
+  "bande_rive": {
+   "familles": [
+    "verge_strip",
+    "zinc_strip"
+   ],
+   "catalogue": [
+    "etancheite › Étanchéité EPDM › Profil de rive aluminium pour EPDM",
+    "etancheite › Évacuations et relevés › Bande de rive aluminium pour toit plat",
+    "zinguerie › Bandes et pièces façonnées › Bande de rive zinc"
+   ]
+  },
+  "noquet": {
+   "familles": [],
+   "catalogue": [
+    "zinguerie › Bandes et pièces façonnées › Noquet zinc"
+   ]
+  },
+  "joint_debout": {
+   "familles": [
+    "standing_seam"
+   ],
+   "catalogue": [
+    "zinguerie › Zinc › Bobine de zinc"
+   ]
+  },
+  "couverture_tasseaux": {
+   "familles": [
+    "batten_seam"
+   ],
+   "catalogue": [
+    "zinguerie › Zinc › Couvre-joint zinc pour tasseaux",
+    "zinguerie › Zinc › Tasseau bois trapézoïdal"
+   ]
+  },
+  "couvre_joint": {
+   "familles": [
+    "batten_cap"
+   ],
+   "catalogue": []
+  },
+  "bac_zinc": {
+   "familles": [
+    "zinc_panel"
+   ],
+   "catalogue": []
+  },
+  "bac_acier": {
+   "familles": [
+    "steel_tray"
+   ],
+   "catalogue": [
+    "couverture › Bacs et plaques › Bac acier nervuré"
+   ]
+  },
+  "patte_fixe": {
+   "familles": [
+    "seam_clip_fixed"
+   ],
+   "catalogue": []
+  },
+  "patte_coulissante": {
+   "familles": [
+    "seam_clip_sliding"
+   ],
+   "catalogue": [
+    "zinguerie › Zinc › Patte de joint debout"
+   ]
+  },
+  "agrafure": {
+   "familles": [],
+   "catalogue": []
+  },
+  "sertissage": {
+   "familles": [],
+   "catalogue": []
+  },
+  "gouttiere": {
+   "familles": [
+    "gutter",
+    "gutter_plastic"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Gouttière demi-ronde zinc"
+   ]
+  },
+  "gouttiere_demi_ronde": {
+   "familles": [
+    "gutter"
+   ],
+   "catalogue": []
+  },
+  "gouttiere_havraise": {
+   "familles": [
+    "gutter"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Gouttière havraise zinc"
+   ]
+  },
+  "gouttiere_lyonnaise": {
+   "familles": [],
+   "catalogue": []
+  },
+  "gouttiere_nantaise": {
+   "familles": [
+    "gutter"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Gouttière nantaise zinc"
+   ]
+  },
+  "gouttiere_mouluree": {
+   "familles": [],
+   "catalogue": []
+  },
+  "gouttiere_carree": {
+   "familles": [],
+   "catalogue": [
+    "zinguerie › Gouttières › Gouttière carrée zinc"
+   ]
+  },
+  "cheneau": {
+   "familles": [
+    "box_gutter"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Chéneau zinc",
+    "zinguerie › Gouttières › Gouttière demi-ronde zinc"
+   ]
+  },
+  "developpe": {
+   "familles": [],
+   "catalogue": []
+  },
+  "crochet_gouttiere": {
+   "familles": [
+    "gutter_hook"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Crochet de gouttière"
+   ]
+  },
+  "fond_gouttiere": {
+   "familles": [
+    "gutter_end"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Talon de gouttière"
+   ]
+  },
+  "equerre_gouttiere": {
+   "familles": [
+    "gutter_angle"
+   ],
+   "catalogue": [
+    "zinguerie › Gouttières › Angle de gouttière"
+   ]
+  },
+  "naissance": {
+   "familles": [
+    "gutter_outlet"
+   ],
+   "catalogue": []
+  },
+  "moignon": {
+   "familles": [],
+   "catalogue": [
+    "zinguerie › Gouttières › Moignon à souder"
+   ]
+  },
+  "cuvette": {
+   "familles": [
+    "downpipe_hopper"
+   ],
+   "catalogue": [
+    "zinguerie › Descentes › Cuvette de descente"
+   ]
+  },
+  "boite_eau": {
+   "familles": [
+    "downpipe_hopper"
+   ],
+   "catalogue": [
+    "etancheite › Évacuations et relevés › Boîte à eau avec trop-plein",
+    "zinguerie › Descentes › Boîte à eau zinc",
+    "zinguerie › Descentes › Cuvette de descente"
+   ]
+  },
+  "jambonneau": {
+   "familles": [],
+   "catalogue": [
+    "zinguerie › Descentes › Jambonneau"
+   ]
+  },
+  "descente_ep": {
+   "familles": [
+    "downpipe"
+   ],
+   "catalogue": []
+  },
+  "coude_descente": {
+   "familles": [
+    "downpipe_elbow"
+   ],
+   "catalogue": []
+  },
+  "collier_descente": {
+   "familles": [
+    "downpipe_clamp"
+   ],
+   "catalogue": [
+    "zinguerie › Descentes › Collier de descente"
+   ]
+  },
+  "dauphin": {
+   "familles": [
+    "downpipe_shoe"
+   ],
+   "catalogue": [
+    "zinguerie › Descentes › Dauphin fonte"
+   ]
+  },
+  "crapaudine": {
+   "familles": [],
+   "catalogue": [
+    "etancheite › Évacuations et relevés › Crapaudine",
+    "zinguerie › Gouttières › Crapaudine de gouttière"
+   ]
+  },
+  "trop_plein": {
+   "familles": [],
+   "catalogue": []
+  },
+  "joint_dilatation": {
+   "familles": [
+    "gutter_expansion"
+   ],
+   "catalogue": []
+  },
+  "talon_zinc": {
+   "familles": [
+    "gutter_end"
+   ],
+   "catalogue": []
+  },
+  "tuiles_emboitement": {
+   "familles": [
+    "roof_tile"
+   ],
+   "catalogue": [
+    "couverture › Tuiles terre cuite › Tuile mécanique à emboîtement grand moule",
+    "couverture › Tuiles terre cuite › Tuile mécanique à emboîtement petit moule"
+   ]
+  },
+  "tuile_plate": {
+   "familles": [
+    "roof_tile"
+   ],
+   "catalogue": [
+    "couverture › Tuiles terre cuite › Tuile plate"
+   ]
+  },
+  "tuile_canal": {
+   "familles": [
+    "roof_tile_canal"
+   ],
+   "catalogue": [
+    "couverture › Tuiles terre cuite › Tuile canal"
+   ]
+  },
+  "tuile_chatiere": {
+   "familles": [
+    "vent_tile"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Tuile chatière",
+    "couverture › Accessoires de tuiles › Tuile de ventilation"
+   ]
+  },
+  "closoir": {
+   "familles": [
+    "ridge_closure"
+   ],
+   "catalogue": [
+    "couverture › Faîtage et ventilation › Closoir ventilé souple"
+   ]
+  },
+  "fronton": {
+   "familles": [
+    "ridge_end"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Fronton de faîtière"
+   ]
+  },
+  "about_faitiere": {
+   "familles": [
+    "ridge_end"
+   ],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › About de faîtière"
+   ]
+  },
+  "demi_tuile": {
+   "familles": [],
+   "catalogue": [
+    "couverture › Accessoires de tuiles › Demi-tuile"
+   ]
+  },
+  "fixation_tempete": {
+   "familles": [
+    "tile_clip"
+   ],
+   "catalogue": []
+  },
+  "toiture_terrasse": {
+   "familles": [],
+   "catalogue": []
+  },
+  "acrotere": {
+   "familles": [],
+   "catalogue": [
+    "etancheite › Évacuations et relevés › Bande de rive aluminium pour toit plat"
+   ]
+  },
+  "couvertine": {
+   "familles": [],
+   "catalogue": [
+    "zinguerie › Bandes et pièces façonnées › Couvertine"
+   ]
+  },
+  "releve_etanche": {
+   "familles": [],
+   "catalogue": []
+  },
+  "pare_vapeur": {
+   "familles": [],
+   "catalogue": [
+    "couverture › Écrans et pare-vapeur › Pare-vapeur",
+    "etancheite › Pare-vapeur et écrans › Film pare-vapeur polyéthylène",
+    "etancheite › Pare-vapeur et écrans › Pare-vapeur aluminium autoadhésif",
+    "etancheite › Pare-vapeur et écrans › Pare-vapeur bitume SBS soudable",
+    "etancheite › Pare-vapeur et écrans › Pare-vapeur bitume aluminium soudable"
+   ]
+  },
+  "membrane_epdm": {
+   "familles": [],
+   "catalogue": [
+    "etancheite › Étanchéité EPDM › Membrane EPDM"
+   ]
+  },
+  "bicouche": {
+   "familles": [],
+   "catalogue": []
+  },
+  "marteau_ardoisier": {
+   "familles": [],
+   "catalogue": []
+  },
+  "enclume_ardoisier": {
+   "familles": [],
+   "catalogue": []
+  },
+  "tire_clou": {
+   "familles": [],
+   "catalogue": []
+  },
+  "pince_ardoise": {
+   "familles": [],
+   "catalogue": []
+  },
+  "targette": {
+   "familles": [],
+   "catalogue": []
+  },
+  "fer_zinc": {
+   "familles": [],
+   "catalogue": []
+  },
+  "retaille": {
+   "familles": [],
+   "catalogue": []
+  },
+  "depose": {
+   "familles": [],
+   "catalogue": []
+  },
+  "pose_crochet": {
+   "familles": [],
+   "catalogue": []
+  },
+  "soudure_zinc": {
+   "familles": [
+    "solder"
+   ],
+   "catalogue": []
+  },
+  "panne_charpente": {
+   "familles": [],
+   "catalogue": [
+    "charpente › Bois de charpente › Panne"
+   ]
+  },
+  "ardoise_generique": {
+   "familles": [
+    "roof_slate"
+   ],
+   "catalogue": [
+    "couverture › Ardoises › Ardoise naturelle"
+   ]
+  },
+  "tranchis": {
+   "familles": [],
+   "catalogue": []
+  },
+  "lignolet": {
+   "familles": [],
+   "catalogue": [
+    "couverture › Ardoises › Ardoise de faîtage (lignolet)"
+   ]
+  },
+  "bardeli_svk": {
+   "familles": [],
+   "catalogue": []
+  },
+  "bardelis_rive": {
+   "familles": [],
+   "catalogue": []
+  },
+  "fendis_renvers": {
+   "familles": [],
+   "catalogue": []
+  },
+  "ruellee": {
+   "familles": [],
+   "catalogue": []
+  },
+  "etrier_gouttiere": {
+   "familles": [],
+   "catalogue": []
+  }
+ }
+}

@@ -81,8 +81,9 @@ describe("référentiel couverture", () => {
   it("règles de calcul validées par le fondateur : tracées (qui, quand) et calculées pour l'artisan", () => {
     expect(REFERENTIEL_COMPLET.products[0]!.attributes.largeur_utile!.verification.status).toBe("verified");
     // Les pointes de liteaux (Suggestion) viennent de la recherche du 20/11/2026 (DTU 40.21, Koramic), pas du fondateur.
+    // L'adhésif de l'écran (Suggestion, 14 décembre 2026) vient des fiches Edilians et Ubbink.
     // Les chatières (A-INTEGRER §1, 22 novembre 2026) viennent de la recherche (accessoires-tuiles.json), pas du fondateur.
-    for (const n of REFERENTIEL_COMPLET.workItems[0]!.needs.filter((x) => x.id !== "pointes-liteaux" && x.id !== "chatieres" && x.id !== "fixation-tuiles")) {
+    for (const n of REFERENTIEL_COMPLET.workItems[0]!.needs.filter((x) => x.id !== "pointes-liteaux" && x.id !== "chatieres" && x.id !== "fixation-tuiles" && x.id !== "adhesif-ecran")) {
       expect(n.verification).toMatchObject({ status: "verified", verifiedBy: "Fondateur (couvreur)" });
       expect(n.verification.verifiedAt).toMatch(/^2026-10-0[23]$/);
     }
@@ -323,7 +324,9 @@ describe("moteur : ouvrage → besoins → achat", () => {
 
     const { tuile: _t, ...others } = ALL_PRODUCTS;
     const missing = computeWorkItem(ref, { ...CASE, products: others });
-    expect(need(missing, "tuiles").question).toMatchObject({ kind: "choose_product", options: [{ label: "Tuiles HP10" }, { label: "Tuiles Volnay PV" }] });
+    // Référentiel sans hypothèses (`sansHypotheses`) : la question du modèle, avec les tuiles de la table relevées sur leur fiche
+    // (Greg, 12 décembre 2026), jamais la « valeur moyenne » en bouton.
+    expect(need(missing, "tuiles").question).toMatchObject({ kind: "choose_product", options: expect.arrayContaining([expect.objectContaining({ label: "Tuiles HP10" }), expect.objectContaining({ label: "Tuiles Volnay PV" }), expect.objectContaining({ label: "Tuiles Romane Sans" }), expect.objectContaining({ label: "Tuiles Alegra 10" })]) });
 
     const outside = computeWorkItem(ref, { ...CASE, params: { ...CASE.params, pureau: { value: "40", unit: "cm", origin: "artisan" } } });
     expect(need(outside, "tuiles").question).toMatchObject({ key: "param:pureau", hint: "Entre 31 et 37,6 cm." });

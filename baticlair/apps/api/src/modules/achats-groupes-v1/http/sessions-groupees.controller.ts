@@ -3,6 +3,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import { memoryStorage } from "multer";
 import { z } from "zod";
+import { TYPES_ALERTE_GROUPE } from "@baticlair/domain";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { forbidden, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
@@ -14,6 +15,7 @@ import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js"
 import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
 import { SessionsGroupeesService } from "../application/sessions-groupees.service.js";
 
+const depotBody = z.object({ depot: z.boolean() });
 const dep = z.string().trim().regex(/^(\d{2}|2A|2B|97\d)$/);
 const familleBody = z.object({ metier: z.string().min(2).max(40), nom: z.string().trim().min(2).max(60), departements: z.array(dep).min(1).max(30), rythmeJours: z.number().int().min(7).max(90), minimumArtisans: z.number().int().min(1).max(50) });
 const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional(), misEnAvant: z.boolean().optional() });
@@ -44,6 +46,27 @@ export class SessionsArtisanController {
   commande(@Tenant() t: TenantContext, @Param("id") id: string) {
     this.ag.exigerActif();
     return this.sessions.declarerCommande(t, id);
+  }
+
+  /** « Je viens chercher au dépôt » (ou « Finalement, livrez-moi ») : après le choix du négoce, jusqu'à la commande. */
+  @Post("besoins/:id/depot")
+  @HttpCode(200)
+  depot(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(depotBody)) b: z.infer<typeof depotBody>) {
+    this.ag.exigerActif();
+    return this.sessions.choisirDepot(t, id, b.depot);
+  }
+
+  /** La vignette des alertes du groupé (accueil, onglet Groupés) : une seule à la fois. */
+  @Get("alerte")
+  alerte(@Tenant() t: TenantContext) {
+    this.ag.exigerActif();
+    return this.sessions.vignette(t);
+  }
+
+  @Post("alerte/:id/fermer")
+  @HttpCode(200)
+  fermerAlerte(@Tenant() t: TenantContext, @Param("id") id: string) {
+    return this.sessions.fermerVignette(t, id);
   }
 
   @Post("besoins/:id/session-suivante")
@@ -131,6 +154,14 @@ export class SessionsAdminController {
   async detail(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string) {
     await this.pilotage.exiger(u);
     return this.sessions.adminSession(id);
+  }
+
+  /** « Envoyer les alertes du groupé maintenant » (site de test : les tâches planifiées n'y tournent pas). */
+  @Post("alertes/maintenant")
+  @HttpCode(200)
+  async alertesMaintenant(@CurrentUser() u: AuthenticatedUser) {
+    await this.pilotage.journal(u, "ags_alertes_maintenant", "alertes");
+    return this.sessions.alertesMaintenant(this.production);
   }
 
   @Post(":id/cloture")
@@ -243,5 +274,16 @@ export class CatalogueDeTestController {
     const secret = this.config.cronSecret;
     if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test catalogue");
     return this.sessions.catalogueDeTest(b.departement);
+  }
+
+  /** Une alerte du groupé, tout de suite, pour une entreprise (parcours automatiques ; jamais en ligne). */
+  @Public()
+  @Post("alerte-groupe")
+  @HttpCode(200)
+  async alerte(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ companyId: z.uuid(), departement: dep, type: z.enum(TYPES_ALERTE_GROUPE) }))) b: { companyId: string; departement: string; type: (typeof TYPES_ALERTE_GROUPE)[number] }) {
+    if (this.config.env !== "test") throw notFound("Route");
+    const secret = this.config.cronSecret;
+    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test alerte");
+    return this.sessions.alerteDEssai(b.companyId, b.departement, b.type);
   }
 }

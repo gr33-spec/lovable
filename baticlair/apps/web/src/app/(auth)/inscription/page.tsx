@@ -5,17 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 import { EcranAdresseMobiiz } from "@/components/adresse-mobiiz";
 import { ChampDepartement, ChoixMetier } from "@/components/inscription-metier";
-import { PHRASE_METIER_EN_RODAGE } from "../../../../../../packages/domain/src/inscription/essai";
+import { PHRASE_METIER_FERME } from "../../../../../../packages/domain/src/inscription/essai";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import { Button, ErrorNotice, Field, PageTitle } from "@/components/ui";
 import { VERSION_CGU } from "@/lib/legal";
 import { api, ApiError, newActionKey, setActiveCompanyId } from "@/lib/api";
 import { suivreInvitationGardee } from "@/lib/invitation-gardee";
-import { DEPARTEMENTS_INSCRIPTION, departementConnu, metierInscription, METIERS_INSCRIPTION } from "@/lib/metiers-inscription";
+import { DEPARTEMENTS_INSCRIPTION, departementConnu, metierInscription } from "@/lib/metiers-inscription";
 import { useDepartementChoisi } from "@/lib/regions/departement-choisi";
 
-/** Le métier ouvert, choisi d'office (Mobiiz se lance pour les couvreurs). */
-const METIER_PAR_DEFAUT = METIERS_INSCRIPTION.find((m) => m.ouvert)!.id;
 const CODES_DEPARTEMENTS = DEPARTEMENTS_INSCRIPTION.map((d) => d.code);
 
 /**
@@ -23,8 +21,8 @@ const CODES_DEPARTEMENTS = DEPARTEMENTS_INSCRIPTION.map((d) => d.code);
  * directement sur l'accueil, sans étape supplémentaire (onboarding court).
  *
  * L'INSCRIPTION PAR MÉTIER (Greg, 19 novembre 2026 ; RÈGLE CHANGÉE : avant, un ou plusieurs métiers au choix, tous
- * ouverts) : en haut, « Ton métier ». « Couvreur » est choisi d'office ; un autre métier entre aussi, avec le
- * message « en rodage » (RÈGLE CHANGÉE le même jour : avant, liste d'attente sans compte). Cette inscription complète
+ * ouverts) : en haut, « Ton métier ». Aucun métier n'est choisi d'office (Greg, 11 décembre 2026 ; avant : « Couvreur ») ;
+ * un métier pas encore ouvert entre aussi, avec le message « Mobiiz démarre avec les couvreurs », et la liste d'attente (RÈGLE CHANGÉE le même jour : avant, liste d'attente sans compte). Cette inscription complète
  * n'est plus liée depuis la landing (le nouvel onboarding est `/commencer`) ; elle reste servie, parcours de test compris. Le métier
  * (`?metier=`) et le département (`?departement=`, ou celui touché sur la carte d'une page régionale) arrivent déjà
  * remplis. Les comptes déjà créés ne sont pas touchés.
@@ -40,16 +38,18 @@ export default function InscriptionPage() {
 function Inscription() {
   const router = useRouter();
   const params = useSearchParams();
-  const [metier, setMetier] = useState(() => metierInscription(params.get("metier"))?.id ?? METIER_PAR_DEFAUT);
+  // Jamais de métier choisi d'office (Greg, 11 décembre 2026) : un choix explicite, ou celui de l'adresse (`?metier=`).
+  const [metier, setMetier] = useState<string>(() => metierInscription(params.get("metier"))?.id ?? "");
   // Le département : celui de l'adresse (`?departement=`), sinon celui touché sur la carte d'une page régionale (gardé sur
   // l'appareil) ; ce que l'artisan choisit dans la liste l'emporte.
   const [saisi, setDepartement] = useState<string | null>(() => departementConnu(params.get("departement"))?.code ?? null);
   const garde = useDepartementChoisi(CODES_DEPARTEMENTS);
   const departement = saisi ?? garde ?? "";
-  const choisi = metierInscription(metier)!;
+  const choisi = metierInscription(metier) ?? null;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [cgu, setCgu] = useState(false);
+  const [manqueMetier, setManqueMetier] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
   // R7 (Greg, 27 octobre 2026) : le compte créé, l'écran « Voici ton adresse Mobiiz » avant l'accueil.
   const [adresse, setAdresse] = useState(false);
@@ -60,6 +60,10 @@ function Inscription() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!choisi) {
+      setManqueMetier(true);
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const password = String(form.get("password"));
     if (password.length < 10) {
@@ -98,6 +102,8 @@ function Inscription() {
       });
       // Le parrainage (Greg, 29 novembre 2026) : arrivé par un lien d'invitation, même il y a des jours, il reste rattaché.
       setActiveCompanyId(c.id);
+      // Un métier pas encore ouvert (Greg, 11 décembre 2026) : la liste d'attente de son métier, comme le dit l'écran.
+      if (!choisi.ouvert) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
       await suivreInvitationGardee();
       setPending(false);
       setAdresse(true);
@@ -115,12 +121,23 @@ function Inscription() {
         <PageTitle>Créer un compte</PageTitle>
         <p className="text-[17px] leading-relaxed text-muted">Gratuit, sans carte bancaire. Ta liste remise au propre en deux minutes.</p>
       </div>
-      <ChoixMetier value={metier} onChange={setMetier} />
+      <ChoixMetier
+        value={metier}
+        onChange={(m) => {
+          setMetier(m);
+          setManqueMetier(false);
+        }}
+      />
+      {manqueMetier ? (
+        <p role="alert" className="text-[15px] font-semibold text-danger">
+          Choisis ton métier.
+        </p>
+      ) : null}
       {/* RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : un autre métier entre aussi, avec ce message ; avant, liste
           d'attente sans compte. */}
-      {!choisi.ouvert ? (
+      {choisi && !choisi.ouvert ? (
         <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-4 text-[15px] leading-relaxed font-semibold">
-          {PHRASE_METIER_EN_RODAGE}
+          {PHRASE_METIER_FERME}
         </p>
       ) : null}
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

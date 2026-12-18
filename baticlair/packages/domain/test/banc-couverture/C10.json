@@ -415,7 +415,7 @@
    "mots": [
     "liteau"
    ],
-   "quantite": 808,
+   "quantite": 769,
    "unite": "ml"
   },
   {
@@ -425,7 +425,7 @@
     "!clou",
     "!crochet"
    ],
-   "quantite": 3131,
+   "quantite": 2980,
    "unite": "n"
   },
   {
@@ -465,7 +465,7 @@
     "!coude",
     "!collier"
    ],
-   "quantite": 6,
+   "quantite": 3,
    "unite": "n"
   },
   {
@@ -478,5 +478,8 @@
    "ensemble": true
   }
  ],
- "suggestions": []
+ "suggestions": [
+  "clou",
+  "crochet"
+ ]
 }

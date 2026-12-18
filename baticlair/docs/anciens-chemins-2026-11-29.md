@@ -6,6 +6,10 @@ proposait des tuiles HP10 et une gouttière dév. 25 « À préciser ». C'étai
 Cause : le groupé par sessions ne s'appliquait que dans un département où une famille était déjà activée. Ailleurs (donc
 partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libre reprenait la main.
 
+## 13 décembre 2026 (nuit) : finition avant lancement
+
+- L'encadré « J'ai compris » de la liste (écran, bouton, libellé des décisions).
+
 ## Ancien supprimé (prouvé par un test)
 
 | Ancien chemin | Où | Ce qu'il contredisait | Ce qui est fait | Test |
@@ -436,3 +440,354 @@ Ancien supprimé :
 ## 9 décembre 2026 : l'ancien écran des formules
 
 - Ancien supprimé : `components/paywall.tsx` (l'écran « Ton essai est terminé » / « Limite de ta formule atteinte » / « Nos formules », les formules par nombre de chantiers, le code d'activation, et la carte « Formule · Voir les formules » du Profil). `/formules` redirige vers `/abonnement` (la fenêtre « Mobiiz Pro », `OffrePro`). « Nouveau quantitatif » ne vérifie plus une limite de chantiers (supprimée le 15 novembre 2026). Aucun prix ni règle du serveur ne change. Tests : `parcours-artisan` (« /formules » mène à l'abonnement), `recette-13-novembre`.
+
+## 9 décembre 2026 : les alertes du groupé et l'installation
+
+- Ancien supprimé : l'alerte « Une entreprise vient de rejoindre ton besoin » (`prevenirLesParticipants`), l'alerte « Plus que N jours avant la clôture » / « Dernier jour avant la clôture » (`alertesDeCloture`), la cloche « Ton offre groupée est disponible » et l'e-mail de message « Bonne nouvelle ! Mobiiz a obtenu une offre… » à la validation (`extraitOffreGroupee`). Remplacés par les cinq alertes du groupé (`alertes-groupe.ts`, `alertes-groupe.service.ts`). Tests : `achats-groupes-v1` (plus aucune alerte « ag-rejoint »), `sessions-achats-groupes` (plus d'e-mail de message à la validation).
+- Ancien supprimé : l'encart « Ajouter à l'écran d'accueil » (`install-hint.tsx`), l'invitation « Active tes notifications… » après le premier envoi (`notifications-prompt.tsx`) et l'interrupteur « Activer les notifications » du Profil (`notifications-card.tsx`), qui ne branchaient pas le téléphone ; les routes `GET/POST /v1/me/notifications` et `POST /v1/me/notifications/prompted` répondent 404 (test `notifications.test.ts`). Remplacés par la carte et la feuille d'installation, « Sur ce téléphone » et la question « Être prévenu des groupés ? » (`installation.tsx`).
+
+## Codes fondateurs à usage unique (Greg, 10 décembre 2026) : le code commun FONDATEUR supprimé
+
+- Stripe (mode test) : le code promotionnel `FONDATEUR` désactivé (0 utilisation). Aucun coupon ni code n'avait été créé en production.
+- Le paiement : `avecCode` (la case « code promotionnel » de Stripe ouverte par le lien `/abonnement?code`) n'est plus accepté
+  (400) ; plus jamais `allow_promotion_codes` au paiement.
+- Le serveur : `PROMO_FONDATEUR`, la pose de la remise « 30 % à vie » après les 6 mois (`suivrePromo`), et les appels Stripe
+  `couponsDe` / `appliquerCoupon` retirés.
+- L'admin : « Codes promo » (`/admin/promos`, `GET /v1/admin/vue/promos`, qui listait qui utilisait FONDATEUR) remplacé par
+  « Codes fondateurs » ; l'ancienne page mène à la nouvelle, l'ancienne route répond 404.
+- L'écran : la lecture de `?code` dans l'adresse (`continuerAbonnement`, `OffrePro`) retirée.
+- Tests qui le prouvent : API `admin-vue` (`promos` → 404), `codes-fondateurs` (`avecCode` refusé, « FONDATEUR » inconnu),
+  `deux-formules` (jamais la case de Stripe).
+
+## 11 décembre 2026 : accueil allégé sur téléphone, choix du métier
+
+- Ancien supprimé (téléphone seulement ; l'ordinateur ne change pas) : sur l'accueil, la grande carte « Nouveau quantitatif » (image et trois boutons), « Mon activité », « Pour bien démarrer », la grande carte « Achats groupés » (« Rejoins les couvreurs de… »), l'encart d'invitation (remplacé par une ligne vers Profil › Inviter des artisans) et l'encart d'installation avant la première liste. Tests : `accueil-premium` (téléphone : aucune de ces zones), `accueil-mes-listes`, `ux-mobile`, `accueil-groupes`.
+- Ancien supprimé : `PHRASE_METIER_EN_RODAGE` (« Mobiiz est réglé d'abord pour les couvreurs… en rodage ») et la case « Préviens-moi quand Mobiiz ouvre pour les … » de l'inscription (`/commencer`) ; « Couvreur » choisi d'office (`METIER_PAR_DEFAUT` de `/inscription`). Tests : `onboarding` (la nouvelle phrase), `couvreurs-bretagne` (aucun métier d'office), `liste-attente-invitations` (plus de case), `choix-metier`.
+## 11 décembre 2026 : propositions UX validées (liste, ligne ouverte, habitudes, dictée)
+
+- Liste : le bandeau « Quantités à vérifier », le titre visible « Ton chantier » et « C'est ce que reçoit le négoce. », les ronds d'étapes sur téléphone, la variante de barre d'envoi sur deux lignes (`?barre=deux`, `barreDeuxLignes`, `data-barre-envoi`).
+- Ligne ouverte : le titre « Modifier la quantité » ; « Modifier le nom », « Ajouter une précision », « Croquis » en simples liens.
+- Dictée : l'ancienne carte « Décris ton chantier » (consigne longue, exemple toujours affiché, micro de 64 px).
+- Tests qui le prouvent : e2e `parcours-artisan.spec.ts` (« §48.4 » : plus de « Quantités à vérifier » ni de phrase sous le titre ; « la ligne compacte » : le titre n'est plus « Modifier la quantité » ; « châtia » : plus de « Décris ton chantier au maximum »).
+
+## 11 décembre 2026 : réseaux sociaux, e-mail au client, confirmation du formulaire
+
+- Ancien supprimé : le champ « Lien de ma fiche Google » des coordonnées (il vit dans le bloc « Réseaux sociaux », même donnée).
+- Ancien supprimé : le texte « Merci, votre demande est bien partie… » et sa petite coche (remplacés par « Demande envoyée » ; tests e2e mis à jour).
+- Ancien supprimé : le slogan, le logo Mobiiz et « Gérer tes e-mails » dans l'e-mail au client d'un artisan (test `demandes-clients-notifications`).
+- Ancien supprimé : « 8 étapes » partout (9 étapes).
+
+## 11 décembre 2026 : Messages, une seule liste (Greg)
+
+- Ancien supprimé : les titres de sections « Négoces » et « Autres messages » des Reçus (et la région « Réponses des négoces ») ; la liste est une seule, triée par dernier message reçu, épinglés en haut. Test : `e2e/messagerie.spec.ts` (« une seule liste » : ni région ni titre).
+- Ancien supprimé : les jours de la semaine (« lundi ») et « hier » en minuscule dans les dates des Messages : l'heure, « Hier », puis « 30 oct. » (`dateDuFil`).
+- Ancien supprimé : les titres sur deux lignes dans les Messages (Reçus, Envoyés, Indésirables) : une ligne, coupée avec « … ».
+
+## 11 décembre 2026 : classer les réponses le moins souvent possible (Greg)
+
+- Ancien supprimé : l'écran « Réponses à classer » (`/recus`, onglet Demandes) et sa liste de cartes (une par négoce × liste, « Réponse déjà reçue », dates « 2026-10-28 ») : composant `recus.tsx` (`RecuCard`, `Classer`) retiré. L'adresse `/recus` mène à Messages filtré sur les e-mails à relier. Test : `e2e/adresse-mobiiz.spec.ts` (« R7 » : `/recus` ne montre plus « Réponses à classer » ni « Rien à classer »).
+- Ancien supprimé : la carte « Réponses à classer » de Profil › Messages, le lien « Réponses à classer » de « Mon adresse Mobiiz » (devenu « Mes messages »), et `/recus` dans l'onglet Demandes du menu.
+- Ancien supprimé : le lien « Classer ce message dans une demande » du message ouvert (remplacé par le bandeau « Cette réponse va avec quelle demande ? » dans le message).
+- Ancien supprimé : le refus « Cet e-mail est déjà rattaché à une demande. » (remplacé par « Changer de demande ») ; la réponse `items` / `etat` de `GET /v1/recus/demandes` (remplacée par `devinees` et `demandes`, une ligne par demande). Test : `apps/api/test/adresse-mobiiz.test.ts`.
+- Ancien supprimé : la notification d'un e-mail non relié vers `/recus` et celle d'une réponse vers le chantier : les deux mènent au message (`/messages/negoce/<id>`). Test : `apps/api/test/classement-reponses.test.ts`.
+- Ancien supprimé : le préfixe « À classer · » dans le titre d'une ligne de Messages (la pastille « ? » le dit).
+
+## 11 décembre 2026 (nuit) : la dictée calme (vraie dictée de Greg, V3)
+
+- Ancien supprimé : les 5 pastilles du pense-bête pendant la dictée (Surface, Pente, Matériaux, Longueurs, Commune) et leur code `apps/web/src/lib/pense-bete.ts` (fichier retiré). Pendant la dictée : le micro, l'onde, le texte qui s'écrit ; avant de parler, une ligne d'exemple grise. Test : `e2e/parcours-artisan.spec.ts` (« À la voix » et « châtia » : plus de liste « Pense-bête », le texte « Ce que tu dis » à l'écran).
+- Ancien supprimé : les questions mot par mot avant l'envoi (« Tu as dit "coup" : c'est corps, coude, couv ou croupe ? ») : `dicteeAuPropre` ne rend plus de doutes, la route `POST /v1/quantitatifs/dictee/au-propre` ne renvoie plus `doutes`, l'écran « Relis et corrige » n'a plus de boutons de mots. Tests : domaine `dictee-v3-greg` (aucun doute sur la dictée de Greg), e2e « À la voix ».
+## 11 décembre 2026 (soir) : la page du négoce, le devis PDF d'abord
+
+- Ancien supprimé : les trois boutons « Votre réponse » de la page `/chiffrer/<jeton>` ; « Je vais répondre » n'existe plus (route `POST /v1/public/chiffrer/:jeton/intention` : 404, test API `parcours-negoce`) ; le badge « Va répondre » côté artisan (suivi et fiche d'une demande) est retiré ; « J'ai besoin d'une précision » et « Je ne peux pas chiffrer » deviennent deux liens.
+- Ancien supprimé : « Disponibilité : partielle (N lignes chiffrées sur M) » (remplacé par « N article chiffré sur M ») ; « € » seul à côté d'un prix (remplacé par « € / pièce », « € / m »…) ; « u » dans la liste vue par le négoce.
+- Ancien supprimé : « chiffrez en ligne en 2 minutes » dans l'e-mail de demande, « Vous pouvez aussi chiffrer en ligne » dans la relance, « Vous chiffrez en ligne, sans compte » sur la connexion négoce et dans l'aide de l'espace négoce.
+- Tests qui le prouvent : e2e `devis-negoce.spec.ts` (« Je vais répondre » absent, route 404, plan B replié), `accueil-mes-listes.spec.ts` (« Va répondre » absent).
+
+
+## 12 décembre 2026 : les coudes de descente et l'aperçu du fournisseur (Greg)
+
+- Ancien supprimé : la ligne « Jeux de coudes » à côté de « Coudes de descente » (une fourniture qui nomme des coudes est l'emplacement « coudes » de la descente, `lesCoudesDeLaDescente`, `par-le-code.ts`) et toute question du modèle sur les « jeux de coudes » ou le « dévoiement » (elle est la question de la fiche, posée une fois). Test : domaine `coudes-de-descente` (D-2026-015 comme chez Greg : une ligne, une question, jamais « Jeux de coudes »).
+- Ancien supprimé : les boutons « Aucun », « 2 (un dévoiement) », « 4 (deux dévoiements) » de la question des coudes (remplacés par 2 · 3 · 4 et « Autre »). Test : domaine `coudes-de-descente`.
+- Ancien supprimé : dans « Ce que reçoit le fournisseur », les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF » (remplacés par les onglets « L'e-mail » · « Le PDF »). Test : e2e `parcours-artisan.spec.ts` (« §50.7 : en bas, deux boutons figés » : ces boutons n'existent plus, les onglets changent le contenu sur place).
+
+## 12 décembre 2026 : la landing publique refaite
+
+- Supprimés : `components/landing-premium.tsx`, `components/presentation-images.tsx` (« Voir Mobiiz en images »), `components/landing-missions.tsx`, `e2e/presentation-publique.spec.ts` ; le bloc « Pourquoi Mobiiz ? », la démo des 20 artisans, la section Missions de la landing, le bouton « Commencer gratuitement » (devenu « Essayer gratuitement »). Test : e2e « La page d'accueil publique » (aucun de ces textes).
+
+## 12 décembre 2026 (après-midi) : la landing revient à la version sombre, les achats groupés d'abord (Greg)
+
+- Supprimés : la landing claire du matin (`decouvrir/landing-mobiiz.css`, `components/landing-apparition.tsx`, le titre « Dis ton chantier. Mobiiz prépare ta liste de matériaux. », les sections « Trois outils, une seule appli » et « Comment ça marche » avec la dictée d'exemple, « Mobiiz démarre avec les couvreurs » en section à part, le pied « Suivez Mobiiz ») et l'image de partage du quantitatif (`public/marque/partage.png`, refaite sur le groupé). Restent supprimés : Missions, « Voir Mobiiz en images », la démo des 20 artisans. Test : e2e « La page d'accueil publique » (nouveau titre, ordre des sections).
+- Ancien supprimé (même jour) : les paliers figés après un seul allumage, remplacés par les paliers vivants (casques, compteur, prix qui descend, « Rejouer »). Test : le même parcours (20 artisans, dernier palier allumé, « Rejouer »).
+
+## 12 décembre 2026 : un fil comme Apple Mail et Outlook (Greg)
+
+- Ancien supprimé : les bulles du fil dans l'ordre chronologique, toutes ouvertes, la page qui descendait seule sur la dernière réponse (`versLaReponse`) ; remplacées par des cartes, la plus récente en haut et ouverte, les autres repliées (`fil-email.tsx`, `FilEmails`). Test : `e2e/messagerie.spec.ts` (« fil de 3 messages »).
+- Ancien supprimé : `sansCitation` et `TexteSansCitation` (« Voir le message d'avant » / « Masquer le message d'avant »), qui ne reconnaissaient qu'une ligne « Le … a écrit : » seule sur sa ligne ; remplacés par `lireEmail` (domaine `messagerie/citation.ts` : Apple Mail, Gmail, Outlook web et appli, Orange, Free) et « Afficher le message précédent ». Test : le même parcours (le bouton « Voir le message d'avant » n'existe plus) et domaine `emails-cites`.
+- Ancien supprimé : le HTML reçu aplati sans retour à la ligne pour les « div » d'Outlook (`texteDuHtml` de l'API, qui collait le texte nouveau à la citation) : l'API passe par `texteDuHtml` du domaine.
+- Ancien supprimé : les pièces jointes sous le texte, sans taille, et les logos de signature (« image001.png ») listés comme pièces jointes.
+- Ancien supprimé : « [Mobiiz] » affiché dans l'objet, la citation et l'aperçu de la liste des Messages.
+
+## 12 décembre 2026 (suite) : quantités des fiches fabricants, rampant des tuiles, commune (Greg)
+
+- Ancien supprimé : la question « Quel produit pour : tuiles ? » (et la ligne orange « Produit pour : à préciser ») quand le modèle n'est pas reconnu : la valeur moyenne des tuiles de la table, avec l'ⓘ « Valeur moyenne, modèle non reconnu » (`tuile-emboitement-moyenne`, `usual.surLaLigne`). La question du modèle posée par l'IA (`produit_tuile`) n'est plus gardée. Tests : domaine `fiches-fabricants-12-decembre`, `autre-reponse-ecrite`, `quantitatif-a-la-voix`, banc des 179 lectures.
+- Ancien supprimé : la ligne orange « Quantité à préciser » sans quantité d'un modèle écrit sous « Autre » : la ligne porte le nom écrit et se calcule avec la valeur moyenne. Test : domaine `autre-reponse-ecrite`.
+- Ancien supprimé : la question et la confirmation « Longueur du rampant » d'un toit en tuiles lu sur un devis (« Valeur par défaut à confirmer : longueur du rampant Jusqu'à 5,5 m m ») : pente de la région et pureau du fabricant, ⓘ. Test : domaine `fiches-fabricants-12-decembre`.
+- Ancien supprimé : l'unité ajoutée en double après une valeur qui la porte déjà (« 5,5 m m ») : `valeurEtUnite` partout où une hypothèse se dit (liste, « à vérifier », conversation, récapitulatif). Test : domaine `fiches-fabricants-12-decembre` (« jamais l'unité en double »).
+- Ancien supprimé : la question « ton chantier est dans quelle commune ? » quand la commune est écrite en tête du devis (« 51100 Reims ») ou lue par l'IA dans la fiche. Test : domaine `fiches-fabricants-12-decembre`.
+
+## 12 décembre 2026 (soir) : le milieu de la fourchette de la fiche fabricant (Greg)
+
+- Ancien supprimé : le pureau des tuiles pris au PLUS LONG de la fiche (`tuile.pureau_max`) et le partage du rampant en rangs entiers (`whenGiven: longueur_rampant`) ; maintenant le milieu de la fourchette des tuiles au m² de la fiche, arrondi au dixième (HP 10 : 11 au m²), sauf pureau dit. Le rampant ne change plus la liste.
+- Ancien supprimé : la phrase « Pente 45° par défaut, pureau du fabricant (rampant non dit) » ; maintenant « Pente 45° par défaut » et, sur les tuiles et les liteaux, « Moyenne de la fiche Edilians (de 9,9 à 12 au m²). Ajuste selon ton pureau. » (« Modifier » rouvre le pureau).
+- Tests : domaine `fiches-fabricants-12-decembre` (« une fourchette de la fiche : le milieu… » : rampant dit = même liste, pureau dit = la phrase s'efface), `decisions-11-decembre`, `fixation-tuiles`, `hypotheses-par-defaut`, bancs couverture (C02, C12, C15) et conversationnel (C07, C30).
+
+## 12 décembre 2026 : l'offre Pro, « Accès complet à Mobiiz » (Greg)
+
+- Supprimé : le titre « Débloque tout Mobiiz », la liste courte du panneau (« Mobiiz lit tes devis et ta voix », « Ton site en ligne », « Toutes les fonctions à venir ») et la phrase « Toujours gratuit : achats groupés et ta liste de matériaux saisie à la main ».
+- Supprimé : les listes Pro propres à la landing (« Tout le Gratuit », …) et à la page Tarifs (`TARIFS.pro.points` n'est plus affiché ; gardé dans le domaine pour ses tests). Remplacés par `CONTENU_PRO`.
+- Test : e2e « Abonnement » (`parcours-artisan.spec.ts`) vérifie qu'il ne reste ni « Débloque tout Mobiiz » ni « Toujours gratuit ».
+
+
+## 12 décembre 2026 : Missions fermée mais annoncée (Greg)
+
+- Ancien supprimé : la carte du ＋ sans tuile Mission quand Mission est éteinte (règle du 7 décembre). Maintenant la tuile reste avec « Bientôt disponible » et ouvre la fiche courte, jamais l'écran Missions. Rien d'autre ne revient : ni onglet, ni écran « Bientôt », ni bloc d'accueil, ni Missions dans l'offre Pro (test e2e « Mission éteinte », API `missions-coupees`).
+
+## 12 décembre 2026 : aucun slogan dans les e-mails (Greg)
+
+- Ancien supprimé : « Mobiiz. Plus on est, moins on paie. » en pied de tous les e-mails (`miseEnPage`) ; « Plusieurs artisans du secteur achètent ensemble. Mobiiz regroupe leurs besoins et vous demande votre meilleur prix. » (consultation d'une session groupée) ; « C'est une demande groupée : … achètent ensemble. » (demande groupée par panier) ; « Mobiiz, des artisans qui achètent ensemble. » (relance groupée) ; « … achètent ensemble » sur la page négoce d'une session. Test : `slogan-jamais-dans-les-emails`.
+## 12 décembre 2026 (soir) : deux matériaux dictés ne fusionnent jamais
+
+- Ancien supprimé : la dictée sans ponctuation lue par le code seul en UNE ligne (« Ardoise 32 22 premier choix d'Espagne j'ai besoin d'une gouttière… ») ; le test serveur qui l'attendait (« la phrase dictée reste en une ligne ») est remplacé par deux lignes. Preuve : domaine `deux-materiaux-jamais-fusionnes.test.ts`, API `assistant-ia.test.ts`.
+
+## 12 décembre 2026 : landing, refonte ciblée (liste, site, Missions bientôt)
+
+- Supprimé : la section « Et aussi, dans la même appli · Ta liste de matériaux. Ton site pro. » (`#outils`, classes `.mz3-outils`, `.mz3-outil*`, `.mz3-modeles`, `.mz3-tel-liste`), son téléphone de la liste et ses trois petits téléphones de modèles (constante `MODELES`).
+- Supprimé : l'entrée de menu « Liste et site » (`#outils`), remplacée par « Liste » (`#liste`) et « Site » (`#site`).
+- Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
+- Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».
+
+## 12 décembre 2026 : nouveau logo officiel (Greg)
+
+- Ancien supprimé (plus servi par le site) : `marque/logo-actuel-clair.png`, `marque/logo-actuel-sombre.png`, `marque/logo-clair.png`, `marque/logo-sombre.png`, `marque/logo-mono.png`, `marque/og.png`, `landing/v3/logo-mobiiz.png` ; l'ancien logo des PDF (base64) ; l'icône seule devant le nom dans l'en-tête des pages publiques (doublon des casques du nouveau logo). Gardés seulement comme pièces de test de la reconnaissance (`apps/api/test/fixtures/anciens-logos-mobiiz`). Test : `logo-mobiiz.test.ts`.
+## 12 décembre 2026 (soir) : dictée zinc réelle de Greg (Z-Greg-1)
+
+- Supprimé : toute ligne ou mention « à façonner » vers le négoce (« Sortie zinc Ø 125 à façonner », « 17 m à façonner », « façonnage : sur place »). Ce que l'artisan façonne devient des feuilles de zinc (ou une bobine) ; `sansFaconnage` nettoie désignations, précisions, bref et e-mail. Tests : API `z-greg-1-zinc` (aperçu : objet, e-mail et PDF sans « façonn »), domaine `z-greg-1`.
+- Supprimé : la question « Tes pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » quand l'artisan vient de dire qu'il façonne (sa sortie de toit) ; valeur dite avec ⓘ.
+- Supprimé : le faîtage d'un toit à un pan, le Ø de la sortie de toit reporté sur la naissance et les tubes, le dauphin non dit, « Chantier Aucun » et « Livraison à Aucun ».
+- Supprimé : la bulle « Je pars sur tes habitudes, tu confirmes ? » (et « … ces valeurs courantes, tu confirmes ? ») qui ne disait pas lesquelles, au-dessus d'une carte qui pouvait s'écraser à zéro. Maintenant : « 0,65 mm, Zinc naturel : je garde ? » (ou « Je garde ces valeurs ? »), carte toujours visible. Test : e2e « les habitudes sur UNE carte ».
+- Supprimé : les questions longues. Raccourcies à 8 mots au plus (boutons gardés) : « Le chantier est-il en situation exposée (bord de mer à moins de 5 km, île, falaise) ? » → « Exposition du chantier ? » ; « Tu vas remanier. Je te prévois des ardoises ? Si oui, combien ? » → « Combien d'ardoises à prévoir ? » ; « Pour les clous : longueur totale de tes rives (en mètres) ? » → « Longueur totale des rives ? » ; « Tes pièces pliées : en longueurs de 2 m ou de 1 m ? » → « Pièces pliées : 2 m ou 1 m ? » ; « Pour le faîtage, combien de feuilles de zinc te faut-il ? » → « Combien de feuilles pour le faîtage ? » (noue, arêtier, bande, porte-solin, cuivre, cheminée de même) ; « Faîtage zinc : tu le façonnes toi-même ou tu le commandes façonné ? » → « Pliage : faîtage zinc ? » (noue, bandes cuivre de même) ; « Abergements, solins, bandes zinc : tu les façonnes… ? » → « Pliage des pièces zinc ? » ; « Tu façonnes tes bacs toi-même, ou tu les commandes façonnés ? » → « Tu façonnes tes bacs ? » ; « Raccord de fenêtre de toit : pour tuiles, pour ardoises ou pour tuiles plates ? » → « Raccord pour quelle couverture ? » ; « Tes fenêtres de toit : séparées, côte à côte ou l'une au-dessus de l'autre ? » → « Fenêtres séparées ou ensemble ? » ; « J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? » → « Cheminée de 1 × 1 m ? » ; « Rampant de plus de 10 m : bobine profilée sur place, ou bacs en plusieurs longueurs ? » → « Rampant long : bobine ou bacs ? » ; « Crochets de gouttière : sur les chevrons ou en façade (bandeau) ? » → « Crochets : chevrons ou bandeau ? » ; « Tubes de descente en longueurs de 2 m ou de 4 m ? » → « Tubes de 2 m ou 4 m ? » ; « Toit à un pan ou à deux pans ? » → « Un pan ou deux ? » ; « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? » → « Devis 11 cm, calcul 14 cm : lequel ? » ; « Ta sortie de toit : tu la façonnes ? » → « Tu façonnes ta sortie ? ». Test : domaine `z-greg-1` (« QUESTIONS DE 8 MOTS AU PLUS » : toutes les questions de la fiche couverture).
+
+## 12 décembre 2026 : l'exemple de demande de prix en grand, sans fichier PDF (landing)
+
+- Règle changée : avant, l'image du PDF et « Voir le PDF en entier » ouvraient le fichier `exemple-demande-de-prix.pdf` (téléchargeable, on quittait la landing) → un aperçu en image par-dessus la landing (`ApercuPdf`), fermé par ✕, un toucher à côté, Échap ou le retour.
+- Supprimé : le fichier `public/landing/v4/exemple-demande-de-prix.pdf` (l'adresse répond 404), les deux liens vers lui, le bouton « Voir le PDF en entier ».
+- Test : `scripts/landing-coup-de-main.test.mjs` (aucun lien `.pdf`, fichier absent), e2e « La page d'accueil publique » (ouverture, fermeture de quatre façons, l'adresse ne change pas, l'ancien PDF en 404).
+## 12 décembre 2026 : un message ouvert, la barre d'Apple Mail et d'Outlook
+
+- Supprimé : le menu du bas pendant la lecture d'un message de négoce ou de client sur téléphone (`/messages/negoce/…`, `/messages/site/…`) : la barre Supprimer · Archiver · Répondre · Transférer prend sa place.
+- Supprimé : la carte « Répondre à … » avec son grand titre, remplacée par la zone de réponse « À : … » (curseur placé par « Répondre », pièce jointe possible).
+- Supprimé : le lien « Signaler comme indésirable » en bas du message (il est dans « ··· », avec Épingler et Marquer comme non lu).
+- Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
+- Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
+- Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
+- Suite (Greg, 12 décembre 2026) : l'ancien logo dans les captures de l'appli de la landing (`landing/v4/ecran-groupe`, `-ajout`, `-fiche`, 420 et 720) et dans le téléphone de l'image de partage (`marque/partage.png`) remplacé par le nouveau, à la même hauteur (voile sombre de la feuille reproduit). Les autres images de la landing (captures de liste, PDF, sites d'artisans) ne montrent aucun logo Mobiiz.
+
+## 12 décembre 2026 : l'exemple « Ta liste de matériaux » de la landing
+
+- Ancien supprimé : « 500 crochets » (crochets à pointe), « 4 longueurs de 4 m » (gouttière), le compteur « 0 articles » sous des lignes visibles, les anciennes images du PDF d'exemple (`public/landing/v4/pdf-demande-*`, remplacées par la version aux mêmes quantités que la liste). Vérifié par `scripts/landing-coup-de-main.test.mjs` et l'e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : le PDF entre dans l'animation de la landing
+
+- Ancien supprimé : la liste sombre « Ta liste de matériaux » de l'animation (remplacée par la demande de prix qui se construit), le PDF fixe en image sous la scène, le bouton « Voir en grand » et son aperçu par-dessus la page (`ApercuPdf`), les images `public/landing/v4/pdf-demande-640.webp`, `-1100.webp` et `-page-1240.webp`, la phrase « Les lignes de la liste sont celles du vrai PDF… ». Vérifié par `scripts/landing-coup-de-main.test.mjs` (aucune trace dans le code, fichiers absents) et l'e2e « La page d'accueil publique » (aucun bouton « Voir en grand », images en 404).
+
+
+## 12 décembre 2026 : l'animation de la landing en caméra continue
+
+- Ancien supprimé : `ListeAnimee` et ses constantes (`landing-sections.tsx`), le zoom CSS par étapes (scale 1,2 sur une feuille en `cqw`), le flash des cellules (`@keyframes mz4-ligne-lue`) et toutes les anciennes règles `.mz4-liste-anim`, `.mz4-cadre`, `.mz4-feuille`, `.mz4-fleche`, `.mz4-mesure` de `premium.css`, la barre « Demande de prix · PDF » (devenue « Du devis à la demande de prix »). Le test `landing-coup-de-main` vérifie que `ListeAnimee` n'existe plus.
+- Suite (Greg, 12 décembre 2026, icône A) : l'ancienne icône d'appli (favicon, icon-192, icon-512, maskable, apple-touch-icon, `marque/icone-1024.png`) et la pastille « casques jaunes sur noir » du pied des sites remplacées par les casques noirs sur jaune ; l'ancien script des icônes (il lisait `src/app/icon.svg`, supprimé depuis) réécrit.
+- Correction (Greg, 12 décembre 2026) : l'icône aux casques noirs sur jaune est retirée (favicon, écran d'accueil, ronde, pastille du pied des sites) ; l'icône d'origine revient à l'identique. Le nouveau logo reste.
+
+
+## 12 décembre 2026 : les prix seulement dans le menu de la landing
+
+- Ancien supprimé : la section « Les prix » de la landing (`#prix`, cartes Gratuit et Pro) et ses styles (`mz2-offre`, `mz3-formule`, `mz3-prix`, `mz3-pro`, `mz3-points`, `mz3-garantie`, `mz3-metiers`…), la lecture des prix pour la landing (`lirePrixLanding`, `PrixLanding`), le lien « Voir les prix » sous le bouton du haut, les montants de la réponse « Combien ça coûte ? », le lien « Tarifs » du pied de la landing, les `Offer` des données structurées (`offres` de `donneesOrganisation`). Le test e2e vérifie qu'il ne reste qu'un lien vers /tarifs, celui du menu.
+
+- Suite (12 décembre 2026) : ancien supprimé : « Gratuit, sans carte bancaire. » sans lien sous les deux « Essayer gratuitement » (devenu « Gratuit pour commencer, sans carte bancaire · Voir les tarifs »), « Les prix sont dans le menu, sous « Prix ». » dans la FAQ (devenu un lien « Voir les tarifs »).
+
+## 12 décembre 2026 : « Ton site pro », la scène moderne
+
+- Ancien supprimé : l'ordinateur portable de la landing (`.mz4-ordi`, `.mz4-ordi-cadre`, `.mz4-ordi-barre`, `.mz4-ordi-ecran`, `.mz4-ordi-pied`, `.mz4-ecrans`) et le téléphone posé à droite (`.mz4-tel`, `.mz4-tel-ecran`), remplacés par la scène `.mz6-…` (grand écran à bord fin derrière, téléphone devant à gauche).
+
+## 12 décembre 2026 : landing, scène du site premium et devis 2e version
+
+- La scène du devis filmée par une caméra (zoom / dézoom, `.mz5-*`, miniatures volantes, `.mz4-demande-barre`, « Réf. CH-… », pied « Merci d'envoyer… ») : remplacée par la scène côte à côte (`.mz8-*`).
+- L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».
+- « Ton site pro » (même jour, dossier « MOBIIZ_Animation ») : le fond ivoire de la section, le cadre noir arrondi de la scène, `.mz6-lueur`, la notification dans le téléphone (`.mz7-notif`, `NOTIF_SUR`) : remplacés par la section noire, l'entrée au défilement et la carte `.mz7-carte`. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : groupé, toujours une livraison (Greg)
+
+- Ancien supprimé : les boutons « Livré sur chantier / Retrait au dépôt » (écran « Vérifie et valide » et ajout rapide), le message « Il manque livraison ou retrait », le champ libre « Lieu de livraison / de retrait (privé) » (`ag-lieu-prive.tsx` supprimé), la publication en « retrait » (refusée par le serveur), la case négoce « Retrait au dépôt possible » et le champ unique « Frais par livraison sur chantier » (remplacé par un prix par code postal). Données d'avant gardées lisibles. Tests : `sessions-achats-groupes` (« retrait » refusé à la publication), parcours `e2e-ag-v1`.
+
+- « Ton site pro », suite (même jour, d'après l'animation de Greg) : la carte « Nouvelle demande de devis » (`.mz7-carte`) et les appareils de biais : remplacés par l'ordinateur de face et le téléphone droit, entrée avec flou de vitesse. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
+
+- Ancien supprimé : le retard du téléphone sur l'ordinateur (`RETARD_TEL`, 380 ms) ; Horizon en premier modèle du défilé (Original passe en premier).
+
+## 12 décembre 2026 : animation « devis → liste » sur téléphone
+
+- Ancien supprimé (téléphone seulement) : l'en-tête de la demande de prix animée (logo, entreprise, titre, chantier) et « Le chantier en bref ».
+
+## 12 décembre 2026 (nuit) : retour terrain de Greg, dictée zinc et liste
+
+- Supprimé : le bouton « Calculer ma liste » : dès que tout est répondu, le calcul part seul (« Relancer le calcul » seulement après un refus du serveur).
+- Supprimé : « Je réfléchis… » figé (discussion des questions, assistant de la liste) : trois points qui respirent et des phrases qui défilent (`Reflexion`).
+- Supprimé : l'écran récapitulatif après le calcul (`RecapScreen`) avec les réglages pièce par pièce (« Ton choix vaut pour tout le devis. Tu peux le changer pour une pièce : », « À agrafe / À pointe », « 2 m / 1 m », « Je façonne / Je commande façonné ») et « Voir ma liste » : on arrive directement sur la liste.
+- Supprimé : la question « Teinte ? » (avec « Au choix du fournisseur ») sur un article en zinc : zinc naturel par défaut, une couleur dite reste dans le nom.
+- Supprimé : la question « Longueur ? » des crochets d'ardoise quand la longueur est écrite en centimètres (« longueur 9 cm »).
+- Supprimé : « Il me manque X précisions » et les questions du document reposées par l'assistant après la liste ; l'assistant ne s'ouvre plus tout seul après une lecture.
+- Supprimé : « J'ai lu ton devis. Il me manque quelques infos pour ta commande. » et « Il me manque N infos …, ensuite ta liste. » avant une question.
+- Supprimé : une valeur par défaut (espacement des crochets…) posée en question après la carte des valeurs courantes ; la relecture IA ne rouvre plus une donnée « jamais demandée » ou par défaut.
+- Supprimé : la grande carte « Ton chantier n'est pas pressé ? … tu compares et tu choisis » en haut de la liste : une étiquette « Dispo en groupé » sur les lignes concernées.
+- Supprimé : le bandeau jaune « Liste préparée à partir de ton devis… » (une petite ligne grise avec ⓘ, qui se ferme), le bouton « ? » à côté de « Fournitures », les valeurs à droite des postes de « Calcul proposé » (sauf un compte de pièces).
+- Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
+- Supprimé : la ligne orange « Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier » sur la gouttière, et « Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm » sur la bobine : ⓘ seule.
+- Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).
+## 12 décembre 2026 : Missions et messagerie animées (landing)
+
+Ancien supprimé :
+- la liste fixe des deux cartes Missions (`ul.mz4-missions-cartes`) et ses styles ;
+- la boîte de messages fixe de « Tout arrive au même endroit » (`ul.mz4-boite`, `.mz4-pastille`) et ses styles ;
+- le fond brun-noir #0C0A08 de la section Missions (remplacé par #0B0B0C).
+Vérifié : plus aucune référence à ces classes dans `apps/web/src` ni dans les tests.
+
+## 12 décembre 2026 : le haut de page en « couteau suisse » (landing)
+
+Ancien supprimé :
+- les deux téléphones fixes du haut de page (`mz3-hero-tels`, `mz3-tel-arriere`, `mz3-tel-avant`) et leurs styles ; l'écran « ajouter au groupé » n'y figure plus (il reste dans « comment ça marche ») ;
+- le halo et la bande jaune derrière ces téléphones sur la landing (remplacés par un halo atténué).
+Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/src` ni dans les tests.
+
+## 12 décembre 2026 : les pastilles sous le haut de la landing
+
+- Ancien supprimé : les quatre pastilles « Ce que fait Mobiiz » sous le bouton du haut (doublons des cartes du visuel), `PILIERS`, `.mz4-pastilles`, `.mz4-bientot-mini`, l'icône `i-case`. Le test vérifie que cette navigation n'existe plus.
+- 12 décembre 2026 (soir) : la scène du haut de la landing ne joue plus au chargement ; l'ancien placement sur téléphone (`display:contents`, `order`, 400 px au plus) est supprimé.
+
+## 12 décembre 2026 : photos dans les cartes Missions de la landing
+
+- Ancien supprimé : le grand pictogramme jaune seul en haut des deux cartes « Je suis disponible » et « Besoin de renfort » (`.mz9-visuel` en tête de carte). Il reste en petit, posé sur la photo.
+## 12 décembre 2026 : lexique couverture / zinguerie
+
+Ancien supprimé :
+- « jambonneau », « jambonneaux » comme mots de la cuvette de descente (`roofing.ts`, famille `downpipe_hopper`).
+- « jambon » rangé en cuvette sans condition : remplacé par la résolution par poste (indice → ⓘ, sans indice → question oui / non).
+- La ligne « Finalement N m » d'une correction dite, et la seconde mesure perdue de deux mentions du même ouvrage (dictée).
+- Le remplacement d'un mot du lexique par le correcteur d'orthographe (« porc » → « porte », « je veux » → « Velux »).
+Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemins ne sont plus atteignables).
+
+## 12 décembre 2026 : numéros des parties de la landing
+
+- Ancien supprimé : les étiquettes en capitales « Ta liste de matériaux » et « Ton site pro » (`span.label`), remplacées par « 2 · Ta liste de matériaux » et « 3 · Ton site pro ».
+
+## 12 décembre 2026 : le téléphone de la messagerie (landing)
+
+Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au même endroit » (triangle et batterie vide en CSS), la seconde ligne grise de la liste. Remplacés par la barre d'état complète et la barre du bas de l'appli.
+
+## 12 décembre 2026 (nuit) : la liste comme une liste de courses
+
+- Ancien supprimé : le formulaire « Ajouter un article » à 4 cases (nom, quantité, unité, précision) sur la liste d'un quantitatif ; remplacé par une seule case (texte ou voix) qui passe par la fiche chantier. Le formulaire reste seulement pour une liste sans quantitatif (ancien chantier, partenaire). Test : e2e « la liste comme une liste de courses ».
+
+## 12 décembre 2026 (nuit) : une lecture IA ne repart jamais en silence
+
+- Ancien supprimé : le repli silencieux d'une liste de lignes (saisie à la main, partenaire, banc) sur les lignes brutes quand la lecture IA échouait ou rendait un autre nombre de lignes (`takeoff.service.ts`, `fromLines`). Remplacé par : lecture recalée sur les lignes envoyées (`lectureRecaleeSurLesLignes`), sinon un nouvel essai, puis le message « liste_non_lue » à l'artisan et l'alerte « Lecture de devis échouée » ; rien n'est créé. Test : `apps/api/test/lecture-jamais-en-silence.test.ts` (deux échecs = 502, aucune liste créée).
+- Ancien supprimé : la lecture des devis, le repérage des métiers et le scan d'une liste qui partaient sans regarder `BUDGET_IA_JOUR`, et un budget vérifié seulement après coup (`VeilleBudgetIa.autorise()` sans estimation). Remplacés par une vérification du coût probable AVANT chaque appel (`autorise(tâche)`, `LecteurSousBudget`, `ListeurSousBudget`).
+
+## 12 décembre 2026 (nuit) : recette de lancement du quantitatif
+
+- Ancien supprimé : le second raccord de Velux, quand le devis écrivait « Raccord ardoise » à côté de la fenêtre (la ligne écrite et le raccord calculé partaient tous les deux ; « Raccord ardoise CK02 » était même rangé sur les ardoises avec des crochets). Test : `recette-lancement-12-decembre.test.ts`.
+- Ancien supprimé : la question « … : un paquet fait combien de m² ? » pour du zinc, des liteaux, des tuiles ou des ardoises (`parRouleaux`).
+- Ancien supprimé : le compte des tuiles plates avec la moyenne des tuiles à emboîtement.
+- Ancien supprimé : le modèle et la matière de la gouttière retirés de la désignation quand ils étaient lus au devis (« Gouttière dév. 40 », « Naissances dév. 33 Ø80 »).
+
+## 13 décembre 2026 : corrections de la recette de lancement
+
+- Ancien supprimé : le blocage de l'envoi par les lignes à vérifier (« Règle d'abord N lignes orange ») : un point à vérifier se ferme d'un toucher (« C'est bon ») ou s'envoie tel quel (« Tout est bon, envoyer »).
+- Ancien supprimé : la question de l'exposition (Protégé / Normal / Exposé) : site exposé par défaut, ⓘ modifiable.
+- Ancien supprimé : les questions « Pente du toit ? », « Longueur du rampant ? » et « Agrafe ou pointe ? » sur un toit d'ardoise : 45° (Bretagne), jusqu'à 5,5 m, à agrafe avec 1 crochet à pointe pour 5, chacun en ⓘ modifiable.
+- Ancien supprimé : la question de la teinte d'une ardoise naturelle.
+- Ancien supprimé : la bulle des notes du modèle en haut de la liste (« Page 3 : seulement la mention Bon pour accord… ») ; les avertissements du code (amiante, pente) restent.
+- Ancien supprimé : le nom « Nouveau chantier » d'un devis sans commune : « Chantier du 13 déc. ».
+- Ancien supprimé : la tuile plate partie « à chiffrer » (`laTuilePlate`) : comptée avec la fiche Edilians 17×27.
+- Ancien supprimé : « Ardoises fibres-ciment : quel format ? » quand le format est écrit (formats courants ajoutés à la fiche), et « Crochets antivent d'antivent ».
+- Ancien supprimé : des faîtières pour « Faîtage de lucarne zinc », « Ardoises · 8 ml » pour « Bardelis ardoise en rive », et des tubes de descente refusés « au mètre » quand le devis dit le nombre et la hauteur.
+- Ancien supprimé : les cases vides « Quantité / Unité / OK » sans titre dans une ligne ouverte ; les boutons de moins de 44 px dans le quantitatif.
+Tests : `recette-lancement-12-decembre.test.ts` (R16, R20, R23), `faux-couvreur-r3.test.ts`, `reprise-4-decembre.test.ts`.
+
+## 13 décembre 2026 : avertir sans imposer (pente faible pour le format d'ardoise)
+
+- Ancien supprimé : « Pente du toit trop faible pour cet ouvrage (minimum 24.23 °) » sur l'ardoise (l'ouvrage n'était pas calculé) ; un seuil encore dit ailleurs s'écrit sans décimale.
+- Ancien supprimé : le contrôle final `pente_format` et sa carte « À régler avant l'envoi : À 20°, « Ardoises 32×22 » ne se pose pas : il faut 25° au moins. Quelle est la pente du toit ? » (30° / 35° / 45°).
+- Ancien supprimé : les crochets « Calcul impossible tant que « ardoises » n'est pas calculé » affichés en m² dans « À valider ».
+- Ancien supprimé : la question de format hors table Cupa sans « je garde », et l'ardoise non calculée quand aucun autre format n'était admis.
+Tests : `hypotheses-par-defaut.test.ts` (table de recouvrement), `banc-conversationnel.test.ts` (« une pente faible pour le format n'est plus un blocage »), e2e « le contrôle avant l'envoi » (`parcours-artisan.spec.ts`).
+
+## 13 décembre 2026 (suite) : correction de Greg, 4 questions au plus, après l'envoi
+
+- Ancien supprimé : la question « Quel pureau pour tes ardoises ? » (pente hors table) et son bouton ; l'oubli du pureau répondu quand la pente change (`reponsesHorsTableAOublier`). Test : domaine `hypotheses-par-defaut`, e2e « avertir sans imposer ».
+- Ancien supprimé : « Tes arêtiers : en ardoise ou en zinc ? », « Arêtier à 2 ou 3 biaises ? » (sauf arêtier dit en ardoise) et « Arêtier zinc : bande de 25 ou de 33 ? » quand rien n'est dit. Test : domaine `quatre-questions-gros-toits`.
+- Ancien supprimé : la ligne « Complète » d'une « réfection complète » dictée et sa question « un paquet fait combien de m² ? ». Test : domaine `quatre-questions-gros-toits`.
+- Ancien supprimé : le bloc « À valider avant l'envoi » sur une liste déjà envoyée ; à la place « N articles pas encore envoyés ». Test : e2e « après l'envoi, ce qui n'est pas parti se voit ».
+- Ancien supprimé : l'alerte « Pente faible » mêlée au « C'est bon » des valeurs par défaut de la ligne (un seul bouton pour tout) : elle a son encadré orange et son propre « J'ai compris » (`alerte:<ligne>`), qui ne règle qu'elle. Test : e2e « avertir sans imposer ».
+- Ancien supprimé : une fourniture écrite SANS quantité qu'oubliait la lecture IA, repliée en « ligne sans fourniture » : seule une ligne d'en-tête (« Chantier : … », « Total », « Réf. ») y va ; une fourniture reste « à préciser ». Test : domaine `lecture-recalee`.
+- Ancien supprimé : « Toute la liste est partie. » quand une ligne à préciser n'était pas encore envoyée. Test : e2e « après l'envoi, ce qui n'est pas parti se voit ».
+- Ancien supprimé : des tubes de descente à la hauteur écrite au devis (« 2 tubes de 3 m ») et des tubes PVC en longueurs de 2 m : zinc en 2 m, PVC en 4 m. Tests : domaine `devis-d2026-020`, `recette-lancement-12-decembre`, `coudes-de-descente`.
+
+## Négoces : prévenir, revenir, se désinscrire (Greg, 13 décembre 2026)
+
+- Ancien supprimé : le bouton « L'appeler » et le SMS sans lien (« Salut, je t'envoie ma demande de prix par Mobiiz, tu vas recevoir un mail de …, c'est bien moi. ») de « Préviens ton négoce » ; à la place « Envoyer le lien par SMS » (lien direct de réponse), « Je l'ai déjà prévenu », « Passer ». Tests : API `adresse-mobiiz` (« le SMS … porte le lien direct »), e2e `adresse-mobiiz.spec.ts`.
+- Ancien supprimé : le branchement de l'adresse Mobiiz dans le SMS (`brancherAdresseEnvoi`).
+- Ancien supprimé : la carte « Créer mon compte négoce » après une réponse (inscription complète : SIRET, dépôts, paliers) ; à la place « Recevoir les prochaines demandes des artisans de votre secteur ? » en un geste. La page `/negoce/rejoindre` reste pour l'invitation de l'e-mail. Tests : API `demande-perso-recentrage`, e2e `devis-negoce.spec.ts`.
+- Ancien supprimé : le lien « Gérer vos e-mails » vers `/compte` (la page de l'ARTISAN) dans les e-mails aux négoces ; à la place leur vrai lien « Ne plus recevoir ces e-mails » (désabonnement s'ils sont inscrits, opposition sinon), aussi dans l'en-tête List-Unsubscribe. Test : API `demande-perso-recentrage`.
+
+## 13 décembre 2026 (soir) : Mobiiz ne vérifie pas le chantier
+
+Ancien supprimé :
+- L'alerte « Pente faible pour ce format : vérifie les règles de pose. » et son « J'ai compris » (plus aucune source dans le moteur ; test `hypotheses-par-defaut` : zéro alerte ; e2e « ardoise 32×22 à 20° »).
+- L'avertissement « Pente … : sous le minimum courant de l'ardoise fibres-ciment (NF DTU 40.13) » (test `z-greg-1`).
+- La question « Le devis dit X cm, le calcul donne Y cm. Je garde lequel ? » (contrôle éteint ; tests `valeurs-par-defaut-region`, `devis-d2026-020`, `commande-claire-negoce`).
+- La question « Ton chantier est où ? » en fin de discussion (test `decisions-greg-5-decembre`).
+- Les questions « Développé de la bande zinc ? » sur les rives, bandes et porte-solin (test `faux-couvreur-r3`).
+- Le défaut « arêtiers en zinc » du matin (test `quatre-questions-gros-toits`).
+
+## Nouveau quantitatif, trois choix (Greg, 13 décembre 2026)
+
+- Ancien supprimé : la carte « Mobiiz m'aide » de l'écran « Nouveau quantitatif » (son contenu passe dans « Déposer mon devis ») et le paragraphe « Tu peux changer en cours de route… ». L'adresse `?mode=assistant` reste (assistant ouvert depuis la liste). Test : e2e `nouveau-quantitatif-choix.spec.ts`.
+
+## Ajout à la main, fiche d'une ligne, dictée losangée 40×40 (Greg, 13 décembre 2026)
+
+- Ancien supprimé : la case unique « Ex. : 2 boîtes de crochets » d'« Ajouter un article », son micro et sa lecture par le code (`articleEcrit`) ; remplacés par Article, Quantité, l'unité en boutons et « Enregistrer » (`FormulaireArticle`). Test : e2e « la liste comme une liste de courses ».
+- Ancien supprimé : dans la fiche d'une ligne, le « − / + » (`Stepper`), le formulaire « Pas encore de quantité » et son « OK » (`QuantiteManquante`), « Modifier le nom » (case à part), « Ajouter une précision », « Croquis » (joindre et retirer un croquis depuis la ligne) ; remplacés par `EditeurDeLigne` (nom, quantité, unité) et un seul « Enregistrer ». Test : e2e « § 41.4 », recette 13 novembre (B9).
+- Ancien supprimé : la croix de la ligne ouverte (le crayon devenait ✕ au-dessus du voile) ; seule la croix de la fiche reste. Test : e2e « Fermer la ligne » absent.
+- Ancien supprimé : les clous et les crochets d'antivent de l'ardoise fibres-ciment ajoutés d'office (12 décembre) ; ils sont en Suggestions, déjà calculés. Tests : domaine `dictee-losange-40x40`, `etape-suggestions`, banc C10.
+- Ancien supprimé : le contrôle « m² / pièces » et le refus « Le fournisseur proposera pour cette mesure » sur une ligne écrite ou corrigée par l'artisan. Test : domaine `dictee-losange-40x40` (ajout à la main).
+
+## 14 décembre 2026 : une réponse vaut pour tout le chantier, grand nettoyage du quantitatif
+
+- Ancien supprimé : une donnée de groupe (le rampant, la couverture des fenêtres) reposée sous sa clé simple après « Je ne sais pas » ; une question n'est jamais posée deux fois (`ecranDeLecture`, filtre final). Tests : domaine `jamais-deux-fois-je-ne-sais-pas`, e2e « le rampant se demande une seule fois ».
+- Ancien supprimé : la réponse à « c'est quoi ? » (mot inconnu) refusée par le serveur, la question reposée sans fin ; elle est reçue, retenue pour l'entreprise, jamais reposée. Test : API `mot-inconnu-jamais-redemande`.
+- Ancien supprimé : « crochets inox 15 cm, crochets cosinus » en deux lignes ; une seule (« Crochets cosinus inox 15 cm »). Tests : domaine `dictee-losange-40x40`.
+- Ancien supprimé (assistant de la liste) : les questions « du document » et du chantier (`questionsDuDocument`, `questionsAssistant`, `reponsesLibres`, `resumeReponses`, `messageOuverture`, `texteQuestionLigne`), la bulle de question active et « Passer », l'ouverture automatique une fois par liste (`assistantDejaOuvert`, `marquerAssistantOuvert`, clés `mobiiz-assistant-vu`, `mobiiz-assistant-auto`) : plus appelées depuis le 12 décembre. Test : domaine `assistant-mobiiz`, e2e « Après la photo d'une liste ».
+- Ancien supprimé (code mort, jamais appelé) : `lignesDeLaDictee`, `faitsDeLaCommune`, `catalogueDuConcept`, `ficheLignes`, `motsDuCouvreur`, `MAX_SUGGESTIONS`, `COMMON_SUPPLY`, `jetonsEstimesAssistant`, `splitChunk`, `mergeChunkLines`, les schémas JSON en double `comprehensionWireSchema` et `interpretationWireSchema` (le serveur a les siens), le composant `EditableName` (renommer le chantier, remplacé depuis longtemps).
+
+## 14 décembre 2026 (suite) : l'ancien groupé dans le moteur
+
+Accord de Greg (« supprime-le, avec ses tests, l'historique Git suffit »). Supprimé de `packages/domain` : les fichiers `groupe/conversation-ag-v1.ts`, `groupe/cout-total-livre.ts`, `groupe/suivi-des-demandes.ts` ; dans `achat-groupe`, `achat-groupe-panier`, `cap-22-octobre`, `commande-du-mois`, `negocie`, `regroupements`, `achats-groupes-v1`, `espace-negoce`, `demande`, `groupe`, `notifications`, `multimetier`, `offre-artisan`, `reference-stricte`, tout ce que ni le serveur ni le site n'appelaient (357 fonctions, constantes et types). Tests supprimés avec eux : `achat-groupe`, `achat-groupe-panier`, `cap-22-octobre`, `commande-du-mois`, `negocie-humain`, `recentrage-25-octobre`, `conversation-ag-v1`, `cout-total-livre`, `suivi-des-demandes`, `quantites-reunies`, `groupe-demande`, `groupe-notifications`, et les cas de l'ancien code dans `achats-groupes-v1`, `espace-negoce`, `groupe-donnees`, `multimetier-negoces`, `coeur-metier-ecarts`. Preuve : le serveur et le site compilent sans elles ; suite complète verte.
+
+## 15 décembre 2026 : achats groupés, comprendre et suivre
+
+Ancien supprimé :
+- Le repli « Comment ça marche ? » en bas de la page Groupés (« Tu mets ta quantité… ») : remplacé par le plein écran et le ⓘ.
+- Le texte du repli de la fiche (« n'en retient qu'un seul ») : remplacé par les 4 étapes.
+- L'aide « groupe » (« Chantier signé », « Devis en attente ») de `lib/aide.ts` : retirée, remplacée dans Profil › Aide par les 4 étapes.
+- La pastille « Groupé du … » sans état sur la carte : remplacée par l'état et la prochaine étape.
+Tests : `e2e-ag-v1/achats-groupes-v1.spec.ts` (plus de repli), `sessions-groupees.spec.ts`.

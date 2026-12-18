@@ -44,16 +44,18 @@ describe("valeurs par défaut logiques, réglées par région", () => {
     expect(ligne(apres, /^Ardoises/).quantity).not.toBe(ligne(avant, /^Ardoises/).quantity);
   });
 
-  it("le pureau ne se tire jamais du crochet ; un crochet écrit incohérent fait UNE question", () => {
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie pas le chantier ») : avant, « Le devis dit 13 cm, le
+  // calcul donne 10 cm. Je garde lequel ? » → le crochet écrit est pris tel quel, sans question.
+  // RÈGLE CHANGÉE (Greg, 14 décembre 2026, devis D-2026-020 : « le moteur prend TOUJOURS le nombre au m² dans la table, à
+  // partir du format et du crochet ») : avant, le pureau venait du recouvrement du DTU et ignorait le crochet écrit → le
+  // nombre d'ardoises suit le crochet (table Cupa) : un crochet plus long, plus d'ardoises.
+  it("le pureau se tire du format et du crochet ; un crochet écrit est pris tel quel, sans question de cohérence", () => {
     const c = calc("60 m² d'ardoise 32x22 avec crochets de 13", ARDOISE);
-    expect(c.questions).toHaveLength(1);
-    expect(c.questions[0]!.text).toBe("Le devis dit 13 cm, le calcul donne 10 cm. Je garde lequel ?");
-    expect(c.questions[0]!.options!.map((o) => o.label)).toEqual(["10 cm (le calcul)", "13 cm (le devis)"]);
-    // L'écran de l'appli lit `purchase.questions` : elle y est, la première, et la liste attend sa réponse.
-    expect(c.purchase.questions[0]!.question!.key).toBe("param:longueur_crochet");
-    expect(c.purchase.canValidate).toBe(false);
-    // Le nombre d'ardoises suit le pureau du DTU, pas le crochet écrit.
-    expect(ligne(c, /^Ardoises/).quantity).toBe(ligne(calc("60 m² d'ardoise 32x22", ARDOISE), /^Ardoises/).quantity);
+    expect(c.questions).toHaveLength(0);
+    expect(c.purchase.questions.map((q) => q.question?.key)).not.toContain("param:longueur_crochet");
+    expect(ligne(c, /^Crochets d'ardoise inox à agrafe/).label).toMatch(/longueur 13 cm/);
+    const n = (q: string | null) => Number((q ?? "").replace(/\D/g, ""));
+    expect(n(ligne(c, /^Ardoises/).quantity)).toBeGreaterThan(n(ligne(calc("60 m² d'ardoise 32x22", ARDOISE), /^Ardoises/).quantity));
     const garde = calc("60 m² d'ardoise 32x22 avec crochets de 13", { ...ARDOISE, "param:longueur_crochet": { value: "10", unit: "cm" } });
     expect(garde.questions).toEqual([]);
     expect(garde.purchase.questions.map((q) => q.question?.key)).not.toContain("param:longueur_crochet");

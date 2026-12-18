@@ -31,7 +31,7 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 
 async function inscrire(page: Page, prenom = "Jean") {
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -94,24 +94,29 @@ test("À faire (Greg, 6 novembre 2026 ; UX simplifiée du 8 novembre) : un seul 
   await expect(page.getByRole("main").getByRole("heading", { name: "Achat individuel", exact: true })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: /^Ajouter un matériau|^Depuis un quantitatif|^Mes besoins groupés/ })).toHaveCount(0);
   const vide = page.getByRole("main");
-  await expect(vide.getByRole("link", { name: "Nouveau quantitatif", exact: true })).toHaveAttribute("href", "/chantiers/nouveau");
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif », bouton « Commencer ».
+  const depart =
+    info.project.name === "telephone"
+      ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })
+      : vide.getByRole("link", { name: "Nouveau quantitatif", exact: true });
+  await expect(depart).toHaveAttribute("href", "/chantiers/nouveau");
   // Un seul départ, un seul nom (revue UX, 8 novembre 2026) : la carte de l'écran vide, le bouton de Demandes et, sur
   // ordinateur, celui de la colonne. Sur téléphone, la barre du bas ne porte plus de bouton de création.
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   if (info.project.name === "telephone") await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveCount(0);
   else await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
-  await vide.getByRole("link", { name: "Nouveau quantitatif", exact: true }).click();
+  await depart.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
-  // Direction A (Greg, 12 novembre 2026) : le départ est le choix, « Je saisis ma liste » ou « Mobiiz m'aide ».
+  // Le départ est le choix (Greg, 13 décembre 2026) : « Déposer mon devis », « À la voix », « Je saisis ma liste ».
   await expect(page.getByRole("heading", { name: "Nouveau quantitatif" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Je saisis ma liste/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /À la voix/ })).toBeVisible();
   await page.goto("/chantiers?vue=suivi");
   await expect(page.getByRole("link", { name: "Créer un quantitatif" }).first()).toHaveAttribute("href", "/chantiers/nouveau");
   // Téléphone : l'écran vide se lit au-dessus de la barre du menu.
   if (info.project.name === "telephone") {
     await page.goto("/");
-    const fin = page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif", exact: true });
+    const fin = page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" });
     await fin.scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const [b, n] = [await fin.boundingBox(), await nav.boundingBox()];
@@ -135,13 +140,21 @@ test("Accueil : plusieurs brouillons, le plus récent d'abord ; « Voir 1 autre 
   await page.waitForTimeout(800);
   await page.goto("/");
   // Accueil premium (20 novembre 2026) : « Mon activité », le plus récent d'abord ; chaque dossier a sa carte, entière cliquable.
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
+  // Sur téléphone (Greg, 11 décembre 2026) : « À traiter », en cartes noires.
+  const telephone = test.info().project.name === "telephone";
+  const afaire = page.getByRole("region", { name: telephone ? "À traiter" : "Mon activité", exact: true });
   await expect(afaire).toBeVisible();
   const premiere = afaire.getByRole("link", { name: /^Continuer/ }).first();
-  await expect(premiere).toContainText("À terminer");
-  await expect(premiere).toContainText("Quantitatif");
-  await expect(premiere).toContainText("Ta liste · 1 matériau");
-  await expect(afaire.getByRole("link", { name: /^Continuer : Achat groupé, .*À terminer$/ })).toBeVisible();
+  if (telephone) {
+    await expect(premiere).toHaveAttribute("aria-label", /Quantitatif/);
+    await expect(premiere).toContainText("Ta liste · 1 matériau");
+    await expect(afaire.getByRole("link", { name: /^Continuer : Achat groupé, / })).toBeVisible();
+  } else {
+    await expect(premiere).toContainText("À terminer");
+    await expect(premiere).toContainText("Quantitatif");
+    await expect(premiere).toContainText("Ta liste · 1 matériau");
+    await expect(afaire.getByRole("link", { name: /^Continuer : Achat groupé, .*À terminer$/ })).toBeVisible();
+  }
   await premiere.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau\?liste=1$/);
   await expect(page.getByRole("dialog", { name: "Saisir ma liste" }).getByRole("region", { name: "Ma liste en cours" }).getByLabel("Désignation")).toHaveValue("Liteaux 27×38 maison");
@@ -154,8 +167,12 @@ test("Mon activité : une demande envoyée se suit, la réponse reçue passe en 
   const avant = JSON.stringify(await demandes());
   await page.goto("/");
   // Accueil premium (20 novembre 2026) : la demande partie se suit dans « Mon activité », sans action pressante.
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
-  await expect(afaire.getByRole("listitem").first().getByRole("link")).toContainText("Envoyée à 1 négoce, en attente");
+  // Sur téléphone (Greg, 11 décembre 2026) : elle attend le négoce, pas l'artisan, donc « Rien à traiter » ; la réponse
+  // reçue passe dans « À traiter ».
+  const telephone = test.info().project.name === "telephone";
+  const afaire = page.getByRole("region", { name: telephone ? "À traiter" : "Mon activité", exact: true });
+  if (telephone) await expect(page.getByTestId("rien-a-traiter")).toBeVisible();
+  else await expect(afaire.getByRole("listitem").first().getByRole("link")).toContainText("Envoyée à 1 négoce, en attente");
 
   await reponseRecue(page, recipientId);
   await page.goto("/");
@@ -265,7 +282,9 @@ test("Mes listes : une liste envoyée ne se supprime pas (raison dite) ; « Sél
 test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des cartes se lisent (contraste AA)", async ({ page }) => {
   await inscrire(page);
   // L'accueil d'un nouveau compte d'abord (« Mon premier quantitatif »), puis la liste créée pour « Mes demandes ».
-  for (const [url, texte, theme] of [["/", "Faire mon premier quantitatif", "sombre"], ["/", "Faire mon premier quantitatif", "clair"], ["/chantiers?vue=suivi", "Liste du thème", "sombre"], ["/chantiers?vue=suivi", "Liste du thème", "clair"]] as const) {
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : la carte « Fais ton premier quantitatif ».
+  const premier = test.info().project.name === "telephone" ? "Fais ton premier quantitatif" : "Faire mon premier quantitatif";
+  for (const [url, texte, theme] of [["/", premier, "sombre"], ["/", premier, "clair"], ["/chantiers?vue=suivi", "Liste du thème", "sombre"], ["/chantiers?vue=suivi", "Liste du thème", "clair"]] as const) {
     if (url !== "/" && theme === "sombre") await liste(page, "Liste du thème");
     await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
     {
@@ -298,7 +317,7 @@ test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des 
           return (a! + 0.05) / (b! + 0.05);
         };
         const h1 = document.querySelector("main h1")!;
-        const carte = [...document.querySelectorAll("main a span")].find((s) => s.textContent === cible)!;
+        const carte = [...document.querySelectorAll("main a span, main section h2")].find((s) => s.textContent === cible)!;
         return { titre: ratio(h1), carte: ratio(carte) };
       }, texte);
       expect(ratios.titre, `${theme} ${url} titre`).toBeGreaterThanOrEqual(4.5);
@@ -356,16 +375,15 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   test.setTimeout(120_000);
   await inscrire(page);
   const { projectId, recipientId } = await demandeEnvoyee(page, "Toiture Le Goff");
-  // Le négoce, par son lien sécurisé (boîte de test) : « Je vais répondre », puis une question.
+  // Le négoce, par son lien sécurisé (boîte de test) : une question (« Je vais répondre » est supprimé, 11 décembre 2026).
   const demande = (await apiJson<{ items: { recipients: { id: string; supplier: { email: string } }[] }[] }>(page, "GET", `/v1/projects/${projectId}/price-requests`)).body.items[0]!;
   const emailNegoce = demande.recipients[0]!.supplier.email;
   const mails = await page.evaluate(async (to) => (await (await fetch(`/v1/internal/test/emails?to=${encodeURIComponent(to)}`, { headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).json()).emails as { text: string }[], emailNegoce);
   const jeton = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mails.at(-1)!.text)![1]!;
   const negoce = await page.context().newPage();
   await negoce.goto(`/chiffrer/${jeton}`);
-  const reponse = negoce.getByRole("region", { name: "Votre réponse" });
-  await reponse.getByRole("button", { name: "Je vais répondre" }).click();
-  await expect(reponse.getByText(/sait que vous allez répondre/)).toBeVisible();
+  const reponse = negoce.getByRole("region", { name: "Votre devis" });
+  await expect(negoce.getByRole("button", { name: "Je vais répondre" })).toHaveCount(0);
   await reponse.getByRole("button", { name: "J'ai besoin d'une précision" }).click();
   await reponse.getByLabel("Votre question").fill("Les liteaux : traités classe 2 ou classe 4 ?");
   await reponse.getByRole("button", { name: "Envoyer ma question" }).click();
@@ -378,7 +396,7 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   await expect(onglets.getByRole("tab", { name: "Suivi" })).toHaveAttribute("aria-selected", "true");
   // Suivi : le négoce, son intention, sa question ; l'artisan répond d'ici.
   const suivi = page.getByRole("region", { name: "Suivi de la demande" });
-  await expect(suivi.getByText("Va répondre")).toBeVisible();
+  await expect(suivi.getByText("Va répondre")).toHaveCount(0);
   await expect(suivi).toContainText("Les liteaux : traités classe 2 ou classe 4 ?");
   // Plus de « Écrire à » (mailto) : les échanges passent par la messagerie de Mobiiz (Greg, 22 novembre 2026).
   await expect(suivi.getByRole("link", { name: /^Écrire à/ })).toHaveCount(0);
@@ -419,9 +437,10 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   }
 });
 
-test("Mission éteinte : invisible partout (menu, ＋, accueil, onboarding), une adresse de Mission ramène à l'accueil, le serveur refuse", async ({ page }) => {
-  // RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « invisible partout quand elle est éteinte ») : avant (16 et 18 novembre), l'onglet
-  // et la tuile du ＋ restaient avec « Bientôt » et un écran expliquait le principe. Ancien supprimé : ces entrées et cet écran.
+test("Mission éteinte : annoncée dans le ＋ (Bientôt disponible, fiche, Préviens-moi), rien d'autre d'accessible, le serveur refuse", async ({ page }, info) => {
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « Missions n'ouvre pas, mais elle est annoncée ») : avant (7 décembre), la tuile
+  // du ＋ n'existait pas quand Mission était éteinte → elle reste avec « Bientôt disponible » et ouvre une fiche courte, jamais
+  // l'écran Missions. L'onglet, l'accueil et les écrans de Mission restent invisibles.
   await inscrire(page);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   await expect(nav.getByRole("link", { name: /Missions/ })).toHaveCount(0);
@@ -429,8 +448,33 @@ test("Mission éteinte : invisible partout (menu, ＋, accueil, onboarding), une
     await nav.getByRole("button", { name: "Créer" }).click();
     const creer = page.getByRole("dialog", { name: "Créer" });
     await expect(creer.getByRole("button", { name: /^Nouveau quantitatif/ })).toBeVisible();
-    await expect(creer.getByText(/Mission|Bientôt/)).toHaveCount(0);
+    const tuile = creer.getByRole("button", { name: /^Mission/ });
+    await expect(tuile).toContainText("Bientôt disponible");
+    await tuile.click();
+    const fiche = page.getByRole("dialog", { name: "Missions" });
+    await expect(fiche.getByText("Tu te lances à ton compte ? Trouve des missions près de chez toi.")).toBeVisible();
+    await expect(fiche.getByText("Carnet plein ? Trouve du renfort.")).toBeVisible();
+    await expect(fiche.getByText("Mise en relation entre pros du bâtiment.")).toBeVisible();
+    await expect(page).not.toHaveURL(/missions/);
+    await fiche.getByRole("button", { name: "En savoir plus sur Missions" }).click();
+    await expect(fiche.getByText(/Ni intérim, ni recrutement/)).toBeVisible();
+    await fiche.getByRole("button", { name: "En savoir plus sur Missions" }).click();
+    await page.screenshot({ path: `test-results/missions-fiche/${info.project.name}-fiche.png` });
+    // Un toucher, pas de formulaire : l'entreprise est sur la liste d'attente de Missions.
+    await fiche.getByRole("button", { name: "Préviens-moi à l'ouverture" }).click();
+    await expect(fiche.getByRole("status")).toHaveText("C'est noté : on te prévient dès que Missions ouvre.");
+    await page.screenshot({ path: `test-results/missions-fiche/${info.project.name}-inscrit.png` });
+    const etat = await apiJson<{ missions: { inscrit: boolean } }>(page, "GET", "/v1/communaute");
+    expect(etat.body.missions.inscrit).toBe(true);
+    // « Fermer » referme tout, sans quitter l'écran ; rouverte, la fiche se souvient.
+    await fiche.getByRole("button", { name: "Fermer", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await nav.getByRole("button", { name: "Créer" }).click();
+    await page.getByRole("dialog", { name: "Créer" }).getByRole("button", { name: /^Mission/ }).click();
+    await expect(page.getByRole("dialog", { name: "Missions" }).getByRole("status")).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
   await expect(page.getByText("Bientôt", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Missions près de toi" })).toHaveCount(0);

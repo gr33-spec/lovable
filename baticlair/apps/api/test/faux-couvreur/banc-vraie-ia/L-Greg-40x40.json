@@ -1,0 +1,17 @@
+{
+ "id": "L-Greg-40x40",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "couverture ardoise fibrociment losange 40 40 environ 55 m2 crochets inox 15 cm crochets cosinus gouttière environ 12 m faîtage zinc développé 20 12 m je vais le faire moi-même rives à Noé de chaque côté avec entière bonnes portes sur les rives et au faîtage ventilation toute prête que je vais commander directement chez le fournisseur"
+  }
+ ],
+ "reponses": [
+  { "si": "xposition", "valeur": "2" },
+  { "si": "gouttiere|goutti", "valeur": "zinc-demi-ronde" },
+  { "si": "longueur.*bande|bande.*longueur", "valeur": "12" },
+  { "si": "c'est quoi", "valeur": "garder" },
+  { "si": "chantier:commune", "valeur": "Paimpol" }
+ ],
+ "suggestions": "aucune"
+}

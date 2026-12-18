@@ -1,6 +1,6 @@
 // LE FAUX COUVREUR SUR LE VRAI SERVEUR (Greg, 29 novembre 2026) : un agent joue l'artisan contre l'API locale (le cerveau
 // est joué par un autre agent, par le relais). Aucune donnée réelle, aucun appel à la clé de Mobiiz.
-//   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json]
+//   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json] [en-tête du devis]
 //   … ecran <conv> | dire <conv> <texte> | toucher <conv> <question> <valeur> | calculer <conv> [suggestions] | fin <conv>
 import { spawn } from "node:child_process";
 import http from "node:http";
@@ -67,7 +67,10 @@ async function ecran() {
   out.push(`MOBIIZ : ${dernier?.message ?? v.message_mobiiz ?? "(rien)"}`);
   const boutons = dernier?.boutons?.length ? dernier.boutons : v.doute?.cerveau ? v.doute.boutons : [];
   if (boutons.length) out.push(`BOUTONS DE MOBIIZ : ${boutons.map((b) => `« ${b} »`).join(" ")} (touche-les en les disant avec « dire »)`);
-  const qs = (v.questions ?? []).filter((q) => q.id && q.id !== "suggestions:choisies");
+  // Comme l'appli (journey.tsx) : une question passée par « Je ne sais pas » n'est plus reposée dans la discussion ; elle
+  // reste sur sa ligne, « à préciser ». (Banc du 12 décembre 2026, J5 : la longueur des bacs reposée sans fin.)
+  const passees = lire("passees") ?? [];
+  const qs = (v.questions ?? []).filter((q) => q.id && q.id !== "suggestions:choisies" && !passees.includes(q.id));
   const sugg = v.ecran?.suggestions ?? [];
   out.push(`ÉTAPE : ${v.phase ?? v.etat}`);
   if (qs.length) {
@@ -92,13 +95,42 @@ switch (commande) {
       const brut = JSON.parse(readFileSync(reste[0], "utf8"));
       // Le repère « JEU-FC-<nom> » : le serveur de test rend la lecture réelle enregistrée de ce devis (jamais la lecture simulée).
       const nom = reste[0].split("/").pop().replace(/\.json$/, "");
-      const lignes = brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null }));
+      const lignes = [...(reste[1] ? [{ libelle: reste[1], quantite: null, unite: null, prix: null }] : []), ...brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null }))];
       lignes.push({ libelle: `Référence du devis JEU-FC-${nom}`, quantite: null, unite: null, prix: null });
       const { json: q, status: s } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes });
       if (s >= 300) throw new Error(`devis : ${s} ${JSON.stringify(q).slice(0, 300)}`);
       ecrire("id", q.id);
       fil("mobiiz", `J'ai lu ton devis (${brut.devis.length} lignes).`);
     }
+    await ecran();
+    break;
+  }
+  case "nouveau-pdf": {
+    // RECETTE DE LANCEMENT (Greg, 12 décembre 2026) : le devis part comme un vrai fichier (PDF propre, scanné, photo,
+    // manuscrit), par la même porte que l'appli, et la lecture est suivie jusqu'aux questions.
+    const { json: p, status } = await appel("POST", "/v1/projects", { name: conv });
+    if (status >= 300) throw new Error(`chantier : ${status} ${JSON.stringify(p)}`);
+    ecrire("projet", p.id);
+    etape({ type: "nouveau-pdf", fichier: reste[0].split("/").pop() });
+    const corps = new FormData();
+    corps.append("file", new Blob([readFileSync(reste[0])], { type: "application/pdf" }), reste[0].split("/").pop());
+    corps.append("projetId", p.id);
+    const debut = Date.now();
+    const r = await fetch(`${api}/v1/quantitatifs?ecran=1`, { method: "POST", body: corps, headers: { cookie: await cookie(), origin: "http://localhost:3000", "idempotency-key": `k${Date.now()}` } });
+    const q = await r.json().catch(() => ({}));
+    if (r.status >= 300) {
+      ecrire("chrono", { lecture_ms: Date.now() - debut, erreur: r.status });
+      throw new Error(`devis : ${r.status} ${JSON.stringify(q).slice(0, 300)}`);
+    }
+    ecrire("id", q.id);
+    // Une lecture longue répond « en_cours » : l'écran suit l'état (comme l'appli), toutes les 2 secondes, 6 minutes au plus.
+    let v = q;
+    for (let i = 0; i < 180 && (v.etat === "en_cours" || v.phase === "lecture"); i++) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      v = (await appel("GET", `/v1/quantitatifs/${q.id}?ecran=1`)).json;
+    }
+    ecrire("chrono", { lecture_ms: Date.now() - debut, etat: v.etat ?? null, erreur: v.erreur ?? null });
+    fil("mobiiz", `J'ai lu ton devis (${v.etat ?? v.phase}).`);
     await ecran();
     break;
   }
@@ -124,7 +156,19 @@ switch (commande) {
       let r = null;
       for (let essai = 0; essai < 60 && !r; essai++) {
         try {
-          r = id ? await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte }) : await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: texte, projetId: lire("projet") });
+          if (id) r = await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte });
+          else {
+            // Comme l'appli (banc à la vraie IA, 11 décembre 2026) : la dictée est d'abord remise au propre ; si elle ne
+            // nomme aucun ouvrage, c'est l'assistant de la conversation qui répond, aucun quantitatif n'est créé.
+            const propre = (await appel("POST", "/v1/quantitatifs/dictee/au-propre", { texte })).json;
+            // « Ce que j'ai compris » (Greg, 12 décembre 2026) : le texte remis au propre par l'IA part au moteur tel quel.
+            if (propre?.texte) fil("compris", `${propre.parLIa ? "IA" : "code"} : ${propre.texte}`);
+            if (propre?.versLeMoteur) r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: propre.texte, projetId: lire("projet"), ...(propre.parLIa ? { propre: true } : {}) });
+            else {
+              const a = await appel("POST", "/v1/assistant/description", { echanges: [{ de: "artisan", texte }] });
+              r = { status: a.status, json: { message: a.json?.message ?? null, boutons: (a.json?.questions ?? []).flatMap((q) => q.choix ?? []) }, assistant: true };
+            }
+          }
         } catch {
           await new Promise((ok) => setTimeout(ok, 30_000));
         }
@@ -132,7 +176,7 @@ switch (commande) {
       if (!r) r = { status: 599, json: { erreur: "serveur d'essai injoignable" } };
       if (r.status >= 300) ecrire("dernier", { erreur: `${r.status} ${JSON.stringify(r.json).slice(0, 300)}` });
       else {
-        if (!id) ecrire("id", r.json.id);
+        if (!id && !r.assistant) ecrire("id", r.json.id);
         const message = r.json.message ?? r.json.message_mobiiz ?? null;
         ecrire("dernier", { message, boutons: r.json.boutons ?? (r.json.doute?.cerveau ? r.json.doute.boutons : []) });
         if (message) fil("mobiiz", message);
@@ -150,6 +194,7 @@ switch (commande) {
     const q = (v.questions ?? []).find((x) => x.id === question) ?? (v.livraison?.id === question ? v.livraison : undefined);
     const val = valeur === "null" ? null : valeur;
     etape({ type: "toucher", question, valeur: val });
+    if (val === null) ecrire("passees", [...new Set([...(lire("passees") ?? []), question])]);
     const r = await appel("POST", `/v1/quantitatifs/${id}/reponses?ecran=1`, { reponses: [{ question, valeur: val, ...(q?.unite && val !== null && /^\d/.test(val) ? { unite: q.unite } : {}) }] });
     fil("ecran", `${q?.texte ?? question} → ${val === null ? "Je ne sais pas" : ((q?.boutons ?? []).find((b) => b.valeur === val)?.label ?? val)}`);
     if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
@@ -189,6 +234,7 @@ switch (commande) {
       writeFileSync(f("pdf"), Buffer.from(await pdf.arrayBuffer()));
       textePdf = await new Promise((ok) => { const p = spawn("pdftotext", ["-layout", f("pdf"), "-"]); let o = ""; p.stdout.on("data", (d) => (o += d)); p.on("close", () => ok(o)); p.on("error", () => ok("")); });
     }
+    writeFileSync(f("fin.json"), JSON.stringify(v, null, 1));
     sortir([
       "CONVERSATION :",
       ...lignesFil.map((m) => `${m.de === "artisan" ? "ARTISAN" : m.de === "mobiiz" ? "MOBIIZ" : "ÉCRAN"} : ${m.texte}`),

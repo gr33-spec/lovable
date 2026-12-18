@@ -231,6 +231,7 @@ model Company {
   desistements              Desistement[]
   abonnement                Abonnement?
   reglesApprises            RegleApprise[]
+  alertesGroupe             AlerteGroupe[]
   facturesAbonnement        FactureAbonnement[]
   besoinsNegocies           BesoinNegocie[]
   brouillons                Brouillon[]
@@ -248,6 +249,8 @@ model Company {
   historiqueMission         HistoriqueMission[]
   alertesCourtes            AlerteCourte[]
   etatsAFaire               EtatAFaire[]
+  etatsFil                  EtatFil[]
+  adressesApprises          AdresseNegoceApprise[]
   imageProfil               ImageProfil?
   reglageAlertes            ReglageAlertes?
   profilPublic              ProfilPublic?
@@ -701,8 +704,9 @@ model Supplier {
   /// Spécialités déclarées par l'artisan (generaliste, couverture, charpente…), corrigeables (Greg, 1er novembre 2026).
   specialites String[]  @default([])
 
-  company    Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  recipients PriceRequestRecipient[]
+  company          Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recipients       PriceRequestRecipient[]
+  adressesApprises AdresseNegoceApprise[]
 
   @@index([companyId, archivedAt, name])
   @@map("supplier")
@@ -775,9 +779,12 @@ model PriceRequestRecipient {
   /// Demande perso (25 octobre 2026) : le lien de chiffrage en ligne sans compte (haché), la réponse du négoce (prix par
   /// ligne, livraison, délai, validité qu'il fixe), la relance à 48 h ouvrées, puis la commande et son suivi
   /// (recue → confirmee → livree). `negoceId` : le négoce de la zone quand l'artisan l'a choisi là (ses résultats).
-  tokenHash           String?   @unique
+  tokenHash           String?             @unique
+  /// « Préviens ton négoce » (Greg, 13 décembre 2026) : le lien direct du SMS, à part de celui de l'e-mail (qui change à
+  /// chaque relance). Calculé par le serveur (HMAC du secret), jamais gardé en clair ; effacé à la commande.
+  jetonSmsHash        String?             @unique @map("jeton_sms_hash")
   prix                Json?
-  livraisonHt         Decimal?  @db.Decimal(14, 2)
+  livraisonHt         Decimal?            @db.Decimal(14, 2)
   delaiJours          Int?
   validiteJours       Int?
   reponduLe           DateTime?
@@ -787,30 +794,33 @@ model PriceRequestRecipient {
   suivi               String?
   confirmeLe          DateTime?
   livreLe             DateTime?
-  negoceId            String?   @db.Uuid
+  negoceId            String?             @db.Uuid
   /// R7 : l'étiquette de réponse de cette demande (`adresse+r<étiquette>@mobiiz.fr`, « [réf. …] » dans l'objet).
-  etiquette           String?   @unique
+  etiquette           String?             @unique
   /// LOT FINAL, point 6 : l'artisan prévenu que ce négoce n'a pas répondu, à mi-délai puis la veille de la date limite.
-  rappelMiLe          DateTime? @map("rappel_mi_le") @db.Timestamptz(3)
-  rappelVeilleLe      DateTime? @map("rappel_veille_le") @db.Timestamptz(3)
+  rappelMiLe          DateTime?           @map("rappel_mi_le") @db.Timestamptz(3)
+  rappelVeilleLe      DateTime?           @map("rappel_veille_le") @db.Timestamptz(3)
   /// Ce que l'artisan savait du négoce à l'envoi (nom, e-mail, spécialités, lots envoyés), figé (Greg, 1er novembre 2026).
   instantane          Json?
   /// LE PARCOURS DU NÉGOCE (Greg, 6 novembre 2026, prompt maître point 13) : « Je vais répondre » (intention), « Je ne
   /// peux pas chiffrer » (refuseLe + motif), « J'ai besoin d'une précision » (question, puis la réponse de l'artisan).
-  intention           String?   @map("intention")
-  intentionLe         DateTime? @map("intention_le") @db.Timestamptz(3)
-  refusMotif          String?   @map("refus_motif")
-  precisionQuestion   String?   @map("precision_question")
-  precisionDemandeeLe DateTime? @map("precision_demandee_le") @db.Timestamptz(3)
-  precisionReponse    String?   @map("precision_reponse")
-  precisionRepondueLe DateTime? @map("precision_repondue_le") @db.Timestamptz(3)
+  intention           String?             @map("intention")
+  intentionLe         DateTime?           @map("intention_le") @db.Timestamptz(3)
+  refusMotif          String?             @map("refus_motif")
+  precisionQuestion   String?             @map("precision_question")
+  precisionDemandeeLe DateTime?           @map("precision_demandee_le") @db.Timestamptz(3)
+  precisionReponse    String?             @map("precision_reponse")
+  precisionRepondueLe DateTime?           @map("precision_repondue_le") @db.Timestamptz(3)
+  /// Greg, 11 décembre 2026 : le devis PDF (ou la photo) déposé par le négoce sur la page de la demande ; sert aussi de verrou contre le double envoi.
+  devisDeposeLe       DateTime?           @map("devis_depose_le") @db.Timestamptz(3)
+  morceauxDevis       DepotDevisMorceau[]
   /// Le coût réellement livré (Greg, 7 novembre 2026) : livraison unique ou plusieurs, minimum de commande s'il existe,
   /// contrainte de déchargement (facultative). La disponibilité se déduit des lignes chiffrées (jamais redemandée).
-  livraisons          String?   @map("livraisons")
-  minimumCommandeHt   Decimal?  @map("minimum_commande_ht") @db.Decimal(14, 2)
-  dechargement        String?   @map("dechargement")
+  livraisons          String?             @map("livraisons")
+  minimumCommandeHt   Decimal?            @map("minimum_commande_ht") @db.Decimal(14, 2)
+  dechargement        String?             @map("dechargement")
   /// La date de livraison souhaitée, choisie par l'artisan au moment de commander (Greg, 16 novembre 2026).
-  livraisonSouhaitee  DateTime? @map("livraison_souhaitee") @db.Date
+  livraisonSouhaitee  DateTime?           @map("livraison_souhaitee") @db.Date
 
   priceRequest PriceRequest       @relation(fields: [priceRequestId], references: [id], onDelete: Cascade)
   emailsRecus  EmailRecuArtisan[]
@@ -1217,6 +1227,10 @@ model CompteNegoce {
   conditionsVersion     String?
   derniereConnexionLe   DateTime?
   desabonneLe           DateTime?
+  /// RGPD (Greg, 13 décembre 2026) : le consentement explicite à recevoir les demandes des artisans de ses départements,
+  /// donné sur la page de chiffrage (« Recevoir les prochaines demandes… »), avec le texte exact accepté.
+  consentementZoneLe    DateTime? @map("consentement_zone_le") @db.Timestamptz(3)
+  consentementZoneTexte String?   @map("consentement_zone_texte")
   /// Vérification (business model final, 25 octobre 2026) : valide | a_verifier | bloque ; null = compte d'avant la règle.
   verification          String?
   /// Code NAF lu dans l'API Recherche d'entreprises, et la raison sociale du registre.
@@ -1741,6 +1755,34 @@ model Abonnement {
   @@map("abonnement")
 }
 
+/// CODES FONDATEURS À USAGE UNIQUE (Greg, 10 décembre 2026 ; remplace le code commun « FONDATEUR ») : un code par
+/// couvreur, valable une fois, pour un seul compte ; X mois de Pro offerts puis 19,90 € HT par mois. Le code existe aussi
+/// chez Stripe (code promotionnel limité à une utilisation, `stripePromoId`) : Stripe tient la période offerte.
+model CodeFondateur {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  /// « MBZ-7K4QW2 » (sans 0, O, 1, I ni L).
+  code                String    @unique
+  /// 1, 3, 6 ou 12 mois offerts.
+  mois                Int
+  /// « Pour qui ? » : un pense-bête de l'admin, facultatif ; jamais montré à un artisan.
+  pourQui             String?   @map("pour_qui")
+  creeLe              DateTime  @default(now()) @map("cree_le")
+  creePar             String?   @map("cree_par")
+  stripePromoId       String?   @unique @map("stripe_promo_id")
+  desactiveLe         DateTime? @map("desactive_le")
+  /// Le compte qui l'a saisi le premier : il lui est réservé (personne d'autre ne peut plus s'en servir).
+  reserveParCompanyId String?   @map("reserve_par_company_id") @db.Uuid
+  reserveLe           DateTime? @map("reserve_le")
+  /// Le compte qui l'a utilisé (abonnement Pro commencé avec ce code), et la fin de ses mois offerts.
+  utiliseParCompanyId String?   @map("utilise_par_company_id") @db.Uuid
+  utiliseLe           DateTime? @map("utilise_le")
+  offertJusquau       DateTime? @map("offert_jusqu_au")
+
+  @@index([reserveParCompanyId])
+  @@index([utiliseParCompanyId])
+  @@map("code_fondateur")
+}
+
 /// Le journal de l'abonnement : chaque événement de paiement (simulé ou Stripe, une seule fois par `refExterne`) et
 /// chaque e-mail de rappel envoyé (une seule fois par type).
 model EvenementAbonnement {
@@ -2159,6 +2201,11 @@ model EmailRecuArtisan {
   etiquetteVisee String?   @map("etiquette_visee")
   /// Greg, 6 décembre 2026 : la réponse d'un client, rattachée à sa demande (même adresse, expéditeur authentifié).
   messageSiteId  String?   @map("message_site_id") @db.Uuid
+  /// Greg, 11 décembre 2026 : classé tout seul par Mobiiz (« reference » : le repère de la demande ; « adresse » : l'adresse
+  /// du négoce et une seule demande possible), sinon null (classé par l'artisan, ou pas classé).
+  rangePar       String?   @map("range_par")
+  /// « Aucune, c'est un simple message » : l'e-mail n'attend plus d'être relié à une demande.
+  simpleMessage  Boolean   @default(false) @map("simple_message")
 
   company     Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   recipient   PriceRequestRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
@@ -2822,31 +2869,34 @@ model AgReference {
 /// Une session : une famille, un département, une clôture. Statuts : ouverte | reportee | consultation | analyse |
 /// transmise | sans_offre | annulee. Les références sont figées à la clôture (`references`).
 model AgSession {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  numero          Int       @unique @default(autoincrement())
-  familleId       String    @map("famille_id") @db.Uuid
-  departement     String
-  clotureLe       DateTime  @map("cloture_le") @db.Timestamptz(3)
-  statut          String    @default("ouverte")
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  numero              Int       @unique @default(autoincrement())
+  familleId           String    @map("famille_id") @db.Uuid
+  departement         String
+  clotureLe           DateTime  @map("cloture_le") @db.Timestamptz(3)
+  statut              String    @default("ouverte")
   /// À la clôture : [{ referenceId, libelle, type, uniteComparaison, quantite }] (quantités totales, unité de comparaison).
-  references      Json      @default("[]")
-  minimumArtisans Int       @map("minimum_artisans")
-  artisans        Int?
-  reporteeVersId  String?   @map("reportee_vers_id") @db.Uuid
-  consultationLe  DateTime? @map("consultation_le") @db.Timestamptz(3)
-  reponsesAvant   DateTime? @map("reponses_avant") @db.Timestamptz(3)
-  relanceLe       DateTime? @map("relance_le") @db.Timestamptz(3)
-  relanceFaiteLe  DateTime? @map("relance_faite_le") @db.Timestamptz(3)
-  analyseLe       DateTime? @map("analyse_le") @db.Timestamptz(3)
-  gagnanteId      String?   @map("gagnante_id") @db.Uuid
-  valideLe        DateTime? @map("valide_le") @db.Timestamptz(3)
-  validePar       String?   @map("valide_par")
-  transmisLe      DateTime? @map("transmis_le") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  references          Json      @default("[]")
+  minimumArtisans     Int       @map("minimum_artisans")
+  artisans            Int?
+  reporteeVersId      String?   @map("reportee_vers_id") @db.Uuid
+  consultationLe      DateTime? @map("consultation_le") @db.Timestamptz(3)
+  reponsesAvant       DateTime? @map("reponses_avant") @db.Timestamptz(3)
+  relanceLe           DateTime? @map("relance_le") @db.Timestamptz(3)
+  relanceFaiteLe      DateTime? @map("relance_faite_le") @db.Timestamptz(3)
+  analyseLe           DateTime? @map("analyse_le") @db.Timestamptz(3)
+  gagnanteId          String?   @map("gagnante_id") @db.Uuid
+  valideLe            DateTime? @map("valide_le") @db.Timestamptz(3)
+  validePar           String?   @map("valide_par")
+  transmisLe          DateTime? @map("transmis_le") @db.Timestamptz(3)
+  /// L'alerte « Groupé ouvert » a été posée pour cette session (une fois).
+  ouvertureAnnonceeLe DateTime? @map("ouverture_annoncee_le") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   famille       AgFamille        @relation(fields: [familleId], references: [id], onDelete: Cascade)
   achats        AchatGroupeV1[]
+  alertes       AlerteGroupe[]
   invitations   AgInvitation[]
   consultations AgConsultation[]
 
@@ -3194,6 +3244,43 @@ model EtatAFaire {
   @@map("etat_a_faire")
 }
 
+/// La messagerie façon Outlook (Greg, 11 décembre 2026) : l'état d'un fil pour l'entreprise. La clé dit le fil
+/// (« chantier:<projet> », « negoce:<e-mail> », « site:… », « mission:… », « alerte:… », « envoye:… »). Corbeille gardée
+/// 30 jours puis le fil disparaît de la messagerie ; un fil lié à une commande ou à un achat groupé en cours n'y va jamais.
+model EtatFil {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  cle        String
+  epingleLe  DateTime? @map("epingle_le") @db.Timestamptz(3)
+  archiveLe  DateTime? @map("archive_le") @db.Timestamptz(3)
+  supprimeLe DateTime? @map("supprime_le") @db.Timestamptz(3)
+  nonLuLe    DateTime? @map("non_lu_le") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cle])
+  @@map("etat_fil")
+}
+
+/// L'ADRESSE APPRISE (Greg, 11 décembre 2026) : quand l'artisan relie à la main un e-mail à la demande d'un négoce, Mobiiz
+/// retient « cette adresse = ce négoce » pour ranger les suivants (toujours avec une seule demande possible).
+model AdresseNegoceApprise {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  email      String
+  supplierId String   @map("supplier_id") @db.Uuid
+  /// L'e-mail dont le classement l'a apprise (« Annuler » l'oublie).
+  emailId    String?  @map("email_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, email])
+  @@map("adresse_negoce_apprise")
+}
+
 /// Les réglages de notification d'une entreprise : une case par catégorie, une par canal (e-mail, push). Les alertes dans
 /// l'application restent toujours actives pour les actions importantes.
 model ReglageAlertes {
@@ -3210,6 +3297,8 @@ model ReglageAlertes {
   emailsMessages       Boolean  @default(true) @map("emails_messages")
   /// L'adresse qui reçoit les e-mails de notification ; null : celle de l'inscription.
   adresseNotifications String?  @map("adresse_notifications")
+  /// LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : la grille type × canal (téléphone, appli, e-mail) ; null : par défaut.
+  groupeCanaux         Json?    @map("groupe_canaux")
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3349,6 +3438,8 @@ model PageEntreprise {
   siteWeb              String?   @map("site_web")
   /// Le lien de la fiche Google (bouton « Voir nos avis Google ») ; jamais une note recopiée (Greg, 18 novembre 2026).
   lienGoogle           String?   @map("lien_google")
+  /// Réseaux sociaux (Greg, 11 décembre 2026) : { facebook, instagram, tiktok, linkedin, youtube }, des liens propres.
+  reseaux              Json?
   /// Les engagements cochés par l'artisan (« Devis gratuit », « Déplacement gratuit », « Intervention rapide »).
   engagements          String[]  @default([])
   creeeEn              Int?      @map("creee_en")
@@ -3376,8 +3467,10 @@ model PageEntreprise {
 model PhotoPage {
   id            String   @id @default(uuid(7)) @db.Uuid
   companyId     String   @map("company_id") @db.Uuid
-  /// galerie | couverture | equipe (la photo de l'artisan ou de l'équipe, « À propos »)
+  /// galerie | couverture | equipe (la photo de l'artisan ou de l'équipe, « À propos ») | avant | apres (une par chantier)
   role          String   @default("galerie")
+  /// Le cadrage au doigt d'une photo d'avant / après : { x, y } en %, { zoom } (1 à 3) ; null : le cadre neutre.
+  cadrage       Json?
   /// Le chantier de la photo (galerie) ; nul : une photo seule, montrée comme un chantier à elle seule.
   realisationId String?  @map("realisation_id") @db.Uuid
   ordre         Int      @default(0)
@@ -3410,6 +3503,9 @@ model RealisationPage {
   annee       Int?
   typeTravaux String?  @map("type_travaux")
   descriptif  String?
+  /// L'avant / après (Greg, 10 décembre 2026) : éteint, le chantier reste une galerie ; ses photos « avant » et « après »
+  /// sont gardées (rallumer les remontre).
+  avantApres  Boolean  @default(false) @map("avant_apres")
   ordre       Int      @default(0)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
@@ -3620,7 +3716,7 @@ model InvitationArtisan {
 }
 
 /// CHANTIER 05 : qui a invité qui (une entreprise n'est invitée qu'une fois). Aucune récompense : le suivi seul, prêt pour
-/// un futur branchement (Flouzeo).
+/// un futur branchement.
 model InvitationSuivi {
   id         String               @id @default(uuid(7)) @db.Uuid
   inviteurId String               @map("inviteur_id") @db.Uuid
@@ -3785,6 +3881,35 @@ model AgPropositionArticle {
   @@map("ag_proposition_article")
 }
 
+/// LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : une ligne par alerte et par entreprise (`cle` unique : jamais deux fois).
+/// Types : ouverture | ajout | depart | rappel | offre. Prévue au prochain créneau permis (7 h 30 – 20 h, pas le dimanche) ;
+/// envoyée (`canaux` : téléphone, appli) ou perdue (une par jour) ; reprise dans l'e-mail du matin (`email_le`).
+model AlerteGroupe {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  companyId        String    @map("company_id") @db.Uuid
+  type             String
+  sessionId        String    @map("session_id") @db.Uuid
+  cle              String
+  titre            String
+  texte            String
+  href             String
+  prevueLe         DateTime  @map("prevue_le") @db.Timestamptz(3)
+  envoyeeLe        DateTime? @map("envoyee_le") @db.Timestamptz(3)
+  perdueLe         DateTime? @map("perdue_le") @db.Timestamptz(3)
+  canaux           Json      @default("{}")
+  emailLe          DateTime? @map("email_le") @db.Timestamptz(3)
+  vignetteFermeeLe DateTime? @map("vignette_fermee_le") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  session AgSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cle])
+  @@index([companyId, envoyeeLe])
+  @@index([prevueLe])
+  @@map("alerte_groupe")
+}
+
 /// LES ERREURS TECHNIQUES D'UN ARTISAN (Greg, 9 décembre 2026) : un écran qui plante, un envoi qui échoue, une erreur
 /// serveur, rattachés à l'entreprise connectée pour l'aider au téléphone. Le strict nécessaire (RGPD) : l'écran (chemin seul),
 /// un message nettoyé (ni e-mail, ni numéro, ni identifiant), jamais le contenu d'un devis ni d'un message. Les erreurs
@@ -3845,4 +3970,21 @@ model AlerteEnvoyee {
   sautees    Int      @default(0)
 
   @@map("alerte_envoyee")
+}
+
+/// Greg, 12 décembre 2026 : un devis déposé de plus de 3 Mo arrive en morceaux (limite de 4,5 Mo par requête chez Vercel) ;
+/// recollés et effacés au dépôt, ceux d'un envoi abandonné effacés après 24 heures.
+model DepotDevisMorceau {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  recipientId String   @map("recipient_id") @db.Uuid
+  envoi       String
+  rang        Int
+  contenu     Bytes
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  recipient PriceRequestRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, envoi, rang])
+  @@index([createdAt])
+  @@map("depot_devis_morceau")
 }

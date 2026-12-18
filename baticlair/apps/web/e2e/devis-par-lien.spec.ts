@@ -43,7 +43,7 @@ async function deuxReponses(page: Page): Promise<string> {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -113,7 +113,7 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -225,7 +225,7 @@ test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -258,7 +258,9 @@ test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l
   const tache = await apiJson<{ suivis: number }>(page, "GET", `/v1/internal/demandes-perso?maintenant=${encodeURIComponent(new Date(Date.now() + 8 * 86_400_000).toISOString())}`, undefined, SECRET);
   expect(tache.body.suivis).toBeGreaterThanOrEqual(1);
   await page.goto("/");
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « À traiter ».
+  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
+  const afaire = page.getByRole("region", { name: tel ? "À traiter" : "Mon activité", exact: true });
   // L'accueil charge plusieurs listes : on lui laisse le temps (la série complète tourne sur une machine chargée).
   await expect(afaire).toContainText("Où en es-tu avec cette demande ?", { timeout: 20_000 });
   await afaire.getByRole("link").filter({ hasText: "Où en es-tu avec cette demande ?" }).first().click();

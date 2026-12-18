@@ -1,6 +1,6 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
-import { calculerLaFiche, CERVEAU_SYSTEME, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
+import { calculerLaFiche, CERVEAU_SYSTEME, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
@@ -15,7 +15,7 @@ import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
-import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nomDeListe } from "@baticlair/domain";
+import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nEstPasUneCommune, nomDApresLeContenu, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
   libelle: string;
@@ -36,6 +36,8 @@ export interface Contexte {
   metier?: string | undefined;
   /** Clé API partenaire à l'origine de l'appel : le quantitatif lui est compté (quota mensuel). */
   apiKey?: { id: string; monthlyQuota: number } | undefined;
+  /** La dictée a déjà été remise au propre par l'IA (écran « Ce que j'ai compris ») : le code seul la range, sans second appel. */
+  propre?: boolean | undefined;
 }
 
 /** `ecran` : l'appli reçoit en plus le détail de son écran (lignes lues, décisions, preuves). */
@@ -189,7 +191,7 @@ export class QuantitatifsService {
     return this.get(tenant, row.id, rendu);
   }
 
-  async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}) {
+  async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}, options: { telleQuelle?: boolean } = {}) {
     const trade = this.tradeFor(tenant, ctx);
     await this.assertQuota(tenant, ctx);
     const projectId = await this.project(tenant, ctx);
@@ -198,6 +200,7 @@ export class QuantitatifsService {
       projectId,
       trade,
       lignes.map((l) => ({ designation: l.libelle, quantity: l.quantite, unit: l.unite, price: l.prix })),
+      options,
     );
     const row = await this.prisma.quantitatif.create({
       data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
@@ -220,8 +223,21 @@ export class QuantitatifsService {
   async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
     const ready = await this.ready(tenant, row);
+    const qui = { companyId: tenant.companyId, userId: tenant.userId };
+    // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : avec un vrai modèle, une phrase libre que l'IA ne peut pas
+    // lire (limite du compte, budget du jour, panne) n'est jamais comprise par le code seul : Mobiiz le dit AVANT de traiter,
+    // rien n'est touché, et la saisie à la main est proposée. Seul un bouton de la question en attente passe par le code.
+    const avant = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const douteAvant = douteEnAttente(avant.fiche);
+    const unBouton = !!douteAvant && boutonChoisi(douteAvant, texte) !== undefined;
+    const sansIa = async (cause: CauseIaIndisponible) => ({ ...(await this.view(row, ready, rendu)), message: phraseIaIndisponible(cause), boutons: [], annulable: false, iaIndisponible: cause });
+    if (this.cerveau?.reel && !unBouton) {
+      const cause = await this.cerveau.pourquoiPas(qui);
+      if (cause) return sansIa(cause);
+    }
     const parLeCerveau = await this.direParLeCerveau(tenant, row, ready, texte, rendu);
     if (parLeCerveau) return parLeCerveau;
+    if (this.cerveau?.reel && !unBouton) return sansIa("panne");
     const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
     const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
     // Un bouton de la question en attente vaut ses modifications : le modèle n'est pas appelé pour lui.
@@ -257,15 +273,19 @@ export class QuantitatifsService {
     const fil = filDeLaConversation(enregistree.donnees);
     const e = calc(fiche);
     const message = messageDuCerveau(fil, douteEnAttente(fiche), dossierDuCerveau(ref, vueDeLaFiche(ref, fiche, e), e.purchase), texte);
-    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId }, async (nom, entree) => {
+    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId, ...(depart ? { longue: true } : {}) }, async (nom, entree) => {
       const x = executerOutil(ref, tour, nom, entree, calc);
       tour = x.tour;
       appels.push({ outil: nom, entree, resultat: x.resultat });
       return { resultat: x.resultat, erreur: x.erreur };
     });
     if (!r) return null;
+    // Greg, 11 décembre 2026 : toute question de confirmation a ses boutons ; une confirmation que le modèle a écrite sans
+    // eux (ou oubliée) est reprise par le code, avec « Oui » / « Non ».
+    const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e), fiche);
+    if (oubliee) tour = oubliee;
     // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
-    const reponse = reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
+    const reponse = oubliee ? oubliee.question!.question : reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
     const fin = finDuTour(tour);
     const suite: FicheDeChantier = {
       ...fin,
@@ -293,15 +313,33 @@ export class QuantitatifsService {
     return this.view(row, await this.ready(tenant, row), rendu);
   }
 
-  /** La dictée remise au propre (mots du métier), ses doutes en boutons, et si elle part au moteur. */
-  dicteeAuPropre(tenant: TenantContext, texte: string) {
+  /** La dictée remise au propre (mots du métier) et si elle part au moteur. Plus de doutes mot par mot (Greg, 11 décembre 2026, V3). */
+  /**
+   * RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le code seul remettait la dictée au propre (les mots du métier au son) →
+   * l'IA la récrit d'abord en mots de couvreur (« slow » = solin, « pane » = pendante, autocorrections dites), relue par le
+   * code (aucun nombre qui ne soit dit) ; `parLIa` dit à l'écran que le texte part tel quel au moteur. Éteinte, hors budget,
+   * sans droit ou refusée : le code seul, comme avant.
+   */
+  async dicteeAuPropre(tenant: TenantContext, texte: string) {
     const ref = referentialFor(this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
+    // Greg, 13 décembre 2026 : sans IA, on le dit avant de traiter (jamais la dictée rangée en silence par le code seul).
+    if (ref.trade === "roofing" && this.comprehension?.reel) {
+      const cause = await this.comprehension.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
+      if (cause) return { texte, versLeMoteur: false, parLIa: false, iaIndisponible: phraseIaIndisponible(cause), cause };
+    }
+    const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
+    if (parLIa) return { texte: parLIa, versLeMoteur: true, parLIa: true };
     const propre = dicteeAuPropre(ref, texte);
-    return { texte: propre.texte, doutes: propre.doutes.map((d) => ({ mot: d.mot, question: d.question, choix: d.candidats })), versLeMoteur: dicteeVaAuMoteur(ref, propre.texte) };
+    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
   }
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {
     const trade = this.tradeFor(tenant, ctx);
+    // Greg, 13 décembre 2026 : une dictée brute que l'IA ne peut pas lire n'est jamais rangée par le code seul ; rien n'est créé.
+    if (this.cerveau?.reel && !ctx.propre) {
+      const cause = await this.cerveau.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
+      if (cause) throw new DomainError("ai_unavailable", "AI unavailable for a dictation", { reason: "ia_indisponible", cause, phrase: phraseIaIndisponible(cause) });
+    }
     await this.assertQuota(tenant, ctx);
     const projectId = await this.project(tenant, ctx);
     const reviewed = await this.takeoffs.fromDictee(tenant, projectId, trade, texte);
@@ -310,11 +348,14 @@ export class QuantitatifsService {
     });
     // LE CERVEAU (Greg, 29 novembre 2026) : la dictée brute part à l'IA, depuis une fiche vide ; le rangement par le code
     // (ci-dessus) ne reste que si l'IA ne peut pas répondre.
-    if (this.cerveau?.actif) {
+    // Une dictée déjà remise au propre par l'IA (`ctx.propre`) est rangée par le code seul : même texte, même liste, sans
+    // second appel (le cerveau reprend la main dès la phrase suivante).
+    if (this.cerveau?.actif && !ctx.propre) {
       const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, reviewed.takeoff.id);
       const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
       const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
       if (parLeCerveau) return parLeCerveau;
+      if (this.cerveau.reel) throw new DomainError("ai_unavailable", "AI did not answer for a dictation", { reason: "ia_indisponible", cause: "panne", phrase: phraseIaIndisponible("panne") });
     }
     return this.view(row, reviewed, rendu);
   }
@@ -369,6 +410,8 @@ export class QuantitatifsService {
   async answer(tenant: TenantContext, id: string, reponses: readonly { question: string; valeur: string | null; unite?: string | undefined }[], rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
     let reviewed = await this.ready(tenant, row);
+    // « Aucune », « je ne sais pas » à la commune (Greg, 12 décembre 2026 : jamais « Chantier Aucun ») : la question reste ouverte.
+    reponses = reponses.filter((r) => !(r.question.replace(/^engine:/, "") === COMMUNE_KEY && typeof r.valeur === "string" && nEstPasUneCommune(r.valeur)));
     // « Tout est bon » : les lignes gardées telles qu'écrites (ou comptées à la pièce) se confirment en une fois, avec
     // une entrée au journal par ligne, au lieu d'un recalcul par ligne.
     const together = reponses.filter((r) => {
@@ -431,6 +474,25 @@ export class QuantitatifsService {
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, orthographeKey, choisi);
         continue;
       }
+      // Un mot d'atelier dit sans indice (lexique couverture, Greg, 12 décembre 2026) : « Jambon : une cuvette de descente ? »,
+      // « oui » l'applique, « non » laisse la ligne telle qu'écrite.
+      const lexiqueKey = r.question.replace(/^engine:/, "");
+      if (lexiqueKey.startsWith(LEXIQUE_KEY)) {
+        const choisi = r.valeur?.trim() ?? "";
+        if (choisi !== "oui" && choisi !== "non") throw validationFailed("This question takes « oui » or « non »", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, lexiqueKey, choisi);
+        continue;
+      }
+      // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : « « Rives à Noé de… » : c'est quoi ? ». « garder », « retirer », ou
+      // ce que l'artisan écrit sous « Autre » ; la réponse va aussi au lexique de l'entreprise et la question ne revient plus.
+      // Avant (banc vraie IA du 13 décembre 2026) : la réponse n'était pas reçue et la question revenait sans fin.
+      const motKey = r.question.replace(/^engine:/, "");
+      if (motKey.startsWith(MOT_INCONNU_KEY)) {
+        const texte = r.valeur?.trim() ?? "";
+        if (!texte || texte.length > 200) throw validationFailed("Written answer must be 1 to 200 characters", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, motKey, texte);
+        continue;
+      }
       // L'apprentissage (Greg, 24 octobre 2026) : « Annuler » sur une ligne « Ajusté selon tes habitudes ».
       const habitudeKey = r.question.replace(/^engine:/, "");
       if (/^habitude:.{1,200}$/.test(habitudeKey)) {
@@ -449,6 +511,14 @@ export class QuantitatifsService {
       if (decision && [FORBIDDEN, AI_DOUBT, AI_ADDITION, MISSING_INFO, A_PRECISER].some((p) => decision.key.startsWith(p))) {
         if (r.valeur !== "ok" && r.valeur !== "non") throw validationFailed("This question takes « ok » or « non »", [{ path: `reponses.${i}.valeur`, message: r.question }]);
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, decision.key, r.valeur);
+        continue;
+      }
+      // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : le « J'ai compris » d'une alerte de la ligne (pente faible pour ce
+      // format) ne règle qu'elle ; la ligne doit porter cette alerte.
+      if (r.question.startsWith("alerte:")) {
+        const cle = r.question.slice("alerte:".length);
+        if (r.valeur !== "ok" || !reviewed.purchase.toBuy.some((b) => b.key === cle && b.alerte)) throw validationFailed("Unknown alert", [{ path: `reponses.${i}.question`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, r.question, "ok");
         continue;
       }
       if (decision && decision.key.startsWith(RATIO)) {
@@ -790,8 +860,14 @@ export class QuantitatifsService {
     // commune est dite (dictée, réponse) ; un nom choisi par l'artisan n'est jamais touché. Check UX, point 12 (Greg, 8 décembre
     // 2026) : « Nouveau chantier » aussi (un devis déposé sans adresse lisible), jamais le nom du client (RGPD).
     const commune = reviewed.takeoff.answers[COMMUNE_KEY];
-    if (project && typeof commune === "string" && commune.trim() && (/^Liste du /.test(project.name) || project.name === NEW_PROJECT_NAME)) {
-      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${commune.trim()}`.slice(0, 120) } });
+    const communeDite = typeof commune === "string" && commune.trim() && !nEstPasUneCommune(commune) ? commune.trim() : null;
+    if (project && communeDite && (/^(?:Liste|Chantier) du (?:\d|1er)/.test(project.name) || project.name === NEW_PROJECT_NAME || project.name === nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation)))) {
+      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${communeDite}`.slice(0, 120) } });
+    } else if (project && !communeDite && /^Liste du /.test(project.name) && reviewed.takeoff.lecture?.lignes.some((l) => l.dite)) {
+      // SANS COMMUNE (Greg, 12 décembre 2026) : jamais « Chantier Aucun » ; le chantier dicté se nomme d'après son contenu
+      // (« Couverture zinc joint debout 1 pan ») en attendant la commune, demandée dans la discussion avant l'envoi.
+      const nom = nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation));
+      if (nom) await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: nom.slice(0, 120) } });
     }
     return {
       ...quantitatifView(this.base(row), reviewed),
@@ -846,7 +922,7 @@ function uniteDeLaFiche(trade: string, key: string): string | undefined {
 function cleDeFermeture(d: { key: string; question?: { key: string } | null }): string | null {
   const k = d.key.replace(/^engine:/, "");
   if (k.startsWith(A_PRECISER) && /^a-preciser:[0-9a-f-]{36}$/.test(k)) return k;
-  if (k.startsWith(ORTHOGRAPHE_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
+  if (k.startsWith(ORTHOGRAPHE_KEY) || k.startsWith(LEXIQUE_KEY) || k.startsWith(MOT_INCONNU_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
   if (k.startsWith(UNITE_KEY)) return k;
   if ([FORBIDDEN, AI_DOUBT, AI_ADDITION, MISSING_INFO, A_PRECISER, RATIO].some((p) => d.key.startsWith(p))) return null;
   if (!d.question) return null;

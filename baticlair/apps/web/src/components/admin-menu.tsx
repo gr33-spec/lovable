@@ -43,7 +43,7 @@ export const THEMES_ADMIN: Theme[] = [
       { href: "/admin/prevenir", titre: "Prévenir les inscrits", phrase: "Ouvre un métier dans des départements et préviens les inscrits qui l'attendaient." },
       { href: "/admin/invitations", titre: "Invitations", phrase: "Les inscriptions arrivées par le lien d'un autre artisan." },
       { href: "/admin/parrainage", titre: "Parrainage", phrase: "Le parrainage entre artisans : ouvert ou fermé, et sa récompense." },
-      { href: "/admin/promos", titre: "Codes promo", phrase: "Les codes promo utilisés au paiement, et par qui." },
+      { href: "/admin/codes-fondateurs", titre: "Codes fondateurs", court: "Codes", phrase: "Un code par couvreur, utilisable une fois : des mois de Pro offerts, puis le prix de lancement." },
       { href: "/admin/pages-publiques", titre: "Sites des artisans", court: "Sites", phrase: "Les sites d'artisans en ligne et ceux signalés par des visiteurs. Tu peux en masquer un." },
       { href: "/admin/corrections", titre: "Corrections les plus fréquentes", court: "Corrections", phrase: "Ce que les artisans corrigent le plus souvent sur leurs listes, pour améliorer Mobiiz." },
     ],

@@ -19,7 +19,7 @@ const nomMetier = (id: string | null) => METIERS_INSCRIPTION.find((m) => m.id ==
 
 /**
  * QUI A INVITÉ QUI (chantier 05, Greg, 28 novembre 2026) : les inscriptions arrivées par le lien d'un artisan. Aucune
- * récompense, aucune commission : le suivi seul, prêt pour un futur branchement (Flouzeo). Lecture seule, au journal.
+ * récompense, aucune commission : le suivi seul, prêt pour un futur branchement. Lecture seule, au journal.
  */
 export default function AdminInvitations() {
   return (

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { expositionDuQuantitatif, QUESTION_EXPOSITION } from "./support/exposition.js";
+import { attendreLaQuestionDesCrochets, crochetsAAgrafe } from "./support/crochets.js";
+import { expositionDuQuantitatif } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris } from "./support/egout.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
@@ -29,7 +29,7 @@ const ardoises = (q: Q) => q.lignes.find((l) => l.libelle === "Ardoises naturell
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 describe("la note de l'artisan entre dans le calcul", () => {
-  it("« Pente 35°, rampant 6 m » envoyé avec le devis : plus d'hypothèse de pente ni de rampant, origine artisan, 200 m² à Brest = 10 537 ardoises", async () => {
+  it("« Pente 35°, rampant 6 m » envoyé avec le devis : plus d'hypothèse de pente ni de rampant, origine artisan, 200 m² à Brest = 10 902 ardoises", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const res = await agent.post("/v1/quantitatifs").send({ ...BREST, infos: "Rénovation complète. Pente 35°. Rampant 6 m. Les Velux sont conservés." });
     expect(res.status).toBe(201);
@@ -39,7 +39,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce sont les DEUX seules questions : ni la pente ni le rampant ne se demandent. Après « Oui » et « À agrafe », les ardoises sont comme avant.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, 4 questions au plus) : ni « agrafe ou pointe ? » ni l'exposition (valeurs par
+    // défaut, ⓘ modifiable) : plus aucune question ici.
+    expect(cree.questions.map((x) => x.id)).toEqual([]);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone (exposition) règle le recouvrement.
     attendreLaQuestionDeLEgout(cree.questions);
     attendreLaQuestionDesCrochets(cree.questions);
@@ -48,11 +50,13 @@ describe("la note de l'artisan entre dans le calcul", () => {
     const q = await crochetsAAgrafe<Q>(agent, cree.id);
     // Les crochets se partagent (Greg, 22 novembre 2026) : à agrafe ⌈10 537 × 0,8⌉ = 8 430 → 8 430 ÷ 500 = 16,9 → 17 boîtes ;
     // à pointe ⌈10 537 × 0,2⌉ = 2 108 → 2 108 → 2 200 crochets, comptés à la pièce, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 4 boîtes de 700). Avant : 10 537 crochets sans type, 22 boîtes de 500.
-    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à agrafe/.test(l.libelle))?.quantite).toBe(17);
-    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à pointe/.test(l.libelle))?.quantite).toBe(2200);
-    // Sans note : 45° et rampant 5,5 m par défaut, 9 383 ardoises (test de la porte ; Brest en situation exposée). À 35° et 6 m de rampant, le
-    // recouvrement du NF DTU 40.11 (table de 5,50 à 11 m, fiche couverture) monte : 10 537 ardoises (Brest exposée, fiche couverture).
-    expect(ardoises(q).quantite).toBe(10537);
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : recouvrement posé par le crochet (13 cm → 127 mm, formule Cupa hors table) :
+    // 10 902 ardoises ; ⌈10 902 × 0,8⌉ = 8 722 → 18 boîtes de 500 ; ⌈10 902 × 0,2⌉ = 2 181 → 5 boîtes de 500 (Greg, 14 décembre 2026 : à pointe en boîtes).
+    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à agrafe/.test(l.libelle))?.quantite).toBe(18);
+    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à pointe/.test(l.libelle))?.quantite).toBe(5);
+    // Sans note : 45° et rampant 5,5 m par défaut, 9 408 ardoises (table Cupa au crochet, 14 décembre 2026 ; avant 9 383) (test de la porte ; Brest en situation exposée). À 35° et 6 m de rampant, le
+    // recouvrement du NF DTU 40.11 (table de 5,50 à 11 m, fiche couverture) monte : 10 902 ardoises (Brest exposée, crochet 13 cm ; avant 10 537).
+    expect(ardoises(q).quantite).toBe(10902);
     expect(ardoises(q).explication.morceaux).toContainEqual({ texte: "pente du toit 35°", cle: "param:pente", valeur: "35", unite: "°", confiance: "artisan" });
     expect(ardoises(q).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_rampant", valeur: "6", confiance: "artisan" }));
     expect(q.hypotheses.map((h) => h.cle)).not.toContain("param:pente");
@@ -68,18 +72,19 @@ describe("la note de l'artisan entre dans le calcul", () => {
     const cree = (await agent.post("/v1/quantitatifs").send(BREST)).body as Q;
     attendreLaQuestionDeLEgout(cree.questions);
     const q = await egoutCompris<Q>(agent, cree.id);
-    expect(ardoises(q).quantite).toBe(9383);
+    expect(ardoises(q).quantite).toBe(9408);
     expect((await agent.put(`/v1/projects/${q.projetId}/infos`).send({ texte: "Pente 35°" })).status).toBe(204);
     const after = (await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q;
     expect(after.infos.texte).toBe("Pente 35°");
     // La lecture est faite une fois, par le modèle : une note tapée ensuite ne change le calcul que par la fiche (§51.4).
-    expect(ardoises(after).quantite).toBe(9383);
-    expect(after.hypotheses.map((h) => h.cle)).toContain("param:pente");
+    expect(ardoises(after).quantite).toBe(9408);
+    // RÈGLE CHANGÉE (13 décembre 2026) : la pente de l'ardoise est la valeur de la région (45°), modifiable sur la ligne.
+    expect(ardoises(after).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:pente", valeur: "45" }));
     expect((await agent.put(`/v1/projects/${q.projetId}/infos`).send({ texte: null })).status).toBe(204);
     expect(((await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q).infos.texte).toBeNull();
     // Une quantité d'article dans la note n'est jamais lue comme une donnée.
     await agent.put(`/v1/projects/${q.projetId}/infos`).send({ texte: "Prévoir 9 000 ardoises" });
-    expect(ardoises((await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q).quantite).toBe(9383);
+    expect(ardoises((await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q).quantite).toBe(9408);
   });
 
   it("un croquis avec commentaire : la photo est gardée (jamais lue par l'IA), le commentaire rejoint la note", async () => {

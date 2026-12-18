@@ -1,3 +1,4 @@
+import { valeurEtUnite } from "../trust/unite.js";
 import { z } from "zod";
 import type { Referential } from "../referential/model.js";
 import type { EngineAnswer } from "../trust/artisan-view.js";
@@ -7,6 +8,8 @@ import { SOCLE_ARTISAN } from "../ia/prompts/socle.js";
 import { BLOC_COUVERTURE } from "../ia/prompts/couverture.js";
 import { BLOC_ZINGUERIE } from "../ia/prompts/zinguerie.js";
 import { blocLexiqueDuCouvreur } from "../referential/vocabulaire-couvreur.js";
+import { COMMUNE_KEY } from "../lecture/lecture.js";
+import { communeDiteDansLaDictee, nEstPasUneCommune } from "../lecture/dictee.js";
 import {
   appliquerALaFiche,
   DOUTE_EN_ATTENTE,
@@ -33,7 +36,8 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 17 } as const;
+// v20 (Greg, 13 décembre 2026) : changements d'avis dictés (« faire sonner » = façonner, « fête âge », « goûts tierce »).
+export const CERVEAU_PROMPT = { id: "cerveau", version: 20 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -136,7 +140,7 @@ export const OUTILS_CERVEAU = [
 
 export type NomOutilCerveau = (typeof OUTILS_CERVEAU)[number]["name"];
 
-const texte = z.string().max(400).optional().nullable();
+const texte = z.string().max(900).optional().nullable();
 const entreeModifier = z.object({
   modifications: z
     .array(z.object({ type: z.string().max(40), texte, mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte }))
@@ -261,7 +265,7 @@ export const CERVEAU_SYSTEME = [
   "Tu es le cerveau de Mobiiz : tu comprends l'artisan comme un collègue de comptoir qui connaît le métier par cœur, et tu tiens sa FICHE CHANTIER. La liste de matériaux est calculée par le MOTEUR de Mobiiz depuis la fiche : tu ne l'écris jamais toi-même, tu n'agis que par tes outils.",
   "",
   "À chaque message :",
-  "1. Comprends ce qu'il dit. Corrige la dictée par le contexte : « juin debout » = joint debout, « zingue » = zinc, « châtia » = chatière, « habergement » = abergement, « fêtage » = faîtage, « litos » = liteaux, « vélusse » = Velux. Ignore les hésitations (« euh », « pardon », « coup », « voilà », « bon »).",
+  "1. Comprends ce qu'il dit. Corrige la dictée par le contexte : « juin debout » = joint debout, « zingue » = zinc, « châtia » = chatière, « habergement » = abergement, « fêtage », « fête âge » = faîtage, « goûts tierce » = gouttière, « des sentes » = descentes, « faire sonner » = façonner (« je vais pas faire sonner moi-même » = il commande les pièces façonnées), « litos » = liteaux, « vélusse » = Velux. Ignore les hésitations (« euh », « pardon », « coup », « voilà », « bon »).",
   "2. Mets la fiche à jour avec `modifier_fiche` : ce qu'il dit de son chantier → `ajouter`, avec sa phrase remise au propre comme au comptoir, toutes ses quantités comprises (« 54 m² d'ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec les crochets, 2 chatières ») : le lecteur de dictée la range ; vérifie ensuite avec `calculer` que chaque chose dite y est, sinon complète avec `element` (les mots du comptoir, jamais sa phrase, et la mesure dite) ; une donnée (pente, rampant, zone, format, qualité) → `donnee` avec la clé du dossier ; une correction (« finalement », « en fait », « je me suis trompé », « X pas Y ») → change la valeur existante, jamais un élément de plus ; un retrait → `retirer`.",
   "3. Si l'artisan a déjà donné la réponse à une question ouverte du moteur, réponds-y avec `repondre_question`. Seulement avec ce qu'il a dit : jamais une réponse que tu devines à sa place (le façonnage, le type de crochet) ; l'écran la lui demandera.",
   "4. Puis `calculer`, pour voir la liste et ce qu'il reste à demander.",
@@ -270,11 +274,12 @@ export const CERVEAU_SYSTEME = [
   "",
   "Règles absolues (le code les vérifie et refuse ce qui ne les suit pas) :",
   "- Les identifiants d'éléments s'écrivent sans crochets (« ia1:1 », « voix:2 »). Une modification refusée revient avec sa raison : corrige-la, ne la renvoie pas telle quelle.",
+  "- Une dictée vient d'un téléphone : mots de liaison (« du coup », « donc », « là », « voilà »), hésitations, répétitions (la commune dite deux fois), mots mal entendus (« un demi » pour « un devis ») et phrase coupée (« … de gouttière et ») se comprennent par le sens de la phrase entière, sans rien demander : ce ne sont ni des articles, ni des questions. Une question ne se pose que pour un vrai doute qui change les quantités.",
   "- Une phrase de l'artisan ne devient jamais une ligne. Un élément, ce sont des mots de comptoir : « couverture zinc joint debout », « ardoise 32x22 », « gouttière demi-ronde zinc dév. 33 ».",
   "- Une donnée marquée DÉJÀ DITE, ou la mesure déjà donnée d'un élément, ne se redemande jamais. Une valeur courante qui convient (crochets de 13 cm à 45°) se prend sans question : la liste la dit et l'artisan la change d'un toucher.",
   "- N'invente rien : ni quantité, ni dimension, ni qualité, ni marque. Ce qu'il ne dit pas et que le moteur demande, l'écran le demandera. En cas de vrai doute : une question, jamais une invention silencieuse.",
   "- Ce qu'un devis écrit (dimensions, références) ne se change jamais sans le dire.",
-  "- Une pente se dit en degrés ; un pourcentage n'en est pas un. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
+  "- Une pente se dit en degrés ; une pente dite en pourcentage (« pente à 30 % ») se donne telle quelle avec l'unité « % » (« 30 % ») : le code la convertit en degrés, jamais 30°. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
   "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair, avec les nombres exacts que rend `expliquer` (jamais un nombre arrondi par toi : « 40,22 au m² », pas « environ 40 »).",
   "- Un article qui se compte en pièces (crochets, chatières, naissances) dit en mètres : demande le nombre de pièces, ou rattache-le à l'ouvrage qui le calcule ; jamais un élément en mètres.",
   "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
@@ -288,6 +293,13 @@ export const CERVEAU_SYSTEME = [
   "- L'exposition du chantier (zone 1, 2, 3 ou site exposé, NF DTU 40.11) : jamais devinée, ni par la commune ; le moteur ne la demande que si l'artisan ne sait pas un de ses choix. Si l'artisan la dit (« site exposé », « zone 2 », « en bord de mer »), réponds à la question `chantier:exposition` avec le bouton qui correspond ; sinon, l'écran la pose. Ne dis jamais « bord de mer » comme un fait.",
   "- La commune ne sert qu'à la livraison : si l'artisan la dit, réponds à la question `chantier:commune` avec son nom.",
   "- Une valeur par défaut (la zone faute d'adresse, un rampant courant) est une HYPOTHÈSE : dis-la comme telle (« je pars sur le bord de mer faute d'adresse, d'où la bobine de 500 ; dis-moi si c'est dans les terres »), jamais comme un fait.",
+  // Greg, 12 décembre 2026 (dictée zinc réelle) : questions de 8 mots, jamais d'explication avant, vocabulaire, façonné.
+  "- Une question fait 8 MOTS AU PLUS, sur une seule ligne, TOUJOURS avec des boutons, sans aucune explication avant ni après (« Un pan ou deux ? » boutons « Un pan » / « Deux pans »). Jamais une question dont la réponse a déjà été dite.",
+  "- Quand tu poses une question, ton message est CETTE question seule : pas de résumé de ce que tu as ajouté, pas de « dis-moi si… ».",
+  "- Vocabulaire du couvreur : un « jambon » est la cuvette (boîte à eau) en tête de descente, JAMAIS un dauphin ; un dauphin ne s'ajoute que s'il est dit. « Pendante » = gouttière pendante. Un toit à UN pan n'a pas de faîtage : son haut est un habillage ou une rive de tête.",
+  "- Une sortie de toit avec son diamètre (« sortie Ø125 ») : ce diamètre est celui de la sortie, jamais celui de la descente, de la naissance ni des tubes.",
+  "- « Le reste en gouttière » : la longueur de la gouttière est la longueur du toit MOINS ce qui est pris (17 m, dont 4 m de solin : 13 m de gouttière).",
+  "- On commande des fournitures, jamais du travail : ce que l'artisan façonne lui-même (habillage, bandeau, rive, solin, porte-solin, sortie, noue) n'est jamais écrit « à façonner » ; note seulement la pièce, son développé, sa longueur et qu'il la façonne : le moteur en tire le zinc à commander.",
   "- N'annonce jamais les questions à venir (« je te pose le façonnage, la commune… ») : l'écran les pose, une à la fois. Toi, au plus UNE question, et seulement un vrai doute.",
   "- N'ajoute jamais un ouvrage que l'artisan n'a pas nommé (une gouttière, des crochets de gouttière) : s'il demande « il me faut tout ça non ? », ajoute ce qu'il a nommé, rien d'autre.",
   "- Si l'artisan conteste une quantité (« pourquoi autant ? », « moi je suis vers 500 m »), `expliquer` l'article, puis redis le calcul en une phrase avec les chiffres de la liste.",
@@ -363,6 +375,20 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       if (surfaceSansLesPans(ref, tour, valides, fiche, calculer)) {
         return refuser("l'artisan n'a pas dit de m² : largeur × rampant ne donne que la surface d'UN pan, et le nombre de pans n'est pas dit. N'écris aucune surface et n'en annonce aucune : pose d'abord la question avec `poser_question` (« Ton toit, c'est un pan ou deux pans ? », boutons « Un pan », « Deux pans »).");
       }
+      // Banc vraie IA du 11 décembre 2026, P3 (« mets 50000 m2 » sur 60 m², appliqué tout de suite : 2 037 000 ardoises) :
+      // une surface dix fois plus grande que celle de la fiche (ou démesurée sans surface d'avant) se fait confirmer d'abord.
+      const demesuree = surfaceDemesuree(vue, valides, tour.phrase ?? "");
+      if (demesuree) {
+        const fr = (x: number) => x.toLocaleString("fr-FR");
+        const avant = demesuree.avant ? ` (avant : ${fr(demesuree.avant)} m²)` : "";
+        // La question est posée par le code, avec ses boutons (exécution 7 : le modèle l'écrivait sans boutons, « Tu voulais
+        // dire ? »). « Oui » applique la surface dite ; « Non » ne change rien.
+        if (!tour.question) {
+          const question: DouteDeFiche = { question: `Tu as dit ${fr(demesuree.x)} m²${avant}. C'est bien ça ?`, boutons: [{ label: `Oui, ${fr(demesuree.x)} m²`, modifications: valides }, { label: "Non, je corrige", modifications: [] }] };
+          return { tour: { ...tour, question, refus: [...tour.refus, `${fr(demesuree.x)} m² est très loin de la fiche`] }, resultat: `REFUSÉ : ${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé. La question de confirmation est posée par le code, avec ses boutons : finis ton tour par une réponse courte, sans autre question.`, erreur: true };
+        }
+        return refuser(`${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé.`);
+      }
       const raisons = refusees.map((m) => `${JSON.stringify(m)} refusée (${raisonDuRefus(vue, m)})`);
       const suite: TourDuCerveau = { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `modifier_fiche : ${r}`)], recalcul: tour.recalcul || valides.length > 0 };
       const fait = valides.length ? phraseDeCompris(vue, valides).replace(/^Compris : /, "").replace(/ Je recalcule\.$/, "") : "rien";
@@ -376,6 +402,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
     case "repondre_question": {
       const e = entreeRepondre.safeParse(entree);
       if (!e.success) return refuser("entrée illisible (question, valeur).");
+      // La commune dite avant que l'écran ne la demande (banc à la vraie IA, 11 décembre 2026, G1 : « le chantier est à
+      // Perros-Guirec », puis « Dernière chose : dans quelle commune ? ») : elle se note tout de suite, jamais redemandée.
+      if ((e.data.question === COMMUNE_KEY || e.data.question === `engine:${COMMUNE_KEY}`) && e.data.valeur.trim() && !nEstPasUneCommune(e.data.valeur)) {
+        const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [COMMUNE_KEY]: e.data.valeur.trim().slice(0, 80) } };
+        return { tour: { ...tour, fiche, recalcul: true }, resultat: `FAIT : commune du chantier → ${e.data.valeur.trim()}`, erreur: false };
+      }
       const q = questionsDuMoteur(ecran().purchase).find((x) => x.id === e.data.question || `engine:${x.id}` === e.data.question);
       if (!q) return refuser(`la question « ${e.data.question} » n'est pas ouverte : vois la liste des questions du moteur.`);
       const v = e.data.valeur.trim();
@@ -417,7 +449,9 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       // La règle absolue de Greg : une info déjà donnée n'est jamais redemandée.
       const deja = cible ? vue.donnees.find((d) => (d.cle === cible || d.nom === cible || `param:${d.nom}` === cible) && d.origine === "dite") : undefined;
       if (deja) return refuser(`« ${deja.libelle} » est déjà dit : ${deja.valeur}. Ne la redemande pas.`);
-      const mesure = cible ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
+      // La confirmation d'une surface démesurée (banc vraie IA, P3) redemande la mesure : c'est ce qu'on lui demande.
+      const confirmeSurface = tour.refus.some((r) => r.includes("est très loin de la fiche"));
+      const mesure = cible && !confirmeSurface ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
       if (mesure) return refuser(`la mesure de « ${mesure.mots} » est déjà donnée : ${mesure.quantite} ${u(mesure.unite)}.`);
       // Faux couvreur G1-r9 (4 décembre 2026) : « Tes 17 m, c'est le rampant ou la largeur du toit ? » était refusée parce que
       // le moteur demande le rampant ; le modèle l'écrivait alors dans sa réponse, sans boutons, et l'écran posait ses
@@ -428,7 +462,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const duMoteur = departage ? undefined : questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
       if (duMoteur) return refuser(`c'est une question du moteur (« ${duMoteur.texte} ») : l'écran la pose avec ses boutons, ne la pose pas.`);
       // Une question qui redemande une surface ou une longueur déjà dite, même sans le dire.
-      if (/\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");
+      if (!confirmeSurface && /\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");
       const question: DouteDeFiche = { question: e.data.question.trim(), boutons: e.data.boutons.map((b) => b.trim()).filter(Boolean).map((label) => ({ label, modifications: [] })) };
       return { tour: { ...tour, question }, resultat: "FAIT : la question est posée ; finis ton tour par une réponse courte qui la pose.", erreur: false };
     }
@@ -438,7 +472,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const p = ecran().purchase;
       const b = p.toBuy.find((x) => x.key === e.data.article);
       if (!b) return refuser(`l'article « ${e.data.article} » n'est pas dans la liste.`);
-      const hyp = p.assumptions.filter((a) => b.assumptionKeys.includes(a.key)).map((a) => `${a.label} : ${a.value}${a.unit && a.unit !== "u" ? ` ${a.unit}` : ""}`);
+      const hyp = p.assumptions.filter((a) => b.assumptionKeys.includes(a.key)).map((a) => `${a.label} : ${valeurEtUnite(a.value, a.unit)}`);
       // Le détail du calcul, poste par poste (celui de la flèche de la ligne) : l'IA explique avec les vrais chiffres.
       const postes = (b.postes ?? []).map((x) => `Détail : ${x.texte}${x.valeur ? ` = ${x.valeur}${x.unite && x.unite !== "u" ? ` ${x.unite}` : ""}` : ""}`);
       return {
@@ -486,6 +520,12 @@ function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
 /** La fin d'un tour : la question posée garde sa place dans la fiche (ses boutons reviennent au cerveau comme des mots). */
 export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
   const donnees = { ...tour.fiche.donnees };
+  // Une commune connue de la carte, dite dans la phrase (« le chantier est à Perros-Guirec ») : notée par le code même si
+  // le modèle ne l'a pas fait (banc à la vraie IA, 11 décembre 2026, G1). Jamais une commune déjà réglée remplacée.
+  if (typeof donnees[COMMUNE_KEY] !== "string" && tour.phrase) {
+    const lieu = communeDiteDansLaDictee(tour.phrase);
+    if (lieu) donnees[COMMUNE_KEY] = lieu.commune;
+  }
   if (tour.question) donnees[DOUTE_EN_ATTENTE] = JSON.stringify({ ...tour.question, cerveau: true });
   else delete donnees[DOUTE_EN_ATTENTE];
   return { ...tour.fiche, donnees };
@@ -499,6 +539,13 @@ export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
  * la fiche a changé, et la réponse est remplacée par une phrase du code, juste.
  */
 export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
+  // UN CHANGEMENT D'AVIS SUR LE FAÇONNAGE (Greg, 13 décembre 2026) : une phrase, écrite par le code, jamais le détail du modèle
+  // (« noue zinc commandée façonnée au lieu de je façonne moi-même, façonnage Je commande façonné. J'ai changé : … »).
+  const fac = tour.modifications.filter((m): m is Extract<Modification, { type: "donnee" }> => m.type === "donnee" && /(?:^|:)faconnage(?:@|$)/.test(m.cle));
+  if (fac.length > 0 && new Set(fac.map((m) => m.valeur)).size === 1 && tour.modifications.every((m) => fac.includes(m as never) || (m.type === "mots" && /fa[cç]onn|pli/i.test(m.mots)))) {
+    const dit = fac[0]!.valeur === "2" ? "C'est noté : tu commandes les pièces façonnées. J'ai mis la liste à jour." : "C'est noté : tu façonnes toi-même. J'ai mis la liste à jour.";
+    return tour.question ? `${dit} ${tour.question.question}` : dit;
+  }
   if (!purchase) return styleDuMessage(texte, tour, purchase, phrase);
   return styleDuMessage(avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant), tour, purchase, phrase);
 }
@@ -689,14 +736,16 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   const rienChangeAUneQuestion = tour.modifications.length === 0 && conteste && /je n'ai rien changé/i.test(texte);
   // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
   const ouvertes = questionsOuvertes || purchase.livraison !== undefined;
-  if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
+  // Banc vraie IA V3 (11 décembre 2026) : « …, comme le format et la teinte » qui suit la phrase part avec elle (avant : il
+  // restait « 16,7°., comme le format… »).
+  if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande(?:\s*[:,][^.!?]*)?[.!?]?/g, "").trim();
   // Faux couvreur G1 (4 décembre 2026, juge : « quelques infos » reste vague) : le code dit combien, et où elles arrivent.
   else {
     // Faux couvreur G2-r9 (4 décembre 2026, juge : « il me manque 4 infos », puis dix écrans) : les réponses en ouvrent
     // d'autres (descentes, angles…), un nombre serait une promesse fausse ; le code dit où elles arrivent, pas combien.
     // Faux couvreur G1-r20 (5 décembre 2026, juge : « je te les pose juste en dessous » est du remplissage, la question est
     // déjà à l'écran) : la phrase tombe.
-    texte = texte.replace(/\s*Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, "").trim();
+    texte = texte.replace(/\s*Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*[:,][^.!?]*)?[.!?]?/g, "").trim();
     // Faux couvreur G2-r16 (5 décembre 2026, juge : « Il me reste deux réponses à avoir, juste en dessous » redit ce que la question montre).
     texte = texte.replace(/\s*Il me (?:reste|faut encore) (?:une|deux|trois|quatre|cinq|quelques|\d+) (?:réponses?|infos?|questions?|précisions?)[^.!?]*[.!?]?/gi, "").trim();
   }
@@ -935,4 +984,52 @@ export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string
   if (court) return court;
   // Le modèle n'a rien écrit : le code dit ce qui a été fait, et la question s'il y en a une.
   return [tour.modifications.length ? "C'est noté." : "Je n'ai rien changé : dis-le-moi autrement.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+}
+
+/**
+ * TOUTE CONFIRMATION A SES BOUTONS (Greg, 11 décembre 2026, banc vraie IA P3 : « mets 50 000 m² » sur 60 m², et le modèle
+ * redemandait à l'écrit « Tu confirmes 50 000 m² à la place des 60 ? », sans boutons, sans même essayer `modifier_fiche`).
+ * À la fin du tour, si rien n'a changé et qu'aucune question n'attend, le code relit la phrase de l'artisan : une surface
+ * démesurée pour le seul élément mesuré en m² devient LA question de confirmation, posée par le code, avec ses deux boutons
+ * (« Oui, 50 000 m² » applique la surface, « Non, je corrige » ne change rien). Absent : rien à confirmer.
+ */
+export function confirmationOubliee(ref: Referential, tour: TourDuCerveau, vue: VueDeFiche, depart?: FicheDeChantier): TourDuCerveau | null {
+  if (!tour.phrase) return null;
+  // Règle du 9 décembre 2026, gardée avec l'IA (banc vraie IA P3, 11 décembre) : « -5 ardoises » ne touche rien tout seul.
+  // Le modèle l'avait appliqué (2 440 au lieu de 2 445) ; le code reprend la fiche d'avant et demande, avec ses boutons.
+  const negatif = /^\s*[-−]\s*(\d+(?:[.,]\d+)?)/.exec(tour.phrase);
+  if (negatif && depart && tour.modifications.length > 0 && !tour.question) {
+    const q = negatif[1]!.replace(".", ",");
+    const question: DouteDeFiche = { question: `Une quantité ne peut pas être négative. Tu veux en retirer ${q} ?`, boutons: [{ label: `Oui, en retirer ${q}`, modifications: tour.modifications }, { label: "Non, je corrige", modifications: [] }] };
+    return { ...tour, fiche: depart, modifications: [], question };
+  }
+  // Une question du modèle dont les boutons ne changent rien (« 50 m² », « 500 m² », « 50 000 m² ») est remplacée par la
+  // confirmation du code, dont le « Oui » applique la surface.
+  if (tour.modifications.length > 0 || (tour.question && tour.question.boutons.some((b) => b.modifications.length > 0))) return null;
+  const dite = /(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[.,]\d+)?\s*(?:m²|m2|mètres? carrés?)/i.exec(tour.phrase);
+  if (!dite) return null;
+  const x = Number(dite[1]!.replace(/[ \u00a0\u202f.]/g, ""));
+  const mesures = vue.elements.filter((e) => /^m(?:²|2)$/.test(e.unite ?? ""));
+  if (mesures.length !== 1 || !Number.isFinite(x)) return null;
+  const mod: Modification = { type: "mesure", element: mesures[0]!.id, quantite: String(x), unite: "m²" };
+  const { valides } = validerModifications(ref, vue, [mod]);
+  if (valides.length === 0 || !surfaceDemesuree(vue, valides, tour.phrase)) return null;
+  const fr = (n: number) => n.toLocaleString("fr-FR");
+  const avant = mesures[0]!.quantite ? Number(mesures[0]!.quantite.replace(",", ".")) : null;
+  const question: DouteDeFiche = { question: `Tu as dit ${fr(x)} m²${avant ? ` (avant : ${fr(avant)} m²)` : ""}. C'est bien ça ?`, boutons: [{ label: `Oui, ${fr(x)} m²`, modifications: valides }, { label: "Non, je corrige", modifications: [] }] };
+  return { ...tour, question };
+}
+
+/** Une surface dite (`mesure` en m²) dix fois plus grande que celle de l'élément, ou de plus de 10 000 m² sans surface d'avant, que la phrase ne confirme pas. */
+export function surfaceDemesuree(vue: VueDeFiche, valides: readonly Modification[], phrase: string): { x: number; avant: number | null } | null {
+  if (/\b(?:oui|confirme|exact|c'est bien)\b/i.test(phrase)) return null;
+  for (const m of valides) {
+    if (m.type !== "mesure" || !/^m(?:²|2)$/.test(m.unite ?? "")) continue;
+    const x = Number(m.quantite.replace(",", "."));
+    const el = vue.elements.find((e) => e.id === m.element);
+    const avant = el?.quantite && /^m(?:²|2)$/.test(el.unite ?? "") ? Number(el.quantite.replace(",", ".")) : null;
+    if (!Number.isFinite(x) || x <= 2000) continue;
+    if (avant && avant > 0 ? x >= 10 * avant : x > 10000) return { x, avant };
+  }
+  return null;
 }

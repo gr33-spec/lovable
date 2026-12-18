@@ -3,11 +3,12 @@
 import { useDateSession } from "@/lib/date-session";
 import { Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AgLieuPrive } from "@/components/ag-lieu-prive";
+import { AgCodePostal, codePostalDuLieu } from "@/components/ag-code-postal";
 import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { VerificationEntreprise } from "@/components/ag-v1-commun";
 import { pasDuType } from "@/components/ag-v1-mes-besoins";
 import { Button } from "@/components/ui";
+import { proposerInstallation } from "@/lib/installation";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, dansNJours, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
@@ -46,8 +47,9 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   const aChoisir = !!produit && produit.caracteristiques.some((c) => c.importance !== "recommandee" && !reference.attributs[c.attribut]);
   const complet = !produit || produit.caracteristiques.every((c) => c.importance === "recommandee" || attributs[c.attribut]);
   const [saisie, setSaisie] = useState("");
-  const [reception, setReception] = useState<"livraison" | "retrait">("livraison");
-  const [lieu, setLieu] = useState(lieuConnu ?? "");
+  // LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : le code postal du chantier, le retrait se choisit après le choix du négoce.
+  const reception = "livraison" as const;
+  const [lieu, setLieu] = useState(lieuConnu ?? etat0.lieuConnu ?? "");
   const [reel, setReel] = useState(false);
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -64,10 +66,10 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
 
   const q = Number(saisie.replace(/\s/g, "").replace(",", "."));
   const qOk = Number.isFinite(q) && q > 0;
-  const lieuOk = lieu.trim().length >= 3;
+  const lieuOk = !!codePostalDuLieu(lieu);
   const photo = photoArticle(reference.type, reference.attributs);
   const nom = nomDArticle(reference.libelle);
-  const manque = !complet ? "Choisis les caractéristiques." : !qOk ? "Écris ta quantité." : !lieuOk ? (reception === "retrait" ? "Écris où tu récupères." : "Écris où livrer.") : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
+  const manque = !complet ? "Choisis les caractéristiques." : !qOk ? "Écris ta quantité." : !lieuOk ? "Indique le code postal du chantier." : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
 
   async function ajouter() {
     if (manque) return;
@@ -87,6 +89,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
         idempotencyKey: cle,
         body: { confirmation: true, cleIdempotence: cle, besoins: [{ type: reference.type, attributs, quantite: q, unite: unite.code, parUnite: null, conversionConfirmee: false, reception, lieu: lieu.trim(), contraintes: null, dateBesoin, achatId: c.compatible?.id ?? null, clotureAttendue: c.session?.clotureLe ?? null }] },
       });
+      proposerInstallation("premiere-action");
       onAjoute(r.besoins[0]!, `Ajouté : ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}. Tu peux changer la quantité jusqu'à la clôture.`);
     } catch (e) {
       setErreur(e instanceof ApiError && e.reason === "besoin_identique" ? "Tu as déjà cet article dans le groupé : change sa quantité dans « Mes besoins »." : messageErreur(e));
@@ -134,14 +137,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
         </div>
 
         <div className="flex flex-col gap-2">
-          <div role="radiogroup" aria-label="Réception" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
-            {(["livraison", "retrait"] as const).map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={reception === r} onClick={() => setReception(r)} className={`min-h-11 rounded-xl px-2 text-[14px] font-bold ${reception === r ? "bg-ink text-surface" : "text-muted"}`}>
-                {r === "livraison" ? "Livré sur chantier" : "Retrait au dépôt"}
-              </button>
-            ))}
-          </div>
-          <AgLieuPrive id="ag-rapide-lieu" valeur={lieu} onChange={setLieu} retrait={reception === "retrait"} />
+          <AgCodePostal id="ag-rapide-lieu" valeur={lieu} onChange={setLieu} />
         </div>
 
         {!etat.verification.complete ? <VerificationEntreprise etat={etat} onChange={setEtat} /> : null}

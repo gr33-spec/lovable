@@ -6,7 +6,9 @@ import { createTestApp, resetDatabase, signUp, type Agent, type TestContext } fr
 
 /** Le lien « Répondre en ligne » est propre à chaque négoce : l'aperçu le montre « (votre lien personnel) » (lot final, point 3). */
 // Les deux liens propres au négoce : répondre en ligne, et (Greg, 15 novembre 2026) créer son accès, dans le MÊME e-mail.
-const sansJeton = (t: string) => t.replace(/https?:\/\/\S+\/chiffrer\/[A-Za-z0-9_-]+/, "(votre lien personnel)").replace(/https?:\/\/\S+\/negoce\/rejoindre\/\S+/, "(son lien pour créer son accès)");
+// Greg, 13 décembre 2026 : la ligne « Ne plus recevoir ces e-mails » du négoce s'ajoute à l'envoi (la mise en page la range
+// dans le pied et l'en-tête List-Unsubscribe) ; l'aperçu montre le corps.
+const sansJeton = (t: string) => t.replace(/\n\nNe plus recevoir ces e-mails : \S+$/, "").replace(/https?:\/\/\S+\/chiffrer\/[A-Za-z0-9_-]+/, "(votre lien personnel)").replace(/https?:\/\/\S+\/negoce\/rejoindre\/\S+/, "(son lien pour créer son accès)");
 /** Le pied discret du mail (lot final, point 3) : le seul endroit où le nom de l'application apparaît. */
 const sansPied = (t: string) => t.replace(/\n\n--\nDemande de prix envoyée avec Mobiiz\.$/, "");
 
@@ -103,7 +105,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
         "Voici une demande de prix pour un chantier de couverture zinc à joint debout à Brest (liste en pièce jointe, 7 articles).",
         // Greg, 30 novembre 2026 : toute demande part en livraison, le négoce chiffre la livraison à part.
         "Livraison sur chantier à Brest. Merci d'indiquer le prix de la livraison sur une ligne séparée.",
-        "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :\n(votre lien personnel)",
+        "Pour répondre : répondez simplement à cet e-mail avec votre devis PDF en pièce jointe, ou déposez-le sur cette page (sans compte) :\n(votre lien personnel)",
         "Une question ? 06 12 34 56 78.",
         "Merci d'avance,\nGreg, Bati invest",
       ].join("\n"),
@@ -163,7 +165,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     expect(text).toMatch(/Pattes coulissantes/);
     // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : jamais l'usage dans le document (« pour bande zinc d'égout », « pour 13 m
     // de bande ») : l'article et sa quantité.
-    expect(text).toMatch(/Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm\s+\d+\s+pièces?/);
+    expect(text).toMatch(/Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm\s+quantité estimée\s+\d+\s+pièces?/);
     expect(text).not.toMatch(/pour 13 m de bande|bande zinc d'égout|estimation|ajuste/);
   });
 
@@ -172,7 +174,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     const { projectId } = await chantierTest(agent);
     const sans = (await agent.post(`/v1/projects/${projectId}/price-requests/preview`).send({}).expect(200)).body;
     expect(sans.document.blocs.map((b: { titre: string }) => b.titre)).toEqual(["Le chantier en bref", "Fournitures à chiffrer"]);
-    const q = (await agent.post("/v1/quantitatifs").send({ reference: "Lucarnes", adresse: "29200 Brest", lignes: [...CHANTIER_TEST, { libelle: "Jouées de lucarnes en zinc", quantite: "2", unite: "m²" }] })).body;
+    const q = (await agent.post("/v1/quantitatifs").send({ reference: "Lucarnes", adresse: "29200 Brest", lignes: [...CHANTIER_TEST, { libelle: "Jouées de lucarnes en polycarbonate", quantite: "2", unite: "m²" }] })).body;
     await cocherLesNaissances(agent, q.id);
     await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: Object.entries(REPONSES).map(([question, valeur]) => ({ question, valeur })) });
     let current = (await agent.get(`/v1/quantitatifs/${q.id}`)).body;
@@ -265,7 +267,7 @@ describe("§45.6 — journal des corrections", () => {
 
   it("une ligne tombée en « à préciser avec vous » est journalisée avec sa raison ; l'export mensuel par règle est réservé au fondateur", async () => {
     const agent = await compteBatiInvest();
-    const q = (await agent.post("/v1/quantitatifs").send({ reference: "Lucarnes", adresse: "29200 Brest", lignes: [...CHANTIER_TEST, { libelle: "Jouées de lucarnes en zinc", quantite: "2", unite: "m²" }] })).body;
+    const q = (await agent.post("/v1/quantitatifs").send({ reference: "Lucarnes", adresse: "29200 Brest", lignes: [...CHANTIER_TEST, { libelle: "Jouées de lucarnes en polycarbonate", quantite: "2", unite: "m²" }] })).body;
     await cocherLesNaissances(agent, q.id);
     await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: Object.entries(REPONSES).map(([question, valeur]) => ({ question, valeur })) });
     let current = (await agent.get(`/v1/quantitatifs/${q.id}`)).body;

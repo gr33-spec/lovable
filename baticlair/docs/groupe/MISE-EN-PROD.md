@@ -161,13 +161,27 @@ vérifie qu'il existe avant de continuer.
   `STRIPE_PRIX_PRO_ANNUEL`). Sans les deux prix de lancement, le paiement de Pro est refusé pendant l'offre (jamais le prix
   normal à la place). Le jour J : Admin › Réglages › « Offre de lancement » = en cours ; la fin de l'offre se fait par ce
   même interrupteur, rien à toucher chez Stripe. Pro Max reste masqué (`PRO_MAX` non posé).
-- **Le code FONDATEUR est gardé en réserve** : aucun coupon live n'est créé, et la case du code n'est pas affichée.
-  Il ne sera créé que sur une nouvelle décision de Greg.
+- **Codes fondateurs à usage unique (Greg, 10 décembre 2026 ; le code commun FONDATEUR est supprimé).** Rien à créer à la
+  main chez Stripe : le premier « Créer un code » de l'admin de production crée tout seul, dans le Stripe live, le coupon
+  « 100 % pendant X mois » de sa durée (`MOBIIZ_FONDATEUR_1M`, `_3M`, `_6M`, `_12M`), puis le code promotionnel limité à
+  UNE utilisation. Comment ça marche ensuite : l'artisan ouvre le lien `https://mobiiz.fr/code/MBZ-…`, s'inscrit ou se
+  connecte, la fenêtre Pro s'ouvre avec le code, « Activer » mène au paiement Stripe avec le code déjà posé (sa carte est
+  demandée, rien n'est prélevé) ; Stripe envoie une facture à 0 € chaque mois offert (aucune facture Mobiiz), puis prélève
+  seul 19,90 € HT le jour où finissent les mois offerts, au prix de lancement (`STRIPE_PRIX_PRO_LANCEMENT`, garanti même
+  si l'offre de lancement est coupée ensuite).
+  Contrôles le jour J :
+  - `STRIPE_PRIX_PRO_LANCEMENT` posé (sans lui, un code ne peut pas payer : « Le paiement n'est pas encore ouvert ») ;
+  - le webhook live reçoit `checkout.session.completed` et `invoice.paid` (déjà dans la liste) : c'est lui qui marque le
+    code « utilisé » ;
+  - un premier code de 1 mois, créé puis désactivé dans l'admin : il apparaît chez Stripe (Produits › Coupons › Codes
+    promotionnels) puis passe « inactif ». Ne jamais l'utiliser avec une vraie carte.
+  - L'épreuve complète avec horloges de test (`STRIPE_SECRET_KEY=sk_test_… node apps/api/scripts/horloge-codes-fondateurs.mjs`)
+    se rejoue sur le Stripe de TEST seulement ; le script refuse une clé live.
 
 **10. Admin de production.**
 - **Greg**, avec sa double authentification :
   - pose l'adresse d'alerte (Admin › Réglages, double validation ; aujourd'hui sa boîte Hotmail) ;
-  - laisse Mission sur « coupé » ;
+  - laisse Mission sur « coupé » : Missions est FERMÉE au lancement (Greg, 12 décembre 2026), seulement annoncée (tuile « Bientôt disponible » du ＋, fiche, « Préviens-moi à l'ouverture ») ; le compteur « Préviens-moi Missions » est dans Admin › Liste d'attente ;
   - vérifie les plafonds IA (5 € Pro, 20 € Pro Max) ;
   - vérifie que `GROUPE_ADMINS` (Production) ne contient que son adresse.
 
@@ -235,7 +249,7 @@ Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison liv
   - `GET /v1/health` dit `db: ok` ;
   - `/couvreurs-bretagne` répond 404 et aucun lien n'y mène ;
   - aucun Pro Max à l'écran (`/tarifs`, « Mon abonnement », FAQ) ;
-  - aucune mention de Mission en dehors du « Bientôt » ;
+  - aucune mention de Mission en dehors de la tuile « Bientôt disponible » du ＋ et de sa fiche (ni onglet, ni écran, ni offre Pro) ;
   - inscription avec l'anti-robot ;
   - un quantitatif de bout en bout (un vrai devis de Greg) ;
   - une demande de prix vers l'adresse de Greg.
@@ -489,6 +503,7 @@ Règle changée (Greg, 28 novembre 2026, rappelée le 6 décembre) : avant, la r
 production → pas d'avocat au lancement ; elle vient après, et ne bloque rien du jour J.
 
 - Les CGU / CGV, la politique de confidentialité et les mentions légales publiées le jour J (`docs/legal/`).
+- **Missions** (Greg, 12 décembre 2026) : fermée au lancement ; les CGU de Missions (simple mise en relation, `docs/groupe/relecture-juridique-missions-2026-11-13.md`) sont à relire AVANT d'allumer l'interrupteur. À l'ouverture, écrire aux inscrits « Préviens-moi Missions » (métier `missions` de la liste d'attente ; le bouton « Prévenir les inscrits » ne connaît que les métiers : l'e-mail d'ouverture de Missions reste à coder).
 - Les conditions négoces des achats groupés par sessions (pas de volume garanti, tenue du prix malgré les désistements,
   offre montrée aux artisans qui ont invité le négoce : changement MAJEUR, réacceptation) et le passage des CGU « aucune
   commande ni paiement dans Mobiiz ».

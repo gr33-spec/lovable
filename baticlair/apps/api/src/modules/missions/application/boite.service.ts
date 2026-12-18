@@ -1,4 +1,4 @@
-import { adresseNue, alertePropositionNegoce, REGLAGES_ALERTES_DEFAUT, type ElementBoite, type ReglagesAlertes } from "@baticlair/domain";
+import { adresseNue, apercuEmail, sansPrefixeMobiiz, alertePropositionNegoce, lireCanauxGroupe, REGLAGES_ALERTES_DEFAUT, type ElementBoite, type ReglagesAlertes } from "@baticlair/domain";
 import { memeExpediteur } from "../../adresse-mobiiz/index.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -8,7 +8,12 @@ import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { MissionsService } from "./missions.service.js";
 
 /** Ce qui est parti au nom de l'artisan, en mots simples. */
-const LIBELLE_ENVOI: Record<string, string> = { demande: "Demande de prix", commande: "Bon de commande", reponse: "Ta réponse", relance: "Relance automatique", prevenir: "Autres négoces prévenus" };
+const LIBELLE_ENVOI: Record<string, string> = { demande: "Demande de prix", commande: "Bon de commande", reponse: "Ta réponse", relance: "Relance automatique", prevenir: "Autres négoces prévenus", transfert: "Message transféré", client: "Ta réponse au client" };
+
+/** La corbeille garde un fil 30 jours (Greg, 11 décembre 2026), puis il disparaît de la messagerie. */
+export const JOURS_CORBEILLE = 30;
+export const GESTES_FIL = ["supprimer", "restaurer", "archiver", "desarchiver", "epingler", "desepingler", "lu", "nonlu", "vu", "indesirable"] as const;
+export type GesteFil = (typeof GESTES_FIL)[number];
 
 const nomExpediteur = (de: string) => /^\s*"?([^"<]+?)"?\s*</.exec(de)?.[1]?.trim() || de.replace(/[<>]/g, "").trim();
 
@@ -38,7 +43,7 @@ export class BoiteService {
         where: { companyId: t.companyId, indesirable: false, messageSiteId: null },
         orderBy: { recuLe: "desc" },
         take: 150,
-        select: { id: true, de: true, objet: true, texte: true, recuLe: true, luLe: true, projectId: true, fichiers: { select: { nom: true } }, recipient: { select: { supplier: { select: { name: true } }, priceRequest: { select: { project: { select: { name: true } } } } } } },
+        select: { id: true, de: true, objet: true, texte: true, recuLe: true, luLe: true, projectId: true, simpleMessage: true, fichiers: { select: { nom: true } }, recipient: { select: { supplier: { select: { name: true } }, priceRequest: { select: { project: { select: { name: true } } } } } } },
       }),
       this.prisma.priceRequestRecipient.findMany({
         where: { priceRequest: { companyId: t.companyId }, reponduLe: { not: null } },
@@ -69,13 +74,15 @@ export class BoiteService {
           cle: `negoce:${e.id}`,
           sorte: "negoce" as const,
           titre: e.recipient?.supplier.name ?? nomExpediteur(e.de),
-          sujet: chantier ? `Nouvelle proposition · ${chantier}` : e.objet || "E-mail reçu",
-          extrait: pieces > 0 ? `${pieces > 1 ? `${pieces} pièces jointes` : e.fichiers[0]!.nom}` : (e.texte ?? "").replace(/\s+/g, " ").trim().slice(0, 120) || "Sans texte",
+          sujet: chantier ? `Nouvelle proposition · ${chantier}` : sansPrefixeMobiiz(e.objet).trim() || "E-mail reçu",
+          extrait: pieces > 0 ? `${pieces > 1 ? `${pieces} pièces jointes` : e.fichiers[0]!.nom}` : apercuEmail(e.texte, 120) || "Sans texte",
           le: e.recuLe.toISOString(),
           nonLu: !e.luLe,
           href: `/messages/negoce/${e.id}`,
           // Greg, 12 novembre 2026 : une réponse non reconnue se dit « à classer » ; une réponse reconnue est déjà dans son quantitatif.
-          aClasser: !e.recipient,
+          // Greg, 11 décembre 2026 : « Aucune, c'est un simple message » retire la pastille « ? », le message reste.
+          aClasser: !e.recipient && !e.simpleMessage,
+          rattache: !!e.recipient,
         };
       }),
       ...reponses.map((r) => ({
@@ -98,7 +105,7 @@ export class BoiteService {
           sorte: "site" as const,
           titre: m.nom,
           sujet: m.commune ? `Demande de devis · ${m.commune}` : "Demande de devis",
-          extrait: (derniere?.texte ?? m.message).replace(/\s+/g, " ").trim().slice(0, 120),
+          extrait: (derniere ? apercuEmail(derniere.texte, 120) : "") || m.message.replace(/\s+/g, " ").trim().slice(0, 120),
           le: (derniere?.recuLe ?? m.createdAt).toISOString(),
           nonLu: !m.luLe || m.recus.some((r) => !r.luLe),
           href: `/messages/site/${m.id}`,
@@ -135,10 +142,23 @@ export class BoiteService {
       this.prisma.messageEnvoye.count({ where: { companyId: t.companyId } }),
       this.prisma.lectureBoite.findMany({ where: { companyId: t.companyId, cle: { startsWith: "reponse:" } }, select: { cle: true } }),
     ]);
+    // RÉPONDU, LA PETITE FLÈCHE D'OUTLOOK (Greg, 12 décembre 2026) : l'artisan a répondu depuis Mobiiz APRÈS le dernier
+    // message reçu du fil (négoce : `reponse` sur la même demande ; client : réponse à sa demande).
+    const mesReponses = await this.prisma.messageEnvoye.findMany({
+      where: { companyId: t.companyId, OR: [{ sorte: "reponse", recipientId: { not: null } }, { sorte: "client", messageSiteId: { not: null } }] },
+      select: { recipientId: true, messageSiteId: true, envoyeLe: true },
+    });
+    const derniereReponse = new Map<string, string>();
+    for (const m of mesReponses) {
+      const cle = m.messageSiteId ? `site:${m.messageSiteId}` : `negoce:${m.recipientId}`;
+      const le = m.envoyeLe.toISOString();
+      if ((derniereReponse.get(cle) ?? "") < le) derniereReponse.set(cle, le);
+    }
+    const aRepondu = (cle: string, le: string) => (derniereReponse.get(cle) ?? "") > le;
     const dejaLues = new Set(lues.map((l) => l.cle));
     const parDestinataire = new Map<string, typeof emails>();
     for (const e of emails) parDestinataire.set(e.recipientId!, [...(parDestinataire.get(e.recipientId!) ?? []), e]);
-    type Negoce = { recipientId: string; negoce: string; etat: "repondu" | "attente" | "commande" | "refuse"; le: string; extrait: string; pdf: boolean; nonLu: boolean; href: string | null };
+    type Negoce = { recipientId: string; negoce: string; etat: "repondu" | "attente" | "commande" | "refuse"; le: string; extrait: string; pdf: boolean; nonLu: boolean; repondu: boolean; href: string | null };
     const chantiers = new Map<string, { projectId: string; nom: string; negoces: Map<string, Negoce> }>();
     for (const r of destinataires) {
       const projet = r.priceRequest.projectId;
@@ -154,9 +174,10 @@ export class BoiteService {
         negoce: r.supplier.name,
         etat: r.commandeLe ? "commande" : repondu ? "repondu" : refuse ? "refuse" : "attente",
         le,
-        extrait: dernier ? (dernier.texte ?? "").replace(/\s+/g, " ").trim().slice(0, 140) || (dernier.fichiers[0]?.nom ?? "") : r.reponduLe ? "Prix donnés ligne par ligne." : repondu ? "Devis reçu." : refuse ? `Ne peut pas chiffrer${r.refusMotif ? ` : ${r.refusMotif.replace(/\s+/g, " ").trim().slice(0, 110)}` : "."}` : "En attente",
+        extrait: dernier ? apercuEmail(dernier.texte, 140) || (dernier.fichiers[0]?.nom ?? "") : r.reponduLe ? "Prix donnés ligne par ligne." : repondu ? "Devis reçu." : refuse ? `Ne peut pas chiffrer${r.refusMotif ? ` : ${r.refusMotif.replace(/\s+/g, " ").trim().slice(0, 110)}` : "."}` : "En attente",
         pdf: recus.some((e) => e.fichiers.some((f) => /\.pdf$/i.test(f.nom))),
         nonLu: recus.some((e) => !e.luLe) || (!!r.reponduLe && !dejaLues.has(`reponse:${r.id}`) && !r.commandeLe),
+        repondu: aRepondu(`negoce:${r.id}`, le),
         href: dernier ? `/messages/negoce/${dernier.id}` : r.reponduLe || repondu || refuse ? `/chantiers/${projet}#fournisseurs` : null,
       };
       // Un négoce une seule fois par chantier (plusieurs demandes d'un même lot) : on garde son état le plus avancé.
@@ -176,13 +197,15 @@ export class BoiteService {
           repondus: negoces.filter((n) => n.etat !== "attente").length,
           le: negoces.reduce((m, n) => (n.le > m ? n.le : m), ""),
           nonLu: negoces.some((n) => n.nonLu),
+          // La flèche sur le chantier quand le dernier échange du chantier est une réponse de l'artisan.
+          repondu: negoces.some((n) => n.repondu && n.le === negoces.reduce((m, x) => (x.le > m ? x.le : m), "")),
           negoces,
         };
       })
       .sort((a, b) => b.le.localeCompare(a.le))
       .slice(0, 60);
     // Les autres messages : tout sauf les réponses déjà rangées sous leur chantier.
-    const autres = boite.items.filter((i) => !(i.sorte === "negoce" && !i.aClasser) && !i.cle.startsWith("reponse:"));
+    const autres = boite.items.filter((i) => !(i.sorte === "negoce" && i.rattache) && !i.cle.startsWith("reponse:")).map((i) => ({ ...i, repondu: i.sorte === "site" && aRepondu(i.cle, i.le) }));
     return { chantiers: liste, autres, missions: boite.missions, envoyes };
   }
 
@@ -191,7 +214,7 @@ export class BoiteService {
     const liste = await this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId }, orderBy: { envoyeLe: "desc" }, take: 200 });
     const projets = await this.prisma.project.findMany({ where: { companyId: t.companyId, id: { in: [...new Set(liste.map((m) => m.projectId).filter((x): x is string => !!x))] } }, select: { id: true, name: true } });
     const nom = new Map(projets.map((p) => [p.id, p.name]));
-    return { items: liste.map((m) => ({ id: m.id, sorte: m.sorte, libelle: LIBELLE_ENVOI[m.sorte] ?? "E-mail envoyé", destinataire: m.destinataire, objet: m.objet, extrait: m.texte.replace(/\s+/g, " ").trim().slice(0, 140), le: m.envoyeLe.toISOString(), projectId: m.projectId, chantier: m.projectId ? (nom.get(m.projectId) ?? null) : null, pieces: m.pieces })) };
+    return { items: liste.map((m) => ({ id: m.id, sorte: m.sorte, libelle: LIBELLE_ENVOI[m.sorte] ?? "E-mail envoyé", destinataire: m.destinataire, objet: sansPrefixeMobiiz(m.objet).trim(), extrait: apercuEmail(m.texte, 140), le: m.envoyeLe.toISOString(), projectId: m.projectId, chantier: m.projectId ? (nom.get(m.projectId) ?? null) : null, pieces: m.pieces })) };
   }
 
   async envoye(t: TenantContext, id: string) {
@@ -213,12 +236,12 @@ export class BoiteService {
     // Même règle que « Répondre » : l'adresse ou le domaine privé du négoce ; un message non authentifié garde son expéditeur.
     const duNegoce = (de: string, authentifie: boolean) => authentifie && memeExpediteur(adresseNue(de), adresseNegoce);
     const [recus, partis] = await Promise.all([
-      this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, recipientId, indesirable: false }, orderBy: { recuLe: "asc" }, take: 100, select: { id: true, de: true, authentifie: true, objet: true, texte: true, recuLe: true, fichiers: { select: { id: true, nom: true, type: true } } } }),
+      this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, recipientId, indesirable: false }, orderBy: { recuLe: "asc" }, take: 100, select: { id: true, de: true, authentifie: true, objet: true, texte: true, recuLe: true, fichiers: { select: { id: true, nom: true, type: true, taille: true } } } }),
       this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, recipientId }, orderBy: { envoyeLe: "asc" }, take: 100 }),
     ]);
     const items = [
-      ...recus.map((e) => ({ sens: "recu" as const, id: e.id, libelle: duNegoce(e.de, e.authentifie) ? r.supplier.name : nomExpediteur(e.de), objet: e.objet, texte: e.texte ?? "", le: e.recuLe.toISOString(), fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type })) })),
-      ...partis.map((m) => ({ sens: "envoye" as const, id: m.id, libelle: LIBELLE_ENVOI[m.sorte] ?? "Envoyé", objet: m.objet, texte: m.texte, le: m.envoyeLe.toISOString(), fichiers: m.pieces.map((nom) => ({ id: null, nom, type: null })) })),
+      ...recus.map((e) => ({ sens: "recu" as const, id: e.id, libelle: duNegoce(e.de, e.authentifie) ? r.supplier.name : nomExpediteur(e.de), objet: e.objet, texte: e.texte ?? "", le: e.recuLe.toISOString(), fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille })) })),
+      ...partis.map((m) => ({ sens: "envoye" as const, id: m.id, libelle: LIBELLE_ENVOI[m.sorte] ?? "Envoyé", objet: m.objet, texte: m.texte, le: m.envoyeLe.toISOString(), fichiers: m.pieces.map((nom) => ({ id: null, nom, type: null, taille: null })) })),
     ].sort((a, b) => a.le.localeCompare(b.le));
     return { recipientId: r.id, negoce: r.supplier.name, projectId: r.priceRequest.projectId, chantier: r.priceRequest.project.name, items };
   }
@@ -244,6 +267,141 @@ export class BoiteService {
     return { lu: true };
   }
 
+  /* ----------------------------------------------------------------- Les fils, façon Outlook (Greg, 11 décembre 2026) */
+
+  /**
+   * L'état de chaque fil de MA messagerie : épinglé, archivé, à la corbeille (avec sa date), remis non lu. Un fil à la
+   * corbeille depuis plus de 30 jours est « effacé » : il ne se montre plus nulle part, recherche comprise.
+   */
+  async etatsFils(t: TenantContext, maintenant = new Date()) {
+    const e = await this.prisma.etatFil.findMany({ where: { companyId: t.companyId }, orderBy: { createdAt: "desc" }, take: 2000 });
+    return {
+      fils: e.map((x) => ({
+        cle: x.cle,
+        epingle: !!x.epingleLe,
+        archive: !!x.archiveLe,
+        supprimeLe: x.supprimeLe?.toISOString() ?? null,
+        efface: !!x.supprimeLe && maintenant.getTime() - x.supprimeLe.getTime() >= JOURS_CORBEILLE * 86_400_000,
+        nonLu: !!x.nonLuLe,
+      })),
+    };
+  }
+
+  /**
+   * Un geste sur un ou plusieurs fils. SUPPRIMER met à la corbeille (30 jours), SAUF un fil lié à une commande ou à un achat
+   * groupé en cours : celui-là est archivé (« Lié à une commande, archivé »), jamais effacé. Une clé qui n'est pas à moi
+   * répond 404 et rien ne bouge.
+   */
+  async gesteFils(t: TenantContext, cles: string[], geste: GesteFil) {
+    assertCanWrite(t);
+    const uniques = [...new Set(cles)];
+    const infos = await Promise.all(uniques.map((c) => this.filDeMoi(t, c)));
+    const maintenant = new Date();
+    const resultats: { cle: string; resultat: string }[] = [];
+    for (const f of infos) {
+      const ecrire = (data: { epingleLe?: Date | null; archiveLe?: Date | null; supprimeLe?: Date | null; nonLuLe?: Date | null }) =>
+        this.prisma.etatFil.upsert({ where: { companyId_cle: { companyId: t.companyId, cle: f.cle } }, create: { companyId: t.companyId, cle: f.cle, ...data }, update: data });
+      if (geste === "supprimer") {
+        if (f.protege) {
+          await ecrire({ archiveLe: maintenant, supprimeLe: null });
+          resultats.push({ cle: f.cle, resultat: "archive_lie" });
+        } else {
+          await ecrire({ supprimeLe: maintenant, epingleLe: null });
+          resultats.push({ cle: f.cle, resultat: "supprime" });
+        }
+      } else if (geste === "restaurer") {
+        await ecrire({ supprimeLe: null, archiveLe: null });
+        resultats.push({ cle: f.cle, resultat: "restaure" });
+      } else if (geste === "archiver") {
+        await ecrire({ archiveLe: maintenant, supprimeLe: null });
+        resultats.push({ cle: f.cle, resultat: "archive" });
+      } else if (geste === "desarchiver") {
+        await ecrire({ archiveLe: null });
+        resultats.push({ cle: f.cle, resultat: "desarchive" });
+      } else if (geste === "epingler" || geste === "desepingler") {
+        await ecrire({ epingleLe: geste === "epingler" ? maintenant : null });
+        resultats.push({ cle: f.cle, resultat: geste === "epingler" ? "epingle" : "desepingle" });
+      } else if (geste === "nonlu") {
+        await ecrire({ nonLuLe: maintenant });
+        resultats.push({ cle: f.cle, resultat: "nonlu" });
+      } else if (geste === "vu") {
+        // Le fil est ouvert : « non lu » remis à la main s'éteint, rien d'autre ne change.
+        await this.prisma.etatFil.updateMany({ where: { companyId: t.companyId, cle: f.cle }, data: { nonLuLe: null } });
+        resultats.push({ cle: f.cle, resultat: "vu" });
+      } else if (geste === "lu") {
+        await this.prisma.etatFil.updateMany({ where: { companyId: t.companyId, cle: f.cle }, data: { nonLuLe: null } });
+        await this.marquerFilLu(t, f.cle);
+        resultats.push({ cle: f.cle, resultat: "lu" });
+      } else {
+        // Signaler indésirable : seul un e-mail reçu se range dans Indésirables (rien n'est supprimé).
+        if (!f.cle.startsWith("negoce:")) throw validationFailed("Not an email", { reason: "indesirable_impossible", phrase: "Seul un e-mail reçu peut être signalé indésirable." });
+        await this.prisma.emailRecuArtisan.updateMany({ where: { id: f.cle.slice(7), companyId: t.companyId }, data: { indesirable: true, indesirablePar: "artisan" } });
+        resultats.push({ cle: f.cle, resultat: "indesirable" });
+      }
+    }
+    return { resultats, ...(await this.etatsFils(t, maintenant)) };
+  }
+
+  /** « Lu » sur un fil : un chantier marque lues toutes ses réponses de négoces ; un autre fil suit `marquerLu`. */
+  private async marquerFilLu(t: TenantContext, cle: string) {
+    const [sorte, id] = cle.split(":") as [string, string];
+    if (sorte === "chantier") {
+      const maintenant = new Date();
+      await this.prisma.emailRecuArtisan.updateMany({ where: { companyId: t.companyId, luLe: null, recipient: { priceRequest: { projectId: id, companyId: t.companyId } } }, data: { luLe: maintenant } });
+      const reponses = await this.prisma.priceRequestRecipient.findMany({ where: { priceRequest: { companyId: t.companyId, projectId: id }, reponduLe: { not: null } }, select: { id: true } });
+      if (reponses.length) await this.prisma.lectureBoite.createMany({ data: reponses.map((r) => ({ companyId: t.companyId, cle: `reponse:${r.id}` })), skipDuplicates: true });
+    } else if (sorte === "negoce" || sorte === "site" || sorte === "alerte") {
+      await this.marquerLu(t, cle);
+    }
+    // mission : la conversation se lit en l'ouvrant ; envoye : toujours lu.
+  }
+
+  /** Le fil existe et il est à moi ; « protégé » s'il est lié à une commande ou à un achat groupé en cours. */
+  private async filDeMoi(t: TenantContext, cle: string): Promise<{ cle: string; protege: boolean }> {
+    const [sorte, id, reste] = cle.split(":");
+    if (!sorte || !id || reste !== undefined || !isUuid(id)) throw notFound("Fil");
+    const c = t.companyId;
+    if (sorte === "chantier") {
+      if (!(await this.prisma.project.count({ where: { id, companyId: c } }))) throw notFound("Fil");
+      return { cle, protege: await this.projetEngage(c, id) };
+    }
+    if (sorte === "negoce") {
+      const e = await this.prisma.emailRecuArtisan.findFirst({ where: { id, companyId: c }, select: { projectId: true, recipient: { select: { commandeLe: true, priceRequest: { select: { projectId: true } } } } } });
+      if (!e) throw notFound("Fil");
+      const projet = e.recipient?.priceRequest.projectId ?? e.projectId;
+      return { cle, protege: !!e.recipient?.commandeLe || (!!projet && (await this.projetEngage(c, projet))) };
+    }
+    if (sorte === "envoye") {
+      const m = await this.prisma.messageEnvoye.findFirst({ where: { id, companyId: c }, select: { sorte: true, projectId: true } });
+      if (!m) throw notFound("Fil");
+      return { cle, protege: m.sorte === "commande" || (!!m.projectId && (await this.projetEngage(c, m.projectId))) };
+    }
+    if (sorte === "site") {
+      if (!(await this.prisma.messageSite.count({ where: { id, companyId: c } }))) throw notFound("Fil");
+      return { cle, protege: false };
+    }
+    if (sorte === "mission") {
+      if (!(await this.prisma.conversationMission.count({ where: { id, OR: [{ annonceurId: c }, { autreId: c }] } }))) throw notFound("Fil");
+      return { cle, protege: false };
+    }
+    if (sorte === "alerte") {
+      const a = await this.prisma.alerteCourte.findFirst({ where: { id, companyId: c }, select: { categorie: true } });
+      if (!a) throw notFound("Fil");
+      // Un message des achats groupés suit un groupé : il ne part jamais à la corbeille.
+      return { cle, protege: a.categorie === "groupe" };
+    }
+    throw notFound("Fil");
+  }
+
+  /** Une commande passée chez un négoce, ou un besoin actif dans un achat groupé qui n'est ni annulé ni clos. */
+  private async projetEngage(companyId: string, projectId: string) {
+    const [commandes, groupes] = await Promise.all([
+      this.prisma.priceRequestRecipient.count({ where: { commandeLe: { not: null }, priceRequest: { companyId, projectId } } }),
+      this.prisma.besoinGroupeV1.count({ where: { companyId, projectId, statut: { not: "retire" }, achat: { statut: { notIn: ["annule", "annulee", "clos", "termine"] } } } }),
+    ]);
+    return commandes + groupes > 0;
+  }
+
   /**
    * Une demande reçue d'un client (Greg, 6 décembre 2026) : le message entier, ses coordonnées, la photo jointe et le fil
    * (les réponses de l'artisan parties de son adresse Mobiiz, les réponses du client). L'ouvrir marque tout lu.
@@ -258,14 +416,14 @@ export class BoiteService {
     const maintenant = new Date();
     if (!m.luLe) await this.prisma.messageSite.update({ where: { id }, data: { luLe: maintenant } });
     const [envoyes, recus] = await Promise.all([
-      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, messageSiteId: id }, orderBy: { envoyeLe: "asc" }, select: { id: true, texte: true, envoyeLe: true } }),
-      this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, messageSiteId: id, indesirable: false }, orderBy: { recuLe: "asc" }, select: { id: true, texte: true, recuLe: true, luLe: true, fichiers: { select: { id: true, nom: true, type: true } } } }),
+      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, messageSiteId: id, sorte: "client" }, orderBy: { envoyeLe: "asc" }, select: { id: true, texte: true, envoyeLe: true } }),
+      this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, messageSiteId: id, indesirable: false }, orderBy: { recuLe: "asc" }, select: { id: true, texte: true, recuLe: true, luLe: true, fichiers: { select: { id: true, nom: true, type: true, taille: true } } } }),
     ]);
     if (recus.some((r) => !r.luLe)) await this.prisma.emailRecuArtisan.updateMany({ where: { messageSiteId: id, companyId: t.companyId, luLe: null }, data: { luLe: maintenant } });
     // Le texte envoyé porte la citation du message du client : seul ce que l'artisan a écrit se lit dans le fil.
     const sansCitation = (x: string) => x.replace(/\n\n[^\n]*\n\nLe .{5,80}, vous avez écrit :\n[\s\S]*$/, "").trim();
     const fil = [
-      ...envoyes.map((e) => ({ sens: "envoye" as const, id: e.id, texte: sansCitation(e.texte), le: e.envoyeLe.toISOString(), fichiers: [] as { id: string; nom: string; type: string }[] })),
+      ...envoyes.map((e) => ({ sens: "envoye" as const, id: e.id, texte: sansCitation(e.texte), le: e.envoyeLe.toISOString(), fichiers: [] as { id: string; nom: string; type: string; taille: number }[] })),
       ...recus.map((r) => ({ sens: "recu" as const, id: r.id, texte: (r.texte ?? "").trim(), le: r.recuLe.toISOString(), fichiers: r.fichiers })),
     ].sort((a, b) => a.le.localeCompare(b.le));
     return { id: m.id, nom: m.nom, telephone: m.telephone, email: m.email, commune: m.commune, message: m.message, le: m.createdAt.toISOString(), photo: m.photo ? { largeur: m.photo.largeur, hauteur: m.photo.hauteur } : null, fil };
@@ -332,7 +490,7 @@ export class BoiteService {
 
   async reglages(t: TenantContext): Promise<ReglagesAlertes> {
     const r = await this.prisma.reglageAlertes.findUnique({ where: { companyId: t.companyId } });
-    return r ? { prix: r.prix, site: r.site, groupe: r.groupe, missions: r.missions, conseils: r.conseils, email: r.email, push: r.push, emailsMessages: r.emailsMessages, adresseNotifications: r.adresseNotifications } : REGLAGES_ALERTES_DEFAUT;
+    return r ? { prix: r.prix, site: r.site, groupe: r.groupe, missions: r.missions, conseils: r.conseils, email: r.email, push: r.push, emailsMessages: r.emailsMessages, adresseNotifications: r.adresseNotifications, groupeCanaux: lireCanauxGroupe(r.groupeCanaux) } : REGLAGES_ALERTES_DEFAUT;
   }
 
   async reglerAlertes(t: TenantContext, r: ReglagesAlertes): Promise<ReglagesAlertes> {
@@ -341,7 +499,8 @@ export class BoiteService {
     if (r.adresseNotifications && this.domaineInterne && r.adresseNotifications.toLowerCase().endsWith(`@${this.domaineInterne}`)) {
       throw validationFailed("Internal address", { reason: "adresse_mobiiz", phrase: "Choisis ta propre adresse e-mail, pas une adresse Mobiiz.", fautes: [{ champ: "adresseNotifications", message: "Choisis ta propre adresse e-mail, pas une adresse Mobiiz." }] });
     }
-    await this.prisma.reglageAlertes.upsert({ where: { companyId: t.companyId }, create: { companyId: t.companyId, ...r }, update: r });
+    const data = { ...r, groupeCanaux: lireCanauxGroupe(r.groupeCanaux) as object };
+    await this.prisma.reglageAlertes.upsert({ where: { companyId: t.companyId }, create: { companyId: t.companyId, ...data }, update: data });
     return this.reglages(t);
   }
 }

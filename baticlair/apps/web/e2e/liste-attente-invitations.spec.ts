@@ -111,32 +111,35 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   await page.getByRole("link", { name: "Commencer" }).click();
   await expect(page).toHaveURL(new RegExp(`/commencer\\?invitation=${parrain.code}$`));
 
-  // 2. Il s'inscrit : la carte, « Plaquiste », puis la case « Préviens-moi », jamais cochée d'office.
+  // 2. Il s'inscrit : la carte, « Plaquiste » (Greg, 11 décembre 2026 : métier pas encore ouvert → « Mobiiz démarre avec
+  //    les couvreurs » et la liste d'attente de son métier d'office ; avant, une case « Préviens-moi » à cocher).
   await page.locator(`path[data-region="${dep.region}"]`).click();
   await page.locator(`g[data-departement="${dep.code}"]`).waitFor();
   await page.locator(`g[data-departement="${dep.code}"]`).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Plaquiste", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.");
   await page.getByRole("button", { name: "Continuer" }).click();
   const email = `placo-${unique()}@example.fr`;
   await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(email);
   await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
   await page.getByLabel("Ton portable").fill("06 12 34 56 78");
-  const prevenir = page.getByRole("checkbox", { name: new RegExp(`Préviens-moi quand Mobiiz ouvre pour les plaquistes du ${dep.code}`) });
-  await expect(prevenir).not.toBeChecked();
-  await prevenir.check();
+  await expect(page.getByTestId("liste-attente-d-office")).toContainText("Tu es inscrit sur la liste d'attente des plaquistes");
+  await expect(page.getByRole("checkbox", { name: /Préviens-moi/ })).toHaveCount(0);
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie ton e-mail." })).toBeVisible();
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 
-  // 3. L'accueil : il voit clairement qu'il est sur la liste ; il a son propre lien d'invitation (jamais celui du parrain).
+  // 3. L'accueil : la carte « Mobiiz démarre avec les couvreurs », il est sur la liste de son métier ; jamais vide.
   await page.goto("/");
-  const liste = page.getByRole("region", { name: "Tu es sur la liste" });
-  await expect(liste).toBeVisible();
-  await expect(liste).toContainText(`On t'écrit dès que Mobiiz ouvre pour les plaquistes du ${dep.code}.`);
+  const bientot = page.getByRole("region", { name: "Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert." });
+  await expect(bientot).toBeVisible();
+  await expect(bientot.getByTestId("liste-attente-metier")).toContainText(`On t'écrit dès que Mobiiz ouvre pour les plaquistes du ${dep.code}.`);
+  // Profil › Inviter des artisans : son propre lien d'invitation (jamais celui du parrain) et sa place sur la liste.
+  await page.goto("/compte/inviter");
   const inviter = page.getByRole("region", { name: "Invite d'autres artisans" });
   await expect(inviter).toContainText("Tu connais d'autres artisans ? Invite-les à découvrir Mobiiz. Plus on est, moins on paie.");
   const sms = await inviter.getByRole("link", { name: "SMS" }).getAttribute("href");
@@ -145,26 +148,16 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   expect(decodeURIComponent(sms!)).not.toContain(parrain.code);
   expect(await inviter.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
   expect(await inviter.getByRole("link", { name: "E-mail" }).getAttribute("href")).toMatch(/^mailto:\?subject=/);
+  await expect(inviter.getByRole("button", { name: "Fermer l'invitation" })).toHaveCount(0);
 
   // Désinscription en un clic, puis réinscription seulement sur la case cochée.
+  const liste = page.getByRole("region", { name: "Tu es sur la liste" });
   await liste.getByRole("button", { name: "Me désinscrire" }).click();
   const question = page.getByRole("region", { name: `Tu veux qu'on t'écrive quand Mobiiz ouvre pour les plaquistes du ${dep.code} ?` });
   await expect(question).toBeVisible();
   await expect(question.getByRole("button", { name: "M'inscrire" })).toBeDisabled();
   await question.getByRole("checkbox").check();
   await question.getByRole("button", { name: "M'inscrire" }).click();
-  await expect(page.getByRole("region", { name: "Tu es sur la liste" })).toBeVisible();
-  // L'encart d'invitation se ferme pour de bon (sur cet appareil).
-  await inviter.getByRole("button", { name: "Fermer l'invitation" }).click();
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Tu es sur la liste" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Invite d'autres artisans" })).toHaveCount(0);
-  // Fermé sur l'accueil, le lien se retrouve dans Profil › Inviter des artisans (Greg, 28 novembre 2026 : l'évident).
-  await page.goto("/compte/inviter");
-  const profil = page.getByRole("region", { name: "Invite d'autres artisans" });
-  await expect(profil).toBeVisible();
-  await expect(profil.getByText(/\/invitation\/[23456789a-z]{10}$/)).toBeVisible();
-  await expect(profil.getByRole("button", { name: "Fermer l'invitation" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Tu es sur la liste" })).toBeVisible();
   await page.goto("/");
 
@@ -190,9 +183,9 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   const encore = await appel<{ nombre: number; dejaPrevenus: number }>(a.page, "GET", `/v1/admin/annonces/apercu?metier=drywall&departements=${dep.code}`);
   expect(encore.body.nombre).toBe(0);
 
-  // C'est ouvert pour lui : l'accueil ne dit plus « sur la liste ».
-  await page.reload();
-  await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
+  // C'est ouvert pour lui : Profil ne dit plus « sur la liste ».
+  await page.goto("/compte/inviter");
+  await expect(page.getByText("Mobiiz est ouvert pour ton métier dans ton département : tu n'as rien à attendre.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Tu es sur la liste" })).toHaveCount(0);
 
   // 6. La désinscription en un clic, par le lien de l'e-mail, sans compte.
@@ -224,7 +217,7 @@ test("parrainage : lien cliqué, onglet fermé, inscription plus tard par /inscr
   // Plus tard, un autre onglet : l'ancienne page d'inscription, sans aucun code dans l'adresse.
   const page = await ctx.newPage();
   const entreprise = `Toitures Filleul ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Loïc Le Goff");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

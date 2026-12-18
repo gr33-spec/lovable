@@ -1,3 +1,5 @@
+import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
+import { LecteurSousBudget, ListeurSousBudget } from "./infrastructure/lecteur-sous-budget.js";
 import { signalerException } from "../../platform/supervision/exceptions.js";
 import { FILE_REPRISE } from "../../platform/reprise/reprise.module.js";
 import type { FileReprise } from "../../platform/reprise/file-reprise.js";
@@ -5,7 +7,7 @@ import { waitUntil } from "@vercel/functions";
 import type { Alerter } from "../../platform/alerts/alerter.js";
 import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import type { TenantContext } from "../tenancy/index.js";
-import { communeOf, DEFAULT_EXTRACTION_POLICY, loadReferential, NEW_PROJECT_NAME, ruleValidatedBy, siteNameFromQuote } from "@baticlair/domain";
+import { communeOf, DEFAULT_EXTRACTION_POLICY, loadReferential, NEW_PROJECT_NAME, nomDuJour, ruleValidatedBy, siteNameFromQuote } from "@baticlair/domain";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
@@ -40,20 +42,21 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
     {
       // §51.5 : la lecture du devis par le modèle le plus capable, en un appel ; simulée (lectures enregistrées) en test.
       provide: LECTURE_READER,
-      useFactory: (config: AppConfig): LectureReader | null => {
+      useFactory: (config: AppConfig, veille: VeilleBudgetIa): LectureReader | null => {
         const ia = fabriqueIa(config);
-        return ia ? new IaLectureReader(ia, config.ai.extractionModel, config.ai.effort, config.ai.quantitatifModel, config.ai.reflexion) : config.ai.provider === "fake" ? new FakeLectureReader() : null;
+        // Chaque vrai appel vérifie d'abord son coût probable face au budget du jour (Greg, 12 décembre 2026).
+        return ia ? new LecteurSousBudget(new IaLectureReader(ia, config.ai.extractionModel, config.ai.effort, config.ai.quantitatifModel, config.ai.reflexion), veille) : config.ai.provider === "fake" ? new FakeLectureReader() : null;
       },
-      inject: [CONFIG],
+      inject: [CONFIG, VeilleBudgetIa],
     },
     {
       // « J'ai déjà ma liste » : la lecture d'image ou de PDF d'une liste déjà comptée, sans calcul ; même client que les devis.
       provide: LISTE_READER,
-      useFactory: (config: AppConfig): ListeReader | null => {
+      useFactory: (config: AppConfig, veille: VeilleBudgetIa): ListeReader | null => {
         const ia = fabriqueIa(config);
-        return ia ? new IaListeReader(ia, config.ai.extractionModel, config.ai.effort) : config.ai.provider === "fake" ? new FakeListeReader() : null;
+        return ia ? new ListeurSousBudget(new IaListeReader(ia, config.ai.extractionModel, config.ai.effort), veille) : config.ai.provider === "fake" ? new FakeListeReader() : null;
       },
-      inject: [CONFIG],
+      inject: [CONFIG, VeilleBudgetIa],
     },
     {
       // §51.2 : la relecture d'une réponse « Autre », par le modèle de la lecture (le plus capable).
@@ -142,7 +145,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
               const address = project.address ?? lue?.slice(0, 300) ?? null;
               // RGPD (Greg, 24 octobre 2026 ; RÈGLE CHANGÉE §48, avant : « Chantier Dupont ») : le chantier prend le nom de sa
               // commune, jamais celui du client lu dans le devis, et le nom du client n'est plus recopié.
-              const name = project.name === NEW_PROJECT_NAME ? siteNameFromQuote({ client: null, commune: communeOf(address) ?? communeOf(read.commune ?? null) }) : null;
+              const name = project.name === NEW_PROJECT_NAME ? (siteNameFromQuote({ client: null, commune: communeOf(address) ?? communeOf(read.commune ?? null) }) ?? nomDuJour()) : null;
               const data = {
                 ...(name ? { name } : {}),
                 ...(!project.address && lue ? { address: lue.slice(0, 300) } : {}),

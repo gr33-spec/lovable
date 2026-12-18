@@ -1,5 +1,6 @@
 "use client";
 
+import { EtapesCommentCaMarche, PasAssez, SuiviComplet } from "@/components/ag-suivi";
 import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -298,7 +299,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
                 <li key={c.besoinId} className="flex flex-col gap-1.5 border-t border-line py-2 first:border-t-0 first:pt-0 text-[14px] leading-snug text-muted">
                   <p>
                     <span className="font-semibold text-ink">{c.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {c.quantite > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}</span>
-                    {c.nom ? ` · ${c.nom}` : ""} · {c.reception === "retrait" ? "Retrait" : "Livraison"} : {c.lieu}
+                    {c.nom ? ` · ${c.nom}` : ""} · {libelleLieu(c.reception, !!b.session?.retraitDepot)} : {c.lieu}
                   </p>
                   {/* « Retirer ce chantier » (Greg, 5 décembre 2026) : ce chantier seul sort, le total baisse d'autant. */}
                   {b.actions.retirer ? (
@@ -323,7 +324,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           </div>
         ) : (
           <p className="text-[14px] leading-snug text-muted">
-            {b.reception === "retrait" ? "Retrait" : "Livraison"} : {b.lieu} · visible par toi seul
+            {libelleLieu(b.reception, !!b.session?.retraitDepot)} : {b.lieu} · visible par toi seul
             {b.contraintes ? ` · ${b.contraintes}` : ""}
           </p>
         )}
@@ -379,6 +380,9 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
         ) : null}
       </section>
 
+      {b.session ? <PasAssez besoin={b} session={b.session} /> : null}
+      {b.session && b.etat !== "retire" ? <SuiviComplet besoin={b} session={b.session} /> : null}
+
       {b.session ? <OffreDeLaSession b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
 
       <div className={`${CARTE} flex flex-col divide-y divide-line`}>
@@ -388,12 +392,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           </Repli>
         ) : null}
         <Repli titre="Comment ça marche ?">
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed">
-            <li>Sans engagement : tu décides à la réception de l&apos;offre.</li>
-            <li>À la clôture, Mobiiz consulte les négoces et n&apos;en retient qu&apos;un seul, celui qui fait la meilleure offre complète.</li>
-            <li>Tu reçois ton offre après la clôture, avec les coordonnées du négoce. Tu commandes directement chez lui.</li>
-            <li>Les autres artisans ne voient jamais ton nom ni ta quantité.</li>
-          </ul>
+          <EtapesCommentCaMarche minimum={b.session?.minimum ?? 2} delaiJoursOuvres={b.session?.delaiJoursOuvres ?? 3} />
         </Repli>
         <Repli titre="Historique" id="historique">
           <ol aria-label="Historique" className="flex flex-col gap-1 text-[14px]">
@@ -423,4 +422,14 @@ function Repli({ titre, id, children }: { titre: string; id?: string; children: 
       {ouvert ? <div className="px-4 pb-4">{children}</div> : null}
     </section>
   );
+}
+
+/**
+ * Le mot devant le lieu (Greg, 12 décembre 2026, toujours une livraison) : le lieu est le chantier. Après « Je viens
+ * chercher au dépôt », c'est toujours le chantier (le dépôt est celui du négoce) ; seul un ancien besoin « retrait »
+ * garde « Retrait », son lieu étant alors l'endroit choisi pour le retrait.
+ */
+function libelleLieu(reception: string, depotChoisi: boolean) {
+  if (depotChoisi) return "Chantier";
+  return reception === "retrait" ? "Retrait" : "Livraison";
 }

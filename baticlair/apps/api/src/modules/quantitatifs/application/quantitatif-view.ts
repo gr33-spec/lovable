@@ -138,7 +138,9 @@ export function quantitatifView(
       je_ne_sais_pas: Boolean(q && q.kind === "param"),
       // HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : le libellé de la saisie libre (« Non, je donne les dimensions »).
       ...(q?.autre ? { autre: q.autre } : {}),
-      ...(q?.unit ? { unite: q.unit } : {}),
+      // Banc vraie IA du 11 décembre 2026 (D46, « Quelle ardoise pour les jouées de lucarnes ? ») : une réponse écrite (un modèle,
+      // une teinte) n'a pas d'unité ; « u » par défaut la faisait passer pour un nombre de pièces.
+      ...(q?.unit && !(q.unit === "u" && (q.named || q.key.startsWith("fiche:"))) ? { unite: q.unit } : {}),
       saisie_libre: Boolean(q && ((q.kind === "param" && !q.options?.length) || q.key.startsWith("fiche:"))),
     };
   });

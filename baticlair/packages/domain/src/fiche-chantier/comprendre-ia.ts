@@ -27,42 +27,6 @@ export interface ComprehensionWire {
   doute: { question: string; boutons: { label: string; modifications: ModificationWire[] }[] };
 }
 
-const MODIFICATION_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["type", "cle", "valeur", "unite", "element", "quantite", "mots", "texte", "article"],
-  properties: {
-    type: { type: "string", enum: ["donnee", "mesure", "mots", "ajouter", "retirer", "retirer_article", "quantite_article"] },
-    cle: { type: "string" },
-    valeur: { type: "string" },
-    unite: { type: "string" },
-    element: { type: "string" },
-    quantite: { type: "string" },
-    mots: { type: "string" },
-    texte: { type: "string" },
-    article: { type: "string" },
-  },
-} as const;
-
-/** Le schéma JSON de la sortie : aucun champ « valeur ou vide » (un champ qui ne sert pas est la chaîne vide). */
-export const comprehensionWireSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["modifications", "doute"],
-  properties: {
-    modifications: { type: "array", items: MODIFICATION_SCHEMA },
-    doute: {
-      type: "object",
-      additionalProperties: false,
-      required: ["question", "boutons"],
-      properties: {
-        question: { type: "string" },
-        boutons: { type: "array", items: { type: "object", additionalProperties: false, required: ["label", "modifications"], properties: { label: { type: "string" }, modifications: { type: "array", items: MODIFICATION_SCHEMA } } } },
-      },
-    },
-  },
-} as const;
-
 /** Ce que le modèle lit : la fiche (éléments, données et leurs boutons, articles calculés), puis la phrase de l'artisan. */
 export function dossierDeLaFiche(vue: VueDeFiche, phrase: string): string {
   const u = (x: string | null) => (x === "ml" ? "m" : (x ?? ""));

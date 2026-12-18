@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * LE THÈME DEPUIS L'EN-TÊTE, SANS FLASH (Greg, 12 novembre 2026, dossier de corrections UX, point 14).
@@ -15,10 +16,11 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Exemple");
   await page.getByLabel("Nom de ton entreprise").fill(`Couverture Exemple ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -103,7 +105,7 @@ test("aucun écran principal ne déborde en largeur, en clair comme en sombre", 
   await inscrire(page);
   for (const theme of ["clair", "sombre"] as const) {
     await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
-    for (const chemin of ["/chantiers", "/missions", "/recus", "/messages", "/compte", "/abonnement", "/fournisseurs", "/notifications"]) {
+    for (const chemin of ["/chantiers", "/missions", "/messages", "/compte", "/abonnement", "/fournisseurs", "/notifications"]) {
       await page.goto(chemin);
       await expect(page.locator(theme === "clair" ? ".app-clair" : ".app-nuit")).toHaveCount(1);
       await expect(page.getByRole("button", { name: /^Apparence : / })).toBeVisible();

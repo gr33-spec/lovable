@@ -8,6 +8,7 @@
  *     « Un e-mail à chaque nouveau message » le coupe. La réponse chiffrée d'un négoce passe par le même e-mail.
  * Aucun appel réseau : le lecteur des e-mails reçus est simulé, aucun e-mail réel ne part.
  */
+import { miseEnPage } from "../src/platform/email/mise-en-page.js";
 import { createHmac } from "node:crypto";
 import sharp from "sharp";
 import request from "supertest";
@@ -135,6 +136,18 @@ describe("B : répondre au client depuis Mobiiz, le fil", () => {
     expect(mail.subject).toContain("Votre demande de devis · Toits Dupont");
     expect(mail.text).toContain("Bonjour, je peux passer jeudi matin.");
     expect(mail.text).toContain("> Bonjour, plusieurs ardoises ont glissé");
+    // Greg, 11 décembre 2026 : c'est l'artisan qui écrit au client. En tête, son nom (et son logo) ; Mobiiz seulement en bas
+    // (« Envoyé via Mobiiz ») ; vouvoiement ; jamais le slogan des artisans.
+    expect(mail.client).toMatchObject({ nom: "Toits Dupont" });
+    const rendu = miseEnPage(mail, "https://test.mobiiz.fr");
+    expect(rendu.html!.indexOf("Toits Dupont")).toBeLessThan(rendu.html!.indexOf("Envoyé via Mobiiz"));
+    expect(rendu.html).not.toContain("logo-email.png");
+    for (const t of [rendu.html!, rendu.text]) {
+      expect(t).not.toMatch(/Plus on est, moins on paie/);
+      expect(t).not.toMatch(/Gérer tes e-mails/);
+      expect(t).toMatch(/Envoyé via Mobiiz/);
+      expect(t).toMatch(/Gérer vos e-mails|Ne plus recevoir ces e-mails/);
+    }
     const envoyes = (await a.agent.get("/v1/messagerie/envoyes").expect(200)).body.items as { sorte: string; destinataire: string }[];
     expect(envoyes[0]).toMatchObject({ sorte: "client", destinataire: "Paul Client <paul@client.fr>" });
     const fil = (await a.agent.get(`/v1/boite/site/${id}`).expect(200)).body.fil as { sens: string; texte: string }[];

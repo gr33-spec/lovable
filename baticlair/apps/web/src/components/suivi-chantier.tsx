@@ -48,30 +48,49 @@ export function SuiviChantier({ projectId }: { projectId: string }) {
     };
   }, [reload]);
   if (!data) return null;
+  // PROPOSITION 01 (validée par Greg, 11 décembre 2026), téléphone : l'étape tient en une fine ligne de traits et
+  // « Étape 1 sur 4 · Liste prête » ; les points à vérifier deviennent un bandeau avec « Commencer ». Avant : une grande carte
+  // (ronds, noms, phrase) qui prenait tout le premier écran. L'ordinateur garde la carte, dans sa colonne de droite.
+  const courante = data.etape >= 0 ? data.etapes[data.etape] : undefined;
+  const commencer = () => window.dispatchEvent(new CustomEvent(COMMENCER_LES_POINTS));
+  const pointsTexte = data.aVerifier ? `${data.aVerifier} point${data.aVerifier > 1 ? "s" : ""} à vérifier` : null;
   return (
-    <section aria-label="Suivi du chantier" className="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-card">
+    <section aria-label="Suivi du chantier" className="flex flex-col gap-2 lg:gap-3 lg:rounded-xl lg:bg-surface lg:p-4 lg:shadow-card">
       <ol aria-label="Étapes" className={`grid gap-1 ${data.etapes.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
         {data.etapes.map((e, i) => (
           <li key={e.nom} aria-current={i === data.etape ? "step" : undefined} className="flex flex-col items-center gap-1 text-center">
-            <span className="flex w-full items-center">
+            <span aria-hidden="true" className={`h-1 w-full rounded-full lg:hidden ${e.fait || i === data.etape ? "bg-accent" : "bg-line"}`} />
+            <span className="hidden w-full items-center lg:flex">
               <span className={`h-0.5 grow rounded-full ${i === 0 ? "opacity-0" : e.fait ? "bg-mark-ok" : "bg-line"}`} />
               <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${e.fait ? "bg-mark-ok text-white" : "border-2 border-line bg-surface"}`}>
                 {e.fait ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : null}
               </span>
               <span className={`h-0.5 grow rounded-full ${i === data.etapes.length - 1 ? "opacity-0" : data.etapes[i + 1]?.fait ? "bg-mark-ok" : "bg-line"}`} />
             </span>
-            <span className={`text-[12px] leading-tight ${i === data.etape ? "font-semibold text-ink" : "text-muted"}`}>{e.nom}</span>
+            <span className={`sr-only lg:not-sr-only text-[12px] leading-tight ${i === data.etape ? "font-semibold text-ink" : "text-muted"}`}>{e.nom}</span>
           </li>
         ))}
       </ol>
-      <p className="text-[16px] leading-snug font-semibold">{data.phrase}</p>
-      {data.aFaire ? <p className="text-[14px] leading-snug text-muted">{data.aFaire}</p> : null}
+      {courante ? <p aria-hidden="true" className="text-[14px] leading-snug text-muted lg:hidden">{`Étape ${data.etape + 1} sur ${data.etapes.length} · ${courante.nom}`}</p> : null}
+      <p className={`text-[16px] leading-snug font-semibold ${pointsTexte ? "max-lg:sr-only" : ""}`}>{data.phrase}</p>
+      {data.aFaire ? <p className={`text-[14px] leading-snug text-muted ${pointsTexte ? "max-lg:sr-only" : ""}`}>{data.aFaire}</p> : null}
+      {pointsTexte ? (
+        <div className="flex items-center gap-3 rounded-[20px] border-2 border-accent bg-surface p-3 lg:hidden">
+          <p className="flex min-w-0 grow flex-col leading-snug">
+            <span className="text-[17px] font-extrabold">{pointsTexte}</span>
+            <span className="text-[14px] text-muted">avant d&apos;envoyer ta liste</span>
+          </p>
+          <button type="button" onClick={commencer} className="pressable inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent">
+            Commencer
+          </button>
+        </div>
+      ) : null}
       {/* Greg, 8 décembre 2026 : « N points à vérifier », et « Commencer » mène au premier, puis au suivant. */}
       {data.aVerifier ? (
         <button
           type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent(COMMENCER_LES_POINTS))}
-          className="pressable inline-flex min-h-11 items-center justify-center self-start rounded-full bg-accent px-5 text-[15px] font-extrabold text-on-accent"
+          onClick={commencer}
+          className="pressable hidden min-h-11 items-center justify-center self-start rounded-full bg-accent px-5 text-[15px] font-extrabold text-on-accent lg:inline-flex"
         >
           Commencer
         </button>

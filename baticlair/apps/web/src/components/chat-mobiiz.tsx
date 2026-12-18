@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Logo } from "./logo";
 import { aideMicro, PHRASES_DICTEE } from "@/lib/dictee";
 import { useTheme } from "@/lib/theme";
+import { figerLaPage } from "../lib/figer-page";
 
 /**
  * LA CONVERSATION MOBIIZ (Greg, 31 octobre 2026, capture « Assistant Mobiiz » : « une véritable interface de discussion,
@@ -31,9 +32,14 @@ export function useZoneVisible(surChangement?: () => void) {
     const el = ref.current;
     if (!vv || !el) return;
     el.dataset.zoneVisible = "";
+    // Safari iPhone (Greg, 13 décembre 2026, capture : la discussion décalée vers le bas, coupée, sans bouton) : après la
+    // dictée ou le défilement, `offsetTop` peut garder un décalage alors que le clavier est fermé. Le décalage ne dépasse
+    // jamais la place que prend le clavier (hauteur de la fenêtre − zone visible) : sans clavier, la discussion reste en haut.
     const maj = () => {
-      el.style.height = `${vv.height}px`;
-      el.style.transform = vv.offsetTop ? `translateY(${vv.offsetTop}px)` : "";
+      const clavier = Math.max(0, window.innerHeight - vv.height);
+      const decalage = clavier > 80 ? Math.min(Math.max(0, vv.offsetTop), clavier) : 0;
+      el.style.height = clavier > 80 ? `${vv.height}px` : "";
+      el.style.transform = decalage ? `translateY(${decalage}px)` : "";
       rappel.current?.();
     };
     maj();
@@ -48,10 +54,9 @@ export function useZoneVisible(surChangement?: () => void) {
   }, []);
   // Page derrière figée (écrans plein écran, CLAUDE.md).
   useEffect(() => {
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     return () => {
-      document.body.style.overflow = avant;
+      avant();
     };
   }, []);
   return ref;
@@ -127,6 +132,37 @@ export function TexteMobiiz({ children }: { children: React.ReactNode }) {
   return (
     <p className="rounded-[22px] rounded-bl-md px-4 py-2.5 text-[16px] leading-snug whitespace-pre-line text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.bulle }}>
       {children}
+    </p>
+  );
+}
+
+/** Les phrases qui défilent pendant que Mobiiz travaille : courtes, jamais une promesse. */
+export const PHRASES_REFLEXION = {
+  reponse: ["Je lis ta réponse…", "Je mets ta fiche à jour…", "Je vérifie le reste…"],
+  calcul: ["Je calcule ta couverture…", "Je compte les crochets…", "Je compte le zinc…", "Je prépare ta liste…"],
+  verification: ["Je vérifie tes réponses…", "Je regarde ce qui manque…"],
+} as const;
+
+/**
+ * MOBIIZ RÉFLÉCHIT (Greg, 12 décembre 2026 : « Je réfléchis… » figé, « on croit que c'est planté ») : trois points qui
+ * respirent et une courte phrase qui change toutes les 1,8 s. Sous « réduire les animations », les points restent fixes et
+ * la phrase change quand même (c'est un texte, pas un mouvement).
+ */
+export function Reflexion({ phrases, className = "" }: { phrases: readonly string[]; className?: string }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (phrases.length < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % phrases.length), 1800);
+    return () => clearInterval(t);
+  }, [phrases]);
+  return (
+    <p role="status" aria-live="polite" className={`flex items-center gap-2.5 self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/80 ${className}`}>
+      <span aria-hidden="true" className="flex items-center gap-1">
+        {[0, 1, 2].map((k) => (
+          <span key={k} className="size-1.5 rounded-full bg-[var(--chat-jaune-texte)] motion-safe:animate-[reflexion-point_1.2s_ease-in-out_infinite]" style={{ animationDelay: `${k * 0.18}s` }} />
+        ))}
+      </span>
+      <span key={i} className="motion-safe:animate-[reflexion-phrase_0.35s_ease-out]">{phrases[i % phrases.length]}</span>
     </p>
   );
 }
@@ -256,6 +292,7 @@ export function BarreSaisie({
   dicteeEnBulle?: boolean;
 }) {
   const champ = useRef<HTMLTextAreaElement>(null);
+  const appuiMicro = useRef(0);
   const ajuster = useCallback(() => {
     const el = champ.current;
     if (!el) return;
@@ -283,6 +320,7 @@ export function BarreSaisie({
           Je t&apos;écoute… tu pourras corriger avant d&apos;envoyer.
         </p>
       ) : null}
+      {ecoute && !dicteeEnBulle ? <OndeCompacte activite={valeur.length} /> : null}
       {ecoute && dicteeEnBulle ? (
         <EcouteEnCours onArreter={onArreter} onAnnuler={onAnnulerDictee ?? onArreter} />
       ) : (
@@ -322,7 +360,16 @@ export function BarreSaisie({
           type="button"
           aria-label={ecoute ? "Arrêter la dictée" : "Dicter"}
           aria-pressed={ecoute}
-          onClick={ecoute ? onArreter : onDicter}
+          onPointerDown={() => (appuiMicro.current = Date.now())}
+          onClick={(e) => {
+            if (ecoute) return onArreter();
+            // JAMAIS TOUT SEUL (Greg, 14 décembre 2026, iPhone : le micro partait à l'ouverture de la discussion) : il ne
+            // démarre que sur un vrai toucher de CE bouton (ou le clavier), jamais sur un clic fantôme du toucher d'avant.
+            const toucher = e.detail > 0;
+            if (!e.isTrusted || (toucher && Date.now() - appuiMicro.current > 1500)) return;
+            appuiMicro.current = 0;
+            onDicter();
+          }}
           className={`pressable flex size-11 shrink-0 items-center justify-center rounded-full ${ecoute ? "bg-[#FF5A3C] text-white" : "bg-[#111111]/[0.07] text-[#111111]"}`}
         >
           {ecoute ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
@@ -349,19 +396,17 @@ const BARRES = 28;
  * navigateur, rien n'est enregistré ni envoyé), un petit chrono, un gros bouton « Arrêter » et « Annuler ». Si le
  * navigateur refuse de donner le niveau, l'onde respire doucement : la dictée, elle, continue.
  */
-export function EcouteEnCours({ onArreter, onAnnuler, activite = 0 }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number }) {
-  const [secondes, setSecondes] = useState(0);
+/**
+ * L'ONDE DE LA VOIX, partagée par « À la voix » et le micro de la discussion (Greg, 12 décembre 2026 : « même animation que
+ * l'écran de dictée »). Sur ordinateur, elle suit le son du micro ; sur téléphone, les mots reconnus (`activite`).
+ */
+function useOndeDeLaVoix(activite: number): number[] {
   const [niveaux, setNiveaux] = useState<number[]>(() => Array.from({ length: BARRES }, () => 0.15));
   // L'énergie de la voix : relancée à chaque mot reconnu, elle retombe doucement entre deux mots.
   const energie = useRef(0);
   useEffect(() => {
     if (activite > 0) energie.current = 1;
   }, [activite]);
-  useEffect(() => {
-    const debut = Date.now();
-    const t = window.setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 250);
-    return () => window.clearInterval(t);
-  }, []);
   useEffect(() => {
     let fin = false;
     let image = 0;
@@ -414,7 +459,73 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0 }: { onArrete
       void contexte?.close().catch(() => undefined);
     };
   }, []);
+  return niveaux;
+}
+
+/** L'onde compacte, au-dessus de la barre de la discussion pendant la dictée : le texte, lui, s'écrit dans la case. */
+function OndeCompacte({ activite }: { activite: number }) {
+  const niveaux = useOndeDeLaVoix(activite);
+  return (
+    <div aria-hidden="true" data-onde-discussion className="flex h-8 w-full items-center justify-between gap-[3px] px-3 pb-2">
+      {niveaux.map((n, i) => (
+        <span key={i} className="w-[4px] rounded-full transition-[height] duration-75" style={{ height: `${Math.max(4, Math.round(n * 28))}px`, backgroundColor: COULEURS_CHAT.jaune }} />
+      ))}
+    </div>
+  );
+}
+
+export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number; /** « À la voix » en plein écran (Greg, 11 décembre 2026, nuit) : le texte qui s'écrit pendant qu'il parle ; vide, une ligne d'exemple. */ enDirect?: string }) {
+  const [secondes, setSecondes] = useState(0);
+  const niveaux = useOndeDeLaVoix(activite);
+  useEffect(() => {
+    const debut = Date.now();
+    const t = window.setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 250);
+    return () => window.clearInterval(t);
+  }, []);
   const chrono = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
+  if (enDirect !== undefined) {
+    // DICTÉE CALME (Greg, 11 décembre 2026, nuit, vraie dictée sur iPhone : il surveillait les pastilles au lieu de parler et
+    // a redit la commune parce que la sienne ne s'allumait pas). RÈGLE CHANGÉE : avant, cinq pastilles qui se cochaient et
+    // aucun texte → le micro, l'onde et le texte qui s'écrit, rien d'autre qui s'allume ; avant le premier mot, une ligne
+    // d'exemple en gris, qui disparaît dès qu'il parle. Ce qui manque se demande après l'envoi, avec des boutons.
+    return (
+      <div role="group" aria-label="Dictée en cours" className="flex min-h-0 flex-1 flex-col gap-5 px-1 pt-2">
+        <p role="status" className="sr-only">
+          Je t&apos;écoute. Touche « Arrêter » quand tu as fini.
+        </p>
+        <p className="flex items-center gap-2 text-[20px] font-extrabold">
+          <span aria-hidden="true" className="size-3 animate-pulse rounded-full bg-[#FF5A3C]" />
+          <span>Je t&apos;écoute ·</span>
+          <span className="tabular-nums" aria-label={`Durée ${chrono}`}>
+            {chrono}
+          </span>
+        </p>
+        <div aria-hidden="true" className="flex h-16 w-full items-center justify-between gap-[3px]">
+          {niveaux.map((n, i) => (
+            <span key={i} className="w-[6px] rounded-full transition-[height] duration-75" style={{ height: `${Math.round(n * 64)}px`, backgroundColor: COULEURS_CHAT.jaune }} />
+          ))}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
+          {enDirect.trim() ? (
+            <p aria-label="Ce que tu dis" className="text-[20px] font-semibold leading-snug [overflow-wrap:break-word]">
+              {enDirect}
+            </p>
+          ) : (
+            <p className="text-[17px] leading-snug text-[var(--chat-texte)]/55">Ex. : 80 m² d&apos;ardoise à Paimpol, 12 m de gouttière zinc</p>
+          )}
+        </div>
+        <div className="flex items-center gap-3 pb-1">
+          <button type="button" onClick={onAnnuler} className="pressable min-h-14 rounded-full border-2 px-6 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+            Annuler
+          </button>
+          <button type="button" onClick={onArreter} aria-label="Arrêter la dictée" className="pressable flex min-h-14 grow items-center justify-center gap-2 rounded-full bg-[#E5392A] px-6 text-[18px] font-extrabold text-white">
+            <Square size={18} fill="currentColor" aria-hidden="true" />
+            Arrêter
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div role="group" aria-label="Dictée en cours" className="flex flex-col items-center gap-3 rounded-[28px] px-4 py-4" style={{ backgroundColor: "var(--chat-carte)" }}>
       <p role="status" className="sr-only">

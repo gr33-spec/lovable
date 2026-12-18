@@ -110,11 +110,13 @@ describe("« Je ne sais pas » à la longueur des bacs ne bloque pas un autre ou
   const voir = (answers: Record<string, EngineAnswer>) => ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: mixte, answers: { "param:faconnage@pieces-pliees": { value: "1", unit: "u" }, ...JE_PLIE, ...answers }, preferences: {} });
   const ardoises = (e: ReturnType<typeof voir>) => e.purchase.toBuy.find((b) => /^Ardoises/.test(b.label));
 
-  it("RÈGLE CHANGÉE (Greg, 8 décembre 2026) : rien n'est deviné, les ardoises comme les bacs restent à préciser", () => {
+  it("RÈGLE CHANGÉE (Greg, 8 décembre puis 14 décembre 2026) : les bacs restent à préciser, les ardoises (crochet écrit) sont calculées", () => {
     // Avant : les ardoises reprenaient un rampant courant de 5,5 m (2 356 pièces). « Une mesure n'est jamais devinée » : le
     // rampant règle leur recouvrement, elles l'attendent, et rien d'incertain ne part au négoce.
+    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : les ardoises de D-2026-020 (crochet de 11 cm écrit) se comptent par la table
+    // Cupa, format et crochet : le rampant n'y change rien, elles sont calculées. Les bacs, eux, l'attendent toujours.
     const e = voir({ "param:longueur_rampant": null });
-    expect(ardoises(e)?.quantity ?? null).toBeNull();
+    expect(ardoises(e)?.quantity).toBe("2 168 pièces");
     expect(e.purchase.toBuy.filter((b) => /^Bobine/.test(b.label) && b.quantity)).toEqual([]);
   });
 

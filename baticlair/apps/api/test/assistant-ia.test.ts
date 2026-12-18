@@ -67,8 +67,9 @@ describe("l'assistant connecté à l'IA", () => {
     const r = (await agent.post("/v1/assistant/description").send(dit(DICTEE)).expect(200)).body;
     expect(r.ia).toBe(false);
     expect(r.questions).toEqual([]);
-    // Le défaut de la capture : sans le modèle, la phrase dictée reste en une ligne.
-    expect(r.lignes).toHaveLength(1);
+    // DEUX MATÉRIAUX NE FUSIONNENT JAMAIS (Greg, 12 décembre 2026) : sans le modèle, l'ardoise et la gouttière font deux
+    // lignes (avant : une seule ligne « Ardoise … j'ai besoin d'une gouttière… »).
+    expect(r.lignes.map((l: { libelle: string }) => l.libelle)).toEqual(["Ardoise 32 22 premier choix d'Espagne", "Gouttière de 25 gouttières à braise"]);
     expect(await appels()).toBe(0);
   });
 

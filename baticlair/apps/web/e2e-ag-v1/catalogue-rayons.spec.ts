@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * LE CATALOGUE PAR MÉTIER (Greg, 12 novembre 2026, puis 13 novembre : chaque métier est un catalogue de premier niveau : « Métier › Rayon › Famille › Produit › Caractéristiques › Quantité […]
@@ -15,10 +16,11 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Exemple");
   await page.getByLabel("Nom de ton entreprise").fill(`Couverture Exemple ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

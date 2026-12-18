@@ -195,6 +195,10 @@ describe("Google et partage", () => {
     expect(avec.address).toMatchObject({ streetAddress: "3 rue des Ardoises", postalCode: "22300", addressLocality: "Lannion" });
     expect(donneesStructurees(contenu({ metierPrincipal: "painting", metiers: ["painting"] }), "u", libelles)["@type"]).toBe("HousePainter");
     expect(donneesStructurees(contenu({ metierPrincipal: "tiling", metiers: ["tiling"] }), "u", libelles)["@type"]).toBe("HomeAndConstructionBusiness");
+    // Les réseaux sociaux dans sameAs (Greg, 11 décembre 2026), après le site et la fiche Google ; aucun réseau : pas de sameAs.
+    const reseaux = donneesStructurees(contenu({ lienGoogle: "https://g.page/toits", reseaux: { instagram: "https://www.instagram.com/toits", youtube: "https://www.youtube.com/@toits" } }), "u", libelles);
+    expect(reseaux.sameAs).toEqual(["https://g.page/toits", "https://www.instagram.com/toits", "https://www.youtube.com/@toits"]);
+    expect(donneesStructurees(contenu({}), "u", libelles).sameAs).toBeUndefined();
   });
 });
 

@@ -4,7 +4,7 @@ import { loadConfig } from "../src/platform/config/config.js";
 import { EmailSortantSender } from "../src/platform/email/email-sortant.sender.js";
 import { CapturingEmailSender } from "../src/platform/email/capturing-email.sender.js";
 import { resetPasswordEmail, verificationEmail } from "../src/modules/identity/infrastructure/emails.js";
-import { garder, lienDesabonnement, miseEnPage, PHRASE_REPONSES, PIED_LEGAL } from "../src/platform/email/mise-en-page.js";
+import { garder, lienDesabonnement, miseEnPage, PHRASE_REPONSES, PIED_LEGAL, vouvoie } from "../src/platform/email/mise-en-page.js";
 import type { AppLogger } from "../src/platform/logging/logger.js";
 import { ARDOISE, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, WEB_ORIGIN, type TestContext } from "./support/test-app.js";
@@ -83,9 +83,11 @@ describe("la mise en page", () => {
     expect(m.html).toContain("Ne plus recevoir ces e-mails");
     expect(m.text.match(/https:\/\/x\.fr\/stop\/9/g)).toHaveLength(1);
     expect(m.text).toContain(PIED_LEGAL);
-    // Lot 8 (prompt maître point 17) : la signature officielle en pied de chaque e-mail.
-    expect(m.text).toContain("\n--\nMobiiz. Plus on est, moins on paie.\n");
-    expect(m.html).toContain("Mobiiz. Plus on est, moins on paie.");
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant (lot 8), « Mobiiz. Plus on est, moins on paie. » en pied de chaque
+    // e-mail → plus aucun slogan dans un e-mail : le pied neutre seulement.
+    expect(m.text).toContain("\n--\nMobiiz · contact@mobiiz.fr · Mentions légales");
+    expect(m.text).not.toMatch(/Plus on est|moins on paie/);
+    expect(m.html).not.toMatch(/Plus on est|moins on paie/);
     // L'information sur les réponses reçues (26 octobre 2026), sans le nom de la société depuis le 28 novembre.
     expect(m.text).toContain(PHRASE_REPONSES);
     expect(m.html).toContain("peut être reçue par Mobiiz pour être");
@@ -96,6 +98,14 @@ describe("la mise en page", () => {
     expect(m.html).toContain("&lt;123&gt;");
     expect(m.html).toContain(`href="${WEB_ORIGIN}/compte"`);
     expect(m.html).toContain("Gérer tes e-mails");
+  });
+  it("un e-mail à un négoce ou à un client vouvoie jusque dans son pied (Greg, 12 décembre 2026)", () => {
+    const negoce = miseEnPage({ to: "n@negoce.test", subject: "Devis bien reçu · BATI invest", text: "Bonjour,\n\nVotre devis est bien arrivé chez BATI invest.\nBATI invest vous recontacte directement.\n\nMerci,\nMobiiz" }, WEB_ORIGIN);
+    expect(negoce.html).toContain("Gérer vos e-mails");
+    expect(negoce.html).not.toContain("Gérer tes e-mails");
+    expect(vouvoie({ text: "Ton site est en ligne. Tu peux le partager." })).toBe(false);
+    expect(vouvoie({ text: "Bonjour", envoi: { companyId: "x", sorte: "demande" } })).toBe(true);
+    expect(vouvoie({ text: "Vous et toi", vous: true })).toBe(true);
   });
   it("chaque phrasé de désabonnement des services est reconnu", () => {
     for (const l of ["Ne plus recevoir ces e-mails", "Se désabonner", "Stop", "Pour ne plus rien recevoir"]) {

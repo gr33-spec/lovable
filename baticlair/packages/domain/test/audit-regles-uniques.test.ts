@@ -53,6 +53,7 @@ const SECTION_OUVRAGE: Record<string, string> = {
   // Greg, 21 novembre 2026 (soir) : le remaniage ne compte plus d'ardoises d'office. Pas encore de section à lui dans le
   // référentiel du fondateur : rangé avec l'ardoise naturelle (§3).
   "remaniage-ardoises": "§3",
+  "rang-egout-ardoises": "§3",
   "couverture-ardoises-fibres-ciment": "§4",
   faitage: "§5",
   "faitage-zinc": "§1, §7",
@@ -169,7 +170,8 @@ describe("Audit du référentiel couverture : aucune règle de calcul en double"
     expect(needs.filter((n) => /\/\s*regle\.longueur_(?!bande_2m|feuille|profil|barre|utile_noue)/.test(n.formula)).map((n) => n.id)).toEqual([]);
     // Toute feuille se compte en bandes découpées dans le mètre de largeur.
     // L'abergement de cheminée (Greg, 23 novembre 2026) est du sur-mesure : devant, derrière, côtés, ou le nombre dit.
-    const feuilles = needs.filter((n) => /^feuilles-/.test(n.id) && n.id !== "feuilles-abergement");
+    // La sortie de toit façonnée (Greg, 12 décembre 2026) : une demi-feuille par sortie, sans développé.
+    const feuilles = needs.filter((n) => /^feuilles-/.test(n.id) && n.id !== "feuilles-abergement" && n.id !== "feuilles-sortie");
     expect(feuilles.length).toBeGreaterThan(0);
     // Calculateur de feuilles (Greg, 22 novembre 2026) : une part de feuille, la même formule partout (`partDeFeuille`).
     expect(feuilles.filter((n) => !/arrondi_inf\(regle\.longueur_feuille \/ longueur_pieces\)\)\) \/ max\(1, arrondi_inf\(regle\.largeur_feuille \//.test(n.formula) || !n.partage).map((n) => n.id)).toEqual([]);

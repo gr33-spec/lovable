@@ -29,11 +29,12 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "Contre-liteaux (sous l'écran)",
       "Écran sous-toiture",
       // Zinguerie :
-      "Naissances de gouttière",
-      "Talons de gouttière (si tu ne les fabriques pas)",
+      "Naissances (une par descente)",
+      "Talons (fonds) de gouttière, 2 par tronçon",
       "Angles de gouttière (si tu ne les fabriques pas)",
       "Colliers de descente", // case quand la descente est au devis (Greg, 5 décembre 2026 : D46-r16)
       "Dauphins (pied de descente)", // skill du fondateur : dauphin en Suggestion (le devis n'en dit rien)
+      "Cuvettes (jambons) en tête de descente", // Greg, 12 décembre 2026 : le jambon, en case quand il n'est pas dit
       "Cartouches de silicone zinc",
       // Fixations (A-INTEGRER §3, 22 novembre 2026 : les clous d'ardoise en case) :
       "Clous d'ardoise (égout, rives, faîtage)",
@@ -42,9 +43,9 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       // Ventilation (Greg, 21 novembre 2026, soir : sur toute couverture écrite avec sa surface et sans sortie de toit) :
       "Sortie de ventilation (VMC, extraction d'air)",
     ]);
-    expect(e.suggestions.map((o) => o.categorie)).toEqual(["Couverture", "Couverture", "Couverture", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Fixations", "Fixations", "Fixations", "Ventilation"]);
+    expect(e.suggestions.map((o) => o.categorie)).toEqual(["Couverture", "Couverture", "Couverture", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Fixations", "Fixations", "Fixations", "Ventilation"]);
     // Le silicone de deux pièces (la rive, le porte-solin) : une seule case, qui vaut pour les deux.
-    expect(e.suggestions.map((o) => o.key)).toEqual(["couverture-ardoises-crochet/liteau", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran", "gouttiere/naissance", "gouttiere/talon", "gouttiere/angle", "descente/collier", "descente/dauphin", "bandes-zinc/mastic+bande-porte-solin/mastic", "couverture-ardoises-crochet/clou", "bandes-zinc/vis", "faitage-zinc/patte", "couverture-ardoises-crochet/sortie_ventilation"]);
+    expect(e.suggestions.map((o) => o.key)).toEqual(["couverture-ardoises-crochet/liteau", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran", "gouttiere/naissance", "gouttiere/talon", "gouttiere/angle", "descente/collier", "descente/dauphin", "descente/cuvette", "bandes-zinc/mastic+bande-porte-solin/mastic", "couverture-ardoises-crochet/clou", "bandes-zinc/vis", "faitage-zinc/patte", "couverture-ardoises-crochet/sortie_ventilation"]);
     expect(SUGGESTIONS_TEXTE).toBe("Suggestions. Coche ce qu'il te faut, on l'ajoute à ta liste.");
     expect(noms(e).join(" | ")).not.toMatch(/naissance|talon|angle|silicone|vis inox|pattes/i);
     // L'étape n'est pas une question de précision : elle ne s'y mêle pas ; et plus de question oui / non sur les consommables.
@@ -107,6 +108,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
     const ventilation = slots.filter((x) => x.endsWith("/sortie_ventilation : Sortie de ventilation (VMC, extraction d'air)"));
     expect(ventilation.map((x) => x.split("/")[0]).sort()).toEqual(["couverture-ardoises-crochet", "couverture-ardoises-fibres-ciment", "couverture-bac-acier", "couverture-tuiles-canal", "couverture-tuiles-emboitement", "couverture-zinc-joint-debout", "couverture-zinc-tasseaux"]);
     expect(slots.filter((x) => !ventilation.includes(x))).toEqual([
+      // Adhésif d'écran (Greg, 14 décembre 2026 ; fiches Edilians ADHEO COVEO et Ubbink 820315) : seulement avec un écran.
+      "couverture-tuiles-emboitement/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       // Pointes de liteaux (skill du fondateur ; une par croisement liteau / chevron, recherche fixations du 20/11/2026).
       "couverture-tuiles-emboitement/pointe : Pointes pour liteaux",
       // Rives (skill du fondateur : « rive absente du devis : d'abord en Suggestion »).
@@ -118,11 +121,15 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "couverture-ardoises-crochet/liteau : Liteaux",
       "couverture-ardoises-crochet/contre_liteau : Contre-liteaux (sous l'écran)",
       "couverture-ardoises-crochet/ecran : Écran sous-toiture",
+      "couverture-ardoises-crochet/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       "couverture-ardoises-crochet/faitiere : Faîtage en faîtières",
       "couverture-ardoises-crochet/pointe : Pointes pour liteaux",
       "couverture-ardoises-crochet/clou : Clous d'ardoise (égout, rives, faîtage)",
-      // Clous (skill du fondateur : « Clous (en Suggestion, jamais d'office) »).
-      "couverture-ardoises-fibres-ciment/clou : Clous d'ardoise fibres-ciment",
+      // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « rien de ce que l'artisan n'a pas dit n'entre dans la liste ») : les clous et
+      // les crochets de l'ardoise fibres-ciment reviennent en case, déjà calculés (le 12 décembre : d'office).
+      "couverture-ardoises-fibres-ciment/clou : Clous inox (2 par ardoise)",
+      "couverture-ardoises-fibres-ciment/antivent : Crochets (1 par ardoise)",
+      "couverture-ardoises-fibres-ciment/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       // Velux (skill du fondateur, 18/11/2026 ; BFX : tarif Velux France 2024) : un par fenêtre, à sa taille.
       "fenetre-de-toit/isolation : Kits d'isolation de fenêtre de toit (type BDX)",
       "fenetre-de-toit/pare_vapeur : Pare-vapeur de fenêtre de toit (type BBX)",
@@ -137,18 +144,21 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "couverture-zinc-joint-debout/rive : Bandes de rive zinc",
       "couverture-zinc-joint-debout/natte : Natte structurée sous le zinc (sur panneaux ou toiture non ventilée)",
       "gouttiere/crochet : Crochets de gouttière",
-      "gouttiere/naissance : Naissances de gouttière",
-      "gouttiere/talon : Talons de gouttière (si tu ne les fabriques pas)",
+      "gouttiere/naissance : Naissances (une par descente)",
+      "gouttiere/talon : Talons (fonds) de gouttière, 2 par tronçon",
       "gouttiere/angle : Angles de gouttière (si tu ne les fabriques pas)",
       "gouttiere-pvc-alu/jonction : Jonctions de gouttière",
-      "gouttiere-pvc-alu/talon : Talons de gouttière",
+      "gouttiere-pvc-alu/talon : Talons (fonds) de gouttière, 2 par tronçon",
       "gouttiere-pvc-alu/angle : Angles de gouttière",
-      "gouttiere-pvc-alu/naissance : Naissances de gouttière",
+      "gouttiere-pvc-alu/naissance : Naissances (une par descente)",
       "descente/tube : Tuyaux de descente",
       // Greg, 5 décembre 2026 (point 10) : les coudes, non dits, se proposent aussi.
       "descente/coude : Coudes de descente",
       "descente/collier : Colliers de descente",
       "descente/dauphin : Dauphins (pied de descente)",
+    // Greg, 14 décembre 2026 : des descentes sans gouttière gardent leur case « Naissances ».
+    "descente/naissance : Naissances (une par descente)",
+      "descente/cuvette : Cuvettes (jambons) en tête de descente",
     ]);
   });
 });

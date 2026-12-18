@@ -21,19 +21,17 @@
  * plus ; les anciens modes restent, avec la même règle.
  */
 
-export const LECTURES_GRATUITES_MOIS_DEFAUT = 2;
+const LECTURES_GRATUITES_MOIS_DEFAUT = 2;
 /** Le nombre de négoces d'une demande, pour tout le monde. */
 export const NEGOCES_PAR_DEMANDE = 5;
-export const NEGOCES_PAR_DEMANDE_GRATUIT = NEGOCES_PAR_DEMANDE;
-export const NEGOCES_PAR_DEMANDE_PAYANT = NEGOCES_PAR_DEMANDE;
+const NEGOCES_PAR_DEMANDE_GRATUIT = NEGOCES_PAR_DEMANDE;
+const NEGOCES_PAR_DEMANDE_PAYANT = NEGOCES_PAR_DEMANDE;
 /** La phrase du refus au sixième négoce, la même partout. */
 export const PHRASE_NEGOCES_PAR_DEMANDE = `Jusqu'à ${NEGOCES_PAR_DEMANDE} négoces par demande.`;
-export const MOIS_PRIX_GRATUIT = 3;
-export const SEUIL_ZONE_ACTIVE_DEFAUT = 10;
-export const PREAVIS_ZONE_JOURS = 30;
-/** L'usage raisonnable des lectures payantes, par mois (au-delà, l'admin est alerté ; rien n'est bloqué). */
-export const LECTURES_USAGE_RAISONNABLE = 60;
-export const ZONES_ACTIVES_DEFAUT: readonly string[] = ["22"];
+const MOIS_PRIX_GRATUIT = 3;
+const SEUIL_ZONE_ACTIVE_DEFAUT = 10;
+const PREAVIS_ZONE_JOURS = 30;
+const ZONES_ACTIVES_DEFAUT: readonly string[] = ["22"];
 
 /** Lit `ZONES_ACTIVES` (« 22,29,35 ») ; vide ou absente : le 22. */
 export function lireZonesActives(texte: string | null | undefined): string[] {
@@ -59,9 +57,9 @@ export function payantOffertDansLaZone(z: { artisansActifs: number; seuilFranchi
   return { offert: maintenant < fin, preavisJusquau: maintenant < fin ? fin : null };
 }
 
-export type RaisonPayant = "abonne" | "essai" | "zone_offerte";
+type RaisonPayant = "abonne" | "essai" | "zone_offerte";
 
-export interface EtatArtisan {
+interface EtatArtisan {
   /** Abonnement payé et en cours (ou en grâce). */
   abonne: boolean;
   /** Essai en cours. */
@@ -89,7 +87,7 @@ export function droitsDe(e: EtatArtisan, o: { lecturesGratuites?: number } = {})
   return { formule: "gratuit", raison: null, lecturesParMois: o.lecturesGratuites ?? LECTURES_GRATUITES_MOIS_DEFAUT, negocesParDemande: NEGOCES_PAR_DEMANDE_GRATUIT, regroupements: false, historiqueMois: MOIS_PRIX_GRATUIT };
 }
 
-export type RefusDroit = "lectures" | "negoces" | "regroupements" | "zone";
+type RefusDroit = "lectures" | "negoces" | "regroupements" | "zone";
 
 /** Ce qu'on refuse, et la phrase du paywall (tutoiement), au geste qui dépasse. */
 export function verifierDroit(d: Droits, geste: { type: "lecture"; dejaCeMois: number } | { type: "envoi"; negoces: number } | { type: "regroupement"; zoneActive: boolean }): { ok: true } | { ok: false; refus: RefusDroit; phrase: string } {

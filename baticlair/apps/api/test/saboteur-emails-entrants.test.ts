@@ -142,6 +142,15 @@ describe("2. usurpation de mobiiz.fr sur contact@", () => {
     expect(ctx.emails.sent).toHaveLength(0);
   });
 
+  it("la copie d'une alerte envoyée par Mobiiz lui-même (contact@, DMARC prouvé) n'est ni renvoyée ni mise aux Indésirables ; la même sans preuve l'est", async () => {
+    recuSimule = { from: "Mobiiz <contact@mobiiz.fr>", subject: "Alerte Mobiiz", authentification: OK };
+    expect((await webhook("contact@mobiiz.fr", "Alerte Mobiiz", "contact@mobiiz.fr")).body).toEqual({ traite: true, raison: "copie_alerte" });
+    expect(ctx.emails.sent).toHaveLength(0);
+    recuSimule = { from: "Mobiiz <contact@mobiiz.fr>", subject: "Alerte Mobiiz", authentification: { spf: "fail", dkim: "fail", dmarc: "fail" } };
+    expect((await webhook("contact@mobiiz.fr", "Alerte Mobiiz", "contact@mobiiz.fr")).body).toEqual({ traite: true, raison: "indesirable" });
+    expect(ctx.emails.sent).toHaveLength(0);
+  });
+
   it("adresse mobiiz.fr cachée dans le nom affiché : « contact@mobiiz.fr <pirate@x.example> » n'arrive pas comme un message propre", async () => {
     recuSimule = { from: "contact@mobiiz.fr <pirate@x.example>", subject: "Facture", authentification: OK };
     expect((await webhook("contact@mobiiz.fr", "Facture", "pirate@x.example")).body.raison).toBe("indesirable");

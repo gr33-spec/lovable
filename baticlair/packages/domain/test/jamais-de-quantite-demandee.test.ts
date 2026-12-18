@@ -20,14 +20,17 @@ const bought = (v: PurchaseView) => Object.fromEntries(v.toBuy.map((b) => [b.lab
 // Formule Cupa (§34), crochet 1 mm : 9 271 ardoises ; crochets = ardoises commandées × 1,02. RÈGLE NUMÉRO UN : les
 // crochets sortent parce que la ligne les écrit (« crochets compris ») ; les liteaux, non écrits, ne sortent pas.
 const COMPLETE = {
-  "Ardoises naturelles Espagne 1er choix 30×22": "8 925 pièces",
+  // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : table Cupa au crochet de 10 cm (recouvrement posé 97 mm, 44,1/m²) : 200 × 44,1
+  // = 8 820 + 5 % = 9 261 (avant 8 925, recouvrement du DTU seul) ; 9 261 × 0,8 = 7 409 agrafes → 15 boîtes de 500 ;
+  // 9 261 × 0,2 = 1 853 pointes → 1 900 crochets.
+  "Ardoises naturelles Espagne 1er choix 30×22": "9 261 pièces",
   // Fiche couverture (2026-11-19) : NF DTU 40.11, 45°, région III → recouvrement 89 mm, crochet 89 + 3 mm → 10 cm, un par ardoise
   // (avant : recouvrement 95 mm, 9 271 ardoises, crochets 11 cm, 9 457).
   // Greg, 21 novembre 2026 : en boîtes de 500, le nombre de pièces écrit sur la ligne (8 925 pièces → 18 boîtes).
   // Règle changée (Greg, 22 novembre 2026), répondu « À agrafe » : 8 925 × 0,8 = 7 140 agrafes, 7 140 / 500 = 14,28 → 15 boîtes
   // de 500 ; 8 925 × 0,2 = 1 785 pointes, arrondies à la centaine : 1 800 crochets (avant : 3 boîtes de 700 ; encore avant : une ligne, 18 boîtes de 500).
   "Crochets d'ardoise inox à agrafe standard, longueur 10 cm": "15 boîtes de 500",
-  "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "1 800 crochets",
+  "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "4 boîtes de 500",
 };
 // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un crochet par ardoise).
 const QUESTION_CROCHETS = ["param:type_crochet@crochets-ardoise", "Tes crochets d'ardoise : à agrafe ou à pointe ?"];
@@ -68,15 +71,16 @@ describe("jamais de quantité demandée à l'artisan", () => {
     // Règle changée (Greg, 22 novembre 2026), « À agrafe » : 8 148 × 0,8 = 6 518,4 → 6 519 agrafes, / 500 = 13,04 → 14 boîtes ;
     // 8 148 × 0,2 = 1 629,6 → 1 630 pointes → 1 700 crochets (avant : 8 148 crochets, 17 boîtes de 500).
     expect(bought(one("Ardoises naturelles 32x22 pose au crochet", "200", "m²", { ...EGOUT_COMPRIS_OUI, ...CROCHETS_A_AGRAFE }))).toMatchObject({
-      "Ardoises naturelles Espagne 1er choix 32×22": "8 148 pièces",
+      // 14 décembre 2026 : table Cupa 32×22 au crochet de 10 cm, 40,2/m² → 8 442 (avant 8 148) ; 6 754 agrafes, 1 689 pointes.
+      "Ardoises naturelles Espagne 1er choix 32×22": "8 442 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm": "14 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "1 700 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "4 boîtes de 500",
     });
   });
 
   // NF DTU 40.11 (fiche couverture, 2026-11-19) : un rampant de 6 m prend la table « 5,50 à 11 m » : 94 mm à 45° en région III,
   // dans la plage Cupa du 32×22 (69 à 103 mm). Avant : ancien tableau + 10 mm = 105 mm, hors table, 8 840 en estimation.
-  it("exemple du §3 (32×22, 45°, région III, rampant 6 m) : table du DTU de 5,50 à 11 m, recouvrement 94 mm, 8 316 ardoises, aucune question", () => {
+  it("exemple du §3 (32×22, 45°, région III, rampant 6 m) : table du DTU de 5,50 à 11 m, recouvrement 94 mm → crochet 10 cm, 8 442 ardoises (table Cupa, 14 décembre 2026 ; avant 8 316), aucune question", () => {
     const v = read([{ ref: "1", designation: "Ardoises 32x22 crochets compris", quantity: "200", unit: "m2" } as unknown as BenchLine], {
       "param:longueur_rampant": { value: "6", unit: "m" },
       // « Aucune question » : celle de l'égout (Greg, 21 novembre 2026) est répondue « Oui ».
@@ -86,11 +90,11 @@ describe("jamais de quantité demandée à l'artisan", () => {
       ...CROCHETS_A_AGRAFE,
     });
     expect(v.questions).toEqual([]);
-    expect(bought(v)["Ardoises naturelles Espagne 1er choix 32×22"]).toBe("8 316 pièces");
-    // 8 316 × 0,8 = 6 652,8 → 6 653 agrafes, / 500 = 13,31 → 14 boîtes ; 8 316 × 0,2 = 1 663,2 → 1 664 pointes → 1 700 crochets
+    expect(bought(v)["Ardoises naturelles Espagne 1er choix 32×22"]).toBe("8 442 pièces");
+    // 8 316 × 0,8 = 6 652,8 → 6 653 agrafes, / 500 = 13,31 → 14 boîtes ; 8 316 × 0,2 = 1 663,2 → 1 664 pointes → 4 boîtes de 500 (Greg, 14 décembre 2026)
     // (avant : 8 316 crochets, 17 boîtes de 500).
     expect(bought(v)["Crochets d'ardoise inox à agrafe standard, longueur 10 cm"]).toBe("14 boîtes de 500");
-    expect(bought(v)["Crochets d'ardoise inox à pointe standard, longueur 10 cm"]).toBe("1 700 crochets");
+    expect(bought(v)["Crochets d'ardoise inox à pointe standard, longueur 10 cm"]).toBe("4 boîtes de 500");
     expect(v.questions.some((d) => d.question?.key === "product:ardoise")).toBe(false);
     expect(v.canValidate).toBe(true);
   });

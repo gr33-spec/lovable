@@ -68,9 +68,10 @@ describe("la longueur des bacs laissée sans réponse", () => {
       ["Pattes coulissantes joint debout", "208 pièces"],
       ["Pattes fixes joint debout", "116 pièces"],
       // Pureau du NF DTU 40.11 (Greg, 6 décembre 2026) : 5 264 → 5 121.
-      ["Ardoises naturelles Espagne 1er choix 32×22", "5 121 pièces"],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : table Cupa au crochet de 11 cm : 5 121 → 5 204.
+      ["Ardoises naturelles Espagne 1er choix 32×22", "5 204 pièces"],
       ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm", "9 boîtes de 500"],
-      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "1 100 crochets"],
+      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "3 boîtes de 500"],
     ]);
     expect(b.questions.map((x) => x.id)).not.toContain("engine:param:longueur_rampant");
   }, 30_000);

@@ -25,7 +25,8 @@ describe("les questions courtes", () => {
     const doute = "13 m d'arêtiers : c'est la longueur de chaque arêtier, ou pour les 4 en tout ?";
     expect(questionCourte("doute:aretier", doute)).toBe(doute);
     expect(questionCourte("fiche:hauteur", "Une question beaucoup trop longue pour un artisan pressé ?", "Hauteur du chéneau")).toBe("Hauteur du chéneau ?");
-    expect(questionCourte("param:feuilles_faitage", "Pour le faîtage, combien de feuilles de zinc te faut-il ?", "Feuilles")).toBe("Pour le faîtage, combien de feuilles de zinc te faut-il ?");
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : 8 mots au plus) : avant, la phrase entière gardée.
+    expect(questionCourte("param:feuilles_faitage", "Pour le faîtage, combien de feuilles de zinc te faut-il ?", "Feuilles")).toBe("Combien de feuilles pour le faîtage ?");
     expect(questionEnMotsSimples("param:longueur_crochet", "Tes crochets d'ardoise font quelle taille ?", [{ label: "9 cm", value: "9" }]).texte).toBe("Taille des crochets ?");
   });
 });

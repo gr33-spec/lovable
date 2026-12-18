@@ -8,12 +8,14 @@ import { NOM_APP } from "@baticlair/domain";
  * Au plus une alerte par sorte toutes les 10 minutes (une panne ne noie pas la messagerie) ;
  * jamais de donnée de client dans le message (pas de devis, pas de nom de chantier).
  */
-export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose";
+export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose" | "depot_devis_negoce";
 
 export interface Alerter {
   readonly enabled: boolean;
   /** `cle` : ce qui rend deux erreurs « identiques » (une route, un écran) ; sans elle, le message. */
   alert(kind: AlertKind, message: string, options?: { cle?: string }): void;
+  /** Les alertes encore en route (elles ne sont jamais attendues par la requête) : seuls les tests les attendent. */
+  enRoute?(): Promise<void>;
 }
 
 /**
@@ -52,12 +54,15 @@ const TITLES: Record<AlertKind, string> = {
   parrainage: "Registre du parrainage",
   /** Greg, 7 décembre 2026 : un artisan propose un article pour le catalogue des achats groupés. */
   article_propose: "Article proposé pour les achats groupés",
+  /** Greg, 12 décembre 2026 : le dépôt d'un devis par un négoce a échoué (il ne réessaiera pas : le rappeler). */
+  depot_devis_negoce: "Dépôt de devis négoce échoué",
 };
 
 export const ALERT_QUIET_MS = 10 * 60 * 1000;
 
 export class ChannelAlerter implements Alerter {
   private last = new Map<string, number>();
+  private readonly enCours = new Set<Promise<unknown>>();
   private skipped = new Map<string, number>();
 
   constructor(
@@ -86,7 +91,7 @@ export class ChannelAlerter implements Alerter {
     const cle = erreur ? `${kind}:${(options.cle ?? message).slice(0, 300)}` : kind;
     const calme = erreur ? ERREUR_QUIET_MS : ALERT_QUIET_MS;
     // Une alerte qui échoue ne fait jamais tomber la requête : elle est seulement journalisée.
-    void this.decider(cle, calme)
+    const job = this.decider(cle, calme)
       .then((d) => {
         if (!d.envoyer) return;
         const text = `${NOM_APP} (${this.channels.env}) — ${TITLES[kind]} : ${message}${d.sautees > 0 ? ` (+${d.sautees} autre${d.sautees > 1 ? "s" : ""} depuis la dernière alerte)` : ""}`;
@@ -95,7 +100,13 @@ export class ChannelAlerter implements Alerter {
         const objet = `${NOM_APP} (${this.channels.env}) · ${TITLES[kind]}`;
         return this.send(text, objet);
       })
-      .catch((err: unknown) => this.logger.warn({ err }, "alerte non envoyée"));
+      .catch((err: unknown) => this.logger.warn({ err }, "alerte non envoyée"))
+      .finally(() => this.enCours.delete(job));
+    this.enCours.add(job);
+  }
+
+  async enRoute(): Promise<void> {
+    while (this.enCours.size) await Promise.all([...this.enCours]);
   }
 
   /** En base quand c'est possible (toutes les copies du serveur), sinon en mémoire. */

@@ -273,6 +273,14 @@ export interface ParamDef {
    */
   neverAsk?: true;
   /**
+   * AVERTIR SANS IMPOSER (Greg, 13 décembre 2026, corrigé le même jour) : quand la valeur par défaut de cette donnée sort
+   * des bornes d'une table (pente sous le premier seuil du NF DTU), elle n'arrête plus l'ouvrage et NE SE DEMANDE PAS :
+   * elle se déduit d'une autre donnée quand celle-ci est dite (`depuis` : le crochet écrit au devis), sinon de la valeur la
+   * plus proche des tables ; une ⓘ la dit (`dit`, « {v} » sa valeur, « {crochet} » la donnée), « Modifier » rouvre
+   * `modifier` ; la ligne porte une alerte discrète, non bloquante (`alerte`, « J'ai compris »).
+   */
+  horsTable?: { alerte?: string; dit?: string; modifier?: string; depuis?: { param: string; formula: string; note: string } };
+  /**
    * Valeur approchée faute de table officielle (la région ardoise prise égale à la zone climatique
    * du département) : dite « estimation » à l'artisan, avec cette raison.
    */
@@ -302,6 +310,11 @@ export interface ParamDef {
    * après « Non » à « Tes m² comprennent déjà l'égout ? ») : jamais avant, jamais dans une liste de questions d'avance.
    */
   askOnlyAfter?: { param: string; value: string };
+  /**
+   * Éteinte par une autre question (Greg, 13 décembre 2026 : « j'ai donné le nombre de feuilles, on s'en fout de la taille ») :
+   * dès que `param` est posée ou répondue, cette donnée n'est plus demandée et prend `valeur` (dite en ⓘ, modifiable).
+   */
+  parDefautAvec?: { param: string; valeur: string };
   /**
    * La valeur que prend la donnée quand l'artisan répond « Je ne sais pas » (Greg, 23 novembre 2026 : un développé inconnu
    * fait demander « Combien de feuilles ? »). Absente : « Je ne sais pas » laisse la donnée inconnue, comme avant.
@@ -449,7 +462,7 @@ export interface Slot {
    * utilisée sans question, dite à l'artisan dans les hypothèses et modifiable.
    * Elle s'efface dès que le devis nomme un produit.
    */
-  usual?: { text: string; source: string; productShort?: string; productId?: string; /** Article par défaut validé (voir `ParamDefault.sur`). */ sur?: true };
+  usual?: { text: string; source: string; productShort?: string; productId?: string; /** Article par défaut validé (voir `ParamDefault.sur`). */ sur?: true; /** Le texte se lit sous l'article (ⓘ) quand ce produit est pris faute de modèle reconnu (Greg, 12 décembre 2026). */ surLaLigne?: true };
   /** La ligne du devis donne une MESURE (« 91 m² de joint debout ») ; rien ne se commande sous ce nom. */
   measureOnly?: true;
   /**
@@ -484,7 +497,7 @@ export interface Slot {
    * `unlessWorks` : pas proposée quand le devis a déjà l'un de ces ouvrages (une sortie de toit écrite).
    * `onlyOnMeasuredWork` : seulement quand l'article principal de l'ouvrage est écrit avec sa surface (une couverture en m²).
    */
-  suggested?: { label: string; vaut?: Record<string, string>; unlessWorks?: string[]; onlyOnMeasuredWork?: true; /** Seulement quand l'un de ces emplacements de l'ouvrage est écrit (les pointes de liteaux : avec les liteaux). */ onlyWith?: string[]; /** Proposé aussi quand l'ouvrage n'est pas au devis mais que l'un de ceux-ci y est (les tuyaux de descente d'une gouttière écrite) : cochée, la case ajoute l'ouvrage. */ avecOuvrage?: string[] };
+  suggested?: { label: string; vaut?: Record<string, string>; unlessWorks?: string[]; onlyOnMeasuredWork?: true; /** Pas proposée quand cette donnée de l'ouvrage a cette valeur (le faîtage d'un toit à un seul pan). */ unlessParam?: { key: string; value: string }; /** Pas proposée quand une pièce du chantier porte l'un de ces mots (une rive zinc déjà dictée). */ unlessPiece?: string[]; /** Seulement quand l'un de ces emplacements de l'ouvrage est écrit (les pointes de liteaux : avec les liteaux). */ onlyWith?: string[]; /** Proposé aussi quand l'ouvrage n'est pas au devis mais que l'un de ceux-ci y est (les tuyaux de descente d'une gouttière écrite) : cochée, la case ajoute l'ouvrage. */ avecOuvrage?: string[] };
   /**
    * La ligne écrite en mètres se commande en pièces : « 2 descentes de 3 m » = 2 tubes de 3 m (D-2026-020, §49.2.3).
    * `piece` : le nom de la pièce au comptoir (« tube »), « longueur » sinon.

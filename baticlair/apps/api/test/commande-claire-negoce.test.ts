@@ -62,10 +62,12 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     // (bord de mer) : UNE question, « Le devis dit Y, le calcul donne X. Je garde lequel ? ». Le pureau
     // lui-même ne se demande toujours pas.
     const coherence = posees.filter((t) => /^Le devis dit 11 cm, le calcul donne \d+ cm\. Je garde lequel \?$/.test(t));
-    expect(coherence).toHaveLength(1);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie pas le chantier ») : plus de question de cohérence.
+    expect(coherence).toHaveLength(0);
     expect(posees.filter((t) => !coherence.includes(t)).join(" | ")).not.toMatch(/pureau/i);
     // Le devis écrit « crochet inox de 11 cm », sans type : la question des crochets est posée, une fois pour tout le devis.
-    expect(posees.filter((t) => t === "Tes crochets d'ardoise : à agrafe ou à pointe ?")).toHaveLength(1);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : sans type écrit, à agrafe avec 1 à pointe sur 5 par défaut (ⓘ) : plus de question.
+    expect(posees.filter((t) => t === "Tes crochets d'ardoise : à agrafe ou à pointe ?")).toHaveLength(0);
     const liste = (q.lignes as { libelle: string; texte: string | null }[]).map((l) => [l.libelle, l.texte]);
     expect(liste).toEqual([
       // Règle changée (Greg, 21 novembre 2026) : un rang d'ardoises au faîtage (8 m, la bande de faîtage du devis) et à l'égout (10 m, la
@@ -74,30 +76,30 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11 (pente 30°, Ploubazlanec en bord
       // de mer), plus du crochet écrit : recouvrement plus fort, pureau plus court, 2 192 → 2 481 ; l'artisan garde les crochets
       // du DTU (premier bouton de la question de cohérence) : 14 cm au lieu des 11 cm écrits.
-      ["Ardoises naturelles Espagne 1er choix 32×22", "2 481 pièces"],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le crochet de 11 cm écrit au devis fixe le nombre au m² (table Cupa, 41,3) :
+      // 2 168 (avant 2 481, recouvrement du DTU seul).
+      ["Ardoises naturelles Espagne 1er choix 32×22", "2 168 pièces"],
       // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans
       // question : 2 192 ÷ 500 = 4,4 → 5 boîtes de 500). Répondu « À agrafe » (premier bouton) : les crochets se partagent.
       // À agrafe : ⌈2 192 × 0,8⌉ = 1 754 → 1 754 ÷ 500 = 3,5 → 4 boîtes de 500.
-      ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 14 cm", "4 boîtes de 500"],
+      ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm", "4 boîtes de 500"],
       // À pointe : ⌈2 192 × 0,2⌉ = 439, comptés en pièces et arrondis à la centaine : 500 crochets (Greg, 7 décembre 2026 ; avant : 1 boîte de 700).
-      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 14 cm", "500 crochets"],
+      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "1 boîte de 500"],
       ["Gouttière havraise zinc dév. 25", "3 longueurs de 4 m"],
-      ["Naissances dév. 25 Ø80", "2 pièces"],
+      ["Naissances zinc havraise dév. 25 Ø80", "2 pièces"],
       ["Crochets de gouttière havraise, acier galvanisé ou zinc", "20 pièces"],
       // Point 3 : une seule ligne par article identique, avec le total (rive, faîtage et porte-solin : 1 + 1 + 1 feuille).
       ["Feuilles zinc naturel 2 × 1 m, 0,65 mm", "3 pièces"],
       // Point 7 : « mortier de ciment » reste « mortier de ciment ».
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
       // Point 8 : l'unité de vente, la même dans l'app et dans le document.
-      ["Tuyaux de descente zinc Ø 80", "2 tubes de 3 m"],
+      ["Tuyaux de descente zinc Ø 80", "3 tubes de 2 m"],
       ["Coudes zinc Ø 80", "4 pièces"],
     ]);
     expect(q.a_chiffrer).toEqual([]);
-    // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, point 5) : les crochets gardés à 14 cm, le bref de l'écran ne dit plus
-    // les 11 cm du devis.
+    // UNE SEULE VALEUR PARTOUT : les crochets du devis (11 cm), jamais une autre taille dans le bref (13 décembre 2026, soir).
     const brefEcran = JSON.stringify((await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.bref);
-    expect(brefEcran).not.toMatch(/\b11\b/);
-    expect(brefEcran).toMatch(/crochets de 14 cm/);
+    expect(brefEcran).not.toMatch(/crochets de 14 cm/);
     // Point 6 (Greg, 8 décembre 2026) : la règle agrafe et pointe se lit sur la ligne, sans l'ouvrir.
     const toBuy = (await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.purchase.toBuy as { label: string; hypothese: { texte: string; cle: string | null } | null; hypotheseVisible: boolean }[];
     const pointe = toBuy.find((b) => /à pointe/.test(b.label))!;
@@ -120,10 +122,19 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
 
     // POINT 9 : le document reflète exactement la liste validée dans l'app, mêmes lignes, mêmes quantités, même ordre.
     const table = packetDocument(packet).blocs.find((b) => b.kind === "table");
-    expect(table?.kind === "table" ? table.lignes.map((r) => [r.designation, r.quantite, r.precision]) : null).toEqual(liste.map(([libelle, texte]) => [libelle, texte, null]));
+    expect(table?.kind === "table" ? table.lignes.map((r) => [r.designation, r.quantite, r.precision]) : null).toEqual(liste.map(([libelle, texte]) => [libelle, texte, /^Feuilles zinc/.test(libelle!) ? "quantité estimée" : null]));
+    // Greg, 11 décembre 2026 : les feuilles de zinc gardent « quantité estimée » chez le négoce (plus d'étape « C'est bon »).
     const pdf = await packetPdf(packet, [], { reponse: "extension-ardoise@reponse.mobiiz.fr" });
     const texte = (await pdfText(Buffer.from(pdf))).replace(/\s+/g, " ");
-    for (const [libelle, quantite] of liste) expect(texte, libelle!).toContain(`${libelle} ${quantite!.replace(/^(\d[\d\s]*) /, "$1 ")}`.replace(/\s+/g, " "));
+    expect(texte).toMatch(/Feuilles zinc naturel 2 × 1 m, 0,65 mm.{0,40}quantité estimée/);
+    // Une ligne a une précision (« quantité estimée ») : le PDF ajoute la colonne « Caractéristiques ». Chaque quantité, dans
+    // l'ordre de la liste (les désignations et quantités exactes sont tenues par le tableau ci-dessus).
+    let depuis = 0;
+    for (const [libelle, quantite] of liste) {
+      const ou = texte.indexOf(quantite!.replace(/\s+/g, " "), depuis);
+      expect(ou, libelle!).toBeGreaterThan(-1);
+      depuis = ou;
+    }
 
     // Points 3, 4, 5, 6, 8, 10 : ni usage, ni « ? », ni hypothèse, ni note pour l'artisan, ni doublon, ni section 3.
     const document = packetDocumentLines(packetDocument(packet, { reponse: "extension-ardoise@reponse.mobiiz.fr" })).join("\n");
@@ -152,7 +163,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       expect.stringMatching(/^Voici une demande de prix pour un chantier .*\(liste en pièce jointe, 10 articles\)\.$/),
       // Greg, 30 novembre 2026 : toute demande part en livraison.
       "Livraison sur chantier à Ploubazlanec. Merci d'indiquer le prix de la livraison sur une ligne séparée.",
-      "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :",
+      "Pour répondre : répondez simplement à cet e-mail avec votre devis PDF en pièce jointe, ou déposez-le sur cette page (sans compte) :",
       "(votre lien personnel)",
       "Merci d'avance,",
       expect.stringMatching(/BATI INVEST$/),

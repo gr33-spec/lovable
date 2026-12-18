@@ -1,3 +1,4 @@
+import { AnalysisMeter } from "../../ai-usage/index.js";
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
@@ -54,7 +55,7 @@ const contexte = {
  * un devis déjà déposé sur le chantier. Ni l'une ni l'autre en multipart (PDF).
  */
 // « Décris ton chantier » (Greg, 28 novembre 2026) : le texte dicté, remis au propre ; il passe par le moteur comme un devis.
-const entree = z.object({ ...contexte, lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2000).optional() });
+const entree = z.object({ ...contexte, lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2400).optional(), propre: z.boolean().optional() });
 const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.string().optional() });
 
 /**
@@ -129,6 +130,7 @@ export class QuantitatifsController {
   constructor(
     @Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService,
     @Inject(CatalogueService) private readonly catalogue: CatalogueService,
+    @Inject(AnalysisMeter) private readonly meter: AnalysisMeter,
   ) {}
 
   @Throttle({ default: HOURLY(30) })
@@ -142,9 +144,11 @@ export class QuantitatifsController {
     @Res({ passthrough: true }) res: Response,
     @Req() req: RequestWithUser,
   ) {
-    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
+    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, propre: body.propre === true, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
     const r = { ecran: query.ecran === "1" };
     if ([file, body.lignes, body.documentId, body.dictee].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
+    // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis et voix refusés avant tout ; la liste écrite passe toujours.
+    if (file || body.documentId || body.dictee) await this.meter.verifierMetier(tenant.companyId);
     let result;
     if (body.documentId) {
       // Greg, 30 octobre 2026 (décision 3) : à l'écran, un devis de plus de 150 lignes attend le « Lancer » de l'artisan.
@@ -160,7 +164,10 @@ export class QuantitatifsController {
         r,
       );
     } else if (body.lignes) {
-      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r);
+      // LISTE À LA MAIN D'UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026) : elle passe telle quelle (désignation,
+      // quantité, unité), sans lecture ni calcul de couvreur ; les calculs ne valent que pour les métiers ouverts.
+      const telleQuelle = !(await this.meter.metierOuvert(tenant.companyId));
+      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r, { telleQuelle });
       // « Écris ta liste » (Greg, 30 octobre 2026) : les intitulés de l'artisan nourrissent les suggestions ; jamais ceux
       // d'un partenaire (clé API), et une panne ici ne retient jamais la liste.
       if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes).catch(() => undefined);
@@ -186,7 +193,8 @@ export class QuantitatifsController {
    */
   @Post("dictee/au-propre")
   @HttpCode(200)
-  auPropre(@Tenant() tenant: TenantContext, @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(2000) }))) body: { texte: string }) {
+  async auPropre(@Tenant() tenant: TenantContext, @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(2000) }))) body: { texte: string }) {
+    await this.meter.verifierMetier(tenant.companyId);
     return this.quantitatifs.dicteeAuPropre(tenant, body.texte);
   }
 

@@ -4,6 +4,11 @@ import type { PrismaService } from "../database/prisma.service.js";
 
 const CLE = "budget_ia_alertes";
 const CACHE_MS = 30_000;
+/**
+ * Coût probable d'un appel jamais encore fait, en euros (prudent, au-dessus des mesures) : une lecture de devis moyen
+ * ≈ 0,26 $ (`docs/quantitatif-ia-mesures.md`, passe 9), un repérage ou une phrase ≈ 1 à 2 centimes.
+ */
+export const ESTIMATION_PAR_DEFAUT_EUR: Readonly<Record<string, number>> = { lecture_devis: 0.3, lecture_liste: 0.15, autre: 0.03 };
 
 /**
  * LE BUDGET IA DU JOUR (Greg, 8 décembre 2026 : « 20 € par jour en production ; alerte e-mail à 80 % du budget du jour,
@@ -32,11 +37,28 @@ export class VeilleBudgetIa {
     return eur;
   }
 
-  /** L'IA peut-elle encore servir aujourd'hui ? Prévient Greg à 80 % puis au dépassement (une fois chacune par jour). */
-  async autorise(): Promise<boolean> {
+  /**
+   * L'IA peut-elle encore servir aujourd'hui ? Prévient Greg à 80 % puis au dépassement (une fois chacune par jour).
+   * LE COÛT SE VÉRIFIE AVANT L'APPEL (Greg, 12 décembre 2026 : « arrête-toi avant de dépasser, pas après ») : avec une
+   * tâche, son coût probable (`estimation`) s'ajoute à la dépense du jour ; l'appel n'est permis que si le total tient
+   * dans le budget. Avant : seule la dépense déjà faite comptait, et le dernier appel pouvait faire déborder.
+   */
+  async autorise(tache?: string): Promise<boolean> {
     const eur = await this.depenseDuJour();
     await this.prevenir(eur).catch(() => undefined);
-    return eur < this.budgetEur;
+    if (eur >= this.budgetEur) return false;
+    return tache ? eur + (await this.estimation(tache)) <= this.budgetEur : true;
+  }
+
+  /**
+   * Le coût probable d'un appel de cette tâche, en euros : le plus cher de ses 5 derniers appels (le prix d'un même
+   * travail bouge peu), sinon une valeur prudente (`ESTIMATION_PAR_DEFAUT_EUR`).
+   */
+  async estimation(tache: string): Promise<number> {
+    const derniers = await this.prisma.aiExecution.findMany({ where: { task: tache, costMicroUsd: { gt: 0 } }, orderBy: { createdAt: "desc" }, take: 5, select: { costMicroUsd: true } });
+    if (derniers.length === 0) return ESTIMATION_PAR_DEFAUT_EUR[tache] ?? ESTIMATION_PAR_DEFAUT_EUR.autre!;
+    const max = Math.max(...derniers.map((d) => Number(d.costMicroUsd)));
+    return (max / 1_000_000) * this.usdToEur;
   }
 
   /** Après un appel : la dépense a bougé, la prochaine lecture repart de la base. */

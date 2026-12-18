@@ -7,6 +7,7 @@
  */
 import { createHmac } from "node:crypto";
 import request from "supertest";
+import { CANAUX_GROUPE_DEFAUT } from "@baticlair/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { doubleAuthentification } from "./support/admin.js";
 import { SIRET_ARTISAN } from "./support/cycle.js";
@@ -387,7 +388,7 @@ describe("« Messages et réponses » et la cloche : deux circuits séparés", (
 
   it("réglages : « Un e-mail à chaque nouveau message » coupé, plus d'e-mail ; l'alerte reste dans la cloche", async () => {
     const { a, b, convId } = await scenario();
-    expect((await b.agent.get("/v1/alertes/reglages").expect(200)).body).toEqual({ prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true, emailsMessages: true, adresseNotifications: null });
+    expect((await b.agent.get("/v1/alertes/reglages").expect(200)).body).toEqual({ prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true, emailsMessages: true, adresseNotifications: null, groupeCanaux: CANAUX_GROUPE_DEFAUT });
     await b.agent.put("/v1/alertes/reglages").send({ prix: true, groupe: true, missions: false, conseils: false, email: true, push: true, emailsMessages: false }).expect(200);
     ctx.emails.clear();
     await ecrire(a.agent, convId, "Bonjour").expect(201);

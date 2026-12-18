@@ -45,9 +45,15 @@ export function ContactPage({ adresse, nom, telephone = null, apercu = false }: 
   useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
   if (etat === "envoye") {
     return (
-      <p className="pe-merci" role="status">
-        <Check size={20} aria-hidden="true" /> Merci, votre demande est bien partie chez {nom}. Vous serez recontacté directement.
-      </p>
+      // Greg, 11 décembre 2026 : avant, une petite coche à gauche et une phrase énorme en orange (on aurait dit une erreur).
+      // Une coche ronde centrée, un titre court, une ligne normale ; aux couleurs du modèle (`--jaune` = ses boutons).
+      <div className="pe-merci" role="status">
+        <span className="pe-merci-coche" aria-hidden="true">
+          <Check size={26} strokeWidth={2.6} />
+        </span>
+        <p className="pe-merci-titre">Demande envoyée</p>
+        <p className="pe-merci-texte">{nom} vous recontacte directement.</p>
+      </div>
     );
   }
   async function choisirPhoto(fichier: File | undefined) {

@@ -3,7 +3,7 @@
  * libres (plusieurs dans un message), quantités seulement dites, « je ne sais pas », « passer » ; tout en code.
  */
 import { describe, expect, it } from "vitest";
-import { dateDite, filALaReouverture, interpreter, lireDescription, questionsDuDocument, reponsesLibres, resumeReponses, texteQuestionLigne, lireArticle, ligneVisee, messageOuverture, questionsAssistant, resumeConsignes, LIVRAISON_CHANTIER, RETRAIT_DEPOT, type LigneAssistant } from "../src/index.js";
+import { dateDite, filALaReouverture, interpreter, lireDescription, lireArticle, ligneVisee, resumeConsignes, LIVRAISON_CHANTIER, RETRAIT_DEPOT, type LigneAssistant } from "../src/index.js";
 
 const LIGNES: LigneAssistant[] = [
   { cle: "a", libelle: "Ardoise naturelle 32×22" },
@@ -12,29 +12,6 @@ const LIGNES: LigneAssistant[] = [
   { cle: "d", libelle: "Vis inox 4 × 40" },
   { cle: "e", libelle: "Écran sous-toiture HPV" },
 ];
-
-describe("les questions de l'assistant", () => {
-  it("devis complet (adresse et livraison connues) : aucune question, et il le dit", () => {
-    const q = questionsAssistant({ adresse: "3 rue du Port, Lannion", livraison: `${LIVRAISON_CHANTIER}, demain`, passees: [] });
-    expect(q).toEqual([]);
-    expect(messageOuverture(5, 0, q)).toBe("Ta liste est prête : 5 lignes. Je n'ai rien à te demander : tu peux relire le PDF et l'envoyer.");
-  });
-  it("infos manquantes : toutes les questions dans un seul message, par priorité ; jamais une quantité", () => {
-    const q = questionsAssistant({ adresse: null, livraison: null, passees: [] });
-    // Greg, 30 novembre 2026 : la livraison ne se demande plus (toute demande part en livraison).
-    expect(q.map((x) => x.cle)).toEqual(["adresse"]);
-    const m = messageOuverture(12, 2, q);
-    expect(m).toBe("J'ai préparé ta liste : 12 lignes, dont 2 à vérifier. Il me manque une précision. Tu peux répondre à plusieurs d'un coup, ou passer.");
-    expect(q.map((x) => x.texte)).toEqual(["Où se trouve le chantier ?"]);
-    expect(m).not.toMatch(/combien|quelle quantit/i);
-  });
-  it("une question passée ne revient jamais ; ni la livraison ni sa date ne se demandent (Greg, 30 novembre 2026)", () => {
-    expect(questionsAssistant({ adresse: null, livraison: null, passees: ["adresse"] })).toEqual([]);
-    expect(questionsAssistant({ adresse: "x", livraison: null, passees: [] })).toEqual([]);
-    expect(questionsAssistant({ adresse: "x", livraison: LIVRAISON_CHANTIER, passees: [] })).toEqual([]);
-    expect(questionsAssistant({ adresse: "x", livraison: RETRAIT_DEPOT, passees: [] })).toEqual([]);
-  });
-});
 
 describe("l'interprète des consignes", () => {
   it("plusieurs consignes dans un message (dictée) : retirer, ajouter, changer une quantité", () => {
@@ -116,49 +93,6 @@ describe("Décris ton chantier (texte ou voix)", () => {
       { libelle: "Gouttière zinc", quantite: "24", unite: "m" },
       { libelle: "Mortier", quantite: "6", unite: "sacs" },
     ]);
-  });
-});
-
-describe("les questions du document (contrôle de conformité, 31 octobre 2026)", () => {
-  const ITEMS = [
-    { key: "a", label: "Ardoise naturelle 32×22", aPreciserPourGroupe: [{ cle: "origine", question: "Origine ?", options: ["Espagne", "France", "Pays de Galles"] }, { cle: "choix", question: "Choix ?", options: ["1er choix", "2e choix"] }] },
-    { key: "b", label: "Crochet ardoise 100 mm", aPreciserPourGroupe: [{ cle: "matiere", question: "Matière ?", options: ["Inox", "Galva", "Cuivre"] }] },
-    { key: "c", label: "Gouttière zinc", asks: [{ key: "param:developpe", text: "Développé de la gouttière ?", unit: "cm", options: [{ label: "25", value: "25" }, { label: "33", value: "33" }] }] },
-    { key: "d", label: "Naissance zinc", asks: [{ key: "param:developpe", text: "Développé de la gouttière ?", unit: "cm", options: [{ label: "25", value: "25" }, { label: "33", value: "33" }] }] },
-    { key: "e", label: "Écran sous-toiture HPV" },
-  ];
-  it("viennent du document : ce qui manque au calcul d'abord, une question partagée une fois, une ligne précise sans question", () => {
-    const q = questionsDuDocument(ITEMS);
-    expect(q.map(texteQuestionLigne)).toEqual([
-      "Gouttière zinc (et 1 autre) : développé de la gouttière ?",
-      "Ardoise naturelle 32×22 : origine ?",
-      "Ardoise naturelle 32×22 : choix ?",
-      "Crochet ardoise 100 mm : matière ?",
-    ]);
-    expect(questionsDuDocument([ITEMS[4]!])).toEqual([]);
-    // Une question qui nomme déjà sa ligne ne la redit pas ; un sigle garde ses majuscules.
-    const wc = questionsDuDocument([{ key: "w", label: "WC suspendu", asks: [{ key: "unite:1", text: "WC suspendu : quelle unité ?", unit: null, options: [{ label: "Pièces", value: "pièces" }] }] }]);
-    expect(wc.map(texteQuestionLigne)).toEqual(["WC suspendu : quelle unité ?"]);
-  });
-  it("plusieurs réponses libres d'un coup, rattachées à leur question ; le reste passe à l'interprète", () => {
-    const q = questionsDuDocument(ITEMS);
-    const r = reponsesLibres("Espagne 1er choix, crochets en inox, développé 33 et retire l'écran", q);
-    expect(r.reponses.map((x) => [x.question.id, x.valeur])).toEqual([
-      ["precision:a:origine", "Espagne"],
-      ["precision:a:choix", "1er choix"],
-      ["precision:b:matiere", "Inox"],
-      ["reponse:param:developpe", "33"],
-    ]);
-    expect(r.reste).toEqual(["retire l'écran"]);
-  });
-  it("« 1er choix » répond au choix, jamais deviné ailleurs ; un mot inconnu n'est pas une réponse", () => {
-    const q = questionsDuDocument(ITEMS);
-    expect(reponsesLibres("1er choix", q).reponses.map((x) => x.question.id)).toEqual(["precision:a:choix"]);
-    expect(reponsesLibres("ardoises bleues", q).reponses).toEqual([]);
-    // La virgule décimale ne coupe pas la réponse.
-    const pointes = questionsDuDocument([{ key: "p", label: "Pointes inox", aPreciserPourGroupe: [{ cle: "format", question: "Format ?", options: ["2,5×30", "2,8×40"] }] }]);
-    expect(reponsesLibres("pointes 2,8x40, merci", pointes).reponses.map((x) => x.valeur)).toEqual(["2,8×40"]);
-    expect(resumeReponses(reponsesLibres("Espagne, 1er choix, développé 33", q).reponses)).toBe("Espagne et 1er choix pour « Ardoise naturelle 32×22 », développé de la gouttière : 33 pour « Gouttière zinc »");
   });
 });
 

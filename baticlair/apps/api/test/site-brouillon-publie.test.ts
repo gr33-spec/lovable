@@ -67,6 +67,24 @@ describe("Brouillon et site publié", () => {
     expect((await lire()).accroche).toBe("Texte pas encore publié");
   });
 
+  it("RÉSEAUX SOCIAUX (Greg, 11 décembre 2026) : « @nom » ou lien, refus clair, attendent la publication, retirés d'un champ vide", async () => {
+    const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).reseaux).toEqual({});
+    const b = (await a.agent.patch("/v1/ma-page").send({ reseaux: { instagram: "@toits.martin", facebook: "https://m.facebook.com/toitsmartin?fbclid=x" } }).expect(200)).body;
+    expect(b.reglages.reseaux).toEqual({ facebook: "https://www.facebook.com/toitsmartin", instagram: "https://www.instagram.com/toits.martin" });
+    // Pas encore publié : le visiteur ne voit rien.
+    expect((await lire()).reseaux).toEqual({});
+    // Un lien qui ne mène pas au bon réseau : une phrase claire, rien n'est changé.
+    const refus = (await a.agent.patch("/v1/ma-page").send({ reseaux: { youtube: "https://www.instagram.com/toits" } }).expect(400)).body.error.details;
+    expect(refus).toMatchObject({ reason: "reseau_youtube", phrase: expect.stringMatching(/ne mène pas à YouTube/) });
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).reseaux).toEqual({ facebook: "https://www.facebook.com/toitsmartin", instagram: "https://www.instagram.com/toits.martin" });
+    // Un champ vidé retire le réseau ; les autres restent.
+    const c = (await a.agent.patch("/v1/ma-page").send({ reseaux: { facebook: "" } }).expect(200)).body;
+    expect(c.reglages.reseaux).toEqual({ instagram: "https://www.instagram.com/toits.martin" });
+  });
+
   it("un titre personnalisé est indépendant de l’activité et attend sa publication", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await a.agent.post("/v1/ma-page/publication").expect(201);

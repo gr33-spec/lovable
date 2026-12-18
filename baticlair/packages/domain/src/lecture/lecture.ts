@@ -1,17 +1,19 @@
+import { estMoyenne } from "../referential/engine.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
+import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
 import { Decimal } from "../shared/decimal.js";
 import { parseUnit, type UnitCode } from "../quantity/unit.js";
 import { paramsFromContext, type ChantierContext, type SiteFact } from "../referential/context.js";
 import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type EngineOptions, type ParamValue, type Question, type RuleToConfirm, type WorkItemInput } from "../referential/engine.js";
 import { FICHE_PARAMS_CHANTIER, ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
 import type { LineRole, RoleProposal } from "../referential/line-roles.js";
-import { baseOf, INSTANCE_SEP, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
+import { baseOf, INSTANCE_SEP, type ParamDef, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
 import { baseDuMetier, zoneDeLAdresse, zoneDeLaCommune, type ZoneCommune } from "../referential/base/index.js";
 import { readDimension, type LinePlan, type QuotePlan } from "../referential/plan.js";
 import { parseRefUnit, sameDim } from "../referential/units.js";
 import type { LineValidation, TakeoffIssue, TakeoffValidation } from "../takeoff/validation.js";
 import { artisanView, computeWithAnswers, groupeDe, lotLabel, piecewiseParams, questionDePiece, slotsGivenByQuote, scopedKey, scopedParam, type ArtisanView, type Decision, type EngineAnswer } from "../trust/artisan-view.js";
-import { applyPurchaseOverrides, applyRuleConfirmations, purchaseView, type PurchaseItem, type PurchaseView, type ScreenRow } from "../trust/purchase-view.js";
+import { applyPurchaseOverrides, applyRuleConfirmations, avecLesAlertes, purchaseView, type PurchaseItem, type PurchaseView, type ScreenRow } from "../trust/purchase-view.js";
 import { applyOrangeFlags } from "../trust/orange.js";
 import { forbiddenFlags } from "../trust/forbidden.js";
 import { subjectOf, withShortReasons } from "../trust/short-reason.js";
@@ -19,7 +21,7 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { lectureParLeCode, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -59,6 +61,11 @@ export interface LectureLigne {
   ref: string;
   /** Une ligne DITE par l'artisan (dictée, « ajoute un Velux ») et non lue dans un devis écrit (Greg, 28 novembre 2026). */
   dite?: true;
+  /**
+   * AJOUT À LA MAIN (Greg, 13 décembre 2026) : une ligne écrite par l'artisan n'est jamais analysée ni rangée dans un ouvrage ;
+   * elle part au négoce telle qu'écrite (nom, quantité, unité), ligne normale, jamais « à préciser ».
+   */
+  alaMain?: true;
   designation: string;
   quantite: string | null;
   unite: string | null;
@@ -293,7 +300,7 @@ const LINE_UNITS: Record<string, string> = { U: "u", M: "m", ML: "m", M2: "m2", 
 
 /** Le produit nommé par la lecture, parmi ceux de l'emplacement : par identifiant, sinon par son nom (court ou complet). */
 function produitDe(ref: Referential, slot: Slot, named: string): { id: string } | undefined {
-  const candidates = ref.products.filter((p) => p.family === slot.family);
+  const candidates = ref.products.filter((p) => p.family === slot.family && !estMoyenne(ref, p.id));
   const wanted = normalizeText(named);
   return candidates.find((p) => p.id === named) ?? candidates.find((p) => normalizeText(p.shortLabel) === wanted || normalizeText(p.label) === wanted) ?? candidates.find((p) => p.aliases.some((a) => normalizeText(a) === wanted));
 }
@@ -307,14 +314,15 @@ function produitDe(ref: Referential, slot: Slot, named: string): { id: string } 
  */
 function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references = false): { id: string } | undefined {
   // Un emplacement qui a déjà son article courant (les liteaux 18×40) garde son hypothèse, dite et modifiable.
-  if (slot.usual) return undefined;
+  if (slot.usual && !slot.usual.surLaLigne) return undefined;
   // La ponctuation ne colle pas au format (« Ardoise 32x22, clous d'ardoise » : le 32x22 était perdu, faux couvreur G2,
   // 4 décembre 2026) ; « 0,65 » garde sa virgule.
   const texte = ` ${normalizeText(nom).replace(/(?<!\d)[,;:()]|[,;:()](?!\d)/g, " ")} `;
   // Un format (« 32 x 22 ») ; dans la désignation du devis seulement (`references`), aussi une référence de modèle qui porte un
   // chiffre (« HP 10 », banc du calcul C02, 21 novembre 2026). Jamais un mot courant, qui nommerait un produit par hasard, ni
-  // le nom d'un article proposé par l'appli (« Tuiles HP10 » tant que l'artisan n'a pas choisi).
-  const hits = ref.products.filter((p) => p.family === slot.family && p.aliases.some((a) => (references ? /\d/.test(a) : /\d\s*x\s*\d/.test(normalizeText(a))) && texte.includes(` ${normalizeText(a)} `)));
+  // le nom d'un article proposé par l'appli (« Tuiles HP10 » tant que l'artisan n'a pas choisi). Un nom de modèle en deux mots
+  // (« Romane Sans », recette R11, 13 décembre 2026) se lit aussi : un seul mot courant ne nomme jamais un modèle.
+  const hits = ref.products.filter((p) => p.family === slot.family && p.aliases.some((a) => (references ? /\d/.test(a) || normalizeText(a).split(/[\s-]+/).filter((m) => m.length > 2).length >= 2 : /\d\s*x\s*\d/.test(normalizeText(a))) && texte.includes(` ${normalizeText(a)} `)));
   return hits.length === 1 ? hits[0] : undefined;
 }
 
@@ -348,13 +356,28 @@ export function planDeLecture(
     if (!w || !slot || l.quantity === null) continue;
     const k = `${w.id}/${slot.key}`;
     bySlot.set(k, [...(bySlot.get(k) ?? []), { ref: l.ligne.ref, donnees: JSON.stringify(l.fourniture!.donnees) }]);
-    refsByWork.set(w.id, new Set([...(refsByWork.get(w.id) ?? []), l.ligne.ref]));
+    // Un accessoire écrit sur sa ligne (le volet roulant d'une fenêtre, recette R19) n'est pas une pièce de plus : seule la
+    // fourniture principale de l'ouvrage (sa famille déclenche l'ouvrage) compte une ligne.
+    if (w.triggers.length === 0 || w.triggers.includes(slot.family) || slot.formOf) refsByWork.set(w.id, new Set([...(refsByWork.get(w.id) ?? []), l.ligne.ref]));
   }
   // Le même emplacement écrit sur deux lignes avec des données différentes (deux tailles de fenêtre) : une pièce par ligne ;
   // avec les mêmes données (9 points simples + 3 va-et-vient), les lignes s'additionnent dans le même ouvrage.
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « 2 boîtes de crochets de gouttière » ajoutées, et Mobiiz redemandait le modèle
+  // de la gouttière écrit au devis) : avant, une ligne ajoutée après la liste (« dit1:1 ») séparait l'ouvrage dès que ses
+  // données n'étaient pas identiques (Ø 80 dit en plus) → une ligne ajoutée ne sépare que si une MÊME donnée a deux valeurs.
+  // Les lignes du devis gardent leur règle.
   const splitSlot = (k: string) => {
     const lines = bySlot.get(k) ?? [];
-    return new Set(lines.map((x) => x.ref)).size >= 2 && new Set(lines.map((x) => x.donnees)).size >= 2;
+    if (new Set(lines.map((x) => x.ref)).size < 2) return false;
+    const ajoutee = (r: string) => /^dit\d+:/.test(r);
+    const conflit = (a: string, b: string) => {
+      const x = JSON.parse(a) as Record<string, unknown>;
+      const y = JSON.parse(b) as Record<string, unknown>;
+      return Object.keys(x).some((c) => c in y && JSON.stringify(x[c]) !== JSON.stringify(y[c]));
+    };
+    return lines.some((a, i) =>
+      lines.slice(i + 1).some((b) => a.ref !== b.ref && (ajoutee(a.ref) || ajoutee(b.ref) ? conflit(a.donnees, b.donnees) : a.donnees !== b.donnees)),
+    );
   };
   const idFor = (w: WorkItemType, lineRef: string) =>
     (w.perLine && (refsByWork.get(w.id)?.size ?? 0) >= 2) || w.slots.some((s) => splitSlot(`${w.id}/${s.key}`)) ? `${w.id}${INSTANCE_SEP}${lineRef.replace(/[^a-zA-Z0-9_-]/g, "-")}` : w.id;
@@ -441,6 +464,19 @@ export function planDeLecture(
       if (!input.mentioned.includes(cs.key)) input.mentioned.push(cs.key);
       const cp = (c.donnees.produit ? produitDe(ref, cs, c.donnees.produit) : undefined) ?? produitDansLeNom(ref, cs, c.nom);
       if (cp) input.products[cs.key] = { productId: cp.id, origin: "devis" };
+      // Ses données écrites aussi (recette R09, 14 décembre 2026 : « pose crochet inox 9 cm » sur la ligne des ardoises ;
+      // avant, les 9 cm de la fourniture citée étaient perdus et les crochets sortaient à 11 cm). Jamais par-dessus une
+      // donnée que la fourniture principale de la ligne écrit elle-même.
+      for (const [key, raw] of Object.entries(c.donnees)) {
+        if (key === "produit") continue;
+        const def = cw.params.find((p) => p.key === key) ?? paramParNom(cw.params, key);
+        if (!def || input.params[def.key]?.origin === "devis") continue;
+        const found = readValue(def, raw);
+        if (!found) continue;
+        const value: ParamValue = { value: found.value, unit: found.unit, origin: "devis", evidence: `Devis, ${l.id} (« ${raw} »)`, ...(lecture.source === "dictee" || l.ligne.dite ? { dit: true as const } : {}) };
+        input.params[def.key] = value;
+        if (!facts.some((x) => x.key === def.key && x.workItemId === wid)) facts.push({ key: def.key, value: found.value, unit: found.unit, evidence: value.evidence!, origin: "devis", workItemId: wid });
+      }
     }
     inputs.set(wid, input);
     plans.push({ ref: l.id, status: "planned", workItemId: wid, slot: slot.key, mentions, characteristics: [], ...(measures ? { measures: true as const } : {}) });
@@ -480,9 +516,16 @@ export function planDeLecture(
   const asked = new Set(lecture.questions.filter((q) => q.ligne === null).map((q) => q.cle));
   for (let i = facts.length - 1; i >= 0; i--) if (facts[i]!.origin !== "artisan" && asked.has(facts[i]!.key)) facts.splice(i, 1);
   // Et l'hypothèse par défaut ne vaut plus pour elle (§47.8, « askInstead ») : le calcul attend la réponse.
+  // Sauf une donnée que le code CALCULE (formule de la fiche : la taille des crochets d'après le pureau) : la question du
+  // modèle n'est pas posée, et le calcul reste (banc vraie IA du 11 décembre 2026, D46, exécution 8 : « Tes crochets
+  // d'ardoise font quelle taille ? » lue, écartée, et les crochets partaient « longueur » sans taille).
   for (const input of inputs.values()) {
     const work = ref.workItems.find((w) => w.id === baseOf(input.workItemId));
-    const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk) && !input.params[cle]);
+    const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk && !p.default?.formula) && !input.params[cle])
+      // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : le rampant d'un toit en tuiles ne se demande ni ne se confirme, devis compris
+      // (avant : la question du modèle « Longueur du rampant ? » faisait prendre « Jusqu'à 5,5 m », à confirmer) ; sans lui,
+      // la pente de la région et le pureau du fabricant, avec une ⓘ, comme pour la dictée (11 décembre 2026).
+      .filter((cle) => !(cle === "longueur_rampant" && /^couverture-tuiles/.test(work?.id ?? "")));
     if (keys.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...keys])];
   }
   const context: ChantierContext = { facts };
@@ -497,6 +540,16 @@ export function planDeLecture(
       const found = params[p.key];
       if (found) input.params[p.key] = found;
     }
+  }
+  // UNE DONNÉE DE GROUPE ÉCRITE UNE FOIS VAUT POUR TOUT LE GROUPE (Greg, 14 décembre 2026 : « une information dite ne se
+  // redemande jamais ») : « Velux SK06 + raccord pour tuiles » dit la couverture de TOUTES les fenêtres du devis (le volet
+  // d'une autre ligne ne la redemande plus). Seulement si le devis n'en écrit qu'une valeur : deux valeurs restent à chacun.
+  for (const p of ref.workItems.flatMap((w) => w.params.filter((x) => x.groupe).map((x) => ({ w, x })))) {
+    const duGroupe = [...inputs.values()].filter((i) => baseOf(i.workItemId) === p.w.id);
+    const valeurs = [...new Set(duGroupe.flatMap((i) => (i.params[p.x.key] ? [String(i.params[p.x.key]!.value)] : [])))];
+    if (valeurs.length !== 1) continue;
+    const source = duGroupe.find((i) => i.params[p.x.key])!.params[p.x.key]!;
+    for (const i of duGroupe) if (!i.params[p.x.key]) i.params[p.x.key] = source;
   }
   return { lines: plans, inputs: [...inputs.values()], context, characteristicsBySlot: {}, conflicts: [], contradictions: [] };
 }
@@ -526,10 +579,26 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   }
   const param = [...new Set(ref.workItems.flatMap((w) => w.params.filter((p) => (p.choices?.length ?? 0) > 0 && q.cle.startsWith(`${p.key}_`)).map((p) => p.key)))].sort((a, b) => b.length - a.length)[0];
   if (!param) return q;
-  const suite = q.cle.slice(param.length + 1).replace(/_/g, "-");
+  // « developpe_du_faitage_zinc » (rejeu du 13 décembre 2026, V05) : les petits mots de liaison ne nomment rien.
+  const suite = q.cle.slice(param.length + 1).replace(/_/g, "-").replace(/^(?:du|de|des|la|le|les|d)-/, "");
   const visees = plan.lines.filter((l) => l.status === "planned" && baseOf(l.workItemId).includes(suite) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param));
   const ouvrages = new Set(visees.flatMap((l) => (l.status === "planned" ? [l.workItemId] : [])));
   if (ouvrages.size === 1) return { ...q, cle: param, ligne: q.ligne ?? visees[0]!.ref.split(".")[0]! };
+  // Rejeu à la vraie IA du 13 décembre 2026 (R18 : « developpe_rive », sans ligne) : la suite ne nomme aucun ouvrage, mais
+  // une seule ligne du devis la dit (« rives zinc ») et son ouvrage porte la donnée : c'est elle. Sa valeur par défaut
+  // (33 cm, ⓘ) s'applique alors au lieu d'une question en plus.
+  const parLeMot = (): LectureQuestion | null => {
+    if (ouvrages.size !== 0 || !lignes?.length) return null;
+    const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const mot = new RegExp(`\\b${suite.replace(/-/g, "[\\s-]")}s?\\b`, "i");
+    const trouvees = plan.lines.filter((l) => l.status === "planned" && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) && mot.test(sansAccent(lignes.find((x) => l.ref === x.id || l.ref.startsWith(`${x.id}.`))?.ligne.designation ?? "")));
+    const seuls = new Set(trouvees.map((l) => (l.status === "planned" ? l.workItemId : "")));
+    return seuls.size === 1 ? { ...q, cle: param, ligne: trouvees[0]!.ref.split(".")[0]! } : null;
+  };
+  if (!q.ligne) {
+    const m = parLeMot();
+    if (m) return m;
+  }
   // Essai en ligne du 16 novembre 2026 (soir) : « faconnage_rive » visait la ligne de l'habillage de rive, une pièce de
   // l'ouvrage « bandes zinc ». La suite ne nomme aucun ouvrage, mais la LIGNE visée n'en a qu'un qui porte cette donnée :
   // c'est elle. Sans ligne, ou si la ligne en a plusieurs, la question reste telle quelle.
@@ -537,7 +606,7 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   // La ligne visée dans le plan : son repère, ou l'identifiant enregistré de cette ligne (comme `cleDeQuestion`).
   const ids = [q.ligne, ...(lignes ?? []).filter((l) => l.ligne.ref === q.ligne).map((l) => l.id)];
   const deLaLigne = new Set(plan.lines.flatMap((l) => (l.status === "planned" && ids.some((id) => l.ref === id || l.ref.startsWith(`${id}.`)) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) ? [l.workItemId] : [])));
-  return deLaLigne.size === 1 ? { ...q, cle: param } : q;
+  return deLaLigne.size === 1 ? { ...q, cle: param } : (parLeMot() ?? q);
 }
 
 /** La clé de réponse d'une question de la lecture : celle de la donnée du référentiel (par pièce quand elle vise une ligne), sinon « fiche:<clé> ». */
@@ -655,7 +724,8 @@ export interface EcranDeLecture {
   /** §49.9 : les lignes sans fourniture, dans l'ordre du devis. */
   sansFourniture: { lineId: string; label: string; measure: string | null }[];
   /** Étape « Suggestions » : les oublis probables à proposer en cases, tant que l'artisan n'y a pas répondu ; vide : pas d'étape. */
-  suggestions: { key: string; label: string; categorie: string }[];
+  /** `quantite` : ce que la case ajouterait, déjà calculé (« 9 longueurs de 2 m », Greg, 11 décembre 2026). */
+  suggestions: { key: string; label: string; categorie: string; quantite?: string }[];
 }
 
 /** La validation d'une ligne issue de la lecture : rien à relire, le modèle a lu le devis entier. */
@@ -719,7 +789,18 @@ const unitWord = (unit: string | null) => (unit === "u" ? "pièces" : unit === "
  * RÈGLE CHANGÉE : §49.1 point 5 et point 3. Avant : aucune suggestion, et la naissance d'une gouttière ajoutée d'office.
  */
 /** La raison dite sur une ligne de fourniture que la lecture n'a pas su traduire en articles. */
+/** La clé de la question d'un mot inconnu (« mot:rives a noe de chaque cote »), propre aux mots, jamais à la ligne. */
+export const MOT_INCONNU_KEY = "mot:";
+export const cleDuMotInconnu = (designation: string) =>
+  `${MOT_INCONNU_KEY}${designation.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().slice(0, 80)}`;
+/** Les premiers mots d'une ligne, pour une question de 8 mots au plus (« Rives à Noé de chaque… »). */
+const motsCourts = (t: string) => {
+  const m = t.trim().split(/\s+/);
+  return m.length <= 4 ? m.join(" ") : `${m.slice(0, 4).join(" ")}…`;
+};
 export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
+/** Une ligne que l'artisan a gardée telle qu'il l'a dite (« Garder tel quel », 14 décembre 2026) : le négoce la chiffrera. */
+export const LIGNE_GARDEE = "Gardée telle que tu l'as dite : ton négoce la chiffrera.";
 export const SUGGESTIONS_KEY = "suggestions:choisies";
 /**
  * Faux couvreur D46-r12 (5 décembre 2026 : « mets-moi aussi les contre-liteaux, l'écran, les pointes et les clous », puis
@@ -794,10 +875,20 @@ export function communeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier
   return communeNommeeDansLaLecture(lecture, carte)?.z ?? null;
 }
 function communeNommeeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): { z: ZoneCommune; nom: string } | null {
-  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string")];
+  // Greg, 12 décembre 2026 (« Reims était au devis, la commune redemandée ») : aussi le lieu que l'IA a lu dans la fiche
+  // (en-tête du devis), et une ville écrite après son code postal (« 51100 Reims »).
+  const lieuDeLaFiche = (lecture.fiche?.donnees ?? []).filter((d) => d.origine !== "manquante" && /commune|ville|lieu|adresse|localit/i.test(`${d.cle} ${d.libelle}`)).map((d) => `à ${d.valeur}`);
+  // Recette de lancement (Greg, 12 décembre 2026) : l'IA rend l'en-tête du devis à part (« ville du chantier » : « Tréveneuc »,
+  // « code postal du chantier » : « 22410 ») ; avant, la ville seule ne se lisait pas et la commune était redemandée à la fin.
+  const lieuDuContexte = Object.entries(lecture.contexte ?? {}).flatMap(([k, v]) => (typeof v === "string" && ((/ville|commune|lieu|localit/i.test(k) && !/entreprise|artisan|client|siege/i.test(k)) || /^chantier\s/i.test(v)) ? [`à ${v.replace(/^chantier\s+(?:à\s+)?/i, "")}`] : []));
+  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"), ...lieuDuContexte, ...lieuDeLaFiche];
   const trouvees = new Map<string, { z: ZoneCommune; nom: string }>();
   for (const t of textes) {
-    for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
+    for (const m of t.matchAll(/(?:^|[\s,(:])\d{5}\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:(?:sur|sous|en|les|le|la|des|de|du|aux|et)(?![\p{L}])|\p{Lu}[\p{L}'’]+))*)/gu)) {
+      const z = zoneDeLaCommune(carte, m[1]!);
+      if (z) trouvees.set(z.insee, { z, nom: m[1]! });
+    }
+    for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:(?:sur|sous|en|les|le|la|des|de|du|aux|et)(?![\p{L}])|\p{Lu}[\p{L}'’]+))*)/gu)) {
       const z = zoneDeLaCommune(carte, m[1]!);
       if (z) trouvees.set(z.insee, { z, nom: m[1]! });
     }
@@ -823,13 +914,6 @@ export function zoneDuChantier(answers: Readonly<Record<string, unknown>>, lectu
   return lue ? zoneDeLaCommuneDite(lue.z, joli(lue.nom)) : null;
 }
 
-/** Les faits que donne la commune du chantier (zone, situation exposée), d'après la carte des régions de la fiche. */
-export function faitsDeLaCommune(z: ZoneCommune, preuve: string): SiteFact[] {
-  return [
-    { key: "zone", value: String(Math.max(z.zoneArdoise, z.zoneTuile)), unit: "u", evidence: preuve, origin: "artisan" },
-    ...(z.exposee ? [{ key: "situation", value: "2", unit: "u", evidence: `${preuve} : bord de mer, situation exposée`, origin: "artisan" as const }] : []),
-  ];
-}
 export const SUGGESTIONS_AUCUNE = "aucune";
 export const SUGGESTIONS_TEXTE = "Suggestions. Coche ce qu'il te faut, on l'ajoute à ta liste.";
 
@@ -886,6 +970,9 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
       if (slot.suggested.onlyOnMeasuredWork && !(input.mentioned.includes(work.slots[0]?.key ?? "") && surfaceConnue)) continue;
       // Le devis en parle déjà ailleurs (une sortie de toit écrite) : rien à proposer.
       if (slot.suggested.unlessWorks?.some((id) => plan.inputs.some((i) => baseOf(i.workItemId) === id))) continue;
+      // Greg, 12 décembre 2026 (dictée zinc) : un seul pan dit → pas de faîtage ; une rive déjà dictée → pas de « Bandes de rive ».
+      if (slot.suggested.unlessParam && input.params[slot.suggested.unlessParam.key]?.value === slot.suggested.unlessParam.value) continue;
+      if (slot.suggested.unlessPiece?.some((mot) => plan.inputs.some((i) => i !== input && normalizeText(i.label ?? "").split(/[^a-z0-9]+/).includes(mot)))) continue;
       out.push({ key, label: slot.suggested.label, categorie: categorieDeSuggestion(slot.family) });
     }
   }
@@ -911,41 +998,11 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
 const nombreDe = (v: string | undefined) => (v === undefined ? NaN : Number(v.replace(",", ".")));
 const enCm = (mm: number) => `${String(Math.round(mm) / 10).replace(".", ",")} cm`;
 
-/**
- * Une valeur écrite (devis, voix) qui ne va pas avec ce que le calcul tire de la fiche (`ParamDef.controleEcrit`) : UNE
- * question à deux boutons, « Le devis dit Y, le calcul donne X. Je garde lequel ? » (Greg, 8 décembre 2026 ; avant :
- * « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets de Y ? »). Répondue, la réponse passe devant
- * l'écrit ; rien n'est changé en silence. Tant qu'elle attend, les lignes de cette donnée n'ont pas de quantité : elles
- * restent dans le bloc rouge « À valider avant l'envoi », et le négoce ne reçoit jamais deux versions.
- */
-function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees: Answers): EcranDeLecture["questions"] {
-  const questions: EcranDeLecture["questions"] = [];
-  for (const input of e.plan?.inputs ?? []) {
-    const w = ref.workItems.find((x) => x.id === baseOf(input.workItemId));
-    for (const p of w?.params ?? []) {
-      const c = p.controleEcrit;
-      const ecrit = input.params[p.key];
-      if (!c || !ecrit || ecrit.origin !== "devis" || donnees[`param:${p.key}`] !== undefined) continue;
-      const derivee = nombreDe(e.purchase.assumptions?.find((a) => a.key === `derived:${c.derivee}`)?.value);
-      const marge = nombreDe(w!.constants?.[c.marge]?.value);
-      const pas = nombreDe(w!.constants?.[c.pas]?.value);
-      if (![derivee, marge, pas].every(Number.isFinite) || pas <= 0) continue;
-      const calculMm = Math.ceil((derivee + marge) / pas) * pas;
-      // « crochets 110 mm » lus « 110 » en cm : au-delà de la plage du référentiel (`textRange`, 20 cm), c'est des millimètres.
-      const brut = nombreDe(ecrit.value);
-      const ecritMm = p.unit === "cm" && !(brut > nombreDe(p.textRange?.max)) ? brut * 10 : brut;
-      if (!Number.isFinite(ecritMm) || Math.abs(ecritMm - calculMm) < 0.5) continue;
-      const calcul = enCm(calculMm);
-      const dit = enCm(ecritMm);
-      const remplir = (t: string) => t.replaceAll("{calcul}", calcul).replaceAll("{ecrit}", dit);
-      const valeur = (mm: number) => String(p.unit === "cm" ? mm / 10 : mm);
-      if (questions.some((q) => q.key === `param:${p.key}`)) continue;
-      questions.push({ key: `param:${p.key}`, kind: "param", text: remplir(c.question), unit: p.unit, options: [{ label: remplir(c.garder), value: valeur(calculMm) }, { label: remplir(c.changer), value: valeur(ecritMm) }] } as EcranDeLecture["questions"][number]);
-    }
-  }
-  return questions;
-}
 
+/**
+ * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
+ * incohérent avec le pureau du DTU fait UNE question), pour un devis comme pour une dictée.
+ */
 /**
  * Une mesure sans chiffre ne s'écrit jamais (Greg, 8 décembre 2026, check UX point 12 : « Crochets d'ardoise inox de 11
  * standard, longueur cm ») : « , longueur cm », « dév. mm » tombent tant que la valeur n'est pas connue.
@@ -957,34 +1014,47 @@ export const sansMesureVide = (label: string) =>
     .trim();
 
 /**
- * Les lignes que règle une donnée écrite contestée : celles de son ouvrage (par le calcul ou par la ligne lue) dont le nom
- * porte un mot de la donnée (« crochet » pour la longueur des crochets). Les crochets de gouttière, d'un autre ouvrage,
- * ne sont jamais touchés.
+ * L'ARTISAN MAÎTRISE SON QUANTITATIF (Greg, 13 décembre 2026) : une question qui répond déjà à son besoin (« combien de
+ * feuilles pour ta cheminée ? ») en éteint une autre (la taille de la cheminée) : `ParamDef.parDefautAvec`. La donnée
+ * éteinte prend sa valeur courante, dite en ⓘ sur sa ligne et modifiable ; elle n'est jamais demandée.
  */
-function lignesDeLaDonnee(ref: Referential, e: EcranDeLecture, controles: readonly Question[]): Map<string, Question> {
-  const out = new Map<string, Question>();
-  for (const q of controles) {
-    const cle = q.key.replace(/^param:/, "").split("@")[0]!;
-    for (const input of e.plan?.inputs ?? []) {
-      const w = ref.workItems.find((x) => x.id === baseOf(input.workItemId));
-      const p = w?.params.find((x) => x.key === cle);
-      if (!w || !p?.controleEcrit) continue;
-      const mots = (p.textLabels ?? []).map(normalizeText);
-      const besoins = new Set(w.needs.map((n) => n.id));
-      for (const b of e.purchase.toBuy) {
-        const duCalcul = b.needIds.some((id) => besoins.has(id));
-        const deLaLigne = b.lineIds.some((id) => e.lignes.find((l) => l.id === id)?.fourniture?.ouvrage === w.id);
-        if ((duCalcul || deLaLigne) && mots.some((m) => normalizeText(b.label).includes(m))) out.set(b.key, q);
+function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBrut>[0]): ReturnType<typeof ecranDeLectureBrut> {
+  const brut = ecranDeLectureBrut(input);
+  const answers = input.answers ?? {};
+  const cles = new Set([...Object.keys(answers).filter((k) => answers[k] != null), ...brut.purchase.questions.flatMap((q) => (q.question ? [q.question.key] : []))]);
+  const ajouts: Record<string, { value: string; unit: string }> = {};
+  for (const w of input.ref.workItems)
+    for (const p of w.params) {
+      if (!p.parDefautAvec) continue;
+      for (const k of cles) {
+        const m = new RegExp(`^param:${p.parDefautAvec.param}(@.+)?$`).exec(k);
+        if (!m) continue;
+        const cible = `param:${p.key}${m[1] ?? ""}`;
+        if (answers[cible] === undefined && answers[`param:${p.key}`] === undefined) ajouts[cible] = { value: p.parDefautAvec.valeur, unit: p.unit };
+      }
+    }
+  // LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026) : « abergement de cheminée, 3 feuilles » répond d'avance à
+  // « combien de feuilles ? » ; rien d'autre ne se demande alors sur l'ouvrage (voir `parDefautAvec`).
+  for (const k of cles) {
+    const m = /^param:(feuilles_[a-z_]+)(@.+)?$/.exec(k);
+    if (!m || answers[k] != null) continue;
+    const w = input.ref.workItems.find((x) => x.params.some((p) => p.key === m[1]));
+    const mots = (w?.params ?? []).flatMap((p) => p.textLabels ?? []).map((x) => normalizeText(x)).filter((x) => x.length > 3);
+    for (const l of input.lecture.lignes) {
+      const t = normalizeText(l.designation);
+      const dite = l.quantite && /^feuilles?$/.test(normalizeText(l.unite ?? "")) ? [l.quantite, l.quantite] : null;
+      const n = dite ?? /\b(\d+(?:[.,]5)?)\s*(?:demi\s+)?feuilles?\b/.exec(t);
+      if (n && mots.some((x) => t.includes(x))) {
+        ajouts[k] = { value: n[1]!.replace(",", "."), unit: "u" };
+        const off = input.ref.workItems.flatMap((x) => x.params).find((p) => p.parDefautAvec?.param === m[1]);
+        if (off && answers[`param:${off.key}${m[2] ?? ""}`] === undefined) ajouts[`param:${off.key}${m[2] ?? ""}`] = { value: off.parDefautAvec!.valeur, unit: off.unit };
+        break;
       }
     }
   }
-  return out;
+  return Object.keys(ajouts).length ? ecranDeLectureBrut({ ...input, answers: { ...answers, ...ajouts } }) : brut;
 }
 
-/**
- * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
- * incohérent avec le pureau du DTU fait UNE question), pour un devis comme pour une dictée.
- */
 export function ecranDeLecture(input: {
   ref: Referential;
   lecture: LectureDevis;
@@ -995,7 +1065,7 @@ export function ecranDeLecture(input: {
   /** Les identifiants des lignes enregistrées (repère de lecture → identifiant), sinon les repères eux-mêmes. */
   ids?: ReadonlyMap<string, string>;
   /** Les lignes gardées telles quelles par l'artisan (« C'est bon »), corrigées par lui. */
-  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
+  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; aLaMain?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
   /** §47.4 : les règles « à vérifier » déjà validées par trois entreprises (vertes partout) ; absent : les règles se disent sur la ligne, sans « C'est bon ». */
   validated?: ReadonlySet<string>;
   /** §41.3 : les interdits du code (jamais de m² d'ardoises, de lot, de métal sans dimension), orange ; `false` pour un banc du calcul seul. */
@@ -1012,33 +1082,52 @@ export function ecranDeLecture(input: {
    */
   demanderLaCommune?: boolean;
 }): EcranDeLecture {
-  const brut = ecranDeLectureBrut(input);
+  const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
-  const controles = valeursEcritesIncoherentes(input.ref, e, input.answers ?? {});
-  if (!controles.length) return e;
-  // L'écran de l'appli lit `purchase.questions` : la même question y entre, en premier, et la liste attend sa réponse.
-  const decisions: Decision[] = controles.map((q) => ({ key: `engine:${q.key}`, state: "missing", title: q.text, text: q.text, lineIds: [], primary: null, secondary: [], question: q }));
-  // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, point 5) : tant que l'artisan n'a pas tranché, les lignes de la donnée
-  // (les crochets d'ardoise de l'ouvrage) n'ont ni quantité ni taille : elles attendent la question, dans le bloc rouge.
-  const enAttente = lignesDeLaDonnee(input.ref, e, controles);
-  const toBuy = e.purchase.toBuy.map((b) => {
-    const q = enAttente.get(b.key);
-    if (!q) return b;
-    return { ...b, quantity: null, order: null, approx: null, state: "to_confirm" as const, waitsOn: [...new Set([q.key, ...(b.waitsOn ?? [])])], asks: [{ key: q.key, text: q.text.replace(/\s*\?$/, ""), unit: q.unit ?? null, options: q.options ?? [] }, ...(b.asks ?? []).filter((a) => a.key !== q.key)] };
-  });
-  const raison = (q: Question) => {
-    const [calcul, ecrit] = (q.options ?? []).map((o) => o.label.replace(/\s*\(.*\)$/, ""));
-    return ecrit && calcul ? `Devis ${ecrit}, calcul ${calcul}` : "Taille à choisir";
+  // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
+  // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
+  // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
+  return avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {});
+}
+
+/**
+ * POINTES POUR UNE LISTE DE LITEAUX SEULS (Greg, 14 décembre 2026) : des liteaux dits en mètres, sans couverture au chantier,
+ * proposent « Pointes pour liteaux » en case décochée, déjà comptée ; cochée, la ligne s'ajoute. Même règle que la fiche
+ * couverture : une pointe par croisement avec un chevron (entraxe courant 60 cm) et une par bout de liteau de 4 m
+ * (NF DTU 40.11 §4.2.1.4, DTU 40.21, Koramic) ; pointes galva annelées au kilo (Alsafix, ArcelorMittal) : 2,8 × 60 (≈ 335 au
+ * kg) sous un liteau de 18, 3,1 × 70 (≈ 230 au kg) sinon.
+ */
+export const CLE_POINTES_LITEAUX_SEULS = "liteaux-seuls/pointe";
+function avecLesPointesDesLiteauxSeuls(e: EcranDeLecture, lecture: LectureDevis, answers: Answers): EcranDeLecture {
+  const toBuy = e.purchase.toBuy;
+  if (toBuy.some((b) => /^pointes?\b/i.test(b.label)) || e.suggestions.some((x) => /pointes/i.test(x.label))) return e;
+  const seuls = lecture.lignes.filter((l) => /^liteaux?\b/.test(normalizeText(l.designation)) && l.fournitures.every((f) => !f.ouvrage) && /^(?:ml|m)$/.test(normalizeText(l.unite ?? "")) && Number(String(l.quantite ?? "").replace(",", ".")) > 0);
+  if (seuls.length === 0) return e;
+  const ml = seuls.reduce((s, l) => s + Number(String(l.quantite).replace(",", ".")), 0);
+  const fin = seuls.every((l) => /\b18\s*[x×]/.test(normalizeText(l.designation)));
+  const parKg = fin ? 335 : 230;
+  const pointes = Math.ceil(ml * (1 / 0.6 + 1 / 4));
+  const boites = Math.ceil(pointes / parKg);
+  const quantite = `${boites} ${boites === 1 ? "boîte de 1 kg" : "boîtes de 1 kg"}`;
+  const choisie = suggestionsDeLaFiche(answers).has(CLE_POINTES_LITEAUX_SEULS);
+  if (!choisie) {
+    if (answers[SUGGESTIONS_KEY] !== undefined) return e;
+    return { ...e, suggestions: [...e.suggestions, { key: CLE_POINTES_LITEAUX_SEULS, label: "Pointes pour liteaux", categorie: "Fixations", quantite }] };
+  }
+  const item: PurchaseItem = {
+    key: `need:${CLE_POINTES_LITEAUX_SEULS}`,
+    label: fin ? "Pointes galva annelées 2,8 × 60 pour liteaux, boîte de 1 kg" : "Pointes galva annelées 3,1 × 70 pour liteaux, boîte de 1 kg",
+    quantity: quantite,
+    order: { count: String(boites), unit: boites === 1 ? "boîte de 1 kg" : "boîtes de 1 kg" },
+    approx: null,
+    kind: "computed",
+    needIds: [],
+    lineIds: [],
+    state: "ready",
+    assumptionKeys: [],
+    hypotheses: [`${pointes} pointes pour ${String(ml).replace(".", ",")} m de liteaux : une par chevron (entraxe 60 cm), une par bout de liteau de 4 m ; ≈ ${parKg} au kg`],
   };
-  const screen = {
-    ...e.purchase.screen,
-    groups: e.purchase.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.itemKey && enAttente.has(r.itemKey) ? { ...r, status: "check" as const, reason: raison(enAttente.get(r.itemKey)!) } : r)) })),
-  };
-  return {
-    ...e,
-    questions: [...controles, ...e.questions.filter((q) => !controles.some((c) => c.key === q.key))],
-    purchase: { ...e.purchase, toBuy, screen, canValidate: false, questions: [...decisions, ...e.purchase.questions.filter((d) => !controles.some((c) => c.key === d.question?.key))] },
-  };
+  return { ...e, purchase: { ...e.purchase, toBuy: [...toBuy, item] } };
 }
 
 function ecranDeLectureBrut(input: {
@@ -1051,7 +1140,7 @@ function ecranDeLectureBrut(input: {
   /** Les identifiants des lignes enregistrées (repère de lecture → identifiant), sinon les repères eux-mêmes. */
   ids?: ReadonlyMap<string, string>;
   /** Les lignes gardées telles quelles par l'artisan (« C'est bon »), corrigées par lui. */
-  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
+  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; aLaMain?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
   /** §47.4 : les règles « à vérifier » déjà validées par trois entreprises (vertes partout) ; absent : les règles se disent sur la ligne, sans « C'est bon ». */
   validated?: ReadonlySet<string>;
   /** §41.3 : les interdits du code (jamais de m² d'ardoises, de lot, de métal sans dimension), orange ; `false` pour un banc du calcul seul. */
@@ -1072,8 +1161,33 @@ function ecranDeLectureBrut(input: {
   // les données d'une ligne sont décidés par le code d'après la fiche du métier, les questions par le calcul.
   const { ref } = input;
   // Greg, 22 novembre 2026 : le devis remis au propre (fautes d'orthographe) avant tout calcul ; les doutes sont des questions.
-  const auPropre = devisAuPropre(ref, input.lecture, input.answers ?? {});
-  const lecture = lectureParLeCode(ref, auPropre.lecture);
+  // AJOUT À LA MAIN (Greg, 13 décembre 2026) : les lignes écrites par l'artisan sortent du rangement (remise au propre,
+  // code, lexique, feuilles) et reviennent telles qu'écrites, à la suite.
+  // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : la réponse à « « … » : c'est quoi ? » (ce chantier, ou l'habitude de
+  // l'entreprise) s'applique avant tout : « retirer » l'enlève, « garder » la fait partir telle quelle, un autre mot la remplace.
+  const motDit = (l: LectureLigne) => {
+    if (!l.dite || l.alaMain) return undefined;
+    const k = cleDuMotInconnu(l.designation);
+    const brut = input.answers?.[k] ?? input.preferences?.params?.[k];
+    const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
+    return typeof v === "string" && v.trim() ? v.trim() : undefined;
+  };
+  const lignesDites = input.lecture.lignes.flatMap((l): LectureLigne[] => {
+    const v = motDit(l);
+    if (!v) return [l];
+    if (v === "retirer") return [];
+    if (v === "garder") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    return [{ ...l, designation: v, fournitures: [] }];
+  });
+  const lectureDite = lignesDites.length === input.lecture.lignes.length && lignesDites.every((l, i) => l === input.lecture.lignes[i]) ? input.lecture : { ...input.lecture, lignes: lignesDites };
+  const aLaMain = lectureDite.lignes.filter((l) => l.alaMain);
+  const lue = aLaMain.length ? { ...lectureDite, lignes: lectureDite.lignes.filter((l) => !l.alaMain) } : lectureDite;
+  const auPropre = devisAuPropre(ref, lue, input.answers ?? {});
+  // LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026) : la même résolution par poste pour la dictée et le devis, avant le
+  // rangement par le code (`leLexiqueSurLesLignes`) : un mot d'atelier avec un indice est appliqué (ⓘ), sans indice demandé.
+  const parLeLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
+  const rangee = lesFeuillesDites(ref, parLeLexique.lecture);
+  const lecture = aLaMain.length ? { ...rangee, lignes: [...rangee.lignes, ...aLaMain] } : rangee;
   const answers = input.answers ?? {};
   const lignes = lignesDeLecture(lecture, input.ids).map((l) => {
     const edited = input.lines?.get(l.id);
@@ -1161,27 +1275,145 @@ function ecranDeLectureBrut(input: {
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: () => string | null; texte: (v: string) => string }[] = [
+    // Le façonnage DIT (voix ou devis) : une ligne qui nomme les bacs vaut pour les bacs, une ligne qui nomme une pièce
+    // pliée pour les pièces ; une phrase sans ouvrage (« je façonne ») vaut pour les deux.
+    const sortieFaconnee = () => plan.inputs.some((x) => baseOf(x.workItemId) === "sortie-de-toit" && x.params.sortie_faconnee?.value === "1");
+    const faconnageDit = (pour: "bacs" | "pieces"): string | null => {
+      // « je vais le faire moi-même » (dictée losange de Greg, 13 décembre 2026) = je façonne.
+      const FAC = /\b(?:je (?:les |le |la )?(?:faconne|plie)|je (?:vais |veux )?(?:les |le |la )?(?:faire|fais|plier|faconner) moi meme|faconnage et pose|plie(?:e|es|s)? sur place|faconne(?:e|es|s)? sur place)\b/;
+      const CMD = /\b(?:je (?:les |le |la )?(?:commande|achete)|tout fait|toute faite|toutes faites|tout faits|deja faconne)/;
+      const BACS = /\b(?:joint debout|bacs?|tasseaux?|bobines?)\b/;
+      const PIECES = /\b(?:faitage|rives?|bandes?|solins?|noues?|abergements?|habillages?|egout|pieces?|zinguerie|aretiers?)\b/;
+      // UNE RÉPONSE GÉNÉRALE VAUT POUR TOUT (Greg, 13 décembre 2026) : « je façonne », « je façonne tout », « je commande
+      // façonné » dits comme une phrase à part valent pour toutes les pièces du chantier (bacs, zinc, abergements) ; seule une
+      // pièce précise (« la sortie que je façonne », « les bacs, je les commande ») garde sa propre réponse.
+      let general: string | null = null;
+      let precis: string | null = null;
+      for (const l of lecture.lignes) {
+        const t = normalizeText(l.designation).replace(/[^a-z0-9 ]/g, " ");
+        const dit = FAC.test(t) ? "1" : CMD.test(t) ? "2" : null;
+        if (!dit) continue;
+        // Un accessoire tout prêt (« ventilation toute prête, que je vais commander ») ne dit rien du zinc plié.
+        if (/\b(?:ventilation|chatieres?|velux|fenetres?|sorties? de toit)\b/.test(t) && !PIECES.test(t)) continue;
+        const b = BACS.test(t);
+        const pc = PIECES.test(t);
+        const relatif = /\bque je\b/.test(t);
+        // Un devis écrit le façonnage d'UNE ligne (« façonnage et pose ») : il reste à elle ; l'artisan qui parle (« je ») parle
+        // pour tout le chantier.
+        if (!relatif && (/\bje\b/.test(t) || (!b && !pc))) general = dit;
+        else if ((pour === "bacs" && b) || (pour === "pieces" && (pc || relatif || !b))) precis = dit;
+      }
+      return precis ?? general;
+    };
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
-      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]}, comme la gouttière` },
+      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
+      // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1, V3) : « gouttière dév. 25 → descente Ø 80 par défaut (ⓘ) », « développé 25
+      // par défaut avec ⓘ », « teinte noire par défaut ». Avant : trois questions. Ce qui est dit ou écrit l'emporte.
+      { cle: "developpe_gouttiere", sur: /^(Gouttière|Crochets de gouttière|Naissances)/i, valeur: () => "25", texte: () => "Gouttière de 25, par défaut" },
+      {
+        cle: "diametre_descente",
+        sur: /descente|coude|collier|dauphin|naissance|cuvette/i,
+        valeur: () => (Number(plan.inputs.find((x) => baseOf(x.workItemId) === "gouttiere" || baseOf(x.workItemId) === "gouttiere-pvc-alu")?.params.developpe_gouttiere?.value ?? "25") >= 33 ? "100" : "80"),
+        texte: (v) => `Descente Ø ${v}, par défaut${v === "80" ? " avec une gouttière de 25" : " avec une gouttière de 33"}`,
+      },
+      // Un solin de zinc dit sans développé : la bande de solin du comptoir, développé 100 mm (référentiel §36.4, « bande de
+      // solin à biseau, développé 100 mm »). Une bande porte-solin, elle, garde sa question (aucune valeur sourcée).
+      { cle: "developpe", sur: /solin|^Feuilles/i, ouvrages: /^bandes-zinc/, ligne: /(?<!porte[\s-])\bsolins?\b/i, valeur: () => "100", texte: () => "Solin en bande de 10 cm, par défaut" },
+      // RIVES ET BANDES ZINC (Greg, 13 décembre 2026, soir : « 33 cm de développé par défaut ; même logique pour tous les
+      // développés de zinc ») : avant, « Développé de la bande zinc ? » (250 à 400 mm au référentiel §7) → 33 cm, la bande du
+      // comptoir, ⓘ « Calculé avec un développé de 33 cm » ; « Modifier » le change d'un toucher et les feuilles se recalculent.
+      { cle: "developpe", sur: /^(?!Mortier)[^]*(?:bande|rive|solin)|^Feuilles/i, ouvrages: /^(bandes-zinc|bande-porte-solin)/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
+      // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
+      // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
+      // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.
+      // UNE INFORMATION DITE NE SE REDEMANDE JAMAIS (Greg, 13 décembre 2026, test iPhone : « je façonne les bacs », « je
+      // façonne » dits à la voix, puis « Tu façonnes tes bacs ? » et le pliage des pièces redemandés). Ce que l'artisan dit
+      // (devis ou voix) l'emporte ; ⓘ modifiable.
+      { cle: "faconnage", sur: /^(Feuilles|Bobine|Bacs)/i, ouvrages: /^couverture-zinc-(joint-debout|tasseaux)/, valeur: () => faconnageDit("bacs"), texte: (v) => (v === "1" ? "Tu façonnes tes bacs, comme tu l'as dit" : "Bacs commandés façonnés, comme tu l'as dit") },
+      {
+        cle: "faconnage",
+        sur: /^Feuilles/i,
+        ouvrages: /^(bandes-zinc|bande-porte-solin|faitage-zinc|noue|abergement-cheminee|aretier)/,
+        valeur: () => (sortieFaconnee() ? "1" : faconnageDit("pieces")),
+        texte: (v) => (sortieFaconnee() ? "Tu plies tes pièces toi-même, comme ta sortie" : v === "1" ? "Tu plies tes pièces toi-même, comme tu l'as dit" : "Pièces commandées toutes faites, comme tu l'as dit"),
+      },
+      // RANG D'ÉGOUT (Greg, 13 décembre 2026) : 2 rangs (doublis + premier rang), ⓘ « Calculé sur 2 rangs », modifiable.
+      { cle: "rangs_egout", sur: /^Ardoises/i, ouvrages: /^rang-egout-ardoises$/, valeur: () => "2", texte: () => "Calculé sur 2 rangs" },
+      { cle: "teinte_fc", sur: /^Ardoises fibres/i, valeur: () => "2", texte: () => "Teinte noire, par défaut" },
       { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+      // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
+      // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
+      { cle: "nb_rives_jd", sur: /^Bandes de rive/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+      // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
+      // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
+      { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
+      // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
+      // région et un ⓘ ». Greg, 12 décembre 2026 : le pureau est le milieu de la fiche, dit dans sa propre ⓘ (moteur).
+      { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
+      // 4 QUESTIONS AU PLUS (Greg, 13 décembre 2026 : « tout ce qui a une valeur par défaut sûre part directement avec une ⓘ
+      // modifiable ; on ne pose que ce qui change vraiment la liste »). Avant : la pente, le rampant de l'ardoise et « Agrafe ou
+      // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). La pente : la valeur de la région (45°) ;
+      // le rampant : le cas courant, jusqu'à 5,5 m (il ne règle que le recouvrement) ; les crochets : à agrafe avec 1 à pointe
+      // pour 5 (la réponse « Je ne sais pas » du 4 décembre). Ce que le devis, la voix ou l'artisan dit l'emporte.
+      { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\bpente\b/i, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
+      { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\brampants?\b/i, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
+      { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
+      // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : avant (le matin), les arêtiers en bande zinc par défaut → on suit le devis
+      // ou la dictée (« arêtier zinc », « arêtier 3 biaises ») ; rien d'écrit : en ardoise à 3 biaises (le cas courant en
+      // Bretagne), ⓘ modifiable. Seulement sur un toit d'ardoises.
+      {
+        cle: "aretier_ferme",
+        sur: /ar[êe]ti|^Ardoises (?!pour)|^Feuilles/i,
+        ouvrages: /^(couverture-ardoises|aretier)/,
+        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "aretier") && plan.inputs.some((x) => /^couverture-ardoises/.test(baseOf(x.workItemId))) ? "1" : null),
+        texte: () => "Arêtiers en ardoise, par défaut",
+      },
+      {
+        cle: "biaises_aretier",
+        sur: /ar[êe]ti|^Ardoises (?!pour)/i,
+        ouvrages: /^(couverture-ardoises|aretier)/,
+        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "aretier") ? "3" : null),
+        texte: () => "Arêtier à 3 biaises, par défaut",
+      },
+      // Même raison que le faîtage zinc (Greg, 11 décembre 2026 : 33 cm, la bande du comptoir ; §3 : « dév. 25 à 33 cm ») : la
+      // bande d'arêtier de 33 par défaut, ⓘ modifiable (Greg, 13 décembre 2026). Avant : « Arêtier zinc : bande de 25 ou de 33 ? ».
+      { cle: "developpe_aretier", sur: /ar[êe]ti|^Feuilles/i, ouvrages: /^aretier/, valeur: () => "330", texte: () => "Arêtier en bande de 33 cm, par défaut, modifiable" },
+    ];
+    const texteEcritDuDevis = [
+      ...lecture.lignes.map((l) => l.designation),
+      ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"),
+      ...(lecture.fiche?.donnees ?? []).filter((x) => x.origine === "devis").map((x) => `${x.cle} ${x.libelle} ${x.preuve ?? ""}`),
     ];
     for (const i of plan.inputs) {
       const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
       for (const d of DEFAUTS) {
         const def = work?.params.find((p) => p.key === d.cle);
-        if (!def || i.params[d.cle] || repondu(d.cle)) continue;
-        const v = d.valeur();
+        // Une donnée propre à une pièce (le développé d'une bande, son pliage) : la réponse d'une AUTRE pièce ne ferme pas
+        // sa valeur par défaut (le développé du porte-solin répondu ne retire pas les 10 cm du solin).
+        const dejaRepondu = d.ouvrages
+          ? [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`, `param:${d.cle}@${baseOf(i.workItemId)}`, ...(d.cle === "faconnage" ? ["param:faconnage@pieces-pliees"] : []), ...(def?.groupe ? [`param:${d.cle}@${def.groupe.id}`] : [])].some((k) => k in answers)
+          : repondu(d.cle);
+        if (!def || i.params[d.cle] || dejaRepondu) continue;
+        if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
+        if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
+        if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
+        // Une donnée que le devis écrit quelque part (une ligne, l'en-tête, la fiche lue) se lit au devis, ou fait la question
+        // « 40° ou 35° ? » quand deux valeurs se contredisent : jamais la valeur par défaut à sa place.
+        if (d.siEcrit && texteEcritDuDevis.some((t) => d.siEcrit!.test(t))) continue;
+        const v = d.valeur(def);
         if (v === null) continue;
         const texte = d.texte(v);
         i.params[d.cle] = { value: v, unit: def.unit, origin: "artisan", evidence: texte };
+        if (i.askInstead?.includes(d.cle)) i.askInstead = i.askInstead.filter((k) => k !== d.cle);
         tousLesDefautsDits.push({ texte, cle: `param:${d.cle}`, sur: d.sur });
         for (const l of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId)) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), { texte, cle: `param:${d.cle}`, sur: d.sur }]);
       }
     }
   }
+  // PENTE SOUS LE MINIMUM : avertissement retiré (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie jamais la pente »).
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
   // longueur des bacs d'un joint debout). Avant : la question, posée pour les bacs, bloquait aussi les ardoises.
@@ -1231,13 +1463,23 @@ function ecranDeLectureBrut(input: {
     // d'ardoises, couvreur testeur, 28 novembre 2026 : jamais).
     if (q.cle.startsWith("produit_")) {
       const slot = q.cle.slice("produit_".length);
+      // Greg, 12 décembre 2026 : un modèle non reconnu prend la valeur moyenne de sa famille (ⓘ), jamais « Quel produit ? ».
+      if (ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot && s.usual?.surLaLigne))) return null;
       return ref.workItems.length === 0 || ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot)) ? q : null;
     }
     // Une donnée que la fiche ne connaît pas (une contradiction du devis, « ZWC ou Pratikal ? » ; la matière d'une ligne
     // qu'aucun ouvrage ne calcule) : le code ne sait pas la poser, la question de la lecture reste.
     // Une donnée inconnue de la fiche qui est une quantité, sans boutons (« Porte-solin : longueur totale en mètres ? » sur
     // « 2 unités », une lecture sur cinq de D-2026-024) : jamais demandée (règle permanente : aucune quantité demandée).
-    if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
+    if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) {
+      // Greg, 12 décembre 2026 (D-2026-015 : « jeux de coudes avec dévoiement ? » posée à la fin, en plus de « Combien de
+      // coudes par descente ? ») : une question du modèle qui nomme, par ses mots, un choix demandé de la fiche d'un ouvrage
+      // du devis (`demandee`, `textLabels`) EST ce choix : le calcul le pose, une seule fois, avec ses boutons.
+      const sesMots = normalizeText(`${q.cle.replace(/_/g, " ")} ${q.donnee ?? ""} ${q.texte}`);
+      const choix = ref.workItems.filter((w) => ouvragesDuPlan.has(w.id)).flatMap((w) => w.params).find((p) => p.demandee && (p.textLabels ?? []).some((m) => sesMots.includes(normalizeText(m))));
+      if (choix && input.demanderLaCommune === true) return null;
+      return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
+    }
     // La donnée de l'ouvrage de SA ligne d'abord (le façonnage des bacs n'est pas celui des bandes), sinon du premier
     // ouvrage du devis qui la connaît.
     const deSaLigne = q.ligne ? plan.lines.find((x) => x.status === "planned" && x.ref.split(".")[0] === q.ligne) : undefined;
@@ -1525,10 +1767,13 @@ function ecranDeLectureBrut(input: {
     text: d.question,
     options: [...d.candidats.map((c) => ({ label: c, value: c })), { label: `Non, c'est bien « ${d.mot} »`, value: d.mot }],
   }));
+  // Un mot d'atelier sans indice dans son poste (Greg, 12 décembre 2026 : « Jambon : une cuvette de descente ? »).
+  const doutesLexique: Question[] = parLeLexique.doutes.map((d) => ({ key: d.key, kind: "choose", text: d.texte, options: d.boutons.map((b) => ({ label: b.label, value: b.valeur })) }));
+  doutesOrthographe.push(...doutesLexique);
   const questions = [...doutesOrthographe, ...live.filter((a) => !answered(a) && !doublon(a)).map((a) => a.question)];
   // Un article proposé par le cerveau de Mobiiz (`propose:<repère>`, Greg, 29 novembre 2026) : « À vérifier » avec son calcul.
   const proposeDe = (ref: string) => (typeof answers[`propose:${ref}`] === "string" ? (answers[`propose:${ref}`] as string) : undefined);
-  const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
+  const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: (input.lines?.get(l.id)?.enteredByArtisan ?? false) || l.ligne.alaMain === true, aLaMain: (input.lines?.get(l.id)?.aLaMain ?? false) || l.ligne.alaMain === true, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
   const view = artisanView(viewLines, validation, { needs: engine.needs, questions, declined: engine.declined }, { plan, roles: roleOf, ref });
   const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation });
   const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, connues: donneesConnues(ref, answers, input.preferences), answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });
@@ -1626,8 +1871,13 @@ function ecranDeLectureBrut(input: {
     questionsAvecChoix.splice(avant.length ? Math.max(...avant) + 1 : 0, 0, c);
   }
   const avecChoix = choixAPoser.length || motsDuChoix.size ? { ...sansCommune, canValidate: false, questions: questionsAvecChoix } : sansCommune;
+  // L'EXPOSITION NE SE DEMANDE PLUS (Greg, 13 décembre 2026 : « 4 questions au plus », « tout ce qui a une valeur par défaut
+  // sûre part directement avec une ⓘ modifiable ») : avant (30 novembre), « Exposition du chantier ? » à boutons, la liste
+  // orange « à vérifier » en attendant. Maintenant : le calcul en site exposé, le plus prudent (le seul qui majore le
+  // recouvrement : jamais une ardoise de moins), dit par une ⓘ ; « Modifier » rouvre les trois choix.
+  const expositionDemandee = false;
   const avecExposition =
-    input.demanderLaCommune === true && dependDeLExposition && !expositionDite
+    expositionDemandee && input.demanderLaCommune === true && dependDeLExposition && !expositionDite
       ? {
           ...avecChoix,
           canValidate: false,
@@ -1662,13 +1912,25 @@ function ecranDeLectureBrut(input: {
     toBuy: e.toBuy.map((b) => {
       const dits = [...(b.lineIds.length ? b.lineIds.flatMap((id) => defautsDits.get(id) ?? []) : tousLesDefautsDits), ...(zoneDite && b.lineIds.some((id) => ouvragesExposes.has(id)) ? [zoneDite] : [])].filter((d, n, tous) => d.sur.test(b.label) && tous.findIndex((x) => x.texte === d.texte) === n);
       if (dits.length === 0) return b;
-      return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }) };
+      return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }), defautsModifiables: [...(b.defautsModifiables ?? []), ...dits.flatMap((d) => { const choix = choixDuDefaut(d.cle); return choix.length ? [{ texte: d.texte, cle: d.cle, choix }] : []; })] };
     }),
   });
+  const expositionParDefaut = prudenceEnAttente && answers[EXPOSITION_KEY] === undefined;
+  const ditExposition = { texte: "Site exposé, le plus prudent, par défaut", cle: EXPOSITION_KEY, sur: /^(Ardoises (?!pour)|Tuiles)/i };
+  // Les choix d'une valeur par défaut : ceux de sa donnée dans la fiche du métier, ou les trois expositions.
+  function choixDuDefaut(cle: string): { label: string; value: string }[] {
+    if (cle === EXPOSITION_KEY) return CHOIX_EXPOSITION.map((c) => ({ label: c.label.replace(/ \(.*$/, ""), value: c.value }));
+    const nom = cle.replace(/^param:/, "").replace(/@.*$/, "");
+    if (nom === cle) return [];
+    const def = ref.workItems.flatMap((w) => w.params).find((p) => p.key === nom && (p.choices?.length ?? 0) > 0) ?? ref.workItems.flatMap((w) => w.params).find((p) => p.key === nom && p.groupe);
+    return (def?.choices ?? []).map((c) => ({ label: c.label, value: c.value }));
+  }
   const sansCommuneAvecExposition = avecLesDefautsDits(
-    prudente
+    prudente && !expositionParDefaut
       ? { ...avecExposition, toBuy: avecExposition.toBuy.map((b) => (b.lineIds.some((id) => ouvragesExposes.has(id)) ? { ...b, rules: [...(b.rules ?? []), regle], toConfirm: [...(b.toConfirm ?? []), regle] } : b)) }
-      : avecExposition,
+      : expositionParDefaut
+        ? { ...avecExposition, toBuy: avecExposition.toBuy.map((b) => (b.lineIds.some((id) => ouvragesExposes.has(id)) && ditExposition.sur.test(b.label) ? { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ditExposition.texte])], defautsModifiables: [...(b.defautsModifiables ?? []), { texte: ditExposition.texte, cle: EXPOSITION_KEY, choix: choixDuDefaut(EXPOSITION_KEY) }] } : b)) }
+        : avecExposition,
   );
   // La commune vient EN DERNIER (Greg, 30 novembre 2026) : après les questions, ET après l'étape « Suggestions » (une case
   // cochée pose encore ses questions : la longueur des rives, le nombre de descentes).
@@ -1676,13 +1938,18 @@ function ecranDeLectureBrut(input: {
   const pasDite = (o: { key: string }) => !o.key.split("+").every((k) => casesDites.has(k));
   const suggestionsReglees = answers[SUGGESTIONS_KEY] !== undefined || suggestionsDuPlan(ref, plan).filter(pasDite).length === 0;
   const plusRienADemander = sansCommuneAvecExposition.questions.every((q) => !q.question) && suggestionsReglees;
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : la commune ne se demande plus dans la discussion (elle ne servait qu'à la
+  // zone du DTU, prise à défaut avec une ⓘ) ; elle se demande à l'envoi, pour la livraison (« Commune du chantier ? »).
+  const communeDansLaDiscussion = false as boolean;
   const final =
-    input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
+    communeDansLaDiscussion && input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
       ? {
           ...sansCommuneAvecExposition,
           livraison: { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Livraison", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },
         }
-      : sansCommuneAvecExposition;
+      : !communeConnue && answers[COMMUNE_KEY] === undefined
+        ? { ...sansCommuneAvecExposition, communeInconnue: true as const }
+        : sansCommuneAvecExposition;
   // Étape « Suggestions » : tant que l'artisan n'a pas répondu, l'écran la montre avant les questions de précision (point 14),
   // qui ne portent ensuite que sur la liste, cases cochées comprises (point 16). Elle ne bloque rien : sans réponse, rien
   // n'est ajouté (« ce qui est coché s'ajoute, le reste est ignoré »).
@@ -1705,7 +1972,35 @@ function ecranDeLectureBrut(input: {
     }
     return [...parNom].map(([label, cles]) => ({ key: cles.join("+"), label, categorie: categorieDeSuggestion(familleDe.get(label) ?? "") }));
   };
-  const suggestions = answers[SUGGESTIONS_KEY] === undefined ? rangerLesSuggestions([...suggestionsDuPlan(ref, plan), ...consommables()].filter(pasDite)) : [];
+  const suggestionsBrutes = answers[SUGGESTIONS_KEY] === undefined ? rangerLesSuggestions([...suggestionsDuPlan(ref, plan), ...consommables()].filter(pasDite)) : [];
+  // QUANTITÉS DÉJÀ CALCULÉES (Greg, 11 décembre 2026 : « Mobiiz les propose en cases à cocher, quantités déjà calculées, rien
+  // n'est ajouté sans coche ») : une fois les questions finies, chaque case dit ce qu'elle ajouterait (« 9 longueurs de 2 m ») ;
+  // le calcul se refait une fois, toutes cases cochées, sans rien changer à la liste. Une case qui attend une donnée de plus
+  // (la longueur des rives) ne dit rien : sa question vient une fois cochée.
+  const suggestions = (() => {
+    // Le lieu (exposition, commune) ne change pas ce qu'une case ajoute : seules les questions du calcul attendent.
+    if (suggestionsBrutes.length === 0 || questions.some((q) => !q.key.startsWith("chantier:"))) return suggestionsBrutes;
+    const cles = new Set(suggestionsBrutes.flatMap((x) => x.key.split("+")));
+    const planAvec: QuotePlan = {
+      ...plan,
+      inputs: plan.inputs.map((i) => {
+        const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
+        const ajout = (work?.slots ?? []).filter((x) => cles.has(`${work!.id}/${x.key}`) && !i.mentioned.includes(x.key)).map((x) => x.key);
+        return ajout.length ? { ...i, mentioned: [...i.mentioned, ...ajout] } : i;
+      }),
+    };
+    const avec = computeWithAnswers(ref, planAvec, { ...answers, [`param:${CONSUMABLES_KEY}`]: { value: "1", unit: "u" } }, input.preferences ?? {}, options, given);
+    return suggestionsBrutes.map((x) => {
+      const parts = x.key.split("+");
+      const besoins = avec.needs.filter((n) => parts.includes(`${baseOf(n.workItemId)}/${n.slot}`) && n.status !== "unknown" && n.purchase?.order);
+      const unite = besoins[0]?.purchase?.order.unit;
+      if (!unite || besoins.some((n) => n.purchase!.order.unit.many !== unite.many)) return x;
+      const total = besoins.reduce((sum, n) => sum + Number(n.purchase!.order.count), 0);
+      if (!(total > 0)) return x;
+      const [entier, decimales] = String(total).split(".");
+      return { ...x, quantite: `${entier!.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}${decimales ? `,${decimales}` : ""} ${total === 1 ? unite.one : unite.many}` };
+    });
+  })();
   // UN ARTICLE ÉCRIT NE DISPARAÎT JAMAIS (§49.1 ; retour de Greg du 18 novembre 2026, D-2026-024 : « tout ce qui fait partie
   // du devis doit être pris en considération, l'analyse doit être complète »). Une ligne que le devis dit « fourniture »
   // (ou « fourniture et pose ») et dont la lecture n'a tiré aucun article n'est pas une ligne « sans fourniture » : elle
@@ -1715,7 +2010,14 @@ function ecranDeLectureBrut(input: {
   // Ni une ligne dont un article a bien été lu et attend seulement une réponse (recette en ligne du 19 novembre 2026).
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
-  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
+  // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
+  const motsInconnus: Question[] = oubliees
+    // Ni une ligne déjà réglée : par la réponse de ce chantier, par celle de l'entreprise (mémoire), ou gardée telle quelle.
+    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && !input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)])
+    .map((l) => ({ key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] }));
+  doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
   const dites = new Set(oubliees.map((l) => l.id));
   const sansFourniture = lignes.filter((l) => !l.fourniture && !dites.has(l.id)).map((l) => ({ lineId: l.id, label: l.designation.trim(), measure: mesureDe(l) || null }));
   // Les doutes d'orthographe (Greg, 22 novembre 2026) sont des questions de la liste aussi : le serveur, l'écran et l'envoi
@@ -1730,7 +2032,45 @@ function ecranDeLectureBrut(input: {
   // article au m²) la fait attendre. Elle ne bloque jamais rien (hors des questions).
   const avecRouleaux = parRouleaux(sansCommuneAvant, answers);
   const vue = avecRouleaux.livraison && avecRouleaux.questions.some((q) => q.question) ? (({ livraison: _l, ...reste }) => reste)(avecRouleaux) : avecRouleaux;
-  return { plan, validation, roles, view, purchase: vue, questions, lignes, sansFourniture, suggestions };
+  // L'ⓘ du lexique (Greg, 12 décembre 2026 : « « jambon » = cuvette de descente ») sur l'article qu'il nomme, dans l'appli
+  // seulement (jamais chez le négoce).
+  const avecLexique = parLeLexique.infos.size === 0 ? vue : { ...vue, toBuy: vue.toBuy.map((b) => {
+    const refs = new Set(lignes.filter((l) => b.lineIds.includes(l.id)).map((l) => l.ligne.ref));
+    const nom = normalizeText(b.label);
+    const dites = [...refs].flatMap((r) => parLeLexique.infos.get(r) ?? []).filter((i) => {
+      const [, mot = "", concept = ""] = /« (.+) » = (.+)$/.exec(i) ?? [];
+      return [mot, concept.split(" ")[0] ?? ""].some((w) => w && nom.includes(normalizeText(w)));
+    });
+    return dites.length ? { ...b, hypotheses: [...new Set([...dites, ...(b.hypotheses ?? [])])] } : b;
+  }) };
+  // UNE QUESTION N'EST JAMAIS POSÉE DEUX FOIS (Greg, 14 décembre 2026 : « une information dite ne se redemande jamais »,
+  // « Je ne sais pas » compris). Une donnée répondue pour tout le chantier (`param:X`) ou pour son groupe (`param:X@groupe` :
+  // le raccord de toutes les fenêtres, le pliage de toutes les pièces) ne revient jamais sous l'autre forme. Seule une donnée
+  // propre à UNE pièce ou à UN ouvrage (le développé de la rive, puis celui de la noue) se demande pour chacun.
+  const portee = (k: string) => {
+    const m = /^param:([a-z0-9_]+)(?:@(.+))?$/.exec(k);
+    if (!m) return null;
+    const groupe = m[2] !== undefined && ref.workItems.some((w) => w.params.some((p) => p.key === m[1] && p.groupe?.id === m[2]));
+    return { base: m[1]!, commune: m[2] === undefined || groupe };
+  };
+  const communesRepondues = new Set(Object.keys(answers).flatMap((k) => { const p = portee(k); return p?.commune ? [p.base] : []; }));
+  // Même règle pour le produit : « Quelle ardoise ? Donne son format. » (`product:ardoise`) déjà posée ou répondue, la question
+  // du modèle sur la même chose sous une clé à lui (`fiche:ardoise_raccord`, « Quelle ardoise ? ») n'est pas reposée
+  // (recette R06 et R14 à la vraie IA, 14 décembre 2026).
+  const produits = new Set([...Object.keys(answers), ...questions.map((q) => q.key)].flatMap((k) => (k.startsWith("product:") ? [k.slice("product:".length)] : [])));
+  const memeProduit = (q: Question) => {
+    const m = /^fiche:([a-z]+)_/.exec(q.key);
+    return m !== null && produits.has(m[1]!) && new RegExp(`^quel(?:le)?s? ${m[1]}s?\\b`).test(normalizeText(q.text));
+  };
+  const deuxFois = (d: { question?: Question | null }) => {
+    const k = d.question?.key;
+    if (!k || k in answers) return false;
+    if (memeProduit(d.question!)) return true;
+    const p = portee(k);
+    return p !== null && p.commune && communesRepondues.has(p.base);
+  };
+  const finale = avecLexique.questions.some(deuxFois) ? { ...avecLexique, questions: avecLexique.questions.filter((d) => !deuxFois(d)) } : avecLexique;
+  return { plan, validation, roles, view, purchase: finale, questions: questions.filter((q) => !deuxFois({ question: q })), lignes, sansFourniture, suggestions };
 }
 
 /**
@@ -1758,7 +2098,24 @@ function parRouleaux(purchase: PurchaseView, answers: Answers): PurchaseView {
       continue;
     }
     const cle = `${ROULEAU_KEY}${ligne}`;
-    const mot = /natte|ecran|film|membrane|pare|feutre|rouleau|bache|epdm|lé/.test(normalizeText(q.label)) ? "rouleau" : "paquet";
+    const nom = normalizeText(q.label);
+    const mot = /natte|ecran|film|membrane|pare|feutre|rouleau|bache|epdm|lé/.test(nom) ? "rouleau" : /\b(?:liteaux?|contre[- ]liteaux?|voliges?|tuiles?|ardoises?|chevrons?|zinc|cuivre|quartz|plomb|habillages?)\b/.test(nom) ? null : "paquet";
+    // Recette de lancement (Greg, 12 décembre 2026, R20 et R23) : « Habillage des jouées en zinc : un paquet fait combien de
+    // m² ? », « Liteaux : un paquet fait combien de m² ? » : un couvreur ne comprend pas. Le zinc (ou le cuivre) au m² se
+    // commande en feuilles de 2 × 1 m (§48.6), arrondi au-dessus ; le reste (liteaux, tuiles) part avec sa surface, le négoce
+    // compte, sans question.
+    if (!mot) {
+      const metal = /\b(zinc|cuivre|quartz)\b/.exec(nom)?.[1];
+      if (metal) {
+        const surface = Number(m[1]!.replace(/\s/g, "").replace(",", "."));
+        const n = Math.ceil(surface / 2 - 1e-9);
+        const matiere = metal === "cuivre" ? "cuivre" : "zinc";
+        toBuy.push({ key: q.key, label: `Feuilles de ${matiere} 2 × 1 m pour ${q.label.charAt(0).toLowerCase()}${q.label.slice(1)}`, quantity: `${n} ${n > 1 ? "feuilles" : "feuille"}`, order: { count: String(n), unit: n > 1 ? "feuilles" : "feuille" }, approx: `${m[1]!.trim()} m² ÷ 2 m² par feuille`, kind: "computed", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], hypotheses: [`${m[1]!.trim()} m² au devis, en feuilles de 2 m², sans chute comptée : à vérifier`] });
+        continue;
+      }
+      toQuote.push(q);
+      continue;
+    }
     const taille = nombre(answers[cle]);
     if (taille) {
       const surface = Number(m[1]!.replace(/\s/g, "").replace(",", "."));
@@ -1864,6 +2221,12 @@ function raisonCourte(subjects: readonly string[]): string {
  * de la zone) suit, car le comptoir en a besoin : les segments du nom calculé que le nom du modèle ne dit pas, sans « ? ».
  */
 /** Les dimensions écrites « 18x38 », « 32 × 22 », « 27*40 » d'un texte, sous une seule forme (« 18x38 »). */
+/** Les couleurs écrites telles quelles (« teinté noir », « anthracite », « RAL 7016 ») ; une finition (prépatiné, laqué) n'en est pas une. */
+export function teintesEcrites(texte: string): string[] {
+  const re = /(?<![\p{L}])(?:teint[ée]e?s?\s+)?(?:noire?s?|anthracite|rouges?|brune?s?|grise?s?|blancs?|blanches?|vertes?|verts?|ardois[ée]e?s?|vieillie?s?|cuivr[ée]e?s?|bleue?s?)(?![\p{L}])|\bRAL\s?\d{4}\b/giu;
+  return [...new Set([...texte.matchAll(re)].map((m) => m[0].trim()))];
+}
+
 export function dimensionsEcrites(texte: string): string[] {
   return [...texte.matchAll(/(?<![\d,.])(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?![\d,.])/gi)].map((m) => `${m[1]!.replace(",", ".")}x${m[2]!.replace(",", ".")}`);
 }
@@ -1885,8 +2248,14 @@ function nomAvecCalcul(nom: string, calcule: string): string {
   let common = 0;
   while (common < mine.length && common < theirs.length && mine[common] === same(theirs[common]!)) common++;
   const extra = common > 0 ? theirs.slice(common).filter((w) => !/\?/.test(w) && !mine.some((m) => m === same(w) || (same(w).length >= 2 && m.includes(same(w))))) : [];
-  // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas.
-  const kept = extra.filter((w, i) => !/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!)));
+  // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas ; ni un petit mot de liaison resté seul (Greg,
+  // 12 décembre 2026 : « …pattes coulissantes à », le « à » de « Couverture zinc à joint debout » recollé au nom dit).
+  const LIAISON = /^(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/;
+  // Un artisan qui nomme son article en mots à lui (« Crochets cosinus inox 15 cm », Greg, 13 décembre 2026) : ses mots
+  // restent, le calcul n'y recolle jamais sa sorte (« d'antivent ») ; seules ses caractéristiques s'ajoutent.
+  const sesMots = mine.length >= 3;
+  const kept = extra.filter((w, i) => (!/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!))) && !(sesMots && i === 0 && /^d['’]\p{L}+$/u.test(w)));
+  while (kept.length > 0 && LIAISON.test(kept[kept.length - 1]!)) kept.pop();
   // La virgule du calcul avant ce qu'il ajoute (« Ø100, longueur 4 m ») reste.
   const before = kept.length > 0 ? theirs[theirs.indexOf(kept[0]!) - 1] : undefined;
   const sep = common > 0 && /,$/.test(before ?? "") ? "," : "";
@@ -2035,8 +2404,23 @@ function finishPurchase(
     // une donnée du calcul répondue (« Espagne 1er choix ») ou retenue en habitude ferme aussi le sujet « qualité » de la
     // lecture. Avant : la désignation disait « Espagne 1er choix » et la ligne redemandait la qualité.
     const reponses = [...reponsesDeLaLigne(ctx.posees, ctx.answers, line, f, lignes), ...ctx.connues.filter((a) => f.ouvrage !== null && a.ouvrages.has(baseOf(f.ouvrage)) && f.aPreciser.some((t) => tranche(a, t))).map((a) => ({ a, valeur: a.q.boutons[0]?.label ?? "" }))];
-    const fournisseur = ctx.answers[preciserKey] === undefined ? f.aPreciser.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
-    const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), { label: "Au choix du fournisseur", value: "ok" }] } : null;
+    // ZINC : COULEUR PAR DÉFAUT, JAMAIS « TEINTE ? » (Greg, 12 décembre 2026 : « Teinte ? » avec « Au choix du fournisseur » sur
+    // une gouttière zinc) : la teinte d'un article en zinc n'est plus un sujet à préciser ; sans couleur écrite (prépatiné,
+    // anthracite, quartz…), la ligne dit « zinc naturel ». Une couleur écrite au devis ou dite reste dans le nom.
+    const enZinc = /\bzinc\b/i.test(`${item.label} ${f.nom}`);
+    const sujetsZinc = enZinc ? f.aPreciser.filter((t) => /teinte|couleur|aspect|finition/i.test(t)) : [];
+    // ARDOISE NATURELLE : JAMAIS LA TEINTE (Greg, 13 décembre 2026) : une ardoise naturelle a la couleur de sa pierre ; la
+    // teinte (ou la couleur) n'est plus un sujet à préciser. L'ardoise fibres-ciment garde sa teinte (elle se choisit).
+    const ardoiseNaturelle = /\bardoises?\b/i.test(`${item.label} ${f.nom}`) && !/fibr|synth[ée]tique|composite/i.test(`${item.label} ${f.nom}`);
+    const sujetsArdoise = ardoiseNaturelle ? f.aPreciser.filter((t) => /teinte|couleur/i.test(t)) : [];
+    const aPreciserF = sujetsZinc.length || sujetsArdoise.length ? f.aPreciser.filter((t) => !sujetsZinc.includes(t) && !sujetsArdoise.includes(t)) : f.aPreciser;
+    const zincNaturel = sujetsZinc.length > 0 && !/naturel|pr[ée]patin|anthracite|quartz|pigment|noir|ardois|bleu|rouge|vert|brun|gris|color|laqu|\bral\b/i.test(`${item.label} ${f.nom} ${f.precision ?? ""}`) ? "zinc naturel" : null;
+    const fournisseur = ctx.answers[preciserKey] === undefined ? aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
+    // LA QUALITÉ D'UNE ARDOISE NATURELLE SE DEMANDE AU COUVREUR, JAMAIS « AU CHOIX DU FOURNISSEUR » (Greg, 13 décembre
+    // 2026 : le prix va du simple au double). Elle garde ses boutons (1er choix, 2e choix, NF) ; sans réponse, la ligne reste
+    // à préciser. Les autres sujets (profil d'un accessoire…) gardent « Au choix du fournisseur ».
+    const qualiteAuCouvreur = ardoiseNaturelle && fournisseur.some((t) => /qualit/i.test(t));
+    const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), ...(qualiteAuCouvreur ? [] : [{ label: "Au choix du fournisseur", value: "ok" }])] } : null;
     const subjects = [...waits.map((a) => a.q.donnee), ...fournisseur];
     // Ce que l'artisan a répondu pour cette ligne : la réponse du calcul (« Espagne 1er choix ») avec le nom, celle d'une
     // question de la fiche avec sa question (« Marque des ardoises : Cupa »), pour le comptoir.
@@ -2051,10 +2435,10 @@ function finishPurchase(
     }).filter((v): v is string => !!v);
     // Ce que l'artisan écrit pour une ligne « à préciser » (« Profil 1000 T, RAL 7016 ») part dans sa précision.
     const ecrit = ctx.answers[`a-preciser:${line.id}`];
-    const choisis = f.aPreciser.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t)));
-    const choisi = choisis.length > 0 && ecrit === "ok" ? `${raisonCourte(choisis).replace(/ à préciser$/, "")} au choix du fournisseur` : null;
+    const choisis = aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t)));
+    const choisi = choisis.length > 0 && ecrit === "ok" && !(ardoiseNaturelle && choisis.some((t) => /qualit/i.test(t))) ? `${raisonCourte(choisis).replace(/ à préciser$/, "")} au choix du fournisseur` : null;
     const precise = typeof ecrit === "string" && ecrit !== "ok" && ecrit !== "non" ? ecrit : choisi;
-    const precision = [f.precision, ...said].filter(Boolean).join(", ");
+    const precision = [f.precision, zincNaturel, ...said].filter(Boolean).join(", ");
     // Chaque réponse se lit dans sa ligne (§51.6) : celles que la ligne n'attendait pas nommément (la deuxième vague, une
     // question sur sa ligne), « Teinte : rouge vieilli », sauf si le nom ou la précision la disent déjà.
     const deja = normalizeText(`${item.label} ${f.nom} ${precision} ${saidFiche.join(" ")}`);
@@ -2084,10 +2468,35 @@ function finishPurchase(
     const generique = item.kind === "direct" && f === line.ligne.fournitures[0] && ctx.ref.workItems.some((w) => w.id === baseOf(f.ouvrage ?? "") && w.slots.some((sl) => sl.label === f.nom));
     // Seulement quand les mots du devis disent ce que le nom de la fiche ne dit pas (un format, une section : « 32x22 »).
     const ecritAuDevis = generique && !choisiParLArtisan && dimensionsEcrites(item.label).length === 0 && dimensionsEcrites(line.ligne.designation).length > 0 ? withoutLabour(line.ligne.designation).trim() : "";
+    // UNE COULEUR ÉCRITE N'EST JAMAIS PERDUE (recette de lancement, R22, 13 décembre 2026 : « crochet inox teinté noir 110 »
+    // devenait « Crochets d'ardoise inox à agrafe, longueur 11 cm », le négoce livrait du brut). Tous métiers : la teinte ou la
+    // finition écrite sur la ligne va aux articles calculés de l'emplacement nommé juste avant elle, telle qu'écrite.
+    const label0 = ecritAuDevis || (contredit ? f.nom : custom || specific ? item.label : nomAvecCalcul(f.nom, item.label));
+    const slotsDeLArticle = item.needIds.flatMap((id) => ctx.ref.workItems.flatMap((w) => (w.needs ?? []).filter((n) => n.id === id).map((n) => w.slots.find((x) => x.key === n.slot)?.formOf ?? n.slot)));
+    const seulArticle = !!f.emplacement && slotsDeLArticle.length > 0 && slotsDeLArticle.every((sl) => sl === f.emplacement);
+    // La couleur va à l'article nommé juste avant elle (« tuiles HP10 rouge écran » : rouge est aux tuiles, jamais à l'écran).
+    const motsDeLEmplacement = (sl: string) => {
+      const w = ctx.ref.workItems.find((x) => x.id === baseOf(f.ouvrage ?? ""));
+      const slot = w?.slots.find((x) => x.key === sl);
+      return [...(slot?.keywords ?? []), ...(ctx.ref.families.find((x) => x.code === slot?.family)?.keywords ?? [])].map((k) => normalizeText(k)).filter((k) => k.length > 2);
+    };
+    const tousLesMots = [...new Set(ctx.ref.workItems.flatMap((w) => w.slots.flatMap((sl) => [...(sl.keywords ?? []), ...(ctx.ref.families.find((x) => x.code === sl.family)?.keywords ?? [])])).map((k) => normalizeText(k)).filter((k) => k.length > 2))];
+    const sienne = (t: string) => {
+      const d = normalizeText(line.ligne.designation);
+      const avant = d.slice(0, d.indexOf(normalizeText(t)));
+      const dernier = tousLesMots.map((k) => ({ k, i: avant.lastIndexOf(k) })).filter((x) => x.i >= 0).sort((a, b) => b.i - a.i || b.k.length - a.k.length)[0];
+      if (!dernier || !motsDeLEmplacement(f.emplacement ?? "").includes(dernier.k)) return false;
+      // La lecture a déjà mis la couleur au nom d'un autre article de la ligne, pas à celui-ci : elle est à l'autre.
+      const n = (x: string) => normalizeText(x);
+      if (!n(f.nom).includes(n(t)) && line.ligne.fournitures.some((g) => g !== f && n(g.nom).includes(n(t)))) return false;
+      // Un mot commun à deux articles de la ligne (« zinc anthracite » : la bobine, les couvre-joints, les tasseaux) : jamais deviné.
+      return !line.ligne.fournitures.some((g) => g !== f && g.emplacement && g.emplacement !== f.emplacement && motsDeLEmplacement(g.emplacement).includes(dernier.k));
+    };
+    const teintes = seulArticle ? teintesEcrites(line.ligne.designation).filter((t) => !normalizeText(label0).includes(normalizeText(t).replace(/^teinte?e?s?\s+/, "").slice(0, 4)) && sienne(t)) : [];
     return {
       ...rest,
       state,
-      label: ecritAuDevis || (contredit ? f.nom : custom || specific ? item.label : nomAvecCalcul(f.nom, item.label)),
+      label: teintes.length > 0 ? `${label0}, ${teintes.join(", ")}` : label0,
       // La précision du calcul (« 48 m² × 40,7 ardoises/m² ») d'abord ; sinon celle du modèle, et la réponse donnée.
       ...(item.precision || precision || saidFiche.length || precise || lues.length ? { precision: [...new Set([item.precision || precision, precise, ...saidFiche, ...lues])].filter(Boolean).join("; ") } : {}),
       ...(pending.length > 0 || preciserAsk
@@ -2099,6 +2508,25 @@ function finishPurchase(
       ...(rules?.length ? { rules } : {}),
     };
   });
+  // La teinte écrite vaut pour tout l'emplacement : les crochets à pointe calculés avec ceux à agrafe la prennent aussi.
+  // (Une forme d'achat d'un emplacement, `formOf`, compte comme lui : « crochet_pointe » est une forme de « crochet ».)
+  const racine = (w: string, sl: string) => ctx.ref.workItems.find((x) => x.id === baseOf(w))?.slots.find((x) => x.key === sl)?.formOf ?? sl;
+  const slotsDe = (it: PurchaseItem) =>
+    new Set(
+      it.needIds.flatMap((id) =>
+        ctx.ref.workItems.flatMap((w) => (w.needs ?? []).filter((n) => n.id === id).map((n) => `${w.id}/${racine(w.id, n.slot)}`)),
+      ),
+    );
+  for (const it of toBuy) {
+    const ajout = it.label.includes(", ") ? it.label.slice(it.label.lastIndexOf(", ") + 2) : undefined;
+    if (!ajout || teintesEcrites(ajout).join(", ") !== ajout) continue;
+    const s1 = slotsDe(it);
+    for (const autre of toBuy) {
+      if (autre === it || normalizeText(autre.label).includes(normalizeText(ajout))) continue;
+      const s2 = slotsDe(autre);
+      if (s2.size > 0 && [...s2].every((k) => s1.has(k))) autre.label = `${autre.label}, ${ajout}`;
+    }
+  }
   // Temps trois, électricité : une ligne par fourniture des points, la trace des lignes du devis dans sa précision ;
   // l'appareillage attend la teinte (§5), orange jusqu'à la réponse, puis vert.
   for (const a of ctx.points) {
@@ -2178,20 +2606,33 @@ function finishPurchase(
   const purchase: PurchaseView = { ...raw, toBuy: sorted, questions: decisions, screen, canValidate: rows.length > 0 && rows.every((r) => r.status !== "check") && decisions.every((d) => ctx.answers[d.key] !== undefined) };
   const answers = ctx.answers as Record<string, string | { value: string; unit: string } | null>;
   const overridden = applyPurchaseOverrides(purchase, answers);
-  const confirmed = ctx.validated ? applyRuleConfirmations(overridden, answers, ctx.validated) : overridden;
+  const confirmed = avecLesAlertes(ctx.validated ? applyRuleConfirmations(overridden, answers, ctx.validated) : overridden, answers);
   // Les interdits du code (§41.3 : jamais de m² d'ardoises, de lot, de métal sans dimension) : orange, comme partout.
   const finished = withShortReasons(ctx.interdits ? applyOrangeFlags(confirmed, forbiddenFlags(confirmed), answers) : confirmed);
   // La raison d'une ligne orange : la donnée que le modèle demande, ou ce que le fournisseur précisera (§51.5).
   // Retour du fondateur (2026-10-12) : « une précision ne s'écrit que si elle apporte une info absente de la désignation ;
   // jamais de doublon » (« épaisseur : au choix du fournisseur » deux fois, alors que « 0,65 mm » est dans le nom).
-  const toBuyPropre = finished.toBuy.map((b) => {
+  // UN MOT DIT UNE FOIS (recette du 13 décembre 2026 : « Crochets antivent d'antivent ») : le complément « d'X » ou « de X »
+  // qui redit un mot déjà dans le nom tombe (« Crochets antivent »).
+  // « Crochets antivent d'antivent » : le mot redit juste après lui-même, par « de » ou « d' », tombe ; « fenêtre de toit,
+  // à la taille de la fenêtre de toit » reste (le mot n'est pas redit juste derrière).
+  const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1");
+  const toBuyPropre = finished.toBuy.map((b0) => {
+    const b = sansRedite(b0.label) === b0.label ? b0 : { ...b0, label: sansRedite(b0.label) };
     if (!b.precision) return b;
     const propre = precisionPropre(b.precision, b.label);
     if (propre === b.precision) return b;
     const { precision: _p, ...rest } = b;
     return propre ? { ...rest, precision: propre } : rest;
   });
-  return { ...finished, toBuy: toBuyPropre, warnings: [...new Set([...finished.warnings, ...ctx.notes])], screen: { ...finished.screen, groups: finished.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.status === "check" && r.itemKey && reasons.has(r.itemKey) ? { ...r, reason: reasons.get(r.itemKey)! } : r)) })) } };
+  // RECETTE DU 13 DÉCEMBRE 2026 (Greg : « on n'affiche jamais ce qui n'apprend rien à l'artisan ») : les notes du modèle
+  // (« Page 3 : seulement la mention Bon pour accord… ») ne s'affichent plus ; seuls les avertissements du code restent
+  // (amiante, pente sous le minimum). Avant : les notes de la lecture s'ajoutaient en bulle jaune en haut de la liste.
+  // L'avertissement d'une famille (l'amiante, §18) vient du code : une ligne du devis qui en dit les mots, ou une note qui
+  // le recopie mot pour mot.
+  const textes = ctx.lignes.map((l) => ` ${normalizeText(l.ligne.designation)} `);
+  const avertis = ctx.ref.families.filter((f) => f.warning && (ctx.notes.includes(f.warning) || (f.keywords ?? []).some((k) => textes.some((t) => t.includes(` ${normalizeText(k)} `))))).map((f) => f.warning!);
+  return { ...finished, toBuy: toBuyPropre, warnings: [...new Set([...finished.warnings, ...avertis])], screen: { ...finished.screen, groups: finished.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.status === "check" && r.itemKey && reasons.has(r.itemKey) ? { ...r, reason: reasons.get(r.itemKey)! } : r)) })) } };
 }
 
 /**
@@ -2285,7 +2726,74 @@ function nombre(v: string | null | undefined): number | null {
  * fourniture telle qu'écrite, sans ouvrage ni calcul ; une unité en heures, forfait ou jour n'est jamais une fourniture
  * (§49.9). Aucun mot n'est cherché dans la ligne.
  */
-export function lectureDepuisLignes(lines: readonly { id: string; designation: string; quantity: string | null; unit: string | null }[]): LectureDevis {
+/**
+ * LA LECTURE RECALÉE SUR LES LIGNES ENVOYÉES (Greg, 12 décembre 2026, D015 : « Chantier : 51100 Reims » ne doit jamais
+ * devenir une ligne). Le modèle saute une ligne qui n'est pas un article (l'en-tête, la référence du devis) : sa lecture
+ * a alors moins de lignes que l'envoi. Avant, elle était jetée en silence et la liste repartait des lignes brutes. Chaque
+ * ligne lue est remise à sa place par son repère (« 3 », « L3 », « 1:003 ») ; une ligne sautée sans quantité est hors
+ * quantitatif (repliée, jamais envoyée) ; une ligne sautée AVEC une quantité reste telle qu'écrite (rien ne disparaît,
+ * §49.1). Repères illisibles, en double ou hors de l'envoi : null (la lecture ne se recale pas).
+ */
+export function lectureRecaleeSurLesLignes(
+  lecture: LectureDevis,
+  lines: readonly { designation: string; quantity: string | null; unit: string | null }[],
+): LectureDevis | null {
+  if (lecture.lignes.length === lines.length) return lecture;
+  if (lecture.lignes.length > lines.length || lecture.lignes.length === 0) return null;
+  const places = placesParRepere(lecture.lignes, lines) ?? placesParOrdre(lecture.lignes, lines);
+  if (!places) return null;
+  const lignes = lines.map((l, i): LectureLigne => {
+    const lue = places.get(i + 1);
+    if (lue) return lue;
+    const quantite = l.quantity?.trim() || null;
+    // SUGGÉRER SANS OUBLIER (Greg, 13 décembre 2026) : seul un EN-TÊTE sauté sans quantité (« Chantier : 51100 Reims »,
+    // « Référence du devis… », une ligne en « Libellé : valeur ») est hors quantitatif. Une fourniture écrite sans quantité
+    // (« Closoir ventilé ») reste, telle qu'écrite, « quantité à préciser » ; avant, elle disparaissait aussi.
+    const enTete = /:|^\s*(?:chantier|r[ée]f[ée]rence|r[ée]f\.?|devis|client|adresse|date|total|tva|sous-total|lot|objet)\b/i.test(l.designation);
+    if (!quantite && enTete) return { ref: String(i + 1), designation: l.designation.trim(), quantite: null, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] };
+    if (!quantite) return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: null, unit: l.unit?.trim() || null }]).lignes[0]!;
+    return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!;
+  });
+  // Un repère en double après le recalage (une ligne lue « 2 » et une ligne remise « 2 ») : chaque ligne garde le sien.
+  if (new Set(lignes.map((l) => l.ref)).size !== lignes.length) return null;
+  return { ...lecture, lignes };
+}
+
+const motsDe = (t: string) => new Set(t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 3));
+/** Une ligne lue est bien celle envoyée : la moitié au moins de ses mots (ou de ceux de l'envoi) s'y retrouvent. */
+function memeLigne(lue: string, envoyee: string): boolean {
+  const a = motsDe(lue);
+  const b = motsDe(envoyee);
+  if (a.size === 0 || b.size === 0) return false;
+  let communs = 0;
+  for (const m of a) if (b.has(m)) communs += 1;
+  return communs / Math.min(a.size, b.size) >= 0.5;
+}
+/** Par le repère (« 3 », « L3 », « 1:003 »), chaque ligne vérifiée par ses mots. */
+function placesParRepere(lues: readonly LectureLigne[], lines: readonly { designation: string }[]): Map<number, LectureLigne> | null {
+  const places = new Map<number, LectureLigne>();
+  for (const l of lues) {
+    const m = /(\d+)\s*$/.exec(l.ref.trim());
+    const k = m ? Number(m[1]) : NaN;
+    if (!Number.isInteger(k) || k < 1 || k > lines.length || places.has(k) || !memeLigne(l.designation, lines[k - 1]!.designation)) return null;
+    places.set(k, l);
+  }
+  return places;
+}
+/** Le modèle a renuméroté : chaque ligne lue, dans l'ordre, prend la prochaine ligne envoyée qui a ses mots. */
+function placesParOrdre(lues: readonly LectureLigne[], lines: readonly { designation: string }[]): Map<number, LectureLigne> | null {
+  const places = new Map<number, LectureLigne>();
+  let i = 0;
+  for (const l of lues) {
+    while (i < lines.length && !memeLigne(l.designation, lines[i]!.designation)) i += 1;
+    if (i >= lines.length) return null;
+    places.set(i + 1, { ...l, ref: String(i + 1) });
+    i += 1;
+  }
+  return places;
+}
+
+export function lectureDepuisLignes(lines: readonly { id: string; designation: string; quantity: string | null; unit: string | null }[], options: { alaMain?: boolean } = {}): LectureDevis {
   return {
     metier: null,
     lots: [],
@@ -2300,6 +2808,7 @@ export function lectureDepuisLignes(lines: readonly { id: string; designation: s
       const reste = apres.join(" - ").trim();
       return {
         ref: l.id,
+        ...(options.alaMain ? { alaMain: true as const } : {}),
         designation: l.designation,
         quantite: l.quantity,
         unite: l.unit,

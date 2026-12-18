@@ -1,5 +1,6 @@
 "use client";
 
+import { BarreAnalyses } from "@/components/barre-analyses";
 import { CalendarDays } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { continuerAbonnement, useAbonnement } from "@/components/abonnement";
@@ -99,7 +100,7 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
       : a.acces === "grace" && !a.renouvellementEnCours
         ? "refuse"
         : "actif";
-  // MOBIIZ PRO (Greg, 7 décembre 2026) : sans abonnement, la page est le composant unique « Débloque tout Mobiiz. » ; un
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : sans abonnement, la page est le composant unique « Accès complet à Mobiiz » ; un
   // abonnement terminé le dit en une ligne, puis « Me réabonner » ouvre le même composant.
   if (a.acces === "bloque" || a.acces === "gratuit") {
     const termine = a.statut === "resilie";
@@ -257,9 +258,12 @@ const PASTILLES: Record<EtatCarte, { texte: string; style: React.CSSProperties }
 function CarteAbonnement({ a, etat, children }: { a: Abonnement; etat: EtatCarte; children?: React.ReactNode }) {
   const annuel = a.periodicite === "annuel";
   const pastille = PASTILLES[etat];
-  const libelleDate =
-    etat === "actif" ? (a.renouvellementEnCours ? "Renouvellement en cours" : "Prochain prélèvement le") : etat === "programmee" ? "Accès Pro jusqu'au" : etat === "termine" ? "Abonnement terminé le" : "Paiement à régulariser avant le";
-  const quand = etat === "refuse" ? a.graceFinLe ?? a.periodeFin : a.periodeFin;
+  // Un code fondateur (10 décembre 2026) : les mois offerts courent ; le premier prélèvement vient à leur fin.
+  const offert = etat === "actif" && a.offert ? a.offert : null;
+  const libelleDate = offert
+    ? "Premier prélèvement le"
+    : etat === "actif" ? (a.renouvellementEnCours ? "Renouvellement en cours" : "Prochain prélèvement le") : etat === "programmee" ? "Accès Pro jusqu'au" : etat === "termine" ? "Abonnement terminé le" : "Paiement à régulariser avant le";
+  const quand = offert ? offert.jusquau : etat === "refuse" ? a.graceFinLe ?? a.periodeFin : a.periodeFin;
   return (
     <section aria-label="Mon abonnement Mobiiz Pro" data-testid="carte-abonnement" className="flex flex-col gap-5 rounded-[28px] px-6 pt-6 pb-6 sm:px-8 sm:pt-8" style={{ background: NOIR, color: CREME, boxShadow: `inset 0 0 0 1px ${CREME}14, 0 18px 40px -22px rgba(0,0,0,.55)` }}>
       <div className="flex items-center justify-between gap-3">
@@ -278,6 +282,11 @@ function CarteAbonnement({ a, etat, children }: { a: Abonnement; etat: EtatCarte
         <p className="mt-2 text-[15px]" style={{ color: `${CREME}B3` }}>
           {a.prixTtc} TTC par {annuel ? "an · Payé en une fois pour 12 mois" : "mois · Sans engagement"}
         </p>
+        {offert ? (
+          <p data-testid="offert-jusqu-au" className="mt-3 rounded-2xl px-4 py-3 text-[16px] font-extrabold" style={{ background: JAUNE, color: NOIR }}>
+            {offert.phrase}
+          </p>
+        ) : null}
         {a.garantie && etat === "actif" ? (
           <p className="mt-2 flex items-center gap-2 text-[14px] font-bold" style={{ color: JAUNE }}>
             <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: JAUNE }} />
@@ -285,13 +294,14 @@ function CarteAbonnement({ a, etat, children }: { a: Abonnement; etat: EtatCarte
           </p>
         ) : null}
       </div>
+      {etat !== "termine" ? <BarreAnalyses ou="abonnement" couleurs={{ texte: `${CREME}CC`, fond: `${CREME}26`, plein: JAUNE }} /> : null}
       <div className="flex items-center gap-4 rounded-2xl border-t px-4 py-4" style={{ background: `${CREME}0D`, borderColor: `${CREME}1A` }}>
         <CalendarDays size={26} strokeWidth={1.6} aria-hidden="true" className="shrink-0" style={{ color: `${CREME}CC` }} />
         <p className="flex flex-col">
           <span className="text-[14px]" style={{ color: `${CREME}B3` }}>
             {libelleDate}
           </span>
-          {quand && !(etat === "actif" && a.renouvellementEnCours) ? <span className="text-[19px] font-extrabold">{date(quand)}</span> : null}
+          {quand && !(etat === "actif" && a.renouvellementEnCours && !offert) ? <span className="text-[19px] font-extrabold">{date(quand)}</span> : null}
         </p>
       </div>
       {children}

@@ -8,6 +8,7 @@ import { useBrouillon } from "@/lib/brouillon";
 import { CatalogueListes, type LigneChoisie } from "./catalogue-listes";
 import { NouveauQuantitatif } from "./nouveau-quantitatif";
 import { INPUT } from "./ui";
+import { figerLaPage } from "../lib/figer-page";
 
 /**
  * « SAISIR MA LISTE » (Greg, 31 octobre 2026 : « réutilise exactement le mécanisme de sélection de l'achat groupé ») : le
@@ -43,7 +44,7 @@ export function boutonSaisie(n: number, pourGroupe = false): string {
   return n === 0 ? "Ajoute un matériau pour créer le quantitatif" : n === 1 ? "Créer le quantitatif · 1 matériau" : `Créer le quantitatif · ${n} matériaux`;
 }
 
-export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`, pourGroupe = false }: { onFermer: () => void; /** Où mène la liste une fois créée (par défaut, sa fiche). */ versListe?: (projetId: string) => string; /** Le chemin « Publier un besoin groupé ». */ pourGroupe?: boolean }) {
+export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`, pourGroupe = false, avis }: { onFermer: () => void; /** Une phrase en tête (l'IA indisponible, Greg, 13 décembre 2026). */ avis?: string; /** Où mène la liste une fois créée (par défaut, sa fiche). */ versListe?: (projetId: string) => string; /** Le chemin « Publier un besoin groupé ». */ pourGroupe?: boolean }) {
   const router = useRouter();
   const b = useBrouillon<{ lignes: LigneSaisie[] }>(
     "liste:saisie",
@@ -81,10 +82,9 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
 
   // Plein écran : la page derrière est figée, la barre du menu ne recouvre rien (CLAUDE.md).
   useEffect(() => {
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     return () => {
-      document.body.style.overflow = avant;
+      avant();
     };
   }, []);
 
@@ -190,6 +190,11 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
           la conversation à droite. Le téléphone garde ses écrans successifs. */}
       <div className={`flex min-h-0 w-full flex-1 flex-col lg:flex-row ${aide ? "lg:w-1/2" : ""}`}>
       <div className={`mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-6 lg:mx-0 lg:max-w-none lg:px-8 ${aide ? "lg:hidden" : ""}`}>
+        {avis ? (
+          <p role="alert" className="rounded-[20px] border border-line bg-surface px-4 py-3 text-[15px] font-semibold leading-snug">
+            {avis}
+          </p>
+        ) : null}
         <h3 className="text-[22px] leading-tight font-extrabold tracking-[-0.02em]">Quels matériaux veux-tu ajouter&nbsp;?</h3>
         <CatalogueListes mode="liste" familleAchat={null} onAjouter={ajouter} />
         {ajoute ? (

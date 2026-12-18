@@ -84,7 +84,7 @@ export function computeProgress({ documents, takeoff, requests, offers }: Snapsh
   const read = new Set(offers.map((o) => o.recipientId));
   const unread = recipients.filter((r) => r.status === "received" && !read.has(r.id)).length;
   // Plusieurs offres reçues : comparer passe avant la relance du dernier fournisseur.
-  if (unread > 0 && received > 1) return { done, current: "comparer", next: { label: "Comparer les offres", target: "fournisseurs" } };
+  if (unread > 0 && received > 1) return { done, current: "comparer", next: { label: "Voir les réponses reçues", target: "fournisseurs" } };
   if (toSend > 0) return { done, current: "fournisseurs", next: { label: "Envoyer les demandes", target: "fournisseurs" } };
   if (received === 0) return { done, current: "reponses", next: { label: "Ajouter les offres reçues", target: "fournisseurs" } };
   if (unread > 0) return { done, current: "comparer", next: { label: "Voir l'offre reçue", target: "fournisseurs" } };

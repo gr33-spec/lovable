@@ -6,16 +6,7 @@ import {
   interpreter,
   LIVRAISON_CHANTIER,
   filALaReouverture,
-  messageOuverture,
-  questionsAssistant,
-  questionsDuDocument,
-  reponsesLibres,
-  resumeReponses,
-  texteQuestionLigne,
-  type QuestionLigne,
   resumeConsignes,
-  type CleQuestion,
-  type QuestionAssistant,
   type Consigne,
   type LigneAssistant,
 } from "../../../../packages/domain/src/assistant/assistant";
@@ -25,7 +16,7 @@ import { useOrdinateur } from "@/lib/ordinateur";
 import { parseQuantity } from "@/lib/labels";
 import { fetchWhole } from "./file-viewer";
 import { PdfPages } from "./pdf-pages";
-import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, Puce, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "./chat-mobiiz";
+import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, PHRASES_REFLEXION, Puce, Reflexion, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "./chat-mobiiz";
 import type { LigneDecrite } from "../../../../packages/domain/src/assistant/assistant";
 
 /**
@@ -40,7 +31,7 @@ export type Message = { de: "mobiiz" | "moi"; texte: string };
 type Retour = { libelle: string; corps: unknown[] };
 type Zone = { cle: string; page: number; x: number; y: number; largeur: number; hauteur: number };
 
-const AIDE = "Réponds par écrit, utilise le micro ou passe directement à ta liste.";
+const AIDE = "Écris ou dicte ce que tu veux changer : Mobiiz recalcule ta liste.";
 
 function lireStockage(cle: string): string | null {
   try {
@@ -57,38 +48,25 @@ function ecrireStockage(cle: string, valeur: string) {
   }
 }
 
-/**
- * L'ouverture automatique, une fois par liste (gardé sur l'appareil). Les tests automatiques (navigateur piloté) gardent
- * l'écran de liste, sauf ceux de l'assistant qui l'activent (`mobiiz-assistant-auto` = « oui »).
- */
-export function assistantDejaOuvert(projectId: string): boolean {
-  if (typeof window === "undefined") return true;
-  if (navigator.webdriver && lireStockage("mobiiz-assistant-auto") !== "oui") return true;
-  return lireStockage(`mobiiz-assistant-vu:${projectId}`) === "oui";
-}
-export function marquerAssistantOuvert(projectId: string) {
-  ecrireStockage(`mobiiz-assistant-vu:${projectId}`, "oui");
-}
 
-/** Une question telle que l'assistant la montre : du document (ligne) ou du chantier. */
-type QuestionVue = { id: string; texte: string; choix: { libelle: string; valeur: string }[]; doc?: QuestionLigne; chantier?: QuestionAssistant };
-
-function toutesLesQuestions(t: Takeoff, passees: readonly string[]): QuestionVue[] {
-  const doc = questionsDuDocument(t.purchase.toBuy)
-    .filter((q) => !passees.includes(q.id))
-    .map((q) => ({ id: q.id, texte: texteQuestionLigne(q), choix: q.choix, doc: q }));
-  const chantier = questionsAssistant({ adresse: t.chantier?.adresse ?? null, livraison: t.chantier?.livraison ?? null, passees: passees.filter((p): p is CleQuestion => p === "adresse" || p === "livraison" || p === "date") }).map((q) => ({
-    id: q.cle,
-    texte: q.texte,
-    choix: q.choix.map((c) => ({ libelle: c, valeur: c })),
-    chantier: q,
-  }));
-  return [...doc, ...chantier];
-}
 
 /** Les lignes que l'assistant peut viser : celles de la liste, dans l'ordre du document. */
 function lignesDe(t: Takeoff): LigneAssistant[] {
   return [...t.purchase.toBuy.map((b) => ({ cle: b.key, libelle: b.label })), ...t.purchase.toQuote.map((q) => ({ cle: q.key, libelle: q.label }))];
+}
+
+/**
+ * LE VRAI NOMBRE DE LIGNES (Greg, 14 décembre 2026, iPhone : « Ta liste est prête : 1 ligne » sur une liste qui en avait
+ * plus) : on compte les lignes que montre la liste (`purchase.screen`), et la phrase d'ouverture suit la liste à jour.
+ */
+function nombreDeLignes(t: Takeoff): number {
+  const ecran = t.purchase.screen?.groups.flatMap((g) => g.rows).length;
+  return ecran ?? lignesDe(t).length;
+}
+const PREFIXE_OUVERTURE = "Ta liste est prête : ";
+function phraseOuverture(t: Takeoff): string {
+  const n = nombreDeLignes(t);
+  return `${PREFIXE_OUVERTURE}${n} ligne${n > 1 ? "s" : ""}. Dis-moi ce que tu veux changer.`;
 }
 
 const PAS_DE_RESEAU = "Pas de réseau : ton message reste dans la case. Renvoie-le dès que le réseau revient.";
@@ -116,25 +94,13 @@ export function AssistantMobiiz({
 }) {
   // La liste à jour : le parent la reçoit de chaque correction (`onUpdated`) et la redonne ici.
   const courant = takeoff;
-  const cleStockage = `mobiiz-assistant:${projectId}`;
-  // Les questions passées (« Passer », « Je ne sais pas ») : jamais reposées, gardées pour ce chantier sur l'appareil.
-  const [passees, setPassees] = useState<string[]>(() => {
-    try {
-      return JSON.parse(lireStockage(cleStockage) ?? "[]") as string[];
-    } catch {
-      return [];
-    }
-  });
   const [aide, setAide] = useState(() => lireStockage("mobiiz-assistant-aide") !== "vue");
-  // Contrôle de conformité (Greg, 31 octobre 2026) : d'abord les questions DU DOCUMENT, ligne par ligne (ce qui manque au
-  // calcul, puis ce que le comptoir demanderait), puis le chantier (adresse, livraison, date).
-  const questions = toutesLesQuestions(courant, passees);
   const lignes = useMemo(() => lignesDe(courant), [courant]);
   // Le fil est gardé pour ce chantier (reprendre plus tard) ; à la réouverture, l'état du moment s'ajoute à la suite,
   // seulement s'il dit autre chose que le dernier message de Mobiiz (audit UX, 1er novembre 2026 : il se répétait).
   const cleFil = `mobiiz-assistant-fil:${projectId}`;
   const [messages, setMessages] = useState<Message[]>(() => {
-    const ouverture: Message = { de: "mobiiz", texte: messageOuverture(lignesDe(takeoff).length, takeoff.purchase.screen.toCheck, toutesLesQuestions(takeoff, passees)) };
+    const ouverture: Message = { de: "mobiiz", texte: phraseOuverture(takeoff) };
     if (historique) return filALaReouverture(historique, ouverture);
     try {
       const garde = JSON.parse(lireStockage(cleFil) ?? "null") as { messages?: Message[] } | null;
@@ -159,7 +125,7 @@ export function AssistantMobiiz({
   const [edition, setEdition] = useState<{ cle: string | null } | null>(null);
   // Un seul aperçu monté : le panneau de droite sur ordinateur, le plein écran sur téléphone.
   const ordinateur = useOrdinateur();
-  const { fil, enBas } = useFil([messages, questions.length, propositions.length]);
+  const { fil, enBas } = useFil([messages, propositions.length]);
   const zone = useZoneVisible(enBas);
   const dictee = useDictee(champDicte.surVoix);
 
@@ -175,15 +141,6 @@ export function AssistantMobiiz({
       return q.ecran ?? courant;
     },
     [qid, onUpdated, courant],
-  );
-
-  const passer = useCallback(
-    (cle: string) => {
-      const suivantes = Array.from(new Set([...passees, cle]));
-      setPassees(suivantes);
-      ecrireStockage(cleStockage, JSON.stringify(suivantes));
-    },
-    [passees, cleStockage],
   );
 
   /** Une consigne appliquée, et ce qu'il faut pour l'annuler ; null si rien n'a changé. */
@@ -207,33 +164,6 @@ export function AssistantMobiiz({
     [corriger],
   );
 
-  /** Une réponse à une question du document : au moteur (clé, unité), ou écrite dans la désignation de la ligne. */
-  const repondreDoc = useCallback(
-    async (q: QuestionLigne, valeur: string, t: Takeoff): Promise<{ t: Takeoff; retour: Retour | null }> => {
-      if (q.sorte.type === "reponse") {
-        const apres = await corriger({ _reponses: [{ question: q.sorte.cle, valeur, ...(q.sorte.unite ? { unite: q.sorte.unite } : {}) }] });
-        return { t: apres, retour: { libelle: `la réponse « ${valeur} »`, corps: [{ _reponses: [{ question: q.sorte.cle, valeur: null }] }] } };
-      }
-      const dit = q.sorte.cle === "developpe" && /^\d+$/.test(valeur) ? `dév. ${valeur}` : valeur;
-      let apres = t;
-      const inverse: unknown[] = [];
-      for (const key of q.itemKeys) {
-        const it = apres.purchase.toBuy.find((b) => b.key === key) ?? t.purchase.toBuy.find((b) => b.key === key);
-        if (!it) continue;
-        const direct = it.kind === "direct" ? apres.lines.find((l) => it.lineIds.includes(l.id)) : undefined;
-        if (direct) {
-          apres = await corriger({ action: "modifier_ligne", id: direct.id, ligne: { libelle: `${direct.designation.trim()} ${dit}`, quantite: direct.quantity, unite: direct.unit, reference: direct.reference } });
-          inverse.push({ action: "modifier_ligne", id: direct.id, ligne: { libelle: direct.designation, quantite: direct.quantity, unite: direct.unit, reference: direct.reference } });
-        } else {
-          apres = await corriger({ action: "renommer", id: it.key, libelle: `${it.label.trim()} ${dit}` });
-          inverse.push({ action: "renommer", id: it.key, libelle: it.label });
-        }
-      }
-      return { t: apres, retour: inverse.length ? { libelle: `« ${dit} » sur ${q.lignes[0]}`, corps: inverse } : null };
-    },
-    [corriger],
-  );
-
   const annuler = useCallback(async () => {
     const dernier = retours.at(-1);
     if (!dernier) return;
@@ -251,10 +181,6 @@ export function AssistantMobiiz({
   }, [retours, corriger]);
 
   /** Après chaque échange : la question suivante vient dans sa bulle ; plus rien : « tout est bon ». */
-  const suite = (t: Takeoff, passeesApres: string[]) => {
-    const reste = toutesLesQuestions(t, passeesApres);
-    return reste.length > 0 ? "" : " C'est tout bon de mon côté : relis le PDF, puis envoie-le à tes négoces.";
-  };
 
   /** Une proposition de « Décris ton chantier » ajoutée d'un tap (sa quantité seulement si elle a été dite). */
   const ajouterProposition = useCallback(
@@ -277,27 +203,6 @@ export function AssistantMobiiz({
     [courant, corriger],
   );
 
-  /** Un choix touché sur une carte de question du document. */
-  const choisir = useCallback(
-    async (q: QuestionLigne, valeur: string, libelle: string) => {
-      if (occupe) return;
-      setMessages((m) => [...m, { de: "moi", texte: libelle }]);
-      setOccupe(true);
-      try {
-        const r = await repondreDoc(q, valeur, courant);
-        if (r.retour) setRetours((x) => [...x, r.retour!]);
-        setMessages((m) => [...m, { de: "mobiiz", texte: `C'est noté : ${resumeReponses([{ question: q, libelle }])}.${suite(r.t, passees)}` }]);
-      } catch (e) {
-        setMessages((m) => [...m, { de: "mobiiz", texte: e instanceof ApiError && e.message ? `Ça n'est pas passé : ${e.message}` : "Ça n'est pas passé. Réessaie dans un instant." }]);
-      } finally {
-        setOccupe(false);
-        setVersion((v) => v + 1);
-      }
-    },
-     
-    [occupe, repondreDoc, courant, passees],
-  );
-
   const envoyer = useCallback(
     async (texte: string) => {
       const propre = texte.trim();
@@ -311,45 +216,23 @@ export function AssistantMobiiz({
       }
       setSaisie("");
       setMessages((m) => [...m, { de: "moi", texte: propre }]);
-      const premiere = questions[0] ?? null;
-      const docOuvertes = questions.flatMap((q) => (q.doc ? [q.doc] : []));
-      // 1. Les réponses aux questions du document (« Espagne, 1er choix, crochets inox »), plusieurs d'un coup.
-      const libres = reponsesLibres(propre, docOuvertes);
-      let resteTexte = libres.reste.join(", ");
-      // Un nombre seul répond à la première question chiffrée en cours (« 45 » pour la pente).
-      if (libres.reponses.length === 0 && premiere?.doc?.sorte.type === "reponse" && /^\d+(?:[.,]\d+)?\s*\S{0,6}$/.test(propre) && premiere.doc.sorte.unite) {
-        libres.reponses.push({ question: premiere.doc, valeur: propre.match(/\d+(?:[.,]\d+)?/)![0].replace(",", "."), libelle: propre });
-        resteTexte = "";
-      }
-      // 2. Le reste : les consignes (ajouter, retirer, quantité, adresse, livraison, passer, annuler…).
-      const attendu = premiere?.chantier?.cle ?? null;
-      const consignes = resteTexte ? interpreter(resteTexte, lignes, attendu) : [];
-      if (libres.reponses.length === 0 && consignes.some((c) => c.type === "annuler")) {
+      // Le message en morceaux (virgule, « et », point ; jamais la virgule décimale), comme l'artisan les a dits.
+      const resteTexte = propre
+        .split(/\n|;|\.(?=\s|$)|,(?!\d)|\s+et\s+/i)
+        .map((m) => m.trim())
+        .filter(Boolean)
+        .join(", ");
+      // Les consignes (ajouter, retirer, quantité, adresse, livraison, passer, annuler…).
+      const consignes = resteTexte ? interpreter(resteTexte, lignes, null) : [];
+      if (consignes.some((c) => c.type === "annuler")) {
         await annuler();
         return;
       }
       setOccupe(true);
       let t = courant;
-      const repondues: { question: QuestionLigne; libelle: string }[] = [];
-      const ratees: string[] = [];
       const faites: Consigne[] = [];
       const nouveaux: Retour[] = [];
-      let probleme = false;
       let reseau = false;
-      let passeesApres = passees;
-      for (const r of libres.reponses) {
-        try {
-          const x = await repondreDoc(r.question, r.valeur, t);
-          t = x.t;
-          if (x.retour) nouveaux.push(x.retour);
-          repondues.push(r);
-        } catch (e) {
-          probleme = true;
-          // Recette n° 2 du 14 novembre 2026 (G21) : une coupure de réseau n'est pas une réponse mal comprise.
-          if (e instanceof ApiError && e.status === 0) reseau = true;
-          else ratees.push(`« ${r.libelle} » n'est pas passé${e instanceof ApiError && e.message ? ` (${e.message})` : ""}`);
-        }
-      }
       // UN SEUL CHEMIN, LA FICHE CHANTIER (Greg, 29 novembre 2026 : « fais passer TOUTES les phrases par la fiche ») : retrait,
       // quantité, ajout, correction (« finalement, la pente est à 45° »), tout part au serveur EN UNE FOIS, avec les mots de
       // l'artisan ; il les traduit en modifications de la fiche et le moteur recalcule toute la liste. Sa phrase (« Compris :
@@ -369,27 +252,19 @@ export function AssistantMobiiz({
           // Un doute de la fiche chantier : ses choix sont de vrais boutons, sous le message (Greg, 29 novembre 2026).
           setDoute(q.boutons ?? []);
         } catch (e) {
-          probleme = true;
           if (e instanceof ApiError && e.status === 0) reseau = true;
           else faites.push({ type: "incompris", texte: e instanceof ApiError && e.message ? `${resteTexte} (${e.message})` : resteTexte });
         }
       }
       for (const c of consignes) {
         if ((pourLaFiche as Consigne[]).includes(c)) continue;
-        if (c.type === "passer" || c.type === "ne_sait_pas") {
-          if (premiere) {
-            passeesApres = Array.from(new Set([...passeesApres, premiere.id]));
-            passer(premiere.id);
-          }
-          continue;
-        }
+        if (c.type === "passer" || c.type === "ne_sait_pas") continue;
         try {
           const r = await appliquer(c, t);
           t = r.t;
           if (r.retour) nouveaux.push(r.retour);
           faites.push(c);
         } catch (e) {
-          probleme = true;
           if (e instanceof ApiError && e.status === 0) {
             reseau = true;
             continue;
@@ -400,18 +275,18 @@ export function AssistantMobiiz({
       setRetours((r) => [...r, ...nouveaux]);
       setOccupe(false);
       setVersion((v) => v + 1);
-      const passe = libres.reponses.length === 0 && consignes.length > 0 && consignes.every((c) => c.type === "passer" || c.type === "ne_sait_pas");
-      const phrases = [repondues.length ? `C'est noté : ${resumeReponses(repondues)}.` : "", ratees.length ? `${ratees.join(", ")}.` : "", faites.length ? resumeConsignes(faites) : "", ...parLaFiche].filter(Boolean).join(" ");
+      const passe = consignes.length > 0 && consignes.every((c) => c.type === "passer" || c.type === "ne_sait_pas");
+      const phrases = [faites.length ? resumeConsignes(faites) : "", ...parLaFiche].filter(Boolean).join(" ");
       if (reseau) {
         // Le réseau a lâché en route : ce qui est passé se dit, le message revient dans la case si rien n'est passé.
-        if (repondues.length === 0 && faites.length === 0) setSaisie(propre);
+        if (faites.length === 0) setSaisie(propre);
         setMessages((m) => [...m, { de: "mobiiz", texte: [phrases, PAS_DE_RESEAU].filter(Boolean).join(" ") }]);
         return;
       }
-      setMessages((m) => [...m, { de: "mobiiz", texte: `${passe ? "Pas de souci, on passe." : phrases || "C'est noté."}${probleme ? "" : suite(t, passeesApres)}` }]);
+      setMessages((m) => [...m, { de: "mobiiz", texte: `${passe ? "Pas de souci, on passe." : phrases || "C'est noté."}` }]);
     },
      
-    [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie, qid, onUpdated],
+    [occupe, dictee, lignes, annuler, courant, appliquer, setSaisie, qid, onUpdated],
   );
 
   /** Un bouton du doute : son libellé part tel quel à la fiche, qui applique ses modifications. */
@@ -434,7 +309,6 @@ export function AssistantMobiiz({
     }
   };
 
-  const active = questions[0] ?? null;
   const pdf = <ApercuPdf projectId={projectId} version={version} onLigne={(cle) => setEdition({ cle })} onAjouter={() => setEdition({ cle: null })} />;
 
   return (
@@ -465,7 +339,7 @@ export function AssistantMobiiz({
                 </button>
               </div>
             ) : null}
-            {messages.map((m, i) =>
+            {messages.map((m, i) => (i === messages.length - 1 && m.de === "mobiiz" && m.texte.startsWith(PREFIXE_OUVERTURE) ? { ...m, texte: phraseOuverture(courant) } : m)).map((m, i) =>
               m.de === "moi" ? (
                 <Bulle key={i} de="moi">
                   {m.texte}
@@ -500,22 +374,6 @@ export function AssistantMobiiz({
                 </div>
               </Bulle>
             ) : null}
-            {/* La question active, dans sa bulle : ses réponses d'un tap et « Passer », petit, à côté. */}
-            {active ? (
-              <Bulle de="mobiiz" label={active.texte}>
-                <TexteMobiiz>{active.texte}</TexteMobiiz>
-                <div className="flex flex-wrap items-center gap-2">
-                  {active.choix.map((c) => (
-                    <Puce key={c.valeur} disabled={occupe} onClick={() => void (active.doc ? choisir(active.doc, c.valeur, c.libelle) : envoyer(c.libelle))}>
-                      {c.libelle}
-                    </Puce>
-                  ))}
-                  <Puce discret onClick={() => passer(active.id)}>
-                    Passer
-                  </Puce>
-                </div>
-              </Bulle>
-            ) : (
               <div className="flex flex-wrap gap-2 pl-10">
                 <Puce
                   onClick={() => {
@@ -529,8 +387,7 @@ export function AssistantMobiiz({
                   Voir ma liste
                 </Puce>
               </div>
-            )}
-            {occupe ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/60">Je réfléchis…</p> : null}
+            {occupe ? <Reflexion phrases={PHRASES_REFLEXION.reponse} /> : null}
           </div>
           <BarreSaisie
             valeur={saisie}

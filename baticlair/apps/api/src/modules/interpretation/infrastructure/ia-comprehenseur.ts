@@ -1,8 +1,8 @@
-import { COMPREHENSION_SYSTEM, dossierDeLaFiche, type ComprehensionWire, type VueDeFiche } from "@baticlair/domain";
+import { COMPREHENSION_SYSTEM, PROMPT_DICTEE_SYSTEME, dossierDeLaFiche, type ComprehensionWire, type VueDeFiche } from "@baticlair/domain";
 import { z } from "zod";
 import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { FabriqueIa, LecteurIa } from "../../../platform/ai/lecteur-ia.js";
-import { ETIQUETTE_COMPREHENSION, type Comprehenseur } from "../application/comprehension.service.js";
+import { ETIQUETTE_COMPREHENSION, ETIQUETTE_DICTEE, type Comprehenseur } from "../application/comprehension.service.js";
 
 const modification = z.object({
   type: z.enum(["donnee", "mesure", "mots", "ajouter", "retirer", "retirer_article", "quantite_article"]),
@@ -39,5 +39,16 @@ export class IaComprehenseur implements Comprehenseur {
       documentName: "fiche chantier et phrase de l'artisan",
       tag: ETIQUETTE_COMPREHENSION,
     }) as Promise<ReadAttempt<ComprehensionWire>>;
+  }
+
+  /** La dictée seule (jamais un nom de client ni un document) ; le modèle la récrit, le code vérifie ses nombres. */
+  remettreAuPropre(texte: string): Promise<ReadAttempt<{ texte: string }>> {
+    return this.reader.read({
+      system: PROMPT_DICTEE_SYSTEME,
+      schema: z.object({ texte: z.string().max(2400) }),
+      document: { numberedText: `Ce que l'artisan a dicté (texte brut de la reconnaissance vocale) :\n${texte}`, imagePdf: null, imagePages: [] },
+      documentName: "dictée de l'artisan",
+      tag: ETIQUETTE_DICTEE,
+    }) as Promise<ReadAttempt<{ texte: string }>>;
   }
 }

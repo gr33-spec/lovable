@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOUT_LE_CATALOGUE, FAMILLE_DU_METIER_CATALOGUE, METIERS_DU_SELECTEUR, chiffreLaFamille, compatibilite, lignesPourNegoce, specialiteDuMetier, vueDuCatalogue } from "../src/index.js";
+import { TOUT_LE_CATALOGUE, FAMILLE_DU_METIER_CATALOGUE, METIERS_DU_SELECTEUR, compatibilite, specialiteDuMetier, vueDuCatalogue } from "../src/index.js";
 import { TUILES_AU_M2 } from "../src/catalogue/donnees/couverture-fabricants.js";
 
 /**
@@ -50,26 +50,6 @@ describe("routage : chaque métier va aux négoces qui l'ont déclaré", () => {
     expect(FAMILLE_DU_METIER_CATALOGUE.zinguerie).toBe("zinguerie");
     expect(FAMILLE_DU_METIER_CATALOGUE.etancheite).toBe("etancheite");
     for (const m of ["couverture", "zinguerie", "etancheite"] as const) expect(METIERS_DU_SELECTEUR).toContain(m);
-  });
-  it("un négoce de couverture seule ne reçoit plus la zinguerie ni l'étanchéité", () => {
-    const couvertureSeule = { generaliste: false, familles: ["couverture"] };
-    expect(chiffreLaFamille(couvertureSeule, "couverture")).toBe(true);
-    expect(chiffreLaFamille(couvertureSeule, "zinguerie")).toBe(false);
-    expect(chiffreLaFamille(couvertureSeule, "etancheite")).toBe(false);
-  });
-  it("un négoce peut couvrir plusieurs métiers ; un généraliste reçoit tout", () => {
-    const plusieurs = { generaliste: false, familles: ["couverture", "zinguerie"] };
-    expect(chiffreLaFamille(plusieurs, "zinguerie")).toBe(true);
-    expect(chiffreLaFamille(plusieurs, "etancheite")).toBe(false);
-    expect(chiffreLaFamille({ generaliste: true, familles: [] }, "etancheite")).toBe(true);
-  });
-  it("le panier d'un achat groupé est partagé selon les métiers déclarés", () => {
-    const ligne = (famille: string, libelle: string) => ({ cle: libelle, libelle, unite: "pièces", quantite: 1, famille }) as never;
-    const panier = [ligne("couverture", "Ardoise"), ligne("zinguerie", "Gouttière"), ligne("etancheite", "Membrane")];
-    const libelles = (n: { generaliste: boolean; familles: string[] | null }) => lignesPourNegoce(panier, n).map((l) => l.libelle);
-    expect(libelles({ generaliste: false, familles: ["couverture"] })).toEqual(["Ardoise"]);
-    expect(libelles({ generaliste: false, familles: ["zinguerie", "etancheite"] })).toEqual(["Gouttière", "Membrane"]);
-    expect(libelles({ generaliste: true, familles: [] })).toHaveLength(3);
   });
   it("carnet de l'artisan : l'étanchéité a sa spécialité, un négoce de couverture n'est plus dit compatible d'office", () => {
     expect(specialiteDuMetier("waterproofing")).toBe("etancheite");

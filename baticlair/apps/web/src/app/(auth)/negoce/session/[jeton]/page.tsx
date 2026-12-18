@@ -14,13 +14,13 @@ interface PageSession {
   ouverte: boolean;
   reponsesAvant: string | null;
   references: { referenceId: string; libelle: string; quantite: number; unite: string }[];
-  livraisons: { nombre: number; retraits: number; communes: string[] };
+  livraisons: { nombre: number; retraits: number; communes: string[]; codesPostaux?: { codePostal: string; commune: string | null; chantiers: number }[] };
   informations: string[];
   refuse: boolean;
   offre: null | {
     siret: string;
     lignes: { referenceId: string; prixUnitaireHt: number | null; conditionnement: string; disponibilite: "stock" | "delai" | null; delaiJours: number | null }[];
-    livraison: { fraisParLivraisonHt: number | null; francoAPartirDeHt: number | null; retraitPossible: boolean; conditions: string };
+    livraison: { fraisParLivraisonHt: number | null; fraisParCodePostal?: Record<string, number>; villeDepot?: string; francoAPartirDeHt: number | null; retraitPossible: boolean; conditions: string };
     validiteJusquau: string;
     totalHt: number | null;
     applicableIndividuellement: boolean;
@@ -49,9 +49,10 @@ export default function PageNegoceSession() {
   const [erreur, setErreur] = useState<ApiError | null>(null);
   const [siret, setSiret] = useState("");
   const [lignes, setLignes] = useState<Record<string, Ligne>>({});
-  const [frais, setFrais] = useState("");
+  // LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : un prix de livraison par code postal de chantier, sur une ligne à part.
+  const [fraisCp, setFraisCp] = useState<Record<string, string>>({});
+  const [ville, setVille] = useState("");
   const [franco, setFranco] = useState("");
-  const [retrait, setRetrait] = useState(true);
   const [conditions, setConditions] = useState("");
   const [validite, setValidite] = useState("");
   const [total, setTotal] = useState("");
@@ -67,9 +68,9 @@ export default function PageNegoceSession() {
     if (!o) return;
     setSiret(o.siret);
     setLignes(Object.fromEntries(o.lignes.map((l) => [l.referenceId, { prix: texte(l.prixUnitaireHt), conditionnement: l.conditionnement, disponibilite: l.disponibilite ?? "", delai: texte(l.delaiJours) }])));
-    setFrais(texte(o.livraison.fraisParLivraisonHt));
+    setFraisCp(Object.fromEntries((p.livraisons.codesPostaux ?? []).map((c) => [c.codePostal, texte(o.livraison.fraisParCodePostal?.[c.codePostal] ?? o.livraison.fraisParLivraisonHt)])));
+    setVille(o.livraison.villeDepot ?? "");
     setFranco(texte(o.livraison.francoAPartirDeHt));
-    setRetrait(o.livraison.retraitPossible);
     setConditions(o.livraison.conditions);
     setValidite(o.validiteJusquau);
     setTotal(texte(o.totalHt));
@@ -81,7 +82,7 @@ export default function PageNegoceSession() {
     return () => c.abort();
   }, [jeton]);
 
-  if (erreur) return <ErrorNotice error={erreur} />;
+  if (erreur) return <ErrorNotice error={erreur} vous />;
   if (!page) return <Skeleton card="h-60" label="Chargement…" />;
   const ligne = (id: string): Ligne => lignes[id] ?? { prix: "", conditionnement: "", disponibilite: "", delai: "" };
   const majLigne = (id: string, m: Partial<Ligne>) => setLignes((l) => ({ ...l, [id]: { ...ligne(id), ...m } }));
@@ -97,7 +98,13 @@ export default function PageNegoceSession() {
         const l = ligne(r.referenceId);
         return { referenceId: r.referenceId, prixUnitaireHt: nb(l.prix), conditionnement: l.conditionnement, disponibilite: l.disponibilite || null, delaiJours: l.disponibilite === "delai" ? nb(l.delai) : null };
       }),
-      livraison: { fraisParLivraisonHt: nb(frais), francoAPartirDeHt: nb(franco), retraitPossible: retrait, conditions },
+      livraison: {
+        fraisParCodePostal: Object.fromEntries(Object.entries(fraisCp).flatMap(([cp, v]) => (nb(v) === null ? [] : [[cp, nb(v)]]))),
+        villeDepot: ville,
+        francoAPartirDeHt: nb(franco),
+        retraitPossible: true,
+        conditions,
+      },
       validiteJusquau: validite,
       totalHt: nb(total),
       applicableIndividuellement: individuel,
@@ -125,7 +132,7 @@ export default function PageNegoceSession() {
     <div className="flex flex-col gap-5">
       <PageTitle>Demande de prix groupée</PageTitle>
       <p className="text-[16px]">
-        Bonjour {page.negoce}, plusieurs artisans du département {page.departement.nom} ({page.departement.code}) achètent ensemble : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
+        Bonjour {page.negoce}, voici une commande regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
       </p>
       {page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Vous avez indiqué ne pas chiffrer cette demande. Merci de votre réponse.</p> : null}
       {!page.ouverte && !page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Le délai de réponse est passé.</p> : null}
@@ -145,7 +152,8 @@ export default function PageNegoceSession() {
           ))}
         </ul>
         <p className="text-[15px] text-muted">
-          {page.livraisons.nombre} livraison{page.livraisons.nombre > 1 ? "s" : ""} sur chantier{page.livraisons.communes.length ? ` (${page.livraisons.communes.join(", ")})` : ""}, {page.livraisons.retraits} retrait{page.livraisons.retraits > 1 ? "s" : ""} au dépôt.
+          {page.livraisons.nombre} livraison{page.livraisons.nombre > 1 ? "s" : ""} sur chantier{page.livraisons.communes.length ? ` (${page.livraisons.communes.join(", ")})` : ""}
+          {page.livraisons.retraits ? `, ${page.livraisons.retraits} retrait${page.livraisons.retraits > 1 ? "s" : ""} au dépôt` : ""}. La livraison se chiffre à part, pour chaque code postal.
         </p>
       </section>
 
@@ -203,17 +211,22 @@ export default function PageNegoceSession() {
             );
           })}
           <fieldset className="flex flex-col gap-2 rounded-2xl border border-line p-3">
-            <legend className="px-1 text-[16px] font-bold">Livraison et retrait</legend>
+            <legend className="px-1 text-[16px] font-bold">Livraison</legend>
+            {(page.livraisons.codesPostaux ?? []).map((c) => (
+              <label key={c.codePostal} className="flex flex-col gap-1 text-[15px] font-semibold">
+                Livraison {c.codePostal}
+                {c.commune ? ` ${c.commune}` : ""}
+                {c.chantiers > 1 ? ` (${c.chantiers} chantiers)` : ""}, HT par livraison (0 si franco)
+                <input className={INPUT} inputMode="decimal" value={fraisCp[c.codePostal] ?? ""} onChange={(e) => setFraisCp((x) => ({ ...x, [c.codePostal]: e.target.value }))} />
+              </label>
+            ))}
             <label className="flex flex-col gap-1 text-[15px] font-semibold">
-              Frais par livraison sur chantier, HT (0 si franco)
-              <input className={INPUT} inputMode="decimal" value={frais} onChange={(e) => setFrais(e.target.value)} />
+              Ville de votre dépôt (où l&apos;artisan peut venir chercher)
+              <input className={INPUT} value={ville} maxLength={80} autoComplete="address-level2" onChange={(e) => setVille(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-[15px] font-semibold">
               Franco à partir de (HT par commande, facultatif)
               <input className={INPUT} inputMode="decimal" value={franco} onChange={(e) => setFranco(e.target.value)} />
-            </label>
-            <label className="flex min-h-11 items-center gap-2 text-[16px]">
-              <input type="checkbox" checked={retrait} onChange={(e) => setRetrait(e.target.checked)} /> Retrait au dépôt possible
             </label>
             <label className="flex flex-col gap-1 text-[15px] font-semibold">
               Conditions (délai, zone, horaires…)

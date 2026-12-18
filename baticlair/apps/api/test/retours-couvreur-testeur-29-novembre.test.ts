@@ -42,8 +42,9 @@ describe("retours du couvreur testeur (29 novembre 2026)", () => {
     expect(tout).not.toMatch(/bac acier|tuile/i);
     expect(tout).not.toMatch(/27×40|18×40/);
     expect(q.lignes.map((l) => l.libelle)).toContain("Liteaux sapin traité 18x38");
-    // La question du développé nomme la pièce.
-    expect(q.questions.find((x) => /developpe/.test(x.id))?.texte).toMatch(/^Faîtage[^:]* : développé/);
+    // RÈGLE CHANGÉE (Greg, 11 décembre 2026, nuit) : le développé du faîtage zinc n'est plus jamais demandé (33 cm par
+    // défaut, modifiable sur la ligne). Avant : « Faîtage en bande zinc : développé de la bande zinc ? ».
+    expect(q.questions.filter((x) => /developpe/.test(x.id)).map((x) => x.texte).join(" ")).not.toMatch(/^Faîtage/);
   });
 
   it("devis zinc : la couverture à joint debout ne disparaît pas, même quand la lecture ne la rend pas", async () => {

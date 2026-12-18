@@ -11,8 +11,11 @@ import { lignesMesBesoins, MesBesoinsEnCours } from "@/components/ag-v1-mes-beso
 import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
+import { CommentCaMarche, useMaintenant } from "@/components/ag-suivi";
+import { reboursCloture } from "@baticlair/domain";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
+import { VignetteGroupe } from "@/components/vignette-groupe";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
@@ -90,14 +93,19 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
     <div className="flex flex-col gap-4 lg:w-full lg:max-w-[44rem] lg:pb-24">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <PageTitle>Achats groupés</PageTitle>
+          <div className="flex items-center gap-2">
+            <PageTitle>Achats groupés</PageTitle>
+            {familles.length ? <CommentCaMarche minimum={Math.min(...familles.map((f) => f.minimum))} delaiJoursOuvres={familles[0]!.delaiJoursOuvres ?? 3} /> : null}
+          </div>
           {/* Sur ordinateur : un bouton normal dans l'en-tête (Greg, 15 novembre 2026). */}
           <button type="button" onClick={() => setChoix(true)} className="pressable hidden min-h-12 items-center gap-2 rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent lg:inline-flex">
             <Plus size={20} aria-hidden="true" /> Ajouter au groupé
           </button>
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
+        {familles.length ? <ReboursEnTete cloture={familles.map((f) => f.prochaineCloture).sort()[0]!} phrase={unePhrase ? phraseDe(familles[0]!) : null} /> : null}
       </div>
+      <VignetteGroupe />
       {(ajoutes && confirmation) || ajoute ? (
         <p role="status" className="inline-flex items-center gap-2 self-start rounded-2xl bg-ok-bg px-3 py-1.5 text-[14px] font-semibold text-ok">
           <Check size={16} aria-hidden="true" className="reussite shrink-0" /> {ajoute ?? (Number(ajoutes) > 1 ? `${ajoutes} besoins ajoutés` : "Besoin ajouté")}
@@ -185,19 +193,6 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
               </section>
             );
           })}
-          <details className="group rounded-2xl border border-line bg-surface px-4">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-bold">
-              Comment ça marche ?
-              <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-45">
-                <Plus size={18} />
-              </span>
-            </summary>
-            <ul className="flex list-disc flex-col gap-1.5 pb-4 pl-5 text-[14.5px] leading-relaxed">
-              {unePhrase ? <li>{phraseDe(familles[0]!)}</li> : null}
-              <li>Tu mets ta quantité. Personne ne voit ton nom, ni ta quantité.</li>
-              <li>Mobiiz consulte les négoces pour tout le monde, puis tu reçois l&apos;offre. Tu décides à ce moment-là.</li>
-            </ul>
-          </details>
         </>
       ) : null}
       <p className="pt-2 text-center text-[13px] text-muted">{SIGNATURE}</p>
@@ -340,5 +335,19 @@ interface SessionFamille {
   prochaineCloture: string;
   rythme: string;
   minimum: number;
+  /** Le délai de réponse des négoces, réglé dans l'admin. */
+  delaiJoursOuvres?: number;
   references: { id: string; libelle: string; type: string; attributs: Record<string, string>; unite: string }[];
+}
+
+/** En tête de « Groupés » : le compte à rebours du prochain groupé (Greg, 15 décembre 2026). */
+function ReboursEnTete({ cloture, phrase }: { cloture: string; phrase: string | null }) {
+  const maintenant = useMaintenant();
+  const r = reboursCloture(new Date(cloture), maintenant);
+  return (
+    <div className="mt-1 flex flex-col gap-0.5 rounded-2xl bg-surface px-4 py-3 shadow-card" data-testid="rebours-groupe">
+      <p className="text-[16px] font-extrabold">{r ? `Prochain groupé · ${r.charAt(0).toLowerCase()}${r.slice(1)}` : "Prochain groupé : clôture en cours"}</p>
+      {phrase ? <p className="text-[13px] text-muted">{phrase}</p> : null}
+    </div>
+  );
 }

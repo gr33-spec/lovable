@@ -9,7 +9,10 @@ import { useEffect } from "react";
  *    ou sous une barre fixée en bas, est amené en vue en douceur ; son premier champ à remplir est mis en avant.
  * 2. Les barres d'action fixées en bas (`data-barre-action`) donnent leur hauteur à la page (`--barre-action`) : le
  *    contenu ne passe jamais dessous, la page garde la place en bas.
- * Une fenêtre (dialogue) ou une zone qui défile seule (la discussion) gère son propre défilement : on n'y touche pas.
+ * 3. RÈGLE CHANGÉE (Greg, 12 décembre 2026, « Voir l'e-mail » de l'aperçu : l'e-mail s'ouvrait sous le PDF, hors de l'écran) :
+ *    avant, une fenêtre (dialogue) ou une zone qui défile seule était laissée de côté → ce qui y apparaît est amené en vue
+ *    dans SA zone qui défile (la fenêtre, la discussion), sans toucher à la page derrière ; un repli `<details>` ouvert se
+ *    montre aussi (rien n'est ajouté à la page, il s'ouvre).
  */
 const INTERACTIF = 'button, [role="button"], [role="radio"], [role="checkbox"], [role="tab"], [role="switch"], label, summary, input[type="radio"], input[type="checkbox"], select';
 const CHAMP = 'input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]):not([disabled]), textarea:not([disabled]), select:not([disabled])';
@@ -45,6 +48,31 @@ function horsDeLaPage(el: Element): boolean {
     n = n.parentElement;
   }
   return false;
+}
+
+/** La zone qui défile seule (fenêtre, discussion) qui contient `el`, s'il y en a une. */
+function zoneQuiDefile(el: Element): HTMLElement | null {
+  let n: Element | null = el.parentElement;
+  while (n && n !== document.body) {
+    const s = getComputedStyle(n);
+    if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 2) return n as HTMLElement;
+    n = n.parentElement;
+  }
+  return null;
+}
+
+/** Dans une fenêtre ou une zone qui défile seule : amène `cible` en vue dans sa zone, jamais la page derrière. */
+export function revelerDansSaZone(cible: Element): void {
+  const zone = zoneQuiDefile(cible);
+  if (!zone) return;
+  const r = cible.getBoundingClientRect();
+  const z = zone.getBoundingClientRect();
+  if (r.height === 0 && r.width === 0) return;
+  let delta = 0;
+  if (r.bottom > z.bottom - 12) delta = Math.min(r.bottom - z.bottom + 12, Math.max(0, r.top - z.top - 12));
+  if (delta <= 0) return;
+  const doux = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  zone.scrollBy({ top: delta, behavior: doux ? "smooth" : "auto" });
 }
 
 /** Amène `cible` en vue (au-dessus des barres du bas), puis met en avant son premier champ. */
@@ -94,16 +122,25 @@ export function RevelerApresToucher() {
     const conclure = () => {
       observe?.disconnect();
       observe = null;
-      const visibles = ajoutes.filter((e) => e.isConnected && !horsDeLaPage(e) && e.getBoundingClientRect().height > 0);
+      const apparus = ajoutes.filter((e) => e.isConnected && e.getBoundingClientRect().height > 0);
       ajoutes = [];
-      if (!visibles.length) return;
       // Le plus haut des éléments apparus : celui que l'artisan doit voir en premier.
-      const premier = visibles.reduce((a, b) => (b.getBoundingClientRect().top < a.getBoundingClientRect().top ? b : a));
-      reveler(premier);
+      const plusHaut = (liste: Element[]) => liste.reduce((a, b) => (b.getBoundingClientRect().top < a.getBoundingClientRect().top ? b : a));
+      const dansLaPage = apparus.filter((e) => !horsDeLaPage(e));
+      if (dansLaPage.length) return reveler(plusHaut(dansLaPage));
+      const dansUneZone = apparus.filter((e) => zoneQuiDefile(e));
+      if (dansUneZone.length) revelerDansSaZone(plusHaut(dansUneZone));
     };
+    // Un repli <details> ouvert : son contenu était déjà là, il se montre.
+    const ouvert = (ev: Event) => {
+      const d = ev.target;
+      if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+      window.setTimeout(() => (horsDeLaPage(d) ? revelerDansSaZone(d) : reveler(d)), 60);
+    };
+    document.addEventListener("toggle", ouvert, true);
     const toucher = (ev: Event) => {
       const t = ev.target instanceof Element ? ev.target.closest(INTERACTIF) : null;
-      if (!t || horsDeLaPage(t)) return;
+      if (!t) return;
       observe?.disconnect();
       ajoutes = [];
       observe = new MutationObserver((liste) => {
@@ -118,6 +155,7 @@ export function RevelerApresToucher() {
     document.addEventListener("click", toucher, true);
     return () => {
       document.removeEventListener("click", toucher, true);
+      document.removeEventListener("toggle", ouvert, true);
       observeBarres.disconnect();
       observe?.disconnect();
       window.removeEventListener("resize", plusTard);

@@ -51,7 +51,7 @@ export default function CompteNegocePage() {
     return (
       <>
         <PageTitle>Espace négoce</PageTitle>
-        <ErrorNotice error={erreur} onRetry={charger} />
+        <ErrorNotice error={erreur} onRetry={charger} vous />
       </>
     );
   }
@@ -196,7 +196,7 @@ function Abonnements({ compte, onChange }: { compte: CompteNegoce; onChange: () 
       <Button variant="secondary" pending={pending === "tout"} onClick={() => desabonner(null)}>
         Me désabonner de tout
       </Button>
-      {erreur ? <ErrorNotice error={erreur} /> : null}
+      {erreur ? <ErrorNotice error={erreur} vous /> : null}
     </section>
   );
 }
@@ -234,7 +234,7 @@ function SupprimerCompte() {
           Annuler
         </Button>
       </div>
-      {erreur ? <ErrorNotice error={erreur} /> : null}
+      {erreur ? <ErrorNotice error={erreur} vous /> : null}
     </div>
   );
 }

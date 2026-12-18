@@ -57,7 +57,8 @@ interface Famille {
   donnees: readonly Donnee[];
 }
 
-const FORMAT = /\b\d{2,3}\s*x\s*\d{2,3}\b/;
+// Toutes les notations d'un format valent (point 12, 13 décembre 2026) : « 40x40 », « 40 × 40 », « 40/40 », « 40-40 ».
+const FORMAT = /\b\d{2,3}\s*(?:x|×|\/|-|\*)\s*\d{2,3}\b/;
 const ORIGINES = ["Espagne", "Pays de Galles", "Brésil", "France"] as const;
 const MARQUES_TUILE = ["Edilians", "Terreal", "Monier", "Koramic"] as const;
 
@@ -70,7 +71,7 @@ const FAMILLES: readonly Famille[] = [
     nom: "ardoise fibres-ciment",
     mots: /\bardoises?\b.*\b(fibres?|fibro\w*|synthet\w*)/,
     donnees: [
-      { cle: "format", question: "Format ?", options: ["40×24", "60×30", "60×40"], ecrite: FORMAT },
+      { cle: "format", question: "Format ?", options: ["40×24", "40×27", "33×23", "45×30", "60×30", "40×40 losangée"], ecrite: FORMAT },
       { cle: "teinte", question: "Teinte ?", options: ["Bleu-noir", "Noir", "Gris"], ecrite: /\b(bleu\w*|noir\w*|gris\w*|anthracite|ardoise)\b.*\b(bleu|noir|gris)|\b(bleu noir|noir|gris|anthracite)\b/ },
     ],
   },
@@ -79,7 +80,7 @@ const FAMILLES: readonly Famille[] = [
     mots: /\bardoises?\b/,
     sauf: /\bfibr|\bfibro|\bsynthet|\bcrochets?\b|\bclous?\b/,
     donnees: [
-      { cle: "format", question: "Format ?", options: ["32×22", "40×22", "40×25", "45×30"], ecrite: FORMAT },
+      { cle: "format", question: "Format ?", options: ["32×22", "30×20", "35×25", "40×22", "40×25", "45×30"], ecrite: FORMAT },
       { cle: "origine", question: "Origine ?", options: ORIGINES, ecrite: /\b(espagn\w*|galles|gallois\w*|bresil\w*|france|francais\w*|angers|portug\w*|chin\w*|canad\w*|cupa|samaca)\b/ },
       { cle: "choix", question: "Choix ?", options: ["1er choix", "2e choix"], ecrite: /\bchoix\b|\bextra\b/ },
     ],
@@ -104,7 +105,8 @@ const FAMILLES: readonly Famille[] = [
     sauf: /\bgouttiere|\bsecurite|\bechelle/,
     donnees: [
       { cle: "matiere", question: "Matière ?", options: ["Inox", "Galva", "Cuivre"], ecrite: /\b(inox|galva\w*|cuivre|teinte|noir\w*)\b/ },
-      { cle: "longueur", question: "Longueur ?", options: ["90 mm", "100 mm", "110 mm", "120 mm"], ecrite: /\b\d{2,3}\s*(mm|cm)\b/ },
+      // Greg, 12 décembre 2026 : « longueur 9 cm » écrit, puis « longueur ? » demandé (seuls 2 à 3 chiffres comptaient).
+      { cle: "longueur", question: "Longueur ?", options: ["90 mm", "100 mm", "110 mm", "120 mm"], ecrite: /\b\d{1,3}(?:[.,]\d)?\s*(mm|cm)\b/ },
     ],
   },
   {
@@ -154,6 +156,9 @@ const FAMILLES: readonly Famille[] = [
 /** La famille et les données qui manquent pour que la ligne soit précise. */
 export function precisionDeLigne(designation: string): PrecisionDeLigne {
   const texte = normalizeText(designation);
+  // Un accessoire n'est pas sa couverture (Greg, 13 décembre 2026 : « Sortie de ventilation pour ardoise 40/40 » demandait
+  // l'origine et le choix d'une ardoise) : seule la tête de la ligne dit la famille.
+  if (/^\s*(?:\d+\s+)?(?:sorties?|ventilations?|chatieres?|closoirs?|raccords?|abergements?|abouts?|velux|fenetres?)\b/.test(texte)) return { famille: null, precise: true, questions: [] };
   const famille = FAMILLES.find((f) => f.mots.test(texte) && !(f.sauf?.test(texte) ?? false));
   if (!famille) return { famille: null, precise: true, questions: [] };
   const questions = famille.donnees.filter((d) => !d.ecrite.test(texte)).map(({ cle, question, options }) => ({ cle, question, options }));

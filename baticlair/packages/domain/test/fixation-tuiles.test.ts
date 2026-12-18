@@ -21,7 +21,9 @@ describe("la fixation des tuiles", () => {
 
   it("Côtes-d'Armor (vent 3) : sans écran plus de fixations qu'avec écran ; égout et rives toujours fixés", () => {
     const base = (ecran: string): Record<string, EngineAnswer> => {
-      const a: Record<string, EngineAnswer> = { [SUGGESTIONS_KEY]: CASE };
+      // Greg, 12 décembre 2026 (milieu de la fiche) : avec ou sans écran, la commande fait 2 boîtes de 400 ; la règle des 3 %
+      // ne pose donc plus la question : l'écran est dit ici, comme au devis.
+      const a: Record<string, EngineAnswer> = { [SUGGESTIONS_KEY]: CASE, "param:ecran_sous_toiture": { value: ecran, unit: "u" } };
       let e = lire(a, "3");
       for (let i = 0; i < 4; i++) {
         for (const q of e.questions) {

@@ -1,6 +1,7 @@
-import { PROMO_FONDATEUR } from "./stripe.port.js";
+import type { CodesFondateursService } from "./codes-fondateurs.service.js";
 import { randomBytes } from "node:crypto";
 import {
+  PRIX_LANCEMENT_PRO_HT,
   TARIFS,
   BANDEAU_MODE_TEST,
   EMETTEUR_FACTURES,
@@ -109,6 +110,12 @@ export class AbonnementService {
     private readonly stripe: StripeClient | null,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /** Les codes fondateurs à usage unique (10 décembre 2026) ; sans branchement, aucun code n'est accepté. */
+  private codes: CodesFondateursService | null = null;
+  brancherCodes(c: CodesFondateursService): void {
+    this.codes = c;
+  }
 
   /** Greg, 14 novembre 2026 : un paiement refusé prévient l'admin (adresse d'alerte). Sans branchement : rien. */
   private alerte: (message: string) => void = () => undefined;
@@ -274,7 +281,7 @@ export class AbonnementService {
 
   /** Ce que l'écran « Mon abonnement », le bandeau et le paywall montrent. */
   async vue(tenant: TenantContext, maintenant = this.now()) {
-    const [etat, reglages, p] = await Promise.all([this.etat(tenant.companyId, maintenant), this.reglages(), this.paiement(tenant.companyId)]);
+    const [etat, reglages, p, offert] = await Promise.all([this.etat(tenant.companyId, maintenant), this.reglages(), this.paiement(tenant.companyId), this.codes?.offertPour(tenant.companyId, maintenant) ?? null]);
     const ecart = this.actif ? await this.ecart(tenant.companyId).catch(() => null) : null;
     const gratuit = this.actif && (etat.acces === "essai" || etat.acces === "bloque") && (await this.sansEssai());
     const formule: Formule = p.formule ?? "pro";
@@ -300,6 +307,8 @@ export class AbonnementService {
       tarif: tarifAbonne,
       /** Un abonné au prix de lancement lit que son prix est garanti tant qu'il reste abonné. */
       garantie: abonne && formule === "pro" && tarifAbonne === "lancement" ? PHRASE_PRIX_GARANTI : null,
+      /** Un code fondateur (10 décembre 2026) : « Offert jusqu'au 10/03/2027, puis 19,90 € HT/mois ». */
+      offert: offert ? { jusquau: offert.jusquau.toISOString(), phrase: `Offert jusqu'au ${dateFr(offert.jusquau)}, puis ${PRIX_LANCEMENT_PRO_HT.toFixed(2).replace(".", ",")} € HT/mois` } : null,
       /** L'offre de lancement est-elle en cours (pour un nouvel abonnement) ? */
       offreLancement: reglages.offreLancement,
       periode: periodicite === "annuel" ? "par an" : "par mois",
@@ -336,9 +345,15 @@ export class AbonnementService {
   // ---------------------------------------------------------------- le paiement
 
   /** « Je continue » : la page de paiement (simulée, ou Stripe Checkout) de la formule choisie. */
-  async commencerPaiement(tenant: TenantContext, formule: Formule = "pro", periodicite: Periodicite = "mensuel", avecCode = false, retour: RetourPaiement = "abonnement"): Promise<{ url: string }> {
+  async commencerPaiement(tenant: TenantContext, formule: Formule = "pro", periodicite: Periodicite = "mensuel", code: string | null = null, retour: RetourPaiement = "abonnement"): Promise<{ url: string }> {
     assertCanWrite(tenant);
     if (!this.actif) throw notFound("Route");
+    // CODE FONDATEUR (10 décembre 2026) : Pro au mois, au prix de lancement garanti, quel que soit l'interrupteur de l'offre.
+    const fondateur = code ? await (this.codes ?? { pourPaiement: async () => { throw validationFailed("Unknown code", { reason: "code_inconnu" }); } }).pourPaiement(tenant.companyId, code) : null;
+    if (fondateur) {
+      formule = "pro";
+      periodicite = "mensuel";
+    }
     const web = this.config.webAppUrl.replace(/\/$/, "");
     await this.refuserSiDejaAbonne(tenant.companyId);
     // Depuis le panneau « Publier » de « Mon site » : le retour y ramène, et le site se publie dès que l'abonnement est actif.
@@ -348,7 +363,7 @@ export class AbonnementService {
     // Pro Max masqué au lancement (Greg, 28 novembre 2026) : il ne se vend pas tant qu'il n'est pas proposé.
     if (formule === "promax" && !this.config.abonnement.proMaxPropose) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant. Choisis Pro." });
     // Le tarif d'un NOUVEL abonnement Pro : celui de l'offre en cours, lu au moment du paiement (l'interrupteur de l'admin).
-    const tarif: TarifPro | undefined = formule === "pro" ? tarifEnCours(await this.reglages()) : undefined;
+    const tarif: TarifPro | undefined = fondateur ? "lancement" : formule === "pro" ? tarifEnCours(await this.reglages()) : undefined;
     if (this.config.abonnement.paiement === "stripe") {
       // Les prix Pro et Pro Max ne sont pas encore créés chez Stripe (site de test) : rien n'est demandé, la phrase le dit.
       if (!this.stripe) throw validationFailed("Stripe prices not configured", { reason: "paiement_indisponible", phrase: "Le paiement n'est pas encore ouvert. Reviens un peu plus tard." });
@@ -357,12 +372,19 @@ export class AbonnementService {
       // Pendant l'offre, jamais le prix normal facturé à la place : sans le prix de lancement chez Stripe, rien n'est demandé.
       if (tarif === "lancement" && this.stripe.lancementDisponible && !this.stripe.lancementDisponible(periodicite)) throw validationFailed("Launch price not configured", { reason: "paiement_indisponible", phrase: "Le paiement n'est pas encore ouvert. Reviens un peu plus tard." });
       const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
-      const s = await this.stripe.checkout({ companyId: tenant.companyId, customerId: a?.stripeCustomerId ?? null, email: await this.emailDe(tenant.companyId), formule, periodicite, ...(tarif ? { tarif } : {}), avecCode, succes, annulation });
+      const s = await this.stripe.checkout({ companyId: tenant.companyId, customerId: a?.stripeCustomerId ?? null, email: await this.emailDe(tenant.companyId), formule, periodicite, ...(tarif ? { tarif } : {}), ...(fondateur?.stripePromoId ? { codeFondateur: { code: fondateur.code, stripePromoId: fondateur.stripePromoId } } : {}), succes, annulation });
       return { url: s.url };
     }
     const session = `sim_${randomBytes(12).toString("hex")}`;
-    await this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "session", source: "simule", refExterne: session, donnees: { formule, periodicite, retour, ...(tarif ? { tarif } : {}) } } });
+    await this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "session", source: "simule", refExterne: session, donnees: { formule, periodicite, retour, ...(tarif ? { tarif } : {}), ...(fondateur ? { codeFondateur: fondateur.code } : {}) } } });
     return { url: `${web}/paiement-simule?session=${session}` };
+  }
+
+  /** Un code fondateur saisi : vérifié et réservé à ce compte (10 décembre 2026). */
+  async verifierCode(tenant: TenantContext, code: string): Promise<{ code: string; mois: number; phrase: string }> {
+    assertCanWrite(tenant);
+    if (!this.actif || !this.codes) throw notFound("Route");
+    return this.codes.verifier(tenant.companyId, code);
   }
 
   /**
@@ -396,8 +418,9 @@ export class AbonnementService {
     if (!this.actif || this.config.abonnement.paiement !== "simule") throw notFound("Route");
     const s = await this.prisma.evenementAbonnement.findUnique({ where: { refExterne: session } });
     if (!s || s.type !== "session" || s.companyId !== tenant.companyId) throw notFound("Session");
-    const d = s.donnees as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | null;
+    const d = s.donnees as { formule?: unknown; periodicite?: unknown; tarif?: unknown; codeFondateur?: unknown } | null;
     const formule: Formule = formuleEnregistree(d?.formule);
+    const codeFondateur = typeof d?.codeFondateur === "string" ? d.codeFondateur : null;
     const periodicite = periodiciteDe(d?.periodicite);
     const tarif: TarifPro | undefined = d?.tarif === "lancement" || d?.tarif === "normal" ? d.tarif : undefined;
     if (issue === "payer") {
@@ -408,6 +431,13 @@ export class AbonnementService {
         // Un double appui sur « Payer » de la MÊME session reste sans effet (une seule facture) ; seul un AUTRE paiement est refusé.
         const dejaPayee = await this.prisma.evenementAbonnement.findUnique({ where: { refExterne: `${session}:paye` }, select: { id: true } });
         if (!dejaPayee) await this.refuserSiDejaAbonne(tenant.companyId, maintenant);
+        // Un code fondateur : les mois offerts, sans facture ; la tâche planifiée prélève ensuite le prix de lancement.
+        const offertJusquau = codeFondateur && this.codes ? await this.codes.marquerUtilise(tenant.companyId, codeFondateur, maintenant) : null;
+        if (offertJusquau) {
+          await this.appliquer(tenant.companyId, { type: "actif", source: "simule", formule: "pro", periodicite: "mensuel", tarif: "lancement", ref: `${session}:paye`, periodeDebut: maintenant, periodeFin: offertJusquau }, maintenant);
+          await this.prisma.abonnement.update({ where: { companyId: tenant.companyId }, data: { codePromo: codeFondateur } });
+          return;
+        }
         await this.appliquer(tenant.companyId, { type: "actif", source: "simule", formule, periodicite, ...(tarif ? { tarif } : {}), ref: `${session}:paye`, periodeDebut: maintenant, periodeFin: finDePeriode(maintenant, formule, periodicite), facture: { ref: `${session}:paye` } }, maintenant);
       });
     } else {
@@ -647,6 +677,9 @@ export class AbonnementService {
         const f = md?.formule;
         const t = md?.tarif === "lancement" || md?.tarif === "normal" ? md.tarif : undefined;
         await this.appliquer(companyId, { type: "actif", source: "stripe", ref: evt.id, stripe, ...(estFormule(f) ? { formule: f } : {}), ...(estPeriodicite(md?.periodicite) ? { periodicite: md.periodicite } : {}), ...(t ? { tarif: t } : {}) });
+        // Un code fondateur (10 décembre 2026) : il est utilisé, par ce compte, pour de bon ; Stripe tient les mois offerts.
+        const codeFondateur = str((o.metadata as { codeFondateur?: unknown } | undefined)?.codeFondateur);
+        if (codeFondateur && this.codes) await this.codes.marquerUtilise(companyId, codeFondateur, date(o.created) ?? this.now());
         return { traite: true };
       }
       case "invoice.paid": {
@@ -660,6 +693,9 @@ export class AbonnementService {
         const tarif = this.stripe?.tarifDuPrix?.(prixDe(ligne)) ?? undefined;
         const ht = typeof o.subtotal === "number" ? o.subtotal : undefined;
         const ttc = typeof o.total === "number" ? o.total : undefined;
+        // Un mois offert par un code fondateur : Stripe envoie une facture à 0 €. L'accès suit la période ; rien n'est
+        // encaissé, donc aucune facture Mobiiz ni ligne de parrainage (10 décembre 2026).
+        const offert = ttc === 0 && (ht ?? 0) > 0;
         await this.appliquer(companyId, {
           type: o.billing_reason === "subscription_create" ? "actif" : o.billing_reason === "subscription_update" ? "passage_promax" : "renouvele",
           source: "stripe",
@@ -669,11 +705,10 @@ export class AbonnementService {
           ...(tarif ? { tarif } : {}),
           periodeDebut: date(ligne?.period?.start),
           periodeFin: date(ligne?.period?.end),
-          facture: { ref: str(o.id) ?? evt.id, ...(ht !== undefined ? { htCentimes: ht } : {}), ...(ttc !== undefined ? { ttcCentimes: ttc, ...(ht !== undefined ? { tvaCentimes: ttc - ht } : {}) } : {}) },
+          facture: offert ? null : { ref: str(o.id) ?? evt.id, ...(ht !== undefined ? { htCentimes: ht } : {}), ...(ttc !== undefined ? { ttcCentimes: ttc, ...(ht !== undefined ? { tvaCentimes: ttc - ht } : {}) } : {}) },
           stripe,
         });
-        await this.suivrePromo(companyId, stripe.subscriptionId).catch(() => undefined);
-        await this.noterPaiementParrainage(companyId, str(o.id) ?? evt.id);
+        if (!offert) await this.noterPaiementParrainage(companyId, str(o.id) ?? evt.id);
         return { traite: true };
       }
       case "invoice.payment_failed": {
@@ -715,30 +750,6 @@ export class AbonnementService {
       }
       default:
         return { traite: false };
-    }
-  }
-
-  /**
-   * LE CODE « FONDATEUR » (Greg, 14 puis 15 novembre 2026 : Pro seulement) : à chaque facture payée, on regarde les coupons de l'abonnement chez
-   * Stripe. Le coupon des 6 mois offerts est là : le code est noté sur l'abonnement (l'admin voit qui l'utilise). Il n'y est
-   * plus et le code avait été utilisé : la remise à vie est posée, une seule fois. Sans Stripe, ou en cas d'erreur : rien.
-   */
-  private async suivrePromo(companyId: string, subscriptionId: string | null): Promise<void> {
-    if (!this.stripe?.couponsDe) return;
-    const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { codePromo: true, stripeSubscriptionId: true, formule: true } });
-    const abo = subscriptionId ?? a?.stripeSubscriptionId ?? null;
-    if (!a || !abo) return;
-    // Greg, 15 novembre 2026 : 6 mois de Pro offerts, puis 30 % à vie SUR LE PRO SEULEMENT. Un abonné Pro Max n'a ni l'un
-    // ni l'autre : le code n'est pas noté et la remise à vie n'est jamais posée.
-    if (formuleEnregistree(a.formule) !== "pro") return;
-    const coupons = await this.stripe.couponsDe(abo);
-    if (coupons.includes(PROMO_FONDATEUR.offert) || coupons.includes(PROMO_FONDATEUR.aVie)) {
-      if (a.codePromo !== PROMO_FONDATEUR.code) await this.prisma.abonnement.update({ where: { companyId }, data: { codePromo: PROMO_FONDATEUR.code } });
-      return;
-    }
-    if (a.codePromo === PROMO_FONDATEUR.code && coupons.length === 0 && this.stripe.appliquerCoupon) {
-      await this.stripe.appliquerCoupon(abo, PROMO_FONDATEUR.aVie);
-      await this.prisma.evenementAbonnement.create({ data: { companyId, type: "promo_a_vie", source: "stripe", refExterne: `promo-a-vie:${abo}` } }).catch(() => undefined);
     }
   }
 

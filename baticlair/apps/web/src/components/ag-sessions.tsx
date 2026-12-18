@@ -24,11 +24,11 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
   const s = b.session;
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
-  async function geste(chemin: string, ok: string) {
+  async function geste(chemin: string, ok: string, body?: unknown) {
     setPending(true);
     setMsg(null);
     try {
-      await api(`/v1/ag/besoins/${b.id}/${chemin}`, { method: "POST" });
+      await api(`/v1/ag/besoins/${b.id}/${chemin}`, { method: "POST", ...(body === undefined ? {} : { body }) });
       onChange(await api<BesoinV1>(`/v1/ag/besoins/${b.id}`));
       setMsg({ ok: true, texte: ok });
     } catch (e) {
@@ -47,7 +47,10 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
         </p>
         <DetailOffre offre={s.offre.offre} />
         <div className="flex flex-col gap-1 rounded-xl bg-ground p-3">
-          <p className="text-[16px] font-bold">{s.offre.negoce.nom}</p>
+          <p className="text-[16px] font-bold">
+            {s.offre.negoce.nom}
+            {s.offre.negoce.ville && !s.masque ? <span className="font-semibold text-muted"> · {s.offre.negoce.ville}</span> : null}
+          </p>
           {s.masque ? (
             <p className="text-[15px]">
               Le nom et les coordonnées du négoce sont réservés à Pro. <Link href="/abonnement" className="font-semibold underline underline-offset-4">Voir Pro</Link>
@@ -68,8 +71,25 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
             Ta référence Mobiiz, à donner au négoce : <strong className="font-mono tracking-wide">{s.offre.referenceMobiiz}</strong>
           </p>
           {s.offre.livraison.conditions ? <p className="text-[14px] text-muted">Livraison : {s.offre.livraison.conditions}</p> : null}
-          {s.offre.livraison.retraitPossible ? <p className="text-[14px] text-muted">Retrait au dépôt possible.</p> : null}
         </div>
+        {/* « JE VIENS CHERCHER AU DÉPÔT » (Greg, 12 décembre 2026) : maintenant que le négoce est connu, l'artisan peut
+            retirer au dépôt ; la livraison sort de son offre et le négoce est prévenu. Possible jusqu'à la commande. */}
+        {s.retraitDepot ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+            <p role="status" className="text-[15px] font-semibold">
+              Tu viens chercher au dépôt{s.offre.negoce.ville ? ` à ${s.offre.negoce.ville}` : ""}. Le négoce est prévenu : la livraison est retirée de ta facture.
+            </p>
+            {s.peutChoisirDepot ? (
+              <button type="button" disabled={pending} onClick={() => void geste("depot", "C'est noté : tu seras livré. Le négoce est prévenu.", { depot: false })} className="min-h-11 self-start text-[15px] font-semibold underline underline-offset-4">
+                Finalement, je veux être livré
+              </button>
+            ) : null}
+          </div>
+        ) : s.peutChoisirDepot ? (
+          <Button variant="secondary" pending={pending} className="w-full" onClick={() => void geste("depot", "C'est noté : le négoce retire la livraison de ta facture.", { depot: true })}>
+            Je viens chercher au dépôt
+          </Button>
+        ) : null}
         <Note>Tu passes commande directement au négoce, sur ton compte. Mobiiz ne vend rien et n&apos;encaisse rien.</Note>
         {s.offre.comparatives.length ? (
           <div className="flex flex-col gap-2">

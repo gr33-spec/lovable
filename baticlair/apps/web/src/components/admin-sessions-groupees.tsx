@@ -469,6 +469,7 @@ function OngletSessions() {
       <p className="text-[15px] text-muted">
         {st.sessions} session{st.sessions > 1 ? "s" : ""} close{st.sessions > 1 ? "s" : ""} · {st.transmises} transmise{st.transmises > 1 ? "s" : ""} · {st.offres} offre{st.offres > 1 ? "s" : ""} de négoces · {st.besoinsAvecOffre} offre{st.besoinsAvecOffre > 1 ? "s" : ""} reçue{st.besoinsAvecOffre > 1 ? "s" : ""} par les artisans · {st.commandesDeclarees} « J&apos;ai commandé »
       </p>
+      <EnvoyerLesAlertes />
       {aExaminer.length ? <p className="rounded-xl border border-line bg-surface p-3 text-[15px] font-bold">{aExaminer.length} session{aExaminer.length > 1 ? "s" : ""} avec une offre à examiner</p> : null}
       {data.sessions.length === 0 ? <p className="text-[15px] text-muted">Aucune session pour l&apos;instant : la première s&apos;ouvre au premier besoin d&apos;une famille active.</p> : null}
       <ul className="flex flex-col gap-3">
@@ -488,6 +489,41 @@ function OngletSessions() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : sur le site de test, les tâches planifiées ne tournent pas. Ce bouton fait
+ * la tâche du matin : annonces d'ouverture, rappels 48 h, distribution de ce qui attend, e-mail « Ton groupé du jour ».
+ * Refusé en production (comme « Clôturer la session maintenant »).
+ */
+function EnvoyerLesAlertes() {
+  const [pending, setPending] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
+  async function envoyer() {
+    if (!window.confirm("Envoyer les alertes du groupé maintenant (essai) ? Les heures calmes restent respectées.")) return;
+    setPending(true);
+    setMsg(null);
+    try {
+      const r = await api<{ ouvertures: number; rappels: number; parties: number; emails: number }>("/v1/admin/ag/sessions/alertes/maintenant", { method: "POST" });
+      setMsg({ ok: true, texte: `${r.parties} alerte${r.parties > 1 ? "s" : ""} envoyée${r.parties > 1 ? "s" : ""} · ${r.emails} e-mail${r.emails > 1 ? "s" : ""} « Ton groupé du jour »` });
+    } catch (e) {
+      setMsg({ ok: false, texte: messageErreur(e) });
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <Button variant="secondary" pending={pending} className="self-start" onClick={() => void envoyer()}>
+        Envoyer les alertes du groupé maintenant (essai)
+      </Button>
+      {msg ? (
+        <p role={msg.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${msg.ok ? "text-ok" : "text-danger"}`}>
+          {msg.texte}
+        </p>
+      ) : null}
     </div>
   );
 }

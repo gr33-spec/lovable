@@ -1,8 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { devices, expect, test, type Locator, type Page } from "@playwright/test";
 import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
+
+/** Le titre de la landing (Greg, 12 décembre 2026 : les achats groupés d'abord). */
+const HERO_LANDING = "Groupe tes achats entre artisans. Achète au prix des gros.";
 
 test.beforeEach(async ({ page }) => {
   await confirmerAnalyseDoffice(page);
@@ -42,19 +45,28 @@ const PNG_1PX = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+/** Captures pour le compte rendu (`UX_CAPTURES=<dossier>`) ; rien sans la variable. */
+async function captureUx(page: Page, nom: string) {
+  const dossier = process.env.UX_CAPTURES;
+  if (!dossier) return;
+  fs.mkdirSync(dossier, { recursive: true });
+  await page.screenshot({ path: path.join(dossier, `${test.info().project.name}-${nom}.png`) });
+}
+
 async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await page.goto("/");
   // Sans session : la page publique, puis « Créer un compte » mène à l'inscription.
   // Landing « niveau studio » (Greg, 26 octobre 2026) : l'accroche.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Compare les négoces\. Achète tes matériaux au bon prix\.$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(HERO_LANDING);
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site, jamais vercel.app.
   const html = await (await page.request.get("/")).text();
   expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
-  // RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : « Commencer gratuitement » mène à la carte (`/commencer`, son
-  // parcours a sa série, `onboarding.spec.ts`) ; ces parcours gardent l'inscription complète, toujours servie à `/inscription`.
-  await page.getByRole("link", { name: "Commencer gratuitement" }).first().click();
+  // RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : le bouton de la landing (« Essayer gratuitement » depuis le
+  // 12 décembre 2026) mène à la carte (`/commencer`, son parcours a sa série, `onboarding.spec.ts`) ; ces parcours gardent
+  // l'inscription complète, toujours servie à `/inscription`.
+  await page.getByRole("link", { name: "Essayer gratuitement" }).first().click();
   await expect(page).toHaveURL(/\/commencer/);
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   // Seule question métier : un appui (ici un couvreur).
@@ -158,9 +170,10 @@ async function menuArtisan(page: Page, entree: string) {
     await page.getByRole("button", { name: entree }).click();
     return;
   }
+  // Greg, 14 décembre 2026 : « Mes négoces » revient dans le menu (ses fournisseurs : ajouter, modifier, retirer).
   if (entree === "Mes négoces") {
-    await page.goto("/chantiers?vue=suivi");
-    await page.getByRole("navigation", { name: "Autour de mes quantitatifs" }).getByRole("link", { name: "Mes négoces" }).click();
+    await page.getByRole("button", { name: "Mon menu" }).click();
+    await page.getByRole("menuitem", { name: /^Mes négoces/ }).click();
     return;
   }
   const nom = entree === "Mon compte" ? "Profil et paramètres" : entree === "Mon abonnement" ? "Abonnement, factures et reçus" : entree;
@@ -205,19 +218,33 @@ async function passQuestions(page: Page) {
   await expect(list).toBeVisible({ timeout: 60_000 });
 }
 
+/**
+ * Le départ d'un nouveau quantitatif sur l'accueil d'un nouvel artisan : sur ordinateur la grande carte « Nouveau
+ * quantitatif » ; sur téléphone (accueil allégé, Greg, 11 décembre 2026), « Fais ton premier quantitatif » et « Commencer ».
+ */
+function departQuantitatif(page: Page) {
+  return (page.viewportSize()?.width ?? 1280) < 1024
+    ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })
+    : page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" });
+}
+
 test("un artisan crée son compte et son premier chantier depuis le +", async ({ page }) => {
   await signUp(page);
   // En haut à gauche, le logo Mobiiz, plus le nom de l'entreprise (Greg, 9 décembre 2026) ; sur ordinateur, il est dans
   // la colonne de gauche.
   await expect(page.getByRole("img", { name: "Mobiiz" }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(departQuantitatif(page)).toBeVisible();
 
   // Le « + » : un nouveau chantier = déposer un fichier, rien d'autre à remplir (§48).
   // Recentrage (25 octobre 2026) : plus de « + » au centre de la barre ; le gros bouton « Nouveau chantier » de l'accueil.
   await page.goto("/");
-  await page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }).click();
+  await departQuantitatif(page).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
-  await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
+  // Ancien supprimé (Greg, 13 décembre 2026) : la carte « Mobiiz m'aide » ; l'assistant s'ouvre par son adresse (et par
+  // « Déposer mon devis » ou « À la voix »).
+  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toHaveCount(0);
+  await page.evaluate(() => location.replace("/chantiers/nouveau?mode=assistant"));
+  await expect(page).toHaveURL(/mode=assistant$/);
   // Deux parcours reliés (Greg, 7 novembre 2026) : une conversation ; le « + » ouvre « Ajouter » (photo, document,
   // catalogue), avec l'information de l'analyse en une phrase et son détail dans une fenêtre.
   await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
@@ -646,31 +673,27 @@ test("un couvreur fait préparer sa liste de matériaux par l'IA, la corrige et 
   // § 41.4 et §50.7 : la ligne s'ouvre d'un tap, et un tap sur son nom le réécrit, sur le document même.
   await closeOpenLine(page);
   await page.getByRole("button", { name: "Modifier : Tuile romane canal rouge 12,5 u/m²" }).click();
-  await page.getByRole("button", { name: "Modifier le nom : Tuile romane canal rouge 12,5 u/m²" }).click();
+  // Greg, 13 décembre 2026 : la fiche a le nom, la quantité, l'unité en boutons et UN « Enregistrer ».
   await page.getByLabel("Nom : Tuile romane canal rouge 12,5 u/m²").fill("Tuile romane canal rouge 12,5 u/m² Toit principal");
-  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   // Une ligne réécrite repasse par « C'est bon » (ligne modifiée = à confirmer), puis la carte la montre sous son nouveau nom.
   await confirmDoubts(page);
   await expect(page.getByRole("button", { name: /^(Modifier|Fermer) : Tuile romane canal rouge 12,5 u\/m² Toit principal$/ })).toBeVisible();
 
-  // Un croquis sur la ligne (couvertine, habillage…) : la ligne ouverte permet de joindre une photo ; elle reste sous
-  // l'article, et se retire d'un appui.
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : plus de croquis ni de « précision » dans la fiche d'une ligne.
   const tuile = "Tuile romane canal rouge 12,5 u/m² Toit principal";
-  const tuileOpen = page.getByRole("button", { name: `Modifier : ${tuile}` });
-  if (await tuileOpen.isVisible()) await tuileOpen.click();
-  await page.getByLabel(`Joindre un croquis : ${tuile}`).setInputFiles({ name: "rive.png", mimeType: "image/png", buffer: PNG_1PX });
-  const joints = page.getByRole("list", { name: `Croquis joints : ${tuile}` });
-  await expect(joints.getByText("rive.png")).toBeVisible();
-  await joints.getByRole("button", { name: "Retirer le croquis rive.png" }).click();
-  await expect(joints).toHaveCount(0);
-  await page.getByRole("button", { name: `Fermer : ${tuile}` }).click();
+  await page.getByRole("button", { name: `Modifier la ligne : ${tuile}` }).click();
+  await expect(page.getByLabel(`Joindre un croquis : ${tuile}`)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: new RegExp(`précision : ${tuile}`) })).toHaveCount(0);
+  await page.getByRole("button", { name: `Fermer la fiche : ${tuile}` }).click();
 
   // §50.3 : « Ajouter un article », en petit sous le bouton d'envoi ; l'article se retire depuis sa fiche, sans message flottant.
   await page.getByRole("button", { name: "Ajouter un article" }).click();
-  await page.getByLabel("Désignation").fill("Closoir ventilé");
-  await page.getByLabel("Quantité").fill("12");
-  await page.getByLabel("Unité").fill("ml");
-  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : Article, Quantité, l'unité en boutons, « Enregistrer ».
+  await page.getByLabel("Article", { exact: true }).fill("Closoir ventilé");
+  await page.getByLabel("Quantité", { exact: true }).fill("12");
+  await page.getByRole("radiogroup", { name: "Unité", exact: true }).getByRole("radio", { name: "ml" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   // Le nom court du comptoir (« Closoir ») : la carte le dit tel qu'on le demande.
   const closoir = liste.getByRole("button", { name: /^Modifier : Closoir/ });
   await expect(closoir).toBeVisible();
@@ -698,10 +721,11 @@ test("un couvreur fait préparer sa liste de matériaux par l'IA, la corrige et 
   await expect(page.getByRole("button", { name: "Demander les prix à mes négoces" })).toHaveCount(1);
 
   // Une ligne se corrige encore après validation, d'un tap sur la ligne puis le plus : la liste est à valider à nouveau.
-  await page.getByRole("button", { name: `Modifier : ${tuile}` }).click();
-  await page.getByRole("button", { name: `Plus : ${tuile}` }).click();
-  // Le plus part une seconde après le dernier appui (une seule correction au journal).
-  await page.waitForTimeout(1300);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : la quantité se tape dans la fiche, puis UN « Enregistrer ».
+  await page.getByRole("button", { name: `Modifier la ligne : ${tuile}` }).click();
+  const qte = page.getByLabel(`Quantité : ${tuile}`);
+  await qte.fill(String(Number((await qte.inputValue()).replace(/\s/g, "").replace(",", ".")) + 1));
+  await page.getByRole("group", { name: `Ligne ouverte : ${tuile}` }).getByRole("button", { name: "Enregistrer", exact: true }).click();
   await settle(page);
   await confirmDoubts(page);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
@@ -718,9 +742,9 @@ test("plusieurs articles ajoutés à la main, sans unité : gardés tels qu'écr
   // L'artisan ajoute trois articles d'un autre métier, sans unité (comme sur un devis de pisciniste), par « Ajouter un article ».
   for (const [designation, quantity] of [["Skimmer pour piscine liner", "1"], ["Buse de refoulement", "2"], ["Prise balai", "1"]]) {
     await page.getByRole("button", { name: "Ajouter un article" }).click();
-    await page.getByLabel("Désignation").fill(designation!);
-    await page.getByLabel("Quantité").fill(quantity!);
-    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await page.getByLabel("Article", { exact: true }).fill(designation!);
+    await page.getByLabel("Quantité", { exact: true }).fill(quantity!);
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
     await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible();
   }
   // §51.5 : une ligne écrite par l'artisan est une fourniture telle qu'écrite, sans décision ni carte orange ; rien n'est inventé.
@@ -752,7 +776,8 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await expect(page.getByText(/Comparer les offres|offres reçues|on avance/)).toHaveCount(0);
   // Recentrage (Greg, 25 octobre 2026, maquette) : l'accueil dit « Bonjour », le gros « Nouveau chantier », puis les
   // chantiers ; plus de bloc de la commande du mois (il vit dans l'onglet Regroupements).
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : plus de grande carte, le « + » suffit.
+  if (test.info().project.name !== "telephone") await expect(departQuantitatif(page)).toHaveAttribute("href", "/chantiers/nouveau");
   await expect(page.getByRole("region", { name: /^Commande d/ })).toHaveCount(0);
 
   // RÈGLE CHANGÉE (Greg, 14 novembre 2026, recette B2 et B3) : plus de limite de chantiers ni d'écran « Ton essai est
@@ -904,17 +929,23 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(page.getByText(/à la voix/i)).toHaveCount(0);
   // Un tap ouvre la ligne ; « Retirer de la liste » (ou le glissement à gauche) la retire.
   const ardoises = list.getByRole("listitem").filter({ hasText: /Ardoises naturelles/ }).first();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await captureUx(page, "01-liste");
+  // Ancien supprimé (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » et la phrase sous le titre.
+  await expect(page.getByText(/^Quantités à vérifier/)).toHaveCount(0);
+  await expect(page.getByText("C'est ce que reçoit le négoce.")).toHaveCount(0);
   await ardoises.getByRole("button", { name: /^Modifier : Ardoises naturelles/ }).click();
+  await page.waitForTimeout(400);
+  await captureUx(page, "02-ligne-ouverte");
   await ardoises.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ })).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
   // Un tap sur le nom le corrige (« gouttière zinc demi-ronde rouge ») ; la quantité ne bouge pas.
   const gouttiere = list.getByRole("listitem").filter({ hasText: /Gouttière zinc demi-ronde/ }).first();
   await gouttiere.getByRole("button", { name: /^Modifier : Gouttière zinc demi-ronde/ }).click();
-  await gouttiere.getByRole("button", { name: /^Modifier le nom : / }).click();
-  // La feuille du crayon a aussi les cases du calcul (Greg, 22 novembre 2026) : la case du nom.
+  // La feuille du crayon : le nom, la quantité, l'unité, puis « Enregistrer » (Greg, 13 décembre 2026).
   await gouttiere.getByRole("textbox", { name: /^Nom : / }).fill("Gouttière zinc demi-ronde rouge");
-  await gouttiere.getByRole("button", { name: "OK" }).click();
+  await gouttiere.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(list.getByRole("button", { name: /^(Modifier|Fermer) : Gouttière zinc demi-ronde rouge/ })).toBeVisible();
   // §50.5 : la quantité reste celle du calcul, en unité commandable. Règle changée (Greg, 21 novembre 2026) : 30 mm par
   // jonction soudée d'une gouttière zinc ; 20 ml font 6 longueurs de 4 m (avant : 5).
@@ -1043,22 +1074,26 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   await passQuestions(page);
   await openList(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
-  // ANCIEN SUPPRIMÉ : sous la ligne fermée, plus de « Voir le calcul », de bulle, de « Calculé » ni de − / +.
-  await expect(list.getByRole("button", { name: /^Voir le calcul : / })).toHaveCount(0);
+  // Sous la ligne fermée : plus de bulle, de « Calculé » ni de − / +. RÈGLE CHANGÉE (Greg, 14 décembre 2026) : la flèche
+  // « Voir le calcul » revient, FERMÉE par défaut (le détail ne se lit qu'en la touchant).
+  for (const f of await list.getByRole("button", { name: /^Voir le calcul : / }).all()) await expect(f).toHaveAttribute("aria-expanded", "false");
   await expect(list.getByText("Touche la flèche pour voir le calcul")).toHaveCount(0);
   await expect(list.getByText("Calculé", { exact: true })).toHaveCount(0);
   const crayon = list.getByRole("button", { name: /^Modifier la ligne : Ardoise/ }).first();
   const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
   const ligne = list.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Modifier la ligne : ${nom}` }) });
-  // Compacte : une ligne verte tient en peu de hauteur (nom, quantité, crayon).
-  expect((await ligne.boundingBox())!.height).toBeLessThan(120);
+  // Compacte : la ligne tient en peu de hauteur (nom, quantité, crayon ; l'ⓘ d'une valeur par défaut et, sur une ligne à
+  // préciser, le bouton « Préciser » de 44 px, Greg, 13 décembre 2026 ; la flèche fermée « Voir le calcul », 14 décembre).
+  expect((await ligne.boundingBox())!.height).toBeLessThan(210);
   const avant = await ligne.innerText();
   // Le crayon : la feuille du bas, le nom, l'origine, la quantité (− / +), « Calcul proposé », « Enregistrer ».
   await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
   // Check UX, point 2 (Greg, 8 décembre 2026) : une ligne qui attend une réponse a sa question pour titre ; sinon
-  // « Modifier la quantité ».
-  await expect(feuille.getByRole("heading", { level: 3 }).first()).toHaveText(/^(Modifier la quantité|.+\?)$/);
+  // le nom de la ligne (proposition 02, Greg, 11 décembre 2026 ; avant : « Modifier la quantité »).
+  const titre = feuille.getByRole("heading", { level: 3 }).first();
+  await expect(titre).not.toHaveText("Modifier la quantité");
+  await expect(titre).toHaveText(new RegExp(`(\\?$|^${nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$)`));
   // La précision du calcul, sous le nom, dans la ligne ouverte.
   await expect(feuille.getByText(/ardoises\/m²/).first()).toBeVisible();
   await expect(feuille.getByRole("heading", { name: "Calcul proposé" })).toBeVisible();
@@ -1106,7 +1141,9 @@ test("§49.8 : sur chaque ligne, un ✓ pour valider sans l'ouvrir, et un crayon
   await expect(ouverte).toHaveCount(0);
   await list.getByRole("button", { name: /^Modifier la ligne : / }).first().click();
   await expect(ouverte).toHaveCount(1);
-  await list.getByRole("button", { name: /^Fermer la ligne : / }).click();
+  // UNE SEULE CROIX (Greg, 13 décembre 2026) : celle de la fiche, qui ferme tout de suite.
+  await expect(page.getByRole("button", { name: /^Fermer la ligne : / })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Fermer la fiche : / }).click();
   await expect(ouverte).toHaveCount(0);
 });
 
@@ -1126,14 +1163,22 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   // L'aperçu : l'objet et le mail mot pour mot, et le PDF joint qui s'ouvre dans BatiClair. Rien ne part.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  // Greg, 5 décembre 2026 (point 6) : le PDF en grand d'abord, l'e-mail se déplie dessous.
-  await expect(apercu.getByRole("region", { name: "Le PDF envoyé au négoce" }).getByRole("img", { name: "Page 1" })).toBeVisible({ timeout: 20_000 });
-  await expect(apercu.getByText("Objet :")).toHaveCount(0);
-  await apercu.getByRole("button", { name: "Voir l'e-mail envoyé" }).click();
-  await expect(apercu.getByText("Objet :")).toBeVisible();
+  // Greg, 12 décembre 2026 : deux onglets sous le titre, « L'e-mail » d'abord, puis « Le PDF » ; le contenu change sur place,
+  // à l'écran (avant : « Voir l'e-mail envoyé » l'ouvrait sous le PDF, hors de l'écran). Plus de « Voir l'e-mail » ni de « Voir le PDF ».
+  await expect(apercu.getByRole("button", { name: /^(Voir l'e-mail envoyé|Masquer l'e-mail|Voir le PDF)$/ })).toHaveCount(0);
+  const ongletMail = apercu.getByRole("tab", { name: "L'e-mail" });
+  await expect(ongletMail).toHaveAttribute("aria-selected", "true");
+  await expect(apercu.getByText("Objet :")).toBeInViewport();
   // Lot final, point 3 : l'objet est « Entreprise : demande de prix [famille], [commune] ».
   await expect(apercu.getByText(/: demande de prix/).first()).toBeVisible();
-  await apercu.getByRole("button", { name: "Voir le PDF" }).click();
+  await captureUx(page, "apercu-1-email");
+  await apercu.getByRole("tab", { name: "Le PDF" }).click();
+  await expect(apercu.getByText("Objet :")).toHaveCount(0);
+  await expect(apercu.getByRole("tabpanel", { name: "Le PDF" }).getByRole("img", { name: "Page 1" })).toBeInViewport({ timeout: 20_000 });
+  await captureUx(page, "apercu-2-pdf");
+  await expect(apercu.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeInViewport();
+  await expect(apercu.getByRole("button", { name: "Revenir à ma liste" })).toBeInViewport();
+  await apercu.getByRole("button", { name: "Ouvrir en plein écran" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });
   await expect(pdf.getByRole("button", { name: "Fermer le document" })).toBeVisible();
   // Le PDF est arrivé (le même générateur que celui du fournisseur) : il se télécharge.
@@ -1173,17 +1218,18 @@ test("§50.7 : les deux boutons du bas sont là même s'il reste des lignes oran
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(actions.getByRole("button", { name: "Aperçu" })).toBeInViewport();
   await expect(actions.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeInViewport();
-  // « Envoyer » : rien ne part, la phrase dit pourquoi et la première ligne orange vient à l'écran.
+  // « Envoyer » (RÈGLE CHANGÉE, Greg, 13 décembre 2026 : jamais un blocage) : Mobiiz dit ce qui n'est pas réglé, l'artisan
+  // choisit (« Les vérifier », « Tout est bon, envoyer », ou « Envoyer sans » pour un point non réglé). Avant : « Règle d'abord ».
   await actions.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   await expect(page.getByRole("dialog", { name: "À qui j'envoie ?" })).toHaveCount(0);
-  await expect(actions.getByRole("status")).toHaveText(/^Règle d'abord \d+ lignes? orange\.$/);
-  await expect(list.getByRole("listitem").filter({ has: page.getByRole("img", { name: "à vérifier" }) }).first()).toBeInViewport();
+  await expect(page.getByRole("alertdialog", { name: "Lignes à vérifier" }).or(page.getByRole("button", { name: "Envoyer sans" })).first()).toBeVisible();
+  await expect(page.getByText(/Règle d'abord/)).toHaveCount(0);
   // L'aperçu, lui, s'ouvre tout de suite : le mail et le PDF tels qu'ils partiraient.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  await apercu.getByRole("button", { name: "Voir l'e-mail envoyé" }).click();
   await expect(apercu.getByText("Objet :")).toBeVisible();
-  await apercu.getByRole("button", { name: "Voir le PDF" }).click();
+  await apercu.getByRole("tab", { name: "Le PDF" }).click();
+  await apercu.getByRole("button", { name: "Ouvrir en plein écran" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });
   await expect(pdf.getByRole("link", { name: "Télécharger" })).toBeVisible();
 });
@@ -1406,30 +1452,17 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   await lancerLeCalcul(page);
   // Le développé de la bande de ventilation n'est pas connu (« Je ne sais pas ») : « Combien de feuilles ? » revient d'abord.
   await revenirAuxFeuilles(page);
-  // « Il peut modifier ce choix pour une pièce dans le récapitulatif » : chaque pièce avec son choix (« Je façonne », la
-  // réponse donnée pour tout le devis) ; la rive passe « commandé façonné », l'autre pièce ne bouge pas.
-  const recap = page.getByRole("region", { name: "Récapitulatif" });
-  const pieces = recap.getByRole("list", { name: "Ton choix, pièce par pièce" });
-  await expect(pieces).toBeVisible({ timeout: 60_000 });
-  const rive = pieces.getByRole("group", { name: /^Bande de rive/ });
-  const ventilation = pieces.getByRole("group", { name: /^Bande de ventilation/ });
-  await expect(rive.getByRole("button", { name: /^Je façonne/ })).toHaveAttribute("aria-pressed", "true");
-  await rive.getByRole("button", { name: /^Je commande façonné/ }).click();
-  await expect(rive.getByRole("button", { name: /^Je commande façonné/ })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-  await expect(ventilation.getByRole("button", { name: /^Je façonne/ })).toHaveAttribute("aria-pressed", "true");
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus d'étape de réglages pièce par pièce ; le calcul part seul et la
+  // liste s'ouvre directement, le choix « Je façonne » fait une fois pour tout le devis (modifiable sur chaque ligne).
+  await expect(page.getByRole("list", { name: "Ton choix, pièce par pièce" })).toHaveCount(0);
   await voirMaListe(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(list).toBeVisible({ timeout: 60_000 });
-  // Plus de bulle flottante : une barre fine, collée en haut de l'écran quand on descend dans la liste.
-  // Point 2 (Greg, 28 octobre 2026) : « N lignes à vérifier », un bouton qui amène à la première ; rien d'autre.
-  const bar = list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ });
-  await expect(bar).toBeVisible();
-  // La rive, changée au récapitulatif, n'est plus en feuilles : elle part en longueurs façonnées, à son nom.
-  await expect(list.getByText(/^Feuilles .*rive/i)).toHaveCount(0);
-  await expect(list.getByText("Bande de rive zinc quartz dév. 200, Quartz-Zinc 0,65 mm", { exact: true }).first()).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
-  await expect.poll(async () => (await bar.boundingBox())?.y ?? 999).toBeLessThan(40);
-  expect((await bar.boundingBox())!.height).toBeLessThan(64);
+  await expect(page.getByRole("list", { name: "Ton choix, pièce par pièce" })).toHaveCount(0);
+  // Proposition 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré.
+  await expect(list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ })).toHaveCount(0);
+  // « Je façonne » pour tout le devis : les pièces pliées partent en feuilles de zinc.
+  await expect(list.getByText(/^Feuilles/).first()).toBeVisible();
   // Check UX, point 3 (Greg, 8 décembre 2026) : « N points à vérifier » et « Commencer », qui ouvre le premier point.
   await page.evaluate(() => window.scrollTo(0, 0));
   const suivi = page.getByRole("region", { name: "Suivi du chantier" });
@@ -1453,19 +1486,19 @@ test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans l
   const crayon = list.getByRole("button", { name: /^Modifier la ligne : Feuilles/ }).first();
   const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
   await crayon.click();
-  const reglage = page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByRole("group", { name: /^Quantité : Feuilles/ });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, point 5) : la quantité se tape dans la fiche, puis UN « Enregistrer ».
+  const reglage = page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByLabel(`Quantité : ${nom}`);
   await expect(reglage).toBeVisible();
-  const nombre = reglage.locator("[aria-live]");
-  const avant = Number((await nombre.innerText()).trim());
+  const avant = Number((await reglage.inputValue()).trim().replace(",", "."));
   expect(avant).toBeGreaterThan(0);
-  // Un toucher : une feuille de plus, gardée par le serveur (elle est encore là après avoir rechargé la page).
+  // Une feuille de plus, gardée par le serveur (elle est encore là après avoir rechargé la page).
   const garde = page.waitForResponse((r) => /\/v1\/quantitatifs\/[^/]+\/corrections/.test(r.url()) && r.request().method() === "POST");
-  await reglage.getByRole("button", { name: /^Plus : Feuilles/ }).click();
-  await expect(nombre).toHaveText(String(avant + 1));
+  await reglage.fill(String(avant + 1));
+  await page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByRole("button", { name: "Enregistrer", exact: true }).click();
   expect((await garde).status()).toBeLessThan(300);
   await page.reload();
   await page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: `Modifier la ligne : ${nom}` }).click();
-  await expect(page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByRole("group", { name: /^Quantité : Feuilles/ }).locator("[aria-live]")).toHaveText(String(avant + 1), { timeout: 30_000 });
+  await expect(page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByLabel(`Quantité : ${nom}`)).toHaveValue(String(avant + 1), { timeout: 30_000 });
 });
 
 test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases APRÈS les questions, juste avant le quantitatif ; coché, l'article entre dans la liste ; le reste n'existe pas", async ({ page }) => {
@@ -1491,8 +1524,9 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   // seulement s'il y a des liteaux (ce devis n'en a pas) : huit cases (avant : neuf). Puis (A-INTEGRER §3, 22 novembre 2026)
   // « Clous d'ardoise (égout, rives, faîtage) » : neuf cases, rangées par catégorie.
   // Greg, 5 décembre 2026 (réponse B, G2-r11 et D46-r26) : liteaux, contre-liteaux, écran sous-toiture et colliers de descente
-  // proposés aussi : treize cases.
-  await expect(cases).toHaveCount(13);
+  // proposés aussi : treize cases. Greg, 12 décembre 2026 : les cuvettes (« jambons ») en tête de descente : quatorze.
+  await expect(cases).toHaveCount(14);
+  if (process.env.CAPTURES_SORTIE) await page.screenshot({ path: path.join(process.env.CAPTURES_SORTIE, "d4-suggestions.png") });
   await expect(carte.getByRole("checkbox", { name: "Clous d'ardoise (égout, rives, faîtage)" })).not.toBeChecked();
   await expect(carte.getByText("Fixations", { exact: true })).toBeVisible();
   await expect(carte.getByRole("checkbox", { name: /pointes/i })).toHaveCount(0);
@@ -1501,8 +1535,8 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   // sortie de toit au devis ; plus de limite de nombre (skill du fondateur) : les vis restent proposées.
   await expect(carte.getByRole("checkbox", { name: SORTIE_DE_VENTILATION, exact: true })).not.toBeChecked();
   await expect(carte.getByRole("checkbox", { name: /^Vis inox/ })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Naissances de gouttière" })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Talons de gouttière (si tu ne les fabriques pas)" })).not.toBeChecked();
+  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).not.toBeChecked();
+  await expect(carte.getByRole("checkbox", { name: "Talons (fonds) de gouttière, 2 par tronçon" })).not.toBeChecked();
   await expect(carte.getByRole("checkbox", { name: "Angles de gouttière (si tu ne les fabriques pas)" })).not.toBeChecked();
   await expect(carte.getByRole("checkbox", { name: /crochet/i })).toHaveCount(0);
   // Tant que l'étape est ouverte : aucune question, et « Calculer ma liste » n'est pas encore proposé.
@@ -1517,8 +1551,8 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(carte.getByText("Rien de coché : ta liste reste telle que ton devis la dit.")).toBeVisible();
-  await lignes.filter({ hasText: "Naissances de gouttière" }).click();
-  await expect(carte.getByRole("checkbox", { name: "Naissances de gouttière" })).toBeChecked();
+  await lignes.filter({ hasText: "Naissances (une par descente)" }).click();
+  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).toBeChecked();
   await expect(carte.getByText("1 article sera ajouté à ta liste.")).toBeVisible();
   await carte.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(carte).toBeHidden({ timeout: 15_000 });
@@ -1559,7 +1593,7 @@ test("étape « Suggestions » sans question à poser (Greg, 18 novembre 2026) :
   // Aucune question, mais des oublis probables : la carte passe avant la liste.
   const carte = carteSuggestions(page);
   await expect(carte).toBeVisible({ timeout: 30_000 });
-  await expect(carte.getByRole("checkbox", { name: "Naissances de gouttière" })).toBeVisible();
+  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).toBeVisible();
   await expect(boutonsDeLaQuestion(page)).toHaveCount(0);
   await carte.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(carte).toBeHidden({ timeout: 15_000 });
@@ -1625,7 +1659,7 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
     // Les oranges en premier : jamais une orange après une verte.
     else expect(greenSeen, `orange après une verte (carte ${i + 1})`).toBe(false);
   }
-  await expect(list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/\d+ points? à vérifier/);
   // Nouveau cap (22 octobre) : un gros « + Ajouter » sous les cartes ; plus de petits liens sous l'envoi.
   await expect(list.getByRole("button", { name: "Ajouter un article" })).toHaveText("Ajouter un article");
   await expect(list.getByRole("navigation", { name: "Autres gestes sur la liste" })).toHaveCount(0);
@@ -1638,7 +1672,8 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
   await expect(list.getByRole("group", { name: /^Régler : / })).toHaveCount(0);
   const first = cards.first();
   await first.getByRole("button", { name: /^Modifier : / }).click();
-  await expect(first.getByRole("group", { name: /^Régler : / })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : la fiche d'une ligne : nom, quantité, unité, UN « Enregistrer », « Retirer ».
+  await expect(first.getByRole("button", { name: "Enregistrer", exact: true })).toBeVisible();
   await expect(first.getByRole("button", { name: "Retirer de la liste" })).toBeVisible();
   // Retour du fondateur (2026-10-11) : le bref est UN texte descriptif, en un bloc ; « Modifier » ouvre ses lignes, chacune
   // se corrige d'un tap, et le texte suit.
@@ -1662,7 +1697,17 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
   // « Demander les prix à mes négoces » ne montre plus d'aperçu : seulement « À qui j'envoie ? ».
   await confirmDoubts(page);
   await list.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : sans commune (ici, dite dans la discussion), un champ simple la demande d'abord.
+  // Greg, 13 décembre 2026 : jamais bloqué ; les lignes non vérifiées se gardent d'un toucher (« Tout est bon, envoyer »).
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  const aVerifier = page.getByRole("alertdialog", { name: "Lignes à vérifier" });
   const sheet = page.getByRole("dialog", { name: "À qui j'envoie ?" });
+  for (let i = 0; i < 6 && !(await sheet.isVisible()); i++) {
+    await expect(commune.or(aVerifier).or(sheet).or(page.getByRole("button", { name: "Envoyer sans" })).first()).toBeVisible();
+    if (await commune.isVisible()) await commune.getByRole("button", { name: "Envoyer sans commune" }).click();
+    else if (await aVerifier.isVisible()) await aVerifier.getByRole("button", { name: "Tout est bon, envoyer" }).click();
+    else if (await page.getByRole("button", { name: "Envoyer sans" }).isVisible()) await page.getByRole("button", { name: "Envoyer sans" }).click();
+  }
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("article", { name: "Demande de devis" })).toHaveCount(0);
   await expect(page.getByText("Ce que le fournisseur va recevoir", { exact: false })).toHaveCount(0);
@@ -1704,7 +1749,8 @@ test("§51.6 (2026-10-12) : chaque ligne orange ouverte montre sa question en pr
   await expect(list.getByText("Prêt à commander", { exact: true })).toHaveCount(0);
   await expect(list.getByText("À préciser : coche pour valider")).toHaveCount(0);
   await expect(list.getByRole("button", { name: /^(Valider|À préciser, ouvrir) : / }).first()).toBeVisible();
-  const cards = list.getByRole("list", { name: "Fournitures" }).locator(":scope > li");
+  // Les lignes à régler sont rangées dans « À valider avant l'envoi » (Greg, 5 décembre 2026) ou restent dans la liste.
+  const cards = list.getByRole("list", { name: /^(Fournitures|Points à valider)$/ }).locator(":scope > li");
   const oranges = cards.filter({ has: page.getByRole("img", { name: "à vérifier" }) });
   const n = await oranges.count();
   expect(n).toBeGreaterThan(0);
@@ -1753,8 +1799,9 @@ test("la discussion des questions tient dans l'écran (Greg, 16 novembre 2026) :
     }
     return null;
   });
-  // « Calculer ma liste » arrive DANS le fil, visible, au-dessus de la barre.
-  await expect(calculerMaListe(page)).toBeInViewport({ ratio: 1 });
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de « Calculer ma liste » ; tout répondu, le calcul part seul.
+  await expect(calculerMaListe(page)).toHaveCount(0);
+  await expect(page.getByText("Toutes tes réponses sont là : je calcule.").or(page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -1782,23 +1829,17 @@ test("e-mail pas encore confirmé (ami de Greg, 23 novembre 2026) : la vraie phr
   await expect(lecture.getByRole("button", { name: "Réessayer" })).toBeVisible();
 });
 
-test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit dans la barre (une pente de 38°)", async ({ page }) => {
+test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit dans la barre (une ardoise qui se nomme)", async ({ page }) => {
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
-  // La pente par défaut est sur la carte des habitudes (Greg, 6 décembre 2026) : « Modifier », puis « Autre » la fait poser.
-  await passerLaCarteDesHabitudes(page, "Pente du toit");
+  // La pente d'un toit d'ardoise n'est plus une question (Greg, 13 décembre 2026 : 4 questions au plus, ⓘ modifiable).
+  await passerLaCarteDesHabitudes(page);
   await repondreAuxQuestions(page, async (q, boutons) => {
-    // Retour du fondateur (2026-10-10) : une valeur à boutons a aussi « Autre », qui laisse écrire.
-    if (q === "Pente du toit ?") {
-      await boutons.getByRole("button", { name: "Autre", exact: true }).click();
-      await ecrireDansLaDiscussion(page, "38");
-      await expect(questions.getByText("Noté : 38°.")).toBeVisible();
-      return true;
-    }
+    expect(q).not.toBe("Pente du toit ?");
     // §51.4 : le façonnage a aussi « Autre ».
     if (/façonnes|plies|Pliage/i.test(q)) {
       await expect(boutons.getByRole("button", { name: "Autre", exact: true })).toHaveCount(1);
@@ -1831,28 +1872,30 @@ test("retour du fondateur (2026-10-12) : un refus du serveur se dit dans la disc
   let refuse = false;
   await page.route("**/reponses?**", async (route) => {
     const body = route.request().postDataJSON() as { reponses: { question: string }[] };
-    const n = body.reponses.findIndex((r) => r.question.includes("pente"));
+    const n = body.reponses.findIndex((r) => r.question.includes("rampant"));
     if (refuse || n < 0) return route.continue();
     refuse = true;
     await route.fulfill({ status: 400, json: { error: { code: "validation_failed", message: "Invalid request", supportId: "TEST-0001", retryable: false, details: [{ path: `reponses.${n}.valeur`, message: "Too big: expected string to have <=300 characters" }] } } });
   });
   let pente = 0;
-  await passerLaCarteDesHabitudes(page, "Pente du toit");
-  await repondreAuxQuestions(page, async (q, boutons) => {
-    if (q !== "Pente du toit ?") return /façonnes|plies|Pliage/i.test(q) ? /^Je commande façonné/ : null;
-    if (++pente === 2) {
+  // RÈGLE CHANGÉE (13 décembre 2026) : la pente n'est plus demandée (45° en Bretagne, ⓘ) ; le refus porte sur le rampant.
+  await passerLaCarteDesHabitudes(page);
+  await repondreAuxQuestions(page, async (q) => {
+    if (!/^Longueur du rampant/.test(q)) return /façonnes|plies|Pliage/i.test(q) ? /^Je commande façonné/ : null;
+    pente++;
+    if (refuse) {
       // Le refus : Mobiiz dit la phrase et repose CETTE question, rien d'autre ; « Calculer ma liste » n'est pas proposé.
       await expect(questions.getByText("Réponse trop longue : 300 caractères au plus.")).toBeVisible();
       await expect(page.getByText("Un champ n'est pas correctement rempli.")).toHaveCount(0);
       await expect(calculerMaListe(page)).toHaveCount(0);
     }
-    await boutons.getByRole("button", { name: "Autre", exact: true }).click();
-    await ecrireDansLaDiscussion(page, "38");
+    await ecrireDansLaDiscussion(page, "6");
     return true;
   });
-  expect(pente).toBe(2);
-  // La réponse corrigée repart avec les autres : « Calculer ma liste » arrive.
-  await expect(calculerMaListe(page)).toBeVisible();
+  expect(refuse).toBe(true);
+  expect(pente).toBeGreaterThanOrEqual(2);
+  // La réponse corrigée repart avec les autres ; tout répondu, le calcul part seul (Greg, 12 décembre 2026, nuit).
+  await expect(page.getByText("Toutes tes réponses sont là : je calcule.").or(page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poubelle) : la question part sans réponse, et se reprend d'un tap", async ({ page }) => {
@@ -1865,6 +1908,8 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
   let reprise = false;
+  // Tout répondu, le calcul part seul (Greg, 12 décembre 2026, nuit) : on l'écoute avant la dernière réponse.
+  const sent = page.waitForRequest((r) => r.url().includes("/calcul") && r.method() === "POST", { timeout: 60_000 });
   await repondreAuxQuestions(page, async (q, boutons) => {
     if (/façonnes|plies|Pliage/i.test(q)) {
       await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
@@ -1881,7 +1926,6 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
     return null;
   });
   expect(reprise).toBe(true);
-  const sent = page.waitForRequest((r) => r.url().includes("/calcul") && r.method() === "POST");
   await lancerLeCalcul(page);
   const body = (await sent).postDataJSON() as { reponses: { question: string; valeur: string | null }[] };
   expect(body.reponses.filter((r) => r.valeur === null).length).toBeGreaterThanOrEqual(1);
@@ -1889,21 +1933,17 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
 });
 
-test("« Je ne sais pas » au développé (Greg, 23 novembre 2026) : « Combien de feuilles ? » arrive dans la discussion, sans bloquer l'écran", async ({ page }) => {
-  // Le cas C01 du banc d'essai (faîtage zinc sans développé), lecture enregistrée (repère « JEU-BANC-C01 »).
+test("le développé du faîtage zinc n'est jamais demandé (Greg, 11 décembre 2026) : 33 cm par défaut, les feuilles sortent sans question de plus", async ({ page }) => {
+  // Le cas C01 du banc d'essai (faîtage zinc sans développé), lecture enregistrée (repère « JEU-BANC-C01 »). RÈGLE CHANGÉE le
+  // 11 décembre 2026 : avant, « Développé ? » puis, sur « Je ne sais pas », « Combien de feuilles ? » dans la discussion.
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   const { makePdf } = await import("../../api/test/support/pdf-fixtures");
   const pdf = Buffer.from(await makePdf(["devis"], [["1", "Faîtage zinc", "8 ml", "40,00", "320,00"]], "Total HT 320,00", "DEVIS JEU-BANC-C01"));
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  // Je plie (« Je façonne »), et « Je ne sais pas » au développé du faîtage.
   const avant = await repondreAuxQuestions(page);
-  expect(avant.some((q) => /[Dd]éveloppé/.test(q))).toBe(true);
-  await lancerLeCalcul(page);
-  // Le calcul ne part pas : la question des feuilles arrive dans le fil, avec ses boutons ; l'écran ne reste pas sur « Je calcule ta liste… ».
-  await expect(boutonsDeLaQuestion(page)).toHaveAttribute("aria-label", /^Pour le faîtage, combien de feuilles de zinc te faut-il \?/, { timeout: 60_000 });
-  await repondreAuxQuestions(page, (q) => (/combien de feuilles/.test(q) ? "3" : null));
+  expect(avant.some((q) => /[Dd]éveloppé/.test(q))).toBe(false);
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
@@ -1928,10 +1968,11 @@ test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars 
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   // Règle changée : avant, une bulle « Façonnage : Je façonne, comme d'habitude » par habitude, mêlée aux questions.
-  await expect(questions.getByText("Je pars sur tes habitudes, tu confirmes ?")).toBeVisible();
+  await expect(questions.getByText(/je garde/i).first()).toBeVisible();
   const carte = questions.getByRole("list", { name: "Mes habitudes" });
   await expect(carte.getByText(/^Façonnage : Je façonne/)).toBeVisible();
   await expect(questions.getByText(/comme d'habitude/)).toHaveCount(0);
+  await captureUx(page, "03-habitudes");
   // « Modifier » ouvre les boutons de cette question, sur la carte même.
   await carte.getByRole("button", { name: /^Modifier : Façonnage/ }).click();
   await expect(carte.getByRole("button", { name: /Je façonne/ }).first()).toBeVisible();
@@ -2231,13 +2272,13 @@ test("Aide « ? » : sur chaque écran, trois lignes au plus, tutoiement, un tap
     await aide.getByRole("button", { name: "Compris" }).click();
     await expect(aide).toHaveCount(0);
   }
-  // Sur « Ton chantier » (le quantitatif), le « ? » est à côté du titre de la liste.
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : sur « Ton chantier », plus de « ? » ; l'aide passe par les ⓘ des lignes.
   await createProject(page, "Toiture Aide", "M. Client", "3 quai Duguay-Trouin, 35400 Saint-Malo");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
   await passQuestions(page);
-  await confirmDoubts(page);
-  await page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: "Aide" }).click();
-  await expect(page.getByRole("dialog", { name: "Aide : Ton chantier" })).toBeVisible();
+  const liste = page.getByRole("region", { name: "Liste des fournitures" });
+  await expect(liste).toBeVisible({ timeout: 60_000 });
+  await expect(liste.getByRole("button", { name: "Aide" })).toHaveCount(0);
 });
 
 test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes validées) : Quantitatif, Achats groupés, Site web (Mission coupée), « Passer » sur chaque écran, « Par quoi tu veux commencer ? », une seule fois, « Revoir le guide »", async ({ page }) => {
@@ -2295,168 +2336,179 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
 });
 
 test("La page d'accueil publique : un visiteur la voit à la racine, un artisan connecté garde l'app", async ({ page }) => {
-  // La landing « premium V3 » (Greg, 30 octobre 2026, maquette du ZIP) : l'accroche, comment ça marche, le pont, « Plus on
-  // est, moins on paie » et ses 20 artisans, l'offre, les questions, le dernier appel.
+  test.setTimeout(60_000); // la landing a plusieurs animations à regarder jusqu'au bout
+  // LA LANDING (Greg, 12 décembre 2026, deuxième message ; RÈGLE CHANGÉE : le matin, une page claire qui ouvrait sur le
+  // quantitatif) : la direction sombre « premium V3 », centrée sur les ACHATS GROUPÉS, avec les vraies captures de l'appli,
+  // les prix et six questions.
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Compare les négoces\. Achète tes matériaux au bon prix\.$/);
-  await expect(page.getByText("Par des artisans, pour les artisans", { exact: true })).toBeVisible();
-  // Greg, 31 octobre 2026 (maquette jointe) : le héros, « Comment ça marche ? » en trois étapes, la bande « Achète en
-  // collectif (si tu le souhaites) », les bénéfices, « Pourquoi Mobiiz ? », les questions, le dernier appel.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(HERO_LANDING);
+  // JOUR / NUIT (Greg, 12 décembre 2026) : le bouton de l'en-tête bascule la landing, le même réglage que l'appli.
+  await page.getByRole("button", { name: "Passer en mode jour" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "clair");
+  await expect(page.locator(".site-header .logo-jour")).toBeVisible();
+  await page.getByRole("button", { name: "Passer en mode nuit" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "sombre");
   const ordre = await Promise.all(
-    [/^Compare les négoces/, "Comment ça marche ?", /^Achète en collectif/, "Simple et rapide", /^Un même matériau/, "Commence gratuitement", /^Le prochain bon prix/, "Tu te poses des questions ?"].map(
-      async (t) => (await page.getByRole("heading", { name: t }).boundingBox())!.y,
+    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Plus de volume/, "Tu te poses des questions ?"].map(
+      async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
   expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
-  // Greg, 31 octobre 2026, soir (capture iPhone) : sur téléphone, les mots des grands titres ne se touchent jamais.
-  if (page.viewportSize()!.width <= 900)
-    for (const id of ["pourquoiTitle", "finalTitle", "faqTitle"]) expect(Number.parseFloat(await page.locator(`#${id}`).evaluate((e) => getComputedStyle(e).letterSpacing))).toBeGreaterThan(-1.6);
-  await expect(page.getByText("Une seule demande, envoyée jusqu’à 5 négoces.", { exact: false })).toBeVisible();
-  // Le visuel du premier écran (Greg, 31 octobre 2026, soir) : la photo choisie, chargée, coins arrondis ; le cadrage serré
-  // sur téléphone, le panoramique sur ordinateur.
-  const visuel = page.locator(".mz2-hero-visuel img");
-  // (Greg, 11 novembre 2026) : sa photo de référence, avec un vrai écran Quantitatif et un vrai PDF de demande de prix ;
-  // deux cadrages de la même composition, carrés tous les deux : le navigateur ne recadre rien.
-  await expect(visuel).toHaveAttribute("alt", /quantitatif Mobiiz.*demande de prix/);
-  await expect.poll(() => visuel.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(page.viewportSize()!.width <= 900 ? /hero-quantitatif-mobile-\d+\.webp$/ : /hero-quantitatif-\d+\.webp$/);
-  const cadre = await visuel.evaluate((e: HTMLImageElement) => ({ l: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, nl: e.naturalWidth, nh: e.naturalHeight, fit: getComputedStyle(e).objectFit }));
-  expect(Math.abs(cadre.l / cadre.h - cadre.nl / cadre.nh), "le visuel garde les proportions de son fichier").toBeLessThan(0.01);
-  // Le halo et le reflet flou restent dans la colonne du visuel : rien de photographique derrière le titre.
-  const titreHero = (await page.locator("#heroTitle").boundingBox())!;
-  const reflet = (await page.locator(".mz2-hero-reflet").boundingBox())!;
-  if (page.viewportSize()!.width > 900) expect(reflet.x, "le reflet commence après le titre").toBeGreaterThanOrEqual(titreHero.x + titreHero.width - 1);
-  else expect(reflet.y, "le reflet commence sous le texte").toBeGreaterThanOrEqual(titreHero.y + titreHero.height);
-  expect(Number.parseFloat(await page.locator(".mz2-hero-reflet").evaluate((e) => getComputedStyle(e).opacity))).toBeLessThanOrEqual(0.1);
-  // « Pourquoi Mobiiz ? » : le décor (charpente et casques) est en bas, jamais derrière un paragraphe ni le titre.
-  const decor = await page.locator("#pourquoi").evaluate((e) => {
-    const r = e.getBoundingClientRect(), c = getComputedStyle(e, "::after");
-    const l = Number.parseFloat(c.width), h = Number.parseFloat(c.height), droite = Number.parseFloat(c.right);
-    return { gauche: r.right - droite - l, haut: r.bottom - h, image: c.backgroundImage };
-  });
-  expect(decor.image).toContain("collectif-bas.svg");
-  for (const bloc of await page.locator("#pourquoi h2, #pourquoi p").all()) {
-    const b = await bloc.evaluate((e) => { const r = e.getBoundingClientRect(); return { droite: r.right, bas: r.bottom }; });
-    expect(b.bas <= decor.haut + 1 || b.droite <= decor.gauche + 1, "aucun texte devant le décor").toBe(true);
+  // L'accroche : deux vrais écrans du groupé, chargés, avec leur texte de remplacement.
+  const hero = page.locator(".mz10-tel img");
+  await expect(hero).toHaveAttribute("alt", /onglet Groupés/);
+  await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-groupe-\d+\.webp$/);
+  // Chaque image a son texte de remplacement ; trois étapes du groupé ; trois modèles de site réels.
+  for (const img of await page.locator("main img:not([aria-hidden=true])").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
+  await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
+  await expect(page.getByText("Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n'est garantie.")).toBeVisible();
+  // Plus de pastilles sous le bouton (Greg, 12 décembre 2026 : doublons des cartes du haut).
+  await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" })).toHaveCount(0);
+  const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
+  await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
+  // LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, les
+  // lignes du devis passent par Mobiiz et se posent une à une dans la demande de prix, qui part chez trois négoces.
+  const anim4 = page.locator(".mz4-liste-anim");
+  const feuille = anim4.locator(".mz4-feuille");
+  await anim4.scrollIntoViewIfNeeded();
+  await expect(anim4).not.toHaveAttribute("data-etape", "13", { timeout: 11_000 });
+  await expect(feuille).toBeVisible();
+  await expect(anim4.locator("tbody tr.on")).toHaveCount(0, { timeout: 8_000 });
+  await expect(anim4.locator("tbody tr.on")).toHaveCount(4, { timeout: 8_000 });
+  await expect(anim4).toHaveAttribute("data-etape", "13", { timeout: 6_000 });
+  await expect(anim4.locator(".mz4-negoces li.on")).toHaveCount(3);
+  // Exemple corrigé par Greg (12 décembre 2026) : crochets en boîtes de 500 (1 à pointe, 4 à agrafe), 12 ml de gouttière
+  // = 3 longueurs de 4 m ; le compteur suit les lignes affichées (« 4 articles », jamais « 0 articles » sous des lignes).
+  await expect(anim4.locator("tbody tr.on td:nth-child(2)")).toHaveText(["2 203", "4", "1", "3"]);
+  await expect(anim4.locator("tbody tr.on td:nth-child(3)")).toHaveText(["pièces", "boîtes de 500", "boîte de 500", "longueurs de 4 m"]);
+  await expect(anim4.locator(".mz4-compte")).toHaveText("4 articles");
+  await expect(anim4.getByText("500 crochets")).toHaveCount(0);
+  // Plus de PDF fixe ni de « Voir en grand » sous la scène : le PDF est dans l'animation.
+  await expect(page.getByRole("button", { name: "Voir en grand" })).toHaveCount(0);
+  await expect(page.locator(".mz3-pdf, .mz4-pdf")).toHaveCount(0);
+  for (const f of ["pdf-demande-640.webp", "pdf-demande-page-1240.webp", "exemple-demande-de-prix.pdf"]) expect((await page.request.get(`/landing/v4/${f}`)).ok()).toBe(false);
+  // Le bouton fixe du téléphone ne recouvre jamais un titre (capture de Greg : il cachait « Ton site pro »).
+  if (page.viewportSize()!.width <= 900) {
+    for (const titre of ["#siteTitle", "#listeTitle"]) {
+      await page.evaluate((sel) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        window.scrollBy(0, r.bottom - window.innerHeight + 30);
+      }, titre);
+      await page.waitForTimeout(400);
+      await expect(page.locator(".sticky-cta")).not.toHaveClass(/visible/);
+    }
   }
-  expect(Number.parseFloat(await visuel.evaluate((e) => getComputedStyle(e).borderTopLeftRadius))).toBeGreaterThan(10);
-  for (const etape of ["Prépare ta liste", "Consulte tes négoces", "Compare et choisis"]) await expect(page.getByRole("heading", { name: etape, exact: true })).toBeVisible();
-  await expect(page.locator("#fonctionnement .mz2-etape")).toHaveCount(3);
-  // Les écrans mis en scène : trois téléphones, chacun incliné autrement ; les prix marqués « Exemple ».
-  const angles = await page.locator(".mz2-tel").evaluateAll((els) => els.map((e) => getComputedStyle(e).transform));
-  expect(new Set(angles).size).toBe(3);
-  await expect(page.locator(".mz2-tel-3").getByText("Exemple")).toHaveCount(1);
-  // Greg, 31 octobre 2026 : de vraies captures de l'app (données fictives), chargées, dans un cadre sans marque.
-  const ecrans = page.locator(".mz2-tel img");
-  await expect(ecrans).toHaveCount(3);
-  for (const [i, nom] of ["ecran-liste", "ecran-negoces", "ecran-reponses"].entries()) {
-    const img = ecrans.nth(i);
-    await img.scrollIntoViewIfNeeded();
-    await expect(img).toHaveAttribute("src", `/landing/v3/${nom}.webp`);
-    // Greg, 31 octobre 2026, soir : jamais une capture plus petite que deux fois l'écran affiché (texte net, sans pixels).
-    // (avec srcset, naturalWidth est la largeur déclarée : elle doit dépasser la largeur affichée ; la 1170 px est proposée).
-    await expect(img).toHaveAttribute("srcset", new RegExp(`${nom}-1170\\.webp 1170w`));
-    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth >= e.getBoundingClientRect().width)).toBe(true);
+  // Le site pro : cinq vrais modèles, l'étiquette suit l'écran, un point choisit un modèle.
+  const sites = page.locator(".mz4-sites");
+  await sites.scrollIntoViewIfNeeded();
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Original");
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon", { timeout: 8_000 });
+  await sites.getByRole("button", { name: "Voir le modèle Relief" }).click();
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Relief");
+  await expect.poll(() => sites.locator(".mz6-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
+  // Le téléphone montre le même modèle que l'ordinateur (Greg, 12 décembre 2026).
+  await expect(sites.locator(".mz7-site img.on")).toHaveAttribute("src", /site-relief-tel/);
+  // Missions : « Bientôt disponible », deux cartes, « Préviens-moi » inscrit l'e-mail sur la liste d'attente.
+  const missions = page.locator("#missions");
+  await expect(missions.getByText("Bientôt disponible")).toBeVisible();
+  await expect(missions.locator("h3")).toHaveText(["Tu te lances à ton compte ?", "Carnet de commandes plein ?"]);
+  // Les deux scènes (dossier de Greg, 12 décembre 2026) : une fois, à l'entrée dans l'écran, puis un état final fixe.
+  await missions.locator(".mz9-missions").scrollIntoViewIfNeeded();
+  await expect(missions.locator(".mz9-missions")).toHaveAttribute("data-etape", "5", { timeout: 8000 });
+  await expect(missions.getByText("Mise en relation")).toBeVisible();
+  await expect(missions.getByText("Je suis disponible")).toBeVisible();
+  await expect(missions.getByText("Besoin de renfort")).toBeVisible();
+  const boite = page.locator(".mz9-messagerie");
+  await boite.scrollIntoViewIfNeeded();
+  await expect(boite).toHaveAttribute("data-etape", "8", { timeout: 9000 });
+  await expect(boite.locator(".mz9-msg.range")).toHaveCount(3);
+  await expect(boite.locator(".mz9-dossiers em")).toHaveText("3");
+  await expect(boite.locator(".mz9-msg b")).toHaveText(["Ton offre groupée est arrivée", "Ton négoce a répondu", "Nouvelle demande de devis"]);
+  await expect(boite.locator('img[src*="logo-mobiiz-sombre"]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await missions.getByRole("button", { name: "Préviens-moi" }).click();
+  await missions.getByRole("button", { name: "Me prévenir" }).click();
+  await expect(missions.getByText("Vérifie ton adresse e-mail.")).toBeVisible();
+  // RGPD (Greg, 12 décembre 2026) : sous le champ, à quoi sert l'e-mail et le lien vers la confidentialité.
+  await expect(missions.getByText("Ton e-mail sert uniquement à te prévenir de l'ouverture.")).toBeVisible();
+  await expect(missions.getByRole("link", { name: "Confidentialité" })).toHaveAttribute("href", "/confidentialite");
+  await missions.getByLabel("Ton e-mail, pour être prévenu de l'ouverture").fill(`missions-${Date.now()}@example.fr`);
+  await missions.getByRole("button", { name: "Me prévenir" }).click();
+  await expect(missions.getByRole("status")).toHaveText("C'est noté. On t'écrit dès que Missions ouvre.");
+  // Les paliers vivants : les 20 casques s'allument, le dernier palier aussi, et « Rejouer » relance.
+  const anim = page.locator(".mz3-anim");
+  await anim.scrollIntoViewIfNeeded();
+  await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
+  await expect(anim.locator(".mz2-palier.dernier")).toHaveClass(/\bon\b/);
+  await anim.getByRole("button", { name: "Rejouer" }).click();
+  await expect(anim).not.toHaveAttribute("data-artisans", "20");
+  await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
+  // Le compteur de la demande, échantillonné sur un tour d'animation : aucune ligne visible sans être comptée.
+  await anim4.scrollIntoViewIfNeeded();
+  for (let i = 0; i < 22; i++) {
+    const { lignes, compteur } = await anim4.evaluate((el) => ({
+      lignes: [...el.querySelectorAll("tbody tr")].filter((tr) => getComputedStyle(tr).opacity !== "0").length,
+      compteur: el.querySelector(".mz4-compte")?.textContent ?? "",
+    }));
+    expect(lignes === 0 || Number(compteur.split(" ")[0] || 0) >= lignes).toBe(true);
+    await page.waitForTimeout(450);
   }
-  await expect(page.locator("#fonctionnement").getByText(/iPhone|Apple/)).toHaveCount(0);
-  await expect(page.getByText(/Recommandé/)).toHaveCount(0);
-  for (const b of ["Simple et rapide", "Plus de visibilité", "Plus de poids"]) await expect(page.getByRole("heading", { name: b })).toBeVisible();
-  // « Commence gratuitement » (Greg, 11 novembre 2026) : un bloc compact, sans prix ni cartes de formules ; un seul bouton,
-  // vers la page Tarifs. Missions coupées ici : ni section, ni entrée de menu, ni ligne « Missions », ni question.
-  const offre = page.getByRole("region", { name: "Commence gratuitement" });
-  for (const t of ["Quantitatifs et listes saisies à la main", "Demandes jusqu’à 5 négoces, et la comparaison des réponses", "Les achats groupés : participer et voir le négoce retenu", "3 analyses de documents offertes"]) await expect(offre.getByText(t, { exact: true })).toBeVisible();
-  await expect(offre.getByText("Les analyses de tes devis, photos et listes sont incluses avec Pro.")).toBeVisible();
-  await expect(offre.getByRole("link")).toHaveCount(1);
-  await expect(offre.getByRole("link", { name: "Voir les offres et les tarifs" })).toHaveAttribute("href", "/tarifs");
-  await expect(page.locator(".mz2-formule")).toHaveCount(0);
-  await expect(page.locator("#missions")).toHaveCount(0);
-  await expect(page.getByText(/missions?/i)).toHaveCount(0);
-  await expect(page.locator(".nav-links a", { hasText: "Tarifs" })).toHaveAttribute("href", "/tarifs");
-  // Greg, 30 octobre 2026, nuit : « Pourquoi Mobiiz ? » neutre et collectif, sans l'identité du fondateur.
-  const pourquoi = page.getByRole("region", { name: /^Un même matériau ne devrait pas être une surprise à chaque commande\./ });
-  await expect(pourquoi.getByText(/^Dans le bâtiment, on l’a tous vu/)).toBeVisible();
-  await expect(pourquoi.getByText("Mobiiz. Plus on est, moins on paie.")).toBeVisible();
-  await expect(page.getByText(/Grégory|Paimpol|fondateur/)).toHaveCount(0);
-  await expect(page.getByText(/rejoindre gratuitement|rejoins gratuitement/i)).toHaveCount(0);
-  await expect(page.getByText(/^Gratuit · Sans carte bancaire/).first()).toBeVisible();
-  // Greg, 30 octobre 2026 (décision 1) : les achats groupés sont gratuits, pour tous ; le collectif reste facultatif.
-  await expect(page.getByText("si tu le souhaites", { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Gratuit, pour tous les artisans\. Exemple fictif/)).toBeVisible();
-  await expect(page.getByText(/premier achat groupé est offert/)).toHaveCount(0);
-  const faq = page.getByRole("region", { name: "Tu te poses des questions ?" });
-  await expect(faq.locator("summary")).toHaveText(["Je peux garder mes négoces habituels ?", "Où arrivent les réponses des négoces ?", "Combien de négoces je peux consulter ?", "Est-ce que Mobiiz est gratuit ?", "Est-ce que je dois obligatoirement commander ?", "Est-ce que je vais forcément payer moins cher ?", "Avec qui je suis regroupé ?"]);
-  for (const s of await faq.locator("summary").all()) await s.click();
-  await expect(faq.getByText("Oui. C'est toi qui les ajoutes, et Mobiiz leur demande un prix de ta part.")).toBeVisible();
-  await expect(faq.getByText("Oui : tes listes, l'envoi à tes négoces, la comparaison et les achats groupés sont gratuits, sans limite de temps.", { exact: false })).toBeVisible();
-  await expect(faq.getByText(/On t'offre aussi 3 analyses de documents\./)).toBeVisible();
-  await expect(faq.getByText(/première commande groupée/)).toHaveCount(0);
-  // RÈGLE CHANGÉE (Greg, 14 novembre 2026) : jamais obligé de commander, la FAQ dit comme l'application.
-  await expect(faq.getByText("Non. Tu demandes des prix, tu compares, et tu commandes seulement si ça te va.", { exact: false })).toBeVisible();
-  await expect(faq.getByText(/Oui, mais seulement ce que tu as coché/)).toHaveCount(0);
-  await expect(faq.getByText(/^Non, aucun prix ni niveau d’économie n’est garanti\./)).toBeVisible();
-  // Jamais les mots « IA », « automatique », « précis », « exact » ; aucun montant d'abonnement.
-  expect(await page.locator("main").innerText()).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
-  await expect(page.getByText(/€ HT (par|\/) (mois|an)/)).toHaveCount(0);
-  // Les paliers du collectif : éteints tant que la bande n'est pas à l'écran, puis 1, 5 et 20 artisans s'allument, le
-  // dernier prix (d'exemple) en jaune.
-  const paliers = page.locator(".mz2-paliers");
-  await expect(paliers).toHaveAttribute("data-palier", "0");
-  await paliers.scrollIntoViewIfNeeded();
-  await expect(paliers).toHaveAttribute("data-palier", "3", { timeout: 10_000 });
-  await expect(paliers.locator(".mz2-palier.on")).toHaveCount(3);
-  await expect(paliers).toHaveAttribute("aria-label", "Exemple fictif : 1 480 € seul, 1 280 € à 5 artisans, 1 190 € à 20 artisans");
-  // Le fond : des nappes de lumière décoratives, hors de l'arbre d'accessibilité.
-  await expect(page.locator(".mz2-nappes")).toHaveAttribute("aria-hidden", "true");
-  // Les liens : l'inscription (deux boutons et l'en-tête), la connexion, les tarifs, les pages légales, l'accès négoce. En
-  // haut de page, le bouton fixe du téléphone est caché (hors de l'arbre d'accessibilité).
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page.locator(".sticky-cta")).not.toHaveAttribute("data-visible", "");
-  // Greg, 30 octobre 2026, nuit : « Commencer gratuitement » en haut et en bas ; « Rejoindre le collectif » dans sa section.
-  for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) await expect(page.locator(id)).toHaveText(/^Commencer gratuitement/);
-  await expect(page.locator("#collectif").getByRole("link", { name: "Rejoindre le collectif", exact: true })).toHaveAttribute("href", "/commencer");
-  // L'en-tête (caché sur téléphone, comme la maquette : le menu et le bouton fixe y suffisent).
-  await expect(page.locator(".nav-right a", { hasText: "Commencer gratuitement" })).toHaveAttribute("href", "/commencer");
-  await expect(page.locator(".nav-right a", { hasText: "Se connecter" })).toHaveAttribute("href", "/connexion");
-  const pied = page.getByRole("navigation", { name: "Informations et liens légaux" });
-  for (const [nom, href] of <[string, string][]>[["Tarifs", "/tarifs"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"], ["Contact", "/mentions-legales#contact"], ["Accès négoce", "/negoce/connexion"]])
+  // LES PRIX SEULEMENT DANS LE MENU (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, une section « Les prix ») : plus de
+  // section ni de montant sur la page ; « Prix » du menu mène à la page Tarifs.
+  await expect(page.locator("#prix")).toHaveCount(0);
+  expect(await page.locator("main").innerText()).not.toMatch(/\d+,\d{2}\s?€|€ HT|Voir les prix/);
+  await expect(page.locator('#navMenu a', { hasText: "Prix" })).toHaveAttribute("href", "/tarifs");
+  // Seule trace des tarifs (Greg, 12 décembre 2026) : la petite ligne sous « Essayer gratuitement » (haut et appel final)
+  // et la réponse « Combien ça coûte ? », toutes vers la page Tarifs.
+  for (const zone of [".under-cta", ".final-card small"]) {
+    await expect(page.locator(zone)).toHaveText("Gratuit pour commencer, sans carte bancaire · Voir les tarifs");
+    await expect(page.locator(zone).getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/tarifs");
+  }
+  await expect(page.locator('a[href="/tarifs"]')).toHaveCount(4);
+  // Intemporelle et neutre (Greg, 12 décembre 2026) : le couvreur n'est qu'un exemple.
+  await expect(page.locator(".mz3-exemple")).toHaveText(/^Exemple : un couvreur/);
+  expect((await page.locator("main").innerText()).match(/couvreur/gi) ?? []).toHaveLength(1);
+  // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
+  const faq = page.locator("#questions");
+  await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Et Missions, c'est quoi ?", "Mon métier est-il concerné ?"]);
+  await faq.locator("summary").nth(2).click();
+  await expect(faq.getByText(/^Non\. Les artisans d'un groupé ne voient jamais/)).toBeVisible();
+  await faq.locator("summary").nth(3).click();
+  await expect(faq.locator("details").nth(3).getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/tarifs");
+  const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
+  const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
+  expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));
+  expect(graphe.find((n) => n["@type"] === "FAQPage")!.mainEntity).toHaveLength(7);
+  expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers).toBeUndefined();
+  expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
+  // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
+  // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
+  // Seule exception (Greg, 13 décembre 2026) : la pastille « IA » de la carte Quantitatifs du haut de page, une fois.
+  await expect(page.locator(".mz10-carte.c1 .mz10-badge")).toHaveText("IA");
+  await expect(page.locator(".mz10-badge")).toHaveCount(1);
+  const texte = (await page.locator("main").innerText()).replace(/^IA$/m, "");
+  expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
+  expect(texte).not.toMatch(/App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
+  // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.
+  for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) {
+    await expect(page.locator(id)).toHaveText("Essayer gratuitement");
+    await expect(page.locator(id)).toHaveAttribute("href", "/commencer");
+  }
+  await expect(page.locator(".site-header a", { hasText: "Se connecter" }).first()).toHaveAttribute("href", "/connexion");
+  const pied = page.getByRole("navigation", { name: "Liens utiles" });
+  for (const [nom, href] of <[string, string][]>[["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
     await expect(pied.getByRole("link", { name: nom })).toHaveAttribute("href", href);
-  // DISCRÉTION (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : avant, le bloc légal complet en pied de la landing) : « Mobiiz »,
-  // le contact et le lien des mentions légales ; ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
-  await expect(page.locator("footer")).toContainText("Mobiiz · contact@mobiiz.fr · Mentions légales");
+  // DISCRÉTION (Greg, 28 novembre 2026) : ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
+  await expect(page.locator("footer")).toContainText("contact@mobiiz.fr");
   await expect(page.locator("footer")).not.toContainText(/SIRET|RCS|capital|Ouipoure|BATI INVEST/);
-  // Sur téléphone : le menu s'ouvre et mène à sa section ; le bouton fixe n'apparaît qu'une fois celui de l'accroche passé,
-  // et s'efface devant celui du bas.
+  // Rien d'extérieur ; aucun débordement, sur le téléphone le plus étroit compris.
+  const externes = await page.evaluate(() => [...document.querySelectorAll("script[src], img, link[rel=stylesheet], iframe")].map((e) => (e as HTMLElement).getAttribute("src") ?? (e as HTMLElement).getAttribute("href") ?? "").filter((u) => /^https?:/.test(u) && !u.startsWith(location.origin)));
+  expect(externes).toEqual([]);
   const taille = page.viewportSize();
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const fixe = page.locator(".sticky-cta");
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
-  await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-  // « Se connecter », caché dans l'en-tête du téléphone, est dans le menu.
-  await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/connexion");
-  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Comment ça marche" }).click();
-  await expect(page.getByRole("button", { name: "Ouvrir le menu" })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("heading", { name: "Comment ça marche ?" })).toBeInViewport();
-  await expect(fixe).toHaveAttribute("data-visible", "");
-  await expect(fixe.getByRole("link", { name: "Commencer gratuitement" })).toBeVisible();
-  // Greg, 30 octobre 2026, soir : le bouton fixe est un bouton seul, sans bandeau ni dégradé, qui ne cache pas la lecture.
-  await expect(fixe).toHaveCSS("background-image", "none");
-  expect((await fixe.boundingBox())!.height).toBeLessThan(80);
-  expect((await fixe.getByRole("link", { name: "Commencer gratuitement" }).boundingBox())!.width).toBeLessThan(330);
-  // Un seul bouton principal à la fois : devant celui du collectif, le bouton fixe s'efface.
-  await page.locator("#collectifCTA").scrollIntoViewIfNeeded();
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
-  // Greg, 31 octobre 2026 (capture iPhone) : le bouton fixe ne cache jamais le texte du collectif, dès son titre.
-  await page.locator("#collectiveTitle").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 120));
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
-  await page.locator("#finalPrimaryCTA").scrollIntoViewIfNeeded();
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
+  await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   if (taille) await page.setViewportSize(taille);
-  // Rien d'extérieur ; aucun débordement.
-  const externes = await page.evaluate(() => [...document.querySelectorAll("script[src], img, link[rel=stylesheet], iframe")].map((e) => (e as HTMLElement).getAttribute("src") ?? (e as HTMLElement).getAttribute("href") ?? "").filter((u) => /^https?:\/\//.test(u)));
-  expect(externes).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site.
   const html = await (await page.request.get("/")).text();
   expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
@@ -2469,18 +2521,19 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.getByRole("link", { name: "Revoir la démo" }).click();
   await expect(page.getByText("Démo · écran 1 sur 3 · données fictives")).toBeVisible();
   await page.getByRole("button", { name: "Passer" }).click();
-  const partage = page.getByRole("region", { name: "Fais venir tes collègues" });
-  await expect(partage.getByRole("button", { name: "Copier le lien" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Fais venir tes collègues" }).getByRole("button", { name: "Copier le lien" })).toBeVisible();
   // Connecté : la racine reste l'accueil de l'app.
   await signUp(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Commencer gratuitement" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Essayer gratuitement" })).toHaveCount(0);
   // Inviter d'autres artisans depuis l'app, après l'inscription (accueil ; chantier 05 du 28 novembre 2026).
-  await expect(page.getByRole("region", { name: "Invite d'autres artisans" }).getByRole("link", { name: "WhatsApp" })).toBeVisible();
+  // Sur téléphone, l'invitation tient en une ligne (Greg, 11 décembre 2026) qui mène à Profil › Inviter des artisans.
+  if (test.info().project.name === "telephone") await expect(page.getByRole("link", { name: "Invite d'autres artisans" })).toHaveAttribute("href", "/compte/inviter");
+  else await expect(page.getByRole("region", { name: "Invite d'autres artisans" }).getByRole("link", { name: "WhatsApp" })).toBeVisible();
 });
 
-test("PWA : manifeste et icônes installables ; sur le téléphone, « Ajouter à l'écran d'accueil » expliqué une fois", async ({ page }) => {
+test("PWA : manifeste et icônes installables ; sur le téléphone, « Mets Mobiiz sur ton écran d'accueil », fermable", async ({ page }) => {
   const manifest = (await (await page.request.get("/manifest.webmanifest")).json()) as { display: string; start_url: string; icons: { src: string; sizes: string; purpose?: string }[] };
   expect(manifest.display).toBe("standalone");
   expect(manifest.start_url).toBe("/");
@@ -2491,11 +2544,12 @@ test("PWA : manifeste et icônes installables ; sur le téléphone, « Ajouter �
   await createProject(page, "Toiture Hint", "M. Hint", "3 rue du Port, Brest");
   await page.goto("/");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", /apple-touch-icon\.png/);
-  const aide = page.getByRole("region", { name: "Ajouter à l'écran d'accueil" });
+  // Greg, 9 décembre 2026 : une petite carte « Mets Mobiiz sur ton écran d'accueil » ; ✕ = « Plus tard » (7 jours).
+  const aide = page.getByRole("region", { name: "Installer Mobiiz" });
   if (test.info().project.name === "telephone") {
     await expect(aide).toBeVisible();
-    await expect(aide.getByText(/Ajouter à l'écran d'accueil|Sur l'écran d'accueil/)).toBeVisible();
-    await aide.getByRole("button", { name: "Compris" }).click();
+    await expect(aide.getByText("Mets Mobiiz sur ton écran d'accueil")).toBeVisible();
+    await aide.getByRole("button", { name: "Plus tard" }).click();
     await expect(aide).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { name: /^Bonjour Jean/ })).toBeVisible();
@@ -2523,9 +2577,13 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   // 1. Les deux gros boutons.
   // Recentrage (25 octobre 2026) : plus de « + » au centre de la barre ; le gros bouton « Nouveau chantier » de l'accueil.
   await page.goto("/");
-  await page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }).click();
+  await departQuantitatif(page).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
-  await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
+  // Ancien supprimé (Greg, 13 décembre 2026) : la carte « Mobiiz m'aide » ; l'assistant s'ouvre par son adresse (et par
+  // « Déposer mon devis » ou « À la voix »).
+  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toHaveCount(0);
+  await page.evaluate(() => location.replace("/chantiers/nouveau?mode=assistant"));
+  await expect(page).toHaveURL(/mode=assistant$/);
   // Deux parcours reliés (Greg, 7 novembre 2026) : une seule porte, la conversation ; le « + » ouvre « Ajouter ».
   await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
   const feuille = page.getByRole("dialog", { name: "Ajouter" });
@@ -2564,9 +2622,8 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
 
   // 3. Corriger d'un doigt ce qui est mal lu : renommer, retirer, ajouter une ligne.
   await page.getByRole("button", { name: "Modifier : Pointes inox" }).click();
-  await page.getByRole("button", { name: "Modifier le nom : Pointes inox" }).click();
   await page.getByLabel("Nom : Pointes inox").fill("Pointes inox 2,8x40");
-  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await confirmDoubts(page);
   await expect(liste.getByRole("button", { name: /^(Modifier|Fermer) : Pointes inox 2,8x40/ })).toBeVisible();
   await closeOpenLine(page);
@@ -2581,10 +2638,9 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
   await page.getByRole("button", { name: "Ajouter un article" }).click();
-  await page.getByLabel("Désignation").fill("Chatière tuile");
-  await page.getByLabel("Quantité").fill("6");
-  await page.getByLabel("Unité").fill("pièces");
-  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.getByLabel("Article", { exact: true }).fill("Chatière tuile");
+  await page.getByLabel("Quantité", { exact: true }).fill("6");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(liste.getByRole("button", { name: /^Modifier : Chatière/ })).toBeVisible();
   await confirmDoubts(page);
 
@@ -2593,6 +2649,10 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await openList(page);
   expect(await emailsVers(page, negoce)).toHaveLength(0);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : sans commune, un champ simple la demande d'abord.
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
+  await commune.getByRole("button", { name: "Continuer" }).click();
   const apercu = page.getByRole("dialog", { name: "À qui j'envoie ?" });
   await expect(apercu.getByRole("checkbox", { name: /Point.P Paimpol/ })).toBeChecked();
   await apercu.getByRole("button", { name: "Continuer" }).click();
@@ -2970,7 +3030,8 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   // La landing mène aux tarifs : la phrase, les trois formules et leurs prix, trois étapes, gratuit pour les négoces, la FAQ.
   await page.goto("/");
   // Landing premium V3 (30 octobre 2026) : « Tarifs » dans le pied de page.
-  await page.getByRole("navigation", { name: "Informations et liens légaux" }).getByRole("link", { name: "Tarifs" }).click();
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : la landing n'a plus de lien « Tarifs » en pied ; « Voir les tarifs » sous le bouton.
+  await page.getByRole("link", { name: "Voir les tarifs" }).first().click();
   await expect(page).toHaveURL(/\/tarifs$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tarifs" })).toBeVisible();
   // Greg, 28 novembre 2026 : Gratuit (achats groupés compris) et Pro en offre de lancement ; aucun nombre d'analyses par mois.
@@ -2981,7 +3042,10 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
     await expect(page.getByRole("heading", { name: etape })).toBeVisible();
   }
   const formules = page.getByRole("region", { name: "Les formules" });
-  await expect(formules.getByRole("heading")).toHaveText([/^Gratuit/, /^Pro Offre de lancement 19,90 € HT par mois$/]);
+  // ACCÈS COMPLET À MOBIIZ (Greg, 12 décembre 2026) : la carte Pro dit « 100 % », le prix, puis tout ce que comprend Pro.
+  await expect(formules.getByRole("heading", { level: 2 })).toHaveText([/^Gratuit/, /^Pro Offre de lancement\s*100 %\s*Accès complet à Mobiiz$/]);
+  await expect(formules.getByText(/^19,90 € HT par mois$/).first()).toBeVisible();
+  await expect(formules.getByTestId("contenu-pro").getByRole("heading", { level: 3 })).toHaveText(["Ton quantitatif", "Tes achats", "Ton site pro", "Et toujours"]);
   await expect(formules.getByText("Prix normal 29,90 € HT par mois", { exact: true })).toBeVisible();
   await expect(formules.locator("s").first()).toHaveText("29,90 € HT par mois");
   await expect(formules.getByText("Ton prix de lancement est garanti tant que tu restes abonné.", { exact: true })).toBeVisible();
@@ -3010,7 +3074,9 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   // MOBIIZ PRO (Greg, 7 décembre 2026) : un seul composant, un seul message. Mensuel choisi d'office (Greg, 8 décembre 2026).
   const offre = page.getByTestId("offre-pro");
   await expect(offre.getByText("Mobiiz Pro", { exact: true })).toBeVisible();
-  await expect(offre.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
+  // ACCÈS COMPLET À MOBIIZ (Greg, 12 décembre 2026) : « 100 % » en grand, puis tout ce que comprend Pro.
+  await expect(offre.getByRole("heading", { name: "Accès complet à Mobiiz", exact: true })).toBeVisible();
+  await expect(offre.getByText("100 %", { exact: true })).toBeVisible();
   expect(await offre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(17, 17, 17)");
   const paiement = offre.getByRole("radiogroup", { name: "Paiement" });
   await expect(paiement.getByRole("radio", { name: "Mensuel" })).toHaveAttribute("aria-checked", "true");
@@ -3021,10 +3087,14 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(prix).toContainText("HT/an");
   await expect(prix.locator("s")).toHaveText("299 € HT/an");
   await expect(offre.getByText("Prix de lancement garanti à vie", { exact: true })).toBeVisible();
-  const debloque = offre.getByRole("list", { name: "Ce que débloque le Pro" });
-  // La liste courte (Greg, 9 décembre 2026).
-  await expect(debloque.getByRole("listitem")).toHaveText(["Mobiiz lit tes devis et ta voix", "Ton site en ligne", "Toutes les fonctions à venir"]);
-  await expect(offre.getByText("Toujours gratuit : achats groupés et ta liste de matériaux saisie à la main", { exact: true })).toBeVisible();
+  // Tout ce que comprend Pro, gratuit compris, rangé par usage (Greg, 12 décembre 2026 ; avant : trois lignes).
+  const inclus = offre.getByTestId("contenu-pro");
+  await expect(inclus.getByRole("heading", { level: 3 })).toHaveText(["Ton quantitatif", "Tes achats", "Ton site pro", "Et toujours"]);
+  await expect(inclus.getByRole("list", { name: "Ton quantitatif" })).toContainText("Mobiiz lit tes devis, en PDF ou en photo");
+  await expect(inclus.getByRole("list", { name: "Tes achats" })).toContainText("Les achats groupés de ton métier et de ton département");
+  await expect(inclus.getByRole("list", { name: "Ton site pro" })).toContainText("Ton site en ligne, à ton adresse");
+  // Ancien supprimé : « Débloque tout Mobiiz », la liste courte et « Toujours gratuit : … ».
+  await expect(offre.getByText(/Débloque tout Mobiiz|Toujours gratuit/)).toHaveCount(0);
   await expect(offre.getByText("Sans engagement, résiliable à tout moment.", { exact: true })).toBeVisible();
   const passerPro = offre.getByRole("button", { name: "Passer en Pro" });
   expect(await passerPro.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(254, 210, 6)");
@@ -3105,7 +3175,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(apres.getByText("Abonnement terminé le", { exact: true })).toBeVisible();
   await capture(apres, "abonnement-termine");
   await apres.getByRole("button", { name: "Me réabonner" }).click();
-  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
+  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Accès complet à Mobiiz", exact: true })).toBeVisible();
   await expect(apres.getByTestId("prix-pro")).toContainText("19,90 €");
   await capture(apres, "abonnement-reabonner");
   await fin.close();
@@ -3341,11 +3411,11 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   // La précision se lit et se modifie dans la ligne ouverte (liste compacte, Greg, 5 décembre 2026 : la ligne fermée n'a que l'essentiel).
   await page.getByRole("button", { name: "Modifier la ligne : Faîtière ventilée terre cuite, modèle ancien" }).click();
   const carte = page.getByRole("group", { name: "Ligne ouverte : Faîtière ventilée terre cuite, modèle ancien" });
-  await expect(carte.getByText("Rouge vieilli", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Modifier la précision : Faîtière ventilée terre cuite, modèle ancien" }).click();
-  await page.getByLabel("Précision : Faîtière ventilée terre cuite, modèle ancien").fill("Rouge vieilli, modèle Beauvoise");
-  await page.getByLabel("Précision : Faîtière ventilée terre cuite, modèle ancien").press("Enter");
-  await expect(carte.getByText("Rouge vieilli, modèle Beauvoise", { exact: true })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : plus de « précision » dans la fiche ; le nom se corrige, puis « Enregistrer ».
+  await expect(carte.getByRole("button", { name: /^Modifier la précision/ })).toHaveCount(0);
+  await carte.getByLabel("Nom : Faîtière ventilée terre cuite, modèle ancien").fill("Faîtière ventilée terre cuite, modèle Beauvoise rouge vieilli");
+  await carte.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByText("Faîtière ventilée terre cuite, modèle Beauvoise rouge vieilli").first()).toBeVisible();
   // 7. Aucun crédit, aucun achat groupé, aucune demande de prix.
   expect((await apiJson(page, "GET", "/v1/ai-usage/jauge")).body).toEqual(jaugeAvant);
   const achats = (await apiJson(page, "GET", "/v1/ag/besoins")).body;
@@ -3533,7 +3603,9 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   expect(await page.evaluate(() => (window as unknown as { dicteeLancees?: number }).dicteeLancees)).toBe(2);
   await expect(ecoute).toBeVisible();
-  await expect(ecran.getByText(/gouttière/)).toHaveCount(0);
+  // Greg, 11 décembre 2026 (nuit, V3) : pendant la dictée, le texte s'écrit à l'écran, rien d'autre ne s'allume.
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("gouttière");
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-1-ecoute.png` });
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle à relire : tout ce qui a été dit, avant et après la coupure.
@@ -3547,6 +3619,29 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
 });
 
+test("dictée sans IA (Greg, 14 décembre 2026) : « IA indisponible » s'affiche AVANT tout traitement, aucune liste n'est créée", async ({ page }) => {
+  await fausseDicteeContinue(page, ["55 m² d'ardoise 32 22 à Paimpol"]);
+  await signUp(page);
+  // L'IA est hors budget : la remise au propre le dit, et aucune création de liste ne doit partir.
+  let creations = 0;
+  await page.route("**/v1/quantitatifs/dictee/au-propre", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ texte: "55 m² d'ardoise 32 22 à Paimpol", versLeMoteur: false, cause: "budget", iaIndisponible: "L'IA de Mobiiz est en pause jusqu'à minuit." }) }),
+  );
+  await page.route(/\/v1\/quantitatifs(\?.*)?$/, (r) => (r.request().method() === "POST" ? (creations++, r.abort()) : r.fallback()));
+  await page.goto("/chantiers/nouveau");
+  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const voix = ecran.getByRole("region", { name: "À la voix" });
+  await voix.getByRole("button", { name: "Parler" }).click();
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
+  // Dès l'arrêt, avant toute liste : la saisie à la main s'ouvre avec la phrase qui dit pourquoi.
+  await expect(page).toHaveURL(/ia=budget/);
+  await expect(page.getByText(/L'IA de Mobiiz est en pause jusqu'à minuit\./)).toBeVisible();
+  await expect(page.getByText(/Je lis ton chantier|Je calcule ta liste/)).toHaveCount(0);
+  expect(creations).toBe(0);
+});
+
 test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « châtia » remis au propre, puis questions, calcul, suggestions et une liste sans aucun m²", async ({ page }) => {
   await fausseDicteeContinue(page, ["je dois environ 50 m² d'ardoise 32x22, j'ai une gouttière bandeau avec les crochets, gouttière bandeau de 25, et je dois prévoir également deux châtia"]);
   await signUp(page);
@@ -3554,13 +3649,24 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await page.getByRole("link", { name: /^À la voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const voix = ecran.getByRole("region", { name: "À la voix" });
-  await expect(voix.getByRole("heading", { name: "Décris ton chantier" })).toBeVisible();
-  // Retour de Greg du 6 décembre 2026 : la consigne dit d'en dire le plus possible, avec un mini-exemple.
-  await expect(voix.getByText(/^Décris ton chantier au maximum/)).toBeVisible();
-  await expect(voix.getByText(/^Par exemple : « 54 m²/)).toBeVisible();
+  // DICTÉE « UN SEUL GESTE » (Greg, 11 décembre 2026) : le titre, la consigne en une phrase, le gros micro, « Écrire
+  // plutôt » en vrai bouton et l'exemple replié (avant : « Décris ton chantier », l'exemple en italique toujours affiché).
+  await expect(voix.getByRole("heading", { name: "Dis-moi ton chantier" })).toBeVisible();
+  await expect(voix.getByText("Surface, pente, matériaux, longueurs, commune. Comme au comptoir.")).toBeVisible();
+  await expect(voix.getByText(/« 54 m² d'ardoise/)).toBeHidden();
+  await voix.getByText("Voir un exemple").click();
+  await expect(voix.getByText(/« 54 m² d'ardoise/)).toBeVisible();
+  await expect(voix.getByRole("button", { name: "Écrire plutôt" })).toBeVisible();
+  await captureUx(page, "04-voix-depart");
+  await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
   await voix.getByRole("button", { name: "Parler" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
+  // Greg, 11 décembre 2026 (nuit, V3) : plus de pense-bête ; un écran calme, le micro, l'onde et le texte qui s'écrit.
+  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("ardoise");
+  await captureUx(page, "05-voix-ecoute");
+  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle : le texte remis au propre avec les mots du métier, corrigeable avant l'envoi.
   const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
   await expect(relire.getByRole("textbox")).toHaveValue(/deux chatières$/);
@@ -3576,7 +3682,8 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
     if (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q)) return "Je ne sais pas";
     return null;
   });
-  expect(posees.join(" | ")).toMatch(/Agrafe ou pointe \?/);
+  // RÈGLE CHANGÉE (13 décembre 2026) : « Agrafe ou pointe ? » n'est plus demandé (à agrafe, 1 à pointe pour 5, ⓘ).
+  expect(posees.join(" | ")).not.toMatch(/Agrafe ou pointe \?/);
   expect(posees.join(" | ")).not.toMatch(/Gouttière de 25, de 28|sur les chevrons ou en façade/);
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
@@ -3588,6 +3695,42 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await expect(liste.getByText(/^[\d  ,]+ m²$/)).toHaveCount(0);
   await expect(liste.getByText(/Espagne/)).toHaveCount(0);
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-liste-voix.png`, fullPage: true });
+});
+
+test.describe("V3 sur un écran d'iPhone (390 × 844)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune question mot par mot, cadre entier, pente en % et commune comprises", async ({ page }) => {
+  const DICTEE = "Dis-moi donc j'ai une toiture là qui fait 54 m2 avec une pente à 30 % en ardoise fibrociment et du coup j'aimerais que tu me fasses un demi pour ça j'ai également 12 m linéaires de gouttière et Donc c'est sur la commune de Paimpol Et sur la commune de Paimpol";
+  await fausseDicteeContinue(page, [DICTEE]);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau");
+  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
+  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
+  await expect(ecoute).toBeVisible();
+  await captureUx(page, "v3-1-avant-de-parler");
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("Paimpol");
+  await expect(ecoute.getByText(/^Ex\. :/)).toHaveCount(0);
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
+  await captureUx(page, "v3-2-pendant");
+  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
+  const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
+  const texte = relire.getByRole("textbox");
+  await expect(texte).toBeVisible();
+  // Aucune question mot par mot (« coup » : corps, coude, couv ou croupe ?).
+  await expect(relire.getByText(/Tu as dit/)).toHaveCount(0);
+  await expect(relire.getByRole("button", { name: /croupe|coude/i })).toHaveCount(0);
+  // Le cadre grandit avec le texte : tout est visible, sans défilement interne.
+  expect(await texte.evaluate((t: HTMLTextAreaElement) => t.scrollHeight <= t.clientHeight + 2)).toBe(true);
+  await captureUx(page, "v3-3-relire");
+  await relire.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
+  const posees = await repondreAuxQuestions(page);
+  expect(posees.join(" | ")).not.toMatch(/[Pp]ente|Commune|chantier est où|Surface|coup/);
+  await captureUx(page, "v3-4-apres");
+});
 });
 
 async function quantitatifALaVoix(page: Page, dictee: string) {
@@ -3603,30 +3746,26 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
   await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
 }
 
-test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'écran de la liste, avec de vrais boutons ; un toucher règle tout", async ({ page }) => {
+// RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « avertir sans imposer ») : avant, l'envoi était bloqué par « il faut 25° au
+// moins » (30° / 35° / 45°) → la pente dite est gardée, le pureau NE SE DEMANDE PAS (il se déduit du format et du crochet,
+// ⓘ modifiable), la liste se calcule, et une alerte discrète sur les ardoises se ferme par « J'ai compris ».
+test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de pente, la liste se calcule", async ({ page }) => {
   await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
-  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
+  const posees = await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
+  expect(posees.join(" | ")).not.toMatch(/pureau|il faut 25° au moins|Quelle est la pente/i);
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
-  // L'envoi est bloqué : la question précise, en haut de la liste, et ses boutons (jamais « une chose ne va pas » seul).
-  const aRegler = page.getByRole("alert", { name: "À régler avant l'envoi" });
-  await expect(aRegler).toBeVisible({ timeout: 30_000 });
-  await expect(aRegler).toContainText("il faut 25° au moins");
-  const choix = aRegler.getByRole("group");
-  await expect(choix.getByRole("button")).toHaveText(["30°", "35°", "45°"]);
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-controle-avant-envoi.png`, fullPage: true });
-  await choix.getByRole("button", { name: "35°" }).click();
-  await expect(aRegler).toHaveCount(0, { timeout: 30_000 });
-  // La nouvelle pente rouvre ce que le calcul doit savoir (l'égout et les coupes) : la discussion reprend, sans l'ancien refus.
-  await expect(zoneDesQuestions(page).or(liste).first()).toBeVisible({ timeout: 30_000 });
-  if (await zoneDesQuestions(page).isVisible()) {
-    await expect(zoneDesQuestions(page).getByText(/il faut 25° au moins/)).toHaveCount(0);
-    await repondreAuxQuestions(page);
-    await calculerEtVoirMaListe(page);
-  }
   await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 30_000 });
+  // Le crochet déduit, dit par une ⓘ sur les ardoises. RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le nombre au m² vient
+  // de la table Cupa par format et crochet ; hors table, « Crochets de N cm, valeur la plus proche des tables ».
+  await expect(liste.getByText(/Crochets de \d+ cm, valeur la plus proche des tables/).first()).toBeAttached();
+  // Jamais des crochets en m², jamais de décimales dans un seuil.
+  await expect(page.getByText(/24[.,]23/)).toHaveCount(0);
+  await expect(liste.getByText(/^Crochets d'ardoise[^\n]*m²/)).toHaveCount(0);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie jamais la pente ») : plus d'alerte « Pente faible ».
+  await expect(page.getByText(/Pente faible pour ce format/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^J'ai compris/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   await expect(page.getByRole("alert", { name: "À régler avant l'envoi" })).toHaveCount(0);
 });
@@ -3635,8 +3774,12 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   await quantitatifALaVoix(page, "50 m² d'ardoise 32x22");
   await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
   await lancerLeCalcul(page);
-  const recap = page.getByRole("region", { name: "Récapitulatif" });
-  await expect(recap).toBeVisible({ timeout: 60_000 });
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de récapitulatif, la liste s'ouvre directement ; la correction se
+  // dit à Mobiiz, depuis la barre d'envoi.
+  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
   await recap.getByRole("button", { name: "Envoyer le message" }).click();
   const choix = recap.getByRole("group", { name: "Choisis" });
@@ -3742,11 +3885,18 @@ test("un couvreur demande les prix à ses fournisseurs et range leurs devis", as
   await expect(mail).toContainText("Bonjour,");
   await recoit.getByRole("button", { name: "Envoyer", exact: true }).click();
   await expect(page.getByRole("list", { name: "Tes fournisseurs" })).toBeVisible();
-  // § 43.4 : juste après le premier envoi, et jamais avant, l'écran des notifications ; « Plus tard » le referme.
-  const prompt = page.getByRole("dialog", { name: "Activer les notifications" });
-  await expect(prompt).toBeVisible();
-  await prompt.getByRole("button", { name: "Plus tard" }).click();
-  await expect(prompt).toHaveCount(0);
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : après le premier envoi, sur le téléphone, la feuille « Mobiiz sur ton écran
+  // d'accueil » (une fois) ; l'ancien « Activer les notifications » n'existe plus. Sur ordinateur : rien.
+  await expect(page.getByRole("dialog", { name: "Activer les notifications" })).toHaveCount(0);
+  const installer = page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" });
+  // « Préviens ton négoce » (Greg, 13 décembre 2026) suit l'envoi ; la feuille d'installation attend qu'il soit fermé.
+  const previens = page.getByLabel("Préviens ton négoce");
+  if (await previens.isVisible().catch(() => false)) await previens.getByRole("button", { name: "Passer" }).click();
+  if (test.info().project.name === "telephone") {
+    await expect(installer).toBeVisible();
+    await installer.getByRole("button", { name: "Plus tard" }).click();
+  }
+  await expect(installer).toHaveCount(0);
 
   // Rechargement à chaque étape : rien ne se perd.
   await page.reload();
@@ -3922,10 +4072,12 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
   // Le brouillon part au serveur ; l'artisan revient à l'accueil.
   await page.waitForTimeout(1_000);
   await page.goto("/");
-  const carte = page.getByRole("region", { name: "Quantitatif en cours" });
+  // Sur téléphone (accueil allégé, Greg, 11 décembre 2026) : le quantitatif en cours est dans « À traiter ».
+  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
+  const carte = page.getByRole("region", { name: tel ? "À traiter" : "Quantitatif en cours" });
   await expect(carte).toBeVisible({ timeout: 15_000 });
-  await expect(carte.getByText(/Chantier .*·|question.* restante|prêt à calculer/)).toBeVisible();
-  await carte.getByRole("link", { name: /Reprendre/ }).click();
+  await expect(carte.getByText(/Chantier .*·|question.* restante|prêt à calculer/).first()).toBeVisible();
+  await carte.getByRole("link", { name: /Reprendre/ }).first().click();
   await expect(questions).toBeVisible({ timeout: 30_000 });
   await expect(questions.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
 });
@@ -3935,6 +4087,7 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
  * endroit ») : la feuille se ferme d'abord, puis « Retour » ramène à l'accueil (avant : à l'écran « Nouveau quantitatif »).
  */
 test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille → Retour : de nouveau sur l'accueil", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, "sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : le « + » suffit");
   await signUp(page);
   await page.goto("/");
   await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
@@ -3960,18 +4113,20 @@ test("check UX : « + » puis « Enregistrer » tout de suite garde la quantité
   await closeOpenLine(page);
   const tuile = "Tuile romane canal rouge 12,5 u/m²";
   await page.getByRole("button", { name: `Modifier : ${tuile}` }).click();
-  const chiffre = page.getByRole("button", { name: `Taper la quantité : ${tuile}` });
-  const avant = Number((await chiffre.innerText()).replace(/\s/g, ""));
-  await page.getByRole("button", { name: `Plus : ${tuile}` }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : la quantité se tape, UN « Enregistrer » enregistre tout.
+  const chiffre = page.getByLabel(`Quantité : ${tuile}`);
+  const avant = Number((await chiffre.inputValue()).replace(/\s/g, "").replace(",", "."));
+  await chiffre.fill(String(avant + 1));
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await settle(page);
   await page.reload();
   await openList(page);
   await page.getByRole("button", { name: new RegExp(`^Modifier : ${tuile.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).first().click();
-  await expect(page.getByRole("button", { name: `Taper la quantité : ${tuile}` })).toHaveText(new RegExp(`^${(avant + 1).toLocaleString("fr-FR").replace(/\s/g, "\\s?")}$`));
+  await expect(page.getByLabel(`Quantité : ${tuile}`)).toHaveValue(String(avant + 1));
 });
 
 test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigateur, puis on revient à l'accueil", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, "sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : le « + » suffit");
   await signUp(page);
   await page.goto("/");
   await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
@@ -3983,4 +4138,349 @@ test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigate
   await expect(page).toHaveURL(/entree=photo/);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (Greg, 12 décembre 2026, iPhone : il glissait de côté)", async ({ page }) => {
+  // Captures 5 et 6 de Greg : la fenêtre (titre, onglets, PDF, bouton jaune) dépassait l'écran d'environ 5 % et glissait de
+  // gauche à droite. Vérifié sur iPhone SE (320 et 375), iPhone 15 (393) et Android (412) : aucune largeur au-delà de l'écran,
+  // sur l'onglet e-mail comme sur le PDF.
+  await signUp(page);
+  await createProject(page, "Toiture Kerjean", "M. Kerjean", "5 rue du Port, Douarnenez");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+  await passQuestions(page);
+  await openList(page);
+  const sortie = process.env.CAPTURES_SORTIE;
+  for (const [nom, largeur, hauteur] of [["iphone-se", 375, 667], ["iphone-se-1", 320, 568], ["iphone-15", 393, 852], ["android", 412, 915]] as const) {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    await page.getByRole("group", { name: "Envoyer la liste" }).getByRole("button", { name: "Aperçu" }).click();
+    const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
+    await expect(apercu.getByText("Objet :")).toBeVisible();
+    for (const onglet of ["L'e-mail", "Le PDF"]) {
+      await apercu.getByRole("tab", { name: onglet }).click();
+      if (onglet === "Le PDF") await expect(apercu.getByRole("img").first()).toBeVisible({ timeout: 15_000 });
+      const mesures = await page.evaluate(() => {
+        const d = document.querySelector("[aria-label='Ce que reçoit le fournisseur'][role='dialog']") as HTMLElement;
+        const trop = [...d.querySelectorAll("*")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          // Le PDF zoomé défile dans son propre cadre : seul ce qui sort de l'écran compte.
+          return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1) && !el.closest("[aria-label='Le PDF envoyé au négoce'] [tabindex='0']");
+        });
+        return { page: document.documentElement.scrollWidth, ecran: window.innerWidth, dialogue: d.getBoundingClientRect().width, trop: trop.map((el) => el.tagName).slice(0, 5) };
+      });
+      expect(mesures.dialogue, `${nom} ${onglet}`).toBeLessThanOrEqual(mesures.ecran);
+      expect(mesures.page, `${nom} ${onglet}`).toBeLessThanOrEqual(mesures.ecran);
+      expect(mesures.trop, `${nom} ${onglet}`).toEqual([]);
+      if (sortie) await page.screenshot({ path: path.join(sortie, `apercu-${nom}-${onglet === "Le PDF" ? "pdf" : "email"}.png`) });
+    }
+    await apercu.getByRole("button", { name: "Revenir à mon chantier" }).click();
+    await expect(apercu).toHaveCount(0);
+  }
+});
+
+test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  test("la dictée zinc de Greg (12 décembre 2026) : questions de 8 mots au plus, une carte des habitudes jamais vide, des points à valider qui disent pourquoi", async ({ page }) => {
+    test.setTimeout(150_000);
+    const DICTEE =
+      "couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, gouttière pendante zinc dév. 25 sur bandeau 13 m avec crochets tous les 50 cm, 1 descente zinc 3 m avec jambon sans coude, sortie de toit zinc Ø 125 que je façonne, habillage bandeau zinc dév. 25 17 m, rive zinc dév. 25 5,50 m, bande porte-solin zinc 10 m";
+    await quantitatifALaVoix(page, DICTEE);
+    const sortie = process.env.CAPTURES_SORTIE;
+    // Captures pour Greg seulement : le calcul retardé de 3 s, pour voir l'attente (A5).
+    if (sortie) await page.route("**/calcul**", async (r) => {
+      await new Promise((ok) => setTimeout(ok, 3_000));
+      await r.continue();
+    });
+    let premiere = true;
+    const posees = await repondreAuxQuestions(page, async (q) => {
+      if (sortie) await page.screenshot({ path: path.join(sortie, `zgreg-question-${q.slice(0, 20).replace(/[^\p{L}\d]+/gu, "-")}.png`) });
+      if (sortie && premiere) {
+        // B2 : le micro de la discussion, l'onde qui suit la voix au-dessus de la case.
+        premiere = false;
+        const barre = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+        await barre.getByRole("button", { name: "Dicter" }).click();
+        await expect(barre.locator("[data-onde-discussion]")).toBeVisible();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(sortie, "zgreg-b2-onde-discussion.png") });
+        await barre.getByRole("button", { name: "Arrêter la dictée" }).click();
+        await barre.getByRole("textbox").fill("");
+      }
+      if (/Commune/.test(q)) {
+        await ecrireDansLaDiscussion(page, "Lannion");
+        return true;
+      }
+      return null;
+    });
+    if (sortie && (await page.getByText("Toutes tes réponses sont là : je calcule.").isVisible())) await page.screenshot({ path: path.join(sortie, "zgreg-a5-attente.png") });
+    // 8 mots au plus, jamais la question du pliage (il a dit façonner sa sortie), jamais deux sujets.
+    for (const q of posees) expect(q.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length, q).toBeLessThanOrEqual(8);
+    expect(posees.join(" | ")).not.toMatch(/pièces pliées|plies toi-même/);
+    // Greg, 12 décembre 2026 : l'écartement des crochets, dit « tous les 50 cm », n'est jamais redemandé ; ni la teinte du zinc.
+    expect(posees.join(" | ")).not.toMatch(/Espacement|Teinte/i);
+    await calculerEtVoirMaListe(page);
+    const liste = page.getByRole("region", { name: "Liste des fournitures" });
+    await expect(liste).toBeVisible({ timeout: 60_000 });
+    // D1 (Greg, 12 décembre 2026 : « la liste ne descend plus ») : la page n'est plus figée derrière une discussion fermée, et
+    // elle défile jusqu'au bas de la liste.
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+    await page.mouse.wheel(0, 4000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // D2, D3 : ni bandeau jaune, ni grande carte du groupé, ni bouton « ? » ; « N fournitures » en tête.
+    await expect(page.getByText("tu compares et tu choisis")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Aide/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^\d+ fournitures?$/ })).toBeVisible();
+    await expect(liste.getByText(/à façonner/i)).toHaveCount(0);
+    await expect(liste.getByText(/^Feuilles zinc/).first()).toBeVisible();
+    // Thème sombre (Greg, captures du 12 décembre 2026 : les noms des fournitures noirs sur fond noir) : le nom d'une ligne
+    // est écrit clair. Cause : l'effet d'appui `active:bg-surface` passait pour une surface claire et remettait l'encre noire.
+    const couleurDuNom = await liste.getByRole("button", { name: /^Modifier : / }).first().locator("span span").first().evaluate((e) => getComputedStyle(e).color);
+    expect(couleurDuNom).toBe("rgb(251, 248, 243)");
+    // Un point à valider dit toujours pourquoi, et « Préciser » ouvre sa correction.
+    const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
+    if (await bloc.isVisible()) {
+      for (const point of await bloc.getByRole("listitem").all()) await expect(point.getByRole("button", { name: /^À préciser, ouvrir : / })).toBeVisible();
+    }
+    if (sortie) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: path.join(sortie, "zgreg-liste.png"), fullPage: true });
+      await page.screenshot({ path: path.join(sortie, "zgreg-d2-haut-de-liste.png") });
+      // D5 : la fiche d'une ligne, « Calcul proposé » sans valeur obscure à droite.
+      await liste.getByRole("button", { name: /^Modifier la ligne : Gouttière/ }).first().click();
+      await expect(page.getByRole("region", { name: /^Calcul proposé/ }).first()).toBeVisible();
+      await page.screenshot({ path: path.join(sortie, "zgreg-d5-fiche-ligne.png") });
+      await page.keyboard.press("Escape");
+      if (await bloc.isVisible()) {
+        await bloc.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(sortie, "zgreg-d6-a-valider.png") });
+      }
+    }
+  });
+});
+
+/**
+ * LA LISTE COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : « + Ajouter un article » (une case, on tape ou on dicte),
+ * glisser à gauche puis « Annuler », − / + et le nombre tapé, toucher le nom ; une seule confirmation, « Tout effacer » ; la
+ * phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » au-dessus de l'envoi. Captures dans `LISTE_CAPTURES`.
+ */
+test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +, tout effacer avec confirmation", async ({ page }, info) => {
+  // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne.
+  test.slow();
+  const dossier = process.env.LISTE_CAPTURES;
+  const cliche = async (nom: string) => {
+    if (!dossier) return;
+    fs.mkdirSync(dossier, { recursive: true });
+    await page.screenshot({ path: path.join(dossier, `${info.project.name}-${nom}.png`) });
+  };
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+  await passQuestions(page);
+  await openList(page);
+  const list = page.getByRole("region", { name: "Liste des fournitures" });
+  await expect(page.getByText("Mobiiz peut se tromper : vérifie ta liste avant l'envoi.")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await cliche("1-liste");
+
+  // + Ajouter un article (Greg, 13 décembre 2026) : Article, Quantité, l'unité en boutons, « Enregistrer ». Sans quantité, la
+  // case passe en rouge « Indique la quantité » et rien ne s'enregistre.
+  await page.getByRole("button", { name: "Ajouter un article" }).click();
+  await page.getByRole("textbox", { name: "Article", exact: true }).fill("Crochets de gouttière");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByText("Indique la quantité")).toBeVisible();
+  await page.getByRole("textbox", { name: "Quantité", exact: true }).fill("2");
+  await page.getByRole("radio", { name: "boîtes" }).click();
+  await cliche("2-ajouter");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  await expect(list.getByRole("listitem").filter({ hasText: "Crochets de gouttière" }).first()).toBeVisible();
+  // Un article ajouté à la main part tel qu'écrit, sans jamais demander à quoi il sert, pièces d'office.
+  await page.getByRole("button", { name: "Ajouter un article" }).click();
+  await page.getByRole("textbox", { name: "Article", exact: true }).fill("Pattes inox");
+  await page.getByRole("textbox", { name: "Quantité", exact: true }).fill("10");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(list.getByRole("listitem").filter({ hasText: "Pattes inox" }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/servent à quoi/)).toHaveCount(0);
+
+  // Glisser à gauche : la ligne part, « Annuler » la remet.
+  const ligne = list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first();
+  await ligne.scrollIntoViewIfNeeded();
+  if (info.project.name === "telephone") {
+    const boite = (await ligne.boundingBox())!;
+    await page.mouse.move(boite.x + boite.width - 30, boite.y + boite.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(boite.x + boite.width - 100, boite.y + boite.height / 2, { steps: 4 });
+    await page.mouse.move(boite.x + 20, boite.y + boite.height / 2, { steps: 6 });
+    await page.mouse.up();
+  } else {
+    // Sur ordinateur, le crayon ouvre la ligne et « Retirer de la liste » la retire (même « Annuler »).
+    await ligne.getByRole("button", { name: /^Modifier la ligne : / }).click();
+    await ligne.getByRole("button", { name: "Retirer de la liste" }).click();
+  }
+  const retiree = page.getByRole("status").filter({ hasText: "Ligne retirée" });
+  await expect(retiree).toBeVisible();
+  await cliche("3-retiree-annuler");
+  await retiree.getByRole("button", { name: /Annuler/ }).click();
+  await expect(list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first()).toBeVisible();
+
+  // − / + au pas du conditionnement, ou le nombre tapé.
+  const crayon = list.getByRole("button", { name: /^Modifier la ligne : Gouttière .*zinc/ }).first();
+  const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
+  await crayon.click();
+  const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : le nombre se tape, UN « Enregistrer ».
+  const nombre = feuille.getByLabel(`Quantité : ${nom}`);
+  const avant = Number((await nombre.inputValue()).replace(",", "."));
+  await nombre.fill(String(avant + 1));
+  await cliche("4-plus-moins");
+  await feuille.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first()).toContainText(String(avant + 1));
+  await page.getByRole("button", { name: new RegExp(`^Fermer la fiche : `) }).first().click().catch(() => undefined);
+  await closeOpenLine(page);
+
+  // « Tout effacer » : la seule confirmation ; « Garder ma liste » ne touche à rien.
+  await page.getByRole("button", { name: "Tout effacer", exact: true }).click();
+  const confirmer = page.getByRole("alertdialog", { name: "Tout effacer" });
+  await expect(confirmer).toBeVisible();
+  await confirmer.scrollIntoViewIfNeeded();
+  await cliche("5-tout-effacer");
+  await confirmer.getByRole("button", { name: "Garder ma liste" }).click();
+  await expect(confirmer).toHaveCount(0);
+  await expect(list.getByRole("listitem").first()).toBeVisible();
+  // L'iPhone (même rendu, autre taille d'écran) pour la planche.
+  if (dossier && info.project.name === "telephone") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(dossier, "iphone-1-liste.png") });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.screenshot({ path: path.join(dossier, "iphone-6-bas-de-liste.png") });
+  }
+});
+
+test("SAFARI IPHONE (Greg, 13 décembre 2026) : la carte « Suggestions » tient dans la zone visible, défile, et « Continuer » se touche, même quand Safari garde un décalage faussé", async ({ page }) => {
+  // Zone visible d'un iPhone avec les barres de Safari (390 × 664), et le décalage que Safari garde parfois après la dictée.
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const vrai = window.visualViewport!;
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: new Proxy(vrai, { get: (t, k) => (k === "offsetTop" ? 350 : k === "height" ? window.innerHeight : typeof Reflect.get(t, k) === "function" ? (Reflect.get(t, k) as (...a: unknown[]) => unknown).bind(t) : Reflect.get(t, k)) }),
+    });
+  });
+  await signUp(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+  await repondreAuxQuestions(page, () => null, true);
+  const carte = carteSuggestions(page);
+  await expect(carte).toBeVisible();
+  const zone = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const boite = (await zone.boundingBox())!;
+  expect(boite.y).toBeLessThanOrEqual(1);
+  expect(boite.y + boite.height).toBeLessThanOrEqual(664 + 1);
+  const continuer = carte.getByRole("button", { name: "Continuer", exact: true });
+  await continuer.scrollIntoViewIfNeeded();
+  await expect(continuer).toBeInViewport();
+  await page.screenshot({ path: "test-results/safari-suggestions.png" });
+  // L'ancien texte n'existe plus.
+  await expect(page.getByText("Réponds aux questions, puis « Calculer ma liste »")).toHaveCount(0);
+});
+
+// UNE SEULE RÉPONSE VAUT POUR TOUT LE CHANTIER (Greg, 14 décembre 2026) : zinc ET ardoise, « Je ne sais pas » compris.
+test("le rampant se demande une seule fois pour tout le chantier, même après « Je ne sais pas »", async ({ page }) => {
+  await signUp(page);
+  await createProject(page, "Toiture Kervella", "M. Kervella", "2 rue du Port, Lorient");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
+  const posees = await repondreAuxQuestions(page, (q) => (/rampant|bacs/i.test(q) ? "Je ne sais pas" : /ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
+  expect(posees.filter((q) => /rampant|bacs/i.test(q))).toHaveLength(1);
+});
+
+test.describe("format Safari iPhone", () => {
+  test.use({ viewport: devices["iPhone 13"].viewport, userAgent: devices["iPhone 13"].userAgent, isMobile: true, hasTouch: true });
+  test("JAMAIS PERDU AU MILIEU (Greg, 14 décembre 2026, iPhone) : les suggestions ne font pas bouger la page ; après « Continuer », puis après l'assistant, le haut de la liste revient", async ({ page }) => {
+    await signUp(page);
+    await page.goto("/chantiers/nouveau?mode=assistant");
+    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+    await repondreAuxQuestions(page, () => null, true);
+    const carte = carteSuggestions(page);
+    await expect(carte).toBeVisible();
+    const y = () => page.evaluate(() => Math.round(window.scrollY));
+    // Ce que fait Safari : la page derrière la fenêtre défile (clavier, glissé au bout des cases).
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+    for (const n of [/^Naissances \(une par descente\)/, /^Talons \(fonds\) de gouttière/]) await carte.locator("label").filter({ hasText: n }).first().tap();
+    await carte.getByRole("button", { name: "Continuer" }).tap();
+    await repondreAuxQuestions(page, () => null, true).catch(() => null);
+    const liste = page.getByRole("region", { name: "Liste des fournitures" });
+    await expect(liste).toBeVisible({ timeout: 60_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(1500);
+    await expect.poll(y, { timeout: 5_000 }).toBe(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    await expect(liste.getByRole("button", { name: /^Modifier la ligne : / }).first()).toBeInViewport();
+    // Après l'assistant de la liste (une phrase qui recalcule) : de nouveau le haut.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    expect(await y()).toBeGreaterThan(300);
+    await page.getByRole("button", { name: "Modifier avec Mobiiz" }).tap();
+    await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
+    await expect.poll(y, { timeout: 5_000 }).toBe(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+
+    // VOIR LE CALCUL (Greg, 14 décembre 2026) : une flèche discrète sous chaque ligne calculée, fermée par défaut ; elle
+    // déroule la formule en clair, jusqu'au total de la ligne.
+    const fleche = liste.getByRole("button", { name: /^Voir le calcul : Ardoises/ }).first();
+    await expect(fleche).toHaveAttribute("aria-expanded", "false");
+    await fleche.tap();
+    const detail = liste.locator("[data-voir-le-calcul]").first();
+    await expect(detail).toContainText(/m² × .* = [\d  ]+ /);
+    await detail.locator("xpath=../..").screenshot({ path: test.info().outputPath("voir-le-calcul.png") });
+
+    // LISIBILITÉ (Greg, 14 décembre 2026 : « Ta liste est prête. » noir sur noir) : chaque texte visible du quantitatif,
+    // en sombre puis en clair, au contraste AA (4,5 ; 3 pour un grand texte).
+    for (const theme of ["sombre", "clair"] as const) {
+      await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
+      await page.reload();
+      await expect(liste).toBeVisible({ timeout: 30_000 });
+      await liste.getByRole("button", { name: /^Voir le calcul : Ardoises/ }).first().tap();
+      // La sonde : un fond clair posé seulement sur ordinateur, comme la carte du suivi (« Ta liste est prête. »).
+      await page.evaluate(() => {
+        const p = document.createElement("p");
+        p.className = "flex flex-col lg:rounded-xl lg:bg-surface lg:p-4";
+        p.textContent = "Ta liste est prête (sonde).";
+        document.querySelector("main")!.prepend(p);
+      });
+      const fautes = await page.evaluate(() => {
+        const toile = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        const rgb = (c: string) => {
+          toile.clearRect(0, 0, 1, 1);
+          toile.fillStyle = c;
+          toile.fillRect(0, 0, 1, 1);
+          const [r, g, b, a] = toile.getImageData(0, 0, 1, 1).data;
+          return [r!, g!, b!, a! / 255];
+        };
+        const lum = (c: number[]) => [0, 1, 2].reduce((s, i) => { const x = c[i]! / 255; return s + [0.2126, 0.7152, 0.0722][i]! * (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0);
+        const fond = (el: Element | null): number[] => {
+          for (let e = el; e; e = e.parentElement) {
+            const c = rgb(getComputedStyle(e).backgroundColor);
+            if (c[3]! > 0.9) return c;
+          }
+          return rgb(getComputedStyle(document.body).backgroundColor);
+        };
+        const out: string[] = [];
+        for (const el of document.querySelectorAll("main *")) {
+          const texte = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("").trim();
+          if (!texte) continue;
+          const st = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          if (st.visibility === "hidden" || st.opacity === "0" || r.width < 2 || r.height < 2 || el.closest("[aria-hidden='true'], .sr-only, [disabled]")) continue;
+          const t = rgb(st.color);
+          const f = fond(el);
+          const m = [0, 1, 2].map((i) => t[i]! * t[3]! + f[i]! * (1 - t[3]!));
+          const [a, b] = [lum(m), lum(f)].sort((x, y) => y - x);
+          const ratio = (a! + 0.05) / (b! + 0.05);
+          const grand = parseFloat(st.fontSize) >= 24 || (parseFloat(st.fontSize) >= 18.66 && Number(st.fontWeight) >= 700);
+          if (ratio < (grand ? 3 : 4.5)) out.push(`${texte.slice(0, 40)} (${ratio.toFixed(2)})`);
+        }
+        return out;
+      });
+      expect(fautes, `textes illisibles en ${theme}`).toEqual([]);
+    }
+  });
 });

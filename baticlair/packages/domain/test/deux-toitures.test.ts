@@ -19,7 +19,7 @@ describe("une surface par ouvrage", () => {
     expect(v.questions.map((q) => q.question?.key)).not.toContain("param:surface");
     // Sans adresse : le même nombre que le devis d'ardoises seul, sans le garage.
     const seul = readQuote([LIGNES[0]!], EGOUT_COMPRIS_OUI).toBuy.find((b) => b.needIds.includes("ardoises"))?.quantity;
-    expect(seul).toBe("8 925 pièces");
+    expect(seul).toBe("9 261 pièces"); // table Cupa au crochet de 10 cm (14 décembre 2026 ; avant 8 925)
     expect(v.toBuy.find((b) => b.needIds.includes("ardoises"))?.quantity).toBe(seul);
   });
   it("le nombre de descentes écrit sur la ligne « descente » sert toujours à la gouttière", () => {

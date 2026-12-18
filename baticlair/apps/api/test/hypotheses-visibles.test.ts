@@ -26,10 +26,11 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
   it("la cheminée se demande avec la moyenne ; « 1,2 × 0,8 » vaut ses dimensions ; la ligne le dit ; « Oui » revient à 1 × 1 m", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Couverture Le Goff");
     const q = (await agent.post("/v1/quantitatifs").send(CHEMINEES)).body as Q;
-    const question = q.questions.find((x) => /perimetre_cheminee/.test(x.id));
-    expect(question?.texte).toBe("J'ai vu 2 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?");
-    expect(question?.autre).toBe("Non, je donne les dimensions");
-    let r = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question!.id, valeur: "1,2 × 0,8" }] })).body as Q;
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « combien de feuilles ? » est posée, la taille de la cheminée ne se demande
+    // plus (1 × 1 m par défaut, ⓘ) ; elle reste modifiable sur la ligne (« Modifier » = param:perimetre_cheminee).
+    expect(q.questions.some((x) => /perimetre_cheminee/.test(x.id))).toBe(false);
+    expect(q.questions.some((x) => /feuilles_cheminee/.test(x.id))).toBe(true);
+    let r = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:perimetre_cheminee", valeur: "1,2 × 0,8" }] })).body as Q;
     const avecSolin = (x: Q) => x.lignes.find((l) => /solin/i.test(l.libelle) && l.hypothese);
     expect(avecSolin(r)?.hypothese).toBe("Compté pour 2 cheminées de 1,2 m × 0,8 m, soit 8 m de solin");
     expect(avecSolin(r)?.hypothese_question).toBe("param:perimetre_cheminee");

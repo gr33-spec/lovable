@@ -14,7 +14,10 @@ export type LecturePage = { contenu: ContenuPage } | { redirection: string } | n
 
 export async function lirePage(adresse: string): Promise<LecturePage> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(adresse) || adresse.length > 60) return null;
-  const res = await fetch(`${API_URL}/v1/public/pages/${adresse}`, { headers: { accept: "application/json" }, next: { tags: [etiquettePage(adresse)], revalidate: REVALIDATION_SECONDES } });
+  let res = await fetch(`${API_URL}/v1/public/pages/${adresse}`, { headers: { accept: "application/json" }, next: { tags: [etiquettePage(adresse)], revalidate: REVALIDATION_SECONDES } });
+  // Un « introuvable » gardé en cache peut dater d'avant la publication (Greg, 11 décembre 2026 : « Voir » menait à « Page
+  // introuvable ») : il se vérifie toujours auprès de l'API avant d'être affiché. Une page en ligne reste en cache.
+  if (res.status === 404) res = await fetch(`${API_URL}/v1/public/pages/${adresse}`, { headers: { accept: "application/json" }, cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`page ${adresse} : ${res.status}`);
   return (await res.json()) as LecturePage;

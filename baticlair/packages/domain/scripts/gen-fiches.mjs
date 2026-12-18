@@ -50,3 +50,19 @@ if (!existsSync(sortieBases) || readFileSync(sortieBases, "utf8") !== contenuBas
   renameSync(tmp, sortieBases);
 }
 console.log(`gen-fiches : ${bases.length} base(s) de référence`);
+
+// LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026, `baticlair/referentiels/lexique/`) : les termes de chantier et leurs formes
+// deviennent un module du domaine, sous forme de texte : ajouter un terme = ajouter une entrée dans `ajouts.json`, zéro code.
+// Le schéma, les cas de recette et l'inventaire multimétier ne sont PAS chargés (hors activation automatique).
+const dossierLexique = join(here, "../../../referentiels/lexique");
+const lexiques = ["couverture-zinguerie.json", "ajouts.json"].filter((f) => existsSync(join(dossierLexique, f))).map((f) => ({ fichier: f, texte: readFileSync(join(dossierLexique, f), "utf8") }));
+const rapprochement = readFileSync(join(dossierLexique, "rapprochement.json"), "utf8");
+const sortieLexique = join(here, "../src/lexique/sources.generated.ts");
+mkdirSync(dirname(sortieLexique), { recursive: true });
+const contenuLexique = `// Généré par scripts/gen-fiches.mjs depuis referentiels/lexique/*.json : ne pas modifier à la main.\nexport const LEXIQUES_SOURCES: readonly { fichier: string; texte: string }[] = ${JSON.stringify(lexiques)};\nexport const RAPPROCHEMENT_SOURCE: string = ${JSON.stringify(rapprochement)};\n`;
+if (!existsSync(sortieLexique) || readFileSync(sortieLexique, "utf8") !== contenuLexique) {
+  const tmp = `${sortieLexique}.${process.pid}.tmp`;
+  writeFileSync(tmp, contenuLexique);
+  renameSync(tmp, sortieLexique);
+}
+console.log(`gen-fiches : ${lexiques.length} lexique(s)`);

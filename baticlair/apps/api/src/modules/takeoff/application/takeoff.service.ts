@@ -58,11 +58,14 @@ import {
   exportPourLecture,
   ficheAvecBref,
   lectureDepuisLignes,
+  MOT_INCONNU_KEY,
+  lectureRecaleeSurLesLignes,
   lignesDeLecture,
   ajouterALaLecture,
   ficheDeLaDictee,
   communeDeLaDictee,
   COMMUNE_KEY,
+  nEstPasUneCommune,
   controleFinal,
   type FicheDeChantier,
   type ProblemeDeControle,
@@ -87,7 +90,7 @@ import type { AiUsageRecorder, AnalysisMeter } from "../../ai-usage/index.js";
 import { imageMimeType, looksLikePdf, type DocumentAiInput, type DocumentRepository, type DocumentWithProcessing, type PreparedDocument } from "../../documents/index.js";
 import type { CompanyMemory, CorrectionJournal, HabitudesService } from "../../learning/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
-import { decodeRelecture, doublonDe, FICHE_RELECTURE_PROMPT, type FicheRelecteur, type QuestionPosee, type RelectureQuestion } from "./fiche-relecture.js";
+import { decodeRelecture, dejaEcritSurLaListe, doublonDe, FICHE_RELECTURE_PROMPT, type FicheRelecteur, type QuestionPosee, type RelectureQuestion } from "./fiche-relecture.js";
 import { LECTURE_PROMPT, REPERAGE_PROMPT, type LectureReader, type LignesEnCours } from "./lecture-reader.js";
 import { lireLotParLot } from "./lecture-par-lots.js";
 import { LISTE_PROMPT, type ListeLigne, type ListeReader } from "./liste-reader.js";
@@ -419,7 +422,7 @@ export interface ReviewedTakeoff {
   /** §49.9 : les lignes du devis sans fourniture (heures, forfait, accès, évacuation) : hors de la liste, repliées à part. */
   withoutSupply?: { lineId: string; label: string; measure: string | null }[];
   /** Étape « Suggestions » : les oublis probables à proposer en cases (fiche du métier), tant que l'artisan n'a pas répondu. */
-  suggestions?: { key: string; label: string }[];
+  suggestions?: { key: string; label: string; categorie?: string; quantite?: string }[];
   /** La note de l'artisan sur le chantier (§44), pour le bref de l'écran et de l'envoi (§50.7). */
   siteNotes?: string | null;
   /** §48.4 : ce que l'IA juge utile mais que le devis ne demande pas : bloc « Suggestions », décoché, hors de la liste. */
@@ -791,7 +794,7 @@ export class TakeoffService {
       // Une panne passagère (fournisseur indisponible, trop lent, 429) repart seule ; un refus (crédit épuisé, requête
       // refusée) ou une réponse illisible attend l'artisan. `essaiAuto` le dit à l'écran.
       const essaiAuto = result.status === "timeout" || (result.status === "provider_error" && !/^http_4(?!29)/.test(result.errorCode ?? ""));
-      throw new DomainError("analysis_failed", "The AI could not read this quote", { reason: result.status, essaiAuto });
+      throw new DomainError("analysis_failed", "The AI could not read this quote", { reason: result.errorCode === "budget_ia_jour" ? "budget_ia_jour" : result.status, essaiAuto });
     }
     // Le même devis donne toujours la même liste (Greg, 20 novembre 2026) : la désignation de chaque ligne est reprise du
     // texte du devis, jamais des mots du modèle (titre seul, « : », « — », « . » selon la lecture).
@@ -848,25 +851,76 @@ export class TakeoffService {
     projectId: string,
     tradeDuCompte: string,
     lines: readonly { designation: string; quantity: string | null; unit: string | null; price: string | null }[],
+    options: { telleQuelle?: boolean } = {},
   ): Promise<ReviewedTakeoff> {
     assertCanWrite(tenant);
     let trade = tradeDuCompte;
     let ref = referentialFor(trade);
     if (ref) await this.reading.referentials?.ensure(ref);
-    const lecteur = this.reading.lecteur;
+    // Telle quelle (métier pas encore ouvert) : aucune lecture, chaque ligne est la fourniture écrite.
+    const lecteur = options.telleQuelle ? null : this.reading.lecteur;
     let lecture: LectureDevis | null = null;
     if (lecteur) {
       const numberedText = lines.map((l, i) => `[1:${String(i + 1).padStart(3, "0")}] L${i + 1}  ${l.designation.trim()}  ${[l.quantity?.trim(), l.unit?.trim()].filter(Boolean).join(" ")}`).join("\n");
       const siteNotes = (await this.reading.projectNotes?.(tenant, projectId)) ?? null;
-      const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, async () => {});
-      const result = lu?.result ?? null;
+      // Le coût de chaque appel est noté (Greg, 12 décembre 2026 : « le banc doit toujours noter le coût exact de chaque
+      // rejeu ») : avant, une lecture de lignes (partenaire, banc) ne laissait aucune trace dans ai_execution.
+      const compter = async (n: number, r: ReadAttempt<unknown>, prompt: { id: string; version: number }) => {
+        // Le lecteur de test (« fake ») ne coûte rien : seul un vrai appel au modèle est noté. Un appel retenu par le budget
+        // du jour n'est pas parti : rien à noter.
+        if (r.provider === "fake" || r.errorCode === "budget_ia_jour") return;
+        try {
+          await this.recorder.record({
+            companyId: tenant.companyId,
+            projectId,
+            documentId: null,
+            processingId: null,
+            analysisId: null,
+            userId: tenant.userId,
+            task: prompt.id,
+            route: "text",
+            provider: r.provider,
+            model: r.model,
+            promptId: prompt.id,
+            promptVersion: prompt.version,
+            attempt: n,
+            pagesText: 0,
+            pagesVision: 0,
+            usage: r.usage,
+            status: r.status,
+            errorCode: r.errorCode,
+            durationMs: r.durationMs,
+          });
+        } catch (error) {
+          this.onRecordFailure(error);
+        }
+      };
+      // UNE LECTURE IA QUI ÉCHOUE NE REPART JAMAIS EN SILENCE SUR LES LIGNES BRUTES (Greg, 12 décembre 2026, D015 :
+      // « Chantier : 51100 Reims » devenait une ligne). Avant : une lecture au mauvais nombre de lignes, en panne ou
+      // illisible était jetée sans rien dire et la liste reprenait les lignes telles qu'écrites. Maintenant : la lecture se
+      // recale sur les lignes envoyées (le modèle saute l'en-tête), sinon UN nouvel essai, puis un message clair et une
+      // alerte à l'équipe ; rien n'est créé.
+      const lireUneFois = async () => {
+        const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, compter);
+        const r = lu?.result ?? null;
+        const recalee = r && r.status === "success" && r.output ? lectureRecaleeSurLesLignes(r.output, lines) : null;
+        return { lu, recalee, raison: !r ? "no_lecture" : r.status !== "success" ? String(r.errorCode ?? r.status) : !r.output ? "invalid_output" : "lignes_non_recalees" };
+      };
+      let essai = await lireUneFois();
+      // Un refus du budget du jour ne se retente pas : l'appel n'est pas parti, il ne partirait pas mieux.
+      if (!essai.recalee && essai.raison !== "budget_ia_jour") essai = await lireUneFois();
+      if (!essai.recalee) {
+        this.reading.onReadingFailed?.(`liste de lignes lue deux fois sans succès : ${essai.raison} (rien n'est créé, l'artisan voit « liste_non_lue »)`);
+        throw new DomainError("analysis_failed", "The list could not be read", { reason: essai.raison === "budget_ia_jour" ? "budget_ia_jour" : "liste_non_lue" });
+      }
+      const lu = essai.lu;
       if (lu && lu.trade !== trade) {
         trade = lu.trade;
         ref = referentialFor(trade);
         if (ref) await this.reading.referentials?.ensure(ref);
       }
       // Une ligne lue par ligne envoyée (une ligne peut donner plusieurs fournitures : la fenêtre et sa pose, §52).
-      if (result && result.status === "success" && result.output && result.output.lignes.length === lines.length) lecture = result.output;
+      lecture = essai.recalee;
     }
     const takeoff = await this.takeoffs.create(tenant, {
       projectId,
@@ -998,7 +1052,7 @@ export class TakeoffService {
       // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
       else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
       else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
-      else if (key === COMMUNE_KEY && typeof value === "string") await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+      else if (key === COMMUNE_KEY && typeof value === "string" && !nEstPasUneCommune(value)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
       // Les cases « Suggestions » dites dans la discussion (« mets-moi aussi les pointes ») : gardées pour les tours suivants.
       else if (key === SUGGESTIONS_DITES) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
     }
@@ -1394,7 +1448,7 @@ export class TakeoffService {
 
   async answer(tenant: TenantContext, takeoffId: string, key: string, value: EngineAnswer): Promise<ReviewedTakeoff> {
     // Une correction d'article (§41.4, §45.8, §45.9 : depuis l'aperçu avant envoi) ne lève aucun doute : la liste validée le reste.
-    const itemOnly = /^(quantite|libelle|precision|retire|ajout|bref|habitude|chantier):/.test(key);
+    const itemOnly = /^(quantite|libelle|precision|retire|ajout|bref|habitude|chantier|alerte):/.test(key);
     const takeoff = itemOnly ? await this.itemEditable(tenant, await this.takeoffs.findById(tenant, takeoffId)) : await this.editable(tenant, await this.takeoffs.findById(tenant, takeoffId));
     const previous = takeoff.answers[key];
     // Un « C'est bon » garde chacune des valeurs par défaut qu'il confirme (faux couvreur D46, 30 novembre 2026) : une ligne
@@ -1551,6 +1605,11 @@ export class TakeoffService {
     // Mémoire de l'entreprise : un produit choisi, ou une réponse d'habitude (« je façonne », épaisseur du zinc),
     // compte pour SON entreprise ; établie au deuxième chantier différent, elle n'est plus demandée (dite, modifiable).
     // « param:faconnage@noue » (§48.2, pièce par pièce) : l'habitude reste celle du chantier entier (« je façonne »).
+    // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : la réponse va dans le lexique de l'entreprise, établie tout de suite ;
+    // la question ne revient plus, sur aucun chantier.
+    if (key.startsWith(MOT_INCONNU_KEY) && typeof value === "string" && value.trim()) {
+      await this.memory.set(tenant, { kind: "param", key: `param:${key}`, value: value.trim(), projectId: takeoff.projectId });
+    }
     const [kind, scopedName] = key.split(":") as [string, string];
     const name = scopedName.split("@")[0]!;
     // Un modèle écrit sous « Autre » (« Tuile Romane Canal Monier ») n'est pas au référentiel : jamais une habitude.
@@ -1709,7 +1768,11 @@ export class TakeoffService {
     // Le bilan met la fiche à jour et peut ouvrir une donnée ; il ne répond jamais à la place de l'artisan. Garde-fou du
     // code : une donnée déjà répondue ou retirée n'est jamais redemandée (§51.2, §51.6).
     const donnees = relecture.donnees.map((d) => ({ ...d, preuve: "Tes réponses, relues" }));
-    const manque = relecture.manque && !doublonDe(relecture.manque, [...posees, ...open.map(toQuestion).map((q) => ({ key: q.key, text: q.text, options: q.options }))]) ? relecture.manque : null;
+    const lignes = [...reviewed.purchase.toBuy.map((i) => i.label), ...reviewed.purchase.toQuote.map((i) => i.label)];
+    // Greg, 12 décembre 2026 (« Espacement des crochets ? » redemandé) : une donnée que la fiche du métier ne demande jamais
+    // (`neverAsk`) ou qui a sa valeur par défaut dite par une ⓘ n'est jamais rouverte par la relecture.
+    const parDefaut = ref.workItems.flatMap((w) => w.params.filter((p) => p.neverAsk || p.default).map((p) => ({ key: `param:${p.key}`, text: p.question ?? p.label, options: (p.choices ?? []).map((c) => ({ label: c.label, value: c.value })), donnee: p.label })));
+    const manque = relecture.manque && !doublonDe(relecture.manque, [...posees, ...parDefaut, ...open.map(toQuestion).map((q) => ({ key: q.key, text: q.text, options: q.options }))]) && !dejaEcritSurLaListe(relecture.manque, lignes) ? relecture.manque : null;
     await this.takeoffs.setFiche(tenant, takeoff.id, appliquerRelecture(takeoff.fiche, { donnees, reponses: [], manque }));
     return { reviewed: await this.reload(tenant, takeoff.id), opened: !!manque };
   }
@@ -1827,11 +1890,11 @@ export class TakeoffService {
       }
     }
     // Les lignes ajoutées à la main (§45.9) : telles qu'écrites, à la suite du devis.
-    const manual = lectureDepuisLignes(takeoff.lines.filter((l) => l.origin === "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
+    const manual = lectureDepuisLignes(takeoff.lines.filter((l) => l.origin === "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })), { alaMain: true });
     // §50.7, §51.4 : la fiche corrigée sur le document (« Rampant : 6,5 m ») l'est pour le calcul aussi.
     const ficheLue = ficheCorrigee(takeoff.fiche ?? ficheAvecBref(lecture.fiche, lecture.bref), takeoff.answers) ?? lecture.fiche;
     const lue: LectureDevis = { ...lecture, fiche: ficheLue, lignes: [...lignesGardees(lecture, keys, ids), ...manual.lignes] };
-    const lines = new Map(takeoff.lines.map((l) => [l.id, { confirmed: l.confirmed, enteredByArtisan: l.origin !== "ai" || l.edited, ...(l.edited ? { designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw } : {}) }]));
+    const lines = new Map(takeoff.lines.map((l) => [l.id, { confirmed: l.confirmed, enteredByArtisan: l.origin !== "ai" || l.edited, aLaMain: l.origin === "manual" || l.edited, ...(l.edited ? { designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw } : {}) }]));
     const preferences = await this.memory.forEngine(tenant);
     const input = { ref, lecture: lue, answers: takeoff.answers, preferences, options: { acceptDraft: true }, extraFacts, ids, lines, demanderLaCommune: true };
     // §47.1 : une règle « à vérifier » sort orange (« Quantité à confirmer »), « C'est bon » la passe au vert ;

@@ -40,7 +40,7 @@ const METADONNEES: Metadata = {
   // L'icône de l'écran d'accueil iPhone (180 px, sans transparence) et celle des onglets.
   icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }] },
   // L'image de partage (lien collé dans WhatsApp ou un SMS), 1200 × 630, dans l'identité de la landing (26 octobre 2026) ;
-  // avant, le logo sur fond noir (`/marque/og.png`, gardé).
+  // avant, le logo sur fond noir (`/marque/og.png`, supprimé le 12 décembre 2026 avec l'ancien logo).
   openGraph: { siteName: NOM_APP, title: NOM_APP, description: `${ACCROCHE_APP} ${SLOGAN_APP}`, locale: "fr_FR", type: "website", images: [{ url: "/marque/partage.png", width: 1200, height: 630, alt: `${NOM_APP} : ton devis, ta liste de matériaux, tes prix` }] },
   twitter: { card: "summary_large_image", title: NOM_APP, images: ["/marque/partage.png"] },
 };

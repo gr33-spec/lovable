@@ -5,7 +5,7 @@ import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { ANNUAIRE_COMMUNES, type AnnuaireCommunes } from "../../../platform/communes/communes.js";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { FICHIER_MAX_OCTETS, IMAGE_PROFIL_MAX_OCTETS } from "@baticlair/domain";
+import { FICHIER_MAX_OCTETS, IMAGE_PROFIL_MAX_OCTETS, lireCanauxGroupe } from "@baticlair/domain";
 import { memoryStorage } from "multer";
 import { z } from "zod";
 import { forbidden, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -13,7 +13,7 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
 import { PilotageService } from "../../pilotage/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
-import { BoiteService } from "../application/boite.service.js";
+import { BoiteService, GESTES_FIL } from "../application/boite.service.js";
 import { MissionsService } from "../application/missions.service.js";
 
 const jour = z.iso.date();
@@ -74,6 +74,7 @@ const ouvrirBody = z.object({ autreId: z.uuid().nullable() });
 const messageBody = z.object({ texte: z.string().max(4000), cle: z.string().min(8).max(80) });
 const coordonneesBody = z.object({ accepte: z.boolean() });
 const archiveBody = z.object({ archive: z.boolean() });
+const filsBody = z.object({ cles: z.array(z.string().min(3).max(60)).min(1).max(200), geste: z.enum(GESTES_FIL) });
 const bloquerBody = z.object({ confirmer: z.literal(true) });
 const signalerBody = z.object({ motif: court(40), precision: court(600).nullable().optional() });
 const documentBody = z.object({ titre: court(120).nullable().optional(), surProfil: z.boolean().optional() });
@@ -92,6 +93,8 @@ const reglagesBody = z.object({
   // Greg, 6 décembre 2026 : l'e-mail à chaque nouveau message (allumé par défaut) et l'adresse choisie (vide = l'inscription).
   emailsMessages: z.boolean().optional(),
   adresseNotifications: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : typeof v === "string" ? v.trim().toLowerCase() : v), z.email().max(200).nullish()),
+  // Greg, 9 décembre 2026 : la grille des alertes du groupé (relue par le domaine : une valeur inconnue prend la valeur par défaut).
+  groupeCanaux: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
 });
 
 type Televerse = { buffer: Buffer; originalname: string; mimetype: string } | undefined;
@@ -354,6 +357,18 @@ export class BoiteController {
     return this.b.messagerie(t);
   }
 
+  /** Façon Outlook (Greg, 11 décembre 2026) : épinglé, archivé, corbeille, non lu, pour chaque fil. */
+  @Get("messagerie/fils")
+  fils(@Tenant() t: TenantContext) {
+    return this.b.etatsFils(t);
+  }
+
+  @Post("messagerie/fils")
+  @HttpCode(200)
+  gesteFils(@Tenant() t: TenantContext, @Body(new ZodPipe(filsBody)) b: z.infer<typeof filsBody>) {
+    return this.b.gesteFils(t, b.cles, b.geste);
+  }
+
   @Get("messagerie/envoyes")
   envoyes(@Tenant() t: TenantContext) {
     return this.b.envoyes(t);
@@ -438,7 +453,7 @@ export class BoiteController {
   @Put("alertes/reglages")
   regler(@Tenant() t: TenantContext, @Body(new ZodPipe(reglagesBody)) b: z.infer<typeof reglagesBody>) {
     // Une ancienne application qui n'envoie pas « site » le laisse allumé.
-    return this.b.reglerAlertes(t, { prix: b.prix, site: b.site ?? true, groupe: b.groupe, missions: b.missions, conseils: b.conseils, email: b.email, push: b.push, emailsMessages: b.emailsMessages ?? true, adresseNotifications: b.adresseNotifications ?? null });
+    return this.b.reglerAlertes(t, { prix: b.prix, site: b.site ?? true, groupe: b.groupe, missions: b.missions, conseils: b.conseils, email: b.email, push: b.push, emailsMessages: b.emailsMessages ?? true, adresseNotifications: b.adresseNotifications ?? null, groupeCanaux: lireCanauxGroupe(b.groupeCanaux) });
   }
 }
 

@@ -44,16 +44,16 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
       "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
     ]);
     expect(r.liste).toEqual([
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 095 pièces",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces", // table Cupa, crochet 10 cm (14 décembre 2026 ; avant 2 095)
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Gouttière dév. 25 = 4 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet tous les 50 cm, défaut de la région (avant 40 cm en zone 3 : 31).
       "Crochets de gouttière bandeau dév. 25 = 25 pièces",
       "Chatières = 2 pièces",
     ]);
     // Puis l'étape « Suggestions » par catégorie, comme un devis (sortie de ventilation comprise).
-    expect(r.suggestions).toEqual(expect.arrayContaining(["Naissances de gouttière", "Clous d'ardoise (égout, rives, faîtage)", "Sortie de ventilation (VMC, extraction d'air)"]));
+    expect(r.suggestions).toEqual(expect.arrayContaining(["Naissances (une par descente)", "Clous d'ardoise (égout, rives, faîtage)", "Sortie de ventilation (VMC, extraction d'air)"]));
     // Jamais un m² dans la liste, jamais une caractéristique qui n'a pas été dite ou choisie.
     expect(r.liste.join(" ")).not.toMatch(/m²|m2/);
     expect(r.aChiffrer).toEqual([]);
@@ -77,8 +77,10 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
     expect(r.liste).toEqual(expect.arrayContaining(["Gouttière dév. 33 = 4 longueurs de 4 m", "Crochets de gouttière sur chevron dév. 33 = 31 pièces"]));
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 15 m ÷ 0,5 + 1 = 31 (avant 40 cm en zone 3 : 39).
     expect(r.liste.some((x) => /^Tubes de descente/.test(x))).toBe(true);
-    // Le modèle de tuile n'est pas dit : il se demande, jamais choisi à la place de l'artisan.
-    expect(r.posees.some((q) => /tuiles/i.test(q))).toBe(true);
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : le modèle de tuile n'est pas dit : la valeur moyenne de la famille, dite en ⓘ,
+    // jamais « Quel produit pour : tuiles ? » (avant : la question).
+    expect(r.posees.some((q) => /Quel produit/i.test(q))).toBe(false);
+    expect(r.liste.some((x) => /^Tuiles = [\d ]+ pièces$/.test(x))).toBe(true);
   });
 
   it("« l'habergement de la cheminée » : l'abergement, une pièce, et « Combien de feuilles ? » (sans la taille de la souche)", () => {
@@ -92,7 +94,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
     // l'artisan garde ses crochets de 11.
     const r = discussion("100 m² d'ardoise 32 22 au crocher de 11, 40 mètres de litos", (cle, boutons, valeurs, unite) => (/longueur_crochet/.test(cle) ? { value: valeurs[1]!, unit: unite } : premierBouton()(cle, boutons, valeurs, unite)));
     expect(r.propre.texte).toBe("100 m² d'ardoise 32x22 au crochet de 11, 40 mètres de liteaux");
-    expect(r.posees.filter((q) => /^Le devis dit 11 cm, le calcul donne .* Je garde lequel \?$/.test(q))).toHaveLength(1);
+    expect(r.posees.filter((q) => /^Le devis dit 11 cm, le calcul donne .* Je garde lequel \?$/.test(q))).toHaveLength(0); // plus de question de cohérence (13 décembre 2026, soir)
     expect(r.liste.filter((x) => /^Crochets d'ardoise/.test(x)).every((x) => /longueur 11 cm/.test(x))).toBe(true);
     expect(r.liste).toContain("Liteaux = 40 ml");
   });

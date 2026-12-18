@@ -60,7 +60,7 @@ export function budgetInterpretation(
       if (creditEpuise || estRequeteDemo()) return false;
       if (jour) {
         // Greg, 8 décembre 2026 : le jour de Paris ; alerte à 80 %, puis au dépassement ; au-delà, le code seul jusqu'à minuit.
-        if (!(await jour.autorise())) return false;
+        if (!(await jour.autorise(tache.nom))) return false;
         const tacheDuJour = await prisma.aiExecution.aggregate({ where: { task: tache.nom, createdAt: { gte: debutDuJourAParis() } }, _count: { _all: true }, _sum: { costMicroUsd: true } });
         return tacheDuJour._count._all < plafond.appels && Number(tacheDuJour._sum.costMicroUsd ?? 0) < plafond.microUsd;
       }

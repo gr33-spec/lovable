@@ -23,6 +23,8 @@ import type { LookupTable } from "../model.js";
  * DITE et modifiable ; une question n'est posée que si rien ne permet de
  * calculer et que la réponse change la commande.
  */
+/** Joint entre deux ardoises fibres-ciment, tiré des deux bornes du manuel Eternit (40×24 : 24,6 et 29 au m² à 70 et 120 mm). */
+const JOINT_ARDOISE_FC = 0.0063;
 const DRAFT = { status: "draft" } as const;
 /** Réponses du fondateur aux partiels (2026-10-04). */
 const FOUNDER_REPLY = { status: "verified", verifiedAt: "2026-10-04", verifiedBy: "Fondateur (couvreur)" } as const;
@@ -101,6 +103,9 @@ const F = "fondateur-referentiel-2026-10-03";
  * prouvée par des chiffres confirmés de `fiche-couverture.json`) se lit ici par sa clé, jamais recopiée.
  */
 const FICHE = "fiche-couverture";
+/** Greg, 12 décembre 2026 : fiches officielles des fabricants relevées en ligne, une à une, le 12/12/2026. */
+const FICHES_RELEVEES_14_DEC = { status: "verified", verifiedAt: "2026-12-14", verifiedBy: "Fiche officielle du fabricant relue en ligne par Mobiiz (14 décembre 2026)" } as const;
+const FICHES_RELEVEES_12_DEC = { status: "verified", verifiedAt: "2026-12-12", verifiedBy: "Fiche officielle du fabricant relue en ligne par Mobiiz (12 décembre 2026)" } as const;
 /** Données produit de la fiche (longueurs vendues, conditionnements) : relevées chez les fabricants et les négoces. */
 const FICHE_PRODUITS = "fiche-couverture-produits";
 const FICHE_VERIFIEE = {
@@ -445,6 +450,35 @@ const CUPA_ARDOISES_M2 = {
       ["22", "16", "60", "76.6"],
   ],
 };
+/**
+ * LE CROCHET DONNE LA LIGNE DE LA TABLE (Greg, 14 décembre 2026, D-2026-020). Pour un format, chaque ligne Cupa (§34) a
+ * sa longueur de crochet : recouvrement + 3 mm, arrondi au centimètre supérieur (R 87 → 9 cm, R 97 → 10, R 103 → 11). Un
+ * crochet donné (écrit, dit, choisi, sinon tiré du DTU) prend le PLUS GRAND recouvrement de ce format qu'il couvre (32×22 :
+ * 9 cm → 87 mm, 11 cm → 103 mm). Hors table seulement : crochet − 3 mm (formule Cupa), dit comme tel.
+ */
+const RECOUVREMENT_DU_CROCHET = {
+  label: "Recouvrement du crochet",
+  unit: "mm",
+  keys: [
+    { variable: "ardoise.longueur", unit: "cm" },
+    { variable: "ardoise.largeur", unit: "cm" },
+    { variable: "longueur_crochet", unit: "cm" },
+  ],
+  otherwise: "longueur_crochet - regle.marge_crochet",
+  source: "cupa-pureau-ardoises-m2",
+  verification: FOUNDER_DOC,
+  version: 1,
+  note: "Tirée de la table Cupa (§34) : pour un format et une longueur de crochet, le plus grand recouvrement que ce crochet couvre.",
+  rows: (() => {
+    const max = new Map<string, number>();
+    for (const [h, l, r] of CUPA_ARDOISES_M2.rows) {
+      const crochet = Math.ceil((Number(r) + 3) / 10);
+      const cle = `${h}|${l}|${crochet}`;
+      max.set(cle, Math.max(max.get(cle) ?? 0, Number(r)));
+    }
+    return [...max].map(([cle, r]) => [...cle.split("|"), String(r)]);
+  })(),
+};
 /** Diamètre du crochet dans la formule Cupa (§34) : 1 mm, inox 2,7 mm sur un département littoral (posé d'office). */
 const DIAMETRE_CROCHET_PARAM: ParamDef = {
   key: "diametre_crochet",
@@ -550,6 +584,13 @@ const DEVELOPPE_CHENEAU_PARAM: ParamDef = {
     { label: "Jusqu'à 50 cm", value: "500" },
     { label: "Jusqu'à 65 cm", value: "650" },
     { label: "Jusqu'à 1 m", value: "1000" },
+  ],
+  // Recette de lancement (Greg, 12 décembre 2026, R17 : « Chéneau encaissé zinc dév. 50 » écrit, la question posée quand même) :
+  // un développé écrit en centimètres sans unité (« dév. 50 ») se range sur le bobineau qui le contient.
+  textValues: [
+    { value: "500", keywords: ["dev 30", "developpe 30", "dev de 30", "dev 33", "developpe 33", "dev de 33", "dev 35", "developpe 35", "dev de 35", "dev 40", "developpe 40", "dev de 40", "dev 45", "developpe 45", "dev de 45", "dev 50", "developpe 50", "dev de 50", "dev 500", "developpe 500", "dev de 500"] },
+    { value: "650", keywords: ["dev 55", "developpe 55", "dev de 55", "dev 60", "developpe 60", "dev de 60", "dev 65", "developpe 65", "dev de 65", "dev 650", "developpe 650", "dev de 650"] },
+    { value: "1000", keywords: ["dev 70", "developpe 70", "dev de 70", "dev 75", "developpe 75", "dev de 75", "dev 80", "developpe 80", "dev de 80", "dev 90", "developpe 90", "dev de 90", "dev 100", "developpe 100", "dev de 100", "dev 1000", "developpe 1000", "dev de 1000"] },
   ],
 };
 /**
@@ -707,6 +748,22 @@ const EPAISSEUR_JOINT_DEBOUT_PARAM: ParamDef = {
     { label: "0,80 mm", value: "0.8" },
   ],
 };
+// Greg, 14 décembre 2026 : « 2 talons par tronçon de gouttière » ; « Longueur : 2 x 10 m » = deux tronçons.
+const NB_LIGNES_GOUTTIERE_PARAM: ParamDef = {
+  key: "nb_lignes",
+  label: "Lignes de gouttière",
+  unit: "u",
+  kind: "site_data",
+  question: "Combien de lignes de gouttière ?",
+  default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "une ligne de gouttière" },
+  // « Longueur : 2 x 10 m » : deux lignes de 10 m (deux fois les talons).
+  textValues: [
+    { value: "2", keywords: ["2 x", "2 ×", "2 lignes", "deux lignes", "2 troncons", "deux troncons", "2 pans", "deux pans", "2 faces", "deux faces"] },
+    { value: "3", keywords: ["3 x", "3 ×", "3 lignes", "trois lignes", "3 troncons", "trois troncons"] },
+    { value: "4", keywords: ["4 x", "4 ×", "4 lignes", "quatre lignes"] },
+  ],
+};
+
 /**
  * L'espacement des crochets de gouttière (Greg, 30 novembre 2026, « on DEMANDE au lieu de déduire »). RÈGLE CHANGÉE : avant,
  * 50 cm, ou 40 cm en zone 3 (déduit de la zone) → demandé ; la règle de zone ne sert que sur « Je ne sais pas ».
@@ -777,10 +834,10 @@ const DEVELOPPE_GOUTTIERE_PARAM: ParamDef = {
     { label: "De 40", value: "40" },
   ],
   textValues: [
-    { value: "25", keywords: ["demi ronde 25", "demi-ronde 25", "nantaise 25", "gouttiere 25", "gouttiere de 25", "pvc 25", "pvc de 25", "alu 25", "alu de 25", "dev 25", "dev. 25", "developpe 25", "developpe 250", "dev 250", "de 25"] },
-    { value: "28", keywords: ["demi ronde 28", "demi-ronde 28", "nantaise 28", "gouttiere 28", "gouttiere de 28", "pvc 28", "pvc de 28", "alu 28", "alu de 28", "dev 28", "dev. 28", "developpe 28", "developpe 285", "dev 285", "de 28"] },
-    { value: "33", keywords: ["demi ronde 33", "demi-ronde 33", "nantaise 33", "gouttiere 33", "gouttiere de 33", "pvc 33", "pvc de 33", "alu 33", "alu de 33", "dev 33", "dev. 33", "developpe 33", "developpe 330", "developpe 333", "dev 333", "dev 330", "de 33"] },
-    { value: "40", keywords: ["demi ronde 40", "demi-ronde 40", "nantaise 40", "gouttiere 40", "gouttiere de 40", "pvc 40", "pvc de 40", "alu 40", "alu de 40", "dev 40", "dev. 40", "developpe 40", "developpe 400", "dev 400", "de 40"] },
+    { value: "25", keywords: ["demi ronde 25", "demi-ronde 25", "nantaise 25", "havraise 25", "pendante 25", "zinc 25", "zinc de 25", "gouttiere 25", "gouttiere de 25", "pvc 25", "pvc de 25", "alu 25", "alu de 25", "dev 25", "dev. 25", "developpe 25", "developpe 250", "dev 250", "de 25"] },
+    { value: "28", keywords: ["demi ronde 28", "demi-ronde 28", "nantaise 28", "havraise 28", "pendante 28", "zinc 28", "zinc de 28", "gouttiere 28", "gouttiere de 28", "pvc 28", "pvc de 28", "alu 28", "alu de 28", "dev 28", "dev. 28", "developpe 28", "developpe 285", "dev 285", "de 28"] },
+    { value: "33", keywords: ["demi ronde 33", "demi-ronde 33", "nantaise 33", "havraise 33", "pendante 33", "zinc 33", "zinc de 33", "gouttiere 33", "gouttiere de 33", "pvc 33", "pvc de 33", "alu 33", "alu de 33", "dev 33", "dev. 33", "developpe 33", "developpe 330", "developpe 333", "dev 333", "dev 330", "de 33"] },
+    { value: "40", keywords: ["demi ronde 40", "demi-ronde 40", "nantaise 40", "havraise 40", "pendante 40", "zinc 40", "zinc de 40", "gouttiere 40", "gouttiere de 40", "pvc 40", "pvc de 40", "alu 40", "alu de 40", "dev 40", "dev. 40", "developpe 40", "developpe 400", "dev 400", "de 40"] },
   ],
 };
 /** Crochets de gouttière : sur les chevrons, ou vissés en façade (« crochet bandeau ») : deux articles au comptoir. */
@@ -1094,7 +1151,8 @@ const ARETIER_FERME_PARAM: ParamDef = {
     // Les mots de l'ARÊTIER seulement : « couverture en ardoises » ne dit rien de l'arêtier.
     { value: "1", keywords: ["biaise", "biaises", "aretier ferme", "aretiers fermes", "ardoises biaises", "aretier en ardoise", "aretiers en ardoise", "aretier en ardoises", "aretiers en ardoises"] },
     // Le zinc de l'ARÊTIER seulement : « gouttière zinc » ne dit rien de l'arêtier (Greg, 5 décembre 2026).
-    { value: "0", keywords: ["aretier zinc", "aretiers zinc", "aretier en zinc", "aretiers en zinc", "aretiers de croupe zinc", "aretiers de croupe en zinc", "aretier bande zinc", "aretiere zinc"] },
+    // « arêtiers fermés en zinc » (banc à la vraie IA, 11 décembre 2026, V2) : le zinc dit l'emporte sur « fermés ».
+    { value: "0", keywords: ["aretier ferme en zinc", "aretiers fermes en zinc", "aretier ferme zinc", "aretiers fermes zinc", "aretier zinc", "aretiers zinc", "aretier en zinc", "aretiers en zinc", "aretiers de croupe zinc", "aretiers de croupe en zinc", "aretier bande zinc", "aretiere zinc"] },
   ],
   display: { "1": "en ardoise", "0": "en zinc" },
 };
@@ -1240,7 +1298,8 @@ const postesDeFeuille = (ml: string, dev: string, dites: string, piece: string) 
     formule: siFeuillesDites(dev, calculDeFeuille(ml, dev), "0"),
     cle: ml,
   },
-  { id: "dites", libelle: `Ta réponse : {= ${dites}} feuilles`, formule: siFeuillesDites(dev, "0", dites), cle: dites },
+  // Greg, 13 décembre 2026 : sous la ligne qui réunit les feuilles, chaque pièce dit son nom (« Noue : 2 feuilles, ta réponse »).
+  { id: "dites", libelle: `${piece} : {${dites}|pluriel:feuille:feuilles}, ta réponse`, formule: siFeuillesDites(dev, "0", dites), cle: dites },
 ];
 /** La part de feuille d'une pièce (voir `LONGUEUR_PIECES_PARAM`) : additionnée sur la liste, arrondie une fois. */
 const calculDeFeuille = (ml: string, dev: string) =>
@@ -1786,6 +1845,20 @@ const ECRAN_CONSTANTS = {
   seuil_pente_ecran: condition("16.7", "°", "soprema-sop-ecran-hpv-r2", FOUNDER_CHECKED, "Fiche Soprema : « pente ≤ 30 % », soit 16,7°."),
   coef_ecran_faible_pente: deFiche("ecran.coef_pente_faible"),
   coef_ecran_forte_pente: deFiche("ecran.coef_pente_forte"),
+  largeur_le_ecran: condition("1.5", "m", "soprema-sop-ecran-hpv-r2", FOUNDER_CHECKED, "Lé de 1,5 m (fiche Soprema)."),
+};
+/** Adhésif d'écran : une bande par jonction de lés, m² d'écran ÷ largeur du lé (1,5 m, fiche Soprema). */
+const ADHESIF_ECRAN_NEED = {
+  id: "adhesif-ecran",
+  slot: "adhesif_ecran",
+  formula: "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente) / regle.largeur_le_ecran",
+  unit: "ml",
+  core: false,
+  precision: "une bande par jonction de lés de 1,5 m",
+  exclusions: "Hors raccords autour des sorties et fenêtres.",
+  source: "adhesif-ecran-60x25",
+  verification: FICHES_RELEVEES_14_DEC,
+  version: 1,
 };
 const ECRAN_FORMULA = "surface * si(pente <= regle.seuil_pente_ecran, regle.coef_ecran_faible_pente, regle.coef_ecran_forte_pente)";
 // Le comptoir sert l'écran en rouleaux entiers (§40, test du fournisseur) ; les m² à couvrir se disent sur la ligne.
@@ -1798,7 +1871,7 @@ function slate(h: number, l: number): Product {
     family: "roof_slate",
     label: `Ardoise ${h} × ${l} cm`,
     shortLabel: `Ardoises ${h}×${l}`,
-    aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`],
+    aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h}/${l}`, `${h}-${l}`, `${h} × ${l}`, `${h}×${l}`],
     generic: true,
     attributes: {
       longueur: spec((h / 100).toFixed(2), "m", "format-ardoise", FOUNDER_VALIDATED),
@@ -1832,7 +1905,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
       ...w,
       slots: [
         ...w.slots,
-        { key: "sortie_ventilation", family: "outlet_vent", label: "Sortie de ventilation", usual: { text: "Une sortie de ventilation adaptée à la couverture.", source: F, productId }, suggested: { label: SORTIE_VENTILATION_LABEL, unlessWorks: ["sortie-de-toit"], onlyOnMeasuredWork: true } },
+        { key: "sortie_ventilation", family: "outlet_vent", label: "Sortie de ventilation", keywords: ["ventilation", "vmc", "extraction"], usual: { text: "Une sortie de ventilation adaptée à la couverture.", source: F, productId }, suggested: { label: SORTIE_VENTILATION_LABEL, unlessWorks: ["sortie-de-toit"], onlyOnMeasuredWork: true } },
       ],
       needs: [
         ...w.needs,
@@ -1854,7 +1927,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.09-106",
+  version: "roofing-2026.12.13-113",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -1901,8 +1974,54 @@ export const ROOFING_REFERENTIAL: Referential = {
       title: "Documentation HP 10 Huguenot (Edilians)",
       publisher: "Edilians",
       url: "https://edilians.com/media/productattach/2/0/205_fag_hp_10_huguenot_19042024_bd.pdf",
-      note: "Version du 19/04/2024 (données relevées par le fondateur sur le document officiel ; page à préciser).",
-      retrievedAt: "2026-10-01",
+      note: "Version du 19/04/2024, relue le 12/12/2026 : largeur utile ≈ 268 mm ; pureau 310 à 376 mm ; 9,9 à 12 tuiles au m² selon le recouvrement ; liteaux 3,22 / 2,91 / 2,66 ml au m² (pureau 310 / 343 / 376) ; faîtière 1/2 ronde et losangée 2,5 au ml, angulaire 3 au ml ; rive universelle 3 au ml ; chatière 50 cm² ; palette de 240.",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      id: "edilians-romane-sans",
+      kind: "manufacturer",
+      title: "Documentation Romane Sans, réf. 110 (Edilians)",
+      publisher: "Edilians",
+      url: "https://cdn.chausson.fr/catalog-document/84edf372-474c-4efa-ae1e-d7caa1ad1372/110-fog-romane-sans-20012023-bd.pdf",
+      note: "Document Edilians de décembre 2022 (fichier du 20/01/2023, diffusé par Chausson), relu le 12/12/2026 : largeur utile ≈ 209 mm ; pureau de 355 mm ; 13,2 à 13,8 tuiles au m² selon le recouvrement ; liteaux 2,82 ml au m² ; faîtière à bourrelet 2,5 au ml.",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      id: "koramic-alegra-10",
+      kind: "manufacturer",
+      title: "Fiche technique Alegra 10 TE (Koramic, Wienerberger)",
+      publisher: "Wienerberger",
+      url: "https://www.wienerberger.be/content/dam/wienerberger/belgium/marketing/documents-magazines/commercial/Alegra%2010%20TE_FR.pdf",
+      note: "Fiche Wienerberger (Belgique), relue le 12/12/2026 : largeur utile ± 254 mm ; distance de lattage ± 333 à 370 mm ; ± 10,6 à 11,8 pièces au m² (EN 1024).",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      id: "edilians-plate-17x27",
+      kind: "manufacturer",
+      title: "Plate 17×27 Phalempin et Plate pressée 17×27 Ste Foy (Edilians)",
+      publisher: "Edilians",
+      url: "https://edilians.eu/media/productattach/5/0/500_plate-17x27_phalempin_23012023_bd.pdf",
+      note: "Fiches Edilians (Plate 17×27 Phalempin, 23/01/2023 ; Plate pressée 17×27 Ste Foy), relues le 13/12/2026 par leurs reprises Batiproduits et Batiweb : 268 × 168 mm hors tout ; pureau 90, 95 ou 100 mm ; 59 à 65 tuiles au m² selon le recouvrement. Pose jointive : largeur utile = largeur (168 mm), contrôlé par 1 ÷ (0,168 × pureau) = 59,5 à 66,1.",
+      retrievedAt: "2026-12-13",
+    },
+    {
+      id: "moyenne-tuiles-emboitement",
+      kind: "trade_practice",
+      title: "Moyenne des tuiles à emboîtement de la table (Mobiiz)",
+      publisher: "Mobiiz",
+      documentRef: "Moyenne des fiches edilians-hp10, terreal-volnay-pv, edilians-romane-sans et koramic-alegra-10",
+      note: "Moyenne simple des fiches de la table (HP 10, Volnay PV, Romane Sans, Alegra 10), calculée le 12/12/2026 : largeur utile (268 + 251 + 209 + 254) ÷ 4 = 245,5 mm ; pureau mini (310 + 340 + 355 + 333) ÷ 4 = 334,5 mm ; pureau maxi (376 + 408 + 355 + 370) ÷ 4 = 377,25 mm. Sert seulement quand le modèle n'est pas reconnu.",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      // Greg, 14 décembre 2026 : l'adhésif des jonctions de lés de l'écran, en Suggestion.
+      id: "adhesif-ecran-60x25",
+      kind: "manufacturer",
+      title: "Fiches techniques ADHEO COVEO Universel HD et Noir UV HD (Edilians), adhésif 820315 (Ubbink)",
+      publisher: "Edilians, Ubbink",
+      url: "https://edilians.com/media/productattach/a/d/adheo_coveo_universel_hd_2017.pdf",
+      retrievedAt: "2026-12-14",
+      note: "Adhésif simple face pour les recouvrements des lés d'écran de sous-toiture, rouleau de 60 mm × 25 m (Edilians ADHEO COVEO ; Ubbink 820315, https://cdn-blob.ubbink.com/syncforce/f9dd9904-f325-4ce6-aee0-96c781496dce/F0014276_0001.pdf).",
     },
     {
       id: "soprema-sop-ecran-hpv-r2",
@@ -2060,6 +2179,24 @@ export const ROOFING_REFERENTIAL: Referential = {
       note: "Formules, tableau de recouvrement de l'ardoise (pente × zone), pertes, conditionnements courants, hypothèses par défaut. Les chiffres qu'il cite comme « valeurs courantes des DTU et fiches fabricants » restent à retrouver dans un document public : jusque-là, ils valent comme pratique validée par le fondateur (docs/ratios-a-valider.md).",
     },
     {
+      id: "eternit-manuel-pose-ardoises",
+      kind: "manufacturer",
+      title: "Eternit, manuel de pose des ardoises fibres-ciment",
+      publisher: "Eternit",
+      url: "https://www.distriartisan.fr/media/wysiwyg/documents/FK_ardoises/Eternit_Manuel-de-pose-Ardoises.pdf",
+      retrievedAt: "2026-12-13",
+      note: "40×24 : de 24,6 à 29 ardoises au m² selon le recouvrement (70 à 120 mm), relevé par Greg le 13 décembre 2026 ; à 45°, recouvrement de 80 à 90 mm, environ 26 au m². Les deux bornes donnent la même largeur utile (240 + 6,3 mm de joint) : ardoises au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)], appliqué aux autres formats (PDF non relu ici : le site refuse la lecture automatique).",
+    },
+    {
+      id: "cedral-manuel-pose-ardoises",
+      kind: "manufacturer",
+      title: "Cedral (Etex), manuel de pose des ardoises fibres-ciment",
+      publisher: "Cedral",
+      url: "https://media.cedral.world/doc_1140309_fr/original/-293360529/cedral-ardoises-manuel-de-pose-pt.pdf?brand=cedral&market=fr",
+      retrievedAt: "2026-12-13",
+      note: "Pose en diagonale 40 × 40 losangée (§4.3 à §4.5, p. 57-58) : standard 10,20 au m², crochet 120 mm, liteaux 5,18 m/m² ; n°1 10,32 au m², crochet 130 mm, liteaux 5,26 m/m² ; n°5 11,20 au m², 2 clous et 1 crampon tempête ; recouvrement 84 mm (100 mm en n°5). Palette : 1 080 ardoises (§1.3).",
+    },
+    {
       id: "cupa-pureau-ardoises-m2",
       kind: "manufacturer",
       title: "Cupa Pizarras, FAQ « Pureau et nombre d'ardoises au m² »",
@@ -2196,7 +2333,9 @@ export const ROOFING_REFERENTIAL: Referential = {
       needUnit: "u",
       attributes: [],
       keyAttributes: [],
-      keywords: ["bande de ventilation", "bande zinc", "bande en zinc", "bande de solin", "bande solin", "bande de rive zinc", "bande de rive en zinc", "bande d'egout", "bande egout", "couvre-joint zinc", "bavette zinc", "habillage de rive en zinc", "habillage de rive zinc", "rive zinc", "rive en zinc"],
+      keywords: ["bande de ventilation", "bande zinc", "bande en zinc", "bande de solin", "bande solin", "bande de rive zinc", "bande de rive en zinc", "bande d'egout", "bande egout", "couvre-joint zinc", "bavette zinc", "habillage de rive en zinc", "habillage de rive zinc", "rive zinc", "rive en zinc",
+        // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1) : un solin et un habillage de bandeau en zinc sont des bandes zinc.
+        "solin zinc", "solin en zinc", "habillage bandeau", "habillage de bandeau", "habillage du bandeau", "habillage zinc", "habillage en zinc", "habillage de rive"],
     },
     { code: "zinc_sheet", label: "Feuille de zinc", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["feuille de zinc", "feuille zinc"] },
     { code: "zinc_narrow_coil", label: "Bobineau de zinc", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["bobineau"] },
@@ -2229,6 +2368,8 @@ export const ROOFING_REFERENTIAL: Referential = {
     { code: "gutter_outlet", label: "Naissance", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["naissance"] },
     { code: "downpipe", label: "Tube de descente", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["descente", "tuyau de descente", "dep", "desc ep", "descente ep"] }, // « DEP », « desc. EP » : les abréviations des couvreurs (banc du calcul, C07, C15)
     { code: "downpipe_shoe", label: "Dauphin", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["dauphin", "dauphins"] },
+    // Greg, 12 décembre 2026 : « jambon » = la cuvette (boîte à eau) qui reçoit l'eau en tête de descente ; jamais un dauphin.
+    { code: "downpipe_hopper", label: "Cuvette de descente (jambon)", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["jambon", "jambons", "cuvette", "cuvettes", "boite a eau", "boites a eau"] },
     { code: "downpipe_elbow", label: "Coude de descente", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["coude"] },
     {
       code: "downpipe_clamp",
@@ -2308,6 +2449,8 @@ export const ROOFING_REFERENTIAL: Referential = {
     },
     // Greg, 21 novembre 2026 (soir) : « Remaniage : aucune ardoise d'office. » Les ardoises d'un remaniage sont celles que
     // l'artisan dit ; aucune marge (ce qu'il dit est ce qu'il commande).
+    // Greg, 13 décembre 2026 : « X ml de reprise du rang d'égout » = 2 rangs d'ardoises (doublis + premier rang).
+    { code: "roof_slate_eaves", label: "Rang d'égout en ardoises", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["rang d egout", "rang d'egout", "rang d'égout", "rangs d egout", "rangs d'egout", "rangs d'égout", "doublis"] },
     { code: "roof_slate_rework", label: "Ardoises de remaniage", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["remaniage", "remaniage ardoise", "remaniage ardoises", "remaniage d'ardoise", "remaniage d'ardoises", "remaniement"] },
     // §4 : l'ardoise fibres-ciment précise « ardoise » ; même calcul, ses formats, ses clous et ses crochets d'antivent.
     {
@@ -2320,9 +2463,11 @@ export const ROOFING_REFERENTIAL: Referential = {
         { key: "longueur", label: "Longueur", unit: "m" },
         { key: "ardoises_par_m2", label: "Ardoises au m²", unit: "u/m2" },
         { key: "liteaux_par_m2", label: "Liteaux au m²", unit: "m/m2" },
+        { key: "ardoises_par_m2_min", label: "Ardoises au m², fourchette basse", unit: "u/m2" },
+        { key: "ardoises_par_m2_max", label: "Ardoises au m², fourchette haute", unit: "u/m2" },
       ],
       keyAttributes: ["largeur", "longueur"],
-      keywords: ["fibres ciment", "fibre ciment", "fibres-ciment", "fibre-ciment", "fibrociment", "fibro ciment", "fibro-ciment", "artificielle", "artificielles", "eternit"],
+      keywords: ["fibres ciment", "fibre ciment", "fibres-ciment", "fibre-ciment", "fibrociment", "fibro", "fibro ciment", "fibro-ciment", "artificielle", "artificielles", "eternit"],
     },
     { code: "slate_nail", label: "Clou d'ardoise", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "slate_wind_hook", label: "Crochet d'antivent", needUnit: "u", attributes: [], keyAttributes: [] },
@@ -2449,6 +2594,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     { code: "roof_window_blind", label: "Store de fenêtre de toit", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "roof_window_lining", label: "Habillage intérieur de fenêtre de toit", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "batten_nail", label: "Pointes de liteaux", needUnit: "u", attributes: [], keyAttributes: [] },
+    { code: "underlay_tape", label: "Adhésif d'écran sous-toiture", needUnit: "ml", attributes: [], keyAttributes: [], keywords: ["adhesif", "scotch", "bande adhesive"] },
     { code: "tile_clip", label: "Crochet de fixation de tuile", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "roof_window_flashing", label: "Raccord d'étanchéité de fenêtre de toit", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["raccord d'etancheite", "raccord etancheite"] },
   ],
@@ -2656,6 +2802,9 @@ export const ROOFING_REFERENTIAL: Referential = {
     }),
     generic("crochet-faitiere-standard", "ridge_fixing", "Crochet de faîtière à sec (modèle à préciser)", "Crochets de faîtière"),
     generic("about-faitage-standard", "ridge_end", "About de faîtage (modèle à préciser)", "Abouts de faîtage"),
+    generic("adhesif-ecran-60x25", "underlay_tape", "Adhésif pour recouvrement d'écran sous-toiture, rouleau de 60 mm × 25 m", "Adhésif d'écran, rouleau 60 mm × 25 m", {
+      sellingUnits: [{ id: "rouleau", label: { one: "rouleau de 25 m", many: "rouleaux de 25 m" }, contains: packaging("25", "m", "adhesif-ecran-60x25", FICHES_RELEVEES_14_DEC, "Rouleau de 60 mm × 25 m (Edilians ADHEO COVEO, Ubbink 820315)."), primary: true }],
+    }),
     generic("ecran-hpv-standard", "underlay", "Écran de sous-toiture HPV, rouleau 1,5 × 50 m (modèle à préciser)", "Écran HPV, rouleau 1,50 × 50 m", {
       attributes: {
         largeur_rouleau: spec("1.5", "m", F, FOUNDER_DOC),
@@ -2663,29 +2812,52 @@ export const ROOFING_REFERENTIAL: Referential = {
       },
       sellingUnits: [{ id: "rouleau", label: { one: "rouleau", many: "rouleaux" }, contains: packaging("75", "m2", F, FOUNDER_DOC, "1,5 × 50 m = 75 m²."), primary: true }],
     }),
-    // §4 : formats, recouvrement courant 100 mm, ardoises et liteaux au m² du référentiel du fondateur.
-    ...([
-      // Banc du calcul (C10, 22 novembre 2026) : 27,10 au m² à recouvrement 100 mm, pose au crochet (Cedral, manuel de pose
-      // du 15 avril 2026 ; Cembrit, documentation de septembre 2016 : même tableau). Avant 27,8 (ancien relevé).
-      [40, 24, "27.1", "6.67"],
-      [40, 27, "24.7", "6.67"],
-      [60, 30, "13.3", "4"],
-      [60, 40, "10", "4"],
-    ] as const).map(([h, l, parM2, liteaux]): Product => ({
-      id: `ardoise-fc-${h}x${l}`,
+    // Greg, 13 décembre 2026 : ardoise fibres-ciment d'après le manuel de pose Eternit (avant : recouvrement de 100 mm sans
+    // joint, 27,1 au m² en 40×24). 40×24 : de 24,6 à 29 au m² selon le recouvrement (70 à 120 mm). Les deux bornes donnent la
+    // même largeur utile, l'ardoise plus un joint de 6,3 mm : au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)].
+    // Valeur retenue : à 45° (défaut de la Bretagne), recouvrement de 80 à 90 mm, soit 85 mm (milieu) ; liteaux = 1 ÷ pureau.
+    // Même méthode pour chaque format ; la fourchette 70 à 120 mm s'affiche dans la ⓘ de la ligne.
+    ...([[40, 24], [40, 22], [40, 27], [45, 30], [60, 30], [60, 40], [32, 23], [33, 23], [33, 24], [32, 22], [30, 20]] as const).map(([h, l]): Product => {
+      const parM2 = (r: number) => (1 / ((((h * 10 - r) / 2) / 1000) * (l / 100 + JOINT_ARDOISE_FC))).toFixed(1);
+      return {
+        id: `ardoise-fc-${h}x${l}`,
+        family: "roof_slate_fc",
+        label: `Ardoise fibres-ciment ${h} × ${l} cm`,
+        shortLabel: `Ardoises fibres-ciment ${h}×${l}`,
+        aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h} × ${l}`, `${h}×${l}`, `${h}/${l}`, `${h}-${l}`],
+        generic: true,
+        attributes: {
+          longueur: spec((h / 100).toFixed(2), "m", F, FOUNDER_DOC),
+          largeur: spec((l / 100).toFixed(2), "m", F, FOUNDER_DOC),
+          ardoises_par_m2: spec(parM2(85), "u/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Recouvrement 85 mm (45°), joint de 6,3 mm."),
+          ardoises_par_m2_min: spec(parM2(70), "u/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Recouvrement 70 mm."),
+          ardoises_par_m2_max: spec(parM2(120), "u/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Recouvrement 120 mm."),
+          liteaux_par_m2: spec((2000 / (h * 10 - 85)).toFixed(2), "m/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Une file par pureau."),
+        },
+        sellingUnits: BY_PIECE,
+      };
+    }),
+    // ARDOISE FIBRES-CIMENT LOSANGÉE 40 × 40 (Greg, 13 décembre 2026 : « un format courant, et il manque »). Manuel de pose
+    // Cedral (Etex, 2024), §4.3 à §4.5, pose en diagonale : standard 10,20 au m² (2 clous + 1 crochet de 120 mm), n°1 10,32 au
+    // m² (crochet de 130 mm), n°5 11,20 au m² (2 clous + 1 crampon tempête) ; recouvrement 84 mm (100 mm en n°5) ; liteaux
+    // 5,18 à 5,26 m au m². Palette de 1 080 ardoises (même manuel, §1.3). Valeur retenue : la n°1 (Artoit), la plus vendue.
+    {
+      id: "ardoise-fc-40x40-losange",
       family: "roof_slate_fc",
-      label: `Ardoise fibres-ciment ${h} × ${l} cm`,
-      shortLabel: `Ardoises fibres-ciment ${h}×${l}`,
-      aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h} × ${l}`, `${h}×${l}`],
+      label: "Ardoise fibres-ciment losangée 40 × 40 cm",
+      shortLabel: "Ardoises fibres-ciment losangées 40×40",
+      aliases: ["40x40", "40 x 40", "40*40", "40 × 40", "40×40", "40/40", "40-40", "losange", "losangee", "losangée", "losangées", "artoit", "alterna"],
       generic: true,
       attributes: {
-        longueur: spec((h / 100).toFixed(2), "m", F, FOUNDER_DOC),
-        largeur: spec((l / 100).toFixed(2), "m", F, FOUNDER_DOC),
-        ardoises_par_m2: spec(parM2, "u/m2", F, FOUNDER_DOC, "Recouvrement courant 100 mm (§4)."),
-        liteaux_par_m2: spec(liteaux, "m/m2", F, FOUNDER_DOC, "Une file par pureau (§4)."),
+        longueur: spec("0.40", "m", F, FOUNDER_DOC),
+        largeur: spec("0.40", "m", F, FOUNDER_DOC),
+        ardoises_par_m2: spec("10.32", "u/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Pose en diagonale, n°1, recouvrement 84 mm (§4.4)."),
+        ardoises_par_m2_min: spec("10.20", "u/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Losangée standard (§4.3)."),
+        ardoises_par_m2_max: spec("11.20", "u/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Losangée n°5, recouvrement 100 mm (§4.5)."),
+        liteaux_par_m2: spec("5.26", "m/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Pose en diagonale (§4.4)."),
       },
       sellingUnits: BY_PIECE,
-    })),
+    },
     generic("ardoise-remaniage", "roof_slate_rework", "Ardoises identiques à l'existant, pour remaniage", "Ardoises pour remaniage"),
     generic("clou-ardoise-fc", "slate_nail", "Clou inox pour ardoise fibres-ciment", "Clous inox d'ardoise"),
     generic("antivent-ardoise-fc", "slate_wind_hook", "Crochet d'antivent inox pour ardoise fibres-ciment", "Crochets d'antivent"),
@@ -2694,9 +2866,9 @@ export const ROOFING_REFERENTIAL: Referential = {
     // Greg, 22 novembre 2026 : boîtes de 700 pour le crochet à pointe Ø 2,7 de 7 à 14 cm (Chausson, Frénéhard ; recherche du
     // 22 novembre). Le nombre de pièces s'écrit sur la ligne.
     generic("crochet-ardoise-pointe", "slate_hook_pointe", "Crochet d'ardoise inox à pointe", "Crochets d'ardoise à pointe", {
-      // Greg, 7 décembre 2026 : la boîte dépend du modèle (500, 700 ou 900 chez Frénéhard) ; le modèle n'est pas connu ici,
-      // donc compté en pièces, arrondi à la centaine supérieure, et le négoce donne sa boîte. Avant : boîtes de 700.
-      sellingUnits: [{ id: "piece", label: { one: "crochet", many: "crochets" }, contains: packaging("1", "u", F, FOUNDER_DOC, "Compté à la pièce, arrondi à la centaine (Greg, 7 décembre 2026)."), primary: true, arrondi: 100 }],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026 : « même présentation que les crochets à agrafe ») : en boîtes de 500,
+      // arrondi à la boîte. Avant (7 décembre 2026) : en pièces, arrondi à la centaine ; avant encore : boîtes de 700.
+      sellingUnits: [{ id: "boite", label: { one: "boîte de 500", many: "boîtes de 500" }, contains: packaging("500", "u", F, FOUNDER_DOC, "Crochets d'ardoise à pointe en boîtes de 500, comme à agrafe (Greg, 14 décembre 2026)."), primary: true }],
     }),
     generic("crochet-ardoise-standard", "slate_hook", "Crochet d'ardoise inox (longueur = pureau + 10 à 20 mm)", "Crochets d'ardoise", {
       sellingUnits: [{ id: "boite", label: { one: "boîte de 500", many: "boîtes de 500" }, contains: packaging("500", "u", F, FOUNDER_DOC, "Crochets d'ardoise en boîtes de 500 (Greg, 21 novembre 2026)."), primary: true }],
@@ -2722,6 +2894,68 @@ export const ROOFING_REFERENTIAL: Referential = {
         { id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true },
         { id: "palette", label: { one: "palette", many: "palettes" }, contains: packaging("240", "u", "terreal-volnay-pv", FOUNDER_CHECKED) },
       ],
+    },
+    // Greg, 12 décembre 2026 : « les quantités viennent des fiches techniques des fabricants ». Relevées en ligne le 12/12/2026.
+    {
+      id: "edilians-romane-sans",
+      family: "roof_tile",
+      label: "Tuile terre cuite Romane Sans, réf. 110 (Edilians)",
+      shortLabel: "Tuiles Romane Sans",
+      manufacturer: "Edilians",
+      aliases: ["romane sans", "romane-sans"],
+      attributes: {
+        largeur_utile: spec("0.209", "m", "edilians-romane-sans", FICHES_RELEVEES_12_DEC, "≈ 209 mm (Edilians)."),
+        pureau_min: spec("0.355", "m", "edilians-romane-sans", FICHES_RELEVEES_12_DEC, "Pureau de 355 mm (Edilians)."),
+        pureau_max: spec("0.355", "m", "edilians-romane-sans", FICHES_RELEVEES_12_DEC, "Pureau de 355 mm (Edilians)."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
+    {
+      id: "koramic-alegra-10",
+      family: "roof_tile",
+      label: "Tuile terre cuite Alegra 10 (Koramic, Wienerberger)",
+      shortLabel: "Tuiles Alegra 10",
+      manufacturer: "Wienerberger",
+      aliases: ["alegra 10", "alegra", "koramic alegra"],
+      attributes: {
+        largeur_utile: spec("0.254", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "± 254 mm (EN 1024)."),
+        pureau_min: spec("0.333", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "Distance de lattage ± 333 mm."),
+        pureau_max: spec("0.370", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "Distance de lattage ± 370 mm."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
+    // TUILE PLATE (recette du 13 décembre 2026, Greg : « elle ne doit plus partir à chiffrer ; fourchette → moyenne, avec une ⓘ ») :
+    // le petit moule 17×27, le format courant (Edilians Phalempin et Ste Foy) ; une tuile plate sans format écrit prend ses
+    // valeurs, dites par l'ⓘ de la fiche. Avant : la ligne partait « à chiffrer » (aucune table sourcée).
+    {
+      id: "edilians-plate-17x27",
+      family: "roof_tile",
+      label: "Tuile plate terre cuite 17 × 27 (petit moule)",
+      shortLabel: "Tuiles plates 17×27",
+      manufacturer: "Edilians",
+      aliases: ["17x27", "17 x 27", "17×27", "tuile plate", "tuiles plates", "petit moule", "plate 17x27"],
+      attributes: {
+        largeur_utile: spec("0.168", "m", "edilians-plate-17x27", FICHES_RELEVEES_12_DEC, "168 mm, pose jointive."),
+        pureau_min: spec("0.090", "m", "edilians-plate-17x27", FICHES_RELEVEES_12_DEC, "Pureau de 90 mm."),
+        pureau_max: spec("0.100", "m", "edilians-plate-17x27", FICHES_RELEVEES_12_DEC, "Pureau de 100 mm."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
+    // Greg, 12 décembre 2026 : « produit inconnu de la table → valeur moyenne de sa famille, avec ⓘ ». Jamais proposée parmi
+    // les modèles : seulement quand aucun modèle n'est reconnu (`usual` de l'emplacement « tuile »).
+    {
+      id: "tuile-emboitement-moyenne",
+      family: "roof_tile",
+      generic: true,
+      label: "Tuile à emboîtement (modèle à préciser au négoce)",
+      shortLabel: "Tuiles",
+      aliases: [],
+      attributes: {
+        largeur_utile: spec("0.2455", "m", "moyenne-tuiles-emboitement", FICHES_RELEVEES_12_DEC, "Moyenne de la table : 245,5 mm."),
+        pureau_min: spec("0.3345", "m", "moyenne-tuiles-emboitement", FICHES_RELEVEES_12_DEC, "Moyenne de la table : 334,5 mm."),
+        pureau_max: spec("0.37725", "m", "moyenne-tuiles-emboitement", FICHES_RELEVEES_12_DEC, "Moyenne de la table : 377,25 mm."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
     },
     generic("tuile-rive-standard", "verge_tile", "Tuile de rive (modèle de la tuile)", "Tuiles de rive"),
     generic("tuile-rive-gauche-standard", "verge_tile", "Tuile de rive gauche (modèle de la tuile)", "Tuiles de rive gauches"),
@@ -2772,6 +3006,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     generic("tube-descente-standard", "downpipe", "Tube de descente (longueur du chantier)", "Tubes de descente"),
     generic("dauphin-standard", "downpipe_shoe", "Dauphin de pied de descente, 1 m", "Dauphins"),
     generic("coude-descente-standard", "downpipe_elbow", "Coude de descente (modèle à préciser)", "Coudes"),
+    generic("cuvette-descente-standard", "downpipe_hopper", "Cuvette de descente (jambon), au diamètre de la descente", "Cuvettes (jambons)"),
     // Fiche couverture (2026-11-19) : faîtage et arêtier zinc façonnés vendus en longueurs de 2 m (avant 3 m, §3).
     generic("bande-faitage-zinc-standard", "zinc_ridge", "Bande de faîtage zinc, développé 25 à 33 cm, longueurs de 2 m", "Faîtage zinc (bande)", {
       sellingUnits: [{ id: "longueur", label: { one: "longueur de 2 m", many: "longueurs de 2 m" }, contains: longueurFiche("zinguerie.longueur_faitage_aretier_faconne"), primary: true }],
@@ -2931,12 +3166,21 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Fiche couverture (2026-11-19 ; Edilians, Koramic, Terreal) : le couvreur partage le rampant en un nombre ENTIER de
           // rangs, au pureau le plus long admis par le fabricant ; aucune source ne lie le pureau à la zone ou à la pente
           // (avant : pureau mini en zone 3 ou sous 19,3°, sinon maxi). Dit comme hypothèse, modifiable.
+          // RÈGLE CHANGÉE (Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander ») : avant, le rampant
+          // se demandait pour partager le pan en rangs entiers ; sans lui, le plus long pureau du fabricant (le nombre au m² de
+          // sa fiche, règle du fondateur), dit sur la ligne ; le rampant dit ou écrit refait le partage en rangs entiers.
+          // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « quand une fiche fabricant donne une fourchette, Mobiiz prend la valeur du
+          // milieu, arrondie simplement, sauf si le devis ou la dictée donne le pureau ou l'entraxe ») : avant, le plus long
+          // pureau de la fiche, et le rampant dit partageait le pan en rangs entiers → le milieu de la fourchette des tuiles au m²
+          // de la fiche (1 / (largeur utile × pureau maxi) à 1 / (largeur utile × pureau mini)), arrondi au dixième (HP 10 :
+          // 9,9 à 12 → 11 au m², pureau 33,9 cm), gardé dans les bornes du fabricant. Le rampant ne change plus rien : un même
+          // devis donne toujours la même liste. Un pureau dit (devis, voix, ⓘ « Modifier ») l'emporte.
           default: {
-            formula: "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))",
+            formula: "max(tuile.pureau_min, min(tuile.pureau_max, regle.un_m2 * 10 / (tuile.largeur_utile * arrondi_inf(5 * regle.un_m2 * (1 / (tuile.largeur_utile * tuile.pureau_min) + 1 / (tuile.largeur_utile * tuile.pureau_max)) + 0.5))))",
             source: FICHE,
             verification: FICHE_VERIFIEE,
-            version: 2,
-            note: "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant",
+            version: 4,
+            note: "milieu de la fourchette de la fiche du fabricant",
           },
         },
         ENTRAXE_PARAM,
@@ -2952,10 +3196,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "longueur_rives", label: "Longueur de rives", unit: "m", kind: "site_data", question: "Longueur totale des rives ?", fromLineQuantity: true, forSlots: ["rive"] },
       ],
       slots: [
-        { key: "tuile", family: "roof_tile", label: "Tuiles" },
+        { key: "tuile", family: "roof_tile", label: "Tuiles", usual: { text: "valeur moyenne, modèle non reconnu", source: "moyenne-tuiles-emboitement", productId: "tuile-emboitement-moyenne", surLaLigne: true } },
         { key: "liteau", family: "batten", label: "Liteaux", keywords: ["lattage", "liteau", "latte"], usual: USUAL_LITEAU_TUILE },
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
+        { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
         { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).", source: RECH_FIXATIONS, productId: "pointes-liteau-31x70" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
         // A-INTEGRER §1 : les chatières se comptent d'après le modèle et la surface, jamais demandées ; proposées en Suggestion.
         { key: "fixation", family: "tile_clip", label: "Crochets de fixation des tuiles", usual: { text: "Crochet de fixation de tuile (boîtes de 400).", source: RECH_FIXATIONS, productId: "crochet-fixation-tuile" }, suggested: { label: "Fixation des tuiles (crochets)", onlyOnMeasuredWork: true } },
@@ -2972,6 +3217,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         ventilation_sans_ecran: condition("0.000333", "u", RECH_ACCESSOIRES_TUILES, ACCESSOIRES_TUILES_VERIFIE, "1/3000 de la surface projetée, sans écran (DTU 40.23 tableau 6) : 3,3 cm² par m²."),
         // Recherche fixations du 20/11/2026 : liteaux vendus en 4 m en Bretagne (bois.json) ; une pointe de plus par bout de liteau.
         liteau_vendu: rule("4", "m", RECH_FIXATIONS, FIXATIONS_VERIFIE, "liteau de {v} : une pointe de plus à chaque bout"),
+        // Un mètre carré, pour lire « tuiles au m² » en nombre dans la règle du milieu de la fourchette (conversion d'unité).
+        un_m2: condition("1", "m2", "baticlair-geometrie-couverture", FOUNDER_VALIDATED, "1 m²"),
         ...ECRAN_CONSTANTS,
         zone_littorale: ZONE_LITTORALE,
       },
@@ -2982,6 +3229,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "surface / (tuile.largeur_utile * pureau)",
           unit: "u",
           core: true,
+          // Greg, 12 décembre 2026 : « la ⓘ de la ligne dit : Moyenne de la fiche [fabricant] (de 9,9 à 12 au m²). Ajuste selon
+          // ton pureau. » Seulement quand le pureau est celui de la fiche (`{sidefaut:pureau}`) ; « Modifier » rouvre le pureau.
+          hypothese: "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_max)} à {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_min)} au m²). Ajuste selon ton pureau.",
+          hypotheseCle: "pureau",
+          hypotheseVisible: true,
           exclusions: "Hors tuiles de rive, faîtières et accessoires (calculés à part).",
           source: "baticlair-geometrie-couverture",
           verification: FOUNDER_VALIDATED,
@@ -2995,6 +3247,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "ml",
           precision: "lattage {surface|m2}, une file tous les {pureau|cm}",
           core: true,
+          hypothese: "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / tuile.pureau_max} à {~ regle.un_m2 / tuile.pureau_min} ml au m²). Ajuste selon ton pureau.",
+          hypotheseCle: "pureau",
           exclusions: "Hors doublage du liteau d'égout et liteaux de faîtage.",
           source: "baticlair-geometrie-couverture",
           verification: FOUNDER_VALIDATED,
@@ -3071,6 +3325,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_VALIDATED,
           version: 1,
         },
+        ADHESIF_ECRAN_NEED,
         {
           id: "tuiles-de-rive-gauches",
           slot: "rive_gauche",
@@ -3255,8 +3510,23 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // fondateur, confirmée le 2026-11-19 : manuel CAP, ministère de la Culture, Cupa ; fiche couverture), jamais
           // contredits (D-2026-020) ; sans crochets écrits, le recouvrement vient du tableau du NF DTU 40.11 (fiche).
           neverAsk: true,
+          // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026, corrigé le même jour : « on ne demande PAS le pureau ») : une pente
+          // sous la table du NF DTU (32×22 à 20°) ne bloque plus l'ouvrage ni n'impose une autre pente ; le pureau se déduit du
+          // format et du crochet (écrit au devis, sinon la valeur la plus proche des tables), ⓘ modifiable par la taille du
+          // crochet. Avant : « Pente du toit trop faible (minimum 24.23 °) ». RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir :
+          // « Mobiiz ne vérifie jamais la pente ni les règles de pose ») : plus d'alerte « Pente faible ».
+          horsTable: {
+            dit: "Pureau {v} cm, d'après le format et les crochets de {crochet} cm",
+            modifier: "longueur_crochet",
+            depuis: { param: "longueur_crochet", formula: "(ardoise.longueur - (longueur_crochet - regle.jeu_tete_crochet)) / 2", note: "(hauteur de l'ardoise − crochet + jeu de tête) ÷ 2" },
+          },
           default: {
-            formula: "(ardoise.longueur - recouvrement) / 2",
+            // RÈGLE CHANGÉE (Greg, 14 décembre 2026, devis D-2026-020 : « le moteur prend TOUJOURS le nombre au m² dans la
+            // table, à partir du format et du crochet ») : avant, pureau = (hauteur − recouvrement du DTU) ÷ 2, même quand
+            // l'artisan avait choisi ses crochets (9 cm à 30° : 47,9 ardoises au m² au lieu de 38,4, +36 %). Maintenant le
+            // crochet (écrit, dit, choisi, sinon tiré du recouvrement du DTU) donne le recouvrement posé, crochet − 3 mm, la
+            // ligne de la table Cupa (32×22, crochet 9 → recouvrement 87, pureau 116,5 mm, 38,4 au m², 8,58 ml de liteaux).
+            formula: "(ardoise.longueur - points.recouvrement_crochet) / 2",
             // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau ne se tire JAMAIS de la taille du crochet (le crochet découle du
             // pureau). Avant : des crochets écrits fixaient le recouvrement (crochet − 5 mm). Un crochet écrit qui ne va pas
             // avec ce pureau fait UNE question (`crochetIncoherent`, fiche chantier).
@@ -3280,6 +3550,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : jamais demandée quand elle n'est pas écrite ; tirée du pureau (DTU), dite
           // par une ⓘ sur la ligne, modifiable d'un toucher. Avant (30 novembre) : demandée en boutons.
           question: "Tes crochets d'ardoise font quelle taille ?",
+          // Greg, 14 décembre 2026 : le crochet donne maintenant le pureau ; une pente sous la table du NF DTU (32×22 à 20°) prend
+          // le crochet de la valeur la plus proche des tables, dit par une ⓘ modifiable (avant : porté par le pureau).
+          horsTable: { dit: "Crochets de {v} cm, valeur la plus proche des tables", modifier: "longueur_crochet" },
           choices: [
             { label: "8 cm", value: "8" },
             { label: "9 cm", value: "9" },
@@ -3305,7 +3578,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             changer: "{ecrit} (le devis)",
           },
           default: {
-            formula: "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
+            // Greg, 14 décembre 2026 : le recouvrement du DTU (pente, zone, rampant, situation), plus le recouvrement posé (il
+            // découle maintenant du crochet).
+            formula: "arrondi_sup((recouvrement + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
             source: "cupa-pureau-ardoises-m2",
             verification: FOUNDER_DOC,
             version: 1,
@@ -3365,6 +3640,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // le faîtage d'une ardoise dictée sans eux sont proposés en cases décochées (faux couvreur G2-r11 : l'artisan devait
         // les réclamer). Le skill du fondateur dit « écran : jamais en Suggestion » : la réponse B de Greg l'emporte.
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN, suggested: { label: "Écran sous-toiture" } },
+        { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
         { key: "faitiere", family: "ridge_tile", label: "Faîtières", usual: { text: "Faîtière courante (40 à 42 cm) : le modèle suit l'ardoise posée.", source: F, productId: "faitiere-standard" }, suggested: { label: "Faîtage en faîtières", unlessWorks: ["faitage", "faitage-zinc"] } },
         { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
         // A-INTEGRER §3 (Greg, 22 novembre 2026) : clous d'ardoise naturelle en Suggestion ; cochée, 2 clous par ardoise au
@@ -3398,7 +3674,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         noue_m2_par_ml: condition("0.50", "m2/m", F, FOUNDER_DOC, "Noue : 0,50 m² d'ardoise par mètre (manuel du CAP couvreur ; Greg, 21 novembre 2026)."),
         pas_crochet: condition("10", "mm", "cupa-pureau-ardoises-m2", FOUNDER_DOC, "Crochets vendus de centimètre en centimètre (R 100 → 11 cm, R 90 → 10)."),
       },
-      points: { ardoises_m2: CUPA_ARDOISES_M2 },
+      points: { ardoises_m2: CUPA_ARDOISES_M2, recouvrement_crochet: RECOUVREMENT_DU_CROCHET },
       // (constantes des ouvrages au mètre : voir OUVRAGES_AU_METRE_ARDOISE)
       tables: {
         // NF DTU 40.11 (2020), annexe B, relu chez Cupa et Rathscheck : une table par bande de projection horizontale du
@@ -3456,7 +3732,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           hypothese: "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           // Le détail sous la flèche (Greg, 22 novembre 2026) : les mêmes termes que la formule, un par ligne.
           postes: [
-            { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m²", formule: "surface * points.ardoises_m2", cle: "surface" },
+            { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})", formule: "surface * points.ardoises_m2", cle: "surface" },
             { id: "aretiers", libelle: "Arêtiers {longueur_aretier|ml}", formule: "si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2", cle: "longueur_aretier" },
             { id: "noues", libelle: "Noues {longueur_noue|ml}", formule: "regle.noue_m2_par_ml * longueur_noue * points.ardoises_m2", cle: "longueur_noue" },
             { id: "faitage", libelle: "Faîtage {longueur_faitage|ml}, 1 rang", formule: "longueur_faitage / ardoise.largeur", cle: "longueur_faitage" },
@@ -3543,7 +3819,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Greg, 22 novembre 2026 : 10 % de chute au total sur les liteaux (aboutage compris) : la marge de l'emplacement « liteau ».
           formula: "surface / pureau",
           unit: "ml",
-          precision: "lattage {surface|m2}, une file tous les {pureau|cm}",
+          precision: "lattage {surface|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
           core: true,
           exclusions: "Une file par rang ; hors doublis à l'égout et liteaux de faîtage.",
           source: "baticlair-geometrie-ardoise",
@@ -3620,6 +3896,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_VALIDATED,
           version: 1,
         },
+        ADHESIF_ECRAN_NEED,
       ],
     },
     {
@@ -3632,9 +3909,13 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       triggers: ["roof_slate_fc"],
       params: [SURFACE_PARAM, TEINTE_FC_PARAM, ENTRAXE_PARAM, PENTE_PARAM, TOIT_COMPLIQUE_PARAM],
       slots: [
-        { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Ardoises fibres-ciment : 40 × 24, 40 × 27, 60 × 30 ou 60 × 40 ?" },
-        { key: "clou", family: "slate_nail", label: "Clous", usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, suggested: { label: "Clous d'ardoise fibres-ciment" } },
-        { key: "antivent", family: "slate_wind_hook", label: "Crochets d'antivent", keywords: ["antivent", "crochet"], usual: { text: "Un crochet d'antivent par ardoise (§4).", source: F, productId: "antivent-ardoise-fc" } },
+        { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Format des ardoises fibres-ciment ?" },
+        // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « rien de ce que l'artisan n'a pas dit n'entre dans la liste ; une fixation liée
+        // au modèle devient une SUGGESTION à cocher, déjà calculée ») : avant (12 décembre), clous et crochets d'antivent d'office.
+        { key: "clou", family: "slate_nail", label: "Clous", keywords: ["clou"], usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, suggested: { label: "Clous inox (2 par ardoise)" } },
+        // Greg, 12 décembre 2026 : « ardoises fibres-ciment : crochets inox ajoutés automatiquement (quantité selon la fiche),
+        // plus clous si la fiche les prévoit ». Avant : les clous en case « Suggestions », les crochets seulement écrits.
+        { key: "antivent", family: "slate_wind_hook", label: "Crochets d'antivent", keywords: ["antivent", "crochet", "cosinus"], usual: { text: "Un crochet d'antivent par ardoise (§4).", source: F, productId: "antivent-ardoise-fc" }, suggested: { label: "Crochets (1 par ardoise)" } },
         {
           key: "liteau",
           family: "batten",
@@ -3644,6 +3925,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
+        { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
       ],
       constants: {
         ...ECRAN_CONSTANTS,
@@ -3657,7 +3939,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "surface * ardoise.ardoises_par_m2",
           unit: "u",
           core: true,
-          exclusions: "Recouvrement courant 100 mm ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
+          exclusions: "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
+          hypothese: "Fiche du fabricant (Eternit, Cedral) : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon la pose ; {~ ardoise.ardoises_par_m2} au m² retenu. Ajuste selon ta pose.",
           designation: "Ardoises fibres-ciment {teinte_fc} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
           precisionRequires: ["teinte_fc"],
           source: F,
@@ -3702,6 +3985,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_VALIDATED,
           version: 1,
         },
+        ADHESIF_ECRAN_NEED,
       ],
     },
     {
@@ -4036,6 +4320,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
           precision: "pour {longueur_aretier|ml} d'arêtier, développé {developpe_aretier|cm}",
+          // Les feuilles se partagent avec le faîtage : l'ⓘ nomme aussi l'arêtier (banc à la vraie IA, 11 décembre 2026, V2).
+          hypothese: "Arêtier : {longueur_aretier|m} en bande de {developpe_aretier|cm}",
           estimate: "Estimation d'après le développé : ajuste selon ton façonnage",
           designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
           precisionRequires: ["aspect_zinc"],
@@ -4414,7 +4700,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // §48.6 : « 1 feuille 2 × 1 m, développé 25 cm → 4 bandes de 2 m = 8 m par feuille ; 8 m de porte-solin ⇒ 1 feuille ».
           formula: partDeFeuille("longueur_bande", "developpe", "feuilles_bande"),
           partage: true,
-          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_bande", "Bandes"),
+          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_bande", "{piece}"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat, développé × longueur, découpé dans des feuilles de 2 × 1 m (§25.2) ; chutes non réemployées.",
@@ -4518,7 +4804,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "faconnage < 2",
           formula: partDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin"),
           partage: true,
-          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin", "Porte-solin"),
+          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin", "Bande porte-solin"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
@@ -4726,6 +5012,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           autre: "Non, je donne les dimensions",
           rectangle: { largeur: "largeur_cheminee", profondeur: "profondeur_cheminee", oui: { perimetre: "4", largeur: "1", profondeur: "1" } },
           toujoursDemandee: true,
+          // Greg, 13 décembre 2026 : le nombre de feuilles dit, la taille de la cheminée ne se demande plus (1 × 1 m, ⓘ).
+          parDefautAvec: { param: "feuilles_cheminee", valeur: "4" },
           hint: "Largeur × profondeur de la souche, par exemple 1,2 × 0,8.",
         },
         LONGUEUR_PIECES_PARAM, feuillesDites("l'entourage de ta cheminée", "feuilles_cheminee"),
@@ -4797,7 +5085,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { id: "devant", libelle: "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DEVANT}, 0), 0)`, cle: "largeur_cheminee" },
             { id: "derriere", libelle: "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DERRIERE}, 0), 0)` },
             { id: "cotes", libelle: "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_COTES}, 0), 0)`, cle: "profondeur_cheminee" },
-            { id: "dites", libelle: "Ta réponse : {= feuilles_cheminee} feuilles", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
+            { id: "dites", libelle: "Cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}, ta réponse", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
           ],
           unit: "u",
           core: true,
@@ -4842,6 +5130,24 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       label: "Sortie de toit",
       triggers: ["roof_outlet"],
       params: [
+        // Greg, 12 décembre 2026 : « on commande des fournitures, jamais du travail ». Une sortie que l'artisan façonne
+        // lui-même (« sortie Ø125 que je façonne ») se commande en zinc : sa part de feuille, réunie aux autres feuilles.
+        {
+          key: "sortie_faconnee",
+          label: "Sortie façonnée par l'artisan",
+          unit: "u",
+          kind: "site_data",
+          question: "Ta sortie de toit : tu la façonnes ?",
+          neverAsk: true,
+          default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "façonnage non dit", sur: true },
+          choices: [
+            { label: "Oui", value: "1" },
+            { label: "Non", value: "0" },
+          ],
+          textValues: [{ value: "1", keywords: ["faconne", "faconnee", "faconner", "faconnes", "faconnage", "que je fais", "fabrique", "fabriquee"] }],
+        },
+        EPAISSEUR_ZINC_PARAM,
+        ASPECT_ZINC_PARAM,
         { key: "nb_sorties", label: "Nombre de sorties de toit", unit: "u", kind: "site_data", question: "Combien de sorties de toit ?", fromLineQuantity: true },
         {
           key: "diametre_sortie",
@@ -4909,6 +5215,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       slots: [
         { key: "sortie", family: "roof_outlet", label: "Sortie de toit", measureOnly: true },
+        { key: "feuille", family: "zinc_sheet", label: "Feuilles zinc 2 × 1 m", usual: { text: "Feuilles de zinc naturel 2 × 1 m, façonnées sur place (§48.6).", source: F, productId: "feuille-zinc-2x1" }, formOf: "sortie" },
         { key: "embase", family: "outlet_base", label: "Embase plomb", usual: { text: "Embase plomb au diamètre du conduit, pour ardoise et tuile.", source: FR_REPLY, productId: "embase-plomb-sortie" }, formOf: "sortie" },
         { key: "platine", family: "outlet_plate", label: "Platine zinc soudée", usual: { text: "Platine zinc soudée au diamètre du conduit, pour couverture zinc.", source: FR_REPLY, productId: "platine-zinc-sortie" }, formOf: "sortie" },
         { key: "chapeau", family: "outlet_cap", label: "Chapeau", usual: { text: "Un chapeau par sortie, au diamètre du conduit.", source: FR_REPLY, productId: "chapeau-sortie" }, formOf: "sortie" },
@@ -4918,14 +5225,34 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       constants: {
         // « VMC » se répond 0 mm : une sortie VMC n'a pas de collerette.
+        // Une demi-feuille par sortie façonnée (fût et platine) : estimation de Mobiiz, à valider par Greg.
+        feuille_par_sortie: condition("0.5", "u", F, FOUNDER_DOC, "Estimation : une demi-feuille 2 × 1 m par sortie façonnée (fût et platine)."),
         vmc: condition("0", "mm", "definition", { status: "verified", verifiedAt: "2026-10-04", verifiedBy: "BatiClair (définition)" }),
       },
       needs: [
         {
+          id: "feuilles-sortie",
+          slot: "feuille",
+          when: "sortie_faconnee > 0",
+          formula: "nb_sorties * regle.feuille_par_sortie",
+          partage: true,
+          postes: [{ id: "sorties", libelle: "Sortie de toit {diametre_sortie} : {= nb_sorties} à façonner, une demi-feuille chacune", formule: "nb_sorties * regle.feuille_par_sortie", cle: "nb_sorties" }],
+          unit: "u",
+          core: true,
+          exclusions: "Zinc plat pour le fût et la platine d'une sortie façonnée sur place.",
+          precision: "pour {nb_sorties} sortie de toit {diametre_sortie}",
+          estimate: "Estimation : ajuste selon ton façonnage",
+          designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          precisionRequires: ["aspect_zinc"],
+          source: F,
+          verification: FOUNDER_DOC,
+          version: 1,
+        },
+        {
           id: "embase-sortie",
           slot: "embase",
           // Ardoise, ou conduit de fumée sur tuile : l'embase plomb. Ventilation sur tuile : la tuile à douille (plus bas).
-          when: "si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0))",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0)))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -4939,7 +5266,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "platine-sortie",
           slot: "platine",
-          when: "si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -4953,7 +5280,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "chapeau-sortie",
           slot: "chapeau",
-          when: "si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1)",
+          when: "si(sortie_faconnee > 0, 0, si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -4967,7 +5294,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "tuile-a-douille",
           slot: "douille",
-          when: "si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -4981,7 +5308,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "lanterne-sortie",
           slot: "lanterne",
-          when: "si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -4996,7 +5323,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "collerette-sortie",
           slot: "collerette",
           // Seulement pour un conduit de fumée ; une sortie VMC n'en a pas.
-          when: "si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5097,6 +5424,25 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // G1 (4 décembre 2026) : « deux pans, un seul faîtage ». La surface couvre tous les pans ; le faîtage, lui, ne court
         // qu'une fois. Jamais demandé : un seul pan tant que l'artisan ne dit pas « deux pans » (comme avant).
         { ...PANS_BAC_PARAM, question: "Toit à un pan ou à deux pans ?", neverAsk: true, default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "un pan tant que l'artisan ne dit pas deux pans" } },
+        // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1) : « un seul pan → aucun faîtage ». Un pan DIT (dictée, réponse « Un
+        // pan ») n'a pas de faîtage : il n'est ni calculé, ni proposé. Sans pans dits, rien ne change (le faîtage se propose).
+        {
+          key: "monopente",
+          label: "Toit à un seul pan",
+          unit: "u",
+          kind: "site_data",
+          question: "Ton toit n'a qu'un seul pan ?",
+          neverAsk: true,
+          default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "pans non dits", sur: true },
+          choices: [
+            { label: "Oui", value: "1" },
+            { label: "Non", value: "0" },
+          ],
+          textValues: [
+            { value: "1", keywords: ["monopente", "mono pente", "1 pan", "un pan", "un seul pan", "1 seul pan", "appentis"] },
+            { value: "0", keywords: ["2 pans", "deux pans", "double pente", "bipente"] },
+          ],
+        },
         RIVES_JOINT_DEBOUT_PARAM,
       ],
       slots: [
@@ -5114,8 +5460,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // Greg, 5 décembre 2026 (réponse B) : faîtage, rives, égout et natte d'un joint debout dicté sans eux sont proposés en
         // Suggestions, décochés ; cochés, ils se calculent (longueurs tirées de la largeur, du rampant et des pans).
         { key: "egout", family: "eaves_strip", label: "Bandes d'égout", keywords: ["egout"], usual: { text: "Bande d'égout à ourlet, développé 33 cm, longueurs de 2 m (§7).", source: F, productId: "bande-egout-zinc-330" }, suggested: { label: "Bandes d'égout zinc" } },
-        { key: "faitage", family: "zinc_ridge", label: "Faîtage zinc", usual: { text: "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).", source: F, productId: "bande-faitage-zinc-standard" }, suggested: { label: "Faîtage zinc" } },
-        { key: "rive", family: "verge_strip", label: "Bandes de rive", usual: { text: "Bande de rive zinc sur pattes, recouvrement de 50 mm, longueurs de 2 m (VMZINC G3).", source: "vmzinc-g3-pose", productId: "bande-rive-zinc-jd" }, suggested: { label: "Bandes de rive zinc" } },
+        { key: "faitage", family: "zinc_ridge", label: "Faîtage zinc", usual: { text: "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).", source: F, productId: "bande-faitage-zinc-standard" }, suggested: { label: "Faîtage zinc", unlessParam: { key: "monopente", value: "1" } } },
+        { key: "rive", family: "verge_strip", label: "Bandes de rive", usual: { text: "Bande de rive zinc sur pattes, recouvrement de 50 mm, longueurs de 2 m (VMZINC G3).", source: "vmzinc-g3-pose", productId: "bande-rive-zinc-jd" }, suggested: { label: "Bandes de rive zinc", unlessPiece: ["rive", "rives"] } },
         { key: "natte", family: "seam_underlay", label: "Natte structurée", usual: { text: "Natte structurée entre le support et le zinc, lés recouverts de 12 à 14 cm (VMZINC Delta).", source: "vmzinc-delta-dit-520p23", productId: "natte-structuree-zinc" }, suggested: { label: "Natte structurée sous le zinc (sur panneaux ou toiture non ventilée)" } },
         { key: "volige", family: "sheathing", label: "Voliges", keywords: ["volige"], usual: { text: "Volige sapin 18 mm sous le zinc (§7).", source: F, productId: "volige-sapin-standard" } },
       ],
@@ -5336,6 +5682,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Comme l'égout : proposé dans « On ajoute ? », sauf si le devis cite déjà le faîtage. Développé 33 cm, le
           // haut de la fourchette du §7 (« dév. 25 à 33 cm »), comme la bande d'égout.
           core: false,
+          when: "monopente < 1",
           offer: { unlessQuoteSays: ["faitage"] },
           designation: "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
           // Faux couvreur G1-r14 : 17 m de faîtage → 9 longueurs de 2 m. Les 5 % de recouvrement des bandes façonnées sont
@@ -5418,13 +5765,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // Banc du calcul (C07, « faîtière BA, lg 12,50 m », 12,5 ML) : la longueur de faîtage écrite sur la ligne de la faîtière
         // fait foi ; sans elle, c'est la largeur d'un pan, comme avant. Jamais demandée.
         { key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, forSlots: ["faitiere"], neverAsk: true, default: { formula: "largeur_pan", source: F, verification: FOUNDER_DOC, version: 1, note: "le faîtage fait la largeur d'un pan" } },
+        { key: "longueur_rive_bac", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Longueur des rives ?", fromLineQuantity: true, forSlots: ["rive"], neverAsk: true, default: { formula: "nb_pans * 2 * longueur_rampant", source: F, verification: FOUNDER_DOC, version: 1, note: "deux rives par pan, au rampant" } },
       ],
       slots: [
         { key: "couverture", family: "steel_tray", label: "Bac acier", measureOnly: true },
         { key: "plaque", family: "steel_sheet", label: "Plaques bac acier", usual: { text: "Bac de largeur utile 1,00 m, une plaque par rampant (§8).", source: F, productId: "plaque-bac-acier" }, formOf: "couverture" },
         { key: "vis", family: "steel_screw", label: "Vis", keywords: ["vis"], usual: { text: "Vis autoperceuses avec rondelle EPDM (§8).", source: F, productId: "vis-bac-acier" } },
         { key: "closoir", family: "steel_closure", label: "Closoirs", keywords: ["closoir", "closoirs"], usual: { text: "Closoirs mousse profilés, en bas et en haut de chaque plaque (§8).", source: F, productId: "closoir-bac-acier" } },
-        { key: "faitiere", family: "steel_ridge", label: "Faîtières", keywords: ["faitiere", "faitieres", "faitage"], usual: { text: "Faîtière de bac en longueurs de 2 m (§8).", source: F, productId: "faitiere-bac-acier" } },
+        { key: "faitiere", family: "steel_ridge", label: "Faîtières", keywords: ["faitiere", "faitieres", "faitage"], usual: { text: "Faîtière de bac en longueurs de 2 m (§8).", source: F, productId: "faitiere-bac-acier" } },        // Greg, 13 décembre 2026 (recette R12 : « Rives bac acier 18 ml » partait « à chiffrer ») : la rive de bac se vend comme la
+        // faîtière, en longueurs de 2 m utiles (Bacacier, Joris Ide) ; seulement quand le devis l'écrit (règle numéro un).
+        { key: "rive", family: "steel_ridge", label: "Rives bac acier", keywords: ["rive", "rives"], usual: { text: "Rive de bac en longueurs de 2 m, comme la faîtière (§8).", source: F, productId: "faitiere-bac-acier" } },
       ],
       constants: {
         largeur_utile: condition("1", "m", F, FOUNDER_DOC, "« Largeur utile courante 1,00 m (bac 1000) » (§8)."),
@@ -5511,6 +5861,20 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_DOC,
           version: 1,
         },
+        {
+          id: "rives-bac",
+          slot: "rive",
+          core: false,
+          formula: "arrondi_sup(longueur_rive_bac / regle.faitiere)",
+          unit: "u",
+          exclusions: "Rives au rampant, longueurs de 2 m utiles comme la faîtière, arrondi au-dessus.",
+          designation: "Rives bac acier {teinte_bac}, longueur 2 m",
+          precision: "{longueur_rive_bac|ml} de rive",
+          precisionRequires: ["teinte_bac"],
+          source: F,
+          verification: FOUNDER_DOC,
+          version: 1,
+        },
       ],
     },
     {
@@ -5589,7 +5953,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           autre: "Autre (je précise)",
           basculeVers: { valeur: "4", ouvrage: "gouttiere-pvc-alu", donnees: { matiere_gouttiere: "1" } },
           textValues: [
-            { value: "1", keywords: ["demi-ronde", "demi ronde", "1/2 ronde", "demi-rondes", "demi rondes"] },
+            // Greg, 12 décembre 2026 : « gouttière pendante » (sur bandeau ou sur chevrons) : la demi-ronde ; nantaise et havraise se posent sur le toit.
+            { value: "1", keywords: ["demi-ronde", "demi ronde", "1/2 ronde", "demi-rondes", "demi rondes", "pendante", "pendantes"] },
             { value: "2", keywords: ["nantaise", "nantaises"] },
             { value: "3", keywords: ["havraise", "havraises"] },
           ],
@@ -5618,6 +5983,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           ],
         },
         ZONE_PARAM,
+        NB_LIGNES_GOUTTIERE_PARAM,
         ESPACEMENT_CROCHETS_PARAM,
         NB_ANGLES_PARAM,
         DEVELOPPE_GOUTTIERE_PARAM,
@@ -5627,9 +5993,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       slots: [
         { key: "profil", family: "gutter", label: "Gouttière", usual: { text: "Longueurs de 4 m ; le profil (demi-ronde de 25, de 33…) suit le devis.", source: F, productId: "gouttiere-standard-4m" } },
         { key: "crochet", family: "gutter_hook", label: "Crochets", keywords: ["crochet"], usual: { text: "Un crochet tous les 50 cm (40 cm en bord de mer).", source: F, productId: "crochet-gouttiere-standard" }, suggested: { label: "Crochets de gouttière" } },
-        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances de gouttière" } },
+        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances (une par descente)" } },
         // Greg, 17 novembre 2026 (point 13) : talons et angles, des lignes à part, proposées seulement à l'étape « Suggestions ».
-        { key: "talon", family: "gutter_end", label: "Talons", keywords: ["talon", "fond"], usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons de gouttière (si tu ne les fabriques pas)" } },
+        { key: "talon", family: "gutter_end", label: "Talons", keywords: ["talon", "fond"], usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons (fonds) de gouttière, 2 par tronçon" } },
         { key: "angle", family: "gutter_angle", label: "Angles", keywords: ["angle"], usual: { text: "Un angle par angle de façade (§15).", source: F, productId: "angle-gouttiere" }, suggested: { label: "Angles de gouttière (si tu ne les fabriques pas)" } },
         // §49.1 point 4 : « étain et décapant si du zinc à souder est écrit » (« réalisation des soudures » à la pose).
         { key: "etain", family: "solder", label: "Étain à souder", citedBy: ["soudure", "soudures", "souder"], usual: { text: "Baguettes d'étain 33 % de 250 g (§25.3).", source: F, productId: "baguette-etain-250" } },
@@ -5658,7 +6024,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "ml",
           core: true,
           exclusions: "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
-          aVerifier: "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
+          // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « la liste arrive prête, aucune ligne à valider ») : avant, la ligne sortait
+          // « À vérifier » → la ⓘ seule dit le calcul, modifiable d'un toucher ; le compte ne change pas.
           // Faux couvreur D46-r20 (juge : « ⓘ Hypothèse à confirmer » sans dire d'où vient la longueur).
           hypothese: "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
           hypotheseCle: "longueur_gouttiere",
@@ -5708,7 +6075,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "talons",
           slot: "talon",
-          formula: "regle.talons_par_ligne",
+          formula: "regle.talons_par_ligne * nb_lignes",
           unit: "u",
           core: true,
           exclusions: "Deux talons pour une ligne droite (une ligne finissant en angle n'en a qu'un : à corriger d'un toucher).",
@@ -5795,20 +6162,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
         MATIERE_GOUTTIERE_PARAM,
         TEINTE_GOUTTIERE_PARAM,
-        {
-          key: "nb_lignes",
-          label: "Lignes de gouttière",
-          unit: "u",
-          kind: "site_data",
-          question: "Combien de lignes de gouttière ?",
-          default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "une ligne de gouttière" },
-          // « Longueur : 2 x 10 m » : deux lignes de 10 m (deux fois les talons).
-          textValues: [
-            { value: "2", keywords: ["2 x", "2 ×", "2 lignes", "deux lignes", "2 pans", "deux pans", "2 faces", "deux faces"] },
-            { value: "3", keywords: ["3 x", "3 ×", "3 lignes", "trois lignes"] },
-            { value: "4", keywords: ["4 x", "4 ×", "4 lignes", "quatre lignes"] },
-          ],
-        },
+        NB_LIGNES_GOUTTIERE_PARAM,
         NB_ANGLES_PARAM,
         ZONE_PARAM,
         ESPACEMENT_CROCHETS_PARAM,
@@ -5820,9 +6174,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "profil", family: "gutter_plastic", label: "Gouttière", usual: { text: "Longueurs de 4 m (§15).", source: F, productId: "gouttiere-pvc-alu-4m" } },
         { key: "crochet", family: "gutter_hook", label: "Crochets", keywords: ["crochet"], usual: { text: "Un crochet tous les 50 cm (40 cm en bord de mer), plus un en bout (§15).", source: F, productId: "crochet-gouttiere-standard" } },
         { key: "jonction", family: "gutter_joint", label: "Jonctions", usual: { text: "Une jonction entre deux longueurs (§15).", source: F, productId: "jonction-gouttiere" }, suggested: { label: "Jonctions de gouttière" } },
-        { key: "talon", family: "gutter_end", label: "Talons", usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons de gouttière" } },
+        { key: "talon", family: "gutter_end", label: "Talons", usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons (fonds) de gouttière, 2 par tronçon" } },
         { key: "angle", family: "gutter_angle", label: "Angles", usual: { text: "Un angle par angle de façade (§15).", source: F, productId: "angle-gouttiere" }, suggested: { label: "Angles de gouttière" } },
-        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances de gouttière" } },
+        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances (une par descente)" } },
         { key: "dilatation", family: "gutter_expansion", label: "Joints de dilatation", usual: { text: "Un joint de dilatation tous les 12 m de ligne droite en PVC (§15).", source: F, productId: "dilatation-gouttiere" } },
       ],
       constants: {
@@ -5963,15 +6317,23 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "matière laissée au négoce", sur: true },
         },
         // « hauteur 4 m », et « 2 descentes de 3 m » (D-2026-020) ; « descente 100 mm » n'est pas une hauteur (textRange).
-        { key: "hauteur_descente", label: "Hauteur d'une descente", unit: "m", kind: "site_data", question: "Hauteur d'une descente ?", textLabels: ["hauteur", "descente", "ht", "haut"], textRange: { min: "1", max: "30" } },
+        { key: "hauteur_descente", label: "Hauteur d'une descente", unit: "m", kind: "site_data", question: "Hauteur d'une descente ?", textLabels: ["hauteur", "descente", "ht", "haut"], textRange: { min: "1", max: "30" }, labelGap: 2 },
         {
           key: "longueur_tube",
           label: "Longueur des tubes",
           unit: "m",
           kind: "site_data",
           question: "Tubes de descente en longueurs de 2 m ou de 4 m ?",
-          // Fiche couverture (2026-11-19) : 2 m, ta règle, vendu en zinc comme en PVC (avant 4 m).
-          default: { sur: true, value: constanteFiche("evacuation.longueur_tube_descente").valeur, source: FICHE, verification: FICHE_VERIFIEE, version: 2, note: "longueurs de 2 m (zinc et PVC)" },
+          // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « les tuyaux de descente en zinc sont en 2 ml, jamais en 3 ml ; en PVC,
+          // généralement 4 ml ». Avant : 2 m pour tout (fiche du 19 novembre), et la hauteur écrite au devis (« 2 tubes de 3 m »).
+          default: {
+            sur: true,
+            formula: "si(matiere_descente > 1.5, si(matiere_descente < 2.5, regle.tube_pvc, regle.tube_zinc), regle.tube_zinc)",
+            source: FICHE,
+            verification: FICHE_VERIFIEE,
+            version: 3,
+            note: "longueurs de 2 m en zinc, de 4 m en PVC",
+          },
           choices: [
             { label: "2 m", value: "2" },
             { label: "4 m", value: "4" },
@@ -6000,41 +6362,67 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           display: { "0": "sans dauphin", "1": "avec dauphin" },
         },
         {
+          // RÈGLE CHANGÉE (Greg, 12 décembre 2026, D-2026-015 : deux lignes « Coudes de descente » et « Jeux de coudes », la
+          // question des coudes posée deux fois, puis « jeux de coudes avec dévoiement ? » à la fin) : UNE question pour toutes
+          // les descentes, posée une fois quand il y a des coudes, boutons 2 · 3 · 4 (« Autre » pour un autre nombre) ;
+          // quantité = coudes par descente × nombre de descentes, sur UNE ligne. Écrit au devis ou dit (« 3 coudes par
+          // descente ») : jamais demandé. Avant : « Aucun / 2 (un dévoiement) / 4 (deux dévoiements) », jamais posée d'office.
+          // « Je ne sais pas » : 2 (règle du fondateur, un dévoiement sous la gouttière).
           key: "coudes_par_descente",
           label: "Coudes par descente",
           unit: "u",
           kind: "site_data",
           question: "Combien de coudes par descente ?",
+          demandee: true,
+          siEmplacement: ["coude"],
+          // Les mots d'une question du modèle sur cette donnée (« jeux de coudes », « dévoiement ») : c'est elle, posée une fois.
+          textLabels: ["coudes par descente", "jeux de coudes", "jeu de coudes", "nombre de coudes", "dévoiement", "dévoiements"],
           default: { value: "2", source: F, verification: FOUNDER_DOC, version: 1, note: "un dévoiement sous la gouttière = 2 coudes" },
           choices: [
-            { label: "Aucun", value: "0" },
-            { label: "2 (un dévoiement)", value: "2" },
-            { label: "4 (deux dévoiements)", value: "4" },
+            { label: "2", value: "2" },
+            { label: "3", value: "3" },
+            { label: "4", value: "4" },
+          ],
+          textValues: [
+            // Greg, 12 décembre 2026 : « il y a aucun jeu de coude » : dit, jamais demandé, aucune ligne de coudes.
+            { value: "0", keywords: ["aucun coude", "aucun jeu de coude", "aucun jeu de coudes", "sans coude", "sans coudes", "sans jeu de coude", "sans jeu de coudes", "pas de coude", "pas de coudes", "pas de jeu de coude", "pas de jeu de coudes"] },
+            { value: "2", keywords: ["2 coudes par descente", "deux coudes par descente", "2 coudes chacune", "deux coudes chacune", "2 coudes chacun", "deux coudes chacun", "2 coudes a chaque descente", "deux coudes a chaque descente"] },
+            { value: "3", keywords: ["3 coudes par descente", "trois coudes par descente", "3 coudes chacune", "trois coudes chacune", "3 coudes chacun", "trois coudes chacun", "3 coudes a chaque descente", "trois coudes a chaque descente"] },
+            { value: "4", keywords: ["4 coudes par descente", "quatre coudes par descente", "4 coudes chacune", "quatre coudes chacune", "4 coudes chacun", "quatre coudes chacun", "4 coudes a chaque descente", "quatre coudes a chaque descente"] },
           ],
         },
       ],
       slots: [
         { key: "tube", family: "downpipe", label: "Tubes de descente", usual: { text: "Le diamètre et la matière suivent le devis.", source: F, productId: "tube-descente-standard" }, piecesFrom: { count: "nb_descentes", length: "hauteur_descente", piece: { one: "tube", many: "tubes" } }, suggested: { label: "Tuyaux de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
-        { key: "coude", family: "downpipe_elbow", label: "Coudes", charsFrom: "tube", usual: { text: "Coudes du même système que la descente.", source: F, productId: "coude-descente-standard" }, suggested: { label: "Coudes de descente" } },
+        { key: "coude", family: "downpipe_elbow", label: "Coudes", charsFrom: "tube", usual: { text: "Coudes du même système que la descente.", source: F, productId: "coude-descente-standard" }, suggested: { label: "Coudes de descente", unlessParam: { key: "coudes_par_descente", value: "0" } } },
         // §49.6 : « fixation … des tuyaux de descente » sur la ligne de pose cite les colliers sans les chiffrer.
         { key: "collier", family: "downpipe_clamp", label: "Colliers", citedBy: ["fixation", "fixations"], usual: { text: "Un collier tous les 2 m, plus un.", source: FR_REPLY_DESCENTES, productId: "collier-descente-standard" }, suggested: { label: "Colliers de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
         { key: "dauphin", family: "downpipe_shoe", label: "Dauphins", usual: { text: "Un dauphin par descente, 1 m (§15).", source: F, productId: "dauphin-standard" }, suggested: { label: "Dauphins (pied de descente)", vaut: { dauphin: "1" } } },
+        // Greg, 14 décembre 2026 (« naissances, une par descente ») : des descentes sans gouttière au chantier gardent la case
+        // « Naissances » ; avec une gouttière, c'est la sienne qui la propose (jamais deux fois).
+        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "tube", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, suggested: { label: "Naissances (une par descente)", unlessWorks: ["gouttiere", "gouttiere-pvc-alu"] } },
+        { key: "cuvette", family: "downpipe_hopper", label: "Cuvettes", charsFrom: "tube", usual: { text: "Une cuvette (jambon) en tête de chaque descente, au diamètre de la descente.", source: F, productId: "cuvette-descente-standard" }, suggested: { label: "Cuvettes (jambons) en tête de descente" } },
       ],
       constants: {
+        // Greg, 13 décembre 2026 : « les tuyaux de descente en zinc sont en 2 ml, jamais en 3 ml ; en PVC, généralement 4 ml ».
+        tube_zinc: condition(constanteFiche("evacuation.longueur_tube_descente").valeur, "m", F, FOUNDER_DOC, "Tube de descente zinc : longueurs de 2 m (Greg, 13 décembre 2026)."),
+        tube_pvc: condition("4", "m", F, FOUNDER_DOC, "Tube de descente PVC : généralement 4 m (Greg, 13 décembre 2026)."),
         espacement_collier: condition("2", "m", FR_REPLY_DESCENTES, FOUNDER_REPLY_DESCENTES, "« colliers tous les 2 m » (réponse du fondateur, 2026-10-05)."),
       },
       needs: [
         {
           id: "tubes",
           slot: "tube",
-          formula: "nb_descentes * arrondi_sup(hauteur_descente / longueur_tube)",
+          // RÈGLE CHANGÉE (Greg, 14 décembre 2026 : « 6 m → 3 tubes de 2 m ») : la longueur totale des descentes en tubes de
+          // vente, arrondie au-dessus (les chutes se raboutent). Avant : arrondi descente par descente (2 × 3 m = 4 tubes).
+          formula: "arrondi_sup(nb_descentes * hauteur_descente / longueur_tube)",
           unit: "u",
           precision: "{nb_descentes|pluriel:descente:descentes} × {hauteur_descente|m}",
           pieceUnit: { one: "tube de {longueur_tube|m}", many: "tubes de {longueur_tube|m}" },
           designation: "Tubes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
           precisionRequires: ["diametre_descente"],
           core: true,
-          exclusions: "Par descente, la hauteur du devis en longueurs entières, sans déduire les coudes ni le dauphin.",
+          exclusions: "Longueur totale des descentes en tubes entiers, sans déduire les coudes ni le dauphin.",
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,
           version: 1,
@@ -6042,6 +6430,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "coudes",
           slot: "coude",
+          when: "coudes_par_descente > 0",
           formula: "nb_descentes * coudes_par_descente",
           unit: "u",
           core: true,
@@ -6063,6 +6452,33 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precisionRequires: ["diametre_descente"],
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,
+          version: 1,
+        },
+        {
+          id: "naissances-descente",
+          slot: "naissance",
+          formula: "nb_descentes",
+          unit: "u",
+          core: false,
+          exclusions: "Une naissance par descente.",
+          designation: "Naissances {matiere_descente} Ø{diametre_descente|mm#}",
+          precisionRequires: ["diametre_descente"],
+          source: "baticlair-pratique-accessoires",
+          verification: FOUNDER_VALIDATED,
+          version: 1,
+        },
+        {
+          // Greg, 12 décembre 2026 : « 1 descente avec un jambon » : une cuvette par descente, au diamètre de la descente.
+          id: "cuvettes",
+          slot: "cuvette",
+          formula: "nb_descentes",
+          unit: "u",
+          core: true,
+          exclusions: "Une cuvette (jambon) en tête de chaque descente.",
+          designation: "Cuvettes de descente (jambons) {matiere_descente} Ø{diametre_descente|mm#}",
+          precisionRequires: ["diametre_descente"],
+          source: F,
+          verification: FOUNDER_DOC,
           version: 1,
         },
         {
@@ -6106,9 +6522,57 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
       ],
     },
+    {
+      // RANG D'ÉGOUT (Greg, 13 décembre 2026) : « X ml de reprise du rang d'égout » = 2 rangs d'ardoises (doublis + premier
+      // rang). Ardoises = arrondi_sup(ml × rangs ÷ largeur), un crochet par ardoise. Avant : la ligne partait en mètres
+      // (« Ardoises pour reprise du rang d'égout · 10 ml »), illisible au comptoir.
+      id: "rang-egout-ardoises",
+      trade: "roofing",
+      section: "principal",
+      label: "Rang d'égout en ardoises",
+      triggers: ["roof_slate_eaves"],
+      params: [
+        { key: "longueur_egout_ardoise", label: "Longueur du rang d'égout", unit: "m", kind: "site_data", question: "Longueur du rang d'égout ?", fromLineQuantity: true, neverAsk: true, textLabels: ["rang d egout", "doublis"] },
+        {
+          key: "rangs_egout",
+          label: "Rangs à l'égout",
+          unit: "u",
+          kind: "site_data",
+          question: "Combien de rangs à l'égout ?",
+          choices: [
+            { label: "1 rang", value: "1" },
+            { label: "2 rangs (doublis + 1er rang)", value: "2" },
+            { label: "3 rangs", value: "3" },
+          ],
+          default: { value: "2", source: F, verification: FOUNDER_DOC, version: 1, note: "Doublis + premier rang (Greg, 13 décembre 2026)." },
+          neverAsk: true,
+        },
+      ],
+      slots: [
+        { key: "ardoise", family: "roof_slate", label: "Ardoises", ask: "Quelle ardoise ? Donne son format." },
+        { key: "crochet", family: "slate_hook", label: "Crochets d'ardoise", keywords: ["crochet"], usual: { text: "Un crochet inox par ardoise.", source: F, productId: "crochet-ardoise-standard" }, indissociable: true },
+      ],
+      constants: {},
+      needs: [
+        {
+          id: "ardoises",
+          slot: "ardoise",
+          formula: "arrondi_sup(longueur_egout_ardoise * rangs_egout / ardoise.largeur)",
+          unit: "u",
+          core: true,
+          exclusions: "Rangs entiers sur la longueur de l'égout, arrondis à l'ardoise au-dessus ; aucune perte en plus.",
+          source: F,
+          verification: FOUNDER_DOC,
+          version: 1,
+        },
+        { id: "crochets", slot: "crochet", formula: "commande.ardoises", unit: "u", core: true, exclusions: "Un crochet par ardoise du rang d'égout.", source: F, verification: FOUNDER_DOC, version: 1 },
+      ],
+    },
   ]),
   wasteRules: [
     // Pertes du référentiel du fondateur (pan simple) : appliquées après le calcul, avant l'arrondi au conditionnement.
+    // Rang d'égout (Greg, 13 décembre 2026) : rangs entiers arrondis à l'ardoise au-dessus, aucune perte en plus.
+    { family: "roof_slate", workItem: "rang-egout-ardoises", slot: "ardoise", rate: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "Rang d'égout : ml × rangs ÷ largeur, arrondi au-dessus (Greg, 13 décembre 2026)." },
     { family: "roof_slate", rate: "5", source: F, verification: FOUNDER_DOC, version: 1, note: "Casse et coupes de rive, pans rectangulaires simples." },
     { family: "roof_slate_fc", rate: "5", source: F, verification: FOUNDER_DOC, version: 1, note: "Comme l'ardoise naturelle (§4 : « mêmes formules »)." },
     // Greg, 29 novembre 2026 : un toit compliqué (dit au devis ou à la voix) prend 10 % de perte au lieu de 5 %.

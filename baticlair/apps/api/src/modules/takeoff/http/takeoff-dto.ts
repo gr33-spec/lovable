@@ -34,7 +34,9 @@ function item(b: PurchaseView["toBuy"][number], assumptions: readonly Assumption
      * Nouveau cap (22 octobre) : ce qui manque à la ligne pour se grouper avec les autres (format, origine, choix, marque…),
      * en boutons ; vide quand elle est précise. Ne bloque jamais l'envoi à son négoce.
      */
-    aPreciserPourGroupe: precisionDeLigne(b.label).questions,
+    aPreciserPourGroupe: b.parLArtisan ? [] : precisionDeLigne(b.label).questions,
+    /** Écrite ou corrigée par l'artisan (Greg, 13 décembre 2026) : ligne normale, jamais « à préciser ». */
+    parLArtisan: b.parLArtisan === true,
     /**
      * Greg, 22 novembre 2026 : « Calculé » ou « À vérifier », et pourquoi (une vraie hypothèse, une réponse attendue) ; le
      * détail du calcul poste par poste sous la flèche. Ni l'un ni l'autre ne part dans le PDF ni l'e-mail.
@@ -49,8 +51,11 @@ function item(b: PurchaseView["toBuy"][number], assumptions: readonly Assumption
       return phraseDHypothese(b, v.etat === "a_verifier" ? v.raisons : []);
     })(),
     hypotheses: b.hypotheses ?? [],
+    /** Greg, 13 décembre 2026 : chaque valeur par défaut (ⓘ) avec sa question et ses choix ; « Modifier » les propose. */
+    defautsModifiables: b.defautsModifiables ?? [],
     /** La règle se lit sur la ligne fermée, même verte (Greg, 8 décembre 2026, check UX point 6 : agrafe et pointe). */
     hypotheseVisible: b.hypotheseVisible ?? false,
+    ...(b.alerte ? { alerte: b.alerte } : {}),
     postes: (b.postes ?? []).map((x) => ({ id: x.id, texte: x.texte, valeur: x.valeur, unite: x.unite, cle: x.cle ?? null, perte: x.perte ?? false, info: x.info ?? false, mesure: x.mesure ?? null, modifie: x.modifie ?? false })),
   };
 }
@@ -71,6 +76,8 @@ function purchaseDto(p: PurchaseView) {
     warnings: p.warnings,
     /** Greg, 30 novembre 2026 : la commune du chantier, demandée en dernier pour la livraison, jamais bloquante. */
     livraison: p.livraison?.question ? { key: p.livraison.question.key, text: p.livraison.text } : null,
+    /** La commune n'est pas connue : « Commune du chantier ? » s'ouvre à l'envoi (jamais dans la discussion). */
+    communeInconnue: p.communeInconnue === true,
   };
 }
 

@@ -17,6 +17,8 @@ interface Inscrits {
 interface ListeAttente {
   inscritsParMetier: Inscrits;
   total: number;
+  /** Greg, 12 décembre 2026 : les entreprises à prévenir à l'ouverture de Missions. */
+  missions: number;
   parMetier: { metier: string; libelle: string; nombre: number }[];
   parDepartement: { code: string | null; nom: string; nombre: number }[];
   inscrits: { id: string; email: string; metier: string; libelle: string; departement: string | null; nomDepartement: string | null; source: string | null; le: string; etat: "inscrit" | "prevenu" | "desinscrit"; compte: boolean }[];
@@ -86,9 +88,28 @@ function Liste() {
       />
     </>
   );
-  if (data.total === 0) return inscrits;
+  // Missions fermée au lancement (Greg, 12 décembre 2026) : combien d'entreprises ont touché « Préviens-moi à l'ouverture ».
+  const missions = (
+    <Card className="flex flex-col gap-1 border-accent/50 p-4" aria-labelledby="t-missions">
+      <h2 id="t-missions" className="text-[17px] font-extrabold">
+        Préviens-moi Missions
+      </h2>
+      <p className="text-[16px]">
+        <strong className="text-[26px] tabular-nums">{data.missions}</strong> entreprise{data.missions > 1 ? "s" : ""} à prévenir à l&apos;ouverture de Missions.
+      </p>
+      <p className="text-[14px] text-muted">Leurs adresses sont dans « Les inscrits » (Missions (préviens-moi)).</p>
+    </Card>
+  );
+  if (data.total === 0)
+    return (
+      <>
+        {missions}
+        {inscrits}
+      </>
+    );
   return (
     <>
+      {missions}
       {inscrits}
       <h2 className="mt-4 text-[22px] font-extrabold">Liste d&apos;attente (e-mail d&apos;ouverture)</h2>
       <p className="text-[16px]">

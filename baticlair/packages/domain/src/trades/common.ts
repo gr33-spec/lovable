@@ -19,8 +19,6 @@ export const LABOR_ONLY: readonly string[] = [
   "fournies par le client", "hors fourniture",
 ];
 
-export const COMMON_SUPPLY: readonly string[] = ["fourniture", "fournir", "fourni"];
-
 export const COMMON_BOILERPLATE: readonly string[] = [
   "conditions generales de vente",
   "conditions generales",
