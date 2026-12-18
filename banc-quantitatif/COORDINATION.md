@@ -627,3 +627,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-18T16:21:31Z · Admin · LIBRE (2e6758c6 en ligne, site et API)
 - 2026-12-18T16:33:05Z · SaaS achat artisans · JE POUSSE (groupé : sécurité, code SMS, validation finale)
 - 2026-12-18T16:39:15Z · SaaS achat artisans · LIBRE (d4c63f65 en ligne, site et API)
+- 2026-12-18T22:13:50Z · Audit paquet 1 · JE POUSSE (admin réservé, budget IA unique, santé, vérification GitHub)
