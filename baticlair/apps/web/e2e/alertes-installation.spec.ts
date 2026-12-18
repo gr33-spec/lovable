@@ -221,6 +221,9 @@ test("installée : plus de proposition, une seule question « Être prévenu des
   await ctx.addInitScript(() => {
     const vraie = window.matchMedia.bind(window);
     window.matchMedia = (q: string) => (q.includes("display-mode: standalone") ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList) : vraie(q));
+    // Un téléphone neuf n'a pas encore répondu (« default ») ; le navigateur sans écran de la vérification GitHub répond
+    // « denied » d'office (audit du 18 décembre 2026 : le parcours passait en local, rouge sur GitHub).
+    if (typeof Notification !== "undefined") Object.defineProperty(Notification, "permission", { configurable: true, get: () => "default" });
   });
   const page = await ctx.newPage();
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {

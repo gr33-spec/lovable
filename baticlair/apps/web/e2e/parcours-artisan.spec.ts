@@ -3894,10 +3894,14 @@ test("un couvreur demande les prix à ses fournisseurs et range leurs devis", as
   await expect(page.getByRole("dialog", { name: "Activer les notifications" })).toHaveCount(0);
   const installer = page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" });
   // « Préviens ton négoce » (Greg, 13 décembre 2026) suit l'envoi ; la feuille d'installation attend qu'il soit fermé.
+  // Elle peut s'ouvrir un instant après l'envoi (vérification GitHub plus lente, audit du 18 décembre 2026) : on la passe
+  // dès qu'elle paraît, sans parier sur le moment.
   const previens = page.getByLabel("Préviens ton négoce");
-  if (await previens.isVisible().catch(() => false)) await previens.getByRole("button", { name: "Passer" }).click();
+  await page.addLocatorHandler(previens, async () => {
+    await previens.getByRole("button", { name: "Passer" }).click();
+  });
   if (test.info().project.name === "telephone") {
-    await expect(installer).toBeVisible();
+    await expect(installer).toBeVisible({ timeout: 15_000 });
     await installer.getByRole("button", { name: "Plus tard" }).click();
   }
   await expect(installer).toHaveCount(0);
