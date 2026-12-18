@@ -16,6 +16,9 @@ export interface TestContext {
   emails: CapturingEmailSender;
 }
 
+// Le code SMS du groupé (18 décembre 2026) : coupé pour les tests d'avant ; ses propres tests l'allument.
+process.env.CODE_SMS_GROUPE ??= "off";
+
 export async function createTestApp(customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<TestContext> {
   const moduleRef = await customize(Test.createTestingModule({ imports: [AppModule] })).compile();
   const app = moduleRef.createNestApplication({ bodyParser: false });

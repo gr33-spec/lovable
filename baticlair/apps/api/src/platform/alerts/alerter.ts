@@ -8,7 +8,7 @@ import { NOM_APP } from "@baticlair/domain";
  * Au plus une alerte par sorte toutes les 10 minutes (une panne ne noie pas la messagerie) ;
  * jamais de donnée de client dans le message (pas de devis, pas de nom de chantier).
  */
-export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose" | "depot_devis_negoce";
+export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose" | "depot_devis_negoce" | "groupe_surveillance";
 
 export interface Alerter {
   readonly enabled: boolean;
@@ -56,6 +56,8 @@ const TITLES: Record<AlertKind, string> = {
   article_propose: "Article proposé pour les achats groupés",
   /** Greg, 12 décembre 2026 : le dépôt d'un devis par un négoce a échoué (il ne réessaiera pas : le rappeler). */
   depot_devis_negoce: "Dépôt de devis négoce échoué",
+  /** Greg, 18 décembre 2026 : première participation à un groupé, quantité inhabituelle confirmée, SIRET refusé. */
+  groupe_surveillance: "Achats groupés : à regarder",
 };
 
 export const ALERT_QUIET_MS = 10 * 60 * 1000;

@@ -137,7 +137,8 @@ export class SessionsGroupeesService {
   }
 
   async majReglages(r: unknown): Promise<ReglagesSessions> {
-    const lu = reglagesSessionsSchema.safeParse(r);
+    // Un champ absent garde sa valeur (le seuil des quantités inhabituelles s'est ajouté le 18 décembre 2026).
+    const lu = reglagesSessionsSchema.safeParse({ ...(await this.reglages()), ...(r as object) });
     if (!lu.success) throw validationFailed("Invalid settings", { reason: "reglages_invalides" });
     await this.prisma.parametreGroupe.upsert({ where: { cle: CLE_REGLAGES }, create: { cle: CLE_REGLAGES, valeur: lu.data }, update: { valeur: lu.data } });
     return lu.data;
@@ -1097,6 +1098,37 @@ export class SessionsGroupeesService {
   }
 
   /** Le détail d'une session pour l'admin : volumes, négoces consultés, offres analysées et classées, doublons de SIREN. */
+  /**
+   * « Retirer sa participation » (admin, Greg, 18 décembre 2026) : avant la clôture, le besoin sort du groupé et ne part
+   * jamais chez les négoces ; le motif va au journal de l'admin et à l'historique du besoin.
+   */
+  async retirerParAdmin(besoinId: string, motif: string) {
+    if (!isUuid(besoinId)) throw notFound("Besoin");
+    const b = await this.prisma.besoinGroupeV1.findUnique({ where: { id: besoinId }, include: { achat: { include: { session: true } } } });
+    if (!b) throw notFound("Besoin");
+    if (!BESOIN_ACTIF.includes(b.statut as never)) throw conflit("deja_retire", "Cette participation est déjà retirée.");
+    if (b.achat.session && b.achat.session.statut !== "ouverte") throw conflit("session_close", "La session est close : la demande est déjà partie chez les négoces.");
+    await this.prisma.$transaction([
+      this.prisma.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: "retire", retireLe: this.now(), motifRetrait: "autre", precisionRetrait: `Retiré par Mobiiz : ${motif}` } }),
+      this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "retire", transmis: false, detail: { motif: "admin", precision: motif, quantite: Number(b.quantite) } } }),
+    ]);
+    return { retire: true };
+  }
+
+  /** « Bloquer le compte » : plus aucune connexion, et ses participations ouvertes sortent des groupés (rien n'est effacé). */
+  async bloquerEntreprise(companyId: string, motif: string) {
+    if (!isUuid(companyId)) throw notFound("Entreprise");
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { suspenduLe: true, memberships: { select: { userId: true } } } });
+    if (!c) throw notFound("Entreprise");
+    const ouverts = await this.prisma.besoinGroupeV1.findMany({ where: { companyId, statut: { in: [...BESOIN_ACTIF] }, achat: { session: { statut: "ouverte" } } }, select: { id: true } });
+    await this.prisma.$transaction([
+      this.prisma.company.update({ where: { id: companyId }, data: { suspenduLe: c.suspenduLe ?? this.now() } }),
+      this.prisma.session.deleteMany({ where: { userId: { in: c.memberships.map((m) => m.userId) } } }),
+    ]);
+    for (const b of ouverts) await this.retirerParAdmin(b.id, `compte bloqué : ${motif}`);
+    return { bloque: true, participationsRetirees: ouverts.length };
+  }
+
   async adminSession(id: string) {
     if (!isUuid(id)) throw notFound("Session");
     const s = await this.prisma.agSession.findUnique({ where: { id }, include: { famille: true, consultations: { include: { offre: true }, orderBy: { createdAt: "asc" } } } });
@@ -1104,9 +1136,14 @@ export class SessionsGroupeesService {
     const lieux = await this.livraisons(s.id);
     const offres = s.consultations.filter((c) => c.offre).map((c) => ({ c, o: c.offre!, analyse: this.analyse(c.offre!, s, lieux.codes) }));
     const classement = classerOffres(offres.map((x) => ({ id: x.o.id, deposeLe: x.o.deposeLe, analyse: x.analyse, ecartee: !!x.o.ecarteeLe })));
-    const groupements = await this.prisma.achatGroupeV1.findMany({ where: { sessionId: s.id }, include: { besoins: { where: { statut: { in: BESOIN_ACTIF } }, select: { companyId: true, quantite: true } }, reference: true } });
+    const groupements = await this.prisma.achatGroupeV1.findMany({ where: { sessionId: s.id }, include: { besoins: { where: { statut: { in: BESOIN_ACTIF } }, select: { id: true, companyId: true, quantite: true, quantiteInhabituelleLe: true, lieu: true, company: { select: { name: true, phone: true, siret: true, suspenduLe: true } } } }, reference: true } });
     return {
       id: s.id,
+      // SURVEILLANCE (Greg, 18 décembre 2026) : chaque participation, avec « Retirer sa participation » et « Bloquer le compte ».
+      participants: groupements.flatMap((g) => {
+        const unite = produitV1(g.type)?.unite;
+        return g.besoins.map((b) => ({ besoinId: b.id, companyId: b.companyId, entreprise: b.company.name || "Entreprise sans nom", telephone: b.company.phone, siret: b.company.siret, bloque: !!b.company.suspenduLe, article: g.reference?.libelle ?? g.nom, quantite: Number(b.quantite), unite: unite ? (Number(b.quantite) >= 2 ? unite.pluriel : unite.singulier) : "", lieu: b.lieu, inhabituelle: !!b.quantiteInhabituelleLe }));
+      }),
       numero: s.numero,
       famille: s.famille.nom,
       departement: s.departement,

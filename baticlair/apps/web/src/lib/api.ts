@@ -25,6 +25,7 @@ export class ApiError extends Error {
 
   /** Le champ refusé, quand le serveur le nomme (`field`, ou le premier chemin d'une faute de format). */
   champ?: string;
+  donnees?: Record<string, unknown>;
 
   get retryable(): boolean {
     return this.code === "network" || this.status >= 500 || this.code === "request_in_progress";
@@ -114,6 +115,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   if (details && typeof details === "object" && "fautes" in details && Array.isArray(details.fautes)) erreur.fautes = details.fautes as { champ: string; message: string }[];
   const champ = details && typeof details === "object" && "field" in details ? String(details.field) : fieldErrors?.[0]?.path?.split(".")[0];
   if (champ) erreur.champ = champ;
+  // Les données d'un refus (lignes d'une quantité inhabituelle, secondes avant un renvoi de code SMS).
+  if (details && typeof details === "object" && !Array.isArray(details)) erreur.donnees = details as Record<string, unknown>;
   throw erreur;
 }
 

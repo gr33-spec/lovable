@@ -110,7 +110,7 @@ describe("le catalogue réglé dans l'admin, sans code", () => {
     const cat = (await g.get("/v1/admin/ag/sessions/catalogue").expect(200)).body;
     expect(cat.familles.map((f: { nom: string; actif: boolean }) => [f.nom, f.actif])).toEqual([["Ardoise", true], ["Bois de couverture", true]]);
     expect(cat.familles[0].apercu).toMatchObject({ nom: "Ardoise", rythme: "Tous les 15 jours", minimum: 2, references: [{ libelle: "Ardoise naturelle · 32 × 22 · Espagne · 1er choix", unite: "au mille" }] });
-    expect(cat.reglages).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8 });
+    expect(cat.reglages).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000 });
     expect(cat.produits.find((p: { type: string }) => p.type === "volige")).toBeTruthy();
     const a = await entreprise("a@toitures.fr", "Toitures A");
     // Une tuile : pas au catalogue des sessions du 22 (même si les achats groupés la connaissent).

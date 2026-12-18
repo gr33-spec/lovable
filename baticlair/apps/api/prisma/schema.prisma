@@ -131,70 +131,76 @@ enum MembershipRole {
 }
 
 model Company {
-  id                         String    @id @default(uuid(7)) @db.Uuid
-  name                       String
+  id                            String    @id @default(uuid(7)) @db.Uuid
+  name                          String
   /// Palier d'abonnement : nombre d'analyses de documents incluses par mois.
   /// Nul = pas de plafond (période d'essai, tant que les paliers ne sont pas fixés).
-  monthlyAnalysisLimit       Int?
+  monthlyAnalysisLimit          Int?
   /// Formule (catalogue dans la config : trial, solo, pro…). « trial » à l'inscription.
-  plan                       String    @default("trial")
-  planActivatedAt            DateTime?
+  plan                          String    @default("trial")
+  planActivatedAt               DateTime?
   /// Formule demandée depuis l'écran des formules (en attendant le paiement en ligne).
-  requestedPlan              String?
-  requestedPlanAt            DateTime?
+  requestedPlan                 String?
+  requestedPlanAt               DateTime?
   /// Métiers de l'entreprise (profils de lecture, PD-033). Vide = « autre métier ».
-  trades                     String[]  @default([])
+  trades                        String[]  @default([])
   /// §42.2 : joindre le « Détail du chantier (sans prix) » aux envois fournisseur (case mémorisée).
-  attachQuoteDetail          Boolean   @default(true)
+  attachQuoteDetail             Boolean   @default(true)
   /// §45.3 : coordonnées de l'en-tête de la demande de devis et de la signature du mail (§45.2). Jamais saisies à l'envoi.
-  address                    String?
-  siret                      String?
+  address                       String?
+  siret                         String?
   /// BatiClair Groupé (section 5) : le SIRET vérifié auprès de l'INSEE ; sans lui, pas d'accès au groupé.
-  siretVerifieLe             DateTime?
+  siretVerifieLe                DateTime?
   /// Compte suspendu par l'admin (Greg, 9 décembre 2026) : plus aucune connexion tant qu'il n'est pas réactivé. Rien n'est effacé.
-  suspenduLe                 DateTime? @map("suspendu_le") @db.Timestamptz(3)
-  phone                      String?
-  contactEmail               String?
+  suspenduLe                    DateTime? @map("suspendu_le") @db.Timestamptz(3)
+  phone                         String?
+  /// Sécurité du groupé (Greg, 18 décembre 2026) : le portable validé par un code SMS, et quand.
+  telephoneVerifie              String?   @map("telephone_verifie")
+  telephoneVerifieLe            DateTime? @map("telephone_verifie_le") @db.Timestamptz(3)
+  /// La première participation à un groupé (une alerte à l'admin, une seule fois).
+  premiereParticipationGroupeLe DateTime? @map("premiere_participation_groupe_le") @db.Timestamptz(3)
+  codesSms                      CodeSms[]
+  contactEmail                  String?
   /// LOT FINAL, point 1 (Greg) : le prénom de l'artisan, demandé au premier envoi avec le SIRET et le portable (signature).
-  prenom                     String?
+  prenom                        String?
   /// LOT FINAL, point 4 : le message modifié dans l'aperçu, gardé comme modèle personnel ; vouvoiement par défaut.
-  modeleMessage              String?   @map("modele_message")
-  tutoieNegoces              Boolean   @default(false) @map("tutoie_negoces")
+  modeleMessage                 String?   @map("modele_message")
+  tutoieNegoces                 Boolean   @default(false) @map("tutoie_negoces")
   /// RGPD (24 octobre 2026) : l'artisan a coupé les e-mails de notification (lien « Ne plus recevoir ces e-mails ») ; les
   /// e-mails indispensables (compte, bons de commande) partent toujours.
-  emailsCoupesLe             DateTime?
+  emailsCoupesLe                DateTime?
   /// R7 (Greg, 27 octobre 2026) : l'écran « Voici ton adresse Mobiiz » a été vu (une fois, après l'inscription).
-  adresseMobiizVueLe         DateTime? @map("adresse_mobiiz_vue_le") @db.Timestamptz(3)
+  adresseMobiizVueLe            DateTime? @map("adresse_mobiiz_vue_le") @db.Timestamptz(3)
   /// Achat groupé (Greg, 27 octobre 2026) : les alertes « Nouvel achat groupé » (toutes | resume | aucune).
-  alertesAchatsGroupes       String    @default("toutes") @map("alertes_achats_groupes")
+  alertesAchatsGroupes          String    @default("toutes") @map("alertes_achats_groupes")
   /// ACHAT GROUPÉ PAR MÉTIER (27 octobre 2026, 2e message) : exclu des achats groupés jusqu'à cette date (règle des sorties).
-  achatsGroupesExclusJusquau DateTime? @map("achats_groupes_exclus_jusquau") @db.Timestamptz(3)
+  achatsGroupesExclusJusquau    DateTime? @map("achats_groupes_exclus_jusquau") @db.Timestamptz(3)
   /// Le code d'activité (NAF) lu à la vérification du SIRET : bâtiment exigé, commerce de gros refusé.
-  naf                        String?
+  naf                           String?
   /// Logo (PNG ou JPEG, 500 Ko au plus), à gauche de l'en-tête du PDF ; absent : le nom de l'entreprise en gros.
-  logo                       Bytes?
-  logoType                   String?
+  logo                          Bytes?
+  logoType                      String?
   /// Le logo envoyé est celui de Mobiiz (Greg, 6 décembre 2026) : jamais affiché. Vide = pas encore regardé.
-  logoMobiiz                 Boolean?  @map("logo_mobiiz")
+  logoMobiiz                    Boolean?  @map("logo_mobiiz")
   /// Assistant Mobiiz (Greg, 31 octobre 2026, point 12) : le modèle du PDF « Demande de prix » (essentiel | classique |
   /// detaille ; nul = classique) et sa couleur principale (identifiant de COULEURS_PDF ; nul = jaune Mobiiz).
-  pdfModele                  String?   @map("pdf_modele")
-  pdfCouleur                 String?   @map("pdf_couleur")
+  pdfModele                     String?   @map("pdf_modele")
+  pdfCouleur                    String?   @map("pdf_couleur")
   /// ACHATS GROUPÉS V1 (V5.2) : « Je déclare être : Dirigeant / Autorisé à agir pour l'entreprise », une fois (ou après
   /// un changement important : SIRET changé).
-  habilitationAg             String?   @map("habilitation_ag")
-  habilitationAgLe           DateTime? @map("habilitation_ag_le") @db.Timestamptz(3)
+  habilitationAg                String?   @map("habilitation_ag")
+  habilitationAgLe              DateTime? @map("habilitation_ag_le") @db.Timestamptz(3)
   /// PAGES RÉGIONALES (Greg, 19 novembre 2026) : le département choisi à l'inscription (code INSEE, « 22 »). Il sert de
   /// zone aux achats groupés tant que l'adresse n'a pas de code postal ; nul pour les comptes d'avant.
-  departement                String?
+  departement                   String?
   /// LE NOUVEL ONBOARDING (Greg, 19 novembre 2026) : « essai » pour une entreprise créée par la carte (essaie d'abord, SIRET
   /// plus tard) ; nul pour les comptes d'avant, qui ne sont pas touchés.
-  parcoursInscription        String?   @map("parcours_inscription")
+  parcoursInscription           String?   @map("parcours_inscription")
   /// « C'est bien mon entreprise » : l'entreprise trouvée par le SIRET a été confirmée. Exigé avant tout envoi à un négoce
   /// pour le parcours « essai » seulement.
-  identiteConfirmeeLe        DateTime? @map("identite_confirmee_le") @db.Timestamptz(3)
-  createdAt                  DateTime  @default(now())
-  updatedAt                  DateTime  @updatedAt
+  identiteConfirmeeLe           DateTime? @map("identite_confirmee_le") @db.Timestamptz(3)
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
 
   memberships               Membership[]
   partnerKeys               PartnerApiKey[]
@@ -2730,45 +2736,47 @@ model AchatGroupeV1 {
 /// autres entreprises. Statuts : indicatif | confirme | reconfirme | retire. Une ligne de quantitatif n'est tenue que par un
 /// besoin actif (index unique partiel en SQL : project_id, article_key, statut <> 'retire').
 model BesoinGroupeV1 {
-  id                    String    @id @default(uuid(7)) @db.Uuid
-  achatId               String    @map("achat_id") @db.Uuid
-  companyId             String    @map("company_id") @db.Uuid
-  userId                String?   @map("user_id")
-  projectId             String?   @map("project_id") @db.Uuid
-  articleKey            String?   @map("article_key")
-  designation           String
-  attributs             Json
+  id                     String    @id @default(uuid(7)) @db.Uuid
+  achatId                String    @map("achat_id") @db.Uuid
+  companyId              String    @map("company_id") @db.Uuid
+  userId                 String?   @map("user_id")
+  projectId              String?   @map("project_id") @db.Uuid
+  articleKey             String?   @map("article_key")
+  designation            String
+  attributs              Json
   /// La quantité dans l'unité de référence du produit (pièces, m, rouleaux…).
-  quantite              Decimal   @db.Decimal(14, 3)
-  quantiteSaisie        Decimal   @map("quantite_saisie") @db.Decimal(14, 3)
-  uniteSaisie           String    @map("unite_saisie")
-  parUnite              Decimal?  @map("par_unite") @db.Decimal(14, 3)
-  conversionConfirmeeLe DateTime? @map("conversion_confirmee_le") @db.Timestamptz(3)
-  reception             String
-  lieu                  String
-  contraintes           String?
-  dateBesoin            DateTime  @map("date_besoin") @db.Date
-  statut                String
-  confirmeLe            DateTime? @map("confirme_le") @db.Timestamptz(3)
-  reconfirmeLe          DateTime? @map("reconfirme_le") @db.Timestamptz(3)
-  retireLe              DateTime? @map("retire_le") @db.Timestamptz(3)
-  motifRetrait          String?   @map("motif_retrait")
-  precisionRetrait      String?   @map("precision_retrait")
+  quantite               Decimal   @db.Decimal(14, 3)
+  quantiteSaisie         Decimal   @map("quantite_saisie") @db.Decimal(14, 3)
+  uniteSaisie            String    @map("unite_saisie")
+  parUnite               Decimal?  @map("par_unite") @db.Decimal(14, 3)
+  conversionConfirmeeLe  DateTime? @map("conversion_confirmee_le") @db.Timestamptz(3)
+  reception              String
+  lieu                   String
+  contraintes            String?
+  dateBesoin             DateTime  @map("date_besoin") @db.Date
+  statut                 String
+  confirmeLe             DateTime? @map("confirme_le") @db.Timestamptz(3)
+  reconfirmeLe           DateTime? @map("reconfirme_le") @db.Timestamptz(3)
+  retireLe               DateTime? @map("retire_le") @db.Timestamptz(3)
+  motifRetrait           String?   @map("motif_retrait")
+  precisionRetrait       String?   @map("precision_retrait")
   /// Retiré après l'envoi de la consultation (bêta : 3 → rappel, puis vérification manuelle ; jamais de suspension).
-  retraitTardif         Boolean   @default(false) @map("retrait_tardif")
+  retraitTardif          Boolean   @default(false) @map("retrait_tardif")
   /// Les e-mails de rappel (complémentaires : l'action reste dans « À faire » même si l'e-mail échoue).
-  rappelEnvoyeLe        DateTime? @map("rappel_envoye_le") @db.Timestamptz(3)
-  offreSignaleeLe       DateTime? @map("offre_signalee_le") @db.Timestamptz(3)
+  rappelEnvoyeLe         DateTime? @map("rappel_envoye_le") @db.Timestamptz(3)
+  offreSignaleeLe        DateTime? @map("offre_signalee_le") @db.Timestamptz(3)
   /// Greg, 14 novembre 2026 : la décision de l'artisan sur l'offre (« commandee » ou « refusee ») et sa date.
-  offreDecision         String?   @map("offre_decision")
-  offreDecideeLe        DateTime? @map("offre_decidee_le") @db.Timestamptz(3)
-  cleIdempotence        String?   @map("cle_idempotence")
+  offreDecision          String?   @map("offre_decision")
+  offreDecideeLe         DateTime? @map("offre_decidee_le") @db.Timestamptz(3)
+  cleIdempotence         String?   @map("cle_idempotence")
   /// Greg, 16 novembre 2026 : « rester anonyme » : le nom de l'entreprise n'est pas montré aux autres participants.
-  anonyme               Boolean   @default(false)
+  anonyme                Boolean   @default(false)
   /// Sessions (29 novembre 2026) : l'offre transmise à CETTE entreprise, figée à la transmission (historique, jamais recalculée).
-  offreSession          Json?     @map("offre_session")
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  offreSession           Json?     @map("offre_session")
+  /// Quantité inhabituelle confirmée par l'artisan (case cochée), jamais un refus (Greg, 18 décembre 2026).
+  quantiteInhabituelleLe DateTime? @map("quantite_inhabituelle_le") @db.Timestamptz(3)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   achat      AchatGroupeV1              @relation(fields: [achatId], references: [id], onDelete: Cascade)
   company    Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3987,4 +3995,22 @@ model DepotDevisMorceau {
   @@unique([recipientId, envoi, rang])
   @@index([createdAt])
   @@map("depot_devis_morceau")
+}
+
+/// Les codes SMS du groupé (Greg, 18 décembre 2026) : 6 chiffres hachés, 10 minutes, 5 essais, renvoi après 60 secondes.
+model CodeSms {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  userId    String    @map("user_id")
+  objet     String
+  telephone String
+  codeHash  String    @map("code_hash")
+  essais    Int       @default(0)
+  envoyeLe  DateTime  @default(now()) @map("envoye_le") @db.Timestamptz(3)
+  expireLe  DateTime  @map("expire_le") @db.Timestamptz(3)
+  valideLe  DateTime? @map("valide_le") @db.Timestamptz(3)
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, objet, envoyeLe])
+  @@map("code_sms")
 }

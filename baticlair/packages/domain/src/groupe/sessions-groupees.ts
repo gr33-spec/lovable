@@ -27,6 +27,9 @@ export const reglagesSessionsSchema = z.object({
   delaiNegocesJoursOuvres: z.number().int().min(1).max(15).default(3),
   /** Négoces consultés au plus par session (les négoces invités par les artisans d'abord). */
   maxNegoces: z.number().int().min(1).max(20).default(8),
+  /** Au-delà (en m² de toiture, ou l'équivalent par article), une quantité est « inhabituelle » : confirmée d'une case,
+   * jamais refusée (Greg, 18 décembre 2026). */
+  seuilInhabituelM2: z.number().int().min(100).max(100000).default(3000),
 });
 export type ReglagesSessions = z.infer<typeof reglagesSessionsSchema>;
 export const REGLAGES_SESSIONS_DEFAUT: ReglagesSessions = reglagesSessionsSchema.parse({});

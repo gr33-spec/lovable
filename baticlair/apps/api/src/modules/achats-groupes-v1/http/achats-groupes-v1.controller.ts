@@ -36,9 +36,11 @@ const besoinBody = z.object({
   clotureAttendue: z.iso.datetime().nullable().optional(),
   projectId: z.uuid().nullable().optional(),
   articleKey: z.string().min(1).max(200).nullable().optional(),
+  quantiteInhabituelleConfirmee: z.boolean().optional(),
 });
-const confirmerBody = z.object({ besoins: z.array(besoinBody).min(1).max(30), confirmation: z.boolean(), cleIdempotence: z.string().min(8).max(80) });
-const quantiteBody = z.object({ quantite: z.number().positive().max(10_000_000), parUnite: z.number().positive().max(1_000_000).nullable().optional(), conversionConfirmee: z.boolean().optional() });
+const confirmerBody = z.object({ besoins: z.array(besoinBody).min(1).max(30), confirmation: z.boolean(), cleIdempotence: z.string().min(8).max(80), codeSms: z.string().trim().max(12).nullable().optional() });
+const apercuBody = z.object({ besoins: z.array(besoinBody).min(1).max(30) });
+const quantiteBody = z.object({ quantite: z.number().positive().max(10_000_000), parUnite: z.number().positive().max(1_000_000).nullable().optional(), conversionConfirmee: z.boolean().optional(), quantiteInhabituelleConfirmee: z.boolean().optional() });
 const retraitBody = z.object({ motif: z.enum(["annule", "autrement", "autre"]), precision: z.string().trim().max(300).nullable().optional() });
 const habilitationBody = z.object({ role: z.enum(["dirigeant", "autorise"]) });
 const lotBody = z.object({ lot: z.string().min(1).max(30) });
@@ -78,6 +80,7 @@ export class AchatsGroupesV1Controller {
     return this.ag.confirmer(t, {
       confirmation: b.confirmation,
       cleIdempotence: b.cleIdempotence,
+      codeSms: b.codeSms ?? null,
       besoins: b.besoins.map((x) => ({ ...x, dateBesoin: x.dateBesoin!, parUnite: x.parUnite ?? null, conversionConfirmee: x.conversionConfirmee === true, contraintes: x.contraintes ?? null, achatId: x.achatId ?? null, projectId: x.projectId ?? null, articleKey: x.articleKey ?? null })),
     });
   }
@@ -105,7 +108,34 @@ export class AchatsGroupesV1Controller {
   @HttpCode(200)
   @Idempotent()
   quantite(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(quantiteBody)) b: z.infer<typeof quantiteBody>) {
-    return this.ag.modifierQuantite(t, id, { quantite: b.quantite, parUnite: b.parUnite ?? null, conversionConfirmee: b.conversionConfirmee === true });
+    return this.ag.modifierQuantite(t, id, { quantite: b.quantite, parUnite: b.parUnite ?? null, conversionConfirmee: b.conversionConfirmee === true, quantiteInhabituelleConfirmee: b.quantiteInhabituelleConfirmee === true });
+  }
+
+  /** « Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : les lignes, leurs équivalents, les quantités inhabituelles. */
+  @Post("validation/apercu")
+  @HttpCode(200)
+  apercuValidation(@Tenant() t: TenantContext, @Body(new ZodPipe(apercuBody)) b: z.infer<typeof apercuBody>) {
+    return this.ag.apercuValidation(t, b.besoins.map((x) => ({ ...x, dateBesoin: x.dateBesoin!, parUnite: x.parUnite ?? null, conversionConfirmee: x.conversionConfirmee === true, contraintes: x.contraintes ?? null, achatId: x.achatId ?? null, projectId: x.projectId ?? null, articleKey: x.articleKey ?? null })));
+  }
+
+  /** Changer de numéro (Greg, 18 décembre 2026) : un code au nouveau numéro, puis sa validation. */
+  @Post("telephone/code")
+  @HttpCode(200)
+  codeTelephone(@Tenant() t: TenantContext, @Body(new ZodPipe(z.object({ telephone: z.string().trim().min(8).max(30) }))) b: { telephone: string }) {
+    return this.ag.codeNouveauNumero(t, b.telephone);
+  }
+
+  @Post("telephone")
+  @HttpCode(200)
+  validerTelephone(@Tenant() t: TenantContext, @Body(new ZodPipe(z.object({ code: z.string().trim().min(4).max(12) }))) b: { code: string }) {
+    return this.ag.validerNouveauNumero(t, b.code);
+  }
+
+  /** Le code SMS de la publication : 10 minutes, renvoi après 60 secondes. */
+  @Post("validation/code-sms")
+  @HttpCode(200)
+  codeSms(@Tenant() t: TenantContext) {
+    return this.ag.envoyerCodeSms(t);
   }
 
   @Post("besoins/:id/retrait")

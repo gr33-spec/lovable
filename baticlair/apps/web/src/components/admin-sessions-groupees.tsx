@@ -15,13 +15,14 @@ interface Reference { id: string; libelle: string; type: string; attributs: Reco
 interface Apercu { nom: string; prochaineCloture: string; rythme: string; minimum: number; references: { id: string; libelle: string; unite: string }[] }
 interface Famille { id: string; metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number; actif: boolean; misEnAvant?: boolean; prochaineCloture: string | null; references: Reference[]; apercu: Apercu }
 interface Produit { type: string; libelle: string; unite: string; caracteristiques: { attribut: string; libelle: string; options: { valeur: string; libelle: string }[] }[]; comparaisons: { code: string; libelle: string }[] }
-interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number }
+interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number; seuilInhabituelM2?: number }
 interface Catalogue { familles: Famille[]; produits: Produit[]; unites: { code: string; libelle: string }[]; rythmes: readonly { jours: number; libelle: string }[]; reglages: Reglages }
 interface SessionLigne { id: string; numero: number; famille: string; departement: string; clotureLe: string; statut: string; libelle: string; artisans: number; minimum: number; negoces: number; offres: number; reponsesAvant: string | null }
 interface Analyse { complete: boolean; fiable: boolean; manques: string[]; alertes: string[]; coutGlobalHt: number | null; detailHt: number | null }
 interface SessionDetail {
   id: string; numero: number; famille: string; departement: string; statut: string; libelle: string; clotureLe: string; reponsesAvant: string | null; relanceFaiteLe: string | null; minimum: number;
   groupements: { id: string; reference: string; artisans: number; quantite: number | null; unite: string | null }[];
+  participants?: { besoinId: string; companyId: string; entreprise: string; telephone: string | null; siret: string | null; bloque: boolean; article: string; quantite: number; unite: string; lieu: string; inhabituelle: boolean }[];
   livraisons: { livraisons: number; retraits: number; communes: string[] };
   consultations: { id: string; nom: string; email: string; invitePar: number; envoyeLe: string | null; relanceLe: string | null; refuseLe: string | null; offreId: string | null }[];
   offres: { id: string; negoce: string; email: string; siret: string; deposeLe: string; validiteJusquau: string; totalHt: number | null; applicableIndividuellement: boolean; ecartee: string | null; analyse: Analyse; rang: number | null }[];
@@ -567,6 +568,7 @@ function DetailSession({ id, onChange }: { id: string; onChange: () => void }) {
           {data.livraisons.communes.length ? ` · ${data.livraisons.communes.join(", ")}` : ""}
         </p>
       </div>
+      {data.participants?.length ? <Participants participants={data.participants} ouverte={data.statut === "ouverte"} faire={faire} pending={pending} /> : null}
       {data.statut === "ouverte" ? (
         <Button variant="secondary" pending={pending} className="self-start" onClick={() => window.confirm("Clôturer cette session maintenant (essai) ? Les négoces seront consultés si le minimum est atteint.") && faire(`${id}/cloture`)}>
           Clôturer la session maintenant (essai)
@@ -656,7 +658,7 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
   const [r, setR] = useState(reglages);
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
-  const change = r.acces !== reglages.acces || r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces;
+  const change = r.acces !== reglages.acces || r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces || r.seuilInhabituelM2 !== reglages.seuilInhabituelM2;
   async function enregistrer() {
     setMsg(null);
     setPending(true);
@@ -689,9 +691,57 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
         Négoces consultés au plus par session
         <input className={INPUT} inputMode="numeric" value={r.maxNegoces} onChange={(e) => setR({ ...r, maxNegoces: Number(e.target.value.replace(/\D/g, "")) || 1 })} />
       </label>
+      <label className="flex flex-col gap-1 text-[15px] font-semibold">
+        Seuil d&apos;une quantité inhabituelle (m² de toiture, ou l&apos;équivalent par article ; jamais un refus : une case à cocher, et tu es prévenu)
+        <input className={INPUT} inputMode="numeric" value={r.seuilInhabituelM2 ?? 3000} onChange={(e) => setR({ ...r, seuilInhabituelM2: Number(e.target.value.replace(/\D/g, "")) || 100 })} />
+      </label>
       <BarreEnregistrer change={change} pending={pending} message={msg} onClick={() => void (window.confirm("Enregistrer ces réglages ? Ils valent pour les prochaines clôtures.") && enregistrer())}>
         Enregistrer
       </BarreEnregistrer>
+    </div>
+  );
+}
+
+/**
+ * LES PARTICIPANTS (Greg, 18 décembre 2026) : l'admin seul voit qui participe. « Retirer sa participation » (avant la
+ * clôture : jamais envoyée aux négoces) et « Bloquer le compte », chacun avec son motif, inscrit au journal.
+ */
+function Participants({ participants, ouverte, faire, pending }: { participants: NonNullable<SessionDetail["participants"]>; ouverte: boolean; faire: (chemin: string, body?: unknown) => Promise<void>; pending: boolean }) {
+  const nf = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n);
+  const motif = (question: string) => {
+    const m = window.prompt(question)?.trim();
+    return m && m.length >= 3 ? m : null;
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-[16px] font-extrabold">Participants</h3>
+      <ul className="flex flex-col gap-2">
+        {participants.map((p) => (
+          <li key={p.besoinId} className={`flex flex-col gap-1 rounded-xl border p-3 text-[15px] ${p.inhabituelle ? "border-warn bg-warn-bg" : "border-line"}`}>
+            <span className="font-extrabold">
+              {p.entreprise}
+              {p.bloque ? <span className="ml-2 text-danger">· bloqué</span> : null}
+            </span>
+            <span className="text-muted">{[p.telephone, p.siret ? `SIRET ${p.siret}` : null, p.lieu].filter(Boolean).join(" · ")}</span>
+            <span>
+              {p.article} : <strong>{nf(p.quantite)}</strong> {p.unite}
+              {p.inhabituelle ? <span className="font-semibold"> · quantité inhabituelle confirmée</span> : null}
+            </span>
+            <span className="flex flex-wrap gap-x-4">
+              {ouverte ? (
+                <button type="button" disabled={pending} className="min-h-11 font-semibold underline underline-offset-4" onClick={() => { const m = motif(`Retirer la participation de ${p.entreprise} ? Elle ne partira pas chez les négoces. Motif (inscrit au journal) :`); if (m) void faire(`besoins/${p.besoinId}/retrait`, { motif: m }); }}>
+                  Retirer sa participation
+                </button>
+              ) : null}
+              {!p.bloque ? (
+                <button type="button" disabled={pending} className="min-h-11 font-semibold text-danger underline underline-offset-4" onClick={() => { const m = motif(`Bloquer le compte de ${p.entreprise} ? Il ne pourra plus se connecter et ses participations ouvertes sortent des groupés. Motif (inscrit au journal) :`); if (m) void faire(`entreprises/${p.companyId}/blocage`, { motif: m }); }}>
+                  Bloquer le compte
+                </button>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

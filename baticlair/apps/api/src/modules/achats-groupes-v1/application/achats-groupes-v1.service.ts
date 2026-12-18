@@ -1,4 +1,11 @@
 import {
+  emailJetable,
+  equivalentLisible,
+  PHRASE_EMAIL_JETABLE,
+  PHRASE_QUANTITE_INHABITUELLE,
+  quantiteInhabituelle,
+  telephoneMasque,
+  type VerdictQuantite,
   CASE_PLUSIEURS_LIGNES,
   CASE_UNE_LIGNE,
   classerLigneV1,
@@ -57,6 +64,7 @@ import { DomainError, notFound, validationFailed } from "../../../platform/error
 import { isUuid } from "../../../platform/validation/ids.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { SessionsGroupeesService } from "./sessions-groupees.service.js";
+import type { CodeSmsService } from "./code-sms.service.js";
 
 /** Ce dont le service a besoin hors de son module : les lignes d'une liste (clé, désignation, quantité, unité). */
 export interface PortsAchatsV1 {
@@ -83,6 +91,8 @@ export interface BesoinSaisi {
   clotureAttendue?: string | null;
   projectId: string | null;
   articleKey: string | null;
+  /** « Quantité inhabituelle : c'est bien ça ? » cochée (Greg, 18 décembre 2026). */
+  quantiteInhabituelleConfirmee?: boolean;
 }
 
 type Tx = Parameters<Extract<Parameters<PrismaService["$transaction"]>[0], (...a: never[]) => unknown>>[0];
@@ -120,6 +130,87 @@ export class AchatsGroupesV1Service {
   private alerte: (message: string) => void = () => undefined;
   brancherAlerte(f: (message: string) => void): void {
     this.alerte = f;
+  }
+
+  /* ------------------------------------------------------------- sécurité du groupé (Greg, 18 décembre 2026) */
+
+  private codeSms: CodeSmsService | null = null;
+  private alerteSurveillance: (message: string) => void = () => undefined;
+  brancherSecurite(codeSms: CodeSmsService, alerte: (message: string) => void): void {
+    this.codeSms = codeSms;
+    this.alerteSurveillance = alerte;
+  }
+
+  /** Le code SMS de validation d'une publication. */
+  async envoyerCodeSms(tenant: TenantContext) {
+    this.exigerActif();
+    assertCanWrite(tenant);
+    if (!this.codeSms) throw validationFailed("SMS unavailable", { reason: "sms_indisponible" });
+    return this.codeSms.envoyer(tenant, "groupe");
+  }
+
+  /** Changer de numéro : le code part au NOUVEAU numéro ; validé, il devient le portable de l'entreprise. */
+  async codeNouveauNumero(tenant: TenantContext, telephone: string) {
+    assertCanWrite(tenant);
+    if (!this.codeSms) throw validationFailed("SMS unavailable", { reason: "sms_indisponible" });
+    return this.codeSms.envoyer(tenant, "telephone", telephone);
+  }
+
+  async validerNouveauNumero(tenant: TenantContext, code: string) {
+    assertCanWrite(tenant);
+    if (!this.codeSms) throw validationFailed("SMS unavailable", { reason: "sms_indisponible" });
+    const t = await this.codeSms.verifier(tenant, "telephone", code);
+    return { telephone: `0${t.slice(3)}`.replace(/(\d{2})(?=\d)/g, "$1 "), verifie: true };
+  }
+
+  /** Quantité inhabituelle ou non, pour chaque ligne (le quantitatif d'origine relu quand la ligne en vient). */
+  private async verdictsQuantites(tenant: TenantContext, besoins: readonly BesoinSaisi[]): Promise<VerdictQuantite[]> {
+    const seuilM2 = (await this.sessions?.reglages())?.seuilInhabituelM2 ?? 3000;
+    const listes = new Map<string, Awaited<ReturnType<PortsAchatsV1["lignesDeListe"]>> | null>();
+    return Promise.all(
+      besoins.map(async (b) => {
+        let quantiteQuantitatif: number | null = null;
+        if (b.projectId && b.articleKey && isUuid(b.projectId)) {
+          if (!listes.has(b.projectId)) listes.set(b.projectId, await this.ports.lignesDeListe(tenant, b.projectId).catch(() => null));
+          const l = listes.get(b.projectId)?.lignes.find((x) => x.key === b.articleKey);
+          const p = produitV1(b.type);
+          // La même unité seulement (des ardoises avec des ardoises, des m² avec des m²) : jamais une conversion inventée.
+          const memeUnite = !!l && !!p && [p.unite.code, p.unite.singulier, p.unite.pluriel].some((u) => l.unite.toLowerCase().replace("²", "2").startsWith(u.toLowerCase().replace("²", "2")));
+          quantiteQuantitatif = memeUnite ? (l!.quantite ?? null) : null;
+        }
+        return quantiteInhabituelle({ type: b.type, attributs: b.attributs, quantite: b.quantite, seuilM2, quantiteQuantitatif });
+      }),
+    );
+  }
+
+  /**
+   * « Tu t'apprêtes à valider » : chaque ligne avec sa quantité, son équivalent (seulement s'il est fiable) et son lieu ;
+   * la quantité inhabituelle marquée. Rien n'est enregistré.
+   */
+  async apercuValidation(tenant: TenantContext, besoins: BesoinSaisi[]) {
+    this.exigerActif();
+    const verdicts = await this.verdictsQuantites(tenant, besoins);
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { phone: true } });
+    return {
+      sms: { actif: !!this.codeSms?.actif(), telephone: telephoneMasque(c?.phone) },
+      lignes: besoins.map((b, i) => {
+        const { p, nom } = this.produitValide(b.type, b.attributs);
+        return { nom, quantite: b.quantite, unite: b.quantite >= 2 ? p.unite.pluriel : p.unite.singulier, equivalent: equivalentLisible(b.type, b.attributs, b.quantite), lieu: b.lieu, inhabituelle: verdicts[i]!.inhabituelle, rapport: verdicts[i]!.rapport };
+      }),
+    };
+  }
+
+  /** La première participation d'une entreprise, et chaque quantité inhabituelle confirmée : Greg est prévenu. */
+  private async surveiller(tenant: TenantContext, lignes: { nom: string; quantite: number; unite: { pluriel: string }; verdict: VerdictQuantite }[], maintenant: Date) {
+    const c = await this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { name: true, siret: true, phone: true, premiereParticipationGroupeLe: true } });
+    const qui = `${c.name || "Entreprise sans nom"} (SIRET ${c.siret ?? "?"}, tél. ${c.phone ?? "non dit"})`;
+    const nf = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n);
+    if (!c.premiereParticipationGroupeLe) {
+      const pris = await this.prisma.company.updateMany({ where: { id: tenant.companyId, premiereParticipationGroupeLe: null }, data: { premiereParticipationGroupeLe: maintenant } });
+      if (pris.count) this.alerteSurveillance(`Première participation à un groupé : ${qui}. ${lignes.map((l) => `${l.nom} : ${nf(l.quantite)} ${l.unite.pluriel}`).join(" ; ")}.`);
+    }
+    for (const l of lignes.filter((x) => x.verdict.inhabituelle))
+      this.alerteSurveillance(`Quantité inhabituelle confirmée : ${qui}. ${l.nom} : ${nf(l.quantite)} ${l.unite.pluriel}${l.verdict.rapport ? `, soit ${nf(l.verdict.rapport)} fois le quantitatif de ce chantier` : ""}.`);
   }
 
   /**
@@ -164,6 +255,8 @@ export class AchatsGroupesV1Service {
     // Nouvel onboarding (19 novembre 2026) : pour le parcours « essai », le SIRET ne compte qu'une fois l'entreprise confirmée.
     const siretVerifie = !!c.siretVerifieLe && !identiteAConfirmer(c);
     const emailVerifie = !!u?.emailVerified;
+    // Sécurité du groupé (Greg, 18 décembre 2026) : une adresse jetable n'entre jamais dans un groupé.
+    const jetable = emailJetable(u?.email);
     // « Après un changement important » : un SIRET vérifié après la déclaration redemande la déclaration.
     const habilitation = c.habilitationAg && c.habilitationAgLe && (!c.siretVerifieLe || c.habilitationAgLe >= c.siretVerifieLe) ? c.habilitationAg : null;
     return {
@@ -173,8 +266,9 @@ export class AchatsGroupesV1Service {
       siretVerifieLe: c.siretVerifieLe?.toISOString() ?? null,
       email: u?.email ?? null,
       emailVerifie,
+      emailJetable: jetable,
       habilitation,
-      complete: siretVerifie && emailVerifie && !!habilitation,
+      complete: siretVerifie && emailVerifie && !jetable && !!habilitation,
     };
   }
 
@@ -373,12 +467,12 @@ export class AchatsGroupesV1Service {
    * l'achat compatible (jamais un second achat identique) ou en ouvre un ; une ligne de quantitatif n'entre que si elle
    * n'est ni commandée ni déjà dans un groupé (elle peut aussi être chez les négoces) ; la conversion de conditionnement est confirmée ; rien n'est dupliqué.
    */
-  async confirmer(tenant: TenantContext, input: { besoins: BesoinSaisi[]; confirmation: boolean; cleIdempotence: string }) {
+  async confirmer(tenant: TenantContext, input: { besoins: BesoinSaisi[]; confirmation: boolean; cleIdempotence: string; codeSms?: string | null }) {
     this.exigerActif();
     assertCanWrite(tenant);
     if (!input.confirmation) throw validationFailed("Confirmation required", { reason: "case_non_cochee", message: input.besoins.length > 1 ? CASE_PLUSIEURS_LIGNES : CASE_UNE_LIGNE("…") });
     const verif = await this.verification(tenant);
-    if (!verif.complete) throw new DomainError("forbidden", "Company verification required", { reason: "verification_requise", verification: verif });
+    if (!verif.complete) throw new DomainError("forbidden", "Company verification required", { reason: "verification_requise", verification: verif, ...(verif.emailJetable ? { message: PHRASE_EMAIL_JETABLE } : {}) });
     const zone = await this.zone(tenant.companyId);
     if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue" });
     // Idempotence : la même confirmation renvoyée (double appui, réseau) rend les besoins déjà créés, sans doublon.
@@ -393,6 +487,12 @@ export class AchatsGroupesV1Service {
       if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
       return { b, p, cle, nom, quantiteRef: b.quantite };
     });
+    // QUANTITÉS INHABITUELLES (Greg, 18 décembre 2026) : jamais un refus ; une case à cocher, puis Greg est prévenu.
+    const verdicts = await this.verdictsQuantites(tenant, prepares.map((x) => x.b));
+    const aConfirmer = verdicts.map((v, i) => (v.inhabituelle && !prepares[i]!.b.quantiteInhabituelleConfirmee ? i : -1)).filter((i) => i >= 0);
+    if (aConfirmer.length) throw conflit("quantite_inhabituelle", PHRASE_QUANTITE_INHABITUELLE, { lignes: aConfirmer });
+    // LE CODE SMS (Greg, 18 décembre 2026) : chaque publication se valide par le code reçu sur le portable de l'entreprise.
+    if (this.codeSms?.actif()) await this.codeSms.verifier(tenant, "groupe", input.codeSms);
     // Deux lignes identiques dans la même confirmation ne divisent pas les volumes : refus, la quantité se met sur une seule.
     const vues = new Set<string>();
     for (const x of prepares) {
@@ -456,6 +556,7 @@ export class AchatsGroupesV1Service {
               dateBesoin: b.dateBesoin,
               statut: "confirme",
               confirmeLe: maintenant,
+              quantiteInhabituelleLe: verdicts[i]?.inhabituelle ? maintenant : null,
               cleIdempotence: `${input.cleIdempotence}:${i}`,
             },
           });
@@ -472,6 +573,7 @@ export class AchatsGroupesV1Service {
       }
       throw e;
     }
+    await this.surveiller(tenant, prepares.map((x, i) => ({ nom: x.nom, quantite: x.quantiteRef, unite: x.p.unite, verdict: verdicts[i]! })), maintenant).catch(() => undefined);
     // Le récapitulatif par e-mail (complémentaire : un échec ne change rien au besoin, ni à « À faire »).
     await this.envoyer(tenant.companyId, `C'est ajouté au groupé`, ["Bonjour,", "", `${ids.length > 1 ? `${ids.length} articles sont ajoutés` : "Ton article est ajouté"} au prochain groupé.`, "Ce n'est pas une commande : tu décides quand l'offre arrive.", "", `Voir mes besoins : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
     // Les alertes du groupé (Greg, 9 décembre 2026) : « un couvreur du 22 vient de s'ajouter », « le groupé part ».
@@ -592,8 +694,17 @@ export class AchatsGroupesV1Service {
   }
 
   /** « Mettre à jour ma quantité » : ne retire jamais le besoin ; après la consultation, transmis aux négoces concernés. */
-  modifierQuantite(tenant: TenantContext, id: string, q: { quantite: number; parUnite: number | null; conversionConfirmee: boolean }) {
-    return this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
+  async modifierQuantite(tenant: TenantContext, id: string, q: { quantite: number; parUnite: number | null; conversionConfirmee: boolean; quantiteInhabituelleConfirmee?: boolean }) {
+    const seuilM2 = (await this.sessions?.reglages())?.seuilInhabituelM2 ?? 3000;
+    let inhabituelle: { nom: string; unite: { pluriel: string } } | null = null;
+    const vue = await this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
+      // QUANTITÉ INHABITUELLE (Greg, 18 décembre 2026) : la même case qu'à la publication, jamais un refus.
+      const v = quantiteInhabituelle({ type: b.achat.type, attributs: b.attributs as Record<string, string>, quantite: q.quantite, seuilM2 });
+      if (v.inhabituelle && !q.quantiteInhabituelleConfirmee) throw conflit("quantite_inhabituelle", PHRASE_QUANTITE_INHABITUELLE, { lignes: [0] });
+      if (v.inhabituelle) {
+        inhabituelle = { nom: b.designation, unite: produitV1(b.achat.type)!.unite };
+        await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantiteInhabituelleLe: this.now() } });
+      }
       // Unité de base seulement (30 novembre 2026) : la quantité saisie est la quantité.
       // Greg, 5 décembre 2026 : la quantité dite est le TOTAL de la ligne ; les autres chantiers gardent la leur.
       const autres = (await this.groupeActif(tx, b.companyId, b.achatId)).filter((r) => r.id !== b.id).reduce((t, r) => t + Number(r.quantite), 0);
@@ -605,6 +716,9 @@ export class AchatsGroupesV1Service {
       if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { increment: quantite - avant.quantite } } });
       await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "quantite_modifiee", transmis, detail: { avant: avant.saisie, apres: q.quantite, motif: "quantite" } } });
     });
+    const i = inhabituelle as { nom: string; unite: { pluriel: string } } | null;
+    if (i) await this.surveiller(tenant, [{ nom: i.nom, quantite: q.quantite, unite: i.unite, verdict: { inhabituelle: true, raisons: ["seuil"], rapport: null } }], this.now()).catch(() => undefined);
+    return vue;
   }
 
   /** « Confirmer le retrait » : le besoin sort des totaux ; après la consultation, retrait tardif (volumes transmis modifiés). */

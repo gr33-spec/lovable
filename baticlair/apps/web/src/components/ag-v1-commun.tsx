@@ -1,5 +1,6 @@
 "use client";
 
+import { PHRASE_EMAIL_JETABLE } from "@baticlair/domain";
 import { PHRASE_POURQUOI_SIRET } from "../../../../packages/domain/src/inscription/essai";
 
 import { BadgeCheck, ChevronRight, CircleDashed, Info, MapPin } from "lucide-react";
@@ -187,8 +188,10 @@ export function VerificationEntreprise({ etat, onChange, sansTitre = false }: { 
         </>
       )}
       <p className="flex items-start gap-2 text-[15px]">
-        {v.emailVerifie ? <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />}
-        {v.emailVerifie ? (
+        {v.emailVerifie && !v.emailJetable ? <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />}
+        {v.emailJetable ? (
+          <span className="font-semibold">{PHRASE_EMAIL_JETABLE}</span>
+        ) : v.emailVerifie ? (
           <span>E-mail vérifié : {v.email}</span>
         ) : lien ? (
           <span>Lien envoyé à {v.email}, valable 24 heures. Ouvre-le, puis reviens ici.</span>

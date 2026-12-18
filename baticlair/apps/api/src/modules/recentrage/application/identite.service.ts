@@ -1,4 +1,5 @@
 import { signalerException } from "../../../platform/supervision/exceptions.js";
+import { exigerNumeroInchange } from "../../../platform/sms/numero-valide.js";
 import { departement as departementConnu, identiteAConfirmer, identiteComplete, libelleActivite, portableLisible, portableValide, prenomDe, PHRASE_IDENTITE, PHRASE_POURQUOI_SIRET, zoneDuCodePostal } from "@baticlair/domain";
 import { siretBienForme } from "../../groupe/index.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -60,6 +61,7 @@ export class IdentiteService {
     if (!prenom) throw validationFailed("First name required", { reason: "prenom_requis" });
     const f = await this.annuaire.fiche(siret);
     const c = await this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { siret: true, name: true, address: true } });
+    await exigerNumeroInchange(this.prisma, tenant.companyId, b.telephone);
     await this.prisma.company.update({
       where: { id: tenant.companyId },
       data: {

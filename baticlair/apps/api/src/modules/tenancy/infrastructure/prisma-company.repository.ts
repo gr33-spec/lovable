@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { codeInvitationDe } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { logoDeMobiiz } from "../../../platform/images/logo-mobiiz.js";
+import { exigerNumeroInchange } from "../../../platform/sms/numero-valide.js";
 import type { CompanyMembershipView, CompanyProfile, CompanyRepository } from "../application/company.repository.js";
 
 export class PrismaCompanyRepository implements CompanyRepository {
@@ -21,7 +22,8 @@ export class PrismaCompanyRepository implements CompanyRepository {
   async setProfile(companyId: string, p: Omit<CompanyProfile, "hasLogo" | "logoMobiiz">): Promise<void> {
     // Greg, 14 novembre 2026 (un seul compte par SIRET vérifié) : un SIRET qui change n'est plus « vérifié » ; il se
     // revérifie (avant : on pouvait vérifier son SIRET, puis en écrire un autre et rester « Entreprise vérifiée »).
-    const avant = await this.prisma.company.findUnique({ where: { id: companyId }, select: { siret: true } });
+    const avant = await this.prisma.company.findUnique({ where: { id: companyId }, select: { siret: true, phone: true } });
+    if ((avant?.phone ?? null) !== (p.phone ?? null)) await exigerNumeroInchange(this.prisma, companyId, p.phone);
     const change = (avant?.siret ?? null) !== (p.siret ?? null);
     await this.prisma.company.update({
       where: { id: companyId },

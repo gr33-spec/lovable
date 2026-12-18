@@ -21,6 +21,7 @@ const PROBLEMES: Record<string, (n: number) => string> = {
   paiement_refuse: (n) => `${n} paiement${n > 1 ? "s" : ""} refusé${n > 1 ? "s" : ""}`,
   erreur_serveur: (n) => `${n} erreur${n > 1 ? "s" : ""} serveur depuis 24 heures`,
   negoce_a_verifier: (n) => `${n} négoce${n > 1 ? "s" : ""} en attente de vérification`,
+  quantite_inhabituelle: (n) => `${n} quantité${n > 1 ? "s" : ""} inhabituelle${n > 1 ? "s" : ""} dans un groupé ouvert`,
 };
 
 /**

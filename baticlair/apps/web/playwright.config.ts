@@ -24,6 +24,9 @@ export const apiEnv = {
   // Les alertes du groupé (9 décembre 2026) dépendent de l'heure (heures calmes) : coupées ici, pour que les parcours donnent
   // le même résultat à toute heure ; un parcours en pose une par sa route de test (`/v1/internal/test/alerte-groupe`).
   ALERTES_GROUPE: "off",
+  // Le code SMS du groupé (18 décembre 2026) : coupé pour les parcours d'avant ; le parcours de la feuille l'allume par sa
+  // route de test (`/v1/internal/test/code-sms`). Aucun SMS ne part jamais (pas de clé Brevo), code fixe 123456.
+  CODE_SMS_GROUPE: "off",
   // BatiClair Groupé, étape 8 : le webhook Resend entrant et l'adresse de réponse des lots, la facture de commission.
   RESEND_WEBHOOK_SECRET: "whsec_ZTJlLXNlY3JldC1kdS13ZWJob29rLTAwMDA=",
   // R7 : les adresses Mobiiz des artisans (`toitures-martin@mobiiz.test`), reçues par le même webhook.

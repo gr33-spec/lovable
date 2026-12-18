@@ -61,6 +61,7 @@ export async function supprimerCompteNegoce(prisma: PrismaService, compteId: str
 }
 
 export interface BilanPurge {
+  codesSms: number;
   negocesInactifs: number;
   invitesEffaces: number;
   fichiersDevis: number;
@@ -170,7 +171,11 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     },
   });
 
+  // Les codes SMS du groupé (Greg, 18 décembre 2026) : 30 jours, puis effacés (registre ligne 34).
+  const codesSms = await prisma.codeSms.deleteMany({ where: { envoyeLe: { lt: ilYa(maintenant, { jours: 30 }) } } });
+
   return {
+    codesSms: codesSms.count,
     listeAttente: listeAttente.count,
     offresSessions,
     empreintesPrix,

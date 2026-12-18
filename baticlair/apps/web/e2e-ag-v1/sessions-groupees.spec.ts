@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -41,6 +42,7 @@ async function capture(page: Page, nom: string) {
 async function artisan(browser: Browser, prenom: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
+  await validerLaFeuilleSiElleSOuvre(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -361,4 +363,60 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   await expect(a.page.getByRole("region", { name: "Suivi du groupé" })).toBeVisible();
   await expect(pasAssez).toHaveCount(0);
   await Promise.all([a.ctx.close(), g.ctx.close()]);
+});
+
+test("« Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la ligne, l'équivalent, la quantité inhabituelle à cocher, le code SMS dans la même feuille", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const g = await admin(browser);
+  const a = await artisan(browser, "Yann");
+  const { dep } = zone();
+  const famille = (await (await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Ardoises 30 · ${unique()}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } })).json()) as { id: string };
+  expect((await g.page.request.post(`/v1/admin/ag/sessions/familles/${famille.id}/references`, { data: { type: "ardoise", attributs: { format: "30x20", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } })).status()).toBe(201);
+  expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${famille.id}`, { data: { actif: true } })).status()).toBe(200);
+  expect((await apiJson(a.page, "PATCH", "/v1/company/profile", { address: zone().adresse, siret: "73282932000074", phone: "06 12 34 56 78", email: null })).status).toBe(200);
+  // Le code SMS allumé pour ce parcours seulement (aucun SMS ne part : code fixe 123456).
+  expect((await g.page.request.post("/v1/internal/test/code-sms", { headers: SECRET, data: { actif: true } })).status()).toBe(200);
+  try {
+    await a.page.goto("/achats-groupes/nouveau?type=ardoise&format=30x20&origine=espagne&qualite=1&epaisseur=5");
+    const ajout = a.page.getByRole("dialog", { name: /^Ajouter : / });
+    await ajout.getByLabel("Combien ?").fill("200000");
+    await ajout.getByLabel("Code postal du chantier").fill("22500");
+    await ajout.getByRole("radiogroup", { name: "Commune du chantier" }).getByRole("radio", { name: "Paimpol" }).click();
+    await ajout.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+    // La feuille se valide ici à la main : on retire la validation automatique des autres parcours.
+    await a.page.removeLocatorHandler(a.page.getByRole("dialog", { name: "Tu t'apprêtes à valider" }));
+    await ajout.getByRole("button", { name: /^Ajouter 200\s000 ardoises/ }).click();
+    const feuille = a.page.getByRole("dialog", { name: "Tu t'apprêtes à valider" });
+    await expect(feuille).toBeVisible();
+    await expect(feuille.getByText(/≈ 3\s480 à 4\s740 m² de toiture/)).toBeVisible();
+    await expect(feuille.getByText("Vérifie bien tes quantités avant de valider.")).toBeVisible();
+    await expect(feuille.getByText("Quantité inhabituelle : c'est bien ça ?")).toBeVisible();
+    await expect(feuille.getByText(/Code reçu par SMS au 06 •• •• •• 78/)).toBeVisible();
+    await expect(feuille.getByText(/Site de test : aucun SMS n'est envoyé, le code est 123456/)).toBeVisible();
+    const valider = feuille.getByRole("button", { name: "Valider", exact: true });
+    await feuille.getByLabel(/^Code reçu par SMS/).fill("123456");
+    // La case pas encore cochée : « Valider » reste inactif.
+    await expect(valider).toBeDisabled();
+    await capture(a.page, "validation-inhabituelle");
+    // Toucher la ligne pour corriger : la feuille se ferme, le champ s'ouvre, sélectionné.
+    await feuille.getByRole("button", { name: /^Corriger : / }).click();
+    await expect(feuille).toHaveCount(0);
+    await expect(ajout.getByLabel("Combien ?")).toBeFocused();
+    await ajout.getByLabel("Combien ?").fill("2500");
+    await ajout.getByRole("button", { name: /^Ajouter 2\s500 ardoises/ }).click();
+    await expect(feuille).toBeVisible();
+    await expect(feuille.getByText("Quantité inhabituelle : c'est bien ça ?")).toHaveCount(0);
+    // Un mauvais code : le serveur le dit, rien n'est publié.
+    await feuille.getByLabel(/^Code reçu par SMS/).fill("000000");
+    await valider.click();
+    await expect(feuille.getByRole("alert")).toContainText("Ce n'est pas le bon code. Encore 4 essais.");
+    await feuille.getByLabel(/^Code reçu par SMS/).fill("123456");
+    await capture(a.page, "validation-code");
+    await valider.click();
+    await expect(feuille).toHaveCount(0);
+    await expect(a.page.getByRole("status").filter({ hasText: /Ajouté : 2\s500 ardoises/ })).toBeVisible();
+  } finally {
+    await g.page.request.post("/v1/internal/test/code-sms", { headers: SECRET, data: { actif: false } });
+    await Promise.all([a.ctx.close(), g.ctx.close()]);
+  }
 });

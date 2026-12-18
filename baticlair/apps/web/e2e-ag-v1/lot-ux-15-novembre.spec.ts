@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
@@ -107,6 +108,7 @@ test("Compte et sécurité : « Modifier mon mot de passe » ; l'actuel faux est
 
 test("un besoin groupé publié : pas de date à choisir (session), puis l'accueil le montre avec son type, son volume et le nombre d'entreprises, sans aucun nom", async ({ page }) => {
   test.setTimeout(120_000);
+  await validerLaFeuilleSiElleSOuvre(page);
   await inscrire(page);
   expect((await apiJson(page, "POST", "/v1/ag/habilitation", { role: "dirigeant" })).status).toBe(200);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix", quantite: "1000", unite: "pièces" }] });

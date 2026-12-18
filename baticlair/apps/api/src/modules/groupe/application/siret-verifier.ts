@@ -3,7 +3,7 @@
  * l'établissement existe et est actif ; l'adaptateur INSEE l'interroge, les tests le remplacent.
  */
 /** Achat groupé (27 octobre 2026) : le code d'activité (NAF) de l'établissement, quand l'INSEE le donne. */
-export type ResultatSiret = { statut: "actif"; naf?: string | null } | { statut: "inconnu" } | { statut: "ferme" } | { statut: "indisponible" };
+export type ResultatSiret = { statut: "actif"; naf?: string | null; /** Les noms officiels (dénomination, nom et prénom, enseigne, sigle) : la correspondance avec le nom déclaré. */ noms?: string[] } | { statut: "inconnu" } | { statut: "ferme" } | { statut: "indisponible" };
 
 export interface SiretVerifier {
   verifier(siret: string): Promise<ResultatSiret>;
@@ -52,9 +52,12 @@ export class InseeSiretVerifier implements SiretVerifier {
       });
       if (res.status === 404) return { statut: "inconnu" };
       if (!res.ok) return { statut: "indisponible" };
-      const body = (await res.json()) as { etablissement?: { periodesEtablissement?: { etatAdministratifEtablissement?: string; activitePrincipaleEtablissement?: string | null }[] } };
+      type Ul = { denominationUniteLegale?: string | null; nomUniteLegale?: string | null; prenom1UniteLegale?: string | null; sigleUniteLegale?: string | null; denominationUsuelle1UniteLegale?: string | null };
+      const body = (await res.json()) as { etablissement?: { uniteLegale?: Ul; periodesEtablissement?: { etatAdministratifEtablissement?: string; activitePrincipaleEtablissement?: string | null; enseigne1Etablissement?: string | null; denominationUsuelleEtablissement?: string | null }[] } };
       const periode = body.etablissement?.periodesEtablissement?.[0];
-      return periode?.etatAdministratifEtablissement === "A" ? { statut: "actif", naf: periode.activitePrincipaleEtablissement ?? null } : { statut: "ferme" };
+      const ul = body.etablissement?.uniteLegale;
+      const noms = [ul?.denominationUniteLegale, ul?.denominationUsuelle1UniteLegale, ul?.sigleUniteLegale, [ul?.nomUniteLegale, ul?.prenom1UniteLegale].filter(Boolean).join(" "), periode?.enseigne1Etablissement, periode?.denominationUsuelleEtablissement].filter((x): x is string => !!x && x.trim().length > 0);
+      return periode?.etatAdministratifEtablissement === "A" ? { statut: "actif", naf: periode.activitePrincipaleEtablissement ?? null, noms } : { statut: "ferme" };
     } catch {
       return { statut: "indisponible" };
     }

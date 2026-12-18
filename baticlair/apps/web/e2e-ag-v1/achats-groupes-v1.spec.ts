@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 import { fermerLaFeuilleDInstallation } from "./installation";
@@ -67,6 +68,7 @@ async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }>
 async function nouvelArtisan(browser: Browser, prenom: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
+  await validerLaFeuilleSiElleSOuvre(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -76,6 +78,7 @@ async function nouvelArtisan(browser: Browser, prenom: string) {
 
 /** L'admin Mobiiz (double authentification par le code reçu dans la boîte de test). */
 test.beforeEach(async ({ page }) => {
+  await validerLaFeuilleSiElleSOuvre(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });

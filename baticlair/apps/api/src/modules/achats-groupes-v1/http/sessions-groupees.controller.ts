@@ -21,9 +21,10 @@ const familleBody = z.object({ metier: z.string().min(2).max(40), nom: z.string(
 const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional(), misEnAvant: z.boolean().optional() });
 const referenceBody = z.object({ type: z.string().min(1).max(40), attributs: z.record(z.string().max(40), z.string().trim().max(60)), uniteComparaison: z.string().min(1).max(10), libelle: z.string().trim().max(120).nullish() });
 const referenceModif = z.object({ libelle: z.string().trim().min(2).max(120).optional(), actif: z.boolean().optional(), ordre: z.number().int().min(0).max(999).optional() });
-const reglagesBody = z.object({ acces: z.enum(["gratuit", "pro"]), delaiNegocesJoursOuvres: z.number().int().min(1).max(15), maxNegoces: z.number().int().min(1).max(20) });
+const reglagesBody = z.object({ acces: z.enum(["gratuit", "pro"]), delaiNegocesJoursOuvres: z.number().int().min(1).max(15), maxNegoces: z.number().int().min(1).max(20), seuilInhabituelM2: z.number().int().min(100).max(100000).optional() });
 const invitationsBody = z.object({ supplierIds: z.array(z.uuid()).max(10) });
 const validationBody = z.object({ offreId: z.uuid().nullable() });
+const motifBody = z.object({ motif: z.string().trim().min(3).max(300) });
 const ecartBody = z.object({ raison: z.string().trim().max(200).default(""), ecartee: z.boolean().default(true) });
 
 /** L'artisan dans SA session : inviter ses négoces, « J'ai commandé ✓ », passer à la session suivante. */
@@ -140,7 +141,7 @@ export class SessionsAdminController {
   @Put("reglages")
   async reglages(@CurrentUser() u: AuthenticatedUser, @Body(new ZodPipe(reglagesBody)) b: z.infer<typeof reglagesBody>) {
     await this.pilotage.exiger(u);
-    await this.pilotage.journal(u, "ags_reglages", `${b.acces},${b.delaiNegocesJoursOuvres},${b.maxNegoces}`);
+    await this.pilotage.journal(u, "ags_reglages", `${b.acces},${b.delaiNegocesJoursOuvres},${b.maxNegoces},${b.seuilInhabituelM2 ?? ""}`);
     return this.sessions.majReglages(b);
   }
 
@@ -162,6 +163,23 @@ export class SessionsAdminController {
   async alertesMaintenant(@CurrentUser() u: AuthenticatedUser) {
     await this.pilotage.journal(u, "ags_alertes_maintenant", "alertes");
     return this.sessions.alertesMaintenant(this.production);
+  }
+
+  /** SURVEILLANCE (Greg, 18 décembre 2026) : le motif va toujours au journal de l'admin. */
+  @Post("besoins/:id/retrait")
+  @HttpCode(200)
+  async retirerParticipation(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string, @Body(new ZodPipe(motifBody)) b: z.infer<typeof motifBody>) {
+    await this.pilotage.exiger(u);
+    await this.pilotage.journal(u, "ags_participation_retiree", `${id} · ${b.motif}`);
+    return this.sessions.retirerParAdmin(id, b.motif);
+  }
+
+  @Post("entreprises/:id/blocage")
+  @HttpCode(200)
+  async bloquer(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string, @Body(new ZodPipe(motifBody)) b: z.infer<typeof motifBody>) {
+    await this.pilotage.exiger(u);
+    await this.pilotage.journal(u, "ags_compte_bloque", `${id} · ${b.motif}`);
+    return this.sessions.bloquerEntreprise(id, b.motif);
   }
 
   @Post(":id/cloture")
@@ -285,5 +303,17 @@ export class CatalogueDeTestController {
     const secret = this.config.cronSecret;
     if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test alerte");
     return this.sessions.alerteDEssai(b.companyId, b.departement, b.type);
+  }
+
+  /** Le code SMS du groupé, allumé ou coupé pour la suite des parcours (jamais en ligne : `NODE_ENV=test` seulement). */
+  @Public()
+  @Post("code-sms")
+  @HttpCode(200)
+  codeSms(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ actif: z.boolean() }))) b: { actif: boolean }) {
+    if (this.config.env !== "test") throw notFound("Route");
+    const secret = this.config.cronSecret;
+    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test code SMS");
+    process.env.CODE_SMS_GROUPE = b.actif ? "on" : "off";
+    return { actif: b.actif };
   }
 }

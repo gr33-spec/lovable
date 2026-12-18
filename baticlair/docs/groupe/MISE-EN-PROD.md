@@ -320,6 +320,7 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `GROUPE` | `on` | Allume les achats groupés |
 | `GROUPE_DEPARTEMENTS` | `22` au lancement, puis élargir (`22,29,35,56`) | Départements ouverts |
 | `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
+| `BREVO_API_KEY` | clé Brevo (SMS transactionnels), posée par Greg | Le code SMS de chaque publication dans un groupé (18 décembre 2026). SANS elle, la production refuse d'envoyer un code : plus aucune publication possible. Avant : vérifier l'expéditeur « Mobiiz » chez Brevo et faire un essai sur le portable de Greg. Jamais `CODE_SMS_GROUPE` ni `SMS_CODE_TEST` en production (ignorés : la production exige toujours le code). |
 | `ACHATS_GROUPES_V1` | plus lu (30 novembre 2026) | Le groupé par sessions est toujours allumé ; les anciens groupés sont supprimés (`docs/anciens-chemins-2026-11-29.md`). Rien à poser. |
 | `METIERS_OUVERTS` | ne pas poser : absent = Couverture et Zinguerie, Étanchéité fermée (Greg, 8 et 9 décembre 2026) | Valeur de départ ; ensuite Admin › Réglages › Métiers ouverts, sans redéploiement |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |

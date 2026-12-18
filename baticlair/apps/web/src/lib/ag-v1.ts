@@ -33,7 +33,7 @@ export interface EtatV1 {
   sessions?: boolean;
   /** Le lieu de chantier déjà connu (dernier besoin, sinon l'adresse de l'entreprise), pour préremplir le code postal. */
   lieuConnu?: string | null;
-  verification: { entreprise: string; siret: string | null; siretVerifie: boolean; siretVerifieLe: string | null; email: string | null; emailVerifie: boolean; habilitation: string | null; complete: boolean };
+  verification: { entreprise: string; siret: string | null; siretVerifie: boolean; siretVerifieLe: string | null; email: string | null; emailVerifie: boolean; emailJetable?: boolean; habilitation: string | null; complete: boolean };
   habilitations: { id: string; libelle: string }[];
   raisons: { id: string; libelle: string }[];
   motifs: { id: string; libelle: string; geste: "modifier" | "retirer" }[];

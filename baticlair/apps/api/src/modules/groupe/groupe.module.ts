@@ -42,8 +42,12 @@ import { ALERTER } from "../../platform/tokens.js";
     { provide: SuiviService, useFactory: (p: PrismaService, t: TakeoffService) => new SuiviService(p, (tenant, id) => t.reviewed(tenant, id)), inject: [PrismaService, TakeoffService] },
     {
       provide: GroupeService,
-      useFactory: (p: PrismaService, s: SiretVerifier, cfg: AppConfig) => new GroupeService(p, s, { departements: cfg.groupe.departements, admins: cfg.groupe.admins }),
-      inject: [PrismaService, SIRET_VERIFIER, CONFIG],
+      useFactory: (p: PrismaService, s: SiretVerifier, cfg: AppConfig, alerter: Alerter) => {
+        const g = new GroupeService(p, s, { departements: cfg.groupe.departements, admins: cfg.groupe.admins });
+        g.brancherAlerte((m) => alerter.alert("groupe_surveillance", m, { cle: m }));
+        return g;
+      },
+      inject: [PrismaService, SIRET_VERIFIER, CONFIG, ALERTER],
     },
     {
       // L'espace négoce autonome (Greg, 23 octobre 2026).

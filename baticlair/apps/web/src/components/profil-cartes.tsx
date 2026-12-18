@@ -16,7 +16,7 @@ import {
   ErrorNotice,
   Field,
 } from "@/components/ui";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, messageErreur } from "@/lib/api";
 import { nom, NOM_APP } from "@/lib/nom";
 import { useSession } from "@/lib/session";
 import Link from "next/link";
@@ -406,6 +406,7 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
       setSaved(false);
     };
 
+  const [numeroAValider, setNumeroAValider] = useState<string | null>(null);
   async function save() {
     setPending(true);
     setError(null);
@@ -433,7 +434,9 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
       // Ma page Mobiiz : le téléphone et le nom du profil s'y lisent ; la page publique est régénérée tout de suite.
       void rafraichirPagePublique();
     } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
+      // Un numéro validé par SMS ne change que par un code reçu sur le nouveau (Greg, 18 décembre 2026).
+      if (e instanceof ApiError && e.reason === "telephone_a_valider") setNumeroAValider(draft.phone);
+      else setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
     } finally {
       setPending(false);
     }
@@ -487,6 +490,15 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
         type="tel"
         autoComplete="tel"
       />
+      {numeroAValider ? (
+        <ValiderNouveauNumero
+          telephone={numeroAValider}
+          onValide={() => {
+            setNumeroAValider(null);
+            void save();
+          }}
+        />
+      ) : null}
       <Field
         id={ids.email}
         disabled={!charge}
@@ -544,5 +556,52 @@ export function EmailsActifs() {
       <input type="checkbox" checked={actifs} disabled={pending} onChange={(e) => void changer(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
       Recevoir les e-mails du {nom}
     </label>
+  );
+}
+
+/** Changer un numéro déjà validé (Greg, 18 décembre 2026) : un code par SMS au nouveau numéro, puis l'enregistrement. */
+function ValiderNouveauNumero({ telephone, onValide }: { telephone: string; onValide: () => void }) {
+  const [envoye, setEnvoye] = useState<{ codeDeTest?: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  async function recevoir() {
+    setErreur(null);
+    try {
+      setEnvoye(await api<{ codeDeTest?: string }>("/v1/ag/telephone/code", { method: "POST", body: { telephone } }));
+    } catch (e) {
+      setErreur(messageErreur(e));
+    }
+  }
+  async function valider() {
+    setPending(true);
+    setErreur(null);
+    try {
+      await api("/v1/ag/telephone", { method: "POST", body: { code } });
+      onValide();
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div role="region" aria-label="Valider le nouveau numéro" className="flex flex-col gap-2 rounded-2xl border border-warn bg-warn-bg p-3">
+      <p className="text-[15px] font-semibold">Ton numéro valide tes achats groupés. Pour le changer, entre le code reçu par SMS sur le nouveau numéro ({telephone}).</p>
+      {envoye ? (
+        <>
+          <input aria-label="Code reçu par SMS" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[22px] font-extrabold tracking-[0.4em]" />
+          {envoye.codeDeTest ? <p className="text-[13px] text-muted">Site de test : aucun SMS n&apos;est envoyé, le code est {envoye.codeDeTest}.</p> : null}
+          <Button pending={pending} disabled={code.length !== 6} onClick={() => void valider()}>
+            Valider le nouveau numéro
+          </Button>
+        </>
+      ) : (
+        <Button variant="secondary" onClick={() => void recevoir()}>
+          Recevoir le code
+        </Button>
+      )}
+      {erreur ? <p role="alert" className="text-[14px] font-semibold text-danger">{erreur}</p> : null}
+    </div>
   );
 }

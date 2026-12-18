@@ -1,11 +1,13 @@
 "use client";
 
+import { PHRASE_QUANTITE_INHABITUELLE } from "@baticlair/domain";
+import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { ChevronRight, Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CARTE } from "@/components/ag-v1-commun";
 import { Button } from "@/components/ui";
-import { api, messageErreur, newActionKey } from "@/lib/api";
+import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { SuiviCompact } from "@/components/ag-suivi";
 import { CASE_BESOIN_REEL, nomDArticle, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
@@ -60,6 +62,8 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
   const [saisie, setSaisie] = useState(nombre(total));
   const [etat, setEtat] = useState<{ ok: boolean; texte: string } | null>(null);
   const minuteur = useRef<number | null>(null);
+  const [inhabituelle, setInhabituelle] = useState<number | null>(null);
+  const [confirmee, setConfirmee] = useState<number | null>(null);
   // Le total change ailleurs (un chantier ajouté, une réponse du serveur) : la case suit, pendant le rendu.
   const [vu, setVu] = useState(total);
   if (vu !== total) {
@@ -86,15 +90,32 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
       }
       if (voulu === total) return;
       try {
-        onChange(await api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: voulu }, idempotencyKey: newActionKey() }));
+        onChange(await api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: voulu, ...(confirmee === voulu ? { quantiteInhabituelleConfirmee: true } : {}) }, idempotencyKey: newActionKey() }));
         setEtat({ ok: true, texte: `Enregistré : ${enUnite(voulu, ref)}.` });
+        setInhabituelle(null);
       } catch (e) {
+        // QUANTITÉ INHABITUELLE (Greg, 18 décembre 2026) : jamais un refus, une case à cocher pour confirmer.
+        if (e instanceof ApiError && e.reason === "quantite_inhabituelle") {
+          setInhabituelle(voulu);
+          return;
+        }
         setEtat({ ok: false, texte: messageErreur(e) });
         setSaisie(nombre(total));
       }
     },
-    [p, autres, total, ref, onChange],
+    [p, autres, total, ref, onChange, confirmee],
   );
+  const enregistrerConfirme = (v: number) => {
+    if (!p) return;
+    api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: v, quantiteInhabituelleConfirmee: true }, idempotencyKey: newActionKey() }).then(
+      (b) => {
+        onChange(b);
+        setInhabituelle(null);
+        setEtat({ ok: true, texte: `Enregistré : ${enUnite(v, ref)}.` });
+      },
+      (e) => setEtat({ ok: false, texte: messageErreur(e) }),
+    );
+  };
   const lu = () => Number(saisie.replace(/\s/g, "").replace(",", "."));
   const plusTard = (v: number) => {
     setSaisie(nombre(v));
@@ -138,6 +159,20 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
         <p role={etat.ok ? "status" : "alert"} className={`text-[13.5px] font-semibold ${etat.ok ? "text-ok" : "text-danger"}`}>
           {etat.texte}
         </p>
+      ) : null}
+      {inhabituelle !== null ? (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-warn bg-warn-bg px-3 py-2 text-[14.5px] font-semibold">
+          <input
+            type="checkbox"
+            onChange={(e) => {
+              if (!e.target.checked) return;
+              setConfirmee(inhabituelle);
+              window.setTimeout(() => void enregistrerConfirme(inhabituelle), 0);
+            }}
+            className="mt-0.5 size-6 shrink-0 accent-accent"
+          />
+          <span>{PHRASE_QUANTITE_INHABITUELLE} ({enUnite(inhabituelle, ref)})</span>
+        </label>
       ) : null}
     </div>
   );
@@ -248,7 +283,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
   const [projet, setProjet] = useState<{ id: string; name: string } | null>(null);
   const [trouvee, setTrouvee] = useState<LigneQuantitatifV1 | null | undefined>(undefined);
   const [reel, setReel] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [pending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const fermer = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -269,27 +304,24 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
     return () => c.abort();
   }, [projet, ref]);
 
-  async function ajouter(l: LigneQuantitatifV1, p: { id: string; name: string }) {
-    setPending(true);
+  // « Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la feuille de validation, comme pour toute publication.
+  const [aValider, setAValider] = useState<{ besoins: BesoinAValider[]; cle: string; l: LigneQuantitatifV1; p: { id: string; name: string } } | null>(null);
+  function ajouter(l: LigneQuantitatifV1, p: { id: string; name: string }) {
     setErreur(null);
-    try {
-      await api("/v1/ag/besoins", {
-        method: "POST",
-        idempotencyKey: newActionKey(),
-        body: {
-          confirmation: true,
-          cleIdempotence: `ajout-${newActionKey()}`.slice(0, 80),
-          besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: (ref.dateBesoin ?? ref.achat.dateBesoin).slice(0, 10), projectId: p.id, articleKey: l.key }],
-        },
-      });
-      // « + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. » ; l'accord suit l'unité (ardoises, mètres…).
-      const f = /s$/.test(ref.quantite.reference.pluriel) && ["ardoises", "tuiles", "pièces", "planches"].includes(ref.quantite.reference.pluriel);
-      onAjoute(`+ ${enUnite(l.quantite!.valeur, ref)} ajouté${f ? "e" : ""}${l.quantite!.valeur > 1 ? "s" : ""} (${deChantier(p.name)}). Total : ${nombre(ligne.total + l.quantite!.valeur)}.`);
-    } catch (e) {
-      setErreur(messageErreur(e));
-    } finally {
-      setPending(false);
-    }
+    setAValider({
+      cle: `ajout-${newActionKey()}`.slice(0, 80),
+      l,
+      p,
+      besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, conversionConfirmee: false, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: (ref.dateBesoin ?? ref.achat.dateBesoin).slice(0, 10), achatId: null, projectId: p.id, articleKey: l.key }],
+    });
+  }
+  function ajoute() {
+    if (!aValider) return;
+    const { l, p } = aValider;
+    setAValider(null);
+    // « + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. » ; l'accord suit l'unité (ardoises, mètres…).
+    const f = /s$/.test(ref.quantite.reference.pluriel) && ["ardoises", "tuiles", "pièces", "planches"].includes(ref.quantite.reference.pluriel);
+    onAjoute(`+ ${enUnite(l.quantite!.valeur, ref)} ajouté${f ? "e" : ""}${l.quantite!.valeur > 1 ? "s" : ""} (${deChantier(p.name)}). Total : ${nombre(ligne.total + l.quantite!.valeur)}.`);
   }
 
   const autres = (projets?.items ?? []).filter((p) => !ligne.besoins.some((b) => (b.chantiers ?? [{ projectId: b.projectId }]).some((c) => c.projectId === p.id)));
@@ -350,6 +382,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
           </div>
         )}
       </div>
+      {aValider ? <FeuilleValidation besoins={aValider.besoins} cleIdempotence={aValider.cle} onFermer={() => setAValider(null)} onCorriger={() => setAValider(null)} onPublie={ajoute} /> : null}
     </div>
   );
 }

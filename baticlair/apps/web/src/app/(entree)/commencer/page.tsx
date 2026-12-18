@@ -13,6 +13,7 @@ import { metierInscription, METIERS_INSCRIPTION, type MetierInscription } from "
 import { choisirDepartement as retenirDepartement } from "@/lib/regions/departement-choisi";
 import { PHRASE_METIER_FERME } from "../../../../../../packages/domain/src/inscription/essai";
 import { portableValide } from "../../../../../../packages/domain/src/groupe/identite-artisan";
+import { PHRASE_TELEPHONE_SMS } from "../../../../../../packages/domain/src/groupe/securite-groupe";
 import { garderInvitation, suivreInvitationGardee } from "@/lib/invitation-gardee";
 import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe } from "../../../../../../packages/domain/src/inscription/liste-attente";
 
@@ -385,7 +386,7 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
           value={telephone}
           onChange={(e) => setTelephone(e.target.value)}
           error={faute === "portable" ? "Il me faut un portable (06 ou 07)." : undefined}
-          hint="Pour que tes négoces puissent t'appeler. Jamais donné à un autre artisan."
+          hint={`Pour que tes négoces puissent t'appeler. ${PHRASE_TELEPHONE_SMS}`}
         />
         <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
           <input type="checkbox" checked={cgu} onChange={(e) => setCgu(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />

@@ -4,7 +4,10 @@ import { Module } from "@nestjs/common";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
-import { ALERTER, CONFIG, EMAIL_SENDER, PUSH_SENDER } from "../../platform/tokens.js";
+import { ALERTER, CONFIG, EMAIL_SENDER, LOGGER, PUSH_SENDER } from "../../platform/tokens.js";
+import type { AppLogger } from "../../platform/logging/logger.js";
+import { BrevoSms, JournalSms } from "../../platform/sms/sms.js";
+import { CodeSmsService } from "./application/code-sms.service.js";
 import type { PushSender } from "../../platform/push/push.port.js";
 import { AlertesGroupeService } from "./application/alertes-groupe.service.js";
 import type { Alerter } from "../../platform/alerts/alerter.js";
@@ -44,7 +47,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     },
     {
       provide: AchatsGroupesV1Service,
-      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers) => {
+      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers, codeSms: CodeSmsService) => {
         const ag = new AchatsGroupesV1Service(
           p,
           {
@@ -67,11 +70,23 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
         );
         // « Proposer un article » (Greg, 7 décembre 2026) : Greg le sait par les alertes de Mobiiz.
         ag.brancherAlerte((m) => alerter.alert("article_propose", m));
+        // SÉCURITÉ DU GROUPÉ (Greg, 18 décembre 2026) : le code SMS de chaque publication, et la surveillance de Greg.
+        ag.brancherSecurite(codeSms, (m) => alerter.alert("groupe_surveillance", m, { cle: m }));
         return ag;
       },
-      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER, ReglageMetiers],
+      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER, ReglageMetiers, CodeSmsService],
+    },
+    {
+      // Brevo quand la clé est posée (au lancement, par Greg) ; sinon rien ne part, le code va au journal.
+      provide: CodeSmsService,
+      useFactory: (p: PrismaService, c: AppConfig, l: AppLogger) => {
+        const cle = process.env.BREVO_API_KEY?.trim();
+        const production = c.env === "production" && !c.previewOriginPattern;
+        return new CodeSmsService(p, cle ? new BrevoSms(cle, l) : new JournalSms(l), { production, secret: c.authSecret, domaine: (() => { try { return new URL(c.webAppUrl).host; } catch { return null; } })() });
+      },
+      inject: [PrismaService, CONFIG, LOGGER],
     },
   ],
-  exports: [AchatsGroupesV1Service, SessionsGroupeesService],
+  exports: [AchatsGroupesV1Service, SessionsGroupeesService, CodeSmsService],
 })
 export class AchatsGroupesV1Module {}

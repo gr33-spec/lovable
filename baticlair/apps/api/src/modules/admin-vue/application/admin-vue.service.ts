@@ -33,7 +33,7 @@ interface ChiffreDuMois {
   lien: string;
 }
 export interface Probleme {
-  type: "signalement" | "paiement_refuse" | "erreur_serveur" | "negoce_a_verifier";
+  type: "signalement" | "paiement_refuse" | "erreur_serveur" | "negoce_a_verifier" | "quantite_inhabituelle";
   nombre: number;
   lien: string;
 }
@@ -148,11 +148,13 @@ export class AdminVueService {
   async accueil(): Promise<{ problemes: Probleme[] }> {
     const maintenant = this.now();
     const p = this.prisma;
-    const [signalements, echecs, erreurs, aVerifier] = await Promise.all([
+    const [signalements, echecs, erreurs, aVerifier, inhabituelles] = await Promise.all([
       p.signalement.count({ where: { statut: "nouveau" } }),
       p.abonnement.count({ where: { statut: "echec" } }),
       p.exceptionSupervision.count({ where: { statut: "ouverte", dernierLe: { gte: new Date(maintenant.getTime() - JOUR) } } }),
       p.compteNegoce.count({ where: { inscritLe: { not: null }, verification: "a_verifier" } }),
+      // Greg, 18 décembre 2026 : les quantités inhabituelles confirmées d'un groupé encore ouvert.
+      p.besoinGroupeV1.count({ where: { quantiteInhabituelleLe: { not: null }, statut: { notIn: ["retire"] }, achat: { session: { statut: "ouverte" } } } }),
     ]);
     const problemes: Probleme[] = (
       [
@@ -160,6 +162,7 @@ export class AdminVueService {
         { type: "paiement_refuse", nombre: echecs, lien: "/admin/artisans?formule=echec" },
         { type: "erreur_serveur", nombre: erreurs, lien: "/admin/supervision" },
         { type: "negoce_a_verifier", nombre: aVerifier, lien: "/admin/negoces?verifie=non" },
+        { type: "quantite_inhabituelle", nombre: inhabituelles, lien: "/admin/sessions-groupees?onglet=sessions" },
       ] as Probleme[]
     ).filter((x) => x.nombre > 0);
     return { problemes };

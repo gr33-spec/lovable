@@ -30,8 +30,8 @@ import {
  * catalogue réglé dans l'admin ; comparaison par le code, jamais un prix manquant compté pour 0.
  */
 describe("sessions d'achats groupés : réglages par défaut", () => {
-  it("gratuit, 3 jours ouvrés, 8 négoces", () => {
-    expect(REGLAGES_SESSIONS_DEFAUT).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8 });
+  it("gratuit, 3 jours ouvrés, 8 négoces, seuil inhabituel 3 000 m²", () => {
+    expect(REGLAGES_SESSIONS_DEFAUT).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000 });
   });
 });
 

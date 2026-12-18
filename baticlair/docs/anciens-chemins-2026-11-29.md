@@ -791,3 +791,9 @@ Ancien supprimé :
 - L'aide « groupe » (« Chantier signé », « Devis en attente ») de `lib/aide.ts` : retirée, remplacée dans Profil › Aide par les 4 étapes.
 - La pastille « Groupé du … » sans état sur la carte : remplacée par l'état et la prochaine étape.
 Tests : `e2e-ag-v1/achats-groupes-v1.spec.ts` (plus de repli), `sessions-groupees.spec.ts`.
+
+## 18 décembre 2026 : achats groupés, validation finale
+
+Ancien supprimé :
+- La publication directe au toucher de « Ajouter X ardoises », « Publier mes X articles » et « Ajouter depuis un autre chantier » : chacun ouvre maintenant la feuille « Tu t'apprêtes à valider » (le serveur exige le code SMS dès qu'il est actif ; toujours en production).
+Tests : `e2e-ag-v1/feuille-validation.ts` (les parcours valident la feuille), « Tu t'apprêtes à valider » (`sessions-groupees.spec.ts`), API `securite-groupe.test.ts` (sans code : refusé).

@@ -1,5 +1,6 @@
 "use client";
 
+import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { useDateSession } from "@/lib/date-session";
 import { Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -54,6 +55,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [cle] = useState(newActionKey);
+  const [aValider, setAValider] = useState<BesoinAValider[] | null>(null);
   const fermer = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     fermer.current?.focus();
@@ -84,13 +86,9 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
         setPending(false);
         return;
       }
-      const r = await api<{ besoins: BesoinV1[] }>("/v1/ag/besoins", {
-        method: "POST",
-        idempotencyKey: cle,
-        body: { confirmation: true, cleIdempotence: cle, besoins: [{ type: reference.type, attributs, quantite: q, unite: unite.code, parUnite: null, conversionConfirmee: false, reception, lieu: lieu.trim(), contraintes: null, dateBesoin, achatId: c.compatible?.id ?? null, clotureAttendue: c.session?.clotureLe ?? null }] },
-      });
-      proposerInstallation("premiere-action");
-      onAjoute(r.besoins[0]!, `Ajouté : ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}. Tu peux changer la quantité jusqu'à la clôture.`);
+      // « Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la feuille de validation (code SMS, quantité inhabituelle).
+      setAValider([{ type: reference.type, attributs, quantite: q, unite: unite.code, parUnite: null, conversionConfirmee: false, reception, lieu: lieu.trim(), contraintes: null, dateBesoin, achatId: c.compatible?.id ?? null, clotureAttendue: c.session?.clotureLe ?? null }]);
+      setPending(false);
     } catch (e) {
       setErreur(e instanceof ApiError && e.reason === "besoin_identique" ? "Tu as déjà cet article dans le groupé : change sa quantité dans « Mes besoins »." : messageErreur(e));
       setPending(false);
@@ -161,6 +159,26 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
           {qOk ? `Ajouter ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}` : "Ajouter au groupé"}
         </Button>
       </div>
+      {aValider ? (
+        <FeuilleValidation<{ besoins: BesoinV1[] }>
+          besoins={aValider}
+          cleIdempotence={cle}
+          onFermer={() => setAValider(null)}
+          onCorriger={() => {
+            setAValider(null);
+            window.setTimeout(() => {
+              const champ = document.getElementById("ag-rapide-quantite") as HTMLInputElement | null;
+              champ?.focus();
+              champ?.select();
+            }, 50);
+          }}
+          onPublie={(r) => {
+            setAValider(null);
+            proposerInstallation("premiere-action");
+            onAjoute(r.besoins[0]!, `Ajouté : ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}. Tu peux changer la quantité jusqu'à la clôture.`);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

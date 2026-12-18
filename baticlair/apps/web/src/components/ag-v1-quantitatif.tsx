@@ -1,5 +1,6 @@
 "use client";
 
+import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { AgCodePostal, codePostalDuLieu } from "@/components/ag-code-postal";
 import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { proposerInstallation } from "@/lib/installation";
-import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
+import { api, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
@@ -104,7 +105,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [dateBesoin] = useState(() => jourDans(30));
   const [compat, setCompat] = useState<Record<string, CompatibiliteV1 | "erreur">>({});
   const [coche, setCoche] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [pending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [cleIdempotence] = useState(newActionKey);
 
@@ -239,36 +240,36 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     return !!k && k !== "erreur" && (!!k.compatible || k.ouverture.possible);
   })());
 
-  async function confirmer() {
-    setPending(true);
+  // « Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la publication passe par la feuille (code SMS, quantités).
+  const [aValider, setAValider] = useState<BesoinAValider[] | null>(null);
+  function confirmer() {
     setErreur(null);
-    try {
-      const r = await api<{ besoins: { id: string }[] }>("/v1/ag/besoins", {
-        method: "POST",
-        idempotencyKey: cleIdempotence,
-        body: {
-          confirmation: true,
-          cleIdempotence,
-          besoins: choisies.map((c) => {
-            const k = compat[c.ligne.key] as CompatibiliteV1;
-            return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, reception, lieu, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe, projectId, articleKey: c.ligne.key };
-          }),
-        },
-      });
-      // Le premier article ajouté au groupé propose d'installer Mobiiz (une fois ; Greg, 9 décembre 2026).
-      proposerInstallation("premiere-action", { apresNavigation: true });
-      // UX simplifiée (Greg, 8 novembre 2026) : retour à l'onglet « Achats groupés », les besoins en tête.
-      // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées (avant : l'onglet des achats groupés).
-      if (puisChantier) {
-        router.push(`/chantiers/${encodeURIComponent(projectId)}`);
-        return;
-      }
-      router.push(`/demandes?type=groupees&ajoutes=${r.besoins.length}`);
-    } catch (e) {
-      setErreur(messageErreur(e, e instanceof ApiError && e.reason === "besoin_identique" ? { besoin_identique: "Un achat groupé identique vient de s'ouvrir : vérifie à nouveau, chaque ligne le rejoindra." } : {}));
-      if (e instanceof ApiError && e.reason === "besoin_identique") setCompat({});
-      setPending(false);
+    setAValider(
+      choisies.map((c) => {
+        const k = compat[c.ligne.key] as CompatibiliteV1;
+        return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: null, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe ?? null, projectId, articleKey: c.ligne.key };
+      }),
+    );
+  }
+  function publie(r: { besoins: { id: string }[] }) {
+    setAValider(null);
+    // Le premier article ajouté au groupé propose d'installer Mobiiz (une fois ; Greg, 9 décembre 2026).
+    proposerInstallation("premiere-action", { apresNavigation: true });
+    // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées.
+    if (puisChantier) {
+      router.push(`/chantiers/${encodeURIComponent(projectId)}`);
+      return;
     }
+    router.push(`/demandes?type=groupees&ajoutes=${r.besoins.length}`);
+  }
+  function corriger(i: number) {
+    setAValider(null);
+    window.setTimeout(() => {
+      const champ = document.getElementById(`agq-q-${i}`) as HTMLInputElement | null;
+      champ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      champ?.focus();
+      champ?.select();
+    }, 50);
   }
 
   if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
@@ -523,13 +524,14 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                   : "Coche la case pour confirmer."}
           </p>
         ) : null}
-        <Button className="w-full" pending={pending} disabled={!coche || !pret || !etat.verification.complete} onClick={() => void confirmer()}>
+        <Button className="w-full" pending={pending} disabled={!coche || !pret || !etat.verification.complete} onClick={() => confirmer()}>
           {pending ? "Publication en cours…" : plusieurs ? `Publier mes ${choisies.length} articles` : "Publier mon besoin"}
         </Button>
         <button type="button" onClick={() => setEtape("selection")} className="min-h-11 self-center text-[15px] font-semibold underline underline-offset-4">
           Revenir à la sélection
         </button>
       </div>
+      {aValider ? <FeuilleValidation<{ besoins: { id: string }[] }> besoins={aValider} cleIdempotence={cleIdempotence} onFermer={() => setAValider(null)} onCorriger={corriger} onPublie={publie} /> : null}
     </div>
   );
 }
