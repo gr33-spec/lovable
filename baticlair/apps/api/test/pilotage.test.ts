@@ -84,8 +84,9 @@ describe("le tableau de bord admin", () => {
     const b = await signUpWithCompany(ctx.app, "b@toitures.fr", "Toitures B", ["roofing"]);
     const annuel = (await b.agent.post("/v1/abonnement/payer").send({ formule: "promax" }).expect(200)).body.url;
     await b.agent.post(`/v1/abonnement/simulation/${new URL(annuel).searchParams.get("session")}`).send({ issue: "payer" }).expect(200);
-    // Des visites comptées sans cookie, une installation.
-    for (let i = 0; i < 3; i++) await request(ctx.app.getHttpServer()).post("/v1/public/visite").expect(204);
+    // Des visites comptées sans cookie (mesure d'audience maison, 18 décembre 2026 : trois visiteurs du jour), une installation.
+    for (let i = 0; i < 3; i++)
+      await request(ctx.app.getHttpServer()).post("/v1/public/visite").set("user-agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari").set("x-forwarded-for", `203.0.113.${i + 1}`).send({ chemin: "/" }).expect(204);
     await a.agent.post("/v1/me/installation").expect(204);
 
     const t = (await greg.agent.get("/v1/admin/pilotage").expect(200)).body;

@@ -82,7 +82,7 @@ describe("la vue d'ensemble de l'admin", { timeout: 120_000 }, () => {
     const r = (await g.agent.get("/v1/admin/vue/tableau?periode=28j").expect(200)).body as { periode: string; cartes: Carte[] };
     expect(r.periode).toBe("28j");
     const c = Object.fromEntries(r.cartes.map((x) => [x.cle, x]));
-    expect(r.cartes.map((x) => x.cle)).toEqual(["abonnes", "mrr", "revenus", "inscrits", "resiliations", "quantitatifs", "demandes", "groupe", "sites", "cout_ia"]);
+    expect(r.cartes.map((x) => x.cle)).toEqual(["visiteurs", "abonnes", "mrr", "revenus", "inscrits", "resiliations", "quantitatifs", "demandes", "groupe", "sites", "cout_ia"]);
     for (const x of r.cartes) expect(x.serie).toHaveLength(28);
     expect(c.abonnes).toMatchObject({ valeur: 2, avant: 1 });
     // 19,90 € au mois + 199 € ÷ 12 à l'année.
@@ -127,6 +127,7 @@ describe("la vue d'ensemble de l'admin", { timeout: 120_000 }, () => {
     const r = (await g.agent.get("/v1/admin/vue/parcours?periode=28j").expect(200)).body as { etapes: { cle: string; nombre: number }[]; autres: { cle: string; nombre: number }[] };
     // Trois vraies inscriptions (la visite ne compte pas), trois quantitatifs, aucune demande partie, un abonné.
     expect(r.etapes).toEqual([
+      { cle: "visiteurs", nombre: 0 },
       { cle: "inscrits", nombre: 3 },
       { cle: "quantitatif", nombre: 3 },
       { cle: "envoi", nombre: 0 },

@@ -1,5 +1,6 @@
 import localFont from "next/font/local";
 import "./landing.css";
+import { MesureAudience } from "@/components/mesure-audience";
 
 /**
  * Les pages publiques (sans compte). La landing « niveau studio » (Greg, 26 octobre 2026) : le titre en Bricolage Grotesque
@@ -15,5 +16,10 @@ const titre = localFont({
 });
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  return <div className={titre.variable}>{children}</div>;
+  return (
+    <div className={titre.variable}>
+      {children}
+      <MesureAudience />
+    </div>
+  );
 }

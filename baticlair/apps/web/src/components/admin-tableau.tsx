@@ -33,6 +33,7 @@ export interface CarteTableau {
 
 /** Le nom de chaque carte et la phrase qui dit ce qu'elle compte (jamais un mot technique). */
 export const CARTES: Record<string, { titre: string; phrase: string; stock?: boolean }> = {
+  visiteurs: { titre: "Visiteurs", phrase: "Les visiteurs des pages publiques de Mobiiz (accueil, tarifs, pages légales), comptés une fois par jour, sans cookie ; les sites des artisans à part." },
   abonnes: { titre: "Abonnés Pro actifs", phrase: "Les artisans qui paient leur abonnement aujourd'hui (paiement refusé compris, le temps qu'ils règlent).", stock: true },
   mrr: { titre: "Revenu mensuel récurrent", phrase: "Ce que rapportent les abonnements chaque mois, en € HT : l'abonnement à l'année compte pour un douzième.", stock: true },
   revenus: { titre: "Revenus", phrase: "Les paiements d'abonnement reçus sur la période, en € HT (factures confirmées par Stripe)." },

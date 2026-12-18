@@ -124,7 +124,7 @@ export class PilotageController {
   }
 }
 
-/** Les compteurs sans cookie (visites, installations) et la tâche horaire (alerte de coût IA). */
+/** Le compteur des installations et la tâche horaire (alerte de coût IA). */
 @Controller("v1")
 export class PilotagePublicController {
   constructor(
@@ -132,15 +132,6 @@ export class PilotagePublicController {
     @Inject(CONFIG) private readonly config: AppConfig,
     @Inject(RecapApprentissage) private readonly recap: RecapApprentissage,
   ) {}
-
-  /** Une visite de la page publique, comptée par le serveur du site : aucun cookie, aucune adresse, un nombre par jour. */
-  @Public()
-  @Throttle({ default: HOURLY(5000) })
-  @Post("public/visite")
-  @HttpCode(204)
-  async visite() {
-    await this.pilotage.compter("visite");
-  }
 
   /** L'app ouverte depuis l'écran d'accueil pour la première fois sur cet appareil. */
   @Throttle({ default: HOURLY(30) })

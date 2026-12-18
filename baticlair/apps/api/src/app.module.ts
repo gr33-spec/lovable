@@ -41,6 +41,7 @@ import { PushModule } from "./platform/push/push.module.js";
 import { PageEntrepriseModule } from "./modules/page-entreprise/page-entreprise.module.js";
 import { PagesRegionalesModule } from "./modules/pages-regionales/pages-regionales.module.js";
 import { CommunauteModule } from "./modules/communaute/communaute.module.js";
+import { AudienceModule } from "./modules/audience/audience.module.js";
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { CommunauteModule } from "./modules/communaute/communaute.module.js";
     BillingModule,
     AbonnementModule,
     HealthModule,
+    AudienceModule,
     PrivacyModule,
     QuantitatifsModule,
     PartnersModule,

@@ -89,16 +89,16 @@ function VueDEnsemble() {
         <p className="text-[15px] text-muted">Évolution comparée aux {long} d&apos;avant.</p>
       </div>
       <Section titre="L'essentiel">
-        <Grille nom="Chiffres clés" cles={["inscrits", "abonnes", "mrr", "cout_ia"]} cartes={data?.cartes} periode={periode} large />
+        <Grille nom="Chiffres clés" cles={["visiteurs", "inscrits", "abonnes", "mrr"]} cartes={data?.cartes} periode={periode} large />
       </Section>
-      <Section titre="Où ils décrochent" phrase={`Les entreprises inscrites sur les ${long}, étape par étape.`}>
+      <Section titre="Où ils décrochent" phrase={`Les visiteurs, puis les entreprises inscrites sur les ${long}, étape par étape.`}>
         <Parcours periode={periode} />
       </Section>
       <Section titre="Activité">
         <Grille nom="Chiffres de l'activité" cles={["quantitatifs", "demandes", "groupe", "sites"]} cartes={data?.cartes} periode={periode} large />
       </Section>
       <Section titre="Argent">
-        <Grille nom="Chiffres de l'argent" cles={["revenus", "resiliations"]} cartes={data?.cartes} periode={periode} />
+        <Grille nom="Chiffres de l'argent" cles={["revenus", "resiliations", "cout_ia"]} cartes={data?.cartes} periode={periode} />
       </Section>
       <Section titre="Pas encore branché" phrase="Ces chiffres n'existent pas encore dans Mobiiz : rien n'est inventé à leur place.">
         <PasEncoreBranche />
@@ -138,6 +138,7 @@ interface Etape {
   nombre: number;
 }
 const ETAPES: Record<string, string> = {
+  visiteurs: "Visiteurs du site",
   inscrits: "Inscrits",
   quantitatif: "Ont fait un quantitatif",
   envoi: "Ont demandé des prix à un négoce",
@@ -157,30 +158,32 @@ function Parcours({ periode }: { periode: Periode }) {
   const { data, error, reload } = useResource(charger);
   if (error) return <ErrorNotice error={error} onRetry={reload} />;
   if (!data) return <Skeleton card="h-56" label="Chargement du parcours…" />;
-  const total = data.etapes[0]?.nombre ?? 0;
-  if (total === 0) return <Card className="p-4 text-[16px] text-muted">Aucune inscription sur cette période.</Card>;
+  // La largeur : la part de la plus grande étape (les visiteurs, d'ordinaire) ; « À côté » : la part des inscrits.
+  const total = Math.max(0, ...data.etapes.map((e) => e.nombre));
+  const inscrits = data.etapes.find((e) => e.cle === "inscrits")?.nombre ?? 0;
+  if (total === 0) return <Card className="p-4 text-[16px] text-muted">Aucune visite ni inscription sur cette période.</Card>;
   let pire: { de: string; vers: string; perdus: number } | null = null;
   for (let i = 1; i < data.etapes.length; i++) {
     const perdus = data.etapes[i - 1]!.nombre - data.etapes[i]!.nombre;
     if (perdus > 0 && (!pire || perdus > pire.perdus)) pire = { de: data.etapes[i - 1]!.cle, vers: data.etapes[i]!.cle, perdus };
   }
-  const barre = (e: Etape, secondaire = false) => (
+  const barre = (e: Etape, secondaire = false, base = total) => (
     <li key={e.cle} className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[16px] font-semibold">{ETAPES[e.cle] ?? e.cle}</span>
         <span className="shrink-0 text-[16px] font-bold tabular-nums">
-          {e.nombre.toLocaleString("fr-FR")} <span className="text-[14px] font-semibold text-muted">· {pourcent(e.nombre, total)} %</span>
+          {e.nombre.toLocaleString("fr-FR")} <span className="text-[14px] font-semibold text-muted">· {pourcent(e.nombre, base)} %</span>
         </span>
       </div>
       <div className="h-3 overflow-hidden rounded-full bg-line" aria-hidden="true">
-        <div className={`h-full rounded-full ${secondaire ? "bg-ink/60" : "bg-accent"}`} style={{ width: `${Math.max(pourcent(e.nombre, total), e.nombre ? 2 : 0)}%` }} />
+        <div className={`h-full rounded-full ${secondaire ? "bg-ink/60" : "bg-accent"}`} style={{ width: `${Math.min(100, Math.max(pourcent(e.nombre, base), e.nombre ? 2 : 0))}%` }} />
       </div>
     </li>
   );
   return (
     <Card className="grid grid-cols-1 gap-6 p-4 sm:p-5 lg:grid-cols-2">
       <div className="flex flex-col gap-3">
-        <h3 className="text-[16px] font-extrabold">Du compte à l&apos;abonnement</h3>
+        <h3 className="text-[16px] font-extrabold">De la visite à l&apos;abonnement</h3>
         <ul className="flex flex-col gap-3">{data.etapes.map((e) => barre(e))}</ul>
         {pire ? (
           <p className="rounded-[16px] bg-ground px-3 py-2 text-[15px]">
@@ -189,8 +192,8 @@ function Parcours({ periode }: { periode: Periode }) {
         ) : null}
       </div>
       <div className="flex flex-col gap-3">
-        <h3 className="text-[16px] font-extrabold">À côté</h3>
-        <ul className="flex flex-col gap-3">{data.autres.map((e) => barre(e, true))}</ul>
+        <h3 className="text-[16px] font-extrabold">À côté, part des inscrits</h3>
+        <ul className="flex flex-col gap-3">{data.autres.map((e) => barre(e, true, inscrits))}</ul>
       </div>
     </Card>
   );
@@ -201,7 +204,6 @@ function Parcours({ periode }: { periode: Periode }) {
  * une ligne ce qu'il faudrait pour la brancher. Jamais un faux graphique ni une donnée de démonstration.
  */
 const NON_BRANCHES = [
-  { titre: "Visiteurs du site", manque: "Vercel Web Analytics choisi, pas encore activé : il est payant sur notre formule (à valider par Greg)." },
   { titre: "Publicité Meta : dépenses et résultats", manque: "Il faudrait relier le compte publicitaire Meta en lecture seule (une clé d'accès à créer par toi)." },
   { titre: "Coût par inscription", manque: "Viendra tout seul une fois la publicité Meta branchée : dépenses divisées par les inscriptions." },
   { titre: "Quantités inhabituelles", manque: "Arrivera avec le lot sécurité du groupé (au-delà du seuil de l'admin, 3 000 m² par défaut, ou plus de 3 fois le quantitatif) : ses alertes s'afficheront dans « À regarder »." },

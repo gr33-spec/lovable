@@ -165,7 +165,7 @@ test("Centre de pilotage : lisible du petit iPhone au grand écran, un toucher o
     await page.setViewportSize({ width: e.width, height: e.height });
     await page.goto("/admin");
     await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("link")).toHaveCount(4);
-    await expect(page.getByRole("region", { name: "Où ils décrochent" }).getByText(/^(Inscrits|Aucune inscription sur cette période\.)$/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Où ils décrochent" }).getByText(/^(Inscrits|Aucune visite ni inscription sur cette période\.)$/)).toBeVisible();
     const mesure = await page.evaluate(() => {
       // Seulement le contenu de la vue d'ensemble (pas l'en-tête de l'application).
       const trop = [...document.querySelectorAll("section[aria-label] *")].filter((el) => {

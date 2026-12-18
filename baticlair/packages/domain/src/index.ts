@@ -130,3 +130,4 @@ export * from "./fiche-chantier/comprendre-ia.js";
 export * from "./cerveau/cerveau.js";
 export * from "./apprentissage/regles-apprises.js";
 export * from "./temps/paris.js";
+export * from "./audience/audience.js";

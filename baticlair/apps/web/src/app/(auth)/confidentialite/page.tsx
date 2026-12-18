@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "12/12/2026";
+const VERSION = "18/12/2026";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -119,6 +119,13 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     donnees: "Ton e-mail, le métier, le département s'il est donné, la date et la version de ton accord",
     base: "Consentement (la case ou le bouton « Préviens-moi »)",
     duree: "Ton e-mail sert uniquement à te prévenir de l'ouverture. Effacé dès l'envoi de l'e-mail d'ouverture ; sans ouverture, 12 mois au plus. Désinscription en un clic, par le lien de chaque e-mail",
+  },
+  {
+    // Greg, 18 décembre 2026 : la mesure d'audience maison, à la place d'un outil tiers.
+    finalite: "La mesure d'audience des pages publiques (Mobiiz et sites des artisans)",
+    donnees: "Seulement des nombres par jour : la page, la provenance (Google, un réseau social, un lien…) et le type d'appareil (téléphone ou ordinateur). Aucun cookie, aucune adresse IP ni empreinte gardée : pour compter une seule fois un visiteur dans la journée, une empreinte chiffrée avec une clé du jour est effacée chaque nuit avec sa clé",
+    base: "Intérêt légitime (savoir si le site est vu), sans cookie ni consentement à donner",
+    duree: "Les nombres : 25 mois ; l'empreinte du jour : effacée chaque nuit",
   },
   {
     finalite: "La liste d'exclusion (« ne plus jamais être contacté »)",
@@ -236,7 +243,7 @@ export default function ConfidentialitePage() {
         <h2 className={s.h2}>Cookies</h2>
         <p className={s.p}>
           Seulement ceux qui sont nécessaires : le cookie qui te garde connecté (artisan ou négoce), et quelques réglages gardés dans ton navigateur
-          (l&apos;entreprise choisie, une aide déjà vue). Aucun cookie de publicité ni de mesure d&apos;audience, rien à accepter. Seule exception, quand elle
+          (l&apos;entreprise choisie, une aide déjà vue). Aucun cookie de publicité ni de mesure d&apos;audience, rien à accepter : la mesure d&apos;audience de Mobiiz est anonyme et sans cookie. Seule exception, quand elle
           est activée : la vérification anti-robots de Cloudflare (Turnstile) à l&apos;inscription et sur les pages négoce, qui ne dépose pas de cookie
           publicitaire. Tu peux les effacer depuis les réglages de ton navigateur ; il faudra alors te reconnecter.
         </p>
