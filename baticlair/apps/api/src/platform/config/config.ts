@@ -124,8 +124,6 @@ const envSchema = z
     INTERPRETE_IA: z.enum(["on", "off"]).default("off"),
     AI_INTERPRETE_MODEL: z.string().min(1).default("claude-haiku-5-5"),
     /** Le plafond TOTAL de l'interprète (Greg, 7 novembre 2026 : 1 $ ou 500 interprétations sur le test). */
-    INTERPRETE_IA_PLAFOND_USD: z.coerce.number().min(0).max(100).default(1),
-    INTERPRETE_IA_PLAFOND_APPELS: z.coerce.number().int().min(0).max(100_000).default(500),
     /**
      * L'assistant connecté à l'IA (Greg, 12 novembre 2026 : « Ici, je veux une IA connectée ») : la phrase dite ou écrite
      * dans l'assistant est découpée en articles par le modèle, qui pose les questions du comptoir ; le code revalide.
@@ -137,8 +135,6 @@ const envSchema = z
     AI_ASSISTANT_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
     // La fiche chantier (Greg, 29 novembre 2026 : « la compréhension prime sur quelques centimes ») : le modèle le plus capable.
     AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-opus-5-5"),
-    ASSISTANT_IA_PLAFOND_USD: z.coerce.number().min(0).max(1000).default(2),
-    ASSISTANT_IA_PLAFOND_APPELS: z.coerce.number().int().min(0).max(1_000_000).default(300),
     // Effort moyen par défaut (Greg, 8 décembre 2026), avec Sonnet 5.5 : avant, « high ».
     AI_EXTRACTION_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
     /**
@@ -526,13 +522,11 @@ export interface AppConfig {
     /** Lot 7 : l'interprétation IA des réponses libres (éteinte par défaut) et son modèle. */
     interprete: boolean;
     interpreteModel: string;
-    interpretePlafond: { microUsd: number; appels: number };
     /** L'assistant connecté à l'IA (éteint par défaut), son modèle et son plafond total. */
     assistant: boolean;
     assistantModel: string;
     /** La compréhension des phrases de l'artisan en modifications de la fiche chantier (allumée avec l'assistant). */
     comprehensionModel: string;
-    assistantPlafond: { microUsd: number; appels: number };
     effort: "low" | "medium" | "high" | "xhigh" | "max";
     /** `minimale` : la lecture s'écrit sans réflexion préalable du modèle (`AI_EXTRACTION_REFLEXION`). */
     reflexion: "auto" | "minimale";
@@ -739,11 +733,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       quantitatifModel: e.AI_QUANTITATIF_MODEL,
       interprete: e.INTERPRETE_IA === "on",
       interpreteModel: e.AI_INTERPRETE_MODEL,
-      interpretePlafond: { microUsd: Math.round(e.INTERPRETE_IA_PLAFOND_USD * 1_000_000), appels: e.INTERPRETE_IA_PLAFOND_APPELS },
       assistant: e.ASSISTANT_IA === "on",
       assistantModel: e.AI_ASSISTANT_MODEL,
       comprehensionModel: e.AI_COMPREHENSION_MODEL,
-      assistantPlafond: { microUsd: Math.round(e.ASSISTANT_IA_PLAFOND_USD * 1_000_000), appels: e.ASSISTANT_IA_PLAFOND_APPELS },
       effort: e.AI_EXTRACTION_EFFORT,
       reflexion: e.AI_EXTRACTION_REFLEXION,
       lectureEtReperageEnsemble: e.LECTURE_ET_REPERAGE_ENSEMBLE === "on",

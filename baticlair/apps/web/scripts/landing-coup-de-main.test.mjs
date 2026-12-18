@@ -34,15 +34,16 @@ test("la landing : le titre, la deuxième promesse, le coup de main mot pour mot
 
 // RÈGLE CHANGÉE (Greg, 12, 16 et 27 novembre 2026) : avant, « Importer un document », « Saisir ma liste », « Décrire mon
 // chantier » (31 octobre) → « Nouveau quantitatif » ouvre trois cartes, « Je saisis ma liste », « Mobiiz m'aide », « À la
-// voix » (`ChoixCreation`, par `PorteCreation`). Le test suit l'écran en place ; l'écran n'a pas changé ici.
+// voix » ; RÈGLE CHANGÉE (Greg, 13 décembre 2026) → « Déposer mon devis », « À la voix », « Je saisis ma liste », dans
+// cet ordre (`ChoixCreation`, par `PorteCreation`). Le test suit l'écran en place ; l'écran n'a pas changé ici.
 test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", () => {
   const page = sansCommentaires(lire("app/(app)/chantiers/nouveau/page.tsx"));
   assert.ok(page.includes("<PorteCreation"));
   const choix = sansCommentaires(lire("components/choix-creation.tsx"));
-  const ordre = ['titre="Je saisis ma liste"', `titre="Mobiiz m'aide"`, 'titre="À la voix"'].map((t) => choix.indexOf(t));
+  const ordre = ['titre="Déposer mon devis"', 'titre="À la voix"', 'titre="Je saisis ma liste"'].map((t) => choix.indexOf(t));
   assert.ok(ordre.every((i) => i > 0), JSON.stringify(ordre));
   assert.deepEqual([...ordre].sort((a, b) => a - b), ordre);
-  for (const t of ["À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout.", "Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer."]) assert.ok(choix.includes(t), t);
+  for (const t of ["PDF ou photo de ton devis.", "Je décris mon chantier en parlant.", "Je choisis mes matériaux moi-même."]) assert.ok(choix.includes(t), t);
   // Ce que voit l'artisan : jamais « IA », « automatique », « précis », « exact » (les commentaires sont retirés).
   assert.doesNotMatch(choix.replace(/^import .*$/gm, ""), INTERDITS);
   const tarifs = sansCommentaires(lire("app/(public)/tarifs/page.tsx"));

@@ -1,7 +1,7 @@
 import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { Module } from "@nestjs/common";
-import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT, debutDuJourAParis } from "@baticlair/domain";
+import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -30,15 +30,18 @@ export const TACHE_INTERPRETATION = "interpretation_reponses";
 const CREDIT_EPUISE = /credit|balance|billing|quota|402/i;
 
 /**
- * Le budget, compté dans le journal des appels IA (`ai_execution`, tâche `interpretation_reponses`) : nombre d'appels et
- * coût cumulés, toutes entreprises, depuis le début. Un crédit épuisé chez le fournisseur coupe l'interprète jusqu'au
- * redémarrage et le signale à l'admin (file d'exceptions) ; rien n'est jamais acheté ni rechargé.
+ * LE BUDGET D'UN APPEL IA : LE BUDGET DU JOUR, ET RIEN D'AUTRE (audit du 18 décembre 2026, paquet 1, point 3). RÈGLE
+ * CHANGÉE : avant, chaque tâche avait en plus son plafond caché (2 $ et 300 appels par jour pour l'assistant, la
+ * compréhension et le cerveau ; 1 $ et 500 appels DEPUIS TOUJOURS pour l'interprète ; 1 $ et 200 appels pour « Pose ta
+ * question ») → seul compte le budget global du jour (`VeilleBudgetIa`, 20 € par défaut, réglable dans Admin › Réglages,
+ * alerte à 80 %), lu AVANT l'appel avec son coût probable. Un crédit épuisé chez le fournisseur coupe la tâche jusqu'au
+ * redémarrage et le signale à l'admin ; rien n'est jamais acheté ni rechargé.
  */
 export function budgetInterpretation(
   prisma: PrismaService,
   recorder: AiUsageRecorder,
-  plafond: { microUsd: number; appels: number },
-  /** La tâche comptée (son propre plafond), son prompt et le nom dit à l'admin : l'interprète par défaut. */
+  jour: VeilleBudgetIa,
+  /** La tâche comptée, son prompt et le nom dit à l'admin : l'interprète par défaut. */
   tache: { nom: string; prompt: { id: string; version: number }; modele: string; cle: string; titre: string } = {
     nom: TACHE_INTERPRETATION,
     prompt: INTERPRETATION_PROMPT,
@@ -46,29 +49,17 @@ export function budgetInterpretation(
     cle: "credit-ia-interprete",
     titre: "Crédit IA indisponible : l'interprète des réponses libres est coupé",
   },
-  /**
-   * Greg, 14 novembre 2026 (« Respecte BUDGET_IA_JOUR ») : le plafond se compte AU JOUR (UTC), et tous les appels IA du jour,
-   * toutes tâches confondues, ne dépassent pas `BUDGET_IA_JOUR`. RÈGLE CHANGÉE pour l'assistant : avant, 300 appels et
-   * 2 $ cumulés depuis toujours (l'assistant se serait coupé pour de bon).
-   */
-  jour?: VeilleBudgetIa,
 ): BudgetInterpretation {
   let creditEpuise = false;
   return {
     async autorise() {
       // Accès démo (Greg, 7 novembre 2026) : un visiteur fictif ne consomme jamais d'IA ; le code seul répond.
       if (creditEpuise || estRequeteDemo()) return false;
-      if (jour) {
-        // Greg, 8 décembre 2026 : le jour de Paris ; alerte à 80 %, puis au dépassement ; au-delà, le code seul jusqu'à minuit.
-        if (!(await jour.autorise(tache.nom))) return false;
-        const tacheDuJour = await prisma.aiExecution.aggregate({ where: { task: tache.nom, createdAt: { gte: debutDuJourAParis() } }, _count: { _all: true }, _sum: { costMicroUsd: true } });
-        return tacheDuJour._count._all < plafond.appels && Number(tacheDuJour._sum.costMicroUsd ?? 0) < plafond.microUsd;
-      }
-      const agg = await prisma.aiExecution.aggregate({ where: { task: tache.nom }, _count: { _all: true }, _sum: { costMicroUsd: true } });
-      return agg._count._all < plafond.appels && Number(agg._sum.costMicroUsd ?? 0) < plafond.microUsd;
+      // Greg, 8 décembre 2026 : le jour de Paris ; alerte à 80 %, puis au dépassement ; au-delà, le code seul jusqu'à minuit.
+      return jour.autorise(tache.nom);
     },
     async enregistrer({ companyId, userId, attempt, provider }) {
-      jour?.oublier();
+      jour.oublier();
       const statut = !attempt ? "provider_error" : attempt.status === "success" ? "success" : attempt.status === "timeout" ? "timeout" : attempt.status === "invalid_output" ? "invalid_output" : attempt.status === "refused" ? "refused" : "provider_error";
       await recorder.record({
         companyId,
@@ -101,19 +92,19 @@ export function budgetInterpretation(
   providers: [
     {
       provide: InterpretationService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder) => {
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, veille: VeilleBudgetIa) => {
         if (!config.ai.interprete) return new InterpretationService(null);
         const ia = fabriqueIa(config);
         const interpreteur = ia ? new IaInterpreteur(ia, config.ai.interpreteModel) : config.ai.provider === "fake" ? new FakeInterpreteur() : null;
         return new InterpretationService(
           interpreteur,
           (e) => logger.info({ interpretation: e }, "interprétation IA d'une réponse libre"),
-          budgetInterpretation(prisma, recorder, config.ai.interpretePlafond),
+          budgetInterpretation(prisma, recorder, veille),
           // Lot 6 : une réponse du modèle refusée par la validation du serveur (le texte de l'artisan n'est pas recopié).
           (e) => signalerException(prisma, { type: "resultat_ia_incoherent", cle: `interpretation:${e.companyId}:${new Date().toISOString().slice(0, 13)}`, titre: "Interprète IA : réponse refusée par la validation du serveur", detail: `${e.refusees} valeur(s) refusée(s) sur ${e.questions} question(s) ; la question est reposée à l'artisan.`, companyId: e.companyId }),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, VeilleBudgetIa],
     },
     {
       // L'assistant connecté à l'IA (Greg, 12 novembre 2026) : allumé par défaut depuis le 7 décembre 2026 (`ASSISTANT_IA`), interrupteur d'urgence dans l'admin, plafonné, journalisé.
@@ -124,13 +115,13 @@ export function budgetInterpretation(
         return new AssistantIaService(
           decoupeur,
           (e) => logger.info({ assistantIa: e }, "assistant IA : une description découpée"),
-          budgetInterpretation(prisma, recorder, config.ai.assistantPlafond, {
+          budgetInterpretation(prisma, recorder, veille, {
             nom: TACHE_ASSISTANT,
             prompt: ASSISTANT_IA_PROMPT,
             modele: config.ai.assistantModel,
             cle: "credit-ia-assistant",
             titre: "Crédit IA indisponible : l'assistant connecté à l'IA est coupé",
-          }, veille),
+          }),
           // Greg, 15 novembre 2026 : analyses offertes prises, plafond de l'abonné atteint ou e-mail non vérifié : le code seul.
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
@@ -148,13 +139,13 @@ export function budgetInterpretation(
         return new ComprehensionService(
           comprehenseur,
           (e) => logger.info({ comprehension: e }, "fiche chantier : une phrase comprise"),
-          budgetInterpretation(prisma, recorder, config.ai.assistantPlafond, {
+          budgetInterpretation(prisma, recorder, veille, {
             nom: TACHE_COMPREHENSION,
             prompt: COMPREHENSION_PROMPT,
             modele: config.ai.comprehensionModel,
             cle: "credit-ia-comprehension",
             titre: "Crédit IA indisponible : la conversation sur la liste comprend sans l'IA",
-          }, veille),
+          }),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
@@ -172,13 +163,13 @@ export function budgetInterpretation(
         return new CerveauService(
           modele,
           (e) => logger.info({ cerveau: e }, "cerveau : un tour"),
-          budgetInterpretation(prisma, recorder, config.ai.assistantPlafond, {
+          budgetInterpretation(prisma, recorder, veille, {
             nom: TACHE_CERVEAU,
             prompt: CERVEAU_PROMPT,
             modele: config.ai.comprehensionModel,
             cle: "credit-ia-cerveau",
             titre: "Crédit IA indisponible : la conversation du quantitatif répond sans l'IA",
-          }, veille),
+          }),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );

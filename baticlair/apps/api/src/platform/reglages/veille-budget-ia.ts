@@ -22,10 +22,16 @@ export class VeilleBudgetIa {
   constructor(
     private readonly prisma: PrismaService,
     private readonly alerter: Pick<Alerter, "alert"> | null,
-    private readonly budgetEur: number,
+    /** Le budget du jour en euros : un nombre, ou la lecture du réglage de l'admin (`ReglagePlafondsIa.budgetJour`). */
+    private readonly budget: number | (() => Promise<number>),
     private readonly usdToEur: number,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /** Le budget en service (réglé dans l'admin, sinon `BUDGET_IA_JOUR`). */
+  async budgetEur(): Promise<number> {
+    return typeof this.budget === "number" ? this.budget : this.budget();
+  }
 
   /** Les euros dépensés depuis minuit (Paris). */
   async depenseDuJour(): Promise<number> {
@@ -44,10 +50,10 @@ export class VeilleBudgetIa {
    * dans le budget. Avant : seule la dépense déjà faite comptait, et le dernier appel pouvait faire déborder.
    */
   async autorise(tache?: string): Promise<boolean> {
-    const eur = await this.depenseDuJour();
-    await this.prevenir(eur).catch(() => undefined);
-    if (eur >= this.budgetEur) return false;
-    return tache ? eur + (await this.estimation(tache)) <= this.budgetEur : true;
+    const [eur, budget] = await Promise.all([this.depenseDuJour(), this.budgetEur()]);
+    await this.prevenir(eur, budget).catch(() => undefined);
+    if (eur >= budget) return false;
+    return tache ? eur + (await this.estimation(tache)) <= budget : true;
   }
 
   /**
@@ -66,9 +72,9 @@ export class VeilleBudgetIa {
     this.cache = null;
   }
 
-  private async prevenir(eur: number): Promise<void> {
-    if (!this.alerter || this.budgetEur <= 0) return;
-    const palier = eur >= this.budgetEur ? "depasse" : eur >= this.budgetEur * 0.8 ? "quatre_vingts" : null;
+  private async prevenir(eur: number, budget: number): Promise<void> {
+    if (!this.alerter || budget <= 0) return;
+    const palier = eur >= budget ? "depasse" : eur >= budget * 0.8 ? "quatre_vingts" : null;
     if (!palier) return;
     const jour = jourAParis(this.now());
     const p = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE } });
@@ -81,8 +87,8 @@ export class VeilleBudgetIa {
     this.alerter.alert(
       "conso_ia",
       palier === "depasse"
-        ? `Budget IA du jour atteint : ${euros(eur)} dépensés sur ${euros(this.budgetEur)}. L'assistant répond sans l'IA jusqu'à minuit (heure de Paris), avec le filet habituel.`
-        : `80 % du budget IA du jour : ${euros(eur)} dépensés sur ${euros(this.budgetEur)}.`,
+        ? `Budget IA du jour atteint : ${euros(eur)} dépensés sur ${euros(budget)}. L'assistant répond sans l'IA jusqu'à minuit (heure de Paris), avec le filet habituel.`
+        : `80 % du budget IA du jour : ${euros(eur)} dépensés sur ${euros(budget)}.`,
     );
   }
 }

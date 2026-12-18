@@ -12,7 +12,7 @@ const DICTEE = "J'aurais besoin de 52 m² d'ardoise 32 22 premier choix d'Espagn
 const dit = (...t: string[]) => ({ echanges: t.map((texte, i) => ({ de: i % 2 === 0 ? "artisan" : "assistant", texte })) });
 
 let ctx: TestContext | null = null;
-const avant = { ASSISTANT_IA: process.env.ASSISTANT_IA, ASSISTANT_IA_PLAFOND_APPELS: process.env.ASSISTANT_IA_PLAFOND_APPELS };
+const avant = { ASSISTANT_IA: process.env.ASSISTANT_IA };
 afterEach(async () => {
   await ctx?.app.close();
   ctx = null;
@@ -99,11 +99,12 @@ describe("l'assistant connecté à l'IA", () => {
     expect(r.message).toMatch(/Je n'ai pas tout retenu/);
   });
 
-  it("au-delà du plafond : plus aucun appel, le code seul répond", async () => {
-    process.env.ASSISTANT_IA_PLAFOND_APPELS = "1";
+  it("le budget du jour, et lui seul (audit du 18 décembre 2026) : réglé à 0 dans l'admin, plus aucun appel, le code seul répond", async () => {
     const agent = await artisan("on");
     expect((await agent.post("/v1/assistant/description").send(dit(DICTEE)).expect(200)).body.ia).toBe(true);
+    await ctx!.prisma.parametreGroupe.upsert({ where: { cle: "ia:budget_jour" }, create: { cle: "ia:budget_jour", valeur: { eur: 0 } }, update: { valeur: { eur: 0 } } });
     expect((await agent.post("/v1/assistant/description").send(dit(DICTEE)).expect(200)).body.ia).toBe(false);
+    await ctx!.prisma.parametreGroupe.delete({ where: { cle: "ia:budget_jour" } });
     expect(await appels()).toBe(1);
   });
 

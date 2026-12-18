@@ -14,7 +14,7 @@ const QUESTIONS = [
 const TEXTE = "pour la descente on part sur du métal gris pas le plastique, le tuyau fait 80, et les tuiles rouge vieilli";
 
 let ctx: TestContext | null = null;
-const avant = { INTERPRETE_IA: process.env.INTERPRETE_IA, INTERPRETE_IA_PLAFOND_APPELS: process.env.INTERPRETE_IA_PLAFOND_APPELS };
+const avant = { INTERPRETE_IA: process.env.INTERPRETE_IA, };
 afterEach(async () => {
   await ctx?.app.close();
   ctx = null;
@@ -56,12 +56,13 @@ describe("l'interprétation IA des réponses libres", () => {
     expect((await agent.post("/v1/assistant/interpretation").send({ questions: QUESTIONS, texte: "x".repeat(2001) })).status).toBe(400);
   });
 
-  it("le plafond (Greg, 7 novembre : 1 $ ou 500 interprétations) : chaque appel est journalisé ; au-delà, le code seul répond", async () => {
-    process.env.INTERPRETE_IA_PLAFOND_APPELS = "2";
+  it("le budget du jour, et lui seul (audit du 18 décembre 2026 : plus de plafond caché par tâche) : chaque appel est journalisé ; budget réglé à 0 dans l'admin, le code seul répond", async () => {
     const agent = await artisan("on");
+    // Avant : 500 interprétations au plus depuis toujours. Le plafond caché n'existe plus : seul le budget du jour compte.
     for (let i = 0; i < 2; i++) expect((await agent.post("/v1/assistant/interpretation").send({ questions: QUESTIONS, texte: TEXTE }).expect(200)).body.ia).toBe(true);
-    // Le troisième dépasse le plafond : aucun appel, la lecture du code.
+    await ctx!.prisma.parametreGroupe.upsert({ where: { cle: "ia:budget_jour" }, create: { cle: "ia:budget_jour", valeur: { eur: 0 } }, update: { valeur: { eur: 0 } } });
     expect((await agent.post("/v1/assistant/interpretation").send({ questions: QUESTIONS, texte: TEXTE }).expect(200)).body.ia).toBe(false);
+    await ctx!.prisma.parametreGroupe.delete({ where: { cle: "ia:budget_jour" } });
     const journal = await ctx!.prisma.aiExecution.findMany({ where: { task: "interpretation_reponses" } });
     expect(journal).toHaveLength(2);
     expect(journal.every((j) => j.status === "success" && j.costMicroUsd > 0n)).toBe(true);

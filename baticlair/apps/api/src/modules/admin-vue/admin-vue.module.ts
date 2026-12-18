@@ -1,3 +1,4 @@
+import { ReglagePlafondsIa } from "../../platform/reglages/reglage-plafonds-ia.js";
 import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { AbonnementModule } from "../abonnement/index.js";
@@ -26,8 +27,8 @@ import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.c
     { provide: SupportArtisanService, useFactory: (p: PrismaService, auth: Auth, c: AppConfig) => new SupportArtisanService(p, auth, c), inject: [PrismaService, AUTH, CONFIG] },
     {
       provide: TableauDeBordService,
-      useFactory: (p: PrismaService, c: AppConfig) => new TableauDeBordService(p, c.groupe.negocie.budgetIaJourEur, Number(c.aiCost.usdToEur)),
-      inject: [PrismaService, CONFIG],
+      useFactory: (p: PrismaService, c: AppConfig, r: ReglagePlafondsIa) => new TableauDeBordService(p, () => r.budgetJour(), Number(c.aiCost.usdToEur)),
+      inject: [PrismaService, CONFIG, ReglagePlafondsIa],
     },
     {
       provide: QuestionAdminService,
@@ -37,7 +38,7 @@ import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.c
         const ia = fabriqueIa(config);
         const lecteur = ia ? ia({ model: config.ai.assistantModel, effort: "low" }) : null;
         const budget = lecteur
-          ? budgetInterpretation(p, recorder, { appels: 200, microUsd: 1_000_000 }, { nom: TACHE_QUESTION_ADMIN, prompt: QUESTION_ADMIN_PROMPT, modele: config.ai.assistantModel, cle: "credit-ia-admin", titre: "Crédit IA indisponible : « Pose ta question » répond sans l'IA" }, veille)
+          ? budgetInterpretation(p, recorder, veille, { nom: TACHE_QUESTION_ADMIN, prompt: QUESTION_ADMIN_PROMPT, modele: config.ai.assistantModel, cle: "credit-ia-admin", titre: "Crédit IA indisponible : « Pose ta question » répond sans l'IA" })
           : null;
         return new QuestionAdminService(vue, p, lecteur, budget, interrupteur);
       },

@@ -83,6 +83,7 @@ function Reglages() {
       <ReglageAssistantIa />
       <ReglageMetiers />
       <ReglageMissions />
+      <ReglageBudgetIaJour />
       <ReglagePlafonds />
     </>
   );
@@ -415,6 +416,64 @@ function ReglagePlafonds() {
         </form>
       )}
       {message && !valeurs ? <p role="alert" className="text-[15px] font-semibold text-danger">{message.texte}</p> : null}
+    </Card>
+  );
+}
+
+/**
+ * LE BUDGET IA DU JOUR (audit du 18 décembre 2026, paquet 1, point 3) : toutes les dépenses IA du jour (heure de Paris),
+ * 20 € au départ ; un e-mail à 80 %, un autre au dépassement ; au-delà, l'assistant répond sans l'IA jusqu'à minuit.
+ * Appliqué en 30 secondes au plus, sans redéploiement.
+ */
+function ReglageBudgetIaJour() {
+  const charger = useCallback((signal: AbortSignal) => api<{ eur: number; source: "admin" | "defaut" }>("/v1/admin/vue/reglages/budget-ia-jour", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [saisie, setSaisie] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const valeur = saisie ?? (data ? String(data.eur).replace(".", ",") : null);
+  const nombre = (v: string) => Number(v.trim().replace(",", "."));
+  const change = saisie !== null && !!data && nombre(saisie) !== data.eur;
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault();
+    if (occupe || valeur === null) return;
+    const eur = nombre(valeur);
+    if (!Number.isFinite(eur) || eur < 0 || eur > 500) {
+      setMessage({ ok: false, texte: "Écris un montant en euros, entre 0 et 500." });
+      return;
+    }
+    if (!window.confirm(`Changer le budget IA du jour à ${eur.toLocaleString("fr-FR")} € ? Il s'applique tout de suite à toute l'application.`)) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await api("/v1/admin/vue/reglages/budget-ia-jour", { method: "POST", body: { eur } });
+      setMessage({ ok: true, texte: "Enregistré : le nouveau budget s'applique tout de suite." });
+      setSaisie(null);
+      reload();
+    } catch (x) {
+      setMessage({ ok: false, texte: `Rien n'est changé : ${messageErreur(x)}` });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>Budget IA du jour</SectionTitle>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : valeur === null ? <Spinner /> : (
+        <form onSubmit={(e) => void enregistrer(e)} className="flex flex-col gap-3">
+          <p className="text-[15px] text-muted">
+            Ce que toute l&apos;IA de Mobiiz peut coûter par jour (heure de Paris), tous comptes confondus. Tu reçois un e-mail à 80 %, puis un autre s&apos;il est atteint ; au-delà, Mobiiz répond sans l&apos;IA jusqu&apos;à minuit.
+            {data?.source === "defaut" ? " C'est la valeur de départ." : ""}
+          </p>
+          <label className="flex flex-col gap-1 text-[15px] font-semibold">
+            Budget (€ par jour)
+            <input inputMode="decimal" required value={valeur} onChange={(e) => setSaisie(e.target.value)} className={INPUT} />
+          </label>
+          <BarreEnregistrer type="submit" change={change} pending={occupe} message={message}>
+            Enregistrer le budget
+          </BarreEnregistrer>
+        </form>
+      )}
     </Card>
   );
 }

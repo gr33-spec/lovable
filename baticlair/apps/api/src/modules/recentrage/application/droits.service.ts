@@ -1,5 +1,5 @@
-import { departement as departementConnu, iaOuvertePour, METIERS_INSCRIPTION_OUVERTS, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, PLAFOND_IA_EUR_DEFAUT, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
-import { CLE_PLAFONDS_IA } from "../../../platform/reglages/reglage-plafonds-ia.js";
+import { departement as departementConnu, iaOuvertePour, METIERS_INSCRIPTION_OUVERTS, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
+import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
@@ -161,12 +161,9 @@ export class DroitsService {
     return this.prisma.aiExecution.count({ where: { companyId, task: { in: ["lecture_liste", "aide_ecriture_page"] }, status: "success" } });
   }
 
-  /** Les plafonds cachés (euros par mois d'abonnement) : ceux réglés dans l'admin, sinon 5 € et 20 €. */
-  async plafonds(): Promise<Record<FormulePayante, number>> {
-    const garde = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE_PLAFONDS_IA } });
-    const v = (garde?.valeur ?? {}) as Partial<Record<FormulePayante, unknown>>;
-    const ok = (x: unknown, defaut: number) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : defaut);
-    return { pro: ok(v.pro, PLAFOND_IA_EUR_DEFAUT.pro), promax: ok(v.promax, PLAFOND_IA_EUR_DEFAUT.promax) };
+  /** Les plafonds des abonnés (euros par mois d'abonnement) : UNE source, le réglage de l'admin (`ReglagePlafondsIa`). */
+  plafonds(): Promise<Record<FormulePayante, number>> {
+    return new ReglagePlafondsIa(this.prisma).plafonds();
   }
 
   /** L'alerte par e-mail à l'admin (branchée par le module) ; sans branchement, seule la file d'exceptions est écrite. */

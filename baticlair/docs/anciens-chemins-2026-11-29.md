@@ -797,3 +797,12 @@ Tests : `e2e-ag-v1/achats-groupes-v1.spec.ts` (plus de repli), `sessions-groupee
 Ancien supprimé :
 - La publication directe au toucher de « Ajouter X ardoises », « Publier mes X articles » et « Ajouter depuis un autre chantier » : chacun ouvre maintenant la feuille « Tu t'apprêtes à valider » (le serveur exige le code SMS dès qu'il est actif ; toujours en production).
 Tests : `e2e-ag-v1/feuille-validation.ts` (les parcours valident la feuille), « Tu t'apprêtes à valider » (`sessions-groupees.spec.ts`), API `securite-groupe.test.ts` (sans code : refusé).
+
+## 18 décembre 2026 : audit, paquet 1 (sécurité technique)
+
+Ancien supprimé :
+- Les plafonds IA cachés par tâche : `ASSISTANT_IA_PLAFOND_USD` (2 $ par jour) et `ASSISTANT_IA_PLAFOND_APPELS` (300) pour l'assistant, la compréhension et le cerveau ; `INTERPRETE_IA_PLAFOND_USD` (1 $) et `INTERPRETE_IA_PLAFOND_APPELS` (500) depuis toujours pour l'interprète ; 1 $ et 200 appels pour « Pose ta question ». Seul reste le budget du jour (20 €, Admin › Réglages, alerte à 80 %).
+- Le second calcul des plafonds des abonnés (`DroitsService.plafonds` lisait la base lui-même) : il lit `ReglagePlafondsIa`.
+- Le détail technique public de `GET /v1/health` (base, origines, nom de la variable de la clé IA, alertes, tous les réglages) : un visiteur ne lit que l'état, l'e-mail et Missions ; le détail est sur `GET /v1/admin/sante`.
+- Une route `/v1/admin/…` ouverte faute de vérification dans son contrôleur (« envoyer les alertes du groupé maintenant ») : le garde de session réserve tout `/v1/admin/…` à l'admin avec double authentification.
+Tests : API `routes-admin-reservees` (chaque route d'admin refusée à un artisan, santé en deux niveaux, budget du jour), `interpretation-ia`, `assistant-ia`, `identity`, `securite`.

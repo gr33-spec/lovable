@@ -161,6 +161,7 @@ export class SessionsAdminController {
   @Post("alertes/maintenant")
   @HttpCode(200)
   async alertesMaintenant(@CurrentUser() u: AuthenticatedUser) {
+    await this.pilotage.exiger(u);
     await this.pilotage.journal(u, "ags_alertes_maintenant", "alertes");
     return this.sessions.alertesMaintenant(this.production);
   }

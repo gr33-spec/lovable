@@ -433,7 +433,7 @@ export function AccueilMaquette() {
         <div className="flex flex-col gap-5 lg:row-span-2">
           <ZoneQuantitatif
             photo={photoDuQuantitatif()}
-            analyses={features.ai && ia}
+            analyses={!!features.ai && ia}
             ia={ia}
           />
           {/* Greg, 6 décembre 2026 : un quantitatif pas terminé, juste sous « Nouveau quantitatif ». */}

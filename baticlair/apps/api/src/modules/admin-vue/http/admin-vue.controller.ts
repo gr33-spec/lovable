@@ -33,6 +33,8 @@ const missionsBody = z.object({ actif: z.boolean() });
 const metiersBody = z.object({ ouverts: z.union([z.literal("tous"), z.array(z.enum(METIERS_CATALOGUE)).min(1)]) });
 /** Les plafonds cachés, en euros par mois d'abonnement : de 0 (tout refuser) à 500 €, au centime. */
 const euros = z.number().min(0).max(500).multipleOf(0.01);
+/** Le budget IA du jour : de 0 (aucune IA) à 500 € par jour, au centime. */
+const budgetJourBody = z.object({ eur: euros });
 const plafondsBody = z.object({ pro: euros, promax: euros }).refine((p) => p.promax >= p.pro, { message: "Le plafond de Pro Max ne peut pas être plus bas que celui de Pro." });
 const alerteBody = z.object({ adresse: z.string().trim().email().max(200) });
 const periodeQuery = z.object({ periode: z.enum(PERIODES).default("28j") });
@@ -328,6 +330,23 @@ export class AdminVueController {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "plafonds_ia_regles", `Pro ${b.pro} €, Pro Max ${b.promax} €`);
     return this.plafonds.regler(b);
+  }
+
+  /** Le budget IA du jour, toutes dépenses confondues (audit du 18 décembre 2026) : 20 € par défaut, alerte à 80 %. */
+  @Get("reglages/budget-ia-jour")
+  async etatBudgetIaJour(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    return this.plafonds.etatBudgetJour();
+  }
+
+  /** Régler le budget du jour : appliqué tout de suite (au plus 30 secondes), sans redéploiement. Noté au journal. */
+  @Throttle({ default: HOURLY(30) })
+  @Post("reglages/budget-ia-jour")
+  @HttpCode(200)
+  async reglerBudgetIaJour(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(budgetJourBody)) b: z.infer<typeof budgetJourBody>) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, "budget_ia_jour_regle", `${b.eur} €`);
+    return this.plafonds.reglerBudgetJour(b.eur);
   }
 
   /**

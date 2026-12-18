@@ -25,10 +25,10 @@ describe("sécurité : origines, tâches internes, liens", { timeout: 30_000 }, 
       const inconnue = await anon.get("/v1/health").set("Origin", "https://pirate.example");
       expect(inconnue.status).toBe(200);
       expect(inconnue.headers["access-control-allow-origin"]).toBeUndefined();
-      expect(inconnue.body.origine).toMatchObject({ demande: "https://pirate.example", acceptee: false });
+      // Le détail des origines n'est plus public (audit du 18 décembre 2026) : admin seul, `GET /v1/admin/sante`.
+      expect(inconnue.body.origine).toBeUndefined();
       const connue = await anon.get("/v1/health").set("Origin", "http://localhost:3000");
       expect(connue.headers["access-control-allow-origin"]).toBe("http://localhost:3000");
-      expect(connue.body.origine.acceptee).toBe(true);
     });
 
     it("les tâches internes ferment sans le secret, et avec un mauvais secret", async () => {
@@ -68,7 +68,6 @@ describe("sécurité : origines, tâches internes, liens", { timeout: 30_000 }, 
       expect(ok.headers["access-control-allow-origin"]).toBe("https://baticlair-git-claude-xyz-gr33-spec.vercel.app");
       const autreCompte = await anon.get("/v1/health").set("Origin", "https://baticlair-git-claude-xyz-autre.vercel.app");
       expect(autreCompte.headers["access-control-allow-origin"]).toBeUndefined();
-      expect(autreCompte.body.origine.acceptee).toBe(false);
       const pirate = await anon.get("/v1/health").set("Origin", "https://gr33-spec.vercel.app.pirate.example");
       expect(pirate.headers["access-control-allow-origin"]).toBeUndefined();
     });

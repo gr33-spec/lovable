@@ -6,7 +6,9 @@ import { fromNodeHeaders } from "better-auth/node";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
 import { enrichRequestContext } from "../../../platform/logging/request-context.js";
-import { AUTH } from "../../../platform/tokens.js";
+import { AUTH, CONFIG } from "../../../platform/tokens.js";
+import type { AppConfig } from "../../../platform/config/config.js";
+import { deuxFacteursValides } from "../../../platform/http/deux-facteurs.js";
 import { estVisiteurDemo, PHRASE_ACTION_DEMO, routeInterditeEnDemo } from "../../../platform/demo-domaine.js";
 import type { AuthenticatedUser } from "../authenticated-user.js";
 import type { Auth } from "../infrastructure/auth.js";
@@ -53,6 +55,23 @@ export function routeOuverteAuxCles(methode: string, url: string): boolean {
 }
 
 /**
+ * LES ROUTES D'ADMIN, RÉSERVÉES PAR LE GARDE (audit du 18 décembre 2026 : « envoyer les alertes du groupé maintenant »
+ * était ouvert à un artisan). Tout chemin `/v1/admin/…` exige un compte admin (`GROUPE_ADMINS`) passé par la double
+ * authentification, quel que soit le contrôleur : oublier la vérification dans une route ne l'ouvre plus. Seules
+ * exceptions : l'état (« suis-je admin ? », qui répond non à un artisan) et l'envoi et la vérification du code.
+ */
+const ADMIN_SANS_CODE = new Set(["/v1/admin/pilotage/code", "/v1/admin/pilotage/code/verifier"]);
+const ADMIN_OUVERT = new Set(["/v1/admin/pilotage/statut"]);
+
+export function cheminDAdmin(url: string): "ouvert" | "sans-code" | "complet" | null {
+  const chemin = (url.split("?")[0] ?? "").replace(/\/+$/, "").toLowerCase();
+  if (chemin !== "/v1/admin" && !chemin.startsWith("/v1/admin/")) return null;
+  if (ADMIN_OUVERT.has(chemin)) return "ouvert";
+  if (ADMIN_SANS_CODE.has(chemin)) return "sans-code";
+  return "complet";
+}
+
+/**
  * Garde global : toute route exige une session valide, sauf `@Public()`.
  * Sécurisé par défaut — oublier un garde ne peut pas exposer une route.
  */
@@ -62,7 +81,19 @@ export class SessionGuard implements CanActivate {
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
+
+  private async exigerAdmin(req: RequestWithUser): Promise<void> {
+    const niveau = cheminDAdmin(req.originalUrl ?? req.url);
+    if (!niveau || niveau === "ouvert") return;
+    const u = req.user;
+    const admin = !!u?.email && this.config.groupe.admins.includes(u.email.toLowerCase());
+    if (!admin) throw new DomainError("forbidden", "Reserved to admins");
+    if (niveau === "complet" && !(await deuxFacteursValides(this.prisma, u!.userId, u!.sessionId, new Date(), false))) {
+      throw new DomainError("forbidden", "Two-factor authentication required", { reason: "deux_facteurs_requis" });
+    }
+  }
 
   /**
    * Dernière connexion (effacement 3 ans après, page Confidentialité) : jamais bloquante. La
@@ -110,6 +141,7 @@ export class SessionGuard implements CanActivate {
     enrichRequestContext({ userId: session.user.id, sessionId: session.session.id, ...(demo ? { demo: true } : {}) });
     // Accès démo : paiement, clés partenaires et tout ce qui touche d'autres entreprises sont refusés au visiteur.
     if (demo && routeInterditeEnDemo(req.method, req.originalUrl ?? req.url)) throw new DomainError("forbidden", PHRASE_ACTION_DEMO, { raison: "acces_demo", phrase: PHRASE_ACTION_DEMO });
+    await this.exigerAdmin(req);
     this.noteVisit(session.user.id);
     return true;
   }

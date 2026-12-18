@@ -118,7 +118,8 @@ function mrrLe(factures: Facture[], t: Date): number {
 export class TableauDeBordService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly budgetIaEur: number,
+    /** Le budget IA du jour, lu au réglage de l'admin (une seule source : `ReglagePlafondsIa.budgetJour`). */
+    private readonly budgetIaEur: () => Promise<number>,
     private readonly usdToEur: number,
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -214,7 +215,7 @@ export class TableauDeBordService {
         unite: "euros",
         valeur: arrondi(eur(iaJour._sum.costMicroUsd ?? 0)),
         avant: null,
-        budget: this.budgetIaEur,
+        budget: await this.budgetIaEur(),
         serie: ranger(bornes, ia.map((x) => ({ le: x.createdAt, poids: eur(x.costMicroUsd) }))),
         details: [{ libelle: "Sur la période", valeur: arrondi(ia.filter((x) => fenetre(x.createdAt)).reduce((s, x) => s + eur(x.costMicroUsd), 0)) }],
       },

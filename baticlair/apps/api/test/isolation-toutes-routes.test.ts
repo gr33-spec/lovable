@@ -315,7 +315,7 @@ describe("isolation entre entreprises, toutes les routes", () => {
         // Codes fondateurs (10 décembre 2026) : l'admin seul (B n'est pas admin : 403).
         [/\/admin\/vue\/codes-fondateurs$/, companyId],
         // Sessions d'achats groupés (29 novembre 2026) : l'admin seul (B : 403) ; le lien d'un négoce, inconnu de B (404).
-        [/\/admin\/ag\/sessions\/(familles|references|offres)$/, companyId],
+        [/\/admin\/ag\/sessions\/(familles|references|offres|besoins|entreprises)$/, companyId],
         [/\/admin\/ag\/sessions$/, companyId],
         [/\/negoce-session$/, "jeton-inconnu-de-b-trente-caracteres"],
       ];

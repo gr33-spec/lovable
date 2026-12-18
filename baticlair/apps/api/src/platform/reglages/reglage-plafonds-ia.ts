@@ -6,6 +6,9 @@ export const CLE_PLAFONDS_IA = "ia:plafonds";
 
 export type PlafondsIa = Record<FormulePayante, number>;
 
+/** La clé du budget IA du jour (`{ eur }`), toutes dépenses confondues, réglé dans l'admin. */
+export const CLE_BUDGET_IA_JOUR = "ia:budget_jour";
+
 /**
  * LES PLAFONDS CACHÉS DES ABONNÉS, DANS L'ADMIN (Greg, 15 novembre 2026 : « Plafond IA caché par mois et par abonné, en
  * euros (pour commencer : environ 5 € pour Pro, 20 € pour Pro Max, réglables dans l'admin) »). Le choix vit en base
@@ -13,7 +16,35 @@ export type PlafondsIa = Record<FormulePayante, number>;
  * Jamais montré à un artisan : il ne lit qu'un message, le jour où il atteint son plafond.
  */
 export class ReglagePlafondsIa {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** `BUDGET_IA_JOUR` (20 € par défaut) : la valeur tant que l'admin n'a rien réglé. */
+    private readonly budgetJourDefaut = 20,
+  ) {}
+
+  /**
+   * LE BUDGET IA DU JOUR, DANS L'ADMIN (audit du 18 décembre 2026, paquet 1, point 3 : « un budget global de 20 € par
+   * jour, alerte à 80 %, réglable dans l'admin ; une seule source de vérité pour les plafonds »). Toutes les dépenses IA
+   * du jour (Paris) comptent ; la veille (`VeilleBudgetIa`) et le tableau de bord le lisent ici. RÈGLE CHANGÉE : avant,
+   * la variable `BUDGET_IA_JOUR` seule (redéploiement pour la changer), plus des plafonds cachés par tâche (2 $ et
+   * 300 appels par jour pour l'assistant, la compréhension et le cerveau ; 1 $ et 500 appels depuis toujours pour
+   * l'interprète), supprimés.
+   */
+  async budgetJour(): Promise<number> {
+    const p = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE_BUDGET_IA_JOUR } });
+    const v = (p?.valeur as { eur?: unknown } | null)?.eur;
+    return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : this.budgetJourDefaut;
+  }
+
+  async etatBudgetJour(): Promise<{ eur: number; source: "admin" | "defaut" }> {
+    const p = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE_BUDGET_IA_JOUR } });
+    return { eur: await this.budgetJour(), source: p ? "admin" : "defaut" };
+  }
+
+  async reglerBudgetJour(eur: number): Promise<{ eur: number; source: "admin" }> {
+    await this.prisma.parametreGroupe.upsert({ where: { cle: CLE_BUDGET_IA_JOUR }, create: { cle: CLE_BUDGET_IA_JOUR, valeur: { eur } }, update: { valeur: { eur } } });
+    return { eur, source: "admin" };
+  }
 
   private async choix(): Promise<Partial<Record<FormulePayante, unknown>> | null> {
     const p = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE_PLAFONDS_IA } });

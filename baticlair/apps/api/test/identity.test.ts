@@ -29,7 +29,8 @@ describe("identité", () => {
     const res = await request(ctx.app.getHttpServer()).get("/v1/health").set("x-request-id", "abcd1234-test");
     expect(res.status).toBe(200);
     expect(res.headers["x-request-id"]).toBe("abcd1234-test");
-    expect(res.body).toEqual({ status: "ok", db: "ok", origine: { acceptees: ["http://localhost:3000"], demande: null, acceptee: null }, features: { email: true, ai: true, aiKey: null, alerts: false, groupe: false, missions: false, memoire: false, connexions: false, chantierFictif: false, metiersOuverts: "tous", sitePayant: false } });
+    // Un visiteur ne lit que l'état, l'e-mail et Missions (audit du 18 décembre 2026) ; le détail est à l'admin.
+    expect(res.body).toEqual({ status: "ok", features: { email: true, missions: false } });
   });
 
   it("inscrit, connecte immédiatement et envoie l'e-mail de vérification", async () => {

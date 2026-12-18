@@ -85,11 +85,11 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
     // L'interrupteur d'urgence de l'assistant IA (Greg, 7 décembre 2026) : allumé par défaut, éteint d'un clic dans l'admin.
     { provide: ReglageAssistantIa, useFactory: (p: PrismaService, c: AppConfig) => new ReglageAssistantIa(p, c.ai.assistant), inject: [PrismaService, CONFIG] },
     // Le budget IA du jour (Greg, 8 décembre 2026) : 20 € par défaut, alerte à 80 % puis au dépassement, le code seul au-delà.
-    { provide: VeilleBudgetIa, useFactory: (p: PrismaService, c: AppConfig, a: Alerter) => new VeilleBudgetIa(p, a, c.groupe.negocie.budgetIaJourEur, Number(c.aiCost.usdToEur)), inject: [PrismaService, CONFIG, ALERTER] },
+    { provide: VeilleBudgetIa, useFactory: (p: PrismaService, c: AppConfig, a: Alerter, r: ReglagePlafondsIa) => new VeilleBudgetIa(p, a, () => r.budgetJour(), Number(c.aiCost.usdToEur)), inject: [PrismaService, CONFIG, ALERTER, ReglagePlafondsIa] },
     // Les métiers ouverts (Greg, 8 décembre 2026) : Couverture seule par défaut en production, les autres ouverts dans l'admin.
     { provide: ReglageMetiers, useFactory: (p: PrismaService, c: AppConfig) => new ReglageMetiers(p, c.metiersOuverts), inject: [PrismaService, CONFIG] },
     // Les plafonds cachés des abonnés (Greg, 15 novembre 2026), réglés dans l'admin.
-    { provide: ReglagePlafondsIa, useFactory: (p: PrismaService) => new ReglagePlafondsIa(p), inject: [PrismaService] },
+    { provide: ReglagePlafondsIa, useFactory: (p: PrismaService, c: AppConfig) => new ReglagePlafondsIa(p, c.groupe.negocie.budgetIaJourEur), inject: [PrismaService, CONFIG] },
     // Le parrainage (Greg, 29 novembre 2026) : le réglage de l'admin et le registre des paiements des filleuls.
     { provide: RegistreParrainage, useFactory: (p: PrismaService) => new RegistreParrainage(p), inject: [PrismaService] },
     // Le journal des e-mails entrants (Greg, 22 novembre 2026) : verdicts, liste de l'admin, volume anormal.
