@@ -47,15 +47,6 @@ function Cote({ gauche, droite }: { gauche?: string; droite?: string }) {
   );
 }
 
-/**
- * Une visite comptée par le serveur du site (tableau de bord, 24 octobre 2026) : ni cookie, ni adresse, ni rien sur la
- * personne ; un nombre par jour. Sans réponse de l'API, la page s'affiche quand même.
- */
-function compterLaVisite() {
-  const api = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, "");
-  void fetch(`${api}/v1/public/visite`, { method: "POST", signal: AbortSignal.timeout(1500) }).catch(() => undefined);
-}
-
 const ETAPES = [
   { titre: "Dépose ton devis", texte: "Le PDF du devis client, tel quel, ou ta liste en photo. Rien à recopier.", ecran: ECRANS.depot },
   { titre: `${NOM_APP} prépare ton quantitatif`, texte: "Une ligne par fourniture, au nom du comptoir. Tu corriges d'un tap.", ecran: ECRANS.liste },
@@ -227,7 +218,6 @@ export function ParUnArtisan() {
  * sous l'accroche, sans l'exemple d'ardoise ; Greg, 26 octobre 2026). Sans cible : l'accueil.
  */
 export function Landing({ cible, origine }: { cible?: "couvreurs" | "peintres"; origine: string }) {
-  compterLaVisite();
   const couvreurs = cible === "couvreurs";
   const peintres = cible === "peintres";
   return (

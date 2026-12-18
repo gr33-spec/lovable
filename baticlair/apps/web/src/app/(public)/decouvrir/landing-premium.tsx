@@ -22,11 +22,6 @@ import "./premium.css";
  * devis, « IA », économie garantie.
  */
 
-/** Une visite comptée (tableau de bord, 24 octobre 2026) : ni cookie, ni adresse ; sans réponse, la page s'affiche. */
-function compterLaVisite() {
-  const api = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, "");
-  void fetch(`${api}/v1/public/visite`, { method: "POST", signal: AbortSignal.timeout(1500) }).catch(() => undefined);
-}
 
 /** Le bouton principal, partout sur la page (en haut, en bas, et fixe sur téléphone). */
 export const CTA_PRINCIPAL = { bouton: "Essayer gratuitement", sous: "Gratuit pour commencer, sans carte bancaire" } as const;
@@ -237,7 +232,6 @@ const GARANTIES = [
 ] as const;
 
 export function LandingPremium() {
-  compterLaVisite();
   const questions = questionsLanding();
   return (
     <div className="mzp">

@@ -162,9 +162,15 @@ export class PilotageService {
   }
 
   /** Un compteur du jour (visite de la page publique, installation sur l'écran d'accueil) : rien sur la personne. */
-  async compter(cle: "visite" | "installation"): Promise<void> {
+  async compter(cle: "installation"): Promise<void> {
     const jour = jourIso(this.now());
     await this.prisma.compteurJour.upsert({ where: { jour_cle: { jour, cle } }, create: { jour, cle, n: 1 }, update: { n: { increment: 1 } } });
+  }
+
+  /** Les visiteurs des pages de Mobiiz (mesure d'audience maison, 18 décembre 2026), sites des artisans à part. */
+  private async visiteurs(de: Date, a: Date): Promise<number> {
+    const r = await this.prisma.visiteJour.aggregate({ where: { pageEntrepriseId: null, jour: { gte: new Date(`${jourIso(de)}T00:00:00Z`), lt: new Date(`${jourIso(a)}T00:00:00Z`) } }, _sum: { visiteurs: true } });
+    return r._sum.visiteurs ?? 0;
   }
 
   private async compteur(cle: string, de: Date, a: Date): Promise<number> {
@@ -274,7 +280,7 @@ export class PilotageService {
         { cle: "revenu", titre: "Revenu mensuel récurrent", valeur: eurosEntiers(mrr.centimes / 100), detail: mrr.annuels > 0 ? `HT, annuel ÷ 12 · ${mrr.partAnnuels} % en annuel` : "HT, Pro et Pro Max", fleche: flecheDe(mrr.centimes, mrrAvant.centimes) },
         { cle: "ia", titre: "Coût IA du mois", valeur: eurosEntiers(ia), detail: "", fleche: flecheDe(Math.round(ia), Math.round(iaP), "bas") },
       ],
-      croissance: { visites: await this.compteur("visite", mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)) },
+      croissance: { visites: await this.visiteurs(mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)) },
       abonnes: { mensuels: mrr.mensuels, annuels: mrr.annuels, partAnnuels: mrr.partAnnuels, revenuMensuelRecurrent: mrr.centimes / 100, encaisseCeMois: rev },
       fidelite: { desabonnements: resilies, tauxDesabonnement: taux(resilies, payP || pay), aRisque: aRisque.length, paiementsEchoues: echecs },
       activite: { listes, negoces, tauxReponse: taux(envois.filter((e) => e.reponduLe).length, envois.length), commandes },

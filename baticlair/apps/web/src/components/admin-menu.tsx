@@ -28,7 +28,7 @@ export const THEMES_ADMIN: Theme[] = [
     libelle: "Vue d'ensemble",
     href: "/admin",
     pages: [
-      { href: "/admin", titre: "Vue d'ensemble", court: "Chiffres clés", phrase: "Les chiffres de Mobiiz en un coup d'œil. Touche une carte pour voir le détail." },
+      { href: "/admin", titre: "Vue d'ensemble", court: "Chiffres clés", phrase: "Ce qui se passe dans Mobiiz, en un coup d'œil. Touche un chiffre pour voir le détail." },
       { href: "/admin/pilotage", titre: "Tableau détaillé", phrase: "Ce qui attend une action, les chiffres par sujet et les essais sur le site de test." },
       { href: "/admin/supervision", titre: "Cas à trancher", phrase: "Les situations que Mobiiz ne sait pas régler seul, et la fiabilité des négoces." },
       { href: "/admin/question", titre: "Pose ta question", phrase: "Demande un chiffre avec tes mots. Mobiiz répond avec les données, sans rien modifier." },

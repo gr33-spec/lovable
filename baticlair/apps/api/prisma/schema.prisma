@@ -3464,7 +3464,8 @@ model PageEntreprise {
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  visites VisiteJour[]
 
   @@index([visible, masqueeLe])
   @@map("page_entreprise")
@@ -3995,6 +3996,45 @@ model DepotDevisMorceau {
   @@unique([recipientId, envoi, rang])
   @@index([createdAt])
   @@map("depot_devis_morceau")
+}
+
+/// LA MESURE D'AUDIENCE MAISON (Greg, 18 décembre 2026) : les visites anonymes des pages publiques, rangées par jour,
+/// page, provenance et appareil. Aucun cookie, aucune adresse IP, aucune empreinte gardée ici : seulement des nombres.
+/// `cle` : une page de Mobiiz (« accueil », « tarifs », « page_locale », « legales ») ou « site:<id> » pour un site d'artisan
+/// (alors `page_entreprise_id`, effacé avec la page). Gardé 25 mois (purge de nuit).
+model VisiteJour {
+  id               String          @id @default(uuid()) @db.Uuid
+  jour             DateTime        @db.Date
+  cle              String
+  pageEntrepriseId String?         @map("page_entreprise_id") @db.Uuid
+  pageEntreprise   PageEntreprise? @relation(fields: [pageEntrepriseId], references: [companyId], onDelete: Cascade)
+  provenance       String
+  appareil         String
+  vues             Int             @default(0)
+  visiteurs        Int             @default(0)
+
+  @@unique([jour, cle, provenance, appareil])
+  @@index([pageEntrepriseId, jour])
+  @@index([jour])
+  @@map("visite_jour")
+}
+
+/// Le visiteur unique du jour : une empreinte hachée avec le sel du jour (adresse et navigateur jamais gardés en clair),
+/// effacée chaque nuit avec son sel. Elle ne sert qu'à ne compter qu'une fois la même personne dans la journée.
+model VisiteEmpreinte {
+  jour      DateTime @db.Date
+  empreinte String
+
+  @@id([jour, empreinte])
+  @@map("visite_empreinte")
+}
+
+/// Le sel du jour (aléatoire), effacé le lendemain : sans lui, une empreinte ne se rapproche plus de rien.
+model VisiteSel {
+  jour DateTime @id @db.Date
+  sel  String
+
+  @@map("visite_sel")
 }
 
 /// Les codes SMS du groupé (Greg, 18 décembre 2026) : 6 chiffres hachés, 10 minutes, 5 essais, renvoi après 60 secondes.

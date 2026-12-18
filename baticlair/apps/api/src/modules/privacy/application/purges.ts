@@ -1,5 +1,6 @@
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { empreinteEmail, exclure } from "./exclusion.js";
+import { jourAParis } from "@baticlair/domain";
 
 /**
  * LES PURGES DU REGISTRE (RGPD, Greg, 24 octobre 2026), lancées chaque nuit par la tâche `purge-inactive` : chaque
@@ -7,6 +8,8 @@ import { empreinteEmail, exclure } from "./exclusion.js";
  * fonction). Les comptes artisans inactifs depuis 3 ans sont effacés à part (`AccountData.purgeInactive`).
  */
 export const DUREES = {
+  /** La mesure d'audience anonyme : compteurs gardés 25 mois (sels et empreintes : effacés chaque nuit). */
+  audienceMois: 25,
   /** Comptes négoces sans connexion depuis 3 ans. */
   negoceInactifAns: 3,
   /** Négoces invités jamais inscrits : 3 rappels, puis un mois de délai ; ou 12 mois après l'invitation. */
@@ -77,6 +80,7 @@ export interface BilanPurge {
   lignesPrix: number;
   offresSessions: number;
   listeAttente: number;
+  audience: number;
 }
 
 export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = new Date()): Promise<BilanPurge> {
@@ -171,11 +175,19 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     },
   });
 
-  // Les codes SMS du groupé (Greg, 18 décembre 2026) : 30 jours, puis effacés (registre ligne 34).
+  // Les codes SMS du groupé (Greg, 18 décembre 2026) : 30 jours, puis effacés (registre ligne 35).
   const codesSms = await prisma.codeSms.deleteMany({ where: { envoyeLe: { lt: ilYa(maintenant, { jours: 30 }) } } });
+
+  // La mesure d'audience (Greg, 18 décembre 2026) : sels et empreintes d'avant aujourd'hui effacés chaque nuit ; les
+  // compteurs (des nombres, rien sur personne) gardés 25 mois.
+  const aujourdhui = new Date(`${jourAParis(maintenant)}T00:00:00Z`);
+  const sels = await prisma.visiteSel.deleteMany({ where: { jour: { lt: aujourdhui } } });
+  const empreintesVisites = await prisma.visiteEmpreinte.deleteMany({ where: { jour: { lt: aujourdhui } } });
+  const visitesAnciennes = await prisma.visiteJour.deleteMany({ where: { jour: { lt: ilYa(maintenant, { mois: DUREES.audienceMois }) } } });
 
   return {
     codesSms: codesSms.count,
+    audience: sels.count + empreintesVisites.count + visitesAnciennes.count,
     listeAttente: listeAttente.count,
     offresSessions,
     empreintesPrix,

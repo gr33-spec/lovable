@@ -1,4 +1,4 @@
-import { debutDuJourAParis } from "@baticlair/domain";
+import { debutDuJourAParis, LIBELLES_PAGES, LIBELLES_PROVENANCES, type PageMesuree, type ProvenanceVisite } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 
 /**
@@ -11,7 +11,7 @@ import type { PrismaService } from "../../../platform/database/prisma.service.js
  */
 export const PERIODES = ["7j", "28j", "90j", "12m"] as const;
 export type Periode = (typeof PERIODES)[number];
-export const CARTES = ["abonnes", "mrr", "revenus", "inscrits", "resiliations", "quantitatifs", "demandes", "groupe", "sites", "cout_ia"] as const;
+export const CARTES = ["visiteurs", "abonnes", "mrr", "revenus", "inscrits", "resiliations", "quantitatifs", "demandes", "groupe", "sites", "cout_ia"] as const;
 export type CleCarte = (typeof CARTES)[number];
 
 export interface Point {
@@ -30,6 +30,10 @@ export interface CarteTableau {
   /** Le découpage, en une ligne (« Devis 12 · Voix ou texte 3 »), ou la jauge du budget. */
   details?: { libelle: string; valeur: number }[];
   budget?: number;
+}
+export interface EtapeParcours {
+  cle: string;
+  nombre: number;
 }
 export interface LigneDetail {
   titre: string;
@@ -215,7 +219,72 @@ export class TableauDeBordService {
         details: [{ libelle: "Sur la période", valeur: arrondi(ia.filter((x) => fenetre(x.createdAt)).reduce((s, x) => s + eur(x.costMicroUsd), 0)) }],
       },
     ];
+    cartes.unshift(await this.carteVisiteurs(bornes, debut, avant));
     return { periode, depuis: debut.toISOString(), cartes };
+  }
+
+  /**
+   * VISITEURS (mesure d'audience maison, Greg, 18 décembre 2026) : les visiteurs uniques du jour des pages de Mobiiz,
+   * additionnés sur la période (approché : une même personne revenue deux jours compte deux fois). Les sites des
+   * artisans sont comptés à part. Des nombres seulement, jamais une personne.
+   */
+  private async carteVisiteurs(bornes: Date[], debut: Date, avant: Date): Promise<CarteTableau> {
+    const jourDe = (d: Date) => new Date(`${d.toISOString().slice(0, 10)}T00:00:00Z`);
+    const lignes = await this.prisma.visiteJour.findMany({ where: { jour: { gte: jourDe(avant) } }, select: { jour: true, cle: true, appareil: true, visiteurs: true } });
+    const mobiiz = lignes.filter((l) => !l.cle.startsWith("site:"));
+    const dans = (l: { jour: Date }) => l.jour >= jourDe(debut);
+    const somme = (ls: { visiteurs: number }[]) => ls.reduce((a, l) => a + l.visiteurs, 0);
+    return {
+      cle: "visiteurs",
+      unite: "nombre",
+      valeur: somme(mobiiz.filter(dans)),
+      avant: somme(mobiiz.filter((l) => !dans(l))),
+      serie: ranger(bornes, mobiiz.map((l) => ({ le: l.jour, poids: l.visiteurs }))),
+      details: [
+        { libelle: "Téléphone", valeur: somme(mobiiz.filter((l) => dans(l) && l.appareil === "telephone")) },
+        { libelle: "Ordinateur", valeur: somme(mobiiz.filter((l) => dans(l) && l.appareil === "ordinateur")) },
+        { libelle: "Sites des artisans", valeur: somme(lignes.filter((l) => dans(l) && l.cle.startsWith("site:"))) },
+      ],
+    };
+  }
+
+  /**
+   * OÙ ILS DÉCROCHENT (centre de pilotage, Greg, 18 décembre 2026) : les entreprises inscrites sur la période, suivies
+   * étape par étape avec de vraies données (jamais une estimation) : premier quantitatif, première demande partie chez un
+   * négoce, passage en Pro. À côté : le site (commencé, publié) et le groupé (au moins un besoin). Des nombres seulement.
+   */
+  async parcours(periode: Periode): Promise<{ periode: Periode; etapes: EtapeParcours[]; autres: EtapeParcours[] }> {
+    const { debut } = tranches(periode, this.now());
+    const p = this.prisma;
+    const inscrits = await p.company.findMany({ where: { ...this.vraies, createdAt: { gte: debut } }, select: { id: true } });
+    // Les visiteurs des pages de Mobiiz en tête (mesure d'audience maison, 18 décembre 2026) : approchés, jour par jour.
+    const visiteurs = await p.visiteJour.aggregate({ where: { pageEntrepriseId: null, jour: { gte: new Date(`${debut.toISOString().slice(0, 10)}T00:00:00Z`) } }, _sum: { visiteurs: true } });
+    const ids = inscrits.map((c) => c.id);
+    const dans = { in: ids };
+    const distincts = (lignes: { companyId: string }[]) => new Set(lignes.map((l) => l.companyId)).size;
+    const [quantitatif, envoi, pro, siteCommence, sitePublie, groupe] = await Promise.all([
+      p.quantitatif.findMany({ where: { companyId: dans, project: { demo: false } }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.priceRequest.findMany({ where: { companyId: dans, recipients: { some: { sentAt: { not: null } } } }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.abonnement.findMany({ where: { companyId: dans, OR: [{ statut: { in: PAYANT } }, { resilieLe: { not: null } }] }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.pageEntreprise.count({ where: { companyId: dans } }),
+      p.pageEntreprise.count({ where: { companyId: dans, publieLe: { not: null } } }),
+      p.besoinGroupeV1.findMany({ where: { companyId: dans }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+    ]);
+    return {
+      periode,
+      etapes: [
+        { cle: "visiteurs", nombre: visiteurs._sum.visiteurs ?? 0 },
+        { cle: "inscrits", nombre: ids.length },
+        { cle: "quantitatif", nombre: quantitatif },
+        { cle: "envoi", nombre: envoi },
+        { cle: "pro", nombre: pro },
+      ],
+      autres: [
+        { cle: "site_commence", nombre: siteCommence },
+        { cle: "site_publie", nombre: sitePublie },
+        { cle: "groupe", nombre: groupe },
+      ],
+    };
   }
 
   /** Les sessions d'achat groupé en cours : les artisans participants, leurs volumes par référence, leur arrivée. */
@@ -279,8 +348,37 @@ export class TableauDeBordService {
       const g = await this.groupeEnCours();
       liste = g.volumes.map((v) => ({ titre: v.libelle, valeur: v.quantite.toLocaleString("fr-FR") }));
     } else if (cle === "sites") {
-      const s = await p.pageEntreprise.findMany({ where: { publieLe: { not: null }, visible: true, masqueeLe: null }, select: { adresse: true, publieLe: true, companyId: true, company: { select: { name: true } } }, orderBy: { publieLe: "desc" }, take: 100 });
-      liste = s.map((x) => ({ titre: x.company.name, sousTitre: `mobiiz.fr/e/${x.adresse} · mis à jour le ${date(x.publieLe!)}`, lien: fiche(x.companyId) }));
+      // Tous les sites, avec leur état (Greg, 18 décembre 2026 : « les entreprises, les dates, les adresses et les statuts »).
+      const s = await p.pageEntreprise.findMany({ where: { company: this.vraies }, select: { adresse: true, visible: true, masqueeLe: true, publieLe: true, createdAt: true, companyId: true, company: { select: { name: true } } }, orderBy: [{ publieLe: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 100 });
+      const etat = (x: (typeof s)[number]) => (x.masqueeLe ? "Masqué par l'admin" : !x.publieLe ? "Brouillon" : x.visible ? "En ligne" : "Retiré par l'artisan");
+      liste = s.map((x) => ({
+        titre: x.company.name,
+        sousTitre: `mobiiz.fr/e/${x.adresse} · ${x.publieLe ? `publié le ${date(x.publieLe)}` : `commencé le ${date(x.createdAt)}`}`,
+        valeur: etat(x),
+        lien: fiche(x.companyId),
+      }));
+    } else if (cle === "visiteurs") {
+      const v = await p.visiteJour.findMany({ where: { jour: { gte: new Date(`${debut.toISOString().slice(0, 10)}T00:00:00Z`) } }, select: { cle: true, provenance: true, visiteurs: true, vues: true, pageEntrepriseId: true } });
+      const par = <K extends string>(ls: typeof v, cleDe: (l: (typeof v)[number]) => K) => {
+        const m = new Map<K, { visiteurs: number; vues: number }>();
+        for (const l of ls) {
+          const k = cleDe(l);
+          const x = m.get(k) ?? { visiteurs: 0, vues: 0 };
+          m.set(k, { visiteurs: x.visiteurs + l.visiteurs, vues: x.vues + l.vues });
+        }
+        return [...m.entries()].sort((a, b) => b[1].visiteurs - a[1].visiteurs);
+      };
+      const mobiiz = v.filter((l) => !l.pageEntrepriseId);
+      const nb = (x: { visiteurs: number; vues: number }) => `${x.visiteurs.toLocaleString("fr-FR")} visiteur${x.visiteurs > 1 ? "s" : ""}`;
+      const pages = par(mobiiz, (l) => l.cle).map(([k, x]) => ({ titre: LIBELLES_PAGES[k as PageMesuree] ?? k, sousTitre: `Page · ${x.vues.toLocaleString("fr-FR")} vue${x.vues > 1 ? "s" : ""}`, valeur: nb(x) }));
+      const provenances = par(mobiiz, (l) => l.provenance).map(([k, x]) => ({ titre: LIBELLES_PROVENANCES[k as ProvenanceVisite] ?? k, sousTitre: "Provenance", valeur: nb(x) }));
+      const sites = par(v.filter((l) => l.pageEntrepriseId), (l) => l.pageEntrepriseId!).slice(0, 20);
+      const noms = new Map((await p.pageEntreprise.findMany({ where: { companyId: { in: sites.map(([k]) => k) } }, select: { companyId: true, adresse: true, company: { select: { name: true } } } })).map((x) => [x.companyId, x]));
+      liste = [
+        ...pages,
+        ...provenances,
+        ...sites.map(([k, x]) => ({ titre: noms.get(k)?.company.name ?? "Site d'artisan", sousTitre: `Site d'artisan · mobiiz.fr/e/${noms.get(k)?.adresse ?? "?"}`, valeur: nb(x), lien: fiche(k) })),
+      ];
     } else if (cle === "cout_ia") {
       const t = await p.aiExecution.groupBy({ by: ["task"], where: { createdAt: { gte: debut } }, _sum: { costMicroUsd: true }, _count: true });
       liste = t

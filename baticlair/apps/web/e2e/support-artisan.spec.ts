@@ -145,3 +145,44 @@ test("Artisans et signalements (Greg, 9 décembre 2026) : la fiche en un écran,
   await expect(page.getByText("C'est réglé").first()).toBeVisible();
   await capture(page, "4-cloche-artisan");
 });
+
+/**
+ * CENTRE DE PILOTAGE (Greg, 18 décembre 2026 : « aussi simple qu'une application bancaire ») : la vue d'ensemble tient sur un
+ * petit iPhone, un Android et trois écrans d'ordinateur, sans défilement horizontal, sans texte trop petit, chaque carte
+ * assez grande pour le pouce ; un toucher sur « Sites publiés » ouvre la liste des sites avec leur état.
+ */
+test("Centre de pilotage : lisible du petit iPhone au grand écran, un toucher ouvre le détail", async ({ page }, info) => {
+  test.skip(info.project.name !== "ordinateur", "Les tailles d'écran sont posées une à une dans ce test.");
+  await connecterAdmin(page);
+  const ecrans = [
+    { nom: "iphone-se", width: 320, height: 568 },
+    { nom: "android", width: 412, height: 915 },
+    { nom: "ordinateur-1280", width: 1280, height: 800 },
+    { nom: "ordinateur-1440", width: 1440, height: 900 },
+    { nom: "ordinateur-1920", width: 1920, height: 1080 },
+  ];
+  for (const e of ecrans) {
+    await page.setViewportSize({ width: e.width, height: e.height });
+    await page.goto("/admin");
+    await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("link")).toHaveCount(4);
+    await expect(page.getByRole("region", { name: "Où ils décrochent" }).getByText(/^(Inscrits|Aucune visite ni inscription sur cette période\.)$/)).toBeVisible();
+    const mesure = await page.evaluate(() => {
+      // Seulement le contenu de la vue d'ensemble (pas l'en-tête de l'application).
+      const trop = [...document.querySelectorAll("section[aria-label] *")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        return r.width > 0 && el.childNodes.length > 0 && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && fs < 14;
+      });
+      const cartes = [...document.querySelectorAll('ul[aria-label^="Chiffres"] a')].map((a) => a.getBoundingClientRect().height);
+      return { deborde: document.documentElement.scrollWidth - window.innerWidth, petits: trop.map((el) => el.textContent!.trim().slice(0, 30)), cartes };
+    });
+    expect(mesure.deborde, `défilement horizontal en ${e.nom}`).toBeLessThanOrEqual(0);
+    expect(mesure.petits, `texte sous 14 px en ${e.nom}`).toEqual([]);
+    for (const h of mesure.cartes) expect(h).toBeGreaterThanOrEqual(44);
+    await capture(page, `pilotage-${e.nom}`);
+  }
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.getByRole("link", { name: /^Sites publiés : / }).click();
+  await expect(page.getByRole("heading", { name: "Sites publiés" })).toBeVisible();
+  await capture(page, "pilotage-sites");
+});

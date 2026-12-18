@@ -3288,7 +3288,19 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await page.getByRole("button", { name: "Ouvrir l'espace admin" }).click();
   // Greg, 9 décembre 2026 : le menu ouvre la VUE D'ENSEMBLE (dix cartes, période au choix ; remplace les six cartes du
   // 14 novembre) ; le menu par thème est en haut ; l'ancien tableau de bord est à un clic.
-  await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("listitem")).toHaveCount(10);
+  // Centre de pilotage (Greg, 18 décembre 2026) : les mêmes dix cartes, rangées par thème ; le parcours des inscrits ; ce qui
+  // n'est pas encore branché le dit, sans chiffre inventé.
+  await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "Chiffres de l'activité" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "Chiffres de l'argent" }).getByRole("listitem")).toHaveCount(3);
+  // La carte « Visiteurs » (mesure d'audience maison, Greg, 18 décembre 2026) en tête de l'essentiel.
+  await expect(page.getByRole("link", { name: /^Visiteurs : / })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Où ils décrochent" }).getByText(/^(Inscrits|Aucune visite ni inscription sur cette période\.)$/)).toBeVisible();
+  const nonBranche = page.getByRole("region", { name: "Pas encore branché" });
+  await expect(nonBranche.getByText("Publicité Meta : dépenses et résultats", { exact: true })).toBeVisible();
+  // Ancien supprimé : « Visiteurs du site » n'est plus « pas encore branché ».
+  await expect(nonBranche.getByText("Visiteurs du site", { exact: true })).toHaveCount(0);
+  await expect(nonBranche.getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("navigation", { name: "Menu de l'admin" }).getByRole("link")).toHaveText(["Vue d'ensemble", "Artisans", "Groupé", "Négoces", "Réglages", "Signalements"]);
   await page.getByRole("link", { name: /^Nouveaux inscrits : / }).click();
   await expect(page.getByRole("heading", { name: "Nouveaux inscrits" })).toBeVisible();
