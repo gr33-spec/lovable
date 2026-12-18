@@ -626,3 +626,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-18T16:19:00Z · Admin · JE POUSSE (mesure d'audience maison, 6313d537)
 - 2026-12-18T16:21:31Z · Admin · LIBRE (2e6758c6 en ligne, site et API)
 - 2026-12-18T16:33:05Z · SaaS achat artisans · JE POUSSE (groupé : sécurité, code SMS, validation finale)
+- 2026-12-18T16:39:15Z · SaaS achat artisans · LIBRE (d4c63f65 en ligne, site et API)
