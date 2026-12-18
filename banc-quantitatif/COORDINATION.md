@@ -623,3 +623,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-18T11:37Z · Admin · LIBRE (75de425c en ligne, site et API)
 - 2026-12-18T12:03Z · Admin · JE POUSSE (pas encore branché : textes Visiteurs et Quantités inhabituelles)
 - 2026-12-18T12:05Z · Admin · LIBRE (ffb6dcb9 en ligne, site et API)
+- 2026-12-18T16:19:00Z · Admin · JE POUSSE (mesure d'audience maison, 6313d537)
