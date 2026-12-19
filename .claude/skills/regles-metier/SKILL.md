@@ -17,8 +17,14 @@ le fondateur n'a pas tranché, **le référentiel reste en vigueur pour le
 code** : ne rien changer dans le moteur sur la base de ce skill sans son
 accord explicite. Les conflits :
 
-1. Étape « Suggestions » (cases à cocher) : le référentiel l'interdit (§49.1
-   point 5) et n'a qu'une question oui/non « Consommables de pose » (§49.1.4).
+1. TRANCHÉ le 19 novembre 2026 : les Suggestions du fondateur l'emportent sur
+   le §49.1 point 5. Un article non dit peut être proposé dans l'étape
+   « Suggestions » (cases décochées + « Continuer »), jamais ajouté d'office.
+   Branché le 20 novembre 2026 (roofing-2026.11.20-63) : sans limite de nombre ;
+   rives, bardelis, dauphins (la case vaut le « oui »), jonctions, clous
+   fibres-ciment, six kits Velux (BDX, BBX, BFX, volet, store, habillage), en
+   plus des naissances, talons, angles, crochets et consommables. Restent sans
+   article au tiroir : pointes, clous d'ardoise naturelle, cuvettes, solins.
 2. Articles d'office (contre-liteaux avec l'écran, closoir avec le faîtage à
    sec, crochets de gouttière, colliers, raccord Velux) : le référentiel ne
    sort que ce qui est écrit au devis, plus la naissance comme seul accessoire
@@ -29,9 +35,40 @@ accord explicite. Les conflits :
 4. Crochets d'ardoise : 1 par ardoise ici, contre ardoises × 1,02 dans le
    référentiel (§49.6).
 5. Pureau : + 2,5 mm ici, contre crochet − 1 cm de recouvrement (soit + 5 mm)
-   dans le code (Cupa §34).
+   dans le code (Cupa §34). Recherche du 19 novembre 2026 : la formule du
+   fondateur est confirmée (manuel CAP, guide du ministère de la Culture, Cupa) ;
+   le code est à corriger (`referentiels/couverture/recherche/ardoise.md`).
+
+6. Chatières (« le nombre, si ce n'est pas noté ») et visserie (« description
+   puis nombre ») : demander un nombre contredit « l'app ne demande jamais une
+   quantité » (`CLAUDE.md`). Signalé le 20 novembre 2026, pas branché. La
+   recherche donne le nombre de chatières par modèle (4 à 12 pour 100 m²).
+7. Plomb : 1,5 mm par défaut ici ; le fabricant conseille 2 mm pour une
+   cheminée (recherche du 20 novembre 2026). Signalé, règle gardée.
+
+## Philosophie du moteur (Greg, 13 décembre 2026, prime sur tout ce qui suit)
+
+**Avertir sans imposer. Calculer sans inventer. Suggérer sans oublier. Bloquer uniquement ce qui ne peut pas être calculé
+correctement.** Mobiiz n'est ni un bureau d'études ni un contrôleur des DTU : l'artisan connaît son métier et reste maître
+de ses choix. Les DTU et les fiches fabricants servent à des points de vigilance, jamais à une validation réglementaire.
+
+- Alerte technique : orange discret sur la ligne, non bloquante, « J'ai compris » (ex. pente faible pour le format).
+- Donnée indispensable manquante : UNE question, seulement ce qu'il faut au calcul, et seulement s'il n'y a aucune valeur
+  par défaut sûre. Jamais imposer une autre valeur (une autre pente). Exemple (correction de Greg, 13 décembre 2026) : une
+  pente sous les tables NE fait PAS demander le pureau : il se déduit du format et du crochet (écrit, sinon la valeur la plus
+  proche des tables), ⓘ modifiable ; l'alerte « Pente faible » reste seule. Gros toits d'ardoise : 4 questions au plus.
+- Incohérence mathématique : bloque seulement le calcul concerné (unités, doublons, deux surfaces, phrase dite).
+- Oubli probable : en Suggestions, sans fourniture inutile.
+- Choix technique inhabituel : l'artisan confirme (« je garde »).
+- Calculable : on calcule.
+- Une info manquante ne bloque que ce qui en dépend ; un même problème ne s'affiche qu'une fois ; jamais de décimales dans
+  un seuil ; des pièces ne s'affichent jamais en m². Inventaire : `baticlair/docs/philosophie-controles-2026-12-13.md`.
 
 ## Principes communs (tous métiers)
+
+- Mobiiz prépare une commande, il ne vérifie pas le chantier (Greg, 13 décembre 2026) : jamais de contrôle de pente,
+  d'exposition, de bord de mer, de compatibilité ni de règles de pose. Lire, demander ce qui manque au calcul, suggérer,
+  calculer. Les contrôles mathématiques restent.
 
 - Le cœur du quantitatif est commun à tous les métiers : rien de propre à un
   métier dans le code commun. Les règles de couverture vivent dans les données
@@ -81,7 +118,9 @@ accord explicite. Les conflits :
 
 ### Clous (en Suggestion, jamais d'office)
 - Galva (90 % des cas).
-- 1 clou par ardoise au faîtage, 2 à l'égout, au doublis et à la rive.
+- 2 clous par ardoise au dernier rang du faîtage (DTU 40.11 ; décision du
+  fondateur du 22 novembre 2026, avant : 1 clou), 2 à l'égout, au doublis et à
+  la rive.
 - Unité de vente : on la demande à l'artisan (voir Unités de vente).
 
 ## Tuile
@@ -186,6 +225,9 @@ accord explicite. Les conflits :
 ### Zinc façonné (tout prêt)
 - Une ligne par pièce, avec les mots de l'artisan. On demande seulement la
   longueur en ml (ni développé ni finition).
+- Développé non dit (rives, bandes, porte-solin) : 33 cm par défaut, ⓘ modifiable
+  (Greg, 13 décembre 2026).
+- Arêtier d'un toit d'ardoises non dit : en ardoise, 3 biaises (Greg, 13 décembre 2026).
 - Arrondi aux longueurs de vente de 2 m. Rien en plus pour les
   recouvrements : l'arrondi suffit.
 
@@ -209,7 +251,8 @@ accord explicite. Les conflits :
 ### Descente
 - Si ce n'est pas au devis, on demande : matière, diamètre (80, 100…),
   nombre de descentes, hauteur (ml).
-- Arrondi aux longueurs de vente de 2 m.
+- Tubes : la longueur TOTALE des descentes, arrondie au-dessus au tube de vente : 2 m en zinc, jamais 3 m ; 4 m en PVC
+  (Greg, 14 décembre 2026 : 2 descentes de 3 m en zinc = 3 tubes de 2 m). Jamais la hauteur du devis comme longueur de tube.
 - Colliers : d'office, 1 tous les 2 m + 1 pour le premier morceau, par
   descente.
 - Coudes : on demande le nombre.
@@ -255,7 +298,7 @@ accord explicite. Les conflits :
 - Petites pièces vendues en boîte (crochets, clous…) : nombre exact, pas
   d'arrondi à la boîte.
 - Pièces vendues en longueur : arrondi au nombre de longueurs (gouttière 4 m,
-  zinc façonné 2 m, descente 2 m).
+  zinc façonné 2 m, descente 2 m en zinc, 4 m en PVC).
 - Unité inconnue (ex. : clous d'ardoise, liteaux) : on la demande à
   l'artisan, puis on la retient pour ses prochains devis (pré-remplie,
   modifiable).

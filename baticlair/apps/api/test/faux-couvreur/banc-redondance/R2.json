@@ -1,0 +1,40 @@
+{
+ "id": "R2",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Abergement de cheminée en zinc, je façonne."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "feuilles",
+   "valeur": "1"
+  },
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

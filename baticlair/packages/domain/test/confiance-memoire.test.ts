@@ -129,15 +129,18 @@ describe("fiche d'un besoin calculé : origines séparées, jamais mélangées",
 
   it("préférence à reconfirmer : une question, jamais un ✓ silencieux", () => {
     const n = need({ ...ROOF, preferences: { proposals: { ecran: "soprema-sop-ecran-hpv-r2-150x50" } } }, "ecran");
-    expect(n.question).toMatchObject({ kind: "confirm_product", text: "Écran sous-toiture habituel de votre entreprise : Écran HPV Soprema R2, rouleau 1,50 × 50 m. On le garde pour ce chantier ?" });
+    expect(n.question).toMatchObject({ kind: "confirm_product", text: "D'habitude, tu prends : Écran HPV Soprema R2, rouleau 1,50 × 50 m. On garde pour ce chantier ?" });
     expect(assessNeed(n)).toMatchObject({ state: "to_confirm" });
   });
 
   it("préférence incompatible (autre famille) : écartée, la vérification normale reprend", () => {
-    const n = need({ ...ROOF, preferences: { products: { ecran: "liteau-sapin-27x40" } } }, "ecran");
+    // La pente est donnée : l'écran se compte sur la surface (fiche couverture, 2026-11-19), la seule question est le produit.
+    const n = need({ ...ROOF, params: { ...ROOF.params, pente: { value: "45", unit: "°", origin: "artisan" } }, preferences: { products: { ecran: "liteau-sapin-27x40" } } }, "ecran");
     expect(n.preferenceIgnored).toBe("Produit habituel « Liteaux 27×40 » écarté : ce n'est pas un produit de cette famille.");
-    expect(n.question).toMatchObject({ kind: "choose_product" });
-    expect(assessNeed(n).state).toBe("to_confirm");
+    // L'écran se compte sur la surface (fiche couverture, 2026-11-19) : le besoin en m² est dit, mais sans produit la
+    // commande attend (« Produit à identifier »), jamais un nombre de rouleaux inventé.
+    expect(n.purchase).toBeUndefined();
+    expect(n.purchaseUnavailable).toMatch(/Produit à identifier/);
   });
 
   it("préférence vers un produit retiré du référentiel : écartée", () => {

@@ -140,6 +140,8 @@ export interface LineContext {
   confirmedByArtisan?: boolean;
   /** Ligne saisie ou corrigée par l'artisan : c'est lui la source. */
   enteredByArtisan?: boolean;
+  /** Un article proposé par le cerveau de Mobiiz (Greg, 29 novembre 2026), avec son calcul : « À vérifier » jusqu'au « C'est bon ». */
+  proposeParIa?: string;
 }
 
 /**
@@ -170,6 +172,7 @@ export function assessTakeoffLine(v: LineValidation, ctx: LineContext = {}): Ass
       ...(map.key === "packaging" ? { comparisonRisk: true } : {}),
     });
   }
+  if (ctx.proposeParIa && !ctx.confirmedByArtisan) criteria.push({ key: "reading", cause: "propose_par_ia", status: "to_confirm", detail: `Proposé par Mobiiz, à vérifier : ${ctx.proposeParIa}`, origin: "devis", affects: ["quantity"] });
   const has = (k: CriterionKey) => criteria.some((c) => c.key === k);
   if (!has("reading")) {
     criteria.push({ key: "reading", status: "established", detail: `${v.quantity?.toFixed() ?? "?"} ${v.unit ?? ""} lus dans le devis.`.trim(), origin: readingOrigin });

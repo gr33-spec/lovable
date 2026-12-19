@@ -1,0 +1,121 @@
+{
+ "id": "D46-devis-ardoise-format",
+ "entree": "devis",
+ "brief": "Devis ardoises 30x22 et zinguerie ; il change le format en 32x22.",
+ "ouverture": null,
+ "suite": null,
+ "gestes": [
+  {
+   "type": "nouveau",
+   "depart": "roofing-84ad3b9a4e3b.json"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:feuilles_cheminee",
+   "valeur": "2"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:longueur_crochet",
+   "valeur": null
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:developpe",
+   "valeur": "330"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:perimetre_cheminee",
+   "valeur": "4"
+  },
+  {
+   "type": "toucher",
+   "question": "ratio:product:Liteaux 18×40",
+   "valeur": "ok"
+  },
+  {
+   "type": "toucher",
+   "question": "ratio:product:Ardoises naturelles Espagne 1er choix 30×22",
+   "valeur": "ok"
+  },
+  {
+   "type": "toucher",
+   "question": "ratio:product:Feuilles zinc naturel 2 × 1 m, 0,65 mm",
+   "valeur": "ok"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:chantier:exposition",
+   "valeur": "3"
+  },
+  {
+   "type": "calculer",
+   "suggestions": "gouttiere/crochet,couverture-ardoises-crochet/crochet,couverture-ardoises-crochet/pointe,couverture-ardoises-crochet/clou,faitage-zinc/patte"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:espacement_crochets",
+   "valeur": "0.5"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:type_crochet@crochets-ardoise",
+   "valeur": null
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:longueur_rives",
+   "valeur": "24"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:type_crochet",
+   "valeur": null
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:type_crochet",
+   "valeur": "1"
+  },
+  {
+   "type": "toucher",
+   "question": "ratio:product:Pointes galva 2,8 × 60",
+   "valeur": "ok"
+  },
+  {
+   "type": "dire",
+   "texte": "Finalement c'est du 32x22 pas du 30x22",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "mots",
+         "element": "ligne 2",
+         "mots": "Ardoises naturelles 32x22"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Compris : je passe tes ardoises en 32x22 au lieu de 30x22, ça fait 8 311 ardoises pour tes 200 m². Il me manque quelques infos pour ta commande."
+   }
+  },
+  {
+   "type": "toucher",
+   "question": "engine:chantier:commune",
+   "valeur": "Figeac"
+  }
+ ],
+ "attendu": {
+  "liste": "- Liteaux 18×40 · 1 905 ml · calculé\n- Crochets d'ardoise inox à agrafe standard, longueur 10 cm · 14 boîtes de 500 · calculé\n- Crochets d'ardoise inox à pointe standard, longueur 10 cm · 3 boîtes de 700 · calculé\n- Pointes galva 2,8 × 60 · 10 boîtes de 1 kg · calculé\n- Clous galva 2,7 × 30 · 2 boîtes de 1 kg · calculé\n- Ardoises naturelles Espagne 1er choix 32×22 · 8 311 pièces · calculé\n- Gouttière zinc dév. 25 · 5 longueurs de 4 m · calculé\n- Crochets de gouttière bandeau dév. 25 · 35 pièces · calculé\n- Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces · calculé\n- Pattes de fixation · 51 pièces · calculé\n- Ardoises pour jouées de lucarnes · 6 pièces · du devis / dit par toi\n- Bandes porte-solin 2 m · 4 pièces · calculé\n- Chatières de ventilation · 12 pièces · du devis / dit par toi\nQuestions encore ouvertes : aucune\nHabitudes appliquées sans question (modifiables d'un toucher) : Qualité de l'ardoise : Espagne 1er choix, comme d'habitude | Façonnage : Je façonne (feuilles ou bobineau), comme d'habitude | Épaisseur du zinc : 0,65 mm, comme d'habitude",
+  "pdf": "Demande de prix — Matériaux\nFigeac\nChantier\nLivraison sur chantier à Figeac. Merci d'indiquer le prix de la livraison sur une ligne séparée.\nLe chantier en bref\nCouverture en ardoises, 200 m², ardoises naturelles Espagne 1er choix 32×22.\nChantier à Figeac, bord de mer.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nLiteaux 18×40 1 905 m\nCrochets d'ardoise inox à agrafe standard, longueur 10 cm 14 boîtes de 500\nCrochets d'ardoise inox à pointe standard, longueur 10 cm 3 boîtes de 700\nPointes galva 2,8 × 60 10 boîtes de 1 kg\nClous galva 2,7 × 30 2 boîtes de 1 kg\nArdoises naturelles Espagne 1er choix 32×22 8 311 pièces\nGouttière zinc dév. 25 5 longueurs de 4 m\nCrochets de gouttière bandeau dév. 25 35 pièces\nFeuilles zinc naturel 2 × 1 m, 0,65 mm 5 pièces\nPattes de fixation 51 pièces\nArdoises pour jouées de lucarnes 6 pièces\nBandes porte-solin 2 m 4 pièces\nChatières de ventilation 12 pièces\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
+ }
+}

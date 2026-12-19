@@ -23,6 +23,41 @@ export function useTrackNavigation(): void {
   }, [pathname]);
 }
 
+/**
+ * Règle des retours (Greg, 8 décembre 2026) : l'écran « Comment veux-tu le préparer ? » reste dans l'historique (Retour et
+ * la flèche y reviennent depuis la saisie ou l'assistant). Mais une fois le chantier créé, revenir en arrière depuis le
+ * chantier SAUTE cet écran : on revient là d'où l'on venait (accueil, demandes), jamais au choix d'un chantier déjà fait.
+ */
+const CHANTIER_VU = "baticlair.chantierVu";
+let dernierRetour = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); });
+
+/** Posé par la page d'un chantier. */
+export function noterChantierVu(): void {
+  try {
+    sessionStorage.setItem(CHANTIER_VU, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Sur l'écran de choix : arrivé par un retour depuis un chantier, on le saute. */
+export function useSauterApresChantier(): void {
+  const router = useRouter();
+  useEffect(() => {
+    let vu = false;
+    try {
+      vu = sessionStorage.getItem(CHANTIER_VU) === "1";
+      sessionStorage.removeItem(CHANTIER_VU);
+    } catch {
+      /* ignore */
+    }
+    if (!vu || Date.now() - dernierRetour > 2000) return;
+    if (window.history.length > 2) router.back();
+    else router.replace("/");
+  }, [router]);
+}
+
 export function useBack(fallback: string): () => void {
   const router = useRouter();
   return useCallback(() => {

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ficheDeCalcul, type LectureDevis } from "@baticlair/domain";
 import { LECTURE_READER, type LectureRequest } from "../src/modules/takeoff/application/lecture-reader.js";
 import { FakeLectureReader, ouvrageDeFiche } from "../src/modules/takeoff/infrastructure/fake-lecture-reader.js";
-import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
 /**
  * ÉTAPE 3 DE LA MISSION (Greg, 2026-10-19) : « un devis de maison entière, huit lots, en test permanent ». Un constructeur
@@ -64,6 +64,7 @@ type Takeoff = { lots: { metier: string; libelle: string; lignes: number }[]; pu
 describe("étape 3 : une maison entière, huit lots", () => {
   it("huit lots repérés, une section par lot comptée par sa fiche, chaque lot envoyé seul à son fournisseur", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "constructeur@example.fr", "Maisons d'épreuve", ["general"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     const q = (await agent.post("/v1/quantitatifs").send({ lignes: LOTS.map((l) => l.ligne) }).expect(201)).body as { projetId: string };
     const t = (await agent.get(`/v1/projects/${q.projetId}/takeoff`).expect(200)).body.takeoff as Takeoff;
 

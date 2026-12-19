@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ficheDeCalcul, METIER_NAMES, referentielDeFiche, REFERENTIALS, ROOFING_REFERENTIAL } from "@baticlair/domain";
-import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
 /**
  * UN MÉTIER = UN TIROIR (§22, lot du §44) : la porte /v1/quantitatifs choisit le référentiel selon le métier (champ
@@ -32,6 +32,7 @@ describe("la porte choisit le référentiel selon le métier", () => {
 
   it("un plaquiste (ou « metier: platrerie ») : référentiel plâtrerie ; plaques calculées (§16), rails et montants écrits « à vérifier », orange (§47.1) ; vis, bande, enduit sur le « oui » consommables", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "p@example.fr", "Plâtres Le Gall", ["drywall"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     const q = (await agent.post("/v1/quantitatifs").send(CLOISON)).body as Q;
     // §52 (2026-10-19) : la plâtrerie est calculée par sa fiche métier ; « hauteur 2,50 m » écrit choisit la plaque de 2,50 m.
     expect(q).toMatchObject({ metier: "platrerie", version_referentiel: referentielDeFiche(ficheDeCalcul("drywall")!).version });
@@ -61,6 +62,7 @@ describe("la porte choisit le référentiel selon le métier", () => {
     ];
     for (const c of cas) {
       const { agent } = await signUpWithCompany(ctx.app, `${c.trade}@example.fr`, `Entreprise ${c.metier}`, [c.trade]);
+      await ouvrirLesMetiers(ctx.prisma as never);
       const q = (await agent.post("/v1/quantitatifs").send({ lignes: [c.ligne] })).body as Q;
       expect(q, c.metier).toMatchObject({ metier: c.metier, version_referentiel: c.ref.version });
       const l = q.lignes.find((x) => c.article.test(x.libelle))!;
@@ -71,6 +73,7 @@ describe("la porte choisit le référentiel selon le métier", () => {
 
   it("rien ne part vide ni avec une question ouverte, dans aucun métier", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "pe@example.fr", "Peintures Le Bihan", ["painting"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     // L'impression n'est pas dite : une question de la fiche, aucune ligne calculée encore.
     const q = (await agent.post("/v1/quantitatifs").send({ lignes: [{ libelle: "Peinture murs séjour, 2 couches", quantite: "85", unite: "m²" }] })).body as Q & { peut_partir: boolean; questions: unknown[] };
     expect(q.questions.length).toBeGreaterThan(0);
@@ -80,6 +83,7 @@ describe("la porte choisit le référentiel selon le métier", () => {
   it("un métier sans tiroir : 422 « no_referential », message clair, rien de créé", async () => {
     // §52 (2026-10-19) : les sols souples ont leur fiche ; « Autre métier » reste sans référentiel.
     const { agent } = await signUpWithCompany(ctx.app, "s@example.fr", "Piscines Bretagnes", ["other"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     const res = await agent.post("/v1/quantitatifs").send({ lignes: [{ libelle: "Liner de piscine 8 × 4", quantite: "1", unite: "u" }] });
     expect(res.status).toBe(422);
     expect(res.body.error).toMatchObject({

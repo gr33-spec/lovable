@@ -4,10 +4,12 @@ import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
 import { AUTH, CONFIG, EMAIL_SENDER } from "../../platform/tokens.js";
+import { SansMotDePasseController } from "./http/sans-mot-de-passe.controller.js";
 import { SessionGuard } from "./http/session.guard.js";
 import { createAuth } from "./infrastructure/auth.js";
 
 @Module({
+  controllers: [SansMotDePasseController],
   providers: [
     {
       provide: AUTH,

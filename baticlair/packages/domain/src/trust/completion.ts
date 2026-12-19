@@ -1,3 +1,4 @@
+import { valeurEtUnite } from "./unite.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { OrangeFlag } from "./orange.js";
 import type { PurchaseView } from "./purchase-view.js";
@@ -84,7 +85,7 @@ export function completionDossier(purchase: PurchaseView, lines: readonly Dossie
   }
   if (purchase.assumptions.length > 0) {
     out.push("", "HYPOTHÈSES DU CALCUL (modifiables par l'artisan) :");
-    for (const a of purchase.assumptions) out.push(`- ${a.label} : ${a.value}${a.unit && a.unit !== "u" ? ` ${a.unit}` : ""}`);
+    for (const a of purchase.assumptions) out.push(`- ${a.label} : ${valeurEtUnite(a.value, a.unit)}`);
   }
   return { text: out.join("\n"), refs };
 }

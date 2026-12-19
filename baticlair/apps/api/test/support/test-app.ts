@@ -16,6 +16,9 @@ export interface TestContext {
   emails: CapturingEmailSender;
 }
 
+// Le code SMS du groupé (18 décembre 2026) : coupé pour les tests d'avant ; ses propres tests l'allument.
+process.env.CODE_SMS_GROUPE ??= "off";
+
 export async function createTestApp(customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<TestContext> {
   const moduleRef = await customize(Test.createTestingModule({ imports: [AppModule] })).compile();
   const app = moduleRef.createNestApplication({ bodyParser: false });
@@ -52,4 +55,19 @@ export async function signUpWithCompany(app: INestApplication, email: string, co
   const res = await agent.post("/v1/companies").send({ name: companyName, trades });
   if (res.status !== 201) throw new Error(`company creation failed: ${res.status} ${res.text}`);
   return { agent, companyId: res.body.id as string };
+}
+
+/**
+ * Au lancement, seuls les couvreurs ont la lecture et les calculs ; une liste à la main d'un autre métier passe telle quelle
+ * (Greg, 11 décembre 2026). Les tests qui éprouvent les calculs d'un autre métier l'ouvrent comme l'admin le fera un jour :
+ * le département de l'entreprise, et l'annonce d'ouverture de son métier.
+ */
+export async function ouvrirLesMetiers(prisma: { company: { updateMany: (a: unknown) => Promise<unknown>; findMany: (a: unknown) => Promise<{ trades: string[] }[]> }; annonceOuverture: { findMany: (a?: unknown) => Promise<{ metier: string }[]>; create: (a: unknown) => Promise<unknown> } }) {
+  await prisma.company.updateMany({ where: { departement: null }, data: { departement: "22" } });
+  const deja = new Set((await prisma.annonceOuverture.findMany({})).map((a) => a.metier));
+  for (const t of new Set((await prisma.company.findMany({ select: { trades: true } })).flatMap((c) => c.trades))) {
+    if (deja.has(t) || t === "roofing") continue;
+    await prisma.annonceOuverture.create({ data: { metier: t, departements: ["22"], auteur: "admin@example.fr", total: 0 } });
+    deja.add(t);
+  }
 }
