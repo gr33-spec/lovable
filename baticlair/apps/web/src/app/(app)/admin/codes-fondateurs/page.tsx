@@ -57,7 +57,7 @@ function CodesFondateurs() {
   return (
     <>
       <Card className="flex flex-col gap-3 p-5">
-        <p className="text-[16px] leading-relaxed">Chaque code ne sert qu&apos;une fois, pour un seul compte : des mois de Mobiiz Pro offerts, puis 19,90 € HT par mois garanti à vie.</p>
+        <p className="text-[16px] leading-relaxed">Chaque code ne sert qu&apos;une fois, pour un seul compte : des mois de Mobiiz Pro offerts, puis 19,90 € HT par mois, garanti tant que l&apos;abonnement reste actif.</p>
         <Button className="self-start" onClick={() => setFeuille({ etape: "creer" })}>
           <Plus size={18} aria-hidden="true" /> Créer un code
         </Button>

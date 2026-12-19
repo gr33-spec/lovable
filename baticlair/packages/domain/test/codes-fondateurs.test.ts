@@ -34,9 +34,9 @@ describe("codes fondateurs", () => {
     expect(DUREE_CODE_FONDATEUR_DEFAUT).toBe(3);
     expect(estDureeCodeFondateur(12)).toBe(true);
     expect(estDureeCodeFondateur(24)).toBe(false);
-    expect(phraseCodeFondateur(3)).toBe("3 mois offerts, puis 19,90 € HT/mois à vie");
+    expect(phraseCodeFondateur(3)).toBe("3 mois offerts, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif");
     expect(messageCodeFondateur({ code: "MBZ-7K4QW2", mois: 12, lien: "https://mobiiz.fr/code/MBZ-7K4QW2" })).toBe(
-      "Salut ! Comme promis, voici ton code pour Mobiiz : MBZ-7K4QW2. Il t'offre 12 mois de Mobiiz Pro, puis 19,90 € HT/mois garanti à vie. Il suffit de cliquer ici : https://mobiiz.fr/code/MBZ-7K4QW2. Merci de faire partie des premiers ! Greg",
+      "Salut ! Comme promis, voici ton code pour Mobiiz : MBZ-7K4QW2. Il t'offre 12 mois de Mobiiz Pro, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif. Il suffit de cliquer ici : https://mobiiz.fr/code/MBZ-7K4QW2. Merci de faire partie des premiers ! Greg",
     );
   });
 

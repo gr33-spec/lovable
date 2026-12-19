@@ -140,7 +140,7 @@ describe("Pro ou Pro Max", () => {
     const offres = offresAbonnement();
     expect(offres.map((o) => o.formule)).toEqual(["pro"]);
     const { annuel, ...mensuel } = offres[0]!;
-    expect(mensuel).toEqual({ formule: "pro", titre: "Pro", badge: "Offre de lancement", prix: "19,90 € HT par mois", prixBarre: "29,90 € HT par mois", garantie: "Ton prix de lancement est garanti tant que tu restes abonné.", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Sans engagement, résiliable quand tu veux"], enAvant: true });
+    expect(mensuel).toEqual({ formule: "pro", titre: "Pro", badge: "Offre de lancement", prix: "19,90 € HT par mois", prixBarre: "29,90 € HT par mois", garantie: "Ton prix de lancement est garanti tant que ton abonnement reste actif.", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Sans engagement, résiliable quand tu veux"], enAvant: true });
     expect(annuel).toMatchObject({ prix: "199 € HT par an", prixBarre: "299 € HT par an", equivalent: "soit 16,58 € HT par mois" });
     // L'offre coupée : le prix normal, sans badge, sans prix barré ni garantie.
     const [normal] = offresAbonnement({ ...REGLAGES_ABONNEMENT_DEFAUT, offreLancement: false });

@@ -12,8 +12,6 @@ interface MisDeCote {
   adresse: string;
   de: string;
   objet: string;
-  texte: string | null;
-  pieces: string[];
   recuLe: string;
 }
 
@@ -74,8 +72,7 @@ function Ligne({ m, onFait }: { m: MisDeCote; onFait: () => void }) {
         À <strong className="text-ink">{m.adresse}</strong> · de {m.de} · {new Date(m.recuLe).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}
       </p>
       <p className="text-[16px] font-bold">{m.objet || "Sans objet"}</p>
-      {m.texte ? <p className="line-clamp-4 text-[14px] whitespace-pre-wrap">{m.texte}</p> : null}
-      {m.pieces.length ? <p className="text-[13px] text-muted">Pièces jointes : {m.pieces.join(", ")}</p> : null}
+      <LireAvecMotif chemin={`/v1/admin/emails-mis-de-cote/${m.id}/lire`} id={m.id} />
       <Field id={`rattacher-${m.id}`} label="Rattacher à l'adresse Mobiiz" placeholder="bati-invest" value={adresse} onChange={(e) => setAdresse(e.target.value)} />
       {erreur ? (
         <p role="alert" className="text-[14px] font-semibold text-danger">
@@ -138,11 +135,91 @@ function Bloques() {
                   <summary className="cursor-pointer">Contrôles de l&apos;expéditeur : {[m.spf, m.dkim, m.dmarc].every((v) => v === "pass") ? "tous réussis" : "au moins un n'est pas réussi"}</summary>
                   SPF : {m.spf ?? "inconnu"} · DKIM : {m.dkim ?? "inconnu"} · DMARC : {m.dmarc ?? "inconnu"}
                 </details>
+                <LireAvecMotif chemin={`/v1/admin/emails-mis-de-cote/bloques/${m.id}/lire`} id={m.id} />
               </Card>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Les motifs proposés ; « Autre » se précise en quelques mots. */
+const MOTIFS = ["Signalement d'un artisan", "Rattacher au bon compte", "Vérifier un e-mail bloqué"] as const;
+
+/**
+ * LIRE LE CONTENU, AVEC UN MOTIF (Greg, 19 décembre 2026, paquet 2 de l'audit). RÈGLE CHANGÉE : avant, le texte de chaque
+ * e-mail mis de côté s'affichait dans la liste → par défaut, seulement l'expéditeur, l'objet et la date ; « Lire le
+ * contenu » demande pourquoi, et le serveur note l'ouverture au journal de l'admin (qui, quand, pourquoi).
+ */
+function LireAvecMotif({ chemin, id }: { chemin: string; id: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [motif, setMotif] = useState<string | null>(null);
+  const [autre, setAutre] = useState("");
+  const [lu, setLu] = useState<{ texte: string | null; pieces: string[]; relu?: boolean } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const motifFinal = motif === "Autre" ? autre.trim() : motif;
+  async function lire() {
+    if (!motifFinal || motifFinal.length < 3) return;
+    setErreur(null);
+    setEnvoi(true);
+    try {
+      setLu(await api<{ texte: string | null; pieces: string[]; relu?: boolean }>(chemin, { method: "POST", body: { motif: motifFinal } }));
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  if (lu) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border border-line p-3" data-testid={`contenu-${id}`}>
+        <p className="text-[13px] text-muted">{`Ouvert pour : ${motifFinal}. Cette ouverture est notée au journal.`}</p>
+        {lu.texte ? <p className="text-[14px] whitespace-pre-wrap">{lu.texte}</p> : <p className="text-[14px] text-muted">{lu.relu === false ? "Le contenu n'a pas pu être relu." : "Aucun texte."}</p>}
+        {lu.pieces.length ? <p className="text-[13px] text-muted">Pièces jointes : {lu.pieces.join(", ")}</p> : null}
+      </div>
+    );
+  }
+  if (!ouvert) {
+    return (
+      <Button variant="secondary" className="self-start" onClick={() => setOuvert(true)}>
+        Lire le contenu
+      </Button>
+    );
+  }
+  return (
+    <fieldset className="flex flex-col gap-2 rounded-xl border border-line p-3">
+      <legend className="px-1 text-[15px] font-bold">Pourquoi ouvres-tu cet e-mail ?</legend>
+      <div className="flex flex-wrap gap-2">
+        {[...MOTIFS, "Autre"].map((x) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={motif === x}
+            onClick={() => setMotif(x)}
+            className={`min-h-11 rounded-full border px-4 text-[14px] font-semibold ${motif === x ? "border-ink bg-ink text-ground" : "border-line"}`}
+          >
+            {x === "Autre" ? "Autre (je précise)" : x}
+          </button>
+        ))}
+      </div>
+      {motif === "Autre" ? <Field id={`motif-${id}`} label="Le motif" value={autre} onChange={(e) => setAutre(e.target.value)} maxLength={160} /> : null}
+      <p className="text-[13px] text-muted">Ce que tu ouvres est noté : qui, quand, pourquoi.</p>
+      {erreur ? (
+        <p role="alert" className="text-[14px] font-semibold text-danger">
+          {erreur}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button onClick={() => void lire()} disabled={envoi || !motifFinal || motifFinal.length < 3}>
+          Lire le contenu
+        </Button>
+        <Button variant="secondary" onClick={() => setOuvert(false)}>
+          Annuler
+        </Button>
+      </div>
+    </fieldset>
   );
 }

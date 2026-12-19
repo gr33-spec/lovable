@@ -25,23 +25,23 @@ const PHRASE_TARIFS = TARIFS.enUneLigne;
 
 const ETAPES = [
   { titre: "Commence gratuitement", texte: "Inscription en deux minutes, sans carte bancaire." },
-  { titre: "Rejoins les achats groupés", texte: "Ton besoin rejoint ceux des artisans de ton métier dans ton département. Participer et voir le négoce retenu, c'est gratuit." },
-  { titre: "Passe à Pro quand ça te sert", texte: "Au mois ou à l'année, sans engagement. Sinon, tu restes en Gratuit : tes listes, tes négoces, la comparaison et les achats groupés restent à toi." },
+  { titre: "Rejoins les achats groupés", texte: "Ton besoin rejoint ceux des artisans de ton métier dans ton département. C'est gratuit." },
+  { titre: "Passe à Pro quand ça te sert", texte: "Au mois ou à l'année, sans engagement. Sinon, tu restes en Gratuit : tes listes, tes négoces et les achats groupés restent à toi." },
 ] as const;
 
 const FAQ = [
   { q: "Qu'est-ce qui est gratuit ?", r: TARIFS.question.r },
-  { q: "Qu'est-ce qui est payant ?", r: "Une seule chose, avec Pro : l'analyse de tes devis, photos et listes au-delà des 3 offertes. Les achats groupés restent gratuits. Rien n'est jamais facturé en plus de l'abonnement." },
-  { q: "Que veut dire « prix garanti » ?", r: "Si tu t'abonnes pendant l'offre de lancement, tu gardes ce prix tant que tu restes abonné, sans interruption. Si tu résilies puis reviens plus tard, c'est le prix du moment qui s'applique." },
+  { q: "Qu'est-ce que Pro ajoute ?", r: "L'accès complet : Mobiiz lit tes devis et ta voix et prépare ta liste, ton site en ligne, tout l'historique de « Mes prix », et chaque nouvelle fonction. Rien n'est jamais facturé en plus de l'abonnement." },
+  { q: "Que veut dire « prix garanti » ?", r: "Si tu t'abonnes pendant l'offre de lancement, ton prix est garanti tant que ton abonnement reste actif, c'est-à-dire sans interruption. Si tu résilies puis reviens plus tard, c'est le prix du moment qui s'applique." },
   TARIFS.limite,
   // Recette du 13 novembre 2026 (G1) : l'année (deux mois offerts), au prix de l'offre en cours (lu au serveur).
   { q: TARIFS.annee.q, r: <ReponseAnnee /> },
   // G8 : « Mes prix » en Gratuit ne garde que trois mois, la page Tarifs le dit.
   { q: "Je retrouve mes anciens prix ?", r: "Oui, dans « Mes prix ». En Gratuit, tu vois les prix reçus sur les trois derniers mois ; avec Pro, tu vois tout ton historique." },
   { q: "Un gros devis compte double ?", r: "Parmi tes 3 analyses offertes, un devis de plus de 150 lignes compte pour 2 ; tu le vois avant que l'analyse parte. Un devis de plus de 20 pages n'est pas analysé." },
-  { q: "Comment je résilie ?", r: "En deux clics dans « Mon abonnement ». Tu gardes l'accès jusqu'à la fin du mois payé, puis rien n'est plus prélevé." },
+  { q: "Comment je résilie ?", r: "En deux clics dans « Mon abonnement ». Tu gardes l'accès jusqu'à la fin de la période payée, puis rien n'est plus prélevé. Tu peux annuler ta résiliation jusqu'à cette date." },
   { q: "Est-ce que j'ai des factures ?", r: "Oui, une à chaque paiement, émise par BATI INVEST, avec la TVA. Elles sont toutes dans « Mes factures »." },
-  { q: "Un achat groupé, ça m'engage à quoi ?", r: "À rien tant que tu n'as pas accepté l'offre. Tu confirmes ton besoin, tu reçois l'offre du groupe, et tu décides à ce moment-là : tu commandes, ou non." },
+  { q: "Un achat groupé, ça m'engage à quoi ?", r: "À rien. Tu ajoutes ton besoin, tu reçois l'offre d'un négoce, livraison comprise, et tu décides : tu commandes directement chez lui, ou non." },
 ] as const satisfies readonly { q: string; r: React.ReactNode }[];
 
 /**

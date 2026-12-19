@@ -62,14 +62,14 @@ describe("codes fondateurs, paiement simulé", { timeout: 120_000 }, () => {
     const r = await creer(g.agent, { pourQui: "Yann, couvreur à Paimpol" });
     expect(r.code.code).toMatch(/^MBZ-[2-9A-HJKMNP-Z]{6}$/);
     expect(r.code.mois).toBe(3);
-    expect(r.message).toBe(`Salut ! Comme promis, voici ton code pour Mobiiz : ${r.code.code}. Il t'offre 3 mois de Mobiiz Pro, puis 19,90 € HT/mois garanti à vie. Il suffit de cliquer ici : ${r.code.lien}. Merci de faire partie des premiers ! Greg`);
+    expect(r.message).toBe(`Salut ! Comme promis, voici ton code pour Mobiiz : ${r.code.code}. Il t'offre 3 mois de Mobiiz Pro, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif. Il suffit de cliquer ici : ${r.code.lien}. Merci de faire partie des premiers ! Greg`);
     expect(r.code.lien).toMatch(new RegExp(`/code/${r.code.code}$`));
     expect((await liste(g.agent))[0]).toMatchObject({ code: r.code.code, etat: "libre", pourQui: "Yann, couvreur à Paimpol" });
     expect(await ctx.prisma.journalAdmin.findFirst({ where: { action: "code_fondateur_cree" } })).toMatchObject({ email: "greg@example.fr" });
 
     // L'artisan : le code tapé en minuscules, sans tiret, est reconnu ; la phrase dit la durée.
     const lu = (await verifier(a.agent, r.code.code.toLowerCase().replace("-", "")).expect(200)).body;
-    expect(lu).toEqual({ code: r.code.code, mois: 3, phrase: "3 mois offerts, puis 19,90 € HT/mois à vie" });
+    expect(lu).toEqual({ code: r.code.code, mois: 3, phrase: "3 mois offerts, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif" });
     const vue = await payerAvecCode(a.agent, r.code.code);
     expect(vue).toMatchObject({ acces: "abonne", statut: "actif", tarif: "lancement", offert: { jusquau: "2027-03-10T08:00:00.000Z", phrase: "Offert jusqu'au 10/03/2027, puis 19,90 € HT/mois" } });
     // Rien n'est encaissé pendant les mois offerts : aucune facture.
@@ -97,7 +97,7 @@ describe("codes fondateurs, paiement simulé", { timeout: 120_000 }, () => {
     const r = await creer(g.agent, { mois: 12 });
     expect(r.message).toContain("Il t'offre 12 mois de Mobiiz Pro");
     const a = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
-    expect((await verifier(a.agent, r.code.code).expect(200)).body.phrase).toBe("12 mois offerts, puis 19,90 € HT/mois à vie");
+    expect((await verifier(a.agent, r.code.code).expect(200)).body.phrase).toBe("12 mois offerts, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif");
     expect(await payerAvecCode(a.agent, r.code.code)).toMatchObject({ offert: { jusquau: "2027-12-10T08:00:00.000Z" } });
     // Onze mois plus tard, toujours rien de prélevé ; le premier prélèvement le 10 décembre 2027.
     await srv().get(`/v1/internal/abonnement?${q("2027-11-30T08:00:00.000Z")}`).set("authorization", "Bearer secret-de-la-tache").expect(200);

@@ -631,3 +631,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-18T22:15:52Z · Audit paquet 1 · LIBRE (0820def2 en ligne, site et API)
 - 2026-12-19T03:52:56Z · Google et mise en ligne verte · JE POUSSE (Continuer avec Google, santé sans cache, liens Vercel)
 - 2026-12-19T03:55:25Z · Google et mise en ligne verte · LIBRE (8793b7ea en ligne, site et API)
+- 2026-12-19T07:26:17Z · Textes légaux (paquet 2) · JE POUSSE (CGU, conditions négoces, Tarifs, garanti tant que l'abonnement reste actif, e-mails avec motif, écran d'acceptation)

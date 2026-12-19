@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, messageErreur, type Abonnement, type Periodicite } from "@/lib/api";
 import { ContenuPro } from "@/components/contenu-pro";
 import { useMissionsActif } from "@/lib/missions";
-import { CONTENU_PRO } from "../../../../packages/domain/src/groupe/tarifs";
+import { CONTENU_PRO, ETIQUETTE_PRIX_GARANTI } from "../../../../packages/domain/src/groupe/tarifs";
 
 /**
  * « MOBIIZ PRO » (Greg, 7 décembre 2026 ; RÈGLE CHANGÉE : avant, trois présentations différentes : les cartes de formules
@@ -29,7 +29,7 @@ function decouper(prix: string | null | undefined): { montant: string; unite: st
   return m ? { montant: m[1]!, unite: `HT/${m[2]}` } : { montant: prix, unite: "" };
 }
 
-/** Un code fondateur vérifié par le serveur (10 décembre 2026) : « 3 mois offerts, puis 19,90 € HT/mois à vie ». */
+/** Un code fondateur vérifié par le serveur (10 décembre 2026) : « 3 mois offerts, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif ». */
 export interface CodeApplique {
   code: string;
   mois: number;
@@ -210,7 +210,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
         {pro?.garantie ? (
           <p className="mt-3 flex items-center gap-2 text-[15px] font-bold" style={{ color: JAUNE }}>
             <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: JAUNE }} />
-            Prix de lancement garanti à vie
+            {ETIQUETTE_PRIX_GARANTI}
           </p>
         ) : null}
       </div>

@@ -2206,27 +2206,27 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await expect(page.getByText(/Neon, LLC \(groupe Databricks, Inc\.\), 160 Spear Street/)).toBeVisible();
   await expect(page.getByText(/A COMPLETER/)).toHaveCount(0);
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "CGU" }).click();
-  await expect(page.getByRole("heading", { name: "Conditions générales d'utilisation" })).toBeVisible();
-  // L'abonnement (24 octobre 2026) : l'article 3 des CGU ; gratuit pour les négoces ; aucun « 2 % » sur les pages légales.
-  await expect(page.getByRole("heading", { name: "3. L'abonnement" })).toBeVisible();
-  await expect(page.getByText(/49 € HT par mois, sans engagement de durée/)).toBeVisible();
-  await expect(page.getByText(/348 € HT par an, payés en une fois pour douze mois/)).toBeVisible();
-  await expect(page.getByText(/un e-mail vous rappelle la date et le montant 30\s+jours avant le renouvellement/)).toBeVisible();
-  await expect(page.getByText(/sans remboursement au prorata de la période commencée/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Conditions générales d'utilisation et de vente" })).toBeVisible();
+  // Paquet 2 de l'audit (Greg, 19 décembre 2026) : les CGU du modèle actuel ; plus rien de l'ancien (49 €, commande commune).
+  await expect(page.getByText("Version du 19/12/2026.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
+  await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
+  await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
+  await expect(page.getByText(/Mobiiz peut se tromper : vérifie ta liste avant l'envoi/)).toBeVisible();
+  await expect(page.getByText(/pour un compte qui n'a rien payé pendant cette période, à 100 €/)).toBeVisible();
   await expect(page.getByText(/Pas de droit de rétractation/)).toBeVisible();
   await expect(page.getByText(/tribunal de commerce de Saint-Brieuc/)).toBeVisible();
-  await expect(page.getByText(/2 %/)).toHaveCount(0);
-  await expect(page.getByText(/avocat/)).toHaveCount(0);
+  for (const ancien of [/49 €/, /348 €/, /à vie/, /Pro Max/, /chasseur/i, /(?<![\d,])2 %/, /avocat/]) await expect(page.getByText(ancien)).toHaveCount(0);
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "Conditions négoces" }).click();
   await expect(page.getByRole("heading", { name: "Conditions négoces" })).toBeVisible();
   // RGPD et concurrence (24 octobre 2026) : la formule unique, et les prix d'un négoce jamais montrés à un autre.
   await expect(page.getByText(/^Aucun frais pour l'instant\. BATI INVEST pourra introduire une commission ultérieurement, avec un préavis de 60 jours et l'accord du négoce\./)).toBeVisible();
   await expect(page.getByText(/Les prix d'un négoce ne sont jamais communiqués à un autre négoce/)).toBeVisible();
-  // RÈGLE CHANGÉE (Greg, 14 novembre 2026) : plus de commission écrite, négoces gratuits au lancement ; la non-sollicitation reste.
-  await expect(page.getByText(/commission de 1 à 2 %/)).toHaveCount(0);
   await expect(page.getByText(/ne vous facture aucune commission/)).toBeVisible();
   await expect(page.getByText(/(?<!à )2 %/)).toHaveCount(0);
-  await expect(page.getByText("Non-sollicitation")).toBeVisible();
+  // Paquet 2 (19 décembre 2026) : les grilles, la garantie 30 jours et la non-sollicitation n'existent plus.
+  for (const ancien of ["Non-sollicitation", "Garantie 30 jours si vous êtes retenu", "Regroupements négociés par Mobiiz"]) await expect(page.getByText(ancien)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "4. Les achats groupés" })).toBeVisible();
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "Confidentialité" }).click();
   await expect(page.getByRole("heading", { name: "Confidentialité" })).toBeVisible();
   // En tableau (24 octobre 2026) : chaque traitement, sa base légale, sa durée ; chaque sous-traitant, son pays, sa garantie.
@@ -2245,8 +2245,30 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   // Le compte créé (case cochée) garde la date et la version des CGU.
   await signUp(page);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { accepteLe: string | null; version: string | null });
-  expect(cgu.version).toBe("2026-10-27");
+  expect(cgu.version).toBe("2026-12-19");
   expect(cgu.accepteLe).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("« Nos conditions ont changé » (Greg, 19 décembre 2026) : un compte qui a accepté une ancienne version voit l'écran, le résumé en trois lignes, puis « J'accepte » enregistre la nouvelle", async ({ page }) => {
+  await signUp(page);
+  // Le compte a accepté la version d'avant (27 octobre 2026).
+  await page.evaluate(async () => {
+    await fetch("/v1/me/cgu", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ version: "2026-10-27" }) });
+  });
+  await page.goto("/");
+  const ecran = page.getByRole("dialog", { name: "Nos conditions ont changé" });
+  await expect(ecran).toBeVisible();
+  await expect(ecran.getByText("Version du 19/12/2026.")).toBeVisible();
+  await expect(ecran.getByRole("listitem")).toHaveCount(3);
+  await expect(ecran.getByText(/garanti tant que ton abonnement reste actif/)).toBeVisible();
+  await expect(ecran.getByRole("link", { name: "Lire les conditions" })).toHaveAttribute("href", "/cgu");
+  await ecran.getByRole("button", { name: "J'accepte" }).click();
+  await expect(ecran).toHaveCount(0);
+  const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { version: string | null });
+  expect(cgu.version).toBe("2026-12-19");
+  // Une fois acceptée, elle ne revient plus.
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "Nos conditions ont changé" })).toHaveCount(0);
 });
 
 test("Aide « ? » : sur chaque écran, trois lignes au plus, tutoiement, un tap ouvre, un tap ferme", async ({ page }) => {
@@ -3035,7 +3057,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page).toHaveURL(/\/tarifs$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tarifs" })).toBeVisible();
   // Greg, 28 novembre 2026 : Gratuit (achats groupés compris) et Pro en offre de lancement ; aucun nombre d'analyses par mois.
-  await expect(page.getByText("Gratuit : tes listes, tes négoces, la comparaison et les achats groupés. Pro ajoute l'analyse de tes devis, photos et listes.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Gratuit : tes listes, tes négoces et les achats groupés. Pro ajoute l'analyse de tes devis, photos et listes.", { exact: true })).toBeVisible();
   // Greg, 31 octobre 2026, soir : plus de marron, la DA de la landing (noir profond, ivoire, jaune).
   for (const carte of await page.getByRole("region", { name: "Les formules" }).locator(":scope > div").all()) expect(await carte.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe("rgb(46, 27, 5)");
   for (const etape of ["Commence gratuitement", "Rejoins les achats groupés", "Passe à Pro quand ça te sert"]) {
@@ -3048,7 +3070,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(formules.getByTestId("contenu-pro").getByRole("heading", { level: 3 })).toHaveText(["Ton quantitatif", "Tes achats", "Ton site pro", "Et toujours"]);
   await expect(formules.getByText("Prix normal 29,90 € HT par mois", { exact: true })).toBeVisible();
   await expect(formules.locator("s").first()).toHaveText("29,90 € HT par mois");
-  await expect(formules.getByText("Ton prix de lancement est garanti tant que tu restes abonné.", { exact: true })).toBeVisible();
+  await expect(formules.getByText("Ton prix de lancement est garanti tant que ton abonnement reste actif.", { exact: true })).toBeVisible();
   await expect(formules.getByText(/^Ou 199 € HT par an \(prix normal 299 € HT par an\), deux mois offerts\.$/)).toBeVisible();
   await expect(formules.getByText("Les achats groupés : participer et voir le négoce retenu", { exact: true })).toBeVisible();
   await expect(formules.getByText("3 analyses offertes (devis, photo ou liste)", { exact: true })).toBeVisible();
@@ -3057,7 +3079,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   // Ni compteur ni nombre d'analyses par mois ; la limite d'usage se dit en une phrase, sans chiffre, jamais « illimité ».
   await expect(formules.getByText(/\d+ analyses de devis par mois|scans de liste par mois/)).toHaveCount(0);
   await expect(page.getByText("Y a-t-il une limite d'analyses ?")).toBeVisible();
-  await expect(page.getByText(/^Oui, mais tu n'as rien à compter : les analyses sont incluses pour un usage normal de chantier/)).toBeVisible();
+  await expect(page.getByText(/^Oui : Pro couvre l'usage normal d'une entreprise du bâtiment/)).toBeVisible();
   await expect(page.getByText("Un gros devis compte double ?")).toBeVisible();
   await expect(page.getByText(/39,90|399 €|348 €|Essentiel|Découverte/)).toHaveCount(0);
   await expect(page.getByText("Que veut dire « prix garanti » ?")).toBeVisible();
@@ -3086,7 +3108,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(prix).toContainText("199 €");
   await expect(prix).toContainText("HT/an");
   await expect(prix.locator("s")).toHaveText("299 € HT/an");
-  await expect(offre.getByText("Prix de lancement garanti à vie", { exact: true })).toBeVisible();
+  await expect(offre.getByText("Prix de lancement garanti tant que ton abonnement reste actif", { exact: true })).toBeVisible();
   // Tout ce que comprend Pro, gratuit compris, rangé par usage (Greg, 12 décembre 2026 ; avant : trois lignes).
   const inclus = offre.getByTestId("contenu-pro");
   await expect(inclus.getByRole("heading", { level: 3 })).toHaveText(["Ton quantitatif", "Tes achats", "Ton site pro", "Et toujours"]);
@@ -3115,7 +3137,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page.getByRole("heading", { name: "Paiement (simulation)" })).toBeVisible();
   await expect(page.getByText("Mode test : aucun paiement réel")).toBeVisible();
   await expect(page.getByText("Abonnement Pro : 19,90 € HT par mois (23,88 € TTC), sans engagement.")).toBeVisible();
-  await expect(page.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
+  await expect(page.getByText("Ton prix de lancement est garanti tant que ton abonnement reste actif.")).toBeVisible();
   await page.getByRole("button", { name: "Payer", exact: true }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
   // LA CARTE NOIRE (Greg, 9 décembre 2026) : « Mobiiz Pro », « Actif », le prix, le TTC, le prochain prélèvement.
@@ -3125,7 +3147,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(carte).toContainText("19,90 €HT / mois");
   await expect(carte.getByText("23,88 € TTC par mois · Sans engagement", { exact: true })).toBeVisible();
   await expect(carte.getByText(/^Prochain prélèvement le$/)).toBeVisible();
-  await expect(carte.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
+  await expect(carte.getByText("Ton prix de lancement est garanti tant que ton abonnement reste actif.")).toBeVisible();
   await capture(page, "abonnement-actif");
   // Pro Max masqué au lancement : aucun passage proposé.
   await expect(page.getByRole("button", { name: "Passer à Pro Max" })).toHaveCount(0);

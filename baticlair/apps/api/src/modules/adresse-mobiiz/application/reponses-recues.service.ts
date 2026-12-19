@@ -134,7 +134,16 @@ export class ReponsesRecuesService {
   /** Les e-mails mis de côté qui attendent l'admin, du plus récent au plus ancien. */
   async misDeCote() {
     const liste = await this.prisma.emailMisDeCote.findMany({ where: { rattacheLe: null }, orderBy: { recuLe: "desc" }, take: 200 });
-    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, objet: m.objet, texte: m.texte, pieces: m.pieces, recuLe: m.recuLe.toISOString() }));
+    // Greg, 19 décembre 2026 (paquet 2 de l'audit) : la liste ne dit que l'expéditeur, l'objet et la date ; le contenu ne
+    // s'ouvre qu'avec un motif (`lireMisDeCote`, noté au journal de l'admin).
+    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, objet: m.objet, recuLe: m.recuLe.toISOString() }));
+  }
+
+  /** Le contenu d'un e-mail mis de côté : le texte gardé et le nom des pièces jointes (l'appelant note le motif). */
+  async lireMisDeCote(id: string) {
+    const m = await this.prisma.emailMisDeCote.findUnique({ where: { id } });
+    if (!m) throw notFound("E-mail");
+    return { id: m.id, texte: m.texte, pieces: m.pieces };
   }
 
   /** L'admin rattache un e-mail mis de côté à l'entreprise d'une adresse Mobiiz : il rejoint ses reçus, l'artisan est prévenu. */

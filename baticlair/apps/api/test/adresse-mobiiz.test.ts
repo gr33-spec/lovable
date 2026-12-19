@@ -315,7 +315,9 @@ describe("correction après test de Greg : variantes et e-mails mis de côté", 
     const liste = await recus.misDeCote();
     expect(liste).toHaveLength(1);
     expect(liste[0]).toMatchObject({ adresse: "batinvest@mobiiz.fr", objet: "Re: votre demande", de: "Négoce Dupont <ventes@dupont.example>" });
-    expect(liste[0]!.texte).toContain("voici notre devis");
+    // Greg, 19 décembre 2026 : la liste ne montre plus le texte ; il s'ouvre avec un motif (`emails-mis-de-cote-motif.test.ts`).
+    expect(liste[0]).not.toHaveProperty("texte");
+    expect((await recus.lireMisDeCote(liste[0]!.id)).texte).toContain("voici notre devis");
     expect((await agent.get("/v1/recus")).body.items).toHaveLength(0);
     await recus.rattacherMisDeCote(liste[0]!.id, "bati-invest@mobiiz.fr", lecteur);
     expect(await recus.misDeCote()).toHaveLength(0);

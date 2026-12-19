@@ -2,6 +2,8 @@ import { estExclu } from "../../privacy/index.js";
 import { supprimerCompteNegoce } from "../../privacy/index.js";
 import {
   CONDITIONS_NEGOCE_VERSION,
+  RESUME_CONDITIONS_NEGOCE,
+  conditionsNegoceAJour,
   lirePaliers,
   mailLienDeConnexion,
   PALIERS_DEFAUT,
@@ -301,7 +303,21 @@ export class EspaceNegoceService {
       offre: c.generaliste ? ("generaliste" as const) : c.familles.length ? ("specialiste" as const) : null,
       familles: c.familles,
       conditionsVersion: c.conditionsVersion,
+      /**
+       * « Nos conditions ont changé » (Greg, 19 décembre 2026) : un négoce inscrit qui a accepté une version plus ancienne
+       * voit l'écran à sa prochaine connexion (la version du jour, le résumé en trois lignes, « J'accepte »).
+       */
+      conditionsAJour: conditionsNegoceAJour(c.conditionsVersion),
+      conditionsVersionEnVigueur: CONDITIONS_NEGOCE_VERSION,
+      conditionsResume: RESUME_CONDITIONS_NEGOCE,
     };
+  }
+
+  /** Le négoce accepte la version en vigueur des conditions : la version et la date sont gardées sur son compte. */
+  async accepterConditions(compteId: string, maintenant = new Date()): Promise<void> {
+    const c = await this.prisma.compteNegoce.findUnique({ where: { id: compteId }, select: { id: true } });
+    if (!c) throw notFound("Compte");
+    await this.prisma.compteNegoce.update({ where: { id: compteId }, data: { conditionsVersion: CONDITIONS_NEGOCE_VERSION, conditionsAccepteesLe: maintenant } });
   }
 
   async modifier(compteId: string, m: ModificationCompte, maintenant = new Date()): Promise<void> {

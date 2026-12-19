@@ -54,12 +54,15 @@ export function codeFondateurLu(saisi: unknown): string | null {
 const prixLancement = () => `${PRIX_LANCEMENT_PRO_HT.toFixed(2).replace(".", ",")} € HT/mois`;
 const mois = (m: number) => `${m} mois`;
 
-/** « 3 mois offerts, puis 19,90 € HT/mois à vie » : ce que l'artisan lit avant « Activer ». */
-export const phraseCodeFondateur = (m: number) => `${mois(m)} offerts, puis ${prixLancement()} à vie`;
+/**
+ * « 3 mois offerts, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif » : ce que l'artisan lit avant
+ * « Activer ». RÈGLE CHANGÉE (Greg, 19 décembre 2026) : avant, « à vie ».
+ */
+export const phraseCodeFondateur = (m: number) => `${mois(m)} offerts, puis ${prixLancement()}, garanti tant que ton abonnement reste actif`;
 
 /** Le message prêt à envoyer (SMS, e-mail, WhatsApp), modifiable par Greg avant l'envoi. */
 export function messageCodeFondateur(c: { code: string; mois: number; lien: string }): string {
-  return `Salut ! Comme promis, voici ton code pour Mobiiz : ${c.code}. Il t'offre ${mois(c.mois)} de Mobiiz Pro, puis ${prixLancement()} garanti à vie. Il suffit de cliquer ici : ${c.lien}. Merci de faire partie des premiers ! Greg`;
+  return `Salut ! Comme promis, voici ton code pour Mobiiz : ${c.code}. Il t'offre ${mois(c.mois)} de Mobiiz Pro, puis ${prixLancement()}, garanti tant que ton abonnement reste actif. Il suffit de cliquer ici : ${c.lien}. Merci de faire partie des premiers ! Greg`;
 }
 
 /** La fin de la période offerte : le même jour, X mois plus tard (le 31 janvier + 1 mois → le 28 ou 29 février, comme Stripe). */

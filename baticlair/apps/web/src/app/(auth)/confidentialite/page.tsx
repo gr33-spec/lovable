@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "18/12/2026";
+const VERSION = "19/12/2026";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -43,6 +43,13 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     donnees: "Expéditeur, destinataire, objet, texte, pièces jointes",
     base: "Contrat (les CGU) ; intérêt légitime pour contact@ (te répondre)",
     duree: "Tant que le compte vit ; contact@ : renvoyé à l'équipe, pas gardé dans l'application",
+  },
+  // Greg, 19 décembre 2026 (paquet 2 de l'audit) : un e-mail mis de côté ne s'ouvre qu'avec un motif, noté au journal.
+  {
+    finalite: "Les e-mails que Mobiiz n'a pas pu ranger ou qu'il a mis de côté comme suspects : les rattacher au bon compte, traiter un signalement, vérifier la sécurité",
+    donnees: "Expéditeur, objet, date, raison du blocage ; le contenu n'est ouvert qu'avec un motif ; le journal de chaque ouverture (qui, quand, pourquoi)",
+    base: "Intérêt légitime (faire marcher la messagerie, sécurité)",
+    duree: "Les e-mails : comme les autres e-mails reçus ; le journal des ouvertures : 12 mois",
   },
   {
     finalite: "Les statistiques anonymes de prix (« prix observés dans ton secteur »)",
@@ -236,6 +243,12 @@ export default function ConfidentialitePage() {
         <p className={s.p}>
           Transferts hors de l&apos;Union européenne : seulement vers ces sociétés américaines, encadrés par les clauses contractuelles types de la Commission
           européenne (et le Data Privacy Framework quand la société y adhère).
+        </p>
+        <p className={s.p}>
+          L&apos;équipe de {NOM_APP} ne lit pas tes messages. Les e-mails qu&apos;elle n&apos;a pas pu ranger, ou qu&apos;elle a mis de côté comme suspects, sont gardés pour
+          être rattachés au bon compte ou vérifiés : l&apos;équipe n&apos;en voit que l&apos;expéditeur, l&apos;objet et la date. Elle n&apos;ouvre leur contenu que pour un motif
+          précis (un signalement, un e-mail à rattacher, une vérification de sécurité), et chaque ouverture est notée : qui, quand, pourquoi. Ces traces sont
+          gardées 12 mois.
         </p>
       </section>
 

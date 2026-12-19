@@ -9,10 +9,20 @@ import { NOM_APP } from "@/lib/nom";
  */
 export const A_COMPLETER = "[A COMPLETER]";
 
-/** La version des CGU artisan. Une version MAJEURE (`VERSION_CGU_MAJEURE`) est redemandée à chaque compte. */
-export const VERSION_CGU = "2026-10-27";
+/**
+ * La version des CGU artisan. Une version MAJEURE (`VERSION_CGU_MAJEURE`) est redemandée à chaque compte, à sa prochaine
+ * connexion, par l'écran « Nos conditions ont changé » (`CguAJour`), avec `RESUME_CGU`. RÈGLE CHANGÉE (Greg, 19 décembre
+ * 2026) : avant, la version du 27 octobre 2026.
+ */
+export const VERSION_CGU = "2026-12-19";
 /** La dernière version qui demande une nouvelle acceptation : un compte qui a accepté avant la voit et l'accepte. */
-export const VERSION_CGU_MAJEURE = "2026-10-27";
+export const VERSION_CGU_MAJEURE = "2026-12-19";
+/** Ce qui change, en trois lignes (tutoiement, comme l'application) : l'écran « Nos conditions ont changé ». */
+export const RESUME_CGU: readonly string[] = [
+  "Pro passe au prix de lancement de 19,90 € HT par mois, garanti tant que ton abonnement reste actif.",
+  "Les achats groupés sont gratuits : tu reçois une offre, tu commandes directement au négoce, livraison toujours chiffrée.",
+  "Mobiiz t'aide pour ta liste, mais peut se tromper : vérifie-la avant l'envoi.",
+];
 
 /** Une version acceptée (« 2026-10-22 ») est-elle à jour ? Les versions sont des dates : l'ordre alphabétique suffit. */
 export const cguAJour = (acceptee: string | null | undefined) => !!acceptee && acceptee >= VERSION_CGU_MAJEURE;

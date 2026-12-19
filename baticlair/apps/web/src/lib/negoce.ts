@@ -27,6 +27,10 @@ export interface CompteNegoce {
   offre?: "generaliste" | "specialiste" | null;
   familles?: string[];
   conditionsVersion: string | null;
+  /** « Nos conditions ont changé » (19 décembre 2026) : faux tant que la version en vigueur n'est pas acceptée. */
+  conditionsAJour?: boolean;
+  conditionsVersionEnVigueur?: string;
+  conditionsResume?: string[];
 }
 
 export const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`.replace(/ /g, " ");

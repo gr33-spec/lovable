@@ -920,7 +920,7 @@ export interface OffreAbonnement {
   prix: string;
   /** Le prix normal barré pendant l'offre de lancement (28 novembre 2026) ; null sinon. */
   prixBarre?: string | null;
-  /** « Ton prix de lancement est garanti tant que tu restes abonné. » pendant l'offre ; null sinon. */
+  /** « Ton prix de lancement est garanti tant que ton abonnement reste actif. » pendant l'offre ; null sinon. */
   garantie?: string | null;
   details: string[];
   enAvant: boolean;

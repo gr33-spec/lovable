@@ -806,3 +806,13 @@ Ancien supprimé :
 - Le détail technique public de `GET /v1/health` (base, origines, nom de la variable de la clé IA, alertes, tous les réglages) : un visiteur ne lit que l'état, l'e-mail et Missions ; le détail est sur `GET /v1/admin/sante`.
 - Une route `/v1/admin/…` ouverte faute de vérification dans son contrôleur (« envoyer les alertes du groupé maintenant ») : le garde de session réserve tout `/v1/admin/…` à l'admin avec double authentification.
 Tests : API `routes-admin-reservees` (chaque route d'admin refusée à un artisan, santé en deux niveaux, budget du jour), `interpretation-ia`, `assistant-ia`, `identity`, `securite`.
+
+## Ancien supprimé (19 décembre 2026, paquet 2 : textes légaux)
+
+- Les CGU du 27/10/2026 (49 € HT par mois, 348 € HT par an, commande commune, missions « en cours de validation ») : remplacées par la version du 19/12/2026.
+- Dans les conditions négoces : les grilles, les paliers de livraison, la garantie 30 jours, le « chasseur d'opportunités », la non-sollicitation de 12 mois, « Commander à ce prix » des achats groupés.
+- « Garanti à vie » (fenêtre Mobiiz Pro, codes fondateurs, admin) et « tant que tu restes abonné » : « garanti tant que ton abonnement reste actif ».
+- « La comparaison » dans la page Tarifs et le Gratuit ; « tu reçois l'offre du groupe… tu commandes » (la commande d'un groupé ne passe plus par Mobiiz).
+- Le texte des e-mails mis de côté affiché dans la liste de l'admin : il s'ouvre avec un motif, noté au journal.
+- Le bandeau « Nos conditions d'utilisation ont changé » (case + « Accepter ») en haut de chaque écran : remplacé par l'écran plein « Nos conditions ont changé ».
+Tests : e2e « Pages légales » et « Nos conditions ont changé » (`parcours-artisan.spec.ts`), `apps/web/scripts/prix-garanti.test.mjs`, API `emails-mis-de-cote-motif`, `espace-negoce`.

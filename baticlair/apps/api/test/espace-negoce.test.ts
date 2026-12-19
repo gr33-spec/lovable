@@ -1,4 +1,5 @@
 import request from "supertest";
+import { CONDITIONS_NEGOCE_VERSION } from "@baticlair/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { inscrireNegoce, lienInvitation } from "./support/negoce.js";
 import { mailsVers } from "./support/cycle.js";
@@ -88,7 +89,7 @@ describe("2. l'inscription en une page", { timeout: 60_000 }, () => {
     const cookie = (r.headers["set-cookie"] as unknown as string[])[0]!;
     expect(cookie).toMatch(/^bc_negoce=.+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=2592000$/);
     const compte = await ctx.prisma.compteNegoce.findFirstOrThrow({ include: { depots: true, abonnements: true } });
-    expect(compte).toMatchObject({ inscritLe: new Date(T0), conditionsVersion: "2026-11-14", departements: ["22", "29"] });
+    expect(compte).toMatchObject({ inscritLe: new Date(T0), conditionsVersion: "2026-12-19", departements: ["22", "29"] });
     expect(compte.depots.map((d) => [d.codePostal, d.departement, d.lat !== null])).toEqual([
       ["22500", "22", true],
       ["29200", "29", true],
@@ -154,7 +155,28 @@ describe("3. l'abonnement à la zone", { timeout: 90_000 }, () => {
 
   it("les conditions, versionnées, se lisent sans compte", async () => {
     const r = (await srv().get("/v1/negoce/conditions").expect(200)).body;
-    expect(r.version).toBe("2026-11-14");
-    expect(r.points).toHaveLength(19);
+    expect(r.version).toBe("2026-12-19");
+    expect(r.points).toHaveLength(12);
+  });
+});
+
+describe("« Nos conditions ont changé » dans l'espace négoce (Greg, 19 décembre 2026)", { timeout: 60_000 }, () => {
+  it("un négoce qui a accepté une version plus ancienne voit l'écran (résumé en trois lignes) ; « J'accepte » enregistre la version du jour", async () => {
+    const a = await artisan("a@example.fr", "Toitures A");
+    await ajouter(a.agent, "contact@negoce-ponant.fr", "Négoce du Ponant");
+    const { cookie } = await inscrireNegoce(ctx, "contact@negoce-ponant.fr", { depot: "ZA de Kerfolic, 22500 Paimpol", departements: ["22"], maintenant: T0 });
+    // Inscrit avec la version du jour : rien à accepter.
+    expect((await srv().get(`/v1/negoce/compte?maintenant=${T0}`).set("cookie", cookie).expect(200)).body).toMatchObject({ conditionsAJour: true });
+    // Un compte qui avait accepté l'ancienne version (14 novembre 2026).
+    await ctx.prisma.compteNegoce.updateMany({ data: { conditionsVersion: "2026-11-14" } });
+    const avantAccord = (await srv().get(`/v1/negoce/compte?maintenant=${T0}`).set("cookie", cookie).expect(200)).body;
+    expect(avantAccord).toMatchObject({ conditionsAJour: false, conditionsVersionEnVigueur: CONDITIONS_NEGOCE_VERSION });
+    expect(avantAccord.conditionsResume).toHaveLength(3);
+    for (const l of avantAccord.conditionsResume as string[]) expect(l).not.toMatch(/\btu\b|\bton\b/);
+    // Sans session : refusé.
+    await srv().post("/v1/negoce/conditions/accepter").expect(401);
+    const apres = (await srv().post(`/v1/negoce/conditions/accepter?maintenant=${T0}`).set("cookie", cookie).expect(200)).body;
+    expect(apres).toMatchObject({ conditionsAJour: true, conditionsVersion: CONDITIONS_NEGOCE_VERSION });
+    expect((await ctx.prisma.compteNegoce.findFirstOrThrow()).conditionsAccepteesLe).toEqual(new Date(T0));
   });
 });

@@ -22,7 +22,7 @@ export function ConditionsNegoceListe() {
   if (!data) return <Skeleton lines={6} label="Chargement des conditions…" />;
   return (
     <>
-      <p className={s.p}>Ce qui s&apos;applique à un négoce qui crée son accès et répond aux grilles. Version du {data.version.split("-").reverse().join("/")}.</p>
+      <p className={s.p}>Ce qui s&apos;applique à un négoce qui reçoit des demandes de prix par Mobiiz, y répond, ou s&apos;inscrit pour recevoir celles de son secteur. Version du {data.version.split("-").reverse().join("/")}.</p>
       <ol className="flex flex-col gap-4">
         {data.points.map((c, i) => (
           <li key={c.titre} className="flex flex-col gap-1">

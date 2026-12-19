@@ -56,6 +56,8 @@ export default function CompteNegocePage() {
     );
   }
   if (!compte) return <Skeleton card="h-40" lines={3} label="Chargement de votre espace…" />;
+  // « Nos conditions ont changé » (Greg, 19 décembre 2026) : avant tout le reste, tant que la version n'est pas acceptée.
+  if (compte.conditionsAJour === false) return <ConditionsChangees compte={compte} onAccepte={setCompte} onDeconnecter={deconnecter} />;
   return (
     <>
       <PageTitle>{compte.enseigne}</PageTitle>
@@ -276,6 +278,60 @@ function VosResultats() {
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+/**
+ * L'ÉCRAN « NOS CONDITIONS ONT CHANGÉ » DE L'ESPACE NÉGOCE (Greg, 19 décembre 2026, paquet 2 de l'audit) : la version du
+ * jour, le résumé en trois lignes (vouvoiement), « Lire les conditions » et « J'accepte » ; la version et la date sont
+ * gardées sur le compte (`POST /v1/negoce/conditions/accepter`).
+ */
+function ConditionsChangees({ compte, onAccepte, onDeconnecter }: { compte: CompteNegoce; onAccepte: (c: CompteNegoce) => void; onDeconnecter: () => void }) {
+  const [pending, setPending] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const version = (compte.conditionsVersionEnVigueur ?? "").split("-").reverse().join("/");
+  async function accepter() {
+    setPending(true);
+    setErreur(null);
+    try {
+      onAccepte(await api<CompteNegoce>("/v1/negoce/conditions/accepter", { method: "POST" }));
+    } catch (e) {
+      setErreur(messageErreur(e, {}, { vous: true }));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <section aria-labelledby="conditions-titre" className="flex flex-col gap-5">
+      <h1 id="conditions-titre" className="font-display text-[28px] leading-tight font-extrabold">
+        Nos conditions ont changé
+      </h1>
+      <p className="text-[15px] text-muted">{`Version du ${version}.`}</p>
+      <ol className="flex flex-col gap-3">
+        {(compte.conditionsResume ?? []).map((ligne, i) => (
+          <li key={ligne} className="flex gap-3 text-[16px] leading-snug">
+            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[14px] font-extrabold text-on-accent">
+              {i + 1}
+            </span>
+            <span>{ligne}</span>
+          </li>
+        ))}
+      </ol>
+      <Link href="/negoce/conditions" className="flex min-h-12 items-center justify-center rounded-2xl border border-line text-[16px] font-bold">
+        Lire les conditions
+      </Link>
+      {erreur ? (
+        <p role="alert" className="text-[15px] text-danger">
+          {erreur}
+        </p>
+      ) : null}
+      <Button className="min-h-12 w-full" pending={pending} onClick={accepter}>
+        J&apos;accepte
+      </Button>
+      <button type="button" onClick={onDeconnecter} className="min-h-11 self-center text-[14px] font-semibold text-muted underline">
+        Me déconnecter
+      </button>
     </section>
   );
 }

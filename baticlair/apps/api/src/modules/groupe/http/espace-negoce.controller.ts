@@ -222,4 +222,16 @@ export class EspaceNegoceController {
   conditions() {
     return { version: CONDITIONS_NEGOCE_VERSION, points: CONDITIONS_NEGOCE };
   }
+
+  /** « J'accepte » de l'écran « Nos conditions ont changé » de l'espace négoce (Greg, 19 décembre 2026). */
+  @Public()
+  @Throttle({ default: HOURLY(30) })
+  @Post("conditions/accepter")
+  @HttpCode(200)
+  async accepterConditions(@Headers("cookie") cookie: string | undefined, @Query("maintenant") m?: string) {
+    this.actif();
+    const compteId = await this.compteConnecte(cookie, m);
+    await this.espace.accepterConditions(compteId, instant(this.config, m));
+    return this.espace.compte(compteId);
+  }
 }

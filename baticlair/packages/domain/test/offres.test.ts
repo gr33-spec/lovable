@@ -22,7 +22,7 @@ describe("les offres", () => {
     expect(prixAnnuelDeLOffre({ ...OFFRES.pro, prixHt: PRIX_LANCEMENT_PRO_HT })).toBe("199 € HT par an");
     expect(PRO_MAX_PROPOSE).toBe(false);
     expect(BADGE_OFFRE_LANCEMENT).toBe("Offre de lancement");
-    expect(PHRASE_PRIX_GARANTI).toBe("Ton prix de lancement est garanti tant que tu restes abonné.");
+    expect(PHRASE_PRIX_GARANTI).toBe("Ton prix de lancement est garanti tant que ton abonnement reste actif.");
     expect(prixAnnuelDeLOffre(OFFRES.promax)).toBe("490 € HT par an");
     expect([formuleAuDessus("gratuit"), formuleAuDessus("pro"), formuleAuDessus("promax")]).toEqual(["pro", "promax", null]);
   });
@@ -71,7 +71,7 @@ describe("les offres", () => {
   });
 
   it("TARIFS dit ce que le code applique, et les prix viennent de la grille", () => {
-    expect(TARIFS.enUneLigne).toMatch(/^Gratuit : tes listes, tes négoces, la comparaison et les achats groupés\./);
+    expect(TARIFS.enUneLigne).toMatch(/^Gratuit : tes listes, tes négoces et les achats groupés\./);
     expect(TARIFS.gratuit.points).toContain("3 analyses offertes (devis, photo ou liste)");
     expect(TARIFS.gratuit.points).toContain("Les achats groupés : participer et voir le négoce retenu");
     expect(JSON.stringify(TARIFS)).not.toMatch(/commande groupée offerte|tu commandes/);
@@ -81,7 +81,7 @@ describe("les offres", () => {
     expect(reponseAnnee(true)).toContain("Pro : 199 € HT par an avec l'offre de lancement (prix normal : 299 € HT par an).");
     // La limite d'usage existe et se dit, sans chiffre.
     expect(TARIFS.limite.q).toBe("Y a-t-il une limite d'analyses ?");
-    expect(TARIFS.limite.r).toMatch(/^Oui, mais tu n'as rien à compter : /);
+    expect(TARIFS.limite.r).toMatch(/^Oui : Pro couvre l'usage normal d'une entreprise du bâtiment/);
     expect(JSON.stringify(TARIFS)).not.toMatch(/illimit/i);
     // Plus aucun ancien prix ni ancienne formule ; jamais les mots interdits de la page publique.
     expect(JSON.stringify(TARIFS)).not.toMatch(/39,90|399 €|348 €|Essentiel|Découverte|\bIA\b|automatique|précis|exact/);

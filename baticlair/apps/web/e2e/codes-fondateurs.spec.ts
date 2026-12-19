@@ -84,7 +84,7 @@ test("CODES FONDATEURS : l'admin crée et envoie un code ; le lien magique l'app
   const code = (await envoi.getByTestId("code-cree").textContent())!.trim();
   expect(code).toMatch(/^MBZ-[2-9A-HJKMNP-Z]{6}$/);
   const message = envoi.getByRole("textbox", { name: /Ton message/ });
-  await expect(message).toHaveValue(`Salut ! Comme promis, voici ton code pour Mobiiz : ${code}. Il t'offre 3 mois de Mobiiz Pro, puis 19,90 € HT/mois garanti à vie. Il suffit de cliquer ici : http://localhost:3000/code/${code}. Merci de faire partie des premiers ! Greg`);
+  await expect(message).toHaveValue(`Salut ! Comme promis, voici ton code pour Mobiiz : ${code}. Il t'offre 3 mois de Mobiiz Pro, puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif. Il suffit de cliquer ici : http://localhost:3000/code/${code}. Merci de faire partie des premiers ! Greg`);
   // Le message se modifie ; SMS et e-mail l'emportent tel qu'il est écrit.
   await message.fill(`Salut Yann ! Ton code Mobiiz : ${code}. 3 mois offerts : http://localhost:3000/code/${code}. Greg`);
   await expect(envoi.getByRole("link", { name: "Envoyer par SMS" })).toHaveAttribute("href", new RegExp(`^sms:\\?&body=Salut%20Yann`));
@@ -103,7 +103,7 @@ test("CODES FONDATEURS : l'admin crée et envoie un code ; le lien magique l'app
   await expect(y).toHaveURL(/\/abonnement$/);
   const pro = y.getByRole("dialog").filter({ has: y.getByTestId("offre-pro") });
   await expect(pro.getByText("3 mois offerts", { exact: true })).toBeVisible();
-  await expect(pro.getByTestId("phrase-code")).toHaveText("puis 19,90 € HT/mois à vie");
+  await expect(pro.getByTestId("phrase-code")).toHaveText("puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif");
   // Le code n'est écrit dans aucune adresse publique : la page `/code/…` est passée, l'adresse est « Mon abonnement ».
   await capture(y, "3-lien-fenetre-pro");
   await pro.getByRole("button", { name: "Activer" }).click();
@@ -154,7 +154,7 @@ test("CODES FONDATEURS : l'admin crée et envoie un code ; le lien magique l'app
   await offre.getByLabel("Ton code").fill(douze);
   await offre.getByRole("button", { name: "Valider" }).click();
   await expect(z.getByText("12 mois offerts", { exact: true })).toBeVisible();
-  await expect(z.getByTestId("phrase-code")).toHaveText("puis 19,90 € HT/mois à vie");
+  await expect(z.getByTestId("phrase-code")).toHaveText("puis 19,90 € HT/mois, garanti tant que ton abonnement reste actif");
   if (tel) await capture(z, "7-j-ai-un-code");
   await zctx.close();
   await actx.close();

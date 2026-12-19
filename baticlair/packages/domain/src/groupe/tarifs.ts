@@ -41,7 +41,10 @@ export const OFFRES: Readonly<Record<FormuleOffre, Offre>> = {
 export const PRIX_LANCEMENT_PRO_HT = 19.9;
 export type TarifPro = "lancement" | "normal";
 export const BADGE_OFFRE_LANCEMENT = "Offre de lancement";
-export const PHRASE_PRIX_GARANTI = "Ton prix de lancement est garanti tant que tu restes abonné.";
+/** RÈGLE CHANGÉE (Greg, 19 décembre 2026) : avant, « tant que tu restes abonné » (et « à vie » ailleurs). */
+export const PHRASE_PRIX_GARANTI = "Ton prix de lancement est garanti tant que ton abonnement reste actif.";
+/** La même garantie, en une étiquette courte (fenêtre « Mobiiz Pro »). */
+export const ETIQUETTE_PRIX_GARANTI = "Prix de lancement garanti tant que ton abonnement reste actif";
 /** Le prix HT d'un mois de Pro, en euros, selon le tarif. */
 export const prixProHt = (t: TarifPro) => (t === "lancement" ? PRIX_LANCEMENT_PRO_HT : OFFRES.pro.prixHt);
 
@@ -261,13 +264,13 @@ export const CONTENU_PRO = {
 
 export const TARIFS = {
   /** Sous le bouton d'inscription, et en tête de la page Tarifs. */
-  enUneLigne: `Gratuit : tes listes, tes négoces, la comparaison et les achats groupés. ${P.nom} ajoute l'analyse de tes devis, photos et listes.`,
+  enUneLigne: `Gratuit : tes listes, tes négoces et les achats groupés. ${P.nom} ajoute l'analyse de tes devis, photos et listes.`,
   gratuit: {
     titre: G.nom,
     sous: "sans limite de temps",
     points: [
       "Tes listes notées à la main, sans limite",
-      "L'envoi jusqu'à 5 négoces par demande, et la comparaison des réponses",
+      "L'envoi jusqu'à 5 négoces par demande, et leurs réponses au même endroit",
       "Les achats groupés : participer et voir le négoce retenu",
       `${ANALYSES_OFFERTES} analyses offertes (devis, photo ou liste)`,
     ],
@@ -290,12 +293,12 @@ export const TARIFS = {
   /** L'usage normal : dit sans chiffre, et honnêtement (il y a bien une limite). */
   limite: {
     q: "Y a-t-il une limite d'analyses ?",
-    r: `Oui, mais tu n'as rien à compter : les analyses sont incluses pour un usage normal de chantier, avec une limite par mois${PRO_MAX_PROPOSE ? `, bien plus haute en ${M.nom}` : ""}. Si tu l'atteins un jour, on te le dit, avec la date à laquelle elle repart.`,
+    r: `Oui : ${P.nom} couvre l'usage normal d'une entreprise du bâtiment, avec une limite par mois${PRO_MAX_PROPOSE ? `, bien plus haute en ${M.nom}` : ""}. Tu vois où tu en es dans « Mon abonnement », et Mobiiz te prévient avant d'y arriver. Si tu l'atteins, ta saisie à la main continue jusqu'au renouvellement.`,
   },
   /** « C'est gratuit ? » : la réponse de la landing (aucun montant sur la landing : les prix sont sur la page Tarifs). */
   question: {
     q: "C'est gratuit ?",
-    r: `Oui : tes listes, l'envoi à tes négoces, la comparaison et les achats groupés sont gratuits, sans limite de temps. On t'offre aussi ${ANALYSES_OFFERTES} analyses de documents. Ensuite, l'abonnement ${P.nom} inclut les analyses ; sinon, tu notes ta liste à la main.`,
+    r: `Oui : tes listes, l'envoi à tes négoces et les achats groupés sont gratuits, sans limite de temps. On t'offre aussi ${ANALYSES_OFFERTES} analyses de documents. Ensuite, l'abonnement ${P.nom} inclut les analyses ; sinon, tu notes ta liste à la main.`,
   },
   /** Les achats groupés sont gratuits (28 novembre 2026). */
   paywallAchatGroupe: PHRASE_ACHAT_GROUPE_PRO,

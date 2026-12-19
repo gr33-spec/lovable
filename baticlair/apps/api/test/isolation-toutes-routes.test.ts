@@ -276,6 +276,8 @@ describe("isolation entre entreprises, toutes les routes", () => {
         [/\/messagerie\/fil$/, ids.recipient],
         // Correction après test de Greg (30 octobre 2026) : les e-mails mis de côté ; B n'est pas admin (403).
         [/\/admin\/emails-mis-de-cote$/, ids.recu],
+        // Greg, 19 décembre 2026 : lire un e-mail bloqué, avec un motif ; B n'est pas admin (403).
+        [/\/admin\/emails-mis-de-cote\/bloques$/, ids.recu],
         [/\/fichiers$/, ids.recuFichier],
         [/\/chasseur\/regroupements$/, ids.regroupementNegocie],
         [/\/admin\/pilotage\/negoces$/, ids.negoce],
