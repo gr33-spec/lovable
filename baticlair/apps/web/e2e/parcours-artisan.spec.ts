@@ -1544,7 +1544,7 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   await expect(boutonsDeLaQuestion(page)).toHaveCount(0);
   await expect(calculerMaListe(page)).toHaveCount(0);
   // Point 17 : des cases larges (48 px au moins), dans l'écran, sans défilement horizontal.
-  const lignes = carte.locator("label");
+  const lignes = carte.getByRole("checkbox");
   for (let i = 0; i < (await lignes.count()); i++) {
     const b = (await lignes.nth(i).boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(48);
@@ -4462,7 +4462,7 @@ test.describe("format Safari iPhone", () => {
     const y = () => page.evaluate(() => Math.round(window.scrollY));
     // Ce que fait Safari : la page derrière la fenêtre défile (clavier, glissé au bout des cases).
     await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
-    for (const n of [/^Naissances \(une par descente\)/, /^Talons \(fonds\) de gouttière/]) await carte.locator("label").filter({ hasText: n }).first().tap();
+    for (const n of [/^Naissances \(une par descente\)/, /^Talons \(fonds\) de gouttière/]) await carte.getByRole("checkbox", { name: n }).first().tap();
     await carte.getByRole("button", { name: "Continuer" }).tap();
     await repondreAuxQuestions(page, () => null, true).catch(() => null);
     const liste = page.getByRole("region", { name: "Liste des fournitures" });
