@@ -1023,7 +1023,8 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   await expect(fournisseur("Point.P")).toBeChecked();
   await expect(fournisseur("Tuiles & Co")).toBeChecked();
   // Deux lignes, vers Point.P.
-  for (let i = 2; i < count; i++) await ready.nth(i).uncheck();
+  // Comme un doigt sur Safari : la ligne est d'abord amenée au milieu de l'écran, jamais sous la barre d'envoi collée en bas.
+  for (let i = 2; i < count; i++) await ready.nth(i).evaluate((e) => e.scrollIntoView({ block: "center" })).then(() => ready.nth(i).uncheck());
   await expect(bar.getByText("2 lignes cochées")).toBeVisible();
   await fournisseur("Tuiles & Co").uncheck();
   await bar.getByRole("button", { name: "Envoyer" }).click();
@@ -1041,7 +1042,7 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   await ouvrirNegoces();
   await expect(fournisseur("Point.P")).not.toBeChecked();
   await expect(fournisseur("Tuiles & Co")).toBeChecked();
-  for (let i = 0; i < count; i++) if (i !== 2) await ready.nth(i).uncheck();
+  for (let i = 0; i < count; i++) if (i !== 2) await ready.nth(i).evaluate((e) => e.scrollIntoView({ block: "center" })).then(() => ready.nth(i).uncheck());
   await bar.getByRole("button", { name: "Envoyer" }).click();
   await expect(list.getByText("Envoyé · Tuiles & Co")).toHaveCount(1);
   await expect(list.getByText("Envoyé · Point.P")).toHaveCount(2);

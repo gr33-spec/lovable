@@ -1128,7 +1128,8 @@ function Row({
             disabled={selectMode.disabled}
             onChange={selectMode.onToggle}
             aria-label={`${selectMode.label ?? "Envoyer à part"} : ${label}`}
-            className="mt-0.5 size-5 shrink-0 accent-accent"
+            // Safari (vérification WebKit, 19 décembre 2026) : la case amenée à l'écran reste au-dessus de la barre d'envoi collée en bas.
+            className="mt-0.5 size-5 shrink-0 scroll-mb-56 accent-accent"
           />
           <span className="flex min-w-0 grow flex-col">
             <span className="text-[14px] leading-snug font-semibold">{label}</span>
