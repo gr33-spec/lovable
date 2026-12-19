@@ -638,3 +638,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-19T12:28:50Z · Admin · JE POUSSE (paquet 4 : coût IA source unique, plafond Pro 10 €, clé INSEE)
 - 2026-12-19T12:57:24Z · Admin · LIBRE (e0addb08 en ligne, site et API, vérification GitHub verte)
 - 2026-12-19T14:10:56Z · SaaS achat artisans · JE POUSSE (paquet 5 : ménage, Safari, confort)
+- 2026-12-19T17:11Z · Quantitatif (banc d'essai) · JE POUSSE (474ecc50 : mentions dictées absorbées, Autre, suggestions, fenêtre de toit)
