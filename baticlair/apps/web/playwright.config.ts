@@ -84,7 +84,22 @@ export const apiEnv = {
  */
 export const safari =
   process.env.PW_SAFARI === "on"
-    ? [{ name: "safari", grep: /@safari/, use: { ...devices["iPhone 13"], launchOptions: {} } }]
+    ? [
+        {
+          name: "safari",
+          grep: /@safari/,
+          use: {
+            ...devices["iPhone 13"],
+            launchOptions: {},
+            // Sur un vrai iPhone, la feuille « Mobiiz sur ton écran d'accueil » s'ouvre une fois après la première action utile ;
+            // elle a son propre parcours (`alertes-installation.spec.ts`) : ici, déjà proposée, pour ne pas couvrir l'écran.
+            storageState: {
+              cookies: [],
+              origins: [{ origin: "http://localhost:3000", localStorage: [{ name: "ag-comment-ca-marche-vu", value: "e2e" }, { name: "mobiiz.installation", value: JSON.stringify({ feuilleProposee: true }) }] }],
+            },
+          },
+        },
+      ]
     : [];
 
 export default defineConfig({
