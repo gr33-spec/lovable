@@ -26,8 +26,6 @@ import {
   type MetiersOuverts,
   completerV1,
   aPreciserPlusTardV1,
-  besoinUrgentV1,
-  PHRASE_BESOIN_URGENT,
   MOTIFS_V1,
   nomProduitV1,
   peutBesoinV1,
@@ -374,7 +372,6 @@ export class AchatsGroupesV1Service {
         // Un besoin n'entre dans un achat qu'après la vérification de l'entreprise (SIRET, e-mail, qualité).
         verifiees: true,
       },
-      urgent: a.statut === "ouvert" && !a.sessionId && besoinUrgentV1(a.dateBesoin, this.now()) ? PHRASE_BESOIN_URGENT : null,
       aPreciser: aPreciserPlusTardV1(a.type, Object.fromEntries(a.cle.split("|").slice(1).map((kv) => kv.split("=") as [string, string]))).map((x) => x.libelle),
     };
   }

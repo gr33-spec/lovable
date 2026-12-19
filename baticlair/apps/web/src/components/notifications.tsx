@@ -186,7 +186,7 @@ export function CentreNotifications() {
       ) : alertes.length + aFaire.length === 0 ? (
         <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
           <p className="text-[16px] font-extrabold">Rien de nouveau</p>
-          <p className="text-[14px] text-[#5c5648]">On te prévient dès qu&apos;un négoce répond, qu&apos;un besoin est à reconfirmer ou qu&apos;un message arrive.</p>
+          <p className="text-[14px] text-[#5c5648]">On te prévient dès qu&apos;un négoce répond, que ton achat groupé avance ou qu&apos;un message arrive.</p>
         </div>
       ) : (
         <>

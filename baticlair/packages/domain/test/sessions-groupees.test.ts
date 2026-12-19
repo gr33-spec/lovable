@@ -31,7 +31,7 @@ import {
  */
 describe("sessions d'achats groupés : réglages par défaut", () => {
   it("gratuit, 3 jours ouvrés, 8 négoces, seuil inhabituel 3 000 m²", () => {
-    expect(REGLAGES_SESSIONS_DEFAUT).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000 });
+    expect(REGLAGES_SESSIONS_DEFAUT).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000, pauseFetes: { active: true, du: "12-24", au: "01-01" } });
   });
 });
 
@@ -75,16 +75,30 @@ describe("le catalogue : des références tirées des produits que Mobiiz conna�
   });
 });
 
-describe("le calendrier : une session tous les N jours, à 18 h", () => {
+describe("le calendrier : une session tous les N jours, à 18 h à Paris, sans clôture pendant les fêtes", () => {
   const ancre = premiereCloture(new Date("2026-12-01T10:00:00Z"), 15);
-  it("la première clôture tombe 15 jours plus tard à 17 h UTC", () => {
+  it("la première clôture tombe 15 jours plus tard à 18 h à Paris (17 h UTC l'hiver)", () => {
     expect(ancre.toISOString()).toBe("2026-12-16T17:00:00.000Z");
   });
-  it("la session ouverte est la prochaine date du calendrier", () => {
+  it("PAUSE DES FÊTES (Greg, 19 décembre 2026) : le 31 décembre passe au premier jour ouvré après le 1er janvier, puis 15 jours", () => {
     expect(clotureEnCours(ancre, 15, new Date("2026-12-05T00:00:00Z")).toISOString()).toBe("2026-12-16T17:00:00.000Z");
-    expect(clotureEnCours(ancre, 15, new Date("2026-12-16T17:00:00Z")).toISOString()).toBe("2026-12-31T17:00:00.000Z");
-    expect(clotureEnCours(ancre, 15, new Date("2027-01-02T00:00:00Z")).toISOString()).toBe("2027-01-15T17:00:00.000Z");
-    expect(clotureSuivante(ancre, 15).toISOString()).toBe("2026-12-31T17:00:00.000Z");
+    // 31 déc. 2026 dans la pause → lundi 4 janvier 2027 (2 et 3 : week-end).
+    expect(clotureEnCours(ancre, 15, new Date("2026-12-16T17:00:00Z")).toISOString()).toBe("2027-01-04T17:00:00.000Z");
+    expect(clotureSuivante(ancre, 15).toISOString()).toBe("2027-01-04T17:00:00.000Z");
+    // Le rythme reprend du 4 janvier : 19 janvier.
+    expect(clotureEnCours(ancre, 15, new Date("2027-01-05T00:00:00Z")).toISOString()).toBe("2027-01-19T17:00:00.000Z");
+    // Le calendrier vu par Greg : 15 déc. → 4 janv. (et non le 30 déc., ni le 14 janv.).
+    const quinzeDec = premiereCloture(new Date("2026-11-30T10:00:00Z"), 15);
+    expect(quinzeDec.toISOString()).toBe("2026-12-15T17:00:00.000Z");
+    expect(clotureEnCours(quinzeDec, 15, new Date("2026-12-19T10:00:00Z")).toISOString()).toBe("2027-01-04T17:00:00.000Z");
+    // Sans pause (réglage de l'admin), le calendrier simple.
+    expect(clotureEnCours(quinzeDec, 15, new Date("2026-12-19T10:00:00Z"), { active: false, du: "12-24", au: "01-01" }).toISOString()).toBe("2026-12-30T17:00:00.000Z");
+  });
+  it("HEURE (Greg, 19 décembre 2026) : 18 h à Paris l'été aussi (16 h UTC), jamais 19 h", () => {
+    const ete = clotureEnCours(new Date("2027-06-01T16:00:00Z"), 15, new Date("2027-06-02T00:00:00Z"));
+    expect(ete.toISOString()).toBe("2027-06-16T16:00:00.000Z");
+    // Le passage à l'heure d'été (28 mars 2027) ne décale pas l'heure.
+    expect(clotureSuivante(new Date("2027-03-20T17:00:00Z"), 15).toISOString()).toBe("2027-04-04T16:00:00.000Z");
   });
 });
 

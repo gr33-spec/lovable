@@ -21,7 +21,7 @@ const familleBody = z.object({ metier: z.string().min(2).max(40), nom: z.string(
 const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional(), misEnAvant: z.boolean().optional() });
 const referenceBody = z.object({ type: z.string().min(1).max(40), attributs: z.record(z.string().max(40), z.string().trim().max(60)), uniteComparaison: z.string().min(1).max(10), libelle: z.string().trim().max(120).nullish() });
 const referenceModif = z.object({ libelle: z.string().trim().min(2).max(120).optional(), actif: z.boolean().optional(), ordre: z.number().int().min(0).max(999).optional() });
-const reglagesBody = z.object({ acces: z.enum(["gratuit", "pro"]), delaiNegocesJoursOuvres: z.number().int().min(1).max(15), maxNegoces: z.number().int().min(1).max(20), seuilInhabituelM2: z.number().int().min(100).max(100000).optional() });
+const reglagesBody = z.object({ acces: z.enum(["gratuit", "pro"]), delaiNegocesJoursOuvres: z.number().int().min(1).max(15), maxNegoces: z.number().int().min(1).max(20), seuilInhabituelM2: z.number().int().min(100).max(100000).optional(), pauseFetes: z.object({ active: z.boolean(), du: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/), au: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/) }).optional() });
 const invitationsBody = z.object({ supplierIds: z.array(z.uuid()).max(10) });
 const validationBody = z.object({ offreId: z.uuid().nullable() });
 const motifBody = z.object({ motif: z.string().trim().min(3).max(300) });
@@ -141,7 +141,7 @@ export class SessionsAdminController {
   @Put("reglages")
   async reglages(@CurrentUser() u: AuthenticatedUser, @Body(new ZodPipe(reglagesBody)) b: z.infer<typeof reglagesBody>) {
     await this.pilotage.exiger(u);
-    await this.pilotage.journal(u, "ags_reglages", `${b.acces},${b.delaiNegocesJoursOuvres},${b.maxNegoces},${b.seuilInhabituelM2 ?? ""}`);
+    await this.pilotage.journal(u, "ags_reglages", `${b.acces},${b.delaiNegocesJoursOuvres},${b.maxNegoces},${b.seuilInhabituelM2 ?? ""},${b.pauseFetes ? `${b.pauseFetes.active ? "pause" : "sans pause"} ${b.pauseFetes.du}→${b.pauseFetes.au}` : ""}`);
     return this.sessions.majReglages(b);
   }
 

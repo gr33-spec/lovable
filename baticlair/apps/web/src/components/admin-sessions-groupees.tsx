@@ -15,7 +15,7 @@ interface Reference { id: string; libelle: string; type: string; attributs: Reco
 interface Apercu { nom: string; prochaineCloture: string; rythme: string; minimum: number; references: { id: string; libelle: string; unite: string }[] }
 interface Famille { id: string; metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number; actif: boolean; misEnAvant?: boolean; prochaineCloture: string | null; references: Reference[]; apercu: Apercu }
 interface Produit { type: string; libelle: string; unite: string; caracteristiques: { attribut: string; libelle: string; options: { valeur: string; libelle: string }[] }[]; comparaisons: { code: string; libelle: string }[] }
-interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number; seuilInhabituelM2?: number }
+interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number; seuilInhabituelM2?: number; pauseFetes?: { active: boolean; du: string; au: string } }
 interface Catalogue { familles: Famille[]; produits: Produit[]; unites: { code: string; libelle: string }[]; rythmes: readonly { jours: number; libelle: string }[]; reglages: Reglages }
 interface SessionLigne { id: string; numero: number; famille: string; departement: string; clotureLe: string; statut: string; libelle: string; artisans: number; minimum: number; negoces: number; offres: number; reponsesAvant: string | null }
 interface Analyse { complete: boolean; fiable: boolean; manques: string[]; alertes: string[]; coutGlobalHt: number | null; detailHt: number | null }
@@ -658,7 +658,7 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
   const [r, setR] = useState(reglages);
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
-  const change = r.acces !== reglages.acces || r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces || r.seuilInhabituelM2 !== reglages.seuilInhabituelM2;
+  const change = r.acces !== reglages.acces || r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces || r.seuilInhabituelM2 !== reglages.seuilInhabituelM2 || JSON.stringify(r.pauseFetes) !== JSON.stringify(reglages.pauseFetes);
   async function enregistrer() {
     setMsg(null);
     setPending(true);
@@ -695,6 +695,23 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
         Seuil d&apos;une quantité inhabituelle (m² de toiture, ou l&apos;équivalent par article ; jamais un refus : une case à cocher, et tu es prévenu)
         <input className={INPUT} inputMode="numeric" value={r.seuilInhabituelM2 ?? 3000} onChange={(e) => setR({ ...r, seuilInhabituelM2: Number(e.target.value.replace(/\D/g, "")) || 100 })} />
       </label>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-[16px] font-extrabold">Pause des fêtes</legend>
+        <label className="flex min-h-11 items-center gap-2 text-[16px]">
+          <input type="checkbox" checked={r.pauseFetes?.active ?? true} onChange={(e) => setR({ ...r, pauseFetes: { du: r.pauseFetes?.du ?? "12-24", au: r.pauseFetes?.au ?? "01-01", active: e.target.checked } })} />
+          Aucune clôture pendant la pause : la session passe au premier jour ouvré après, puis le rythme reprend
+        </label>
+        <div className="flex flex-wrap gap-3">
+          <label className="flex flex-col gap-1 text-[15px] font-semibold">
+            Du (MM-JJ)
+            <input className={INPUT} value={r.pauseFetes?.du ?? "12-24"} onChange={(e) => setR({ ...r, pauseFetes: { active: r.pauseFetes?.active ?? true, au: r.pauseFetes?.au ?? "01-01", du: e.target.value.trim() } })} />
+          </label>
+          <label className="flex flex-col gap-1 text-[15px] font-semibold">
+            Au (MM-JJ, inclus)
+            <input className={INPUT} value={r.pauseFetes?.au ?? "01-01"} onChange={(e) => setR({ ...r, pauseFetes: { active: r.pauseFetes?.active ?? true, du: r.pauseFetes?.du ?? "12-24", au: e.target.value.trim() } })} />
+          </label>
+        </div>
+      </fieldset>
       <BarreEnregistrer change={change} pending={pending} message={msg} onClick={() => void (window.confirm("Enregistrer ces réglages ? Ils valent pour les prochaines clôtures.") && enregistrer())}>
         Enregistrer
       </BarreEnregistrer>

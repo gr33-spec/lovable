@@ -816,3 +816,7 @@ Tests : API `routes-admin-reservees` (chaque route d'admin refusée à un artisa
 - Le texte des e-mails mis de côté affiché dans la liste de l'admin : il s'ouvre avec un motif, noté au journal.
 - Le bandeau « Nos conditions d'utilisation ont changé » (case + « Accepter ») en haut de chaque écran : remplacé par l'écran plein « Nos conditions ont changé ».
 Tests : e2e « Pages légales » et « Nos conditions ont changé » (`parcours-artisan.spec.ts`), `apps/web/scripts/prix-garanti.test.mjs`, API `emails-mis-de-cote-motif`, `espace-negoce`.
+
+## 19 décembre 2026 : achats groupés, textes périmés
+
+Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phrase « Date proche… » (`PHRASE_BESOIN_URGENT`, `besoinUrgentV1`, champ `urgent` toujours vide), les libellés d'historique « Quantité reconfirmée », « Non reconfirmé à temps : besoin indicatif », « Date de besoin modifiée », et l'erreur « Chantier signé » (`engagement_requis`). L'ancienne heure fixe 17 h UTC des clôtures. Test : `sessions-groupees.spec.ts` (« Date proche » absent).

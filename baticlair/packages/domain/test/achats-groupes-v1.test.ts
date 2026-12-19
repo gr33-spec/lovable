@@ -5,7 +5,7 @@
  * autorisée gardée dans le quantitatif ; conversion de conditionnement à confirmer ; modifier ne retire pas.
  */
 import { describe, expect, it } from "vitest";
-import { apresCloture, classerLigneV1, cleProduitV1, lireProduitV1, lotsComprisV1, nomProduitV1, besoinUrgentV1, peutBesoinV1, peutCircuit, phraseAPreciser, phrasesVolumesV1, quantiteAvecConversion, produitV1, PRODUITS_V1, statutAfficheV1, transitionV1, volumesV1, RAISONS_NE_CONVIENT_PAS, LIBELLES_STATUT_V1, referenceStricte } from "../src/index.js";
+import { apresCloture, classerLigneV1, cleProduitV1, lireProduitV1, lotsComprisV1, nomProduitV1, peutBesoinV1, peutCircuit, phraseAPreciser, phrasesVolumesV1, quantiteAvecConversion, produitV1, PRODUITS_V1, statutAfficheV1, transitionV1, volumesV1, RAISONS_NE_CONVIENT_PAS, LIBELLES_STATUT_V1, referenceStricte } from "../src/index.js";
 
 const libre = { demandeEnvoyee: false, commandee: false, enRecherche: false, dansUnAchatGroupe: false };
 const NOW = new Date("2026-11-07T10:00:00Z");

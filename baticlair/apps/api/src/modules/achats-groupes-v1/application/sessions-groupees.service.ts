@@ -3,7 +3,11 @@ import {
   ajouterJoursOuvres,
   analyserOffre,
   classerOffres,
+  clotureDuJour,
   clotureEnCours,
+  dansLaPause,
+  jourParis,
+  type PauseCalendrier,
   clotureSuivante,
   comparaisonsPossibles,
   dateCourte,
@@ -136,6 +140,36 @@ export class SessionsGroupeesService {
     return lu.success ? lu.data : reglagesSessionsSchema.parse({});
   }
 
+  private async pause(): Promise<PauseCalendrier> {
+    return (await this.reglages()).pauseFetes;
+  }
+
+  /**
+   * LA PAUSE DES FÊTES et L'HEURE DE PARIS (Greg, 19 décembre 2026) : une session ouverte dont la clôture tombe dans la
+   * pause, ou n'est pas à 18 h à Paris (ancienne heure fixe UTC, 19 h l'été), est recalée sur sa vraie date ; ses
+   * groupements suivent. L'artisan voit toujours la vraie date. Au plus une fois par minute.
+   */
+  private recaleLe = 0;
+  async recalerLesSessionsOuvertes(force = false): Promise<number> {
+    const maintenant = this.now();
+    if (!force && maintenant.getTime() - this.recaleLe < 60_000) return 0;
+    this.recaleLe = maintenant.getTime();
+    const pause = await this.pause();
+    let recalees = 0;
+    for (const s of await this.prisma.agSession.findMany({ where: { statut: "ouverte", clotureLe: { gt: maintenant } }, select: { id: true, familleId: true, departement: true, clotureLe: true } })) {
+      const juste = clotureDuJour(jourParis(s.clotureLe), pause);
+      if (juste.getTime() === s.clotureLe.getTime()) continue;
+      const occupee = await this.prisma.agSession.findUnique({ where: { familleId_departement_clotureLe: { familleId: s.familleId, departement: s.departement, clotureLe: juste } }, select: { id: true } });
+      if (occupee) continue;
+      await this.prisma.$transaction([
+        this.prisma.agSession.update({ where: { id: s.id }, data: { clotureLe: juste } }),
+        this.prisma.achatGroupeV1.updateMany({ where: { sessionId: s.id }, data: { dateBesoin: juste, ouvertJusquau: juste } }),
+      ]);
+      recalees++;
+    }
+    return recalees;
+  }
+
   async majReglages(r: unknown): Promise<ReglagesSessions> {
     // Un champ absent garde sa valeur (le seuil des quantités inhabituelles s'est ajouté le 18 décembre 2026).
     const lu = reglagesSessionsSchema.safeParse({ ...(await this.reglages()), ...(r as object) });
@@ -197,7 +231,12 @@ export class SessionsGroupeesService {
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${famille.id}:${departement}`}))`;
     const maintenant = this.now();
     const deja = await db.agSession.findFirst({ where: { familleId: famille.id, departement, statut: "ouverte", clotureLe: { gt: maintenant } }, orderBy: { clotureLe: "asc" } });
-    if (deja) return deja;
+    if (deja && !dansLaPause(jourParis(deja.clotureLe), await this.pause())) return deja;
+    if (deja) {
+      await this.recalerLesSessionsOuvertes().catch(() => 0);
+      const recalee = await db.agSession.findUnique({ where: { id: deja.id } });
+      if (recalee) return recalee;
+    }
     const cloture = await this.prochaineClotureDisponible(db, famille, departement, maintenant);
     return db.agSession.upsert({
       where: { familleId_departement_clotureLe: { familleId: famille.id, departement, clotureLe: cloture } },
@@ -207,12 +246,13 @@ export class SessionsGroupeesService {
   }
 
   async prochaineClotureDisponible(db: Db, famille: FamilleRow, departement: string, maintenant: Date): Promise<Date> {
-    const ancre = famille.ancre ?? premiereCloture(maintenant, famille.rythmeJours);
-    let cloture = clotureEnCours(ancre, famille.rythmeJours, maintenant);
+    const pause = await this.pause();
+    const ancre = famille.ancre ?? premiereCloture(maintenant, famille.rythmeJours, pause);
+    let cloture = clotureEnCours(ancre, famille.rythmeJours, maintenant, pause);
     for (let i = 0; i < 24; i++) {
       const prise = await db.agSession.findUnique({ where: { familleId_departement_clotureLe: { familleId: famille.id, departement, clotureLe: cloture } }, select: { statut: true } });
       if (!prise || prise.statut === "ouverte") return cloture;
-      cloture = clotureSuivante(cloture, famille.rythmeJours);
+      cloture = clotureSuivante(cloture, famille.rythmeJours, pause);
     }
     throw conflit("calendrier_indisponible", "Le calendrier de ce groupé est indisponible. Réessaie plus tard.");
   }
@@ -232,22 +272,23 @@ export class SessionsGroupeesService {
 
   /** Ce que voit l'artisan des sessions de son département : familles, références, prochaine clôture (aperçu compris). */
   async catalogueArtisan(departement: string) {
+    await this.recalerLesSessionsOuvertes().catch(() => 0);
     const familles = await this.famillesActives(this.prisma, departement);
     const maintenant = this.now();
     const misesEnAvant = await this.famillesMisesEnAvant(familles);
     // Le délai réel des négoces (réglage de l'admin), pour « Comment ça marche » (Greg, 15 décembre 2026).
-    const { delaiNegocesJoursOuvres } = await this.reglages();
+    const { delaiNegocesJoursOuvres, pauseFetes } = await this.reglages();
     return familles.filter((f) => f.references.length > 0)
-      .map((f) => ({ ...this.vueFamillePourArtisan(f, maintenant), misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)), delaiJoursOuvres: delaiNegocesJoursOuvres }))
+      .map((f) => ({ ...this.vueFamillePourArtisan(f, maintenant, pauseFetes), misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)), delaiJoursOuvres: delaiNegocesJoursOuvres }))
       .sort((a, b) => Number(b.misEnAvant) - Number(a.misEnAvant));
   }
 
-  private vueFamillePourArtisan(f: FamilleRow & { references: ReferenceRow[] }, maintenant: Date) {
-    const ancre = f.ancre ?? premiereCloture(maintenant, f.rythmeJours);
+  private vueFamillePourArtisan(f: FamilleRow & { references: ReferenceRow[] }, maintenant: Date, pause: PauseCalendrier) {
+    const ancre = f.ancre ?? premiereCloture(maintenant, f.rythmeJours, pause);
     return {
       id: f.id,
       nom: f.nom,
-      prochaineCloture: clotureEnCours(ancre, f.rythmeJours, maintenant).toISOString(),
+      prochaineCloture: clotureEnCours(ancre, f.rythmeJours, maintenant, pause).toISOString(),
       rythme: RYTHMES_SESSION.find((r) => r.jours === f.rythmeJours)?.libelle ?? `Tous les ${f.rythmeJours} jours`,
       minimum: f.minimumArtisans,
       references: f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, lot: produitV1(r.type)?.lot ?? null, attributs: r.attributs as Record<string, string>, unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
@@ -268,6 +309,7 @@ export class SessionsGroupeesService {
     const familles = await this.prisma.agFamille.findMany({ include: { references: { orderBy: { ordre: "asc" } } }, orderBy: [{ metier: "asc" }, { ordre: "asc" }] });
     const misesEnAvant = await this.famillesMisesEnAvant(familles);
     const maintenant = this.now();
+    const pause = await this.pause();
     return {
       familles: familles.map((f) => ({
         id: f.id,
@@ -278,9 +320,9 @@ export class SessionsGroupeesService {
         minimumArtisans: f.minimumArtisans,
         actif: f.actif,
         misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)),
-        prochaineCloture: f.actif ? clotureEnCours(f.ancre ?? premiereCloture(maintenant, f.rythmeJours), f.rythmeJours, maintenant).toISOString() : null,
+        prochaineCloture: f.actif ? clotureEnCours(f.ancre ?? premiereCloture(maintenant, f.rythmeJours, pause), f.rythmeJours, maintenant, pause).toISOString() : null,
         references: f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, attributs: r.attributs, uniteComparaison: r.uniteComparaison, actif: r.actif, ordre: r.ordre })),
-        apercu: this.vueFamillePourArtisan({ ...f, references: f.references.filter((r) => r.actif) }, maintenant),
+        apercu: this.vueFamillePourArtisan({ ...f, references: f.references.filter((r) => r.actif) }, maintenant, pause),
       })),
       // Les références que Mobiiz connaît déjà : le vocabulaire des produits groupables et leurs choix.
       produits: PRODUITS_V1.map((p) => ({ type: p.type, libelle: p.libelle, unite: p.unite.pluriel, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options.filter((o) => o.valeur !== "standard" && o.valeur !== "apreciser") })), comparaisons: comparaisonsPossibles(p.type).map((u) => ({ code: u.code, libelle: u.libelle })) })),
@@ -357,11 +399,11 @@ export class SessionsGroupeesService {
         data.rythmeJours = m.rythmeJours;
         // Le nouveau rythme part de la dernière session ouverte : jamais une clôture avancée sous les pieds des participants.
         const ouverte = await tx.agSession.findFirst({ where: { familleId: id, statut: "ouverte" }, orderBy: { clotureLe: "desc" } });
-        data.ancre = ouverte?.clotureLe ?? (f.ancre ? clotureEnCours(f.ancre, f.rythmeJours, maintenant) : null);
+        data.ancre = ouverte?.clotureLe ?? (f.ancre ? clotureEnCours(f.ancre, f.rythmeJours, maintenant, await this.pause()) : null);
       }
       if (m.actif === true && !f.actif) {
         data.actif = true;
-        if (!f.ancre) data.ancre = premiereCloture(maintenant, rythme);
+        if (!f.ancre) data.ancre = premiereCloture(maintenant, rythme, await this.pause());
         const refs = await tx.agReference.count({ where: { familleId: id, actif: true } });
         if (!refs) throw validationFailed("No reference", { reason: "references_requises", message: "Ajoute au moins une référence avant d'activer la famille." });
       }
@@ -439,6 +481,7 @@ export class SessionsGroupeesService {
   /** Le bloc « session » de la fiche d'un besoin : calendrier, invitations, offre transmise, report, actions. */
   async vuePourBesoin(tenant: TenantContext, b: { id: string; statut: string; offreSession: unknown; offreDecision: string | null; offreDecideeLe: Date | null; achat: { sessionId: string | null } }) {
     if (!b.achat.sessionId) return null;
+    await this.recalerLesSessionsOuvertes().catch(() => 0);
     const s = await this.prisma.agSession.findUnique({ where: { id: b.achat.sessionId }, include: { famille: true } });
     if (!s) return null;
     const invitations = await this.prisma.agInvitation.findMany({ where: { sessionId: s.id, companyId: tenant.companyId }, orderBy: { createdAt: "asc" } });
@@ -605,6 +648,7 @@ export class SessionsGroupeesService {
 
   /** Clôtures dues, relances à mi-délai, fin du délai des négoces, consultations non parties. Idempotente. */
   async traiter(): Promise<{ closes: number; reportees: number; relances: number; analyses: number; envois: number }> {
+    await this.recalerLesSessionsOuvertes(true).catch(() => 0);
     const maintenant = this.now();
     let closes = 0;
     let reportees = 0;
@@ -805,7 +849,7 @@ export class SessionsGroupeesService {
           }
           return { etat: "annulee" as const, companies, session: s };
         }
-        const cloture = clotureSuivante(s.clotureLe, s.famille.rythmeJours);
+        const cloture = clotureSuivante(s.clotureLe, s.famille.rythmeJours, reglages.pauseFetes);
         const suivante = await tx.agSession.upsert({
           where: { familleId_departement_clotureLe: { familleId: s.familleId, departement: s.departement, clotureLe: cloture } },
           create: { familleId: s.familleId, departement: s.departement, clotureLe: cloture, minimumArtisans: s.famille.minimumArtisans },
@@ -1079,6 +1123,8 @@ export class SessionsGroupeesService {
   /* ------------------------------------------------------------------- l'admin : sessions et offres */
 
   async adminSessions() {
+    // L'admin voit toujours le calendrier recalé (sans attendre la minute des autres écrans).
+    await this.recalerLesSessionsOuvertes(true).catch(() => 0);
     const sessions = await this.prisma.agSession.findMany({ orderBy: [{ clotureLe: "desc" }], take: 100, include: { famille: true, _count: { select: { consultations: true } } } });
     const out = [];
     for (const s of sessions) {

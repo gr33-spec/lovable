@@ -30,6 +30,8 @@ export const reglagesSessionsSchema = z.object({
   /** Au-delà (en m² de toiture, ou l'équivalent par article), une quantité est « inhabituelle » : confirmée d'une case,
    * jamais refusée (Greg, 18 décembre 2026). */
   seuilInhabituelM2: z.number().int().min(100).max(100000).default(3000),
+  /** La pause des fêtes (Greg, 19 décembre 2026) : aucune clôture du 24 décembre au 1er janvier inclus. */
+  pauseFetes: z.object({ active: z.boolean(), du: z.string().regex(/^\d{2}-\d{2}$/), au: z.string().regex(/^\d{2}-\d{2}$/) }).default({ active: true, du: "12-24", au: "01-01" }),
 });
 export type ReglagesSessions = z.infer<typeof reglagesSessionsSchema>;
 export const REGLAGES_SESSIONS_DEFAUT: ReglagesSessions = reglagesSessionsSchema.parse({});
@@ -156,25 +158,74 @@ export interface ApercuFamille {
 /* -------------------------------------------------------------------------------------------- le calendrier */
 
 const JOUR = 86_400_000;
-/** 18 h à Paris en hiver (17 h UTC) : l'heure des clôtures, comme les autres achats groupés. */
+/** 18 h à Paris en hiver (17 h UTC). Gardé pour mémoire : l'heure se calcule maintenant à Paris (`a18hParis`). */
 export const HEURE_CLOTURE_UTC = 17;
 
-/** La première clôture d'une famille activée maintenant : dans `rythme` jours, à 18 h. */
-export function premiereCloture(maintenant: Date, rythmeJours: number): Date {
-  const j = Math.floor(maintenant.getTime() / JOUR) + rythmeJours;
-  return new Date(j * JOUR + HEURE_CLOTURE_UTC * 3_600_000);
+/**
+ * LA PAUSE DES FÊTES (Greg, 19 décembre 2026) : aucune session ne clôture entre ces deux jours (inclus, « MM-JJ ») ; la
+ * session concernée passe au premier jour ouvré qui suit, puis le rythme reprend de là. Réglable dans l'admin.
+ */
+export interface PauseCalendrier {
+  active: boolean;
+  du: string;
+  au: string;
+}
+export const PAUSE_FETES_DEFAUT: PauseCalendrier = { active: true, du: "12-24", au: "01-01" };
+
+/** Le jour à Paris (« AAAA-MM-JJ ») d'un instant. */
+export function jourParis(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-/** La clôture de la session ouverte à cet instant : la première date du calendrier (ancre + k × rythme) encore à venir. */
-export function clotureEnCours(ancre: Date, rythmeJours: number, maintenant: Date): Date {
-  const pas = rythmeJours * JOUR;
-  if (maintenant < ancre) return ancre;
-  const k = Math.floor((maintenant.getTime() - ancre.getTime()) / pas) + 1;
-  return new Date(ancre.getTime() + k * pas);
+/** 18 h à Paris ce jour-là, été comme hiver (Greg, 19 décembre 2026 ; avant : 17 h UTC, soit 19 h l'été). */
+export function a18hParis(jour: string): Date {
+  const essai = new Date(`${jour}T17:00:00Z`);
+  const heure = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "numeric", hourCycle: "h23" }).formatToParts(essai).find((x) => x.type === "hour")?.value);
+  return new Date(essai.getTime() + (18 - heure) * 3_600_000);
 }
 
-/** La clôture qui suit une clôture donnée (report, ou « rejoindre la session suivante »). */
-export const clotureSuivante = (cloture: Date, rythmeJours: number) => new Date(cloture.getTime() + rythmeJours * JOUR);
+const plusJours = (jour: string, n: number) => {
+  const [a, m, j] = jour.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10);
+};
+
+export function dansLaPause(jour: string, pause: PauseCalendrier | null | undefined): boolean {
+  if (!pause?.active) return false;
+  const md = jour.slice(5);
+  return pause.du <= pause.au ? md >= pause.du && md <= pause.au : md >= pause.du || md <= pause.au;
+}
+
+/** Le jour de clôture réel : hors de la pause (premier jour ouvré après), sinon le jour lui-même. */
+export function jourHorsPause(jour: string, pause: PauseCalendrier | null | undefined): string {
+  if (!dansLaPause(jour, pause)) return jour;
+  let j = jour;
+  for (let i = 0; i < 40 && dansLaPause(j, pause); i++) j = plusJours(j, 1);
+  for (let i = 0; i < 10 && !estJourOuvre(new Date(`${j}T12:00:00Z`)); i++) j = plusJours(j, 1);
+  return j;
+}
+
+/** La clôture d'un jour donné : 18 h à Paris, hors de la pause. */
+export const clotureDuJour = (jour: string, pause: PauseCalendrier | null | undefined = PAUSE_FETES_DEFAUT) => a18hParis(jourHorsPause(jour, pause));
+
+/** La première clôture d'une famille activée maintenant : dans `rythme` jours, à 18 h à Paris. */
+export function premiereCloture(maintenant: Date, rythmeJours: number, pause: PauseCalendrier | null | undefined = PAUSE_FETES_DEFAUT): Date {
+  return clotureDuJour(plusJours(jourParis(maintenant), rythmeJours), pause);
+}
+
+/** La clôture qui suit une clôture donnée (report, ou « rejoindre la session suivante ») : `rythme` jours plus tard. */
+export function clotureSuivante(cloture: Date, rythmeJours: number, pause: PauseCalendrier | null | undefined = PAUSE_FETES_DEFAUT): Date {
+  return clotureDuJour(plusJours(jourParis(cloture), rythmeJours), pause);
+}
+
+/**
+ * La clôture de la session ouverte à cet instant : depuis l'ancre, de `rythme` en `rythme` jours (une clôture décalée par la
+ * pause fait repartir le rythme de sa nouvelle date), la première encore à venir.
+ */
+export function clotureEnCours(ancre: Date, rythmeJours: number, maintenant: Date, pause: PauseCalendrier | null | undefined = PAUSE_FETES_DEFAUT): Date {
+  let c = clotureDuJour(jourParis(ancre), pause);
+  for (let i = 0; i < 2000 && c <= maintenant; i++) c = clotureSuivante(c, rythmeJours, pause);
+  return c;
+}
 
 /** Le dimanche de Pâques (algorithme de Meeus), pour les jours fériés mobiles. */
 function paques(annee: number): Date {

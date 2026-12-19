@@ -74,7 +74,6 @@ const reasonMessages: Record<string, string> = {
   adresse_requise: "Renseigne l'adresse du chantier (avec le code postal) : le lot se forme par département.",
   ligne_vague: `Cette ligne est trop vague pour le ${nom} : précise-la (format, origine, choix, marque), ou envoie-la à ton négoce.`,
   deja_propose: `Cette ligne est déjà dans le ${nom}.`,
-  engagement_requis: "Coche la phrase d'engagement pour proposer en « Chantier signé ».",
   fenetre_invalide: "La fenêtre de livraison n'est pas bonne : au plus tôt avant au plus tard, dans les 6 mois.",
   groupe_ferme: `Le ${nom} n'est pas ouvert à ton entreprise pour l'instant : regarde l'onglet ${NOM}.`,
   sans_quantite: "Cette ligne n'a pas de quantité : indique-la d'abord.",

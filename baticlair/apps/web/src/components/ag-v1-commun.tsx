@@ -51,7 +51,6 @@ export function Volumes({ achat }: { achat: AchatV1 }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-[16px] font-bold">{ligne}</p>
-      {achat.urgent ? <p className="flex items-start gap-2 text-[14px] font-semibold text-muted"><span aria-hidden="true" className="mt-[7px] size-2 shrink-0 rounded-full bg-[#F59E0B]" />{achat.urgent}</p> : null}
     </div>
   );
 }

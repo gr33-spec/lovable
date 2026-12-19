@@ -110,7 +110,7 @@ describe("le catalogue réglé dans l'admin, sans code", () => {
     const cat = (await g.get("/v1/admin/ag/sessions/catalogue").expect(200)).body;
     expect(cat.familles.map((f: { nom: string; actif: boolean }) => [f.nom, f.actif])).toEqual([["Ardoise", true], ["Bois de couverture", true]]);
     expect(cat.familles[0].apercu).toMatchObject({ nom: "Ardoise", rythme: "Tous les 15 jours", minimum: 2, references: [{ libelle: "Ardoise naturelle · 32 × 22 · Espagne · 1er choix", unite: "au mille" }] });
-    expect(cat.reglages).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000 });
+    expect(cat.reglages).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000, pauseFetes: { active: true, du: "12-24", au: "01-01" } });
     expect(cat.produits.find((p: { type: string }) => p.type === "volige")).toBeTruthy();
     const a = await entreprise("a@toitures.fr", "Toitures A");
     // Une tuile : pas au catalogue des sessions du 22 (même si les achats groupés la connaissent).
@@ -553,4 +553,21 @@ it("une modification en attente de la clôture relit la quantité désormais fig
   expect(refus.status).toBe(409);
   expect(refus.body.error.details.reason).toBe("session_close");
   expect(Number((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id } })).quantite)).toBe(4800);
+});
+
+describe("le calendrier en ligne (Greg, 19 décembre 2026)", () => {
+  it("une session ouverte dans la pause des fêtes passe au premier jour ouvré après ; l'été, 18 h à Paris ; l'artisan voit la vraie date", async () => {
+    const g = await admin();
+    const { ardoise } = await catalogue(g);
+    const fetes = await ctx.prisma.agSession.create({ data: { familleId: ardoise.id, departement: "22", clotureLe: new Date("2027-12-28T17:00:00Z"), minimumArtisans: 2 } });
+    const ete = await ctx.prisma.agSession.create({ data: { familleId: ardoise.id, departement: "29", clotureLe: new Date("2027-07-15T17:00:00Z"), minimumArtisans: 2 } });
+    await g.get("/v1/admin/ag/sessions").expect(200);
+    // 28 déc. 2027 dans la pause → lundi 3 janvier 2028 (1er et 2 : férié et dimanche), 18 h à Paris.
+    expect((await ctx.prisma.agSession.findUniqueOrThrow({ where: { id: fetes.id } })).clotureLe.toISOString()).toBe("2028-01-03T17:00:00.000Z");
+    // L'été : 18 h à Paris, soit 16 h UTC (avant : 17 h UTC, 19 h à Paris).
+    expect((await ctx.prisma.agSession.findUniqueOrThrow({ where: { id: ete.id } })).clotureLe.toISOString()).toBe("2027-07-15T16:00:00.000Z");
+    // La pause se règle dans l'admin.
+    const r = (await g.put("/v1/admin/ag/sessions/reglages").send({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, pauseFetes: { active: true, du: "12-20", au: "01-03" } }).expect(200)).body;
+    expect(r.pauseFetes ?? (await g.get("/v1/admin/ag/sessions/catalogue").expect(200)).body.reglages.pauseFetes).toEqual({ active: true, du: "12-20", au: "01-03" });
+  });
 });

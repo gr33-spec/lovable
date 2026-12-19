@@ -856,9 +856,7 @@ export function phrasesVolumesV1(v: VolumesV1, achat: { statut: EtatAchatV1 }, a
   return { principale: `${q(v.reconfirmes)} confirmé${e} pour la consultation`, sous: null, indicatif };
 }
 const DELAI_CONSEILLE_JOURS = 21;
-export const PHRASE_BESOIN_URGENT = "Date proche : les autres entreprises auront peu de temps pour te rejoindre, et une offre n'est pas garantie.";
 /** La date de besoin est-elle proche (moins de 21 jours) ? L'achat s'ouvre quand même. */
-export const besoinUrgentV1 = (dateBesoin: Date, maintenant: Date) => jour(dateBesoin) - jour(maintenant) < DELAI_CONSEILLE_JOURS;
 
 const JOUR = 86_400_000;
 const jour = (d: Date) => Math.floor(d.getTime() / JOUR);

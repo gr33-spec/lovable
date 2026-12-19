@@ -26,7 +26,9 @@ const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 /** Le prochain mercredi à 10 h, heure de Paris (après aujourd'hui). */
 function prochainMercredi(): Date {
   let d = new Date(Date.now() + 86_400_000);
-  while (new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short" }).format(d) !== "Wed") d = new Date(d.getTime() + 86_400_000);
+  // Le scénario dure trois semaines : jamais dans la pause des fêtes (24 décembre – 1er janvier, Greg, 19 décembre 2026).
+  const dansLesFetes = (x: Date) => { const md = jourAParis(x).slice(5); return md >= "12-01" || md <= "01-05"; };
+  while (new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short" }).format(d) !== "Wed" || dansLesFetes(d) || dansLesFetes(new Date(d.getTime() + 21 * 86_400_000))) d = new Date(d.getTime() + 86_400_000);
   return aParis(jourAParis(d), 10 * 60);
 }
 const MERCREDI = prochainMercredi();
