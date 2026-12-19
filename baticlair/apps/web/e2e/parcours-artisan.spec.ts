@@ -1018,20 +1018,13 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
     const b = bar.getByRole("button", { name: /^\d+ négoces?$/ });
     if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
   };
+  // Deux lignes, vers Point.P. Comme l'artisan : il coche ses lignes, puis ouvre ses négoces (ouvert, le panneau couvre la
+  // liste sur un iPhone ; Safari, vérification WebKit du 19 décembre 2026).
+  for (let i = 2; i < count; i++) await ready.nth(i).uncheck();
   await ouvrirNegoces();
   await expect(bar.getByText("Jusqu'à 5 négoces par demande.")).toBeVisible();
   await expect(fournisseur("Point.P")).toBeChecked();
   await expect(fournisseur("Tuiles & Co")).toBeChecked();
-  // Deux lignes, vers Point.P.
-  // Comme un doigt sur Safari : la ligne est d'abord amenée au milieu de l'écran, jamais sous la barre d'envoi collée en bas.
-  const decocherAuMilieu = async (c: Locator) => {
-    // Le défilement de Playwright sous WebKit pose la case tantôt sous la barre du haut, tantôt sous celle du bas : on la
-    // centre comme le ferait le doigt, puis on la touche là où elle est.
-    await c.evaluate((e) => e.scrollIntoView({ block: "center" }));
-    await c.setChecked(false, { force: true });
-    await expect(c).not.toBeChecked();
-  };
-  for (let i = 2; i < count; i++) await decocherAuMilieu(ready.nth(i));
   await expect(bar.getByText("2 lignes cochées")).toBeVisible();
   await fournisseur("Tuiles & Co").uncheck();
   await bar.getByRole("button", { name: "Envoyer" }).click();
@@ -1046,10 +1039,10 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   // « Envoyer le reste » : seules les lignes pas encore envoyées sont cochées ; Point.P, qui a déjà sa part, ne l'est plus.
   await reparti.getByRole("button", { name: /^Envoyer le reste/ }).click();
   await expect(bar.getByText(`${count - 2} ligne${count - 2 > 1 ? "s" : ""} cochée${count - 2 > 1 ? "s" : ""}`)).toBeVisible();
+  for (let i = 0; i < count; i++) if (i !== 2) await ready.nth(i).uncheck();
   await ouvrirNegoces();
   await expect(fournisseur("Point.P")).not.toBeChecked();
   await expect(fournisseur("Tuiles & Co")).toBeChecked();
-  for (let i = 0; i < count; i++) if (i !== 2) await decocherAuMilieu(ready.nth(i));
   await bar.getByRole("button", { name: "Envoyer" }).click();
   await expect(list.getByText("Envoyé · Tuiles & Co")).toHaveCount(1);
   await expect(list.getByText("Envoyé · Point.P")).toHaveCount(2);
