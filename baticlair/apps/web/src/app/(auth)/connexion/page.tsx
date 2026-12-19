@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Button, ErrorNotice, Field, PageTitle } from "@/components/ui";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type Health } from "@/lib/api";
 import { safeReturnPath } from "@/lib/safe-return";
-import { santeUneFois } from "@/lib/sante";
+import { oublierSante } from "@/lib/sante";
 
 /** La phrase d'un retour de Google refusé (`?error=` posé par le serveur de connexion). */
 function phraseRetourGoogle(code: string | null): string | null {
@@ -26,7 +26,9 @@ function BoutonGoogle({ retour }: { retour: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   useEffect(() => {
-    santeUneFois().then((h) => setBranche(!!h.features.google), () => setBranche(false));
+    // Lu à part, jamais par le cache commun (`santeUneFois`) : la réponse d'un visiteur sans compte resterait en cache
+    // après la connexion et cacherait aux écrans les réglages d'un compte connecté.
+    api<Health>("/v1/health").then((h) => setBranche(!!h.features.google), () => setBranche(false));
   }, []);
   if (!branche) return null;
   async function partir() {
@@ -100,6 +102,7 @@ function LoginForm() {
         method: "POST",
         body: { email: String(form.get("email")).trim(), password: String(form.get("password")), rememberMe: true },
       });
+      oublierSante();
       router.replace(safeReturnPath(params.get("retour")));
     } catch (e) {
       if (await verifierMotDePasse(String(form.get("email")))) {

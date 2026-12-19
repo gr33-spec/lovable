@@ -4342,7 +4342,7 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
   await cliche("4-plus-moins");
   await feuille.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first()).toContainText(String(avant + 1));
-  await page.getByRole("button", { name: new RegExp(`^Fermer la fiche : `) }).first().click().catch(() => undefined);
+  await page.getByRole("button", { name: new RegExp(`^Fermer la fiche : `) }).first().click({ timeout: 3_000 }).catch(() => undefined);
   await closeOpenLine(page);
 
   // « Tout effacer » : la seule confirmation ; « Garder ma liste » ne touche à rien.

@@ -16,3 +16,8 @@ export function santeUneFois(): Promise<Health> {
   });
   return promesse;
 }
+
+/** Après une connexion ou une déconnexion : la réponse gardée était celle d'une autre session. */
+export function oublierSante(): void {
+  enCours = null;
+}

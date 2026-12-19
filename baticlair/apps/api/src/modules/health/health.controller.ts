@@ -46,7 +46,9 @@ export class HealthController {
   @Public()
   // Dette n° 8 (21 octobre) : lu à chaque chargement de page ; limite large par adresse et cache court côté navigateur.
   @Throttle({ default: { ttl: 3_600_000, limit: 600 } })
-  @Header("Cache-Control", "private, max-age=30")
+  // Jamais gardée par le navigateur (19 décembre 2026) : la réponse dépend de la session ; gardée 30 s, celle d'un
+  // visiteur restait servie juste après la connexion et cachait aux écrans les réglages du compte.
+  @Header("Cache-Control", "no-store")
   @Get("v1/health")
   async health(@Req() req: Request) {
     const ok = await this.baseRepond();
