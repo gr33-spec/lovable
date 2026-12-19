@@ -51,7 +51,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
     },
     {
       provide: HypothesesService,
-      useFactory: (p: PrismaService, d: DroitsService, dp: DemandePersoService, c: AppConfig) => new HypothesesService(p, d, dp, () => (c.abonnement.paiement === "stripe" ? "F" : "TEST")),
+      useFactory: (p: PrismaService, d: DroitsService, dp: DemandePersoService, c: AppConfig) => new HypothesesService(p, d, dp, () => (c.abonnement.paiement === "stripe" ? "F" : "TEST"), undefined, Number(c.aiCost.usdToEur)),
       inject: [PrismaService, DroitsService, DemandePersoService, CONFIG],
     },
     {

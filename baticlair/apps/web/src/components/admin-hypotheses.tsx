@@ -1,5 +1,6 @@
 "use client";
 
+import { eurosIa } from "@baticlair/domain";
 import { useCallback, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -72,12 +73,12 @@ export function HypothesesCarte() {
 }
 
 export function CoutIaGratuitsCarte() {
-  const charger = useCallback((signal: AbortSignal) => api<{ seuilUsd: number; comptes: { companyId: string; entreprise: string; usd: number; alerte: boolean }[] }>("/v1/admin/pilotage/cout-ia-gratuits", { signal }), []);
+  const charger = useCallback((signal: AbortSignal) => api<{ periode: string; seuilEur: number; comptes: { companyId: string; entreprise: string; eur: number; alerte: boolean }[] }>("/v1/admin/pilotage/cout-ia-gratuits", { signal }), []);
   const { data } = useResource(charger);
   if (!data) return null;
   return (
     <section aria-label="Coût IA des comptes gratuits" className="flex flex-col gap-1.5">
-      <Titre aide="Les comptes gratuits qui coûtent le plus en IA. En rouge : trop cher, à surveiller.">Ce que coûtent les comptes gratuits (ce mois)</Titre>
+      <Titre aide={`Les comptes gratuits qui coûtent le plus en IA. ${data.periode}. En rouge : trop cher, à surveiller.`}>Ce que coûtent les comptes gratuits (ce mois)</Titre>
       <Card className="flex flex-col gap-1 px-4 py-2">
         {data.comptes.length === 0 ? <p className="py-2 text-[15px] text-muted">Aucun appel IA d&apos;un compte gratuit ce mois.</p> : null}
         <ul className="divide-y divide-line">
@@ -85,12 +86,12 @@ export function CoutIaGratuitsCarte() {
             <li key={c.companyId} className="flex min-h-12 items-center justify-between gap-3 py-2 text-[15px]">
               <span>{c.entreprise}</span>
               <span className={`font-extrabold tabular-nums ${c.alerte ? "text-danger" : ""}`}>
-                {c.usd.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${c.alerte ? " · au-dessus du seuil" : ""}
+                {eurosIa(c.eur)}{c.alerte ? " · au-dessus du seuil" : ""}
               </span>
             </li>
           ))}
         </ul>
-        <p className="pb-2 text-[13px] text-muted">Alerte au-dessus de {data.seuilUsd} $ par compte gratuit et par mois.</p>
+        <p className="pb-2 text-[13px] text-muted">Alerte au-dessus de {eurosIa(data.seuilEur)} par compte gratuit et par mois.</p>
       </Card>
     </section>
   );

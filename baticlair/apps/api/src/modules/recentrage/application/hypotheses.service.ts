@@ -1,4 +1,5 @@
 import { coutIaTropHaut, indicateursDuMois, zoneDuCodePostal, ALERTE_COUT_IA_GRATUIT_USD, type ComptesDuMois, type IndicateursDuMois } from "@baticlair/domain";
+import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { emailsDemo } from "../../../platform/demo-domaine.js";
 import { CLE_INSCRIPTIONS_FERMEES } from "../../identity/index.js";
@@ -24,6 +25,8 @@ export class HypothesesService {
     private readonly demandes: Pick<DemandePersoService, "dernierPrixPour">,
     private readonly serieFactures: () => "TEST" | "F",
     private readonly now: () => Date = () => new Date(),
+    /** `AI_USD_TO_EUR` : le même taux que toute l'admin (source unique `CoutsIa`). */
+    private readonly usdToEur = 1,
   ) {}
 
   private async factices(): Promise<Set<string>> {
@@ -100,20 +103,23 @@ export class HypothesesService {
     return { mois: sorties };
   }
 
-  /** Le coût IA du mois de chaque compte gratuit, du plus cher au moins cher, avec l'alerte au-delà de 3 $. */
+  /**
+   * Le coût IA du mois de chaque compte gratuit, du plus cher au moins cher, en EUROS et au mois de PARIS, lu à la source
+   * unique de l'admin (`CoutsIa`, audit du 18 décembre 2026, paquet 4 ; avant : des dollars, au mois UTC). L'alerte garde
+   * son seuil de 3 $, dit aussi en euros.
+   */
   async coutIaGratuits() {
-    const de = debutMois(this.now());
+    const couts = new CoutsIa(this.prisma, this.usdToEur);
+    const periode = couts.periodes(this.now()).mois;
     const factices = await this.factices();
-    const couts = await this.prisma.aiExecution.groupBy({ by: ["companyId"], where: { createdAt: { gte: de } }, _sum: { costMicroUsd: true } });
     const lignes = [];
-    for (const c of couts) {
+    for (const c of await couts.parEntreprise(periode.de)) {
       if (factices.has(c.companyId)) continue;
       if ((await this.droits.droits(c.companyId)).formule !== "gratuit") continue;
-      const usd = Number(c._sum.costMicroUsd ?? 0) / 1_000_000;
       const company = await this.prisma.company.findUnique({ where: { id: c.companyId }, select: { name: true } });
-      lignes.push({ companyId: c.companyId, entreprise: company?.name ?? "", usd: Math.round(usd * 100) / 100, alerte: coutIaTropHaut(usd) });
+      lignes.push({ companyId: c.companyId, entreprise: company?.name ?? "", eur: Math.round(c.eur * 100) / 100, alerte: coutIaTropHaut(c.usd) });
     }
-    return { seuilUsd: ALERTE_COUT_IA_GRATUIT_USD, comptes: lignes.sort((x, y) => y.usd - x.usd) };
+    return { periode: periode.libelle, seuilEur: Math.round(ALERTE_COUT_IA_GRATUIT_USD * this.usdToEur * 100) / 100, comptes: lignes.sort((x, y) => y.eur - x.eur) };
   }
 
   async inscriptions(): Promise<{ gratuitesOuvertes: boolean }> {

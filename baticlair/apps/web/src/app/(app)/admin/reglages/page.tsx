@@ -356,8 +356,8 @@ function ReglageMissions() {
 
 /**
  * LES PLAFONDS CACHÉS DES ABONNÉS (Greg, 15 novembre 2026) : en euros de consommation par mois d'abonnement et par abonné,
- * 5 € pour Pro et 20 € pour Pro Max au départ. Jamais montrés à un artisan : il ne lit qu'un message le jour où il atteint
- * son plafond. Appliqué tout de suite, sans redéploiement.
+ * 10 € pour Pro (Greg, audit du 18 décembre 2026 ; avant 5 €) et 20 € pour Pro Max au départ. L'artisan ne voit que la part
+ * utilisée (barre « Analyses IA du mois »), jamais le montant. Appliqué tout de suite, sans redéploiement.
  */
 function ReglagePlafonds() {
   const charger = useCallback((signal: AbortSignal) => api<{ pro: number; promax: number; source: "admin" | "defaut" }>("/v1/admin/vue/reglages/plafonds-ia", { signal }), []);
@@ -397,8 +397,8 @@ function ReglagePlafonds() {
       {error ? <ErrorNotice error={error} onRetry={reload} /> : !valeurs ? <Spinner /> : (
         <form onSubmit={(e) => void enregistrer(e)} className="flex flex-col gap-3">
           <p className="text-[15px] text-muted">
-            Ce que les analyses d&apos;un abonné peuvent coûter par mois d&apos;abonnement, en euros. L&apos;artisan ne voit jamais ce chiffre : au plafond, il lit seulement « Attends le renouvellement » (« Passe au Pro Max » seulement quand Pro Max est proposé, coupé au lancement).
-            {data?.source === "defaut" ? " Ce sont les valeurs de départ." : ""}
+            Ce que les analyses d&apos;un abonné peuvent coûter par mois d&apos;abonnement, en euros. L&apos;artisan ne voit jamais ce montant : sa barre « Analyses IA du mois » dit seulement la part utilisée, et au plafond il lit « Attends le renouvellement » (« Passe au Pro Max » seulement quand Pro Max est proposé, coupé au lancement).
+            {data?.source === "defaut" ? " Ce sont les valeurs de départ (10 € Pro, 20 € Pro Max)." : ""}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-[15px] font-semibold">

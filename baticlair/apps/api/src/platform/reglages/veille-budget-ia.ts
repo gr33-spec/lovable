@@ -1,4 +1,5 @@
 import { debutDuJourAParis, jourAParis } from "@baticlair/domain";
+import { CoutsIa } from "../couts-ia/couts-ia.js";
 import type { Alerter } from "../alerts/alerter.js";
 import type { PrismaService } from "../database/prisma.service.js";
 
@@ -37,8 +38,8 @@ export class VeilleBudgetIa {
   async depenseDuJour(): Promise<number> {
     const t = this.now().getTime();
     if (this.cache && t - this.cache.le < CACHE_MS) return this.cache.eur;
-    const agg = await this.prisma.aiExecution.aggregate({ where: { createdAt: { gte: debutDuJourAParis(this.now()) } }, _sum: { costMicroUsd: true } });
-    const eur = (Number(agg._sum.costMicroUsd ?? 0) / 1_000_000) * this.usdToEur;
+    // La source unique du coût IA (`CoutsIa`) : le même « aujourd'hui » que l'admin.
+    const eur = await new CoutsIa(this.prisma, this.usdToEur).total(debutDuJourAParis(this.now()));
     this.cache = { le: t, eur };
     return eur;
   }
@@ -64,7 +65,7 @@ export class VeilleBudgetIa {
     const derniers = await this.prisma.aiExecution.findMany({ where: { task: tache, costMicroUsd: { gt: 0 } }, orderBy: { createdAt: "desc" }, take: 5, select: { costMicroUsd: true } });
     if (derniers.length === 0) return ESTIMATION_PAR_DEFAUT_EUR[tache] ?? ESTIMATION_PAR_DEFAUT_EUR.autre!;
     const max = Math.max(...derniers.map((d) => Number(d.costMicroUsd)));
-    return (max / 1_000_000) * this.usdToEur;
+    return new CoutsIa(this.prisma, this.usdToEur).eur(max);
   }
 
   /** Après un appel : la dépense a bougé, la prochaine lecture repart de la base. */

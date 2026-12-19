@@ -101,6 +101,16 @@ describe("la vue d'ensemble de l'admin", { timeout: 120_000 }, () => {
     expect(c.cout_ia!.budget).toBe(20);
     expect(c.cout_ia!.valeur).toBeGreaterThan(1);
     expect(c.cout_ia!.avant).toBeNull();
+    // UNE SEULE SOURCE DU COÛT IA (audit du 18 décembre 2026, paquet 4) : 2 $ × 0,92 = 1,84 € aujourd'hui ET ce mois,
+    // chaque chiffre avec sa période en clair ; Pilotage dit le même mois, au centime (avant : arrondi à l'euro, « 0 € »).
+    expect(c.cout_ia!.valeur).toBe(1.84);
+    expect(c.cout_ia!.details).toEqual([
+      { libelle: "Aujourd'hui, depuis minuit (heure de Paris)", valeur: 1.84 },
+      { libelle: expect.stringMatching(/^Ce mois, depuis le 1er \S+ \(heure de Paris\)$/), valeur: 1.84 },
+      { libelle: "Sur la période choisie", valeur: 1.84 },
+    ]);
+    const pilotage = (await g.agent.get("/v1/admin/pilotage").expect(200)).body as { chiffres: { cle: string; valeur: string; detail: string }[] };
+    expect(pilotage.chiffres.find((x) => x.cle === "ia")).toMatchObject({ valeur: "1,84 €", detail: c.cout_ia!.details![1]!.libelle });
 
     const d = (await g.agent.get("/v1/admin/vue/tableau/abonnes?periode=7j").expect(200)).body as { carte: Carte; liste: { titre: string; lien: string; valeur: string }[] };
     expect(d.carte.serie).toHaveLength(7);

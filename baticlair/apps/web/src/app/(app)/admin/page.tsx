@@ -78,7 +78,7 @@ function Problemes() {
 
 function VueDEnsemble() {
   const periode = periodeDe(useSearchParams().get("periode"));
-  const charger = useCallback((signal: AbortSignal) => api<{ cartes: CarteTableau[] }>(`/v1/admin/vue/tableau?periode=${periode}`, { signal }), [periode]);
+  const charger = useCallback((signal: AbortSignal) => api<{ cartes: CarteTableau[]; branchements?: { insee: boolean } }>(`/v1/admin/vue/tableau?periode=${periode}`, { signal }), [periode]);
   const { data, error, reload } = useResource(charger);
   const long = PERIODES.find((p) => p.id === periode)!.long;
   return (
@@ -102,7 +102,7 @@ function VueDEnsemble() {
         <Grille nom="Chiffres de l'argent" cles={["revenus", "resiliations", "cout_ia"]} cartes={data?.cartes} periode={periode} />
       </Section>
       <Section titre="Pas encore branché" phrase="Ces chiffres n'existent pas encore dans Mobiiz : rien n'est inventé à leur place.">
-        <PasEncoreBranche />
+        <PasEncoreBranche insee={data?.branchements?.insee ?? true} />
       </Section>
       <Sante />
     </>
@@ -209,10 +209,16 @@ const NON_BRANCHES = [
   { titre: "Coût par inscription", manque: "Viendra tout seul une fois la publicité Meta branchée : dépenses divisées par les inscriptions." },
   { titre: "Quantités inhabituelles", manque: "Arrivera avec le lot sécurité du groupé (au-delà du seuil de l'admin, 3 000 m² par défaut, ou plus de 3 fois le quantitatif) : ses alertes s'afficheront dans « À regarder »." },
 ];
-function PasEncoreBranche() {
+/** La clé INSEE (audit du 18 décembre 2026, paquet 4) : affichée tant que le serveur dit qu'elle n'est pas posée. */
+const CLE_INSEE = {
+  titre: "Clé INSEE : vérification du nom des entreprises",
+  manque: "Il faut créer un compte gratuit sur le portail des API de l'INSEE, s'abonner à l'API Sirene, puis poser la clé dans Vercel (projet baticlair-api, variable INSEE_API_KEY). Sans elle, le nom d'une entreprise n'est pas vérifié auprès de l'INSEE.",
+};
+function PasEncoreBranche({ insee }: { insee: boolean }) {
+  const liste = insee ? NON_BRANCHES : [...NON_BRANCHES, CLE_INSEE];
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {NON_BRANCHES.map((n) => (
+      {liste.map((n) => (
         <li key={n.titre} className="flex h-full flex-col gap-1 rounded-[20px] border border-dashed border-line p-4">
           <span className="flex items-center gap-2 text-[16px] font-bold">
             <Plug size={18} aria-hidden="true" className="text-muted" /> {n.titre}

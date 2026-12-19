@@ -61,8 +61,11 @@ export type FormulePayante = (typeof FORMULES_PAYANTES)[number];
 
 /** Les analyses offertes à un compte gratuit, en tout (devis, photo et liste confondus). */
 export const ANALYSES_OFFERTES = 3;
-/** Le plafond caché des abonnés, en euros de consommation par mois d'abonnement (valeurs de départ, réglables dans l'admin). */
-export const PLAFOND_IA_EUR_DEFAUT: Readonly<Record<FormulePayante, number>> = { pro: 5, promax: 20 };
+/**
+ * Le plafond des abonnés, en euros de consommation IA par mois d'abonnement (valeurs de départ, réglables dans l'admin).
+ * RÈGLE CHANGÉE (Greg, audit du 18 décembre 2026, paquet 4) : Pro, avant 5 € → 10 €. Pro Max inchangé.
+ */
+export const PLAFOND_IA_EUR_DEFAUT: Readonly<Record<FormulePayante, number>> = { pro: 10, promax: 20 };
 /** Un devis de plus de 20 pages n'est pas analysé (garde-fou). */
 export const PAGES_MAX_PAR_DEVIS = 20;
 

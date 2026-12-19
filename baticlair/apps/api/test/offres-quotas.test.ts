@@ -10,7 +10,7 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 /**
  * LES FORMULES ET LEURS GARDE-FOUS (RÈGLE CHANGÉE, Greg, 15 novembre 2026) : un compte GRATUIT a 3 analyses offertes EN
  * TOUT (devis, photo et liste confondus) ; un abonné PRO ou PRO MAX n'a aucun nombre à l'écran, mais un plafond CACHÉ en
- * euros par mois d'abonnement (5 € et 20 € pour commencer, réglables dans l'admin), dit seulement quand il est atteint ;
+ * euros par mois d'abonnement (10 € et 20 € pour commencer, réglables dans l'admin), dit seulement quand il est atteint ;
  * un devis de plus de 150 lignes compte pour 2 analyses offertes, et l'artisan le voit AVANT la lecture ; une analyse
  * demande une adresse e-mail vérifiée. Avant (30 octobre 2026) : Découverte 1 + 3, Essentiel 3 + 10, Pro 8 + 30 par mois.
  */
@@ -83,19 +83,19 @@ describe("les formules et leurs garde-fous", () => {
     expect(await meter.iaPermise(a.companyId, null)).toBe(false);
   });
 
-  it("Pro : aucun compteur ; le plafond caché (5 € par mois d'abonnement) refuse avant tout appel, avec la date du renouvellement ; Pro Max passe", async () => {
+  it("Pro : aucun compteur ; le plafond (10 € par mois d'abonnement, Greg, 18 décembre 2026) refuse avant tout appel, avec la date du renouvellement ; Pro Max passe", async () => {
     const a = await compte("a@toitures.fr");
     await abonner(a.companyId, "pro");
     const meter = ctx.app.get(AnalysisMeter);
     // Rien à compter à l'écran, et beaucoup d'analyses ne changent rien tant que le coût reste sous le plafond.
     for (let i = 0; i < 12; i++) await analyse(a.companyId, a.projet, ceMois());
-    await depense(a.companyId, 4.5);
+    await depense(a.companyId, 9.5);
     // Ce qui a été dépensé AVANT le mois d'abonnement en cours ne compte pas.
     await depense(a.companyId, 50, new Date(Date.now() - 40 * JOUR));
     expect((await a.agent.get("/v1/ai-usage/jauge").expect(200)).body).toEqual({ jauge: null, quotas: null });
     await expect(meter.begin(nouvelle(a))).resolves.toMatchObject({ status: "go" });
     expect(await meter.iaPermise(a.companyId, null)).toBe(true);
-    // 5,10 € dépensés ce mois d'abonnement : le plafond est atteint.
+    // 10,10 € dépensés ce mois d'abonnement : le plafond est atteint.
     await depense(a.companyId, 0.6);
     const renouvellement = new Date((await ctx.prisma.abonnement.findUniqueOrThrow({ where: { companyId: a.companyId } })).periodeDebut!);
     renouvellement.setUTCMonth(renouvellement.getUTCMonth() + 1);
@@ -117,11 +117,11 @@ describe("les formules et leurs garde-fous", () => {
     // Le même coût en Pro Max (20 €) : rien n'est refusé.
     const b = await compte("b@toitures.fr");
     await abonner(b.companyId, "promax");
-    await depense(b.companyId, 5.1);
+    await depense(b.companyId, 10.1);
     await expect(meter.begin(nouvelle(b))).resolves.toMatchObject({ status: "go" });
 
     // L'admin relève le plafond de Pro : appliqué tout de suite, sans redéploiement.
-    await ctx.app.get(ReglagePlafondsIa).regler({ pro: 8, promax: 20 });
+    await ctx.app.get(ReglagePlafondsIa).regler({ pro: 15, promax: 20 });
     await expect(meter.begin(nouvelle(a))).resolves.toMatchObject({ status: "go" });
   });
 

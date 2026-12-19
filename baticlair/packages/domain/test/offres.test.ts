@@ -27,9 +27,9 @@ describe("les offres", () => {
     expect([formuleAuDessus("gratuit"), formuleAuDessus("pro"), formuleAuDessus("promax")]).toEqual(["pro", "promax", null]);
   });
 
-  it("les garde-fous : 3 analyses offertes, plafond caché de 5 € et 20 € par mois, 20 pages par devis", () => {
+  it("les garde-fous : 3 analyses offertes, plafond de 10 € (Greg, 18 décembre 2026) et 20 € par mois, 20 pages par devis", () => {
     expect(ANALYSES_OFFERTES).toBe(3);
-    expect(PLAFOND_IA_EUR_DEFAUT).toEqual({ pro: 5, promax: 20 });
+    expect(PLAFOND_IA_EUR_DEFAUT).toEqual({ pro: 10, promax: 20 });
     expect(PAGES_MAX_PAR_DEVIS).toBe(20);
   });
 

@@ -1,4 +1,5 @@
-import { debutDuJourAParis, LIBELLES_PAGES, LIBELLES_PROVENANCES, type PageMesuree, type ProvenanceVisite } from "@baticlair/domain";
+import { eurosIa, LIBELLES_PAGES, LIBELLES_PROVENANCES, type PageMesuree, type ProvenanceVisite } from "@baticlair/domain";
+import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 
 /**
@@ -124,6 +125,11 @@ export class TableauDeBordService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  /** Le coût de l'IA : la source unique de l'admin (`CoutsIa`), mêmes périodes que Pilotage. */
+  private get couts(): CoutsIa {
+    return new CoutsIa(this.prisma, this.usdToEur);
+  }
+
   private readonly vraies = { NOT: { memberships: { some: { user: { email: { endsWith: "@demo.mobiiz.fr" } } } } } };
 
   async cartes(periode: Periode): Promise<{ periode: Periode; depuis: string; cartes: CarteTableau[] }> {
@@ -139,13 +145,13 @@ export class TableauDeBordService {
       p.priceRequestRecipient.findMany({ where: { reponduLe: { gte: avant }, priceRequest: { company: this.vraies } }, select: { reponduLe: true } }),
       p.pageEntreprise.findMany({ where: { publieLe: { not: null }, visible: true, masqueeLe: null }, select: { publieLe: true, enLignePrevenuLe: true } }),
       p.aiExecution.findMany({ where: { createdAt: { gte: avant } }, select: { createdAt: true, costMicroUsd: true } }),
-      p.aiExecution.aggregate({ where: { createdAt: { gte: debutDuJourAParis(maintenant) } }, _sum: { costMicroUsd: true } }),
+      this.couts.jourEtMois(maintenant),
       this.groupeEnCours(),
     ]);
     const dans = (d: Date | null | undefined, a: Date, b: Date) => !!d && d >= a && d < b;
     const fenetre = (d: Date | null | undefined) => dans(d, debut, new Date(maintenant.getTime() + 1));
     const fenetreAvant = (d: Date | null | undefined) => dans(d, avant, debut);
-    const eur = (micro: bigint | number) => (Number(micro) / 1_000_000) * this.usdToEur;
+    const eur = (micro: bigint | number) => this.couts.eur(micro);
 
     // Les stocks (abonnés, revenu récurrent, sites) : la valeur à la fin de chaque tranche ; « avant » = au début de la période.
     const stock = (f: (t: Date) => number) => bornes.map((b, i) => ({ le: b.toISOString(), valeur: f(finDe(bornes, i, maintenant)) }));
@@ -213,11 +219,16 @@ export class TableauDeBordService {
       {
         cle: "cout_ia",
         unite: "euros",
-        valeur: arrondi(eur(iaJour._sum.costMicroUsd ?? 0)),
+        valeur: arrondi(iaJour.jour.eur),
         avant: null,
         budget: await this.budgetIaEur(),
         serie: ranger(bornes, ia.map((x) => ({ le: x.createdAt, poids: eur(x.costMicroUsd) }))),
-        details: [{ libelle: "Sur la période", valeur: arrondi(ia.filter((x) => fenetre(x.createdAt)).reduce((s, x) => s + eur(x.costMicroUsd), 0)) }],
+        // Les mêmes chiffres que Pilotage, avec leur période dite en clair.
+        details: [
+          { libelle: iaJour.jour.libelle, valeur: arrondi(iaJour.jour.eur) },
+          { libelle: iaJour.mois.libelle, valeur: arrondi(iaJour.mois.eur) },
+          { libelle: "Sur la période choisie", valeur: arrondi(ia.filter((x) => fenetre(x.createdAt)).reduce((s, x) => s + eur(x.costMicroUsd), 0)) },
+        ],
       },
     ];
     cartes.unshift(await this.carteVisiteurs(bornes, debut, avant));
@@ -383,9 +394,9 @@ export class TableauDeBordService {
     } else if (cle === "cout_ia") {
       const t = await p.aiExecution.groupBy({ by: ["task"], where: { createdAt: { gte: debut } }, _sum: { costMicroUsd: true }, _count: true });
       liste = t
-        .map((x) => ({ tache: x.task, eur: (Number(x._sum.costMicroUsd ?? 0) / 1_000_000) * this.usdToEur, appels: x._count }))
+        .map((x) => ({ tache: x.task, eur: this.couts.eur(x._sum.costMicroUsd), appels: x._count }))
         .sort((a, b) => b.eur - a.eur)
-        .map((x) => ({ titre: TACHES_IA[x.tache] ?? "Autre usage de l'IA", sousTitre: `${x.appels} appel${x.appels > 1 ? "s" : ""}`, valeur: `${x.eur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` }));
+        .map((x) => ({ titre: TACHES_IA[x.tache] ?? "Autre usage de l'IA", sousTitre: `${x.appels} appel${x.appels > 1 ? "s" : ""}`, valeur: eurosIa(x.eur) }));
     }
     return { carte, liste };
   }

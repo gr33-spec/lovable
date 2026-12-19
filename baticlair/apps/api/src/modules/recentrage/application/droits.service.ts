@@ -1,5 +1,6 @@
 import { departement as departementConnu, iaOuvertePour, METIERS_INSCRIPTION_OUVERTS, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
+import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
@@ -186,8 +187,8 @@ export class DroitsService {
 
   /** Ce que les appels IA du compte ont coûté depuis `depuis`, en euros. */
   private async coutEur(companyId: string, depuis: Date): Promise<number> {
-    const agg = await this.prisma.aiExecution.aggregate({ where: { companyId, createdAt: { gte: depuis } }, _sum: { costMicroUsd: true } });
-    return (Number(agg._sum.costMicroUsd ?? 0) / 1_000_000) * (this.reglages.usdToEur ?? 0.92);
+    // La source unique du coût IA (`CoutsIa`), la même que l'admin : un seul taux, aucun repli inventé.
+    return new CoutsIa(this.prisma, this.reglages.usdToEur ?? 1).total(depuis, undefined, companyId);
   }
 
   /**

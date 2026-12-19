@@ -6,6 +6,8 @@ import { z } from "zod";
 import { AdresseAlerte } from "../../../platform/alerts/adresse-alerte.js";
 import { ReglageAssistantIa } from "../../../platform/reglages/reglage-assistant-ia.js";
 import { ReglageMissions } from "../../../platform/reglages/reglage-missions.js";
+import type { AppConfig } from "../../../platform/config/config.js";
+import { CONFIG } from "../../../platform/tokens.js";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { RegistreParrainage } from "../../../platform/reglages/registre-parrainage.js";
 import { validerReglageParrainage } from "@baticlair/domain";
@@ -62,6 +64,7 @@ export class AdminVueController {
     @Inject(TableauDeBordService) private readonly tableau: TableauDeBordService,
     @Inject(SupportArtisanService) private readonly support: SupportArtisanService,
     @Inject(CodesFondateursService) private readonly codes: CodesFondateursService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   /** La note interne de l'admin sur un artisan (jamais montrée à l'artisan). */
@@ -109,7 +112,8 @@ export class AdminVueController {
   @Get("tableau")
   async tableauDeBord(@CurrentUser() user: AuthenticatedUser, @Query(new ZodPipe(periodeQuery)) q: z.infer<typeof periodeQuery>) {
     await this.pilotage.exiger(user);
-    return this.tableau.cartes(q.periode ?? "28j");
+    // Ce qui n'est pas encore branché, dit par le serveur (jamais la valeur d'une clé, seulement si elle est posée).
+    return { ...(await this.tableau.cartes(q.periode ?? "28j")), branchements: { insee: !!this.config.groupe.inseeApiKey } };
   }
 
   /** Le détail d'une carte : sa courbe et sa liste (noms d'entreprise, dates). Chaque ouverture est au journal de l'admin. */

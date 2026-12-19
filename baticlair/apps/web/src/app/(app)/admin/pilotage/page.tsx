@@ -1,6 +1,7 @@
 "use client";
 
 import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
+import { eurosIa } from "@baticlair/domain";
 import Link from "next/link";
 import { CodeAdmin } from "@/components/code-admin";
 import { CoutIaGratuitsCarte, HypothesesCarte, InscriptionsCarte, NegocesAVerifierCarte } from "@/components/admin-hypotheses";
@@ -53,7 +54,7 @@ const GRANDS_CHIFFRES: Record<string, { titre: string; aide: string }> = {
   actifs: { titre: "Artisans actifs", aide: "venus au moins une fois en 30 jours" },
   payants: { titre: "Artisans qui paient", aide: "abonnés en ce moment" },
   revenu: { titre: "Argent par mois", aide: "ce que rapportent les abonnements, hors taxes" },
-  ia: { titre: "Coût de l'IA ce mois", aide: "ce qu'on paie pour lire les devis" },
+  ia: { titre: "Coût de l'IA ce mois", aide: "depuis le 1er du mois, heure de Paris, au centime" },
 };
 
 export default function PilotagePage() {
@@ -271,7 +272,7 @@ function Chiffres({ t }: { t: Tableau }) {
         </Liste>
       </Bloc>
 
-      <Bloc titre="Coût de l'IA (14 derniers jours)" aide="Chaque devis lu par l'IA coûte un peu. Une barre par jour : plus elle est longue, plus ça a coûté." label="IA">
+      <Bloc titre="Coût de l'IA (14 derniers jours, heure de Paris)" aide="Chaque devis lu par l'IA coûte un peu. Une barre par jour : plus elle est longue, plus ça a coûté." label="IA">
         <Card className="flex flex-col gap-2 p-4">
           <ul className="flex flex-col gap-1">
             {t.ia.parJour.map((j) => (
@@ -280,12 +281,12 @@ function Chiffres({ t }: { t: Tableau }) {
                   {j.jour.slice(8, 10)}/{j.jour.slice(5, 7)}
                 </span>
                 <span className={`h-3 rounded-sm ${j.euros > t.ia.seuilJour ? "bg-danger" : "bg-ink"}`} style={{ width: `${Math.max(2, (j.euros / maxEuros) * 70)}%` }} aria-hidden="true" />
-                <span className="shrink-0">{euros(j.euros)}</span>
+                <span className="shrink-0">{eurosIa(j.euros)}</span>
               </li>
             ))}
           </ul>
           <p className="text-[15px]">
-            Un devis lu coûte en moyenne <strong>{t.ia.coutMoyenParDevis === null ? "—" : euros(t.ia.coutMoyenParDevis)}</strong>.
+            Un devis lu coûte en moyenne <strong>{t.ia.coutMoyenParDevis === null ? "—" : eurosIa(t.ia.coutMoyenParDevis)}</strong>.
           </p>
           <p className="text-[14px] text-muted">Tu reçois un e-mail si une journée dépasse {euros(t.ia.seuilJour)} (barre rouge).</p>
         </Card>
@@ -295,7 +296,7 @@ function Chiffres({ t }: { t: Tableau }) {
       <Bloc titre="Est-ce qu'on gagne de l'argent ? (ce mois)" aide="Ce qui rentre, moins ce qu'on paie pour faire tourner l'app.">
         <Liste>
           <Ligne titre="Argent qui rentre (hors taxes)" valeur={euros(t.rentabilite.revenu)} />
-          <Ligne titre="Moins l'IA" valeur={`− ${euros(t.rentabilite.coutIa)}`} />
+          <Ligne titre="Moins l'IA" valeur={`− ${eurosIa(t.rentabilite.coutIa)}`} />
           <Ligne titre="Moins l'hébergement, la base, les e-mails" valeur={`− ${euros(t.rentabilite.services)}`} />
           <Ligne titre="Il reste" valeur={euros(t.rentabilite.resultat)} />
         </Liste>

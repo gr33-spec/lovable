@@ -32,3 +32,23 @@ export function debutDuJourAParis(d: Date = new Date()): Date {
   const heure = Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSEAU_PARIS, hour: "2-digit", hourCycle: "h23" }).format(midi));
   return new Date(Date.parse(`${jour}T00:00:00Z`) - (heure - 12) * 3_600_000);
 }
+
+/** Le 1er du mois à minuit, à Paris, du mois de `d` (l'instant UTC où le mois de Paris commence). */
+export function debutDuMoisAParis(d: Date = new Date()): Date {
+  return debutDuJourAParis(new Date(`${jourAParis(d).slice(0, 8)}01T12:00:00Z`));
+}
+
+/**
+ * UN COÛT IA S'ÉCRIT TOUJOURS AU CENTIME (audit du 18 décembre 2026, paquet 4 : « 0,41 € aujourd'hui » sur une page,
+ * « 0 € ce mois » sur l'autre, l'arrondi à l'euro effaçait les centimes). Partout dans l'admin : « 0,41 € ».
+ */
+export function eurosIa(eur: number): string {
+  return `${(Math.round(eur * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+}
+
+/** « Ce mois (depuis le 1er décembre) », « Aujourd'hui (depuis minuit) » : la période dite avec chaque coût IA. */
+export function libellePeriodeIa(periode: "jour" | "mois", maintenant: Date = new Date()): string {
+  if (periode === "jour") return "Aujourd'hui, depuis minuit (heure de Paris)";
+  const mois = new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU_PARIS, month: "long" }).format(maintenant);
+  return `Ce mois, depuis le 1er ${mois} (heure de Paris)`;
+}

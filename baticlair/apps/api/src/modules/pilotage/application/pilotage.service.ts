@@ -1,7 +1,8 @@
 import { DOMAINE_DEMO, emailsDemo } from "../../../platform/demo-domaine.js";
 import { createHash, randomInt } from "node:crypto";
-import { NOM_APP, REGLAGES_PILOTAGE_DEFAUT, eurosEntiers, flecheDe, rentabilite, revenuMensuelRecurrent, taux, type Formule, type ReglagesPilotage } from "@baticlair/domain";
+import { NOM_APP, REGLAGES_PILOTAGE_DEFAUT, debutDuMoisAParis, eurosEntiers, eurosIa, jourAParis, flecheDe, rentabilite, revenuMensuelRecurrent, taux, type Formule, type ReglagesPilotage } from "@baticlair/domain";
 import { NO_ALERTS, type Alerter } from "../../../platform/alerts/alerter.js";
+import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import type { AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
@@ -184,8 +185,9 @@ export class PilotageService {
     return [...new Set(m.map((x) => x.companyId))];
   }
 
-  private eurDeMicroUsd(micro: bigint | number | null): number {
-    return (Number(micro ?? 0) / 1_000_000) * Number(this.config.aiCost.usdToEur);
+  /** Le coût de l'IA : la source unique de l'admin (`CoutsIa`). */
+  private get couts(): CoutsIa {
+    return new CoutsIa(this.prisma, Number(this.config.aiCost.usdToEur));
   }
 
   // ---------------------------------------------------------------- le tableau
@@ -205,7 +207,9 @@ export class PilotageService {
     const actifs = async (de: Date, a: Date) => (await this.prisma.session.findMany({ where: { updatedAt: { gte: de, lt: a }, user: { memberships: { some: { companyId: pasFactice } } } }, distinct: ["userId"], select: { userId: true } })).length;
     const payants = async (de: Date, a: Date) => (await this.prisma.factureAbonnement.findMany({ where: { serie, emiseLe: { gte: de, lt: a }, companyId: pasFactice }, distinct: ["companyId"], select: { companyId: true } })).length;
     const revenu = async (de: Date, a: Date) => ((await this.prisma.factureAbonnement.aggregate({ where: { serie, emiseLe: { gte: de, lt: a }, companyId: pasFactice }, _sum: { montantHtCentimes: true } }))._sum.montantHtCentimes ?? 0) / 100;
-    const coutIa = async (de: Date, a: Date) => this.eurDeMicroUsd((await this.prisma.aiExecution.aggregate({ where: { createdAt: { gte: de, lt: a } }, _sum: { costMicroUsd: true } }))._sum.costMicroUsd);
+    // Le coût de l'IA, au mois de PARIS (comme toute l'admin), lu à la source unique.
+    const periodesIa = this.couts.periodes(maintenant);
+    const coutIa = (de: Date, a: Date) => this.couts.total(de, a);
     const trenteJours = new Date(maintenant.getTime() - 30 * JOUR);
     const soixanteJours = new Date(maintenant.getTime() - 60 * JOUR);
     const [act, actP, pay, payP, rev, ia, iaP] = await Promise.all([
@@ -214,8 +218,8 @@ export class PilotageService {
       payants(trenteJours, maintenant),
       payants(soixanteJours, trenteJours),
       revenu(mois, maintenant),
-      coutIa(mois, maintenant),
-      coutIa(moisPrec, mois),
+      coutIa(periodesIa.mois.de, new Date(maintenant.getTime() + 1)),
+      coutIa(debutDuMoisAParis(new Date(periodesIa.mois.de.getTime() - JOUR)), periodesIa.mois.de),
     ]);
 
     // Le revenu mensuel récurrent (annuel ÷ 12) et la part d'abonnés annuels, à une date : les factures dont la période la
@@ -255,14 +259,8 @@ export class PilotageService {
     const envois = await this.prisma.priceRequestRecipient.findMany({ where: { sentAt: { gte: soixanteJours } }, select: { reponduLe: true } });
     const commandes = await this.prisma.priceRequestRecipient.count({ where: { commandeLe: { gte: mois } } });
 
-    // IA, jour par jour (14 jours).
-    const debut14 = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate() - 13));
-    const execs = await this.prisma.aiExecution.findMany({ where: { createdAt: { gte: debut14 } }, select: { createdAt: true, inputTokens: true, outputTokens: true, cacheReadTokens: true, costMicroUsd: true, documentId: true, task: true } });
-    const parJour = Array.from({ length: 14 }, (_, i) => {
-      const j = jourIso(new Date(debut14.getTime() + i * JOUR));
-      const du = execs.filter((x) => jourIso(x.createdAt) === j);
-      return { jour: j, jetons: du.reduce((s, x) => s + x.inputTokens + x.outputTokens + x.cacheReadTokens, 0), euros: Math.round(du.reduce((s, x) => s + this.eurDeMicroUsd(x.costMicroUsd), 0) * 100) / 100 };
-    });
+    // IA, jour par jour (14 jours, à Paris).
+    const parJour = await this.couts.parJour(14, maintenant);
     const devisDuMois = (await this.prisma.aiExecution.findMany({ where: { createdAt: { gte: mois }, task: "lecture_devis", documentId: { not: null } }, distinct: ["documentId"], select: { documentId: true } })).length;
 
     const apprentissage = await this.sources.apprentissage().catch(() => ({ aValider: [], tauxParMois: [] }));
@@ -278,7 +276,7 @@ export class PilotageService {
         { cle: "actifs", titre: "Utilisateurs actifs", valeur: String(act), detail: "sur 30 jours", fleche: flecheDe(act, actP) },
         { cle: "payants", titre: "Abonnés payants", valeur: String(pay), detail: this.sources.paiementSimule ? "paiements de test" : "sur 30 jours", fleche: flecheDe(pay, payP) },
         { cle: "revenu", titre: "Revenu mensuel récurrent", valeur: eurosEntiers(mrr.centimes / 100), detail: mrr.annuels > 0 ? `HT, annuel ÷ 12 · ${mrr.partAnnuels} % en annuel` : "HT, Pro et Pro Max", fleche: flecheDe(mrr.centimes, mrrAvant.centimes) },
-        { cle: "ia", titre: "Coût IA du mois", valeur: eurosEntiers(ia), detail: "", fleche: flecheDe(Math.round(ia), Math.round(iaP), "bas") },
+        { cle: "ia", titre: "Coût IA du mois", valeur: eurosIa(ia), detail: periodesIa.mois.libelle, fleche: flecheDe(Math.round(ia * 100), Math.round(iaP * 100), "bas") },
       ],
       croissance: { visites: await this.visiteurs(mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)) },
       abonnes: { mensuels: mrr.mensuels, annuels: mrr.annuels, partAnnuels: mrr.partAnnuels, revenuMensuelRecurrent: mrr.centimes / 100, encaisseCeMois: rev },
@@ -318,9 +316,9 @@ export class PilotageService {
   /** Chaque heure : le coût IA du jour au-dessus du seuil réglé → un e-mail aux admins, une fois par jour. */
   async alerteIa(): Promise<boolean> {
     const maintenant = this.now();
-    const jour = jourIso(maintenant);
+    const jour = jourAParis(maintenant);
     const { seuilIaJourEur } = await this.reglages();
-    const cout = this.eurDeMicroUsd((await this.prisma.aiExecution.aggregate({ where: { createdAt: { gte: new Date(`${jour}T00:00:00.000Z`) } }, _sum: { costMicroUsd: true } }))._sum.costMicroUsd);
+    const cout = await this.couts.total(this.couts.periodes(maintenant).jour.de);
     if (cout <= seuilIaJourEur) return false;
     const cle = `pilotage:alerte-ia:${jour}`;
     if (await this.prisma.parametreGroupe.findUnique({ where: { cle } })) return false;

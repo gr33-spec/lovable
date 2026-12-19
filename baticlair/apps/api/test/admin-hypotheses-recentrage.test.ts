@@ -58,7 +58,9 @@ describe("admin du recentrage", () => {
     await ctx.prisma.aiExecution.create({ data: { companyId: a.companyId, task: "takeoff_extraction", route: "text", provider: "anthropic", model: "test", promptId: "test", promptVersion: 1, costMicroUsd: 4_200_000n, priceTableVersion: "test", status: "success", durationMs: 1 } });
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
     const couts = (await greg.agent.get("/v1/admin/pilotage/cout-ia-gratuits").expect(200)).body;
-    expect(couts).toMatchObject({ seuilUsd: 3, comptes: [{ entreprise: "Toitures A", usd: 4.2, alerte: true }] });
+    // En euros, au mois de Paris, comme toute l'admin (paquet 4 du 18 décembre 2026) : 4,20 $ × 0,92.
+    expect(couts).toMatchObject({ seuilEur: 2.76, comptes: [{ entreprise: "Toitures A", eur: 3.86, alerte: true }] });
+    expect(couts.periode).toMatch(/^Ce mois, depuis le 1er /);
 
     expect((await greg.agent.get("/v1/admin/pilotage/inscriptions").expect(200)).body).toEqual({ gratuitesOuvertes: true });
     await greg.agent.put("/v1/admin/pilotage/inscriptions").send({ gratuitesOuvertes: false }).expect(200);

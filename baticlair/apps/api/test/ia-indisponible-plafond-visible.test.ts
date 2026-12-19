@@ -43,11 +43,11 @@ describe("le plafond visible et les comptes de test", () => {
   it("la part utilisée se voit (62 %), puis le plafond refuse ; un compte d'admin hors production n'a pas de plafond", async () => {
     const a = await signUpWithCompany(ctx.app, "artisan@toitures.fr", "Toitures A", ["roofing"]);
     await abonner(a.companyId);
-    await depense(a.companyId, 3.1); // 62 % de 5 €
+    await depense(a.companyId, 6.2); // 62 % de 10 € (plafond Pro, Greg, 18 décembre 2026)
     const r = (await a.agent.get("/v1/analyses-du-mois").expect(200)).body.analyses;
     expect(r).toMatchObject({ pourcent: 62, atteint: false });
     expect(new Date(r.renouvellement).getTime()).toBeGreaterThan(Date.now());
-    await depense(a.companyId, 2);
+    await depense(a.companyId, 4);
     expect((await a.agent.get("/v1/analyses-du-mois").expect(200)).body.analyses).toMatchObject({ pourcent: 100, atteint: true });
     expect(await ctx.app.get(AnalysisMeter).iaPermise(a.companyId, null)).toBe(false);
 
