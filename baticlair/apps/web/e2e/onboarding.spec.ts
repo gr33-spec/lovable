@@ -323,3 +323,29 @@ test("retours haptiques : un léger au choix d'une région ou d'un département,
   // Le dernier retour est celui de « Retour » (un appui) ; rien après la coupure.
   expect(await vibrations()).toEqual([8, 8, 14, 14]);
 });
+
+test("« Continuer avec Google » (Greg, 19 décembre 2026) : seulement quand la clé Google est posée ; au-dessus du mot de passe ; un compte inconnu lit sa phrase", async ({ page: sans, browser }) => {
+  // Sans clé Google (le serveur local n'en a pas) : aucun bouton, le mot de passe seul.
+  await sans.goto("/connexion");
+  await expect(sans.getByLabel("Mot de passe")).toBeVisible();
+  await expect(sans.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(0);
+  // Un autre appareil (cache du navigateur à part).
+  const ctx = await browser.newContext({ ...(test.info().project.use as object) });
+  const page = await ctx.newPage();
+  // Clé posée (santé simulée) : le bouton, puis le départ chez Google (simulé : retour d'un compte inconnu).
+  await page.route("**/v1/health", (r) => r.fulfill({ json: { status: "ok", features: { email: true, google: true, missions: false } } }));
+  let demande: Record<string, unknown> | null = null;
+  await page.route("**/v1/auth/sign-in/social", (r) => {
+    demande = r.request().postDataJSON() as Record<string, unknown>;
+    return r.fulfill({ json: { url: `${new URL(page.url()).origin}/connexion?error=signup_disabled`, redirect: true } });
+  });
+  await page.goto("/connexion");
+  const google = page.getByRole("button", { name: "Continuer avec Google" });
+  await expect(google).toBeVisible();
+  await expect(page.getByText("ou avec ton e-mail")).toBeVisible();
+  await google.click();
+  await expect(page.getByRole("alert")).toContainText("Aucun compte Mobiiz avec cette adresse Google");
+  expect(demande).toMatchObject({ provider: "google", errorCallbackURL: expect.stringMatching(/\/connexion$/) });
+  await expect(page.getByLabel("Mot de passe")).toBeVisible();
+  await ctx.close();
+});

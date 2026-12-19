@@ -40,7 +40,7 @@ export class HealthController {
   }
 
   private async reglagesDesEcrans() {
-    return { email: this.email.deliversEmail, ai: this.config.ai.provider !== "disabled", groupe: this.config.groupe.enabled, missions: await this.reglageMissions.actif(), memoire: this.config.memoireVisible, connexions: this.config.connexionsLogiciel, chantierFictif: this.config.chantierFictif, metiersOuverts: await this.reglageMetiers.ouverts(), sitePayant: process.env.SITE_PUBLICATION_PAYANTE === "on" };
+    return { email: this.email.deliversEmail, google: !!this.config.oauth.google, ai: this.config.ai.provider !== "disabled", groupe: this.config.groupe.enabled, missions: await this.reglageMissions.actif(), memoire: this.config.memoireVisible, connexions: this.config.connexionsLogiciel, chantierFictif: this.config.chantierFictif, metiersOuverts: await this.reglageMetiers.ouverts(), sitePayant: process.env.SITE_PUBLICATION_PAYANTE === "on" };
   }
 
   @Public()
@@ -51,7 +51,7 @@ export class HealthController {
   async health(@Req() req: Request) {
     const ok = await this.baseRepond();
     const status = ok ? "ok" : "degrade";
-    if (!(await this.connecte(req))) return { status, features: { email: this.email.deliversEmail, missions: await this.reglageMissions.actif() } };
+    if (!(await this.connecte(req))) return { status, features: { email: this.email.deliversEmail, google: !!this.config.oauth.google, missions: await this.reglageMissions.actif() } };
     return { status, features: await this.reglagesDesEcrans() };
   }
 

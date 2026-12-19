@@ -187,6 +187,16 @@ vérifie qu'il existe avant de continuer.
 
 ### La mise en ligne
 
+**10 bis. Vérification verte avant la mise en ligne, et Google** (Greg, 19 décembre 2026).
+- Sur le test, Vercel ne met en ligne la branche de test qu'une fois la vérification GitHub verte (job « Mise en ligne
+  du site de test » de `.github/workflows/ci.yml`, liens `ci-verte-test` dans les secrets `VERCEL_HOOK_TEST_WEB` et
+  `VERCEL_HOOK_TEST_API`). Pour la production, **Claude Code** fait pareil sur `main` avec l'accord de Greg : deux liens
+  « deploy hook » de production (Vercel, projets baticlair et baticlair-api, branche `main`), rangés par **Greg** dans
+  les secrets GitHub, `main: false` dans `git.deploymentEnabled` des deux `vercel.json`, et le même job sur `main`.
+- « Continuer avec Google » en production : **Greg** crée un client Google de production (même pas-à-pas que le test,
+  `docs/connexion-google-pas-a-pas.md`, avec https://mobiiz.fr et https://mobiiz.fr/v1/auth/callback/google) et pose
+  `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans baticlair-api, Production.
+
 **11. Textes légaux.** **Claude Code** publie :
 - les CGU / CGV, la politique de confidentialité et les mentions légales candidates du 28 novembre (`docs/legal/`),
   avec le portable de Greg dans les mentions légales seulement ;

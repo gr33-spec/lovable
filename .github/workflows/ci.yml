@@ -173,3 +173,29 @@ jobs:
           name: parcours-part-${{ matrix.part }}
           path: baticlair/apps/web/test-results
           retention-days: 7
+
+  # MISE EN LIGNE SEULEMENT SI TOUT EST VERT (Greg, 19 décembre 2026). Vercel ne met plus la branche de test en ligne à la
+  # poussée (`git.deploymentEnabled` des deux `vercel.json`) : c'est ce job, une fois les quatre vérifications vertes, qui
+  # appelle les deux liens de mise en ligne de Vercel (« deploy hooks » `ci-verte-test`, rangés dans les secrets GitHub
+  # VERCEL_HOOK_TEST_WEB et VERCEL_HOOK_TEST_API). Une vérification rouge : rien ne part. Plus tard, la production : même
+  # job sur `main`, avec ses propres liens (MISE-EN-PROD.md).
+  mise-en-ligne-test:
+    name: Mise en ligne du site de test (tout est vert)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/claude/saas-achat-artisans-prompt-1lyihx'
+    needs: [checks, tests-moteur, tests-serveur, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          HOOK_WEB: ${{ secrets.VERCEL_HOOK_TEST_WEB }}
+          HOOK_API: ${{ secrets.VERCEL_HOOK_TEST_API }}
+        working-directory: .
+        run: |
+          if [ -z "$HOOK_WEB" ] || [ -z "$HOOK_API" ]; then
+            # Tant que Greg ne les a pas rangés, Vercel met encore en ligne à la poussée : rien à faire ici.
+            echo "::warning::Liens de mise en ligne absents des secrets GitHub (VERCEL_HOOK_TEST_WEB, VERCEL_HOOK_TEST_API) : la mise en ligne reste celle de Vercel."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK_API" -o /dev/null
+          curl -fsS -X POST "$HOOK_WEB" -o /dev/null
+          echo "Mise en ligne demandée à Vercel pour ${GITHUB_SHA::8} (site et API)."

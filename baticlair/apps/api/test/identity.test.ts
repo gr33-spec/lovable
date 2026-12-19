@@ -30,7 +30,7 @@ describe("identité", () => {
     expect(res.status).toBe(200);
     expect(res.headers["x-request-id"]).toBe("abcd1234-test");
     // Un visiteur ne lit que l'état, l'e-mail et Missions (audit du 18 décembre 2026) ; le détail est à l'admin.
-    expect(res.body).toEqual({ status: "ok", features: { email: true, missions: false } });
+    expect(res.body).toEqual({ status: "ok", features: { email: true, google: false, missions: false } });
   });
 
   it("inscrit, connecte immédiatement et envoie l'e-mail de vérification", async () => {

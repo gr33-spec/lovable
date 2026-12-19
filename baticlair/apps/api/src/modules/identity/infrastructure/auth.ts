@@ -129,8 +129,11 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
       },
     },
     // NON CONNECTÉ tant que les identifiants OAuth ne sont pas fournis.
+    // « CONTINUER AVEC GOOGLE » (Greg, 19 décembre 2026) : sur la page Connexion, pour un compte Mobiiz qui existe déjà
+    // (même adresse, e-mail confirmé des deux côtés : le compte Google s'y rattache). Jamais une création de compte par
+    // Google (`disableImplicitSignUp`) : l'inscription garde ses étapes (métier, département, conditions, portable).
     socialProviders: {
-      ...(google ? { google: { clientId: google.clientId, clientSecret: google.clientSecret } } : {}),
+      ...(google ? { google: { clientId: google.clientId, clientSecret: google.clientSecret, disableImplicitSignUp: true, prompt: "select_account" as const } } : {}),
       ...(microsoft ? { microsoft: { clientId: microsoft.clientId, clientSecret: microsoft.clientSecret } } : {}),
     },
     // Force brute et inscriptions en rafale : compteurs par adresse IP, en base (partagés entre

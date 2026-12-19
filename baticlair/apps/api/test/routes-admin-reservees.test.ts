@@ -82,7 +82,7 @@ describe("la santé du serveur, en deux niveaux (point 4)", () => {
     const request = (await import("supertest")).default;
     const anon = (await request(ctx.app.getHttpServer()).get("/v1/health").expect(200)).body;
     expect(Object.keys(anon).sort()).toEqual(["features", "status"]);
-    expect(Object.keys(anon.features).sort()).toEqual(["email", "missions"]);
+    expect(Object.keys(anon.features).sort()).toEqual(["email", "google", "missions"]);
     const artisan = await signUpWithCompany(ctx.app, "artisan-sante@example.fr", "Toitures Santé");
     const connecte = (await artisan.agent.get("/v1/health").expect(200)).body;
     expect(connecte.features).toHaveProperty("groupe");
