@@ -165,7 +165,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
   return (
     <>
       {/* « Mes demandes » + « Créer un quantitatif » + Aide débordaient d'un iPhone SE : les actions passent à la ligne.
-          Revue UX (8 novembre 2026) : une action, un nom partout (« Créer un quantitatif », jamais « Nouvelle demande »). */}
+          Revue UX (8 novembre 2026) : une action, un nom partout (« Nouveau quantitatif » partout, téléphone et ordinateur, audit du 18/12 ; jamais « Nouvelle demande »). */}
       {/* Onglet « Demandes » (Greg, 18 novembre 2026) : la page porte déjà son titre ; on crée par le « ＋ » de la barre. */}
       {integre ? null : (
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -177,7 +177,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
         </span>
         <span className="flex items-center gap-3">
           <ButtonLink href="/chantiers/nouveau" className="min-h-11 shrink-0 px-4 text-[15px] whitespace-nowrap">
-            Créer un quantitatif
+            Nouveau quantitatif
           </ButtonLink>
           <AideBouton sujet="chantiers" />
         </span>
@@ -330,7 +330,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
           </EmptyState>
         ) : (
           <EmptyState icon={<ClipboardList size={40} />} title={VIDES[filter]}>
-            {filter === "toutes" || filter === "a-preparer" ? <ButtonLink href="/chantiers/nouveau">Créer un quantitatif</ButtonLink> : null}
+            {filter === "toutes" || filter === "a-preparer" ? <ButtonLink href="/chantiers/nouveau">Nouveau quantitatif</ButtonLink> : null}
           </EmptyState>
         )
       ) : null}

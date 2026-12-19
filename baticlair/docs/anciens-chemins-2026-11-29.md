@@ -820,3 +820,12 @@ Tests : e2e « Pages légales » et « Nos conditions ont changé » (`parcours-
 ## 19 décembre 2026 : achats groupés, textes périmés
 
 Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phrase « Date proche… » (`PHRASE_BESOIN_URGENT`, `besoinUrgentV1`, champ `urgent` toujours vide), les libellés d'historique « Quantité reconfirmée », « Non reconfirmé à temps : besoin indicatif », « Date de besoin modifiée », et l'erreur « Chantier signé » (`engagement_requis`). L'ancienne heure fixe 17 h UTC des clôtures. Test : `sessions-groupees.spec.ts` (« Date proche » absent).
+
+## 19 décembre 2026 : ménage (audit du 18/12, paquet 5)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Écrans jamais montés : « Décrire mon chantier », réglages du PDF, scènes de chantier, « Écrire ma liste », `lib/boucle.ts` | `apps/web/src` | fichiers supprimés ; `tsc` et le build passent sans eux |
+| PDF de l'ancien groupé (`demande-negoce.ts`) | `apps/api/src/platform/pdf` | fichier supprimé ; aucun import |
+| « Créer un quantitatif », « Commencer », « Voir mes dossiers » (noms différents selon l'écran) | menu, Demandes, accueil | parcours `accueil-mes-listes`, `parcours-artisan`, `navigation-telephone` lisent « Nouveau quantitatif » et « Voir tout » |
+| Mission coupée : retour muet à l'accueil | `components/missions.tsx` | parcours « Missions : bientôt » (`accueil-mes-listes.spec.ts`) |

@@ -25,7 +25,7 @@ function EntreeQuantitatifs() {
         <Link href="/chantiers/nouveau" className={`${carte} bg-accent text-on-accent`}>
           <Plus size={26} aria-hidden="true" className="shrink-0" />
           <span className="flex min-w-0 grow flex-col">
-            <span className="text-[19px] leading-tight font-extrabold">Créer un quantitatif</span>
+            <span className="text-[19px] leading-tight font-extrabold">Nouveau quantitatif</span>
             <span className="text-[14px] leading-snug">Prépare une nouvelle liste de matériaux.</span>
           </span>
           <ChevronRight size={22} aria-hidden="true" className="shrink-0" />

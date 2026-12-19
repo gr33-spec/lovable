@@ -251,8 +251,8 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 ### Descente
 - Si ce n'est pas au devis, on demande : matière, diamètre (80, 100…),
   nombre de descentes, hauteur (ml).
-- Arrondi aux longueurs de vente : 2 m en zinc, jamais 3 m ; 4 m en PVC
-  (Greg, 13 décembre 2026). Jamais la hauteur du devis comme longueur de tube.
+- Tubes : la longueur TOTALE des descentes, arrondie au-dessus au tube de vente : 2 m en zinc, jamais 3 m ; 4 m en PVC
+  (Greg, 14 décembre 2026 : 2 descentes de 3 m en zinc = 3 tubes de 2 m). Jamais la hauteur du devis comme longueur de tube.
 - Colliers : d'office, 1 tous les 2 m + 1 pour le premier morceau, par
   descente.
 - Coudes : on demande le nombre.

@@ -82,7 +82,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   // Accueil premium (Greg, 20 novembre 2026) : sans dossier, pas de « Mon activité » ; « Nouveau quantitatif » d'abord.
   await expect(page.getByRole("region", { name: "Mon activité" })).toHaveCount(0);
   // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif » et « Commencer ».
-  if ((page.viewportSize()?.width ?? 1280) < 1024) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1280) < 1024) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
   else await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
   // Nouvel accueil (Greg, 20 novembre et 11 décembre 2026) : plus de bloc Missions ; la zone « Achats groupés » garde son
   // propre bouton (« Voir les achats groupés » quand rien n'est ouvert dans le département), ce n'est plus un doublon du menu.
@@ -340,7 +340,8 @@ test("compte : le menu, « Profil et paramètres », notifications par catégori
   const menu = page.getByRole("menu", { name: "Mon menu" });
   // Greg, 12 novembre 2026 : un panneau court, sans doublon avec « Profil et paramètres » ni avec les parcours métier.
   // Greg, 13 novembre 2026 : « Signaler un problème » s'y ajoute, sur chaque écran.
-  await expect(menu.getByRole("menuitem")).toHaveText(["Profil et paramètres", "Abonnement, factures et reçus", "Signaler un problème", "Se déconnecter"]);
+  // « Mes négoces » y est depuis le menu du compte du 12 décembre (60d85eac) : test remis à jour (audit du 18/12, paquet 5).
+  await expect(menu.getByRole("menuitem")).toHaveText(["Profil et paramètres", /^Mes négoces/, "Abonnement, factures et reçus", /Signaler un problème$/, "Se déconnecter"]);
   for (const ligne of ["Profil et paramètres", "Abonnement, factures et reçus", "Signaler un problème", "Se déconnecter"]) await expect(menu.getByRole("menuitem", { name: ligne, exact: true })).toBeVisible();
   // Réservé : ni l'administration ni les opportunités commerciales pour un compte qui n'y a pas droit.
   await expect(menu.getByRole("menuitem", { name: /Espace administration/ })).toHaveCount(0);

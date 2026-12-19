@@ -69,7 +69,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   await page.goto("/chantiers");
   const choix = page.getByRole("navigation", { name: "Quantitatifs", exact: true });
   await expect(choix.getByRole("link")).toHaveCount(2);
-  await expect(choix.getByRole("link", { name: /^Créer un quantitatif/ })).toHaveAttribute("href", "/chantiers/nouveau");
+  await expect(choix.getByRole("link", { name: /^Nouveau quantitatif/ })).toHaveAttribute("href", "/chantiers/nouveau");
   await expect(choix.getByRole("link", { name: /^Suivre mes demandes/ })).toHaveAttribute("href", "/chantiers?vue=suivi");
   for (const lien of await choix.getByRole("link").all()) expect((await lien.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await tientSurLEcran(page, "Quantitatifs");
@@ -89,7 +89,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   // Accueil premium (Greg, 20 novembre 2026) : « Nouveau quantitatif » toujours là, en premier ; pas de bloc Missions.
   // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif » et « Commencer ».
   const tel = (page.viewportSize()?.width ?? 1280) < 1024;
-  if (tel) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })).toBeVisible();
+  if (tel) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
   else await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /^Voir les achats groupés|^Missions entre entreprises/ })).toHaveCount(0);
   await tientSurLEcran(page, "Accueil vide");

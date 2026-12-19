@@ -224,7 +224,7 @@ async function passQuestions(page: Page) {
  */
 function departQuantitatif(page: Page) {
   return (page.viewportSize()?.width ?? 1280) < 1024
-    ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })
+    ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })
     : page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" });
 }
 
@@ -562,9 +562,9 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
   // 7 décembre 2026 : Mission éteinte, son entrée n'existe pas (avant, 16 novembre : toujours là avec « Bientôt »).
   // 16 novembre 2026 (soir) : cinquième onglet, « Mon site ». 18 novembre 2026 : sur téléphone, il passe dans l'en-tête (le
   // globe) et la barre du bas revient à quatre onglets ; sur ordinateur, il reste dans la colonne.
-  await expect(nav.getByRole("link")).toHaveText(ordinateur ? ["Créer un quantitatif", "Accueil", "Demandes", "Groupés", /Messages/, "Mon site", "Mes négoces", "Profil"] : ["Accueil", "Demandes", "Groupés", "Messages"]);
+  await expect(nav.getByRole("link")).toHaveText(ordinateur ? ["Nouveau quantitatif", "Accueil", "Demandes", "Groupés", /Messages/, "Mon site", "Mes négoces", "Profil"] : ["Accueil", "Demandes", "Groupés", "Messages"]);
   if (!ordinateur) await expect(page.getByRole("main").getByRole("link", { name: "Mon site", exact: true })).toHaveAttribute("href", "/mon-site");
-  if (ordinateur) await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
+  if (ordinateur) await expect(nav.getByRole("link", { name: "Nouveau quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
   await menuArtisan(page, "Mon compte");
   await expect(page.getByRole("heading", { name: "Profil et paramètres" })).toBeVisible();
 
@@ -579,7 +579,7 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
   await expect(page.getByRole("button", { name: "Peinture" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("un couvreur dépose son devis client (lecture sans IA)", async ({ page }) => {
+test("un couvreur dépose son devis client (lecture sans IA)", { tag: "@safari" }, async ({ page }) => {
   await signUp(page);
   await createProject(page, "Toiture Leroy", "M. Leroy", "8 rue du Moulin, Vannes");
 
@@ -955,7 +955,7 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: /Ardoises naturelles/ })).toHaveCount(0);
 });
 
-test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un autre, puis l'envoi normal inchangé", async ({ page }) => {
+test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un autre, puis l'envoi normal inchangé", { tag: "@safari" }, async ({ page }) => {
   await signUp(page);
   // Deux fournisseurs au carnet (par l'API : le carnet a son propre test).
   for (const [name, email] of [
@@ -4120,9 +4120,20 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
  * endroit ») : la feuille se ferme d'abord, puis « Retour » ramène à l'accueil (avant : à l'écran « Nouveau quantitatif »).
  */
 test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille → Retour : de nouveau sur l'accueil", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 1024, "sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : le « + » suffit");
   await signUp(page);
   await page.goto("/");
+  // Sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : on part du « + », même règle.
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: "Créer" }).click();
+    const creer = page.getByRole("dialog", { name: "Créer" });
+    await expect(creer).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await expect(creer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
+    return;
+  }
   await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
   await expect(page).toHaveURL(/entree=photo/);
   await page.getByRole("button", { name: "Fermer", exact: true }).click();
@@ -4159,9 +4170,20 @@ test("check UX : « + » puis « Enregistrer » tout de suite garde la quantité
 });
 
 test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigateur, puis on revient à l'accueil", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 1024, "sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : le « + » suffit");
   await signUp(page);
   await page.goto("/");
+  // Sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : on part du « + », même règle.
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: "Créer" }).click();
+    const creer = page.getByRole("dialog", { name: "Créer" });
+    await expect(creer).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await expect(creer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
+    return;
+  }
   await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
   const fermer = page.getByRole("button", { name: "Fermer", exact: true });
   await expect(fermer).toBeVisible();

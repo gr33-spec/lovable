@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, ClipboardList, FolderOpen, Globe, House, MessagesSquare, Plus, Truck, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, FolderOpen, Globe, House, MessagesSquare, Plus, Truck, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { CarteCreer } from "@/components/carte-creer";
@@ -29,13 +29,6 @@ interface NavItem {
  * Mes prix, Profil (25 octobre).
  */
 const accueilItem: NavItem = { href: "/", label: fr.nav.home, icon: House, match: (p: string) => p === "/" };
-const listesItem: NavItem = {
-  href: "/chantiers",
-  label: fr.nav.listes,
-  icon: ClipboardList,
-  match: (p: string) => p.startsWith("/chantiers"),
-};
-const groupeItem: NavItem = { href: "/achats-groupes", label: fr.nav.groupe, icon: Users, match: (p: string) => p.startsWith("/achats-groupes") || p.startsWith("/regroupements") || p.startsWith("/groupe") };
 /** Missions entre entreprises (Greg, 10 novembre 2026) : le quatrième onglet, toujours présent ; les messages y vivent quand les missions sont ouvertes. */
 // Greg, 27 novembre 2026 : « Messages » a sa ligne dans la colonne de l'ordinateur ; Missions ne s'allume plus sur /messages.
 const missionsItem: NavItem = { href: "/missions", label: fr.nav.missions, icon: Briefcase, match: (p: string) => p.startsWith("/missions") };
@@ -180,7 +173,7 @@ export function AppNav() {
             « Ajouter un matériau » sur Achats groupés). Ordinateur : le bouton reste en tête de la colonne. */}
         <Link href="/chantiers/nouveau" className="pressable hidden lg:mb-5 lg:flex lg:h-12 lg:items-center lg:gap-2 lg:rounded-xl lg:bg-accent lg:px-4 lg:text-[15px] lg:font-bold lg:text-on-accent lg:shadow-[0_12px_30px_rgba(254,210,6,0.18)]">
           <Plus aria-hidden="true" size={22} strokeWidth={2.6} />
-          <span>Créer un quantitatif</span>
+          <span>Nouveau quantitatif</span>
         </Link>
         {link(accueilItem)}
         {/* Mêmes mots sur téléphone et ordinateur (Greg, 8 décembre 2026 ; avant, ordinateur : « Quantitatifs », « Achats groupés »). */}

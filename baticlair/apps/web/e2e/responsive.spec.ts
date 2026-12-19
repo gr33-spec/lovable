@@ -166,3 +166,23 @@ for (const size of WIDTHS) {
   });
 }
 
+
+/**
+ * ZONE DE TOUCHER (audit du 18 décembre 2026, paquet 5) : un lien écrit dans une phrase (« Voir les tarifs ») répond au
+ * doigt sur 44 px de haut au moins, sans que le texte bouge (zone invisible autour du lien, `globals.css`).
+ */
+test("zone de toucher : « Voir les tarifs » répond au doigt sur 44 px de haut", async ({ page }) => {
+  await page.goto("/");
+  const lien = page.getByRole("link", { name: "Voir les tarifs" }).first();
+  await lien.scrollIntoViewIfNeeded();
+  const box = (await lien.boundingBox())!;
+  expect(box.height).toBeLessThan(44);
+  const touche = (dy: number) =>
+    page.evaluate(
+      ([x, y]) => (document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ?? null),
+      [box.x + box.width / 2, box.y + box.height / 2 + dy] as const,
+    );
+  // 21 px au-dessus et au-dessous du milieu : toujours le lien des tarifs.
+  expect(await touche(-21)).toBe("/tarifs");
+  expect(await touche(21)).toBe("/tarifs");
+});

@@ -64,17 +64,17 @@ export class PrismaCompanyRepository implements CompanyRepository {
   async listMembershipsOfUser(userId: string): Promise<CompanyMembershipView[]> {
     const rows = await this.prisma.membership.findMany({
       where: { userId },
-      include: { company: { select: { name: true, trades: true } } },
+      include: { company: { select: { name: true, trades: true, prenom: true } } },
       orderBy: { createdAt: "asc" },
     });
-    return rows.map((m) => ({ companyId: m.companyId, companyName: m.company.name, role: m.role, trades: m.company.trades }));
+    return rows.map((m) => ({ companyId: m.companyId, companyName: m.company.name, role: m.role, trades: m.company.trades, prenom: m.company.prenom }));
   }
 
   async findMembership(userId: string, companyId: string): Promise<CompanyMembershipView | null> {
     const m = await this.prisma.membership.findUnique({
       where: { companyId_userId: { companyId, userId } },
-      include: { company: { select: { name: true, trades: true } } },
+      include: { company: { select: { name: true, trades: true, prenom: true } } },
     });
-    return m ? { companyId: m.companyId, companyName: m.company.name, role: m.role, trades: m.company.trades } : null;
+    return m ? { companyId: m.companyId, companyName: m.company.name, role: m.role, trades: m.company.trades, prenom: m.company.prenom } : null;
   }
 }

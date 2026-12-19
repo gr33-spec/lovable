@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, ChevronRight, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
+import { prenomAffiche } from "@/lib/prenom";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -119,7 +120,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   const reprise = params.get("liste") === "1";
   /** Accueil premium (Greg, 20 novembre 2026) : « Un devis », « Une photo » ouvrent la feuille « Ajouter » ; « Dicter » lance la dictée. */
   const entree = params.get("entree");
-  const prenom = me.user.name.trim().split(/\s+/)[0] ?? "";
+  const prenom = prenomAffiche(me.companies[0]?.prenom, me.user.name) ?? "";
   const [elements, setElements] = useState<Element[]>([]);
   const [liste, setListe] = useState<{ id: string; projetId: string; n: number } | null>(null);
   const [occupe, setOccupe] = useState(false);

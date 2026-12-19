@@ -183,7 +183,7 @@ test("un plombier s'inscrit : la phrase, la liste d'attente d'office, et un accu
   if ((page.viewportSize()?.width ?? 1280) < 1024) {
     const premier = page.getByRole("region", { name: "Fais ton premier quantitatif" });
     await expect(premier).toContainText("Saisis ta liste de matériaux à la main");
-    await premier.getByRole("link", { name: "Commencer" }).click();
+    await premier.getByRole("link", { name: "Nouveau quantitatif" }).click();
   } else {
     // Ordinateur : « Nouveau quantitatif » dit « À la main », sans « Mon devis », « Photo » ni « À la voix ».
     const zone = page.getByRole("region", { name: "Nouveau quantitatif" });

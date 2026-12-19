@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Copy, Globe, X } from "lucide-react";
+import { Check, ChevronRight, Copy, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";

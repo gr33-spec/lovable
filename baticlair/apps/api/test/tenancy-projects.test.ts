@@ -28,7 +28,7 @@ describe("onboarding et entreprise", () => {
     expect(created.body).toMatchObject({ name: "Toitures Martin", role: "owner" });
     const me = await agent.get("/v1/me");
     // Sans métier choisi : « autre métier » (le socle commun).
-    expect(me.body.companies).toEqual([{ id: created.body.id, name: "Toitures Martin", role: "owner", trades: ["other"] }]);
+    expect(me.body.companies).toEqual([{ id: created.body.id, name: "Toitures Martin", role: "owner", trades: ["other"], prenom: null }]);
   });
 
   it("enregistre les métiers choisis et permet de les changer", async () => {

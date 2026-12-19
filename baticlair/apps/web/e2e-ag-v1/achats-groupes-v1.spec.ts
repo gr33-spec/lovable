@@ -99,7 +99,7 @@ async function ouvrirPublier(page: Page) {
   }
 }
 
-test("entrée directe : produit précis, quantité, aucun achat compatible, entreprise, confirmer ; une autre entreprise rejoint ; modifier, reconfirmer, offre à examiner, retirer", async ({ page, browser }) => {
+test("entrée directe : produit précis, quantité, aucun achat compatible, entreprise, confirmer ; une autre entreprise rejoint ; modifier, reconfirmer, offre à examiner, retirer", { tag: "@safari" }, async ({ page, browser }) => {
   test.setTimeout(240_000);
   await inscrire(page);
   // Accueil des achats groupés.
@@ -157,8 +157,8 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   const menu = page.getByRole("navigation", { name: "Navigation principale" });
   await expect(menu.getByRole("link", { name: "Groupés", exact: true })).toBeVisible();
   // Sur téléphone, la création passe par le ＋ (Greg, 18 novembre 2026) ; sur ordinateur, « Créer un quantitatif » en tête.
-  if (test.info().project.name === "ordinateur") await expect(menu.getByRole("link", { name: "Créer un quantitatif" })).toBeVisible();
-  else await expect(menu.getByRole("link", { name: "Créer un quantitatif" })).toHaveCount(0);
+  if (test.info().project.name === "ordinateur") await expect(menu.getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
+  else await expect(menu.getByRole("link", { name: "Nouveau quantitatif" })).toHaveCount(0);
   for (const lien of await page.getByRole("link").all()) expect((await lien.innerText()).trim()).not.toBe("+");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await capture(page, "01-accueil");

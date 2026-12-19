@@ -5,6 +5,8 @@ export interface CompanyMembershipView {
   companyName: string;
   role: MembershipRole;
   trades: string[];
+  /** Le prénom de l'artisan quand on le connaît (donné au premier envoi), pour « Bonjour Greg » (audit du 18/12). */
+  prenom?: string | null;
 }
 
 /** Coordonnées de l'entreprise (§45.3 en-tête du PDF, §45.2 signature du mail). */

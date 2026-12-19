@@ -97,14 +97,14 @@ test("À faire (Greg, 6 novembre 2026 ; UX simplifiée du 8 novembre) : un seul 
   // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif », bouton « Commencer ».
   const depart =
     info.project.name === "telephone"
-      ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })
+      ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })
       : vide.getByRole("link", { name: "Nouveau quantitatif", exact: true });
   await expect(depart).toHaveAttribute("href", "/chantiers/nouveau");
   // Un seul départ, un seul nom (revue UX, 8 novembre 2026) : la carte de l'écran vide, le bouton de Demandes et, sur
   // ordinateur, celui de la colonne. Sur téléphone, la barre du bas ne porte plus de bouton de création.
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
-  if (info.project.name === "telephone") await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveCount(0);
-  else await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
+  if (info.project.name === "telephone") await expect(nav.getByRole("link", { name: "Nouveau quantitatif" })).toHaveCount(0);
+  else await expect(nav.getByRole("link", { name: "Nouveau quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
   await depart.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
   // Le départ est le choix (Greg, 13 décembre 2026) : « Déposer mon devis », « À la voix », « Je saisis ma liste ».
@@ -112,11 +112,11 @@ test("À faire (Greg, 6 novembre 2026 ; UX simplifiée du 8 novembre) : un seul 
   await expect(page.getByRole("link", { name: /Je saisis ma liste/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /À la voix/ })).toBeVisible();
   await page.goto("/chantiers?vue=suivi");
-  await expect(page.getByRole("link", { name: "Créer un quantitatif" }).first()).toHaveAttribute("href", "/chantiers/nouveau");
+  await expect(page.getByRole("link", { name: "Nouveau quantitatif" }).first()).toHaveAttribute("href", "/chantiers/nouveau");
   // Téléphone : l'écran vide se lit au-dessus de la barre du menu.
   if (info.project.name === "telephone") {
     await page.goto("/");
-    const fin = page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" });
+    const fin = page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" });
     await fin.scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const [b, n] = [await fin.boundingBox(), await nav.boundingBox()];
@@ -478,12 +478,17 @@ test("Mission éteinte : annoncée dans le ＋ (Bientôt disponible, fiche, Pré
   }
   await expect(page.getByText("Bientôt", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Missions près de toi" })).toHaveCount(0);
-  // Une adresse de Mission ouverte à la main ramène à l'accueil ; l'écran « Bientôt » n'existe plus.
+  // Une adresse de Mission ouverte à la main mène à « Missions : bientôt » (RÈGLE CHANGÉE, audit du 18 décembre 2026 ;
+  // avant, à l'accueil sans un mot) : le principe et « Retour à l'accueil ».
   for (const adresse of ["/missions", "/missions/nouvelle"]) {
     await page.goto(adresse);
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("region", { name: "Missions : bientôt" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/missions\/bientot$/);
+    const bientot = page.getByRole("region", { name: "Missions : bientôt" });
+    await expect(bientot).toContainText("Mobiiz fait seulement la mise en relation");
+    await expect(bientot.getByRole("link", { name: "Retour à l'accueil" })).toHaveAttribute("href", "/");
   }
+  await page.getByRole("link", { name: "Retour à l'accueil" }).click();
+  await expect(page).toHaveURL(/\/$/);
   expect((await apiJson(page, "GET", "/v1/missions/annonces?type=mission")).status).toBe(404);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

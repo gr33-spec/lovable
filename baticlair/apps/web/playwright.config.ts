@@ -77,6 +77,16 @@ export const apiEnv = {
   SEUIL_VOLUME_MIN: "couverture=3000",
 };
 
+/**
+ * Safari (audit du 18 décembre 2026, paquet 5) : les parcours principaux (étiquette `@safari` : inscription, quantitatif,
+ * envoi aux négoces, groupé) rejoués sur le VRAI moteur de Safari (WebKit), au format iPhone. Seulement quand
+ * `PW_SAFARI=on` (job « Parcours Safari » de la CI, qui installe WebKit) : les autres séries n'ont pas WebKit.
+ */
+export const safari =
+  process.env.PW_SAFARI === "on"
+    ? [{ name: "safari", grep: /@safari/, use: { ...devices["iPhone 13"], launchOptions: {} } }]
+    : [];
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
@@ -94,6 +104,7 @@ export default defineConfig({
   projects: [
     { name: "telephone", use: { ...devices["Pixel 7"] } },
     { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    ...safari,
   ],
   webServer: [
     {

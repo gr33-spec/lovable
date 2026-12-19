@@ -98,7 +98,7 @@ test("la carte : 13 régions et l'outre-mer ; une région se zoome en départeme
   await expect(page.getByText("La Réunion (974)")).toBeVisible();
 });
 
-test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le premier quantitatif ; aucun SIRET demandé", async ({ page }) => {
+test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le premier quantitatif ; aucun SIRET demandé", { tag: "@safari" }, async ({ page }) => {
   const { email, corps } = await onboarding(page);
   expect(corps).toMatchObject({ trades: ["roofing"], departement: "22", telephone: "06 12 34 56 78", parcours: "essai" });
   // L'e-mail se vérifie comme avant ; l'écran suit tout seul et ouvre le nouveau quantitatif.

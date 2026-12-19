@@ -94,7 +94,7 @@ for (const p of PROFILS) {
       await releve("accueil");
 
       // Le départ : « Commencer » (nouvel artisan), puis « Mobiiz m'aide », puis le devis.
-      await touche(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" }));
+      await touche(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }));
       await releve("nouveau-quantitatif");
       await touche(page.getByRole("link", { name: /Mobiiz m'aide/ }));
       await releve("mobiiz-m-aide");

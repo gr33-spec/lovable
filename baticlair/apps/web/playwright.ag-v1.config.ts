@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import base, { apiEnv } from "./playwright.config";
+import base, { apiEnv, safari } from "./playwright.config";
 
 /**
  * ACHATS GROUPÉS (Greg, 7 novembre 2026 ; seuls depuis le 30 novembre 2026, toujours allumés) : les parcours du circuit
@@ -14,6 +14,7 @@ export default defineConfig({
     { name: "iphone-se", use: { ...devices["iPhone SE"], browserName: "chromium" } },
     { name: "android", use: { ...devices["Pixel 7"] } },
     { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    ...safari,
   ],
   webServer: webServer.map((w, i) => (i === 0 ? { ...w, env: { ...apiEnv, MISSIONS_V1: "on", ASSISTANT_IA: "on", CHANTIER_FICTIF: "off" } } : w)),
 });

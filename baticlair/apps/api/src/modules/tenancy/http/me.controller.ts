@@ -38,7 +38,7 @@ export class MeController {
     const companies = await this.tenancy.listMemberships(user.userId);
     return {
       user: { id: user.userId, email: user.email, name: user.name, emailVerified: user.emailVerified },
-      companies: companies.map((c) => ({ id: c.companyId, name: c.companyName, role: c.role, trades: c.trades })),
+      companies: companies.map((c) => ({ id: c.companyId, name: c.companyName, role: c.role, trades: c.trades, prenom: c.prenom ?? null })),
     };
   }
 

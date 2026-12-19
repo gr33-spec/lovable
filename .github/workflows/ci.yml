@@ -174,6 +174,49 @@ jobs:
           path: baticlair/apps/web/test-results
           retention-days: 7
 
+  safari:
+    name: Parcours Safari (WebKit, format iPhone)
+    runs-on: ubuntu-latest
+    # Audit du 18 décembre 2026, paquet 5 : les parcours principaux (inscription, quantitatif, envoi aux négoces, groupé),
+    # étiquetés `@safari`, rejoués sur le vrai moteur de Safari (WebKit de Playwright), au format iPhone 13.
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_e2e
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_e2e
+      PW_SAFARI: "on"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/web exec playwright install --with-deps webkit
+      - run: pnpm turbo run build --filter=@baticlair/web --filter='@baticlair/api^...'
+      - run: pnpm --filter @baticlair/web exec playwright test --project=safari --trace off
+      - run: pnpm --filter @baticlair/web exec playwright test -c playwright.ag-v1.config.ts --project=safari --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcours-safari
+          path: baticlair/apps/web/test-results
+          retention-days: 7
+
   # MISE EN LIGNE SEULEMENT SI TOUT EST VERT (Greg, 19 décembre 2026). Vercel ne met plus la branche de test en ligne à la
   # poussée (`git.deploymentEnabled` des deux `vercel.json`) : c'est ce job, une fois les quatre vérifications vertes, qui
   # appelle les deux liens de mise en ligne de Vercel (« deploy hooks » `ci-verte-test`, rangés dans les secrets GitHub
@@ -182,7 +225,7 @@ jobs:
   mise-en-ligne-test:
     name: Mise en ligne du site de test (tout est vert)
     if: github.event_name == 'push' && github.ref == 'refs/heads/claude/saas-achat-artisans-prompt-1lyihx'
-    needs: [checks, tests-moteur, tests-serveur, e2e]
+    needs: [checks, tests-moteur, tests-serveur, e2e, safari]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

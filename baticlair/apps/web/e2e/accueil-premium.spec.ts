@@ -97,7 +97,7 @@ test("nouveau compte : les zones dès l'inscription, l'accompagnement en trois �
     // démarrer » (Ancien supprimé) ; un nouvel artisan voit « Fais ton premier quantitatif », visible sans défiler.
     const premier = page.getByRole("region", { name: "Fais ton premier quantitatif" });
     await expect(premier).toContainText("Pars d'un devis ou décris ton chantier. Mobiiz prépare ta liste de matériaux.");
-    const commencer = premier.getByRole("link", { name: "Commencer" });
+    const commencer = premier.getByRole("link", { name: "Nouveau quantitatif" });
     await expect(commencer).toHaveAttribute("href", "/chantiers/nouveau");
     const nav = (await page.getByRole("navigation", { name: "Navigation principale" }).boundingBox())!;
     expect((await commencer.boundingBox())!.y + 44).toBeLessThanOrEqual(nav.y);
@@ -159,7 +159,7 @@ test("Mon activité : un dossier une seule fois (« 1 réponse reçue », jamais
     await expect(cartes.first()).toContainText("Liste du 14 nov.");
     await expect(cartes.first()).toContainText("1 réponse reçue");
     await expect(cartes.first().getByRole("link")).toHaveCSS("background-color", "rgb(17, 17, 17)");
-    await expect(zone.getByRole("link", { name: "Voir mes dossiers" })).toHaveAttribute("href", "/demandes");
+    await expect(zone.getByRole("link", { name: "Voir toutes mes demandes" })).toHaveAttribute("href", "/demandes");
     await expect(page.getByRole("region", { name: "Mon activité" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" })).toHaveCount(0);
     // Après une première liste, l'installation peut se proposer.

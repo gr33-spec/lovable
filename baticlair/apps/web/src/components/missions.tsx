@@ -32,15 +32,15 @@ const typesLisibles = (types: string[]) => types.map((t) => libelleDe(TYPES_MISS
 const quand = (a: AnnonceVue) => (a.type === "mission" ? `du ${periodeLisible(a.debut, a.fin)}` : `à partir du ${jourLisible(a.debut)}`);
 
 /**
- * Garde : rend `children` quand Mission est ouverte, un squelette pendant la lecture. RÈGLE CHANGÉE (Greg, 7 décembre 2026 :
- * « invisible partout quand elle est éteinte ») : avant, l'écran « Bientôt » et son principe ; maintenant, une adresse de
- * Mission ouverte à la main ramène à l'accueil.
+ * Garde : rend `children` quand Mission est ouverte, un squelette pendant la lecture. Mission coupée (RÈGLE CHANGÉE, audit
+ * du 18 décembre 2026) : une adresse de Mission ouverte à la main mène à « Missions : bientôt » (`/missions/bientot`) ;
+ * avant, à l'accueil sans un mot. Mission reste invisible partout ailleurs (règle du 7 décembre 2026).
  */
 export function SiMissions({ children }: { children: React.ReactNode }) {
   const actif = useMissionsActif();
   const router = useRouter();
   useEffect(() => {
-    if (actif === false) router.replace("/");
+    if (actif === false) router.replace("/missions/bientot");
   }, [actif, router]);
   if (actif !== true) return <EtatEcran erreur={null} />;
   return <>{children}</>;

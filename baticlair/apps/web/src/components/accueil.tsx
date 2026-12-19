@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, Check, ChevronRight, FileText, Mic, X } from "lucide-react";
+import { prenomAffiche } from "@/lib/prenom";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
@@ -299,7 +300,9 @@ function cartesDesBesoins(besoins: {
 
 export function AccueilMaquette() {
   const { me, company, features } = useSession();
-  const prenom = me.user.name.split(" ")[0] ?? me.user.name;
+  // « Bonjour Greg » (audit du 18/12) : le prénom donné au premier envoi, sinon celui du compte ; sinon « Bonjour » seul
+  // (jamais le nom de l'entreprise ni un blanc).
+  const prenom = prenomAffiche(company?.prenom ?? me.companies[0]?.prenom, me.user.name);
   const metiers = company?.trades ?? me.companies[0]?.trades ?? [];
   const groupe = useGroupeActif();
   const large = useEcranLarge();
@@ -422,7 +425,7 @@ export function AccueilMaquette() {
     <div className="flex flex-col gap-4 lg:w-full lg:gap-6">
       {/* Greg : seule retouche de l'en-tête de page, un « Bonjour » moins haut. */}
       <h1 className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em] lg:text-[28px]">
-        Bonjour {prenom}
+        {prenom ? `Bonjour ${prenom}` : "Bonjour"}
       </h1>
       <BandeauReprises />
       {/* Greg, 9 décembre 2026 : l'alerte du groupé du jour, une à la fois, fermable. */}
@@ -1127,7 +1130,7 @@ function ZoneATraiter({ cartes, enCours }: { cartes: Carte[]; enCours: { href: s
     );
   return (
     <section aria-labelledby="zone-a-traiter" className="accueil-apparait flex flex-col gap-2.5">
-      <EnTeteZone id="zone-a-traiter" titre="À traiter" href="/demandes" lien="Voir mes dossiers" label="Voir mes dossiers" />
+      <EnTeteZone id="zone-a-traiter" titre="À traiter" href="/demandes" lien="Voir tout" label="Voir toutes mes demandes" />
       <ul className="flex flex-col gap-2.5">
         {lignes.slice(0, AU_MAX_A_TRAITER).map((l) => (
           <li key={l.cle}>
@@ -1158,7 +1161,7 @@ function CartePremierQuantitatif() {
         </h2>
         <p className="text-[15px] leading-snug text-muted">{ia ? "Pars d'un devis ou décris ton chantier. Mobiiz prépare ta liste de matériaux." : "Saisis ta liste de matériaux à la main : elle part à tes négoces."}</p>
         <Link href="/chantiers/nouveau" className="pressable mt-2 flex min-h-12 items-center gap-1 self-start rounded-full bg-accent px-6 text-[16px] font-extrabold text-on-accent">
-          Commencer <ChevronRight size={18} aria-hidden="true" />
+          Nouveau quantitatif <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </div>
     </section>
@@ -1238,7 +1241,7 @@ function AccueilTelephone({
   ouverts,
   metiers,
 }: {
-  prenom: string;
+  prenom: string | null;
   charge: boolean;
   activite: Carte[];
   enCours: { href: string; titre: string; info: string }[];
@@ -1254,7 +1257,7 @@ function AccueilTelephone({
   const metierFerme = metiers.length > 0 && !metiers.some(metierInscriptionOuvert) && communaute?.attente.ouvert !== true;
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.025em]">Bonjour {prenom}</h1>
+      <h1 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.025em]">{prenom ? `Bonjour ${prenom}` : "Bonjour"}</h1>
       <BandeauReprises />
       <VignetteGroupe />
       {metierFerme ? <CarteMetierBientot communaute={communaute} surChange={setCommunaute} /> : null}

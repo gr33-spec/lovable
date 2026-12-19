@@ -6,7 +6,6 @@ import { PHRASE_POURQUOI_SIRET } from "../../../../packages/domain/src/inscripti
 import { BadgeCheck, ChevronRight, CircleDashed, Info, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui";
 import { EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "@/components/envoi-negoces";
 import { api, messageErreur } from "@/lib/api";
 import { dateCourte, dateLongue, zoneLisible, type AchatV1, type EtatV1 } from "@/lib/ag-v1";

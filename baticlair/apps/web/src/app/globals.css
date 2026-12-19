@@ -816,3 +816,21 @@ select {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
 }
+/* ZONE DE TOUCHER (audit du 18 décembre 2026, paquet 5) : un lien écrit dans une phrase (« Voir les tarifs ») fait la
+   hauteur de son texte, trop petit pour le doigt. Une zone invisible de 44 px au moins l'entoure, sans rien déplacer :
+   le lien reste où il est, seule la surface qui répond au toucher grandit. Seulement les liens sans classe (les liens de
+   texte) : un bouton ou une carte a déjà sa taille. */
+@layer base {
+  a:not([class]) {
+    position: relative;
+  }
+  a:not([class])::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

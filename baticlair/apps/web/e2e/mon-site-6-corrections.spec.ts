@@ -178,9 +178,18 @@ test("5. Le carrousel des réalisations : il défile tout seul sur téléphone, 
   await expect(liste.locator("> li").nth(1)).toHaveAttribute("data-actif", "", { timeout: 9000 });
   // Un toucher l'arrête : plus rien ne bouge pendant 5 secondes.
   await liste.dispatchEvent("pointerdown");
-  // Le défilement doux en cours finit d'abord.
-  await page.waitForTimeout(1200);
-  const avant = await liste.evaluate((l) => l.scrollLeft);
+  // Le défilement doux en cours finit d'abord (audit du 18/12 : avant, une attente fixe de 1,2 s, trop courte sur une
+  // machine lente) : deux lectures à 300 ms d'écart donnent la même position.
+  let avant = -1;
+  await expect
+    .poll(async () => {
+      const a = await liste.evaluate((l) => l.scrollLeft);
+      await page.waitForTimeout(300);
+      const b = await liste.evaluate((l) => l.scrollLeft);
+      avant = b;
+      return a === b;
+    }, { timeout: 10_000 })
+    .toBe(true);
   await page.waitForTimeout(5000);
   expect(await liste.evaluate((l) => l.scrollLeft)).toBe(avant);
   // Le titre et « Voir le chantier » ne se chevauchent pas.

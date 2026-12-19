@@ -232,7 +232,7 @@ export function newActionKey(): string {
 
 export interface Me {
   user: { id: string; email: string; name: string; emailVerified: boolean };
-  companies: { id: string; name: string; role: "owner" | "admin" | "member" | "viewer"; trades: string[] }[];
+  companies: { id: string; name: string; role: "owner" | "admin" | "member" | "viewer"; trades: string[]; prenom?: string | null }[];
 }
 
 export type ProjectStatus = "active" | "archived";

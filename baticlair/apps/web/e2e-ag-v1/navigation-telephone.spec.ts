@@ -106,7 +106,7 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
     await expect(nav.getByRole("link", { name: "Demandes" })).toHaveAttribute("aria-current", "page");
   } else {
     // Ordinateur : les mêmes mots que le téléphone (Greg, 8 décembre 2026 ; avant : « Quantitatifs », « Achats groupés »).
-    await expect(nav.getByRole("link")).toHaveText(["Créer un quantitatif", "Accueil", "Demandes", "Groupés", /Messages/, /Missions/, "Mon site", "Mes négoces", "Profil"]);
+    await expect(nav.getByRole("link")).toHaveText(["Nouveau quantitatif", "Accueil", "Demandes", "Groupés", /Messages/, /Missions/, "Mon site", "Mes négoces", "Profil"]);
     await page.goto("/demandes");
   }
   const sortes = page.getByRole("tablist", { name: "Sorte de demandes" });
