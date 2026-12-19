@@ -6,7 +6,7 @@ import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
-import { questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
+import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -599,6 +599,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
   const retourDuChat = useBack("/demandes");
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
+  const toit = chantierDeToit(takeoff);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
   // ses réponses la rouvre » marche jusqu'au calcul (Greg, 16 novembre 2026).
   const [memoire, setMemoire] = useState<readonly CounterQuestion[]>(duServeur);
@@ -615,8 +616,15 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // §50.2 : dans l'ordre où l'ouvrage arrive ; le chantier et les consommables à la fin.
   const ordonnees = useMemo(() => {
     const order = [...new Set(questions.map((q) => q.group))].sort((a, b) => Number(a === SITE_GROUP || a === CONSUMABLES_GROUP) - Number(b === SITE_GROUP || b === CONSUMABLES_GROUP) || Number(a === CONSUMABLES_GROUP) - Number(b === CONSUMABLES_GROUP));
-    return order.flatMap((group) => questions.filter((q) => q.group === group)).map((q) => ({ ...q, simple: questionEnMotsSimples(q.key, q.text, q.options, q.nom) }));
-  }, [questions]);
+    // Le mot du couvreur (Greg, 19 décembre 2026) : sur un toit, jamais « fenêtre » seul, « fenêtre de toit ».
+    const mot = (t: string) => (toit ? fenetreDuCouvreur(t) : t);
+    return order
+      .flatMap((group) => questions.filter((q) => q.group === group))
+      .map((q) => {
+        const simple = questionEnMotsSimples(q.key, q.text, q.options, q.nom);
+        return { ...q, simple: { texte: mot(simple.texte), options: simple.options.map((o) => ({ ...o, label: mot(o.label) })) } };
+      });
+  }, [questions, toit]);
   const [given, setGiven] = useState<Record<string, Given>>(() => {
     // « Comme d'habitude » : la réponse habituelle est déjà prise, elle se dit en une ligne et se change d'un tap.
     const start: Record<string, Given> = {};
@@ -821,6 +829,29 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
 
   const envoyer = async (dit?: string) => {
     const texte = (dit ?? champ.saisie).trim();
+    // « AUTRE » RÉPOND À LA QUESTION AFFICHÉE (Greg, 19 décembre 2026, iPhone : « Autre », « 120 », et la même question
+    // revenait). Avant : le texte repartait dans la lecture générale (toutes les questions, ou la fiche chantier) et pouvait
+    // ne rien ranger. Maintenant, après « Autre », ce qui est écrit EST la réponse de la question en cours : elle se ferme,
+    // la suivante arrive. Une valeur chiffrée garde son unité ; sans nombre, une phrase le dit et la question reste.
+    if (autre && courante && texte && !reflexion && !pending) {
+      const chiffre = courante.free === "number" || courante.numeric;
+      if (dit === undefined) dictee.arreter();
+      if (chiffre) {
+        const n = texte.replace(/\s/g, "").match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(",", ".");
+        if (!n) {
+          setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: "Écris un nombre, par exemple 120." }]);
+          champ.setSaisie("");
+          return;
+        }
+        const u = courante.unit && courante.unit !== "u" ? ` ${courante.unit === "m2" ? "m²" : courante.unit}` : "";
+        champ.setSaisie("");
+        noter(courante, { value: n, label: `${n.replace(".", ",")}${u}`, custom: true });
+        return;
+      }
+      champ.setSaisie("");
+      noter(courante, { value: texte.slice(0, 300), label: texte.slice(0, 300), custom: true });
+      return;
+    }
     // UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026 : « Ajoute un Velux » en fin de parcours ne partait
     // pas) : quand plus rien n'attend de réponse, ou que le message est une consigne (« ajoute », « retire », « mets »),
     // il part au serveur, qui range l'article par le moteur ; ses questions arrivent dans le fil. Avant : le bouton ne
@@ -1252,9 +1283,16 @@ export const CLE_SUGGESTIONS = "suggestions:choisies";
 const AUCUNE_SUGGESTION = "aucune";
 
 /** Les propositions de l'étape « Suggestions », quand le serveur l'ouvre (elle passe avant toute autre question). */
+/** Un chantier de couverture (sa liste parle d'un toit) : « fenêtre » s'y dit « fenêtre de toit ». */
+function chantierDeToit(takeoff: Takeoff): boolean {
+  const mots = [...takeoff.purchase.toBuy.map((b) => b.label), ...takeoff.purchase.toQuote.map((q) => q.label), ...(takeoff.suggestions ?? []).map((x) => x.label)].join(" ");
+  return /velux|fen[êe]tres? de toit|ardoise|tuile|zinc|goutti[èe]re|fa[îi]tage|couverture/i.test(mots) && !/porte-?fen[êe]tre/i.test(mots);
+}
+
 export function suggestionsAProposer(takeoff: Takeoff): { label: string; value: string; categorie?: string; quantite?: string }[] | null {
   const s = takeoff.suggestions ?? [];
-  return s.length > 0 ? s.map((x) => ({ label: x.label, value: x.key, ...(x.categorie ? { categorie: x.categorie } : {}), ...(x.quantite ? { quantite: x.quantite } : {}) })) : null;
+  const toit = chantierDeToit(takeoff);
+  return s.length > 0 ? s.map((x) => ({ label: toit ? fenetreDuCouvreur(x.label) : x.label, value: x.key, ...(x.categorie ? { categorie: x.categorie } : {}), ...(x.quantite ? { quantite: x.quantite } : {}) })) : null;
 }
 
 /** Les cases de l'étape « Suggestions » : dans la carte seule (aucune question) ou dans le fil, après la dernière question. */
@@ -1284,22 +1322,28 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
               const on = cochees.has(o.value);
               return (
                 <li key={o.value}>
-                  <label
-                    className="pressable flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-[16px] leading-snug font-semibold"
+                  {/* TOUTE LA LIGNE SE COCHE (Greg, 19 décembre 2026, iPhone : des cases ne réagissaient pas). Avant : une case
+                      cachée (`sr-only`, placée hors de la ligne) sous une étiquette ; Safari pouvait faire défiler le panneau
+                      vers elle et le toucher se perdait. Maintenant la ligne est le bouton-case, 56 px de haut au moins. */}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => basculer(o.value)}
+                    className="pressable flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-[16px] leading-snug font-semibold"
                     style={{ borderColor: on ? COULEURS_CHAT.jaune : COULEURS_CHAT.trait, backgroundColor: on ? "color-mix(in srgb, #FED206 14%, transparent)" : "var(--chat-voile)" }}
                   >
-                    <input type="checkbox" checked={on} onChange={() => basculer(o.value)} className="peer sr-only" />
                     <span
                       aria-hidden="true"
-                      className="flex size-7 shrink-0 items-center justify-center rounded-lg border-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+                      className="pointer-events-none flex size-7 shrink-0 items-center justify-center rounded-lg border-2"
                       style={{ borderColor: on ? COULEURS_CHAT.jaune : "color-mix(in srgb, var(--chat-texte) 45%, transparent)", backgroundColor: on ? COULEURS_CHAT.jaune : "transparent" }}
                     >
                       {on ? <Check size={18} strokeWidth={3} className="text-[#111111]" /> : null}
                     </span>
-                    <span className="min-w-0 grow break-words">{o.label}</span>
+                    <span className="pointer-events-none min-w-0 grow break-words">{o.label}</span>
                     {/* Greg, 11 décembre 2026 : « quantités déjà calculées » ; rien n'est ajouté sans coche. */}
-                    {o.quantite ? <span className="shrink-0 text-right text-[15px] font-bold tabular-nums text-[var(--chat-texte)]/80">{o.quantite}</span> : null}
-                  </label>
+                    {o.quantite ? <span className="pointer-events-none shrink-0 text-right text-[15px] font-bold tabular-nums text-[var(--chat-texte)]/80">{o.quantite}</span> : null}
+                  </button>
                 </li>
               );
             })}

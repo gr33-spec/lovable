@@ -829,3 +829,13 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 | PDF de l'ancien groupé (`demande-negoce.ts`) | `apps/api/src/platform/pdf` | fichier supprimé ; aucun import |
 | « Créer un quantitatif », « Commencer », « Voir mes dossiers » (noms différents selon l'écran) | menu, Demandes, accueil | parcours `accueil-mes-listes`, `parcours-artisan`, `navigation-telephone` lisent « Nouveau quantitatif » et « Voir tout » |
 | Mission coupée : retour muet à l'accueil | `components/missions.tsx` | parcours « Missions : bientôt » (`accueil-mes-listes.spec.ts`) |
+
+## 19 décembre 2026 : dictée d'ardoise de 120 m² (test iPhone de Greg)
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Une mention dictée sans quantité (« Ardoises · m² », « Crochets d'ardoise ») en ligne à part dans « À valider » | `fiche-chantier/fiche-de-chantier.ts` (`lesMentionsAbsorbees`) | domaine `dictee-ardoise-120-greg` |
+| Texte « Une surface en m² ne se charge pas dans un camion… Le fournisseur proposera pour cette mesure. » | `trust/purchase-view.ts` (`supplierTest`) | domaine `dictee-ardoise-120-greg` (le texte refusé dans tout le code) |
+| Case des suggestions en `<label>` + case cachée (le toucher se perdait sur Safari) | `journey.tsx` (`CasesSuggestions`) | parcours « chaque ligne des suggestions se coche au toucher » |
+| « fenêtre » seule dans les questions et suggestions d'un couvreur | fiche couverture, `journey.tsx`, `cerveau.ts` (`fenetreDuCouvreur`) | domaine `dictee-ardoise-120-greg`, même parcours |
+| La valeur tapée après « Autre » ignorée (la question revenait) | `journey.tsx` (`envoyer`) | parcours « « Autre » puis « 120 » répond à la surface » |

@@ -4539,3 +4539,59 @@ test.describe("format Safari iPhone", () => {
     }
   });
 });
+
+// Test réel de Greg sur iPhone (Safari, 19 décembre 2026), dictée d'un chantier : trois défauts. Au format iPhone ; étiquetés
+// @safari, ils tournent aussi sur le vrai moteur de Safari (WebKit) dans la vérification GitHub.
+test.describe("iPhone : « Autre », cases des suggestions, fenêtre de toit (Greg, 19 décembre 2026)", () => {
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+
+  test("« Autre » puis « 120 » répond à la surface, la question suivante arrive", { tag: "@safari" }, async ({ page }) => {
+    test.setTimeout(180_000);
+    await quantitatifALaVoix(page, "Couverture ardoise 32x22 à Paimpol et 12 m de gouttière zinc");
+    let surface = 0;
+    let autre = false;
+    const posees = await repondreAuxQuestions(page, async (q, boutons) => {
+      if (!/^Surface/i.test(q)) return null;
+      surface++;
+      const bouton = boutons.getByRole("button", { name: "Autre", exact: true });
+      if ((await bouton.count()) > 0) {
+        autre = true;
+        await bouton.click();
+      }
+      await ecrireDansLaDiscussion(page, "120");
+      return true;
+    });
+    expect(posees.some((q) => /^Surface/i.test(q))).toBe(true);
+    expect(autre).toBe(true);
+    // Une seule fois : la valeur tapée après « Autre » a répondu.
+    expect(surface).toBe(1);
+    await calculerEtVoirMaListe(page);
+    const liste = page.getByRole("region", { name: "Liste des fournitures" });
+    await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 60_000 });
+  });
+
+  test("chaque ligne des suggestions se coche au toucher (44 px au moins), et on dit « fenêtre de toit »", { tag: "@safari" }, async ({ page }) => {
+    test.setTimeout(180_000);
+    await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 à Paimpol avec un velux MK04 et 10 m de gouttière zinc");
+    await repondreAuxQuestions(page, () => null, true);
+    const carte = carteSuggestions(page);
+    await expect(carte).toBeVisible({ timeout: 30_000 });
+    const cases = carte.getByRole("checkbox");
+    const n = await cases.count();
+    expect(n).toBeGreaterThan(1);
+    for (let i = 0; i < n; i++) {
+      const c = cases.nth(i);
+      await c.scrollIntoViewIfNeeded();
+      expect((await c.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(c).not.toBeChecked();
+      await c.tap();
+      await expect(c).toBeChecked();
+      await c.tap();
+      await expect(c).not.toBeChecked();
+    }
+    // Jamais « fenêtre » seule chez un couvreur : « fenêtre de toit ».
+    const texte = (await zoneDesQuestions(page).innerText()).replace(/porte-fenêtre/gi, "");
+    expect(texte).not.toMatch(/fenêtres?\b(?!\s+de\s+toit)/i);
+    expect(texte).toMatch(/fenêtre de toit/i);
+  });
+});

@@ -1,3 +1,4 @@
+import { fenetreDuCouvreur } from "../assistant/questions-simples.js";
 import { valeurEtUnite } from "../trust/unite.js";
 import { z } from "zod";
 import type { Referential } from "../referential/model.js";
@@ -546,8 +547,15 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
     const dit = fac[0]!.valeur === "2" ? "C'est noté : tu commandes les pièces façonnées. J'ai mis la liste à jour." : "C'est noté : tu façonnes toi-même. J'ai mis la liste à jour.";
     return tour.question ? `${dit} ${tour.question.question}` : dit;
   }
-  if (!purchase) return styleDuMessage(texte, tour, purchase, phrase);
-  return styleDuMessage(avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant), tour, purchase, phrase);
+  const sortie = !purchase ? styleDuMessage(texte, tour, purchase, phrase) : styleDuMessage(avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant), tour, purchase, phrase);
+  // Le mot du couvreur (Greg, 19 décembre 2026) : sur un toit, jamais « fenêtre » seul, « fenêtre de toit ».
+  return chantierDeToit(phrase, purchase) ? fenetreDuCouvreur(sortie) : sortie;
+}
+
+/** Un chantier de couverture : la phrase ou la liste parle d'un toit (sinon « fenêtre » garde son sens de menuisier). */
+function chantierDeToit(phrase: string, purchase: PurchaseView | null): boolean {
+  const mots = [phrase, ...(purchase?.toBuy ?? []).map((b) => b.label), ...(purchase?.toQuote ?? []).map((q) => q.label)].join(" ");
+  return /velux|fen[êe]tres? de toit|ardoise|tuile|zinc|couverture|toit|goutti[èe]re|fa[îi]tage/i.test(mots) && !/porte-?fen[êe]tre/i.test(mots);
 }
 
 /**

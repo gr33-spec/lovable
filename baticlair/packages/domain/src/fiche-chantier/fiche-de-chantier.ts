@@ -115,11 +115,55 @@ export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier
       Object.assign(donnees, dite.donnees);
       return dite.texte;
     });
-    return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, lignes.filter((l) => /\p{L}{3,}/u.test(l)).join("\n")), donnees });
+    return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l))).join("\n")), donnees });
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
   return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
+}
+
+/**
+ * UNE MENTION DE LA DICTÉE EST ABSORBÉE PAR SON ARTICLE (Greg, 19 décembre 2026, dictée d'ardoise de 120 m² : « Ardoises · m² »
+ * et « Crochets d'ardoise » deux fois dans « À valider », alors que les ardoises et les crochets étaient déjà calculés). Une
+ * ligne dite SANS QUANTITÉ dont le nom (« Ardoises naturelles Espagne 1er choix ») ou le complément (« Crochets d'ardoise
+ * inox ») redit un mot d'une ligne mesurée (« Couverture ardoise 32×22, 120 m² ») précise cette ligne : ses mots la
+ * rejoignent (« …, crochets d'ardoise inox »), jamais une ligne à part, jamais une question « doublon ». Une mention déjà
+ * dite en entier ne s'ajoute pas ; une mention plus complète remplace la plus courte. Une ligne qui ne partage ni son nom
+ * ni son complément (« Écran sous-toiture », « Faîtage zinc ») reste la sienne.
+ */
+export function lesMentionsAbsorbees(lignes: readonly string[]): string[] {
+  const cle = (w: string) => n(w).replace(/^(?:d|l)['’]/, "").replace(/(?:s|x)$/, "");
+  const mots = (t: string) => t.split(/[^\p{L}\d'’]+/u).filter((w) => w.length >= 2).map(cle).filter((w) => !/^(?:de|du|des|la|le|les|en|et|un|une|a|au|aux|pour|avec|sur)$/.test(w));
+  const mesuree = (t: string) => {
+    const sans = t.replace(/\d+(?:[.,]\d+)?\s*[x×*]\s*\d+(?:[.,]\d+)?/gi, " ").replace(/\b\d+\s*(?:er|e|ère|eme|ème)\b/gi, " ").replace(/Ø\s*\d+/g, " ");
+    return /^\s*\d/.test(sans) || /\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m\b|mètres?|metres?|pièces?|pieces?|boîtes?|boites?|longueurs?|u\b)/i.test(sans);
+  };
+  // Le nom d'une mention et son complément (« crochets d'ardoise » → crochet, ardoise).
+  const tete = (t: string) => {
+    const m = mots(t.replace(/\b(?:m²|m2)\b/gi, " "));
+    const premier = m[0];
+    const complement = /^\s*\p{L}+\s+(?:de|d['’]|du|des)\s*(\p{L}+)/iu.exec(t)?.[1];
+    return [premier, complement ? cle(complement) : undefined].filter((w): w is string => !!w && w.length >= 4);
+  };
+  const out = lignes.map((l) => ({ texte: l, fragments: [] as string[] }));
+  const absorbees = new Set<number>();
+  lignes.forEach((l, i) => {
+    if (mesuree(l)) return;
+    const siens = tete(l);
+    if (siens.length === 0) return;
+    const cible = out.findIndex((o, j) => j !== i && !absorbees.has(j) && mesuree(o.texte) && mots(o.texte).some((w) => siens.includes(w)));
+    if (cible < 0) return;
+    absorbees.add(i);
+    const o = out[cible]!;
+    const fragment = l.replace(/\s*\b(?:m²|m2)\b\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
+    const leurs = new Set(mots(fragment));
+    const deja = new Set([...mots(o.texte), ...o.fragments.flatMap(mots)]);
+    if ([...leurs].every((w) => deja.has(w))) return;
+    // Une mention plus complète remplace la plus courte (« crochets d'ardoise » puis « crochets d'ardoise inox »).
+    o.fragments = o.fragments.filter((f) => !mots(f).every((w) => leurs.has(w)));
+    o.fragments.push(fragment.charAt(0).toLowerCase() + fragment.slice(1));
+  });
+  return out.filter((_, i) => !absorbees.has(i)).map((o) => (o.fragments.length ? `${o.texte.replace(/[\s,.;]+$/, "")}, ${o.fragments.join(", ")}` : o.texte));
 }
 
 /**

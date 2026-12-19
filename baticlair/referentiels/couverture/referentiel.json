@@ -234,7 +234,7 @@
       "title": "Règles métier du fondateur (couvreur, 20-25 ans de terrain) : skill regles-metier, interview du 18/11/2026",
       "documentRef": ".claude/skills/regles-metier/SKILL.md (§ Velux, § Oublis probables)",
       "retrievedAt": "2026-11-18",
-      "note": "« En Suggestion : kit d'isolation (BDX), pare-vapeur (BBX), volet roulant, store, habillage intérieur. » Un par fenêtre, à sa taille ; la collerette d'écran (BFX) ajoutée d'après le tarif Velux France 2024 (vendue à part du raccord), recherche du 20/11/2026."
+      "note": "« En Suggestion : kit d'isolation (BDX), pare-vapeur (BBX), volet roulant, store, habillage intérieur. » Un par fenêtre de toit, à sa taille ; la collerette d'écran (BFX) ajoutée d'après le tarif Velux France 2024 (vendue à part du raccord), recherche du 20/11/2026."
     },
     {
       "id": "fondateur-reponses-2026-11-18",
@@ -16695,7 +16695,7 @@
     {
       "id": "fenetre-de-toit",
       "trade": "roofing",
-      "label": "Fenêtre de toit (fenêtre et raccord d'étanchéité)",
+      "label": "Fenêtre de toit et raccord d'étanchéité",
       "triggers": [
         "roof_window"
       ],
@@ -16817,7 +16817,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "le raccord suit la taille de la fenêtre commandée"
+            "note": "le raccord suit la taille de la fenêtre de toit commandée"
           },
           "textValues": [
             {
@@ -17699,7 +17699,7 @@
         },
         {
           "key": "pose_fenetres",
-          "label": "Fenêtres posées ensemble",
+          "label": "Fenêtres de toit posées ensemble",
           "unit": "u",
           "kind": "site_data",
           "question": "Tes fenêtres de toit : séparées, côte à côte ou l'une au-dessus de l'autre ?",
@@ -17713,7 +17713,7 @@
               "verifiedBy": "Greg (couvreur)"
             },
             "version": 1,
-            "note": "sans un mot du devis, chaque fenêtre a son raccord"
+            "note": "sans un mot du devis, chaque fenêtre de toit a son raccord"
           },
           "choices": [
             {
@@ -17783,7 +17783,7 @@
           "label": "Raccords d'étanchéité",
           "indissociable": true,
           "usual": {
-            "text": "Un raccord par fenêtre, adapté à la couverture (§11).",
+            "text": "Un raccord par fenêtre de toit, adapté à la couverture (§11).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "raccord-fenetre-toit"
           }
@@ -17793,7 +17793,7 @@
           "family": "roof_window_insulation",
           "label": "Kits d'isolation (type BDX)",
           "usual": {
-            "text": "Un par fenêtre, à sa taille (skill du fondateur).",
+            "text": "Un par fenêtre de toit, à sa taille (skill du fondateur).",
             "source": "fondateur-skill-regles-metier-2026-11-18",
             "productId": "kit-isolation-fenetre"
           },
@@ -17804,9 +17804,9 @@
         {
           "key": "pare_vapeur",
           "family": "roof_window_vapour",
-          "label": "Pare-vapeur de fenêtre (type BBX)",
+          "label": "Pare-vapeur de fenêtre de toit (type BBX)",
           "usual": {
-            "text": "Un par fenêtre, à sa taille (skill du fondateur).",
+            "text": "Un par fenêtre de toit, à sa taille (skill du fondateur).",
             "source": "fondateur-skill-regles-metier-2026-11-18",
             "productId": "pare-vapeur-fenetre"
           },
@@ -17819,7 +17819,7 @@
           "family": "roof_window_collar",
           "label": "Collerettes d'écran (type BFX)",
           "usual": {
-            "text": "Un par fenêtre, à sa taille (skill du fondateur).",
+            "text": "Un par fenêtre de toit, à sa taille (skill du fondateur).",
             "source": "fondateur-skill-regles-metier-2026-11-18",
             "productId": "collerette-ecran-fenetre"
           },
@@ -17832,7 +17832,7 @@
           "family": "roof_window_shutter",
           "label": "Volets roulants de fenêtre de toit",
           "usual": {
-            "text": "Un par fenêtre, à sa taille (skill du fondateur).",
+            "text": "Un par fenêtre de toit, à sa taille (skill du fondateur).",
             "source": "fondateur-skill-regles-metier-2026-11-18",
             "productId": "volet-fenetre-toit"
           },
@@ -17845,7 +17845,7 @@
           "family": "roof_window_blind",
           "label": "Stores de fenêtre de toit",
           "usual": {
-            "text": "Un par fenêtre, à sa taille (skill du fondateur).",
+            "text": "Un par fenêtre de toit, à sa taille (skill du fondateur).",
             "source": "fondateur-skill-regles-metier-2026-11-18",
             "productId": "store-fenetre-toit"
           },
@@ -17858,7 +17858,7 @@
           "family": "roof_window_lining",
           "label": "Habillages intérieurs de fenêtre de toit",
           "usual": {
-            "text": "Un par fenêtre, à sa taille (skill du fondateur).",
+            "text": "Un par fenêtre de toit, à sa taille (skill du fondateur).",
             "source": "fondateur-skill-regles-metier-2026-11-18",
             "productId": "habillage-fenetre-toit"
           },
@@ -17877,9 +17877,9 @@
           "formula": "si(pose_fenetres > 0, arrondi_sup(nb_fenetres / 2), nb_fenetres)",
           "unit": "u",
           "core": true,
-          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "exclusions": "Un raccord par fenêtre de toit, à sa taille ; deux fenêtres de toit côte à côte ou superposées : un raccord combiné.",
           "designation": "Raccords d'étanchéité {raccord_couverture}, {taille_fenetre}",
-          "hypothese": "Raccord ajouté avec la fenêtre : {taille_fenetre}",
+          "hypothese": "Raccord ajouté avec la fenêtre de toit : {taille_fenetre}",
           "hypotheseCle": "raccord_couverture",
           "precisionRequires": [
             "raccord_couverture"
@@ -17902,9 +17902,9 @@
           "formula": "nb_fenetres",
           "unit": "u",
           "core": true,
-          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "exclusions": "Un raccord par fenêtre de toit, à sa taille ; deux fenêtres de toit côte à côte ou superposées : un raccord combiné.",
           "designation": "Raccords d'étanchéité pour tuiles (type EDW), {taille_fenetre}",
-          "hypothese": "Raccord tuile ajouté avec la fenêtre : {taille_fenetre}",
+          "hypothese": "Raccord tuile ajouté avec la fenêtre de toit : {taille_fenetre}",
           "hypotheseCle": "raccord_couverture",
           "precisionRequires": [
             "raccord_couverture"

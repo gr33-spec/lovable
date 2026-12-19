@@ -56,7 +56,7 @@ async function cocherEtContinuer(page: Page, carte: Locator, cocher: readonly (s
   for (const nom of cocher) {
     // Comme l'artisan : on touche la ligne (large), pas la case elle-même.
     const c = carte.getByRole("checkbox", { name: nom });
-    if ((await c.count()) > 0 && !(await c.first().isChecked())) await carte.locator("label").filter({ hasText: nom }).first().click();
+    if ((await c.count()) > 0 && !(await c.first().isChecked())) await c.first().click();
   }
   await carte.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(carte).toBeHidden({ timeout: 15_000 });

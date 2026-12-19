@@ -1415,12 +1415,12 @@ const RACCORD_COUVERTURE_PARAM: ParamDef = {
  */
 const POSE_FENETRES_PARAM: ParamDef = {
   key: "pose_fenetres",
-  label: "Fenêtres posées ensemble",
+  label: "Fenêtres de toit posées ensemble",
   unit: "u",
   kind: "site_data",
   question: "Tes fenêtres de toit : séparées, côte à côte ou l'une au-dessus de l'autre ?",
   neverAsk: true,
-  default: { value: "0", source: VELUX_RACCORDS, verification: GREG_VELUX, version: 1, note: "sans un mot du devis, chaque fenêtre a son raccord" },
+  default: { value: "0", source: VELUX_RACCORDS, verification: GREG_VELUX, version: 1, note: "sans un mot du devis, chaque fenêtre de toit a son raccord" },
   choices: [
     { label: "Séparées", value: "0" },
     { label: "Côte à côte", value: "1" },
@@ -1481,7 +1481,7 @@ const TAILLE_FENETRE_PARAM: ParamDef = {
   unit: "u",
   kind: "site_data",
   question: "Fenêtre de toit : quelle taille ?",
-  default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le raccord suit la taille de la fenêtre commandée" },
+  default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le raccord suit la taille de la fenêtre de toit commandée" },
   textValues: FENETRES.map(([value, text, code, anciens]) => {
     const [l, h] = text.split(" × ");
     const vieux = anciens.flatMap((a) => ANCIENS_PREFIXES.flatMap((p) => [`${p} ${a}`, `${p}-${a}`, `${p} - ${a}`, `${p}${a}`]));
@@ -2143,7 +2143,7 @@ export const ROOFING_REFERENTIAL: Referential = {
       title: "Règles métier du fondateur (couvreur, 20-25 ans de terrain) : skill regles-metier, interview du 18/11/2026",
       documentRef: ".claude/skills/regles-metier/SKILL.md (§ Velux, § Oublis probables)",
       retrievedAt: "2026-11-18",
-      note: "« En Suggestion : kit d'isolation (BDX), pare-vapeur (BBX), volet roulant, store, habillage intérieur. » Un par fenêtre, à sa taille ; la collerette d'écran (BFX) ajoutée d'après le tarif Velux France 2024 (vendue à part du raccord), recherche du 20/11/2026.",
+      note: "« En Suggestion : kit d'isolation (BDX), pare-vapeur (BBX), volet roulant, store, habillage intérieur. » Un par fenêtre de toit, à sa taille ; la collerette d'écran (BFX) ajoutée d'après le tarif Velux France 2024 (vendue à part du raccord), recherche du 20/11/2026.",
     },
     {
       id: "fondateur-reponses-2026-11-18",
@@ -4362,7 +4362,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       // couverture (tuiles, ardoises, tuiles plates) et à la taille de la fenêtre.
       id: "fenetre-de-toit",
       trade: "roofing",
-      label: "Fenêtre de toit (fenêtre et raccord d'étanchéité)",
+      label: "Fenêtre de toit et raccord d'étanchéité",
       triggers: ["roof_window"],
       // Retour du fondateur (2026-10-11) : deux fenêtres écrites sur deux lignes sont deux fenêtres, chacune sa taille et
       // son raccord, jamais une contradiction (« 114x118 » et « MK04 » sur le même devis).
@@ -4375,12 +4375,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       slots: [
         { key: "fenetre", family: "roof_window", label: "Fenêtres de toit", measureOnly: true, orderedAsWritten: true },
-        { key: "raccord", family: "roof_window_flashing", keywords: ["raccord", "raccords"], label: "Raccords d'étanchéité", indissociable: true, usual: { text: "Un raccord par fenêtre, adapté à la couverture (§11).", source: F, productId: "raccord-fenetre-toit" } },        { key: "isolation", family: "roof_window_insulation", label: "Kits d'isolation (type BDX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "kit-isolation-fenetre" }, suggested: { label: "Kits d'isolation de fenêtre de toit (type BDX)" } },
-        { key: "pare_vapeur", family: "roof_window_vapour", label: "Pare-vapeur de fenêtre (type BBX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "pare-vapeur-fenetre" }, suggested: { label: "Pare-vapeur de fenêtre de toit (type BBX)" } },
-        { key: "collerette", family: "roof_window_collar", label: "Collerettes d'écran (type BFX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "collerette-ecran-fenetre" }, suggested: { label: "Collerettes d'écran de fenêtre de toit (type BFX)" } },
-        { key: "volet", family: "roof_window_shutter", label: "Volets roulants de fenêtre de toit", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "volet-fenetre-toit" }, suggested: { label: "Volets roulants de fenêtre de toit" } },
-        { key: "store", family: "roof_window_blind", label: "Stores de fenêtre de toit", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "store-fenetre-toit" }, suggested: { label: "Stores de fenêtre de toit" } },
-        { key: "habillage", family: "roof_window_lining", label: "Habillages intérieurs de fenêtre de toit", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "habillage-fenetre-toit" }, suggested: { label: "Habillages intérieurs de fenêtre de toit" } },
+        { key: "raccord", family: "roof_window_flashing", keywords: ["raccord", "raccords"], label: "Raccords d'étanchéité", indissociable: true, usual: { text: "Un raccord par fenêtre de toit, adapté à la couverture (§11).", source: F, productId: "raccord-fenetre-toit" } },        { key: "isolation", family: "roof_window_insulation", label: "Kits d'isolation (type BDX)", usual: { text: "Un par fenêtre de toit, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "kit-isolation-fenetre" }, suggested: { label: "Kits d'isolation de fenêtre de toit (type BDX)" } },
+        { key: "pare_vapeur", family: "roof_window_vapour", label: "Pare-vapeur de fenêtre de toit (type BBX)", usual: { text: "Un par fenêtre de toit, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "pare-vapeur-fenetre" }, suggested: { label: "Pare-vapeur de fenêtre de toit (type BBX)" } },
+        { key: "collerette", family: "roof_window_collar", label: "Collerettes d'écran (type BFX)", usual: { text: "Un par fenêtre de toit, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "collerette-ecran-fenetre" }, suggested: { label: "Collerettes d'écran de fenêtre de toit (type BFX)" } },
+        { key: "volet", family: "roof_window_shutter", label: "Volets roulants de fenêtre de toit", usual: { text: "Un par fenêtre de toit, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "volet-fenetre-toit" }, suggested: { label: "Volets roulants de fenêtre de toit" } },
+        { key: "store", family: "roof_window_blind", label: "Stores de fenêtre de toit", usual: { text: "Un par fenêtre de toit, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "store-fenetre-toit" }, suggested: { label: "Stores de fenêtre de toit" } },
+        { key: "habillage", family: "roof_window_lining", label: "Habillages intérieurs de fenêtre de toit", usual: { text: "Un par fenêtre de toit, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "habillage-fenetre-toit" }, suggested: { label: "Habillages intérieurs de fenêtre de toit" } },
       ],
       constants: {},
       needs: [
@@ -4395,9 +4395,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "si(pose_fenetres > 0, arrondi_sup(nb_fenetres / 2), nb_fenetres)",
           unit: "u",
           core: true,
-          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          exclusions: "Un raccord par fenêtre de toit, à sa taille ; deux fenêtres de toit côte à côte ou superposées : un raccord combiné.",
           designation: "Raccords d'étanchéité {raccord_couverture}, {taille_fenetre}",
-          hypothese: "Raccord ajouté avec la fenêtre : {taille_fenetre}",
+          hypothese: "Raccord ajouté avec la fenêtre de toit : {taille_fenetre}",
           hypotheseCle: "raccord_couverture",
           precisionRequires: ["raccord_couverture"],
           source: VELUX_RACCORDS,
@@ -4412,9 +4412,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "nb_fenetres",
           unit: "u",
           core: true,
-          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          exclusions: "Un raccord par fenêtre de toit, à sa taille ; deux fenêtres de toit côte à côte ou superposées : un raccord combiné.",
           designation: "Raccords d'étanchéité pour tuiles (type EDW), {taille_fenetre}",
-          hypothese: "Raccord tuile ajouté avec la fenêtre : {taille_fenetre}",
+          hypothese: "Raccord tuile ajouté avec la fenêtre de toit : {taille_fenetre}",
           hypotheseCle: "raccord_couverture",
           precisionRequires: ["raccord_couverture"],
           source: VELUX_RACCORDS,

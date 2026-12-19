@@ -418,7 +418,7 @@ export function supplierTest(designation: string, unit: string | null, trade?: s
   // Un poste confié à une entreprise certifiée (désamiantage, §18) ou un système vendu à sa longueur (ligne de vie,
   // §14) : le fournisseur le chiffre tel qu'écrit.
   if (/\b(desamiantage|amiante|amiantees?|ligne de vie|lignes de vie)\b/.test(d)) return null;
-  if (/^(m2|m²)$/.test(u)) return "Une surface en m² ne se charge pas dans un camion : il faut des pièces aux dimensions. Le fournisseur proposera pour cette mesure.";
+  if (/^(m2|m²)$/.test(u)) return "Quantité en m² : à donner en pièces.";
   if (/^(lot|lots|forfait|forfaits|ft|ens|ensembles?|selon besoin)$/.test(u)) return `« ${unit!.trim()} » n'est pas une unité de commande : le fournisseur ne sait pas quoi charger.`;
   if ((trade === undefined || METIERS_DU_METAL_EN_BANDE.has(trade)) && /^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
   return null;

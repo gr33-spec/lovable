@@ -124,3 +124,12 @@ export function questionEnMotsSimples(cle: string, texte: string, options: reado
   }
   return { texte: questionCourte(cle, texte, nom), options: [...options] };
 }
+
+/**
+ * LE MOT DU COUVREUR (Greg, 19 décembre 2026, iPhone : « Tu veux poser la fenêtre ? » pour une fenêtre de toit). Sur un
+ * chantier de couverture, « fenêtre » seul est ambigu : on dit « fenêtre de toit » (ou « Velux », seulement quand le mot est
+ * dit). Une porte-fenêtre, une « fenêtre de toit » déjà dite, un Velux ne bougent pas.
+ */
+export function fenetreDuCouvreur(texte: string): string {
+  return texte.replace(/(?<![-\p{L}])([Ff])en[êe]tre(s?)(?![-\p{L}])(?!\s+(?:de\s+toit|de\s+toiture|velux)\b)/giu, (_m, f: string, s: string) => `${f}enêtre${s} de toit`);
+}
