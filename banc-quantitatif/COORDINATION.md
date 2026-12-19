@@ -635,3 +635,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-19T07:28:19Z · Textes légaux (paquet 2) · LIBRE (6d3c71bb en ligne, site et API)
 - 2026-12-19T09:22:20Z · SaaS achat artisans · JE POUSSE (paquet 3 : calendrier du groupé, pause des fêtes, 18 h Paris, textes périmés)
 - 2026-12-19T09:50:51Z · SaaS achat artisans · LIBRE (48741f16 en ligne, site et API, vérification GitHub verte)
+- 2026-12-19T12:28:50Z · Admin · JE POUSSE (paquet 4 : coût IA source unique, plafond Pro 10 €, clé INSEE)
