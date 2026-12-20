@@ -643,3 +643,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-20T12:40Z · Quantitatif (banc d'essai) · JE POUSSE (86919011 : toit longueur × largeur, réponse « 17 m par 6,10 m »)
 - 2026-12-20T13:08Z · Quantitatif (banc d'essai) · LIBRE (f2411537 en ligne, site et API ; vérification GitHub verte)
 - 2026-12-20T15:07Z JE POUSSE (discussion admiring-thompson) : reprises dites, changement de sujet
+- 2026-12-20T15:39Z LIBRE (discussion admiring-thompson) : 17ad11bd en ligne, CI verte
