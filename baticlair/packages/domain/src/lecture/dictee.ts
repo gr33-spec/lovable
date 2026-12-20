@@ -21,7 +21,7 @@ import { famillesDuConcept, mentionsDuPoste } from "../lexique/lexique.js";
 /** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
 // Matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un mot du couvreur mal entendu (« collier »).
 const MOTS_COURANTS = new Set(
-  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux".split(" "),
+  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -74,6 +74,9 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     .replace(/\bgo[uû]t(?:s|tes?)?[\s-]+ti[eè]r(?:ce|e)s?\b/giu, "gouttière")
     .replace(/\bdes\s+sentes\b/giu, "descentes")
     .replace(/\bfaire\s+sonner\b/giu, "façonner")
+    // « l'entourage de cheminée » (Greg, 20 décembre 2026) : c'est l'abergement de cheminée (mot de la fiche couverture,
+    // `chimney_flashing`), jamais une question « c'est quoi ? ».
+    .replace(/\b(?:entourages?|tours?)\s+(?:de\s+(?:la\s+)?|d['’]une\s+)?chemin[ée]es?(?!\p{L})/giu, "abergement de cheminée")
     // Dictée losange de Greg (13 décembre 2026) : « bonnes portes sur les rives et au faîtage » = bandes porte-solin.
     .replace(/\bbonnes?[\s-]+portes?\b(?=\s+(?:sur|aux?|en|zinc|solin|de|pour)\b|\s*$)/giu, "bandes porte-solin")
     // Les formats dits en lettres (« quarante quarante », « trente-deux vingt-deux ») s'écrivent en chiffres (point 12).
@@ -698,7 +701,10 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     // ligne à elle (Greg, 12 décembre 2026 : « solin 4 m, habillage bandeau 17 m, rive 5,50 m » fusionnés en « 4 m »).
     const deja = w && !unParLigne && !(w.perLine && quantite !== null) ? lignes.find((l) => l.ouvrage === w.id) : undefined;
     if (deja) {
-      deja.mots.push(mots.charAt(0).toLowerCase() + mots.slice(1));
+      // « Gouttière, gouttière » : les mêmes mots redits ne s'ajoutent pas au nom (Greg, 20 décembre 2026, « autant de gouttière
+      // de l'autre côté »).
+      const redit = mots.charAt(0).toLowerCase() + mots.slice(1);
+      if (!deja.mots.some((m) => sansAccent(m.toLowerCase()).includes(sansAccent(redit.toLowerCase())))) deja.mots.push(redit);
       if (!deja.quantite && quantite) Object.assign(deja, { quantite, unite });
       // « 10 m de gouttière zinc et 8 m de gouttière zinc » : deux mentions mesurées du même ouvrage s'additionnent (18 m),
       // jamais la seconde perdue (lexique couverture, cas « double_mention »).

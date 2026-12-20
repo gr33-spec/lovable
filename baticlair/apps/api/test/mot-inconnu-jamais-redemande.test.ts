@@ -51,4 +51,13 @@ describe("un mot inconnu : une question, une réponse, jamais redemandé", () =>
     expect(leMot(apres)).toBeUndefined();
     expect([...apres.lignes, ...apres.a_chiffrer].some((l) => /Noé/.test(l.libelle))).toBe(false);
   }, 60_000);
+
+  it("« Je ne sais pas » : reçue (la ligne gardée telle que dite), jamais « Cette réponse ne passe pas » (Greg, 20 décembre 2026)", async () => {
+    const { agent } = await signUpWithCompany(ctx.app, "mot3@example.fr", "Toitures Mot");
+    const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: DICTEE, propre: true }).expect(201)).body as Ecran;
+    const r = await agent.post(`/v1/quantitatifs/${e.id}/calcul?ecran=1`).send({ reponses: [{ question: leMot(e)!.id, valeur: null }], ajouts: [], retraits: [] });
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
+    const apres = (await agent.get(`/v1/quantitatifs/${e.id}?ecran=1`).expect(200)).body as Ecran;
+    expect(leMot(apres)).toBeUndefined();
+  }, 60_000);
 });

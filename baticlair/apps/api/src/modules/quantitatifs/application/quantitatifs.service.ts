@@ -478,7 +478,8 @@ export class QuantitatifsService {
       // « oui » l'applique, « non » laisse la ligne telle qu'écrite.
       const lexiqueKey = r.question.replace(/^engine:/, "");
       if (lexiqueKey.startsWith(LEXIQUE_KEY)) {
-        const choisi = r.valeur?.trim() ?? "";
+        // « Je ne sais pas » (valeur vide) : les mots restent tels que dits, jamais un refus (Greg, 20 décembre 2026).
+        const choisi = r.valeur === null ? "non" : (r.valeur?.trim() ?? "");
         if (choisi !== "oui" && choisi !== "non") throw validationFailed("This question takes « oui » or « non »", [{ path: `reponses.${i}.valeur`, message: r.question }]);
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, lexiqueKey, choisi);
         continue;
@@ -488,7 +489,8 @@ export class QuantitatifsService {
       // Avant (banc vraie IA du 13 décembre 2026) : la réponse n'était pas reçue et la question revenait sans fin.
       const motKey = r.question.replace(/^engine:/, "");
       if (motKey.startsWith(MOT_INCONNU_KEY)) {
-        const texte = r.valeur?.trim() ?? "";
+        // « Je ne sais pas » : la ligne est gardée telle que dite (avant : « Cette réponse ne passe pas », trois fois).
+        const texte = r.valeur === null ? "garder" : (r.valeur?.trim() ?? "");
         if (!texte || texte.length > 200) throw validationFailed("Written answer must be 1 to 200 characters", [{ path: `reponses.${i}.valeur`, message: r.question }]);
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, motKey, texte);
         continue;

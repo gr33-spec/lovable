@@ -843,3 +843,9 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 ## 20 décembre 2026 : toit dit par sa longueur et sa largeur
 
 - Ancien supprimé : « Surface du toit ? » posée après « longueur … largeur … » dictés ; « Ta réponse contient plusieurs valeurs » pour « 17 m par 6,10 m » ; une phrase notée comme réponse à une question de mesure (« Noté : la largeur. »). Test : `packages/domain/test/toit-longueur-largeur.test.ts`.
+
+## 20 décembre 2026 (suite) : reprises et changement de sujet
+
+- « Autant de faîtage » en ligne sans quantité, suivie de « Ton faîtage fait combien de mètres ? » : supprimé (la longueur reprise).
+- « Écris un nombre, par exemple 120. » quand le texte après « Autre » est une phrase sans nombre : supprimé (la phrase est comprise).
+- « Je n'ai pas compris » pour une phrase en mots de 3 à 6 mots non rangée : supprimé (elle part à la compréhension du chantier).

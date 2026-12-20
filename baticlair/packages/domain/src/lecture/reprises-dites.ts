@@ -1,0 +1,95 @@
+/**
+ * CE QUE L'ARTISAN DIT EN REPRENANT CE QU'IL VIENT DE DIRE (Greg, 20 décembre 2026 : « 6 mètres linéaires de gouttière, j'ai
+ * autant de faîtage, et j'ai autant de gouttière de l'autre côté » ; « toi tu le comprends, est-ce que Mobiiz le comprend ? »).
+ * Avant : « Autant de faîtage » devenait une ligne sans quantité, puis « Ton faîtage fait combien de mètres ? » ; « de l'autre
+ * côté » se perdait. Le code réécrit la phrase AVANT tout rangement, sans IA :
+ * - « autant de X », « la même chose de X », « pareil pour X », « idem pour X » : la dernière longueur dite (« 6 m de X ») ;
+ * - « N m de X des deux côtés », « de chaque côté », « sur les deux pans » : 2 × N ;
+ * - « de l'autre côté » : une mention de plus (elle s'additionne à la première, règle du 12 décembre 2026) ;
+ * - « c'est pas 6 m, c'est 8 m », « pas 6 mais 8 » : la valeur d'avant est remplacée ;
+ * - « je me suis trompé de chantier », « on recommence », « on reprend tout » : seul ce qui suit compte.
+ * Rien n'est inventé : sans longueur dite avant, « autant » reste tel quel (la question se pose).
+ */
+
+const NOMBRE = String.raw`(\d+(?:[.,]\d+)?)`;
+/** Une longueur (jamais une surface : « m² », « m2 », « mètres carrés » ne comptent pas). */
+const UNITE_LIN = String.raw`(?:m[eè]tres?(?:\s+lin[ée]aires?)?|ml|m)(?![²2\p{L}])(?!\s+carr)`;
+const LONGUEUR = new RegExp(String.raw`${NOMBRE}\s*${UNITE_LIN}`, "giu");
+
+const fr = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
+const nb = (t: string) => Number(t.replace(",", "."));
+
+/** Ce qui précède « on recommence » ne compte plus. */
+function cequiSuitLeRecommencement(t: string): string {
+  const re = /(?:je\s+me\s+suis\s+(?:tromp[ée]e?|plant[ée]e?|gour[ée]e?)\s+de\s+chantier|on\s+recommence|on\s+reprend\s+(?:tout|depuis\s+le\s+d[ée]but|à\s+z[ée]ro)|j'?efface\s+tout|oublie\s+(?:tout|ce\s+que\s+(?:je\s+)?(?:t'?ai|j'?ai)\s+dit))\b[\s,.:;!]*/giu;
+  let fin = -1;
+  for (const m of t.matchAll(re)) fin = m.index! + m[0].length;
+  return fin >= 0 ? t.slice(fin) : t;
+}
+
+/** « c'est pas 6 m, c'est 8 m », « non pas 6 mais 8 » : la valeur d'avant devient la nouvelle. */
+function lesCorrectionsDeValeur(t: string): string {
+  const re = new RegExp(String.raw`[\s,.;]*(?:non\s*,?\s*)?(?:je\s+me\s+suis\s+tromp[ée]e?\s*,?\s*)?(?:c'?est\s+)?pas\s+${NOMBRE}\s*(${UNITE_LIN}|m²|m2)?\s*,?\s*(?:mais|c'?est|plut[oô]t)\s+${NOMBRE}\s*(${UNITE_LIN}|m²|m2)?`, "iu");
+  let texte = t;
+  for (let i = 0; i < 5; i++) {
+    const m = re.exec(texte);
+    if (!m) break;
+    const [tout, ancien, , nouveau, unite] = m;
+    const avant = texte.slice(0, m.index);
+    const esc = ancien!.replace(/[.,]/g, "[.,]");
+    const precedent = [...avant.matchAll(new RegExp(String.raw`(?<![\d.,])${esc}(?![\d])`, "g"))].pop();
+    if (!precedent) {
+      // Rien d'écrit avant (une phrase de la conversation) : la nouvelle valeur seule, la fiche chantier la range.
+      texte = `${texte.slice(0, m.index)} ${nouveau}${unite ? ` ${unite}` : ""}${texte.slice(m.index + tout.length)}`;
+      continue;
+    }
+    texte = avant.slice(0, precedent.index) + nouveau + avant.slice(precedent.index! + precedent[0].length) + texte.slice(m.index + tout.length);
+  }
+  return texte;
+}
+
+/** « 6 m de gouttière des deux côtés » : 12 m. */
+function lesDeuxCotes(t: string): string {
+  return t
+    .split(/(?<=[,;.])|(?=\bet\b)/u)
+    .map((morceau) => {
+      const deux = /\s*\b(?:des\s+deux\s+c[oô]t[ée]s|de\s+chaque\s+c[oô]t[ée]|sur\s+les\s+deux\s+pans|sur\s+chaque\s+pan|de\s+part\s+et\s+d'autre)(?!\p{L})/iu;
+      if (!deux.test(morceau)) return morceau;
+      const longueurs = [...morceau.matchAll(LONGUEUR)];
+      if (longueurs.length !== 1) return morceau;
+      const l = longueurs[0]!;
+      return (morceau.slice(0, l.index) + `${fr(nb(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, "");
+    })
+    .join("");
+}
+
+/** « autant de faîtage » : la dernière longueur dite avant. */
+function lesAutant(t: string): string {
+  const re = /\b(?:(?:j'?ai|il\s+y\s+a|y\s+a|il\s+me\s+faut|il\s+faut|mets?)\s+)?(?:(?:tout\s+)?autant|la\s+m[eê]me\s+(?:chose|longueur|quantit[ée])|pareil|idem)\s+(?:de\s+|d'|en\s+|pour\s+(?:les?\s+|la\s+|l')?)/giu;
+  let sortie = "";
+  let dernier = 0;
+  for (const m of t.matchAll(re)) {
+    const avant = sortie + t.slice(dernier, m.index);
+    const l = [...avant.matchAll(LONGUEUR)].pop();
+    sortie = avant + (l ? `${l[1]} m de ` : m[0]);
+    dernier = m.index! + m[0].length;
+  }
+  return (sortie + t.slice(dernier))
+    // « 6 m de gouttière de l'autre côté » : une mention à part entière, les mots « de l'autre côté » ne partent pas au négoce.
+    .replace(/\s*\b(?:de\s+l'?autre\s+c[oô]t[ée]|sur\s+l'?autre\s+pan|en\s+face)(?!\p{L})/giu, "");
+}
+
+export function reprisesDites(texte: string): string {
+  return lesDeuxCotes(lesAutant(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte))));
+}
+
+/**
+ * CHANGER DE SUJET (Greg, 20 décembre 2026 : « finalement, attends, on va plutôt parler de l'entourage de cheminée ») : ce
+ * dont l'artisan veut parler, sans les mots qui l'annoncent ; `null` quand la phrase ne change pas de sujet.
+ */
+export function sujetAnnonce(phrase: string): string | null {
+  const m = /^[\s,]*(?:(?:bon|ok|alors|finalement|en\s+fait|attends?|non|bref|pardon)[\s,!.]*)*(?:on\s+va\s+(?:plut[oô]t\s+|d'?abord\s+|maintenant\s+)?(?:parler|passer|partir)\s+(?:sur|à|au|aux|de|du|des|d')|parlons\s+(?:plut[oô]t\s+|d'?abord\s+)?(?:de|du|des|d')|je\s+(?:vais|voudrais)\s+(?:plut[oô]t\s+|d'?abord\s+)?te\s+parler\s+(?:de|du|des|d')|passons\s+(?:à|au|aux)|(?:et\s+)?maintenant\s+(?:on\s+fait\s+)?|il\s+y\s+a\s+aussi)\s*/iu.exec(phrase);
+  if (!m) return null;
+  const reste = phrase.slice(m[0].length).trim().replace(/^(?:la|le|les|l')\s*/i, "");
+  return /\p{L}{3,}/u.test(reste) ? reste : null;
+}

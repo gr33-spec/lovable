@@ -833,6 +833,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // revenait). Avant : le texte repartait dans la lecture générale (toutes les questions, ou la fiche chantier) et pouvait
     // ne rien ranger. Maintenant, après « Autre », ce qui est écrit EST la réponse de la question en cours : elle se ferme,
     // la suivante arrive. Une valeur chiffrée garde son unité ; sans nombre, une phrase le dit et la question reste.
+    // CHANGER DE SUJET À TOUT MOMENT (Greg, 20 décembre 2026 : « finalement, attends, on va plutôt parler de l'entourage de
+    // cheminée » ; « ça doit me comprendre de A à Z ») : une phrase qui change d'avis, corrige ou parle d'autre chose part à
+    // la compréhension du chantier (l'IA avec la fiche, sinon le code), même après « Autre ».
+    const changeDeSujet = /\b(?:finalement|en fait|attends?|plut[oô]t|on (?:va|part|passe)|parl(?:e|ons|er)|je me suis tromp|c'?est pas|ajoute|rajoute|retire|enl[eè]ve|supprime|oublie|recommence)\b/i.test(texte);
+    if (autre && courante && texte && !reflexion && !pending && onDire && changeDeSujet && texte.split(/\s+/).length > 2) {
+      if (dit === undefined) dictee.arreter();
+      champ.setSaisie("");
+      setAutre(false);
+      await parler(texte);
+      return;
+    }
     if (autre && courante && texte && !reflexion && !pending) {
       const chiffre = courante.free === "number" || courante.numeric || questionDeMesure({ unite: courante.unit ?? null });
       if (dit === undefined) dictee.arreter();
@@ -840,6 +851,13 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         // « 17 m par 6,10 m » pour une surface : le produit (Greg, 20 décembre 2026), jamais le premier nombre seul.
         const produit = courante.unit === "m2" ? surfaceDeDeuxLongueurs(texte) : null;
         const n = produit !== null ? String(produit) : texte.replace(/\s/g, "").match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(",", ".");
+        if (!n && onDire && /\p{L}{3,}/u.test(texte)) {
+          // Des mots sans nombre après « Autre » : ce n'est pas la réponse chiffrée, c'est autre chose à comprendre.
+          champ.setSaisie("");
+          setAutre(false);
+          await parler(texte);
+          return;
+        }
         if (!n) {
           setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: "Écris un nombre, par exemple 120." }]);
           champ.setSaisie("");
@@ -940,8 +958,18 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // UN MESSAGE LIBRE QUI NE RÉPOND À AUCUNE QUESTION (Greg, 13 décembre 2026 : un changement d'avis, « je vais pas façonner
     // moi-même… ») : il part à la compréhension du chantier (l'IA, sinon le code), comme la dictée de départ ; jamais
     // « Je n'ai pas compris » quand rien n'a été rangé. Une réponse courte garde sa raison précise (« L'unité ne va pas… »).
-    if (!notee && !laissees.length && onDire && texte.split(/\s+/).length > 6) {
+    // RÈGLE CHANGÉE (Greg, 20 décembre 2026) : avant, seulement au-delà de 6 mots ; maintenant toute phrase en mots que
+    // les réponses n'ont pas rangée part à la compréhension, jamais « Je n'ai pas compris ». Un nombre seul mal compris
+    // garde sa raison précise (« L'unité ne va pas… »).
+    if (!notee && !laissees.length && onDire && (texte.split(/\s+/).length > 6 || (changeDeSujet && /\p{L}{3,}/u.test(texte)) || (texte.split(/\s+/).length >= 3 && /\p{L}{4,}/u.test(texte.replace(/\b(?:m|ml|m2|m²|cm|mm|mètres?|metres?)\b/gi, ""))))) {
       setMessages((m) => m.filter((x) => x.id !== id));
+      await parler(texte);
+      return;
+    }
+    // Une réponse rangée ET autre chose dans la même phrase (« 45°, et ajoute une cheminée ») : la réponse est notée, le reste
+    // part aussi à la compréhension du chantier.
+    if (notee && onDire && changeDeSujet && texte.split(/\s+/).length > 3) {
+      setMessages((m) => [...m, { de: "mobiiz", texte: notee }]);
       await parler(texte);
       return;
     }

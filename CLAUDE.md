@@ -1543,3 +1543,21 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : « 17m par 6.10 m » à « Surface du toit ? », avant « Ta réponse contient plusieurs valeurs » → 103,7 m² (code, IA et « Autre »). Une question de mesure (m, m², cm, °…) n'accepte qu'un nombre : « je t'ai donné la longueur et la largeur » n'est plus noté « Noté : la largeur. » (`questionDeMesure`, `validerInterpretation`).
 - Greg (même jour) : pas d'IA conversationnelle pour l'instant ; les questions doivent être les bonnes et chaque réponse comprise, à la voix d'abord.
 - Test : domaine `toit-longueur-largeur`.
+
+## Décisions du 20 décembre 2026 (suite) : Mobiiz comprend ce qu'on lui reprend et le changement de sujet
+
+- Greg : « je lui parle, elle me comprend, elle remplit et modifie les bonnes cases » ; le but est un quantitatif sans erreur.
+- RÈGLE CHANGÉE (dictée et conversation, code sans IA, `lecture/reprises-dites.ts`) : avant, « autant de faîtage » était une ligne sans quantité, puis la question « Ton faîtage fait combien de mètres ? », et « de l'autre côté » se perdait. Maintenant :
+  - « autant de X », « pareil pour X », « la même chose de X » prennent la dernière longueur dite ;
+  - « de l'autre côté » ajoute la même longueur à la même ligne. « 6 m de gouttière, autant de faîtage, autant de gouttière de l'autre côté » = gouttière 12 m, faîtage 6 m ;
+  - « des deux côtés », « de chaque côté » doublent la longueur ;
+  - « c'est pas 10, c'est 12 » remplace la valeur ;
+  - « je me suis trompé de chantier », « on recommence » : seul ce qui suit compte ;
+  - une surface (m²) n'est jamais reprise comme longueur ; sans longueur dite avant, rien n'est inventé.
+- Prompts `dictee_au_propre` v9 et `fiche_chantier` v4 : mêmes règles, plus le changement de sujet (un élément ajouté, la question en attente reste ouverte).
+- Surface : « 2 pans de 17 m par 6 m » = 204 m², « 60 + 40 » = 100 m² (réponse ou dictée).
+- RÈGLE CHANGÉE (discussion des questions, `journey.tsx`) :
+  - avant, après « Autre », un texte sans nombre recevait « Écris un nombre », et une phrase de 6 mots ou moins non rangée recevait « Je n'ai pas compris » ;
+  - maintenant, une phrase qui change de sujet, corrige ou parle d'autre chose (« attends, on va plutôt parler de l'entourage de cheminée ») part à la compréhension du chantier, même après « Autre ». La question en cours reste posée ;
+  - une réponse rangée suivie d'autre chose (« 45°, et ajoute une cheminée ») : la réponse est notée, le reste est compris aussi.
+- Tests : domaine `reprises-dites`, e2e « « Autre » puis un changement de sujet ».

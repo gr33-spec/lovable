@@ -1,3 +1,4 @@
+import { reprisesDites, sujetAnnonce } from "../lecture/reprises-dites.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { dicteeAuPropre } from "../lecture/dictee.js";
@@ -22,7 +23,10 @@ export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phrase: stri
   if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phrase)) {
     return { modifications: [], doute: { question: "Une quantité ne peut pas être négative. Tu veux en retirer, ou dire la bonne quantité (par exemple « mets 300 ardoises ») ?", boutons: [] } };
   }
-  const texte = dicteeAuPropre(ref, phrase).texte;
+  // « c'est pas 6 m, c'est 8 m », « de chaque côté » (Greg, 20 décembre 2026) : réécrits avant le rangement.
+  // « attends, on va plutôt parler de l'entourage de cheminée » : un élément à ajouter (Greg, 20 décembre 2026).
+  const sujet = sujetAnnonce(phrase);
+  const texte = dicteeAuPropre(ref, reprisesDites(sujet ? `ajoute ${sujet}` : phrase)).texte;
   // Un bouton touché (« 20 m² en plus ») revient comme une phrase : il se comprend comme les autres.
   const modifications: Modification[] = [];
   let doute: DouteDeFiche | null = null;

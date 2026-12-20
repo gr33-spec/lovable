@@ -168,7 +168,16 @@ function valeurChiffree(q: QuestionNumerotee, morceau: string): Omit<ReponseInte
  * le mètre (cm, m²), ne donne rien : jamais un nombre deviné.
  */
 export function surfaceDeDeuxLongueurs(texte: string): number | null {
-  return deuxCotesDits(texte)?.produit ?? null;
+  // « 2 pans de 17 m par 6 m » : la surface d'un pan fois le nombre de pans (Greg, 20 décembre 2026 : « si je lui donne autre
+  // chose, ça doit le calculer »). « 60 + 40 m² » : la somme dite.
+  const somme = texte.match(/^\s*(\d+(?:[.,]\d+)?)(?:\s*(?:m²|m2))?\s*(?:\+|plus|et)\s*(\d+(?:[.,]\d+)?)\s*(?:m²|m2|m[eè]tres?\s+carr[ée]s)?\s*$/iu);
+  if (somme) return Math.round((Number(somme[1]!.replace(",", ".")) + Number(somme[2]!.replace(",", "."))) * 100) / 100;
+  const c = deuxCotesDits(texte);
+  if (!c) return null;
+  const MOTS: Record<string, number> = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 };
+  const pans = texte.match(/\b(\d|deux|trois|quatre|cinq|six)\s+(?:pans?|c[oô]t[ée]s|versants?)(?!\p{L})/iu)?.[1];
+  const n = pans ? (MOTS[pans.toLowerCase()] ?? Number(pans)) : 1;
+  return Math.round(c.produit * n * 100) / 100;
 }
 
 /** Les deux côtés dits (voir `surfaceDeDeuxLongueurs`), avec le texte autour de la mesure (pour la retirer d'une dictée). */

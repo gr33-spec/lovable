@@ -10,7 +10,7 @@ import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js
  * doute. Le code relit tout (`validerModifications`) et recalcule la liste ; la phrase « Compris : … » est écrite par le
  * code, jamais par le modèle.
  */
-export const PROMPT_FICHE = { id: "fiche_chantier", version: 3 } as const;
+export const PROMPT_FICHE = { id: "fiche_chantier", version: 4 } as const;
 
 export const PROMPT_FICHE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -26,6 +26,10 @@ export const PROMPT_FICHE_SYSTEME = [
   "- `quantite_article` : la quantité qu'il dit pour un article CALCULÉ (« mets 5 boîtes de crochets à pointe »). `article`, `quantite` (le nombre dit), `unite` = l'unité de vente de l'article. Pour un élément (« mets 3 chatières »), c'est `mesure`.",
   "Comment comprendre :",
   "- Une correction (« finalement », « en fait », « je me suis trompé », « non, c'est… », « X pas Y ») CHANGE la valeur existante : jamais un élément de plus.",
+  // v4 (Greg, 20 décembre 2026) : ce qui renvoie à ce qui est déjà dit, et changer de sujet.
+  "- « autant de X », « pareil pour X », « la même chose de X » : X prend la longueur (ou la quantité) de l'élément dont l'artisan vient de parler, lue dans la fiche. « de l'autre côté », « en face » : la même quantité EN PLUS sur le même élément. « des deux côtés », « de chaque côté » : deux fois la quantité dite.",
+  "- L'artisan peut changer de sujet à tout moment (« attends, parlons plutôt de l'entourage de cheminée ») : c'est un élément à ajouter (`ajout`) avec ce qu'il en dit ; la question qui attendait sa réponse reste ouverte, rien n'est inventé à sa place.",
+  "- « 2 pans de 17 m par 6 m » : surface = 17 × 6 × 2 = 204 m². « longueur 17, largeur 6 » : 102 m².",
   "- « 7 m pas 5 m » : la donnée ou l'élément qui valait 5 m prend 7 m.",
   "- Une surface ou une longueur de plus sur un élément déjà dit (« ajoute 20 m² d'ardoise » quand il y en a 50) : c'est un doute (en plus, ou à la place ?) ; pose la question, avec deux boutons qui portent chacun leur modification.",
   "- Plusieurs choses dans la même phrase : plusieurs modifications.",

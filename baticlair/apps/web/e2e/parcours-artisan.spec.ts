@@ -4571,6 +4571,27 @@ test.describe("iPhone : « Autre », cases des suggestions, fenêtre de toit (Gr
     await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 60_000 });
   });
 
+  test("« Autre » puis un changement de sujet : compris, jamais « Écris un nombre » (Greg, 20 décembre 2026)", { tag: "@safari" }, async ({ page }) => {
+    test.setTimeout(180_000);
+    await quantitatifALaVoix(page, "Couverture ardoise 32x22 à Paimpol et 12 m de gouttière zinc");
+    let surface = 0;
+    await repondreAuxQuestions(page, async (q, boutons) => {
+      if (!/^Surface/i.test(q)) return null;
+      surface++;
+      if (surface === 1) {
+        const bouton = boutons.getByRole("button", { name: "Autre", exact: true });
+        if ((await bouton.count()) > 0) await bouton.click();
+        await ecrireDansLaDiscussion(page, "Attends, on va plutôt parler de l'entourage de cheminée");
+        await expect(page.getByText("Écris un nombre, par exemple 120.")).toHaveCount(0);
+        await expect(page.getByText(/^Je n'ai pas compris/)).toHaveCount(0);
+        return true;
+      }
+      await ecrireDansLaDiscussion(page, "2 pans de 8 m par 6 m");
+      return true;
+    });
+    expect(surface).toBeGreaterThanOrEqual(1);
+  });
+
   test("chaque ligne des suggestions se coche au toucher (44 px au moins), et on dit « fenêtre de toit »", { tag: "@safari" }, async ({ page }) => {
     test.setTimeout(180_000);
     await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 à Paimpol avec un velux MK04 et 10 m de gouttière zinc");

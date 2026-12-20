@@ -1,3 +1,4 @@
+import { reprisesDites } from "../lecture/reprises-dites.js";
 import { baseOf, type Referential, type ParamDef, type WorkItemType } from "../referential/model.js";
 import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -104,7 +105,9 @@ const n = (t: string) => normalizeText(t);
 const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
-export function ficheDeLaDictee(ref: Referential, dit: string): FicheDeChantier {
+export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChantier {
+  // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
+  const dit = ditBrut.split("\n").map(reprisesDites).join("\n");
   // Une ligne qui ne dit que les côtés du toit (« longueur 17 m, largeur 6,10 m », remise au propre sur sa propre ligne) rejoint
   // la ligne du toit qui la précède.
   const recollees: string[] = [];
@@ -146,7 +149,11 @@ export function surfaceParSesCotes(ligne: string): string {
   const fr = (v: number) => String(v).replace(".", ",");
   // « …, toit de 17 m de long… » : le mot « toit » seul n'est pas un article, la surface va à l'ouvrage dit avant lui.
   const avant = /\p{L}{3,}.*[,]\s*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu.test(c.avant) ? c.avant.replace(/[\s,]*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu, "") : c.avant;
-  return `${avant.replace(/[\s,]*$/, "")}, ${fr(c.produit)} m²${unPan ? `, rampant ${fr(c.b)} m` : ""}${c.apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").trim();
+  // « 2 pans de 17 m par 6 m » : la surface d'un pan fois le nombre de pans.
+  const MOTS: Record<string, number> = { deux: 2, trois: 3, quatre: 4 };
+  const pans = /\b(\d|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
+  const fois = pans ? (MOTS[pans.toLowerCase()] ?? Number(pans)) : 1;
+  return `${avant.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${unPan ? `, rampant ${fr(c.b)} m` : ""}${c.apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").trim();
 }
 
 /**
