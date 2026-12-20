@@ -1536,3 +1536,10 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Ratio vérifié : pas de double comptage. Sans crochet dit, Paimpol (zone 3, site exposé par défaut) donne des crochets de 11 cm → 41,3 ardoises au m², + un rang de faîtage, + 5 % une fois ; avec « crochets 9 cm » dit, 38,4 au m² → 4 839 pour 120 m².
 - Tests : domaine `dictee-ardoise-120-greg` ; parcours « iPhone : « Autre », cases des suggestions, fenêtre de toit » (`parcours-artisan.spec.ts`, @safari).
 
+
+## Décisions du 20 décembre 2026 : le toit dit par sa longueur et sa largeur (test iPhone de Greg)
+
+- RÈGLE CHANGÉE : avant, seul « longueur × rampant » donnait la surface ; « longueur 17 m, largeur 6,10 m » était perdu et « Surface du toit ? » se posait → la longueur et la largeur dites (« longueur 17 m largeur 6,10 m », « 17 m de long et 6,10 m de large », « 17 m par 6,10 m », « 6 mètres 10 ») donnent la surface (103,7 m²), jamais demandée ; sur un seul pan, la largeur est aussi le rampant. « 32 x 22 » (format) et « 3 x 6 m » (compte) ne comptent jamais. Code : `surfaceParSesCotes` (`fiche-de-chantier.ts`), `deuxCotesDits` ; prompt `dictee_au_propre` v8 (la largeur reste sur la ligne du toit).
+- RÈGLE CHANGÉE : « 17m par 6.10 m » à « Surface du toit ? », avant « Ta réponse contient plusieurs valeurs » → 103,7 m² (code, IA et « Autre »). Une question de mesure (m, m², cm, °…) n'accepte qu'un nombre : « je t'ai donné la longueur et la largeur » n'est plus noté « Noté : la largeur. » (`questionDeMesure`, `validerInterpretation`).
+- Greg (même jour) : pas d'IA conversationnelle pour l'instant ; les questions doivent être les bonnes et chaque réponse comprise, à la voix d'abord.
+- Test : domaine `toit-longueur-largeur`.

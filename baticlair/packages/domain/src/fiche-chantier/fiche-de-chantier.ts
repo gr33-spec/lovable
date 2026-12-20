@@ -5,6 +5,7 @@ import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-vie
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
+import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
@@ -103,7 +104,16 @@ const n = (t: string) => normalizeText(t);
 const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
-export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier {
+export function ficheDeLaDictee(ref: Referential, dit: string): FicheDeChantier {
+  // Une ligne qui ne dit que les côtés du toit (« longueur 17 m, largeur 6,10 m », remise au propre sur sa propre ligne) rejoint
+  // la ligne du toit qui la précède.
+  const recollees: string[] = [];
+  for (const l of dit.split("\n")) {
+    const seule = /^[\s,]*(?:(?:la\s+|une\s+)?(?:longueur|largeur|long|large|de|et|par|sur|x|×|environ)\b|\d+(?:[.,]\d+)?\s*(?:m(?:[eè]tres?)?)?\b|[\s,.])+$/iu.test(l) && deuxCotesDits(l) !== null;
+    if (seule && recollees.length) recollees[recollees.length - 1] = `${recollees[recollees.length - 1]!.replace(/[\s,.]*$/, "")}, ${l.trim()}`;
+    else recollees.push(l);
+  }
+  const brut = recollees.map(surfaceParSesCotes).join("\n");
   // Le texte remis au propre par l'IA (« Ce que j'ai compris », une ligne par article) : chaque ligne passe seule, dans la forme
   // du comptoir (`uneLigneUnArticle` : « longueur 17 m, rampant 5,50 m » donne la surface du toit avant que le rampant parte aux
   // données) ; les lignes ne se recollent jamais (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026).
@@ -120,6 +130,23 @@ export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
   return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
+}
+
+/**
+ * LE TOIT DIT PAR SA LONGUEUR ET SA LARGEUR (Greg, 20 décembre 2026, iPhone : « je t'ai donné la longueur et la largeur », puis
+ * « Surface du toit ? » reposée) : « longueur 17 m, largeur 6,10 m », « 17 m de long et 6,10 m de large », « 17 m par 6,10 m »
+ * donnent la surface (17 × 6,10 = 103,7 m²), jamais demandée. Sur un seul pan, la largeur est aussi le rampant. Seulement dans
+ * une ligne qui parle du toit et qui ne dit pas déjà ses m² ; « 32 x 22 » (format) et « 3 x 6 m » (compte) ne comptent pas.
+ */
+export function surfaceParSesCotes(ligne: string): string {
+  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(ligne) || !/\b(?:couverture|toiture|toit|pans?|joint\s+debout|ardoises?|tuiles?|bacs?|zinc)\b/i.test(ligne)) return ligne;
+  const c = deuxCotesDits(ligne, { dicte: true });
+  if (!c) return ligne;
+  const unPan = /\b(?:un|1|seul)\s+pan\b|\bmonopente\b/i.test(ligne) && !/\brampant/i.test(ligne);
+  const fr = (v: number) => String(v).replace(".", ",");
+  // « …, toit de 17 m de long… » : le mot « toit » seul n'est pas un article, la surface va à l'ouvrage dit avant lui.
+  const avant = /\p{L}{3,}.*[,]\s*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu.test(c.avant) ? c.avant.replace(/[\s,]*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu, "") : c.avant;
+  return `${avant.replace(/[\s,]*$/, "")}, ${fr(c.produit)} m²${unPan ? `, rampant ${fr(c.b)} m` : ""}${c.apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").trim();
 }
 
 /**

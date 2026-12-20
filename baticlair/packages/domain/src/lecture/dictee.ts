@@ -492,7 +492,7 @@ export function uneLigneUnArticle(ligne: string): string {
     l = `${nombreFr(n * lu(rives[3]!))} m de ${l.replace(rives[0], " ")}`;
   }
   // Une mesure en fin de ligne (« Habillage bandeau zinc dév. 25, 17 m ») passe devant.
-  const fin = /,\s*(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(m²|m2|ml|m)\s*$/iu.exec(l);
+  const fin = /(?:(?<!\d),|,(?=\s))\s*(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(m²|m2|ml|m)\s*$/iu.exec(l);
   if (fin && !/^\s*\d/.test(l)) l = `${fin[1]} ${fin[2]} de ${l.slice(0, fin.index)}`;
   return l
     .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")

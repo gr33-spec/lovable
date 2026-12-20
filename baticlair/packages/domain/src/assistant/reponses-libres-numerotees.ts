@@ -110,6 +110,12 @@ const UNITES: Readonly<Record<string, string>> = {
 
 const LONGUEURS: Readonly<Record<string, number>> = { mm: 1, cm: 10, m: 1000 };
 
+/** Une question dont la réponse est une mesure (m, m², cm, mm, °, %, kg) : sa réponse est toujours un nombre. */
+export function questionDeMesure(q: { unite: string | null }): boolean {
+  const u = uniteDeQuestion(q.unite);
+  return u !== null && ["mm", "cm", "m", "m2", "°", "%", "kg"].includes(u);
+}
+
 function uniteDeQuestion(u: string | null): string | null {
   if (!u || u === "u") return null;
   return UNITES[norm(u)] ?? norm(u);
@@ -133,8 +139,12 @@ const libelleUnite = (u: string | null) => (!u || u === "u" ? "" : u === "°" ? 
 
 /** Une valeur chiffrée : un seul nombre, dans l'unité de la question (cm, mm et m convertis exactement). */
 function valeurChiffree(q: QuestionNumerotee, morceau: string): Omit<ReponseInterpretee, "numero" | "cle"> {
-  const ns = nombres(morceau);
   const u = uniteDeQuestion(q.unite);
+  // « 17 m par 6,10 m » à « Surface du toit ? » (Greg, 20 décembre 2026, iPhone : « Ta réponse contient plusieurs valeurs ») :
+  // deux longueurs dites pour une surface font leur produit (17 × 6,10 = 103,7 m²).
+  const produit = u === "m2" ? surfaceDeDeuxLongueurs(morceau) : null;
+  if (produit !== null) return { statut: "compris", valeur: String(produit), libelle: `${affiche(produit)} m²`, libreEcrite: true, raison: null };
+  const ns = nombres(morceau);
   if (ns.length === 0) return { statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: "Je n'ai pas trouvé de valeur chiffrée dans ta réponse." };
   if (ns.length > 1 && new Set(ns.map((n) => n.valeur)).size > 1) return { statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: "Ta réponse contient plusieurs valeurs : laquelle je retiens ?" };
   const n = ns[0]!;
@@ -150,6 +160,48 @@ function valeurChiffree(q: QuestionNumerotee, morceau: string): Omit<ReponseInte
   }
   if (!(valeur > 0)) return { statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: "La valeur doit être plus grande que zéro." };
   return { statut: "compris", valeur: String(Math.round(valeur * 1000) / 1000), libelle: `${affiche(valeur)}${libelleUnite(u)}`, libreEcrite: true, raison: null };
+}
+
+/**
+ * Une surface dite par ses deux côtés : « 17 m par 6,10 m », « 17 x 6,1 », « 17 m sur 6 m », « longueur 17 m largeur 6,10 m »,
+ * « 17 m de long et 6,10 m de large ». Rend le produit (arrondi au centième), ou rien. Une seule mesure, ou une unité autre que
+ * le mètre (cm, m²), ne donne rien : jamais un nombre deviné.
+ */
+export function surfaceDeDeuxLongueurs(texte: string): number | null {
+  return deuxCotesDits(texte)?.produit ?? null;
+}
+
+/** Les deux côtés dits (voir `surfaceDeDeuxLongueurs`), avec le texte autour de la mesure (pour la retirer d'une dictée). */
+export function deuxCotesDits(texte: string, o: { dicte?: boolean } = {}): { a: number; b: number; produit: number; avant: string; apres: string } | null {
+  const t = texte.replace(/(\d+)\s*m(?:[eè]tres?)?\s+(\d{1,2})(?=\s*(?:$|[,.;]|à(?!\p{L})|\bet\b|\bde\s+large|\bpar\b|\bsur\b|[x×*]))/giu, "$1,$2 m");
+  const N = "(\\d+(?:[.,]\\d+)?)";
+  const U = "\\s*(?:m|m[eè]tres?)(?![\\p{L}\\d²])";
+  const formes = [
+    new RegExp(`(?:une\\s+|la\\s+)?longueur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?[\\s,]*(?:et\\s+)?(?:une\\s+|la\\s+)?largeur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
+    new RegExp(`(?:une\\s+|la\\s+)?largeur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?[\\s,]*(?:et\\s+)?(?:une\\s+|la\\s+)?longueur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
+    new RegExp(`(?:de\\s+)?${N}(?:${U})?\\s+de\\s+long(?:ueur)?[\\s,]*(?:et|sur|par|x|×)?\\s*${N}(?:${U})?\\s+de\\s+larg(?:e|eur)`, "iu"),
+    new RegExp(`(?<![\\d,.])${N}(${U})?\\s*(par|sur|x|×|\\*)\\s*${N}(${U})?(?![\\d.,])`, "iu"),
+  ];
+  for (const [i, f] of formes.entries()) {
+    const m = f.exec(t);
+    if (!m) continue;
+    let a: number, b: number;
+    if (i === 3) {
+      // « 32 x 22 » sans unité est un format d'ardoise ; « 3 x 6 m » est un compte de pièces. Il faut un mètre écrit des deux
+      // côtés (ou « par / sur » et un mètre), ou, en réponse à une question de surface, la mesure seule.
+      const metres = Number(Boolean(m[2])) + Number(Boolean(m[5]));
+      const seul = /^\s*\d+(?:[.,]\d+)?\s*(?:m|m[eè]tres?)?\s*(?:par|sur|x|×|\*)\s*\d+(?:[.,]\d+)?\s*(?:m|m[eè]tres?)?\s*$/iu.test(t);
+      const ok = o.dicte ? metres === 2 || (metres === 1 && /par|sur/i.test(m[3]!)) : metres > 0 || seul;
+      if (!ok) continue;
+      a = Number(m[1]!.replace(",", "."));
+      b = Number(m[4]!.replace(",", "."));
+    } else {
+      a = Number(m[1]!.replace(",", "."));
+      b = Number(m[2]!.replace(",", "."));
+    }
+    if (a > 0 && b > 0) return { a, b, produit: Math.round(a * b * 100) / 100, avant: t.slice(0, m.index), apres: t.slice(m.index + m[0].length) };
+  }
+  return null;
 }
 
 const contient = (texte: string, mot: string) => {
@@ -230,7 +282,9 @@ function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): Repo
     if (uniques.length === 1) return { ...base, statut: "compris", valeur: uniques[0]!.value, libelle: uniques[0]!.label, libreEcrite: false, raison: null };
     if (uniques.length > 1) return { ...base, statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: `J'hésite entre ${uniques.map((o) => `« ${o.label} »`).join(" et ")}.` };
   }
-  if (q.libre === "number" || (q.numerique && q.options.length === 0)) return { ...base, ...valeurChiffree(q, morceau) };
+  // Une question de mesure (« Surface du toit ? » en m²) attend un nombre, même quand « Autre » s'écrit : « je t'ai donné la
+  // longueur et la largeur » n'est jamais noté comme réponse (Greg, 20 décembre 2026, iPhone : « Noté : la largeur. »).
+  if (q.libre === "number" || (q.numerique && q.options.length === 0) || questionDeMesure(q)) return { ...base, ...valeurChiffree(q, morceau) };
   if (q.libre === "text" || q.libre === "written") {
     const ecrit = morceau.trim();
     if (ecrit.length < 2) return { ...base, statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: "Ta réponse est trop courte : précise-la." };

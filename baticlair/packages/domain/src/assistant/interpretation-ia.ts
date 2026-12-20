@@ -1,5 +1,5 @@
 import { PROMPT_REPONSES, PROMPT_REPONSES_SYSTEME } from "../ia/prompts/index.js";
-import { sansNombreNuHorsBouton, type QuestionNumerotee, type ReponseInterpretee } from "./reponses-libres-numerotees.js";
+import { questionDeMesure, sansNombreNuHorsBouton, surfaceDeDeuxLongueurs, type QuestionNumerotee, type ReponseInterpretee } from "./reponses-libres-numerotees.js";
 
 /**
  * L'INTERPRÉTATION DES RÉPONSES LIBRES PAR L'IA (Greg, 6 novembre 2026, prompt maître point 3 et point 15 ; lot 7).
@@ -58,7 +58,13 @@ export function validerInterpretation(questions: readonly QuestionNumerotee[], t
       out.push({ ...base, statut: "compris", valeur: bouton.value, libelle: bouton.label, raison: null });
       continue;
     }
-    if (q.numerique || q.libre === "number") {
+    if (q.numerique || q.libre === "number" || questionDeMesure(q)) {
+      // Deux longueurs dites pour une surface : leur produit, calculé par le code (jamais par le modèle).
+      const produit = questionDeMesure(q) && /^m(?:2|²)$/i.test(q.unite ?? "") ? surfaceDeDeuxLongueurs(texte) : null;
+      if (produit !== null) {
+        out.push({ ...base, statut: "compris", valeur: String(produit), libelle: `${String(produit).replace(".", ",")} m²`, libreEcrite: true, raison: null });
+        continue;
+      }
       const n = Number(v.replace(",", "."));
       // Le nombre doit avoir été dit par l'artisan (aucun chiffre inventé ni converti).
       // En chiffres, ou en lettres jusqu'à dix (« une seule descente », « deux descentes ») : toujours un nombre DIT.

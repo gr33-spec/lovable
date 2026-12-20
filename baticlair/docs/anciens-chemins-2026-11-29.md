@@ -839,3 +839,7 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 | Case des suggestions en `<label>` + case cachée (le toucher se perdait sur Safari) | `journey.tsx` (`CasesSuggestions`) | parcours « chaque ligne des suggestions se coche au toucher » |
 | « fenêtre » seule dans les questions et suggestions d'un couvreur | fiche couverture, `journey.tsx`, `cerveau.ts` (`fenetreDuCouvreur`) | domaine `dictee-ardoise-120-greg`, même parcours |
 | La valeur tapée après « Autre » ignorée (la question revenait) | `journey.tsx` (`envoyer`) | parcours « « Autre » puis « 120 » répond à la surface » |
+
+## 20 décembre 2026 : toit dit par sa longueur et sa largeur
+
+- Ancien supprimé : « Surface du toit ? » posée après « longueur … largeur … » dictés ; « Ta réponse contient plusieurs valeurs » pour « 17 m par 6,10 m » ; une phrase notée comme réponse à une question de mesure (« Noté : la largeur. »). Test : `packages/domain/test/toit-longueur-largeur.test.ts`.

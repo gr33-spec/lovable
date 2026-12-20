@@ -5,7 +5,7 @@ import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
-import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
+import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -834,10 +834,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // ne rien ranger. Maintenant, après « Autre », ce qui est écrit EST la réponse de la question en cours : elle se ferme,
     // la suivante arrive. Une valeur chiffrée garde son unité ; sans nombre, une phrase le dit et la question reste.
     if (autre && courante && texte && !reflexion && !pending) {
-      const chiffre = courante.free === "number" || courante.numeric;
+      const chiffre = courante.free === "number" || courante.numeric || questionDeMesure({ unite: courante.unit ?? null });
       if (dit === undefined) dictee.arreter();
       if (chiffre) {
-        const n = texte.replace(/\s/g, "").match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(",", ".");
+        // « 17 m par 6,10 m » pour une surface : le produit (Greg, 20 décembre 2026), jamais le premier nombre seul.
+        const produit = courante.unit === "m2" ? surfaceDeDeuxLongueurs(texte) : null;
+        const n = produit !== null ? String(produit) : texte.replace(/\s/g, "").match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(",", ".");
         if (!n) {
           setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: "Écris un nombre, par exemple 120." }]);
           champ.setSaisie("");

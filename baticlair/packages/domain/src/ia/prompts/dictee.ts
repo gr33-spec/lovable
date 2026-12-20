@@ -14,12 +14,14 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // terme (gardé) ; un format s'écrit « 40×40 » quelle que soit sa notation ; un mot incompris reste tel quel.
 // v7 (Greg, 14 décembre 2026) : un article nommé deux fois de suite (« crochets inox 15 cm crochets cosinus ») est UNE ligne,
 // le mot de l'artisan d'abord (« Crochets cosinus inox 15 cm ») ; le code recolle aussi les deux lignes (`leMemeArticleRedit`).
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 7 } as const;
+// v8 (Greg, 20 décembre 2026) : un toit dit par sa longueur et sa largeur garde les deux sur la première ligne (« longueur 17 m,
+// largeur 6,10 m ») ; le code en tire la surface (`surfaceParSesCotes`), jamais redemandée.
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 8 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
   "Il vient de DICTER son chantier à son téléphone. La reconnaissance vocale se trompe sur les mots du métier. Ta seule tâche : récrire ce qu'il a voulu dire, au propre, avec les mots du couvreur, pour qu'il le relise d'un coup d'œil.",
-  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, rampant, pente, surface) ; puis une ligne par article qui COMMENCE par sa quantité (« 2 cuvettes de descente zinc », jamais « …, 2 » ni « … : 2 ») et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
+  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, largeur, rampant, pente, surface ; un toit dit « 17 m par 6,10 m » ou « 17 m de long, 6,10 m de large » s'écrit « longueur 17 m, largeur 6,10 m », toujours sur cette même ligne) ; puis une ligne par article qui COMMENCE par sa quantité (« 2 cuvettes de descente zinc », jamais « …, 2 » ni « … : 2 ») et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
   "Exemple de forme : « Couverture zinc joint debout, longueur 17 m, rampant 5,50 m » puis « Solin zinc 4 m » puis « Gouttière pendante zinc dév. 25 sur bandeau 13 m, crochets tous les 50 cm ».",
   "Comment comprendre :",
   "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge », « fête âge » = faîtage ; « goûts tierce », « goutte tière » = gouttière ; « des sentes » = descentes ; « faire sonner », « fasonner » = façonner ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",
