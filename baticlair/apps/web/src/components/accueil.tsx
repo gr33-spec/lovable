@@ -541,8 +541,8 @@ function ZoneQuantitatif({
       ? {
           id: "photo",
           icone: Camera,
-          texte: "Photo de ton devis ou de tes notes",
-          label: "Photo de ton devis ou de tes notes",
+          texte: "Photo de ton toit, de ton devis ou de tes notes",
+          label: "Photo de ton toit, de ton devis ou de tes notes",
           large: true,
         }
       : null,
@@ -551,7 +551,7 @@ function ZoneQuantitatif({
       : null,
   ]
     .filter((a): a is NonNullable<typeof a> => a !== null)
-    // Greg, 7 décembre 2026 : « Photo de ton devis ou de tes notes » en entier, sur sa propre ligne, sous les autres.
+    // Greg, 7 décembre 2026 : « Photo de ton toit, de ton devis ou de tes notes » en entier, sur sa propre ligne, sous les autres.
     .sort((x, y) => Number("large" in x) - Number("large" in y));
   const etroits = acces.filter((a) => !("large" in a)).length;
   return (

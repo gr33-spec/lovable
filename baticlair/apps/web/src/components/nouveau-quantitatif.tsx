@@ -12,7 +12,9 @@ import { lireDescription, type LigneDecrite } from "../../../../packages/domain/
 import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuivante, laisserAPreciser, refuser, type ArticleCompris } from "../../../../packages/domain/src/assistant/article-compris";
 import { precisionsLisibles } from "../../../../packages/domain/src/groupe/precisions-lisibles";
 import { natureDuDocument } from "../../../../packages/domain/src/documents/nature";
-import { PHRASE_PHOTO_CHANTIER } from "../../../../packages/domain/src/assistant/assistant-ia";
+import { PHRASE_PHOTO_CHANTIER, phraseDesConstats } from "../../../../packages/domain/src/assistant/assistant-ia";
+import { BoutonConversation, CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
+import { surfaceDeDeuxLongueurs } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
@@ -66,7 +68,9 @@ function rangerLesQuestions(lignes: LigneCarte[], questions: { texte: string; ch
   });
   return { lignes: avec, generales: questions.filter((q) => q.ligne === null || q.ligne === undefined || q.ligne >= lignes.length) };
 }
-type SansId = { de: "etapes"; etapes: EtapeIa[]; fini: boolean } | { de: "mobiiz"; texte: string; reconnecter?: boolean; choix?: string[]; lien?: { href: string; texte: string }; fil?: boolean; attente?: boolean; reessayer?: () => void } | { de: "moi"; texte: string; apercu?: string } | { de: "compris"; texte: string; lignes: LigneCarte[]; propose?: boolean; titre?: string; etat: "ouvert" | "ajoute" | "corrige"; comprises?: (ArticleCompris | null)[] };
+type SansId = { de: "etapes"; etapes: EtapeIa[]; fini: boolean } | { de: "mobiiz"; texte: string; reconnecter?: boolean; choix?: string[]; lien?: { href: string; texte: string }; fil?: boolean; attente?: boolean; reessayer?: () => void } | { de: "moi"; texte: string; apercu?: string } | { de: "compris"; texte: string; lignes: LigneCarte[]; propose?: boolean; titre?: string; etat: "ouvert" | "ajoute" | "corrige"; comprises?: (ArticleCompris | null)[] } | { de: "vu"; lignes: VuSurLaPhoto[]; questions: { texte: string; choix: string[] }[]; envoye: boolean };
+/** Ce que Mobiiz voit sur une photo de toit (Greg, 21 décembre 2026) : à cocher, le nombre se corrige, rien n'entre sans « C'est bon ». */
+type VuSurLaPhoto = { libelle: string; quantite: string | null; garde: boolean };
 type Element = SansId & { id: number };
 
 const EXEMPLE = "Ex. : 1 000 ardoises 32×22 Espagne 1er choix et 950 crochets inox 100 mm";
@@ -77,6 +81,8 @@ interface VuePhoto {
   ia: boolean;
   nature: "texte" | "chantier" | "liste" | "devis" | "autre" | null;
   message: string;
+  lignes?: { libelle: string; quantite: string | null; unite: string | null }[];
+  questions?: { texte: string; choix: string[] }[];
 }
 
 /** Une photo réduite sur le téléphone (1 568 px au plus, JPEG) : assez pour reconnaître un matériau, légère à envoyer. */
@@ -130,6 +136,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   const [feuille, setFeuille] = useState(() => entree === "devis" || entree === "photo" || (entree === "fichier" && !fichiersEnAttente()));
   // « À LA VOIX » (Greg, 27 novembre 2026) : décrire son chantier en parlant, dès le départ d'un nouveau quantitatif.
   const [aLaVoix, setALaVoix] = useState(() => !surAjout && (entree === "voix" || entree === "dictee"));
+  const [discussion, setDiscussion] = useState(false);
   const [catalogue, setCatalogue] = useState(reprise);
   const [aConfirmer, setAConfirmer] = useState<{ fichiers: File[]; nature: "devis" | "liste" } | null>(null);
   // « devis » : l'écran « Je lis ton devis » s'ouvre aussitôt (une seule transition, Greg, 6 décembre 2026).
@@ -281,12 +288,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       if (ancienne !== null) setElements((xs) => xs.filter((x) => x.id !== ancienne));
       lignes = ia.lignes.map(avecUnite);
       conversation.current = { echanges: [...echanges, ...ia.questions.map((q) => ({ de: "assistant" as const, texte: q.choix.length ? `${q.texte} (${q.choix.join(", ")})` : q.texte }))], carte: null };
-      if (lignes.length === 0 && ia.questions.length === 0) return direAuFil(ia.message || "Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo de ton devis ou de tes notes.");
+      if (lignes.length === 0 && ia.questions.length === 0) return direAuFil(ia.message || "Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo de ton toit, de ton devis ou de tes notes.");
     } else {
       conversation.current = { echanges: [], carte: null };
       const r = lireDescription(texte);
       lignes = [...r.lignes, ...r.aConfirmer].map(avecUnite);
-      if (lignes.length === 0) return dire("Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo de ton devis ou de tes notes.");
+      if (lignes.length === 0) return dire("Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo de ton toit, de ton devis ou de tes notes.");
     }
     if (ia?.ia && ia.message) direAuFil(ia.message);
     if (lignes.length === 0) {
@@ -370,6 +377,16 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       setOccupe(true);
       const vue = await voirLesPhotos(images, conversation.current.echanges).catch(() => null);
       setOccupe(false);
+      // RÈGLE CHANGÉE (Greg, 21 décembre 2026) : avant, une photo de toit ne donnait rien (« Je lis les devis et les notes »)
+      // → ce que Mobiiz voit (matériaux, fenêtres de toit, chatières, faîtage…), à cocher et à corriger, puis la question de
+      // ce que la photo ne montre pas ; « C'est bon, on continue » envoie le tout au moteur, qui pose ses questions.
+      if (vue?.ia && vue.nature === "chantier" && vue.lignes?.length) {
+        ajouterElement({ de: "moi", texte: images.length > 1 ? `${images.length} photos` : "Photo", apercu: URL.createObjectURL(images[0]!) });
+        dire(vue.message);
+        ajouterElement({ de: "vu", lignes: vue.lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite, garde: true })), questions: vue.questions ?? [], envoye: false });
+        setALaVoix(false);
+        return;
+      }
       if (vue?.ia && (vue.nature === "chantier" || vue.nature === "autre")) {
         ajouterElement({ de: "moi", texte: images.length > 1 ? `${images.length} photos` : "Photo", apercu: URL.createObjectURL(images[0]!) });
         dire(vue.message || "Je ne vois ni devis ni notes sur cette photo. Reprends-la, ou dis-moi ce qu'il te faut.");
@@ -480,6 +497,23 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Nouveau quantitatif" className={`fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)] ${surAjout ? "lg:left-1/2 lg:w-1/2 lg:border-l lg:border-[var(--chat-texte)]/15" : ""}`} style={{ backgroundColor: COULEURS_CHAT.fond }}>
       {champs}
+      {discussion ? (
+        <ModeConversation
+          ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Dis-moi ton chantier : le matériau, la surface, la commune.`}
+          onDire={async (texte) => {
+            // La conversation continue sur les questions, puis sur la liste.
+            window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
+            const parti = await versLeMoteur(texte);
+            if (parti) return "Je prépare ton chantier, un instant.";
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            return "Je n'ai pas trouvé de chantier dans ce que tu as dit. Dis-moi le matériau et la surface, par exemple 80 mètres carrés d'ardoise.";
+          }}
+          onFermer={() => {
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            setDiscussion(false);
+          }}
+        />
+      ) : null}
       <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <div ref={fil} className={`${voixPleinEcran ? "hidden" : "flex"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4`}>
@@ -503,6 +537,20 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
               </Bulle>
             ) : e.de === "etapes" ? (
               <EtapesIa key={e.id} etapes={e.etapes} fini={e.fini} />
+            ) : e.de === "vu" ? (
+              <CarteVuSurLaPhoto
+                key={e.id}
+                lignes={e.lignes}
+                questions={e.questions}
+                envoye={e.envoye}
+                occupe={occupe}
+                onChanger={(lignes) => setElements((xs) => xs.map((x) => (x.id === e.id && x.de === "vu" ? { ...x, lignes } : x)))}
+                onContinuer={(reponses, surface) => {
+                  setElements((xs) => xs.map((x) => (x.id === e.id && x.de === "vu" ? { ...x, envoye: true } : x)));
+                  // Déjà au propre : la phrase est faite par le code, elle part au moteur telle quelle.
+                  void versLeMoteur(phraseDesConstats(e.lignes.filter((l) => l.garde), reponses, surface), true);
+                }}
+              />
             ) : e.de === "mobiiz" ? (
               <Bulle key={e.id} de="mobiiz">
                 <TexteMobiiz>{e.fil ? <AuFil texte={e.texte} surAvance={enBas} /> : e.attente ? <span role="status" className="animate-pulse">{e.texte}</span> : e.texte}</TexteMobiiz>
@@ -570,6 +618,15 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
               void (auMoteur ? versLeMoteur(texte, true, parLIa) : Promise.resolve(false)).then((parti) => (parti ? undefined : envoyer(texte)));
             }}
             onEcrire={() => setALaVoix(false)}
+            photoId={ids.photo}
+            onDiscuter={
+              surAjout || liste
+                ? undefined
+                : () => {
+                    deverrouillerLaVoix();
+                    setDiscussion(true);
+                  }
+            }
           />
         ) : (
         <BarreSaisie
@@ -632,7 +689,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
 const LIEN_SAISIE_A_LA_MAIN = "/chantiers/nouveau?mode=manuel";
 const saisieSansIa = (cause: unknown) => `${LIEN_SAISIE_A_LA_MAIN}${typeof cause === "string" && /^(compte|budget|panne)$/.test(cause) ? `&ia=${cause}` : ""}`;
 
-function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean }) {
+function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false, photoId, onDiscuter }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean; /** PHOTO DU TOIT (Greg, 21 décembre 2026) : le champ photo de la page, ouvert d'ici. */ photoId?: string; /** Le mode conversation (Greg, 21 décembre 2026). */ onDiscuter?: () => void }) {
   const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
   const [texte, setTexte] = useState("");
   // Greg, 28 novembre 2026 : la dictée recopie des sons (« châtia ») ; le texte est remis au propre avec les mots du métier
@@ -797,9 +854,15 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
             </p>
           </div>
           <div className="flex w-full flex-col items-center gap-1">
+            {onDiscuter ? <BoutonConversation onClick={onDiscuter} className="min-h-13 w-full max-w-md" /> : null}
             <button type="button" onClick={onEcrire} className="pressable min-h-13 w-full max-w-md rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
               Écrire plutôt
             </button>
+            {photoId ? (
+              <label htmlFor={photoId} className="pressable flex min-h-13 w-full max-w-md cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+                <Camera size={20} aria-hidden="true" /> Photo du toit
+              </label>
+            ) : null}
             <details className="group w-full max-w-md text-center">
               <summary className="mx-auto inline-flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-[var(--chat-texte)]/75 underline underline-offset-4">Voir un exemple</summary>
               <p className="px-2 pb-1 text-[15px] leading-snug text-[var(--chat-texte)]/80">« 54 m² d&apos;ardoise 32×22, pente 45°, 12 m de gouttière zinc de 25, chantier à Paimpol. »</p>
@@ -1017,7 +1080,7 @@ function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids
         ) : (
           <>
             <label htmlFor={ids.photo} className={option} onClick={() => setTimeout(onFermer, 0)}>
-              <Camera size={22} aria-hidden="true" /> <span className="flex-1">Photo de ton devis ou de tes notes</span> <ChevronRight size={20} aria-hidden="true" />
+              <Camera size={22} aria-hidden="true" /> <span className="flex-1">Photo de ton toit, de ton devis ou de tes notes</span> <ChevronRight size={20} aria-hidden="true" />
             </label>
             <label htmlFor={ids.document} className={option} onClick={() => setTimeout(onFermer, 0)}>
               <FileText size={22} aria-hidden="true" /> <span className="flex-1">Choisir un document</span> <ChevronRight size={20} aria-hidden="true" />
@@ -1094,5 +1157,111 @@ function ConfirmerAnalyse({ nature, nombre, onChanger, onAnnuler, onAnalyser }: 
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * « VU SUR TA PHOTO » (Greg, 21 décembre 2026) : ce que Mobiiz voit sur la photo du toit, une ligne par élément, cochée ; un
+ * nombre (fenêtres de toit, chatières…) se corrige avec « − / + » ; une question sur ce que la photo ne montre pas (l'arrière
+ * du toit), avec ses boutons. « C'est bon, on continue » : la phrase part au moteur, qui pose ensuite ses questions
+ * (surface, format, crochets…). Jamais une surface ni une dimension tirée d'une photo.
+ */
+function CarteVuSurLaPhoto({ lignes, questions, envoye, occupe, onChanger, onContinuer }: { lignes: VuSurLaPhoto[]; questions: { texte: string; choix: string[] }[]; envoye: boolean; occupe: boolean; onChanger: (l: VuSurLaPhoto[]) => void; onContinuer: (reponses: string[], surface: string | null) => void }) {
+  const [reponses, setReponses] = useState<(string | null)[]>(() => questions.map(() => null));
+  // La surface ne se voit pas sur une photo : elle se dit, en boutons, ou tapée (« 80 », « 17 par 6 »). « Je ne sais pas » : le
+  // moteur la demandera.
+  const [surface, setSurface] = useState<string | null>(null);
+  const [autreSurface, setAutreSurface] = useState(false);
+  const [saisieSurface, setSaisieSurface] = useState("");
+  const surfaceTapee = (() => {
+    const deux = surfaceDeDeuxLongueurs(saisieSurface);
+    if (deux !== null) return String(deux);
+    const n = saisieSurface.replace(/\s/g, "").match(/\d+(?:[.,]\d+)?/)?.[0];
+    return n ? n.replace(",", ".") : null;
+  })();
+  const couvertureVue = lignes.some((l) => l.garde && l.quantite === null && /couverture|toiture|ardoise|tuile|bac|zinc/i.test(l.libelle));
+  const changer = (i: number, l: Partial<VuSurLaPhoto>) => onChanger(lignes.map((x, j) => (j === i ? { ...x, ...l } : x)));
+  const pret = lignes.some((l) => l.garde) && reponses.every((r) => r !== null) && (!couvertureVue || surface !== null);
+  return (
+    <section aria-label="Vu sur ta photo" className="ml-10 flex flex-col gap-3 rounded-[22px] bg-[var(--chat-carte)] p-4 text-[#111111]">
+      <p className="text-[18px] font-extrabold">Vu sur ta photo</p>
+      <p className="text-[14px] text-[#111111]/70">Décoche ce qui ne va pas. La surface, dis-la-moi : une photo ne mesure rien.</p>
+      <ul className="flex flex-col gap-2">
+        {lignes.map((l, i) => (
+          <li key={l.libelle} className="flex min-h-12 items-center gap-3">
+            <label className="flex grow items-center gap-3 text-[16px] font-semibold">
+              <input type="checkbox" checked={l.garde} disabled={envoye} onChange={() => changer(i, { garde: !l.garde })} className="size-6 accent-[#111111]" />
+              <span className={l.garde ? "" : "line-through opacity-50"}>{l.libelle}</span>
+            </label>
+            {l.quantite !== null ? (
+              <span className="flex items-center gap-1">
+                <button type="button" disabled={envoye || Number(l.quantite) <= 1} aria-label={`Une de moins : ${l.libelle}`} onClick={() => changer(i, { quantite: String(Number(l.quantite) - 1) })} className="pressable flex size-11 items-center justify-center rounded-full border-2 border-[#111111]/20 text-[18px] font-bold disabled:opacity-40">
+                  −
+                </button>
+                <span className="w-7 text-center text-[18px] font-extrabold tabular-nums" aria-label={`Nombre : ${l.libelle}`}>
+                  {l.quantite}
+                </span>
+                <button type="button" disabled={envoye} aria-label={`Une de plus : ${l.libelle}`} onClick={() => changer(i, { quantite: String(Number(l.quantite) + 1) })} className="pressable flex size-11 items-center justify-center rounded-full border-2 border-[#111111]/20 text-[18px] font-bold disabled:opacity-40">
+                  +
+                </button>
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {questions.map((q, i) => (
+        <div key={q.texte} role="group" aria-label={q.texte} className="flex flex-col gap-2 rounded-[18px] bg-[#111111]/5 p-3">
+          <p className="text-[16px] font-bold">{q.texte}</p>
+          <div className="flex flex-wrap gap-2">
+            {q.choix.map((c) => (
+              <button key={c} type="button" disabled={envoye} aria-pressed={reponses[i] === c} onClick={() => setReponses((r) => r.map((x, j) => (j === i ? c : x)))} className={`pressable min-h-11 rounded-full border-2 px-4 text-[15px] font-bold ${reponses[i] === c ? "border-[#111111] bg-[#111111] text-white" : "border-[#111111]/25"}`}>
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {couvertureVue ? (
+        <div role="group" aria-label="Surface du toit à refaire ?" className="flex flex-col gap-2 rounded-[18px] bg-[#111111]/5 p-3">
+          <p className="text-[16px] font-bold">Surface du toit à refaire ?</p>
+          <div className="flex flex-wrap gap-2">
+            {["50", "80", "100", "150"].map((v) => (
+              <button key={v} type="button" disabled={envoye} aria-pressed={surface === v && !autreSurface} onClick={() => { setAutreSurface(false); setSurface(v); }} className={`pressable min-h-11 rounded-full border-2 px-4 text-[15px] font-bold ${surface === v && !autreSurface ? "border-[#111111] bg-[#111111] text-white" : "border-[#111111]/25"}`}>
+                {v} m²
+              </button>
+            ))}
+            <button type="button" disabled={envoye} aria-pressed={autreSurface} onClick={() => { setAutreSurface(true); setSurface(surfaceTapee); }} className={`pressable min-h-11 rounded-full border-2 px-4 text-[15px] font-bold ${autreSurface ? "border-[#111111] bg-[#111111] text-white" : "border-[#111111]/25"}`}>
+              Autre
+            </button>
+            <button type="button" disabled={envoye} aria-pressed={surface === "" && !autreSurface} onClick={() => { setAutreSurface(false); setSurface(""); }} className={`pressable min-h-11 rounded-full border-2 px-4 text-[15px] font-bold ${surface === "" && !autreSurface ? "border-[#111111] bg-[#111111] text-white" : "border-[#111111]/25"}`}>
+              Je ne sais pas
+            </button>
+          </div>
+          {autreSurface ? (
+            <input
+              aria-label="Surface du toit, en m²"
+              inputMode="text"
+              placeholder="Ex. : 85, ou 17 par 6"
+              value={saisieSurface}
+              disabled={envoye}
+              onChange={(e) => {
+                setSaisieSurface(e.target.value);
+                const deux = surfaceDeDeuxLongueurs(e.target.value);
+                const n = e.target.value.replace(/\s/g, "").match(/\d+(?:[.,]\d+)?/)?.[0];
+                setSurface(deux !== null ? String(deux) : n ? n.replace(",", ".") : null);
+              }}
+              className="min-h-12 rounded-[14px] border-2 border-[#111111]/20 bg-white px-3 text-[16px]"
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {envoye ? (
+        <p className="text-[15px] font-semibold text-[#111111]/70">C&apos;est parti : je prépare ta liste.</p>
+      ) : (
+        <button type="button" disabled={!pret || occupe} onClick={() => onContinuer(reponses.filter((r): r is string => r !== null), surface ? surface : null)} className="pressable min-h-12 rounded-full bg-[#FED206] px-5 text-[16px] font-extrabold text-[#111111] disabled:opacity-50">
+          C&apos;est bon, on continue
+        </button>
+      )}
+    </section>
   );
 }

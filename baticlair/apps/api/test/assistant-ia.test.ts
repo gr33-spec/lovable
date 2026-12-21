@@ -4,7 +4,6 @@
  * `POST /v1/assistant/description`. Éteint par défaut : le code seul lit la phrase, rien ne coûte. Allumé : le modèle
  * découpe et questionne, le code revalide (règle numéro un). Ici le modèle est joué par son double : zéro appel payant.
  */
-import { PHRASE_PHOTO_CHANTIER } from "@baticlair/domain";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
@@ -111,12 +110,19 @@ describe("l'assistant connecté à l'IA", () => {
   // Les premiers octets d'un JPEG : le double de test ne regarde que le nom du fichier.
   const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
 
-  it("PHOTO DE TOIT (Greg, 7 décembre 2026, « éviter le malentendu ») : la phrase de Mobiiz, aucune ligne, aucune question", async () => {
+  it("PHOTO DE TOIT (Greg, 21 décembre 2026 ; avant, le 7 décembre : rien) : ce qui se voit, le nombre de ce qui se compte, jamais une surface", async () => {
     const agent = await artisan("on");
-    // Le double de test nomme des ardoises et une gouttière, invente 12 m et pose une question : rien ne doit passer.
+    // Le double de test donne 80 m² et une question de surface : la surface ne passe jamais, la question non plus.
     const r = (await agent.post("/v1/assistant/photo").attach("file", JPEG, { filename: "toiture.jpg", contentType: "image/jpeg" }).expect(200)).body;
-    expect(r).toEqual({ ia: true, nature: "chantier", lignes: [], questions: [], message: PHRASE_PHOTO_CHANTIER });
-    expect(r.message).toBe("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.");
+    expect(r).toMatchObject({ ia: true, nature: "chantier" });
+    expect(r.lignes).toEqual([
+      { libelle: "Couverture ardoise naturelle", quantite: null, unite: null },
+      { libelle: "Fenêtres de toit", quantite: "2", unite: "pièces" },
+      { libelle: "Chatières", quantite: "4", unite: "pièces" },
+      { libelle: "Faîtage terre cuite", quantite: null, unite: null },
+    ]);
+    expect(r.questions.map((q: { texte: string }) => q.texte)).toEqual(["Je ne vois qu'un pan : tu refais aussi l'arrière ?"]);
+    expect(r.message).toMatch(/^Sur ta photo, je vois/);
     // L'ancienne suite (« ce qui a été vu » renvoyé au serveur) n'existe plus : refusée.
     await agent.post("/v1/assistant/description").send({ echanges: [{ de: "photo", texte: "Ardoise naturelle" }, { de: "artisan", texte: "85 m²" }] }).expect(400);
   });

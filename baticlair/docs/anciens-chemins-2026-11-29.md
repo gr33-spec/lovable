@@ -853,3 +853,7 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 ## 21 décembre 2026 : l'artisan parle à Mobiiz
 
 - Ancien supprimé : une phrase de discussion (« tu m'entends ? ») reprise par le code en article sans quantité, puis rapprochée du catalogue (« raccords multicouches à sertir ? »). Test : API `assistant-ia` (« L'ARTISAN PARLE À MOBIIZ »), e2e `assistant-ia.spec.ts`.
+
+## 21 décembre 2026 : la photo du toit
+
+- Ancien supprimé : une photo de toit qui ne donnait rien (« Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes… ») quand l'assistant connecté répond ; cette phrase ne reste que sans l'assistant. Libellé « Photo de ton devis ou de tes notes » remplacé partout. Tests : domaine et API `assistant-ia` (« PHOTO DE TOIT »), e2e `e2e-ag-v1/assistant-ia.spec.ts`.

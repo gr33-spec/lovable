@@ -5,7 +5,7 @@
  * l'artisan n'a pas dit.
  */
 import { describe, expect, it } from "vitest";
-import { ASSISTANT_IA_SYSTEM, PHRASE_PHOTO_CHANTIER, assistantIaDossier, nombresDits, validerAssistantIa, type AssistantIaWire, type EchangeAssistant } from "../src/index.js";
+import { ASSISTANT_IA_SYSTEM, PHRASE_PHOTO_CHANTIER, assistantIaDossier, nombresDits, phraseDesConstats, validerAssistantIa, type AssistantIaWire, type EchangeAssistant } from "../src/index.js";
 
 const DICTEE = "J'aurais besoin de 52 m² d'ardoise 32 22 premier choix d'Espagne j'ai besoin d'une gouttière de 25 gouttières à braise";
 const dit = (...t: string[]): EchangeAssistant[] => t.map((texte) => ({ de: "artisan", texte }));
@@ -88,20 +88,41 @@ describe("l'assistant connecté à l'IA : ce que le code accepte du modèle", ()
     expect(choix.questions[0]!.choix).toEqual(["25", "33", "40", "50", "60", "80"]);
   });
 
-  it("PHOTO DE CHANTIER (Greg, 7 décembre 2026, « éviter le malentendu ») : aucune ligne, aucune question, la phrase de Mobiiz", () => {
-    // Le modèle a beau nommer des matériaux et poser des questions : rien n'est calculé ni inventé.
+  it("PHOTO DE TOIT (Greg, 21 décembre 2026 ; avant, le 7 décembre : rien) : ce qui se voit, le nombre de ce qui se compte, jamais une mesure", () => {
     const vue = wire({
       nature: "chantier",
-      message: "Je vois une couverture en ardoises et une gouttière en zinc.",
+      message: "Sur ta photo, je vois une couverture en ardoise, deux fenêtres de toit, quatre chatières et un faîtage en terre cuite.",
       lignes: [
-        { designation: "Ardoise naturelle", quantite: null, unite: null },
-        { designation: "Gouttière zinc demi-ronde", quantite: "12", unite: "m" },
+        { designation: "Couverture ardoise naturelle", quantite: "80", unite: "m²" },
+        { designation: "Fenêtres de toit", quantite: "2", unite: "pièces" },
+        { designation: "Chatières", quantite: "4", unite: "pièces" },
+        { designation: "Faîtage terre cuite", quantite: null, unite: null },
+        { designation: "Gouttière zinc 12 m", quantite: "12", unite: "m" },
+        { designation: "Ardoise 32x22", quantite: null, unite: null },
       ],
-      questions: [{ texte: "Tu refais toute la couverture ou une partie ?", choix: ["Toute la couverture", "Une partie"] }],
+      questions: [
+        { texte: "Je ne vois qu'un pan : tu refais aussi l'arrière ?", choix: ["Les deux pans", "Ce pan seulement"] },
+        { texte: "Quelle surface fait le toit ?", choix: ["50 m²", "80 m²"] },
+        { texte: "Tu changes aussi les gouttières ?", choix: ["Oui", "Non"] },
+      ],
     });
     const r = validerAssistantIa(dit("Voici une photo."), vue, { photo: true });
-    expect(r).toEqual({ nature: "chantier", lignes: [], questions: [], message: PHRASE_PHOTO_CHANTIER, ecartees: 2 });
-    expect(PHRASE_PHOTO_CHANTIER).toBe("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.");
+    expect(r.nature).toBe("chantier");
+    // La surface et la longueur ne viennent jamais d'une photo ; le format non plus.
+    expect(r.lignes).toEqual([
+      { libelle: "Couverture ardoise naturelle", quantite: null, unite: null },
+      { libelle: "Fenêtres de toit", quantite: "2", unite: "pièces" },
+      { libelle: "Chatières", quantite: "4", unite: "pièces" },
+      { libelle: "Faîtage terre cuite", quantite: null, unite: null },
+      { libelle: "Gouttière zinc", quantite: null, unite: null },
+      { libelle: "Ardoise", quantite: null, unite: null },
+    ]);
+    // La question de surface tombe : elle se pose après, par le moteur.
+    expect(r.questions.map((q) => q.texte)).toEqual(["Je ne vois qu'un pan : tu refais aussi l'arrière ?", "Tu changes aussi les gouttières ?"]);
+    expect(r.message).toMatch(/^Sur ta photo, je vois/);
+    expect(phraseDesConstats(r.lignes.slice(0, 4), ["Les deux pans"])).toBe("Couverture ardoise naturelle, 2 fenêtres de toit, 4 chatières, faîtage terre cuite, les deux pans");
+    // Rien de visible : la phrase de toujours, aucune question.
+    expect(validerAssistantIa(dit("Voici une photo."), wire({ nature: "chantier", lignes: [], questions: [{ texte: "Tu refais tout ?", choix: ["Oui", "Non"] }] }), { photo: true })).toMatchObject({ lignes: [], questions: [], message: PHRASE_PHOTO_CHANTIER });
   });
 
   it("PHOTO d'une liste ou d'un devis : rien n'est recopié ici (le document est lu à part) ; sans photo, la nature est « texte »", () => {
@@ -134,7 +155,7 @@ describe("l'assistant connecté à l'IA : ce que le code accepte du modèle", ()
   });
 
   it("la consigne tient les règles du comptoir ; la conversation part dans l'ordre", () => {
-    for (const regle of [/N'ajoute JAMAIS un article/, /N'invente JAMAIS une quantité/, /UNE SEULE question à la fois/, /FLOU, INCOMPLET ou que tu ne reconnais pas/, /Ne la devine jamais/, /Ne demande jamais une adresse/, /Chaque question porte « ligne »/, /Photo « chantier » : ne nomme AUCUN matériau/, /« liste » ou « devis » : ne recopie rien/]) expect(ASSISTANT_IA_SYSTEM).toMatch(regle);
+    for (const regle of [/N'ajoute JAMAIS un article/, /N'invente JAMAIS une quantité/, /UNE SEULE question à la fois/, /FLOU, INCOMPLET ou que tu ne reconnais pas/, /Ne la devine jamais/, /Ne demande jamais une adresse/, /Chaque question porte « ligne »/, /une photo ne mesure rien/, /« liste » ou « devis » : ne recopie rien/]) expect(ASSISTANT_IA_SYSTEM).toMatch(regle);
     expect(assistantIaDossier([{ de: "artisan", texte: "12 m de gouttière" }, { de: "assistant", texte: "Quel développé ?" }, { de: "artisan", texte: "33" }])).toBe("ARTISAN : 12 m de gouttière\nVENDEUR : Quel développé ?\nARTISAN : 33");
   });
 });

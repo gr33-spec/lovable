@@ -575,3 +575,77 @@ test("Parler à Mobiiz sur la liste : pause, reprise, arrêt, et la liste refait
   expect(labels).toMatch(/30\s?[x×]\s?20/);
   expect(labels).not.toMatch(/32\s?[x×]\s?22/);
 });
+
+/**
+ * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « la boule qui bouge, comme Gemini ou ChatGPT »). Sur la liste : la boule,
+ * Mobiiz parle, écoute ; un silence envoie la phrase ; Mobiiz répond à voix haute ; la liste est refaite.
+ */
+test("Discuter avec Mobiiz sur la liste : il parle, il écoute, un silence envoie, il répond, la liste suit", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { ditParMobiiz: string[] };
+    w.ditParMobiiz = [];
+    // La voix du téléphone, simulée : chaque phrase est notée et finit tout de suite.
+    const synthese = {
+      speak(u: { text: string; onend?: () => void }) {
+        if (u.text.trim()) w.ditParMobiiz.push(u.text);
+        setTimeout(() => u.onend?.(), 30);
+      },
+      cancel() {},
+      getVoices: () => [],
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: synthese, configurable: true });
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class {
+      text: string;
+      lang = "";
+      rate = 1;
+      volume = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(t: string) {
+        this.text = t;
+      }
+    };
+    const morceaux = ["c'est pas 32x22 c'est 30x20"];
+    let n = 0;
+    class FausseDictee {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onstart: (() => void) | null = null;
+      start() {
+        const t = morceaux[n++] ?? "";
+        setTimeout(() => this.onstart?.(), 10);
+        if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 80);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 20);
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
+  });
+  const { id, projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  await page.getByRole("button", { name: "Discuter" }).click();
+  const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await expect(conv).toBeVisible();
+  await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText("Ta liste est prête");
+  if (process.env.CAPTURE_ORBE) await page.screenshot({ path: `${process.env.CAPTURE_ORBE}-${test.info().project.name}.png` });
+  // Il écoute, entend la phrase, et après un silence l'envoie seul ; sa réponse s'affiche et se dit à voix haute.
+  await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText(/30\s?[x×]\s?20/, { timeout: 15_000 });
+  const dits = await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz);
+  expect(dits[0]).toMatch(/Ta liste est prête/);
+  expect(dits.some((t) => /30\s?[x×]\s?20/.test(t))).toBe(true);
+  await conv.getByRole("button", { name: "Fermer la conversation" }).click();
+  await expect(conv).toHaveCount(0);
+  const labels = (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | ");
+  expect(labels).toMatch(/30\s?[x×]\s?20/);
+});

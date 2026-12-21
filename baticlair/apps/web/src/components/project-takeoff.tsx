@@ -17,6 +17,7 @@ import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
 import { BoutonParlerAMobiiz, ParlerAMobiiz } from "@/components/parler-a-mobiiz";
+import { BoutonConversation, CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -98,6 +99,14 @@ export function ProjectTakeoff({
   const [assistant, setAssistant] = useState(false);
   // PARLER À MOBIIZ (Greg, 21 décembre 2026) : modifier la liste d'un devis à la voix, avec l'onde, pause et reprise.
   const [parlerOuvert, setParlerOuvert] = useState(false);
+  // LE MODE CONVERSATION (Greg, 21 décembre 2026) : ouvert pendant les questions, il reprend sur la liste.
+  // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
+  // la conversation sur un autre écran.
+  const [conversation, setConversation] = useState(() => {
+    if (typeof window === "undefined" || window.sessionStorage.getItem(CONVERSATION_OUVERTE) !== "1") return false;
+    window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+    return true;
+  });
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -488,7 +497,28 @@ export function ProjectTakeoff({
           onFermer={() => setParlerOuvert(false)}
         />
       ) : null}
-      {editable && !sent && quantitatif && !assistant ? <BoutonParlerAMobiiz onClick={() => setParlerOuvert(true)} className="mb-3 w-full" /> : null}
+      {conversation && editable && !sent && quantitatif ? (
+        <ModeConversation
+          ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi, ou touche la croix pour la voir."
+          onDire={async (texte) => (await dire(texte))?.texte ?? "C'est noté, ta liste est à jour. Autre chose ?"}
+          onFermer={() => {
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            setConversation(false);
+          }}
+        />
+      ) : null}
+      {editable && !sent && quantitatif && !assistant ? (
+        <div className="mb-3 flex gap-2">
+          <BoutonConversation
+            onClick={() => {
+              deverrouillerLaVoix();
+              setConversation(true);
+            }}
+            className="flex-1"
+          />
+          <BoutonParlerAMobiiz onClick={() => setParlerOuvert(true)} className="flex-1" />
+        </div>
+      ) : null}
       {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={dire} /> : null}
       <SupplyList
         takeoff={takeoff}

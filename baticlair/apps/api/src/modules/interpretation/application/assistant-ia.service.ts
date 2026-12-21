@@ -47,7 +47,7 @@ export interface ReponseAssistantIa {
   /** Une phrase de discussion (« tu m'entends ? ») : `message` y répond, rien à commander, aucun appel au modèle. */
   horsSujet?: boolean;
   /**
-   * Ce que montre la photo jointe : « chantier » (rien n'est calculé : la phrase `PHRASE_PHOTO_CHANTIER`), « liste » ou « devis » (à lire comme un document),
+   * Ce que montre la photo jointe : « chantier » (ce qui se voit, à confirmer, Greg, 21 décembre 2026), « liste » ou « devis » (à lire comme un document),
    * « autre » ; « texte » sans photo ; null quand le modèle n'a pas répondu (l'écran fait comme avant).
    */
   nature: NatureAssistant | null;
@@ -136,7 +136,9 @@ export class AssistantIaService {
     // Une photo de liste, de devis, ou sans rien d'utile : rien n'est recopié ici, l'écran sait quoi en faire.
     // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : une photo de toit, de chantier ou de bâtiment ne donne rien non plus (avant :
     // ses matériaux « vus sur la photo ») ; la phrase est celle du code (`PHRASE_PHOTO_CHANTIER`).
-    if (v.nature !== "texte") return fini({ ia: true, nature: v.nature, lignes: [], questions: [], message: v.message }, v.nature === "autre" ? "Rien d'utile sur cette photo." : v.nature === "chantier" ? "Une photo de chantier : je lis les devis et les notes, pas les toitures." : "C'est un document : il sera lu à part.");
+    // RÈGLE CHANGÉE (Greg, 21 décembre 2026) : une photo de toit redonne ce qui se voit (relu par `constatsDePhoto`), à confirmer.
+    if (v.nature === "chantier") return fini({ ia: true, nature: "chantier", lignes: v.lignes, questions: v.questions, message: v.message }, v.lignes.length ? `${v.lignes.length} élément${v.lignes.length > 1 ? "s" : ""} vu${v.lignes.length > 1 ? "s" : ""} sur ta photo, à confirmer.` : "Rien de lisible sur cette photo.");
+    if (v.nature !== "texte") return fini({ ia: true, nature: v.nature, lignes: [], questions: [], message: v.message }, v.nature === "autre" ? "Rien d'utile sur cette photo." : "C'est un document : il sera lu à part.");
     // Ni ligne ni question : le modèle n'a rien rendu d'utilisable ; le code relit la phrase (jamais moins bien qu'avant).
     if (v.lignes.length === 0 && v.questions.length === 0) {
       if (photo) return fini({ ia: true, nature: "autre", lignes: [], questions: [], message: v.message }, "Rien d'utile sur cette photo.");

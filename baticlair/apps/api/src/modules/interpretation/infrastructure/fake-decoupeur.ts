@@ -21,14 +21,15 @@ export class FakeDecoupeur implements Decoupeur {
       if (/chat/.test(nom)) return rendre({ nature: "autre", lignes: [], questions: [], message: "Je ne vois ni chantier ni liste sur cette photo." });
       return rendre({
         nature: "chantier",
-        message: "Je vois une couverture en ardoises et une gouttière en zinc.",
+        message: "Sur ta photo, je vois une couverture en ardoise, deux fenêtres de toit, quatre chatières et un faîtage en terre cuite.",
         lignes: [
-          { designation: "Ardoise naturelle", quantite: null, unite: null },
-          { designation: "Gouttière zinc demi-ronde", quantite: "12", unite: "m" },
-          { designation: "Ardoise naturelle 32×22", quantite: null, unite: null },
+          { designation: "Couverture ardoise naturelle", quantite: "80", unite: "m²" },
+          { designation: "Fenêtres de toit", quantite: "2", unite: "pièces" },
+          { designation: "Chatières", quantite: "4", unite: "pièces" },
+          { designation: "Faîtage terre cuite", quantite: null, unite: null },
         ],
         questions: [
-          { texte: "Tu refais toute la couverture ou une partie ?", choix: ["Toute la couverture", "Une partie"] },
+          { texte: "Je ne vois qu'un pan : tu refais aussi l'arrière ?", choix: ["Les deux pans", "Ce pan seulement"] },
           { texte: "Quelle surface de couverture, en m² ?", choix: [], ligne: 0 },
         ],
       });

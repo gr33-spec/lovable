@@ -247,7 +247,7 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await expect(page).toHaveURL(/mode=assistant$/);
   // Deux parcours reliés (Greg, 7 novembre 2026) : une conversation ; le « + » ouvre « Ajouter » (photo, document,
   // catalogue), avec l'information de l'analyse en une phrase et son détail dans une fenêtre.
-  await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
+  await page.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" }).click();
   await expect(page.getByText("Choisir un document", { exact: true })).toBeVisible();
   await expect(page.getByText("MOBIIZ prépare une première liste. Tu pourras tout vérifier et modifier.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Besoin d'un coup de main ?" })).toHaveCount(0);
@@ -1634,7 +1634,7 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   // 1. Le document par le « + » de la conversation (Greg, 7 novembre 2026).
-  await expect(page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" })).toBeVisible();
   await clean();
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
   // 2. Les questions : une discussion, une question à la fois avec ses boutons, puis « Calculer ma liste » dans le fil.
@@ -2608,9 +2608,9 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await page.evaluate(() => location.replace("/chantiers/nouveau?mode=assistant"));
   await expect(page).toHaveURL(/mode=assistant$/);
   // Deux parcours reliés (Greg, 7 novembre 2026) : une seule porte, la conversation ; le « + » ouvre « Ajouter ».
-  await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
+  await page.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" }).click();
   const feuille = page.getByRole("dialog", { name: "Ajouter" });
-  for (const o of ["Photo de ton devis ou de tes notes", "Choisir un document"]) await expect(feuille.getByText(o, { exact: true })).toBeVisible();
+  for (const o of ["Photo de ton toit, de ton devis ou de tes notes", "Choisir un document"]) await expect(feuille.getByText(o, { exact: true })).toBeVisible();
   // Le catalogue n'est pas dans les pièces jointes de l'assistant (Greg, 13 novembre 2026) : il reste dans « Je saisis ma liste ».
   await expect(feuille.getByText("Parcourir le catalogue")).toHaveCount(0);
   await feuille.getByRole("button", { name: "Fermer" }).click();
@@ -2805,7 +2805,7 @@ test("« Ma liste de matériaux » sur téléphone : rien sous la barre du bas, 
   await apiJson(page, "POST", "/v1/me/guide/vu");
   await page.goto("/chantiers/nouveau?mode=assistant");
   // Deux parcours reliés (Greg, 7 novembre 2026) : la conversation prend tout l'écran ; sa barre reste dans l'écran.
-  const plus = page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" });
+  const plus = page.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" });
   const p = (await plus.boundingBox())!;
   expect(p.y + p.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   // La saisie à la main (le catalogue) : son bouton du bas reste entier, lui aussi.
@@ -3613,6 +3613,55 @@ test("Parler à Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026
   await expect(discussion.getByText(/tu commandes les pièces façonnées/)).toBeVisible();
 });
 
+test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : la question dite à voix haute, la réponse comprise, la suite dite", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { ditParMobiiz: string[] };
+    w.ditParMobiiz = [];
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        speak(u: { text: string; onend?: () => void }) {
+          if (u.text.trim()) w.ditParMobiiz.push(u.text);
+          setTimeout(() => u.onend?.(), 30);
+        },
+        cancel() {},
+        getVoices: () => [],
+      },
+      configurable: true,
+    });
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class {
+      text: string;
+      lang = "";
+      rate = 1;
+      volume = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(t: string) {
+        this.text = t;
+      }
+    };
+  });
+  await fausseDicteeContinue(page, ["j'achète tout fait"]);
+  await signUp(page);
+  await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+  const questions = zoneDesQuestions(page);
+  await expect(questions).toBeVisible({ timeout: 60_000 });
+  await passerLesSuggestions(page);
+  await passerLaCarteDesHabitudes(page);
+  const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  await discussion.getByRole("button", { name: "Discuter" }).click();
+  const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await expect(conv).toBeVisible();
+  // La première chose dite : la question en cours, avec ses choix.
+  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz))[0] ?? "").toMatch(/^On y va\. .+\?/);
+  // « j'achète tout fait » : compris comme au clavier, et Mobiiz le dit.
+  await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText(/Noté : Je commande façonné/, { timeout: 15_000 });
+  await conv.getByRole("button", { name: "Fermer la conversation" }).click();
+  await expect(conv).toHaveCount(0);
+  await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
+});
+
 test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {
   await fausseDicteeContinue(page, ["il me faut 12 m de gouttière zinc", "et 2 descentes de 3 m"], true);
   await signUp(page);
@@ -4144,7 +4193,7 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
  * RÈGLE DES RETOURS (Greg, 8 décembre 2026 : « partir de l'accueil vers « photo », revenir, et ne pas retomber au bon
  * endroit ») : la feuille se ferme d'abord, puis « Retour » ramène à l'accueil (avant : à l'écran « Nouveau quantitatif »).
  */
-test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille → Retour : de nouveau sur l'accueil", async ({ page }) => {
+test("accueil → « Photo de ton toit, de ton devis ou de tes notes » → fermer la feuille → Retour : de nouveau sur l'accueil", async ({ page }) => {
   await signUp(page);
   await page.goto("/");
   // Sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : on part du « + », même règle.
@@ -4159,7 +4208,7 @@ test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille
     await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
     return;
   }
-  await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
+  await page.getByRole("link", { name: "Photo de ton toit, de ton devis ou de tes notes" }).click();
   await expect(page).toHaveURL(/entree=photo/);
   await page.getByRole("button", { name: "Fermer", exact: true }).click();
   await expect(page.getByRole("button", { name: "Fermer", exact: true })).toHaveCount(0);
@@ -4209,7 +4258,7 @@ test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigate
     await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
     return;
   }
-  await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
+  await page.getByRole("link", { name: "Photo de ton toit, de ton devis ou de tes notes" }).click();
   const fermer = page.getByRole("button", { name: "Fermer", exact: true });
   await expect(fermer).toBeVisible();
   await page.waitForTimeout(300);

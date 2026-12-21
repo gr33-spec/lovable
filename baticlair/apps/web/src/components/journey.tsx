@@ -8,6 +8,7 @@ import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { BoutonParlerAMobiiz, ParlerAMobiiz } from "@/components/parler-a-mobiiz";
+import { BoutonConversation, CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -817,6 +818,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   };
 
   const [parlerOuvert, setParlerOuvert] = useState(false);
+  // LE MODE CONVERSATION (Greg, 21 décembre 2026) : Mobiiz pose ses questions à voix haute, l'artisan répond, Mobiiz enchaîne.
+  // Ce qui est dit suit le chemin d'un message écrit (`envoyer`) ; la réponse dite est ce que le fil vient d'écrire, puis la
+  // question suivante. Il reste ouvert jusqu'à la liste (`sessionStorage`), qui reprend la conversation.
+  const [conversation, setConversation] = useState(() => typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1");
+  const messagesVus = useRef(messages);
+  const questionVue = useRef(courante);
+  useEffect(() => {
+    messagesVus.current = messages;
+    questionVue.current = courante;
+  });
+  const questionParlee = (q: typeof courante) => (q ? [q.simple.texte, q.simple.options.length ? `${q.simple.options.map((o) => o.label).slice(0, 4).join(", ou ")}.` : ""].filter(Boolean).join(" ") : "");
   /** Une phrase (ou un bouton de doute) qui part à la fiche chantier ; la phrase de Mobiiz revient, avec ses boutons. */
   const parler = async (texte: string) => {
     if (!onDire) return;
@@ -1281,6 +1293,26 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             </>
           )}
         </section>
+        {conversation ? (
+          <ModeConversation
+            ouverture={courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
+            onDire={async (texte) => {
+              const avant = messagesVus.current.length;
+              const avantQuestion = questionVue.current?.key ?? null;
+              await envoyer(texte);
+              // Le fil s'écrit au rendu suivant : on le relit juste après.
+              await new Promise((ok) => window.setTimeout(ok, 120));
+              const dit = messagesVus.current.slice(avant).filter((m) => m.de === "mobiiz").map((m) => m.texte);
+              const q = questionVue.current;
+              if (!q && !dit.length) return "C'est bon, j'ai tout. Je calcule ta liste.";
+              return [...dit, q && (q.key !== avantQuestion || !dit.length) ? questionParlee(q) : ""].filter(Boolean).join(" ") || "C'est noté.";
+            }}
+            onFermer={() => {
+              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+              setConversation(false);
+            }}
+          />
+        ) : null}
         {parlerOuvert ? (
           <ParlerAMobiiz
             onEnvoyer={(texte) => {
@@ -1313,7 +1345,19 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                 ) : null}
                 {/* PARLER À MOBIIZ (Greg, 21 décembre 2026) : corriger le devis à la voix, en pleine discussion ; la phrase part à la
                     fiche chantier et sa réponse arrive dans le fil, la question en cours reste. */}
-                {onDire && !dictee.ecoute ? <BoutonParlerAMobiiz onClick={() => setParlerOuvert(true)} className="mb-2 w-full" /> : null}
+                {onDire && !dictee.ecoute ? (
+                  <div className="mb-2 flex gap-2">
+                    <BoutonConversation
+                      onClick={() => {
+                        deverrouillerLaVoix();
+                        window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
+                        setConversation(true);
+                      }}
+                      className="flex-1"
+                    />
+                    <BoutonParlerAMobiiz onClick={() => setParlerOuvert(true)} className="flex-1" />
+                  </div>
+                ) : null}
               </>
             }
             onDicter={() => {

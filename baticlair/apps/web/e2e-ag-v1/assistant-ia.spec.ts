@@ -64,24 +64,30 @@ test("la phrase dictée de la capture : une surface à calculer, elle passe par 
   await expect(page.getByText("52 m²")).toHaveCount(0);
 });
 
-test("une photo de toit (Greg, 7 décembre 2026, « éviter le malentendu ») : la phrase de Mobiiz, aucune ligne, puis la saisie à la voix ou au clavier", async ({ page }) => {
+test("une photo de toit (Greg, 21 décembre 2026 ; avant, le 7 décembre : rien) : ce qui se voit, à cocher, la surface demandée, puis les questions du moteur", async ({ page }) => {
   await inscrire(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   const chat = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   await pret(page);
-  // Le double de test nomme des ardoises, une gouttière et 12 m : rien de tout cela ne doit apparaître.
+  // Le double de test voit une couverture d'ardoise, 2 fenêtres de toit, 4 chatières et un faîtage terre cuite ; il donne
+  // aussi 80 m², qui ne doit jamais passer (une photo ne mesure rien).
   await page.getByLabel("Choisir une photo").setInputFiles(path.join(__dirname, "fixtures", "toiture.jpg"));
-  await expect(chat.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
-  await expect(chat.getByRole("region", { name: "J'ai compris" })).toHaveCount(0);
-  await expect(chat.getByText(/Ardoise naturelle|Gouttière|Vu sur ta photo/)).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: /Analyser/ })).toHaveCount(0);
-  // La saisie s'ouvre d'elle-même : la voix, ou « Écrire plutôt ».
-  const voix = chat.getByRole("region", { name: "À la voix" });
-  await expect(voix.getByRole("button", { name: "Parler" })).toBeVisible();
-  await voix.getByRole("button", { name: "Écrire plutôt" }).click();
-  await chat.getByRole("textbox", { name: "Ton message" }).fill("Couverture ardoise 32 22 de 85 m², pente 45°");
-  await chat.getByRole("button", { name: "Envoyer le message" }).click();
-  // Le toit décrit : un quantitatif calculé par le moteur.
+  await expect(chat.getByText(/^Sur ta photo, je vois/)).toBeVisible();
+  const vu = chat.getByRole("region", { name: "Vu sur ta photo" });
+  for (const t of ["Couverture ardoise naturelle", "Fenêtres de toit", "Chatières", "Faîtage terre cuite"]) await expect(vu.getByText(t, { exact: true })).toBeVisible();
+  await expect(vu.getByLabel("Nombre : Fenêtres de toit")).toHaveText("2");
+  await expect(vu.getByRole("list")).not.toContainText("80");
+  // Une fenêtre de plus que ce que la photo montre ; la question de ce qui ne se voit pas ; la surface, dite.
+  await vu.getByRole("button", { name: "Une de plus : Fenêtres de toit" }).click();
+  await expect(vu.getByLabel("Nombre : Fenêtres de toit")).toHaveText("3");
+  const suite = vu.getByRole("button", { name: "C'est bon, on continue" });
+  await expect(suite).toBeDisabled();
+  await vu.getByRole("group", { name: "Je ne vois qu'un pan : tu refais aussi l'arrière ?" }).getByRole("button", { name: "Les deux pans" }).click();
+  await vu.getByRole("group", { name: "Surface du toit à refaire ?" }).getByRole("button", { name: "Autre" }).click();
+  await vu.getByLabel("Surface du toit, en m²").fill("12 par 7");
+  await suite.click();
+  // La phrase part au moteur, qui ouvre le quantitatif et pose ses questions.
+  await expect(chat.getByText(/^84 m² de couverture ardoise naturelle, 3 fenêtres de toit, 4 chatières, faîtage terre cuite, les deux pans$/)).toBeVisible();
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 60_000 });
 });
 
@@ -107,7 +113,7 @@ test("« Ardoise 5 et fruitier » : une question avant d'ajouter, une à la fois
   await pret(page);
   // Comme dans Claude ou ChatGPT : aucun gros bouton dans le fil, tout est dans la barre du bas.
   await expect(chat.getByRole("group", { name: "Donne à Mobiiz ce que tu as" })).toHaveCount(0);
-  await expect(chat.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" })).toBeVisible();
   await expect(chat.getByRole("button", { name: "Dicter" })).toBeVisible();
   await expect(chat.getByText(/Analyses disponibles/)).toHaveCount(0);
   const dossier = process.env.CAPTURES_ASSISTANT;
