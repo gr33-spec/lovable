@@ -195,6 +195,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    * phrase ici, comme avant.
    */
   const texteDejaDit = useRef(new Set<string>());
+  const echecDuMoteur = useRef<string | null>(null);
   const conversation = useRef<{ echanges: { de: "artisan" | "assistant"; texte: string }[]; carte: number | null }>({ echanges: [], carte: null });
 
   /**
@@ -205,6 +206,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    */
   async function versLeMoteur(texte: string, dejaAuPropre?: boolean, parLIa?: boolean): Promise<boolean> {
     if (surAjout) return false;
+    echecDuMoteur.current = null;
     const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
     // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : sans IA, rien n'est commencé : « Je saisis ma liste » s'ouvre, avec la phrase.
     if (propre && "iaIndisponible" in propre && propre.iaIndisponible) {
@@ -224,12 +226,19 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     const changer = (texte: string) => setElements((xs) => xs.map((x) => (x.id === id && x.de === "mobiiz" ? { ...x, texte } : x)));
     const minuteurs = [setTimeout(() => changer("Je calcule ta liste…"), 1500), setTimeout(() => changer("J'analyse ton chantier, encore un instant…"), 5000)];
     try {
-      const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: { dictee: propre.texte, ...(parLIa ? { propre: true } : {}) }, idempotencyKey: newActionKey() });
+      // JAMAIS « RIEN N'EST CRÉÉ » QUAND LA LISTE EXISTE (Greg, 21 décembre 2026 : « j'ai eu une erreur, et finalement il y
+      // avait un quantitatif créé »). La lecture et le calcul sont longs : le réseau du téléphone peut couper avant la réponse
+      // alors que le serveur a fini. On redemande avec LA MÊME clé : le serveur rend la liste déjà créée (ou dit qu'il y
+      // travaille encore), jamais une seconde liste. Seule une vraie erreur s'affiche.
+      const cle = newActionKey();
+      const corps = { dictee: propre.texte, ...(parLIa ? { propre: true } : {}) };
+      const q = await creerAvecLaMemeCle(() => api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: corps, idempotencyKey: cle }));
       changer("C'est prêt, j'ouvre ta liste.");
       router.push(versListe(q.projetId));
       return true;
     } catch (e) {
       setElements((xs) => xs.flatMap((x) => (x.id === id ? [] : [x])));
+      echecDuMoteur.current = messageErreur(e);
       if (e instanceof ApiError && e.reason === "ia_indisponible") router.push(saisieSansIa(/analyses/.test(e.phrase ?? "") ? "compte" : /minuit/.test(e.phrase ?? "") ? "budget" : "panne"));
       else ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true, parLIa) });
       return true;
@@ -505,7 +514,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             // La conversation continue sur les questions, puis sur la liste.
             window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
             const parti = await versLeMoteur(texte);
-            if (parti) return "Je prépare ton chantier, un instant.";
+            // Une vraie erreur se DIT (avant : « Je prépare ton chantier » même quand rien n'était créé).
+            if (parti && echecDuMoteur.current) {
+              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+              return `Ça n'a pas marché : ${echecDuMoteur.current} Redis-moi ton chantier quand tu veux.`;
+            }
+            if (parti) return "C'est prêt, j'ouvre ta liste.";
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
             // « Tu m'entends ? », « bonjour » : la réponse du code, sans IA, puis on revient au chantier.
             const hors = reponseHorsSujet(texte, { prenom });
@@ -1281,4 +1295,19 @@ function CarteVuSurLaPhoto({ lignes, questions, envoye, occupe, onChanger, onCon
       )}
     </section>
   );
+}
+
+/**
+ * Une création longue (dictée lue puis calculée) : une coupure ou un « encore en cours » ne vaut pas un échec. On redemande
+ * avec la même clé (le serveur rend ce qu'il a créé, jamais un doublon), toutes les 3 s pendant 2 minutes au plus.
+ */
+export async function creerAvecLaMemeCle<T>(appel: () => Promise<T>, attente = 3000, essais = 40): Promise<T> {
+  for (let n = 0; ; n++) {
+    try {
+      return await appel();
+    } catch (e) {
+      if (!(e instanceof ApiError) || !e.retryable || n >= essais) throw e;
+      await new Promise((ok) => setTimeout(ok, attente));
+    }
+  }
 }

@@ -102,11 +102,7 @@ export function ProjectTakeoff({
   // LE MODE CONVERSATION (Greg, 21 décembre 2026) : ouvert pendant les questions, il reprend sur la liste.
   // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
   // la conversation sur un autre écran.
-  const [conversation, setConversation] = useState(() => {
-    if (typeof window === "undefined" || window.sessionStorage.getItem(CONVERSATION_OUVERTE) !== "1") return false;
-    window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-    return true;
-  });
+  const [conversation, setConversation] = useState(false);
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -348,6 +344,10 @@ export function ProjectTakeoff({
   const draft = takeoff.status === "draft";
   const units = takeoff.logements ?? null;
   const editable = !archived;
+  // LE MODE CONVERSATION SUIT JUSQU'À LA LISTE (Greg, 21 décembre 2026 : « le truc s'est arrêté tout seul ») : le drapeau
+  // posé par la dictée ou les questions est lu ICI, quand la liste s'affiche (avant : lu dès l'ouverture du chantier, il
+  // était effacé avant les questions, qui perdaient la conversation). La conversation l'efface en s'ouvrant.
+  if (!conversation && editable && !sent && quantitatif && typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1") setConversation(true);
   // Toutes les actions passent par la porte : réponses, corrections, validation.
   const qid = encodeURIComponent(quantitatif!.id);
   const call = (path: "reponses" | "corrections" | "validation", body?: unknown) =>

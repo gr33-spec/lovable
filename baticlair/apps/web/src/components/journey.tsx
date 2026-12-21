@@ -822,6 +822,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // Ce qui est dit suit le chemin d'un message écrit (`envoyer`) ; la réponse dite est ce que le fil vient d'écrire, puis la
   // question suivante. Il reste ouvert jusqu'à la liste (`sessionStorage`), qui reprend la conversation.
   const [conversation, setConversation] = useState(() => typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1");
+  // Les questions finies (la liste arrive), une conversation encore ouverte continue sur la liste : le drapeau est reposé.
+  const conversationOuverte = useRef(conversation);
+  useEffect(() => {
+    conversationOuverte.current = conversation;
+  });
+  useEffect(
+    () => () => {
+      if (conversationOuverte.current) window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
+    },
+    [],
+  );
   const messagesVus = useRef(messages);
   const questionVue = useRef(courante);
   useEffect(() => {

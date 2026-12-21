@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, X } from "lucide-react";
+import { Keyboard, Pause, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDictee } from "@/lib/dictee";
 import { figerLaPage } from "@/lib/figer-page";
@@ -76,6 +76,18 @@ export const SILENCE_C_EST_TOUT_MS = 3000;
 type Etat = "parle" | "ecoute" | "pause" | "reflechit";
 
 /**
+ * UNE SEULE CONVERSATION À LA FOIS (Greg, 21 décembre 2026 : « le truc s'est arrêté tout seul », puis « J'ai fini » grisé
+ * alors qu'il avait parlé). Cause : la conversation des questions et celle de la liste pouvaient être ouvertes ensemble ;
+ * chacune coupait le micro et la voix de l'autre (Safari n'a qu'une écoute). La dernière ouverte prend la main, l'autre se
+ * ferme d'elle-même.
+ */
+let proprietaire = 0;
+let numero = 0;
+const ecouteurs = new Set<() => void>();
+/** Le micro coupé repart tout seul, au plus ce nombre de fois d'affilée ; ensuite « Reprendre » ou « Écrire ». */
+export const RELANCES_DU_MICRO = 3;
+
+/**
  * `attente` : « silence » (une réponse courte à une question : un silence de 2,5 s l'envoie) ou « fin-dite » (une
  * description de chantier ou une correction : JAMAIS coupée par un silence ; Greg, 21 décembre 2026 : « une fois qu'il y a
  * une coupure de quelques secondes, l'IA peut demander : c'est tout ? »). Après 3 s de silence, Mobiiz demande
@@ -94,9 +106,15 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
   const energie = useRef(0);
   const ferme = useRef(false);
   const envoi = useRef(false);
+  const relances = useRef(0);
+  const [coupe, setCoupe] = useState(false);
+  const [ecrire, setEcrire] = useState(false);
+  const [ecrit, setEcrit] = useState("");
+  const [rienEntendu, setRienEntendu] = useState(false);
   const dictee = useDictee(
     useCallback((t: string) => {
       dit.current = t;
+      relances.current = 0;
       dernierMot.current = Date.now();
       energie.current = 1;
       setEntendu([debut.current, demande.current ? laSuite(t) : t].filter(Boolean).join(" "));
@@ -105,8 +123,33 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
   );
   useEffect(() => figerLaPage(), []);
 
+  // La dernière conversation ouverte prend la main ; une autre encore ouverte se ferme (micro et voix rendus).
+  const fermerRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    numero += 1;
+    const moi = numero;
+    // Le drapeau qui fait suivre la conversation d'un écran à l'autre a servi : il est effacé (il ne rouvre rien ailleurs).
+    try {
+      window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+    } catch {
+      // stockage indisponible
+    }
+    proprietaire = moi;
+    ecouteurs.forEach((f) => f());
+    const surChangement = () => {
+      if (proprietaire !== moi && !ferme.current) fermerRef.current();
+    };
+    ecouteurs.add(surChangement);
+    return () => {
+      ecouteurs.delete(surChangement);
+      if (proprietaire === moi) proprietaire = 0;
+    };
+  }, []);
+
   const ecouter = useCallback(() => {
     if (ferme.current) return;
+    relances.current = 0;
+    setCoupe(false);
     dit.current = "";
     setEntendu(debut.current);
     dernierMot.current = 0;
@@ -153,11 +196,15 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
     parler(ouverture);
   }, [ouverture, parler]);
 
-  const envoyer = useCallback(async () => {
+  const envoyer = useCallback(async (tape?: string) => {
     if (envoi.current) return;
     const maintenant = (finDite(dit.current) ?? dit.current).trim();
-    const texte = [debut.current, demande.current ? (cEstTout(maintenant) ? "" : laSuite(maintenant)) : maintenant].filter(Boolean).join(" ").trim();
+    const texte = [debut.current, demande.current ? (cEstTout(maintenant) ? "" : laSuite(maintenant)) : maintenant, tape?.trim() ?? ""].filter(Boolean).join(" ").trim();
     if (!texte) return;
+    setEcrire(false);
+    setEcrit("");
+    setCoupe(false);
+    setRienEntendu(false);
     debut.current = "";
     demande.current = false;
     envoi.current = true;
@@ -207,12 +254,35 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
     return () => window.clearInterval(t);
   }, [etat, envoyer, attente, dictee, parler]);
 
+  // LE MICRO QUI SE COUPE REPART TOUT SEUL (Greg, 21 décembre 2026 : « le truc s'est arrêté tout seul, il y a eu une
+  // erreur »). Safari arrête parfois l'écoute (erreur, coupure, micro pas démarré) : tant que Mobiiz écoute, elle repart
+  // en gardant ce qui a été dit, jusqu'à trois fois d'affilée ; ensuite, la pause, « Reprendre » ou « Écrire ».
+  const ecouteEnCours = dictee.ecoute;
+  const reprendreLEcoute = dictee.reprendre;
+  useEffect(() => {
+    if (etat !== "ecoute" || ecouteEnCours) return;
+    const t = window.setTimeout(() => {
+      if (ferme.current || envoi.current) return;
+      if (relances.current >= RELANCES_DU_MICRO) {
+        setCoupe(true);
+        setEtat("pause");
+        return;
+      }
+      relances.current += 1;
+      reprendreLEcoute();
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [etat, ecouteEnCours, reprendreLEcoute]);
+
   const fermer = () => {
     ferme.current = true;
     dictee.annuler();
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     onFermer();
   };
+  useEffect(() => {
+    fermerRef.current = fermer;
+  });
   useEffect(
     () => () => {
       if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -221,11 +291,15 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
   );
 
   const pause = () => {
+    setCoupe(false);
     dictee.arreter();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setEtat("pause");
   };
   const reprendre = () => {
+    relances.current = 0;
+    setCoupe(false);
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     // La reprise garde ce qui a été dit avant la pause ; rien de dit encore : une écoute neuve.
     if (!dit.current.trim()) return ecouter();
     setEtat("ecoute");
@@ -273,10 +347,53 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
         {attente === "fin-dite" && etat === "ecoute" ? (
           <p className="text-center text-[15px] text-white/60">Prends ton temps : je ne te coupe pas. Quand tu as fini, dis « c&apos;est tout » ou touche « J&apos;ai fini ».</p>
         ) : null}
-        {dictee.probleme ? (
+        {rienEntendu && ecrire ? (
+          <p role="alert" className="text-center text-[15px] font-semibold text-[#FF8A6B]">
+            Je n&apos;ai rien entendu. Écris-le ici, ou touche « Reprendre » pour parler.
+          </p>
+        ) : coupe ? (
+          <p role="alert" className="text-center text-[15px] font-semibold text-[#FF8A6B]">
+            Le micro s&apos;est coupé. Rien n&apos;est perdu : touche « Reprendre », ou « Écrire ».
+          </p>
+        ) : etat === "ecoute" && dictee.probleme && !dictee.ecoute ? (
           <p role="alert" className="text-center text-[14px] font-semibold text-[#FF8A6B]">
             {dictee.probleme}
           </p>
+        ) : null}
+        {ecrire ? (
+          <form
+            className="flex w-full items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void envoyer(ecrit);
+            }}
+          >
+            <textarea
+              autoFocus
+              value={ecrit}
+              onChange={(e) => setEcrit(e.target.value)}
+              rows={2}
+              aria-label="Écris à Mobiiz"
+              placeholder="Écris ici…"
+              className="min-h-12 flex-1 resize-none rounded-2xl px-4 py-3 text-[17px] text-[#111111]"
+              style={{ backgroundColor: "#FFFFFF" }}
+            />
+            <button type="submit" disabled={!ecrit.trim() || etat === "reflechit"} className="pressable min-h-12 rounded-full bg-[#FED206] px-5 text-[16px] font-extrabold text-[#111111] disabled:opacity-40">
+              Envoyer
+            </button>
+          </form>
+        ) : etat !== "reflechit" ? (
+          <button
+            type="button"
+            onClick={() => {
+              pause();
+              setEcrire(true);
+            }}
+            className="pressable flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-bold"
+            style={{ backgroundColor: "rgba(255,255,255,0.12)", color: "#FFFFFF" }}
+          >
+            <Keyboard size={18} aria-hidden="true" /> Écrire plutôt
+          </button>
         ) : null}
       </div>
       <div className="flex w-full max-w-xl items-center gap-3 px-4 pb-[max(env(safe-area-inset-bottom),16px)]">
@@ -289,7 +406,17 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
             <Pause size={18} fill="currentColor" aria-hidden="true" /> Pause
           </button>
         )}
-        <button type="button" disabled={!entendu.trim() || etat === "reflechit"} onClick={() => void envoyer()} className="pressable min-h-14 flex-1 rounded-full bg-[#FED206] text-[17px] font-extrabold text-[#111111] disabled:opacity-40">
+        <button
+          type="button"
+          disabled={etat === "reflechit"}
+          onClick={() => {
+            // « J'ai fini » marche toujours (Greg, 21 décembre 2026 : « je ne pouvais pas cliquer sur terminer ») : ce qui a
+            // été entendu part ; rien d'entendu (micro muet), la case « Écrire » s'ouvre, rien n'est perdu.
+            if ([debut.current, dit.current].join(" ").trim()) return void envoyer();
+            pause();
+            setRienEntendu(true);
+            setEcrire(true);
+          }} className="pressable min-h-14 flex-1 rounded-full bg-[#FED206] text-[17px] font-extrabold text-[#111111] disabled:opacity-40">
           J&apos;ai fini
         </button>
       </div>

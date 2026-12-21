@@ -538,6 +538,14 @@ test("Parler à Mobiiz sur la liste : pause, reprise, arrêt, et la liste refait
       start() {
         const t = morceaux[n++] ?? "";
         setTimeout(() => this.onstart?.(), 10);
+        // « !network » : Safari coupe l'écoute sur une erreur (rien d'entendu), comme sur l'iPhone de Greg.
+        if (t.startsWith("!")) {
+          setTimeout(() => {
+            this.onerror?.({ error: t.slice(1) });
+            this.onend?.();
+          }, 60);
+          return;
+        }
         if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 60);
       }
       stop() {
@@ -615,6 +623,14 @@ async function voixSimulee(page: Page, morceaux: string[]) {
       start() {
         const t = morceaux[n++] ?? "";
         setTimeout(() => this.onstart?.(), 10);
+        // « !network » : Safari coupe l'écoute sur une erreur (rien d'entendu), comme sur l'iPhone de Greg.
+        if (t.startsWith("!")) {
+          setTimeout(() => {
+            this.onerror?.({ error: t.slice(1) });
+            this.onend?.();
+          }, 60);
+          return;
+        }
         if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 80);
       }
       stop() {
@@ -680,4 +696,64 @@ test("Discuter pour un nouveau quantitatif : un silence ne coupe jamais, « C'es
   expect(envois[0]).toBe("80 m² d'ardoise 32x22 et 12 m de gouttière zinc à Paimpol");
   const dits = await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz);
   expect(dits.filter((t) => t === "C'est tout ?")).toHaveLength(2);
+});
+
+test("Discuter : le micro coupé par Safari repart tout seul, rien n'est perdu (Greg, 21 décembre 2026)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await voixSimulee(page, ["!network", "80 m² d'ardoise 32x22 à Paimpol", "!network", "oui c'est tout"]);
+  await compteEtListe(page);
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  const envois: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/v1/quantitatifs/dictee/au-propre")) envois.push(String((r.postDataJSON() as { texte?: string })?.texte ?? ""));
+  });
+  await page.getByRole("button", { name: "Discuter" }).click();
+  const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await expect(conv.getByText("80 m² d'ardoise 32x22 à Paimpol")).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
+  expect(envois).toEqual(["80 m² d'ardoise 32x22 à Paimpol"]);
+  // La conversation ne s'arrête pas toute seule : elle continue sur l'écran suivant (questions ou liste), une seule fois.
+  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(1, { timeout: 30_000 });
+});
+
+test("Discuter : rien d'entendu, « J'ai fini » marche quand même et ouvre « Écrire » ; le texte écrit part", async ({ page }) => {
+  test.setTimeout(120_000);
+  await voixSimulee(page, ["!network", "!network", "!network", "!network", "!network"]);
+  await compteEtListe(page);
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  await page.getByRole("button", { name: "Discuter" }).click();
+  const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  // Après trois relances, la pause et une phrase claire : jamais un écran mort.
+  await expect(conv.getByText("Le micro s'est coupé", { exact: false })).toBeVisible({ timeout: 20_000 });
+  const fini = conv.getByRole("button", { name: "J'ai fini" });
+  await expect(fini).toBeEnabled();
+  await fini.click();
+  await expect(conv.getByText("Je n'ai rien entendu", { exact: false })).toBeVisible();
+  await conv.getByLabel("Écris à Mobiiz").fill("80 m² d'ardoise 32x22 à Paimpol");
+  await conv.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
+});
+
+test("Discuter : le réseau coupe pendant la création, la liste créée s'ouvre quand même (même clé, jamais « Rien n'est créé »)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await voixSimulee(page, ["80 m² d'ardoise 32x22 à Paimpol", "oui c'est tout"]);
+  await compteEtListe(page);
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  // Le premier envoi part au serveur, mais la réponse ne revient jamais au téléphone (réseau coupé).
+  let coupe = true;
+  const cles: string[] = [];
+  await page.route("**/v1/quantitatifs?ecran=1", async (route) => {
+    cles.push(route.request().headers()["idempotency-key"] ?? "");
+    if (coupe) {
+      coupe = false;
+      await route.fetch().catch(() => undefined);
+      return route.abort("failed");
+    }
+    return route.continue();
+  });
+  await page.getByRole("button", { name: "Discuter" }).click();
+  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 60_000 });
+  expect(cles.length).toBeGreaterThanOrEqual(2);
+  expect(new Set(cles).size).toBe(1);
+  await expect(page.getByText("Rien n'est créé", { exact: false })).toHaveCount(0);
 });
