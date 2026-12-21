@@ -195,7 +195,7 @@ test("un plombier s'inscrit : la phrase, la liste d'attente d'office, et un accu
   await expect(page.getByRole("link", { name: /Je saisis ma liste/ })).toBeVisible();
   await expect(page.getByRole("note", { name: "Devis, photo ou voix : bientôt" })).toContainText("Ton métier arrive bientôt");
   await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /À la voix/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Photo ou voix/ })).toHaveCount(0);
   // Une adresse directe vers l'assistant : la même phrase, et la saisie à la main à la place.
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
   await expect(page.getByRole("heading", { name: "Ton métier arrive bientôt" })).toBeVisible();

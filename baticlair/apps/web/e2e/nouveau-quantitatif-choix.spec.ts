@@ -81,17 +81,17 @@ async function masquesEnBas(page: Page, racine = "main"): Promise<string[]> {
   }, racine);
 }
 
-test("trois choix (Déposer mon devis, À la voix, Je saisis ma liste), le fichier part à l'analyse sans écran entre deux, et rien du quantitatif n'est caché par la barre du bas ni le ＋ au format Safari iPhone", async ({ page }) => {
+test("trois choix (Déposer mon devis, Photo ou voix, Je saisis ma liste), le fichier part à l'analyse sans écran entre deux, et rien du quantitatif n'est caché par la barre du bas ni le ＋ au format Safari iPhone", async ({ page }) => {
   test.setTimeout(180_000);
   await inscrire(page);
   await page.goto("/chantiers/nouveau");
   await expect(page.getByRole("heading", { name: "Nouveau quantitatif", level: 1 })).toBeVisible();
   const main = page.locator("main");
   // L'ordre et les mots de Greg.
-  const titres = await main.locator("a, label").filter({ hasText: /^(Déposer mon devis|À la voix|Je saisis ma liste)/ }).allInnerTexts();
-  expect(titres.map((t) => t.split("\n")[0])).toEqual(["Déposer mon devis", "À la voix", "Je saisis ma liste"]);
+  const titres = await main.locator("a, label").filter({ hasText: /^(Déposer mon devis|Photo ou voix|Je saisis ma liste)/ }).allInnerTexts();
+  expect(titres.map((t) => t.split("\n")[0])).toEqual(["Déposer mon devis", "Photo ou voix", "Je saisis ma liste"]);
   await expect(main.getByText("PDF ou photo de ton devis.")).toBeVisible();
-  await expect(main.getByText("Je décris mon chantier en parlant.")).toBeVisible();
+  await expect(main.getByText("Une photo de ton chantier, ou tu le décris en parlant.")).toBeVisible();
   await expect(main.getByText("Je choisis mes matériaux moi-même.")).toBeVisible();
   // Ancien supprimé.
   await expect(main.getByText("Mobiiz m'aide")).toHaveCount(0);
@@ -116,6 +116,16 @@ test("trois choix (Déposer mon devis, À la voix, Je saisis ma liste), le fichi
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
   await expect(page.locator("main")).toBeVisible();
   expect(await masquesEnBas(page)).toEqual([]);
+  // GALERIE (Greg, 21 décembre 2026) : « Prendre une photo » ouvre l'appareil, « Ma galerie » les photos déjà prises.
+  const voix = page.getByRole("region", { name: "À la voix" });
+  const appareil = await voix.getByText("Prendre une photo").evaluate((l) => (document.getElementById((l.closest("label") as HTMLLabelElement).htmlFor) as HTMLInputElement).getAttribute("capture"));
+  expect(appareil).toBe("environment");
+  const galerie = await voix.getByText("Ma galerie").evaluate((l) => {
+    const champ = document.getElementById((l.closest("label") as HTMLLabelElement).htmlFor) as HTMLInputElement;
+    return { capture: champ.getAttribute("capture"), accept: champ.accept };
+  });
+  expect(galerie.capture).toBeNull();
+  expect(galerie.accept).toContain("image/");
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { reference: "Le Goff", adresse: "3 rue du Port, 22500 Paimpol", lignes: Array.from({ length: 8 }, (_, i) => ({ libelle: `Chatière de ventilation ${i + 1}`, quantite: "4", unite: "u" })) });
   expect(q.status).toBe(201);
   let courant = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.body.id}`)).body;

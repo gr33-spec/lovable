@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ChevronRight, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
+import { Camera, ChevronRight, Images, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
 import { prenomAffiche } from "@/lib/prenom";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
@@ -623,6 +623,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             }}
             onEcrire={() => setALaVoix(false)}
             photoId={ids.photo}
+            galerieId={ids.galerie}
             onDiscuter={
               surAjout || liste
                 ? undefined
@@ -693,7 +694,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
 const LIEN_SAISIE_A_LA_MAIN = "/chantiers/nouveau?mode=manuel";
 const saisieSansIa = (cause: unknown) => `${LIEN_SAISIE_A_LA_MAIN}${typeof cause === "string" && /^(compte|budget|panne)$/.test(cause) ? `&ia=${cause}` : ""}`;
 
-function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false, photoId, onDiscuter }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean; /** PHOTO DU TOIT (Greg, 21 décembre 2026) : le champ photo de la page, ouvert d'ici. */ photoId?: string; /** Le mode conversation (Greg, 21 décembre 2026). */ onDiscuter?: () => void }) {
+function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false, photoId, galerieId, onDiscuter }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean; /** PHOTO DU TOIT (Greg, 21 décembre 2026) : le champ photo de la page, ouvert d'ici. */ photoId?: string; /** Le champ « galerie » de la page (photos déjà prises). */ galerieId?: string; /** Le mode conversation (Greg, 21 décembre 2026). */ onDiscuter?: () => void }) {
   const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
   const [texte, setTexte] = useState("");
   // Greg, 28 novembre 2026 : la dictée recopie des sons (« châtia ») ; le texte est remis au propre avec les mots du métier
@@ -863,9 +864,18 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false, photoId, onDiscut
               Écrire plutôt
             </button>
             {photoId ? (
-              <label htmlFor={photoId} className="pressable flex min-h-13 w-full max-w-md cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
-                <Camera size={20} aria-hidden="true" /> Photo du toit
-              </label>
+              // GALERIE (Greg, 21 décembre 2026 : « il faut aussi pouvoir accéder à la galerie », sa photo de chantier y est
+              // déjà) : « Prendre une photo » ouvre l'appareil, « Ma galerie » les photos du téléphone.
+              <div className="flex w-full max-w-md gap-2">
+                <label htmlFor={photoId} className="pressable flex min-h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-3 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+                  <Camera size={20} aria-hidden="true" /> Prendre une photo
+                </label>
+                {galerieId ? (
+                  <label htmlFor={galerieId} className="pressable flex min-h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-3 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+                    <Images size={20} aria-hidden="true" /> Ma galerie
+                  </label>
+                ) : null}
+              </div>
             ) : null}
             <details className="group w-full max-w-md text-center">
               <summary className="mx-auto inline-flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-[var(--chat-texte)]/75 underline underline-offset-4">Voir un exemple</summary>
@@ -1059,7 +1069,7 @@ function QuestionArticle({ c, ligne, onCompris }: { c: ArticleCompris; ligne: Li
 }
 
 /** « Ajouter » : photos (plusieurs), document ; les champs de fichier restent dans la page. */
-function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids: { photo: string; document: string }; onListe?: (() => void) | undefined; onFermer: () => void }) {
+function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids: { photo: string; galerie: string; document: string }; onListe?: (() => void) | undefined; onFermer: () => void }) {
   useFermerAuRetour(true, onFermer);
   const option = "pressable flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-[#111111]/10 px-4 text-[17px] font-bold active:bg-black/5";
   return (
@@ -1085,6 +1095,9 @@ function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids
           <>
             <label htmlFor={ids.photo} className={option} onClick={() => setTimeout(onFermer, 0)}>
               <Camera size={22} aria-hidden="true" /> <span className="flex-1">Photo de ton toit, de ton devis ou de tes notes</span> <ChevronRight size={20} aria-hidden="true" />
+            </label>
+            <label htmlFor={ids.galerie} className={option} onClick={() => setTimeout(onFermer, 0)}>
+              <Images size={22} aria-hidden="true" /> <span className="flex-1">Choisir dans ma galerie</span> <ChevronRight size={20} aria-hidden="true" />
             </label>
             <label htmlFor={ids.document} className={option} onClick={() => setTimeout(onFermer, 0)}>
               <FileText size={22} aria-hidden="true" /> <span className="flex-1">Choisir un document</span> <ChevronRight size={20} aria-hidden="true" />

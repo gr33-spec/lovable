@@ -150,7 +150,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(nav.getByRole("link", { name: "Groupés", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Demandes", exact: true })).not.toHaveAttribute("aria-current", "page");
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « Mobiiz m'aide » → « Déposer mon devis » et « À la voix ».
-  for (const nom of [/^Je saisis ma liste/, /^À la voix/]) await expect(page.getByRole("main").getByRole("link", { name: nom })).toBeVisible();
+  for (const nom of [/^Je saisis ma liste/, /^Photo ou voix/]) await expect(page.getByRole("main").getByRole("link", { name: nom })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Achats groupés", level: 1 })).toBeVisible();
   expect(await page.evaluate(async () => (await (await fetch("/v1/brouillons", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).text()))).toBe(brouillonsAvant);
@@ -353,7 +353,7 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
     await page.goto(ancienne);
     await expect(page).toHaveURL(/\/achats-groupes\/publier$/);
   }
-  await expect(page.getByRole("main").getByRole("link", { name: /^À la voix/ })).toHaveAttribute("href", "/achats-groupes/publier?mode=assistant&entree=voix");
+  await expect(page.getByRole("main").getByRole("link", { name: /^Photo ou voix/ })).toHaveAttribute("href", "/achats-groupes/publier?mode=assistant&entree=voix");
   // Le bouton précédent du navigateur garde le contexte : on revient aux achats groupés, jamais aux quantitatifs.
   // Le « Retour » de la création est un lien qui remplace l’historique (repris de Codex, 4 décembre 2026).
   await page.getByRole("link", { name: "Retour aux achats groupés" }).click();

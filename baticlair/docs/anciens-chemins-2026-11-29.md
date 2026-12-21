@@ -857,3 +857,4 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 ## 21 décembre 2026 : la photo du toit
 
 - Ancien supprimé : une photo de toit qui ne donnait rien (« Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes… ») quand l'assistant connecté répond ; cette phrase ne reste que sans l'assistant. Libellé « Photo de ton devis ou de tes notes » remplacé partout. Tests : domaine et API `assistant-ia` (« PHOTO DE TOIT »), e2e `e2e-ag-v1/assistant-ia.spec.ts`.
+- 21 décembre 2026 : ancien supprimé : la carte « À la voix » du nouveau quantitatif (remplacée par « Photo ou voix ») et le seul bouton « Photo du toit » qui ouvrait l'appareil sans la galerie.

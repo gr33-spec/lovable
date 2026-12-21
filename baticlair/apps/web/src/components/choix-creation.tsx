@@ -69,7 +69,10 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
                 },
               }}
             />
-            <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant." />
+            {/* RÈGLE CHANGÉE (Greg, 21 décembre 2026 : « au lieu de marquer à la voix, mettre à partir d'une photo »,
+                multimétier) : avant « À la voix » → « Photo ou voix » : une photo du chantier (appareil ou galerie), ou il le
+                décrit en parlant. */}
+            <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="Photo ou voix" sous="Une photo de ton chantier, ou tu le décris en parlant." />
           </>
         ) : null}
         <CarteLien jaune={!aideOuverte} href={`${base}?mode=manuel`} icone={PencilLine} colonne titre="Je saisis ma liste" sous="Je choisis mes matériaux moi-même." />

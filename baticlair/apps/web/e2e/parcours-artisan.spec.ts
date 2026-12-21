@@ -3667,7 +3667,7 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await signUp(page);
   await page.goto("/chantiers");
   await page.goto("/chantiers/nouveau");
-  const entreeVoix = page.getByRole("link", { name: /^À la voix/ });
+  const entreeVoix = page.getByRole("link", { name: /^Photo ou voix/ });
   await entreeVoix.click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const fermer = ecran.getByRole("button", { name: "Fermer l'assistant" });
@@ -3732,7 +3732,7 @@ test("dictée sans IA (Greg, 14 décembre 2026) : « IA indisponible » s'affich
   );
   await page.route(/\/v1\/quantitatifs(\?.*)?$/, (r) => (r.request().method() === "POST" ? (creations++, r.abort()) : r.fallback()));
   await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^À la voix/ }).click();
+  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await voix.getByRole("button", { name: "Parler" }).click();
@@ -3749,7 +3749,7 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await fausseDicteeContinue(page, ["je dois environ 50 m² d'ardoise 32x22, j'ai une gouttière bandeau avec les crochets, gouttière bandeau de 25, et je dois prévoir également deux châtia"]);
   await signUp(page);
   await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^À la voix/ }).click();
+  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const voix = ecran.getByRole("region", { name: "À la voix" });
   // DICTÉE « UN SEUL GESTE » (Greg, 11 décembre 2026) : le titre, la consigne en une phrase, le gros micro, « Écrire
@@ -3807,7 +3807,7 @@ test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune qu
   await fausseDicteeContinue(page, [DICTEE]);
   await signUp(page);
   await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^À la voix/ }).click();
+  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
@@ -3840,7 +3840,7 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
   await fausseDicteeContinue(page, [dictee]);
   await signUp(page);
   await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^À la voix/ }).click();
+  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
