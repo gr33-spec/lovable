@@ -644,3 +644,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-20T13:08Z · Quantitatif (banc d'essai) · LIBRE (f2411537 en ligne, site et API ; vérification GitHub verte)
 - 2026-12-20T15:07Z JE POUSSE (discussion admiring-thompson) : reprises dites, changement de sujet
 - 2026-12-20T15:39Z LIBRE (discussion admiring-thompson) : 17ad11bd en ligne, CI verte
+- 2026-12-21T09:24Z JE POUSSE (discussion quantitatif : l'artisan parle à Mobiiz)
