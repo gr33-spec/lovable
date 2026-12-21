@@ -684,6 +684,9 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
     { continu: true },
   );
   const ecoutait = useRef(false);
+  // PAUSE ET REPRISE (Greg, 21 décembre 2026) : en pause, le micro est rendu mais rien ne part ; « Reprendre » continue la phrase.
+  const [enPause, setEnPause] = useState(false);
+  const pause = useRef(false);
   useEffect(() => {
     if (dictee.ecoute) {
       ecoutait.current = true;
@@ -691,7 +694,7 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
     }
     if (!ecoutait.current) return;
     ecoutait.current = false;
-    if (annulee.current) return;
+    if (annulee.current || pause.current) return;
     remettreAuPropre(dit.current.trim());
     setEtape("relire");
   }, [dictee.ecoute, remettreAuPropre]);
@@ -699,6 +702,8 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
     dit.current = "";
     setEntendu("");
     annulee.current = false;
+    pause.current = false;
+    setEnPause(false);
     setEtape("ecoute");
     dictee.demarrer();
   };
@@ -710,13 +715,33 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
           {probleme}
         </p>
       ) : null}
-      {etape === "ecoute" && dictee.ecoute ? (
+      {etape === "ecoute" && (dictee.ecoute || enPause) ? (
         <EcouteEnCours
           activite={dictee.activite}
           enDirect={entendu}
-          onArreter={dictee.arreter}
+          enPause={enPause}
+          onPause={() => {
+            pause.current = true;
+            setEnPause(true);
+            dictee.arreter();
+          }}
+          onReprendre={() => {
+            pause.current = false;
+            setEnPause(false);
+            dictee.reprendre();
+          }}
+          onArreter={() => {
+            if (!pause.current) return dictee.arreter();
+            // Arrêter pendant la pause : on passe tout de suite à la relecture, avec tout ce qui a été dit.
+            pause.current = false;
+            setEnPause(false);
+            remettreAuPropre(dit.current.trim());
+            setEtape("relire");
+          }}
           onAnnuler={() => {
             annulee.current = true;
+            pause.current = false;
+            setEnPause(false);
             dit.current = "";
             dictee.annuler();
             setEtape("pret");

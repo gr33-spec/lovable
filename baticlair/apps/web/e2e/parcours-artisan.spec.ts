@@ -3589,6 +3589,30 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
   await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
 });
 
+test("Parler à Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : l'onde, Arrêter, la phrase part dans le fil, la question reste", async ({ page }) => {
+  await fausseDicteeContinue(page, ["finalement je commande tout façonné"]);
+  await signUp(page);
+  await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+  const questions = zoneDesQuestions(page);
+  await expect(questions).toBeVisible({ timeout: 60_000 });
+  await passerLesSuggestions(page);
+  await passerLaCarteDesHabitudes(page);
+  const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  await discussion.getByRole("button", { name: "Parler à Mobiiz" }).click();
+  const parler = page.getByRole("dialog", { name: "Parler à Mobiiz" });
+  const ecoute = parler.getByRole("group", { name: "Dictée en cours" });
+  await expect(ecoute).toContainText("finalement je commande tout façonné");
+  await expect(ecoute.getByRole("button", { name: "Mettre la dictée en pause" })).toBeVisible();
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
+  await parler.getByRole("button", { name: "Envoyer à Mobiiz" }).click();
+  // L'écran se ferme : la phrase et la réponse de Mobiiz arrivent dans le fil des questions.
+  await expect(parler).toHaveCount(0);
+  await expect(discussion.getByText("finalement je commande tout façonné")).toBeVisible();
+  await expect(discussion.getByText(/tu commandes les pièces façonnées/)).toBeVisible();
+});
+
 test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {
   await fausseDicteeContinue(page, ["il me faut 12 m de gouttière zinc", "et 2 descentes de 3 m"], true);
   await signUp(page);

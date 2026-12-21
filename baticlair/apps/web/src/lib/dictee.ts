@@ -280,10 +280,23 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
     lancer();
   }, [lancer]);
 
+  /**
+   * REPRENDRE APRÈS UNE PAUSE (Greg, 21 décembre 2026 : « pause et reprise, quand on ne sait plus quoi dire ») : la pause est
+   * un `arreter()` ; la reprise relance l'écoute en GARDANT tout ce qui a déjà été dit (la suite s'ajoute derrière).
+   */
+  const reprendre = useCallback(() => {
+    setProbleme(null);
+    voulu.current = true;
+    base.current = derniere.current;
+    relances.current = 0;
+    recu.current = false;
+    lancer();
+  }, [lancer]);
+
   /** Annuler : la dictée s'arrête et ce qu'elle avait écrit est retiré par l'appelant (il garde le texte d'avant). */
   const annuler = useCallback(() => {
     toutLiberer();
   }, [toutLiberer]);
 
-  return { ecoute, probleme, activite, demarrer, arreter, annuler, effacerProbleme: () => setProbleme(null) };
+  return { ecoute, probleme, activite, demarrer, reprendre, arreter, annuler, effacerProbleme: () => setProbleme(null) };
 }

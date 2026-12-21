@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, Check, ChevronDown, Eye, Mic, Plus, Sparkles, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Check, ChevronDown, Eye, Mic, Pause, Play, Plus, Sparkles, Square, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "./logo";
 import { aideMicro, PHRASES_DICTEE } from "@/lib/dictee";
@@ -474,14 +474,18 @@ function OndeCompacte({ activite }: { activite: number }) {
   );
 }
 
-export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number; /** « À la voix » en plein écran (Greg, 11 décembre 2026, nuit) : le texte qui s'écrit pendant qu'il parle ; vide, une ligne d'exemple. */ enDirect?: string }) {
+export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect, exemple, enPause = false, onPause, onReprendre }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number; /** « À la voix » en plein écran (Greg, 11 décembre 2026, nuit) : le texte qui s'écrit pendant qu'il parle ; vide, une ligne d'exemple. */ enDirect?: string; /** La ligne d'exemple, avant le premier mot. */ exemple?: string; /** PAUSE ET REPRISE (Greg, 21 décembre 2026 : « quand on ne sait plus quoi dire, mettre pause, et reprendre ») : rien n'est perdu. */ enPause?: boolean; onPause?: () => void; onReprendre?: () => void }) {
   const [secondes, setSecondes] = useState(0);
-  const niveaux = useOndeDeLaVoix(activite);
+  const niveaux = useOndeDeLaVoix(enPause ? 0 : activite);
+  // Le chrono s'arrête pendant la pause et repart d'où il en était.
   useEffect(() => {
+    if (enPause) return;
     const debut = Date.now();
-    const t = window.setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 250);
+    const depart = secondes;
+    const t = window.setInterval(() => setSecondes(depart + Math.floor((Date.now() - debut) / 1000)), 250);
     return () => window.clearInterval(t);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seulement à chaque pause ou reprise
+  }, [enPause]);
   const chrono = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
   if (enDirect !== undefined) {
     // DICTÉE CALME (Greg, 11 décembre 2026, nuit, vraie dictée sur iPhone : il surveillait les pastilles au lieu de parler et
@@ -494,8 +498,8 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect }: 
           Je t&apos;écoute. Touche « Arrêter » quand tu as fini.
         </p>
         <p className="flex items-center gap-2 text-[20px] font-extrabold">
-          <span aria-hidden="true" className="size-3 animate-pulse rounded-full bg-[#FF5A3C]" />
-          <span>Je t&apos;écoute ·</span>
+          <span aria-hidden="true" className={`size-3 rounded-full ${enPause ? "bg-[var(--chat-texte)]/40" : "animate-pulse bg-[#FF5A3C]"}`} />
+          <span>{enPause ? "En pause ·" : "Je t'écoute ·"}</span>
           <span className="tabular-nums" aria-label={`Durée ${chrono}`}>
             {chrono}
           </span>
@@ -511,13 +515,19 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect }: 
               {enDirect}
             </p>
           ) : (
-            <p className="text-[17px] leading-snug text-[var(--chat-texte)]/55">Ex. : 80 m² d&apos;ardoise à Paimpol, 12 m de gouttière zinc</p>
+            <p className="text-[17px] leading-snug text-[var(--chat-texte)]/55">{exemple ?? "Ex. : 80 m² d'ardoise à Paimpol, 12 m de gouttière zinc"}</p>
           )}
         </div>
         <div className="flex items-center gap-3 pb-1">
-          <button type="button" onClick={onAnnuler} className="pressable min-h-14 rounded-full border-2 px-6 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+          <button type="button" onClick={onAnnuler} className="pressable min-h-14 rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
             Annuler
           </button>
+          {onPause && onReprendre ? (
+            <button type="button" onClick={enPause ? onReprendre : onPause} aria-label={enPause ? "Reprendre la dictée" : "Mettre la dictée en pause"} className="pressable flex min-h-14 items-center justify-center gap-2 rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.jaune }}>
+              {enPause ? <Play size={18} fill="currentColor" aria-hidden="true" /> : <Pause size={18} fill="currentColor" aria-hidden="true" />}
+              {enPause ? "Reprendre" : "Pause"}
+            </button>
+          ) : null}
           <button type="button" onClick={onArreter} aria-label="Arrêter la dictée" className="pressable flex min-h-14 grow items-center justify-center gap-2 rounded-full bg-[#E5392A] px-6 text-[18px] font-extrabold text-white">
             <Square size={18} fill="currentColor" aria-hidden="true" />
             Arrêter

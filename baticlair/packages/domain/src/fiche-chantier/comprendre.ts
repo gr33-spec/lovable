@@ -26,13 +26,13 @@ export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phrase: stri
   // « c'est pas 6 m, c'est 8 m », « de chaque côté » (Greg, 20 décembre 2026) : réécrits avant le rangement.
   // « attends, on va plutôt parler de l'entourage de cheminée » : un élément à ajouter (Greg, 20 décembre 2026).
   const sujet = sujetAnnonce(phrase);
-  const texte = dicteeAuPropre(ref, reprisesDites(sujet ? `ajoute ${sujet}` : phrase)).texte;
+  const texte = dicteeAuPropre(ref, reprisesDites(unFormatPourUnAutre(sujet ? `ajoute ${sujet}` : phrase))).texte;
   // Un bouton touché (« 20 m² en plus ») revient comme une phrase : il se comprend comme les autres.
   const modifications: Modification[] = [];
   let doute: DouteDeFiche | null = null;
   for (const morceau of morceaux(texte)) {
-    // « finalement, » seul : rien à comprendre, ce n'est pas un doute.
-    if (!n(morceau).replace(AVANT, "").trim()) continue;
+    // « finalement, » seul, « dans le devis je me suis trompé » : rien à comprendre, ce n'est pas un doute.
+    if (sansPreambule(morceau) === "") continue;
     const r = unMorceau(ref, vue, morceau);
     if ("doute" in r) doute ??= r.doute;
     else modifications.push(...r.modifications);
@@ -41,6 +41,48 @@ export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phrase: stri
 }
 
 const n = (t: string) => normalizeText(t);
+
+/**
+ * CE QUI ANNONCE UNE CORRECTION, SANS LA DIRE (Greg, 21 décembre 2026 : « finalement, dans le devis je me suis trompé, c'est
+ * pas de l'ardoise 32-22, c'est de la 30-20 » ; « il y a une erreur, te fie pas à ça ») : un morceau fait seulement de ces mots
+ * ne demande rien, il ne reçoit jamais « Je n'ai pas compris ».
+ */
+const PREAMBULES = [
+  /\b(?:dans|sur|pour)\s+(?:le|mon|ton|ce|la|ma|ta|cette)\s+(?:devis|quantitatif|liste|chantier)\b/g,
+  /\bje me suis (?:trompe|plante|goure)e?s?\b/g,
+  /\b(?:il y a|y a|j ai fait)\s+(?:une|des)\s+erreurs?\b/g,
+  /\b(?:ne\s+)?te fie (?:pas\s+)?a (?:ca|ce qui est ecrit)\b/g,
+  /\b(?:attention|ecoute|regarde|bon|alors|finalement|en fait|du coup|voila)\b/g,
+];
+const VIDES_PREAMBULE = new Set(["et", "mais", "la", "le", "les", "l", "du", "de", "des", "en", "y", "a", "pas", "ca", "il"]);
+function sansPreambule(morceau: string): string {
+  let t = n(morceau).replace(AVANT, " ");
+  for (const r of PREAMBULES) t = t.replace(r, " ");
+  return t
+    .split(/\s+/)
+    .filter((w) => w && !VIDES_PREAMBULE.has(w))
+    .join(" ")
+    .trim();
+}
+
+/** Un format d'ardoise, de tuile, de liteau (« 32x22 », « 32-22 », « 32 sur 22 », « 32/22 »). */
+const FORMAT = String.raw`\d{2,3}\s*(?:x|×|\*|-|\/|sur|par)\s*\d{2,3}`;
+const leFormat = (f: string) => f.replace(/\s*(?:x|×|\*|-|\/|sur|par)\s*/i, "x");
+/**
+ * UN FORMAT POUR UN AUTRE (Greg, 21 décembre 2026) : « c'est pas 32x22 c'est 30x20 », « remplace l'ardoise 32x22 par de la
+ * 30x20 », « du 30x20 au lieu du 32x22 » deviennent « c'est du 30x20 », que la suite range sur l'élément qui a ce format.
+ */
+function unFormatPourUnAutre(phrase: string): string {
+  const article = String.raw`(?:de\s+l['’]\s*|de\s+la\s+|du\s+|des\s+|d['’]\s*|le\s+|la\s+|les\s+|l['’]\s*|en\s+)?`;
+  const mots = String.raw`(?:[\p{L}'’]+\s+){0,3}?`;
+  const pas = new RegExp(String.raw`(?:c['’]?\s*est\s+)?pas\s+${article}${mots}(${FORMAT})\s*,?\s*(?:mais|c['’]?\s*est|plut[oô]t)\s+${article}${mots}(${FORMAT})`, "giu");
+  const remplace = new RegExp(String.raw`(?:remplace|change|passe)\s+${article}${mots}(${FORMAT})\s+(?:par|en|pour)\s+${article}${mots}(${FORMAT})`, "giu");
+  const auLieu = new RegExp(String.raw`${article}${mots}(${FORMAT})\s+(?:au lieu|a la place|à la place)\s+(?:de\s+l['’]\s*|de\s+la\s+|du\s+|des\s+|de\s+|d['’]\s*)?${mots}(${FORMAT})`, "giu");
+  return phrase
+    .replace(pas, (_, a: string, b: string) => `c'est du ${leFormat(b)} au lieu du ${leFormat(a)}`)
+    .replace(remplace, (_, a: string, b: string) => `c'est du ${leFormat(b)} au lieu du ${leFormat(a)}`)
+    .replace(auLieu, (m: string, b: string, a: string) => (/^c'est du/.test(m) ? m : `c'est du ${leFormat(b)} au lieu du ${leFormat(a)}`));
+}
 const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 
 /** Ce qui s'entend avant ce que l'artisan veut dire, et ne dit rien (« bon », « finalement », « en fait »). */
