@@ -40,10 +40,10 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
   const page = sansCommentaires(lire("app/(app)/chantiers/nouveau/page.tsx"));
   assert.ok(page.includes("<PorteCreation"));
   const choix = sansCommentaires(lire("components/choix-creation.tsx"));
-  const ordre = ['titre="Déposer mon devis"', 'titre="À la voix"', 'titre="Je saisis ma liste"'].map((t) => choix.indexOf(t));
+  const ordre = ['titre="Déposer mon devis"', 'titre="Photo ou voix"', 'titre="Je saisis ma liste"'].map((t) => choix.indexOf(t));
   assert.ok(ordre.every((i) => i > 0), JSON.stringify(ordre));
   assert.deepEqual([...ordre].sort((a, b) => a - b), ordre);
-  for (const t of ["PDF ou photo de ton devis.", "Je décris mon chantier en parlant.", "Je choisis mes matériaux moi-même."]) assert.ok(choix.includes(t), t);
+  for (const t of ["PDF ou photo de ton devis.", "Une photo de ton chantier, ou tu le décris en parlant.", "Je choisis mes matériaux moi-même."]) assert.ok(choix.includes(t), t);
   // Ce que voit l'artisan : jamais « IA », « automatique », « précis », « exact » (les commentaires sont retirés).
   assert.doesNotMatch(choix.replace(/^import .*$/gm, ""), INTERDITS);
   const tarifs = sansCommentaires(lire("app/(public)/tarifs/page.tsx"));
