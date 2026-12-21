@@ -121,6 +121,7 @@ export * from "./supervision/supervision.js";
 export * from "./assistant/interpretation-ia.js";
 export * from "./ia/prompts/index.js";
 export * from "./assistant/assistant-ia.js";
+export * from "./assistant/hors-sujet.js";
 export * from "./missions/missions.js";
 export * from "./missions/image-profil.js";
 export * from "./page-entreprise/index.js";

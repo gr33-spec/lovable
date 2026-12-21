@@ -138,6 +138,24 @@ describe("l'assistant connecté à l'IA", () => {
     expect(await appels()).toBe(0);
   });
 
+  it("L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026) : une réponse, jamais un article, aucun appel ; s'il insiste, recadré puis « je raccroche »", async () => {
+    const agent = await artisan("on");
+    const avantAppels = await appels();
+    const un = (await agent.post("/v1/assistant/description").send(dit("Est-ce que tu m'entends et est-ce que tu comprends ce que je te dis")).expect(200)).body;
+    expect(un).toMatchObject({ horsSujet: true, lignes: [], questions: [] });
+    expect(un.message).toMatch(/^Oui, je t'entends et je te comprends\. On fait quel quantitatif aujourd'hui/);
+    const deux = (await agent.post("/v1/assistant/description").send(dit("Bonjour", un.message, "tu comprends ce que je dis ?")).expect(200)).body;
+    expect(deux.message).toMatch(/tu pars un peu en vrille.*Restons focus/);
+    const trois = (await agent.post("/v1/assistant/description").send(dit("Bonjour", un.message, "tu comprends ce que je dis ?", deux.message, "parle-moi du match de foot d'hier soir")).expect(200)).body;
+    expect(trois.message).toMatch(/^Bon, je raccroche\. Reviens quand tu as un chantier/);
+    // Aucun jeton dépensé pour la discussion.
+    expect(await appels()).toBe(avantAppels);
+    // Un vrai besoin repart tout de suite au modèle.
+    const besoin = (await agent.post("/v1/assistant/description").send(dit("Bonjour", un.message, DICTEE)).expect(200)).body;
+    expect(besoin.horsSujet).toBeUndefined();
+    expect(besoin.lignes.length).toBeGreaterThan(0);
+  });
+
   it("le dernier message doit être celui de l'artisan ; sans session, refusé", async () => {
     const agent = await artisan("on");
     await agent.post("/v1/assistant/description").send({ echanges: [{ de: "assistant", texte: "Quel développé ?" }] }).expect(400);

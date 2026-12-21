@@ -1561,3 +1561,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
   - maintenant, une phrase qui change de sujet, corrige ou parle d'autre chose (« attends, on va plutôt parler de l'entourage de cheminée ») part à la compréhension du chantier, même après « Autre ». La question en cours reste posée ;
   - une réponse rangée suivie d'autre chose (« 45°, et ajoute une cheminée ») : la réponse est notée, le reste est compris aussi.
 - Tests : domaine `reprises-dites`, e2e « « Autre » puis un changement de sujet ».
+
+## Décisions du 21 décembre 2026 : l'artisan parle à Mobiiz, Mobiiz recentre
+
+- Capture iPhone de Greg : « Est-ce que tu m'entends et est-ce que tu comprends ce que je te dis » devenait un article « Plomberie · Raccords », avec « Tu veux dire des raccords multicouches à sertir ? ». Cause : l'IA ne trouvait rien à commander, puis le code reprenait la phrase et en faisait un article.
+- RÈGLE CHANGÉE : avant, toute phrase sans matériau finissait en ligne de liste → une phrase qui s'adresse à Mobiiz (bonjour, « tu m'entends ? », « tu comprends ? », merci, « t'es qui ? ») reçoit une réponse écrite par le code, SANS appel à l'IA (zéro jeton), puis Mobiiz ramène au quantitatif : « Oui, je t'entends et je te comprends. On fait quel quantitatif aujourd'hui ? Dis-moi ton chantier… ». Jamais un article.
+- S'il insiste (Greg : « restons focus, et s'il insiste, je raccroche ») : au 2e message hors sujet d'affilée, « Là, tu pars un peu en vrille ! Je suis bien meilleur en ardoises qu'en bavardage. Restons focus… » ; au 3e, « Bon, je raccroche. Reviens quand tu as un chantier à chiffrer… ». Un vrai besoin remet le compteur à zéro. Le serveur note chaque réponse hors sujet dans ses journaux (`hors_sujet`).
+- Une phrase sans rapport, la première fois, va encore au modèle (prompt `assistant_description` v5 : il répond comme un assistant normal, en deux phrases, puis recentre ; jamais un article) ; ensuite, le code seul.
+- « oui », « non », « Je ne sais pas », « je les plie moi-même » restent des réponses, jamais du hors sujet. Même règle dans la discussion des questions du quantitatif.
+- Une vraie IA conversationnelle : plus tard (Greg).
+- Code : `packages/domain/src/assistant/hors-sujet.ts`, `assistant-ia.service.ts`, `nouveau-quantitatif.tsx`, `journey.tsx`. Tests : domaine `hors-sujet`, API `assistant-ia` (« L'ARTISAN PARLE À MOBIIZ »), e2e `e2e-ag-v1/assistant-ia.spec.ts`.

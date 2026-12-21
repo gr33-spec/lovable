@@ -143,3 +143,26 @@ test("« Ardoise 5 et fruitier » : une question avant d'ajouter, une à la fois
   await expect.poll(() => chat.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   if (dossier) await page.screenshot({ path: path.join(dossier, `${test.info().project.name}-3-suite-jour.png`) });
 });
+
+/**
+ * L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026, capture iPhone : « Est-ce que tu m'entends… » devenait « Plomberie ·
+ * Raccords »). Une réponse, puis le quantitatif ; s'il insiste, recadré, puis « je raccroche ». Jamais une carte d'article.
+ */
+test("l'artisan parle à Mobiiz : une réponse, jamais un article ; recadré puis « je raccroche » s'il insiste", async ({ page }) => {
+  await inscrire(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  const chat = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  await pret(page);
+  const envoyer = async (t: string) => {
+    await chat.getByRole("textbox", { name: "Ton message" }).fill(t);
+    await chat.getByRole("button", { name: "Envoyer le message" }).click();
+  };
+  await envoyer("Est-ce que tu m'entends et est-ce que tu comprends ce que je te dis");
+  await expect(chat.getByText(/Oui, je t'entends et je te comprends\. On fait quel quantitatif aujourd'hui/)).toBeVisible();
+  await expect(chat.getByRole("region", { name: "J'ai compris" })).toHaveCount(0);
+  await envoyer("tu comprends ce que je dis ?");
+  await expect(chat.getByText(/tu pars un peu en vrille/)).toBeVisible();
+  await envoyer("parle-moi du match de foot d'hier soir");
+  await expect(chat.getByText(/Bon, je raccroche\. Reviens quand tu as un chantier/)).toBeVisible();
+  await expect(chat.getByRole("region", { name: "J'ai compris" })).toHaveCount(0);
+});

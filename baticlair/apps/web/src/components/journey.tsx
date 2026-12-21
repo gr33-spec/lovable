@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
+import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -817,6 +818,14 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   /** Une phrase (ou un bouton de doute) qui part à la fiche chantier ; la phrase de Mobiiz revient, avec ses boutons. */
   const parler = async (texte: string) => {
     if (!onDire) return;
+    // L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026) : « tu m'entends ? », bonjour, merci reçoivent une réponse écrite par le
+    // code (aucun appel au modèle), puis la question en cours ; s'il insiste, recadré, puis « je raccroche ».
+    const deja = horsSujetALaSuite(messages.filter((x) => x.de === "moi").map((x) => x.texte));
+    const parle = reponseHorsSujet(texte, { deja });
+    if (parle) {
+      setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: parle }]);
+      return;
+    }
     setMessages((m) => [...m, { de: "moi", texte }]);
     setReflexion(true);
     const fait = await onDire(texte).catch(() => null);
@@ -961,7 +970,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // RÈGLE CHANGÉE (Greg, 20 décembre 2026) : avant, seulement au-delà de 6 mots ; maintenant toute phrase en mots que
     // les réponses n'ont pas rangée part à la compréhension, jamais « Je n'ai pas compris ». Un nombre seul mal compris
     // garde sa raison précise (« L'unité ne va pas… »).
-    if (!notee && !laissees.length && onDire && (texte.split(/\s+/).length > 6 || (changeDeSujet && /\p{L}{3,}/u.test(texte)) || (texte.split(/\s+/).length >= 3 && /\p{L}{4,}/u.test(texte.replace(/\b(?:m|ml|m2|m²|cm|mm|mètres?|metres?)\b/gi, ""))))) {
+    if (!notee && !laissees.length && onDire && (reponseHorsSujet(texte) !== null || texte.split(/\s+/).length > 6 || (changeDeSujet && /\p{L}{3,}/u.test(texte)) || (texte.split(/\s+/).length >= 3 && /\p{L}{4,}/u.test(texte.replace(/\b(?:m|ml|m2|m²|cm|mm|mètres?|metres?)\b/gi, ""))))) {
       setMessages((m) => m.filter((x) => x.id !== id));
       await parler(texte);
       return;

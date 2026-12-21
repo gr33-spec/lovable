@@ -2,7 +2,9 @@ import {
   ASSISTANT_IA_PROMPT,
   PRICE_TABLES,
   computeAiCost,
+  horsSujetALaSuite,
   lireDescription,
+  reponseHorsSujet,
   validerAssistantIa,
   type AssistantIaWire,
   type EchangeAssistant,
@@ -42,6 +44,8 @@ export interface EtapeAssistant {
 export interface ReponseAssistantIa {
   /** Le modèle a-t-il répondu ? (false : éteint, plafond atteint ou panne ; le code seul a lu la phrase.) */
   ia: boolean;
+  /** Une phrase de discussion (« tu m'entends ? ») : `message` y répond, rien à commander, aucun appel au modèle. */
+  horsSujet?: boolean;
   /**
    * Ce que montre la photo jointe : « chantier » (rien n'est calculé : la phrase `PHRASE_PHOTO_CHANTIER`), « liste » ou « devis » (à lire comme un document),
    * « autre » ; « texte » sans photo ; null quand le modèle n'a pas répondu (l'écran fait comme avant).
@@ -87,6 +91,20 @@ export class AssistantIaService {
       return r;
     };
     const bilan = (r: ReponseAssistantIa) => [r.lignes.length ? `${r.lignes.length} article${r.lignes.length > 1 ? "s" : ""} à vérifier` : "Aucun article ajouté pour l'instant", r.questions.length ? "une question à te poser" : ""].filter(Boolean).join(", ") + ".";
+    // L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026) : « tu m'entends ? », bonjour, merci, un sujet sans rapport reçoivent
+    // une réponse écrite par le code, AVANT tout appel au modèle (aucun jeton dépensé), qui ramène au quantitatif ; s'il
+    // insiste, Mobiiz recadre, puis « raccroche ». Jamais un article.
+    if (!photo) {
+      const dits = echanges.filter((e) => e.de === "artisan").map((e) => e.texte);
+      const dernier = dits[dits.length - 1] ?? "";
+      const deja = horsSujetALaSuite(dits.slice(0, -1));
+      // Une phrase sans rapport la première fois va au modèle, qui y répond (prompt v5) ; dès qu'il insiste, le code seul.
+      const parle = reponseHorsSujet(dernier, { ailleurs: deja >= 1, deja });
+      if (parle) {
+        this.journal({ provider: "code", model: "hors-sujet", status: "hors_sujet", microUsd: 0, lignes: 0, ecartees: 0 });
+        return { ia: false, horsSujet: true, nature: "texte", lignes: [], questions: [], message: parle };
+      }
+    }
     surEtape({ cle: "reflexion", titre: "Réflexion…", detail: photo ? "Je regarde ce que montre ta photo." : "Je relis ce que tu viens de dire, avec la conversation en cours." });
     const sansModele = (pourquoi: string) => {
       surEtape({ cle: "lecture", titre: "Lecture de ta demande…", detail: pourquoi });
@@ -122,7 +140,13 @@ export class AssistantIaService {
     // Ni ligne ni question : le modèle n'a rien rendu d'utilisable ; le code relit la phrase (jamais moins bien qu'avant).
     if (v.lignes.length === 0 && v.questions.length === 0) {
       if (photo) return fini({ ia: true, nature: "autre", lignes: [], questions: [], message: v.message }, "Rien d'utile sur cette photo.");
+      // Le modèle n'a rien trouvé à commander et a répondu à l'artisan (« Oui, je t'entends… ») : sa réponse reste. Le code
+      // ne reprend la phrase que si elle porte au moins une quantité (avant : il en faisait un article sans quantité).
+      const dernier = [...echanges].reverse().find((e) => e.de === "artisan")?.texte ?? "";
+      const parle = reponseHorsSujet(dernier, { ailleurs: true });
       const code = this.parLeCode(echanges);
+      const avecQuantite = code.lignes.some((l) => l.quantite !== null && l.quantite !== "");
+      if (parle || (v.message && !avecQuantite)) return fini({ ia: true, nature: "texte", lignes: [], questions: [], message: v.message || parle! }, "Rien à commander dans ce message.");
       const rendu = code.lignes.length > 0 ? code : { ...code, message: v.message };
       return fini(rendu, bilan(rendu));
     }

@@ -11,6 +11,9 @@
  *  - UNE question à la fois (Greg, 14 novembre 2026 ; avant : trois au plus), courte, avec ses choix ; un article flou ou
  *    inconnu n'entre pas dans la liste avant sa réponse ; la quantité qui manque se demande (elle n'est jamais devinée) ;
  *    jamais l'adresse, la date ni le prix (ils se règlent ailleurs).
+ * RÈGLE CHANGÉE (Greg, 21 décembre 2026) : avant, une phrase de discussion (« tu m'entends ? ») recevait une phrase sèche, puis le
+ * code en faisait un article → le modèle répond comme un assistant normal, puis ramène au quantitatif (prompt v5) ; le code
+ * ne la change plus en article (`hors-sujet.ts`).
  * Éteint (`ASSISTANT_IA=off`), en panne ou au-delà du plafond : le code seul lit la phrase (`lireDescription`).
  *
  * LA PHOTO (Greg, 12 novembre 2026) : le modèle dit d'abord ce que montre la photo (`nature`) : une LISTE ou un DEVIS
@@ -21,7 +24,7 @@
  * clavier. Mobiiz lit les devis et les notes, pas les toitures.
  */
 
-export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 4 } as const;
+export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 5 } as const;
 
 /** Ce que Mobiiz répond à une photo de toit, de chantier ou de bâtiment (Greg, 7 décembre 2026), mot pour mot. */
 export const PHRASE_PHOTO_CHANTIER =
@@ -45,7 +48,7 @@ export const ASSISTANT_IA_SYSTEM = [
   "- Ne demande jamais une adresse, une date de livraison ni un prix.",
   "- Chaque question porte « ligne » : le rang (0 pour la première) de l'article de « lignes » qu'elle concerne, ou null si elle concerne tout le chantier. Quand il manque une information, dis dans « message », en une phrase, pourquoi le négoce en a besoin pour chiffrer.",
   "- Si l'artisan répond à une de tes questions, intègre sa réponse dans la désignation de l'article concerné et rends la liste complète, à jour.",
-  "- Si rien de ce qu'il dit n'est un matériau, rends une liste vide et une phrase courte dans « message ».",
+  "- L'artisan te parle aussi comme à une personne (bonjour, « tu m'entends ? », « tu comprends ? », merci, une question sur toi, une blague, un sujet sans rapport). Réponds-lui alors comme un assistant normal, chaleureux et naturel, en une ou deux phrases courtes dans « message » (« Oui, je t'entends et je te comprends. »), puis ramène-le gentiment au quantitatif (« On fait quel quantitatif aujourd'hui ? Dis-moi ton chantier. »). Si ça sort du bâtiment, dis simplement que tu restes sur son quantitatif. Dans ce cas, « lignes » et « questions » restent vides : une phrase de discussion n'est JAMAIS un article.",
   "« nature » : « texte » quand l'artisan n'a joint aucune photo. Avec une photo, dis ce qu'elle montre : « liste » (liste de matériaux écrite, bon de commande, note manuscrite), « devis » (devis ou facture), « chantier » (toiture, façade, ouvrage, matériau en place ou posé au sol), « autre » (rien d'utile).",
   "- Photo « liste » ou « devis » : ne recopie rien ; rends « lignes » et « questions » vides : le document sera lu à part.",
   "- Photo « chantier » : ne nomme AUCUN matériau, ne pose AUCUNE question ; rends « lignes » et « questions » vides. On ne lit pas les toitures en photo.",

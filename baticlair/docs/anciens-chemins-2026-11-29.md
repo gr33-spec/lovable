@@ -849,3 +849,7 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 - « Autant de faîtage » en ligne sans quantité, suivie de « Ton faîtage fait combien de mètres ? » : supprimé (la longueur reprise).
 - « Écris un nombre, par exemple 120. » quand le texte après « Autre » est une phrase sans nombre : supprimé (la phrase est comprise).
 - « Je n'ai pas compris » pour une phrase en mots de 3 à 6 mots non rangée : supprimé (elle part à la compréhension du chantier).
+
+## 21 décembre 2026 : l'artisan parle à Mobiiz
+
+- Ancien supprimé : une phrase de discussion (« tu m'entends ? ») reprise par le code en article sans quantité, puis rapprochée du catalogue (« raccords multicouches à sertir ? »). Test : API `assistant-ia` (« L'ARTISAN PARLE À MOBIIZ »), e2e `assistant-ia.spec.ts`.

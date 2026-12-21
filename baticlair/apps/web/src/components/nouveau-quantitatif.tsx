@@ -13,6 +13,7 @@ import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuiva
 import { precisionsLisibles } from "../../../../packages/domain/src/groupe/precisions-lisibles";
 import { natureDuDocument } from "../../../../packages/domain/src/documents/nature";
 import { PHRASE_PHOTO_CHANTIER } from "../../../../packages/domain/src/assistant/assistant-ia";
+import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
 import { InfoAnalyse } from "@/components/coup-de-main-ia";
@@ -249,7 +250,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     // Greg, 14 novembre 2026 : ce qui se passe se voit EN DIRECT (« Réflexion… », « Lecture de ta demande… », « Vérification des
     // quantités… », « Terminé »), dépliable. Les étapes viennent du serveur, une à une ; si le flux ne passe pas, l'appel
     // simple répond comme avant.
-    type ReponseIa = { ia: boolean; lignes: LigneDecrite[]; questions: { texte: string; choix: string[]; ligne?: number | null }[]; message: string };
+    type ReponseIa = { ia: boolean; horsSujet?: boolean; lignes: LigneDecrite[]; questions: { texte: string; choix: string[]; ligne?: number | null }[]; message: string };
     const idEtapes = ajouterElement({ de: "etapes", etapes: [], fini: false });
     const corps = { echanges: echanges.slice(-20) };
     let ia: ReponseIa | "reseau" | null = await apiEnDirect<{ etape?: EtapeIa; fin?: ReponseIa }>("/v1/assistant/description/flux", corps, (e) => {
@@ -265,6 +266,13 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     if (ia === "reseau") {
       champ.setSaisie(texte);
       return void direUneFois(PAS_DE_RESEAU);
+    }
+    // L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026) : la réponse du serveur (écrite par le code, sans IA) ramène au
+    // quantitatif ; la conversation est gardée pour que Mobiiz recadre, puis « raccroche », s'il insiste. Jamais un article.
+    const parle = ia?.horsSujet ? ia.message : ia === null ? reponseHorsSujet(texte, { deja: horsSujetALaSuite(conversation.current.echanges.filter((x) => x.de === "artisan").map((x) => x.texte)) }) : null;
+    if (parle) {
+      conversation.current = { echanges: [...echanges, { de: "assistant" as const, texte: parle }], carte: conversation.current.carte };
+      return direAuFil(parle);
     }
     let lignes: LigneCarte[];
     if (ia?.ia) {
