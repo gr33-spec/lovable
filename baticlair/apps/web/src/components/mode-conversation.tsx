@@ -9,7 +9,7 @@ import { figerLaPage } from "@/lib/figer-page";
  * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « une IA conversationnelle, quelque chose de vraiment joli, comme la boule
  * de Gemini ou de ChatGPT, qui bouge »). Plein écran, une boule de lumière jaune : elle écoute (elle suit la voix), elle
  * réfléchit (elle tourne doucement), elle parle (elle respire au rythme de la phrase). Mobiiz pose sa question à voix haute,
- * l'artisan répond, un silence d'une seconde et demie envoie la réponse, Mobiiz enchaîne. « Pause » / « Reprendre »,
+ * l'artisan répond ; une réponse courte part après 2,5 s de silence, une description n'est jamais coupée (« C'est tout ? »). « Pause » / « Reprendre »,
  * « J'ai fini » pour envoyer tout de suite, la croix pour sortir. Ce que l'artisan dit suit le même chemin que s'il
  * l'écrivait (questions, fiche chantier, moteur) : la conversation ne calcule rien elle-même.
  * La voix de Mobiiz est celle du téléphone (synthèse du navigateur) : aucun coût, rien d'installé. Sans elle, la phrase
@@ -31,18 +31,65 @@ export function deverrouillerLaVoix() {
 /** La phrase dite à voix haute : sans les signes que la voix lirait mal. */
 const aDire = (t: string) => t.replace(/[«»*_#]/g, "").replace(/\s+·\s+/g, ", ").replace(/m²/g, " mètres carrés").replace(/\bml\b/g, "mètres").trim();
 
-function voixFrancaise(): SpeechSynthesisVoice | null {
-  const voix = window.speechSynthesis.getVoices();
-  return voix.find((v) => v.lang === "fr-FR" && /google|amelie|audrey|thomas|marie/i.test(v.name)) ?? voix.find((v) => v.lang.startsWith("fr")) ?? null;
+/**
+ * La voix la plus naturelle du téléphone (Greg, 21 décembre 2026 : « une voix un peu de robot ») : d'abord une voix
+ * « Premium » ou « Améliorée » (iPhone, à télécharger gratuitement dans les réglages), puis celles de Google (Android),
+ * puis les voix françaises connues, jamais la voix compacte par défaut quand une meilleure existe.
+ */
+export function voixFrancaise(voix: SpeechSynthesisVoice[] = window.speechSynthesis.getVoices()): SpeechSynthesisVoice | null {
+  const fr = voix.filter((v) => /^fr/i.test(v.lang));
+  const fr_FR = (v: SpeechSynthesisVoice) => /fr[-_]FR/i.test(v.lang);
+  return (
+    fr.find((v) => fr_FR(v) && /premium|enhanced|amélior|siri|neural|natural/i.test(v.name)) ??
+    fr.find((v) => fr_FR(v) && /google/i.test(v.name)) ??
+    fr.find((v) => fr_FR(v) && /amelie|amélie|audrey|thomas|marie|aurélie|aurelie/i.test(v.name)) ??
+    fr.find(fr_FR) ??
+    fr[0] ??
+    null
+  );
 }
+
+/**
+ * Les mots qui disent « j'ai fini » à la fin d'une description (« c'est tout », « vas-y »…). Retirés du texte envoyé.
+ */
+const FIN_DITE = /[\s,.]*\b(?:c'?est tout|c'?est bon|ce sera tout|vas[- ]y|j'?ai fini|j'?ai terminé|terminé|envoie)\s*[.!]?\s*$/i;
+export function finDite(texte: string): string | null {
+  return FIN_DITE.test(texte) ? texte.replace(FIN_DITE, "").trim() : null;
+}
+
+/** « Oui, c'est tout » : la réponse entière à « C'est tout ? ». « Oui, et aussi 10 m de gouttière » est une suite. */
+const OUI_C_EST_TOUT = /^\s*(?:(?:oui|ouais|ouai|c'?est tout|c'?est bon|vas[- ]y|voilà|voila|ok|okay|d'accord|exactement|c'?est ça|tout à fait|pour aujourd'hui|merci|envoie)[\s,.!]*)+$/i;
+const NON_ENCORE = /^\s*(?:non|nan|pas encore|attends?|attendez)\b[\s,.!]*/i;
+export function cEstTout(reponse: string): boolean {
+  return OUI_C_EST_TOUT.test(reponse);
+}
+/** Ce qu'il ajoute après « C'est tout ? » : sans le « non » du début. */
+export function laSuite(reponse: string): string {
+  return reponse.replace(NON_ENCORE, "").trim();
+}
+
+/** Le silence qui envoie une réponse courte (Greg : « j'ai même pas fini de parler que le truc m'a coupé »). */
+export const SILENCE_QUI_ENVOIE_MS = 2500;
+/** Le silence après lequel Mobiiz demande « C'est tout ? » (une description : jamais envoyée sur un silence). */
+export const SILENCE_C_EST_TOUT_MS = 3000;
 
 type Etat = "parle" | "ecoute" | "pause" | "reflechit";
 
-export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void }) {
+/**
+ * `attente` : « silence » (une réponse courte à une question : un silence de 2,5 s l'envoie) ou « fin-dite » (une
+ * description de chantier ou une correction : JAMAIS coupée par un silence ; Greg, 21 décembre 2026 : « une fois qu'il y a
+ * une coupure de quelques secondes, l'IA peut demander : c'est tout ? »). Après 3 s de silence, Mobiiz demande
+ * « C'est tout ? » : « oui » (« c'est tout », « vas-y »…) envoie tout ce qui a été dit ; « non » ou de nouveaux mots
+ * continuent la description, rien n'est perdu ; « c'est tout » dit à la fin, ou « J'ai fini », envoie aussi.
+ */
+export function ModeConversation({ ouverture, onDire, onFermer, attente = "silence" }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; attente?: "silence" | "fin-dite" }) {
   const [etat, setEtat] = useState<Etat>("parle");
   const [phrase, setPhrase] = useState(ouverture);
   const [entendu, setEntendu] = useState("");
   const dit = useRef("");
+  // Ce qui a déjà été dit avant « C'est tout ? », et si la question attend sa réponse.
+  const debut = useRef("");
+  const demande = useRef(false);
   const dernierMot = useRef(0);
   const energie = useRef(0);
   const ferme = useRef(false);
@@ -52,7 +99,7 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
       dit.current = t;
       dernierMot.current = Date.now();
       energie.current = 1;
-      setEntendu(t);
+      setEntendu([debut.current, demande.current ? laSuite(t) : t].filter(Boolean).join(" "));
     }, []),
     { continu: true },
   );
@@ -61,7 +108,7 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
   const ecouter = useCallback(() => {
     if (ferme.current) return;
     dit.current = "";
-    setEntendu("");
+    setEntendu(debut.current);
     dernierMot.current = 0;
     envoi.current = false;
     setEtat("ecoute");
@@ -81,7 +128,7 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
       synthese.cancel();
       const u = new SpeechSynthesisUtterance(aDire(texte));
       u.lang = "fr-FR";
-      u.rate = 1.05;
+      u.rate = 1;
       const v = voixFrancaise();
       if (v) u.voice = v;
       let fini = false;
@@ -108,8 +155,11 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
 
   const envoyer = useCallback(async () => {
     if (envoi.current) return;
-    const texte = dit.current.trim();
+    const maintenant = (finDite(dit.current) ?? dit.current).trim();
+    const texte = [debut.current, demande.current ? (cEstTout(maintenant) ? "" : laSuite(maintenant)) : maintenant].filter(Boolean).join(" ").trim();
     if (!texte) return;
+    debut.current = "";
+    demande.current = false;
     envoi.current = true;
     dictee.arreter();
     setEtat("reflechit");
@@ -118,14 +168,44 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
     parler(reponse ?? "C'est noté. On continue ?");
   }, [dictee, onDire, parler]);
 
-  // Un silence d'une seconde et demie après des mots : la réponse part.
+  // Une réponse courte : un silence de 2,5 s après des mots l'envoie. Une description : seulement « c'est tout »,
+  // « vas-y »… dits à la fin (après un court instant, pour ne pas couper « c'est tout ce qu'il me faut »).
   useEffect(() => {
     if (etat !== "ecoute") return;
     const t = window.setInterval(() => {
-      if (dernierMot.current && dit.current.trim() && Date.now() - dernierMot.current > 1500) void envoyer();
+      if (!dernierMot.current || !dit.current.trim()) return;
+      const calme = Date.now() - dernierMot.current;
+      if (attente === "silence" && calme > SILENCE_QUI_ENVOIE_MS) void envoyer();
+      if (attente !== "fin-dite") return;
+      if (calme > 900 && finDite(dit.current) !== null) return void envoyer();
+      if (demande.current) {
+        // La réponse à « C'est tout ? » : oui → envoyé ; « non » seul → on écoute la suite ; des mots → la suite.
+        if (calme > 700 && cEstTout(dit.current)) return void envoyer();
+        if (calme > 700 && !laSuite(dit.current)) {
+          demande.current = false;
+          dit.current = "";
+          dernierMot.current = 0;
+          return;
+        }
+        if (calme > SILENCE_C_EST_TOUT_MS && laSuite(dit.current)) {
+          debut.current = [debut.current, laSuite(dit.current)].filter(Boolean).join(" ");
+          dit.current = "";
+          dictee.arreter();
+          parler("C'est tout ?");
+        }
+        return;
+      }
+      if (calme > SILENCE_C_EST_TOUT_MS) {
+        // Une pause : Mobiiz garde tout et demande s'il a fini, il ne coupe jamais.
+        debut.current = [debut.current, dit.current.trim()].filter(Boolean).join(" ");
+        dit.current = "";
+        demande.current = true;
+        dictee.arreter();
+        parler("C'est tout ?");
+      }
     }, 250);
     return () => window.clearInterval(t);
-  }, [etat, envoyer]);
+  }, [etat, envoyer, attente, dictee, parler]);
 
   const fermer = () => {
     ferme.current = true;
@@ -190,6 +270,9 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
             {entendu}
           </p>
         ) : null}
+        {attente === "fin-dite" && etat === "ecoute" ? (
+          <p className="text-center text-[15px] text-white/60">Prends ton temps : je ne te coupe pas. Quand tu as fini, dis « c&apos;est tout » ou touche « J&apos;ai fini ».</p>
+        ) : null}
         {dictee.probleme ? (
           <p role="alert" className="text-center text-[14px] font-semibold text-[#FF8A6B]">
             {dictee.probleme}
@@ -206,7 +289,7 @@ export function ModeConversation({ ouverture, onDire, onFermer }: { ouverture: s
             <Pause size={18} fill="currentColor" aria-hidden="true" /> Pause
           </button>
         )}
-        <button type="button" disabled={!entendu.trim() || etat === "reflechit" || etat === "parle"} onClick={() => void envoyer()} className="pressable min-h-14 flex-1 rounded-full bg-[#FED206] text-[17px] font-extrabold text-[#111111] disabled:opacity-40">
+        <button type="button" disabled={!entendu.trim() || etat === "reflechit"} onClick={() => void envoyer()} className="pressable min-h-14 flex-1 rounded-full bg-[#FED206] text-[17px] font-extrabold text-[#111111] disabled:opacity-40">
           J&apos;ai fini
         </button>
       </div>

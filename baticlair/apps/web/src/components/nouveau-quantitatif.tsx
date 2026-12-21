@@ -499,14 +499,18 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       {champs}
       {discussion ? (
         <ModeConversation
-          ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Dis-moi ton chantier : le matériau, la surface, la commune.`}
+          attente="fin-dite"
+          ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Décris-moi ton chantier, prends ton temps. Quand tu as fini, dis : c'est tout.`}
           onDire={async (texte) => {
             // La conversation continue sur les questions, puis sur la liste.
             window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
             const parti = await versLeMoteur(texte);
             if (parti) return "Je prépare ton chantier, un instant.";
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-            return "Je n'ai pas trouvé de chantier dans ce que tu as dit. Dis-moi le matériau et la surface, par exemple 80 mètres carrés d'ardoise.";
+            // « Tu m'entends ? », « bonjour » : la réponse du code, sans IA, puis on revient au chantier.
+            const hors = reponseHorsSujet(texte, { prenom });
+            if (hors) return hors;
+            return "Je n'ai pas trouvé de chantier dans ce que tu as dit. Dis-moi le matériau et la surface, par exemple 80 mètres carrés d'ardoise à Paimpol.";
           }}
           onFermer={() => {
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);

@@ -576,13 +576,9 @@ test("Parler à Mobiiz sur la liste : pause, reprise, arrêt, et la liste refait
   expect(labels).not.toMatch(/32\s?[x×]\s?22/);
 });
 
-/**
- * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « la boule qui bouge, comme Gemini ou ChatGPT »). Sur la liste : la boule,
- * Mobiiz parle, écoute ; un silence envoie la phrase ; Mobiiz répond à voix haute ; la liste est refaite.
- */
-test("Discuter avec Mobiiz sur la liste : il parle, il écoute, un silence envoie, il répond, la liste suit", async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.addInitScript(() => {
+/** La voix du téléphone et la dictée, simulées : chaque écoute rend le morceau suivant, Mobiiz note ce qu'il dit. */
+async function voixSimulee(page: Page, morceaux: string[]) {
+  await page.addInitScript((morceaux: string[]) => {
     const w = window as unknown as { ditParMobiiz: string[] };
     w.ditParMobiiz = [];
     // La voix du téléphone, simulée : chaque phrase est notée et finit tout de suite.
@@ -607,7 +603,6 @@ test("Discuter avec Mobiiz sur la liste : il parle, il écoute, un silence envoi
         this.text = t;
       }
     };
-    const morceaux = ["c'est pas 32x22 c'est 30x20"];
     let n = 0;
     class FausseDictee {
       lang = "";
@@ -631,7 +626,16 @@ test("Discuter avec Mobiiz sur la liste : il parle, il écoute, un silence envoi
     }
     (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
-  });
+  }, morceaux);
+}
+
+/**
+ * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « la boule qui bouge, comme Gemini ou ChatGPT »). Sur la liste : la boule,
+ * Mobiiz parle, écoute ; après un silence, « C'est tout ? », « oui » envoie la phrase ; Mobiiz répond à voix haute ; la liste est refaite.
+ */
+test("Discuter avec Mobiiz sur la liste : il parle, il écoute, « C'est tout ? », « oui », il répond, la liste suit", async ({ page }) => {
+  test.setTimeout(120_000);
+  await voixSimulee(page, ["c'est pas 32x22 c'est 30x20", "oui"]);
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Discuter" }).click();
@@ -639,7 +643,7 @@ test("Discuter avec Mobiiz sur la liste : il parle, il écoute, un silence envoi
   await expect(conv).toBeVisible();
   await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText("Ta liste est prête");
   if (process.env.CAPTURE_ORBE) await page.screenshot({ path: `${process.env.CAPTURE_ORBE}-${test.info().project.name}.png` });
-  // Il écoute, entend la phrase, et après un silence l'envoie seul ; sa réponse s'affiche et se dit à voix haute.
+  // Il écoute, entend la phrase ; après un silence il demande « C'est tout ? », « oui » l'envoie ; sa réponse s'affiche et se dit.
   await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText(/30\s?[x×]\s?20/, { timeout: 15_000 });
   const dits = await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz);
   expect(dits[0]).toMatch(/Ta liste est prête/);
@@ -648,4 +652,32 @@ test("Discuter avec Mobiiz sur la liste : il parle, il écoute, un silence envoi
   await expect(conv).toHaveCount(0);
   const labels = (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | ");
   expect(labels).toMatch(/30\s?[x×]\s?20/);
+});
+
+/**
+ * « JE NE TE COUPE PAS » (Greg, 21 décembre 2026 : « j'ai même pas fini de parler que le truc m'a coupé » ; « une fois qu'il
+ * y a une coupure de quelques secondes, l'IA peut demander : c'est tout ? »). Une description de chantier n'est jamais
+ * envoyée sur un silence : Mobiiz demande « C'est tout ? » ; « non, et… » continue, rien n'est perdu ; « oui » envoie tout.
+ */
+test("Discuter pour un nouveau quantitatif : un silence ne coupe jamais, « C'est tout ? », la suite s'ajoute, « oui » envoie tout", async ({ page }) => {
+  test.setTimeout(120_000);
+  await voixSimulee(page, ["80 m² d'ardoise 32x22", "non, et 12 m de gouttière zinc à Paimpol", "oui c'est tout"]);
+  await compteEtListe(page);
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  const envois: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/v1/quantitatifs/dictee/au-propre")) envois.push(String((r.postDataJSON() as { texte?: string })?.texte ?? ""));
+  });
+  await page.getByRole("button", { name: "Discuter" }).click();
+  const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await expect(conv.getByText("je ne te coupe pas", { exact: false })).toBeVisible({ timeout: 10_000 });
+  // Première pause : rien ne part, Mobiiz demande.
+  await expect(conv.getByLabel("Ce que dit Mobiiz")).toHaveText("C'est tout ?", { timeout: 10_000 });
+  expect(envois).toEqual([]);
+  // « non, et 12 m… » : la suite s'ajoute ; nouvelle pause, nouvelle question ; « oui c'est tout » envoie le tout.
+  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
+  expect(envois).toHaveLength(1);
+  expect(envois[0]).toBe("80 m² d'ardoise 32x22 et 12 m de gouttière zinc à Paimpol");
+  const dits = await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz);
+  expect(dits.filter((t) => t === "C'est tout ?")).toHaveLength(2);
 });

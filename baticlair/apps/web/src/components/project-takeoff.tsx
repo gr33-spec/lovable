@@ -499,6 +499,7 @@ export function ProjectTakeoff({
       ) : null}
       {conversation && editable && !sent && quantitatif ? (
         <ModeConversation
+          attente="fin-dite"
           ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi, ou touche la croix pour la voir."
           onDire={async (texte) => (await dire(texte))?.texte ?? "C'est noté, ta liste est à jour. Autre chose ?"}
           onFermer={() => {
