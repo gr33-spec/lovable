@@ -17,13 +17,15 @@ const ecrire = (x, v) => writeFileSync(f(x), JSON.stringify(v, null, 1));
 const sortir = (t) => process.stdout.write(`${t}\n`);
 
 async function cookie() {
-  const fichier = join(dossier, "compte.json");
+  // Multimétier (22 décembre 2026) : un compte par métier (`BANC_METIER`, couverture par défaut).
+  const metier = process.env.BANC_METIER || "roofing";
+  const fichier = join(dossier, metier === "roofing" ? "compte.json" : `compte-${metier}.json`);
   if (existsSync(fichier)) return JSON.parse(readFileSync(fichier, "utf8")).cookie;
-  const email = `faux-couvreur-${process.pid}@toitures.example`;
+  const email = `faux-${metier}-${process.pid}@toitures.example`;
   const r = await fetch(`${api}/v1/auth/sign-up/email`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000" }, body: JSON.stringify({ email, password: "motdepasse-solide", name: "Faux Couvreur" }) });
   if (!r.ok) throw new Error(`inscription : ${r.status} ${await r.text()}`);
   const c = r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ");
-  const e = await fetch(`${api}/v1/companies`, { method: "POST", headers: { "content-type": "application/json", cookie: c, origin: "http://localhost:3000" }, body: JSON.stringify({ name: "Toitures du Trégor", trades: ["roofing"] }) });
+  const e = await fetch(`${api}/v1/companies`, { method: "POST", headers: { "content-type": "application/json", cookie: c, origin: "http://localhost:3000" }, body: JSON.stringify({ name: metier === "roofing" ? "Toitures du Trégor" : `Artisan ${metier}`, trades: [metier] }) });
   if (!e.ok) throw new Error(`entreprise : ${e.status} ${await e.text()}`);
   writeFileSync(fichier, JSON.stringify({ cookie: c }));
   return c;

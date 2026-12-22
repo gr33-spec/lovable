@@ -6,6 +6,8 @@ import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
 import { famillesDuConcept, mentionsDuPoste } from "../lexique/lexique.js";
+import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
+import { pointDuTexte } from "./electricite.js";
 
 /**
  * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026, test réel sur iPhone : « je dois environ 50 m² d'ardoise 32x22, j'ai une
@@ -533,7 +535,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       return m ? `${m[2]} ${m[1]!.trim()}` : l;
     })
     .join("\n");
+  const fiche = ref.workItems.length === 0 ? ficheDeCalcul(ref.trade) : null;
   const lieu = communeDiteDansLaDictee(dit);
+  if (fiche) return lectureDeFiche(ref, fiche, lieu?.reste ?? dit, lieu?.commune ?? null);
   // La commune dite deux fois (« … sur la commune de Paimpol, et sur la commune de Paimpol ») : une seule fois le lieu.
   let texte = lieu?.reste ?? dit;
   for (let encore = lieu ? communeDiteDansLaDictee(texte) : null; encore && lieu && encore.commune === lieu.commune; encore = communeDiteDansLaDictee(texte)) texte = encore.reste;
@@ -706,7 +710,11 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     }
     // Un ouvrage pris pièce par pièce (les bandes zinc : solin, habillage, rive) : chaque pièce dite avec sa longueur est une
     // ligne à elle (Greg, 12 décembre 2026 : « solin 4 m, habillage bandeau 17 m, rive 5,50 m » fusionnés en « 4 m »).
-    const deja = w && !unParLigne && !(w.perLine && quantite !== null) ? lignes.find((l) => l.ouvrage === w.id) : undefined;
+    // « 8 points lumineux, 2 va-et-vient » (multimétier, 22 décembre 2026) : deux articles d'un même ouvrage, chacun compté à la
+    // pièce sous son propre nom, restent deux lignes (avant : les va-et-vient perdus dans les points lumineux).
+    const premierMot = (t: string) => sansAccent(t.toLowerCase()).split(/[^a-z0-9]+/).find((x) => x.length >= 3) ?? "";
+    const autreArticle = (l: { mots: string[]; quantite: string | null; unite: string | null }) => quantite !== null && unite === "u" && l.quantite !== null && l.unite === "u" && premierMot(l.mots[0] ?? "") !== premierMot(mots);
+    const deja = w && !unParLigne && !(w.perLine && quantite !== null) ? lignes.find((l) => l.ouvrage === w.id && !autreArticle(l)) : undefined;
     if (deja) {
       // « Gouttière, gouttière » : les mêmes mots redits ne s'ajoutent pas au nom (Greg, 20 décembre 2026, « autant de gouttière
       // de l'autre côté »).
@@ -742,6 +750,12 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       // Une quantité en pièces (« deux chatières ») reste en pièces ; un ouvrage mesuré dit sans sa mesure prend son unité.
       const unite = l.unite ?? (l.ouvrage ? uniteDeLOuvrage(ref, l.ouvrage) : null);
       const designation = l.mots.join(", ");
+      // Électricité (multimétier, Greg, 22 décembre 2026) : une ligne comptée qui nomme un point du §3 (prise, va-et-vient,
+      // télérupteur…) se calcule comme le point lu dans un devis (ce qu'il contient, additionné).
+      const point = ref.trade === "electrical" && l.quantite !== null && unite === "u" ? pointDuTexte(designation) : null;
+      if (point) {
+        return { ref: `voix:${i + 1}`, dite: true, role: "fourniture_et_pose", designation, quantite: l.quantite, unite, fournitures: [{ nom: designation, quantite: l.quantite, unite, ouvrage: point, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] };
+      }
       return {
         ref: `voix:${i + 1}`,
         dite: true,
@@ -765,7 +779,9 @@ export function dicteeVaAuMoteur(ref: Referential, texte: string): boolean {
   return lectureDeLaDictee(ref, texte).lignes.some(
     (l) =>
       l.quantite !== null &&
-      ((ouvrageNomme(ref, l.designation) !== null && (l.unite === "m²" || l.unite === "ml")) ||
+      // Multimétier (22 décembre 2026) : une ligne rangée sur l'ouvrage de la fiche du métier, ou sur un point électrique.
+      (l.fournitures[0]?.ouvrage != null ||
+        (ouvrageNomme(ref, l.designation) !== null && (l.unite === "m²" || l.unite === "ml")) ||
         // J4 (Greg, 12 décembre 2026 : « deux jambonneaux pour la descente zinc ») : une pièce comptée POUR un ouvrage du
         // métier (« pour la descente », « sur le chéneau ») part au moteur aussi : la liste se crée avec les valeurs par
         // défaut de l'ouvrage, jamais une phrase sans bouton ni une liste vide quand le code reprend la main.
@@ -807,3 +823,84 @@ export function ajouterALaLecture(ref: Referential, lecture: LectureDevis, texte
   }
   return { lecture: { ...lecture, lignes: [...lignes, ...nouvelles] }, nouvelles };
 }
+
+/**
+ * MULTIMÉTIER, LA DICTÉE D'UN MÉTIER À FICHE (Greg, 22 décembre 2026 : « fais des tests aussi pour d'autres métiers ») :
+ * peinture, plâtrerie, carrelage, plomberie, maçonnerie… Chaque morceau (virgule, « et », « avec », « plus ») est rapproché
+ * de l'ouvrage de la fiche (`ouvrageDeLaFiche`) et garde sa quantité ; ce que la ligne dit des questions de la fiche
+ * (« 2 couches », « 60x60 ») y est lu. Règles, toutes génériques :
+ *  - « peinture murs et plafonds 170 m² » : un morceau sans nombre qui nomme le même ouvrage que le suivant lui est recollé ;
+ *  - « dalle béton 30 m² avec hérisson et polyane » : un ouvrage dit sans mesure juste après un autre, dans la même unité, en
+ *    prend la mesure (le hérisson et le film sous la même dalle) ;
+ *  - « une douche », « un lavabo » : un ouvrage compté à la pièce dit au singulier en vaut un ;
+ *  - un morceau qui ne nomme aucun ouvrage précise la ligne d'avant ; avec une quantité, il part tel que dit.
+ */
+function lectureDeFiche(ref: Referential, fiche: NonNullable<ReturnType<typeof ficheDeCalcul>>, texte: string, commune: string | null): LectureDevis {
+  type Morceau = { texte: string; lien: string; quantite: string | null; unite: string | null; ouvrage: OuvrageDeFiche | null };
+  const brut = sansBruitsDeDictee(texte).replace(DIAMETRE_DIT, "$1$2 Ø$3");
+  const parties = brut.split(/(\s*[,;\n]+\s*|\s+(?:et|avec|plus|puis|ensuite)\s+)/i);
+  const morceaux: Morceau[] = [];
+  for (let i = 0; i < parties.length; i += 2) {
+    const t = (parties[i] ?? "").trim();
+    if (!/\p{L}{2,}|\d/u.test(t)) continue;
+    const lien = normalizeText(parties[i - 1] ?? "").trim();
+    const parle = t.replace(DEBUT_PARLE, "");
+    const unSeul = /^(?:une?|l['’]|le|la)\s+(?=\p{L})/iu.test(parle);
+    const lu = quantiteDite(parle.replace(/^(?:une?)\s+(?=\p{L})/iu, ""));
+    const mots = motsDeLArticle(lu.reste) || lu.reste;
+    const o = ouvrageDeLaFiche(fiche, mots);
+    const unite = lu.unite === "u" && o && o.unite !== "u" ? null : lu.unite;
+    const quantite = lu.quantite !== null && unite !== null ? lu.quantite : lu.quantite === null && unSeul && o?.unite === "u" ? "1" : lu.quantite;
+    morceaux.push({ texte: mots, lien, quantite, unite: quantite === null ? null : (unite ?? (o?.unite === "u" ? "u" : o?.unite ?? null)), ouvrage: o });
+  }
+  const lignes: Morceau[] = [];
+  for (let i = 0; i < morceaux.length; i++) {
+    const m = morceaux[i]!;
+    const suivant = morceaux[i + 1];
+    if (m.quantite === null && suivant && suivant.lien === "et" && (!m.ouvrage || !suivant.ouvrage || m.ouvrage.id === suivant.ouvrage.id) && (m.ouvrage || suivant.ouvrage)) {
+      suivant.texte = `${m.texte} et ${suivant.texte.charAt(0).toLowerCase()}${suivant.texte.slice(1)}`;
+      suivant.ouvrage = suivant.ouvrage ?? m.ouvrage;
+      continue;
+    }
+    const avant = lignes[lignes.length - 1];
+    if (!m.ouvrage) {
+      if (m.quantite === null && avant) {
+        avant.texte = `${avant.texte} ${m.texte.charAt(0).toLowerCase()}${m.texte.slice(1)}`;
+        continue;
+      }
+      lignes.push(m);
+      continue;
+    }
+    if (m.quantite === null && avant?.quantite && avant.ouvrage && avant.ouvrage.id !== m.ouvrage.id && unitePareille(avant.unite, m.ouvrage.unite) && /^(?:avec|et|plus)$/.test(m.lien)) {
+      m.quantite = avant.quantite;
+      m.unite = avant.unite;
+    }
+    const deja = lignes.find((l) => l.ouvrage?.id === m.ouvrage!.id && l.quantite === null);
+    if (deja && m.quantite !== null) {
+      Object.assign(deja, { quantite: m.quantite, unite: m.unite, texte: `${deja.texte} ${m.texte}` });
+      continue;
+    }
+    lignes.push(m);
+  }
+  const lignesLues = lignes.map((l, i): LectureLigne => {
+    const designation = l.texte.charAt(0).toUpperCase() + l.texte.slice(1);
+    const unite = l.unite ?? l.ouvrage?.unite ?? null;
+    return {
+      ref: `voix:${i + 1}`,
+      dite: true,
+      role: "fourniture_et_pose",
+      designation,
+      quantite: l.quantite,
+      unite,
+      // La quantité est celle de la ligne (une mesure corrigée ensuite vaut pour le calcul de la fiche).
+      fournitures: [{ nom: designation, quantite: null, unite: null, ouvrage: l.ouvrage?.id ?? null, emplacement: null, donnees: l.ouvrage ? donneesDeLaFiche(fiche, l.ouvrage.id, designation) : {}, attend: [], aPreciser: [], precision: null }],
+    };
+  });
+  return { source: "dictee", metier: ref.trade ?? null, lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: commune ? { chantier: `à ${commune}` } : null, notes: [], lignes: lignesLues };
+}
+
+type OuvrageDeFiche = NonNullable<ReturnType<typeof ouvrageDeLaFiche>>;
+const unitePareille = (a: string | null, b: string) => {
+  const u = (x: string) => (x === "m2" ? "m²" : x === "ml" || x === "m" ? "m" : x);
+  return a !== null && u(a) === u(b);
+};

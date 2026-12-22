@@ -4,6 +4,7 @@ import { fautesDeFiche, parseFicheMetier, type FicheMetier } from "./fiche.js";
 import { FICHES_SOURCES } from "./sources.generated.js";
 
 export * from "./fiche.js";
+export * from "./rapprochement.js";
 
 /**
  * Le registre des fiches métier, lu au build (`scripts/gen-fiches.mjs`) : ajouter un métier = ajouter un fichier dans

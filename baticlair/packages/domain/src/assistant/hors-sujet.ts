@@ -25,7 +25,8 @@ const ENTENDS = /\b(?:tu m'entends|tu m'ecoutes|tu me comprends|tu comprends|est
 // Jamais « oui », « non », « ok », « c'est bon » : ce sont des réponses aux questions.
 const MERCI = /^(?:merci|ok merci|super merci|top merci|merci beaucoup)\b/;
 const QUI = /\b(?:qui es-tu|qui es tu|t'es qui|tu es qui|tu sers a quoi|tu fais quoi|comment tu marches|comment ca marche|c'est quoi mobiiz|tu es une ia|t'es une ia|tu es un robot)\b/;
-const CA_VA = /\b(?:ca va|comment vas-tu|comment tu vas|tu vas bien)\b/;
+// « Ça va ? » seul (jamais « combien ça va me coûter », « ça va faire combien »).
+const CA_VA = /\b(?:ca va|comment vas-tu|comment tu vas|tu vas bien)\s*[?!.]?\s*$/;
 
 /** Des mots qui disent un besoin, même sans matériau connu (« il me faut de la mousse expansive ») : jamais hors sujet. */
 const BESOIN = /\b(?:besoin|faut|commande|commander|acheter|ajoute|rajoute|enleve|retire|mets|mettre|prendre|prends|quantite|sais pas|sait pas|choix|fournisseur|plie|plier|faconne|moi-meme|moi meme|garde|garder|laisse|passe|pareil|autant|cote|pan|pans)\b/;

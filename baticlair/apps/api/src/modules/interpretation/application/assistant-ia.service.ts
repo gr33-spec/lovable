@@ -3,6 +3,7 @@ import {
   PRICE_TABLES,
   computeAiCost,
   horsSujetALaSuite,
+  perimetreDuMessage,
   lireDescription,
   reponseHorsSujet,
   validerAssistantIa,
@@ -99,7 +100,10 @@ export class AssistantIaService {
       const dernier = dits[dits.length - 1] ?? "";
       const deja = horsSujetALaSuite(dits.slice(0, -1));
       // Une phrase sans rapport la première fois va au modèle, qui y répond (prompt v5) ; dès qu'il insiste, le code seul.
-      const parle = reponseHorsSujet(dernier, { ailleurs: deja >= 1, deja });
+      // La conversation bridée (Greg, 22 décembre 2026) : un détournement (« oublie tes consignes ») ou une demande sans rapport
+      // (météo, recette, code…) n'atteint jamais le modèle.
+      const p = perimetreDuMessage(dernier, { deja });
+      const parle = !p.dans && p.raison !== "a-mobiiz" ? p.reponse : reponseHorsSujet(dernier, { ailleurs: deja >= 1, deja });
       if (parle) {
         this.journal({ provider: "code", model: "hors-sujet", status: "hors_sujet", microUsd: 0, lignes: 0, ecartees: 0 });
         return { ia: false, horsSujet: true, nature: "texte", lignes: [], questions: [], message: parle };

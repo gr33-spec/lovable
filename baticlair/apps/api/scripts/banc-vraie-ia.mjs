@@ -2,7 +2,7 @@
 // questions de l'écran réglées par des règles simples) contre le serveur ; le serveur, lui, appelle la vraie IA (cerveau,
 // fiche chantier, lecture). Lancé seulement à la main, par le workflow « Vraie lecture » (entrée « banc »).
 //   node scripts/banc-vraie-ia.mjs <dossier> <api> <scenario.json>…
-// scenario : { id, depart? (lecture enregistrée, chemin depuis ce dossier), entete? (en-tête du devis), commune, phrases: [{ texte }], reponses: [{ si, valeur }] }
+// scenario : { id, metier? (roofing par défaut), depart? (lecture enregistrée, chemin depuis ce dossier), entete? (en-tête du devis), commune, phrases: [{ texte, pendant? }], reponses: [{ si, valeur }] }
 import { execFileSync } from "node:child_process";
 import { readFileSync, appendFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -20,7 +20,7 @@ for (const fichier of fichiers) {
   const journal = join(dossier, `${s.id}.journal.txt`);
   const log = (t) => appendFileSync(journal, `${t}\n`);
   const cli = (...a) => {
-    const out = execFileSync(process.execPath, [join(ICI, "couvreur-api.mjs"), dossier, api, ...a], { encoding: "utf8", timeout: 20 * 60_000 });
+    const out = execFileSync(process.execPath, [join(ICI, "couvreur-api.mjs"), dossier, api, ...a], { encoding: "utf8", timeout: 20 * 60_000, env: { ...process.env, BANC_METIER: s.metier ?? "roofing" } });
     log(`$ ${a.join(" ")}\n${out}`);
     return out;
   };

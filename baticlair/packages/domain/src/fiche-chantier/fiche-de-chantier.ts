@@ -11,6 +11,7 @@ import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
+import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
 
 /**
  * LA FICHE CHANTIER, SEULE SOURCE DE VÉRITÉ (Greg, 29 novembre 2026, après son test à la voix : « pente 30° », puis
@@ -565,7 +566,11 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
             if (pm && slots.has(pm[1]!)) delete donnees[k];
           }
         }
-        lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== m.element ? l : { ...l, designation: m.mots, fournitures: l.dite ? l.fournitures.map((f) => ({ ...f, nom: m.mots })) : avecLaNouvelleDimension(l.designation, m.mots, l.fournitures) })) };
+        // Multimétier (22 décembre 2026) : un métier à fiche range les nouveaux mots sur l'ouvrage de sa fiche.
+        const fm = ref.workItems.length === 0 ? ficheDeCalcul(ref.trade) : null;
+        const om = fm ? ouvrageDeLaFiche(fm, m.mots) : null;
+        const surLaFiche = (f: LectureFourniture): LectureFourniture => (fm && om ? { ...f, ouvrage: om.id, donnees: { ...f.donnees, ...donneesDeLaFiche(fm, om.id, m.mots) } } : f);
+        lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== m.element ? l : { ...l, designation: m.mots, fournitures: (l.dite ? l.fournitures.map((f) => ({ ...f, nom: m.mots })) : avecLaNouvelleDimension(l.designation, m.mots, l.fournitures)).map(surLaFiche) })) };
         break;
       }
       case "ajouter": {
@@ -616,7 +621,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
           designation: m.mots,
           quantite: m.quantite,
           unite: m.unite,
-          fournitures: [{ nom: m.mots, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }],
+          fournitures: [elementSurLaFiche(ref, m.mots)],
         };
         lecture = { ...lecture, lignes: [...lecture.lignes, ligne] };
         break;
@@ -843,3 +848,11 @@ function avecLaNouvelleDimension(avant: string, apres: string, fournitures: read
   });
 }
 
+
+/** Un élément ajouté par la conversation : dans un métier à fiche, rangé sur l'ouvrage de sa fiche (multimétier, 22 décembre 2026). */
+function elementSurLaFiche(ref: Referential, mots: string): LectureFourniture {
+  const vide: LectureFourniture = { nom: mots, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null };
+  const fiche = ref.workItems.length === 0 ? ficheDeCalcul(ref.trade) : null;
+  const o = fiche ? ouvrageDeLaFiche(fiche, mots) : null;
+  return fiche && o ? { ...vide, ouvrage: o.id, donnees: donneesDeLaFiche(fiche, o.id, mots) } : vide;
+}

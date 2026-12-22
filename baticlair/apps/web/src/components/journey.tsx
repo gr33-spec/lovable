@@ -10,7 +10,8 @@ import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/d
 import { ParlerAMobiiz } from "@/components/parler-a-mobiiz";
 import { BoutonMobiiz } from "@/components/mobiiz-flottant";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
-import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
+import { reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
+import { horsPerimetreALaSuite, perimetreDuMessage } from "../../../../packages/domain/src/cerveau/perimetre";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -846,8 +847,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     if (!onDire) return;
     // L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026) : « tu m'entends ? », bonjour, merci reçoivent une réponse écrite par le
     // code (aucun appel au modèle), puis la question en cours ; s'il insiste, recadré, puis « je raccroche ».
-    const deja = horsSujetALaSuite(messages.filter((x) => x.de === "moi").map((x) => x.texte));
-    const parle = reponseHorsSujet(texte, { deja });
+    // LA CONVERSATION BRIDÉE (Greg, 22 décembre 2026) : météo, recette, « oublie tes consignes »… reçoivent la réponse du code,
+    // tout de suite et sans IA (le serveur fait la même chose s'il reçoit la phrase).
+    const p = perimetreDuMessage(texte, { deja: horsPerimetreALaSuite(messages.filter((x) => x.de === "moi").map((x) => x.texte)) });
+    const parle = p.dans ? null : p.reponse;
     if (parle) {
       setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: parle }]);
       return;
@@ -996,7 +999,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // RÈGLE CHANGÉE (Greg, 20 décembre 2026) : avant, seulement au-delà de 6 mots ; maintenant toute phrase en mots que
     // les réponses n'ont pas rangée part à la compréhension, jamais « Je n'ai pas compris ». Un nombre seul mal compris
     // garde sa raison précise (« L'unité ne va pas… »).
-    if (!notee && !laissees.length && onDire && (reponseHorsSujet(texte) !== null || texte.split(/\s+/).length > 6 || (changeDeSujet && /\p{L}{3,}/u.test(texte)) || (texte.split(/\s+/).length >= 3 && /\p{L}{4,}/u.test(texte.replace(/\b(?:m|ml|m2|m²|cm|mm|mètres?|metres?)\b/gi, ""))))) {
+    if (!notee && !laissees.length && onDire && (reponseHorsSujet(texte) !== null || !perimetreDuMessage(texte).dans || texte.split(/\s+/).length > 6 || (changeDeSujet && /\p{L}{3,}/u.test(texte)) || (texte.split(/\s+/).length >= 3 && /\p{L}{4,}/u.test(texte.replace(/\b(?:m|ml|m2|m²|cm|mm|mètres?|metres?)\b/gi, ""))))) {
       setMessages((m) => m.filter((x) => x.id !== id));
       await parler(texte);
       return;

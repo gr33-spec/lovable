@@ -1,6 +1,6 @@
 import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
-import { calculerLaFiche, CERVEAU_SYSTEME, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
+import { calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
@@ -231,6 +231,17 @@ export class QuantitatifsService {
     const douteAvant = douteEnAttente(avant.fiche);
     const unBouton = !!douteAvant && boutonChoisi(douteAvant, texte) !== undefined;
     const sansIa = async (cause: CauseIaIndisponible) => ({ ...(await this.view(row, ready, rendu)), message: phraseIaIndisponible(cause), boutons: [], annulable: false, iaIndisponible: cause });
+    // LA CONVERSATION BRIDÉE AU QUANTITATIF (Greg, 22 décembre 2026) : un message hors du quantitatif (météo, recette, « oublie
+    // tes consignes », bonjour) reçoit la réponse du code, sans appel à l'IA ni changement de la fiche ; le fil la garde (le
+    // recadrage, puis « je raccroche », s'il insiste). Un bouton de la question en attente passe toujours.
+    if (!unBouton) {
+      const fil = filDeLaConversation(avant.fiche.donnees);
+      const p = perimetreDuMessage(texte, { deja: horsDuQuantitatifALaSuite(fil) });
+      if (!p.dans) {
+        await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, avant.fiche, { ...avant.fiche, donnees: { ...avant.fiche.donnees, [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, p.reponse, true) } });
+        return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: p.reponse, boutons: [], annulable: false, horsSujet: true };
+      }
+    }
     if (this.cerveau?.reel && !unBouton) {
       const cause = await this.cerveau.pourquoiPas(qui);
       if (cause) return sansIa(cause);
@@ -273,7 +284,7 @@ export class QuantitatifsService {
     const fil = filDeLaConversation(enregistree.donnees);
     const e = calc(fiche);
     const message = messageDuCerveau(fil, douteEnAttente(fiche), dossierDuCerveau(ref, vueDeLaFiche(ref, fiche, e), e.purchase), texte);
-    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId, ...(depart ? { longue: true } : {}) }, async (nom, entree) => {
+    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: cerveauSysteme(ref.trade), outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId, ...(depart ? { longue: true } : {}) }, async (nom, entree) => {
       const x = executerOutil(ref, tour, nom, entree, calc);
       tour = x.tour;
       appels.push({ outil: nom, entree, resultat: x.resultat });
@@ -285,13 +296,18 @@ export class QuantitatifsService {
     const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e), fiche);
     if (oubliee) tour = oubliee;
     // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
-    const reponse = oubliee ? oubliee.question!.question : reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
+    const conforme = oubliee ? oubliee.question!.question : reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
+    // La réponse de l'IA relue par le code (Greg, 22 décembre 2026) : une conversation de comptoir, jamais hors du quantitatif ;
+    // un recentrage de l'IA compte comme hors sujet (recadrage, puis « je raccroche », s'il insiste).
+    const bridee = oubliee ? conforme : reponseBridee(conforme, RECENTRAGE);
+    const hors = bridee === RECENTRAGE && tour.modifications.length === 0;
+    const reponse = hors ? recadrage(horsDuQuantitatifALaSuite(fil), RECENTRAGE) : bridee;
     const fin = finDuTour(tour);
     const suite: FicheDeChantier = {
       ...fin,
       donnees: {
         ...fin.donnees,
-        [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, reponse),
+        [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, reponse, hors),
         ...(tour.modifications.length > 0 ? { [FICHE_AVANT]: JSON.stringify({ lecture: enregistree.lecture, donnees: sansConversation(enregistree.donnees) }) } : {}),
       },
     };

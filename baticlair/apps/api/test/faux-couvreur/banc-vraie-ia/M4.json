@@ -1,0 +1,17 @@
+{
+ "id": "M4",
+ "metier": "plumbing",
+ "commune": "Quimper",
+ "phrases": [
+  {
+   "texte": "salle de bain complète : un wc suspendu, un lavabo, une douche à l'italienne, et un chauffe-eau 200 litres"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "chantier:commune",
+   "valeur": "Quimper"
+  }
+ ],
+ "suggestions": "aucune"
+}

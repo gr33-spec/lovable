@@ -1,3 +1,4 @@
+import { pointElectrique } from "./electricite.js";
 import type { ParamDef, Referential, Slot, WorkItemType } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { withoutLabour } from "../trust/marchandise.js";
@@ -20,6 +21,12 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
+  // Électricité (multimétier, 22 décembre 2026) : une ligne dite déjà nommée par son point du §3 garde son point.
+  if (ref.trade === "electrical" && lecture.lignes.some((l) => l.dite && pointElectrique(l.fournitures[0]?.ouvrage))) {
+    const points = lecture.lignes.filter((l) => l.dite && pointElectrique(l.fournitures[0]?.ouvrage));
+    const reste = lectureParLeCode(ref, { ...lecture, lignes: lecture.lignes.filter((l) => !points.includes(l)) });
+    return { ...reste, lignes: lecture.lignes.map((l) => (points.includes(l) ? l : reste.lignes.find((x) => x.ref === l.ref) ?? null)).filter((l): l is LectureLigne => l !== null) };
+  }
   const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRangsDEgout(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true, lecture.metier !== null && lecture.source !== "dictee"))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).

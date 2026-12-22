@@ -53,10 +53,14 @@ describe("Décisions de Greg du 5 décembre 2026", () => {
   it("3. exposition : seulement en couverture ; la commune vaut pour tous les métiers, en dernier, jamais bloquante", () => {
     const { fiche: f, calc } = jouer("painting", [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "peinture acrylique murs 40 m²" }] }]]);
     const avant = calc(f).purchase;
-    expect(avant.questions.map((q) => q.question?.key)).toContain(`${ROULEAU_KEY}dit1:1`);
+    // RÈGLE CHANGÉE (multimétier, Greg, 22 décembre 2026) : avant, « un rouleau fait combien de m² ? » (la peinture dite n'était
+    // pas calculée) → la ligne est rangée sur l'ouvrage de la fiche peinture, qui pose ses questions (couches, impression).
+    expect(avant.questions.map((q) => q.question?.key)).not.toContain(`${ROULEAU_KEY}dit1:1`);
+    expect(avant.questions.map((q) => q.question?.key)).toEqual(expect.arrayContaining(["fiche:couches", "fiche:impression"]));
     expect(avant.questions.map((q) => q.question?.key)).not.toContain(EXPOSITION_KEY);
     expect(avant.livraison).toBeUndefined();
-    const apres = calc({ ...f, donnees: { ...f.donnees, [`${ROULEAU_KEY}dit1:1`]: "10" } }).purchase;
+    const apres = calc({ ...f, donnees: { ...f.donnees, "fiche:couches": "2", "fiche:impression": "oui" } }).purchase;
+    expect(apres.toBuy.map((b) => b.label)).toEqual(expect.arrayContaining(["Peinture acrylique murs et plafonds", "Impression acrylique"]));
     // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : la commune ne se demande plus dans la discussion (à l'envoi seulement).
     expect(apres.livraison).toBeUndefined();
     void COMMUNE_KEY;
