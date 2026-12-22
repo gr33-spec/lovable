@@ -3599,7 +3599,8 @@ test("Parler à Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026
   await passerLesSuggestions(page);
   await passerLaCarteDesHabitudes(page);
   const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  await discussion.getByRole("button", { name: "Parler à Mobiiz" }).click();
+  await discussion.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  await page.getByRole("dialog", { name: "Modifier avec Mobiiz" }).getByRole("button", { name: "Parler à Mobiiz" }).click();
   const parler = page.getByRole("dialog", { name: "Parler à Mobiiz" });
   const ecoute = parler.getByRole("group", { name: "Dictée en cours" });
   await expect(ecoute).toContainText("finalement je commande tout façonné");
@@ -3650,7 +3651,8 @@ test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 
   await passerLesSuggestions(page);
   await passerLaCarteDesHabitudes(page);
   const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  await discussion.getByRole("button", { name: "Discuter" }).click();
+  await discussion.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  await page.getByRole("dialog", { name: "Modifier avec Mobiiz" }).getByRole("button", { name: "Discuter" }).click();
   const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await expect(conv).toBeVisible();
   // La première chose dite : la question en cours, avec ses choix.
@@ -3881,6 +3883,7 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  await page.getByRole("dialog", { name: "Modifier avec Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4548,6 +4551,7 @@ test.describe("format Safari iPhone", () => {
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
     await page.getByRole("button", { name: "Modifier avec Mobiiz" }).tap();
+    await page.getByRole("dialog", { name: "Modifier avec Mobiiz" }).getByRole("button", { name: "Écrire" }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();

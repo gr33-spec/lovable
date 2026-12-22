@@ -120,7 +120,7 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // Le texte remis au propre par l'IA (« Ce que j'ai compris », une ligne par article) : chaque ligne passe seule, dans la forme
   // du comptoir (`uneLigneUnArticle` : « longueur 17 m, rampant 5,50 m » donne la surface du toit avant que le rampant parte aux
   // données) ; les lignes ne se recollent jamais (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026).
-  const physiques = leMemeArticleRedit(ref, brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l)));
+  const physiques = leMemeArticleRedit(ref, brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l)).flatMap((l) => deuxArticlesSansQuantite(ref, l)));
   if (physiques.length >= 2) {
     const donnees: Record<string, EngineAnswer> = {};
     const lignes = physiques.map((l) => {
@@ -133,6 +133,32 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
   return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
+}
+
+/**
+ * « Contre-lattes et liteaux neufs » (Greg, 22 décembre 2026, chantier de Paimpol à la vraie IA : les contre-liteaux
+ * perdus) : une ligne SANS NOMBRE qui nomme deux articles reliés par « et » fait deux lignes, une par article. Seulement quand
+ * chaque morceau commence par un article connu de la fiche du métier (emplacement ou famille) ; sinon la ligne reste entière.
+ */
+export function deuxArticlesSansQuantite(ref: Referential, ligne: string): string[] {
+  if (/\d/.test(ligne) || !/\s+et\s+/i.test(ligne)) return [ligne];
+  const morceaux = ligne.split(/\s+et\s+/i).map((m) => m.trim()).filter(Boolean);
+  if (morceaux.length < 2) return [ligne];
+  const cle = (t: string) => n(t).replace(/-/g, " ").replace(/s\b/g, "");
+  const articles = new Set<string>();
+  for (const w of ref.workItems) for (const sl of w.slots) for (const k of [sl.label, ...(sl.keywords ?? [])]) articles.add(cle(k));
+  for (const f of ref.families) for (const k of f.keywords ?? []) articles.add(cle(k));
+  const commence = (m: string) => [...articles].some((a) => a.length >= 4 && (cle(m) === a || cle(m).startsWith(`${a} `)));
+  if (!morceaux.every(commence)) return [ligne];
+  // Ce qui qualifie le dernier (« rives et égout EN ZINC ») vaut pour tous : il passe sur chaque morceau qui n'est qu'un article.
+  const dernier = morceaux[morceaux.length - 1]!;
+  const tete = [...articles].filter((a) => cle(dernier) === a || cle(dernier).startsWith(`${a} `)).sort((a, b) => b.length - a.length)[0] ?? "";
+  const qualif = dernier.split(/\s+/).slice(tete.split(" ").length).join(" ");
+  const seul = (m: string) => articles.has(cle(m));
+  return morceaux.map((m, i) => {
+    const t = i < morceaux.length - 1 && qualif && seul(m) ? `${m} ${qualif}` : m;
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  });
 }
 
 /**

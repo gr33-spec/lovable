@@ -16,8 +16,9 @@ import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
-import { BoutonParlerAMobiiz, ParlerAMobiiz } from "@/components/parler-a-mobiiz";
-import { BoutonConversation, CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
+import { ParlerAMobiiz } from "@/components/parler-a-mobiiz";
+import { ChoixMobiiz } from "@/components/mobiiz-flottant";
+import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -99,6 +100,7 @@ export function ProjectTakeoff({
   const [assistant, setAssistant] = useState(false);
   // PARLER À MOBIIZ (Greg, 21 décembre 2026) : modifier la liste d'un devis à la voix, avec l'onde, pause et reprise.
   const [parlerOuvert, setParlerOuvert] = useState(false);
+  const [choixMobiiz, setChoixMobiiz] = useState(false);
   // LE MODE CONVERSATION (Greg, 21 décembre 2026) : ouvert pendant les questions, il reprend sur la liste.
   // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
   // la conversation sur un autre écran.
@@ -508,17 +510,23 @@ export function ProjectTakeoff({
           }}
         />
       ) : null}
-      {editable && !sent && quantitatif && !assistant ? (
-        <div className="mb-3 flex gap-2">
-          <BoutonConversation
-            onClick={() => {
-              deverrouillerLaVoix();
-              setConversation(true);
-            }}
-            className="flex-1"
-          />
-          <BoutonParlerAMobiiz onClick={() => setParlerOuvert(true)} className="flex-1" />
-        </div>
+      {choixMobiiz && editable && !sent && quantitatif ? (
+        <ChoixMobiiz
+          onFermer={() => setChoixMobiiz(false)}
+          onParler={() => {
+            setChoixMobiiz(false);
+            setParlerOuvert(true);
+          }}
+          onDiscuter={() => {
+            deverrouillerLaVoix();
+            setChoixMobiiz(false);
+            setConversation(true);
+          }}
+          onEcrire={() => {
+            setChoixMobiiz(false);
+            setAssistant(true);
+          }}
+        />
       ) : null}
       {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={dire} /> : null}
       <SupplyList
@@ -533,7 +541,7 @@ export function ProjectTakeoff({
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
         auGroupe={lignesAuGroupe(groupe)}
         groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
-        onMobiiz={editable && !sent && quantitatif && !assistant ? () => setAssistant(true) : null}
+        onMobiiz={editable && !sent && quantitatif && !assistant ? () => setChoixMobiiz(true) : null}
         error={actionError}
         docked={false}
         sent={sent}

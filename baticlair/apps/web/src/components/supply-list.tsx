@@ -1,9 +1,10 @@
 "use client";
 
+import { BoutonMobiiz } from "@/components/mobiiz-flottant";
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import Link from "next/link";
-import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Info, ListChecks, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ItemEdit } from "@/components/purchase-list";
@@ -644,12 +645,8 @@ export function SupplyList({
                   Aperçu
                 </button>
               ) : null}
-              {onMobiiz ? (
-                <button type="button" aria-label="Modifier avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className={`pressable flex min-h-[52px] items-center justify-center border border-line bg-surface shrink-0 flex-col gap-0.5 rounded-2xl px-2.5 text-[12px] font-bold text-ink min-w-16`}>
-                  <Mic size={18} aria-hidden="true" className="shrink-0 text-accent-text" />
-                  Mobiiz
-                </button>
-              ) : null}
+              {/* MOBIIZ, TOUJOURS LÀ (Greg, 22 décembre 2026) : posé au-dessus de la barre d'envoi, qui reste collée en bas. */}
+              {onMobiiz ? <BoutonMobiiz onClick={() => apresLesRetraits(onMobiiz)} className="absolute -top-16 right-3" /> : null}
               {avertir && points.length > 0 && !sent ? (
                 <div role="alertdialog" aria-label="Point non réglé" className="w-full rounded-2xl border border-line bg-surface p-3 shadow-card">
                   <p className="text-[15px] leading-snug font-bold text-ink">
