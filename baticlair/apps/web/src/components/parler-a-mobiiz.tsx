@@ -105,7 +105,7 @@ export function ParlerAMobiiz({ onEnvoyer, onFermer, onMainsLibres, onEcrire, ex
         <p className="pl-2 text-[18px] font-extrabold">Parler à Mobiiz</p>
         <div className="flex items-center gap-1">
           {/* MOBIIZ, TOUJOURS LÀ (revue UX du 22 décembre 2026) : un seul écran ; écrire au lieu de parler, d'un toucher. */}
-          {etape === "ecoute" ? (
+          {etape === "ecoute" || (onEcrire && etape === "relire") ? (
             <button
               type="button"
               onClick={() => {
@@ -129,7 +129,14 @@ export function ParlerAMobiiz({ onEnvoyer, onFermer, onMainsLibres, onEcrire, ex
         </div>
       </div>
       {onMainsLibres && etape === "ecoute" ? (
-        <button type="button" onClick={onMainsLibres} className="pressable mx-auto mb-1 flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold underline underline-offset-4">
+        <button
+          type="button"
+          onClick={() => {
+            annulee.current = true;
+            dictee.annuler();
+            onMainsLibres();
+          }}
+          className="pressable mx-auto mb-1 flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold underline underline-offset-4">
           <span aria-hidden="true" className="size-4 rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, #fffbe0, #fed206 45%, #e0a800)" }} />
           Mode mains libres : Mobiiz te répond à voix haute
         </button>

@@ -66,7 +66,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant).toBeVisible();
   // L'aide d'une fois.
@@ -125,7 +125,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(assistant).toHaveCount(0);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   // La liste a changé depuis l'ouverture : l'état du moment s'ajoute une fois au fil, jamais une ouverture par réouverture.
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).first()).toBeVisible();
   expect(await page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
@@ -140,7 +140,7 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   const a = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await a.getByLabel("Ton message").click();
   // Le clavier natif rétrécit la zone visible : 375 × 330 (comme `clavier.spec.ts`).
@@ -174,7 +174,7 @@ test("Après la photo d'une liste (Greg, 12 décembre 2026, nuit) : la liste s'o
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" })).toHaveCount(0);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByText(/^Ta liste est prête : \d+ lignes?\. Dis-moi ce que tu veux changer\.$/)).toBeVisible();
   await expect(assistant.getByText(/Il me manque/)).toHaveCount(0);
@@ -209,7 +209,7 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   const { projetId, id } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await assistant.getByRole("button", { name: "Dicter" }).click();
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 6 sacs de mortier");
@@ -287,7 +287,7 @@ test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026)
   // Une écoute ouverte, puis l'assistant fermé sans l'arrêter (l'artisan change d'écran).
   await page.evaluate(() => localStorage.setItem("fausse-dictee", "reste-ouverte"));
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await assistant.getByRole("button", { name: "Dicter" }).click();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
@@ -295,7 +295,7 @@ test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026)
   // Rouvert : le micro marche, et une coupure de Safari au démarrage repart seule.
   await page.evaluate(() => localStorage.setItem("fausse-dictee", "coupe-une-fois"));
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await assistant.getByRole("button", { name: "Dicter" }).click();
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
@@ -311,7 +311,7 @@ test("Navigateur sans dictée : le micro le dit, rien ne casse", async ({ page }
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await assistant.getByRole("button", { name: "Dicter" }).click();
   await expect(assistant.getByRole("alert")).toHaveText("La dictée n'est pas disponible sur ce navigateur. Utilise le micro de ton clavier, ou écris ta réponse.");
@@ -322,7 +322,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByText(/^Ta liste est prête/)).toHaveCount(1);
   // Une réponse écrite, puis trois réouvertures (rechargement compris) : le fil est gardé, l'ouverture n'est pas répétée.
@@ -333,7 +333,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
     await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
     if (i === 1) await page.reload();
     await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
     assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
     await expect(assistant.getByText("retire les vis", { exact: true })).toBeVisible();
   }
@@ -342,7 +342,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   const avant = await assistant.getByText(/^Ta liste est prête/).count();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/)).toHaveCount(avant);
   // Le bouton de fermeture fait 44 px au doigt.
   const fermer = (await page.getByRole("button", { name: "Fermer l'assistant" }).boundingBox())!;
@@ -488,7 +488,7 @@ test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais 
   const nbLignes = Number((await page.getByRole("heading", { name: /^\d+ fournitures?$/ }).first().textContent())?.match(/\d+/)?.[0]);
   for (let tour = 0; tour < 3; tour++) {
     await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
     const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
     // Le vrai nombre de lignes de la liste rouverte.
     await expect(assistant.getByText(new RegExp(`^Ta liste est prête : ${nbLignes} ligne`)).last()).toBeVisible();
@@ -663,7 +663,8 @@ async function voixSimulee(page: Page, morceaux: string[]) {
  */
 test("Discuter avec Mobiiz sur la liste : il parle, il écoute, « C'est tout ? », « oui », il répond, la liste suit", async ({ page }) => {
   test.setTimeout(120_000);
-  await voixSimulee(page, ["c'est pas 32x22 c'est 30x20", "oui"]);
+  // La première écoute est celle de « Parler à Mobiiz », qui s'ouvre déjà à l'écoute ; on passe aussitôt en mains libres.
+  await voixSimulee(page, ["", "c'est pas 32x22 c'est 30x20", "oui"]);
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();

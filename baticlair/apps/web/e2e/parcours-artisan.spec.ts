@@ -3882,7 +3882,7 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4550,7 +4550,7 @@ test.describe("format Safari iPhone", () => {
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
     await page.getByRole("button", { name: "Modifier avec Mobiiz" }).tap();
-    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire" }).tap();
+    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
