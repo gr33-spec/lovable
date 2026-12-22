@@ -10,8 +10,7 @@ import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/d
 import { ParlerAMobiiz } from "@/components/parler-a-mobiiz";
 import { BoutonMobiiz } from "@/components/mobiiz-flottant";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
-import { reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
-import { horsPerimetreALaSuite, perimetreDuMessage } from "../../../../packages/domain/src/cerveau/perimetre";
+import { horsPerimetreALaSuite, perimetreDuMessage, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
