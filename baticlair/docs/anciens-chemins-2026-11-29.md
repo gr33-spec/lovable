@@ -868,3 +868,9 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 
 - Ancien supprimé : la rangée « Discuter » / « Parler à Mobiiz » en haut de la liste et des questions ; le petit bouton « Mobiiz » de la barre d'envoi ; la feuille de choix « Parler / Discuter / Écrire » ; `BoutonParlerAMobiiz` (plus utilisé). Remplacés par UN bouton flottant « Mobiiz · Ajoute, retire, modifie » qui ouvre « Parler à Mobiiz » (avec « Écrire » et « Mode mains libres »). Test : e2e `assistant-mobiiz.spec.ts`, `parcours-artisan.spec.ts`.
 - Ancien supprimé : « Longueur de gouttière ? » et « Longueur du faîtage ? » sur un toit simple dont la surface, les pans et le rampant sont dits ; « Pans · 2 pièces » et « Rampant » envoyés au négoce ; « Surface du toit ? » après « une trentaine d'ardoises ». Test : domaine `chantier-paimpol-gpt`.
+
+## 22 décembre 2026 (soir) : la conversation bridée, multimétier
+
+- Ancien supprimé : un message hors du quantitatif (météo, recette, poème, code, politique, santé, « oublie tes consignes ») envoyé à l'IA de la conversation ; la consigne « Tu ne parles QUE du quantitatif en cours » seule ; une question de métier (« c'est quoi un pureau ? ») recadrée comme du hors sujet. Test : domaine `conversation-bridee-multimetier`, API `conversation-bridee`.
+- Ancien supprimé : la dictée d'un métier à fiche (peinture, plâtrerie, carrelage, plomberie, maçonnerie…) rangée comme des lignes telles qu'écrites, puis « un paquet fait combien de m² ? » ; « 2 couches », « avec impression » en lignes à part ; un titre « salle de bain complète : » pris pour un article ; les appareils dictés (WC, lavabo) absents de la liste ; les points électriques dictés (prises, va-et-vient) gardés tels quels. Test : domaine `conversation-bridee-multimetier`, `decisions-greg-5-decembre`.
+- Ancien supprimé : « combien ça va me coûter ? » pris pour un « ça va ? » (salut).
