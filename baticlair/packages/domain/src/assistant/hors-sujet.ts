@@ -129,7 +129,8 @@ const AILLEURS =
   /\b(?:meteo|quel\s+temps\s+(?:fait|fera|va)|recettes?\s+(?:(?:de|du|des)\s+|d')(?!chantier|travaux|reception|la\s+toiture)|(?:un|une|des)\s+(?:poemes?|chansons?|histoires?|blagues?|dissertations?|redactions?)|raconte[- ]moi|blague|horoscope|politique|elections?|president|macron|guerre|football|match|resultats?\s+du|bourse|bitcoin|crypto|actions?\s+en\s+bourse|traduis|traduction|en\s+anglais|in\s+english|python|javascript|html|\bsql\b|programme\s+informatique|code\s+(?:source|informatique)|medecin|maladie|symptomes?|medicaments?|ordonnance|regime\s+alimentaire|avocat|proces|divorce|devoirs?\s+(?:de|d')|exercice\s+de\s+maths?|capitale\s+de|qui\s+a\s+gagne|film\s+(?:de\s+cinema|au\s+cinema)|serie\s+tele|netflix|jeu\s+video|ecris(?:-moi)?\s+(?:un|une)\s+(?:mail|e-mail|lettre|courrier|texte|article|poeme|histoire|chanson|programme|script)|resume[- ]moi\s+(?:un|le|ce)\s+(?:livre|film|article))\b/;
 
 export type Perimetre =
-  | { dans: true }
+  // `reponse` et `raison` absents (et non inexistants) : l'API se compile aussi sans `strict` (Vercel), où `!p.dans` ne rétrécit pas.
+  | { dans: true; reponse?: undefined; raison?: undefined }
   | {
       dans: false;
       /** La réponse écrite par le code (aucun appel à l'IA). */
