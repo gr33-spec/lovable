@@ -549,7 +549,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         lecture = {
           ...lecture,
           lignes: lecture.lignes.map((l) =>
-            l.ref !== m.element ? l : { ...l, quantite: m.quantite, unite: m.unite ?? l.unite, fournitures: l.fournitures.map((f) => (f.quantite !== null && (f.ouvrage || l.fournitures.length === 1) ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite } : f)) },
+            l.ref !== m.element ? l : { ...l, quantite: m.quantite, unite: m.unite ?? l.unite, fournitures: l.fournitures.map((f) => (f.quantite !== null && (f.ouvrage || l.fournitures.length === 1 || normalizeText(f.nom) === normalizeText(l.designation)) ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite } : f)) },
           ),
         };
         break;

@@ -148,6 +148,12 @@ describe("multimétier : une dictée de chaque métier se calcule (avant : « un
     expect(r.questions).toEqual(["Ton enduit, tu le passes combien de fois ?"]);
     expect(r.questions.join(" ")).not.toMatch(/paquet fait combien/);
   });
+  it("peinture dite avec des virgules : « 2 couches », « avec impression » précisent la peinture, jamais une ligne « Couches · 2 pièces »", () => {
+    const r = dictee("painting", "peinture murs et plafonds 170 m², 2 couches, avec impression, toile de verre 30 m² au salon");
+    expect(r.lignes.map((l) => l.designation)).toEqual(["Peinture murs et plafonds, 2 couches, avec impression", "Toile de verre au salon"]);
+    expect(libelles(r.achats)).toEqual(expect.arrayContaining(["Peinture acrylique murs et plafonds", "Impression acrylique"]));
+    expect(r.questions).toEqual([]);
+  });
   it("peinture : les questions de la fiche se posent, et leurs réponses calculent", () => {
     const r = dictee("painting", "peinture murs 120 m2, plafonds 45 m2");
     expect(r.cles).toEqual(expect.arrayContaining(["fiche:couches", "fiche:impression"]));
@@ -213,3 +219,13 @@ describe("multimétier : la conversation (outils du cerveau) sur un métier à f
     expect(p.toBuy.map((b) => b.label)).toEqual(expect.arrayContaining(["Fourrure F530 3 m"]));
   });
 });
+
+describe("multimétier : plomberie dictée, les appareils restent (règle numéro un)", () => {
+  it("« salle de bain complète : un wc suspendu, un lavabo, une douche à l'italienne, et un chauffe-eau 200 litres »", () => {
+    const r = dictee("plumbing", "salle de bain complète : un wc suspendu, un lavabo, une douche à l'italienne, et un chauffe-eau 200 litres");
+    expect(r.lignes.map((l) => l.designation)).toEqual(["Wc suspendu", "Lavabo", "Douche à l'italienne", "Chauffe-eau 200 litres"]);
+    expect(libelles(r.achats)).toEqual(expect.arrayContaining(["Wc suspendu", "Lavabo", "Douche à l'italienne", "Chauffe-eau 200 litres", "Groupe de sécurité 20 × 27"]));
+    expect(r.cles).toEqual(expect.arrayContaining(["fiche:distance_nourrice"]));
+  });
+});
+

@@ -836,9 +836,9 @@ export function ajouterALaLecture(ref: Referential, lecture: LectureDevis, texte
  *  - un morceau qui ne nomme aucun ouvrage précise la ligne d'avant ; avec une quantité, il part tel que dit.
  */
 function lectureDeFiche(ref: Referential, fiche: NonNullable<ReturnType<typeof ficheDeCalcul>>, texte: string, commune: string | null): LectureDevis {
-  type Morceau = { texte: string; lien: string; quantite: string | null; unite: string | null; ouvrage: OuvrageDeFiche | null };
+  type Morceau = { texte: string; dit: string; lien: string; quantite: string | null; unite: string | null; ouvrage: OuvrageDeFiche | null };
   const brut = sansBruitsDeDictee(texte).replace(DIAMETRE_DIT, "$1$2 Ø$3");
-  const parties = brut.split(/(\s*[,;\n]+\s*|\s+(?:et|avec|plus|puis|ensuite)\s+)/i);
+  const parties = brut.split(/(\s*[,;:\n]+\s*|\s+(?:et|avec|plus|puis|ensuite)\s+)/i);
   const morceaux: Morceau[] = [];
   for (let i = 0; i < parties.length; i += 2) {
     const t = (parties[i] ?? "").trim();
@@ -851,7 +851,7 @@ function lectureDeFiche(ref: Referential, fiche: NonNullable<ReturnType<typeof f
     const o = ouvrageDeLaFiche(fiche, mots);
     const unite = lu.unite === "u" && o && o.unite !== "u" ? null : lu.unite;
     const quantite = lu.quantite !== null && unite !== null ? lu.quantite : lu.quantite === null && unSeul && o?.unite === "u" ? "1" : lu.quantite;
-    morceaux.push({ texte: mots, lien, quantite, unite: quantite === null ? null : (unite ?? (o?.unite === "u" ? "u" : o?.unite ?? null)), ouvrage: o });
+    morceaux.push({ texte: mots, dit: parle, lien, quantite, unite: quantite === null ? null : (unite ?? (o?.unite === "u" ? "u" : o?.unite ?? null)), ouvrage: o });
   }
   const lignes: Morceau[] = [];
   for (let i = 0; i < morceaux.length; i++) {
@@ -863,7 +863,15 @@ function lectureDeFiche(ref: Referential, fiche: NonNullable<ReturnType<typeof f
       continue;
     }
     const avant = lignes[lignes.length - 1];
+    // « …170 m², 2 couches, avec impression » : un morceau qui ne nomme aucun ouvrage mais répond à une question de l'ouvrage
+    // d'avant (un bouton de la fiche dit en entier) précise cette ligne, jamais une ligne à part (« Couches · 2 pièces »).
+    if (!m.ouvrage && avant?.ouvrage && Object.keys(donneesDeLaFiche(fiche, avant.ouvrage.id, m.dit)).length > 0) {
+      avant.texte = `${avant.texte}, ${m.dit.charAt(0).toLowerCase()}${m.dit.slice(1)}`;
+      continue;
+    }
     if (!m.ouvrage) {
+      // « salle de bain complète : un wc… » : un titre en tête, sans quantité ni ouvrage, ne commande rien.
+      if (m.quantite === null && !avant && i < morceaux.length - 1) continue;
       if (m.quantite === null && avant) {
         avant.texte = `${avant.texte} ${m.texte.charAt(0).toLowerCase()}${m.texte.slice(1)}`;
         continue;
@@ -892,8 +900,13 @@ function lectureDeFiche(ref: Referential, fiche: NonNullable<ReturnType<typeof f
       designation,
       quantite: l.quantite,
       unite,
-      // La quantité est celle de la ligne (une mesure corrigée ensuite vaut pour le calcul de la fiche).
-      fournitures: [{ nom: designation, quantite: null, unite: null, ouvrage: l.ouvrage?.id ?? null, emplacement: null, donnees: l.ouvrage ? donneesDeLaFiche(fiche, l.ouvrage.id, designation) : {}, attend: [], aPreciser: [], precision: null }],
+      // La quantité de la ligne est aussi celle de son ouvrage (une mesure corrigée ensuite les change toutes les deux).
+      fournitures: [
+        { nom: designation, quantite: l.ouvrage ? l.quantite : null, unite: l.ouvrage && l.quantite !== null ? unite : null, ouvrage: l.ouvrage?.id ?? null, emplacement: null, donnees: l.ouvrage ? donneesDeLaFiche(fiche, l.ouvrage.id, designation) : {}, attend: [], aPreciser: [], precision: null },
+        // « Article écrit » (un WC, un lavabo, un radiateur) : l'ouvrage n'ajoute que sa pose, l'article lui-même part tel que dit
+        // (règle numéro un : il ne disparaît jamais), comme le modèle le rend pour un devis.
+        ...(l.ouvrage?.garde && l.quantite !== null ? [{ nom: designation, quantite: l.quantite, unite: l.unite ?? l.ouvrage.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] : []),
+      ],
     };
   });
   return { source: "dictee", metier: ref.trade ?? null, lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: commune ? { chantier: `à ${commune}` } : null, notes: [], lignes: lignesLues };
