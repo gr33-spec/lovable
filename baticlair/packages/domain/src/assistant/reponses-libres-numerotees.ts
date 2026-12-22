@@ -191,9 +191,10 @@ export function deuxCotesDits(texte: string, o: { dicte?: boolean } = {}): { a: 
     new RegExp(`(?:de\\s+)?${N}(?:${U})?\\s+de\\s+long(?:ueur)?[\\s,]*(?:et|sur|par|x|×)?\\s*${N}(?:${U})?\\s+de\\s+larg(?:e|eur)`, "iu"),
     new RegExp(`(?<![\\d,.])${N}(${U})?\\s*(par|sur|x|×|\\*)\\s*${N}(${U})?(?![\\d.,])`, "iu"),
   ];
-  for (const [i, f] of formes.entries()) {
-    const m = f.exec(t);
-    if (!m) continue;
+  // Toutes les places de chaque forme : « ardoise 32x22, 2 pans de 12 m par 6 m » (Greg, 22 décembre 2026) : le format d'ardoise
+  // vient d'abord, la mesure du toit après ; s'arrêter au premier « 32x22 » perdait la surface.
+  const places = formes.flatMap((f, i) => [...t.matchAll(new RegExp(f.source, "giu"))].map((m) => [i, m] as const));
+  for (const [i, m] of places) {
     let a: number, b: number;
     if (i === 3) {
       // « 32 x 22 » sans unité est un format d'ardoise ; « 3 x 6 m » est un compte de pièces. Il faut un mètre écrit des deux

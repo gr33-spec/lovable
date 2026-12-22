@@ -153,7 +153,14 @@ export function surfaceParSesCotes(ligne: string): string {
   const MOTS: Record<string, number> = { deux: 2, trois: 3, quatre: 4 };
   const pans = /\b(\d|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
   const fois = pans ? (MOTS[pans.toLowerCase()] ?? Number(pans)) : 1;
-  return `${avant.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${unPan ? `, rampant ${fr(c.b)} m` : ""}${c.apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").trim();
+  // « deux pans de 12 m par 6 m de rampant » (Greg, 22 décembre 2026) : les mots de la mesure ne restent jamais dans la ligne
+  // (avant : « …, deux pans de, 144 m² de rampant », puis une ligne « Pans » et une ligne « Rampant » chez le négoce) ; le
+  // nombre de pans et le rampant dit deviennent des données.
+  const sansPans = avant.replace(/[\s,]*\b(?:\d|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu, "");
+  const rampantDit = /^\s*(?:m(?:[eè]tres?)?\s+)?de\s+rampants?\b/iu.test(c.apres);
+  const apres = c.apres.replace(/^\s*(?:de\s+rampants?|de\s+long(?:ueur)?|de\s+large(?:ur)?)\b/iu, "");
+  const donnees = [pans ? `${fois} pans` : "", unPan || rampantDit ? `rampant ${fr(c.b)} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
+  return `${sansPans.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${donnees}${apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
 }
 
 /**
@@ -274,6 +281,14 @@ export function donneesDuChantierDites(ref: Referential, texte: string): { texte
     // Une virgule à la place : ce qui suivait n'est jamais recollé à l'article d'avant (« 50 m² d'ardoise 32x22 la pente est à
     // 30° j'ai une gouttière » : la gouttière n'est pas une précision de l'ardoise).
     reste = (reste.slice(0, m.index) + ", " + reste.slice(m.index + m[0].length)).replace(/\s+,/g, ",").replace(/,\s*,/g, ",").replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+  }
+  // « 2 pans », « les deux pans », « un seul pan » dits SEULS (Greg, 22 décembre 2026, chantier de Paimpol) : une donnée du
+  // chantier, jamais un article (avant : « Pans · 2 pièces » chez le négoce).
+  const pans = /(?:^|,)\s*(?:on\s+refait\s+)?(?:les\s+)?(un\s+seul|un|1|deux|2|trois|3|quatre|4)\s+pans?\s*(?=,|$)/iu.exec(reste);
+  if (pans) {
+    const v = /^(?:un|1)/i.test(pans[1]!) ? "1" : "2";
+    noterLesPans(ref, donnees, v);
+    reste = (reste.slice(0, pans.index) + reste.slice(pans.index + pans[0].length)).replace(/,\s*,/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
   }
   return { texte: reste, donnees };
 }
