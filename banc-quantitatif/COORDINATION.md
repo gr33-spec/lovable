@@ -656,3 +656,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-21 LIBRE (4ba90235 en ligne, CI verte)
 - 2026-12-21 JE POUSSE (conversation solide)
 - 2026-12-21 LIBRE
+- 2026-12-22 18:34 JE POUSSE (quantitatif à la voix, check complet du 22 décembre)
