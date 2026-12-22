@@ -450,6 +450,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       // La règle absolue de Greg : une info déjà donnée n'est jamais redemandée.
       const deja = cible ? vue.donnees.find((d) => (d.cle === cible || d.nom === cible || `param:${d.nom}` === cible) && d.origine === "dite") : undefined;
       if (deja) return refuser(`« ${deja.libelle} » est déjà dit : ${deja.valeur}. Ne la redemande pas.`);
+      // Une donnée qui a déjà sa valeur (habitude de l'entreprise, valeur par défaut avec sa ⓘ) ne se demande pas non plus (banc
+      // vraie IA du 22 décembre 2026, Q2 : « Tes ardoises de remplacement : quelle qualité ? » alors que « Espagne 1er choix,
+      // comme d'habitude » était appliquée, et les questions du moteur restaient cachées derrière ce doute).
+      const motDe = (lib: string) => n(lib).split(/\s+/).find((m) => m.length >= 5) ?? null;
+      const connue = vue.donnees.find((d) => d.origine === "hypothese" && d.valeur && ((cible && (d.cle === cible || d.nom === cible || `param:${d.nom}` === cible)) || (!cible && motDe(d.libelle) !== null && n(e.data.question).includes(motDe(d.libelle)!))));
+      if (connue) return refuser(`« ${connue.libelle} » a déjà sa valeur (${connue.valeur}, modifiable sur sa ligne) : ne la demande pas.`);
       // La confirmation d'une surface démesurée (banc vraie IA, P3) redemande la mesure : c'est ce qu'on lui demande.
       const confirmeSurface = tour.refus.some((r) => r.includes("est très loin de la fiche"));
       const mesure = cible && !confirmeSurface ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
