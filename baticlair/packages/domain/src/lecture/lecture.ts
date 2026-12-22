@@ -22,6 +22,7 @@ import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
 import { lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -1082,6 +1083,7 @@ export function ecranDeLecture(input: {
    */
   demanderLaCommune?: boolean;
 }): EcranDeLecture {
+  input = { ...input, answers: avecLaGeometrieDuToit(input.ref, input.lecture.lignes, input.answers ?? {}) };
   const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)

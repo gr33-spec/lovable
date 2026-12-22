@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, X } from "lucide-react";
+import { Keyboard, Mic, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COULEURS_CHAT, EcouteEnCours } from "@/components/chat-mobiiz";
 import { useDictee, PHRASES_DICTEE } from "@/lib/dictee";
@@ -22,7 +22,7 @@ export interface ReponseDeMobiiz {
  * `onEnvoyer` rend la réponse de Mobiiz (elle s'affiche ici, avec ses boutons), ou rien (l'écran se ferme : la réponse
  * s'affiche ailleurs, dans la discussion des questions).
  */
-export function ParlerAMobiiz({ onEnvoyer, onFermer, exemple = "Ex. : « Finalement c'est de l'ardoise 30×20, pas 32×22 »" }: { onEnvoyer: (texte: string) => Promise<ReponseDeMobiiz | null> | void; onFermer: () => void; exemple?: string }) {
+export function ParlerAMobiiz({ onEnvoyer, onFermer, onMainsLibres, onEcrire, exemple = "Ex. : « Ajoute 2 chatières », « Le faîtage fait 14 m »" }: { onEnvoyer: (texte: string) => Promise<ReponseDeMobiiz | null> | void; onFermer: () => void; /** La conversation à voix haute (Mobiiz répond en parlant). */ onMainsLibres?: () => void; /** Écrire dans la discussion écrite de la liste, au lieu de relire ici. */ onEcrire?: () => void; exemple?: string }) {
   const [etape, setEtape] = useState<"ecoute" | "relire" | "envoi" | "reponse">("ecoute");
   const [texte, setTexte] = useState("");
   const [entendu, setEntendu] = useState("");
@@ -103,10 +103,37 @@ export function ParlerAMobiiz({ onEnvoyer, onFermer, exemple = "Ex. : « Finalem
     <div role="dialog" aria-modal="true" aria-label="Parler à Mobiiz" className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <div className="flex items-center justify-between px-3 pt-[max(env(safe-area-inset-top),8px)] pb-2">
         <p className="pl-2 text-[18px] font-extrabold">Parler à Mobiiz</p>
-        <button type="button" onClick={fermer} aria-label="Fermer" className="pressable flex size-11 items-center justify-center rounded-full">
-          <X size={22} aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-1">
+          {/* MOBIIZ, TOUJOURS LÀ (revue UX du 22 décembre 2026) : un seul écran ; écrire au lieu de parler, d'un toucher. */}
+          {etape === "ecoute" ? (
+            <button
+              type="button"
+              onClick={() => {
+                annulee.current = true;
+                dictee.annuler();
+                pause.current = false;
+                setEnPause(false);
+                if (onEcrire) return onEcrire();
+                setTexte(dit.current.trim());
+                setEtape("relire");
+              }}
+              className="pressable flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 text-[15px] font-bold"
+              style={{ borderColor: COULEURS_CHAT.trait }}
+            >
+              <Keyboard size={18} aria-hidden="true" /> Écrire
+            </button>
+          ) : null}
+          <button type="button" onClick={fermer} aria-label="Fermer" className="pressable flex size-11 items-center justify-center rounded-full">
+            <X size={22} aria-hidden="true" />
+          </button>
+        </div>
       </div>
+      {onMainsLibres && etape === "ecoute" ? (
+        <button type="button" onClick={onMainsLibres} className="pressable mx-auto mb-1 flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold underline underline-offset-4">
+          <span aria-hidden="true" className="size-4 rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, #fffbe0, #fed206 45%, #e0a800)" }} />
+          Mode mains libres : Mobiiz te répond à voix haute
+        </button>
+      ) : null}
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 pb-[max(env(safe-area-inset-bottom),12px)]">
         {probleme ? (
           <p role="alert" className="px-2 pb-2 text-[14px] font-semibold text-[#FF8A6B]">
@@ -205,14 +232,5 @@ export function ParlerAMobiiz({ onEnvoyer, onFermer, exemple = "Ex. : « Finalem
         )}
       </div>
     </div>
-  );
-}
-
-/** Le bouton qui ouvre l'écran : un micro et « Parler à Mobiiz ». */
-export function BoutonParlerAMobiiz({ onClick, className = "" }: { onClick: () => void; className?: string }) {
-  return (
-    <button type="button" onClick={onClick} className={`pressable flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#FED206] px-5 text-[16px] font-extrabold ${className}`}>
-      <Mic size={18} aria-hidden="true" /> Parler à Mobiiz
-    </button>
   );
 }

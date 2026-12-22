@@ -237,8 +237,10 @@ export function Puce({ children, onClick, disabled, discret = false }: { childre
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`pressable min-h-11 rounded-full border px-4 text-[15px] font-semibold disabled:opacity-50 ${discret ? "text-[var(--chat-texte)]/70" : "text-[var(--chat-texte)]"}`}
-      style={{ borderColor: discret ? "transparent" : "var(--chat-trait-fort)" }}
+      // Revue UX du 22 décembre 2026 (gros doigts, plein soleil) : 52 px, 16 px ; « Je ne sais pas » garde un contour en pointillé
+      // (avant : sans bordure, il ne ressemblait pas à un bouton).
+      className={`pressable min-h-13 rounded-full border-2 px-5 text-[16px] font-semibold disabled:opacity-50 ${discret ? "border-dashed text-[var(--chat-texte)]/80" : "text-[var(--chat-texte)]"}`}
+      style={{ borderColor: "var(--chat-trait-fort)" }}
     >
       {children}
     </button>

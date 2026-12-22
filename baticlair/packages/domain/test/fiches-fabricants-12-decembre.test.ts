@@ -28,7 +28,9 @@ describe("fiches fabricants : un même devis, une même liste", () => {
     expect(b).toEqual(a);
     // Greg, 12 décembre 2026 (fourchette) : HP 10, 9,9 à 12 au m² → 11 au m² (pureau 33,9 cm) ; 120 m² × 11 + 5 % = 1 386.
     expect(qte(a, /^Tuiles HP10/)).toBe("1 386 pièces");
-    expect(qte(a, /^Liteaux 27×40/)).toBe("530 ml");
+    expect(qte(a, /^Liteaux 27×40/)).toBe("390 ml");
+    // Revue du 22 décembre 2026 : les contre-liteaux sont une ligne à eux (avant, fondus aux liteaux : 530 ml en tout).
+    expect(qte(a, /^Contre-liteaux 27×40/)).toBe("140 ml");
     expect(qte(a, /^Faîtières/)).toBe("25 pièces");
     expect(qte(a, /^Tuiles de rive gauches/)).toBe("36 pièces");
     expect(qte(a, /^Tuiles de rive droites/)).toBe("36 pièces");

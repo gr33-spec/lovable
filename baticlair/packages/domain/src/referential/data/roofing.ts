@@ -1627,14 +1627,15 @@ const LONGUEUR_PLAQUES_PARAM: ParamDef = {
 };
 /**
  * LA GÉOMÉTRIE DU TOIT (Greg, 22 décembre 2026, chantier de Paimpol comparé à ChatGPT : « 2 pans de 12 m, rampant 6 m », puis
- * « Longueur de gouttière ? » et « Longueur du faîtage ? » redemandées) : la longueur du toit (surface ÷ pans ÷ rampant, posée
- * par la fiche, `longueurDuToit`) donne par défaut la gouttière (une par égout) et le faîtage (un pour deux pans), avec une ⓘ,
- * modifiables. Sans la longueur du toit, rien n'est supposé : la question se pose comme avant.
+ * « Longueur de gouttière ? » et « Longueur du faîtage ? » redemandées) : la longueur du toit (surface ÷ pans ÷ rampant,
+ * `geometrieDuToit`) donne par défaut la gouttière (une à chaque égout, une seule quand la ligne dit « un côté ») et le faîtage
+ * (deux pans), avec une ⓘ, modifiables. Rien sur un toit à croupes, à noues ou à plus de deux pans, ni sur un seul pan pour le
+ * faîtage : la question se pose comme avant.
  */
-const LONGUEUR_TOIT_PARAM: ParamDef = { key: "longueur_toit", label: "Longueur du toit", unit: "m", kind: "site_data", question: "Longueur du toit ?", neverAsk: true };
-
-const GOUTTIERE_DU_TOIT = { whenGiven: { param: "longueur_toit", formula: "longueur_toit * nb_pans", note: "d'après le toit, une gouttière à chaque égout" } };
-const FAITAGE_DU_TOIT = { whenGiven: { param: "longueur_toit", formula: "longueur_toit * arrondi_inf(nb_pans / 2)", note: "d'après le toit, la longueur d'un pan" } };
+const GOUTTIERE_TOIT_PARAM: ParamDef = { key: "gouttiere_du_toit", label: "Gouttière d'après le toit", unit: "m", kind: "site_data", question: "Longueur de gouttière ?", neverAsk: true };
+const FAITAGE_TOIT_PARAM: ParamDef = { key: "faitage_du_toit", label: "Faîtage d'après le toit", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", neverAsk: true };
+const GOUTTIERE_DU_TOIT = { whenGiven: { param: "gouttiere_du_toit", formula: "gouttiere_du_toit", note: "d'après la longueur du toit, à chaque égout" } };
+const FAITAGE_DU_TOIT = { whenGiven: { param: "faitage_du_toit", formula: "faitage_du_toit", note: "d'après la longueur du toit" } };
 const PANS_BAC_PARAM: ParamDef = {
   key: "nb_pans",
   label: "Pans",
@@ -1651,8 +1652,6 @@ const PANS_BAC_PARAM: ParamDef = {
     { value: "2", keywords: ["2 pans", "deux pans", "double pente", "bipente"] },
   ],
 };
-/** Le nombre de pans, pour la géométrie du toit (gouttière, faîtage) : jamais demandé, sans valeur par défaut. */
-const PANS_DU_TOIT_PARAM: ParamDef = (({ default: _d, ...p }) => ({ ...p, neverAsk: true }))(PANS_BAC_PARAM);
 /** Plomb en bandes : 10 m jusqu'à 30 cm de large, 5 m au-delà (Le Plomb Français, D'Huart Industrie ; recherche du 20/11/2026). */
 const PLOMB_VERIFIE: Provenance["verification"] = {
   status: "verified",
@@ -3316,6 +3315,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "contre-liteaux",
           slot: "contre_liteau",
+          // Revue du 22 décembre 2026 (Q1 à la vraie IA) : sans son nom, il sortait « Liteaux 27×40 » et se fondait aux liteaux.
+          designation: "Contre-liteaux 27×40",
           formula: "surface / entraxe_supports",
           unit: "ml",
           precision: "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
@@ -3616,8 +3617,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "longueur_rives", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Pour les clous : longueur totale de tes rives (en mètres) ?", textLabels: ["rive", "rives"], ownOnly: true },
         // La case « Faîtage en faîtières » cochée : la longueur du faîtage se demande (lue au devis ou dans la dictée sinon).
         { key: "longueur_faitiere", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Ton faîtage fait combien de mètres ?", textLabels: ["faitage"], forSlots: ["faitiere"], ownOnly: true, default: { source: F, verification: FOUNDER_DOC, version: 1, ...FAITAGE_DU_TOIT } },
-        LONGUEUR_TOIT_PARAM,
-        PANS_DU_TOIT_PARAM,
+        FAITAGE_TOIT_PARAM,
         {
           key: "longueur_rampant",
           label: "Longueur du rampant",
@@ -4007,7 +4007,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       trade: "roofing",
       label: "Faîtage (faîtières, closoir, abouts, fixations)",
       triggers: ["ridge_tile"],
-      params: [{ key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, textLabels: ["faitage"], default: { source: F, verification: FOUNDER_DOC, version: 1, ...FAITAGE_DU_TOIT } }, LONGUEUR_TOIT_PARAM, PANS_DU_TOIT_PARAM, TUILE_HP10_PARAM, FAITAGE_SUR_FC_PARAM, FAITIERE_FC_PARAM],
+      params: [{ key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, textLabels: ["faitage"], default: { source: F, verification: FOUNDER_DOC, version: 1, ...FAITAGE_DU_TOIT } }, FAITAGE_TOIT_PARAM, TUILE_HP10_PARAM, FAITAGE_SUR_FC_PARAM, FAITIERE_FC_PARAM],
       slots: [
         { key: "faitiere", family: "ridge_tile", label: "Faîtières", usual: { text: "Faîtière courante (40 à 42 cm) : le modèle suit la tuile ou l'ardoise posée.", source: F, productId: "faitiere-standard" } },
         { key: "closoir", family: "ridge_closure", label: "Closoir", usual: { text: "Closoir ventilé en rouleau de 5 m.", source: F, productId: "closoir-standard-5m" } },
@@ -4111,7 +4111,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       triggers: ["zinc_ridge"],
       params: [
         LONGUEUR_PIECES_PARAM, feuillesDites("le faîtage", "feuilles_faitage"),
-        { key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, textLabels: ["faitage"] },
+        { key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, textLabels: ["faitage"], default: { source: F, verification: FOUNDER_DOC, version: 1, ...FAITAGE_DU_TOIT } },
+        FAITAGE_TOIT_PARAM,
         DEVELOPPE_PARAM,
         // §48.6 : « tu le façonnes toi-même ? », pour le faîtage seul.
         { ...FACONNAGE_BANDES_PARAM, question: "Faîtage zinc : tu le façonnes toi-même ou tu le commandes façonné ?", hint: "Je façonne : feuilles de zinc 2 × 1 m, estimées d'après le développé. Commandé façonné : bandes de faîtage en longueurs de 2 m." },
@@ -5943,8 +5944,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       triggers: ["gutter"],
       params: [
         { key: "longueur_gouttiere", label: "Longueur de gouttière", unit: "m", kind: "site_data", question: "Longueur de gouttière ?", fromLineQuantity: true, textLabels: ["gouttiere", "egout"], default: { source: F, verification: FOUNDER_DOC, version: 1, ...GOUTTIERE_DU_TOIT } },
-        LONGUEUR_TOIT_PARAM,
-        PANS_DU_TOIT_PARAM,
+        GOUTTIERE_TOIT_PARAM,
         {
           // Faux couvreur G2-r21 (5 décembre 2026, juge : « Gouttière dév. 25 » au négoce, sans matière ni modèle) : le comptoir
           // sert une gouttière à sa matière et à son modèle (règles du fondateur : « si ce n'est pas au devis, on demande :
@@ -6156,8 +6156,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       triggers: ["gutter_plastic"],
       params: [
         { key: "longueur_gouttiere", label: "Longueur de gouttière", unit: "m", kind: "site_data", question: "Longueur de gouttière ?", fromLineQuantity: true, textLabels: ["gouttiere", "egout"], default: { source: F, verification: FOUNDER_DOC, version: 1, ...GOUTTIERE_DU_TOIT } },
-        LONGUEUR_TOIT_PARAM,
-        PANS_DU_TOIT_PARAM,
+        GOUTTIERE_TOIT_PARAM,
         {
           key: "nb_descentes",
           label: "Nombre de descentes",

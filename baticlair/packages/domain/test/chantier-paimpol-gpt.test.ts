@@ -40,4 +40,48 @@ describe("chantier de Paimpol (comparé à ChatGPT)", () => {
     const { e } = liste("Couverture ardoise 32x22 80 m², gouttière zinc demi-ronde, chantier à Paimpol");
     expect(e.purchase.questions.some((q) => /longueur_gouttiere/.test(q.key))).toBe(true);
   });
+
+  // REVUE DU 22 DÉCEMBRE 2026 (développeur senior et banc à la vraie IA) : le toit ne donne une longueur que s'il est simple.
+  const q = (t: string) => liste(t).e.purchase.questions.map((x) => x.key).join(" ");
+  const ligne = (t: string, re: RegExp) => liste(t).lignes.find((l) => re.test(l.label));
+  it("l'écran de l'appli (ecranDeLecture, sans calculerLaFiche) reçoit aussi la géométrie du toit", async () => {
+    const { ecranDeLecture } = await import("../src/index.js");
+    const f = ficheDeLaDictee(R, "Couverture ardoise 32x22, deux pans de 12 m par 6 m de rampant, gouttière zinc demi-ronde, faîtage terre cuite");
+    const cles = ecranDeLecture({ ref: R, lecture: f.lecture, answers: f.donnees, preferences: {} }).purchase.questions.map((x) => x.key).join(" ");
+    expect(cles).not.toMatch(/longueur_gouttiere|longueur_faitage|longueur_faitiere/);
+  });
+  it("quatre pans, une croupe, une noue : aucune longueur devinée, la question revient", () => {
+    expect(q("Couverture ardoise 32x22, quatre pans de 12 m par 6 m de rampant, gouttière zinc demi-ronde")).toMatch(/longueur_gouttiere/);
+    expect(q("Couverture ardoise 32x22, deux pans de 12 m par 6 m de rampant, croupe, gouttière zinc demi-ronde")).toMatch(/longueur_gouttiere/);
+  });
+  it("un seul pan : jamais « 0 faîtière », la longueur du faîtage se demande", () => {
+    expect(String(ligne("Couverture tuiles HP10 72 m², un seul pan, rampant 6 m, faîtage terre cuite", /^Faîtières/)?.quantity ?? "")).not.toMatch(/^0\b/);
+    expect(q("Couverture tuiles HP10 72 m², un seul pan, rampant 6 m, faîtage terre cuite")).toMatch(/longueur_faitage/);
+    expect(liste("Couverture ardoise 32x22, un pan de 12 m par 6 m, gouttière zinc").lignes.some((l) => /un pan de/.test(l.label))).toBe(false);
+  });
+  it("gouttière d'un seul côté : un égout, pas deux", () => {
+    expect(ligne("Couverture ardoise 32x22 144 m², 2 pans, rampant 6 m, gouttière zinc demi-ronde côté rue", /^Gouttière/)!.quantity).toMatch(/^4 longueurs/);
+  });
+  it("deux couvertures mesurées restent deux lignes (les ardoises ne disparaissent pas)", () => {
+    const { lignes } = liste("Couverture ardoise 32x22 144 m², 2 pans, rampant 6 m, couverture zinc joint debout 20 m², gouttière zinc");
+    expect(lignes.some((l) => /^Ardoises/.test(l.label) && /\d/.test(l.quantity ?? ""))).toBe(true);
+  });
+  it("faîtage zinc d'un toit à deux pans : sa longueur vient du toit", () => {
+    expect(q("Couverture ardoise 32x22 144 m², 2 pans, rampant 6 m, faîtage zinc")).not.toMatch(/longueur_faitage/);
+  });
+  it("tuiles dictées, remise au propre par l'IA (Q1) : tuiles, écran, contre-liteaux ET liteaux, jamais fondus", () => {
+    const { lignes } = liste("Couverture tuiles HP10, deux pans, longueur 10 m, rampant 5 m\nÉcran sous-toiture\nContre-liteaux\nLiteaux\nFaîtage scellé, 10 m\nChantier à Lannion");
+    for (const re of [/^Tuiles HP10/, /^Écran/, /^Contre-liteaux/, /^Liteaux/, /^Faîtières/]) expect(lignes.some((l) => re.test(l.label)), String(re)).toBe(true);
+    expect(lignes.some((l) => /seul/.test(l.label))).toBe(false);
+  });
+  it("réparation (Q2) : « une trentaine d'ardoises » = 30 pièces et 30 crochets, sans surface demandée", () => {
+    const t = "Réparation ardoise\nUne trentaine d'ardoises 32×22\nFaîtage zinc 6 m\nChantier à Perros-Guirec";
+    expect(ligne(t, /^Ardoises/)!.quantity).toMatch(/^30\b/);
+    expect(ligne(t, /^Crochets/)!.quantity).toMatch(/^30\b/);
+    expect(q(t)).not.toMatch(/surface|mot:/);
+  });
+  it("« 4 velux sur un pan » ne dit pas que le toit n'a qu'un pan", () => {
+    const f = ficheDeLaDictee(R, "Couverture ardoise, deux pans, longueur 12 m, rampant 6 m\n4 velux 78×98 sur un pan\nGouttière zinc demi-ronde");
+    expect(f.donnees["param:nb_pans"]).toMatchObject({ value: "2" });
+  });
 });

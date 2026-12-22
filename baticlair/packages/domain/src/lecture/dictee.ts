@@ -21,7 +21,7 @@ import { famillesDuConcept, mentionsDuPoste } from "../lexique/lexique.js";
 /** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
 // Matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un mot du couvreur mal entendu (« collier »).
 const MOTS_COURANTS = new Set(
-  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
+  "alors aussi scelle scelles scellee scellees scellement ventile ventilee ventiles neuve neufs neuves refaire refait autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -67,6 +67,9 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     .replace(/\b(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml")
     // Les erreurs d'écoute du couvreur que le son seul ne rattrape pas (grand test du 9 décembre 2026, dictée de Greg ;
     // les mêmes que celles que l'IA corrige, prompt `cerveau`) : « juin debout » = joint debout, « zingue » = zinc.
+    // « une trentaine d'ardoises » (revue du 22 décembre 2026, Q2 à la vraie IA : la surface redemandée, 2 197 ardoises pour une
+    // réparation) : le nombre rond qu'il dit, en pièces, jamais une surface.
+    .replace(/\b(?:une|la|d['’]une|environ\s+une)\s+(dizaine|douzaine|quinzaine|vingtaine|trentaine|quarantaine|cinquantaine|soixantaine|centaine)\s+(?:d['’]\s*|de\s+)/giu, (_m, n: string) => `${({ dizaine: 10, douzaine: 12, quinzaine: 15, vingtaine: 20, trentaine: 30, quarantaine: 40, cinquantaine: 50, soixantaine: 60, centaine: 100 } as Record<string, number>)[n.toLowerCase()]} `)
     .replace(/\bjuin(s?)\s+debout\b/giu, "joint$1 debout")
     .replace(/\bzing(?:ue)?s?\b/giu, "zinc")
     // Banc CA5 (Greg, 13 décembre 2026) : « fête âge », « goûts tierce », « des sentes », « faire sonner ».
@@ -457,6 +460,10 @@ export function leMemeArticleRedit(ref: Referential, lignes: readonly string[]):
         // Une seconde mention mesurée (« 10 m de gouttière et 8 m de gouttière ») ou la même description redite
         // (« gouttière bandeau…, gouttière bandeau de 25 ») n'est pas un nom à lui.
         if (/^(?:de|d['’]|du|des|et)$/i.test(mots[j - 1]!) || /\bet\b/i.test(milieu) || milieu.split(/[\s,]+/).some((m) => cle(m) === cle(mot))) continue;
+        // Deux ouvrages mesurés (« couverture ardoise 144 m², couverture zinc joint debout 20 m² », revue du 22 décembre 2026 :
+        // fondus en une ligne, les ardoises perdues) : chacun a sa mesure, ce n'est jamais un nom redit.
+        const mesure = /\d\s*(?:m²|m2|ml|m)(?![\p{L}\d])/iu;
+        if (mesure.test(milieu) && mesure.test(mots.slice(j).join(" ").split(/[,;]/)[0] ?? "")) continue;
         const fin = mots[j + 1]!.match(/[,.;]$/)?.[0] ?? "";
         return [...mots.slice(0, i), `${i === 0 ? majuscule(nom) : nom} ${mot} ${milieu}${fin}`, ...mots.slice(j + 2)].join(" ");
       }

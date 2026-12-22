@@ -1,0 +1,52 @@
+import { baseOf, type Referential, type WorkItemType } from "../referential/model.js";
+import { normalizeText } from "../trades/trade-profile.js";
+import type { EngineAnswer } from "../trust/artisan-view.js";
+import type { LectureLigne } from "./lecture.js";
+import { ouvrageNomme } from "./par-le-code.js";
+
+/** Le nombre de pans dit par l'artisan, tel quel (« quatre pans » = 4) ; `param:nb_pans` reste borné aux choix de la fiche. */
+export const PANS_DITS_KEY = "toit:pans";
+
+type Answers = Readonly<Record<string, EngineAnswer>>;
+
+const nombre = (a: Answers, k: string): number | null => {
+  const v = a[k];
+  const brut = v === undefined || v === null ? "" : typeof v === "string" ? v : v.value;
+  const x = Number(String(brut).replace(",", "."));
+  return Number.isFinite(x) && x > 0 ? x : null;
+};
+
+function ouvrageDe(ref: Referential, l: LectureLigne): WorkItemType | null {
+  const lu = l.fournitures.find((f) => f.ouvrage)?.ouvrage;
+  return (lu ? ref.workItems.find((w) => w.id === baseOf(lu)) : undefined) ?? ouvrageNomme(ref, l.designation);
+}
+
+/**
+ * LA GÉOMÉTRIE DU TOIT (Greg, 22 décembre 2026, chantier de Paimpol ; revue du même jour) : sur un toit SIMPLE, la longueur
+ * (surface ÷ pans ÷ rampant, 144 m² ÷ 2 ÷ 6 m = 12 m) donne la gouttière (une à chaque égout ; une seule quand la ligne dit
+ * « un côté », « côté rue ») et le faîtage (seulement à deux pans). Toit simple : un ou deux pans dits, une seule couverture
+ * mesurée en m², un rampant dit, aucune croupe, aucun arêtier ni noue. Sinon rien : les longueurs se demandent comme avant.
+ * Les valeurs vont dans des données jamais demandées (`gouttiere_du_toit`, `faitage_du_toit`) ; une longueur dite l'emporte.
+ * Rien de propre à un métier : seulement les clés que la fiche déclare.
+ */
+export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly LectureLigne[], answers: Answers): Answers {
+  const cles = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
+  if (!cles.has("gouttiere_du_toit") && !cles.has("faitage_du_toit")) return answers;
+  const pans = nombre(answers, PANS_DITS_KEY) ?? nombre(answers, "param:nb_pans");
+  const rampant = nombre(answers, "param:longueur_rampant");
+  if (!pans || pans > 2 || !rampant) return answers;
+  const textes = lignes.map((l) => normalizeText(l.designation));
+  if (textes.some((t) => /\b(croupes?|aretiers?|noues?|quatre pans|trois pans|4 pans|3 pans)\b/.test(t))) return answers;
+  const surfaces = lignes.flatMap((l) => {
+    const w = ouvrageDe(ref, l);
+    const m2 = l.quantite !== null && /^m(?:²|2)$/i.test((l.unite ?? "").trim()) ? Number(String(l.quantite).replace(",", ".")) : NaN;
+    return w && Number.isFinite(m2) && m2 > 0 && w.params.some((p) => p.key === "longueur_rampant") ? [m2] : [];
+  });
+  if (surfaces.length !== 1) return answers;
+  const longueur = Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
+  const unCote = textes.some((t) => /gouttiere/.test(t) && /\b(un seul cote|d un seul cote|un cote|cote (?:rue|jardin|cour|nord|sud|est|ouest))\b/.test(t) && !/(deux|chaque|2) cotes?/.test(t));
+  const plus: Record<string, EngineAnswer> = {};
+  if (answers["param:gouttiere_du_toit"] === undefined) plus["param:gouttiere_du_toit"] = { value: String(Math.round(longueur * (unCote ? 1 : pans) * 100) / 100), unit: "m" };
+  if (pans === 2 && answers["param:faitage_du_toit"] === undefined) plus["param:faitage_du_toit"] = { value: String(longueur), unit: "m" };
+  return Object.keys(plus).length ? { ...answers, ...plus } : answers;
+}

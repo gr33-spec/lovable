@@ -431,7 +431,7 @@ export const CONVERSATION_OUVERTE = "mobiiz-conversation";
 export function BoutonConversation({ onClick, className = "" }: { onClick: () => void; className?: string }) {
   return (
     <button type="button" onClick={onClick} className={`pressable flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#111111] px-4 text-[16px] font-extrabold text-white ${className}`}>
-      <span aria-hidden="true" className="size-5 rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, #fffbe0, #fed206 45%, #c98a00)" }} />
+      <span aria-hidden="true" className="size-5 rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, #fffbe0, #fed206 45%, #e0a800)" }} />
       Discuter
     </button>
   );

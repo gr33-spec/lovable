@@ -529,7 +529,7 @@ textarea.outline-none:focus-visible {
 }
 html[data-theme="clair"] {
   --chat-fond: #ffffff;
-  --chat-texte: #130901;
+  --chat-texte: #111111;
   --chat-bulle: #f4f1eb;
   --chat-carte: #f6f3ee;
   --chat-trait: rgba(19, 9, 1, 0.14);
@@ -853,7 +853,7 @@ select {
   background:
     radial-gradient(circle at 35% 30%, #fffbe0 0%, rgba(255, 251, 224, 0) 38%),
     radial-gradient(circle at 70% 75%, #ff9f1c 0%, rgba(255, 159, 28, 0) 55%),
-    radial-gradient(circle at 50% 50%, #fed206 0%, #f5b800 55%, #c98a00 100%);
+    radial-gradient(circle at 50% 50%, #fed206 0%, #f5b800 55%, #e0a800 100%);
   box-shadow: 0 0 60px 10px rgba(254, 210, 6, 0.35);
   transform: scale(calc(0.86 + var(--niveau) * 0.16));
   transition: transform 90ms linear;

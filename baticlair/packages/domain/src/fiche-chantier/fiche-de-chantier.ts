@@ -10,6 +10,7 @@ import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
+import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
 
 /**
  * LA FICHE CHANTIER, SEULE SOURCE DE VÉRITÉ (Greg, 29 novembre 2026, après son test à la voix : « pente 30° », puis
@@ -120,7 +121,12 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // Le texte remis au propre par l'IA (« Ce que j'ai compris », une ligne par article) : chaque ligne passe seule, dans la forme
   // du comptoir (`uneLigneUnArticle` : « longueur 17 m, rampant 5,50 m » donne la surface du toit avant que le rampant parte aux
   // données) ; les lignes ne se recollent jamais (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026).
-  const physiques = leMemeArticleRedit(ref, brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l)).flatMap((l) => deuxArticlesSansQuantite(ref, l)));
+  // « Réparation ardoise » en tête de la remise au propre (revue du 22 décembre 2026, Q2) : l'ampleur du travail, jamais un
+  // article (avant : « c'est quoi ? » et une ligne de plus), quand d'autres lignes disent ce qu'il faut.
+  const toutes = brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l));
+  const titre = (l: string) => !/\d/.test(l) && /^(?:petite?s?\s+|grosse?s?\s+)?(?:r[ée]paration|r[ée]fection|r[ée]novation|reprise|travaux|entretien|d[ée]pannage)s?\b/iu.test(l);
+  const sansTitre = toutes.filter((l) => !titre(l)).length >= 1 ? toutes.filter((l) => !titre(l)) : toutes;
+  const physiques = leMemeArticleRedit(ref, sansTitre.flatMap((l) => deuxArticlesSansQuantite(ref, l)));
   if (physiques.length >= 2) {
     const donnees: Record<string, EngineAnswer> = {};
     const lignes = physiques.map((l) => {
@@ -176,16 +182,16 @@ export function surfaceParSesCotes(ligne: string): string {
   // « …, toit de 17 m de long… » : le mot « toit » seul n'est pas un article, la surface va à l'ouvrage dit avant lui.
   const avant = /\p{L}{3,}.*[,]\s*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu.test(c.avant) ? c.avant.replace(/[\s,]*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu, "") : c.avant;
   // « 2 pans de 17 m par 6 m » : la surface d'un pan fois le nombre de pans.
-  const MOTS: Record<string, number> = { deux: 2, trois: 3, quatre: 4 };
-  const pans = /\b(\d|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
+  const MOTS: Record<string, number> = { un: 1, "un seul": 1, deux: 2, trois: 3, quatre: 4 };
+  const pans = /\b(\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
   const fois = pans ? (MOTS[pans.toLowerCase()] ?? Number(pans)) : 1;
   // « deux pans de 12 m par 6 m de rampant » (Greg, 22 décembre 2026) : les mots de la mesure ne restent jamais dans la ligne
   // (avant : « …, deux pans de, 144 m² de rampant », puis une ligne « Pans » et une ligne « Rampant » chez le négoce) ; le
   // nombre de pans et le rampant dit deviennent des données.
-  const sansPans = avant.replace(/[\s,]*\b(?:\d|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu, "");
+  const sansPans = avant.replace(/[\s,]*\b(?:\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu, "");
   const rampantDit = /^\s*(?:m(?:[eè]tres?)?\s+)?de\s+rampants?\b/iu.test(c.apres);
   const apres = c.apres.replace(/^\s*(?:de\s+rampants?|de\s+long(?:ueur)?|de\s+large(?:ur)?)\b/iu, "");
-  const donnees = [pans ? `${fois} pans` : "", unPan || rampantDit ? `rampant ${fr(c.b)} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
+  const donnees = [pans ? (fois === 1 ? "un seul pan" : `${fois} pans`) : "", unPan || rampantDit ? `rampant ${fr(c.b)} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
   return `${sansPans.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${donnees}${apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
 }
 
@@ -274,33 +280,8 @@ export function ficheDe(lecture: LectureDevis, answers: Readonly<Record<string, 
  * la commune, lignes enregistrées) ; le banc conversationnel le laisse vide.
  */
 export function calculerLaFiche(ref: Referential, fiche: FicheDeChantier, extra: Partial<Parameters<typeof ecranDeLecture>[0]> = {}): EcranDeLecture {
-  const toit = longueurDuToit(ref, fiche);
-  const answers = toit && fiche.donnees["param:longueur_toit"] === undefined ? { ...fiche.donnees, "param:longueur_toit": { value: String(toit), unit: "m" } } : fiche.donnees;
-  const e = ecranDeLecture({ preferences: {}, ...extra, ref, lecture: fiche.lecture, answers });
+  const e = ecranDeLecture({ preferences: {}, ...extra, ref, lecture: fiche.lecture, answers: fiche.donnees });
   return { ...e, purchase: marquerLesPropositions(applyPurchaseOverrides(e.purchase, fiche.donnees), fiche.donnees) };
-}
-
-/**
- * LA LONGUEUR DU TOIT (Greg, 22 décembre 2026, chantier de Paimpol) : la surface de la couverture dite en m², divisée par les
- * pans et le rampant dits (144 m² ÷ 2 ÷ 6 m = 12 m). Seulement sur un toit simple (un ou deux pans, une seule couverture
- * mesurée) ; sinon rien, et les longueurs se demandent comme avant.
- */
-export function longueurDuToit(ref: Referential, fiche: FicheDeChantier): number | null {
-  const valeur = (k: string) => {
-    const v = fiche.donnees[k];
-    const x = v === undefined || v === null ? NaN : Number(num(typeof v === "string" ? v : v.value));
-    return Number.isFinite(x) && x > 0 ? x : null;
-  };
-  const pans = valeur("param:nb_pans");
-  const rampant = valeur("param:longueur_rampant");
-  if (!pans || pans > 2 || !rampant) return null;
-  const surfaces = fiche.lecture.lignes.flatMap((l) => {
-    const w = ouvrageDeLigne(ref, l);
-    const m2 = l.quantite !== null && /^m(?:²|2)$/i.test((l.unite ?? "").trim()) ? Number(num(l.quantite)) : NaN;
-    return w && Number.isFinite(m2) && m2 > 0 && w.params.some((p) => p.key === "longueur_rampant") ? [m2] : [];
-  });
-  if (surfaces.length !== 1) return null;
-  return Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
 }
 
 /** Les params du chantier entier, dits dans une phrase, retirés des mots (ils ne sont jamais un article ni une précision). */
@@ -313,6 +294,8 @@ const CHANTIER_DIT: readonly { nom: string; re: RegExp; unite: string }[] = [
 function noterLesPans(ref: Referential, donnees: Record<string, EngineAnswer>, valeur: string): void {
   const connus = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
   if (connus.has("nb_pans") && donnees["param:nb_pans"] === undefined) donnees["param:nb_pans"] = { value: valeur === "1" ? "1" : "2", unit: "u" };
+  // Le vrai nombre dit (« quatre pans ») : la géométrie du toit ne compte jamais un toit à croupes comme deux pans.
+  donnees[PANS_DITS_KEY] = { value: valeur, unit: "u" };
   if (connus.has("monopente")) donnees["param:monopente"] = { value: valeur === "1" ? "1" : "0", unit: "u" };
 }
 
@@ -335,9 +318,10 @@ export function donneesDuChantierDites(ref: Referential, texte: string): { texte
   }
   // « 2 pans », « les deux pans », « un seul pan » dits SEULS (Greg, 22 décembre 2026, chantier de Paimpol) : une donnée du
   // chantier, jamais un article (avant : « Pans · 2 pièces » chez le négoce).
-  const pans = /(?:^|,)\s*(?:on\s+refait\s+)?(?:les\s+)?(un\s+seul|un|1|deux|2|trois|3|quatre|4)\s+pans?\s*(?=,|$)/iu.exec(reste);
+  // Aussi en fin de nom (« Couverture tuiles HP10 deux pans », remise au propre du 22 décembre 2026 : les tuiles perdues).
+  const pans = /(?:^|,|\s)(?<!\bsur\s)\s*(?:on\s+refait\s+)?(?:les\s+)?(un\s+seul|un|1|deux|2|trois|3|quatre|4)\s+pans?\s*(?=,|$)/iu.exec(reste);
   if (pans) {
-    const v = /^(?:un|1)/i.test(pans[1]!) ? "1" : "2";
+    const v = /^(?:un|1)/i.test(pans[1]!) ? "1" : /^(?:trois|3)/i.test(pans[1]!) ? "3" : /^(?:quatre|4)/i.test(pans[1]!) ? "4" : "2";
     noterLesPans(ref, donnees, v);
     reste = (reste.slice(0, pans.index) + reste.slice(pans.index + pans[0].length)).replace(/,\s*,/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
   }

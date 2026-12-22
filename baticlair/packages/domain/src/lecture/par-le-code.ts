@@ -1066,7 +1066,12 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   // Avant : la ligne passait sur l'emplacement mesuré, les ardoises, et le toit comptait deux surfaces (D46, 11 décembre).
   const dejaRange = l.fournitures.length === 1 && l.fournitures[0]!.ouvrage === w.id && nommeAuTitre.some((x) => x.key === l.fournitures[0]!.emplacement) && l.fournitures[0]!.emplacement !== premier.key;
   if (dejaRange) return l;
-  const principal = !surUnArticle && nommeAuTitre.length === 1 && !(mesure && (premier.measureOnly || enPieces(nommeAuTitre[0]!))) ? nommeAuTitre[0]! : premier;
+  // « Couverture tuiles HP10, écran sous-toiture », 100 m² (revue du 22 décembre 2026, remise au propre à la vraie IA) : la
+  // ligne mesurée qui nomme la couverture elle-même (sa famille, « tuile », « ardoise ») la mesure ; l'écran n'en est que cité.
+  // Avant : rangée sur l'écran, et les tuiles disparaissaient de la liste.
+  const motsDuPremier = [...(ref.families.find((f) => f.code === premier.family)?.keywords ?? []), ...motsDEmplacement(ref, w, premier)];
+  const couvertureNommee = mesure && w.triggers.includes(premier.family) && !nommeAuTitre.includes(premier) && motsDuPremier.some((k) => contient(avantPour(avantAvec(sansLesExclus(titreMots))), k));
+  const principal = !surUnArticle && !couvertureNommee && nommeAuTitre.length === 1 && !(mesure && (premier.measureOnly || enPieces(nommeAuTitre[0]!))) ? nommeAuTitre[0]! : premier;
   // Des pièces (« 10 tôles bac acier », D-2022-071) ne mesurent pas un ouvrage qui se compte en surface ou en longueur :
   // la lecture reste, jamais une question « Surface du toit ? » derrière.
   const compteEnPieces = w.params.some((x) => x.fromLineQuantity && x.unit === "u");

@@ -3530,8 +3530,15 @@
     "raison": null
    },
    {
+    "designation": "Contre-liteaux 27×40",
+    "quantite": "140 ml",
+    "unite": "ml",
+    "etat": "check",
+    "raison": "Deux lignes identiques se suivent"
+   },
+   {
     "designation": "Liteaux 27×40",
-    "quantite": "530 ml",
+    "quantite": "390 ml",
     "unite": "ml",
     "etat": "check",
     "raison": "Deux lignes identiques se suivent"

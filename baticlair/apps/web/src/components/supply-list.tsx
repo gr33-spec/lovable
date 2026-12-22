@@ -376,10 +376,10 @@ export function SupplyList({
         {/* Point 31 (27 octobre 2026), allégé (Greg, 12 décembre 2026 : « une petite ligne grise discrète avec ⓘ, qu'on peut
             fermer ») : la liste préparée depuis un devis le dit en une ligne. Avant : un bandeau jaune. */}
         {takeoff.documentId && takeoff.status === "draft" && !noteFermee ? (
-          <p role="note" className="mt-1 flex items-center gap-1.5 text-[13px] leading-snug text-muted">
+          <p role="note" className="mt-1 flex items-center gap-1.5 text-[14px] leading-snug text-muted">
             <Info size={14} aria-hidden="true" className="shrink-0" />
             <span className="min-w-0 flex-1">Liste tirée de ton devis : vérifie les quantités.</span>
-            <button type="button" aria-label="Fermer la note" onClick={fermerNote} className="grid size-9 shrink-0 place-items-center rounded-full active:bg-ground">
+            <button type="button" aria-label="Fermer la note" onClick={fermerNote} className="grid size-11 shrink-0 place-items-center rounded-full active:bg-ground">
               <X size={14} aria-hidden="true" />
             </button>
           </p>
@@ -609,11 +609,11 @@ export function SupplyList({
             <div
               role="group"
               aria-label="Envoyer la liste"
-              className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
+              className={`sticky z-10 -mx-4 ${onMobiiz ? "mt-[76px]" : "mt-2"} flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
               {/* COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : une seule phrase discrète au-dessus de l'envoi, ni alerte
                   ni case à cocher. */}
-              {!sent ? <p className="w-full text-center text-[12px] leading-snug text-muted">Mobiiz peut se tromper : vérifie ta liste avant l&apos;envoi.</p> : null}
+              {!sent ? <p className="w-full text-center text-[14px] leading-snug text-muted">Mobiiz peut se tromper : vérifie ta liste avant l&apos;envoi.</p> : null}
               {sent ? (
                 <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={() => apresLesRetraits(onSend)}>
                   <Send size={18} aria-hidden="true" />
@@ -640,13 +640,13 @@ export function SupplyList({
                 </Button>
               )}
               {onPreview ? (
-                <button type="button" aria-label="Aperçu" onClick={() => apresLesRetraits(onPreview)} className={`pressable flex min-h-[52px] items-center justify-center border border-line bg-surface shrink-0 flex-col gap-0.5 rounded-2xl px-2.5 text-[12px] font-bold text-ink min-w-16`}>
+                <button type="button" aria-label="Aperçu" onClick={() => apresLesRetraits(onPreview)} className={`pressable flex min-h-[52px] items-center justify-center border border-line bg-surface shrink-0 flex-col gap-0.5 rounded-2xl px-2.5 text-[14px] font-bold text-ink min-w-16`}>
                   <Eye size={18} aria-hidden="true" className="shrink-0" />
                   Aperçu
                 </button>
               ) : null}
               {/* MOBIIZ, TOUJOURS LÀ (Greg, 22 décembre 2026) : posé au-dessus de la barre d'envoi, qui reste collée en bas. */}
-              {onMobiiz ? <BoutonMobiiz onClick={() => apresLesRetraits(onMobiiz)} className="absolute -top-16 right-3" /> : null}
+              {onMobiiz ? <BoutonMobiiz replie onClick={() => apresLesRetraits(onMobiiz)} className="absolute -top-[68px] right-3" /> : null}
               {avertir && points.length > 0 && !sent ? (
                 <div role="alertdialog" aria-label="Point non réglé" className="w-full rounded-2xl border border-line bg-surface p-3 shadow-card">
                   <p className="text-[15px] leading-snug font-bold text-ink">
