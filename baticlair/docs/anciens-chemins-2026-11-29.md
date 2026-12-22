@@ -863,3 +863,8 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 
 - Ancien supprimé : « J'ai fini » grisé tant que rien n'est entendu ; « Rien n'est créé » sur une coupure réseau pendant la création d'une dictée ; le drapeau de la conversation effacé dès l'ouverture du chantier ; deux conversations ouvertes en même temps. Preuve : e2e « Discuter : … » (`apps/web/e2e/assistant-mobiiz.spec.ts`).
 
+
+## 22 décembre 2026 : quantitatif à la voix, check complet
+
+- Ancien supprimé : la rangée « Discuter » / « Parler à Mobiiz » en haut de la liste et des questions ; le petit bouton « Mobiiz » de la barre d'envoi ; la feuille de choix « Parler / Discuter / Écrire » ; `BoutonParlerAMobiiz` (plus utilisé). Remplacés par UN bouton flottant « Mobiiz · Ajoute, retire, modifie » qui ouvre « Parler à Mobiiz » (avec « Écrire » et « Mode mains libres »). Test : e2e `assistant-mobiiz.spec.ts`, `parcours-artisan.spec.ts`.
+- Ancien supprimé : « Longueur de gouttière ? » et « Longueur du faîtage ? » sur un toit simple dont la surface, les pans et le rampant sont dits ; « Pans · 2 pièces » et « Rampant » envoyés au négoce ; « Surface du toit ? » après « une trentaine d'ardoises ». Test : domaine `chantier-paimpol-gpt`.
