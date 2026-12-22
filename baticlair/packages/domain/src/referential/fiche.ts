@@ -41,7 +41,7 @@ export interface FicheChantier {
  * Les données d'un TOIT, partagées par tous ses ouvrages : la pente, le rampant, la zone, les descentes, le zinc. Une
  * donnée de pièce (le développé d'une bande, son façonnage) reste à sa ligne : la fiche ne la prête jamais à une autre.
  */
-export const FICHE_PARAMS_CHANTIER = ["pente", "longueur_rampant", "nb_pans", "zone", "nb_descentes", "diametre_descente", "hauteur_descente", "epaisseur_zinc", "aspect_zinc", "entraxe_supports"] as const;
+export const FICHE_PARAMS_CHANTIER = ["pente", "longueur_rampant", "nb_pans", "zone", "nb_descentes", "diametre_descente", "hauteur_descente", "epaisseur_zinc", "aspect_zinc", "entraxe_supports", "longueur_toit"] as const;
 
 const singular = (t: string) =>
   normalizeText(t)

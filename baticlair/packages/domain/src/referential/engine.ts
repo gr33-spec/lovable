@@ -866,7 +866,10 @@ function computeNeed(
       const expected = parseRefUnit(def.unit);
       const bounds = def.range ? { min: valueOf(def.range.min), max: valueOf(def.range.max) } : null;
       const given = input.params[name];
-      if (!given && def.default && !input.askInstead?.includes(name)) {
+      // Une hypothèse qui ne vaut QUE tirée d'une autre donnée (`whenGiven` sans valeur ni formule : la gouttière sur la
+      // longueur du toit, Greg, 22 décembre 2026) : sans cette donnée, pas d'hypothèse, la question se pose.
+      const seulementTiree = !!def.default?.whenGiven && !def.default.formula && def.default.value === undefined && !input.params[def.default.whenGiven.param];
+      if (!given && def.default && !seulementTiree && !input.askInstead?.includes(name)) {
         if (!def.horsTable) return useDefault(def, def.default, expected);
         try {
           return useDefault(def, def.default, expected);

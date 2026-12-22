@@ -248,8 +248,33 @@ export function ficheDe(lecture: LectureDevis, answers: Readonly<Record<string, 
  * la commune, lignes enregistrées) ; le banc conversationnel le laisse vide.
  */
 export function calculerLaFiche(ref: Referential, fiche: FicheDeChantier, extra: Partial<Parameters<typeof ecranDeLecture>[0]> = {}): EcranDeLecture {
-  const e = ecranDeLecture({ preferences: {}, ...extra, ref, lecture: fiche.lecture, answers: fiche.donnees });
+  const toit = longueurDuToit(ref, fiche);
+  const answers = toit && fiche.donnees["param:longueur_toit"] === undefined ? { ...fiche.donnees, "param:longueur_toit": { value: String(toit), unit: "m" } } : fiche.donnees;
+  const e = ecranDeLecture({ preferences: {}, ...extra, ref, lecture: fiche.lecture, answers });
   return { ...e, purchase: marquerLesPropositions(applyPurchaseOverrides(e.purchase, fiche.donnees), fiche.donnees) };
+}
+
+/**
+ * LA LONGUEUR DU TOIT (Greg, 22 décembre 2026, chantier de Paimpol) : la surface de la couverture dite en m², divisée par les
+ * pans et le rampant dits (144 m² ÷ 2 ÷ 6 m = 12 m). Seulement sur un toit simple (un ou deux pans, une seule couverture
+ * mesurée) ; sinon rien, et les longueurs se demandent comme avant.
+ */
+export function longueurDuToit(ref: Referential, fiche: FicheDeChantier): number | null {
+  const valeur = (k: string) => {
+    const v = fiche.donnees[k];
+    const x = v === undefined || v === null ? NaN : Number(num(typeof v === "string" ? v : v.value));
+    return Number.isFinite(x) && x > 0 ? x : null;
+  };
+  const pans = valeur("param:nb_pans");
+  const rampant = valeur("param:longueur_rampant");
+  if (!pans || pans > 2 || !rampant) return null;
+  const surfaces = fiche.lecture.lignes.flatMap((l) => {
+    const w = ouvrageDeLigne(ref, l);
+    const m2 = l.quantite !== null && /^m(?:²|2)$/i.test((l.unite ?? "").trim()) ? Number(num(l.quantite)) : NaN;
+    return w && Number.isFinite(m2) && m2 > 0 && w.params.some((p) => p.key === "longueur_rampant") ? [m2] : [];
+  });
+  if (surfaces.length !== 1) return null;
+  return Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
 }
 
 /** Les params du chantier entier, dits dans une phrase, retirés des mots (ils ne sont jamais un article ni une précision). */
@@ -517,9 +542,22 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
           ),
         };
         break;
-      case "mots":
+      case "mots": {
+        // Un format dit dans les nouveaux mots (« ardoise 32x22 ») remplace le produit choisi avant pour cet ouvrage (Greg,
+        // 22 décembre 2026, chantier de Paimpol : « Ardoises 40×25 » répondu, puis « de l'ardoise 32 22 » dit, et la liste
+        // gardait le 40×25).
+        const ligne = lecture.lignes.find((l) => l.ref === m.element);
+        const w = ligne ? ouvrageDeLigne(ref, ligne) : undefined;
+        if (w && /\d{2}\s*[x×*]\s*\d{2}/.test(m.mots)) {
+          const slots = new Set(w.slots.map((x) => x.key));
+          for (const k of Object.keys(donnees)) {
+            const pm = /^(?:engine:)?product:([a-z0-9_]+)(?:@.*)?$/.exec(k);
+            if (pm && slots.has(pm[1]!)) delete donnees[k];
+          }
+        }
         lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== m.element ? l : { ...l, designation: m.mots, fournitures: l.dite ? l.fournitures.map((f) => ({ ...f, nom: m.mots })) : avecLaNouvelleDimension(l.designation, m.mots, l.fournitures) })) };
         break;
+      }
       case "ajouter": {
         const { texte: sansDonnees, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
         Object.assign(donnees, dites);

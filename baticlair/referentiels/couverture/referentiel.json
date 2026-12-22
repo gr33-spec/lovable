@@ -10425,7 +10425,69 @@
           "forSlots": [
             "faitiere"
           ],
-          "ownOnly": true
+          "ownOnly": true,
+          "default": {
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "whenGiven": {
+              "param": "longueur_toit",
+              "formula": "longueur_toit * arrondi_inf(nb_pans / 2)",
+              "note": "d'après le toit, la longueur d'un pan"
+            }
+          }
+        },
+        {
+          "key": "longueur_toit",
+          "label": "Longueur du toit",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur du toit ?",
+          "neverAsk": true
+        },
+        {
+          "key": "nb_pans",
+          "label": "Pans",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Toit à un pan ou à deux pans ?",
+          "choices": [
+            {
+              "label": "Un pan (monopente)",
+              "value": "1"
+            },
+            {
+              "label": "Deux pans",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "monopente",
+                "mono pente",
+                "1 pan",
+                "un pan",
+                "appentis"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "2 pans",
+                "deux pans",
+                "double pente",
+                "bipente"
+              ]
+            }
+          ],
+          "neverAsk": true
         },
         {
           "key": "longueur_rampant",
@@ -13795,7 +13857,69 @@
           "fromLineQuantity": true,
           "textLabels": [
             "faitage"
-          ]
+          ],
+          "default": {
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "whenGiven": {
+              "param": "longueur_toit",
+              "formula": "longueur_toit * arrondi_inf(nb_pans / 2)",
+              "note": "d'après le toit, la longueur d'un pan"
+            }
+          }
+        },
+        {
+          "key": "longueur_toit",
+          "label": "Longueur du toit",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur du toit ?",
+          "neverAsk": true
+        },
+        {
+          "key": "nb_pans",
+          "label": "Pans",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Toit à un pan ou à deux pans ?",
+          "choices": [
+            {
+              "label": "Un pan (monopente)",
+              "value": "1"
+            },
+            {
+              "label": "Deux pans",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "monopente",
+                "mono pente",
+                "1 pan",
+                "un pan",
+                "appentis"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "2 pans",
+                "deux pans",
+                "double pente",
+                "bipente"
+              ]
+            }
+          ],
+          "neverAsk": true
         },
         {
           "key": "tuile_hp10",
@@ -25605,7 +25729,69 @@
           "textLabels": [
             "gouttiere",
             "egout"
-          ]
+          ],
+          "default": {
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "whenGiven": {
+              "param": "longueur_toit",
+              "formula": "longueur_toit * nb_pans",
+              "note": "d'après le toit, une gouttière à chaque égout"
+            }
+          }
+        },
+        {
+          "key": "longueur_toit",
+          "label": "Longueur du toit",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur du toit ?",
+          "neverAsk": true
+        },
+        {
+          "key": "nb_pans",
+          "label": "Pans",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Toit à un pan ou à deux pans ?",
+          "choices": [
+            {
+              "label": "Un pan (monopente)",
+              "value": "1"
+            },
+            {
+              "label": "Deux pans",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "monopente",
+                "mono pente",
+                "1 pan",
+                "un pan",
+                "appentis"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "2 pans",
+                "deux pans",
+                "double pente",
+                "bipente"
+              ]
+            }
+          ],
+          "neverAsk": true
         },
         {
           "key": "modele_gouttiere",
@@ -26560,7 +26746,69 @@
           "textLabels": [
             "gouttiere",
             "egout"
-          ]
+          ],
+          "default": {
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "whenGiven": {
+              "param": "longueur_toit",
+              "formula": "longueur_toit * nb_pans",
+              "note": "d'après le toit, une gouttière à chaque égout"
+            }
+          }
+        },
+        {
+          "key": "longueur_toit",
+          "label": "Longueur du toit",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur du toit ?",
+          "neverAsk": true
+        },
+        {
+          "key": "nb_pans",
+          "label": "Pans",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Toit à un pan ou à deux pans ?",
+          "choices": [
+            {
+              "label": "Un pan (monopente)",
+              "value": "1"
+            },
+            {
+              "label": "Deux pans",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "monopente",
+                "mono pente",
+                "1 pan",
+                "un pan",
+                "appentis"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "2 pans",
+                "deux pans",
+                "double pente",
+                "bipente"
+              ]
+            }
+          ],
+          "neverAsk": true
         },
         {
           "key": "nb_descentes",

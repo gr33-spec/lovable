@@ -1027,6 +1027,12 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const w = ouvrageNomme(ref, titre, lu, dimNette) ?? ouvrageNomme(ref, l.designation, lu, dimNette);
   if (!w || w.slots.length === 0) return l;
   const texte = motsDeLaFiche(l.designation);
+  // « Faîtage terre cuite sur closoir ventilé » (Greg, 22 décembre 2026, chantier de Paimpol) : ce qui suit « sur » est ici un
+  // AUTRE article du même ouvrage (le closoir du faîtage), pas le support : l'ouvrage mesure son article principal (les
+  // faîtières) et cite le closoir (avant : le closoir seul, plus aucune faîtière). Un support d'un autre ouvrage (« gouttière
+  // sur bac acier ») reste un support.
+  const [avantSur, apresSur] = motsDeLaFiche(titre).split(/ sur (.+)/);
+  const surUnArticle = !!apresSur && w.slots.some((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(apresSur, k))) && !w.slots.some((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(avantSur ?? "", k)));
   const titreMots = motsDeLaFiche(titre);
   // Une ligne « fourniture » non rangée ne va à un ouvrage que si son PREMIER mot nomme un de ses emplacements (« Tuyaux de
   // descente zinc ») : un « Profil de serrage aluminium » n'est pas une gouttière parce qu'il dit « alu ».
@@ -1060,7 +1066,7 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   // Avant : la ligne passait sur l'emplacement mesuré, les ardoises, et le toit comptait deux surfaces (D46, 11 décembre).
   const dejaRange = l.fournitures.length === 1 && l.fournitures[0]!.ouvrage === w.id && nommeAuTitre.some((x) => x.key === l.fournitures[0]!.emplacement) && l.fournitures[0]!.emplacement !== premier.key;
   if (dejaRange) return l;
-  const principal = nommeAuTitre.length === 1 && !(mesure && (premier.measureOnly || enPieces(nommeAuTitre[0]!))) ? nommeAuTitre[0]! : premier;
+  const principal = !surUnArticle && nommeAuTitre.length === 1 && !(mesure && (premier.measureOnly || enPieces(nommeAuTitre[0]!))) ? nommeAuTitre[0]! : premier;
   // Des pièces (« 10 tôles bac acier », D-2022-071) ne mesurent pas un ouvrage qui se compte en surface ou en longueur :
   // la lecture reste, jamais une question « Surface du toit ? » derrière.
   const compteEnPieces = w.params.some((x) => x.fromLineQuantity && x.unit === "u");

@@ -101,7 +101,8 @@ describe("la règle du comptoir (§47.8)", () => {
     const asked = new Set<string>();
     const never = new Set<string>();
     for (const w of REFERENTIEL_COMPLET.workItems) {
-      for (const p of w.params) (p.default && !p.default.unlessText ? never : asked).add(p.key);
+      // Une donnée que la fiche ne demande jamais (`neverAsk`) n'est pas une question.
+      for (const p of w.params) ((p.default && !p.default.unlessText) || p.neverAsk ? never : asked).add(p.key);
     }
     expect([...asked].filter((k) => !COMPTOIR[k])).toEqual([]);
     expect(asked.has("egout_faitage")).toBe(false);
