@@ -27,6 +27,13 @@ async function cookie() {
   const c = r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ");
   const e = await fetch(`${api}/v1/companies`, { method: "POST", headers: { "content-type": "application/json", cookie: c, origin: "http://localhost:3000" }, body: JSON.stringify({ name: metier === "roofing" ? "Toitures du Trégor" : `Artisan ${metier}`, trades: [metier] }) });
   if (!e.ok) throw new Error(`entreprise : ${e.status} ${await e.text()}`);
+  // Un métier autre que la couverture est fermé au lancement : sur la base JETABLE du banc seulement, on l'ouvre comme
+  // l'admin (« Prévenir les inscrits » dans les Côtes-d'Armor), sinon l'IA le refuse (`metier_bientot`).
+  if (metier !== "roofing" && process.env.DATABASE_URL?.includes("baticlair_banc")) {
+    const { execFileSync } = await import("node:child_process");
+    const sql = `UPDATE company SET departement = '22' WHERE departement IS NULL; INSERT INTO annonce_ouverture (id, metier, departements, auteur, total) SELECT gen_random_uuid(), '${metier}', ARRAY['22'], 'banc@example.fr', 0 WHERE NOT EXISTS (SELECT 1 FROM annonce_ouverture WHERE metier = '${metier}');`;
+    execFileSync("psql", [process.env.DATABASE_URL, "-v", "ON_ERROR_STOP=1", "-c", sql], { stdio: "ignore" });
+  }
   writeFileSync(fichier, JSON.stringify({ cookie: c }));
   return c;
 }
