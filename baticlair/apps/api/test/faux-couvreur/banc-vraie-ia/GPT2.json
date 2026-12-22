@@ -1,0 +1,14 @@
+{
+ "id": "GPT2",
+ "commune": "Paimpol",
+ "phrases": [
+  { "texte": "Alors j'ai une toiture en ardoise à refaire à Paimpol, deux pans de 12 mètres par 6 mètres de rampant, ardoise 32 22 crochet agrafe, 4 velux 78 98 sur un pan, 9 chatières, écran neuf, contre-lattes et liteaux neufs, gouttière zinc demi-ronde sur les deux égouts, deux descentes de 3 mètres, rives en ardoise, faîtage terre cuite sur closoir ventilé, pente 45" }
+ ],
+ "reponses": [
+  { "si": "commune", "valeur": "Paimpol" },
+  { "si": "xposition", "valeur": "normale" },
+  { "si": "qualit", "valeur": "Espagne 1er choix" },
+  { "si": "façonn|plies", "valeur": "2" }
+ ],
+ "suggestions": "aucune"
+}
