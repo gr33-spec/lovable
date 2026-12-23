@@ -4,6 +4,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { dicteeAuPropre } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { ligneVisee } from "../assistant/assistant.js";
+import { toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Modification, type VueDeFiche } from "./fiche-de-chantier.js";
 
 /**
@@ -17,14 +18,28 @@ import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Mod
  * Un vrai doute (deux articles possibles, une surface « en plus ou à la place ») : UNE question à boutons, jamais une
  * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
  */
-export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phrase: string): Comprehension {
+export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseDite: string): Comprehension {
   // « -5 ardoises » (grand test du 9 décembre 2026) : le signe moins se perdait et la phrase ajoutait 5 ardoises. Une
   // quantité négative ne veut rien dire : Mobiiz demande ce que l'artisan veut, rien n'est touché.
-  if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phrase)) {
+  if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phraseDite)) {
     return { modifications: [], doute: { question: "Une quantité ne peut pas être négative. Tu veux en retirer, ou dire la bonne quantité (par exemple « mets 300 ardoises ») ?", boutons: [] } };
   }
   // « c'est pas 6 m, c'est 8 m », « de chaque côté » (Greg, 20 décembre 2026) : réécrits avant le rangement.
   // « attends, on va plutôt parler de l'entourage de cheminée » : un élément à ajouter (Greg, 20 décembre 2026).
+  // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage… » (Greg, 23 décembre 2026) : la surface et le rampant sont
+  // notés par la relecture (`lesSurfacesOubliees`) ; ici, seuls les bords tirés du toit (« 25 m de faîtage ») se comprennent.
+  const toit = toitDitCommeAUnCollegue(phraseDite);
+  if (toit !== phraseDite) {
+    // Chaque bord à part : « 25 m de faîtage » puis « 10 m de rive », jamais lus ensemble (le 10 prêté au faîtage).
+    // Un bord que le code ne range pas (une rive sans type sur un toit d'ardoises) entre tel quel : c'est le code qui l'a écrit
+    // (« 10 m de rive »), jamais une phrase de l'artisan ; son type se règle sur sa ligne.
+    const parBord = toit.split("\n").slice(1).map((l): Modification[] => {
+      const c = comprendreEnCode(ref, vue, l);
+      return c.modifications.length ? c.modifications : [{ type: "ajouter", texte: l }];
+    });
+    return { modifications: sansDoublon(parBord.flat()), doute: null };
+  }
+  const phrase = phraseDite;
   const sujet = sujetAnnonce(phrase);
   const texte = dicteeAuPropre(ref, reprisesDites(unFormatPourUnAutre(sujet ? `ajoute ${sujet}` : phrase))).texte;
   // Un bouton touché (« 20 m² en plus ») revient comme une phrase : il se comprend comme les autres.

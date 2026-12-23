@@ -894,3 +894,8 @@ Test : les parcours qui cherchaient « Parler à Mobiiz », « Mode mains libres
 ## 23 décembre 2026 : modèle de la conversation
 
 - Ancien supprimé : Opus 5.5 par défaut pour la compréhension et le cerveau (`AI_COMPREHENSION_MODEL`) ; remplacé par Sonnet 5.5. Aucune autre valeur par défaut d'Opus dans `config.ts`.
+
+## 23 décembre 2026 (soir) : le toit dit par son rampant et sa longueur
+
+- Ancien supprimé : « Surface du toit ? », « Ton faîtage fait combien de mètres ? » et « Ta gouttière fait combien de mètres ? » quand le rampant et la longueur du toit sont dits ; la ligne « Longueur du chantier fait · 25 ml » ; « En haut j'ai un faîtage à droite j'ai une rive » en une seule ligne. Test : domaine `toit-dit-comme-a-un-collegue`.
+

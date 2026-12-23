@@ -5,6 +5,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
+import { toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
@@ -109,7 +110,9 @@ const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
 export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChantier {
   // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
-  const dit = ditBrut.split("\n").map(reprisesDites).join("\n");
+  // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage, à droite une rive, en bas une gouttière » (Greg, 23 décembre
+  // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).
+  const dit = toitDitCommeAUnCollegue(ditBrut.split("\n").map(reprisesDites).join("\n"));
   // Une ligne qui ne dit que les côtés du toit (« longueur 17 m, largeur 6,10 m », remise au propre sur sa propre ligne) rejoint
   // la ligne du toit qui la précède.
   const recollees: string[] = [];
@@ -792,9 +795,15 @@ export const DOUTE_EN_ATTENTE = "conversation:doute";
  * la donne à l'élément mesuré en m² qu'il nomme (sa matière ou son nom : « zinc », « terrasse » ; « toiture », « pans »
  * pour le toit qui reste), quand la compréhension ne l'a pas déjà fait. Un doute (deux éléments possibles) : rien.
  */
-export function lesSurfacesOubliees(vue: VueDeFiche, phrase: string, faites: readonly Modification[]): Modification[] {
+export function lesSurfacesOubliees(vue: VueDeFiche, phraseDite: string, faites: readonly Modification[]): Modification[] {
   // « ajoute 20 m² », « 10 m² de plus » : un ajout, jamais une surface à remplacer (la compréhension en décide, avec son doute).
-  if (/\b(?:ajoute|rajoute|ajouter|rajouter|en plus|de plus|enl[eè]ve|retire|supprime|moins)\b/i.test(phrase)) return [];
+  if (/\b(?:ajoute|rajoute|ajouter|rajouter|en plus|de plus|enl[eè]ve|retire|supprime|moins)\b/i.test(phraseDite)) return [];
+  // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage… » (Greg, 23 décembre 2026) : la surface et les bords se tirent
+  // du rampant et de la longueur, comme dans une dictée (`toitDitCommeAUnCollegue`).
+  const toit = toitDitCommeAUnCollegue(phraseDite);
+  const tete = toit === phraseDite ? null : /([\d,]+) m².*?(rampant [\d,]+ m)/u.exec(toit.split("\n")[0]!);
+  const phrase = tete ? `toiture ${tete[1]} m² ; ${tete[2]}` : phraseDite;
+  const bords = toit === phraseDite ? [] : lesBordsDuToit(vue, toit, faites);
   const mesures = vue.elements.filter((e) => /^m(?:²|2)$/.test(e.unite ?? ""));
   const deja = new Set(faites.flatMap((m) => (m.type === "mesure" ? [m.element] : [])));
   const VIDES = new Set(["toiture", "toit", "total", "environ", "petite", "petit", "font", "fait", "faire", "pans", "couverture", "avec", "pour", "dans", "rampant", "largeur", "longueur", "metres", "carres", "chantier"]);
@@ -836,7 +845,26 @@ export function lesSurfacesOubliees(vue: VueDeFiche, phrase: string, faites: rea
     const e = mesures.find((x) => x.id === id)!;
     if (deja.has(id) || (e.quantite && Number(e.quantite.replace(",", ".")) === valeur)) return [];
     return [{ type: "mesure" as const, element: id, quantite: fr(valeur), unite: "m²" }];
-  })];
+  }), ...bords];
+}
+
+/**
+ * Les bords tirés du toit (« 25 m de faîtage », « 10 m de rive ») : la mesure d'un élément de la fiche qui n'en a pas encore,
+ * sinon un élément de plus ; jamais deux fois ce que la compréhension a déjà fait.
+ */
+function lesBordsDuToit(vue: VueDeFiche, toit: string, faites: readonly Modification[]): Modification[] {
+  const BORD: Record<string, RegExp> = { faîtage: /\bfa[iî]tages?\b/i, rive: /\brives?\b/i, rives: /\brives?\b/i, gouttière: /\bgoutti[eè]res?\b/i };
+  const dejaFait = (re: RegExp) => faites.some((m) => (m.type === "ajouter" && re.test(m.texte)) || (m.type === "element" && re.test(m.mots)) || (m.type === "mesure" && re.test(vue.elements.find((e) => e.id === m.element)?.mots ?? "")));
+  return toit.split("\n").slice(1).flatMap((l): Modification[] => {
+    const m = /^([\d,]+) m de (faîtage|rives?|gouttière)$/u.exec(l.trim());
+    if (!m) return [];
+    const re = BORD[m[2]!]!;
+    if (dejaFait(re)) return [];
+    const siens = vue.elements.filter((e) => re.test(e.mots));
+    if (siens.some((e) => e.quantite)) return [];
+    if (siens.length === 1) return [{ type: "mesure", element: siens[0]!.id, quantite: m[1]!.replace(",", "."), unite: "m" }];
+    return siens.length ? [] : [{ type: "ajouter", texte: l.trim() }];
+  });
 }
 
 /**

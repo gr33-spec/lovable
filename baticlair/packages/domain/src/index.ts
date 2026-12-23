@@ -51,6 +51,7 @@ export * from "./lexique/lexique.js";
 export * from "./lexique/sur-les-lignes.js";
 export * from "./lecture/orthographe.js";
 export * from "./lecture/dictee.js";
+export * from "./lecture/toit-dit.js";
 export * from "./lecture/par-le-code.js";
 export * from "./lecture/texte-du-devis.js";
 export * from "./lecture/controles.js";
