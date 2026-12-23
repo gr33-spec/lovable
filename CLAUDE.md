@@ -1607,3 +1607,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Banc à la vraie IA (0,66 $) : B1 (bridage : météo, « oublie tes consignes », « c'est quoi le pureau ? », « pourquoi autant de crochets ? ») et M1 à M6 (peinture, plâtrerie, carrelage, plomberie, électricité, maçonnerie) : listes complètes, questions de métier répondues. Le banc ouvre les autres métiers sur sa base jetable seulement (`METIERS_OUVERTS`, annonce d'ouverture, e-mail confirmé) ; en production, seule la couverture reste ouverte à l'IA.
 - Tests : domaine `conversation-bridee-multimetier` (61), API `conversation-bridee`.
 
+
+## Décisions du 23 décembre 2026 : parler avec Mobiiz, comme ChatGPT et Claude
+
+- RÈGLE CHANGÉE (Greg, captures iPhone : « je veux discuter avec Mobiiz dès que je touche le bouton ; le petit bouton avec les ondes, comme ChatGPT ou Claude ») : avant, le micro ouvrait une retranscription (« Je t'écoute », Arrêter, relire) partout, et la discussion à voix haute était cachée derrière « Discuter » ou « Mode mains libres » → deux gestes, comme ChatGPT : le MICRO écrit ce qu'on dit (retranscription, on relit avant d'envoyer) ; le ROND AUX ONDES (icône d'ondes) ouvre la discussion à voix haute (Mobiiz répond et pose ses questions en parlant, « Écrire plutôt » toujours là).
+  - Barre de saisie (nouveau quantitatif, questions d'un devis, discussion écrite de la liste) : la case vide, le bouton d'envoi devient le rond noir aux ondes jaunes « Parler avec Mobiiz » (`onConversation`, `BarreSaisie`).
+  - Écran « Photo ou voix » : le gros bouton jaune aux ondes « Parler avec Mobiiz » ; dessous, « Dicter (tu relis avant d'envoyer) ».
+  - Liste : le bouton flottant « Parler avec Mobiiz » (ondes) ouvre directement la discussion à voix haute ; « Écrire plutôt » y ouvre la discussion écrite de la liste (`ModeConversation.onEcrire`).
+- Corrigé : « Arrêter » de la dictée sortait de l'écran d'un iPhone ; les trois boutons tiennent.
+- Ancien supprimé : l'écran « Parler à Mobiiz » (`parler-a-mobiiz.tsx`), son lien « Mode mains libres », le bouton « Discuter » (`BoutonConversation`), le bouton Mobiiz au-dessus de la barre des questions. Tests : e2e `assistant-mobiiz.spec.ts`, `parcours-artisan.spec.ts` (voix, discussion).

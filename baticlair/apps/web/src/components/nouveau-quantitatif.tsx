@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ChevronRight, Images, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
+import { AudioLines, Camera, ChevronRight, Images, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
 import { prenomAffiche } from "@/lib/prenom";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuiva
 import { precisionsLisibles } from "../../../../packages/domain/src/groupe/precisions-lisibles";
 import { natureDuDocument } from "../../../../packages/domain/src/documents/nature";
 import { PHRASE_PHOTO_CHANTIER, phraseDesConstats } from "../../../../packages/domain/src/assistant/assistant-ia";
-import { BoutonConversation, CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
+import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { surfaceDeDeuxLongueurs } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { texteDuPdf } from "@/components/pdf-pages";
@@ -530,6 +530,11 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
             setDiscussion(false);
           }}
+          onEcrire={() => {
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            setDiscussion(false);
+            setALaVoix(false);
+          }}
         />
       ) : null}
       <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} />
@@ -665,6 +670,15 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             champ.rendre();
           }}
           onPlus={() => setFeuille(true)}
+          onConversation={
+            surAjout || liste
+              ? undefined
+              : () => {
+                  dictee.annuler();
+                  deverrouillerLaVoix();
+                  setDiscussion(true);
+                }
+          }
           invite={liste ? "Écris ou dicte…" : "Décris ton besoin…"}
           avant={
             surAjout ? (
@@ -858,22 +872,45 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false, photoId, galerieI
             <h2 className={`font-extrabold tracking-[-0.02em] ${plein ? "text-[28px] leading-tight" : "text-[20px]"}`}>Dis-moi ton chantier</h2>
             <p className="max-w-[22rem] text-[16px] leading-snug text-[var(--chat-texte)]/75">Surface, pente, matériaux, longueurs, commune. Comme au comptoir.</p>
           </div>
-          <div className="flex flex-col items-center gap-3">
-            <button
-              type="button"
-              onClick={parler}
-              aria-label="Parler"
-              className={`micro-pulse pressable flex items-center justify-center rounded-full text-[#111111] ${plein ? "size-[140px]" : "size-24"}`}
-              style={{ backgroundColor: COULEURS_CHAT.jaune }}
-            >
-              <Mic size={plein ? 56 : 40} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-            <p aria-hidden="true" className="text-[17px] font-bold">
-              Touche pour parler
-            </p>
-          </div>
+          {onDiscuter ? (
+            // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026 : « je veux discuter avec Mobiiz dès que je touche le bouton ;
+            // le petit bouton avec les ondes ») : le gros rond aux ondes lance la discussion à voix haute (Mobiiz répond et pose
+            // ses questions en parlant) ; le micro, à côté, fait la retranscription (on relit avant d'envoyer).
+            <div className="flex flex-col items-center gap-3">
+              <button
+                type="button"
+                onClick={onDiscuter}
+                aria-label="Parler avec Mobiiz"
+                className={`micro-pulse pressable flex items-center justify-center rounded-full text-[#111111] ${plein ? "size-[140px]" : "size-24"}`}
+                style={{ backgroundColor: COULEURS_CHAT.jaune }}
+              >
+                <AudioLines size={plein ? 60 : 42} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+              <p aria-hidden="true" className="text-[17px] font-bold">
+                Parler avec Mobiiz
+              </p>
+              <p className="-mt-2 max-w-[20rem] text-center text-[15px] leading-snug text-[var(--chat-texte)]/70">Il te répond à voix haute et te pose ses questions.</p>
+              <button type="button" onClick={parler} aria-label="Dicter" className="pressable flex min-h-12 items-center gap-2 rounded-full border-2 px-5 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+                <Mic size={20} aria-hidden="true" /> Dicter (tu relis avant d&apos;envoyer)
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3">
+              <button
+                type="button"
+                onClick={parler}
+                aria-label="Dicter"
+                className={`micro-pulse pressable flex items-center justify-center rounded-full text-[#111111] ${plein ? "size-[140px]" : "size-24"}`}
+                style={{ backgroundColor: COULEURS_CHAT.jaune }}
+              >
+                <Mic size={plein ? 56 : 40} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+              <p aria-hidden="true" className="text-[17px] font-bold">
+                Touche pour parler
+              </p>
+            </div>
+          )}
           <div className="flex w-full flex-col items-center gap-1">
-            {onDiscuter ? <BoutonConversation onClick={onDiscuter} className="min-h-13 w-full max-w-md" /> : null}
             <button type="button" onClick={onEcrire} className="pressable min-h-13 w-full max-w-md rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
               Écrire plutôt
             </button>

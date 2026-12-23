@@ -94,7 +94,7 @@ export const RELANCES_DU_MICRO = 3;
  * « C'est tout ? » : « oui » (« c'est tout », « vas-y »…) envoie tout ce qui a été dit ; « non » ou de nouveaux mots
  * continuent la description, rien n'est perdu ; « c'est tout » dit à la fin, ou « J'ai fini », envoie aussi.
  */
-export function ModeConversation({ ouverture, onDire, onFermer, attente = "silence" }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; attente?: "silence" | "fin-dite" }) {
+export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attente = "silence" }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite" }) {
   const [etat, setEtat] = useState<Etat>("parle");
   const [phrase, setPhrase] = useState(ouverture);
   const [entendu, setEntendu] = useState("");
@@ -386,6 +386,13 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
           <button
             type="button"
             onClick={() => {
+              if (onEcrire) {
+                // Écrire dans la discussion écrite de l'écran : la conversation se ferme, micro et voix rendus.
+                ferme.current = true;
+                dictee.annuler();
+                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+                return onEcrire();
+              }
               pause();
               setEcrire(true);
             }}
@@ -426,13 +433,3 @@ export function ModeConversation({ ouverture, onDire, onFermer, attente = "silen
 
 /** La conversation reste ouverte d'un écran à l'autre (les questions, puis la liste) le temps de l'onglet. */
 export const CONVERSATION_OUVERTE = "mobiiz-conversation";
-
-/** Le bouton qui ouvre la conversation : une petite boule et « Discuter ». */
-export function BoutonConversation({ onClick, className = "" }: { onClick: () => void; className?: string }) {
-  return (
-    <button type="button" onClick={onClick} className={`pressable flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#111111] px-4 text-[16px] font-extrabold text-white ${className}`}>
-      <span aria-hidden="true" className="size-5 rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, #fffbe0, #fed206 45%, #e0a800)" }} />
-      Discuter
-    </button>
-  );
-}

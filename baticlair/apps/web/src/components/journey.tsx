@@ -7,8 +7,6 @@ import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
-import { ParlerAMobiiz } from "@/components/parler-a-mobiiz";
-import { BoutonMobiiz } from "@/components/mobiiz-flottant";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { horsPerimetreALaSuite, perimetreDuMessage, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
@@ -818,7 +816,6 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setMessages((m) => [...m, { de: "mobiiz", texte: "D'accord, on reprend cette question." }]);
   };
 
-  const [parlerOuvert, setParlerOuvert] = useState(false);
   // LE MODE CONVERSATION (Greg, 21 décembre 2026) : Mobiiz pose ses questions à voix haute, l'artisan répond, Mobiiz enchaîne.
   // Ce qui est dit suit le chemin d'un message écrit (`envoyer`) ; la réponse dite est ce que le fil vient d'écrire, puis la
   // question suivante. Il reste ouvert jusqu'à la liste (`sessionStorage`), qui reprend la conversation.
@@ -1333,20 +1330,9 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
               setConversation(false);
             }}
-          />
-        ) : null}
-        {parlerOuvert ? (
-          <ParlerAMobiiz
-            onEnvoyer={(texte) => {
-              setParlerOuvert(false);
-              void parler(texte);
-            }}
-            onFermer={() => setParlerOuvert(false)}
-            onMainsLibres={() => {
-              deverrouillerLaVoix();
-              window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
-              setParlerOuvert(false);
-              setConversation(true);
+            onEcrire={() => {
+              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+              setConversation(false);
             }}
           />
         ) : null}
@@ -1371,14 +1357,6 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                     }}
                   />
                 ) : null}
-                {/* PARLER À MOBIIZ (Greg, 21 décembre 2026) : corriger le devis à la voix, en pleine discussion ; la phrase part à la
-                    fiche chantier et sa réponse arrive dans le fil, la question en cours reste. */}
-                {/* MOBIIZ, TOUJOURS LÀ (Greg, 22 décembre 2026) : un seul bouton, qui ouvre « parler » ou « discuter ». */}
-                {onDire && !dictee.ecoute ? (
-                  <div className="mb-2 flex justify-end">
-                    <BoutonMobiiz onClick={() => setParlerOuvert(true)} />
-                  </div>
-                ) : null}
               </>
             }
             onDicter={() => {
@@ -1389,6 +1367,11 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             onAnnulerDictee={() => {
               dictee.annuler();
               champ.rendre();
+            }}
+            onConversation={() => {
+              dictee.annuler();
+              deverrouillerLaVoix();
+              setConversation(true);
             }}
           />
         </div>

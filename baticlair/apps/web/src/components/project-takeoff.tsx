@@ -16,7 +16,6 @@ import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
-import { ParlerAMobiiz } from "@/components/parler-a-mobiiz";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
@@ -98,7 +97,6 @@ export function ProjectTakeoff({
   // Assistant Mobiiz (Greg, 31 octobre 2026) : la conversation et le PDF, par-dessus « Ton chantier ».
   const [assistant, setAssistant] = useState(false);
   // PARLER À MOBIIZ (Greg, 21 décembre 2026) : modifier la liste d'un devis à la voix, avec l'onde, pause et reprise.
-  const [parlerOuvert, setParlerOuvert] = useState(false);
   // LE MODE CONVERSATION (Greg, 21 décembre 2026) : ouvert pendant les questions, il reprend sur la liste.
   // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
   // la conversation sur un autre écran.
@@ -489,21 +487,15 @@ export function ProjectTakeoff({
           onUpdated={update}
           onClose={() => setAssistant(false)}
           onSend={send}
-        />
-      ) : null}
-      {parlerOuvert && quantitatif ? (
-        <ParlerAMobiiz
-          onEnvoyer={async (texte) => (await dire(texte)) ?? { texte: "C'est noté : ta liste est à jour.", boutons: [] }}
-          onFermer={() => setParlerOuvert(false)}
-          onMainsLibres={() => {
-            deverrouillerLaVoix();
-            setParlerOuvert(false);
-            setConversation(true);
-          }}
-          onEcrire={() => {
-            setParlerOuvert(false);
-            setAssistant(true);
-          }}
+          onConversation={
+            editable && !sent
+              ? () => {
+                  setAssistant(false);
+                  deverrouillerLaVoix();
+                  setConversation(true);
+                }
+              : undefined
+          }
         />
       ) : null}
       {conversation && editable && !sent && quantitatif ? (
@@ -514,6 +506,11 @@ export function ProjectTakeoff({
           onFermer={() => {
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
             setConversation(false);
+          }}
+          onEcrire={() => {
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            setConversation(false);
+            setAssistant(true);
           }}
         />
       ) : null}
@@ -530,7 +527,15 @@ export function ProjectTakeoff({
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
         auGroupe={lignesAuGroupe(groupe)}
         groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
-        onMobiiz={editable && !sent && quantitatif && !assistant ? () => setParlerOuvert(true) : null}
+        onMobiiz={
+          editable && !sent && quantitatif && !assistant
+            ? () => {
+                // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : Mobiiz ouvre la discussion à voix haute ; « Écrire plutôt » mène à la discussion écrite.
+                deverrouillerLaVoix();
+                setConversation(true);
+              }
+            : null
+        }
         error={actionError}
         docked={false}
         sent={sent}

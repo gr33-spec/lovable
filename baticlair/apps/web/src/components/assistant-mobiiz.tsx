@@ -80,6 +80,7 @@ export function AssistantMobiiz({
   onSend,
   historique,
   propositions: propositionsInitiales = [],
+  onConversation,
 }: {
   takeoff: Takeoff;
   projectId: string;
@@ -91,6 +92,8 @@ export function AssistantMobiiz({
   historique?: Message[];
   /** « Décris ton chantier » : ce qui a été dit sans quantité en chiffres, proposé d'un tap. */
   propositions?: LigneDecrite[];
+  /** Le rond aux ondes de la barre : la discussion à voix haute (Greg, 23 décembre 2026). */
+  onConversation?: () => void;
 }) {
   // La liste à jour : le parent la reçoit de chaque correction (`onUpdated`) et la redonne ici.
   const courant = takeoff;
@@ -405,6 +408,14 @@ export function AssistantMobiiz({
               dictee.annuler();
               champDicte.rendre();
             }}
+            {...(onConversation
+              ? {
+                  onConversation: () => {
+                    dictee.annuler();
+                    onConversation();
+                  },
+                }
+              : {})}
             avant={
               retours.length > 0 ? (
                 <div className="flex pb-2">

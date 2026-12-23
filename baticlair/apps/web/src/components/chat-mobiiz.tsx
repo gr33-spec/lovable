@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, Check, ChevronDown, Eye, Mic, Pause, Play, Plus, Sparkles, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, AudioLines, Check, ChevronDown, Eye, Mic, Pause, Play, Plus, Sparkles, Square, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "./logo";
 import { aideMicro, PHRASES_DICTEE } from "@/lib/dictee";
@@ -269,6 +269,7 @@ export function BarreSaisie({
   invite,
   onAnnulerDictee,
   dicteeEnBulle = false,
+  onConversation,
 }: {
   valeur: string;
   onChange: (v: string) => void;
@@ -292,6 +293,12 @@ export function BarreSaisie({
    * une bulle (c'est l'appelant qui l'envoie).
    */
   dicteeEnBulle?: boolean;
+  /**
+   * PARLER AVEC MOBIIZ, COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026 : « le petit bouton avec les petites ondes ») : la case
+   * vide, le bouton d'envoi devient un rond noir aux ondes jaunes qui ouvre la conversation à voix haute (Mobiiz répond en
+   * parlant) ; le micro, lui, reste la dictée (le texte s'écrit dans la case).
+   */
+  onConversation?: () => void;
 }) {
   const champ = useRef<HTMLTextAreaElement>(null);
   const appuiMicro = useRef(0);
@@ -376,6 +383,11 @@ export function BarreSaisie({
         >
           {ecoute ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
         </button>
+        {onConversation && !plein && !ecoute ? (
+          <button type="button" aria-label="Parler avec Mobiiz" onClick={onConversation} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[#FED206]">
+            <AudioLines size={21} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        ) : (
         <button
           type="submit"
           aria-label="Envoyer le message"
@@ -385,6 +397,7 @@ export function BarreSaisie({
         >
           <ArrowUp size={21} strokeWidth={2.4} aria-hidden="true" />
         </button>
+        )}
       </form>
       )}
     </div>
@@ -520,17 +533,18 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect, ex
             <p className="text-[17px] leading-snug text-[var(--chat-texte)]/55">{exemple ?? "Ex. : 80 m² d'ardoise à Paimpol, 12 m de gouttière zinc"}</p>
           )}
         </div>
-        <div className="flex items-center gap-3 pb-1">
-          <button type="button" onClick={onAnnuler} className="pressable min-h-14 rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+        {/* Trois boutons qui tiennent dans un iPhone (Greg, 23 décembre 2026 : « Arrêter » coupé au bord de l'écran). */}
+        <div className="flex items-center gap-2 pb-1">
+          <button type="button" onClick={onAnnuler} className="pressable min-h-14 shrink-0 rounded-full border-2 px-4 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
             Annuler
           </button>
           {onPause && onReprendre ? (
-            <button type="button" onClick={enPause ? onReprendre : onPause} aria-label={enPause ? "Reprendre la dictée" : "Mettre la dictée en pause"} className="pressable flex min-h-14 items-center justify-center gap-2 rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.jaune }}>
+            <button type="button" onClick={enPause ? onReprendre : onPause} aria-label={enPause ? "Reprendre la dictée" : "Mettre la dictée en pause"} className="pressable flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full border-2 px-4 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.jaune }}>
               {enPause ? <Play size={18} fill="currentColor" aria-hidden="true" /> : <Pause size={18} fill="currentColor" aria-hidden="true" />}
               {enPause ? "Reprendre" : "Pause"}
             </button>
           ) : null}
-          <button type="button" onClick={onArreter} aria-label="Arrêter la dictée" className="pressable flex min-h-14 grow items-center justify-center gap-2 rounded-full bg-[#E5392A] px-6 text-[18px] font-extrabold text-white">
+          <button type="button" onClick={onArreter} aria-label="Arrêter la dictée" className="pressable flex min-h-14 min-w-0 grow items-center justify-center gap-2 rounded-full bg-[#E5392A] px-4 text-[17px] font-extrabold text-white">
             <Square size={18} fill="currentColor" aria-hidden="true" />
             Arrêter
           </button>

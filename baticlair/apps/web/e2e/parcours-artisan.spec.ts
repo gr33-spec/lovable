@@ -2999,7 +2999,7 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
   await confirmer();
   await expect(page.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
   await expect(page.getByText("Si c'était ton devis ou tes notes, reprends la photo bien à plat, bien éclairée.")).toBeVisible();
-  await expect(page.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
   await page.getByRole("button", { name: "Écrire plutôt" }).click();
   // Le service de lecture en panne (recette en ligne, 24 octobre 2026) : la panne et son code support, jamais « reprends la photo ».
   await depot.setInputFiles({ name: "liste-panne.png", mimeType: "image/png", buffer: photo });
@@ -3589,30 +3589,6 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
   await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
 });
 
-test("Parler à Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : l'onde, Arrêter, la phrase part dans le fil, la question reste", async ({ page }) => {
-  await fausseDicteeContinue(page, ["finalement je commande tout façonné"]);
-  await signUp(page);
-  await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await passerLaCarteDesHabitudes(page);
-  const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  await discussion.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  const parler = page.getByRole("dialog", { name: "Parler à Mobiiz" });
-  const ecoute = parler.getByRole("group", { name: "Dictée en cours" });
-  await expect(ecoute).toContainText("finalement je commande tout façonné");
-  await expect(ecoute.getByRole("button", { name: "Mettre la dictée en pause" })).toBeVisible();
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
-  await parler.getByRole("button", { name: "Envoyer à Mobiiz" }).click();
-  // L'écran se ferme : la phrase et la réponse de Mobiiz arrivent dans le fil des questions.
-  await expect(parler).toHaveCount(0);
-  await expect(discussion.getByText("finalement je commande tout façonné")).toBeVisible();
-  await expect(discussion.getByText(/tu commandes les pièces façonnées/)).toBeVisible();
-});
-
 test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : la question dite à voix haute, la réponse comprise, la suite dite", async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { ditParMobiiz: string[] };
@@ -3650,8 +3626,8 @@ test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 
   await passerLesSuggestions(page);
   await passerLaCarteDesHabitudes(page);
   const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  await discussion.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: /Mode mains libres/ }).click();
+  // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : le rond aux ondes de la barre ouvre la discussion à voix haute.
+  await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
   const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await expect(conv).toBeVisible();
   // La première chose dite : la question en cours, avec ses choix.
@@ -3692,7 +3668,7 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await expect(voix).toBeVisible();
   // « Annuler » : rien ne reste, rien ne part.
-  await voix.getByRole("button", { name: "Parler" }).click();
+  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
   await expect(ecoute).toBeVisible();
   await ecoute.getByRole("button", { name: "Annuler", exact: true }).click();
@@ -3701,7 +3677,7 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect(ecran.getByText("il me faut 12 m de gouttière zinc")).toHaveCount(0);
   // Une vraie dictée : Safari coupe après le premier morceau, l'écoute repart seule et garde tout ; aucun texte à l'écran.
   await page.evaluate(() => ((window as unknown as { dicteeLancees?: number }).dicteeLancees = 0));
-  await voix.getByRole("button", { name: "Parler" }).click();
+  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
   await expect(ecoute).toBeVisible();
   await expect(ecoute.getByLabel(/^Durée \d+:\d\d$/)).toBeVisible();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
@@ -3736,7 +3712,7 @@ test("dictée sans IA (Greg, 14 décembre 2026) : « IA indisponible » s'affich
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const voix = ecran.getByRole("region", { name: "À la voix" });
-  await voix.getByRole("button", { name: "Parler" }).click();
+  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
   // Dès l'arrêt, avant toute liste : la saisie à la main s'ouvre avec la phrase qui dit pourquoi.
@@ -3763,7 +3739,7 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await expect(voix.getByRole("button", { name: "Écrire plutôt" })).toBeVisible();
   await captureUx(page, "04-voix-depart");
   await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
-  await voix.getByRole("button", { name: "Parler" }).click();
+  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   // Greg, 11 décembre 2026 (nuit, V3) : plus de pense-bête ; un écran calme, le micro, l'onde et le texte qui s'écrit.
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
@@ -3810,7 +3786,7 @@ test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune qu
   await page.goto("/chantiers/nouveau");
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
+  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Dicter", exact: true }).click();
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
   await expect(ecoute).toBeVisible();
   await captureUx(page, "v3-1-avant-de-parler");
@@ -3843,7 +3819,7 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
   await page.goto("/chantiers/nouveau");
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
+  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Dicter", exact: true }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
   await ecran.getByRole("region", { name: "Ce que tu as dit" }).getByRole("button", { name: "Envoyer", exact: true }).click();
@@ -3881,8 +3857,8 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de récapitulatif, la liste s'ouvre directement ; la correction se
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).click();
+  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4549,8 +4525,8 @@ test.describe("format Safari iPhone", () => {
     // Après l'assistant de la liste (une phrase qui recalcule) : de nouveau le haut.
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
-    await page.getByRole("button", { name: "Modifier avec Mobiiz" }).tap();
-    await page.getByRole("dialog", { name: "Parler à Mobiiz" }).getByRole("button", { name: "Écrire", exact: true }).tap();
+    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).tap();
+    await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();

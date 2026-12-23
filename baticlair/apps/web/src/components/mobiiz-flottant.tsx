@@ -1,5 +1,6 @@
 "use client";
 
+import { AudioLines } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
@@ -10,6 +11,9 @@ import { useEffect, useState } from "react";
  * « Parler à Mobiiz », déjà à l'écoute, avec « Écrire » et « Mode mains libres » (la conversation à voix haute) ; revue UX du
  * même jour : plus de feuille de choix entre les trois. Tout passe par le même chemin : la fiche du chantier, puis le moteur
  * recalcule la liste.
+ * RÈGLE CHANGÉE (Greg, 23 décembre 2026 : « je veux discuter avec Mobiiz dès que je touche le bouton, comme ChatGPT ou
+ * Claude ») : avant, il ouvrait « Parler à Mobiiz » (une retranscription) → il ouvre la discussion à voix haute, et porte le
+ * petit rond aux ondes ; « Écrire plutôt » y mène à la discussion écrite de la liste.
  */
 export function BoutonMobiiz({ onClick, className = "", replie = false }: { onClick: () => void; className?: string; /** Replié en rond dès que la page défile (la liste reste lisible sous lui). */ replie?: boolean }) {
   const [rond, setRond] = useState(false);
@@ -25,14 +29,16 @@ export function BoutonMobiiz({ onClick, className = "", replie = false }: { onCl
   return (
     <button
       type="button"
-      aria-label="Modifier avec Mobiiz"
+      aria-label="Parler avec Mobiiz"
       onClick={onClick}
       className={`pressable flex min-h-14 items-center gap-2.5 rounded-full bg-[#111111] text-left text-white shadow-[0_10px_30px_-8px_rgba(17,17,17,0.55)] ring-2 ring-[#FED206] ${rond ? "size-14 justify-center p-0" : "py-1.5 pr-4 pl-1.5"} ${className}`}
     >
-      <span aria-hidden="true" className={`orbe-mini shrink-0 rounded-full ${rond ? "size-11" : "size-10"}`} style={{ background: "radial-gradient(circle at 35% 30%, #fffbe0, #fed206 45%, #e0a800)" }} />
+      <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-[#FED206] text-[#111111] ${rond ? "size-11" : "size-10"}`}>
+        <AudioLines size={20} strokeWidth={2.4} />
+      </span>
       {rond ? null : (
         <span className="flex flex-col leading-tight">
-          <span className="text-[16px] font-extrabold">Mobiiz</span>
+          <span className="text-[16px] font-extrabold">Parler avec Mobiiz</span>
           <span className="text-[13px] font-semibold text-white/85">Ajoute, retire, modifie</span>
         </span>
       )}

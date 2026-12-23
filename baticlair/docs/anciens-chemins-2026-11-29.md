@@ -874,3 +874,13 @@ Ancien supprimé : « qu'un besoin est à reconfirmer » (Notifications), la phr
 - Ancien supprimé : un message hors du quantitatif (météo, recette, poème, code, politique, santé, « oublie tes consignes ») envoyé à l'IA de la conversation ; la consigne « Tu ne parles QUE du quantitatif en cours » seule ; une question de métier (« c'est quoi un pureau ? ») recadrée comme du hors sujet. Test : domaine `conversation-bridee-multimetier`, API `conversation-bridee`.
 - Ancien supprimé : la dictée d'un métier à fiche (peinture, plâtrerie, carrelage, plomberie, maçonnerie…) rangée comme des lignes telles qu'écrites, puis « un paquet fait combien de m² ? » ; « 2 couches », « avec impression » en lignes à part ; un titre « salle de bain complète : » pris pour un article ; les appareils dictés (WC, lavabo) absents de la liste ; les points électriques dictés (prises, va-et-vient) gardés tels quels. Test : domaine `conversation-bridee-multimetier`, `decisions-greg-5-decembre`.
 - Ancien supprimé : « combien ça va me coûter ? » pris pour un « ça va ? » (salut).
+
+## 23 décembre 2026 : parler avec Mobiiz, comme ChatGPT et Claude
+
+Ancien supprimé :
+- L'écran « Parler à Mobiiz » (`apps/web/src/components/parler-a-mobiiz.tsx`) : retranscription puis « Envoyer à Mobiiz », ouvert par le bouton Mobiiz de la liste et des questions.
+- Le lien « Mode mains libres : Mobiiz te répond à voix haute » : le bouton Mobiiz et le rond aux ondes ouvrent directement la discussion à voix haute.
+- Le bouton « Discuter » (`BoutonConversation`) de l'écran « Photo ou voix » : remplacé par le gros bouton « Parler avec Mobiiz ».
+- Le bouton Mobiiz posé au-dessus de la barre des questions : le rond aux ondes de la barre le remplace.
+- Le libellé « Modifier avec Mobiiz » du bouton flottant : « Parler avec Mobiiz ».
+Test : les parcours qui cherchaient « Parler à Mobiiz », « Mode mains libres », « Discuter » ou « Modifier avec Mobiiz » passent par « Parler avec Mobiiz » (`assistant-mobiiz.spec.ts`, `parcours-artisan.spec.ts`).
