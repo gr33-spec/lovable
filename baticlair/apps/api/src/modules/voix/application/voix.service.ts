@@ -17,6 +17,9 @@ export const MICRO_USD_PAR_CARACTERE = 15;
 export const VOIX_PAR_DEFAUT = "nova";
 export const TEXTE_MAX = 600;
 
+/** Le strict nécessaire de `fetch` (typé ici : la compilation de l'hébergeur ne connaît pas le `Response` du navigateur). */
+export type LireHttp = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; arrayBuffer(): Promise<ArrayBuffer> }>;
+
 export type ResultatVoix = { ok: true; audio: Buffer } | { ok: false; raison: "coupee" | "plafond" | "panne" };
 
 export class VoixService {
@@ -25,7 +28,7 @@ export class VoixService {
     private readonly veille: Pick<VeilleBudgetIa, "autorise" | "oublier">,
     private readonly usdToEur: number,
     private readonly env: { cle?: string; plafondEur: number; voix: string },
-    private readonly lire: typeof fetch = fetch,
+    private readonly lire: LireHttp = fetch as unknown as LireHttp,
     private readonly now: () => Date = () => new Date(),
   ) {}
 

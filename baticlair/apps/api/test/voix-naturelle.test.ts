@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismaService } from "../src/platform/database/prisma.service.js";
-import { MICRO_USD_PAR_CARACTERE, VoixService } from "../src/modules/voix/application/voix.service.js";
+import { type LireHttp, MICRO_USD_PAR_CARACTERE, VoixService } from "../src/modules/voix/application/voix.service.js";
 
 /** LA VOIX NATURELLE (Greg, 23 décembre 2026, « Ok pour OpenAI ») : plafond du mois, budget du jour, repli, coût noté. */
 function monter(o: { cle?: string; plafondEur?: number; dejaUsd?: number; budgetOk?: boolean; reponse?: () => Promise<Response> } = {}) {
@@ -12,10 +12,10 @@ function monter(o: { cle?: string; plafondEur?: number; dejaUsd?: number; budget
       create: async ({ data }: { data: { costMicroUsd: bigint; status: string; task: string } }) => (notes.push(data), { id: "x" }),
     },
   } as unknown as PrismaService;
-  const lire = (async (url: string, init: RequestInit) => {
-    appels.push({ url, corps: String(init.body), auth: String((init.headers as Record<string, string>).Authorization) });
+  const lire: LireHttp = async (url, init) => {
+    appels.push({ url, corps: String(init.body), auth: String(init.headers.Authorization) });
     return o.reponse ? o.reponse() : new Response(new Uint8Array([1, 2, 3]), { status: 200 });
-  }) as unknown as typeof fetch;
+  };
   const veille = { autorise: async () => o.budgetOk ?? true, oublier: () => undefined };
   const v = new VoixService(prisma, veille, 1, { ...(o.cle === undefined ? { cle: "cle-de-test" } : o.cle ? { cle: o.cle } : {}), plafondEur: o.plafondEur ?? 10, voix: "nova" }, lire);
   return { v, notes, appels };
