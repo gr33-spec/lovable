@@ -146,7 +146,8 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   // Le clavier natif rétrécit la zone visible : 375 × 330 (comme `clavier.spec.ts`).
   await page.setViewportSize({ width: 375, height: 330 });
   await expect(a.getByLabel("Ton message")).toBeInViewport({ ratio: 1 });
-  await expect(a.getByRole("button", { name: "Envoyer le message" })).toBeInViewport({ ratio: 1 });
+  // Case vide : comme ChatGPT, le rond aux ondes (« Parler avec Mobiiz ») à la place de l'envoi (Greg, 23 décembre 2026).
+  await expect(a.getByRole("button", { name: "Parler avec Mobiiz", exact: true })).toBeInViewport({ ratio: 1 });
   await expect(a.getByRole("button", { name: "Dicter" })).toBeInViewport({ ratio: 1 });
   // Le champ grandit avec le texte, jusqu'à cinq lignes environ, puis défile.
   const h1 = (await a.getByLabel("Ton message").boundingBox())!.height;
