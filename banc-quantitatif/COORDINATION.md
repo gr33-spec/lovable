@@ -661,3 +661,5 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 22 décembre 2026 (soir) JE POUSSE (conversation bridée, multimétier)
 - 22 décembre 2026 (soir) LIBRE
 - 2026-12-23 JE POUSSE (parler avec Mobiiz comme ChatGPT : micro = retranscription, rond aux ondes = discussion)
+- 2026-12-23 LIBRE
+- 2026-12-23 JE POUSSE (surface dite jamais redemandée, logo qui tourne, voix en silencieux, écran sans veille)
