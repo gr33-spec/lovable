@@ -665,3 +665,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-23 JE POUSSE (surface dite jamais redemandée, logo qui tourne, voix en silencieux, écran sans veille)
 - 2026-12-23 LIBRE
 - 2026-12-23 JE POUSSE (conversation : Sonnet 5.5 par défaut)
+- 2026-12-23 LIBRE (59d64a14 en ligne, site et API)
