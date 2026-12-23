@@ -889,3 +889,4 @@ Test : les parcours qui cherchaient « Parler à Mobiiz », « Mode mains libres
 
 - Ancien supprimé : une surface dite dans la conversation que la compréhension laissait passer (puis « Surface du toit ? » reposée) ; « auvent en zinc » collé aux mots de l'ardoise ; « en zinc » pris pour l'arêtier ; « toit à un seul pan : Non » redit après « deux pans ».
 - Ancien supprimé : la boule « Je réfléchis » pendant la mise à jour de la liste dans la conversation à voix haute (remplacée par le logo qui tourne en 3D).
+- Ancien supprimé : la voix de Mobiiz coupée par l'interrupteur silencieux de l'iPhone ; la mise en veille de l'écran pendant la conversation ; le blanc sans un mot pendant que Mobiiz réfléchit.

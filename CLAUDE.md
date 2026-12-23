@@ -1638,3 +1638,8 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
   - Il a une épaisseur, un halo et un reflet au sol (`LogoQuiTourne`, `.logo-3d`, `public/marque/picto-mobiiz-jaune.png`), à la place de la boule « Je réfléchis ».
   - CSS seul, immobile sous « réduire les animations ».
 - Tests : domaine `surface-dite-jamais-perdue`, e2e « Discuter avec Mobiiz sur la liste » (le logo pendant la mise à jour).
+- RÈGLE CHANGÉE (Greg, iPhone en silencieux : « même en silencieux, toi tu peux me répondre ») : avant, la voix de Mobiiz suivait l'interrupteur silencieux de l'iPhone (rien ne s'entendait) → au toucher du bouton aux ondes, la page passe en lecture « média » (`navigator.audioSession`, Safari 17, et un son muet en boucle) : Mobiiz parle même en silencieux ; rendu à la fermeture (`sonMediaAllume`, `sonMediaEteint`, `mode-conversation.tsx`).
+- RÈGLE CHANGÉE : avant, l'écran se mettait en veille pendant qu'on parlait → l'écran reste allumé tant que la conversation est ouverte (Wake Lock, repris au retour dans l'appli).
+- RÈGLE CHANGÉE (Greg : « ça met un temps fou à répondre ») : silence qui envoie une réponse courte 2,5 s → 1,6 s ; « C'est tout ? » après 2,5 s (avant 3 s) ; dès l'envoi, Mobiiz dit « D'accord, je regarde. » au lieu d'un blanc. Le modèle de la conversation ne change pas (choix de Greg en attente : Opus ou Sonnet, plus rapide).
+- Écran de la conversation sur petit iPhone : la boule ne passe plus sous le titre, « Écrire » ne passe plus sous « Pause » (colonne qui défile, boule réduite à la hauteur de l'écran).
+- PAS ESSAYÉ SUR UN VRAI IPHONE (silencieux, veille) : à confirmer par Greg.
