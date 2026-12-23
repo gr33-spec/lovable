@@ -667,3 +667,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-23 JE POUSSE (conversation : Sonnet 5.5 par défaut)
 - 2026-12-23 LIBRE (59d64a14 en ligne, site et API)
 - 2026-12-23 JE POUSSE (toit dit par son rampant et sa longueur)
+- 2026-12-23 LIBRE
