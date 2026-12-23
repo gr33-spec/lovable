@@ -72,7 +72,7 @@ juste, quelles que soient l'entrée et le nombre de corrections.
   - `comprendre.ts` : le lecteur en code ;
   - `comprendre-ia.ts` : le format de l'IA et son dossier ;
   - `controle-final.ts`.
-- Prompt `fiche_chantier` v1 (`ia/prompts/fiche.ts`). Modèle : Opus 5.5 (`AI_COMPREHENSION_MODEL`), allumé avec `ASSISTANT_IA`. Coût : environ 1,5 centime par phrase.
+- Prompt `fiche_chantier` v1 (`ia/prompts/fiche.ts`). Modèle : Sonnet 5.5 depuis le 23 décembre 2026, avant Opus 5.5 (`AI_COMPREHENSION_MODEL`), allumé avec `ASSISTANT_IA`. Coût : environ 1,5 centime par phrase.
 - Serveur :
   - `ComprehensionService`, avec son double de test `FakeComprehenseur` ;
   - `QuantitatifsService.dire` ;

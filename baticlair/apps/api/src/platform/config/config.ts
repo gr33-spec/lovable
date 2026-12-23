@@ -133,8 +133,9 @@ const envSchema = z
     // Allumé par défaut, en production comme sur le test (Greg, 7 décembre 2026) ; l'interrupteur d'urgence est dans l'admin.
     ASSISTANT_IA: z.enum(["on", "off"]).default("on"),
     AI_ASSISTANT_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
-    // La fiche chantier (Greg, 29 novembre 2026 : « la compréhension prime sur quelques centimes ») : le modèle le plus capable.
-    AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-opus-5-5"),
+    // La fiche chantier et la conversation (cerveau). Sonnet 5.5 (Greg, 23 décembre 2026 : réponses plus rapides à la voix) ;
+    // avant, Opus 5.5 (29 novembre 2026).
+    AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
     // Effort moyen par défaut (Greg, 8 décembre 2026), avec Sonnet 5.5 : avant, « high ».
     AI_EXTRACTION_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
     /**

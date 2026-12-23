@@ -154,7 +154,7 @@ export function budgetInterpretation(
     },
     {
       // LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026) : allumé avec l'assistant (`ASSISTANT_IA`), le modèle le plus capable
-      // (`AI_COMPREHENSION_MODEL`, Opus 5.5) avec ses outils, dans le budget du jour et les droits du compte ; sinon le code.
+      // (`AI_COMPREHENSION_MODEL`, Sonnet 5.5) avec ses outils, dans le budget du jour et les droits du compte ; sinon le code.
       provide: CerveauService,
       useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         // Le faux couvreur (tests en local seulement) : le cerveau joué par un agent, par un dossier de relais.
