@@ -1,6 +1,6 @@
 import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
-import { calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
+import { appliquerALaFiche, lesSurfacesOubliees, validerModifications, calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
@@ -291,6 +291,12 @@ export class QuantitatifsService {
       return { resultat: x.resultat, erreur: x.erreur };
     });
     if (!r) return null;
+    // UNE SURFACE DITE N'EST JAMAIS PERDUE (Greg, 23 décembre 2026) : ce que le modèle a laissé passer, le code le note.
+    const oubliees = tour.question ? [] : lesSurfacesOubliees(vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)), texte, tour.modifications);
+    if (oubliees.length > 0) {
+      const { valides } = validerModifications(ref, vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)), oubliees);
+      if (valides.length > 0) tour = { ...tour, fiche: appliquerALaFiche(ref, tour.fiche, valides), modifications: [...tour.modifications, ...valides], recalcul: true };
+    }
     // Greg, 11 décembre 2026 : toute question de confirmation a ses boutons ; une confirmation que le modèle a écrite sans
     // eux (ou oubliée) est reprise par le code, avec « Oui » / « Non ».
     const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e), fiche);

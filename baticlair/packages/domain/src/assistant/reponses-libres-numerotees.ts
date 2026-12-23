@@ -189,6 +189,8 @@ export function deuxCotesDits(texte: string, o: { dicte?: boolean } = {}): { a: 
     new RegExp(`(?:une\\s+|la\\s+)?longueur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?[\\s,]*(?:et\\s+)?(?:une\\s+|la\\s+)?largeur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
     new RegExp(`(?:une\\s+|la\\s+)?largeur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?[\\s,]*(?:et\\s+)?(?:une\\s+|la\\s+)?longueur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
     new RegExp(`(?:de\\s+)?${N}(?:${U})?\\s+de\\s+long(?:ueur)?[\\s,]*(?:et|sur|par|x|×)?\\s*${N}(?:${U})?\\s+de\\s+larg(?:e|eur)`, "iu"),
+    // « 3 m de rampant par 5 m de largeur » (Greg, 23 décembre 2026) : chaque côté nommé.
+    new RegExp(`${N}(?:${U})?\\s+de\\s+(?:rampants?|long(?:ueur)?|large(?:ur)?)[\\s,]*(?:et|sur|par|x|×)\\s*${N}(?:${U})?\\s+de\\s+(?:rampants?|long(?:ueur)?|large(?:ur)?)`, "iu"),
     new RegExp(`(?<![\\d,.])${N}(${U})?\\s*(par|sur|x|×|\\*)\\s*${N}(${U})?(?![\\d.,])`, "iu"),
   ];
   // Toutes les places de chaque forme : « ardoise 32x22, 2 pans de 12 m par 6 m » (Greg, 22 décembre 2026) : le format d'ardoise
@@ -196,7 +198,7 @@ export function deuxCotesDits(texte: string, o: { dicte?: boolean } = {}): { a: 
   const places = formes.flatMap((f, i) => [...t.matchAll(new RegExp(f.source, "giu"))].map((m) => [i, m] as const));
   for (const [i, m] of places) {
     let a: number, b: number;
-    if (i === 3) {
+    if (i === formes.length - 1) {
       // « 32 x 22 » sans unité est un format d'ardoise ; « 3 x 6 m » est un compte de pièces. Il faut un mètre écrit des deux
       // côtés (ou « par / sur » et un mètre), ou, en réponse à une question de surface, la mesure seule.
       const metres = Number(Boolean(m[2])) + Number(Boolean(m[5]));

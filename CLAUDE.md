@@ -1616,3 +1616,25 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
   - Liste : le bouton flottant « Parler avec Mobiiz » (ondes) ouvre directement la discussion à voix haute ; « Écrire plutôt » y ouvre la discussion écrite de la liste (`ModeConversation.onEcrire`).
 - Corrigé : « Arrêter » de la dictée sortait de l'écran d'un iPhone ; les trois boutons tiennent.
 - Ancien supprimé : l'écran « Parler à Mobiiz » (`parler-a-mobiiz.tsx`), son lien « Mode mains libres », le bouton « Discuter » (`BoutonConversation`), le bouton Mobiiz au-dessus de la barre des questions. Tests : e2e `assistant-mobiiz.spec.ts`, `parcours-artisan.spec.ts` (voix, discussion).
+
+## Décisions du 23 décembre 2026 (suite) : une surface dite n'est jamais redemandée, le logo qui tourne
+
+- Capture iPhone de Greg : « au total la toiture les deux pans font environ 140 m² et la petite terrasse en zinc fait 3 m de rampant par 5 m de largeur ». Mobiiz a répondu « couverture zinc auvent… : au lieu de 1 », puis a reposé « Surface du toit ? ».
+- RÈGLE CHANGÉE (dictée) :
+  - Avant : « un petit auvent en zinc » dit après un toit d'ardoise se collait aux mots de l'ardoise.
+  - Après : un morceau qui nomme une matière (zinc, cuivre, bac acier…) et une structure (auvent, terrasse, appentis, marquise…) devient sa propre ligne de couverture.
+  - « 3 m de rampant par 5 m de largeur » donne 15 m², même à côté d'une autre surface dite dans la même phrase.
+- RÈGLE CHANGÉE (conversation, code ET IA) : après la compréhension, le code relit la phrase (`lesSurfacesOubliees`, `fiche-de-chantier.ts`).
+  - Une surface dite va à l'élément qu'elle nomme, par sa matière ou par son nom (« zinc », « terrasse »).
+  - « Toiture », « pans » ou « toit » va au toit qui reste.
+  - Un rampant dit une seule fois va à la donnée du rampant.
+  - Seulement ce que la compréhension a laissé passer. Rien en cas de doute (deux éléments possibles), ni sur « ajoute / en plus ».
+  - Branché dans `unTour` (code) et dans le cerveau (`quantitatifs.service.ts`). Avant : perdu, puis redemandé.
+- Aussi :
+  - « en zinc » ne règle plus l'arêtier quand la phrase ne parle pas d'arêtier.
+  - « deux pans » ne se redit plus en « toit à un seul pan : Non ».
+  - Un long message dont une partie seulement répond aux questions part aussi à la compréhension du chantier : rien de ce qui est dit n'est perdu (`journey.tsx`).
+- NOUVEAU (Greg : « une animation ultra moderne, le logo Mobiiz qui tourne en 3D, les deux petits bonhommes, pas le mot ») : pendant que Mobiiz met la liste à jour dans la conversation à voix haute, le pictogramme jaune aux deux casques tourne sur lui-même.
+  - Il a une épaisseur, un halo et un reflet au sol (`LogoQuiTourne`, `.logo-3d`, `public/marque/picto-mobiiz-jaune.png`), à la place de la boule « Je réfléchis ».
+  - CSS seul, immobile sous « réduire les animations ».
+- Tests : domaine `surface-dite-jamais-perdue`, e2e « Discuter avec Mobiiz sur la liste » (le logo pendant la mise à jour).

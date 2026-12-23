@@ -839,7 +839,9 @@ select {
    elle suit la voix (--niveau, de 0 à 1), tourne doucement quand Mobiiz réfléchit, respire quand il parle. */
 .orbe {
   position: relative;
-  width: min(62vw, 260px);
+  flex-shrink: 0;
+  /* Jamais plus du tiers de la hauteur : sur un iPhone avec la barre de Safari, rien ne se chevauche. */
+  width: min(62vw, 260px, 30dvh);
   aspect-ratio: 1;
   --niveau: 0;
 }
@@ -915,4 +917,64 @@ select {
   .orbe-mini {
     animation: none;
   }
+}
+
+/*
+ * LE LOGO QUI TOURNE (Greg, 23 décembre 2026 : « quand je fais une modification à la voix, une animation ultra moderne, le logo
+ * Mobiiz qui tourne en 3D, les deux petits bonhommes, pas le mot Mobiiz »). Le pictogramme tourne sur lui-même en perspective,
+ * avec une épaisseur (des couches décalées en profondeur), un halo jaune qui respire et un reflet au sol. CSS seul.
+ */
+.logo-3d {
+  position: relative;
+  flex-shrink: 0;
+  width: min(168px, 24dvh);
+  height: min(168px, 24dvh);
+  perspective: 700px;
+}
+.logo-3d-halo {
+  position: absolute;
+  inset: -30%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(254, 210, 6, 0.38) 0%, rgba(254, 210, 6, 0.12) 40%, transparent 68%);
+  animation: logo-3d-halo 1.8s ease-in-out infinite;
+}
+.logo-3d-corps {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: logo-3d-tour 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.logo-3d-couche {
+  position: absolute;
+  inset: 0;
+  background: url("/marque/picto-mobiiz-jaune.png") center / contain no-repeat;
+  backface-visibility: visible;
+}
+.logo-3d-couche.dos {
+  filter: brightness(0.55) saturate(1.1);
+}
+.logo-3d-sol {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -22px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse, rgba(254, 210, 6, 0.35), transparent 70%);
+  animation: logo-3d-sol 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+@keyframes logo-3d-tour {
+  0% { transform: rotateY(0deg) rotateX(8deg); }
+  100% { transform: rotateY(360deg) rotateX(8deg); }
+}
+@keyframes logo-3d-halo {
+  0%, 100% { transform: scale(0.92); opacity: 0.75; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes logo-3d-sol {
+  0%, 50%, 100% { transform: scaleX(1); opacity: 1; }
+  25%, 75% { transform: scaleX(0.35); opacity: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-3d-corps, .logo-3d-halo, .logo-3d-sol { animation: none; }
 }

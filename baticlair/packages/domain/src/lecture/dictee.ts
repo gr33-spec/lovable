@@ -702,6 +702,16 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       precedente.mots[precedente.mots.length - 1] += ` ${mots.charAt(0).toLowerCase()}${mots.slice(1)}`;
       continue;
     }
+    // « un petit auvent en zinc en pied de pan » après un toit d'ardoise (Greg, 23 décembre 2026) : un autre ouvrage, dans une
+    // autre matière, est une ligne à lui, jamais des mots de l'ardoise (sa surface se demande ou se dit ensuite).
+    const matiere = /\b(zinc|cuivre|bac(?:\s+acier)?|ardoises?|tuiles?|fibro(?:ciment)?|plomb|alu(?:minium)?)\b/i.exec(mots)?.[1]?.toLowerCase().replace(/s$/, "");
+    const autreOuvrage = !w && quantite === null && matiere && /\b(?:auvents?|terrasses?|appentis|marquises?|v[ée]randas?|abris?|annexes?|garages?|carports?|dépendances?|dependances?|préau|preau)\b/i.test(mots) && !lignes.some((l) => new RegExp(`\\b${matiere}`, "i").test(l.mots.join(" ")) && !/\b(?:faîtage|faitage|rive|noue|gouttière|gouttiere|descente)\b/i.test(l.mots.join(" ")));
+    if (!unParLigne && autreOuvrage) {
+      const couvre = ouvrageNomme(ref, `couverture ${matiere}`);
+      const nom = /\bcouverture\b/i.test(mots) ? mots : `Couverture ${matiere} ${mots.charAt(0).toLowerCase()}${mots.slice(1)}`;
+      lignes.push({ ouvrage: couvre?.section === "principal" ? couvre.id : null, mots: [nom], quantite: null, unite: null });
+      continue;
+    }
     if (!unParLigne && !w && quantite === null && lignes.length > 0) {
       const porte = [...lignes].reverse().find((l) => l.ouvrage && ouvragePorte(ref, ref.workItems.find((x) => x.id === l.ouvrage)!, mots));
       const cible = porte ?? lignes[lignes.length - 1]!;

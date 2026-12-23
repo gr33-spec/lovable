@@ -1002,7 +1002,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     }
     // Une réponse rangée ET autre chose dans la même phrase (« 45°, et ajoute une cheminée ») : la réponse est notée, le reste
     // part aussi à la compréhension du chantier.
-    if (notee && onDire && changeDeSujet && texte.split(/\s+/).length > 3) {
+    // Greg, 23 décembre 2026 (« je lui ai donné la surface, il me repose la même question ») : un long message dont une partie
+    // seulement répond aux questions part AUSSI à la compréhension du chantier : rien de ce qui est dit n'est perdu.
+    const nonRanges = morceauxDe(texte) - compris(lues);
+    if (notee && onDire && ((changeDeSujet && texte.split(/\s+/).length > 3) || (nonRanges > 0 && texte.split(/\s+/).length > 6))) {
       setMessages((m) => [...m, { de: "mobiiz", texte: notee }]);
       await parler(texte);
       return;

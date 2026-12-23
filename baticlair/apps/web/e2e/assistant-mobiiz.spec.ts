@@ -604,6 +604,12 @@ test("Discuter avec Mobiiz sur la liste : il parle, il écoute, « C'est tout ? 
   const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await expect(conv).toBeVisible();
   await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText("Ta liste est prête");
+  // LE LOGO QUI TOURNE (Greg, 23 décembre 2026) : pendant la mise à jour, le pictogramme Mobiiz tourne en 3D, jamais l'écran noir.
+  await page.route("**/v1/quantitatifs/*/dire*", async (r) => {
+    await new Promise((f) => setTimeout(f, 1500));
+    await r.continue();
+  });
+  await expect(conv.locator(".logo-3d")).toBeVisible({ timeout: 20_000 });
   if (process.env.CAPTURE_ORBE) await page.screenshot({ path: `${process.env.CAPTURE_ORBE}-${test.info().project.name}.png` });
   // Il écoute, entend la phrase ; après un silence il demande « C'est tout ? », « oui » l'envoie ; sa réponse s'affiche et se dit.
   await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText(/30\s?[x×]\s?20/, { timeout: 15_000 });

@@ -150,7 +150,11 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
       mods.push({ type: "donnee", cle: d.cle, valeur: v!, unite: u ?? d.unite });
       continue;
     }
-    const choix = d.choix.find((c) => c.label.length >= 4 && ` ${t} `.includes(` ${n(c.label)} `));
+    // Greg, 23 décembre 2026 (« la petite terrasse en zinc » devenait « arêtier En zinc ») : un choix qui ne nomme qu'une
+    // matière vaut pour sa donnée seulement quand la phrase nomme aussi ce dont elle parle (l'arêtier, la descente…).
+    const sujet = n(d.libelle).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !/^(?:type|nombre|longueur|largeur|quelle?|matiere|ferme|fermes|choix|tes|ton|ta)$/.test(w)).map((w) => w.replace(/s$/, ""));
+    const sujetDit = sujet.some((w) => new RegExp(`\\b${w}`).test(t));
+    const choix = d.choix.find((c) => c.label.length >= 4 && ` ${t} `.includes(` ${n(c.label)} `) && (sujetDit || !/\b(?:zinc|cuivre|ardoises?|tuiles?|alu|aluminium|pvc|acier|plomb|bois)\b/.test(n(c.label))));
     if (choix) mods.push({ type: "donnee", cle: d.cle, valeur: choix.value, unite: d.unite });
   }
   // « en 2e choix », « en premier choix » : la qualité nommée, le reste de son nom gardé (« Espagne 2e choix »).

@@ -16,8 +16,54 @@ import { figerLaPage } from "@/lib/figer-page";
  * s'affiche et l'écoute reprend.
  */
 
+/**
+ * MÊME EN SILENCIEUX (Greg, 23 décembre 2026 : « j'étais en silencieux, il ne m'a pas répondu ; toi tu me réponds ») : sur
+ * iPhone, la voix d'un site suit le bouton silencieux, sauf quand la page joue un son « média ». Au toucher qui ouvre la
+ * conversation, la page passe en lecture média (`navigator.audioSession`, Safari 17) et joue en boucle un son muet, comme un
+ * lecteur de musique : la voix de Mobiiz sort alors comme une vidéo, sonnerie coupée ou non.
+ */
+let sonMuet: HTMLAudioElement | null = null;
+function sonDuSilence(): string {
+  // Une demi-seconde de silence en WAV 8 kHz, faite ici (aucun fichier, aucune dépendance).
+  const n = 4000;
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const t = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  t(0, "RIFF"); v.setUint32(4, 36 + n, true); t(8, "WAVE"); t(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, "data"); v.setUint32(40, n, true);
+  b.fill(128, 44);
+  let bin = "";
+  b.forEach((x) => (bin += String.fromCharCode(x)));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+export function sonMediaAllume() {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = "playback";
+    if (!sonMuet) {
+      sonMuet = new Audio(sonDuSilence());
+      sonMuet.loop = true;
+      sonMuet.setAttribute("playsinline", "");
+    }
+    void sonMuet.play().catch(() => undefined);
+  } catch {
+    // rien : la voix suivra le réglage du téléphone
+  }
+}
+export function sonMediaEteint() {
+  try {
+    sonMuet?.pause();
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = "auto";
+  } catch {
+    // rien
+  }
+}
+
 /** La voix du téléphone se débloque au toucher (Safari) : à appeler dans le geste qui ouvre la conversation. */
 export function deverrouillerLaVoix() {
+  sonMediaAllume();
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(" ");
@@ -69,9 +115,9 @@ export function laSuite(reponse: string): string {
 }
 
 /** Le silence qui envoie une réponse courte (Greg : « j'ai même pas fini de parler que le truc m'a coupé »). */
-export const SILENCE_QUI_ENVOIE_MS = 2500;
+export const SILENCE_QUI_ENVOIE_MS = 1600;
 /** Le silence après lequel Mobiiz demande « C'est tout ? » (une description : jamais envoyée sur un silence). */
-export const SILENCE_C_EST_TOUT_MS = 3000;
+export const SILENCE_C_EST_TOUT_MS = 2500;
 
 type Etat = "parle" | "ecoute" | "pause" | "reflechit";
 
@@ -189,6 +235,27 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
     [ecouter],
   );
 
+  // L'ÉCRAN NE SE MET PAS EN VEILLE (Greg, 23 décembre 2026 : « je parlais, l'écran s'est mis en veille ») : tant que la
+  // conversation est ouverte, la page garde l'écran allumé (Wake Lock, Safari 16.4), repris au retour sur la page.
+  useEffect(() => {
+    type Verrou = { release: () => Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Verrou> } };
+    let verrou: Verrou | null = null;
+    let fini = false;
+    const prendre = () => {
+      if (fini || !nav.wakeLock || document.visibilityState !== "visible") return;
+      nav.wakeLock.request("screen").then((v) => (fini ? void v.release() : (verrou = v))).catch(() => undefined);
+    };
+    prendre();
+    document.addEventListener("visibilitychange", prendre);
+    return () => {
+      fini = true;
+      document.removeEventListener("visibilitychange", prendre);
+      void verrou?.release().catch(() => undefined);
+      sonMediaEteint();
+    };
+  }, []);
+
   const lance = useRef(false);
   useEffect(() => {
     if (lance.current) return;
@@ -210,6 +277,15 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
     envoi.current = true;
     dictee.arreter();
     setEtat("reflechit");
+    // Une réponse tout de suite (Greg : « toi tu me réponds dans la foulée ») : Mobiiz dit qu'il a entendu pendant qu'il travaille.
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const ok = new SpeechSynthesisUtterance("D'accord, je regarde.");
+      ok.lang = "fr-FR";
+      const v = voixFrancaise();
+      if (v) ok.voice = v;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(ok);
+    }
     const reponse = await onDire(texte).catch(() => "Ça n'est pas passé. Redis-le moi, s'il te plaît.");
     if (ferme.current) return;
     parler(reponse ?? "C'est noté. On continue ?");
@@ -224,10 +300,10 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
       const calme = Date.now() - dernierMot.current;
       if (attente === "silence" && calme > SILENCE_QUI_ENVOIE_MS) void envoyer();
       if (attente !== "fin-dite") return;
-      if (calme > 900 && finDite(dit.current) !== null) return void envoyer();
+      if (calme > 600 && finDite(dit.current) !== null) return void envoyer();
       if (demande.current) {
         // La réponse à « C'est tout ? » : oui → envoyé ; « non » seul → on écoute la suite ; des mots → la suite.
-        if (calme > 700 && cEstTout(dit.current)) return void envoyer();
+        if (calme > 500 && cEstTout(dit.current)) return void envoyer();
         if (calme > 700 && !laSuite(dit.current)) {
           demande.current = false;
           dit.current = "";
@@ -328,11 +404,15 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
           <X size={22} aria-hidden="true" />
         </button>
       </div>
-      <div className="flex min-h-0 w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-6">
-        <div aria-hidden="true" className={`orbe orbe-${etat}`} style={{ ["--niveau" as string]: String(niveau) }}>
-          <span className="orbe-coeur" />
-          <span className="orbe-halo" />
-        </div>
+      <div className="flex min-h-0 w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3">
+        {etat === "reflechit" ? (
+          <LogoQuiTourne />
+        ) : (
+          <div aria-hidden="true" className={`orbe orbe-${etat}`} style={{ ["--niveau" as string]: String(niveau) }}>
+            <span className="orbe-coeur" />
+            <span className="orbe-halo" />
+          </div>
+        )}
         <p role="status" className="text-[15px] font-bold uppercase tracking-[0.12em] text-[#FED206]">
           {statut}
         </p>
@@ -433,3 +513,23 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
 
 /** La conversation reste ouverte d'un écran à l'autre (les questions, puis la liste) le temps de l'onglet. */
 export const CONVERSATION_OUVERTE = "mobiiz-conversation";
+
+/**
+ * LE LOGO QUI TOURNE (Greg, 23 décembre 2026 : « quand je fais une modification à la voix, une animation ultra moderne, le logo
+ * Mobiiz qui tourne en 3D, les deux petits bonhommes, pas le mot ») : pendant que Mobiiz met la liste à jour. L'épaisseur vient
+ * de couches posées les unes derrière les autres ; immobile sous « réduire les animations ».
+ */
+export function LogoQuiTourne({ className = "" }: { className?: string }) {
+  const couches = [-6, -4, -2, 0, 2, 4, 6];
+  return (
+    <div aria-hidden="true" className={`logo-3d ${className}`}>
+      <span className="logo-3d-halo" />
+      <span className="logo-3d-corps">
+        {couches.map((z) => (
+          <span key={z} className={`logo-3d-couche ${Math.abs(z) < 6 ? "dos" : ""}`} style={{ transform: `translateZ(${z}px)` }} />
+        ))}
+      </span>
+      <span className="logo-3d-sol" />
+    </div>
+  );
+}

@@ -175,6 +175,18 @@ export function deuxArticlesSansQuantite(ref: Referential, ligne: string): strin
  * une ligne qui parle du toit et qui ne dit pas déjà ses m² ; « 32 x 22 » (format) et « 3 x 6 m » (compte) ne comptent pas.
  */
 export function surfaceParSesCotes(ligne: string): string {
+  // Greg, 23 décembre 2026 (« les deux pans font 140 m² et la petite terrasse en zinc fait 3 m de rampant par 5 m de largeur ») :
+  // une ligne qui dit déjà des m² peut dire une AUTRE surface par ses côtés, dans un autre morceau (après une virgule ou « et ») :
+  // chaque morceau sans m² qui nomme un toit ou un matériau se lit à part.
+  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(ligne) && /,\s|\s+et\s+/i.test(ligne)) {
+    const morceaux = ligne.split(/(,\s+|\s+et\s+)/i);
+    // La surface se colle à son morceau (« petite terrasse en zinc 15 m² ») : une virgule en ferait un morceau à part.
+    if (morceaux.length > 1) return morceaux.map((m, i) => (i % 2 === 0 && !/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(m) ? surfaceDUnMorceau(m).replace(/,\s*(\d+(?:,\d+)?\s*m²)/, " $1") : m)).join("");
+  }
+  return surfaceDUnMorceau(ligne);
+}
+
+function surfaceDUnMorceau(ligne: string): string {
   if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(ligne) || !/\b(?:couverture|toiture|toit|pans?|joint\s+debout|ardoises?|tuiles?|bacs?|zinc)\b/i.test(ligne)) return ligne;
   const c = deuxCotesDits(ligne, { dicte: true });
   if (!c) return ligne;
@@ -192,7 +204,10 @@ export function surfaceParSesCotes(ligne: string): string {
   const sansPans = avant.replace(/[\s,]*\b(?:\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu, "");
   const rampantDit = /^\s*(?:m(?:[eè]tres?)?\s+)?de\s+rampants?\b/iu.test(c.apres);
   const apres = c.apres.replace(/^\s*(?:de\s+rampants?|de\s+long(?:ueur)?|de\s+large(?:ur)?)\b/iu, "");
-  const donnees = [pans ? (fois === 1 ? "un seul pan" : `${fois} pans`) : "", unPan || rampantDit ? `rampant ${fr(c.b)} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
+  // « 3 m de rampant par 5 m de largeur » : le rampant nommé, où qu'il soit.
+  const rampantNomme = /(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+de\s+rampants?\b/iu.exec(ligne)?.[1];
+  const rampant = rampantNomme ? rampantNomme.replace(".", ",") : unPan || rampantDit ? fr(c.b) : null;
+  const donnees = [pans ? (fois === 1 ? "un seul pan" : `${fois} pans`) : "", rampant ? `rampant ${rampant} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
   return `${sansPans.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${donnees}${apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
 }
 
@@ -668,6 +683,8 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       ajoutDit = true;
       return [`j'ajoute ${renommesNeufs.map((x) => `« ${x} »`).join(", ")}`];
     }
+    // Greg, 23 décembre 2026 (« deux pans, toit à un seul pan Non ») : le « un seul pan : non » qui suit « deux pans » ne se redit pas.
+    if (m.type === "donnee" && /(?:^|:)monopente(?:@|$)/.test(m.cle) && mods.some((x) => x.type === "donnee" && /(?:^|:)nb_pans(?:@|$)/.test(x.cle))) return [];
     // Faux couvreur G1-r9 : une surface dite en même temps que la mesure de la couverture, à la même valeur, ne se redit pas.
     if (m.type === "donnee" && /(?:^|:)surface$/.test(m.cle) && mods.some((x) => x.type === "mesure" && /^m(?:²|2)$/.test(x.unite ?? "") && Number(x.quantite.replace(",", ".")) === Number(m.valeur.replace(",", ".")))) return [];
     return [morceau(m)];
@@ -769,6 +786,60 @@ export function marquerLesPropositions<P extends { toBuy: readonly PurchaseItem[
 export const DOUTE_EN_ATTENTE = "conversation:doute";
 
 /**
+ * UNE SURFACE DITE N'EST JAMAIS PERDUE (Greg, 23 décembre 2026, iPhone : « les deux pans font environ 140 m² et la petite
+ * terrasse en zinc fait 3 m de rampant par 5 m de largeur », puis la même question reposée). Après la compréhension (l'IA ou
+ * le code), le code relit la phrase : chaque morceau qui dit une surface (« 140 m² », « 3 m de rampant par 5 m de largeur »)
+ * la donne à l'élément mesuré en m² qu'il nomme (sa matière ou son nom : « zinc », « terrasse » ; « toiture », « pans »
+ * pour le toit qui reste), quand la compréhension ne l'a pas déjà fait. Un doute (deux éléments possibles) : rien.
+ */
+export function lesSurfacesOubliees(vue: VueDeFiche, phrase: string, faites: readonly Modification[]): Modification[] {
+  // « ajoute 20 m² », « 10 m² de plus » : un ajout, jamais une surface à remplacer (la compréhension en décide, avec son doute).
+  if (/\b(?:ajoute|rajoute|ajouter|rajouter|en plus|de plus|enl[eè]ve|retire|supprime|moins)\b/i.test(phrase)) return [];
+  const mesures = vue.elements.filter((e) => /^m(?:²|2)$/.test(e.unite ?? ""));
+  const deja = new Set(faites.flatMap((m) => (m.type === "mesure" ? [m.element] : [])));
+  const VIDES = new Set(["toiture", "toit", "total", "environ", "petite", "petit", "font", "fait", "faire", "pans", "couverture", "avec", "pour", "dans", "rampant", "largeur", "longueur", "metres", "carres", "chantier"]);
+  const motsDe = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !VIDES.has(w)).map((w) => w.replace(/s$/, ""));
+  const lus = phrase.split(/,\s+|;|\.\s|\s+et\s+(?=(?:la|le|les|l'|un|une|mon|ma|mes|sa|son)\b)/i).flatMap((morceau) => {
+    const m2 = /(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)/i.exec(morceau);
+    const cotes = m2 || /\bpans?\b/i.test(morceau) ? null : deuxCotesDits(morceau, { dicte: true });
+    const valeur = m2 ? Number(m2[1]!.replace(",", ".")) : cotes?.produit;
+    return valeur && valeur > 0 ? [{ morceau, valeur }] : [];
+  });
+  const pris = new Set<string>();
+  const choix: { id: string; valeur: number }[] = [];
+  // D'abord les morceaux qui nomment leur élément (matière, nom), puis le toit qui reste.
+  const nommes = lus.map((l) => {
+    const mots = motsDe(l.morceau);
+    const c = mesures.filter((e) => motsDe(e.mots).some((w) => mots.includes(w)));
+    return { ...l, candidats: c };
+  });
+  for (const l of nommes) {
+    if (l.candidats.length === 1) {
+      choix.push({ id: l.candidats[0]!.id, valeur: l.valeur });
+      pris.add(l.candidats[0]!.id);
+    }
+  }
+  for (const l of nommes) {
+    if (l.candidats.length === 1 || !/\b(?:toit|toiture|couverture|pans?)\b/i.test(l.morceau)) continue;
+    const restants = (l.candidats.length > 1 ? l.candidats : mesures).filter((e) => !pris.has(e.id));
+    if (restants.length !== 1) continue;
+    choix.push({ id: restants[0]!.id, valeur: l.valeur });
+    pris.add(restants[0]!.id);
+  }
+  const fr = (x: number) => String(Math.round(x * 100) / 100);
+  // « 3 m de rampant » dit une seule fois, la longueur du rampant encore inconnue : elle est notée (jamais redemandée).
+  const rampants = [...phrase.matchAll(/(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+de\s+rampants?\b|\brampants?\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*m\b/giu)].map((m) => (m[1] ?? m[2])!.replace(",", "."));
+  const rampant = vue.donnees.find((d) => d.nom === "longueur_rampant" && d.origine !== "dite");
+  const dejaRampant = faites.some((m) => m.type === "donnee" && /longueur_rampant/.test(m.cle));
+  const rampantDit: Modification[] = rampants.length === 1 && rampant && !dejaRampant ? [{ type: "donnee", cle: rampant.cle, valeur: rampants[0]!, unite: "m" }] : [];
+  return [...rampantDit, ...choix.flatMap(({ id, valeur }) => {
+    const e = mesures.find((x) => x.id === id)!;
+    if (deja.has(id) || (e.quantite && Number(e.quantite.replace(",", ".")) === valeur)) return [];
+    return [{ type: "mesure" as const, element: id, quantite: fr(valeur), unite: "m²" }];
+  })];
+}
+
+/**
  * UN TOUR DE CONVERSATION : ce que la phrase veut dire (de l'IA ou du code), relu par le code, appliqué à la fiche ; un
  * bouton touché d'un doute en attente vaut ses modifications. Rend la nouvelle fiche et la phrase de Mobiiz.
  */
@@ -776,7 +847,9 @@ export function unTour(ref: Referential, fiche: FicheDeChantier, phrase: string,
   const vue = vueDonnee ?? vueDeLaFiche(ref, fiche);
   const bouton = boutonChoisi(douteEnAttente(fiche), phrase);
   const c: Comprehension = bouton ? { modifications: bouton.modifications, doute: null } : comprendre(vue);
-  const { valides, refusees } = validerModifications(ref, vue, c.modifications);
+  // Une surface dite que la compréhension a laissée passer (Greg, 23 décembre 2026) : le code la note.
+  const oubliees = bouton || c.doute ? [] : lesSurfacesOubliees(vue, phrase, c.modifications);
+  const { valides, refusees } = validerModifications(ref, vue, [...c.modifications, ...oubliees]);
   const suite = appliquerALaFiche(ref, fiche, valides);
   const donnees = { ...suite.donnees };
   if (c.doute) donnees[DOUTE_EN_ATTENTE] = JSON.stringify(c.doute);
