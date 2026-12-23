@@ -42,6 +42,7 @@ import { PageEntrepriseModule } from "./modules/page-entreprise/page-entreprise.
 import { PagesRegionalesModule } from "./modules/pages-regionales/pages-regionales.module.js";
 import { CommunauteModule } from "./modules/communaute/communaute.module.js";
 import { AudienceModule } from "./modules/audience/audience.module.js";
+import { VoixModule } from "./modules/voix/voix.module.js";
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { AudienceModule } from "./modules/audience/audience.module.js";
     AbonnementModule,
     HealthModule,
     AudienceModule,
+    VoixModule,
     PrivacyModule,
     QuantitatifsModule,
     PartnersModule,

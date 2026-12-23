@@ -40,6 +40,8 @@ L'ancien texte reste dans l'historique de git.
 
 ### La veille
 
+**0 bis. La voix naturelle (Greg, 23 décembre 2026).** Poser `OPENAI_API_KEY` dans Vercel, projet baticlair-api, environnement Production (la même clé que le test, ou une clé à part), avec un plafond de dépense mensuel réglé aussi chez OpenAI. Sans clé, Mobiiz parle avec la voix du téléphone. Plafond de Mobiiz : `VOIX_PLAFOND_EUR` (10 € par défaut).
+
 **0. Les commits déployés sont signés par le compte de Greg (Greg, 4 décembre 2026).** Avant de passer le dépôt en privé,
 vérifier que chaque commit déployé sur Vercel a pour auteur le compte GitHub `gr33-spec`
 (`git log --format='%h %an <%ae>' <commit de prod>` ; aucun « Codex » ni autre outil). Sinon Vercel bloque la mise en

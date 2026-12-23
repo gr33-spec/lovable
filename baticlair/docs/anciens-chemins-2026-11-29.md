@@ -899,3 +899,7 @@ Test : les parcours qui cherchaient « Parler à Mobiiz », « Mode mains libres
 
 - Ancien supprimé : « Surface du toit ? », « Ton faîtage fait combien de mètres ? » et « Ta gouttière fait combien de mètres ? » quand le rampant et la longueur du toit sont dits ; la ligne « Longueur du chantier fait · 25 ml » ; « En haut j'ai un faîtage à droite j'ai une rive » en une seule ligne. Test : domaine `toit-dit-comme-a-un-collegue`.
 
+
+## 23 décembre 2026 (nuit) : la voix naturelle
+
+- Ancien supprimé : la conversation à voix haute qui ne parlait qu'avec la voix du téléphone (`SpeechSynthesisUtterance` direct dans `parler` et pour « D'accord, je regarde. »). Tout passe par `direAVoixHaute` : la voix d'OpenAI, la voix du téléphone seulement en repli.

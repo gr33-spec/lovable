@@ -3,6 +3,7 @@
 import { Keyboard, Pause, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDictee } from "@/lib/dictee";
+import { getActiveCompanyId } from "@/lib/api";
 import { figerLaPage } from "@/lib/figer-page";
 
 /**
@@ -65,6 +66,15 @@ export function sonMediaEteint() {
 export function deverrouillerLaVoix() {
   sonMediaAllume();
   try {
+    if (!lecteur) {
+      lecteur = new Audio(sonDuSilence());
+      lecteur.setAttribute("playsinline", "");
+    }
+    void lecteur.play().catch(() => undefined);
+  } catch {
+    // pas de lecteur : la voix du téléphone
+  }
+  try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(" ");
     u.volume = 0;
@@ -76,6 +86,90 @@ export function deverrouillerLaVoix() {
 
 /** La phrase dite à voix haute : sans les signes que la voix lirait mal. */
 const aDire = (t: string) => t.replace(/[«»*_#]/g, "").replace(/\s+·\s+/g, ", ").replace(/m²/g, " mètres carrés").replace(/\bml\b/g, "mètres").trim();
+
+/**
+ * LA VOIX NATURELLE (Greg, 23 décembre 2026 : « une voix de robot » ; « Ok pour OpenAI ») : la phrase de Mobiiz est lue
+ * par la voix du serveur (`POST /v1/voix`, OpenAI) quand elle est allumée ; sans clé, au-delà du plafond du mois, réseau
+ * coupé ou lecture refusée par le téléphone, la voix du téléphone reprend (rien ne casse). Un seul lecteur, débloqué au
+ * toucher qui ouvre la conversation (Safari refuse un son lancé plus tard par un nouveau lecteur).
+ */
+let lecteur: HTMLAudioElement | null = null;
+let voixServeurCoupee = false;
+const sonsDejaFaits = new Map<string, string>();
+
+async function sonDuServeur(texte: string): Promise<string | null> {
+  if (voixServeurCoupee) return null;
+  const deja = sonsDejaFaits.get(texte);
+  if (deja) return deja;
+  try {
+    const headers: Record<string, string> = { "content-type": "application/json", accept: "audio/mpeg" };
+    const societe = getActiveCompanyId();
+    if (societe) headers["x-company-id"] = societe;
+    const r = await fetch("/v1/voix", { method: "POST", headers, credentials: "same-origin", body: JSON.stringify({ texte }), signal: AbortSignal.timeout(8000) });
+    if (r.status === 204) {
+      // Coupée ou plafond atteint : la voix du téléphone pour le reste de la visite. Une panne : on réessaiera.
+      if (r.headers.get("x-voix") !== "panne") voixServeurCoupee = true;
+      return null;
+    }
+    if (!r.ok) return null;
+    const url = URL.createObjectURL(await r.blob());
+    if (sonsDejaFaits.size > 40) sonsDejaFaits.clear();
+    sonsDejaFaits.set(texte, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+/** Mobiiz se tait (voix du serveur et du téléphone). */
+export function taireMobiiz() {
+  try {
+    lecteur?.pause();
+  } catch {
+    // rien
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+/** La voix du téléphone, en repli. */
+function voixDuTelephone(texte: string, fin: () => void): void {
+  const synthese = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+  if (!synthese) return fin();
+  synthese.cancel();
+  const u = new SpeechSynthesisUtterance(texte);
+  u.lang = "fr-FR";
+  u.rate = 1;
+  const v = voixFrancaise();
+  if (v) u.voice = v;
+  u.onend = fin;
+  u.onerror = fin;
+  synthese.speak(u);
+}
+
+/** Dire une phrase : la voix naturelle si possible, sinon celle du téléphone ; `fin` est appelée une fois. */
+export async function direAVoixHaute(texte: string, fin: () => void = () => undefined): Promise<void> {
+  let fait = false;
+  const une = () => {
+    if (fait) return;
+    fait = true;
+    fin();
+  };
+  const phrase = aDire(texte);
+  const url = await sonDuServeur(phrase);
+  if (url && lecteur) {
+    try {
+      taireMobiiz();
+      lecteur.onended = une;
+      lecteur.onerror = () => voixDuTelephone(phrase, une);
+      lecteur.src = url;
+      await lecteur.play();
+      return;
+    } catch {
+      // lecture refusée : la voix du téléphone
+    }
+  }
+  voixDuTelephone(phrase, une);
+}
 
 /**
  * La voix la plus naturelle du téléphone (Greg, 21 décembre 2026 : « une voix un peu de robot ») : d'abord une voix
@@ -209,28 +303,19 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
     (texte: string) => {
       setPhrase(texte);
       setEtat("parle");
-      const synthese = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-      if (!synthese || !texte.trim()) {
+      if (!texte.trim()) {
         window.setTimeout(ecouter, 600);
         return;
       }
-      synthese.cancel();
-      const u = new SpeechSynthesisUtterance(aDire(texte));
-      u.lang = "fr-FR";
-      u.rate = 1;
-      const v = voixFrancaise();
-      if (v) u.voice = v;
       let fini = false;
       const suite = () => {
         if (fini) return;
         fini = true;
         window.setTimeout(ecouter, 250);
       };
-      u.onend = suite;
-      u.onerror = suite;
-      synthese.speak(u);
+      void direAVoixHaute(texte, suite);
       // Une voix qui ne finit jamais (Safari, appli en arrière-plan) : l'écoute repart quand même.
-      window.setTimeout(suite, Math.min(20_000, 2500 + texte.length * 90));
+      window.setTimeout(suite, Math.min(25_000, 4500 + texte.length * 90));
     },
     [ecouter],
   );
@@ -278,14 +363,7 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
     dictee.arreter();
     setEtat("reflechit");
     // Une réponse tout de suite (Greg : « toi tu me réponds dans la foulée ») : Mobiiz dit qu'il a entendu pendant qu'il travaille.
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const ok = new SpeechSynthesisUtterance("D'accord, je regarde.");
-      ok.lang = "fr-FR";
-      const v = voixFrancaise();
-      if (v) ok.voice = v;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(ok);
-    }
+    void direAVoixHaute("D'accord, je regarde.");
     const reponse = await onDire(texte).catch(() => "Ça n'est pas passé. Redis-le moi, s'il te plaît.");
     if (ferme.current) return;
     parler(reponse ?? "C'est noté. On continue ?");
@@ -353,7 +431,7 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
   const fermer = () => {
     ferme.current = true;
     dictee.annuler();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    taireMobiiz();
     onFermer();
   };
   useEffect(() => {
@@ -361,7 +439,7 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
   });
   useEffect(
     () => () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      taireMobiiz();
     },
     [],
   );
@@ -369,13 +447,13 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
   const pause = () => {
     setCoupe(false);
     dictee.arreter();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    taireMobiiz();
     setEtat("pause");
   };
   const reprendre = () => {
     relances.current = 0;
     setCoupe(false);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    taireMobiiz();
     // La reprise garde ce qui a été dit avant la pause ; rien de dit encore : une écoute neuve.
     if (!dit.current.trim()) return ecouter();
     setEtat("ecoute");
@@ -470,7 +548,7 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
                 // Écrire dans la discussion écrite de l'écran : la conversation se ferme, micro et voix rendus.
                 ferme.current = true;
                 dictee.annuler();
-                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+                taireMobiiz();
                 return onEcrire();
               }
               pause();
