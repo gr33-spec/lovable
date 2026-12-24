@@ -693,29 +693,33 @@ test("Photo ou voix : le réseau coupe pendant la création, la liste créée s'
   await expect(page.getByText("Rien n'est créé", { exact: false })).toHaveCount(0);
 });
 
-test("Photo ou voix : la conversation en direct s'ouvre du micro, sous la conversation, la liste reste visible (ordinateur : à droite)", async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.addInitScript(() => {
-    (window as unknown as { __transportVoix: () => unknown }).__transportVoix = () => ({ envoyer: () => undefined, surEvenement: () => undefined, micro: () => undefined, fermer: () => undefined });
+// Le cache de l'appli (service worker) passerait devant la fausse réponse de `/v1/voix/etat` : coupé pour ce parcours.
+test.describe("la conversation en direct depuis « Photo ou voix »", () => {
+  test.use({ serviceWorkers: "block" });
+  test("Photo ou voix : la conversation en direct s'ouvre du micro, sous la conversation, la liste reste visible (ordinateur : à droite)", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => {
+      (window as unknown as { __transportVoix: () => unknown }).__transportVoix = () => ({ envoyer: () => undefined, surEvenement: () => undefined, micro: () => undefined, fermer: () => undefined });
+    });
+    await page.route("**/v1/voix/etat", async (r) => {
+      const response = await r.fetch();
+      await r.fulfill({ response, status: 200, json: { conversation: true } });
+    });
+    await compteEtListe(page);
+    await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+    await page.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+    const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
+    const p = (await panneau.boundingBox())!;
+    const vue = page.viewportSize()!;
+    expect(p.height).toBeLessThanOrEqual(vue.height * 0.55);
+    if (vue.width >= 1024) {
+      const l = (await page.getByRole("complementary", { name: "Ma liste en direct" }).boundingBox())!;
+      expect(p.x + p.width).toBeLessThanOrEqual(l.x + 1);
+    }
+    await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
+    await expect(page.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
   });
-  await page.route("**/v1/voix/etat", async (r) => {
-    const response = await r.fetch();
-    await r.fulfill({ response, status: 200, json: { conversation: true } });
-  });
-  await compteEtListe(page);
-  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
-  await page.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-  await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
-  const p = (await panneau.boundingBox())!;
-  const vue = page.viewportSize()!;
-  expect(p.height).toBeLessThanOrEqual(vue.height * 0.55);
-  if (vue.width >= 1024) {
-    const l = (await page.getByRole("complementary", { name: "Ma liste en direct" }).boundingBox())!;
-    expect(p.x + p.width).toBeLessThanOrEqual(l.x + 1);
-  }
-  await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
-  await expect(page.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
 });
 
 /**

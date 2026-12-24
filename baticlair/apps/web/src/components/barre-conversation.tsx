@@ -10,7 +10,7 @@ import { AideMicroBloque, COULEURS_CHAT, EcouteEnCours } from "./chat-mobiiz";
 /** Ce que rend la remise au propre d'une dictée ; `iaIndisponible` : la saisie à la main s'ouvre (Greg, 13 décembre 2026). */
 export type AuPropre = { texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string };
 
-const LIGNES_MAX = 9;
+const LIGNES_MAX = 14;
 
 /**
  * UNE SEULE BARRE (Greg, 24 décembre 2026 : « Photo ou voix » à simplifier) : un appareil photo (l'appareil ou la galerie, le
@@ -241,7 +241,7 @@ export function BarreConversation({
               }
             }}
             placeholder="Écris ou parle…"
-            className="w-full resize-none bg-transparent py-2.5 text-[17px] leading-6 text-[#111111] outline-none placeholder:text-[#111111]/60"
+            className="max-h-[45dvh] w-full resize-none bg-transparent py-2.5 text-[17px] leading-6 text-[#111111] outline-none placeholder:text-[#111111]/60"
           />
         </label>
         {plein ? (
