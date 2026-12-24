@@ -27,7 +27,7 @@ import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
-import { parseQuantity } from "@/lib/labels";
+import { corrigerUnArticle, retirerUneLigne } from "@/lib/corrections-liste";
 import { unreadableMessage } from "@/lib/fr";
 import { useListPage } from "@/lib/list-page";
 import { useResource } from "@/lib/use-resource";
@@ -337,6 +337,7 @@ export function ProjectTakeoff({
         onSubmit={calculate}
         onReponses={(r) => void repondre(r)}
         onDire={dire}
+        {...(quantitatif ? { quantitatifId: quantitatif.id, onMaj: update } : {})}
         {...(quantitatif?.message_mobiiz ? { ouverture: { message: quantitatif.message_mobiiz, boutons: quantitatif.doute?.cerveau ? quantitatif.doute.boutons : [] } } : {})}
       />
     );
@@ -399,26 +400,7 @@ export function ProjectTakeoff({
   };
   // § 41.4 : chaque ligne du quantitatif se réécrit d'un tap. Ligne reprise du devis : on corrige la ligne du
   // devis ; ligne calculée : les mots de l'artisan passent devant le calcul, qui reste visible.
-  const editItem = async (item: PurchaseItem, e: ItemEdit) => {
-    const direct = item.kind === "direct" ? takeoff.lines.find((l) => item.lineIds.includes(l.id)) : undefined;
-    const before = item.quantity ? parseQuantity(item.quantity) : null;
-    const quantityChanged = (e.quantite ?? "") !== (before?.quantity ?? "") || (e.unite ?? "") !== (before?.unit ?? "");
-    // La précision se corrige à part (« preciser »), sur l'article, quelle que soit son origine ; vide = retirée.
-    if (e.precision !== undefined) {
-      if (e.precision.trim() !== (item.precision ?? "")) await call("corrections", { action: "preciser", id: item.key, precision: e.precision.trim() });
-      return;
-    }
-    if (direct) {
-      // Quantité inchangée : on garde celle du devis telle qu'écrite (« 1 250 u »), pas sa forme affichée (« pièces »).
-      const ligne = { libelle: e.libelle, quantite: quantityChanged ? e.quantite : direct.quantity, unite: quantityChanged ? e.unite : direct.unit, reference: direct.reference };
-      await call("corrections", { action: "modifier_ligne", id: direct.id, ligne });
-      return;
-    }
-    if (e.libelle !== item.label) await call("corrections", { action: "renommer", id: item.key, libelle: e.libelle });
-    if (e.quantite && e.unite && quantityChanged) {
-      await call("corrections", { action: "fixer_quantite", id: item.key, quantite: e.quantite.replace(/\s/g, ""), unite: e.unite });
-    }
-  };
+  const editItem = (item: PurchaseItem, e: ItemEdit) => corrigerUnArticle(takeoff, item, e, (corps) => call("corrections", corps));
   // « Envoyer aux négoces » : la liste est validée (si elle ne l'est pas encore), puis l'aperçu s'ouvre (§45.9).
   const send = () => {
     setShowList(false);
@@ -447,12 +429,7 @@ export function ProjectTakeoff({
   // à préciser avec le fournisseur est retirée.
   // §50.7 : une ligne du chantier en bref se corrige (texte) ou se retire (vide), comme une ligne de la liste.
   const editBrief = (cle: string, texte: string) => call("corrections", { action: "bref", cle, texte });
-  const setAside = async (row: ScreenRow) => {
-    // Un article recopié tel quel du devis (« line:<ligne> ») se retire avec sa ligne : sinon son doute reviendrait.
-    if (row.itemKey && !row.itemKey.startsWith("line:")) await call("corrections", { action: "retirer_article", id: row.itemKey });
-    // Une ligne qui attend une réponse (ou qu'aucun article ne porte) : on retire la ou les lignes du devis d'où elle vient.
-    else for (const id of row.lineIds) await call("corrections", { action: "retirer", id });
-  };
+  const setAside = (row: ScreenRow) => retirerUneLigne(row, (corps) => call("corrections", corps));
   // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : la liste arrive prête, l'assistant ne s'ouvre plus tout seul (avant, 31 octobre :
   // une fois par liste lue, avec ses précisions à donner). Il s'ouvre par « Mobiiz » dans la barre d'envoi.
   let body: React.ReactNode;

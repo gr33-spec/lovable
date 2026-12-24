@@ -130,7 +130,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
 
   const enPause = session.pause;
   return (
-    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex max-h-[52dvh] flex-col rounded-t-[28px] bg-[#111111] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[380px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:max-h-none lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex max-h-[52dvh] flex-col rounded-t-[28px] bg-[#111111] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[440px] xl:right-[460px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:max-h-none lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <span aria-hidden="true" className={`orbe h-10 w-10 shrink-0 rounded-full transition-transform duration-300 ${etat === "parle" ? "scale-110" : etat === "artisan-parle" ? "scale-125" : etat === "reflechit" ? "animate-pulse" : ""}`} />
         <p aria-live="polite" className="min-w-0 flex-1 text-[15px] font-bold tracking-wide text-[#FED206]">

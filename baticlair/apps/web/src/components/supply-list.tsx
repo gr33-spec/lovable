@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ItemEdit } from "@/components/purchase-list";
 import { type DecisionHandlers } from "@/components/takeoff-view";
+import { DetailDuCalcul } from "@/components/detail-du-calcul";
 import { SelectionBar, type SelectionSend } from "@/components/selection-send";
 import { Button, ErrorNotice } from "@/components/ui";
 import type { ApiError, PurchaseItem, ScreenRow, Takeoff, TakeoffDecision } from "@/lib/api";
@@ -989,6 +990,9 @@ function Row({
   const removable = editable && (row.itemKey !== undefined || row.lineIds.length > 0);
   const postes = !sentTo ? (item?.postes ?? []) : [];
   const origine = item ? origineDeLaLigne(item) : null;
+  /** Une ligne calculée par le moteur (ses postes, ou son origine) : elle a son ⓘ. */
+  const aSonCalcul = Boolean(item?.quantity) && !sentTo && (postes.length > 0 || item?.kind === "computed");
+  const [calcul, setCalcul] = useState(false);
   const modifiee = item?.verification?.etat === "modifie" || (item?.postes?.some((x) => x.modifie) ?? false);
   const origineAffichee = item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? origine : null;
   const raisons = item?.verification?.etat === "a_verifier" ? item.verification.raisons : [];
@@ -1213,6 +1217,13 @@ function Row({
             >
               {body}
             </button>
+            {/* LE ⓘ DE CHAQUE LIGNE CALCULÉE (Greg, 24 décembre 2026 : « d'où vient ce chiffre ») : toujours au même endroit,
+                il déroule le même détail que « Voir le calcul ». Avant : seulement le texte et sa flèche, sur certaines lignes. */}
+            {aSonCalcul && !open ? (
+              <button type="button" onClick={() => setCalcul((o) => !o)} aria-expanded={calcul} aria-label={`D'où vient ce chiffre : ${label}`} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-[var(--voile-3)]">
+                <Info size={19} aria-hidden="true" />
+              </button>
+            ) : null}
             {/* Ouverte, le crayon devient une croix : on voit comment refermer (retour du fondateur, 2026-10-10). */}
             <button
               type="button"
@@ -1227,7 +1238,14 @@ function Row({
             </button>
           </div>
         ) : (
-          <div className="flex min-h-11 w-full min-w-0 items-start gap-2.5">{body}</div>
+          <div className="flex min-h-11 w-full min-w-0 items-start gap-2.5">
+            {body}
+            {aSonCalcul ? (
+              <button type="button" onClick={() => setCalcul((o) => !o)} aria-expanded={calcul} aria-label={`D'où vient ce chiffre : ${label}`} className="pressable -my-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-[var(--voile-3)]">
+                <Info size={19} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         )}
         {groupeDispo && auGroupe === undefined ? (
           <Link
@@ -1264,7 +1282,14 @@ function Row({
             defauts={editable ? (item?.defautsModifiables ?? []) : []}
             pending={pending}
             onChoix={(cle, v) => handlers.onAnswer(cle, v)}
+            ouvert={calcul}
+            onBasculer={() => setCalcul((o) => !o)}
           />
+        ) : !open && aSonCalcul && calcul && item?.quantity ? (
+          // Une ligne calculée sans détail à dérouler (réécrite à la main, ou sans poste) : son ⓘ dit quand même d'où vient le chiffre.
+          <div className="pl-0.5" data-voir-le-calcul>
+            <DetailDuCalcul label={label} postes={postes} total={item.quantity} defauts={[]} pending={pending} onChoix={(cle, v) => handlers.onAnswer(cle, v)} parLArtisan={Boolean(item.parLArtisan)} />
+          </div>
         ) : null}
         {hypothese?.cle && modifierHypothese && !open && !dot.ok ? (
           <ModifierHypothese
@@ -1618,6 +1643,8 @@ function VoirLeCalcul({
   defauts,
   pending,
   onChoix,
+  ouvert,
+  onBasculer,
 }: {
   label: string;
   postes: readonly Poste[];
@@ -1625,63 +1652,23 @@ function VoirLeCalcul({
   defauts: readonly { texte: string; cle: string; choix: readonly { label: string; value: string }[] }[];
   pending: boolean;
   onChoix: (cle: string, valeur: string) => Promise<void>;
+  /** Ouvert aussi par le ⓘ de la ligne (Greg, 24 décembre 2026) : un seul détail, deux façons d'y arriver. */
+  ouvert: boolean;
+  onBasculer: () => void;
 }) {
-  const [ouvert, setOuvert] = useState(false);
-  const [change, setChange] = useState<string | null>(null);
-  const termes = postes.filter((x) => !x.info).map((x) => (x.perte ? x.texte.replace(/^Perte\s+(.+)$/, "$1 de perte") : x.texte));
-  const aide = postes.filter((x) => x.info).map((x) => x.texte);
   return (
     <div className="pl-0.5" data-voir-le-calcul>
       <button
         type="button"
         aria-expanded={ouvert}
         aria-label={`${ouvert ? "Masquer" : "Voir"} le calcul : ${label}`}
-        onClick={() => setOuvert((o) => !o)}
+        onClick={onBasculer}
         className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-muted"
       >
         Voir le calcul
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${ouvert ? "rotate-180" : ""}`} />
       </button>
-      {ouvert ? (
-        <div className="flex flex-col gap-1.5 pb-1 text-[13px] leading-snug text-muted">
-          <p>
-            {termes.join(" + ")} = <span className="font-semibold tabular-nums">{total}</span>
-          </p>
-          {aide.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
-          {defauts.map((d) => (
-            <div key={d.cle} className="flex flex-col gap-1.5">
-              <p>
-                {d.texte}
-                {" · "}
-                <button type="button" onClick={() => setChange(change === d.cle ? null : d.cle)} aria-label={`Changer : ${d.texte}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">
-                  Changer
-                </button>
-              </p>
-              {change === d.cle ? (
-                <div className="flex flex-wrap gap-2">
-                  {d.choix.map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      disabled={pending}
-                      onClick={() => {
-                        setChange(null);
-                        void onChoix(d.cle, c.value);
-                      }}
-                      aria-label={`${c.label} : ${label}`}
-                      className={OPTION}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {ouvert ? <DetailDuCalcul label={label} postes={postes} total={total} defauts={defauts} pending={pending} onChoix={onChoix} /> : null}
     </div>
   );
 }

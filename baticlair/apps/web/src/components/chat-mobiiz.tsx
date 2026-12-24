@@ -271,7 +271,13 @@ export function BarreSaisie({
   onAnnulerDictee,
   dicteeEnBulle = false,
   onConversation,
+  photo,
 }: {
+  /**
+   * LE BOUTON PHOTO, À GAUCHE DU CHAMP (Greg, 24 décembre 2026 : « une seule barre, toujours : photo, texte, micro », aussi
+   * pendant les questions et sur la liste). RÈGLE CHANGÉE : avant, pas de photo une fois le quantitatif commencé.
+   */
+  photo?: React.ReactNode;
   valeur: string;
   onChange: (v: string) => void;
   onEnvoyer: () => void;
@@ -360,7 +366,8 @@ export function BarreSaisie({
             <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
         ) : null}
-        <label className="flex min-h-11 flex-1 items-center pl-3">
+        {photo}
+        <label className={`flex min-h-11 flex-1 items-center ${photo ? "pl-0.5" : "pl-3"}`}>
           <span className="sr-only">Ton message</span>
           <textarea
             ref={champ}
