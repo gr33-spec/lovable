@@ -1,5 +1,14 @@
 # Où j'en suis — discussion « messagerie / Mon site » (à lire en premier à chaque reprise)
 
+## PASSE « SITES ARTISANS 2026 » (24 décembre 2026, session kind-keller)
+- Le design est une donnée à part du modèle : `page_entreprise.design` (vide = design d'origine, « 2026 » = nouveau).
+  Nouvelles pages en 2026 ; un site existant y passe par « Passer au design 2026 » (Mon site › Modèles ou Publier), brouillon
+  jusqu'à « Publier », retour d'un toucher.
+- Code : `site-2026.tsx` (un socle pour les dix modèles), `site-2026.css` (socle, dix directions artistiques, finitions),
+  `VedetteChantier` et `vedettePhoto` (`navigation.tsx`), `communesDesChantiers` (domaine).
+- À trancher par Greg : garder six modèles (Horizon, Héritage, Original, Impact, Ancrage, Matière), retirer les quatre autres.
+- Pas fait : séparer le CSS de l'appli de celui des sites (décision de Greg du 9 décembre : on n'y touche pas).
+
 Mis à jour : 22 novembre 2026, soir. Session : https://claude.ai/code/session_0188g8PcmvctNcTq82VPRdt3
 
 ## En ligne (test.mobiiz.fr, commit 5e925054, chaîne 123 verte, vérifié par /version)

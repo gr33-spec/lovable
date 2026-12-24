@@ -144,7 +144,8 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await v.locator("#contact").scrollIntoViewIfNeeded();
   // Sur téléphone ce menu est caché (le menu déroulant le remplace) : on le lit par son adresse.
   await expect(v.locator('nav[aria-label="Menu de la page"] a[href="#contact"]')).toHaveAttribute("aria-current", "location");
-  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", "rgba(255, 255, 255, 0.8)");
+  // Verre dépoli : le fond du modèle, en partie transparent (design 2026 : 84 %, écrit « color(srgb … / 0.84) » par le navigateur).
+  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", /(, |\/ )0\.8\d?\)$/);
   if (CAPTURES) {
     mkdirSync(CAPTURES, { recursive: true });
     await v.screenshot({ path: `${CAPTURES}/${info.project.name}-horizon.png`, fullPage: true });
@@ -307,4 +308,67 @@ test("appli sur ordinateur : le menu se parcourt au clavier, le focus se voit, r
   expect(contour.style !== "none" && contour.largeur > 0 ? true : contour.ombre !== "none").toBe(true);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/messages$/);
+});
+
+/**
+ * DESIGN 2026 (Greg, 24 décembre 2026 : « aucun site qui change d'aspect sans l'accord de l'artisan ») : un site d'avant la
+ * passe reste au design d'origine ; « Passer au design 2026 » ne change que le brouillon ; le visiteur ne voit le nouveau
+ * design qu'après « Publier » ; « Revenir au design d'origine » le défait.
+ */
+test("design 2026 : un site d'avant garde son design ; le bouton ne change que le brouillon ; publié, le visiteur le voit ; retour possible", async ({ page, browser }, info) => {
+  test.setTimeout(180_000);
+  const telephone = info.project.name === "telephone";
+  await inscrire(page, `Toits Design ${unique()}`);
+  const appel = (methode: string, chemin: string, corps?: unknown) =>
+    page.evaluate(
+      async ({ methode, chemin, corps }) => {
+        const c = localStorage.getItem("baticlair.companyId");
+        const r = await fetch(chemin, { method: methode, headers: { "content-type": "application/json", ...(c ? { "x-company-id": c } : {}) }, body: corps === undefined ? undefined : JSON.stringify(corps) });
+        return { status: r.status, body: (await r.json().catch(() => null)) as { reglages?: { adresse: string; design: string | null } } | null };
+      },
+      { methode, chemin, corps },
+    );
+  // Un site d'avant la passe : aucun design noté, et c'est ce qui est en ligne.
+  const avant = await appel("PATCH", "/v1/ma-page", { visible: true, design: null });
+  expect(avant.status).toBe(200);
+  const adresse = avant.body!.reglages!.adresse;
+  expect((await appel("POST", "/v1/ma-page/publication", {})).status).toBeLessThan(300);
+  await appel("POST", "/api/pages-entreprises/rafraichir", {});
+  const v = await visiteur(browser, page, telephone);
+  await v.goto(`/e/${adresse}`);
+  await expect(v.locator(".pe").first()).toBeVisible();
+  await expect(v.locator(".pe26")).toHaveCount(0);
+
+  // L'artisan touche « Passer au design 2026 » : son aperçu change, pas le site en ligne.
+  await page.goto("/mon-site");
+  await onglet(page, "Publier");
+  const choix = page.getByTestId("design-site").filter({ visible: true }).first();
+  await toucher(choix.getByRole("button", { name: "Passer au design 2026" }));
+  await expect(choix.getByRole("button", { name: "Revenir au design d'origine" })).toBeVisible();
+  await expect.poll(async () => (await appel("GET", "/v1/ma-page")).body?.reglages?.design).toBe("2026");
+  await v.reload();
+  await expect(v.locator(".pe").first()).toBeVisible();
+  await expect(v.locator(".pe26")).toHaveCount(0);
+
+  // Publié : le visiteur voit le design 2026, sans débordement.
+  expect((await appel("POST", "/v1/ma-page/publication", {})).status).toBeLessThan(300);
+  await appel("POST", "/api/pages-entreprises/rafraichir", {});
+  await expect
+    .poll(async () => {
+      await v.reload();
+      return v.locator(".pe.pe26[data-passe='2026']").count();
+    }, { timeout: 30_000 })
+    .toBe(1);
+  await expect(v.locator("#accueil h1")).toBeVisible();
+  await sansDefilementHorizontal(v, "le site en design 2026");
+  await mentionsLegales(v);
+
+  // Retour au design d'origine, d'un toucher.
+  await page.reload();
+  await onglet(page, "Publier");
+  const retour = page.getByTestId("design-site").filter({ visible: true }).first();
+  await toucher(retour.getByRole("button", { name: "Revenir au design d'origine" }));
+  await expect(retour.getByRole("button", { name: "Passer au design 2026" })).toBeVisible();
+  await expect.poll(async () => (await appel("GET", "/v1/ma-page")).body?.reglages?.design).toBeNull();
+  await v.context().close();
 });

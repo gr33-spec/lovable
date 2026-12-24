@@ -10,6 +10,8 @@ import {
   COULEURS_BOUTONS,
   MODELES_SITE,
   MODELE_DES_NOUVELLES_PAGES,
+  DESIGN_DES_NOUVELLES_PAGES,
+  designDe,
   modeleDe,
   CHAMPS_PUBLIES,
   instantaneLu,
@@ -85,6 +87,8 @@ export interface ModificationPage {
   couleur?: string | null;
   couleurBoutons?: string | null;
   modele?: string | null;
+  /** Le design : « 2026 » ou null (le design d'origine). */
+  design?: string | null;
   photoDefaut?: string | null;
   prestations?: Prestation[];
   accroche?: string | null;
@@ -191,7 +195,7 @@ export class PageEntrepriseService {
       try {
         // La page se fabrique toute seule : les prestations du métier sont proposées (l'artisan les garde, corrige ou
         // retire ; la page reste privée tant qu'il ne l'a pas rendue visible).
-        return await this.prisma.pageEntreprise.create({ data: { companyId, adresse, modele: MODELE_DES_NOUVELLES_PAGES, prestations: themeDuMetier(e.trades[0]).prestations.map((x) => ({ ...x })) } });
+        return await this.prisma.pageEntreprise.create({ data: { companyId, adresse, modele: MODELE_DES_NOUVELLES_PAGES, design: DESIGN_DES_NOUVELLES_PAGES, prestations: themeDuMetier(e.trades[0]).prestations.map((x) => ({ ...x })) } });
       } catch (err) {
         // Deux ouvertures simultanées : la page existe déjà, ou l'adresse vient d'être prise par une autre.
         const p = await this.prisma.pageEntreprise.findUnique({ where: { companyId } });
@@ -199,7 +203,7 @@ export class PageEntrepriseService {
         this.logger.warn({ err: String(err) }, "page_entreprise_adresse_course");
       }
     }
-    return this.prisma.pageEntreprise.create({ data: { companyId, adresse: `entreprise-${companyId.slice(0, 8)}`, modele: MODELE_DES_NOUVELLES_PAGES } });
+    return this.prisma.pageEntreprise.create({ data: { companyId, adresse: `entreprise-${companyId.slice(0, 8)}`, modele: MODELE_DES_NOUVELLES_PAGES, design: DESIGN_DES_NOUVELLES_PAGES } });
   }
 
   /**
@@ -323,6 +327,8 @@ export class PageEntrepriseService {
       couleur: page.couleur,
       couleurBoutons: page.couleurBoutons,
       modele: modeleDe(page.modele).id,
+      // Un instantané d'avant la passe 2026 n'a pas de design : le site en ligne garde celui d'origine, quel que soit le brouillon.
+      design: designDe(publie ? publie.champs.design : page.design),
       photoDefaut: defaut ? photoPubliqueDefaut(defaut) : null,
       // Le crédit seulement quand la photo par défaut est à l'écran (pas de couverture à lui) et que la licence le demande.
       creditPhoto: !couverture && defaut ? defaut.credit : null,
@@ -374,6 +380,7 @@ export class PageEntrepriseService {
         couleur: page.couleur,
         couleurBoutons: page.couleurBoutons,
         modele: modeleDe(page.modele).id,
+        design: designDe(page.design),
         photoDefaut: page.photoDefaut,
         prestations: prestationsDe(page.prestations),
         titrePersonnalise: page.titrePersonnalise,
@@ -587,6 +594,11 @@ export class PageEntrepriseService {
       // Le modèle d'avant reste connu : « Revenir au modèle précédent » d'un toucher.
       if (modeleDe(m.modele).id !== modeleDe(page.modele).id) d.modelePrecedent = modeleDe(page.modele).id;
       d.modele = m.modele;
+    }
+    // Le design (passe 2026) : « 2026 » ou le design d'origine ; un habillage seulement, aucune autre donnée ne change.
+    if (m.design !== undefined) {
+      if (m.design !== null && designDe(m.design) === null) throw refus("design", "Choisis un des designs proposés.", "design");
+      d.design = designDe(m.design);
     }
     if (m.prestations !== undefined) {
       d.prestations = m.prestations
