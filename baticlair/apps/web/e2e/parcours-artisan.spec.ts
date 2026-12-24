@@ -580,6 +580,8 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
 });
 
 test("un couvreur dépose son devis client (lecture sans IA)", { tag: "@safari" }, async ({ page }) => {
+  // Trois dépôts de suite, dont un de 7 Mo : 23 s d'ordinaire sur le Safari de GitHub, 30 s ne suffisaient pas toujours (24 décembre 2026).
+  test.setTimeout(75_000);
   await signUp(page);
   await createProject(page, "Toiture Leroy", "M. Leroy", "8 rue du Moulin, Vannes");
 
