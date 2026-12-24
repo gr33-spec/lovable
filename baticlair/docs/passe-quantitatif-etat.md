@@ -156,7 +156,8 @@ Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté 
 
 | Lancement | Cas | Coût |
 |---|---|---|
-| (aucun pour l'instant) | | 0 $ |
+| « Avant », 58 cas existants, code de départ (run 51609740393, artefact gardé 7 jours ; copie locale scratchpad/avant58) | 58 | 1,2967 $ (97 appels) : 10,00 / 10 de justesse, aucune ligne fausse |
+| **Cumul** | | **1,30 $ ≈ 1,19 €** sur 8 € |
 
 ## Étapes
 
