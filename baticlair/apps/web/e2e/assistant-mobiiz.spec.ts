@@ -82,7 +82,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   await expect(assistant.getByRole("group", { name: "Où se trouve le chantier ?" })).toHaveCount(0);
   await expect(assistant.getByRole("button", { name: "Passer" })).toHaveCount(0);
   // Le micro est là (la dictée remplit la case, n'envoie rien) ; ici, on écrit.
-  await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible();
+  await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
   const champ = assistant.getByLabel("Ton message");
   // Deux consignes dans une phrase : retirer, ajouter (quantité dite seulement).
   await champ.fill("retire les vis et ajoute 10 sacs de colle C2");
@@ -146,9 +146,12 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   // Le clavier natif rétrécit la zone visible : 375 × 330 (comme `clavier.spec.ts`).
   await page.setViewportSize({ width: 375, height: 330 });
   await expect(a.getByLabel("Ton message")).toBeInViewport({ ratio: 1 });
-  // Case vide : comme ChatGPT, le rond aux ondes (« Parler avec Mobiiz ») à la place de l'envoi (Greg, 23 décembre 2026).
+  // UN SEUL MICRO (Greg, 24 décembre 2026) : case vide, le gros micro jaune (« Parler avec Mobiiz ») à la place de l'envoi.
+  // RÈGLE CHANGÉE : avant, un micro gris (« Dicter ») et un rond noir aux ondes côte à côte.
   await expect(a.getByRole("button", { name: "Parler avec Mobiiz", exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(a.getByRole("button", { name: "Dicter" })).toBeInViewport({ ratio: 1 });
+  await expect(a.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(1);
+  await expect(a.getByRole("button", { name: "Dicter" })).toHaveCount(0);
+  await expect(a.getByRole("button", { name: "Envoyer le message" })).toHaveCount(0);
   // Le champ grandit avec le texte, jusqu'à cinq lignes environ, puis défile.
   const h1 = (await a.getByLabel("Ton message").boundingBox())!.height;
   await a.getByLabel("Ton message").fill("ligne 1\nligne 2\nligne 3\nligne 4\nligne 5\nligne 6\nligne 7");
@@ -212,7 +215,7 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
   await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 6 sacs de mortier");
   // Rien n'est parti tout seul.
   expect((await ecran(page, id)).purchase.toBuy.some((b) => /Mortier/.test(b.label))).toBe(false);
@@ -221,12 +224,12 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   await expect(assistant.getByText(/Compris : j.ajoute « 6 sacs de mortier »/i)).toBeVisible();
   // Micro refusé : la phrase, le clavier reste.
   await page.evaluate(() => localStorage.setItem("fausse-dictee", "refus"));
-  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   // Greg (7 novembre 2026) : le chemin des réglages pour CE téléphone, puis « Réessayer » ; plus de « Je t'écoute » restant.
   await expect(assistant.getByRole("alert")).toContainText("Le micro est bloqué.");
   await expect(assistant.getByRole("alert").getByRole("listitem").first()).toBeVisible();
   await expect(assistant.getByRole("alert").getByRole("button", { name: "Réessayer" })).toBeVisible();
-  await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible();
+  await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
   await expect(assistant.getByLabel("Ton message")).toBeEditable();
 });
 
@@ -290,7 +293,7 @@ test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026)
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
   await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(assistant).toHaveCount(0);
   // Rouvert : le micro marche, et une coupure de Safari au démarrage repart seule.
@@ -298,7 +301,7 @@ test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026)
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
   await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
   await expect(assistant.getByRole("alert")).toHaveCount(0);
 });
@@ -314,7 +317,7 @@ test("Navigateur sans dictée : le micro le dit, rien ne casse", async ({ page }
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
   await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect(assistant.getByRole("alert")).toHaveText("La dictée n'est pas disponible sur ce navigateur. Utilise le micro de ton clavier, ou écris ta réponse.");
 });
 
@@ -496,32 +499,37 @@ test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais 
     // Jamais tout seul : à l'ouverture, aucune écoute.
     await page.waitForTimeout(500);
     expect((await etat()).actif).toBe(false);
-    await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible();
+    await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
     // Un toucher : l'écoute part, la phrase arrive dans la case, puis le micro est rendu.
     const avant = (await etat()).demarrages;
-    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
-    await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible({ timeout: 5000 });
+    // Le micro est rendu : plus d'écoute ; la case pleine, le micro jaune laisse la place à « Envoyer ».
+    await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0, { timeout: 5000 });
+    await expect(assistant.getByRole("button", { name: "Envoyer le message" })).toBeVisible();
+    await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(0);
     expect((await etat()).demarrages).toBe(avant + 1);
     await expect.poll(async () => (await etat()).actif).toBe(false);
     // Safari muet : le micro ne démarre pas, l'écran le dit et le bouton n'est jamais mort.
     await assistant.getByLabel("Ton message").fill("");
     await page.evaluate(() => localStorage.setItem("fausse-dictee", "muette"));
-    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     await expect(assistant.getByText("Le micro n'a pas démarré, touche à nouveau.")).toBeVisible({ timeout: 8000 });
     expect((await etat()).actif).toBe(false);
     // Arrêté en pleine écoute muette : libéré tout de suite.
-    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     await assistant.getByRole("button", { name: "Arrêter la dictée" }).click();
-    await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible({ timeout: 3000 });
+    await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible({ timeout: 3000 });
     expect((await etat()).actif).toBe(false);
     // Retouché, il repart.
     await page.evaluate(() => localStorage.removeItem("fausse-dictee"));
-    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
-    // Fermé pendant une écoute : le micro est rendu.
+    // Fermé pendant une écoute : le micro est rendu (la case vidée, le micro jaune revient).
+    await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0, { timeout: 5000 });
+    await assistant.getByLabel("Ton message").fill("");
     await page.evaluate(() => localStorage.setItem("fausse-dictee", "muette"));
-    await assistant.getByRole("button", { name: "Dicter" }).click();
+    await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
     await expect(assistant).toHaveCount(0);
     expect((await etat()).actif).toBe(false);

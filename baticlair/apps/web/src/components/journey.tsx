@@ -1138,6 +1138,36 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   }, [enCalcul, pending, relances]);
   const invite = courante ? (autre ? "Écris ta réponse…" : courante.options.length === 0 ? `Écris ta réponse${courante.unit && courante.unit !== "u" ? ` (${courante.unit === "m2" ? "m²" : courante.unit})` : ""}…` : "Réponds, ou dis ce que tu veux changer…") : "Dis ce que tu veux changer…";
 
+  // LA CONVERSATION EN DIRECT GARDE LE CHEMIN BRANCHÉ À SON OUVERTURE (une seule session à voix haute pour toute la visite).
+  // Avant, dès la deuxième réponse dite, elle répondait encore à la PREMIÈRE question (« je ne sais pas » au rampant :
+  // « Je n'ai pas compris « je ne sais pas » », en boucle, bloqué). Le chemin branché passe donc par celui du dernier rendu.
+  const direALaVoix = async (texte: string): Promise<string | null> => {
+    // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
+    // sinon les cases dont l'artisan dit le nom.
+    const cases = suggestionsVues.current;
+    if (cases && !questionVue.current && onReponses) {
+      const e = etapeSuggestions(texte, cases, suggestionsListees.current);
+      suggestionsListees.current = e.lister;
+      if (e.choix) {
+        onReponses([{ question: CLE_SUGGESTIONS, valeur: e.choix }]);
+        return await apresLeServeur(messagesVus.current.length, null, e.choix === AUCUNE_SUGGESTION ? "Parfait, je calcule ta liste." : "C'est noté, je calcule ta liste.");
+      }
+      if (!e.phrase?.startsWith("Souvent") && texte.split(/\s+/).length > 2 && /\p{L}{4,}/u.test(texte)) {
+        const avant = messagesVus.current.length;
+        await envoyer(texte);
+        return `${await apresLeServeur(avant, null, "C'est noté.")} Autre chose dans les oublis, ou on calcule ?`.replace(PHRASE_PROPOSER_SUGGESTIONS, "").trim();
+      }
+      return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
+    }
+    const avant = messagesVus.current.length;
+    const avantQuestion = questionVue.current?.key ?? null;
+    await envoyer(texte);
+    return await apresLeServeur(avant, avantQuestion, "C'est noté.");
+  };
+  const dernierDire = useRef(direALaVoix);
+  useEffect(() => {
+    dernierDire.current = direALaVoix;
+  });
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat
@@ -1336,29 +1366,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               champ.avantDictee();
               dictee.demarrer();
             }}
-            onDire={async (texte) => {
-              // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
-              // sinon les cases dont l'artisan dit le nom.
-              const cases = suggestionsVues.current;
-              if (cases && !questionVue.current && onReponses) {
-                const e = etapeSuggestions(texte, cases, suggestionsListees.current);
-                suggestionsListees.current = e.lister;
-                if (e.choix) {
-                  onReponses([{ question: CLE_SUGGESTIONS, valeur: e.choix }]);
-                  return await apresLeServeur(messagesVus.current.length, null, e.choix === AUCUNE_SUGGESTION ? "Parfait, je calcule ta liste." : "C'est noté, je calcule ta liste.");
-                }
-                if (!e.phrase?.startsWith("Souvent") && texte.split(/\s+/).length > 2 && /\p{L}{4,}/u.test(texte)) {
-                  const avant = messagesVus.current.length;
-                  await envoyer(texte);
-                  return `${await apresLeServeur(avant, null, "C'est noté.")} Autre chose dans les oublis, ou on calcule ?`.replace(PHRASE_PROPOSER_SUGGESTIONS, "").trim();
-                }
-                return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
-              }
-              const avant = messagesVus.current.length;
-              const avantQuestion = questionVue.current?.key ?? null;
-              await envoyer(texte);
-              return await apresLeServeur(avant, avantQuestion, "C'est noté.");
-            }}
+            onDire={(texte) => dernierDire.current(texte)}
             onFermer={() => {
               window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
               setConversation(false);

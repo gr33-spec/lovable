@@ -114,7 +114,10 @@ test("« Ardoise 5 et fruitier » : une question avant d'ajouter, une à la fois
   // Comme dans Claude ou ChatGPT : aucun gros bouton dans le fil, tout est dans la barre du bas.
   await expect(chat.getByRole("group", { name: "Donne à Mobiiz ce que tu as" })).toHaveCount(0);
   await expect(chat.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" })).toBeVisible();
-  await expect(chat.getByRole("button", { name: "Dicter" })).toBeVisible();
+  // UN SEUL MICRO (Greg, 24 décembre 2026) : le gros micro jaune, plus de micro gris « Dicter » à côté du rond aux ondes.
+  await expect(chat.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(1);
+  await expect(chat.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Dicter" })).toHaveCount(0);
   await expect(chat.getByText(/Analyses disponibles/)).toHaveCount(0);
   const dossier = process.env.CAPTURES_ASSISTANT;
   if (dossier) await page.screenshot({ path: path.join(dossier, `${test.info().project.name}-1-accueil-nuit.png`) });
