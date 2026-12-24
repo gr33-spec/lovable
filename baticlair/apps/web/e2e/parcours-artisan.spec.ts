@@ -3325,7 +3325,7 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   // La clé INSEE, tant qu'elle n'est pas posée (audit du 18 décembre 2026, paquet 4) : ce qu'il faut pour la brancher.
   await expect(nonBranche.getByText("Clé INSEE : vérification du nom des entreprises", { exact: true })).toBeVisible();
   await expect(nonBranche.getByText(/INSEE_API_KEY/)).toBeVisible();
-  await expect(nonBranche.getByRole("listitem")).toHaveCount(4);
+  await expect(nonBranche.getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("navigation", { name: "Menu de l'admin" }).getByRole("link")).toHaveText(["Vue d'ensemble", "Artisans", "Groupé", "Négoces", "Réglages", "Signalements"]);
   await page.getByRole("link", { name: /^Nouveaux inscrits : / }).click();
   await expect(page.getByRole("heading", { name: "Nouveaux inscrits" })).toBeVisible();
