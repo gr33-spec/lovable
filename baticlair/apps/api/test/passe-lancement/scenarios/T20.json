@@ -1,0 +1,17 @@
+{
+ "id": "T20",
+ "genre": "dictee",
+ "commune": "Trégastel",
+ "phrases": [
+  {
+   "texte": "six mètres de rive zinc à droite autant à gauche et dix mètres de faitage zinc à Trégastel je plie tout"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Trégastel"
+  }
+ ],
+ "suggestions": "aucune"
+}

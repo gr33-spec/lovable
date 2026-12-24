@@ -1,0 +1,46 @@
+{
+ "id": "P10",
+ "genre": "devis",
+ "entete": "Chantier : 29250 Saint-Pol-de-Léon",
+ "commune": "Saint-Pol-de-Léon",
+ "lignes": [
+  {
+   "libelle": "Dépose des descentes",
+   "quantite": "3",
+   "unite": "U"
+  },
+  {
+   "libelle": "Tuyau de descente zinc Ø100",
+   "quantite": "19.5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Cuvette (jambon) zinc",
+   "quantite": "3",
+   "unite": "U"
+  },
+  {
+   "libelle": "Jambonneau zinc",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Coudes zinc Ø100",
+   "quantite": "6",
+   "unite": "U"
+  },
+  {
+   "libelle": "Dauphin fonte 1 m Ø100",
+   "quantite": "3",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Saint-Pol-de-Léon"
+  }
+ ],
+ "suggestions": "aucune"
+}

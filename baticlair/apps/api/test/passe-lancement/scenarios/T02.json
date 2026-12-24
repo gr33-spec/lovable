@@ -1,0 +1,24 @@
+{
+ "id": "T02",
+ "genre": "dictee",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "toit ardoise naturelle 30 20 premier choix espagne 70 mètres carrés à Lannion avec quatre vélux MK04"
+  },
+  {
+   "texte": "finalement six velux"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

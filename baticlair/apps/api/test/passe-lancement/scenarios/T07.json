@@ -1,0 +1,21 @@
+{
+ "id": "T07",
+ "genre": "dictee",
+ "commune": "Tréguier",
+ "phrases": [
+  {
+   "texte": "petite réparation à Tréguier j'ai dix-huit ardoises 32 22 à remplacer et refaire 3 mètres de solin au mortier"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Tréguier"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

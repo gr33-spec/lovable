@@ -1,0 +1,24 @@
+{
+ "id": "T23",
+ "genre": "dictee",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "entourage de cheminée en zinc 80 par 60 que je façonne à Lannion toit ardoise déjà en place"
+  },
+  {
+   "texte": "en fait il y a deux cheminées pareilles"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "feuilles",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

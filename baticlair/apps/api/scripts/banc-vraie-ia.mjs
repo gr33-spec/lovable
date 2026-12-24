@@ -16,11 +16,12 @@ for (const fichier of fichiers) {
   const s = JSON.parse(readFileSync(fichier, "utf8"));
   const debutScenario = Date.now();
   let questionsPosees = 0;
+  const posees = [];
   try {
   const journal = join(dossier, `${s.id}.journal.txt`);
   const log = (t) => appendFileSync(journal, `${t}\n`);
   const cli = (...a) => {
-    const out = execFileSync(process.execPath, [join(ICI, "couvreur-api.mjs"), dossier, api, ...a], { encoding: "utf8", timeout: 20 * 60_000, env: { ...process.env, BANC_METIER: s.metier ?? "roofing" } });
+    const out = execFileSync(process.execPath, [join(ICI, "couvreur-api.mjs"), dossier, api, ...a], { encoding: "utf8", timeout: 20 * 60_000, env: { ...process.env, BANC_METIER: s.metier ?? "roofing", ...(s.genre ? { BANC_COMPTE: s.id } : {}) } });
     log(`$ ${a.join(" ")}\n${out}`);
     return out;
   };
@@ -49,6 +50,7 @@ for (const fichier of fichiers) {
         const v = choisir(q[2], q[1], boutons);
         if (v === "null") sansReponse.add(q[1]);
         questionsPosees++;
+        posees.push({ id: q[1], texte: q[2], reponse: v });
         cli("toucher", s.id, q[1], v);
         continue;
       }
@@ -70,6 +72,8 @@ for (const fichier of fichiers) {
   // L'en-tête du vrai devis (« Chantier : 51100 Reims ») : le banc l'envoie comme le PDF le donne (Greg, 12 décembre 2026).
   if (s.pdf) cli("nouveau-pdf", s.id, resolve(dirname(fichier), s.pdf));
   else if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart), ...(s.entete ? [s.entete] : []));
+  else if (s.lignes && s.genre !== "main") cli("nouveau-lignes", s.id, JSON.stringify({ lignes: s.lignes, entete: s.entete }));
+  else if (s.genre === "main") cli("nouveau-lignes", s.id, JSON.stringify({ lignes: s.lignes, ajouts: s.ajouts }));
   else cli("nouveau", s.id);
   // En CI (BANC_DUMP=1) : la lecture d'origine, avant toute correction (une correction la réécrit).
   if (s.depart && process.env.BANC_DUMP && process.env.DATABASE_URL) {
@@ -80,17 +84,17 @@ for (const fichier of fichiers) {
       log(`lecture initiale : ${e.message}`);
     }
   }
-  if (s.depart || s.pdf) regler();
+  if (s.depart || s.pdf || s.lignes) regler();
   // `pendant` (Greg, 13 décembre 2026) : la phrase suivante part PENDANT les questions, avant d'y répondre (un changement
   // d'avis en cours de route) ; les autres partent une fois la liste faite.
-  s.phrases.forEach((p, i) => {
+  (s.phrases ?? []).forEach((p, i) => {
     cli("dire", s.id, p.texte);
     if (s.phrases[i + 1]?.pendant) attendre();
     else regler();
   });
   cli("termine", s.id);
   writeFileSync(join(dossier, `${s.id}.fin.txt`), cli("fin", s.id));
-  writeFileSync(join(dossier, `${s.id}.mesure.json`), JSON.stringify({ duree_ms: Date.now() - debutScenario, questions: questionsPosees }));
+  writeFileSync(join(dossier, `${s.id}.mesure.json`), JSON.stringify({ duree_ms: Date.now() - debutScenario, questions: questionsPosees, posees }));
   process.stdout.write(`${s.id} : fini\n`);
   } catch (e) {
     // Recette : un chantier en échec (budget atteint, lecture refusée) est noté, les suivants continuent.

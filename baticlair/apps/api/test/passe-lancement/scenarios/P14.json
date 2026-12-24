@@ -1,0 +1,40 @@
+{
+ "id": "P14",
+ "genre": "devis",
+ "entete": "Chantier : 22590 Pordic",
+ "commune": "Pordic",
+ "lignes": [
+  {
+   "libelle": "Échafaudage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Maison : ardoises naturelles Espagne 1er choix 32x22 au crochet inox",
+   "quantite": "95",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Appentis : ardoises fibres-ciment 40x24",
+   "quantite": "22",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Rive zinc prépliée appentis",
+   "quantite": "9",
+   "unite": "ml"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pordic"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

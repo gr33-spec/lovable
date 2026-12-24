@@ -1,0 +1,21 @@
+{
+ "id": "T21",
+ "genre": "dictee",
+ "commune": "Binic",
+ "phrases": [
+  {
+   "texte": "reprise du rang d'égout sur 14 mètres en ardoise 32 22 et une gouttière zinc demi ronde de 25 neuve sur la même longueur à Binic"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Binic"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

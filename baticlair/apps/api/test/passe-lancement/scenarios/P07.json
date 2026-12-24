@@ -1,0 +1,40 @@
+{
+ "id": "P07",
+ "genre": "devis",
+ "entete": "Chantier : 22430 Erquy",
+ "commune": "Erquy",
+ "lignes": [
+  {
+   "libelle": "Dépose gouttière et bas de pente",
+   "quantite": "22",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Reprise du rang d'égout ardoises 30x20 doublis compris",
+   "quantite": "22",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Chanlatte sapin",
+   "quantite": "22",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde 25",
+   "quantite": "22",
+   "unite": "ml"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Erquy"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

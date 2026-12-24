@@ -130,6 +130,9 @@ jobs:
           for c in ${liste//,/ }; do fichiers="$fichiers ${DOSSIER:-test/faux-couvreur/banc-vraie-ia}/$c.json"; done
           BANC_DUMP=1 node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
           for c in ${liste//,/ }; do echo "================ $c"; cat banc/$c.fin.txt 2>/dev/null || cat banc/$c.mesure.json 2>/dev/null || true; done
+          # Passe de lancement (Greg, 24 décembre 2026) : chaque cas noté sur 10 par le code.
+          att="$(dirname "${DOSSIER:-x/y}")/attendus.json"
+          if [ "$(basename "$(dirname "${DOSSIER:-x/y}")")" = "passe-lancement" ]; then node scripts/noter-passe.mjs banc "$att" | tee banc/notes.txt; fi
       - name: Coût
         if: always()
         run: |

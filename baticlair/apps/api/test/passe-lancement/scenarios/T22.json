@@ -1,0 +1,21 @@
+{
+ "id": "T22",
+ "genre": "dictee",
+ "commune": "Plouézec",
+ "phrases": [
+  {
+   "texte": "tuiles HP10 90 m² avec écran non euh je me suis trompé de chantier on recommence à Plouézec ardoise 30 20 45 mètres carrés faîtage zinc 7 mètres acheté tout fait"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Plouézec"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

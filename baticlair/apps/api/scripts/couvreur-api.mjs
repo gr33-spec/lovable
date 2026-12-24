@@ -19,9 +19,11 @@ const sortir = (t) => process.stdout.write(`${t}\n`);
 async function cookie() {
   // Multimétier (22 décembre 2026) : un compte par métier (`BANC_METIER`, couverture par défaut).
   const metier = process.env.BANC_METIER || "roofing";
-  const fichier = join(dossier, metier === "roofing" ? "compte.json" : `compte-${metier}.json`);
+  // Un compte par cas (`BANC_COMPTE`, passe de lancement) : les habitudes d'un chantier ne répondent pas pour le suivant.
+  const compte = process.env.BANC_COMPTE;
+  const fichier = join(dossier, compte ? `compte-cas-${compte}.json` : metier === "roofing" ? "compte.json" : `compte-${metier}.json`);
   if (existsSync(fichier)) return JSON.parse(readFileSync(fichier, "utf8")).cookie;
-  const email = `faux-${metier}-${process.pid}@toitures.example`;
+  const email = `faux-${metier}-${process.pid}${Date.now()}@toitures.example`;
   const r = await fetch(`${api}/v1/auth/sign-up/email`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000" }, body: JSON.stringify({ email, password: "motdepasse-solide", name: "Faux Couvreur" }) });
   if (!r.ok) throw new Error(`inscription : ${r.status} ${await r.text()}`);
   const c = r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ");
@@ -34,6 +36,10 @@ async function cookie() {
     const { execFileSync } = await import("node:child_process");
     const sql = `UPDATE "user" SET "emailVerified" = true WHERE email = '${email}'; UPDATE company SET departement = '22' WHERE departement IS NULL; INSERT INTO annonce_ouverture (id, metier, departements, auteur, total) SELECT gen_random_uuid(), '${metier}', ARRAY['22'], 'banc@example.fr', 0 WHERE NOT EXISTS (SELECT 1 FROM annonce_ouverture WHERE metier = '${metier}');`;
     execFileSync("psql", [process.env.DATABASE_URL, "-v", "ON_ERROR_STOP=1", "-c", sql], { stdio: "ignore" });
+  }
+  if (compte && /baticlair_(banc|fc)/.test(process.env.DATABASE_URL ?? "")) {
+    const { execFileSync } = await import("node:child_process");
+    execFileSync("psql", [process.env.DATABASE_URL, "-c", `UPDATE "user" SET "emailVerified" = true WHERE email = '${email}'`], { stdio: "ignore" });
   }
   writeFileSync(fichier, JSON.stringify({ cookie: c }));
   return c;
@@ -111,6 +117,24 @@ switch (commande) {
       if (s >= 300) throw new Error(`devis : ${s} ${JSON.stringify(q).slice(0, 300)}`);
       ecrire("id", q.id);
       fil("mobiiz", `J'ai lu ton devis (${brut.devis.length} lignes).`);
+    }
+    await ecran();
+    break;
+  }
+  case "nouveau-lignes": {
+    // PASSE DE LANCEMENT (Greg, 24 décembre 2026) : un devis ou une liste tapée, ligne par ligne, par la porte de l'appli ;
+    // `ajouts` : « Ajouter un article » (correction « ajouter »), tel qu'écrit.
+    const { lignes, entete, ajouts } = JSON.parse(reste[0]);
+    const { json: p, status } = await appel("POST", "/v1/projects", { name: conv });
+    if (status >= 300) throw new Error(`chantier : ${status} ${JSON.stringify(p)}`);
+    ecrire("projet", p.id);
+    const corps = [...(entete ? [{ libelle: entete, quantite: null, unite: null }] : []), ...lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite ?? null, unite: l.unite ?? null }))];
+    const { json: q, status: st } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes: corps });
+    if (st >= 300) throw new Error(`devis : ${st} ${JSON.stringify(q).slice(0, 300)}`);
+    ecrire("id", q.id);
+    for (const ligne of ajouts ?? []) {
+      const r = await appel("POST", `/v1/quantitatifs/${q.id}/corrections`, { action: "ajouter", ligne: { libelle: ligne.libelle, quantite: ligne.quantite ?? null, unite: ligne.unite ?? null } });
+      if (r.status >= 300) throw new Error(`ajout : ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
     }
     await ecran();
     break;
