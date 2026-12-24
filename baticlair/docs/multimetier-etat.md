@@ -1,39 +1,44 @@
-# Passe « multimétier : préparer les autres métiers » : état
+# Multimétier : état de la passe (à relire pour reprendre)
 
-> À relire avant de continuer si la session s'arrête. Mis à jour à chaque étape. Demande de Greg : 24 décembre 2026.
+Demande de Greg du 24 décembre 2026 : préparer les autres métiers derrière un interrupteur, avec des agents testeurs.
+Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafond IA réel : 5 € en tout.
 
-## Règles de la passe
-
-- Branche de test `claude/saas-achat-artisans-prompt-1lyihx` uniquement ; jamais `main`, jamais la production, aucune clé de production.
-- Aucune dépense hors IA, aucun vrai e-mail ni SMS, aucune migration destructive, aucun DNS, Stripe en test.
-- Verrou `banc-quantitatif/COORDINATION.md`. La passe 2 du quantitatif couverture (session vigilant-hopper) tient la conversation,
-  la fiche chantier, le moteur et la liste : **on n'y touche pas**. Les packs vivent à part ; ce qu'il faudra brancher est noté
-  dans COORDINATION.md (section « Multimétier : à brancher »).
-- IA réelle : 5 € au total, vérifié avant chaque appel (registre `packages/domain/test/packs/banc/cout-ia.json`) ; le reste en rejeu.
-- Décision de Greg : au lancement, Mobiiz reste en couverture. Les autres métiers sont derrière un interrupteur, visibles
-  seulement sur les comptes de test. Aucun artisan ne les voit.
-- Règle d'or : le moteur calcule, l'IA ne fait que remplir. Rien d'inventé. Ni norme ni DTU vérifiés. Référence inconnue =
-  désignation générique « à préciser avec ton négoce ».
+## Décisions prises
+- Au lancement, Mobiiz reste en couverture. Les autres métiers sont des PACKS cachés, visibles des seuls comptes de test.
+- Règle d'or : le moteur calcule, l'IA ne fait que remplir un tableau ; le code revalide tout (`validerLeRemplissage` : un
+  nombre doit avoir été dit, un choix doit avoir un mot dit, une clé inconnue est jetée).
+- Pas de perte cachée : la marge de chute n'est appliquée que si l'artisan la dit ; sinon quantités nettes et un rappel.
+  (À trancher par Greg : une marge par défaut par métier.)
+- Les packs sont un système À PART (fichiers neufs) tant que la passe 2 du quantitatif tient les fichiers communs.
+  Ce qu'il reste à brancher : `banc-quantitatif/COORDINATION.md`, section « MULTIMÉTIER ».
 
 ## Où est le code
-
-- Socle des packs : `packages/domain/src/packs/` (`modele.ts`, `texte.ts`, `moteur.ts`, `remplir-code.ts`, `remplir-ia.ts`,
-  `conversation.ts`, `registre.ts`, `ouverture.ts`).
-- Un dossier par métier : `packages/domain/src/packs/<metier>/pack.ts`.
-- Tests et banc : `packages/domain/test/packs/` (sous-dossier : l'audit des règles de couverture ne le balaie pas).
-- API : `apps/api/src/modules/packs-metier/`. Écran : `apps/web/src/app/(app)/essai-metiers/`.
+- Socle : `packages/domain/src/packs/` (`modele`, `moteur`, `remplir` = garde-fou, `remplir-code` = lecture sans IA,
+  `remplir-ia` = consigne et schéma, `conversation`, `kit`, `registre`, `ouverture`).
+- Packs : `packages/domain/src/packs/<métier>/pack.ts` : zinguerie, charpente, isolation-plaquiste, menuiserie,
+  maconnerie, peinture, plomberie, electricite (dans cet ordre au registre).
+- Serveur : `apps/api/src/modules/packs-metier/` (`GET /v1/packs`, `POST /v1/packs/tour`, `POST /v1/packs/document`,
+  réglage admin `GET/POST /v1/admin/vue/reglages/packs`), `platform/reglages/reglage-packs.ts`. Aucune table.
+  Variables : `PACKS_METIERS` (off), `COMPTES_TEST_METIERS`, `AI_PACKS_MODEL` (claude-haiku-5-5).
+- Écran : `/essai-metiers` (`apps/web/src/components/essai-metiers.tsx`), aucun lien dans l'app.
+- Tests : `packages/domain/test/packs/` (socle, conformité, un fichier par pack), `apps/api/test/packs-intrus.test.ts`,
+  `apps/web/e2e/essai-metiers-intrus.spec.ts`.
+- Banc : `packages/domain/test/packs/banc/` (`banc.ts` moteur du banc, `cas/<métier>/*.json`, `rejeu/<cas>.json` =
+  réponses de la vraie IA enregistrées, `banc.test.ts` écrit `docs/multimetier-banc.md`).
+  Commandes : `BANC=<métier> BANC_MODE=code BANC_FIL=1 npx vitest run test/packs/banc` (sans IA),
+  `npx vitest run test/packs/banc` (rejeu). Vraie IA : workflow « Vraie lecture », case « packs »
+  (`apps/api/scripts/banc-packs.ts`, plafond `packs_budget` en dollars, vérifié avant chaque appel).
+- Coût IA cumulé de la passe : `packages/domain/test/packs/banc/cout-ia.json` (à mettre à jour après chaque passage).
 
 ## Étapes
-
-1. [en cours] Socle commun des packs + pack modèle (zinguerie).
-2. [à faire] Packs : charpente, isolation et plaquiste, menuiserie, maçonnerie, peinture, plomberie, électricité.
-3. [à faire] Interrupteur (coupé par défaut, comptes de test) : API, écran, test « intrus ».
-4. [à faire] Banc : 15 cas par métier + 10 multi-métiers, deux notes (justesse, guidage).
-5. [à faire] Agents testeurs par métier (pressé, perdu, brouillon, photo ou PDF, négoce) + moteur, UX, intrus.
-6. [à faire] Passage à la vraie IA (plafond 5 €), corrections, rejeu.
-7. [à faire] Suite complète, vérification GitHub verte, mise en ligne sur le site de test, compte rendu.
+1. Socle commun : FAIT.
+2. Huit packs écrits et au registre : FAIT (231 tests verts).
+3. Interrupteur serveur + test « intrus » API : FAIT. Écran caché + parcours « intrus » : FAIT.
+4. Banc : moteur FAIT ; cas en cours d'écriture par 9 agents testeurs (16 par métier, 12 multi-métiers).
+5. À FAIRE : corriger les défauts remontés par les testeurs, rejouer ; passage à la vraie IA (enregistrer les rejeux,
+   tenir `cout-ia.json`) ; corriger jusqu'à 9 sur 10 partout ; section admin de l'interrupteur à l'écran.
+6. À FAIRE : suite complète, poussée, vérification GitHub verte, `/version` du site et de l'API, compte rendu à Greg.
 
 ## Journal
-
-- 24 décembre 2026 : exploration faite. Constats : pas de notion de compte de test ; la zinguerie n'a pas de fiche de calcul ;
-  la conversation et la fiche chantier communes sont pleines de règles de toit (fichiers sous verrou).
+- 24/12 : socle, zinguerie, puis 7 packs écrits par agents ; champ « texte » libre, « % » et « une » lus par le code ;
+  garde 404 avant lecture du corps ; fusion de la branche de test (aperçu avant envoi).
