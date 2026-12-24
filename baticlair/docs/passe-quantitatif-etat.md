@@ -29,8 +29,8 @@ Règles du quantitatif à ne pas casser :
 2. [fait] Quatre passages à la vraie IA, notés par le code (`apps/api/scripts/noter-passe.mjs`).
 3. [fait] Corrections générales ; dernier rejeu avec les lectures enregistrées : P05 passe à 9, S06 à 10.
 4. [fait] Nettoyage du relecteur senior (d95ba5bd), comportement identique, fusionné.
-5. [fait] Suite complète ; en ligne sur le site de test (3e0fac59, site et API vérifiés). Parcours « la dictée des questions » réparé : le faux micro du test, rouge depuis avant la passe. Dernière vérification GitHub en cours sur la branche de test.
-6. [à faire] Compte rendu à Greg.
+5. [fait] Suite complète ; en ligne sur le site de test (3e0fac59, site et API vérifiés). Parcours « la dictée des questions » réparé : le faux micro du test, rouge depuis avant la passe. Vérification GitHub entièrement verte sur la branche de test (cce19947).
+6. [fait] Compte rendu à Greg ; ses réponses aux règles à trancher sont attendues.
 
 ## Notes à la vraie IA
 
