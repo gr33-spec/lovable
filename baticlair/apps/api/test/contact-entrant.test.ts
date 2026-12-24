@@ -90,7 +90,9 @@ describe("contact@mobiiz.fr arrive chez l'admin", () => {
     expect((await request(ctx.app.getHttpServer()).post("/v1/webhooks/resend").set(signe(lot)).send(lot)).body).toEqual({ traite: false, raison: "adresse_inconnue" });
     const autre = recu("personne-inconnue@mobiiz.fr");
     expect((await request(ctx.app.getHttpServer()).post("/v1/webhooks/resend").set(signe(autre)).send(autre)).body).toMatchObject({ traite: false, raison: "adresse_inconnue", misDeCote: true });
-    expect(ctx.emails.sent).toHaveLength(1);
+    // Greg, 24 décembre 2026 : l'expéditeur d'un e-mail mis de côté reçoit l'avis « adresse inconnue » (rien d'autre ne part).
+    expect(ctx.emails.sent).toHaveLength(2);
+    expect(ctx.emails.sent.at(-1)).toMatchObject({ to: "jean@example.org", subject: "Adresse inconnue chez Mobiiz" });
   });
 
   it("jamais de boucle, jamais sans signature", async () => {

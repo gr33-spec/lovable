@@ -948,3 +948,10 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 | Captures commitées par erreur | `apps/web/undefined/` | dossier supprimé |
 | « Quantités inhabituelles : pas encore branché » | Admin, accueil | texte retiré (la surveillance existe) |
 | Réglages de l'ancien modèle dans les parcours (essai 3 chantiers, Solo, chasseurs) | `apps/web/playwright.config.ts` | retirés ; parcours verts sans eux |
+
+## 24 décembre 2026 (soir) : e-mails mis de côté
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Lire le contenu » avec un motif, sur un e-mail mis de côté | `POST /v1/admin/emails-mis-de-cote/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts` |
+| L'objet d'un e-mail mis de côté dans la liste de l'admin | `misDeCote()`, Admin › E-mails | la liste n'a que `adresse`, `de`, `id`, `probable`, `recuLe` (même test) |

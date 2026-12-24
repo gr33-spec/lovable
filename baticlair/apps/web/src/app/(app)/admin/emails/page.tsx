@@ -11,13 +11,16 @@ interface MisDeCote {
   id: string;
   adresse: string;
   de: string;
-  objet: string;
   recuLe: string;
+  /** L'adresse Mobiiz la plus proche de celle qui a été tapée (deux lettres près), si une seule convient. */
+  probable: { adresse: string; entreprise: string } | null;
 }
 
 /**
- * Correction après test de Greg (30 octobre 2026) : un e-mail reçu sur une adresse Mobiiz que personne n'a n'est jamais
- * perdu. Il attend ici ; on le rattache à l'entreprise d'une adresse Mobiiz, il rejoint ses reçus et l'artisan est prévenu.
+ * Un e-mail reçu sur une adresse Mobiiz que personne n'a (Greg, 30 octobre 2026) n'est jamais perdu. RÈGLE CHANGÉE (Greg,
+ * 24 décembre 2026) : avant, l'admin lisait son objet et, avec un motif, son contenu → il ne voit que l'expéditeur,
+ * l'adresse visée et la date, et l'envoie à l'artisan probable SANS L'OUVRIR (au journal). Le négoce est prévenu que
+ * l'adresse est inconnue ; l'e-mail est effacé 30 jours après son arrivée.
  */
 export default function AdminEmailsPage() {
   return (
@@ -51,14 +54,15 @@ function Liste() {
 
 function Ligne({ m, onFait }: { m: MisDeCote; onFait: () => void }) {
   const [adresse, setAdresse] = useState("");
+  const [autre, setAutre] = useState(!m.probable);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  async function rattacher() {
-    if (!window.confirm(`Rattacher cet e-mail à ${adresse} ? L'artisan le retrouve dans ses reçus et il est prévenu.`)) return;
+  async function rattacher(vers: string, nom: string) {
+    if (!window.confirm(`Envoyer cet e-mail à ${nom} ? Tu ne l'ouvres pas : l'artisan le reçoit dans sa messagerie.`)) return;
     setErreur(null);
     setEnvoi(true);
     try {
-      await api(`/v1/admin/emails-mis-de-cote/${m.id}/rattacher`, { method: "POST", body: { adresse } });
+      await api(`/v1/admin/emails-mis-de-cote/${m.id}/rattacher`, { method: "POST", body: { adresse: vers } });
       onFait();
     } catch (e) {
       setErreur(messageErreur(e));
@@ -71,17 +75,31 @@ function Ligne({ m, onFait }: { m: MisDeCote; onFait: () => void }) {
       <p className="text-[14px] text-muted">
         À <strong className="text-ink">{m.adresse}</strong> · de {m.de} · {new Date(m.recuLe).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}
       </p>
-      <p className="text-[16px] font-bold">{m.objet || "Sans objet"}</p>
-      <LireAvecMotif chemin={`/v1/admin/emails-mis-de-cote/${m.id}/lire`} id={m.id} />
-      <Field id={`rattacher-${m.id}`} label="Rattacher à l'adresse Mobiiz" placeholder="bati-invest" value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+      <p className="text-[13px] text-muted">Le contenu ne s&apos;ouvre pas. Le négoce a été prévenu que l&apos;adresse est inconnue.</p>
+      {m.probable ? (
+        <Button onClick={() => void rattacher(m.probable!.adresse, m.probable!.entreprise)} disabled={envoi}>
+          {`Envoyer à ${m.probable.entreprise} (${m.probable.adresse})`}
+        </Button>
+      ) : (
+        <p className="text-[14px]">Aucune adresse Mobiiz ne ressemble à celle-ci.</p>
+      )}
+      {autre ? (
+        <>
+          <Field id={`rattacher-${m.id}`} label="Envoyer à l'adresse Mobiiz" placeholder="bati-invest" value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+          <Button variant="secondary" onClick={() => void rattacher(adresse.trim(), adresse.trim())} disabled={envoi || adresse.trim().length < 3}>
+            Envoyer à cette adresse
+          </Button>
+        </>
+      ) : (
+        <Button variant="secondary" className="self-start" onClick={() => setAutre(true)}>
+          Une autre adresse
+        </Button>
+      )}
       {erreur ? (
         <p role="alert" className="text-[14px] font-semibold text-danger">
           {erreur}
         </p>
       ) : null}
-      <Button onClick={() => void rattacher()} disabled={envoi || adresse.trim().length < 3}>
-        Rattacher
-      </Button>
     </Card>
   );
 }
@@ -146,7 +164,7 @@ function Bloques() {
 }
 
 /** Les motifs proposés ; « Autre » se précise en quelques mots. */
-const MOTIFS = ["Signalement d'un artisan", "Rattacher au bon compte", "Vérifier un e-mail bloqué"] as const;
+const MOTIFS = ["Signalement d'un artisan", "Vérifier un e-mail bloqué"] as const;
 
 /**
  * LIRE LE CONTENU, AVEC UN MOTIF (Greg, 19 décembre 2026, paquet 2 de l'audit). RÈGLE CHANGÉE : avant, le texte de chaque
