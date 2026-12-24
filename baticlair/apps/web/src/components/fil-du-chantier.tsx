@@ -1,8 +1,9 @@
 "use client";
 
 import { Camera, FileText, ImageIcon } from "lucide-react";
-import { MAX_DOCUMENT_BYTES } from "@/lib/api";
-import type { MessageDuChantier } from "@/lib/discussion-chantier";
+import { useId, useState } from "react";
+import { MAX_DOCUMENT_BYTES, messageErreur } from "@/lib/api";
+import { envoyerUnePiece, type MessageDuChantier, type QuantitatifDit } from "@/lib/discussion-chantier";
 import { Bulle, TexteMobiiz } from "./chat-mobiiz";
 
 /**
@@ -99,4 +100,37 @@ export function BoutonPhoto({ idPhoto, occupe }: { idPhoto: string; occupe: bool
       <Camera size={23} aria-hidden="true" />
     </label>
   );
+}
+
+/**
+ * UNE PHOTO OU UN DEVIS EN COURS DE ROUTE (lot A2), le même geste aux questions et sur la liste : la pièce devient une bulle
+ * de l'artisan (sa vignette ou son nom), elle complète la MÊME fiche, Mobiiz répond en une ligne ; deux pièces qui se
+ * contredisent font une question à deux boutons, comme les autres. Un serveur qui ne sait pas encore le dit en une phrase.
+ */
+export function useEnvoiDePiece({ quantitatifId, ajouter, onMaj }: { quantitatifId: string | null | undefined; ajouter: (m: { de: "mobiiz" | "moi"; texte: string; piece?: { nom: string; type: string }; boutons?: string[]; attend?: boolean }) => void; onMaj?: ((q: QuantitatifDit) => void) | undefined }) {
+  const idPhoto = useId();
+  const [apercus, setApercus] = useState<Record<string, string>>({});
+  const [enCours, setEnCours] = useState(false);
+  const joindre = async (f: File) => {
+    const refus = refusDeLaPiece(f);
+    if (refus) return ajouter({ de: "mobiiz", texte: refus });
+    if (!quantitatifId) return;
+    const image = f.type.startsWith("image/");
+    if (image) setApercus((a) => ({ ...a, [f.name]: URL.createObjectURL(f) }));
+    ajouter({ de: "moi", texte: image ? "Photo envoyée" : "Devis envoyé", piece: { nom: f.name, type: f.type || "application/pdf" } });
+    setEnCours(true);
+    try {
+      const q = await envoyerUnePiece(quantitatifId, f);
+      if (!q) return ajouter({ de: "mobiiz", texte: "Je ne peux pas encore lire une pièce ajoutée en cours de route. Dis-moi ce qu'elle contient, je l'ajoute." });
+      onMaj?.(q);
+      const t = q.message ?? "C'est ajouté à ton chantier.";
+      ajouter({ de: "mobiiz", texte: t, ...(q.boutons?.length ? { boutons: q.boutons } : {}), ...(/\?\s*$/.test(t) ? { attend: true } : {}) });
+    } catch (e) {
+      ajouter({ de: "mobiiz", texte: messageErreur(e) });
+    } finally {
+      setEnCours(false);
+    }
+  };
+  const avecApercu = (piece: { nom: string; type: string }): PieceDuFil => ({ ...piece, ...(apercus[piece.nom] ? { apercu: apercus[piece.nom]! } : {}) });
+  return { idPhoto, enCours, joindre, avecApercu };
 }

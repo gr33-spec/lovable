@@ -2,6 +2,9 @@
 
 import { Plus, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { avantLeFil, changementDit, useDiscussionDuChantier, type ConflitDeFiche, type MessageDuChantier, type QuantitatifDit, type VersionDeListe } from "@/lib/discussion-chantier";
+import { BoutonPhoto, ChampDePiece, FilDuChantier, NoteDuFil, PieceJointe, useEnvoiDePiece } from "./fil-du-chantier";
+import { BoutonMonChantier, FeuilleMonChantier, lignesDuChantier, PanneauMonChantier } from "./mon-chantier";
 import {
   interpreter,
   LIVRAISON_CHANTIER,
@@ -27,7 +30,7 @@ import type { LigneDecrite } from "../../../../packages/domain/src/assistant/ass
  * appel IA, aucun crédit). Rien ne part sans l'artisan : « Envoyer aux négoces » ouvre l'envoi habituel.
  */
 
-export type Message = { de: "mobiiz" | "moi"; texte: string };
+export type Message = { de: "mobiiz" | "moi"; texte: string; /** Une photo ou un devis ajouté à la discussion. */ piece?: { nom: string; type: string }; /** Un geste à la main dans « Mon chantier ». */ note?: boolean };
 type Retour = { libelle: string; corps: unknown[] };
 type Zone = { cle: string; page: number; x: number; y: number; largeur: number; hauteur: number };
 
@@ -81,7 +84,22 @@ export function AssistantMobiiz({
   historique,
   propositions: propositionsInitiales = [],
   onConversation,
+  envoyee = false,
+  version: versionDeListe = null,
+  conflit = null,
+  onMiseAJour,
 }: {
+  /**
+   * LA DISCUSSION RESTE APRÈS L'ENVOI (Greg, 24 décembre 2026). RÈGLE CHANGÉE : avant, plus d'assistant une fois la demande
+   * partie. Un ajout ouvre la version suivante : « Version 2 · modifiée depuis l'envoi », ses changements, et UNE action,
+   * « Envoyer la mise à jour aux négoces ».
+   */
+  envoyee?: boolean;
+  version?: VersionDeListe | null;
+  /** La question à deux boutons qui attend (deux pièces qui se contredisent). */
+  conflit?: ConflitDeFiche | null;
+  /** Envoie la mise à jour aux négoces de la première demande ; rend la phrase à dire dans le fil. */
+  onMiseAJour?: (() => Promise<string>) | undefined;
   takeoff: Takeoff;
   projectId: string;
   quantitatifId: string;
@@ -117,7 +135,7 @@ export function AssistantMobiiz({
   const { saisie, setSaisie } = champDicte;
   const [propositions, setPropositions] = useState<LigneDecrite[]>(propositionsInitiales);
   /** Les boutons du doute de la fiche chantier en attente (« en plus, ou à la place ? »). */
-  const [doute, setDoute] = useState<string[]>([]);
+  const [doute, setDoute] = useState<string[]>(() => conflit?.boutons ?? []);
   useEffect(() => {
     ecrireStockage(cleFil, JSON.stringify({ messages: messages.slice(-60) }));
   }, [messages, cleFil]);
@@ -128,7 +146,25 @@ export function AssistantMobiiz({
   const [edition, setEdition] = useState<{ cle: string | null } | null>(null);
   // Un seul aperçu monté : le panneau de droite sur ordinateur, le plein écran sur téléphone.
   const ordinateur = useOrdinateur();
+  // Le PDF a sa colonne à partir de 1280 px ; en dessous, « Mon chantier » prend la droite et « Voir PDF » l'ouvre par-dessus.
+  const [grand, setGrand] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1280px)");
+    const maj = () => setGrand(m.matches);
+    maj();
+    m.addEventListener("change", maj);
+    return () => m.removeEventListener("change", maj);
+  }, []);
   const { fil, enBas } = useFil([messages, propositions.length]);
+  // LE FIL DU CHANTIER (Greg, 24 décembre 2026) : ce que le serveur garde depuis la première phrase (la description, les
+  // questions et leurs réponses, les gestes à la main) se lit au-dessus du fil de cet écran, sans redite.
+  const discussion = useDiscussionDuChantier(quantitatifId);
+  const [avant, setAvant] = useState<MessageDuChantier[] | null>(null);
+  if (avant === null && discussion.messages) setAvant(avantLeFil(discussion.messages, conflit ? [...messages, { de: "mobiiz", texte: conflit.question }] : messages));
+  useEffect(() => {
+    if (avant?.length) fil.current?.scrollTo({ top: fil.current.scrollHeight });
+  }, [avant, fil]);
+  const [chantierOuvert, setChantierOuvert] = useState(false);
   const zone = useZoneVisible(enBas);
   const dictee = useDictee(champDicte.surVoix);
 
@@ -312,6 +348,50 @@ export function AssistantMobiiz({
     }
   };
 
+  const piece = useEnvoiDePiece({
+    quantitatifId,
+    ajouter: (x) => {
+      setMessages((m) => [...m, { de: x.de, texte: x.texte, ...(x.piece ? { piece: x.piece } : {}) }]);
+      if (x.boutons) setDoute(x.boutons);
+    },
+    onMaj: (q) => {
+      onUpdated(q);
+      if (q.annulable) setRetours((r) => [...r, { libelle: "l'ajout de la pièce", corps: [{ action: "annuler_fiche" }] }]);
+      setVersion((v) => v + 1);
+    },
+  });
+  const chantier = {
+    quantitatifId,
+    takeoff: courant,
+    modifiable: !occupe,
+    onModifie: (q: QuantitatifDit) => {
+      onUpdated(q);
+      setVersion((v) => v + 1);
+      if (q.message) setMessages((m) => [...m, { de: "mobiiz", texte: q.message!, note: true }]);
+    },
+    onManque: (m: { cle: string; libelle: string }) => {
+      setChantierOuvert(false);
+      setMessages((x) => (x.at(-1)?.texte === m.libelle ? x : [...x, { de: "mobiiz", texte: m.libelle }]));
+      requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("[data-barre-assistant] textarea")?.focus());
+    },
+  };
+  // ENVOYER EN UN TOUCHER (Greg, 24 décembre 2026) : la liste est prête et rien n'attend (ni question, ni proposition) : UNE
+  // action dans le fil. RÈGLE CHANGÉE : avant, deux puces égales, « Envoyer aux négoces » et « Voir ma liste ».
+  const rienNAttend = !occupe && !piece.enCours && doute.length === 0 && propositions.length === 0 && nombreDeLignes(courant) > 0;
+  const [miseAJour, setMiseAJour] = useState<"non" | "envoi" | "partie">("non");
+  const envoyerLaMiseAJour = async () => {
+    if (!onMiseAJour || miseAJour === "envoi") return;
+    setMiseAJour("envoi");
+    try {
+      const phrase = await onMiseAJour();
+      setMessages((m) => [...m, { de: "mobiiz", texte: phrase }]);
+      setMiseAJour("partie");
+    } catch (e) {
+      setMessages((m) => [...m, { de: "mobiiz", texte: e instanceof ApiError && e.phrase ? e.phrase : "La mise à jour n'est pas partie. Rien n'est envoyé : réessaie dans un instant." }]);
+      setMiseAJour("non");
+    }
+  };
+
   const pdf = <ApercuPdf projectId={projectId} version={version} onLigne={(cle) => setEdition({ cle })} onAjouter={() => setEdition({ cle: null })} />;
 
   return (
@@ -323,8 +403,10 @@ export function AssistantMobiiz({
       className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]"
       style={{ backgroundColor: COULEURS_CHAT.fond }}
     >
-      <EnTeteChat onFermer={onClose} onVoirPdf={ordinateur ? undefined : () => setVoirPdf(true)} />
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <EnTeteChat onFermer={onClose} onVoirPdf={grand ? undefined : () => setVoirPdf(true)} pdfJusquAuGrandEcran apres={<BoutonMonChantier court nombre={lignesDuChantier({ takeoff: courant })} onOuvrir={() => setChantierOuvert(true)} />} />
+      {chantierOuvert && !ordinateur ? <FeuilleMonChantier {...chantier} onFermer={() => setChantierOuvert(false)} /> : null}
+      <ChampDePiece id={piece.idPhoto} occupe={occupe || piece.enCours} onFichier={(f) => void piece.joindre(f)} />
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <section aria-label="Conversation" className="flex min-h-0 flex-col">
           <div ref={fil} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4 lg:px-6">
             {aide ? (
@@ -342,9 +424,13 @@ export function AssistantMobiiz({
                 </button>
               </div>
             ) : null}
+            {avant?.length ? <FilDuChantier messages={avant} /> : null}
             {messages.map((m, i) => (i === messages.length - 1 && m.de === "mobiiz" && m.texte.startsWith(PREFIXE_OUVERTURE) ? { ...m, texte: phraseOuverture(courant) } : m)).map((m, i) =>
-              m.de === "moi" ? (
+              m.note ? (
+                <NoteDuFil key={i}>{m.texte}</NoteDuFil>
+              ) : m.de === "moi" ? (
                 <Bulle key={i} de="moi">
+                  {m.piece ? <PieceJointe piece={piece.avecApercu(m.piece)} /> : null}
                   {m.texte}
                 </Bulle>
               ) : (
@@ -353,6 +439,11 @@ export function AssistantMobiiz({
                 </Bulle>
               ),
             )}
+            {conflit && doute.length > 0 && messages.at(-1)?.texte !== conflit.question && !messages.some((m) => m.texte.endsWith(conflit.question)) ? (
+              <Bulle de="mobiiz">
+                <TexteMobiiz>{conflit.question}</TexteMobiiz>
+              </Bulle>
+            ) : null}
             {doute.length > 0 ? (
               <div role="group" aria-label="Choisis" className="flex flex-wrap gap-2 pl-10">
                 {doute.map((b) => (
@@ -377,22 +468,53 @@ export function AssistantMobiiz({
                 </div>
               </Bulle>
             ) : null}
+            {envoyee && versionDeListe?.modifieeDepuisEnvoi && miseAJour !== "partie" ? (
+              <section aria-label="Mise à jour de la liste" className="flex flex-col gap-2.5 rounded-2xl border-2 p-4" style={{ borderColor: "var(--chat-trait-fort)" }}>
+                <h3 className="text-[16px] leading-snug font-extrabold">{`Version ${versionDeListe.numero} · modifiée depuis l'envoi`}</h3>
+                {versionDeListe.changements.length > 0 ? (
+                  <ul className="flex flex-col gap-1 text-[15px] leading-snug">
+                    {versionDeListe.changements.map((c, i) => (
+                      <li key={i}>{changementDit(c)}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                {onMiseAJour && rienNAttend ? (
+                  <button type="button" disabled={miseAJour === "envoi"} onClick={() => void envoyerLaMiseAJour()} className="pressable mt-1 flex min-h-13 w-full items-center justify-center rounded-2xl px-4 text-center text-[16px] font-extrabold text-[#111111] disabled:opacity-60" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+                    {miseAJour === "envoi" ? "Envoi en cours…" : "Envoyer la mise à jour aux négoces"}
+                  </button>
+                ) : null}
+                {onMiseAJour && rienNAttend ? <p className="text-[13px] leading-snug text-[var(--chat-texte)]/75">Elle part chez les négoces qui ont déjà reçu ta demande, avec la liste des changements.</p> : null}
+              </section>
+            ) : null}
+            {envoyee ? (
               <div className="flex flex-wrap gap-2 pl-10">
-                <Puce
-                  onClick={() => {
-                    onClose();
-                    onSend();
-                  }}
-                >
-                  Envoyer aux négoces
-                </Puce>
                 <Puce discret onClick={onClose}>
                   Voir ma liste
                 </Puce>
               </div>
-            {occupe ? <Reflexion phrases={PHRASES_REFLEXION.reponse} /> : null}
+            ) : rienNAttend ? (
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onSend();
+                  }}
+                  className="pressable flex min-h-13 w-full items-center justify-center rounded-2xl px-4 text-center text-[16px] font-extrabold text-[#111111]"
+                  style={{ backgroundColor: COULEURS_CHAT.jaune }}
+                >
+                  Demander les prix à mes négoces
+                </button>
+                <button type="button" onClick={onClose} className="pressable min-h-11 self-center px-4 text-[15px] font-semibold text-[var(--chat-texte)]/80 underline underline-offset-4">
+                  Voir ma liste
+                </button>
+              </div>
+            ) : null}
+            {occupe || piece.enCours ? <Reflexion phrases={PHRASES_REFLEXION.reponse} /> : null}
           </div>
+          <div data-barre-assistant>
           <BarreSaisie
+            photo={<BoutonPhoto idPhoto={piece.idPhoto} occupe={occupe || piece.enCours} />}
             valeur={saisie}
             onChange={setSaisie}
             onEnvoyer={() => void envoyer(saisie)}
@@ -427,15 +549,17 @@ export function AssistantMobiiz({
               ) : null
             }
           />
+          </div>
         </section>
-        {ordinateur ? (
+        <PanneauMonChantier {...chantier} />
+        {grand ? (
           <section aria-label="Aperçu du PDF" className="flex min-h-0 flex-col border-l bg-[#1A1918]" style={{ borderColor: COULEURS_CHAT.trait }}>
             {pdf}
           </section>
         ) : null}
       </div>
       {/* « Voir PDF » : par-dessus la conversation, qui reste montée (messages, brouillon, position gardés). */}
-      {voirPdf && !ordinateur ? (
+      {voirPdf && !grand ? (
         <div role="dialog" aria-modal="true" aria-label="Le PDF de ta demande" className="absolute inset-x-0 top-0 z-10 flex h-full w-full flex-col bg-[var(--chat-fond)]">
           <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),8px)] pb-2 text-white">
             <span className="text-[16px] font-bold">Ta demande de prix</span>

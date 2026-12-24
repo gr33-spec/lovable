@@ -38,12 +38,37 @@ export interface FicheDuChantier {
   manques: { cle: string; libelle: string }[];
 }
 /** La version de la liste depuis l'envoi aux négoces (lot A2) : absente d'un serveur qui ne la rend pas encore. */
+type MesureDeVersion = { quantite?: string | null; unite?: string | null } | null;
+export interface ChangementDeVersion {
+  type: "ajoutee" | "retiree" | "quantite" | string;
+  libelle: string;
+  avant?: MesureDeVersion;
+  apres?: MesureDeVersion;
+}
 export interface VersionDeListe {
   numero: number;
+  envoyeeLe?: string | null;
   modifieeDepuisEnvoi: boolean;
-  changements: string[];
+  negoces?: string[];
+  changements: (ChangementDeVersion | string)[];
 }
-export type QuantitatifDit = Quantitatif & { message?: string | null; boutons?: string[] | null; annulable?: boolean; version?: VersionDeListe | null };
+/** Deux pièces qui se contredisent, une photo qui propose : UNE question à deux boutons, en attente dans tout quantitatif. */
+export interface ConflitDeFiche {
+  question: string;
+  boutons: string[];
+  restants?: number;
+}
+export type QuantitatifDit = Quantitatif & { message?: string | null; boutons?: string[] | null; annulable?: boolean; version?: VersionDeListe | null; conflit?: ConflitDeFiche | null };
+
+const mesure = (m: MesureDeVersion | undefined) => [m?.quantite, m?.unite].filter(Boolean).join("\u00a0");
+/** « Ajouté : Fenêtre de toit 78x98, 2 u », « Quantité : Crochets inox, 3 → 4 boîtes » : un changement, en une ligne. */
+export function changementDit(c: ChangementDeVersion | string): string {
+  if (typeof c === "string") return c;
+  if (c.type === "ajoutee") return `Ajouté : ${c.libelle}${mesure(c.apres) ? `, ${mesure(c.apres)}` : ""}`;
+  if (c.type === "retiree") return `Retiré : ${c.libelle}`;
+  const avant = c.avant?.unite === c.apres?.unite ? (c.avant?.quantite ?? "") : mesure(c.avant);
+  return `Quantité : ${c.libelle}, ${avant} → ${mesure(c.apres)}`;
+}
 
 /** D'où vient une donnée, avec les mots de l'artisan. */
 export const ORIGINE_EN_MOTS: Record<OrigineDeFiche, string> = {

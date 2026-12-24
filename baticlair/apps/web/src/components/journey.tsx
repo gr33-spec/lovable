@@ -2,10 +2,10 @@
 
 import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, PHRASES_REFLEXION, Puce, Reflexion, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
 import { BoutonMonChantier, FeuilleMonChantier, PanneauMonChantier } from "./mon-chantier";
-import { BoutonPhoto, ChampDePiece, FilDuChantier, NoteDuFil, PieceJointe, refusDeLaPiece } from "./fil-du-chantier";
-import { avantLeFil, envoyerUnePiece, useDiscussionDuChantier, type MessageDuChantier, type QuantitatifDit } from "@/lib/discussion-chantier";
+import { BoutonPhoto, ChampDePiece, FilDuChantier, NoteDuFil, PieceJointe, useEnvoiDePiece } from "./fil-du-chantier";
+import { avantLeFil, useDiscussionDuChantier, type MessageDuChantier, type QuantitatifDit } from "@/lib/discussion-chantier";
 import { useBack } from "@/lib/history";
-import { api, messageErreur } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
@@ -763,28 +763,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     if (avant?.length) fil.current?.scrollTo({ top: fil.current.scrollHeight });
   }, [avant, fil]);
   // UNE PHOTO OU UN DEVIS EN COURS DE ROUTE (lot A2) : même barre, même fil ; la pièce complète la même fiche.
-  const idPhoto = useId();
-  const [apercus, setApercus] = useState<Record<string, string>>({});
-  const [envoiDePiece, setEnvoiDePiece] = useState(false);
-  const joindre = async (f: File) => {
-    const refus = refusDeLaPiece(f);
-    if (refus) return setMessages((m) => [...m, { de: "mobiiz", texte: refus }]);
-    if (!quantitatifId) return;
-    if (f.type.startsWith("image/")) setApercus((a) => ({ ...a, [f.name]: URL.createObjectURL(f) }));
-    setMessages((m) => [...m, { de: "moi", texte: f.type.startsWith("image/") ? "Photo envoyée" : "Devis envoyé", piece: { nom: f.name, type: f.type || "application/pdf" } }]);
-    setEnvoiDePiece(true);
-    try {
-      const q = await envoyerUnePiece(quantitatifId, f);
-      if (!q) return setMessages((m) => [...m, { de: "mobiiz", texte: "Je ne peux pas encore lire une pièce ajoutée en cours de route. Dis-moi ce qu'elle contient, je l'ajoute." }]);
-      onMaj?.(q);
-      const t = q.message ?? "C'est ajouté à ton chantier.";
-      setMessages((m) => [...m, { de: "mobiiz", texte: t, ...(q.boutons?.length ? { boutons: q.boutons } : {}), ...(/\?\s*$/.test(t) ? { attend: true } : {}) }]);
-    } catch (e) {
-      setMessages((m) => [...m, { de: "mobiiz", texte: messageErreur(e) }]);
-    } finally {
-      setEnvoiDePiece(false);
-    }
-  };
+  const piece = useEnvoiDePiece({ quantitatifId, ajouter: (x) => setMessages((m) => [...m, x]), onMaj });
+  const { idPhoto, enCours: envoiDePiece } = piece;
   /** « À préciser » touché dans « Mon chantier » : la question arrive dans la conversation, la barre prend la main. */
   const manqueDemande = useRef(false);
   const demander = (m: { cle: string; libelle: string }) => {
@@ -1247,7 +1227,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         }
       />
       {listeOuverte ? <FeuilleMonChantier {...chantier} onFermer={() => setListeOuverte(false)} /> : null}
-      <ChampDePiece id={idPhoto} occupe={reflexion || pending || envoiDePiece} onFichier={(f) => void joindre(f)} />
+      <ChampDePiece id={idPhoto} occupe={reflexion || pending || envoiDePiece} onFichier={(f) => void piece.joindre(f)} />
       <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
@@ -1284,7 +1264,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               <NoteDuFil key={i}>{m.texte}</NoteDuFil>
             ) : m.piece ? (
               <Bulle key={i} de="moi">
-                <PieceJointe piece={{ ...m.piece, ...(apercus[m.piece.nom] ? { apercu: apercus[m.piece.nom]! } : {}) }} />
+                <PieceJointe piece={piece.avecApercu(m.piece)} />
                 {m.texte}
               </Bulle>
             ) : m.de === "mobiiz" ? (

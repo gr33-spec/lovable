@@ -42,17 +42,19 @@ export interface ChantierEnDirect {
 const lignesDe = (c: ChantierEnDirect): number => (c.takeoff ? c.takeoff.purchase.toBuy.length + c.takeoff.purchase.toQuote.length : (c.articles?.length ?? 0));
 const titreDuBouton = (n: number) => `Mon chantier · ${n} ligne${n > 1 ? "s" : ""}`;
 
-export function BoutonMonChantier({ nombre, onOuvrir }: { nombre: number; onOuvrir: () => void }) {
+export function BoutonMonChantier({ nombre, onOuvrir, court = false }: { nombre: number; onOuvrir: () => void; /** À côté d'un autre bouton d'en-tête, sur un petit téléphone : « Mon chantier · 12 ». */ court?: boolean }) {
   if (nombre === 0) return null;
   return (
     <button
       type="button"
       onClick={onOuvrir}
+      aria-label={titreDuBouton(nombre)}
       className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--chat-texte)] focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
       style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: "var(--chat-voile)" }}
     >
       <ClipboardList size={16} aria-hidden="true" className="text-[var(--chat-jaune-texte)]" />
-      {titreDuBouton(nombre)}
+      {court ? <span className="min-[420px]:hidden">{`Mon chantier · ${nombre}`}</span> : null}
+      <span className={court ? "max-[419px]:hidden" : undefined}>{titreDuBouton(nombre)}</span>
     </button>
   );
 }
@@ -411,7 +413,7 @@ export function FeuilleMonChantier({ onFermer, ...chantier }: ChantierEnDirect &
 /** Ordinateur : « Mon chantier » à droite de la conversation, toujours là. */
 export function PanneauMonChantier({ className = "", ...chantier }: ChantierEnDirect & { className?: string }) {
   return (
-    <aside aria-label="Mon chantier" className={`hidden min-h-0 w-[440px] shrink-0 flex-col border-l xl:w-[460px] lg:flex ${className}`} style={{ borderColor: COULEURS_CHAT.trait }}>
+    <aside aria-label="Mon chantier" className={`hidden min-h-0 w-[420px] shrink-0 flex-col border-l min-[1440px]:w-[460px] lg:flex ${className}`} style={{ borderColor: COULEURS_CHAT.trait }}>
       <h2 className="shrink-0 px-5 pt-5 text-[18px] font-extrabold">Mon chantier</h2>
       <Contenu {...chantier} />
     </aside>

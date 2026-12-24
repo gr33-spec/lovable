@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { ArrowLeft, ChevronRight, CircleCheck, Plus, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleCheck, MessageCircle, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -26,8 +26,9 @@ import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
-import { api, ApiError, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
+import { api, ApiError, type PriceRequest, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
 import { corrigerUnArticle, retirerUneLigne } from "@/lib/corrections-liste";
+import type { QuantitatifDit } from "@/lib/discussion-chantier";
 import { unreadableMessage } from "@/lib/fr";
 import { useListPage } from "@/lib/list-page";
 import { useResource } from "@/lib/use-resource";
@@ -338,7 +339,11 @@ export function ProjectTakeoff({
         onReponses={(r) => void repondre(r)}
         onDire={dire}
         {...(quantitatif ? { quantitatifId: quantitatif.id, onMaj: update } : {})}
-        {...(quantitatif?.message_mobiiz ? { ouverture: { message: quantitatif.message_mobiiz, boutons: quantitatif.doute?.cerveau ? quantitatif.doute.boutons : [] } } : {})}
+        {...(quantitatif?.message_mobiiz
+          ? { ouverture: { message: quantitatif.message_mobiiz, boutons: quantitatif.doute?.cerveau ? quantitatif.doute.boutons : [] } }
+          : (quantitatif as QuantitatifDit | null)?.conflit
+            ? { ouverture: { message: (quantitatif as QuantitatifDit).conflit!.question, boutons: (quantitatif as QuantitatifDit).conflit!.boutons } }
+            : {})}
       />
     );
   }
@@ -474,25 +479,6 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {assistant && quantitatif ? (
-        <AssistantMobiiz
-          takeoff={takeoff}
-          projectId={projectId}
-          quantitatifId={quantitatif.id}
-          onUpdated={update}
-          onClose={() => setAssistant(false)}
-          onSend={send}
-          onConversation={
-            editable && !sent
-              ? () => {
-                  setAssistant(false);
-                  deverrouillerLaVoix();
-                  setConversation(true);
-                }
-              : undefined
-          }
-        />
-      ) : null}
       {conversation && editable && !sent && quantitatif ? (
         <ModeConversation
           attente="fin-dite"
@@ -523,7 +509,10 @@ export function ProjectTakeoff({
         auGroupe={lignesAuGroupe(groupe)}
         groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
         onMobiiz={
-          editable && !sent && quantitatif && !assistant
+          editable && sent && quantitatif && !assistant
+            ? // LA DISCUSSION RESTE APRÈS L'ENVOI (Greg, 24 décembre 2026) : elle rouvre le fil du chantier, à l'écrit.
+              () => setAssistant(true)
+            : editable && !sent && quantitatif && !assistant
             ? () => {
                 // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : Mobiiz ouvre la discussion à voix haute ; « Écrire plutôt » mène à la discussion écrite.
                 deverrouillerLaVoix();
@@ -645,6 +634,46 @@ export function ProjectTakeoff({
     if (reste.length && lots[0]) lots[0] = { ...lots[0], articles: [...lots[0].articles, ...reste] };
     return lots.filter((l) => l.articles.length > 0);
   })();
+  // LA DISCUSSION DU CHANTIER (Greg, 24 décembre 2026) : par-dessus la liste comme par-dessus le chantier après l'envoi.
+  // RÈGLE CHANGÉE : avant, l'assistant ne s'ouvrait que sur la liste, et plus du tout une fois la demande partie.
+  const dit = quantitatif as QuantitatifDit | null;
+  const envoyerLaMiseAJour = async (): Promise<string> => {
+    const negoces = dit?.version?.negoces ?? [];
+    if (negoces.length === 0) throw new ApiError("conflict", 409);
+    const id = encodeURIComponent(projectId);
+    if (draft) update(await api<Quantitatif>(`/v1/quantitatifs/${qid}/validation?ecran=1`, { method: "POST" }));
+    const reglages = await api<{ deliversEmail: boolean }>("/v1/price-requests/settings");
+    let demande = await api<PriceRequest>(`/v1/projects/${id}/price-requests`, { method: "POST", body: { supplierIds: negoces, message: null, dueDate: null }, idempotencyKey: `maj-${quantitatif!.id}-${dit?.version?.numero ?? 0}` });
+    if (reglages.deliversEmail) for (const r of demande.recipients) demande = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
+    setRequestsSignal((n) => n + 1);
+    reload();
+    const n = demande.recipients.length;
+    return `C'est parti : la version ${dit?.version?.numero ?? ""} est envoyée à ${n} négoce${n > 1 ? "s" : ""}.`.replace("  ", " ");
+  };
+  const discussionDuChantier =
+    assistant && quantitatif && editable ? (
+      <AssistantMobiiz
+        takeoff={takeoff}
+        projectId={projectId}
+        quantitatifId={quantitatif.id}
+        onUpdated={update}
+        onClose={() => setAssistant(false)}
+        onSend={send}
+        envoyee={sent}
+        version={dit?.version ?? null}
+        conflit={dit?.conflit ?? null}
+        {...(sent && dit?.version?.negoces?.length ? { onMiseAJour: envoyerLaMiseAJour } : {})}
+        onConversation={
+          !sent
+            ? () => {
+                setAssistant(false);
+                deverrouillerLaVoix();
+                setConversation(true);
+              }
+            : undefined
+        }
+      />
+    ) : null;
   const persoEtGroupe = quantitatif ? (
     <div className="flex flex-col gap-4">
       <DemandesPerso projectId={projectId} articles={aAcheter} lots={lotsEnvoi} canCreate archived={archived} dejaEnvoye={sent} principal={!listShown} bouton={false} />
@@ -652,6 +681,7 @@ export function ProjectTakeoff({
   ) : null;
   return (
     <>
+      {discussionDuChantier}
       {listShown ? (
         <section aria-label="Page des fournitures" className="flex flex-col gap-3">
           {sent || overview ? (
@@ -727,6 +757,18 @@ export function ProjectTakeoff({
               <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
             </button>
             {actionError && !listShown ? <ErrorNotice error={actionError} /> : null}
+            {/* LA DISCUSSION RESTE (Greg, 24 décembre 2026) : après l'envoi, un toucher rouvre le fil du chantier ; un ajout y
+                ouvre la version suivante. En contour : le jaune de l'écran reste à l'action du moment. */}
+            {sent && editable && quantitatif ? (
+              <button type="button" onClick={() => setAssistant(true)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left active:bg-ground">
+                <MessageCircle size={22} className="shrink-0 text-muted" aria-hidden="true" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-bold">Reprendre la discussion</span>
+                  <span className="text-[13px] text-muted">{dit?.version?.modifieeDepuisEnvoi ? `Version ${dit.version.numero} · modifiée depuis l'envoi` : "Ajouter ou changer quelque chose"}</span>
+                </span>
+                <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
+              </button>
+            ) : null}
           </section>
           {!archived && !listShown ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} /> : null}
           <div className={sent ? "order-first" : undefined}>

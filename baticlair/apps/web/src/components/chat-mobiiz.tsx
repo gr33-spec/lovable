@@ -71,7 +71,10 @@ export function EnTeteChat({
   libelleFermer = "Fermer l'assistant",
   titreEnTexte = false,
   apres,
+  pdfJusquAuGrandEcran = false,
 }: {
+  /** « Voir PDF » reste jusqu'à 1280 px (l'assistant de la liste : à l'ordinateur étroit, « Mon chantier » prend la colonne de droite). */
+  pdfJusquAuGrandEcran?: boolean;
   onFermer: () => void;
   onVoirPdf?: (() => void) | undefined;
   croix?: boolean;
@@ -99,7 +102,7 @@ export function EnTeteChat({
         <button
           type="button"
           onClick={onVoirPdf}
-          className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--chat-texte)] lg:hidden"
+          className={`pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--chat-texte)] ${pdfJusquAuGrandEcran ? "xl:hidden" : "lg:hidden"}`}
           style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: "var(--chat-voile)" }}
         >
           <Eye size={16} aria-hidden="true" className="text-[var(--chat-jaune-texte)]" />
