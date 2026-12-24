@@ -1,4 +1,5 @@
 import { estMoyenne } from "../referential/engine.js";
+import { ouvrageVagueDit } from "../referential/guidage.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
 import { Decimal } from "../shared/decimal.js";
@@ -21,7 +22,7 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, ouvrageNomme, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
@@ -1282,7 +1283,8 @@ function ecranDeLectureBrut(input: {
   const motDit = (l: LectureLigne) => {
     if (!l.dite || l.alaMain) return undefined;
     const k = cleDuMotInconnu(l.designation);
-    const brut = input.answers?.[k] ?? input.preferences?.params?.[k];
+    // Un ouvrage dit sans sa matière (« toit ») se demande à chaque chantier : jamais l'habitude de l'entreprise.
+    const brut = input.answers?.[k] ?? (ouvrageVagueDit(ref.trade, l.designation) ? undefined : input.preferences?.params?.[k]);
     const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
     return typeof v === "string" && v.trim() ? v.trim() : undefined;
   };
@@ -1291,6 +1293,13 @@ function ecranDeLectureBrut(input: {
     if (!v) return [l];
     if (v === "retirer") return [];
     if (v === "garder") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    // L'ouvrage choisi à la question du métier (« Ton toit, tu le refais en quoi ? ») est lu comme s'il avait été dit.
+    if (ouvrageVagueDit(ref.trade, l.designation)) {
+      // Comme une ligne dite : un ouvrage mesuré dit sans sa mesure prend son unité (le moteur demande alors la mesure).
+      const mesure = ouvrageNomme(ref, v)?.params.find((x) => x.fromLineQuantity && /^(?:m|m2)$/.test(x.unit));
+      const unite = l.unite ?? (mesure ? (mesure.unit === "m2" ? "m²" : "ml") : null);
+      return [{ ...l, designation: v, unite, fournitures: [{ nom: v, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    }
     return [{ ...l, designation: v, fournitures: [] }];
   });
   const lectureDite = lignesDites.length === input.lecture.lignes.length && lignesDites.every((l, i) => l === input.lecture.lignes[i]) ? input.lecture : { ...input.lecture, lignes: lignesDites };
@@ -2140,8 +2149,14 @@ function ecranDeLectureBrut(input: {
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
     // Ni une ligne déjà réglée : par la réponse de ce chantier, par celle de l'entreprise (mémoire), ou gardée telle quelle.
-    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && !input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)])
-    .map((l) => ({ key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] }));
+    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && (!input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)] || !!ouvrageVagueDit(ref.trade, l.ligne.designation)))
+    .map((l) => {
+      // L'OUVRAGE DIT SANS SA MATIÈRE (passe du 24 décembre 2026, L04 : « je dois refaire un toit ») : la question du métier
+      // et ses boutons (données du métier, `referential/guidage.ts`), jamais « « Toit » : c'est quoi ? ».
+      const vague = ouvrageVagueDit(ref.trade, l.ligne.designation);
+      if (vague) return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: vague.question, options: vague.choix.map((c) => ({ label: c.label, value: c.valeur })) };
+      return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] };
+    });
   doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
   const dites = new Set(oubliees.map((l) => l.id));
   const sansFourniture = lignes.filter((l) => !l.fourniture && !dites.has(l.id)).map((l) => ({ lineId: l.id, label: l.designation.trim(), measure: mesureDe(l) || null }));

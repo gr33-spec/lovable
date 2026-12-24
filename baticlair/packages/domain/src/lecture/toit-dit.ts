@@ -139,12 +139,14 @@ function surfaceDUnMorceau(ligne: string): string {
   // « …, toit de 17 m de long… » : le mot « toit » seul n'est pas un article, la surface va à l'ouvrage dit avant lui.
   const avant = /\p{L}{3,}.*[,]\s*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu.test(c.avant) ? c.avant.replace(/[\s,]*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu, "") : c.avant;
   // « 2 pans de 17 m par 6 m » : la surface d'un pan fois le nombre de pans.
-  const pans = /\b(\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
+  // « deux pans, longueur 8 m, largeur 6 m » (passe du 24 décembre 2026, L05 : « 2 pans 8 par 6 » remis au propre ainsi, puis
+  // UN pan compté, 2 158 ardoises au lieu de 4 164) : les pans dits juste avant les deux côtés valent aussi, avec ou sans « de ».
+  const pans = /\b(\d|un seul|un|deux|trois|quatre)\s+pans?\s*,?\s*(?:de\s+)?(?:(?:la\s+|de\s+)?long(?:ueur)?\s*)?$/iu.exec(c.avant)?.[1];
   const fois = pans ? (/^un seul$/i.test(pans) ? 1 : nombreEnUnMot(pans)) : 1;
   // « deux pans de 12 m par 6 m de rampant » (Greg, 22 décembre 2026) : les mots de la mesure ne restent jamais dans la ligne
   // (avant : « …, deux pans de, 144 m² de rampant », puis une ligne « Pans » et une ligne « Rampant » chez le négoce) ; le
   // nombre de pans et le rampant dit deviennent des données.
-  const sansPans = avant.replace(/[\s,]*\b(?:\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu, "");
+  const sansPans = avant.replace(/[\s,]*\b(?:\d|un seul|un|deux|trois|quatre)\s+pans?\s*,?\s*(?:de\s+)?(?:(?:la\s+|de\s+)?long(?:ueur)?\s*)?$/iu, "");
   const rampantDit = /^\s*(?:m(?:[eè]tres?)?\s+)?de\s+rampants?\b/iu.test(c.apres);
   const apres = c.apres.replace(/^\s*(?:de\s+rampants?|de\s+long(?:ueur)?|de\s+large(?:ur)?)\b/iu, "");
   // « 3 m de rampant par 5 m de largeur » : le rampant nommé, où qu'il soit.
