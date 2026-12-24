@@ -686,3 +686,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24 PASSE « SITES ARTISANS 2026 » (session kind-keller) : je prends `apps/web/src/components/page-entreprise/*`, `packages/domain/src/page-entreprise/*`, `apps/api/src/modules/page-entreprise/*`, la migration `20261224090000_page_design` et les parcours des sites (`e2e/site-*.spec.ts`, `ma-page`, `avant-apres`). Rien du quantitatif ni de la voix.
 - 2026-12-24 JE POUSSE (passe « sites artisans 2026 » : design à part du modèle, socle commun des dix modèles ; session kind-keller)
 - 2026-12-24 LIBRE (e7d7eb28 en ligne, site et API)
+- 2026-12-24T15:15:51Z · SaaS achat artisans · LIBRE (fin du paquet 5 en ligne avec 1c0e1b8d, vérification GitHub verte)
