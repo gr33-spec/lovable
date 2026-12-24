@@ -17,6 +17,7 @@ import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, direAVoixHaute, ModeConversation } from "@/components/mode-conversation";
+import { sessionVoixOuverte } from "@/lib/voix-realtime";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -357,7 +358,11 @@ export function ProjectTakeoff({
   // liste s'affiche, Mobiiz le dit une fois à voix haute, et « Parler avec Mobiiz » reprend la conversation.
   if (editable && quantitatif && typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1") {
     window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-    if (!sent) void direAVoixHaute("Voilà ta liste. Si tu veux changer quelque chose, touche Parler avec Mobiiz.");
+    // La conversation en direct (un panneau compact, la liste visible au-dessus) continue sur la liste ; la conversation
+    // d'avant (plein écran) ne s'y rouvre pas : une phrase dite, puis « Parler avec Mobiiz ».
+    if (!sent && sessionVoixOuverte()) {
+      if (!conversation) setConversation(true);
+    } else if (!sent) void direAVoixHaute("Voilà ta liste. Si tu veux changer quelque chose, touche Parler avec Mobiiz.");
   }
   // Toutes les actions passent par la porte : réponses, corrections, validation.
   const qid = encodeURIComponent(quantitatif!.id);
@@ -514,7 +519,7 @@ export function ProjectTakeoff({
       {conversation && editable && !sent && quantitatif ? (
         <ModeConversation
           attente="fin-dite"
-          ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi, ou touche la croix pour la voir."
+          ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi."
           onDire={async (texte) => (await dire(texte))?.texte ?? "C'est noté, ta liste est à jour. Autre chose ?"}
           onFermer={() => {
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);

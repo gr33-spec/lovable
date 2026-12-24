@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDictee } from "@/lib/dictee";
 import { getActiveCompanyId } from "@/lib/api";
 import { figerLaPage } from "@/lib/figer-page";
+import { ConversationEnDirect } from "@/components/conversation-en-direct";
+import { ouvrirSessionVoix, type SessionVoix } from "@/lib/voix-realtime";
 
 /**
  * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « une IA conversationnelle, quelque chose de vraiment joli, comme la boule
@@ -94,6 +96,8 @@ const aDire = (t: string) => t.replace(/[«»*_#]/g, "").replace(/\s+·\s+/g, ",
  * toucher qui ouvre la conversation (Safari refuse un son lancé plus tard par un nouveau lecteur).
  */
 let lecteur: HTMLAudioElement | null = null;
+/** Le lecteur débloqué au toucher : la voix de la conversation en direct y passe aussi. */
+export const lecteurDeVoix = () => lecteur;
 let voixServeurCoupee = false;
 const sonsDejaFaits = new Map<string, string>();
 
@@ -234,7 +238,7 @@ export const RELANCES_DU_MICRO = 3;
  * « C'est tout ? » : « oui » (« c'est tout », « vas-y »…) envoie tout ce qui a été dit ; « non » ou de nouveaux mots
  * continuent la description, rien n'est perdu ; « c'est tout » dit à la fin, ou « J'ai fini », envoie aussi.
  */
-export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attente = "silence", annonce }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite"; /** Ce que l'écran montre de neuf (une question arrivée du serveur, le calcul) : dit à voix haute dès que Mobiiz écoute sans que rien n'ait été dit. */ annonce?: { cle: string; texte: string } | null }) {
+function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, attente = "silence", annonce }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite"; /** Ce que l'écran montre de neuf (une question arrivée du serveur, le calcul) : dit à voix haute dès que Mobiiz écoute sans que rien n'ait été dit. */ annonce?: { cle: string; texte: string } | null }) {
   const [etat, setEtat] = useState<Etat>("parle");
   const [phrase, setPhrase] = useState(ouverture);
   const [entendu, setEntendu] = useState("");
@@ -632,6 +636,42 @@ export function LogoQuiTourne({ className = "" }: { className?: string }) {
         ))}
       </span>
       <span className="logo-3d-sol" />
+    </div>
+  );
+}
+
+
+type PropsConversation = { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null };
+
+/**
+ * LA CONVERSATION (Greg, 24 décembre 2026 : « comme une conversation avec ChatGPT ») : d'abord la conversation en direct
+ * (OpenAI Realtime, un seul micro pour toute la visite, interruption naturelle, un panneau compact qui laisse voir la
+ * liste) ; si elle ne s'ouvre pas (pas de clé, budget, pas de WebRTC, panne), la conversation d'avant, sans rien perdre.
+ */
+export function ModeConversation(props: PropsConversation) {
+  const [mode, setMode] = useState<"essai" | "direct" | "classique">("essai");
+  const [session, setSession] = useState<SessionVoix | null>(null);
+  useEffect(() => {
+    let fini = false;
+    // La conversation d'avant tout de suite si l'essai traîne (réseau lent) : jamais un écran vide plus de 6 s.
+    const t = window.setTimeout(() => !fini && setMode((m) => (m === "essai" ? "classique" : m)), 6000);
+    void ouvrirSessionVoix(lecteur).then((s) => {
+      if (fini) return;
+      window.clearTimeout(t);
+      setSession(s);
+      setMode((m) => (m === "essai" ? (s ? "direct" : "classique") : m));
+    });
+    return () => {
+      fini = true;
+      window.clearTimeout(t);
+    };
+  }, []);
+  if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} />;
+  if (mode === "classique") return <ModeConversationClassique {...props} />;
+  return (
+    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className="fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-3 rounded-t-[28px] bg-[#111111] px-5 py-6 text-white lg:inset-x-auto lg:right-4 lg:bottom-4 lg:rounded-[28px]">
+      <span className="orbe h-8 w-8 rounded-full" aria-hidden="true" />
+      <p className="text-[16px] font-semibold">Je me connecte…</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Post, Res, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { z } from "zod";
@@ -6,18 +6,42 @@ import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { TEXTE_MAX, VoixService } from "../application/voix.service.js";
+import { ConversationVoixService } from "../application/conversation-voix.js";
 
 const corps = z.object({ texte: z.string().trim().min(1).max(TEXTE_MAX) });
+const offre = z.object({ sdp: z.string().min(20).max(40_000).startsWith("v=") });
+const n = z.number().min(0).max(5_000_000).default(0);
+const usage = z.object({ audioEntree: n, audioEntreeCache: n, texteEntree: n, texteEntreeCache: n, audioSortie: n, texteSortie: n, secondesTranscrites: z.number().min(0).max(7200).default(0) });
 
 /** La voix naturelle de Mobiiz (`VoixService`) : un mp3, ou 204 quand l'écran doit reprendre la voix du téléphone. */
 @Controller("v1/voix")
 @UseGuards(TenantGuard)
 export class VoixController {
-  constructor(@Inject(VoixService) private readonly voix: VoixService) {}
+  constructor(
+    @Inject(VoixService) private readonly voix: VoixService,
+    @Inject(ConversationVoixService) private readonly conversation: ConversationVoixService,
+  ) {}
 
   @Get("etat")
   etat() {
-    return { allumee: this.voix.allumee };
+    return { allumee: this.voix.allumee, conversation: this.conversation.allumee };
+  }
+
+  /** La conversation à voix haute : l'offre WebRTC du téléphone, la réponse d'OpenAI (échangée par le serveur), ou la raison du refus. */
+  @Throttle({ default: HOURLY(30) })
+  @Post("conversation")
+  @HttpCode(200)
+  async ouvrir(@Tenant() tenant: TenantContext, @Body(new ZodPipe(offre)) b: z.infer<typeof offre>) {
+    const r = await this.conversation.ouvrir(tenant.companyId, b.sdp);
+    return "sdp" in r ? { sdp: r.sdp, modele: r.modele } : { raison: r.raison };
+  }
+
+  /** Ce que la conversation a consommé (déclaré à chaque réponse), compté dans les plafonds. */
+  @Throttle({ default: HOURLY(2000) })
+  @Post("conversation/usage")
+  @HttpCode(204)
+  async usage(@Tenant() tenant: TenantContext, @Body(new ZodPipe(usage)) u: z.infer<typeof usage>) {
+    await this.conversation.noter(tenant.companyId, tenant.userId ?? null, { audioEntree: u.audioEntree ?? 0, audioEntreeCache: u.audioEntreeCache ?? 0, texteEntree: u.texteEntree ?? 0, texteEntreeCache: u.texteEntreeCache ?? 0, audioSortie: u.audioSortie ?? 0, texteSortie: u.texteSortie ?? 0, secondesTranscrites: u.secondesTranscrites ?? 0 });
   }
 
   @Throttle({ default: HOURLY(300) })

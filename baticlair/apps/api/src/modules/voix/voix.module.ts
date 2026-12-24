@@ -4,11 +4,13 @@ import { PrismaService } from "../../platform/database/prisma.service.js";
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { CONFIG } from "../../platform/tokens.js";
 import { TenancyModule } from "../tenancy/index.js";
+import { DroitsService, RecentrageModule } from "../recentrage/index.js";
+import { CONVERSATION_GRATUIT_EUR_DEFAUT, ConversationVoixService, MODELE_CONVERSATION_DEFAUT, VOIX_CONVERSATION_DEFAUT } from "./application/conversation-voix.js";
 import { VoixController } from "./http/voix.controller.js";
 import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
 
 @Module({
-  imports: [TenancyModule],
+  imports: [TenancyModule, RecentrageModule],
   controllers: [VoixController],
   providers: [
     {
@@ -19,6 +21,19 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
         return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT });
       },
       inject: [PrismaService, CONFIG, VeilleBudgetIa],
+    },
+    {
+      provide: ConversationVoixService,
+      useFactory: (p: PrismaService, c: AppConfig, v: VeilleBudgetIa, d: DroitsService) => {
+        const nombre = (x: string | undefined, defaut: number) => (Number.isFinite(Number(x)) && x !== undefined && x !== "" ? Number(x) : defaut);
+        const cle = process.env.OPENAI_API_KEY?.trim();
+        return new ConversationVoixService(
+          p, v, Number(c.aiCost.usdToEur),
+          { ...(cle ? { cle } : {}), plafondEur: nombre(process.env.VOIX_PLAFOND_EUR, 10), gratuitEur: nombre(process.env.VOIX_GRATUIT_EUR, CONVERSATION_GRATUIT_EUR_DEFAUT), modele: process.env.VOIX_REALTIME_MODELE?.trim() || MODELE_CONVERSATION_DEFAUT, voix: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT },
+          (companyId) => d.etatPlafond(companyId),
+        );
+      },
+      inject: [PrismaService, CONFIG, VeilleBudgetIa, DroitsService],
     },
   ],
 })

@@ -709,3 +709,67 @@ test("Discuter : le réseau coupe pendant la création, la liste créée s'ouvre
   expect(new Set(cles).size).toBe(1);
   await expect(page.getByText("Rien n'est créé", { exact: false })).toHaveCount(0);
 });
+
+/**
+ * LA CONVERSATION EN DIRECT (Greg, 24 décembre 2026 : « un compagnon de travail, une seule conversation »). Un double du
+ * transport temps réel joue OpenAI : il « entend » une phrase et appelle l'outil `agir` ; Mobiiz passe par le chemin de la
+ * liste (fiche chantier, moteur), la liste change en direct DERRIÈRE un panneau compact, puis le résultat repart au modèle.
+ * Une phrase écrite dans la case suit le même fil. Rien n'est calculé par le modèle.
+ */
+test("Conversation en direct sur la liste : un panneau compact, « ajoute deux descentes en zinc » passe par le moteur, la liste suit, le résultat repart", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { envoyesVoix: Record<string, unknown>[]; recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown; microOuvert: boolean };
+    w.envoyesVoix = [];
+    w.microOuvert = true;
+    w.__transportVoix = () => ({
+      envoyer: (e: Record<string, unknown>) => w.envoyesVoix.push(e),
+      surEvenement: (f: (e: Record<string, unknown>) => void) => {
+        w.recevoirVoix = f;
+      },
+      micro: (o: boolean) => {
+        w.microOuvert = o;
+      },
+      fermer: () => undefined,
+    });
+  });
+  const { id, projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await expect(panneau).toBeVisible();
+  // Compact : la liste reste visible au-dessus du panneau.
+  await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
+  const boite = await panneau.boundingBox();
+  const vue = page.viewportSize()!;
+  if (vue.width < 1024) expect(boite!.height).toBeLessThanOrEqual(vue.height * 0.55);
+  // L'ouverture est dite par la voix du modèle (une consigne « Dis à l'artisan »), et l'écran est annoncé.
+  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toMatch(/\[Écran\].*Dis à l'artisan/s);
+  // Le modèle « entend » une phrase et appelle l'outil.
+  await page.evaluate(() => {
+    const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+    w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+    w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: "Ajoute-moi deux descentes en zinc de 3 mètres" });
+    w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: "appel-1", name: "agir", arguments: JSON.stringify({ texte: "Ajoute-moi deux descentes en zinc de 3 mètres" }) });
+  });
+  await expect(panneau.getByText("Ajoute-moi deux descentes en zinc de 3 mètres")).toBeVisible();
+  // Le résultat du moteur repart au modèle, puis une nouvelle réponse est demandée.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { envoyesVoix: { type: string; item?: { type?: string; call_id?: string; output?: string } }[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output")?.item?.output ?? ""), { timeout: 30_000 })
+    .not.toBe("");
+  const sortie = await page.evaluate(() => (window as unknown as { envoyesVoix: { item?: { type?: string; call_id?: string; output?: string } }[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output")!.item!);
+  expect(sortie.call_id).toBe("appel-1");
+  // La liste a changé (le moteur, pas le modèle) : une descente est là.
+  await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/descente|tube/i);
+  // Le texte écrit suit le même fil (une seule conversation).
+  await panneau.getByLabel("Écrire à Mobiiz").fill("finalement prévois six coudes");
+  await panneau.getByRole("button", { name: "Envoyer à Mobiiz" }).click();
+  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toContain("finalement prévois six coudes");
+  // Pause : le micro se coupe, sans fermer ; « Reprendre » le rend.
+  await panneau.getByRole("button", { name: "Mettre la conversation en pause" }).click();
+  expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(false);
+  await panneau.getByRole("button", { name: "Reprendre la conversation" }).click();
+  expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(true);
+  await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
+  await expect(panneau).toHaveCount(0);
+});
