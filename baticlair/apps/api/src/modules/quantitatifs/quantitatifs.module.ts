@@ -1,7 +1,6 @@
 import { AiUsageModule } from "../ai-usage/index.js";
 import { Module } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
-import { AssistantIaService } from "../interpretation/application/assistant-ia.service.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import { CatalogueModule } from "../catalogue/index.js";
 import { BillingModule, BillingService } from "../billing/index.js";
@@ -9,7 +8,7 @@ import { DocumentsModule, DocumentsService } from "../documents/index.js";
 import { ProjectsModule, ProjectsService } from "../projects/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
 import { TenancyModule } from "../tenancy/index.js";
-import { CerveauService, ComprehensionService, InterpretationModule } from "../interpretation/index.js";
+import { AssistantIaService, CerveauService, ComprehensionService, InterpretationModule } from "../interpretation/index.js";
 import { QuantitatifsService } from "./application/quantitatifs.service.js";
 import { InfosChantierController, ListeExistanteController, DocumentDansLaListeController, QuantitatifsController } from "./http/quantitatifs.controller.js";
 

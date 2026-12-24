@@ -204,3 +204,26 @@ Tout DTO du quantitatif porte :
 
 Tests : `apps/api/test/pieces-meme-fiche.test.ts`, `apps/api/test/versions-apres-envoi.test.ts`,
 `packages/domain/test/fusion-de-piece.test.ts`, `packages/domain/test/versions-de-liste.test.ts`.
+
+## 9. Précisions d'implémentation (lot A2, 24 décembre 2026)
+
+- `POST /v1/quantitatifs/:id/pieces` répond 200 ; `piece.type` est le type MIME (`application/pdf`, `image/jpeg`…),
+  comme `piece.type` des messages de la discussion. Refus : 400 sans fichier, 422 `unreadable_document` (ni image ni
+  PDF), 404 pour le quantitatif d'une autre entreprise. Le même PDF envoyé deux fois : « Ce devis est déjà dans ta
+  fiche : je n'ai rien changé. », rien de relu ni décompté.
+- `POST /v1/quantitatifs/:id/reponses` avec `{ question: "conflit", valeur: "<libellé du bouton>" }` : 400 si aucun
+  conflit n'attend ou si la valeur n'est pas un des boutons.
+- Un conflit resté sans réponse revient à la fin de la réponse de Mobiiz au tour suivant de `/dire` (`message` finit
+  par sa question, `boutons` = ses deux boutons, `conflit` présent dans le DTO).
+- UN CHANTIER = UN QUANTITATIF : `POST /v1/quantitatifs` (PDF, `documentId`, `dictee`) avec `projetId`, et
+  `POST /v1/projects/:id/liste`, sur un chantier qui a déjà un quantitatif avec sa discussion, répondent avec CE
+  quantitatif (même `id`) : la pièce y est fusionnée (réponse de `/pieces`), la dictée y est une phrase de plus
+  (réponse de `/dire`). Les lignes d'un partenaire (clé API) et les quantitatifs d'avant la discussion : inchangés.
+- Versions : aucune migration ; la version, la liste figée et la mise à jour vivent dans le contenu figé de la demande
+  (`price_request.packet` : `version`, `liste_figee`, `mise_a_jour`). `version.changements[].avant|apres` sont des
+  objets `{ quantite, unite }`.
+- LA RELANCE GUIDÉE (`/dire`) : quand une question du moteur attend et que l'artisan répond à côté ou « je sais pas »,
+  `message` = « J'ai déjà : … Il me manque juste ça : <question> … », puis « Plus simplement : … », et à la troisième
+  fois « Pas de souci, je laisse cette question de côté… » suivi de la question suivante ; `boutons` = les choix de la
+  question et « Je ne sais pas » (le renvoyer par `/dire` laisse la question aussitôt). Une question laissée n'est plus
+  reposée par la discussion. Test : `apps/api/test/relance-guidee.test.ts`.

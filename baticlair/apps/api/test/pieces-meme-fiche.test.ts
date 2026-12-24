@@ -118,9 +118,11 @@ describe("une pièce jointe rejoint la même fiche", () => {
   it("le même devis deux fois : rien n'est relu ni ajouté ; un devis de plus sur le chantier rejoint le même quantitatif", async () => {
     const agent = await artisan();
     const e = await chantier(agent);
-    const un = await joindre(agent, e.id, await devis(), "devis-client.pdf").expect(200);
+    // Le même fichier, octet pour octet (un PDF régénéré porte une autre date de création).
+    const fichier = await devis();
+    const un = await joindre(agent, e.id, fichier, "devis-client.pdf").expect(200);
     const lectures = await ctx!.prisma.aiAnalysis.count();
-    const deux = await joindre(agent, e.id, await devis(), "devis-client.pdf").expect(200);
+    const deux = await joindre(agent, e.id, fichier, "devis-client.pdf").expect(200);
     expect(deux.body.message).toMatch(/^Ce devis est déjà dans ta fiche : je n'ai rien changé\./);
     expect(deux.body.ajoutees).toEqual([]);
     expect(libelles(deux.body as Ecran)).toEqual(libelles(un.body as Ecran));

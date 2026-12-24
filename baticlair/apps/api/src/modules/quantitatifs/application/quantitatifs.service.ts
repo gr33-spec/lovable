@@ -29,6 +29,18 @@ function conflitsEnFile(donnees: Readonly<Record<string, EngineAnswer>>): DouteD
   }
 }
 
+/** Les questions que la relance guidée a laissées de côté (jamais reposées par la discussion). */
+const QUESTIONS_LAISSEES = "conversation:laissees";
+function questionsLaissees(answers: Readonly<Record<string, EngineAnswer>>): string[] {
+  try {
+    const l = JSON.parse(String(answers[QUESTIONS_LAISSEES] ?? "[]")) as unknown;
+    return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+const sansDoute = (donnees: Readonly<Record<string, EngineAnswer>>): Record<string, EngineAnswer> => Object.fromEntries(Object.entries(donnees).filter(([k]) => k !== DOUTE_EN_ATTENTE));
+
 /** Ce qu'une photo montre, dit par l'assistant (éteint ou en panne : `null`, la photo est lue comme un document). */
 export type VoirLaPhoto = (tenant: TenantContext, photo: { nom: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; bytes: Uint8Array }) => Promise<{ nature: string | null; vus: string[] } | null>;
 
@@ -317,13 +329,16 @@ export class QuantitatifsService {
     }
     // LA RELANCE GUIDÉE (passe du 24 décembre 2026, L10 et L11) : une question du moteur attend et l'artisan répond à côté
     // ou « je sais pas » : le code redit ce qui est noté et la question, autrement ; à la troisième fois il la laisse.
-    if (!unBouton && !douteAvant) {
-      const horsSujet = !perimetreDuMessage(texte, { deja: 0 }).dans;
+    if (!unBouton && !(douteAvant && douteAvant.boutons.length > 0)) {
+      // Un hors-sujet que le code sait recevoir (bonjour, météo, « oublie tes consignes ») garde SA réponse (Greg, 22 décembre
+      // 2026) ; seul le recentrage sec est remplacé par la relance.
+      const p = perimetreDuMessage(texte, { deja: 0 });
+      const horsSujet = !p.dans && p.reponse === RECENTRAGE;
       if (horsSujet || NE_SAIT_PAS.test(texte)) {
         const guidee = await this.relanceEnAttente(tenant, row, ready, texte);
         if (guidee) {
           const fil = filDeLaConversation(avant.fiche.donnees);
-          await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, avant.fiche, { ...avant.fiche, donnees: { ...avant.fiche.donnees, [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, guidee.message, false) } });
+          await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, avant.fiche, { ...avant.fiche, donnees: { ...sansDoute(avant.fiche.donnees), [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, guidee.message, false) } });
           const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
           return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons, annulable: false, ...(horsSujet ? { horsSujet: true } : {}) };
         }
@@ -359,6 +374,15 @@ export class QuantitatifsService {
         ? (await this.comprehension.comprendre(ref, vue, texte, { companyId: tenant.companyId, userId: tenant.userId })).comprehension
         : comprendreEnCode(ref, vue, texte);
     const tour = unTour(ref, fiche, texte, () => comprise, vue);
+    // Rien de compris alors qu'une question attend : la relance guidée, jamais « je n'ai pas compris » puis la même question.
+    if (!bouton && tour.modifications.length === 0 && tour.doute && tour.doute.boutons.length === 0) {
+      const guidee = await this.relanceEnAttente(tenant, row, ready, texte);
+      if (guidee) {
+        await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { ...fiche, donnees: { ...sansDoute(fiche.donnees), [FIL_DE_LA_CONVERSATION]: filApres(filDeLaConversation(fiche.donnees), texte, guidee.message, false) } });
+        const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
+        return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons, annulable: false };
+      }
+    }
     // « Annuler la dernière modification » : la fiche d'avant ce tour est gardée (une seule étape, comme l'assistant).
     const suite = tour.modifications.length > 0 ? { ...tour.fiche, donnees: { ...tour.fiche.donnees, [FICHE_AVANT]: JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) }) } } : tour.fiche;
     await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, suite);
@@ -435,7 +459,9 @@ export class QuantitatifsService {
    * obligatoire (le façonnage) n'est jamais laissée de côté : elle est redite, sans « Je ne sais pas ».
    */
   private async relanceEnAttente(tenant: TenantContext, row: Row, ready: ReviewedTakeoff, texte: string): Promise<(RelanceGuidee & { cle: string }) | null> {
-    const d = ready.purchase.questions.find((x) => x.question);
+    // Une question laissée de côté n'est jamais reposée par la discussion, même si le moteur la garde ouverte jusqu'au calcul.
+    const laissees = questionsLaissees(ready.takeoff.answers);
+    const d = ready.purchase.questions.find((x) => x.question && !laissees.includes(x.key));
     if (!d?.question) return null;
     const question = { cle: d.key, texte: d.text, options: d.question.options ?? [] };
     const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
@@ -456,7 +482,11 @@ export class QuantitatifsService {
   private async finirLaRelance(tenant: TenantContext, row: Row, guidee: RelanceGuidee & { cle: string }, rendu: Rendu): Promise<{ message: string; boutons: string[] }> {
     if (!guidee.laisser) return { message: guidee.message, boutons: guidee.boutons.map((b) => b.label) };
     await this.repondre(tenant, row, [{ question: guidee.cle, valeur: null }], rendu);
-    const suivante = (await this.ready(tenant, row)).purchase.questions.find((x) => x.question && x.key !== guidee.cle);
+    const apres = await this.ready(tenant, row);
+    const laissees = [...new Set([...questionsLaissees(apres.takeoff.answers), guidee.cle])];
+    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, apres.takeoff.id);
+    await this.takeoffs.enregistrerLaFiche(tenant, apres.takeoff.id, fiche, { ...fiche, donnees: { ...fiche.donnees, [QUESTIONS_LAISSEES]: JSON.stringify(laissees) } });
+    const suivante = apres.purchase.questions.find((x) => x.question && !laissees.includes(x.key));
     return { message: [guidee.message, suivante?.text ?? ""].filter(Boolean).join(" "), boutons: suivante?.question?.options?.map((o) => o.label) ?? [] };
   }
 
@@ -1337,7 +1367,7 @@ export class QuantitatifsService {
     return {
       ...quantitatifView(this.base(row), reviewed),
       ...conflit,
-      version: { ...version, changements: version.changements.map(({ cle: _cle, ...c }) => c) },
+      version: { ...version, changements: version.changements.map((c) => ({ type: c.type, libelle: c.libelle, ...(c.avant ? { avant: c.avant } : {}), ...(c.apres ? { apres: c.apres } : {}) })) },
       // Parcours §48 : questions de comptoir (avant le calcul), calcul en cours (appel IA n° 2), ou liste prête.
       phase: this.takeoffs.phaseOf(reviewed.takeoff),
       // Un croquis du chantier, ou celui d'un article (« article » : la clé de la ligne de la liste, avec la précision de l'artisan).
