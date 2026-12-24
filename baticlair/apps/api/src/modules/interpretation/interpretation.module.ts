@@ -148,6 +148,7 @@ export function budgetInterpretation(
           }),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
+          (userId) => meter.emailAConfirmer(userId),
         );
       },
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
@@ -172,6 +173,7 @@ export function budgetInterpretation(
           }),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
+          (userId) => meter.emailAConfirmer(userId),
         );
       },
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],

@@ -144,17 +144,19 @@ const jourEtMois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eu
  * ou un message libre (limite du compte, budget du jour, panne, crédit vide), Mobiiz le dit AVANT de traiter, en une phrase,
  * et propose la saisie à la main ; il ne fait jamais semblant de comprendre avec le code seul.
  */
-export type CauseIaIndisponible = "compte" | "budget" | "panne";
+export type CauseIaIndisponible = "compte" | "email" | "budget" | "panne";
 export const SAISIE_A_LA_MAIN = "Ta liste commencée est gardée : complète-la à la main.";
 export function phraseIaIndisponible(cause: CauseIaIndisponible): string {
   const pourquoi = {
     compte: "Tu as utilisé toutes tes analyses IA du mois.",
+    // Greg, 24 décembre 2026 : un compte neuf dont l'e-mail n'est pas confirmé lisait « toutes tes analyses du mois ».
+    email: "Confirme d'abord ton adresse e-mail : le lien est dans ta boîte de réception.",
     budget: "L'IA de Mobiiz est en pause jusqu'à minuit.",
     panne: "L'IA de Mobiiz ne répond pas pour l'instant.",
   }[cause];
   return `${pourquoi} ${SAISIE_A_LA_MAIN}`;
 }
-export const estCauseIaIndisponible = (x: unknown): x is CauseIaIndisponible => x === "compte" || x === "budget" || x === "panne";
+export const estCauseIaIndisponible = (x: unknown): x is CauseIaIndisponible => x === "compte" || x === "email" || x === "budget" || x === "panne";
 
 /** LE PLAFOND VISIBLE (Greg, 13 décembre 2026, comme chez Claude) : la barre du quantitatif n'apparaît qu'à partir de 80 %. */
 export const SEUIL_BARRE_ANALYSES = 80;

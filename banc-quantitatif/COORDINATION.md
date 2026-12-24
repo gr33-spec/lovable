@@ -673,3 +673,5 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24 JE POUSSE (conversation à voix haute qui enchaîne, suggestions à la voix)
 - 2026-12-24 LIBRE
 - 2026-12-24 JE POUSSE (conversation en direct, OpenAI Realtime)
+- 2026-12-24 LIBRE pour la voix (01839411 en ligne) : la conversation en direct est en pause telle quelle. Fichiers voix, plus touchés pendant la passe : `modules/voix/*`, `lib/voix-realtime.ts`, `conversation-en-direct.tsx`, `mode-conversation.tsx`, `journey.tsx`, `nouveau-quantitatif.tsx`.
+- 2026-12-24 PASSE « PARFAIT AVANT LANCEMENT » (session admiring-thompson) : je prends `packages/domain/src/{lecture,lexique,fiche-chantier,referential,trust}`, `packages/domain/src/ia/prompts`, `apps/api/src/modules/{quantitatifs,takeoff,interpretation}`, les bancs `apps/api/test/{faux-couvreur,recette-lancement,passe-lancement}` et `scripts/{banc-vraie-ia,couvreur-api}.mjs`.
