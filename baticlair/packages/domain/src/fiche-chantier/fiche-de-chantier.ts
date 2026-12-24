@@ -1,4 +1,4 @@
-import { nombresDits } from "../lecture/nombres-dits.js";
+import { nombrePourLeMoteur as num, nombresDits } from "../lecture/nombres-dits.js";
 import { reprisesDites } from "../lecture/reprises-dites.js";
 import { baseOf, type Referential, type ParamDef, type WorkItemType } from "../referential/model.js";
 import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
@@ -9,7 +9,7 @@ import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUG
 import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
-import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
+import { ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
@@ -106,7 +106,6 @@ export interface DonneeDeFiche {
 }
 
 const n = (t: string) => normalizeText(t);
-const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
 export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChantier {

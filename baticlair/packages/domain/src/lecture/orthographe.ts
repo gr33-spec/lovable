@@ -3,6 +3,7 @@ import { baseDuMetier } from "../referential/base/index.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import type { Referential } from "../referential/model.js";
 import type { LectureDevis } from "./lecture.js";
+import { sansAccent } from "./sans-accent.js";
 
 /**
  * LES FAUTES D'ORTHOGRAPHE DES ARTISANS (Greg, 22 novembre 2026) : « Les vrais devis contiennent beaucoup de fautes. Avant
@@ -17,8 +18,6 @@ import type { LectureDevis } from "./lecture.js";
  * et devient un doute (une question). Un mot avec un chiffre, un sigle en capitales (HP, PVC, HPV) ou un symbole ne bouge
  * jamais.
  */
-
-const sansAccent = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** La clé de son d'un mot (français simplifié) : deux écritures qui se prononcent pareil ont la même clé. */
 export function cleDeSon(mot: string): string {
@@ -78,7 +77,7 @@ export function vocabulaireDuMetier(ref: Referential): VocabulaireDuMetier {
   // remplacés par un mot du catalogue au même son (« croupe » devenait « coupe »).
   // Seulement les mots que la fiche ne connaît pas encore : « arêtier » y est déjà, et ses formes en plus (« arêtière »)
   // changeraient ses doutes (l'arêtier ou l'arêtière ?).
-  const sansAcc = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const sansAcc = (t: string) => sansAccent(t).toLowerCase();
   const dejaLa = new Set(textes.join(" ").split(/[^\p{L}]+/u).map(sansAcc));
   if (ref.trade === "roofing") for (const m of VOCABULAIRE_COUVREUR) if (!dejaLa.has(sansAcc(m.mot))) textes.push(m.mot, ...m.formes.filter((f) => /[àâäéèêëîïôöùûüç-]/i.test(f) || !m.formes.some((g) => g !== f && sansAcc(g) === sansAcc(f))));
   const connus = new Map<string, string>();

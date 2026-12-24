@@ -358,7 +358,6 @@ function interpreterLesOuvertes(questions: readonly QuestionNumerotee[], texte: 
   if (lignes.length === questions.length) return questions.map((q, i) => interpreterUne(q, lignes[i]));
   // PAR L'ORDRE ET PAR LE SENS (Greg, 16 novembre 2026 : « J'achète tout fait, 0,65, 1, chevron, ou je pli, bord de mer »).
   const morceaux = texte.split(/\n|;|,(?!\d)|\bet\b/).map((l) => l.trim()).filter(Boolean);
-  const compris = (rs: readonly ReponseInterpretee[]) => rs.filter((r) => r.statut === "compris").length;
   // Autant de morceaux que de questions : chacun répond à la sienne, dans l'ordre.
   // Une réponse ÉCRITE (teinte, modèle) n'est prise par l'ordre que si elle est brève : une phrase entière (« et les tuiles
   // rouge vieilli ») est laissée à la relecture du serveur, qui n'en garde que les mots utiles, ou reposée.

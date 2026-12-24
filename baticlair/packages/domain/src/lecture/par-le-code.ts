@@ -39,11 +39,6 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: laQuantiteDiteEstFinale(ref, lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))) });
 }
 
-/**
- * LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026 : « 3 boîtes de crochets » donnait aussi 700 crochets calculés).
- * Tous métiers : un article donné avec sa quantité sur une ligne (« Crochets · 3 boîtes ») remplace le même article cité sans
- * quantité ailleurs (« ardoises posées au crochet ») : rien n'est calculé en plus, la quantité dite part telle quelle.
- */
 /** Après le lexique (qui range « noue », « rive » sur leur ouvrage) : des feuilles dites restent des feuilles, telles quelles. */
 export function lesFeuillesDites(ref: Referential, lecture: LectureDevis): LectureDevis {
   return { ...lecture, lignes: lesFeuillesDitesSurLesLignes(ref, lecture.lignes) };
@@ -80,6 +75,11 @@ function lesFeuillesDitesSurLesLignes(ref: Referential, lignes: readonly Lecture
   });
 }
 
+/**
+ * LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026 : « 3 boîtes de crochets » donnait aussi 700 crochets calculés).
+ * Tous métiers : un article donné avec sa quantité sur une ligne (« Crochets · 3 boîtes ») remplace le même article cité sans
+ * quantité ailleurs (« ardoises posées au crochet ») : rien n'est calculé en plus, la quantité dite part telle quelle.
+ */
 function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   lignes = lesFeuillesDitesSurLesLignes(ref, lignes);
   const cle = (f: LectureLigne["fournitures"][number]) => (f.ouvrage && f.emplacement ? `${baseOuvrage(f.ouvrage)}/${f.emplacement}` : null);
@@ -119,6 +119,9 @@ function lesCrochetsDesArdoisesDites(ref: Referential, dictee: boolean, lignes: 
   });
 }
 
+/** Une unité de longueur (« ml », « m », « mètres linéaires »), jamais une surface (`motsDeLaFiche` retire le « ² » de « m² »). */
+const enMetres = (u: string | null | undefined): boolean => !/[²2]/.test(u ?? "") && /^(?:ml|m|metres? lineaires?)$/.test(motsDeLaFiche(u ?? ""));
+
 /**
  * UNE LIGNE EN MÈTRES N'EST JAMAIS LA SURFACE D'UNE COUVERTURE (Greg, 13 décembre 2026, recette R07 « Faîtage ardoise
  * fibres-ciment, 9 ml » rangé sur les ardoises, R16 « Bardelis ardoise en rive, 8 ml » sorti deux fois sans quantité).
@@ -126,7 +129,6 @@ function lesCrochetsDesArdoisesDites(ref: Referential, dictee: boolean, lignes: 
  * tuiles) n'est pas cette couverture : elle part telle qu'écrite, sur sa propre ligne, une seule fois, avec sa longueur.
  */
 function lesLignesEnMetresSurUneSurface(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
-  const enMetres = (u: string | null | undefined) => !/[²2]/.test(u ?? "") && /^(?:ml|m|metres? lineaires?)$/.test(motsDeLaFiche(u ?? ""));
   return lignes.map((l) => {
     if (!l.quantite || !enMetres(l.unite) || l.role === "hors_quantitatif" || l.role === "pose") return l;
     const surSurface = l.fournitures.some((f) => {
@@ -168,13 +170,6 @@ function sansTeinteDArdoiseNaturelle(lecture: LectureDevis): LectureDevis {
 }
 
 /**
- * UNE BANDE DE ZINC ÉCRITE EN MÈTRES EST UNE BANDE ZINC (Greg, 13 décembre 2026, recette R05 : « Rive zinc 12 ml » et « Bande
- * d'égout zinc 10 ml », rangées par la lecture sur la couverture à joint debout, partaient « à chiffrer » : du métal au mètre
- * sans dimension). Une rive, un égout ou une bande de zinc (ou de cuivre) écrite avec sa longueur et rangée sur un autre ouvrage
- * que les bandes zinc repart sans ouvrage : le code la range en bandes zinc, pièce par pièce (feuilles si l'artisan plie,
- * longueurs de 2 m sinon ; développé 33 cm par défaut, ⓘ).
- */
-/**
  * LA FAÎTIÈRE ET LES RIVES D'UN TOIT EN BAC ACIER (passe du 24 décembre 2026, T11 : « Faîtière, 20 m » partait en 60 faîtières de
  * tuile) : sur un chantier dont la seule couverture est le bac acier, la faîtière et les rives mesurées sans autre matière sont
  * celles du bac, en longueurs de 2 m.
@@ -194,11 +189,17 @@ function lesPiecesDuBac(ref: Referential, lignes: readonly LectureLigne[]): Lect
   });
 }
 
+/**
+ * UNE BANDE DE ZINC ÉCRITE EN MÈTRES EST UNE BANDE ZINC (Greg, 13 décembre 2026, recette R05 : « Rive zinc 12 ml » et « Bande
+ * d'égout zinc 10 ml », rangées par la lecture sur la couverture à joint debout, partaient « à chiffrer » : du métal au mètre
+ * sans dimension). Une rive, un égout ou une bande de zinc (ou de cuivre) écrite avec sa longueur et rangée sur un autre ouvrage
+ * que les bandes zinc repart sans ouvrage : le code la range en bandes zinc, pièce par pièce (feuilles si l'artisan plie,
+ * longueurs de 2 m sinon ; développé 33 cm par défaut, ⓘ).
+ */
 function lesBandesZincEnMetres(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const bandes = ref.workItems.find((w) => w.id === "bandes-zinc");
   const faitage = ref.workItems.find((w) => w.id === "faitage-zinc");
   if (!bandes) return [...lignes];
-  const enMetres = (u: string | null | undefined) => !/[²2]/.test(u ?? "") && /^(?:ml|m|metres? lineaires?)$/.test(motsDeLaFiche(u ?? ""));
   return lignes.map((l) => {
     if (l.role === "hors_quantitatif" || l.role === "pose" || !l.quantite || !enMetres(l.unite)) return l;
     const t = motsDeLaFiche(l.designation);
@@ -225,7 +226,6 @@ function lesBandesZincEnMetres(ref: Referential, lignes: readonly LectureLigne[]
 function lesRangsDEgout(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const rang = ref.workItems.find((w) => w.id === "rang-egout-ardoises");
   if (!rang) return [...lignes];
-  const enMetres = (u: string | null | undefined) => !/[²2]/.test(u ?? "") && /^(?:ml|m|metres? lineaires?)$/.test(motsDeLaFiche(u ?? ""));
   const format = (t: string) => /\b(\d{2})\s*[x×*]\s*(\d{2})\b/.exec(t)?.[0];
   const formatDuDevis = lignes
     .filter((l) => !/\b(?:fibre|fibro)\b/.test(motsDeLaFiche(l.designation)))
@@ -280,6 +280,9 @@ function leForfaitDUnArticleCalcule(ref: Referential, lignes: readonly LectureLi
   });
 }
 
+/** Une couverture (elle se mesure en surface) : ses crochets passent devant ceux d'un accessoire (la gouttière). */
+const estUnToit = (w: WorkItemType) => w.section === "principal" && w.params.some((p) => p.key === "surface");
+
 /**
  * UN ARTICLE ÉCRIT SEUL VA À L'OUVRAGE DU DEVIS QUI LE PORTE (recette de lancement, Greg, 12 décembre 2026, R25 :
  * « Naissances Ø100, 3 U » rendue sans fourniture par la lecture, partie « à chiffrer » à côté de la gouttière zinc).
@@ -287,9 +290,6 @@ function leForfaitDUnArticleCalcule(ref: Referential, lignes: readonly LectureLi
  * ouvrage déjà au devis, devient cet article, avec sa quantité écrite (§49.2) et ce que la ligne écrit (Ø). Plusieurs
  * ouvrages possibles : rien (jamais deviner).
  */
-/** Une couverture (elle se mesure en surface) : ses crochets passent devant ceux d'un accessoire (la gouttière). */
-const estUnToit = (w: WorkItemType) => w.section === "principal" && w.params.some((p) => p.key === "surface");
-
 function lesArticlesDesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const auDevis = new Set(lignes.flatMap((l) => l.fournitures.map((f) => (f.ouvrage ? baseOuvrage(f.ouvrage) : null)).filter((x): x is string => !!x)));
   if (auDevis.size === 0) return [...lignes];
@@ -762,9 +762,9 @@ function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[
   });
 }
 
-/** Les mots, sans accent ni pluriel (« Chéneaux » = « cheneau », « bacs » = « bac »), pour chercher un mot de la fiche. */
 /** Une donnée qui est une quantité (une longueur, une surface, un nombre) : l'app ne la demande jamais à l'artisan. */
 export const QUANTITE_DEMANDEE = /^(?:longueur|surface|nombre|nb|quantite|metrage|lineaire)(?:_|$)/;
+/** Les mots, sans accent ni pluriel (« Chéneaux » = « cheneau », « bacs » = « bac »), pour chercher un mot de la fiche. */
 export function motsDeLaFiche(raw: string): string {
   return normalizeText(raw)
     .replace(/[^a-z0-9.,/ ]/g, " ")

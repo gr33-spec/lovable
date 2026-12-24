@@ -1,4 +1,5 @@
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
+import { nombreEcrit, nombreEnUnMot, nombreLu } from "./nombres-dits.js";
 
 /**
  * LE TOIT DIT COMME À UN COLLÈGUE (Greg, 23 décembre 2026, à la voix : « le rampant fait 10 mètres de long et la longueur du
@@ -18,9 +19,6 @@ const N = String.raw`(\d+(?:[.,]\d+)?)`;
 const M = String.raw`\s*(?:m(?:[eè]tres?)?|ml)(?![\p{L}\d²])`;
 const LIEN = String.raw`(?:\s+(?:qui\s+)?(?:fait|font|mesure|mesurent|est|sont|de|d'environ|environ|à|a|:|=|égal(?:e)?\s+à))*\s*`;
 
-const lu = (s: string) => Number(s.replace(",", "."));
-const fr = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
-
 const RAMPANT = [
   new RegExp(String.raw`\b(?:le\s+|les\s+|un\s+)?rampants?(?:\s+du\s+(?:toit|pan|chantier))?${LIEN}${N}${M}(?:\s+de\s+long(?:ueur)?)?`, "iu"),
   new RegExp(String.raw`\b${N}${M}\s+de\s+rampants?\b`, "iu"),
@@ -31,7 +29,6 @@ const LONGUEUR = [
 ];
 
 const PANS = /\b(un|une|1|deux|2|trois|3|quatre|4)\s+pans?\b/iu;
-const NB: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4 };
 
 const POSITION = String.raw`(?:en\s+haut|en\s+bas|au\s+(?:dessus|sommet)|à\s+droite|a\s+droite|à\s+gauche|a\s+gauche|de\s+chaque\s+c[ôo]t[ée]|des\s+deux\s+c[ôo]t[ée]s|d['’]un\s+(?:seul\s+)?c[ôo]t[ée]|sur\s+le\s+c[ôo]t[ée]|côté\s+\p{L}+)`;
 const AMORCE = String.raw`(?:(?:et\s+)?(?:alors\s+)?(?:j['’]ai|il\s+y\s+a|y\s+a|on\s+a|avec|là)\s+)?`;
@@ -47,7 +44,7 @@ const BORDS: Bord[] = [
 function trouver(texte: string, motifs: RegExp[]): { valeur: number; dit: string; brut: string } | null {
   for (const r of motifs) {
     const m = r.exec(texte);
-    if (m) return { valeur: lu(m[1]!), dit: m[1]!, brut: m[0] };
+    if (m) return { valeur: nombreLu(m[1]!), dit: m[1]!, brut: m[0] };
   }
   return null;
 }
@@ -65,7 +62,7 @@ export function toitDitCommeAUnCollegue(texte: string): string {
   // Une surface déjà dite, ou un toit à croupes, arêtiers ou noues (pas un rectangle) : rien ne change.
   if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/iu.test(texte) || /\b(croupes?|ar[êe]tiers?|noues?)\b/iu.test(texte)) return texte;
   const p = PANS.exec(texte);
-  const pans = p ? NB[p[1]!.toLowerCase()] ?? Number(p[1]) : 1;
+  const pans = p ? nombreEnUnMot(p[1]!) : 1;
   if (pans > 2) return texte;
   // Le rampant et la longueur retirés : les petits mots qui restent seuls entre deux signes (« Paimpol. et . ») partent.
   const nettoyer = (t: string) => t
@@ -90,9 +87,9 @@ export function toitDitCommeAUnCollegue(texte: string): string {
     const matiere = vus.map((v) => v.groups?.matiere?.trim()).find(Boolean);
     const libelle = `${b.cle === "rive" && fois > 1 ? "rives" : b.libelle}${matiere ? ` ${matiere}` : ""}`;
     // La première mention devient la ligne mesurée, à sa place ; les suivantes (« à droite … et à gauche … ») sont retirées.
-    vus.forEach((v, i) => { reste = reste.replace(v[0], i === 0 ? `\n${fr(longueurBord)} m de ${libelle}\n` : " "); });
+    vus.forEach((v, i) => { reste = reste.replace(v[0], i === 0 ? `\n${nombreEcrit(longueurBord)} m de ${libelle}\n` : " "); });
   }
-  const surface = `${fr(longueur.valeur * rampant.valeur * pans)} m²${p ? "" : ", 1 pan"}, rampant ${rampant.dit} m`;
+  const surface = `${nombreEcrit(longueur.valeur * rampant.valeur * pans)} m²${p ? "" : ", 1 pan"}, rampant ${rampant.dit} m`;
   const morceaux = reste.split(/(?<=[.;](?=\s+\p{Lu}))|(?<=\n)|(?=\n)/u);
   const i = morceaux.findIndex((m) => COUVERTURE.test(m) && !/^\s*[\d,]+ m de (?:faîtage|rives?|gouttière)/u.test(m));
   // La surface se pose juste après les mots de la couverture (avant sa première virgule), jamais derrière un autre article.
@@ -133,9 +130,8 @@ function surfaceDUnMorceau(ligne: string): string {
   // « …, toit de 17 m de long… » : le mot « toit » seul n'est pas un article, la surface va à l'ouvrage dit avant lui.
   const avant = /\p{L}{3,}.*[,]\s*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu.test(c.avant) ? c.avant.replace(/[\s,]*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu, "") : c.avant;
   // « 2 pans de 17 m par 6 m » : la surface d'un pan fois le nombre de pans.
-  const MOTS: Record<string, number> = { un: 1, "un seul": 1, deux: 2, trois: 3, quatre: 4 };
   const pans = /\b(\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
-  const fois = pans ? (MOTS[pans.toLowerCase()] ?? Number(pans)) : 1;
+  const fois = pans ? (/^un seul$/i.test(pans) ? 1 : nombreEnUnMot(pans)) : 1;
   // « deux pans de 12 m par 6 m de rampant » (Greg, 22 décembre 2026) : les mots de la mesure ne restent jamais dans la ligne
   // (avant : « …, deux pans de, 144 m² de rampant », puis une ligne « Pans » et une ligne « Rampant » chez le négoce) ; le
   // nombre de pans et le rampant dit deviennent des données.
