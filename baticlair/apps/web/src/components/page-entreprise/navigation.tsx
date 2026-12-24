@@ -310,10 +310,10 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
         aria-label={aa ? `${r.titre} : voir l'avant / après${r.photos.length ? ` et ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}` : ""}` : `${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
         {aa ? (
           <span className="pe-chantier-cadre" style={{ "--aa-x": `${aa.cadrageApres.x}%`, "--aa-y": `${aa.cadrageApres.y}%`, "--aa-zoom": String(aa.cadrageApres.zoom) } as React.CSSProperties}>
-            <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
+            <Photo photo={premiere} alt="" sizes="(min-width: 1000px) 34vw, (min-width: 700px) 50vw, 80vw" />
           </span>
         ) : (
-          <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
+          <Photo photo={premiere} alt="" sizes="(min-width: 1000px) 34vw, (min-width: 700px) 50vw, 80vw" />
         )}
         {r.exemple ? <span className="pe-chantier-exemple">Exemple</span> : null}
         {aa ? (
@@ -371,6 +371,36 @@ export function VedetteAvantApres({ realisation: r, nom }: { realisation: Realis
 }
 
 /**
+ * LA VEDETTE SANS AVANT / APRÈS (passe 2026) : le premier chantier en grand, sa photo d'un côté, son titre, ses détails et
+ * son descriptif de l'autre ; la photo et le bouton ouvrent la visionneuse, comme une carte.
+ */
+export function VedetteChantier({ realisation: r, nom }: { realisation: RealisationPublique; nom: string }) {
+  const { ouvert, fermer, ouvrir } = useVisionneuse();
+  const carte = useRef<HTMLButtonElement>(null);
+  const premiere = r.photos[0];
+  if (!premiere) return null;
+  const details = ligneDetailsRealisation(r);
+  const libelle = `${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`;
+  return (
+    <figure className="pe-vedette" data-chantier={r.id}>
+      <button type="button" ref={carte} className="pe-vedette-photo" onClick={() => ouvrir(carte.current)} aria-label={libelle}>
+        <Photo photo={premiere} alt="" sizes="(min-width: 900px) 64vw, 100vw" />
+        {r.exemple ? <span className="pe-chantier-exemple">Exemple</span> : null}
+      </button>
+      <figcaption className="pe-aa-vedette-texte">
+        <h3>{r.titre}</h3>
+        {details ? <p className="pe-aa-vedette-details">{details}</p> : null}
+        {r.descriptif ? <p className="pe-aa-vedette-descriptif">{r.descriptif}</p> : null}
+        <button type="button" className="pe-aa-vedette-photos" onClick={() => ouvrir(carte.current)}>
+          <Images size={17} aria-hidden="true" /> {r.exemple ? "Voir l’exemple" : r.photos.length > 1 ? `Voir les ${r.photos.length} photos du chantier` : "Voir la photo du chantier"}
+        </button>
+      </figcaption>
+      {ouvert && typeof document !== "undefined" ? <Visionneuse realisation={r} nom={nom} hote={ouvert.hote} depart={ouvert.depart} fermer={fermer} /> : null}
+    </figure>
+  );
+}
+
+/**
  * Un lien touché dans l'aperçu de « Mon site » (Greg, 8 décembre 2026 : l'aperçu marche comme le site) : une rubrique
  * (« #contact »…) est gérée par le site lui-même (`SuiviDefilement`) ; un appel, un e-mail, un lien vers un autre site
  * marchent comme en ligne ; une page de Mobiiz (mentions légales, confidentialité) s'ouvre dans un nouvel onglet, pour ne
@@ -408,16 +438,25 @@ function styleDe(texte: string | undefined): React.CSSProperties | undefined {
  * carrousel dans les 10 modèles : 1 à la fois sur téléphone, 2 sur tablette, 3 sur ordinateur (`vitrines-agence.css`).
  */
 export const CHANTIERS_VISIBLES = 4;
-export function ListeChantiers({ realisations, nom, titre }: { realisations: RealisationPublique[]; nom: string; titre: React.ReactNode }) {
+/** Passe 2026 : la galerie montre six chantiers d'abord (deux rangées de trois sur ordinateur). */
+export const CHANTIERS_VISIBLES_2026 = 6;
+export function ListeChantiers({ realisations, nom, titre, vedettePhoto = false }: { realisations: RealisationPublique[]; nom: string; titre: React.ReactNode; /** Passe 2026 : sans avant / après, le premier chantier est en vedette (dès qu'il y en a quatre). */ vedettePhoto?: boolean }) {
   const [tout, setTout] = useState(false);
   const [vu, setVu] = useState(0);
   // Le premier avant / après en vedette (un seul) ; les autres chantiers dans le carrousel (10 décembre 2026).
-  const { vedette, carrousel } = vedetteEtCarrousel(realisations);
+  const partage = vedetteEtCarrousel(realisations);
+  const vedette = partage.vedette;
+  // PASSE 2026 (« un chantier en vedette, les autres en galerie ») : sans avant / après, le premier chantier qui a une photo
+  // prend la vedette, en grand avec son texte, dès qu'il y a au moins quatre chantiers (il en reste alors trois en
+  // galerie, une rangée entière sur ordinateur) ; avec moins, ils restent tous en cartes.
+  const premier = vedettePhoto && !vedette && partage.carrousel.length >= 4 ? (partage.carrousel.find((r) => r.photos.length > 0) ?? null) : null;
+  const carrousel = premier ? partage.carrousel.filter((r) => r !== premier) : partage.carrousel;
+  const visibles = vedettePhoto ? CHANTIERS_VISIBLES_2026 : CHANTIERS_VISIBLES;
   // Combien de chantiers tiennent à l'écran (1 téléphone, 2 tablette, 3 ordinateur) : un point par position du carrousel.
   const [parVue, setParVue] = useState(1);
   const liste = useRef<HTMLUListElement>(null);
-  const montres = tout ? carrousel : carrousel.slice(0, CHANTIERS_VISIBLES);
-  const reste = carrousel.length - CHANTIERS_VISIBLES;
+  const montres = tout ? carrousel : carrousel.slice(0, visibles);
+  const reste = carrousel.length - visibles;
   // Sur téléphone, les chantiers défilent au doigt (carrousel) : des points disent où l'on est, et se touchent.
   const suivre = () => {
     const l = liste.current;
@@ -498,7 +537,7 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
           </button>
         ) : null}
       </div>
-      {vedette ? <VedetteAvantApres realisation={vedette} nom={nom} /> : null}
+      {vedette ? <VedetteAvantApres realisation={vedette} nom={nom} /> : premier ? <VedetteChantier realisation={premier} nom={nom} /> : null}
       <ul className="pe-chantiers" ref={liste} onScroll={suivre}>
         {montres.map((r, i) => (
           <li key={r.id} data-actif={i === vu ? "" : undefined}>

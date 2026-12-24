@@ -95,6 +95,8 @@ interface Reglages {
   couvertureId: string | null;
   /** Le modèle d'avant le dernier changement (« Revenir au modèle précédent »). */
   modelePrecedent?: string | null;
+  /** Le design du site (passe 2026) : vide = le design d'origine, « 2026 » = le nouveau. Change seulement au toucher de l'artisan. */
+  design?: string | null;
 }
 interface PhotoGalerie {
   id: string;
@@ -987,6 +989,7 @@ export function EditeurMaPage() {
       couleur: r.couleur,
       couleurBoutons: r.couleurBoutons,
       modele: r.modele ?? null,
+      design: r.design ?? null,
       photoDefaut: defaut ? photoPubliqueDefaut(defaut) : null,
       creditPhoto: !data.contenu.couverture && defaut ? defaut.credit : null,
       prestations: r.prestations.filter((x) => x.titre.trim()),
@@ -1371,9 +1374,30 @@ export function EditeurMaPage() {
         <p className="text-[14px] text-muted">« Demander un devis » : le message du client t&apos;arrive par e-mail et dans « Messages et réponses ». Ton e-mail n&apos;est jamais montré.</p>
       </Bloc>
   );
+  // LE DESIGN 2026 (Greg, 24 décembre 2026) : un site déjà créé garde son design tant que l'artisan n'a pas touché ce bouton.
+  // Comme le reste, le changement va au brouillon : rien ne change en ligne avant « Publier », et on revient en arrière d'un toucher.
+  const design2026 = r.design === "2026";
+  const blocDesign = (
+    <section data-testid="design-site" aria-label="Design du site" className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border border-line bg-surface p-4">
+      <h3 className="text-[17px] font-extrabold">{design2026 ? "Design 2026 choisi" : "Nouveau : le design 2026"}</h3>
+      <p className="text-[14px] text-muted">
+        {design2026
+          ? "Grande mise en page sur ordinateur, galerie et typographies refaites. Tes textes et tes photos sont les mêmes."
+          : "Une mise en page plus soignée, qui prend toute la largeur sur ordinateur. Tes textes et tes photos ne changent pas, et rien ne change en ligne avant « Publier »."}
+      </p>
+      {design2026 ? (
+        <Button variant="secondary" onClick={() => changer("design", null)}>
+          <Undo2 size={18} aria-hidden="true" /> Revenir au design d&apos;origine
+        </Button>
+      ) : (
+        <Button onClick={() => changer("design", "2026")}>Passer au design 2026</Button>
+      )}
+    </section>
+  );
   const panneaux: Record<Onglet, React.ReactNode> = {
     modeles: (
       <>
+        {blocDesign}
         {/* Les modèles de site (Greg, 27 novembre 2026) : même contenu, autre habillage, un toucher. Le site à côté change
             aussitôt ; rien n'est en ligne avant « Publier ». */}
         <Bloc titre="Modèle du site" aide="Ton contenu reste le même : seul l'habillage change. Rien ne change en ligne avant « Publier ».">
@@ -1573,6 +1597,7 @@ export function EditeurMaPage() {
     ),
     publier: (
       <>
+        {blocDesign}
         <Bloc titre="Mettre en ligne">
           <div id="visibilite" data-testid="visibilite" className="grid grid-cols-[minmax(0,1fr)] gap-3">
             {exemples.length ? (

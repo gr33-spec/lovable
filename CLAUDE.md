@@ -1677,3 +1677,17 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Une analyse refusée faute d'e-mail confirmé le dit (« Confirme d'abord ton adresse e-mail »), avant : « limite atteinte ».
 - État de la passe, à relire après chaque résumé automatique : `baticlair/docs/passe-quantitatif-etat.md`.
 - Prompt `dictee_au_propre` v10. Fiche couverture `roofing-2026.12.24-114`. Tests : domaine `passe-lancement-24-decembre`.
+
+## Décisions du 24 décembre 2026 : passe « sites artisans 2026 »
+
+- Demande de Greg : des sites d'artisans « dignes de 2026 », zéro maintenance, sans rien casser ; aucun site déjà créé ne change d'aspect sans l'accord de l'artisan.
+- RÈGLE CHANGÉE : avant, un modèle était à la fois un contenu ET un habillage, chacun avec sa mise en page → le DESIGN est une donnée à part du modèle (colonne additive `page_entreprise.design`, migration `20261224090000_page_design`, `designDe`, `DESIGN_2026`, domaine `page-entreprise/themes.ts`). Vide = le design d'origine, rien ne bouge ; « 2026 » = le nouveau. Il se publie avec le reste (`CHAMPS_PUBLIES`) : un site en ligne garde son design tant que l'artisan n'a pas choisi ET publié.
+- RÈGLE CHANGÉE : les NOUVELLES pages naissent en design 2026 (`DESIGN_DES_NOUVELLES_PAGES`). Un site déjà créé y passe par « Passer au design 2026 » (Mon site › Modèles et Mon site › Publier), brouillon seulement jusqu'à « Publier » ; « Revenir au design d'origine » le défait, sans rien perdre.
+- Design 2026 : UN socle commun pour les dix modèles (`site-2026.tsx`, `site-2026.css`, tout sous `.pe26`, classes `s-…`) ; un modèle n'est plus qu'une direction artistique (polices, surfaces, rayons, composition de l'accueil). Mêmes rubriques, mêmes données, mêmes repères pour l'éditeur et les tests. Mise en page de grand écran jusqu'à 1680 px (accueil en deux parties ou plein écran, prestations avec titre collant, galerie en trois colonnes, bloc « Zone d'intervention et garanties », contact en deux colonnes). Téléphone : carrousel et barre « Appeler » inchangés.
+- Polices : Archivo et Fraunces ajoutées (`next/font`, servies par Mobiiz, aucun appel à Google chez le visiteur), à côté de Manrope, Inter, Cormorant et DM Sans.
+- Mouvement : une séquence à l'ouverture, puis des apparitions pilotées par le défilement (CSS seul, `animation-timeline: view()`), rien sous « réduire les animations », rien dans l'aperçu de l'éditeur.
+- Réalisations : sans avant / après, le premier chantier avec photo est en vedette dès qu'il y a quatre chantiers (`VedetteChantier`) ; six chantiers visibles avant « Voir plus » (avant : quatre) ; sur ordinateur la galerie est entière, sans défilement.
+- NOUVEAU, « communes d'intervention » : les communes que l'artisan a écrites sur ses propres chantiers (`communesDesChantiers`, huit au plus, jamais celles des exemples), sous sa zone. Aucun service externe, aucun champ en plus.
+- Confiance : zone, communes, assurances et labels (seulement ce que l'artisan a saisi, avec « Certifications et assurances déclarées par l'entreprise. »), horaires, dans un seul bloc. Toujours ni avis ni note.
+- Proposition à trancher par Greg (rien n'est retiré) : garder six modèles (Horizon, Héritage, Original, Impact, Ancrage, Matière) et retirer Ligne, Trame, Relief et Perspective, trop proches des autres.
+- Tests : domaine `design-2026`, API « DESIGN 2026 » (`page-entreprise.test.ts`), parcours des sites (`site-fonctionnel`, `site-modeles`, `avant-apres`, `ma-page`, `mon-site-6-corrections`).

@@ -191,6 +191,8 @@ export interface ContenuPage {
   couleurBoutons: string | null;
   /** Le modèle de site choisi (`MODELES_SITE`), sinon null : le premier. Un habillage, jamais le contenu. */
   modele?: string | null;
+  /** Le design (`designDe`) : « 2026 » pour la passe 2026, absent ou null pour le design d'origine. Un habillage. */
+  design?: string | null;
   logo: string | null;
   couverture: PhotoPublique | null;
   /**
@@ -205,6 +207,23 @@ export interface ContenuPage {
   photoEquipe: PhotoPublique | null;
   /** Missions ouvertes ET une disponibilité publiée ; sinon null. */
   majLe: string;
+}
+
+/**
+ * LES COMMUNES OÙ L'ARTISAN A TRAVAILLÉ (passe 2026) : celles qu'il a lui-même écrites sur ses chantiers, sans doublon, dans
+ * l'ordre de ses chantiers, huit au plus. Rien n'est deviné ni calculé (aucune carte, aucun service extérieur) ; un chantier
+ * d'exemple n'en donne aucune.
+ */
+export const COMMUNES_AFFICHEES_MAX = 8;
+export function communesDesChantiers(realisations: readonly Pick<RealisationPublique, "commune" | "exemple">[]): string[] {
+  const vues = new Map<string, string>();
+  for (const r of realisations) {
+    const v = r.exemple ? "" : (r.commune ?? "").trim().replace(/\s+/g, " ");
+    if (!v) continue;
+    const cle = v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s'’-]+/g, " ");
+    if (!vues.has(cle)) vues.set(cle, villeLisible(v));
+  }
+  return [...vues.values()].slice(0, COMMUNES_AFFICHEES_MAX);
 }
 
 /** La ville de la zone (« Lannion, Perros-Guirec et le Trégor » → « Lannion »). */
@@ -476,6 +495,8 @@ export const CHAMPS_PUBLIES = [
   "reseaux",
   // La zone en choix simples (7 décembre 2026) : absente d'un instantané plus ancien (l'ancien texte vaut alors).
   "zoneMode", "zoneVille", "zoneCodePostal", "zoneRayonKm", "zoneDepartements",
+  // Le design (passe 2026, 24 décembre 2026) : absent d'un instantané plus ancien (le design d'origine reste en ligne).
+  "design",
 ] as const;
 export type ChampPublie = (typeof CHAMPS_PUBLIES)[number];
 
