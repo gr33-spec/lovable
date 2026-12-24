@@ -1,0 +1,236 @@
+import type { Attente, ChampDeFiche, FichePacks, ListeDePacks, OuvrageDePack, OuvrageDit, PackMetier } from "./modele.js";
+import { calculerLaListe, champsManquants, champsUtiles, nomDeLOuvrage, ouvrageDuPack } from "./moteur.js";
+import { type Remplissage, type RemplissageValide, choixDit, convertir, horsBornes, uniteDite, validerLeRemplissage } from "./remplir.js";
+import { auPropre, avecUnite, sansAccent } from "./texte.js";
+
+export interface QuestionDePack {
+  texte: string;
+  boutons: string[];
+}
+
+export interface TourDePack {
+  fiche: FichePacks;
+  /** Ce que Mobiiz répond : ce qu'il a noté (une ligne), puis UNE question, ou « ta liste est prête ». Écrit par le code. */
+  reponse: string;
+  question: QuestionDePack | null;
+  liste: ListeDePacks;
+  /** Ce que le garde-fou a refusé de croire (journal du banc). */
+  refus: string[];
+}
+
+export const JE_NE_SAIS_PAS = "Je ne sais pas";
+const NE_SAIT_PAS = /^(?:je (?:ne )?sais pas|j en sais rien|aucune idee|sais pas|je sais plus|pas sur|aucune|\?+)$/;
+const OUI = /^(?:oui|ouais|yes|ok|c est (?:bien )?ca|exact|je garde|oui je garde|tout a fait|affirmatif)(?:[ ,.!].*)?$/;
+const NON = /^(?:non|nan|pas du tout|non je corrige|je corrige|erreur)(?:[ ,.!].*)?$/;
+
+/**
+ * LA RÉPONSE DIRECTE, SANS IA : l'artisan touche un bouton ou répond d'un mot à la question posée. Le code suffit, et
+ * l'IA n'est pas appelée. Rend null quand la phrase dit autre chose (elle part alors au remplissage).
+ */
+export function reponseDirecte(packs: readonly PackMetier[], fiche: FichePacks, message: string): Remplissage | null {
+  const a = fiche.attente;
+  if (!a) return null;
+  const propre = auPropre(packs, message);
+  if (a.genre === "travaux") {
+    const candidats = packs.filter((p) => !a.pack || p.id === a.pack);
+    for (const p of candidats) {
+      const o = p.ouvrages.find((x) => sansAccent(x.libelle) === propre);
+      if (o) return { ouvrages: [{ n: null, pack: p.id, ouvrage: o.id, donnees: [] }] };
+    }
+    return null;
+  }
+  const o = fiche.ouvrages.find((x) => x.n === a.n);
+  const def = o && ouvrageDuPack(packs, o.pack, o.ouvrage);
+  const champ = def?.champs.find((c) => c.cle === a.cle);
+  if (!o || !def || !champ) return null;
+  const base = { n: o.n, pack: o.pack, ouvrage: o.ouvrage };
+  if (a.genre === "confirmer") {
+    if (OUI.test(propre)) return { ouvrages: [{ ...base, donnees: [{ cle: `confirme:${a.cle}`, valeurs: ["oui"] }] }] };
+    if (NON.test(propre)) return { ouvrages: [{ ...base, donnees: [{ cle: `confirme:${a.cle}`, valeurs: ["non"] }] }] };
+    return null;
+  }
+  if (NE_SAIT_PAS.test(propre)) return { ouvrages: [], neSaitPas: [{ n: o.n, cle: a.cle }] };
+  if (champ.type === "choix") {
+    const v = choixDit(champ, propre);
+    // Une phrase longue peut dire autre chose en plus : elle part au remplissage.
+    return v !== null && propre.split(" ").length <= 6 ? { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [v] }] }] } : null;
+  }
+  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a )?(\d+(?:[.,]\d+)?)\s*([a-z0-9²³ ]*?)$/.exec(propre);
+  if (!m) return null;
+  const unite = m[2] ? uniteDite(m[2].trim()) : null;
+  if (m[2] && !unite && !/^(?:pieces?|unites?|u)$/.test(m[2].trim())) return null;
+  const v = convertir(Number(m[1]!.replace(",", ".")), unite, champ.unite);
+  if (v === null) return null;
+  return { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [String(v)] }] }] };
+}
+
+/**
+ * UN TOUR DE CONVERSATION. Le remplissage (de l'IA ou du code) est revalidé, posé sur la fiche, puis le CODE choisit la
+ * suite : une contradiction à trancher, une valeur étonnante à confirmer, la prochaine donnée qui manque, ou la liste.
+ * Une seule question à la fois. Ce qui est dit ne se redemande jamais.
+ */
+export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks, message: string, remplissage: Remplissage, document?: string | null): TourDePack {
+  const fiche: FichePacks = structuredClone(avant);
+  const notes: string[] = [];
+  const confirmations = remplissage.ouvrages.flatMap((o) => o.donnees.filter((d) => d.cle.startsWith("confirme:")).map((d) => ({ n: o.n ?? 0, cle: d.cle.slice(9), oui: d.valeurs[0] === "oui" })));
+  const sansConfirmation: Remplissage = { ...remplissage, ouvrages: remplissage.ouvrages.map((o) => ({ ...o, donnees: o.donnees.filter((d) => !d.cle.startsWith("confirme:")) })) };
+  const valide = validerLeRemplissage(packs, fiche, document ? `${message}\n${document}` : message, sansConfirmation);
+  const contradictions: Attente[] = [];
+
+  for (const c of confirmations) {
+    const o = fiche.ouvrages.find((x) => x.n === c.n);
+    if (!o) continue;
+    if (c.oui) {
+      if (!o.confirmes.includes(c.cle)) o.confirmes.push(c.cle);
+      notes.push("Je garde.");
+    } else {
+      delete o.donnees[c.cle];
+    }
+  }
+
+  for (const n of valide.retirer) {
+    const o = fiche.ouvrages.find((x) => x.n === n);
+    const def = o && ouvrageDuPack(packs, o.pack, o.ouvrage);
+    fiche.ouvrages = fiche.ouvrages.filter((x) => x.n !== n);
+    if (def && o) notes.push(`J'enlève : ${nomDeLOuvrage(def, o).toLowerCase()}.`);
+  }
+
+  for (const v of valide.ouvrages) {
+    const def = ouvrageDuPack(packs, v.pack, v.ouvrage)!;
+    let o = v.n === null ? undefined : fiche.ouvrages.find((x) => x.n === v.n);
+    const nouveau = !o;
+    if (!o) {
+      // Un ouvrage sans rien de dit et déjà noté n'est pas ajouté deux fois.
+      const jumeau = fiche.ouvrages.find((x) => x.pack === v.pack && x.ouvrage === v.ouvrage && (x.nom ?? null) === v.nom);
+      if (jumeau && Object.keys(v.donnees).length === 0 && v.contradictions.length === 0) continue;
+      o = { n: fiche.suivant, pack: v.pack, ouvrage: v.ouvrage, ...(v.nom ? { nom: v.nom } : {}), donnees: {}, inconnus: [], confirmes: [] };
+      fiche.suivant += 1;
+      fiche.ouvrages.push(o);
+    } else if (v.nom && !o.nom) o.nom = v.nom;
+    const dits: string[] = [];
+    for (const [cle, valeur] of Object.entries(v.donnees)) {
+      const champ = def.champs.find((c) => c.cle === cle)!;
+      const ancien = o.donnees[cle];
+      if (ancien === valeur) continue;
+      o.donnees[cle] = valeur;
+      o.inconnus = o.inconnus.filter((x) => x !== cle);
+      o.confirmes = o.confirmes.filter((x) => x !== cle);
+      dits.push(ancien === undefined ? valeurLisible(champ, valeur) : `${champ.libelle.toLowerCase()} ${valeurLisible(champ, ancien)} → ${valeurLisible(champ, valeur)}`);
+    }
+    for (const c of v.contradictions) contradictions.push({ genre: "contradiction", n: o.n, cle: c.cle, valeurs: c.valeurs });
+    const nom = nomDeLOuvrage(def, o).toLowerCase();
+    if (nouveau) notes.push(`Noté : ${nom}${dits.length ? ` (${dits.join(", ")})` : ""}.`);
+    else if (dits.length) notes.push(`${dits.some((d) => d.includes("→")) ? "Je corrige" : "Noté"} pour ${nom} : ${dits.join(", ")}.`);
+  }
+
+  for (const x of valide.neSaitPas) {
+    const o = fiche.ouvrages.find((y) => y.n === x.n);
+    if (o && o.donnees[x.cle] === undefined && !o.inconnus.includes(x.cle)) {
+      o.inconnus.push(x.cle);
+      notes.push(`Pas de souci, je laisse ça ${"à préciser avec ton négoce"}.`);
+    }
+  }
+
+  for (const l of valide.lignes) {
+    fiche.lignes.push({ n: fiche.suivant, mots: l.mots, quantite: l.quantite, unite: l.unite });
+    fiche.suivant += 1;
+    notes.push(`Noté tel que tu le dis : ${l.mots}${l.quantite === null ? "" : ` (${l.quantite}${l.unite ? ` ${l.unite}` : ""})`}.`);
+  }
+
+  // Les champs devenus sans objet (le diamètre quand il n'y a plus de descente) ne restent pas en mémoire.
+  for (const o of fiche.ouvrages) {
+    const def = ouvrageDuPack(packs, o.pack, o.ouvrage);
+    if (!def) continue;
+    const utiles = new Set(champsUtiles(def, o.donnees).map((c) => c.cle));
+    o.inconnus = o.inconnus.filter((c) => utiles.has(c));
+  }
+
+  fiche.attente = prochaineAttente(packs, fiche, contradictions, avant.attente, valide);
+  const liste = calculerLaListe(packs, fiche);
+  const question = fiche.attente ? questionDe(packs, fiche, fiche.attente) : null;
+  const rienCompris = notes.length === 0 && confirmations.length === 0;
+  const tete = rienCompris ? (avant.attente && question ? "Je n'ai pas saisi." : "") : notes.join(" ");
+  const fin = question ? question.texte : fiche.ouvrages.length + fiche.lignes.length > 0 ? phraseDeFin(liste) : "";
+  return { fiche, reponse: [tete, fin].filter(Boolean).join(" "), question, liste, refus: valide.refus };
+}
+
+function phraseDeFin(liste: ListeDePacks): string {
+  const n = liste.lignes.length;
+  const aPreciser = liste.lignes.filter((l) => l.quantite === null).length;
+  return `Ta liste est prête : ${n} ligne${n > 1 ? "s" : ""}${aPreciser ? `, dont ${aPreciser} à préciser avec ton négoce` : ""}. Tu peux encore ajouter ou corriger.`;
+}
+
+function prochaineAttente(packs: readonly PackMetier[], fiche: FichePacks, contradictions: Attente[], avant: Attente | null, valide: RemplissageValide): Attente | null {
+  if (contradictions[0]) return contradictions[0];
+  // Une contradiction posée et pas encore tranchée reste posée.
+  if (avant?.genre === "contradiction") {
+    const o = fiche.ouvrages.find((x) => x.n === avant.n);
+    if (o && o.donnees[avant.cle] === undefined && !o.inconnus.includes(avant.cle)) return avant;
+  }
+  for (const o of fiche.ouvrages) {
+    const def = ouvrageDuPack(packs, o.pack, o.ouvrage);
+    if (!def) continue;
+    for (const c of champsUtiles(def, o.donnees)) {
+      const v = o.donnees[c.cle];
+      if (c.type === "nombre" && typeof v === "number" && horsBornes(c, v) && !o.confirmes.includes(c.cle)) return { genre: "confirmer", n: o.n, cle: c.cle, valeur: v };
+    }
+  }
+  for (const o of fiche.ouvrages) {
+    const def = ouvrageDuPack(packs, o.pack, o.ouvrage);
+    const manque = def ? champsManquants(def, o)[0] : undefined;
+    if (manque) return { genre: "champ", n: o.n, cle: manque.cle };
+  }
+  if (fiche.ouvrages.length === 0 && fiche.lignes.length === 0) {
+    const seul = packs.length === 1 ? packs[0]!.id : avant?.genre === "travaux" ? avant.pack : null;
+    return { genre: "travaux", pack: seul };
+  }
+  void valide;
+  return null;
+}
+
+/** Le texte et les boutons d'une question. Les boutons d'un choix sont ses libellés ; « Je ne sais pas » est toujours là. */
+export function questionDe(packs: readonly PackMetier[], fiche: FichePacks, a: Attente): QuestionDePack {
+  if (a.genre === "travaux") {
+    const pack = a.pack ? packs.find((p) => p.id === a.pack) : undefined;
+    if (pack) return { texte: pack.accueil, boutons: pack.ouvrages.map((o) => o.libelle) };
+    return { texte: "Dis-moi ce que tu as à faire sur ce chantier, avec tes mots : je te pose ensuite les questions une par une.", boutons: [] };
+  }
+  const o = fiche.ouvrages.find((x) => x.n === a.n)!;
+  const def = ouvrageDuPack(packs, o.pack, o.ouvrage)!;
+  const champ = def.champs.find((c) => c.cle === a.cle)!;
+  const plusieurs = fiche.ouvrages.filter((x) => x.pack === o.pack && x.ouvrage === o.ouvrage).length > 1 || fiche.ouvrages.length > 1;
+  const pour = plusieurs ? `${nomDeLOuvrage(def, o)} : ` : "";
+  if (a.genre === "contradiction") {
+    return { texte: `${pour}tu m'as dit ${a.valeurs.map((v) => valeurLisible(champ, v)).join(" et ")} pour ${champ.libelle.toLowerCase()}. Je garde lequel ?`, boutons: a.valeurs.map((v) => valeurLisible(champ, v)) };
+  }
+  if (a.genre === "confirmer") {
+    return { texte: `${pour}${champ.libelle} : ${valeurLisible(champ, a.valeur)}, c'est inhabituel. Tu confirmes ?`, boutons: ["Oui, je garde", "Non, je corrige"] };
+  }
+  return { texte: `${pour}${champ.question}`, boutons: [...(champ.type === "choix" ? (champ.choix ?? []).map((c) => c.libelle) : []), JE_NE_SAIS_PAS] };
+}
+
+function valeurLisible(champ: ChampDeFiche, v: number | string): string {
+  if (typeof v === "number") return avecUnite(v, champ.unite);
+  return (champ.choix ?? []).find((c) => c.valeur === v)?.libelle.toLowerCase() ?? v;
+}
+
+/** La réponse à une contradiction : le bouton touché (« 12 m ») ou la valeur redite. */
+export function trancher(packs: readonly PackMetier[], fiche: FichePacks, message: string): Remplissage | null {
+  const a = fiche.attente;
+  if (a?.genre !== "contradiction") return null;
+  const o = fiche.ouvrages.find((x) => x.n === a.n);
+  const def = o && ouvrageDuPack(packs, o.pack, o.ouvrage);
+  const champ = def?.champs.find((c) => c.cle === a.cle);
+  if (!o || !champ) return null;
+  const propre = auPropre(packs, message);
+  const choisie = a.valeurs.find((v) => sansAccent(valeurLisible(champ, v)) === propre || (typeof v === "number" && new RegExp(`(?<![\\d.,])${String(v).replace(".", "[.,]")}(?![\\d.,])`).test(propre)) || (typeof v === "string" && choixDit({ ...champ, choix: (champ.choix ?? []).filter((c) => c.valeur === v) }, propre) === v));
+  if (choisie === undefined) return null;
+  return { ouvrages: [{ n: o.n, pack: o.pack, ouvrage: o.ouvrage, donnees: [{ cle: a.cle, valeurs: [String(choisie)] }] }] };
+}
+
+/** Ce que le code sait lire seul avant d'appeler l'IA : un bouton, un mot, un nombre en réponse à la question posée. */
+export function lireSansIa(packs: readonly PackMetier[], fiche: FichePacks, message: string): Remplissage | null {
+  return trancher(packs, fiche, message) ?? reponseDirecte(packs, fiche, message);
+}
+
+export type { OuvrageDePack, OuvrageDit };
