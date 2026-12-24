@@ -78,16 +78,28 @@ export function cleDeRejeu(fiche: FichePacks, message: string, document: string 
 }
 
 /** Les réponses enregistrées de la vraie IA, rejouées sans rien dépenser. Une réponse absente : le code lit seul. */
-export function rejeu(enregistrements: Record<string, RemplissageIa>): Remplisseur {
+export interface Enregistrement {
+  /** Le modèle et la consigne qui ont répondu. */
+  modele: string;
+  prompt: string;
+  appels: Record<string, RemplissageIa>;
+  /** Le texte recopié par l'IA de chaque document du cas (par rang de tour). */
+  documents: Record<string, string>;
+}
+
+export function rejeu(enregistrement: Enregistrement | null): Remplisseur {
   return (fiche, message, document) => {
-    const e = enregistrements[cleDeRejeu(fiche, message, document)];
+    const e = enregistrement?.appels[cleDeRejeu(fiche, message, document)];
     return e ? remplissageDeLIa(e) : null;
   };
 }
 
 const TOURS_MAX = 60;
 
-export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur): Promise<NoteDeBanc> {
+/** La lecture d'un document (photo, PDF) : rend le texte recopié par l'IA, ou null pour garder le texte du cas. */
+export type LecteurDeDocument = (texte: string, rang: number) => Promise<string | null> | string | null;
+
+export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur, lire?: LecteurDeDocument): Promise<NoteDeBanc> {
   let fiche = ficheVide();
   let tour: TourDePack = { fiche, reponse: "", question: null, liste: calculerLaListe(PACKS, fiche), refus: [] };
   const fil: PasDeBanc[] = [];
@@ -160,8 +172,9 @@ export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur): Promise<
     if (gardeFou >= TOURS_MAX) boucle = true;
   };
 
-  for (const t of cas.tours) {
-    await envoyer(t.dit, t.document ?? null);
+  for (const [i, t] of cas.tours.entries()) {
+    const document = t.document ? ((await lire?.(t.document, i)) ?? t.document) : null;
+    await envoyer(t.dit, document);
     await repondre();
   }
 

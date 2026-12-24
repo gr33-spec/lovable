@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { PACKS, type RemplissageIa } from "../../../src/packs/index.js";
-import { type CasDeBanc, type NoteDeBanc, fautesDuCas, filLisible, jouerLeCas, rejeu } from "./banc.js";
+import { PACKS } from "../../../src/packs/index.js";
+import { type CasDeBanc, type Enregistrement, type NoteDeBanc, fautesDuCas, filLisible, jouerLeCas, rejeu } from "./banc.js";
 
 /**
  * LE BANC DES PACKS MÉTIER, REJOUÉ SANS RIEN DÉPENSER. Chaque cas de `cas/<métier>/*.json` est joué avec les réponses de
@@ -28,9 +28,9 @@ function lesCas(): CasDeBanc[] {
   return cas.filter((c) => !filtre || c.id.startsWith(filtre) || c.metiers.includes(filtre) || (filtre === "multi" && c.metiers.length > 1));
 }
 
-function enregistrements(id: string): Record<string, RemplissageIa> {
+function enregistrement(id: string): Enregistrement | null {
   const f = join(ici, "rejeu", `${id}.json`);
-  return !sansIa && existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, RemplissageIa>) : {};
+  return !sansIa && existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Enregistrement) : null;
 }
 
 const notes: NoteDeBanc[] = [];
@@ -48,9 +48,9 @@ describe("banc des packs métier", () => {
 
   for (const c of cas) {
     it(`${c.id} · ${c.persona} · ${c.titre}`, async () => {
-      const e = enregistrements(c.id);
-      if (Object.keys(e).length > 0) rejoues.add(c.id);
-      const n = await jouerLeCas(c, rejeu(e));
+      const e = enregistrement(c.id);
+      if (e) rejoues.add(c.id);
+      const n = await jouerLeCas(c, rejeu(e), (_texte, rang) => e?.documents[String(rang)] ?? null);
       notes.push(n);
       if (process.env.BANC_FIL) console.log(`\n===== ${c.id} (justesse ${n.justesse}, guidage ${n.guidage}) =====\n${filLisible(n)}\n--- liste ---\n${n.liste.lignes.map((l) => `${l.designation} · ${l.quantite === null ? "à préciser" : l.texte}`).join("\n")}\n--- fautes ---\n${n.fautes.join("\n") || "aucune"}`);
       const justesse = n.fautes.filter((f) => !f.startsWith("guidage"));
