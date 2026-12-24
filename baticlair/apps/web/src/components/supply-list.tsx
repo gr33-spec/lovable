@@ -987,7 +987,7 @@ function Row({
   const dot = sentTo ? DOT.supplier : vague ? { ok: false, label: "à préciser" } : DOT[row.status];
   const parsed = item?.quantity ? parseQuantity(item.quantity) : null;
   const removable = editable && (row.itemKey !== undefined || row.lineIds.length > 0);
-  const postes = !sentTo && item?.kind === "computed" ? (item.postes ?? []) : [];
+  const postes = !sentTo ? (item?.postes ?? []) : [];
   const origine = item ? origineDeLaLigne(item) : null;
   const modifiee = item?.verification?.etat === "modifie" || (item?.postes?.some((x) => x.modifie) ?? false);
   const origineAffichee = item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? origine : null;

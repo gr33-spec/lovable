@@ -116,16 +116,35 @@ test("trois choix (Déposer mon devis, Photo ou voix, Je saisis ma liste), le fi
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
   await expect(page.locator("main")).toBeVisible();
   expect(await masquesEnBas(page)).toEqual([]);
-  // GALERIE (Greg, 21 décembre 2026) : « Prendre une photo » ouvre l'appareil, « Ma galerie » les photos déjà prises.
-  const voix = page.getByRole("region", { name: "À la voix" });
-  const appareil = await voix.getByText("Prendre une photo").evaluate((l) => (document.getElementById((l.closest("label") as HTMLLabelElement).htmlFor) as HTMLInputElement).getAttribute("capture"));
-  expect(appareil).toBe("environment");
-  const galerie = await voix.getByText("Ma galerie").evaluate((l) => {
-    const champ = document.getElementById((l.closest("label") as HTMLLabelElement).htmlFor) as HTMLInputElement;
-    return { capture: champ.getAttribute("capture"), accept: champ.accept };
+  // UNE SEULE BARRE (Greg, 24 décembre 2026) : un appareil photo (l'appareil ou la galerie, sans « capture »), le champ, un micro.
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  await expect(ecran.getByRole("heading", { name: "Décris-moi ton chantier, ou envoie une photo." })).toBeVisible();
+  for (const ancien of ["Dicter", "Écrire plutôt", "Prendre une photo", "Ma galerie", "Voir un exemple", "Dis-moi ton chantier"]) await expect(ecran.getByText(ancien, { exact: false })).toHaveCount(0);
+  await expect(ecran.getByText(/pente|exposition|DTU/i)).toHaveCount(0);
+  await expect(ecran.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(1);
+  const photo = ecran.getByLabel("Photo de ton chantier");
+  await expect(photo).not.toHaveAttribute("capture", /.*/);
+  await expect(photo).toHaveAttribute("accept", "image/*,application/pdf");
+  expect(await ecran.getByLabel("Envoyer une photo").evaluate((l) => (l as HTMLLabelElement).htmlFor)).toBe(await photo.getAttribute("id"));
+  // Un exemple remplit la case ; le micro laisse la place à l'envoi ; la liste se construit dès le premier message.
+  await ecran.getByRole("button", { name: /^Réfection ardoise 32×22/ }).tap();
+  await expect(ecran.getByRole("textbox", { name: "Ton message" })).toHaveValue("Réfection ardoise 32×22, 2 pans de 60 m²");
+  await expect(ecran.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(0);
+  let suite: () => void = () => undefined;
+  const attente = new Promise<void>((f) => (suite = f));
+  await page.route("**/v1/quantitatifs?ecran=1", async (r) => {
+    await attente;
+    await r.continue();
   });
-  expect(galerie.capture).toBeNull();
-  expect(galerie.accept).toContain("image/");
+  await ecran.getByRole("button", { name: "Envoyer le message" }).tap();
+  await expect(ecran.getByRole("button", { name: "Ma liste · 1 article" })).toBeVisible();
+  await expect(ecran.getByRole("textbox", { name: "Ton message" })).toHaveValue("");
+  suite();
+  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
+  const maListe = page.getByRole("button", { name: /^Ma liste · \d+ articles?/ });
+  await expect(maListe).toBeVisible({ timeout: 20_000 });
+  await maListe.tap();
+  await expect(page.getByRole("dialog", { name: "Ma liste" }).getByRole("listitem").first()).toContainText("Ardoises naturelles 32×22");
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { reference: "Le Goff", adresse: "3 rue du Port, 22500 Paimpol", lignes: Array.from({ length: 8 }, (_, i) => ({ libelle: `Chatière de ventilation ${i + 1}`, quantite: "4", unite: "u" })) });
   expect(q.status).toBe(201);
   let courant = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.body.id}`)).body;

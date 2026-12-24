@@ -1678,6 +1678,26 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - État de la passe, à relire après chaque résumé automatique : `baticlair/docs/passe-quantitatif-etat.md`.
 - Prompt `dictee_au_propre` v10. Fiche couverture `roofing-2026.12.24-114`. Tests : domaine `passe-lancement-24-decembre`.
 
+## Décisions du 24 décembre 2026 (soir) : les 8 règles du quantitatif tranchées par Greg
+
+- Rives « de chaque côté » sur deux pans : 4 rampants (confirmé). « Remplacement d'ardoises cassées » sur un devis : toujours un crochet par ardoise, que l'IA range l'ardoise ou non (confirmé, défaut corrigé).
+- RÈGLE CHANGÉE (crochets ajoutés à la main) : avant, ils s'ajoutaient toujours au calcul → le même article (type agrafe ou pointe compris) remplace le calcul, sa quantité est finale ; un article différent (cosinus, gouttière) s'ajoute.
+- RÈGLE CHANGÉE (petite réparation) : avant, « 18 crochets » → 1 boîte de 500, avec « 18 nécessaires » sous la ligne. Une quantité écrite ou corrigée à la main par l'artisan reste la sienne.
+- RÈGLE CHANGÉE (gouttière zinc) : avant, une longueur de plus sur le total → une par côté (2 × 12 m : 8 longueurs), ⓘ « Une longueur de chute par côté, modifiable ». Les côtés viennent de ce qui est dit (« de chaque côté », « autant de l'autre côté », « 2 x 12 m »), du devis, ou du toit à deux pans (donnée `nb_lignes`). PVC inchangé.
+- RÈGLE CHANGÉE (tour de cheminée) : avant, « combien de feuilles de zinc ? » → 1 feuille par cheminée, jamais demandée, ⓘ « Selon la taille de la cheminée, ajuste si besoin », + / − de la ligne. Une cheminée commandée toute faite garde sa question de taille.
+- RÈGLE CHANGÉE (dauphins) : avant, non déduits → 1 m par dauphin retiré de la longueur des tubes, dit dans « Voir le calcul ».
+- RÈGLE CHANGÉE (liteaux) : « avec les liteaux » ajoutait aussi des contre-liteaux → seul l'article écrit sort (`cites`, `par-le-code.ts`).
+- Corrigé en route : « 5 m chacune » créait une ligne « Chacune · 5 ml » ; « J'achète tout fait » seul n'était pas compris ; « toutes faites » devenait « faîtières ».
+- Prompt `dictee_au_propre` v11, fiche `roofing-2026.12.24-115`. Tests : domaine `huit-decisions-24-decembre`, 10 cas de plus au banc (58).
+
+## Décisions du 24 décembre 2026 (soir) : l'écran « Photo ou voix » simplifié
+
+- « Nouveau quantitatif » (trois choix) ne change pas. RÈGLE CHANGÉE (Greg) : avant, « Photo ou voix » ouvrait « Dis-moi ton chantier » avec six boutons (Parler avec Mobiiz, Dicter, Écrire plutôt, Prendre une photo, Ma galerie, Voir un exemple) → on arrive directement dans la conversation : « Décris-moi ton chantier, ou envoie une photo. », deux étiquettes d'exemple à toucher (elles remplissent la case), et une seule barre en bas : l'appareil photo (prendre ou galerie, un seul bouton), « Écris ou parle… », un seul gros micro jaune. Le micro lance la conversation vocale ; indisponible, il passe tout seul en dictée. Code : `barre-conversation.tsx`, `nouveau-quantitatif.tsx`.
+- Dès le premier message, la liste se construit et reste visible : « Ma liste » avec le nombre de lignes sur téléphone, la liste à droite sur ordinateur, pendant les questions aussi (`liste-en-direct.tsx`).
+- Aucun texte de cet écran ne parle de pente, d'exposition ni de DTU (la phrase de la photo de chantier comprise).
+- Compris aussi : « 2 pans de 60 m² » = 120 m² ; « 12 m + 2 descentes » = deux articles ; « de vingt-cinq douze mètres » = développé 25, 12 m ; « toit en place » n'est jamais commandé. Tests : domaine `rejeu-vraie-ia-24-decembre`, e2e `nouveau-quantitatif-choix`, `assistant-mobiiz`.
+- RÈGLE CHANGÉE (appli installée) : « Être prévenu des groupés ? » s'ouvrait par-dessus un quantitatif en cours → elle attend qu'on en soit sorti (`QuestionNotifications`).
+
 ## Décisions du 24 décembre 2026 : ménage et confort, la fin du paquet 5 (audit du 18/12)
 
 - Le paquet 5 du 19 décembre n'était jamais passé en ligne : la série Safari était rouge, donc la mise en ligne n'était pas partie. Les corrections Safari faites depuis par les autres discussions l'ont remis au vert ; il part avec cette poussée.
@@ -1687,3 +1707,17 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (toucher) : en plus des liens sans classe, les liens soulignés (`underline` : « Voir Pro », « Ajouter un négoce », « Aide et contact »…) et « Créer un compte » de la connexion (`zone-toucher`) répondent sur 44 px de haut, sans rien déplacer.
 - CLAUDE.md : « État réel du code » dit vrai (`ASSISTANT_IA` allumé par défaut depuis le 7 décembre 2026).
 - Reste, hors de cette discussion : l'ancien module `billing` (Solo, Pro 79 €, codes d'activation, limite de chantiers jamais appliquée) est encore branché, et son appel vit aussi dans le service du quantitatif (fichier de la discussion « Quantitatif ») : à retirer ensemble.
+
+## Décisions du 24 décembre 2026 : passe « sites artisans 2026 »
+
+- Demande de Greg : des sites d'artisans « dignes de 2026 », zéro maintenance, sans rien casser ; aucun site déjà créé ne change d'aspect sans l'accord de l'artisan.
+- RÈGLE CHANGÉE : avant, un modèle était à la fois un contenu ET un habillage, chacun avec sa mise en page → le DESIGN est une donnée à part du modèle (colonne additive `page_entreprise.design`, migration `20261224090000_page_design`, `designDe`, `DESIGN_2026`, domaine `page-entreprise/themes.ts`). Vide = le design d'origine, rien ne bouge ; « 2026 » = le nouveau. Il se publie avec le reste (`CHAMPS_PUBLIES`) : un site en ligne garde son design tant que l'artisan n'a pas choisi ET publié.
+- RÈGLE CHANGÉE : les NOUVELLES pages naissent en design 2026 (`DESIGN_DES_NOUVELLES_PAGES`). Un site déjà créé y passe par « Passer au design 2026 » (Mon site › Modèles et Mon site › Publier), brouillon seulement jusqu'à « Publier » ; « Revenir au design d'origine » le défait, sans rien perdre.
+- Design 2026 : UN socle commun pour les dix modèles (`site-2026.tsx`, `site-2026.css`, tout sous `.pe26`, classes `s-…`) ; un modèle n'est plus qu'une direction artistique (polices, surfaces, rayons, composition de l'accueil). Mêmes rubriques, mêmes données, mêmes repères pour l'éditeur et les tests. Mise en page de grand écran jusqu'à 1680 px (accueil en deux parties ou plein écran, prestations avec titre collant, galerie en trois colonnes, bloc « Zone d'intervention et garanties », contact en deux colonnes). Téléphone : carrousel et barre « Appeler » inchangés.
+- Polices : Archivo et Fraunces ajoutées (`next/font`, servies par Mobiiz, aucun appel à Google chez le visiteur), à côté de Manrope, Inter, Cormorant et DM Sans.
+- Mouvement : une séquence à l'ouverture, puis des apparitions pilotées par le défilement (CSS seul, `animation-timeline: view()`), rien sous « réduire les animations », rien dans l'aperçu de l'éditeur.
+- Réalisations : sans avant / après, le premier chantier avec photo est en vedette dès qu'il y a quatre chantiers (`VedetteChantier`) ; six chantiers visibles avant « Voir plus » (avant : quatre) ; sur ordinateur la galerie est entière, sans défilement.
+- NOUVEAU, « communes d'intervention » : les communes que l'artisan a écrites sur ses propres chantiers (`communesDesChantiers`, huit au plus, jamais celles des exemples), sous sa zone. Aucun service externe, aucun champ en plus.
+- Confiance : zone, communes, assurances et labels (seulement ce que l'artisan a saisi, avec « Certifications et assurances déclarées par l'entreprise. »), horaires, dans un seul bloc. Toujours ni avis ni note.
+- Proposition à trancher par Greg (rien n'est retiré) : garder six modèles (Horizon, Héritage, Original, Impact, Ancrage, Matière) et retirer Ligne, Trame, Relief et Perspective, trop proches des autres.
+- Tests : domaine `design-2026`, API « DESIGN 2026 » (`page-entreprise.test.ts`), parcours des sites (`site-fonctionnel`, `site-modeles`, `avant-apres`, `ma-page`, `mon-site-6-corrections`).

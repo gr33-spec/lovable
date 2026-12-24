@@ -23,6 +23,14 @@ const SUITE = new RegExp(String.raw`(?<![\p{L}\d])(?:${MOT})(?:(?:[\s-]+et)?[\s-
 const METRE = String.raw`(?:m[eè]tres?|m|ml)`;
 const UNITE = new RegExp(String.raw`^\s*(?:${METRE}|m²|m2|cm|mm|centim[eè]tres?|millim[eè]tres?)(?![\p{L}])`, "iu");
 
+/** Tous les nombres que peut dire un texte en lettres (« trente vingt » : 30, 20 et 50) : pour vérifier, jamais pour lire. */
+export function nombresPossibles(texte: string): number[] {
+  return [...texte.toLowerCase().matchAll(SUITE)].flatMap((m) => {
+    const mots = m[0].split(/[\s-]+/).filter(Boolean);
+    return mots.flatMap((_, i) => mots.slice(i).map((_x, j) => valeur(mots.slice(i, i + j + 1))).filter((v): v is number => v !== null));
+  });
+}
+
 /** La valeur d'une suite de mots (« cent vingt-cinq » → 125), ou null quand elle n'en fait pas un seul nombre (« trente vingt »). */
 function valeur(mots: string[]): number | null {
   let total = 0;
@@ -65,8 +73,10 @@ export function nombresDits(texte: string): string {
     // « zéro 65 », « 0 virgule 65 », « 5 virgule 5 » : la décimale du comptoir.
     .replace(/(?<![\p{L}\d])(?:z[ée]ro|0)(?:\s+virgule)?\s+(\d{2})(?![\d.,])/giu, "0,$1")
     .replace(/(?<![\d,.])(\d+)\s+virgule\s+(\d+)/giu, "$1,$2");
+  // « Gouttière zinc 12 m + 2 descentes » : le « + » sépare deux articles (jamais une addition de mesures, « 60 m² + 40 m² »).
+  const enPlus = enChiffres.replace(/(?<=[\p{L}²])\s+\+\s+(?=[\p{L}\d])(?!\d[\d.,]*\s*(?:m|m²|m2|ml)(?![\p{L}\d]))/gu, ", ");
   // « 5 mètres 50 », « 2 m 50 » : des centimètres, quand rien ne compte ensuite (jamais « 10 mètres 12 crochets »).
-  return enChiffres.replace(CENTIMETRES, "$1,$2 m");
+  return enPlus.replace(CENTIMETRES, "$1,$2 m");
 }
 
 const CENTIMETRES = new RegExp(String.raw`(?<![\d,.])(\d+)\s*${METRE}\s+(\d{2})(?=\s*(?:$|[.,;](?!\d)|(?:de|d['’]|et|par|sur|à|en|avec|chacune?s?|pour|puis|sous|qui|le|la|les)(?![\p{L}])))`, "giu");
@@ -77,7 +87,16 @@ function lettresEnChiffres(texte: string): string {
     const apres = texte.slice(i + dit.length);
     const mots = dit.toLowerCase().split(/[\s-]+/).filter(Boolean);
     const v = valeur(mots);
-    if (v === null) return dit;
+    if (v === null) {
+      // « gouttière de vingt-cinq douze mètres » : le développé, puis la longueur (passe du 24 décembre 2026). Seulement devant une
+      // unité : « trente vingt » reste un format.
+      if (!UNITE.test(apres)) return dit;
+      for (let k = mots.length - 1; k > 0; k -= 1) {
+        const [a, b] = [valeur(mots.slice(0, k)), valeur(mots.slice(k))];
+        if (a !== null && b !== null && a > 1 && b > 0) return `${a}, ${b}`;
+      }
+      return dit;
+    }
     // Un petit nombre seul reste en lettres (« deux descentes » se lit déjà), sauf devant une unité ou après « mètres ».
     const avantMetre = new RegExp(String.raw`${METRE}\s+$`, "iu").test(texte.slice(0, i));
     if (mots.length === 1 && (v <= 1 || (v <= 6 && !UNITE.test(apres)) || (v === 9 && !UNITE.test(apres)) || (avantMetre && v < 10 && !UNITE.test(apres)))) return dit;

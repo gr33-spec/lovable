@@ -18,7 +18,8 @@ describe("jamais redemandé : le banc des 7", () => {
   });
   it("cas réel 2 : « une feuille » pour la cheminée, la taille de la cheminée ne se demande plus (avant comme après la réponse)", () => {
     const t = "abergement de cheminée en zinc, je façonne";
-    expect(questions(t)).toEqual(["param:feuilles_cheminee"]);
+    // Règle changée (Greg, 24 décembre 2026) : une feuille par cheminée, ⓘ ; le nombre ne se demande plus.
+    expect(questions(t)).toEqual([]);
     expect(questions(t, { "param:feuilles_cheminee": { value: "1", unit: "u" } })).toEqual([]);
     expect(achats(t, { "param:feuilles_cheminee": { value: "1", unit: "u" } })).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 pièce"]);
   });
@@ -95,7 +96,8 @@ describe("la quantité de l'artisan est finale : « N feuilles », une ligne par
     expect(questions(t)).toEqual([]);
     expect(achats(t)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces"]);
   });
-  it("l'abergement de cheminée sans nombre garde sa seule question « combien de feuilles ? »", () => {
-    expect(questions("abergement de cheminée en zinc, je façonne")).toEqual(["param:feuilles_cheminee"]);
+  it("l'abergement de cheminée sans nombre ne demande rien : une feuille, avec une ⓘ", () => {
+    expect(questions("abergement de cheminée en zinc, je façonne")).toEqual([]);
+    expect(achats("abergement de cheminée en zinc, je façonne")).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 pièce"]);
   });
 });

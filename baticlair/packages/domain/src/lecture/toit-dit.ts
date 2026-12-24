@@ -79,15 +79,18 @@ export function toitDitCommeAUnCollegue(texte: string): string {
     const sesLignes = vus.map((v) => reste.split(/\n|\.\s+(?=\p{Lu})/u).find((l) => l.includes(v[0])) ?? "");
     if (!vus.length || motMesure.test(texte) || sesLignes.some((l) => /(?<!dév\.?\s?|Ø\s?)\b\d+(?:[.,]\d+)?\s*(?:m|ml|mètres?)(?![\p{L}\d²])/u.test(l))) continue;
     const dit = vus.map((v) => v[0]).join(" ").toLowerCase();
+    // « Rives zinc toutes faites de chaque côté » : le côté dit plus loin sur la ligne de ce seul bord compte aussi.
+    const ligneDuBord = sesLignes.length === 1 && (sesLignes[0]!.match(/fa[iî]tage|rive|goutti[eè]re/giu) ?? []).length === 1 ? sesLignes[0]!.toLowerCase() : "";
+    const deuxCotes = /chaque c[oô]t|(?:deux|2) c[oô]t/.test(ligneDuBord);
     let fois = 1;
-    if (b.cle === "gouttiere") fois = /chaque|deux c|2 c/.test(dit) || (pans === 2 && !/en bas|un seul|d['’]un c|c[ôo]t[ée]\s+\p{L}/u.test(dit)) ? 2 : 1;
-    if (b.cle === "rive") fois = /chaque|deux|2 |des rives|les rives|droite.*gauche|gauche.*droite/.test(dit) || vus.length >= 2 ? 2 : 1;
+    if (b.cle === "gouttiere") fois = deuxCotes || /chaque|deux c|2 c/.test(dit) || (pans === 2 && !/en bas|un seul|d['’]un c|c[ôo]t[ée]\s+\p{L}/u.test(dit)) ? 2 : 1;
+    if (b.cle === "rive") fois = deuxCotes || /chaque|deux|2 |des rives|les rives|droite.*gauche|gauche.*droite/.test(dit) || vus.length >= 2 ? 2 : 1;
     // Une rive suit les deux pans du pignon quand deux pans sont dits.
     const longueurBord = (b.cle === "rive" ? rampant.valeur * pans : longueur.valeur) * fois;
     const matiere = vus.map((v) => v.groups?.matiere?.trim()).find(Boolean);
     const libelle = `${b.cle === "rive" && fois > 1 ? "rives" : b.libelle}${matiere ? ` ${matiere}` : ""}`;
     // La première mention devient la ligne mesurée, à sa place ; les suivantes (« à droite … et à gauche … ») sont retirées.
-    vus.forEach((v, i) => { reste = reste.replace(v[0], i === 0 ? `\n${nombreEcrit(longueurBord)} m de ${libelle}\n` : " "); });
+    vus.forEach((v, i) => { reste = reste.replace(v[0], i === 0 ? `\n${nombreEcrit(longueurBord)} m de ${libelle}${b.cle === "gouttiere" && fois > 1 ? " sur 2 côtés" : ""}\n` : " "); });
   }
   const surface = `${nombreEcrit(longueur.valeur * rampant.valeur * pans)} m²${p ? "" : ", 1 pan"}, rampant ${rampant.dit} m`;
   const morceaux = reste.split(/(?<=[.;](?=\s+\p{Lu}))|(?<=\n)|(?=\n)/u);
@@ -109,7 +112,13 @@ export function toitDitCommeAUnCollegue(texte: string): string {
  * donnent la surface (17 × 6,10 = 103,7 m²), jamais demandée. Sur un seul pan, la largeur est aussi le rampant. Seulement dans
  * une ligne qui parle du toit et qui ne dit pas déjà ses m² ; « 32 x 22 » (format) et « 3 x 6 m » (compte) ne comptent pas.
  */
-export function surfaceParSesCotes(ligne: string): string {
+export function surfaceParSesCotes(brute: string): string {
+  // « Réfection ardoise 32×22, 2 pans de 60 m² » (Greg, 24 décembre 2026) : la surface de chaque pan, fois le nombre de pans
+  // (avant : une ligne « Pans de 60 m² · 2 pièces », puis « Surface du toit ? »).
+  const ligne = brute.replace(/\b(\d|deux|trois|quatre)\s+pans?\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)(?:\s+chacun)?(?!\s*(?:en tout|au total|total))/iu, (_, p: string, m: string) => {
+    const k = nombreEnUnMot(p) ?? Number(p);
+    return `${String(Math.round(k * Number(m.replace(",", ".")) * 100) / 100).replace(".", ",")} m², ${k} pans`;
+  });
   // Greg, 23 décembre 2026 (« les deux pans font 140 m² et la petite terrasse en zinc fait 3 m de rampant par 5 m de largeur ») :
   // une ligne qui dit déjà des m² peut dire une AUTRE surface par ses côtés, dans un autre morceau (après une virgule ou « et ») :
   // chaque morceau sans m² qui nomme un toit ou un matériau se lit à part.

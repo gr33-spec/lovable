@@ -1,5 +1,5 @@
 import { nombrePourLeMoteur as num, nombresDits } from "../lecture/nombres-dits.js";
-import { reprisesDites } from "../lecture/reprises-dites.js";
+import { cotesDeLaGouttiere, reprisesDites } from "../lecture/reprises-dites.js";
 import { baseOf, type Referential, type ParamDef, type WorkItemType } from "../referential/model.js";
 import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -112,7 +112,11 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage, à droite une rive, en bas une gouttière » (Greg, 23 décembre
   // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).
-  const dit = toitDitCommeAUnCollegue(nombresDits(ditBrut).split("\n").map(reprisesDites).join("\n"));
+  const ditAvecCotes = toitDitCommeAUnCollegue(nombresDits(ditBrut).split("\n").map(reprisesDites).join("\n"));
+  // Les côtés d'une gouttière (« 12 m de chaque côté ») vont aux données du chantier : une longueur de chute par côté.
+  const cotes = cotesDeLaGouttiere(ditAvecCotes);
+  const dit = cotes?.texte ?? ditAvecCotes;
+  const desCotes: Record<string, EngineAnswer> = cotes ? { "param:nb_lignes": { value: String(cotes.cotes), unit: "u" }, ...(cotes.premier ? { "param:premier_cote_gouttiere": { value: cotes.premier, unit: "m" } } : {}) } : {};
   // Une ligne qui ne dit que les côtés du toit (« longueur 17 m, largeur 6,10 m », remise au propre sur sa propre ligne) rejoint
   // la ligne du toit qui la précède.
   const recollees: string[] = [];
@@ -144,11 +148,11 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
       return dite.texte;
     });
     const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l))).join("\n"));
-    return communeDeLaDictee({ lecture, donnees: lesPansDeSonToit(ref, lecture, ligneDesPans, donnees) });
+    return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, ligneDesPans, donnees), ...desCotes } });
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
-  return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
+  return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees: { ...donnees, ...desCotes } });
 }
 
 /**

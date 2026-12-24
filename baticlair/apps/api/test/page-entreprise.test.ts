@@ -168,6 +168,44 @@ describe("Ma page : réglages", () => {
     }
   });
 
+  it("DESIGN 2026 (Greg, 24 décembre 2026) : une nouvelle page naît en design 2026 ; un site déjà en ligne garde son design tant que l'artisan n'a pas choisi ET publié ; l'aller-retour ne perd rien ; un design inconnu est refusé", async () => {
+    const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
+    await rendrePublique(a.agent);
+    await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc", couleur: "#1d3557", horaires: "8 h à 18 h", certifications: ["RGE"] }).expect(200);
+    const lire = async () => (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
+    // Une page neuve : design 2026 d'office, dans l'éditeur comme en ligne.
+    expect((await a.agent.get("/v1/ma-page").expect(200)).body.reglages.design).toBe("2026");
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).design).toBe("2026");
+    expect((await a.agent.patch("/v1/ma-page").send({ design: "2027" })).status).toBe(400);
+    expect((await a.agent.patch("/v1/ma-page").send({ design: "" })).status).toBe(400);
+    // Un site d'avant la passe : aucun design noté, ni au brouillon ni dans ce qui est en ligne.
+    await a.agent.patch("/v1/ma-page").send({ design: null }).expect(200);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    const origine = await lire();
+    expect(origine.design).toBeNull();
+    const reglagesOrigine = (await a.agent.get("/v1/ma-page").expect(200)).body.reglages;
+    expect(reglagesOrigine.design).toBeNull();
+    // L'artisan essaie le design 2026 : c'est un brouillon, le visiteur voit toujours le design d'origine.
+    const essai = (await a.agent.patch("/v1/ma-page").send({ design: "2026" }).expect(200)).body;
+    expect(essai.reglages).toEqual({ ...reglagesOrigine, design: "2026" });
+    expect(essai.publication.changementsAPublier).toBe(true);
+    expect((await lire()).design).toBeNull();
+    // Publié : seul le design change, aucune donnée ne bouge.
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    const en2026 = await lire();
+    expect(en2026).toEqual({ ...origine, design: "2026", majLe: en2026.majLe });
+    // Retour au design d'origine : tout est là, à l'identique.
+    await a.agent.patch("/v1/ma-page").send({ design: null }).expect(200);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    const retour = await lire();
+    expect(retour).toEqual({ ...origine, majLe: retour.majLe });
+    // Changer de modèle ne touche jamais au design, et l'inverse.
+    const autre = (await a.agent.patch("/v1/ma-page").send({ modele: "heritage" }).expect(200)).body;
+    expect(autre.reglages.design).toBeNull();
+    expect((await a.agent.patch("/v1/ma-page").send({ design: "2026" }).expect(200)).body.reglages.modele).toBe("heritage");
+  });
+
   it("PHOTO PAR DÉFAUT : celle du métier, qui suit le métier ; la galerie la remplace ; crédit en pied de page ; la photo de l'artisan passe devant", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);

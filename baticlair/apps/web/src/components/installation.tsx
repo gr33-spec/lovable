@@ -270,7 +270,8 @@ export function QuestionNotifications() {
     if (!estInstallee() || Notification.permission !== "default" || !peutDemanderNotifications()) return;
     // Jamais par-dessus une autre fenêtre (le guide de bienvenue, une feuille) : elle attend qu'elles soient fermées.
     const t = window.setInterval(() => {
-      if (document.querySelector('[role="dialog"]')) return;
+      // Ni pendant un quantitatif (24 décembre 2026, appli installée : elle couvrait la conversation dès le premier message).
+      if (document.querySelector('[role="dialog"]') || window.location.pathname.startsWith("/chantiers")) return;
       window.clearInterval(t);
       setOuverte(true);
     }, 800);

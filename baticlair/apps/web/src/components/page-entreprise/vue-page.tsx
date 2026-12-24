@@ -9,6 +9,7 @@ import {
   couleurBoutonsDe,
   couleurSurSombre,
   modeleDe,
+  designDe,
   melange,
   teinteDe,
   texteSurCouleur,
@@ -30,11 +31,14 @@ import { AdresseEntreprise, ContactPage, GarderLeContact, SignalerPage } from ".
 import { EntrePros } from "./entre-pros";
 import { ModeleHorizon } from "./modele-horizon";
 import { ModeleHeritage } from "./modele-heritage";
+import { Site2026 } from "./site-2026";
 import "./page-entreprise.css";
 import "./nouveaux-modeles.css";
 import "./finition-vitrines.css";
 import "./vitrines-agence.css";
 import "./pied-compact.css";
+// La passe 2026, chargée en dernier : à précision égale, elle passe devant les feuilles du design d'origine.
+import "./site-2026.css";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026, REFONTE du même jour : « quand un client ouvre le lien, il doit croire qu'il est
@@ -80,6 +84,9 @@ export interface VuePageProps {
  * modèles partagent les mêmes sections et interactions avec Original.
  */
 export function VuePage(props: VuePageProps) {
+  // LA PASSE 2026 (24 décembre 2026) : un site passé au design 2026 (ou né après) est rendu par `Site2026`, dans son modèle ;
+  // un site d'avant garde le rendu d'origine ci-dessous, à l'identique, tant que l'artisan n'a pas choisi le nouveau.
+  if (designDe(props.contenu.design)) return <Site2026 {...props} />;
   const { id } = modeleDe(props.contenu.modele);
   if (id === "horizon") return <ModeleHorizon {...props} />;
   if (id === "heritage") return <ModeleHeritage {...props} />;

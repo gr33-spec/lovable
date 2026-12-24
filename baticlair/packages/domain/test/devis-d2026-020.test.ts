@@ -190,7 +190,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
 
   it("crochets de gouttière : 20 comme au devis, orange « Le devis dit 20, le calcul donne 21 » ; « C'est bon » tranche", () => {
     const crochets = v.toBuy[4]!;
-    expect(row(crochets.key)).toMatchObject({ status: "check", reason: "Le devis dit 20, le calcul donne 21 (pour 10 ml de gouttière, un tous les 50 cm + 1 en bout)" });
+    expect(row(crochets.key)).toMatchObject({ status: "check", reason: "Le devis dit 20, le calcul donne 21 (pour 10 ml de gouttière, un tous les 50 cm + 1 en bout par côté)" });
     expect(row(crochets.key, read({ [`ratio:${crochets.key}`]: "ok" }))?.status).toBe("ok");
   });
 

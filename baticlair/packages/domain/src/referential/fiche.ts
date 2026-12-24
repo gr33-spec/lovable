@@ -180,6 +180,9 @@ export function ficheFacts(ref: Referential, fiche: FicheChantier | null | undef
       }
     }
     const bare = /^\s*\d+(?:[.,]\d+)?\s*$/.test(d.valeur) && def.unit === "u" ? { value: d.valeur.trim().replace(",", "."), unit: "u" } : null;
+    // « Descentes : zinc Ø100 » dit un diamètre, jamais 100 descentes (passe du 24 décembre 2026, P01 et P06 à la vraie IA : le
+    // nombre lu sur la ligne était mis en doute, puis redemandé). Un compte ne se lit que sans diamètre ni format.
+    if (!bare && def.unit === "u" && /[Øø]|\bdiam|\d\s*[x×]\s*\d/iu.test(d.valeur)) continue;
     // « 0,65 » pour l'épaisseur du zinc : dans l'unité du paramètre.
     const first = /(\d+(?:[.,]\d+)?)\s*(mm|cm|m²|m2|ml|m|°|%)?/.exec(d.valeur);
     const found = bare ?? readDimension(d.valeur) ?? (first ? (first[2] ? readDimension(`${first[1]} ${first[2]}`) : def.unit === "mm" || def.unit === "u" ? { value: first[1]!.replace(",", "."), unit: def.unit } : null) : null);

@@ -29,8 +29,8 @@ Règles du quantitatif à ne pas casser :
 2. [fait] Quatre passages à la vraie IA, notés par le code (`apps/api/scripts/noter-passe.mjs`).
 3. [fait] Corrections générales ; dernier rejeu avec les lectures enregistrées : P05 passe à 9, S06 à 10.
 4. [fait] Nettoyage du relecteur senior (d95ba5bd), comportement identique, fusionné.
-5. [fait] Suite complète ; en ligne sur le site de test (3e0fac59, site et API vérifiés). Parcours « la dictée des questions » réparé : le faux micro du test, rouge depuis avant la passe. Dernière vérification GitHub en cours sur la branche de test.
-6. [à faire] Compte rendu à Greg.
+5. [fait] Suite complète ; en ligne sur le site de test (3e0fac59, site et API vérifiés). Parcours « la dictée des questions » réparé : le faux micro du test, rouge depuis avant la passe. Vérification GitHub entièrement verte sur la branche de test (cce19947).
+6. [fait] Compte rendu à Greg ; ses réponses aux règles à trancher sont attendues.
 
 ## Notes à la vraie IA
 
@@ -120,3 +120,28 @@ Quatre attentes ont été assouplies en route, à raison : P06 (pliage, question
 - Pendant la passe, la conversation en direct (voix) est en pause telle quelle : recette pas finie, pas essayée sur l'iPhone ; registre RGPD et page de confidentialité à revoir.
 - P11 (8) : devis « 40 ardoises cassées », les 40 crochets manquent selon la façon dont l'IA range la ligne. T15 (9) : des contre-liteaux non dits ajoutés sous des tuiles. S03 (9) : une question de trop.
 - Sans l'IA, le code seul comprend moins bien une correction après la liste (T02, T15, T24) ; avec l'IA, ces cas sont justes.
+
+## Suite : les 8 décisions de Greg (24 décembre 2026, soir), EN COURS
+
+1. Rives « de chaque côté » sur deux pans : 4 rampants. 2. Crochets ajoutés à la main : même article → sa quantité remplace le calcul ; article différent (cosinus) → s'ajoute. 3. Petite réparation : au conditionnement de vente (1 boîte de 500, « 18 nécessaires » sous la ligne). 4. Gouttière zinc sur deux côtés : une longueur de plus par côté, ⓘ « Une longueur de chute par côté, modifiable ». 5. PVC qui tombe juste : rien en plus. 6. Tour de cheminée complet : 1 feuille, ⓘ « Selon la taille de la cheminée, ajuste si besoin ». 7. Dauphin fonte de 1 m : retiré de la longueur des tubes, dit dans « Voir le calcul ». 8. « 40 ardoises cassées » au devis : 40 crochets, toujours.
+Aussi : plus de contre-liteaux non demandés sur les tuiles. Ajouter les 8 cas au banc, rejouer tout (9/10 au moins, aucun sous 7, aucune ligne fausse), IA dans le reste des 8 €, sans agents, mise en ligne, compte rendu court (score, changements, coût IA).
+
+## Ensuite : écran « Photo ou voix » simplifié (Greg, 24 décembre 2026, soir), À FAIRE
+
+L'écran « Nouveau quantitatif » (trois choix) ne change pas. En touchant « Photo ou voix » :
+1. On arrive directement dans la conversation avec Mobiiz, façon ChatGPT, sans deuxième menu.
+2. En haut : « Décris-moi ton chantier, ou envoie une photo. », puis 2 étiquettes d'exemple à toucher (« Réfection ardoise 32×22, 2 pans de 60 m² », « Gouttière zinc 12 m + 2 descentes »), à la place de « Voir un exemple ».
+3. En bas, une seule barre : un appareil photo (prendre ou galerie, un seul bouton), le champ « Écris ou parle… », un seul gros micro jaune qui lance la conversation vocale ; pas disponible : bascule toute seule en dictée.
+4. Dès le premier message, la liste se construit et reste visible (téléphone : bouton « Ma liste » avec le nombre de lignes ; ordinateur : liste à droite).
+5. Aucun texte ne parle de pente, d'exposition ou de DTU.
+6. Garder tout ce qui marche derrière (moteur, photo, dictée, conversation) ; seul cet écran change.
+Skill frontend-design ; tester iPhone Safari, iPhone installé, Android, ordinateur ; mise en ligne sur le test ; compte rendu court avec capture avant / après.
+
+## État au 24 décembre 2026 (soir)
+
+- Les 8 règles sont codées (b1561b80), 10 cas ajoutés au banc (58 cas : T25 à T30, S10, S11, P16, P17).
+- Rejeu à la vraie IA des 58 cas : 9,57 / 10 (1,26 $). Sous 7 : T25, T26, T29. Causes corrigées ensuite (test `rejeu-vraie-ia-24-decembre`) : « vingt-cinq douze mètres » refusé, « petite réparation à <commune> », « que j'achète toutes faites », « toit en place », « Descentes : Ø100 » lu comme 100 descentes, matière d'un jambon redemandée.
+- Coût IA cumulé : 5,89 $ (environ 5,5 € sur 8 €). Rejeu à la vraie IA des 15 cas touchés : 10 / 10, aucune ligne fausse (0,53 $).
+- Écran « Photo ou voix » : codé (`barre-conversation.tsx`, `liste-en-direct.tsx`, `nouveau-quantitatif.tsx`) ; reste les parcours, les captures « après » et la mise en ligne.
+- Bilan : chaque cas du banc est à 10 / 10 à la vraie IA (43 au premier passage, 15 après correction) ; coût IA cumulé 6,42 $ (environ 6 € sur 8 €). Vérification GitHub complète verte (8f212c4f).
+- Reste : essai sur un vrai iPhone et un vrai Android (voix, photo).

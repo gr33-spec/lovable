@@ -453,8 +453,9 @@
     "!naissance",
     "!talon"
    ],
-   "quantite": 5,
-   "unite": "n"
+   "quantite": 6,
+   "unite": "n",
+   "note": "Greg, 24 décembre 2026 : une longueur de chute par côté."
   },
   {
    "article": "Tubes de descente Ø80",
@@ -464,8 +465,9 @@
     "!coude",
     "!collier"
    ],
-   "quantite": 6,
-   "unite": "n"
+   "quantite": 5,
+   "unite": "n",
+   "note": "Greg, 24 décembre 2026 : dauphins de 1 m retirés."
   },
   {
    "article": "Dauphins fonte",
