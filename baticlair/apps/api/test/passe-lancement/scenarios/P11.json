@@ -1,0 +1,35 @@
+{
+ "id": "P11",
+ "genre": "devis",
+ "entete": "Chantier : 22700 Perros-Guirec",
+ "commune": "Perros-Guirec",
+ "lignes": [
+  {
+   "libelle": "Intervention d'urgence, bâchage",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Remplacement d'ardoises cassées 32x22",
+   "quantite": "40",
+   "unite": "U"
+  },
+  {
+   "libelle": "Faîtage terre cuite scellé au mortier",
+   "quantite": "8",
+   "unite": "ml"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Perros-Guirec"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

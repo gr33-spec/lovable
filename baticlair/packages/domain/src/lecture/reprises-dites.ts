@@ -1,3 +1,5 @@
+import { nombreEcrit, nombreLu } from "./nombres-dits.js";
+
 /**
  * CE QUE L'ARTISAN DIT EN REPRENANT CE QU'IL VIENT DE DIRE (Greg, 20 décembre 2026 : « 6 mètres linéaires de gouttière, j'ai
  * autant de faîtage, et j'ai autant de gouttière de l'autre côté » ; « toi tu le comprends, est-ce que Mobiiz le comprend ? »).
@@ -15,9 +17,6 @@ const NOMBRE = String.raw`(\d+(?:[.,]\d+)?)`;
 /** Une longueur (jamais une surface : « m² », « m2 », « mètres carrés » ne comptent pas). */
 const UNITE_LIN = String.raw`(?:m[eè]tres?(?:\s+lin[ée]aires?)?|ml|m)(?![²2\p{L}])(?!\s+carr)`;
 const LONGUEUR = new RegExp(String.raw`${NOMBRE}\s*${UNITE_LIN}`, "giu");
-
-const fr = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
-const nb = (t: string) => Number(t.replace(",", "."));
 
 /** Ce qui précède « on recommence » ne compte plus. */
 function cequiSuitLeRecommencement(t: string): string {
@@ -58,9 +57,21 @@ function lesDeuxCotes(t: string): string {
       const longueurs = [...morceau.matchAll(LONGUEUR)];
       if (longueurs.length !== 1) return morceau;
       const l = longueurs[0]!;
-      return (morceau.slice(0, l.index) + `${fr(nb(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, "");
+      return (morceau.slice(0, l.index) + `${nombreEcrit(nombreLu(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, "");
     })
     .join("");
+}
+
+/** « 16 mètres et autant de l'autre côté », « 7 m à droite, pareil à gauche » (sans nommer la pièce) : la même, deux fois. */
+function autantSansNom(t: string): string {
+  const re = /[\s,]*(?:\bet\s+)?\b(?:(?:tout\s+)?autant|la\s+m[eê]me\s+(?:chose|longueur)|pareil|idem)\s+(?:de\s+l'?autre(?:\s+c[oô]t[ée])?|sur\s+l'?autre\s+(?:pan|c[oô]t[ée])|[àa]\s+(?:gauche|droite)|en\s+face|derri[eè]re|devant)(?!\p{L})/iu;
+  const m = re.exec(t);
+  if (!m) return t;
+  const avant = t.slice(0, m.index);
+  const l = [...avant.matchAll(LONGUEUR)].pop();
+  if (!l) return t;
+  const debut = avant.slice(0, l.index);
+  return `${debut}${nombreEcrit(nombreLu(l[1]!) * 2)} m${avant.slice(l.index! + l[0].length).replace(/\s+[àa]\s+(?:gauche|droite)\s*$/iu, "")},${t.slice(m.index + m[0].length)}`.replace(/,\s*$/, "");
 }
 
 /** « autant de faîtage » : la dernière longueur dite avant. */
@@ -80,7 +91,7 @@ function lesAutant(t: string): string {
 }
 
 export function reprisesDites(texte: string): string {
-  return lesDeuxCotes(lesAutant(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte))));
+  return lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte)))));
 }
 
 /**

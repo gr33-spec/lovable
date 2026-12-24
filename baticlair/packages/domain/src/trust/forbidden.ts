@@ -38,6 +38,8 @@ export function forbiddenFlags(purchase: PurchaseView): OrangeFlag[] {
   const flag = (rule: string, itemKey: string, title: string, text: string, suggestion?: string) =>
     flags.push({ key: `${FORBIDDEN}${rule}:${itemKey}`, itemKey, title, text, ...(suggestion ? { suggestion: { label: suggestion, quantity: null, unit: null } } : {}) });
   for (const b of purchase.toBuy) {
+    // Une ligne écrite ou corrigée par l'artisan part telle quelle (Greg, 13 décembre 2026) : aucun interdit de forme dessus.
+    if (b.parLArtisan) continue;
     const unit = unitOf(b.order, b.quantity);
     if (M2.test(unit) && has(b.label, ELEMENT) && !has(b.label, SOLD_BY_M2)) {
       flag("m2", b.key, b.label, "Interdit : vendu à la pièce, au ml ou en bobine, jamais au m². Le comptoir ne peut pas le charger tel quel.");

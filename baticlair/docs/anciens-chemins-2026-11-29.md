@@ -913,6 +913,20 @@ Ancien supprimé :
 - la carte des suggestions muette en conversation.
 Test : e2e « Discuter avec Mobiiz pendant les questions d'un devis ».
 
+## 24 décembre 2026 : passe « parfait avant lancement » du quantitatif
+
+Ancien supprimé :
+- « « Je façonne » : c'est quoi ? », la ligne « Je façonne » et le pliage redemandé quand la phrase est seule sur sa ligne ;
+- « Épaisseur du zinc : 0,65 ou 0,80 ? » alors que « 0,65 » est dit ou écrit sans « mm » ;
+- le texte au propre refusé parce qu'un nombre était dit en lettres (« dix-huit », « 5 mètres 50 ») ;
+- les crochets calculés en plus des boîtes dites (« 3 boîtes de crochets à agrafe ») ;
+- un toit « déjà en place » commandé en entier ;
+- 60 faîtières de tuile sur un toit en bac acier (« Faîtière, 20 m ») ;
+- les « deux pans » d'un toit appliqués à la petite terrasse d'à côté ;
+- le raccord EDW pour des tuiles plates (EDP) ;
+- « Combien de descentes ? » sur des tubes et des coudes déjà comptés ;
+- « Interdit : métal au mètre… » sur une ligne ajoutée à la main.
+Test : `packages/domain/test/passe-lancement-24-decembre.test.ts`.
 ## 24 décembre 2026 : ménage (fin du paquet 5)
 
 | Ancien | Où | Preuve |

@@ -1,0 +1,65 @@
+{
+ "id": "P12",
+ "genre": "devis",
+ "entete": "Chantier : 22300 Lannion",
+ "commune": "Lannion",
+ "lignes": [
+  {
+   "libelle": "Échafaudage périphérique",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Dépose et évacuation",
+   "quantite": "180",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Écran sous-toiture HPV",
+   "quantite": "180",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Volige sapin 18x200",
+   "quantite": "180",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises naturelles Espagne 1er choix 32x22 crochet inox 100 mm",
+   "quantite": "180",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Arêtiers ardoise fermés, 2 croupes",
+   "quantite": "22",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Faîtage zinc",
+   "quantite": "12",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Velux GGL CK02 et son raccord",
+   "quantite": "1",
+   "unite": "U"
+  },
+  {
+   "libelle": "Benne 15 m3",
+   "quantite": "1",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

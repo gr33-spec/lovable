@@ -1663,6 +1663,21 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (suggestions, Greg : « Est-ce que tu veux que je te suggère quelque chose ou tu es sûr d'avoir ton chantier en intégralité ? ») : avant, à la voix, la carte des suggestions restait muette → Mobiiz demande « Ton chantier est complet, ou tu veux que je te suggère des oublis ? » ; « oui » : il nomme les oublis courants ; l'artisan répond comme il parle (« l'écran et les contre-lattes », « rien », « toutes ») ; un article hors des suggestions part sur le chantier (`etapeSuggestions`, `suggestionsDites`, `ConversationSuggestions`, `journey.tsx`). Aussi sur la carte seule (sans questions avant).
 - RÈGLE CHANGÉE (Greg : « ça m'a remis l'IA conversationnelle comme si j'avais rien dit, le quantitatif caché derrière ») : avant, la conversation se rouvrait en plein écran sur la liste → la liste s'affiche, Mobiiz dit une fois « Voilà ta liste. Si tu veux changer quelque chose, touche Parler avec Mobiiz. ». Test : e2e « Discuter avec Mobiiz pendant les questions d'un devis » (chaque réponse a sa suite, jusqu'aux oublis).
 
+## Décisions du 24 décembre 2026 : la conversation en direct, puis la passe « parfait avant lancement »
+
+- Conversation en direct (OpenAI Realtime, `modules/voix`, `lib/voix-realtime.ts`, `conversation-en-direct.tsx`) : en ligne sur le site de test, EN PAUSE telle quelle ; le micro était bloqué par un en-tête du site (`microphone=()` → `microphone=(self)`). Pas encore essayée sur l'iPhone. À revoir : le registre RGPD et la page de confidentialité disent encore que la voix de l'artisan ne part pas chez OpenAI.
+- Banc permanent : 48 cas de couvreur breton (24 dictées, 15 devis, 9 saisies à la main), `baticlair/apps/api/test/passe-lancement/`, notés sur 10 par le code (`scripts/noter-passe.mjs`), à rejouer par le workflow « lecture réelle » (dossier `test/passe-lancement/scenarios`).
+- RÈGLE CHANGÉE : « Je façonne », « Je plie tout » seuls sur leur ligne : avant, « c'est quoi ? » et une ligne de plus → la réponse de tout le chantier. « Toit ardoise déjà en place » : avant, commandé → jamais.
+- RÈGLE CHANGÉE : les nombres dits en lettres (« dix-huit », « deux mètres cinquante », « zéro soixante-cinq ») se lisent comme des chiffres, dictée et conversation (`lecture/nombres-dits.ts`).
+- RÈGLE CHANGÉE : « 3 boîtes de crochets », « 3 tubes » dits ou écrits sont finals, rien n'est calculé en plus ; « un jambon chacune » pour deux descentes = 2 ; « autant de l'autre côté » sans nommer la pièce = deux fois.
+- RÈGLE CHANGÉE : « 0,65 » dit ou écrit sans « mm » est l'épaisseur du zinc, jamais redemandée ; « Volnay PV » est reconnu ; un raccord sur tuiles plates est un EDP.
+- RÈGLE CHANGÉE : la faîtière et les rives d'un chantier en bac acier sont celles du bac (longueurs de 2 m). Deux toits : les pans dits restent à leur toit.
+- RÈGLE CHANGÉE (à confirmer par Greg) : « rives de chaque côté » sur un toit à DEUX pans, avant 2 rampants → 4 (deux pignons, deux rampants chacun).
+- RÈGLE CHANGÉE : « remplacement d'ardoises cassées, 40 u » écrit au devis : avant, 40 ardoises seules → avec 40 crochets, comme à la voix (sauf si le devis parle de crochets ou de clous).
+- Une analyse refusée faute d'e-mail confirmé le dit (« Confirme d'abord ton adresse e-mail »), avant : « limite atteinte ».
+- État de la passe, à relire après chaque résumé automatique : `baticlair/docs/passe-quantitatif-etat.md`.
+- Prompt `dictee_au_propre` v10. Fiche couverture `roofing-2026.12.24-114`. Tests : domaine `passe-lancement-24-decembre`.
+
 ## Décisions du 24 décembre 2026 : ménage et confort, la fin du paquet 5 (audit du 18/12)
 
 - Le paquet 5 du 19 décembre n'était jamais passé en ligne : la série Safari était rouge, donc la mise en ligne n'était pas partie. Les corrections Safari faites depuis par les autres discussions l'ont remis au vert ; il part avec cette poussée.

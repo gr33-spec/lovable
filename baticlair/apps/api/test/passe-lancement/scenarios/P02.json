@@ -1,0 +1,56 @@
+{
+ "id": "P02",
+ "genre": "devis",
+ "entete": "Chantier : 22600 Loudéac",
+ "commune": "Loudéac",
+ "lignes": [
+  {
+   "libelle": "Echafodage",
+   "quantite": "1",
+   "unite": "forfet"
+  },
+  {
+   "libelle": "Depose des tuile et evacuation gravat",
+   "quantite": "90",
+   "unite": "m2"
+  },
+  {
+   "libelle": "Ecran sous toiture respirent",
+   "quantite": "90",
+   "unite": "m2"
+  },
+  {
+   "libelle": "Litaux 27x40",
+   "quantite": "90",
+   "unite": "m2"
+  },
+  {
+   "libelle": "Tuille Volnay PV Terreal rouge fourni posé",
+   "quantite": "90",
+   "unite": "m2"
+  },
+  {
+   "libelle": "Faitage scelé faitiere demi ronde",
+   "quantite": "12",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Chatiere",
+   "quantite": "6",
+   "unite": "u"
+  },
+  {
+   "libelle": "Netoyage du chantier",
+   "quantite": "1",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Loudéac"
+  }
+ ],
+ "suggestions": "aucune"
+}

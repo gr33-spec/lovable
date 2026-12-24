@@ -1,0 +1,21 @@
+{
+ "id": "T05",
+ "genre": "dictee",
+ "commune": "Perros-Guirec",
+ "phrases": [
+  {
+   "texte": "à Perros-Guirec gouttière havraise zinc de 25 18 mètres deux descentes zinc de 80 de 5 mètres avec un jambon chacune et les dauphins en fonte"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Perros-Guirec"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

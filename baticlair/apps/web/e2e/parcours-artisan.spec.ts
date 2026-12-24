@@ -3579,7 +3579,11 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
       start() {
         const t = morceaux[n++] ?? "";
         setTimeout(() => this.onstart?.(), 10);
-        if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 80);
+        if (t)
+          setTimeout(() => {
+            this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] });
+            (window as unknown as { dicteeEntendue?: boolean }).dicteeEntendue = true;
+          }, 80);
       }
       stop() {
         setTimeout(() => this.onend?.(), 20);

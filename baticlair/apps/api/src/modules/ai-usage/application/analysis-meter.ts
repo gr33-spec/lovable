@@ -84,6 +84,10 @@ export class AnalysisMeter {
   brancherEmail(f: (userId: string | null) => Promise<void>): void {
     this.emailPermis = f;
   }
+  /** L'adresse e-mail du compte bloque-t-elle l'IA (pas encore confirmée) ? */
+  emailAConfirmer(userId: string | null): Promise<boolean> {
+    return this.emailPermis(userId).then(() => false, () => true);
+  }
   /**
    * L'assistant connecté peut-il appeler le modèle pour ce compte ? Non quand les analyses offertes sont prises, le plafond
    * de l'abonné atteint ou l'e-mail pas vérifié : le code seul répond alors, sans rien dépenser. Jamais bloquant.

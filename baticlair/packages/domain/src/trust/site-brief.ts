@@ -460,7 +460,6 @@ export function briefResume(
 const IDENTITE = /^(?:client|maitre|nom(?:$|[-_])|adresse|code[-_]?postal|telephone|tel|e?-?mail|courriel)/i;
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const plainLabel = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /**
  * §50.7, retour du fondateur (2026-10-11) : « Le chantier en bref » en UN texte descriptif, le même à l'écran et chez le
@@ -486,7 +485,7 @@ export function briefTexte(
     return i > 0 ? { label: l.texte.slice(0, i).trim(), value: l.texte.slice(i + 3).trim() } : { label: "", value: l.texte.trim() };
   });
   const take = (re: RegExp) => {
-    const i = parts.findIndex((p) => p.label && re.test(plainLabel(p.label)));
+    const i = parts.findIndex((p) => p.label && re.test(norm(p.label)));
     return i >= 0 ? parts.splice(i, 1)[0] : undefined;
   };
   const ouvrage = take(/^ouvrage$/);

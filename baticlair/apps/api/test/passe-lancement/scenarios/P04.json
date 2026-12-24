@@ -1,0 +1,45 @@
+{
+ "id": "P04",
+ "genre": "devis",
+ "entete": "Chantier : 29600 Morlaix",
+ "commune": "Morlaix",
+ "lignes": [
+  {
+   "libelle": "Echafaudage de pied",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Liteaux 18x38 traité",
+   "quantite": "110",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises fibres-ciment 40x24 bleu-noir, clous inox et crochets antivent",
+   "quantite": "110",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Rive zinc prépliée",
+   "quantite": "18",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Evacuation des déchets",
+   "quantite": "1",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Morlaix"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

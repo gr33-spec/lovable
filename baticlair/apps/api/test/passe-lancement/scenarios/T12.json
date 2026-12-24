@@ -1,0 +1,17 @@
+{
+ "id": "T12",
+ "genre": "dictee",
+ "commune": "Pontrieux",
+ "phrases": [
+  {
+   "texte": "à Pontrieux goutière pvc de 25 gris 16 mètres et autant de l'autre côté quatre descentes pvc de 80 de deux mètres cinquante avec deux coudes par descente"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pontrieux"
+  }
+ ],
+ "suggestions": "aucune"
+}

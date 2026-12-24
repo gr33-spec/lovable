@@ -1,0 +1,21 @@
+{
+ "id": "T14",
+ "genre": "dictee",
+ "commune": "Plouha",
+ "phrases": [
+  {
+   "texte": "deux noues zinc développé 50 de 4 mètres et dix mètres de rive zinc je plie moi même c'est à Plouha"
+  },
+  {
+   "texte": "non en fait j'ai pas le temps je vais les prendre toutes faites",
+   "pendant": true
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Plouha"
+  }
+ ],
+ "suggestions": "aucune"
+}

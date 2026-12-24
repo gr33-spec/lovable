@@ -31,9 +31,9 @@ describe("le toit dit par son rampant et sa longueur", () => {
     expect(lignes(GREG)).toEqual(["Couverture ardoise 32x22 | 250 m²", "Faîtage | 25 ml", "Rive | 10 ml", "Gouttière | 25 ml"]);
   });
 
-  it("deux pans : gouttière des deux côtés, rives de chaque côté = 2 rampants", () => {
+  it("deux pans : gouttière des deux côtés, rives de chaque côté = 2 rampants par pignon (24 décembre 2026 ; avant : 12 m)", () => {
     expect(lignes("Toiture tuiles HP10 deux pans, rampant de 6 m, longueur 12 m, avec le faîtage et les gouttières, rives de chaque côté")).toEqual([
-      "Toiture tuiles HP10 deux pans | 144 m²", "Faîtage | 12 ml", "Gouttière | 24 ml", "Rives | 12 ml",
+      "Toiture tuiles HP10 deux pans | 144 m²", "Faîtage | 12 ml", "Gouttière | 24 ml", "Rives | 24 ml",
     ]);
   });
 

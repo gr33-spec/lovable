@@ -1,0 +1,21 @@
+{
+ "id": "T18",
+ "genre": "dictee",
+ "commune": "Pléneuf-Val-André",
+ "phrases": [
+  {
+   "texte": "toit compliqué en ardoise 30 20 à Pléneuf Val André 85 m² avec un chien-assis les jouées en ardoise 3 m² en tout et deux noues zinc de deux mètres cinquante en développé 50 que je plie"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pléneuf-Val-André"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

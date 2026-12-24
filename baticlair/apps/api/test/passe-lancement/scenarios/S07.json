@@ -1,0 +1,22 @@
+{
+ "id": "S07",
+ "genre": "main",
+ "commune": "Plougasnou",
+ "lignes": [
+  {
+   "libelle": "Ardoises naturelles Espagne 1er choix 30x20",
+   "quantite": "35",
+   "unite": "m²"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Crochets inox 9 cm",
+   "quantite": "4",
+   "unite": "boîtes"
+  }
+ ],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

@@ -1,3 +1,4 @@
+import { nombresDits } from "../../lecture/nombres-dits.js";
 import { SOCLE_ARTISAN } from "./socle.js";
 import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js";
 import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js";
@@ -16,7 +17,7 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // le mot de l'artisan d'abord (« Crochets cosinus inox 15 cm ») ; le code recolle aussi les deux lignes (`leMemeArticleRedit`).
 // v8 (Greg, 20 décembre 2026) : un toit dit par sa longueur et sa largeur garde les deux sur la première ligne (« longueur 17 m,
 // largeur 6,10 m ») ; le code en tire la surface (`surfaceParSesCotes`), jamais redemandée.
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 9 } as const;
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 10 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -29,6 +30,9 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- Un FORMAT s'écrit toujours « 40×40 », quelle que soit sa notation dite ou écrite (« 40-40 », « 40/40 », « 40 x 40 », « quarante quarante », « trente-deux vingt-deux » = 32×22). « Losange », « losangée » : garde le mot (ardoise losangée).",
   "- « Crochets cosinus » est un vrai mot de couvreur (crochet légèrement coudé) : garde-le, ne le remplace jamais par « crochets d'antivent » ni par autre chose. Écris « Crochets cosinus inox 15 cm » si la matière et la longueur sont dites.",
   "- Un même article nommé deux fois de suite, la seconde fois avec son nom à lui (« crochets inox 15 cm crochets cosinus ») : UNE seule ligne, ce nom d'abord puis ce qui a été dit de l'article (« Crochets cosinus inox 15 cm »), jamais deux lignes.",
+  // v10 (24 décembre 2026, passe de lancement) : l'article sous-entendu.
+  "- Un article sous-entendu se réécrit en entier : « trois boîtes de crochets à agrafe et une boîte à pointe » → « 3 boîtes de crochets à agrafe » et « 1 boîte de crochets à pointe » (jamais « boîte de pointes »).",
+  "- « De chaque côté », « des deux côtés », « à droite » dits d'une rive ou d'une gouttière se gardent sur sa ligne.",
   "- Les crochets, clous, crampons et ardoises dits SANS quantité restent sans quantité : le code les compte d'après les ardoises.",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
@@ -70,7 +74,8 @@ export function dicteePropreValide(brut: string, propre: string): boolean {
   // Le façonnage dit ne se perd jamais (Greg, 13 décembre 2026 : « je façonne » dit, puis redemandé).
   const fac = (x: string) => /\b(?:fa[cç]onn|pli(?:e|es|er)?\b|tout fait|toutes? faites?)/i.test(x);
   if (fac(brut) && !fac(t)) return false;
-  const dits = new Set<number>(nombres(brut));
+  // « 5 mètres 50 » dit, « 5,50 m » écrit : le même nombre (avant : le texte au propre était refusé, 24 décembre 2026).
+  const dits = new Set<number>([...nombres(brut), ...nombres(nombresDits(brut))]);
   for (const mot of brut.toLowerCase().split(/[^\p{L}]+/u)) if (NOMBRES_DITS[mot] !== undefined) dits.add(NOMBRES_DITS[mot]!);
   const liste = [...dits];
   const derives = new Set<number>(liste);

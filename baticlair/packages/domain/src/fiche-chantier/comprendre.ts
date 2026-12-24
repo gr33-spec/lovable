@@ -1,3 +1,4 @@
+import { nombrePourLeMoteur as num, nombresDits } from "../lecture/nombres-dits.js";
 import { reprisesDites, sujetAnnonce } from "../lecture/reprises-dites.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -18,7 +19,8 @@ import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Mod
  * Un vrai doute (deux articles possibles, une surface « en plus ou à la place ») : UNE question à boutons, jamais une
  * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
  */
-export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseDite: string): Comprehension {
+export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseBrute: string): Comprehension {
+  const phraseDite = nombresDits(phraseBrute);
   // « -5 ardoises » (grand test du 9 décembre 2026) : le signe moins se perdait et la phrase ajoutait 5 ardoises. Une
   // quantité négative ne veut rien dire : Mobiiz demande ce que l'artisan veut, rien n'est touché.
   if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phraseDite)) {
@@ -98,7 +100,6 @@ function unFormatPourUnAutre(phrase: string): string {
     .replace(remplace, (_, a: string, b: string) => `c'est du ${leFormat(b)} au lieu du ${leFormat(a)}`)
     .replace(auLieu, (m: string, b: string, a: string) => (/^c'est du/.test(m) ? m : `c'est du ${leFormat(b)} au lieu du ${leFormat(a)}`));
 }
-const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 
 /** Ce qui s'entend avant ce que l'artisan veut dire, et ne dit rien (« bon », « finalement », « en fait »). */
 const AVANT = /^(?:(?:et|puis|alors|bon|ok|okay|ah|euh|non|oui|si|attends|pardon|oups|bref|enfin|donc|par contre|finalement|en fait|en realite|plutot|au final|mais|tiens)\b[\s,]*)+/i;
