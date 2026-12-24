@@ -37,9 +37,10 @@ anciens que lui).
   (ce que dit Mobiiz).
 - `piece` : seulement pour un document ou une photo (`nom`, `type` MIME) ; le fichier lui-même n'est jamais dans le message.
 - Ce qui est gardé : la première description (ou le document) qui a créé le quantitatif ; chaque phrase de l'artisan et la
-  réponse de Mobiiz (`/dire`) ; chaque question répondue à l'écran des questions (la question en message de Mobiiz, la
+  réponse de Mobiiz (`/dire`, y compris un message hors sujet et « l'IA n'est pas disponible ») ; chaque question répondue à l'écran des questions (la question en message de Mobiiz, la
   réponse en message de l'artisan ; une réponse renvoyée à l'identique n'est pas gardée deux fois, une réponse changée
-  remplace l'ancienne) ; chaque modification à la main.
+  remplace l'ancienne ; « Je ne sais pas » pour une question laissée) ; chaque modification à la main. Les questions
+  fermées en silence au calcul ne font pas de message.
 - Les messages vivent aussi longtemps que le quantitatif et partent avec lui (registre RGPD, ligne 39).
 
 ## 2. `POST /v1/quantitatifs/:id/dire`
@@ -58,13 +59,13 @@ fiche. `POST /v1/quantitatifs` avec `dictee` accepte le même `canal`.
       "cle": "toit",
       "titre": "Toit",
       "champs": [
-        { "cle": "mesure:1:1", "libelle": "Surface", "valeur": "120", "unite": "m²", "origine": "voix", "modifiable": true },
-        { "cle": "param:longueur_rampant", "libelle": "Longueur du rampant", "valeur": "10", "unite": "m", "origine": "texte", "modifiable": true },
-        { "cle": "param:nb_pans", "libelle": "Nombre de pans", "valeur": "2", "affichee": "2 pans", "origine": "voix", "modifiable": true, "choix": [{ "valeur": "1", "libelle": "1 pan" }, { "valeur": "2", "libelle": "2 pans" }] }
+        { "cle": "mesure:voix:1", "libelle": "Surface", "valeur": "120", "unite": "m²", "origine": "voix", "modifiable": true, "element": "Couverture ardoise 32x22" },
+        { "cle": "param:nb_pans", "libelle": "Pans", "valeur": "2", "affichee": "Deux pans", "origine": "voix", "modifiable": true, "choix": [{ "valeur": "1", "libelle": "Un pan (monopente)" }, { "valeur": "2", "libelle": "Deux pans" }] },
+        { "cle": "param:longueur_rampant", "libelle": "Longueur du rampant", "valeur": "10", "unite": "m", "origine": "voix", "modifiable": true, "choix": [{ "valeur": "5.5", "libelle": "Jusqu'à 5,5 m" }, { "valeur": "8", "libelle": "5,5 à 8 m" }, { "valeur": "10", "libelle": "Plus de 8 m" }] }
       ]
     }
   ],
-  "manques": [{ "cle": "param:longueur_crochet", "libelle": "Tes crochets : quelle longueur ?" }]
+  "manques": [{ "cle": "param:qualite_ardoise", "libelle": "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?" }]
 }
 ```
 
@@ -76,11 +77,20 @@ fiche. `POST /v1/quantitatifs` avec `dictee` accepte le même `canal`.
 - Un champ :
   - `cle` : à renvoyer tel quel au `PATCH`. `param:…` (une donnée), `mesure:<élément>` (la mesure d'un élément : surface,
     longueur, nombre), `mots:<élément>` (les mots d'un élément : type, format), `chantier:commune`.
-  - `valeur` : la valeur brute (celle du `PATCH`) ; `affichee` : la même, comme on la dit, quand elle diffère.
+  - `valeur` : la valeur brute (celle du `PATCH`) ; `affichee` : la même, comme on la dit, quand elle diffère (« Deux
+    pans », « Espagne 1er choix »). Une mesure (10 m) n'a jamais d'`affichee` : montrer `valeur` et `unite`, jamais la
+    fourchette d'un bouton.
+  - `element` : sur `mesure:` et `mots:`, les mots de l'élément concerné (« Gouttière zinc »), pour le dire à l'écran.
   - `unite` : absente quand il n'y en a pas.
-  - `origine` : `voix`, `texte`, `photo`, `devis`, `main`, `defaut`.
+  - `origine` : `voix`, `texte`, `photo`, `devis`, `main`, `defaut`. Une réponse à une question (`/reponses`) est
+    `texte`. Un quantitatif d'avant le 24 décembre 2026 n'a pas d'origine gardée : ce qui vient d'un devis déposé est
+    `devis`, le reste `texte`. Une valeur que le moteur déduit (longueur du faîtage d'après la surface et le rampant)
+    est `defaut`.
   - `modifiable` ; `choix` (boutons) quand la donnée en a ; un nombre hors des boutons reste permis pour une donnée chiffrée.
-- `manques` : ce que le moteur attend encore pour calculer (ses questions ouvertes), dans l'ordre où il les pose.
+- `manques` : ce que le moteur attend encore pour calculer (ses questions ouvertes), dans l'ordre où il les pose. On y
+  répond comme avant, par `POST /v1/quantitatifs/:id/reponses` (question `engine:<cle>`) ou par une phrase (`/dire`).
+- Limite connue : le moteur n'a pas de pans nommés (« le pan nord »). La fiche porte le nombre de pans, la longueur du
+  rampant et la surface ; « le rampant fait 8 m, pas 10 » se comprend, « le pan nord fait 8 m » non.
 
 ## 4. `PATCH /v1/quantitatifs/:id/fiche`
 
@@ -89,13 +99,24 @@ sa valeur par défaut ; sur `mots:<élément>`, l'élément quitte la fiche).
 
 - Même chemin qu'une correction dite : la modification est relue par le code (`validerModifications`), appliquée à la
   fiche, la liste est recalculée en entier par le moteur.
-- Réponse : le quantitatif (comme `GET /v1/quantitatifs/:id`), avec `message` (« Modifié à la main : Longueur du rampant
-  10 m → 8 m »), aussi gardé dans la discussion (`canal: "main"`). L'origine du champ devient `main`.
-- Refus : 404 pour une clé qui n'est pas un champ de la fiche ; 400 `validation_failed` (`valeur`) pour une valeur que le
-  code refuse (texte dans un nombre, zéro, pente hors bornes).
+- Réponse 200 : le quantitatif (comme `GET /v1/quantitatifs/:id`, `?ecran=1` accepté), avec `message` (« Modifié à la
+  main : Longueur du rampant 10 m → 8 m », « Retiré à la main : Faîtage ») et `annulable: true` (la correction
+  `annuler_fiche` rend la fiche d'avant). Le message est aussi gardé dans la discussion (`canal: "main"`). L'origine du
+  champ devient `main`. La `phase` peut repasser à `questions` si la modification ouvre une question.
+- Une virgule décimale est acceptée (« 7,5 »). `chantier:commune` prend le nom de la commune (pas de `null`).
+- Refus : 404 pour une clé qui n'est pas un champ de la fiche ni une donnée du chantier ; 400 `validation_failed`
+  (`valeur`) pour une valeur que le code refuse (texte dans un nombre, vide, champ non modifiable, `null` sur une mesure).
+  Rien n'est changé après un refus.
 
 ## 5. Les modifications à la main de la liste (`POST /v1/quantitatifs/:id/corrections`)
 
-Inchangé pour l'écran. En plus : chaque geste (quantité, nom, ajout, retrait, remise) laisse un message `main` dans la
-discussion. Une quantité fixée à la main reste après une phrase, une réponse ou un `PATCH` de la fiche ; une ligne ajoutée
-à la main n'est jamais doublée par la conversation (l'IA la voit dans la fiche).
+Inchangé pour l'écran. En plus : chaque geste (quantité, nom, ajout, retrait, remise, validation) laisse un message
+`main` dans la discussion (« Modifié à la main : Faîtières, 20 pièces », « Ajouté à la main : 2 pièces Bâche de
+protection »), sauf `annuler_fiche` et une suggestion refusée. Une quantité fixée à la main reste après une phrase, une
+réponse ou un `PATCH` de la fiche ; une ligne ajoutée à la main reste une seule fois (l'IA la voit dans la liste calculée
+qu'elle reçoit, elle n'est jamais un élément de la fiche). Le dernier mot de l'artisan gagne : s'il redit ensuite la
+quantité de cette même ligne (« mets 15 sacs de colle »), c'est elle qui vaut.
+
+## 6. Tests
+
+`apps/api/test/discussion-chantier.test.ts` (API), `packages/domain/test/fiche-structuree.test.ts` (rangement, origines).

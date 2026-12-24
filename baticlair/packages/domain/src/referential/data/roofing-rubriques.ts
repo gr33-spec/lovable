@@ -17,7 +17,7 @@ export const ROOFING_RUBRIQUES: PlanDeFiche = {
     { cle: "noues", titre: "Noues", elements: { mots: ["noue"], ouvrages: ["noue"] }, donnees: ["longueur_noue", "developpe_noue"] },
     { cle: "aretiers", titre: "Arêtiers", elements: { mots: ["aretier"], ouvrages: ["aretier"] }, donnees: ["longueur_aretier", "nb_aretiers", "aretier_matiere", "aretier_ferme", "biaises_aretier", "developpe_aretier"] },
     // La zinguerie : gouttières, descentes, chéneaux, et les pièces de zinc, de plomb ou de cuivre.
-    { cle: "zinguerie", titre: "Zinguerie", elements: { sections: ["evacuation"], ouvrages: ["bandes-zinc", "bande-porte-solin", "bandes-plomb", "bandes-cuivre", "abergement-cheminee"] } },
+    { cle: "zinguerie", titre: "Zinguerie", elements: { sections: ["evacuation"], ouvrages: ["bandes-zinc", "bande-porte-solin", "bandes-plomb", "bandes-cuivre", "abergement-cheminee"] }, donnees: ["longueur_gouttiere", "nb_descentes", "hauteur_descente"] },
     { cle: "accessoires", titre: "Accessoires", reste: true },
   ],
   // Notées par le code d'après une autre donnée (les pans, la géométrie du toit) : jamais un champ.

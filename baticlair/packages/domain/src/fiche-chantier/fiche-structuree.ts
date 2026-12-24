@@ -18,10 +18,13 @@ import { calculerLaFiche, vueDeLaFiche, type EcranDeLaFiche, type FicheDeChantie
 
 /** D'où vient une donnée de la fiche. `defaut` : la valeur que le moteur prend tant que rien n'est dit. */
 export type OrigineDeChamp = "voix" | "texte" | "photo" | "devis" | "main" | "defaut";
-export type SourceDeDonnee = Exclude<OrigineDeChamp, "defaut">;
+export const ORIGINES_DE_CHAMP: readonly OrigineDeChamp[] = ["voix", "texte", "photo", "devis", "main", "defaut"];
 
-/** L'origine gardée pour chaque donnée (clé de la donnée, `element:<repère>`, `mesure:<repère>`, `mots:<repère>`). */
-export type OriginesDeFiche = Record<string, { source: SourceDeDonnee; date: string }>;
+/**
+ * L'origine gardée pour chaque donnée (clé de la donnée, `element:<repère>`, `mesure:<repère>`, `mots:<repère>`). `defaut` :
+ * une valeur par défaut gardée telle quelle par l'artisan en lançant le calcul (« Je pars sur ces valeurs »).
+ */
+export type OriginesDeFiche = Record<string, { source: OrigineDeChamp; date: string }>;
 
 export interface ChampDeFiche {
   /** À renvoyer tel quel pour modifier : `param:…`, `mesure:<élément>`, `mots:<élément>`, `chantier:commune`. */
@@ -94,7 +97,7 @@ export interface OptionsDeFicheStructuree {
   /** Les origines gardées ; absent ou sans la clé : l'origine par défaut. */
   origines?: OriginesDeFiche;
   /** L'origine d'un élément lu (pas dit) sans origine gardée : un devis (`devis`), une liste écrite (`texte`). */
-  origineDesElementsLus?: SourceDeDonnee;
+  origineDesElementsLus?: OrigineDeChamp;
   /** Le rangement en rubriques ; absent : celui du métier du référentiel. */
   plan?: PlanDeFiche;
 }
@@ -125,7 +128,7 @@ export function ficheStructuree(ref: Referential, fiche: FicheDeChantier, option
     const ligne = fiche.lecture.lignes.find((l) => l.ref === e.id);
     const w = ouvrage(e.ouvrage);
     const mots = motsDe(e.mots);
-    const defaut: SourceDeDonnee = origines[`element:${e.id}`]?.source ?? (ligne?.dite ? "texte" : lus);
+    const defaut: OrigineDeChamp = origines[`element:${e.id}`]?.source ?? (ligne?.dite ? "texte" : lus);
     const rm = rubriqueDe(plan, w, mots, "mots");
     rubriqueDesMots.set(e.id, rm);
     poser(rm, { cle: `mots:${e.id}`, libelle: rm.libelleDesMots ?? "Désignation", valeur: e.mots, origine: origines[`mots:${e.id}`]?.source ?? defaut, modifiable: true, element: e.mots });
@@ -159,7 +162,9 @@ export function ficheStructuree(ref: Referential, fiche: FicheDeChantier, option
     const ditA = plan.dites?.[def.key];
     const tel = ditA ? fiche.donnees[ditA] : undefined;
     const telQueDit = dite && tel && typeof tel !== "string" && tel.value !== brute ? `${tel.value} ${def.label.toLowerCase()}` : undefined;
-    const affichee = telQueDit ?? choix.find((c) => c.valeur === brute)?.libelle ?? (def.display?.[brute] as string | undefined);
+    // Une mesure (10 m, 11 cm) se lit telle quelle, jamais par la fourchette de son bouton (« Plus de 8 m ») : le libellé
+    // d'un choix ne s'affiche que pour une donnée sans unité (un modèle, une qualité).
+    const affichee = telQueDit ?? (u ? undefined : (choix.find((c) => c.valeur === brute)?.libelle ?? (def.display?.[brute] as string | undefined)));
     const w = ouvrage(scope);
     return {
       cle,
@@ -231,13 +236,16 @@ export function modificationDuChamp(cle: string, valeur: string | null): Modific
   return null;
 }
 
+/** La valeur d'un champ telle qu'elle se lit (« Deux pans », « 8 m », « 7,5 m »). */
+export const valeurLisible = (c: ChampDeFiche): string => dit(c);
 const dit = (c: ChampDeFiche) => (c.affichee ?? `${c.valeur.replace(/^(\d+)\.(\d+)$/, "$1,$2")}${c.unite ? ` ${c.unite}` : ""}`).trim();
 
 /** Ce que la discussion garde d'une modification à la main : « Modifié à la main : Longueur du rampant 10 m → 8 m ». */
 export function phraseALaMain(avant: ChampDeFiche | undefined, apres: ChampDeFiche | undefined): string {
   if (avant && apres) return `Modifié à la main : ${apres.libelle} ${dit(avant)} → ${dit(apres)}`;
   if (apres) return `Ajouté à la main : ${apres.libelle} ${dit(apres)}`;
-  if (avant) return `Retiré à la main : ${avant.libelle} ${dit(avant)}`;
+  // Un élément retiré se dit par ses mots (« Faîtage »), une donnée par son nom et sa valeur.
+  if (avant) return /^mots:/.test(avant.cle) ? `Retiré à la main : ${dit(avant)}` : `Retiré à la main : ${avant.libelle} ${dit(avant)}`;
   return "Modifié à la main";
 }
 
@@ -246,7 +254,7 @@ export function phraseALaMain(avant: ChampDeFiche | undefined, apres: ChampDeFic
  * changement (la voix, le clavier, une photo, un devis, la main) ; ce qui n'a pas bougé garde la sienne ; ce qui a quitté la
  * fiche perd la sienne. Les données de la conversation (`conversation:…`) n'ont pas d'origine.
  */
-export function originesApres(origines: OriginesDeFiche, avant: FicheDeChantier | null, apres: FicheDeChantier, source: SourceDeDonnee, date: string): OriginesDeFiche {
+export function originesApres(origines: OriginesDeFiche, avant: FicheDeChantier | null, apres: FicheDeChantier, source: OrigineDeChamp, date: string): OriginesDeFiche {
   const out: OriginesDeFiche = { ...origines };
   const marque = { source, date };
   const pareil = (a: EngineAnswer | undefined, b: EngineAnswer | undefined) => JSON.stringify(a) === JSON.stringify(b);

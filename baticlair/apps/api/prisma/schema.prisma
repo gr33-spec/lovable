@@ -209,6 +209,7 @@ model Company {
   aiExecutions              AiExecution[]
   takeoffs                  Takeoff[]
   toursCerveau              TourCerveau[]
+  messagesDiscussion        MessageDiscussion[]
   aiAnalyses                AiAnalysis[]
   suppliers                 Supplier[]
   priceRequests             PriceRequest[]
@@ -626,6 +627,9 @@ model Takeoff {
   lecture            Json?
   /// Appel IA n° 2 (quantitatif en un passage, §41) : ajouts et doutes proposés, repères résolus ; null = pas d'appel.
   completion         Json?
+  /// D'où vient chaque donnée de la fiche chantier (Greg, 24 décembre 2026) : clé de la donnée → { source, date } ;
+  /// source = voix | texte | photo | devis | main. Nul : un quantitatif d'avant (l'origine se déduit).
+  origines           Json?
   /// Parcours (§48) : le calcul part après les questions de comptoir. Début et fin du calcul (moteur + appel IA n° 2) ;
   /// les deux nuls = l'artisan n'a pas encore répondu aux questions.
   calculStartedAt    DateTime?
@@ -1005,11 +1009,41 @@ model Quantitatif {
   reference  String?
   createdAt  DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  company  Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project  Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages MessageDiscussion[]
 
   @@index([companyId, createdAt])
   @@map("quantitatif")
+}
+
+/// LA DISCUSSION D'UN CHANTIER (Greg, 24 décembre 2026 : « une discussion = un chantier = une fiche chantier = un
+/// quantitatif ») : chaque message de l'artisan et de Mobiiz, pour rouvrir la discussion telle qu'elle a été laissée.
+/// Vit aussi longtemps que le quantitatif et part avec lui (registre RGPD, ligne 39).
+model MessageDiscussion {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  quantitatifId String   @map("quantitatif_id") @db.Uuid
+  /// L'ordre des messages (deux messages écrits dans la même milliseconde gardent leur ordre).
+  rang          Int      @default(autoincrement())
+  /// artisan | mobiiz
+  auteur        String
+  /// voix | texte | photo | devis | main | systeme
+  canal         String
+  texte         String
+  /// La pièce jointe : son nom et son type seulement, jamais le fichier.
+  pieceNom      String?  @map("piece_nom")
+  pieceType     String?  @map("piece_type")
+  /// Repère d'un message qui se remplace (la réponse à une question, renvoyée ou changée) ; nul : un message de plus.
+  cle           String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  quantitatif Quantitatif @relation(fields: [quantitatifId], references: [id], onDelete: Cascade)
+
+  @@index([quantitatifId, rang])
+  @@index([companyId])
+  @@map("message_discussion")
 }
 
 /// Version figée par chantier (plan v3 §3) : le référentiel tel qu'il était quand le quantitatif a été créé, pour

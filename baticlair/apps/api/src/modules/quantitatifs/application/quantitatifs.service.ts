@@ -1,7 +1,9 @@
 import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { appliquerALaFiche, lesSurfacesOubliees, validerModifications, calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
-import type { FicheDeChantier } from "@baticlair/domain";
+import type { FicheDeChantier, OrigineDeChamp } from "@baticlair/domain";
+import { champDeLaFiche, ficheStructuree, lectureDepuisLignes, modificationDuChamp, phraseALaMain, valeurLisible } from "@baticlair/domain";
+import { DiscussionChantier, messageDuDocument, messagesDesReponses, type FicheEnregistree, type MessageANoter } from "./discussion-chantier.js";
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
 const FICHE_AVANT = "conversation:avant";
@@ -38,6 +40,8 @@ export interface Contexte {
   apiKey?: { id: string; monthlyQuota: number } | undefined;
   /** La dictée a déjà été remise au propre par l'IA (écran « Ce que j'ai compris ») : le code seul la range, sans second appel. */
   propre?: boolean | undefined;
+  /** D'où vient la description (Greg, 24 décembre 2026) : dite à la voix ou écrite ; absent : écrite. */
+  canal?: "voix" | "texte" | undefined;
 }
 
 /** `ecran` : l'appli reçoit en plus le détail de son écran (lignes lues, décisions, preuves). */
@@ -87,6 +91,11 @@ export class QuantitatifsService {
     /** Chaque tour du cerveau, gardé pour le journal de débogage (table `tour_cerveau`). */
     private readonly garderLeTour: (t: { companyId: string; takeoffId: string; phrase: string; reponse: string; appels: unknown[]; fiche: unknown; ia: boolean; modele: string | null; coutMicroUsd: number | null; dureeMs: number }) => Promise<void> = async () => undefined,
   ) {}
+
+  /** La discussion du chantier gardée en base, et l'origine de chaque donnée de sa fiche (Greg, 24 décembre 2026). */
+  private get discussion(): DiscussionChantier {
+    return new DiscussionChantier(this.prisma);
+  }
 
   get iaDisponible(): boolean {
     return this.takeoffs.aiAvailable;
@@ -138,6 +147,7 @@ export class QuantitatifsService {
     const row = await this.prisma.quantitatif.create({
       data: { companyId: tenant.companyId, projectId, source: "pdf", documentId: document.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
     });
+    await this.discussion.noter(row, [messageDuDocument(file.name)]);
     // Fichier illisible (pas un devis, protégé…) : erreur tout de suite, sans dépenser une lecture.
     const unreadable = document.status === "failed" && document.processing?.status === "failed" && document.processing.errorCode !== "read_failed";
     if (!unreadable) await this.takeoffs.start(tenant, document.id);
@@ -157,6 +167,8 @@ export class QuantitatifsService {
     const row = await this.prisma.quantitatif.create({
       data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: null, apiKeyId: null },
     });
+    const envoi = messageDuDocument(file.name, "Liste envoyée");
+    await this.tracer(row, null, envoi.canal === "photo" ? "photo" : "devis", [envoi]);
     return this.view(row, reviewed, rendu);
   }
 
@@ -186,6 +198,7 @@ export class QuantitatifsService {
       (await this.prisma.quantitatif.create({
         data: { companyId: tenant.companyId, projectId: document.projectId, source: "pdf", documentId, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
       }));
+    if (!existing) await this.discussion.noter(row, [messageDuDocument(document.originalName)]);
     // Déjà lu : rien n'est relu ni décompté. Lecture en cours : elle n'est pas relancée.
     await this.takeoffs.start(tenant, documentId, options);
     return this.get(tenant, row.id, rendu);
@@ -205,6 +218,8 @@ export class QuantitatifsService {
     const row = await this.prisma.quantitatif.create({
       data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
     });
+    // La liste écrite ouvre la discussion, telle qu'écrite.
+    await this.tracer(row, null, "texte", [{ de: "artisan", canal: "texte", texte: lignes.map((l) => [l.quantite, l.unite, l.libelle].filter(Boolean).join(" ")).join("\n") }]);
     return this.view(row, reviewed, rendu);
   }
 
@@ -220,8 +235,19 @@ export class QuantitatifsService {
    * la liste recalculée en entier par le moteur. Jamais une phrase ajoutée comme un article. Rend l'écran, la phrase de
    * Mobiiz (« Compris : pente 45° au lieu de 30°. Je recalcule. ») et, en cas de doute, les boutons de sa question.
    */
-  async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}) {
+  async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}, canal: "voix" | "texte" = "texte") {
     const row = await this.row(tenant, id);
+    const avant = await this.avantLeGeste(row);
+    const r = await this.direSansTrace(tenant, row, texte, rendu);
+    // La phrase et la réponse de Mobiiz rejoignent la discussion ; ce que la phrase a posé dans la fiche garde son canal.
+    await this.tracer(row, avant, canal, [
+      { de: "artisan", canal, texte },
+      { de: "mobiiz", canal: "systeme", texte: r.message ?? "" },
+    ]);
+    return r;
+  }
+
+  private async direSansTrace(tenant: TenantContext, row: Row, texte: string, rendu: Rendu) {
     const ready = await this.ready(tenant, row);
     const qui = { companyId: tenant.companyId, userId: tenant.userId };
     // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : avec un vrai modèle, une phrase libre que l'IA ne peut pas
@@ -278,7 +304,11 @@ export class QuantitatifsService {
     const fiche = depart ?? enregistree;
     // La même vue que l'écran (Greg, 30 novembre 2026) : le lieu du chantier, et la commune demandée quand il manque.
     const lieu = await this.takeoffs.faitsDuLieu(tenant, row.projectId);
-    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { extraFacts: lieu, demanderLaCommune: true });
+    // LES LIGNES AJOUTÉES À LA MAIN SONT DANS LA LISTE QUE VOIT L'IA (Greg, 24 décembre 2026 : « zéro doublon après un ajout ») :
+    // avant, le calcul du cerveau partait de la seule lecture, sans elles ; l'IA ne les voyait pas et pouvait les rajouter.
+    // Elles restent hors de la fiche enregistrée (ce sont des lignes de l'artisan, jamais des éléments à recalculer).
+    const aLaMain = lectureDepuisLignes(ready.takeoff.lines.filter((l) => l.origin === "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })), { alaMain: true }).lignes;
+    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, aLaMain.length ? { ...f, lecture: { ...f.lecture, lignes: [...f.lecture.lignes, ...aLaMain] } } : f, { extraFacts: lieu, demanderLaCommune: true });
     let tour = nouveauTour(fiche, texte);
     const appels: { outil: string; entree: unknown; resultat: string }[] = [];
     const fil = filDeLaConversation(enregistree.donnees);
@@ -372,13 +402,24 @@ export class QuantitatifsService {
     // (ci-dessus) ne reste que si l'IA ne peut pas répondre.
     // Une dictée déjà remise au propre par l'IA (`ctx.propre`) est rangée par le code seul : même texte, même liste, sans
     // second appel (le cerveau reprend la main dès la phrase suivante).
+    // La description ouvre la discussion ; tout ce qu'elle pose dans la fiche garde son canal (la voix ou le clavier).
+    const canal = ctx.canal ?? "texte";
+    const ouvrir = (reponse?: string) =>
+      this.tracer(row, null, canal, [
+        { de: "artisan", canal, texte },
+        { de: "mobiiz", canal: "systeme", texte: reponse ?? "" },
+      ]);
     if (this.cerveau?.actif && !ctx.propre) {
       const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, reviewed.takeoff.id);
       const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
       const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
-      if (parLeCerveau) return parLeCerveau;
+      if (parLeCerveau) {
+        await ouvrir(parLeCerveau.message);
+        return parLeCerveau;
+      }
       if (this.cerveau.reel) throw new DomainError("ai_unavailable", "AI did not answer for a dictation", { reason: "ia_indisponible", cause: "panne", phrase: phraseIaIndisponible("panne") });
     }
+    await ouvrir();
     return this.view(row, reviewed, rendu);
   }
 
@@ -431,7 +472,31 @@ export class QuantitatifsService {
    */
   async answer(tenant: TenantContext, id: string, reponses: readonly { question: string; valeur: string | null; unite?: string | undefined }[], rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
+    const avant = await this.avantLeGeste(row);
+    // Chaque question répondue rejoint la discussion : la question en message de Mobiiz, la réponse en message de l'artisan
+    // (une réponse renvoyée à l'identique n'est pas gardée deux fois). Ce qu'elle pose dans la fiche est « écrit ».
+    let posees: ReviewedTakeoff | null = null;
+    const r = await this.repondre(tenant, row, reponses, rendu, (x) => (posees = x));
+    const ouvertes = posees ? (posees as ReviewedTakeoff).purchase.questions : [];
+    const messages = messagesDesReponses(ouvertes, reponses);
+    // Une réponse CHANGÉE après coup (l'artisan rouvre une de ses réponses) : sa question n'est plus ouverte ; son message
+    // d'alors est récrit avec la valeur telle que la fiche la dit maintenant, jamais un message de plus.
+    const changees = reponses.filter((x) => x.valeur !== null && !ouvertes.some((d) => d.key === x.question));
+    if (changees.length > 0 && row.takeoffId) {
+      const rangee = await this.ficheRangee(tenant, row.takeoffId).then((f) => f.rangee, () => null);
+      for (const x of changees) {
+        const champ = rangee ? champDeLaFiche(rangee, x.question.replace(/^engine:/, "")) : undefined;
+        if (champ) messages.push({ de: "artisan", canal: "texte", texte: valeurLisible(champ), cle: `reponse:${x.question}`, seulementRecrit: true });
+      }
+    }
+    await this.tracer(row, avant, "texte", messages);
+    return r;
+  }
+
+  /** Les réponses, sans rien garder dans la discussion (le calcul ferme ainsi ce qui reste ouvert, en silence). */
+  private async repondre(tenant: TenantContext, row: Row, reponses: readonly { question: string; valeur: string | null; unite?: string | undefined }[], rendu: Rendu = {}, vu?: (avant: ReviewedTakeoff) => void) {
     let reviewed = await this.ready(tenant, row);
+    vu?.(reviewed);
     // « Aucune », « je ne sais pas » à la commune (Greg, 12 décembre 2026 : jamais « Chantier Aucun ») : la question reste ouverte.
     reponses = reponses.filter((r) => !(r.question.replace(/^engine:/, "") === COMMUNE_KEY && typeof r.valeur === "string" && nEstPasUneCommune(r.valeur)));
     // « Tout est bon » : les lignes gardées telles qu'écrites (ou comptées à la pièce) se confirment en une fois, avec
@@ -721,7 +786,7 @@ export class QuantitatifsService {
       }
       for (const d of open.filter((x) => !simples.some((y) => y.d === x))) {
         // Une question que le calcul ne sait pas clore reste telle quelle : elle ne bloque jamais le calcul.
-        closed += await this.answer(tenant, id, [{ question: d.key, valeur: null }]).then(() => 1, () => 0);
+        closed += await this.repondre(tenant, row, [{ question: d.key, valeur: null }]).then(() => 1, () => 0);
       }
       if (closed === 0) break;
     }
@@ -733,7 +798,19 @@ export class QuantitatifsService {
   /** Corrections (§39) : changer une valeur (pente, zone, perte…), ajouter, modifier, retirer ou confirmer une ligne du devis. */
   async correct(tenant: TenantContext, id: string, correction: Correction, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
-    const reviewed = await this.ready(tenant, row);
+    // « Annuler » rend la fiche d'avant : ni message, ni origine « à la main » (les origines suivent la fiche rendue).
+    if (correction.action === "annuler_fiche") return this.annulerLaFiche(tenant, id, rendu);
+    const avant = await this.ready(tenant, row);
+    const r = await this.corriger(tenant, row, avant, correction, rendu);
+    // UN GESTE À LA MAIN LAISSE SA TRACE (Greg, 24 décembre 2026) : un message court dans la discussion (« Modifié à la
+    // main : … »), et la donnée touchée prend l'origine « main ». Le calcul, lui, n'en dépend pas.
+    const phrase = phraseDeLaCorrection(avant, correction);
+    await this.tracer(row, avant.takeoff, "main", phrase ? [{ de: "artisan", canal: "main", texte: phrase }] : []);
+    return r;
+  }
+
+  private async corriger(tenant: TenantContext, row: Row, reviewed: ReviewedTakeoff, correction: Correction, rendu: Rendu) {
+    const id = row.id;
     const fields = (l: LigneEntree) => ({ designation: l.libelle, quantityRaw: l.quantite, unitRaw: l.unite, reference: l.reference ?? null });
     const line = (lineId: string) => {
       // Une ligne d'un autre quantitatif n'existe pas pour celui-ci.
@@ -809,6 +886,75 @@ export class QuantitatifsService {
     }
   }
 
+  /**
+   * LA DISCUSSION DU CHANTIER (Greg, 24 décembre 2026) : ses messages, du plus ancien au plus récent, pour la rouvrir telle
+   * qu'elle a été laissée. Les `limite` derniers (100, 200 au plus) ; `avant` : ceux d'avant ce message.
+   */
+  async laDiscussion(tenant: TenantContext, id: string, options: { limite?: number | undefined; avant?: string | undefined } = {}) {
+    const row = await this.row(tenant, id);
+    return this.discussion.lire(row, { limite: options.limite, avant: options.avant });
+  }
+
+  /**
+   * LA FICHE CHANTIER STRUCTURÉE (Greg, 24 décembre 2026) : ce que Mobiiz a compris, rangé par rubriques du métier, avec
+   * l'origine de chaque donnée et ce qui manque encore. Une lecture seule : rien n'est calculé de plus que la liste.
+   */
+  async laFiche(tenant: TenantContext, id: string) {
+    const row = await this.row(tenant, id);
+    const ready = await this.ready(tenant, row);
+    return (await this.ficheRangee(tenant, ready.takeoff.id)).rangee;
+  }
+
+  private async ficheRangee(tenant: TenantContext, takeoffId: string) {
+    const f = await this.takeoffs.ficheDuQuantitatif(tenant, takeoffId);
+    const vue = vueDeLaFiche(f.ref, f.fiche, { purchase: f.reviewed.purchase }, f.ids);
+    const origines = await this.discussion.origines(tenant.companyId, takeoffId);
+    // Un quantitatif d'avant les origines : ce qui vient d'un devis déposé est « lu sur le devis », le reste « écrit ».
+    const rangee = ficheStructuree(f.ref, f.fiche, { ecran: { purchase: f.reviewed.purchase }, ids: f.ids, origines, origineDesElementsLus: f.takeoff.documentId ? "devis" : "texte" });
+    return { ...f, vue, rangee };
+  }
+
+  /**
+   * UN CHAMP DE LA FICHE MODIFIÉ À LA MAIN (Greg, 24 décembre 2026 : « tout se modifie en un geste ») : la valeur passe par
+   * LE MÊME CHEMIN qu'une correction dite (`validerModifications`, puis `appliquerALaFiche`), jamais un second chemin vers
+   * le moteur ; la liste est recalculée en entier, la donnée prend l'origine « main » et la discussion garde « Modifié à la
+   * main : … ». `valeur` nulle : la donnée (ou l'élément) est retirée de la fiche.
+   */
+  async modifierLaFiche(tenant: TenantContext, id: string, cle: string, valeur: string | null, rendu: Rendu = {}) {
+    const row = await this.row(tenant, id);
+    const ready = await this.ready(tenant, row);
+    const { ref, fiche, vue, rangee } = await this.ficheRangee(tenant, ready.takeoff.id);
+    const champ = champDeLaFiche(rangee, cle);
+    const refuse = (message: string) => validationFailed("Value refused", [{ path: "valeur", message }]);
+    const dite = valeur === null ? null : valeur.trim().replace(/^(\d+),(\d+)$/, "$1.$2");
+    if (dite === "") throw refuse("empty");
+    if (champ && !champ.modifiable) throw refuse("read_only");
+    let apres: FicheDeChantier;
+    if (cle === "chantier:commune") {
+      if (dite === null || nEstPasUneCommune(dite)) throw refuse("commune");
+      apres = { ...fiche, donnees: { ...fiche.donnees, [COMMUNE_KEY]: dite.slice(0, 120) } };
+    } else if (dite === null && /^param:/.test(cle)) {
+      // Retirer une donnée dite : elle redevient une valeur par défaut, ou une question (jamais « Je ne sais pas »).
+      if (!champ || !(cle in fiche.donnees)) throw notFound("Field");
+      apres = { ...fiche, donnees: Object.fromEntries(Object.entries(fiche.donnees).filter(([k]) => k !== cle)) };
+    } else {
+      const connu = champ !== undefined || vue.donnees.some((d) => d.cle === cle);
+      const modification = connu ? modificationDuChamp(cle, dite) : null;
+      if (!connu) throw notFound("Field");
+      if (!modification) throw refuse("unsupported");
+      const { valides, refusees } = validerModifications(ref, vue, [modification]);
+      if (refusees.length > 0 || valides.length === 0) throw refuse(dite ?? "null");
+      apres = appliquerALaFiche(ref, fiche, valides);
+    }
+    // « Annuler la dernière modification » vaut aussi pour un champ modifié à la main (une seule étape, comme une phrase).
+    const suite = { ...apres, donnees: { ...apres.donnees, [FICHE_AVANT]: JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) }) } };
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, suite);
+    const apresRangee = (await this.ficheRangee(tenant, ready.takeoff.id)).rangee;
+    const message = phraseALaMain(champ, champDeLaFiche(apresRangee, cle));
+    await this.tracer(row, ready.takeoff, "main", [{ de: "artisan", canal: "main", texte: message }]);
+    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message, annulable: true };
+  }
+
   /** L'artisan valide la liste : elle peut partir chez les fournisseurs (demande de prix). */
   async validate(tenant: TenantContext, id: string, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
@@ -841,6 +987,30 @@ export class QuantitatifsService {
     // Point 7 (28 octobre 2026) : « Liste du 28 octobre », jamais « Devis du 2026-10-28 ».
     const project = await this.projects.create(tenant, { name: ctx.reference?.trim() || nomDeListe(new Date()), address: ctx.adresse ?? null });
     return project.id;
+  }
+
+  /** La fiche enregistrée avant un geste (lue sans calcul), pour dire ensuite ce que le geste a posé ; nul : pas encore de fiche. */
+  private async avantLeGeste(row: Row): Promise<FicheEnregistree | null> {
+    if (!row.takeoffId) return null;
+    const t = await this.prisma.takeoff.findFirst({
+      where: { id: row.takeoffId, companyId: row.companyId },
+      select: { answers: true, lecture: true, lines: { select: { id: true, designation: true, quantityRaw: true, unitRaw: true, origin: true }, orderBy: { position: "asc" } } },
+    });
+    return t ? { lecture: (t.lecture as unknown as FicheEnregistree["lecture"]) ?? null, answers: (t.answers ?? {}) as FicheEnregistree["answers"], lines: t.lines } : null;
+  }
+
+  /**
+   * Après un geste : ses messages rejoignent la discussion, et chaque donnée qu'il a posée ou changée dans la fiche prend sa
+   * source. Une trace qui échoue ne fait jamais échouer le geste (la liste est déjà enregistrée).
+   */
+  private async tracer(row: Row, avant: FicheEnregistree | null, source: OrigineDeChamp, messages: readonly MessageANoter[]): Promise<void> {
+    try {
+      await this.discussion.noter(row, messages);
+      const takeoffId = row.takeoffId ?? (await this.prisma.quantitatif.findFirst({ where: { id: row.id, companyId: row.companyId }, select: { takeoffId: true } }))?.takeoffId;
+      if (takeoffId) await this.discussion.suivreLesOrigines(row.companyId, takeoffId, avant, source);
+    } catch (error) {
+      console.error("discussion du chantier : trace non gardée", error);
+    }
   }
 
   private async row(tenant: TenantContext, id: string): Promise<Row> {
@@ -952,4 +1122,46 @@ function cleDeFermeture(d: { key: string; question?: { key: string } | null }): 
   if (!d.question) return null;
   const key = d.question.key;
   return /^(?:product:[a-z0-9_]{1,40}|param:[a-z0-9_]{1,40}(?:@[a-z0-9_-]{1,60})?|precise:[0-9a-f-]{36}|comptoir:[0-9a-f-]{36}:\d{1,2}|fiche:[a-z0-9_]{1,60})$/.test(key) ? key : null;
+}
+
+/**
+ * Ce que la discussion garde d'un geste à la main sur la liste, en une ligne courte (Greg, 24 décembre 2026). `null` : un
+ * geste qui ne change rien à dire (une suggestion refusée).
+ */
+function phraseDeLaCorrection(avant: ReviewedTakeoff, c: Correction): string | null {
+  const ecrit = (l: LigneEntree) => [l.quantite, l.unite, l.libelle].filter(Boolean).join(" ");
+  const ligne = (id: string) => avant.takeoff.lines.find((l) => l.id === id);
+  const article = (id: string) => avant.purchase.toBuy.find((b) => b.key === id)?.label ?? avant.purchase.suggestions.find((s) => s.key === id)?.label ?? ligne(id.replace(/^line:/, ""))?.designation ?? "un article";
+  switch (c.action) {
+    case "annuler_fiche":
+      return null;
+    case "ajouter":
+      return `Ajouté à la main : ${ecrit(c.ligne)}`;
+    case "modifier_ligne":
+      return `Modifié à la main : ${ligne(c.id)?.designation ?? "une ligne"} → ${ecrit(c.ligne)}`;
+    case "retirer":
+      return `Retiré à la main : ${ligne(c.id)?.designation ?? "une ligne"}`;
+    case "confirmer":
+      return `Validé à la main : ${ligne(c.id)?.designation ?? "une ligne"}`;
+    case "renommer":
+      return `Renommé à la main : ${article(c.id)} → ${c.libelle}`;
+    case "fixer_quantite":
+      return `Modifié à la main : ${article(c.id)}, ${c.quantite} ${c.unite}`;
+    case "preciser":
+      return `Précisé à la main : ${article(c.id)}, ${c.precision}`;
+    case "retirer_article":
+      return `Retiré à la main : ${article(c.id)}`;
+    case "remettre_article":
+      return "Remis à la main : un article retiré";
+    case "chantier":
+      return c.texte.trim() ? `Modifié à la main : ${c.champ === "adresse" ? "Adresse du chantier" : "Livraison"}, ${c.texte.trim()}` : `Retiré à la main : ${c.champ === "adresse" ? "l'adresse du chantier" : "la livraison"}`;
+    case "bref":
+      return "Modifié à la main : le chantier en bref";
+    case "suggestion":
+      return c.reponse === "oui" ? `Ajouté à la main : ${article(c.id)}` : null;
+    case "modifier": {
+      const hyp = avant.purchase.assumptions.find((a) => a.key === c.cle);
+      return `Modifié à la main : ${hyp?.label ?? c.cle.replace(/^param:/, "").replace(/@.*$/, "").replace(/_/g, " ")}, ${c.valeur}${c.unite && c.unite !== "u" ? ` ${c.unite}` : ""}`;
+    }
+  }
 }

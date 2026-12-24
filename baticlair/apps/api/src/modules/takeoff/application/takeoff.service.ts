@@ -1039,6 +1039,23 @@ export class TakeoffService {
         for (const stored of takeoff.lines.filter((x) => x.origin !== "manual" && (k.includes(x.sourceRefs[0] ?? "") || x.id === l.ref))) await this.takeoffs.deleteLine(tenant, stored.id);
       }
     }
+    // LE DERNIER MOT DE L'ARTISAN GAGNE (Greg, 24 décembre 2026) : une ligne corrigée à la main garde ses valeurs devant la
+    // lecture (`edited`) ; quand l'artisan redit ensuite sa mesure ou ses mots (« la surface fait 100 m², pas 120 »), la
+    // ligne enregistrée prend ce qu'il vient de dire, sinon l'ancienne valeur tapée masquerait la nouvelle en silence.
+    // Seul ce qui a changé est récrit : un nom tapé à la main reste quand il ne redit que la mesure.
+    for (const l of apres.lecture.lignes) {
+      const a = avant.lecture.lignes.find((x) => x.ref === l.ref);
+      if (!a || (a.quantite === l.quantite && a.unite === l.unite && a.designation === l.designation)) continue;
+      const k = lignesDeLecture({ ...apres.lecture, lignes: [l] }).map((x) => x.id);
+      for (const stored of takeoff.lines.filter((x) => x.edited && x.origin !== "manual" && (k.includes(x.sourceRefs[0] ?? "") || x.id === l.ref))) {
+        await this.takeoffs.updateLine(tenant, stored.id, {
+          designation: a.designation === l.designation ? stored.designation : l.designation,
+          quantityRaw: a.quantite === l.quantite ? stored.quantityRaw : l.quantite,
+          unitRaw: a.unite === l.unite ? stored.unitRaw : l.unite,
+          reference: stored.reference,
+        });
+      }
+    }
     // Les questions du moteur encore ouvertes : le cerveau peut y répondre (Greg, 29 novembre 2026), comme l'écran.
     const revuAvant = (await this.review(tenant, takeoff)).purchase;
     const ouvertesAvant = new Set([...revuAvant.questions, ...(revuAvant.livraison ? [revuAvant.livraison] : [])].flatMap((q) => [q.key, q.key.replace(/^engine:/, ""), ...(q.question ? [q.question.key] : [])]));
