@@ -693,3 +693,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24T16:20:20Z · SaaS achat artisans · LIBRE (a2929a67 en ligne, site et API)
 - 2026-12-24T16:22:31Z · session admiring-thompson · JE POUSSE dès la vérification GitHub verte, environ 30 min (aperçu avant envoi : PDF en premier, e-mail modifiable). Merci d'attendre « LIBRE ».
 - 2026-12-24T16:52:23Z · session admiring-thompson · LIBRE (d6eda6aa en ligne, site et API ; send-preview, envoi-negoces et price-requests rendus)
+- 2026-12-24T22:54:45Z · session admiring-thompson · JE POUSSE dès la vérification GitHub verte, environ 30 min (écran d'écriture de l'e-mail avant envoi : `send-preview`, `ecrire-email` seulement). Merci d'attendre « LIBRE ».
