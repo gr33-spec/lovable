@@ -700,7 +700,7 @@ test("Photo ou voix : la conversation en direct s'ouvre du micro, sous la conver
   });
   await page.route("**/v1/voix/etat", async (r) => {
     const response = await r.fetch();
-    await r.fulfill({ response, json: { conversation: true } });
+    await r.fulfill({ response, status: 200, json: { conversation: true } });
   });
   await compteEtListe(page);
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");

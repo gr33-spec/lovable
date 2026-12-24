@@ -1696,3 +1696,4 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Dès le premier message, la liste se construit et reste visible : « Ma liste » avec le nombre de lignes sur téléphone, la liste à droite sur ordinateur, pendant les questions aussi (`liste-en-direct.tsx`).
 - Aucun texte de cet écran ne parle de pente, d'exposition ni de DTU (la phrase de la photo de chantier comprise).
 - Compris aussi : « 2 pans de 60 m² » = 120 m² ; « 12 m + 2 descentes » = deux articles ; « de vingt-cinq douze mètres » = développé 25, 12 m ; « toit en place » n'est jamais commandé. Tests : domaine `rejeu-vraie-ia-24-decembre`, e2e `nouveau-quantitatif-choix`, `assistant-mobiiz`.
+- RÈGLE CHANGÉE (appli installée) : « Être prévenu des groupés ? » s'ouvrait par-dessus un quantitatif en cours → elle attend qu'on en soit sorti (`QuestionNotifications`).
