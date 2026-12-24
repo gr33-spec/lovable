@@ -2,6 +2,10 @@
 // est joué par un autre agent, par le relais). Aucune donnée réelle, aucun appel à la clé de Mobiiz.
 //   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json] [en-tête du devis]
 //   … ecran <conv> | dire <conv> <texte> | toucher <conv> <question> <valeur> | calculer <conv> [suggestions] | fin <conv>
+// PASSE 2 (Greg, 24 décembre 2026), une discussion = un chantier : piece <conv> <fichier> (photo ou devis ajouté en cours de
+// route) | corriger <conv> <json> | ajouter <conv> <json> (gestes à la main sur la liste) | fiche <conv> <json> (un champ de la
+// fiche chantier) | quitter <conv> (partir, revenir le lendemain) | lignes <conv> (la liste, en JSON). `BANC_CANAL=voix|texte` :
+// le canal de la phrase. Une route pas encore livrée répond « ROUTE ABSENTE » sans faire échouer le cas.
 import { spawn } from "node:child_process";
 import http from "node:http";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
@@ -66,7 +70,19 @@ async function appel(methode, chemin, corps) {
   try { json = JSON.parse(texte); } catch { json = { brut: texte.slice(0, 500) }; }
   return { status, json };
 }
-const fil = (de, texte) => appendFileSync(f("fil.jsonl"), `${JSON.stringify({ de, texte })}\n`);
+const fil = (de, texte, plus = {}) => appendFileSync(f("fil.jsonl"), `${JSON.stringify({ de, texte, ...plus })}\n`);
+// La liste comme la voit l'artisan : les lignes, puis ce qui reste à chiffrer.
+const lignesDe = (v) => [...(v.lignes ?? []).map((l) => ({ id: l.id, libelle: l.libelle, quantite: l.quantite ?? null, unite: l.unite ?? null, texte: l.texte ?? null, origine: l.origine ?? null })), ...(v.a_chiffrer ?? []).map((l) => ({ id: l.id ?? null, libelle: l.libelle, quantite: null, unite: null, texte: l.mesure ?? null, origine: "a_chiffrer" }))];
+const routeAbsente = (r) => r.status === 404 || r.status === 405;
+// Un envoi de fichier (multipart) : fetch suffit, la lecture est ensuite suivie à l'écran.
+async function envoiFichier(chemin, fichier) {
+  const nom = fichier.split("/").pop();
+  const type = /\.pdf$/i.test(nom) ? "application/pdf" : /\.png$/i.test(nom) ? "image/png" : /\.webp$/i.test(nom) ? "image/webp" : "image/jpeg";
+  const corps = new FormData();
+  corps.append("file", new Blob([readFileSync(fichier)], { type }), nom);
+  const r = await fetch(`${api}${chemin}`, { method: "POST", body: corps, headers: { cookie: await cookie(), origin: "http://localhost:3000", "idempotency-key": `k${Date.now()}` } });
+  return { status: r.status, json: await r.json().catch(() => ({})), nom, type };
+}
 
 async function attendre() {
   for (let i = 0; i < 3600 && existsSync(f("envoi")); i++) await new Promise((ok) => setTimeout(ok, 500));
@@ -190,32 +206,42 @@ switch (commande) {
       break;
     }
     const texte = reste.join(" ");
-    fil("artisan", texte);
-    etape({ type: "dire", texte });
-    ecrire("envoi", { texte });
+    const canal = /^(voix|texte)$/.test(process.env.BANC_CANAL ?? "") ? process.env.BANC_CANAL : null;
+    fil("artisan", texte, canal ? { canal } : {});
+    etape({ type: "dire", texte, ...(canal ? { canal } : {}) });
+    ecrire("envoi", { texte, ...(canal ? { canal } : {}) });
     spawn(process.execPath, [process.argv[1], dossier, api, "_envoyer", conv], { detached: true, stdio: "ignore" }).unref();
     sortir("Message envoyé. Mobiiz réfléchit…");
     break;
   }
   case "_envoyer": {
-    const { texte } = lire("envoi");
+    const { texte, canal } = lire("envoi");
+    // `canal` (contrat de la discussion, §2) : envoyé seulement quand le scénario le dit.
+    const avecCanal = canal ? { canal } : {};
     try {
       const id = lire("id");
       // Le serveur d'essai peut redémarrer : le message repart tant qu'il n'a pas répondu (30 minutes au plus).
       let r = null;
       for (let essai = 0; essai < 60 && !r; essai++) {
         try {
-          if (id) r = await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte });
+          if (id) r = await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte, ...avecCanal });
           else {
             // Comme l'appli (banc à la vraie IA, 11 décembre 2026) : la dictée est d'abord remise au propre ; si elle ne
             // nomme aucun ouvrage, c'est l'assistant de la conversation qui répond, aucun quantitatif n'est créé.
             const propre = (await appel("POST", "/v1/quantitatifs/dictee/au-propre", { texte })).json;
             // « Ce que j'ai compris » (Greg, 12 décembre 2026) : le texte remis au propre par l'IA part au moteur tel quel.
             if (propre?.texte) fil("compris", `${propre.parLIa ? "IA" : "code"} : ${propre.texte}`);
-            if (propre?.versLeMoteur) r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: propre.texte, projetId: lire("projet"), ...(propre.parLIa ? { propre: true } : {}) });
+            if (propre?.versLeMoteur) r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: propre.texte, projetId: lire("projet"), ...(propre.parLIa ? { propre: true } : {}), ...avecCanal });
             else {
-              const a = await appel("POST", "/v1/assistant/description", { echanges: [{ de: "artisan", texte }] });
-              r = { status: a.status, json: { message: a.json?.message ?? null, boutons: (a.json?.questions ?? []).flatMap((q) => q.choix ?? []) }, assistant: true };
+              // Comme l'appli (`nouveau-quantitatif.tsx`) : tant que rien n'est créé, l'assistant reçoit la conversation en
+              // cours (ce que l'artisan a dit, les questions posées), 20 échanges au plus, pas la seule dernière phrase.
+              const echanges = [...(lire("echanges") ?? []), { de: "artisan", texte }].slice(-20);
+              const a = await appel("POST", "/v1/assistant/description", { echanges });
+              const questions = (a.json?.questions ?? []).map((q) => ((q.choix ?? []).length ? `${q.texte} (${q.choix.join(", ")})` : q.texte));
+              // Les questions de l'assistant sont ce que l'artisan lit : elles font partie du message (note de guidage).
+              const message = [a.json?.message, ...(a.json?.questions ?? []).map((q) => q.texte).filter((t) => !(a.json?.message ?? "").includes(t))].filter(Boolean).join(" ") || null;
+              ecrire("echanges", [...echanges, ...(questions.length ? questions : a.json?.message ? [a.json.message] : []).map((t) => ({ de: "assistant", texte: t }))]);
+              r = { status: a.status, json: { message, boutons: (a.json?.questions ?? []).flatMap((q) => q.choix ?? []) }, assistant: true };
             }
           }
         } catch {
@@ -227,8 +253,9 @@ switch (commande) {
       else {
         if (!id && !r.assistant) ecrire("id", r.json.id);
         const message = r.json.message ?? r.json.message_mobiiz ?? null;
-        ecrire("dernier", { message, boutons: r.json.boutons ?? (r.json.doute?.cerveau ? r.json.doute.boutons : []) });
-        if (message) fil("mobiiz", message);
+        const boutons = r.json.boutons ?? (r.json.doute?.cerveau ? r.json.doute.boutons : []);
+        ecrire("dernier", { message, boutons });
+        if (message) fil("mobiiz", message, boutons?.length ? { boutons } : {});
       }
     } finally {
       (await import("node:fs")).rmSync(f("envoi"), { force: true });
@@ -259,7 +286,10 @@ switch (commande) {
     // Le fil dit le nom des cases cochées, comme l'écran (le juge lisait « …/fixation_patte » et y voyait des pattes de bande).
     const avant = choix && choix !== "aucune" ? (await appel("GET", `/v1/quantitatifs/${id}?ecran=1`)).json?.ecran?.suggestions ?? [] : [];
     const noms = choix && choix !== "aucune" ? choix.split(",").map((k) => avant.find((x) => (x.cle ?? x.key ?? x.id) === k.trim())?.libelle ?? avant.find((x) => (x.cle ?? x.key ?? x.id) === k.trim())?.label ?? k.trim()).map((n) => `« ${n} »`).join(", ") : choix;
-    const r = await appel("POST", `/v1/quantitatifs/${id}/calcul?ecran=1`, choix ? { reponses: [{ question: "suggestions:choisies", valeur: choix }] } : {});
+    // Comme l'appli : sans case « Suggestions » à l'écran, rien n'est envoyé pour elles (passe 2 : après un ajout à la main,
+    // « aucune » était refusé, « Unknown suggestion », et la liste restait à l'étape des questions).
+    const cases = choix === "aucune" ? ((await appel("GET", `/v1/quantitatifs/${id}?ecran=1`)).json?.ecran?.suggestions ?? []) : null;
+    const r = await appel("POST", `/v1/quantitatifs/${id}/calcul?ecran=1`, choix && !(cases && cases.length === 0) ? { reponses: [{ question: "suggestions:choisies", valeur: choix }] } : {});
     fil("ecran", `Calculer ma liste${choix ? ` (cases cochées : ${noms})` : ""}`);
     if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
     await ecran();
@@ -300,6 +330,148 @@ switch (commande) {
       "LE PDF QUE REÇOIT LE NÉGOCE (aperçu) :",
       textePdf.trim() || "(pas de PDF)",
     ].join("\n"));
+    break;
+  }
+  case "lignes": {
+    await attendre();
+    const id = lire("id");
+    const v = id ? (await appel("GET", `/v1/quantitatifs/${id}?ecran=1`)).json : {};
+    sortir(JSON.stringify({ phase: v.phase ?? v.etat ?? null, lignes: lignesDe(v) }));
+    break;
+  }
+  case "piece": {
+    // UNE PHOTO OU UN DEVIS EN COURS DE ROUTE, dans la même discussion (lot A2) : `POST /v1/quantitatifs/:id/pieces`.
+    await attendre();
+    const id = lire("id");
+    const nom = reste[0].split("/").pop();
+    etape({ type: "piece", fichier: nom });
+    if (!id) {
+      sortir("PIÈCE NON ENVOYÉE : aucun quantitatif encore (parle d'abord).");
+      break;
+    }
+    const debut = Date.now();
+    const r = await envoiFichier(`/v1/quantitatifs/${id}/pieces?ecran=1`, reste[0]);
+    if (routeAbsente(r)) {
+      sortir(`ROUTE ABSENTE : POST /v1/quantitatifs/:id/pieces (${r.status}). La pièce « ${nom} » n'est pas partie.`);
+      break;
+    }
+    fil("artisan", `[pièce jointe : ${nom}]`, { canal: r.type === "application/pdf" ? "devis" : "photo" });
+    if (r.status >= 300) {
+      sortir(`REFUSÉ : ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
+      break;
+    }
+    // Comme un devis déposé : la lecture est suivie jusqu'au bout (6 minutes au plus).
+    let v = r.json;
+    for (let i = 0; i < 180 && (v.etat === "en_cours" || v.phase === "lecture"); i++) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      v = (await appel("GET", `/v1/quantitatifs/${id}?ecran=1`)).json;
+    }
+    const message = r.json.message ?? v.message_mobiiz ?? null;
+    ecrire("dernier", { message, boutons: r.json.boutons ?? [] });
+    if (message) fil("mobiiz", message, r.json.boutons?.length ? { boutons: r.json.boutons } : {});
+    sortir(`PIÈCE ENVOYÉE : ${nom} (${Date.now() - debut} ms).`);
+    await ecran();
+    break;
+  }
+  case "corriger":
+  case "ajouter": {
+    // LES GESTES À LA MAIN SUR LA LISTE (`/corrections`) : quantité, nom, retrait, ajout. Chaque geste est noté
+    // (`<conv>.manuel.json`) : la note vérifie à la fin qu'aucun n'a été écrasé.
+    await attendre();
+    const id = lire("id");
+    const c = JSON.parse(reste[0]);
+    const manuel = lire("manuel") ?? [];
+    etape({ type: commande, ...c });
+    const corriger = (corps) => appel("POST", `/v1/quantitatifs/${id}/corrections?ecran=1`, corps);
+    if (commande === "ajouter") {
+      const r = await corriger({ action: "ajouter", ligne: { libelle: c.libelle, quantite: c.quantite === undefined || c.quantite === null ? null : String(c.quantite), unite: c.unite ?? null } });
+      fil("main", `Ajout à la main : ${c.libelle} · ${c.quantite ?? "sans quantité"} ${c.unite ?? ""}`.trim());
+      if (r.status >= 300) sortir(`REFUSÉ : ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
+      else ecrire("manuel", [...manuel, { geste: "ajout", libelle: c.libelle, quantite: c.quantite ?? null, unite: c.unite ?? null, provisoire: c.provisoire === true }]);
+    } else {
+      const { json: v } = await appel("GET", `/v1/quantitatifs/${id}?ecran=1`);
+      const l = lignesDe(v).find((x) => x.id && new RegExp(c.ligne, "i").test(x.libelle));
+      if (!l) {
+        sortir(`LIGNE INTROUVABLE : aucune ligne ne correspond à « ${c.ligne} ». Rien n'est modifié.`);
+        ecrire("manuel", [...manuel, { geste: "introuvable", ligne: c.ligne }]);
+      } else {
+        const gestes = [];
+        if (c.quantite !== undefined) gestes.push(["quantite", { action: "fixer_quantite", id: l.id, quantite: String(c.quantite).replace(".", ","), unite: c.unite ?? l.unite ?? "pièces" }]);
+        if (c.designation) gestes.push(["nom", { action: "renommer", id: l.id, libelle: c.designation }]);
+        if (c.retirer) gestes.push(["retrait", { action: "retirer_article", id: l.id }]);
+        let refus = null;
+        for (const [, corps] of gestes) {
+          const r = await corriger(corps);
+          if (r.status >= 300) refus = `${r.status} ${JSON.stringify(r.json).slice(0, 300)}`;
+        }
+        fil("main", `Modifié à la main : ${l.libelle}${c.quantite !== undefined ? ` → ${c.quantite}` : ""}${c.designation ? ` → « ${c.designation} »` : ""}${c.retirer ? " → retirée" : ""}`);
+        if (refus) sortir(`REFUSÉ : ${refus}`);
+        else ecrire("manuel", [...manuel.filter((m) => m.ligne !== c.ligne), { geste: gestes.map((g) => g[0]).join("+"), ligne: c.ligne, avant: l.libelle, quantite: c.quantite ?? null, designation: c.designation ?? null, retirer: c.retirer === true, provisoire: c.provisoire === true }]);
+      }
+    }
+    await ecran();
+    break;
+  }
+  case "fiche": {
+    // UN CHAMP DE LA FICHE CHANTIER CORRIGÉ À LA MAIN (contrat de la discussion, §3 et §4) : le champ est trouvé par son
+    // libellé (ou sa clé), la valeur part au `PATCH`, la liste est recalculée par le moteur.
+    await attendre();
+    const id = lire("id");
+    const c = JSON.parse(reste[0]);
+    etape({ type: "fiche", ...c });
+    const lue = await appel("GET", `/v1/quantitatifs/${id}/fiche`);
+    if (routeAbsente(lue)) {
+      sortir(`ROUTE ABSENTE : GET /v1/quantitatifs/:id/fiche (${lue.status}). Le champ « ${c.cle} » n'est pas modifié.`);
+      break;
+    }
+    const champs = (lue.json.rubriques ?? []).flatMap((r) => (r.champs ?? []).map((x) => ({ ...x, rubrique: r.titre })));
+    const champ = champs.find((x) => new RegExp(c.cle, "i").test(`${x.rubrique} ${x.libelle}`)) ?? champs.find((x) => new RegExp(c.cle, "i").test(x.cle));
+    if (!champ) {
+      sortir(`CHAMP INTROUVABLE : « ${c.cle} » n'est pas dans la fiche (${champs.map((x) => x.libelle).join(", ") || "vide"}).`);
+      break;
+    }
+    const r = await appel("PATCH", `/v1/quantitatifs/${id}/fiche?ecran=1`, { cle: champ.cle, valeur: c.valeur === null ? null : String(c.valeur) });
+    if (routeAbsente(r)) {
+      sortir(`ROUTE ABSENTE : PATCH /v1/quantitatifs/:id/fiche (${r.status}). Le champ « ${champ.libelle} » n'est pas modifié.`);
+      break;
+    }
+    fil("main", `Fiche modifiée à la main : ${champ.libelle} ${champ.valeur ?? "?"} → ${c.valeur}`);
+    if (r.status >= 300) sortir(`REFUSÉ : ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
+    else {
+      sortir(`FICHE MODIFIÉE : ${champ.libelle} ${champ.valeur ?? "?"} → ${c.valeur}`);
+      if (r.json?.message) fil("mobiiz", r.json.message);
+    }
+    await ecran();
+    break;
+  }
+  case "quitter": {
+    // PARTIR ET REVENIR LE LENDEMAIN : tout ce que le pilote gardait en tête est oublié (le dernier message, les questions
+    // passées, la conversation d'avant la liste, l'identifiant même) ; la discussion est rouverte par le chantier, comme
+    // l'appli (contrat : trois lectures). La liste doit être la même qu'en partant.
+    await attendre();
+    const id = lire("id");
+    const avant = id ? lignesDe((await appel("GET", `/v1/quantitatifs/${id}?ecran=1`)).json) : [];
+    const { rmSync } = await import("node:fs");
+    for (const x of ["dernier", "passees", "echanges", "id"]) rmSync(f(x), { force: true });
+    etape({ type: "quitter" });
+    const liste = await appel("GET", `/v1/quantitatifs?projetId=${lire("projet")}&ecran=1`);
+    const retrouve = (liste.json.items ?? [])[0];
+    if (!retrouve?.id) {
+      ecrire("reprise", { retrouve: false, lignesAvant: avant.length });
+      sortir("REPRISE : aucun quantitatif retrouvé sur ce chantier.");
+      break;
+    }
+    ecrire("id", retrouve.id);
+    const apres = lignesDe((await appel("GET", `/v1/quantitatifs/${retrouve.id}?ecran=1`)).json);
+    const cle = (xs) => xs.map((l) => `${l.libelle} · ${l.texte}`).sort().join("\n");
+    const d = await appel("GET", `/v1/quantitatifs/${retrouve.id}/discussion`);
+    const messages = routeAbsente(d) || d.status >= 300 ? null : (d.json.total ?? (d.json.messages ?? []).length);
+    const fi = await appel("GET", `/v1/quantitatifs/${retrouve.id}/fiche`);
+    const champs = routeAbsente(fi) || fi.status >= 300 ? null : (fi.json.rubriques ?? []).reduce((n, r) => n + (r.champs ?? []).length, 0);
+    ecrire("reprise", { retrouve: true, memeQuantitatif: retrouve.id === id, identique: cle(avant) === cle(apres), lignesAvant: avant.length, lignesApres: apres.length, messages, champsFiche: champs });
+    fil("ecran", "[l'artisan ferme l'appli, puis rouvre son chantier le lendemain]");
+    sortir(`REPRISE : ${cle(avant) === cle(apres) ? "la même liste" : "LISTE DIFFÉRENTE"} (${avant.length} lignes avant, ${apres.length} après) · discussion : ${messages === null ? "ROUTE ABSENTE (GET /v1/quantitatifs/:id/discussion)" : `${messages} messages`} · fiche : ${champs === null ? "ROUTE ABSENTE (GET /v1/quantitatifs/:id/fiche)" : `${champs} champs`}`);
+    await ecran();
     break;
   }
   case "ecran":
