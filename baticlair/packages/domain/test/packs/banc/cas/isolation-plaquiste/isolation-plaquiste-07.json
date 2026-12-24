@@ -1,0 +1,32 @@
+{
+  "id": "isolation-plaquiste-07",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "perdu",
+  "titre": "Un doublage sur ossature, type d'ossature inconnu",
+  "tours": [
+    {
+      "dit": "j'ai un doublage à faire dans une chambre"
+    }
+  ],
+  "reponses": {
+    "doublage.pose": "sur ossature",
+    "doublage.longueur": "neuf mètres",
+    "doublage.hauteur": "2,50 m",
+    "doublage.ossature": "?",
+    "doublage.entraxe": "60 cm",
+    "doublage.pans": "2"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "8 plaques"
+    },
+    {
+      "designation": "Ossature métallique du doublage (montants et rails, ou fourrures et lisses)",
+      "texte": "6 barres de 3 m"
+    }
+  ],
+  "questionsMax": 6
+}

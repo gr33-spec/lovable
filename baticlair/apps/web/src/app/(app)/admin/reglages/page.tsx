@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
+import { ReglagePacks } from "@/components/admin-reglage-packs";
 import { PorteAdmin } from "@/components/porte-admin";
 import { jourEtHeure } from "@/components/admin-vue";
 import { BackButton, Button, Card, ErrorNotice, INPUT, SectionTitle, Spinner } from "@/components/ui";
@@ -82,6 +83,7 @@ function Reglages() {
       <ReglageOffreLancement />
       <ReglageAssistantIa />
       <ReglageMetiers />
+      <ReglagePacks />
       <ReglageMissions />
       <ReglageBudgetIaJour />
       <ReglagePlafonds />

@@ -1,0 +1,36 @@
+{
+  "id": "menuiserie-03",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "presse",
+  "titre": "Parquet contrecollé 62 m² avec sous-couche et 10 % de chute",
+  "tours": [
+    {
+      "dit": "pose de soixante-deux mètres carrés de parquet contre collé, colis de 2,22 m², avec sous-couche, compte-moi dix pour cent de chute"
+    }
+  ],
+  "reponses": {
+    "parquet.surface": "62 m²",
+    "parquet.type": "Parquet contrecollé",
+    "parquet.colis": "2,22 m²",
+    "parquet.souscouche": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Parquet contrecollé",
+      "texte": "31 colis de 2,22 m²"
+    },
+    {
+      "designation": "Sous-couche pour parquet ou stratifié",
+      "texte": "69 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "parquet.surface",
+    "parquet.type",
+    "parquet.colis",
+    "parquet.souscouche"
+  ],
+  "questionsMax": 0
+}

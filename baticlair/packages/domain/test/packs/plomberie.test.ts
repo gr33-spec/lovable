@@ -256,9 +256,7 @@ describe("pack plomberie : la conversation sans IA", () => {
 
   it("l'artisan pressé, deux ouvrages dans la phrase : PVC et WC", () => {
     let t = jouer(["9 m de tuyau pvc de 100 avec 4 coudes, et 2 wc suspendus"]);
-    // Sans IA, le nombre dit AVANT le nom du deuxième ouvrage n'est pas lu : il se redemande, il n'est jamais deviné.
-    expect(t.question?.texte).toBe("WC : Combien de WC ?");
-    t = dire(t.fiche, "2");
+    // Le nombre collé devant le nom du deuxième ouvrage (« et 2 wc ») est le sien : rien à redemander.
     expect(t.question).toBeNull();
     expect(ligne(t.liste, /^Tube PVC d'évacuation Ø 100$/)?.texte).toBe("3 barres de 4 m");
     expect(ligne(t.liste, /^Coudes pour tube PVC/)?.quantite).toBe(4);

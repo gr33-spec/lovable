@@ -1,53 +1,131 @@
-import type { ChampDeFiche, FichePacks, OuvrageDePack, PackMetier } from "./modele.js";
-import { champsUtiles } from "./moteur.js";
-import { type Remplissage, choixDit, convertir, uniteDite } from "./remplir.js";
-import { auPropre, dit, sansAccent } from "./texte.js";
+import type { ChampDeFiche, FichePacks, OuvrageDePack, OuvrageDit, PackMetier } from "./modele.js";
+import { champsUtiles, ouvrageDuPack } from "./moteur.js";
+import { type Remplissage, convertir, horsBornes, uniteDite } from "./remplir.js";
+import { auPropre, motifDe, sansAccent } from "./texte.js";
 
 /**
  * LA LECTURE SANS IA : quand l'IA est éteinte, en panne ou au-delà du plafond, le code lit la phrase avec les mots des
- * packs. Il comprend moins bien qu'elle (une phrase simple, un ouvrage après l'autre) mais ne devine jamais : ce qu'il ne
- * lit pas sûrement se redemande.
+ * packs. Il comprend moins bien qu'elle mais reste PRUDENT : une mesure ne va à une donnée que si un mot du pack la
+ * désigne, ou si elle ne peut aller nulle part ailleurs. Ce qu'il ne lit pas sûrement se redemande ; rien n'est deviné.
  */
 export function remplirParLeCode(packs: readonly PackMetier[], fiche: FichePacks, message: string): Remplissage {
   const propre = auPropre(packs, message);
-  const vus = ouvragesDits(packs, propre);
-  if (vus.length === 0) return { ouvrages: [], lignes: [] };
-  const autre = /(?<![a-z])(?:autre|deuxieme|second|seconde|en plus|aussi)(?![a-z])/.test(propre);
-  const ouvrages: Remplissage["ouvrages"] = vus.map((v, i) => {
-    const fin = vus[i + 1]?.debut ?? propre.length;
-    // Ce qui précède le premier ouvrage nommé lui revient (« 12 m de gouttière »).
-    const morceau = propre.slice(i === 0 ? 0 : v.debut, fin);
-    const memes = fiche.ouvrages.filter((o) => o.pack === v.pack.id && o.ouvrage === v.def.id);
-    const n = memes.length === 1 && !autre ? memes[0]!.n : null;
-    return { n, pack: v.pack.id, ouvrage: v.def.id, donnees: donneesDuMorceau(v.def, morceau) };
+  const tous = ouvragesDits(packs, fiche, propre);
+  const retirer: number[] = [];
+  const vus = tous.filter((v) => {
+    if (!RETRAIT.test(propre.slice(0, v.debut))) return true;
+    for (const o of fiche.ouvrages) if (o.pack === v.pack.id && o.ouvrage === v.def.id && !retirer.includes(o.n)) retirer.push(o.n);
+    return false;
   });
-  return { ouvrages, lignes: [] };
+  const attendu = fiche.attente && fiche.attente.genre !== "travaux" ? fiche.attente : null;
+
+  // Aucun ouvrage nommé : la phrase complète ou corrige l'ouvrage en cours (la question posée, ou le seul de la fiche).
+  if (vus.length === 0) {
+    if (retirer.length > 0) return { ouvrages: [], retirer, lignes: [] };
+    const pourTous = /(?<![a-z])(?:tout|tous|toutes|partout|l ensemble|chaque)(?![a-z])/.test(propre);
+    const cibles = attendu ? fiche.ouvrages.filter((o) => o.n === attendu.n) : fiche.ouvrages.length === 1 ? fiche.ouvrages : [];
+    const ouvrages: Remplissage["ouvrages"] = [];
+    for (const o of pourTous ? fiche.ouvrages : cibles) {
+      const def = ouvrageDuPack(packs, o.pack, o.ouvrage);
+      if (!def) continue;
+      const lues = donneesDuMorceau(def, propre, o, attendu?.n === o.n ? attendu.cle : null);
+      const gardees = pourTous && !cibles.includes(o) ? lues.filter((d) => d.cle === "marge") : lues;
+      if (gardees.length > 0) ouvrages.push({ n: o.n, pack: o.pack, ouvrage: o.ouvrage, donnees: gardees });
+    }
+    return { ouvrages, lignes: [] };
+  }
+
+  const autre = /(?<![a-z])(?:autre|deuxieme|second|seconde)(?![a-z])/.test(propre);
+  const debuts = vus.map((v, i) => (i === 0 ? 0 : debutDuMorceau(propre, vus[i - 1]!.fin, v.debut)));
+  const ouvrages: (Remplissage["ouvrages"][number] & { def: OuvrageDePack })[] = [];
+  for (const [i, v] of vus.entries()) {
+    const morceau = propre.slice(debuts[i]!, debuts[i + 1] ?? propre.length);
+    const existant = autre ? undefined : celuiDeLaFiche(fiche, v, attendu?.n ?? null);
+    const donnees = donneesDuMorceau(v.def, morceau, existant ?? null, existant && attendu?.n === existant.n ? attendu.cle : null);
+    // Le même ouvrage nommé deux fois dans la phrase : une seule entrée, sauf si les valeurs se contredisent (deux ouvrages).
+    const meme = ouvrages.findLast((o) => o.def === v.def);
+    if (meme && !donnees.some((d) => meme.donnees.some((m) => m.cle === d.cle && m.valeurs.join() !== d.valeurs.join()))) {
+      for (const d of donnees) if (!meme.donnees.some((m) => m.cle === d.cle)) meme.donnees.push(d);
+      continue;
+    }
+    ouvrages.push({ n: meme ? null : (existant?.n ?? null), pack: v.pack.id, ouvrage: v.def.id, donnees, def: v.def });
+  }
+  // « avec 10 % de chute sur tout » : la marge dite pour tout vaut pour chaque ouvrage qui en a une.
+  const marge = ouvrages.flatMap((o) => o.donnees.filter((d) => d.cle === "marge"))[0];
+  if (marge && /(?<![a-z])(?:tout|partout|l ensemble|le tout)(?![a-z])/.test(propre)) {
+    for (const o of ouvrages) if (o.def.champs.some((c) => c.cle === "marge") && !o.donnees.some((d) => d.cle === "marge")) o.donnees.push(marge);
+  }
+  return { ouvrages: ouvrages.map(({ def: _def, ...o }) => o), ...(retirer.length ? { retirer } : {}), lignes: [] };
 }
 
 interface Vu {
   pack: PackMetier;
   def: OuvrageDePack;
   debut: number;
-  poids: number;
+  fin: number;
 }
 
-/** Les ouvrages nommés dans la phrase, dans l'ordre ; à la même place, le mot le plus long l'emporte. */
-function ouvragesDits(packs: readonly PackMetier[], propre: string): Vu[] {
-  const trouves: Vu[] = [];
-  for (const pack of packs) {
-    for (const def of pack.ouvrages) {
-      let meilleur: Vu | null = null;
-      for (const mot of def.mots) {
-        const m = sansAccent(mot);
-        const r = new RegExp(`(?<![a-z0-9])${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ -]+")}(?:s|x|es)?(?![a-z0-9])`).exec(propre);
-        if (r && (!meilleur || m.length > meilleur.poids)) meilleur = { pack, def, debut: r.index, poids: m.length };
-      }
-      if (meilleur) trouves.push(meilleur);
+/** « enlève la descente », « laisse tomber le solin », « plus de noue » : juste avant le mot de l'ouvrage. */
+const RETRAIT = /(?<![a-z])(?:enleve[srz]?|retire[srz]?|supprime[srz]?|vire[srz]?|annule[srz]?|oublie[srz]?|laisse tomber|pas besoin d[e ]|plus besoin d[e ]|finalement pas d[e ]|plus d[e ]) ?(?:moi )?(?:(?:le|la|les|l|du|des|de la|de l|ce|cette|ces|mon|ma|mes) )?$/;
+/** « sur le chevronnage », « sous la gouttière », « entre chevrons » : le mot dit un support, pas un ouvrage à compter. */
+const SUPPORT = /(?<![a-z])(?:sur|sous|contre|sans|entre|derriere|devant|dans|apres|avant) (?:(?:le|la|les|l|un|une|du|des|de la|de l|mon|ma|mes|chaque) )?$/;
+
+const motsDuChamp = (c: ChampDeFiche): string[] => [...(c.mots ?? []), ...(c.choix ?? []).flatMap((x) => [x.libelle, ...x.mots])];
+
+/**
+ * Le mot trouvé fait partie d'un mot que l'ouvrage en cours connaît déjà (« rive » dans « cornière de rive » d'un plafond),
+ * ou c'est le même mot dans un autre métier (« cloison » d'un bloc-porte n'ouvre pas une cloison de plaquiste).
+ */
+function dansUnMotDe(courant: Vu["def"], autrePack: boolean, propre: string, v: Vu): boolean {
+  for (const mot of courant.champs.flatMap(motsDuChamp)) {
+    for (const r of propre.matchAll(motifDe(mot, "g"))) {
+      const [d, f] = [r.index, r.index + r[0].length];
+      if (d <= v.debut && f >= v.fin && (f - d > v.fin - v.debut || autrePack)) return true;
     }
   }
-  // Deux ouvrages déclenchés par le même mot : on garde le plus précis (le mot le plus long).
-  const gardes = trouves.filter((v) => !trouves.some((w) => w !== v && w.debut <= v.debut && w.debut + w.poids >= v.debut + v.poids && w.poids > v.poids));
-  return gardes.sort((a, b) => a.debut - b.debut);
+  return false;
+}
+
+/** Les ouvrages nommés dans la phrase, à chaque fois qu'ils le sont, dans l'ordre ; à la même place, le mot le plus long l'emporte. */
+function ouvragesDits(packs: readonly PackMetier[], fiche: FichePacks, propre: string): Vu[] {
+  const tous: Vu[] = [];
+  for (const pack of packs) {
+    for (const def of pack.ouvrages) {
+      for (const mot of def.mots) for (const r of propre.matchAll(motifDe(mot, "g"))) tous.push({ pack, def, debut: r.index, fin: r.index + r[0].length });
+    }
+  }
+  const gardes: Vu[] = [];
+  for (const v of [...tous].sort((a, b) => b.fin - b.debut - (a.fin - a.debut))) if (!gardes.some((g) => v.debut < g.fin && g.debut < v.fin)) gardes.push(v);
+  gardes.sort((a, b) => a.debut - b.debut);
+  const a = fiche.attente && fiche.attente.genre !== "travaux" ? fiche.ouvrages.find((o) => o.n === (fiche.attente as { n: number }).n) : undefined;
+  let courants = (a ? [a] : fiche.ouvrages).flatMap((o) => { const d = ouvrageDuPack(packs, o.pack, o.ouvrage); return d ? [{ def: d, pack: o.pack }] : []; });
+  const vus: Vu[] = [];
+  for (const v of gardes) {
+    if (SUPPORT.test(propre.slice(0, v.debut))) continue;
+    if (courants.some((c) => c.def !== v.def && dansUnMotDe(c.def, c.pack !== v.pack.id, propre, v))) continue;
+    vus.push(v);
+    courants = [{ def: v.def, pack: v.pack.id }];
+  }
+  return vus;
+}
+
+const NOMBRE = String.raw`\d+(?:[.,]\d+)?`;
+const UNITE = String.raw`m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres? lineaires?|metres?|cm|centimetres?|mm|millimetres?|litres?|kilos?|kg|%|pour cent|pourcent|m|l`;
+
+/** Où commence ce qui est dit d'un ouvrage : après la dernière coupure qui le précède, sinon au nombre collé devant lui. */
+function debutDuMorceau(propre: string, apres: number, debut: number): number {
+  const entre = propre.slice(apres, debut);
+  let coupe = -1;
+  for (const r of entre.matchAll(/[,;.\n](?!\d)| et | plus | puis | ainsi que | avec /g)) coupe = r.index + r[0].length;
+  if (coupe >= 0) return apres + coupe;
+  const colle = new RegExp(`(?:${NOMBRE} ?(?:${UNITE})? ?(?:de |d |en )?(?:(?:x|par|sur) )?)+$`).exec(entre);
+  return colle ? apres + colle.index : debut;
+}
+
+/** L'ouvrage de la fiche dont parle la phrase : le seul de ce genre, sinon celui de la question posée, sinon le dernier noté. */
+function celuiDeLaFiche(fiche: FichePacks, v: Vu, attendu: number | null): OuvrageDit | undefined {
+  const memes = fiche.ouvrages.filter((o) => o.pack === v.pack.id && o.ouvrage === v.def.id);
+  return memes.find((o) => o.n === attendu) ?? memes[memes.length - 1];
 }
 
 interface Mesure {
@@ -57,65 +135,231 @@ interface Mesure {
   fin: number;
 }
 
-const MESURE = /(\d+(?:[.,]\d+)?)\s*(m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres?|cm|centimetres?|mm|millimetres?|%|pour cent|pourcent|m)?(?![a-z0-9])/g;
-const AVEC_UNITE = /\d+(?:[.,]\d+)?\s*(?:m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres?|cm|centimetres?|mm|millimetres?|m)(?![a-z0-9])/g;
-const PRODUIT = /(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?\s*(?:par|x|×|sur)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?(?!\s*(?:cm|mm)(?![a-z]))(?![a-z0-9²])/g;
+const uniteLue = (u: string | undefined): string | null => (!u ? null : /^(?:%|pour ?cent)$/.test(u) ? "%" : uniteDite(u));
+const famille = (u: string | null | undefined): string => (!u || u === "u" ? "u" : ["m", "cm", "mm"].includes(u) ? "longueur" : u.toLowerCase());
 
-function donneesDuMorceau(def: OuvrageDePack, morceau: string): Remplissage["ouvrages"][number]["donnees"] {
-  const donnees: Record<string, string[]> = {};
-  const champs = champsUtiles(def, {});
-  // Un nombre suivi de son unité est une mesure, jamais un choix (« gouttière de 25 m » n'est pas un développé de 25).
-  const sansMesures = morceau.replace(AVEC_UNITE, " ");
+/** La valeur dans l'unité du champ ; null quand les unités ne vont pas ensemble. Un nombre nu est pris dans l'unité du champ. */
+function enUniteDuChamp(n: number, unite: string | null, c: ChampDeFiche): number | null {
+  if (unite === null) return n;
+  if (famille(unite) !== famille(c.unite)) return null;
+  return famille(unite) === "longueur" ? convertir(n, unite, c.unite) : n;
+}
+
+const GENERIQUES = new Set(["oui", "non", "avec", "sans", "pas de", "aucun", "aucune"]);
+const CORRECTION = /(?<![a-z])(?:non|pardon|plutot|attends?|finalement|je me trompe|je me suis trompe|rectification|en fait|enfin|erreur)(?![a-z])/;
+const blanc = (t: string, debut: number, fin: number): string => t.slice(0, debut) + " ".repeat(fin - debut) + t.slice(fin);
+
+function donneesDuMorceau(def: OuvrageDePack, morceau: string, existant: OuvrageDit | null, attendue: string | null): Remplissage["ouvrages"][number]["donnees"] {
+  const deja = existant?.donnees ?? {};
+  const lues: Record<string, string[]> = {};
+  const vues = (): Record<string, number | string> => {
+    const d: Record<string, number | string> = { ...deja };
+    for (const [cle, vs] of Object.entries(lues)) {
+      const c = def.champs.find((x) => x.cle === cle);
+      if (vs.length === 1) d[cle] = c?.type === "nombre" ? Number(vs[0]) : vs[0]!;
+    }
+    return d;
+  };
   let reste = morceau;
-  for (const c of champs.filter((x) => x.type === "choix")) {
-    const v = choixDit(c, sansMesures);
-    if (v === null) continue;
-    donnees[c.cle] = [v];
-    // Le nombre d'un choix (« de 25 ») ne sert pas une deuxième fois comme mesure.
-    const choix = c.choix!.find((x) => x.valeur === v)!;
-    const mot = [choix.libelle, ...choix.mots].map(sansAccent).filter((m) => /\d/.test(m) && dit(sansMesures, m)).sort((a, b) => b.length - a.length)[0];
-    if (mot) reste = reste.replace(new RegExp(`(?<![a-z0-9.,])${mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![0-9.,]|\\s*(?:m|cm|mm|ml|m2|m²)(?![a-z]))`), " ".repeat(mot.length));
+
+  // Deux passes : un choix lu peut ouvrir une donnée qui ne se pose que dans ce cas.
+  for (let passe = 0; passe < 3; passe++) {
+    const champs = champsUtiles(def, vues()).filter((c) => lues[c.cle] === undefined);
+    reste = lireLesChoix(champs, reste, lues);
+    reste = lireLesTextes(def, champs, reste, lues);
+    reste = lireLesNombres(champs, reste, lues, deja, attendue);
   }
-  const nombres = champs.filter((x) => x.type === "nombre");
-  // « 4 par 2,5 » : une surface, calculée par le code.
-  const surface = nombres.find((c) => c.unite === "m2");
-  // Jamais quand la surface est dite à côté (« 40 m² en blocs 20 x 50 » : 20 x 50 est le format du bloc).
-  if (surface && !/\d\s*(?:m2|m²|metres? carres?)(?![a-z0-9])/.test(reste)) {
-    const p = PRODUIT.exec(reste);
-    PRODUIT.lastIndex = 0;
-    if (p) {
-      donnees[surface.cle] = [`${p[1]}*${p[2]}`];
-      reste = reste.replace(p[0], " ".repeat(p[0].length));
+  return Object.entries(lues).map(([cle, valeurs]) => ({ cle, valeurs }));
+}
+
+function lireLesChoix(champs: ChampDeFiche[], texte: string, lues: Record<string, string[]>): string {
+  const reste = texte;
+  const blancs: [number, number][] = [];
+  const avecUnite = new RegExp(`${NOMBRE} ?(?:${UNITE})(?![a-z0-9])`, "g");
+  for (const c of champs.filter((x) => x.type === "choix")) {
+    // Un nombre suivi de son unité est une mesure, jamais un choix (« gouttière de 25 m » n'est pas un développé de 25),
+    // sauf quand le choix se dit avec un vrai mot (« plaque de 3 m », « pots de 5 l »).
+    const sansMesures = reste.replace(avecUnite, (m) => " ".repeat(m.length));
+    const trouves: { valeur: string; debut: number; fin: number; poids: number }[] = [];
+    for (const x of c.choix ?? []) {
+      for (const mot of [x.libelle, ...x.mots]) {
+        const m = sansAccent(mot);
+        const porteUnite = /[a-z]{3}/.test(m);
+        const r = motifDe(m).exec(porteUnite ? reste : sansMesures);
+        if (!r) continue;
+        // « sans », « pas de », « avec » ne disent rien seuls : il faut le mot de la donnée juste derrière (« sans dauphin »).
+        if (GENERIQUES.has(m)) {
+          if (m === "oui" || m === "non") continue;
+          const suite = reste.slice(r.index + r[0].length, r.index + r[0].length + 40).split(/[,;.\n]/)[0]!;
+          const noms = [...(c.mots ?? []), ...c.libelle.split(/[^\p{L}]+/u).filter((w) => w.length > 3)];
+          if (!noms.some((n) => new RegExp(`^ ?(?:(?:de|d|la|le|les|l|un|une|du|des) )*${sansAccent(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(suite))) continue;
+        }
+        trouves.push({ valeur: x.valeur, debut: r.index, fin: r.index + r[0].length, poids: m.length });
+      }
+    }
+    if (trouves.length === 0) continue;
+    const valeurs = [...new Set(trouves.map((t) => t.valeur))];
+    let garde = valeurs.length === 1 ? trouves[0]! : null;
+    if (!garde) {
+      // « zinc naturel » et « zinc » dits ensemble : le mot dit le plus long l'emporte ; à égalité, on ne tranche pas.
+      const tries = [...trouves].sort((a, b) => b.poids - a.poids);
+      const second = tries.find((t) => t.valeur !== tries[0]!.valeur)!;
+      if (tries[0]!.poids > second.poids && second.debut >= tries[0]!.debut && second.fin <= tries[0]!.fin) garde = tries[0]!;
+      else if (new RegExp(`(?<![a-z])ou(?![a-z])`).test(reste.slice(Math.min(tries[0]!.fin, second.fin), Math.max(tries[0]!.debut, second.debut)))) {
+        lues[c.cle] = [tries[0]!.valeur, second.valeur].sort((a, b) => trouves.find((t) => t.valeur === a)!.debut - trouves.find((t) => t.valeur === b)!.debut);
+        continue;
+      } else if (CORRECTION.test(reste.slice(Math.min(tries[0]!.fin, second.fin), Math.max(tries[0]!.debut, second.debut)))) garde = tries[0]!.debut > second.debut ? tries[0]! : second;
+      else if (tries[0]!.poids > second.poids) garde = tries[0]!;
+    }
+    if (!garde) continue;
+    lues[c.cle] = [garde.valeur];
+    const long = trouves.filter((t) => t.valeur === garde.valeur).sort((a, b) => b.poids - a.poids)[0]!;
+    // Le nombre d'un choix (« de 25 », « plaque de 3 m ») ne sert pas une deuxième fois comme mesure.
+    if (/\d/.test(reste.slice(long.debut, long.fin))) blancs.push([long.debut, long.fin]);
+  }
+  return blancs.reduce((t, [d, f]) => blanc(t, d, f), reste);
+}
+
+const DIMENSIONS = new RegExp(`${NOMBRE}(?: ?[x×*/] ?${NOMBRE})+`, "g");
+
+/** Une section ou une teinte gardée telle quelle : seulement quand le mot de la donnée est collé devant (« section 63x75 »). */
+function lireLesTextes(def: OuvrageDePack, champs: ChampDeFiche[], texte: string, lues: Record<string, string[]>): string {
+  let reste = texte;
+  const textes = champs.filter((c) => c.type === "texte");
+  for (const c of textes) {
+    for (const r of reste.matchAll(DIMENSIONS)) {
+      const avant = reste.slice(Math.max(0, r.index - 30), r.index);
+      const nomme = (c.mots ?? []).some((m) => new RegExp(`(?<![a-z])${sansAccent(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s? ?(?:de |d |en |: ?)?$`).test(avant));
+      const seul = textes.length === 1 && !def.champs.some((x) => x.unite === "m2") && !new RegExp(`^ ?(?:${UNITE})(?![a-z0-9])`).test(reste.slice(r.index + r[0].length));
+      if (!nomme && !seul) continue;
+      lues[c.cle] = [r[0].replace(/ ?[x×*/] ?/g, " × ")];
+      reste = blanc(reste, r.index, r.index + r[0].length);
+      break;
     }
   }
-  const mesures: Mesure[] = [...reste.matchAll(MESURE)].map((m) => ({ valeur: Number(m[1]!.replace(",", ".")), unite: m[2] ? (/^(?:%|pour ?cent)$/.test(m[2]) ? "%" : uniteDite(m[2])) : null, debut: m.index, fin: m.index + m[0].length }));
-  for (const mes of mesures) {
-    const candidats = nombres.filter((c) => donnees[c.cle] === undefined && compatible(c, mes.unite));
-    // Le champ dont un mot est tout près du nombre, sinon le seul champ possible.
-    const pres = candidats.filter((c) => (c.mots ?? []).some((mot) => proche(reste, mot, mes)));
-    const champ = pres.length >= 1 ? pres[0]! : candidats.length === 1 && mes.unite !== null ? candidats[0]! : null;
+  return reste;
+}
+
+function lireLesNombres(champs: ChampDeFiche[], texte: string, lues: Record<string, string[]>, deja: Record<string, number | string>, attendue: string | null): string {
+  let reste = texte;
+  const nombres = champs.filter((c) => c.type === "nombre");
+  const libre = (cle: string): ChampDeFiche | undefined => nombres.find((c) => c.cle === cle && lues[c.cle] === undefined);
+
+  // « 2 pans de 9 x 4,50 », « 4 par 2,5 » : une surface, calculée par le code. Jamais quand la surface est dite à côté.
+  const surface = nombres.find((c) => c.unite === "m2" && lues[c.cle] === undefined && !(c.mots ?? []).some((m) => /rouleau|paquet|sac|colis|pot|litre/.test(m)));
+  const produit = new RegExp(`(?:(\\d+) ?(?:pans?|fois|murs?|faces?|cotes?) (?:de )?)?(${NOMBRE}) ?(m|metres?|cm|mm)? ?(?:par|x|×|sur) ?(${NOMBRE}) ?(m|metres?|cm|mm)?(?![a-z0-9²])`);
+  const p = produit.exec(reste);
+  if (p) {
+    const [ua, ub] = [uniteLue(p[3]) ?? uniteLue(p[5]), uniteLue(p[5]) ?? uniteLue(p[3])];
+    const enM = (n: string, u: string | null): number | null => convertir(Number(n.replace(",", ".")), u ?? "m", "m");
+    const paire = (["largeur", "hauteur"].every(libre) ? ["largeur", "hauteur"] : ["longueur", "largeur"].every(libre) ? ["longueur", "largeur"] : ["longueur", "hauteur"].every(libre) ? ["longueur", "hauteur"] : null) as [string, string] | null;
+    const surfaceDite = new RegExp(`\\d ?(?:m2|m²|metres? carres?)(?![a-z0-9])`).test(reste);
+    if (paire && !p[1]) {
+      const [a, b] = [enUniteDuChamp(Number(p[2]!.replace(",", ".")), ua, libre(paire[0])!), enUniteDuChamp(Number(p[4]!.replace(",", ".")), ub, libre(paire[1])!)];
+      // Deux cotes sans unité ne sont prises que si elles tiennent dans les bornes de la donnée (120 par 135, en cm).
+      const sures = ua !== null || (a !== null && b !== null && [libre(paire[0])!, libre(paire[1])!].every((c) => c.min !== undefined && c.max !== undefined) && !horsBornes(libre(paire[0])!, a) && !horsBornes(libre(paire[1])!, b));
+      if (a !== null && b !== null && sures) {
+        lues[paire[0]] = [String(a)];
+        lues[paire[1]] = [String(b)];
+        reste = blanc(reste, p.index, p.index + p[0].length);
+      }
+    } else if (surface && !surfaceDite && enM(p[2]!, ua) !== null && enM(p[4]!, ub) !== null) {
+      lues[surface.cle] = [`${p[1] ? `${p[1]}*` : ""}${enM(p[2]!, ua)}*${enM(p[4]!, ub)}`];
+      reste = blanc(reste, p.index, p.index + p[0].length);
+    }
+  }
+
+  // « Fenêtre PVC 120x135 : 3 » : le compte en fin de ligne d'un document.
+  const compte = libre("nombre") ?? libre("quantite");
+  if (compte) {
+    const r = /[:=] ?(\d+) ?(?:u|unites?|pieces?|pcs?)?[ .]*$/m.exec(reste);
+    if (r) {
+      lues[compte.cle] = [r[1]!];
+      reste = blanc(reste, r.index, r.index + r[0].length);
+    }
+  }
+
+  const mesures: Mesure[] = [...reste.matchAll(new RegExp(`(?<![a-z0-9.,])(${NOMBRE}) ?(${UNITE})?(?![a-z0-9])`, "g"))].map((m) => ({ valeur: Number(m[1]!.replace(",", ".")), unite: uniteLue(m[2]), debut: m.index, fin: m.index + m[0].length }));
+  const poses: { mesure: Mesure; champ: ChampDeFiche }[] = [];
+  const sansChamp: Mesure[] = [];
+  const consommees: Mesure[] = [];
+  for (const [i, mes] of mesures.entries()) {
+    const avant = reste.slice(mesures[i - 1]?.fin ?? 0, mes.debut);
+    const apres = reste.slice(mes.fin, mesures[i + 1]?.debut ?? reste.length).split(/[,;.\n]/)[0]!;
+    const possibles = nombres.filter((c) => (mes.unite === null ? true : famille(mes.unite) === famille(c.unite)) && (!c.entier || Number.isInteger(mes.valeur)));
+    // Une correction dans la phrase (« 12 m… non attends, 14 m ») : la dernière valeur remplace ; « 25 ou 33 » : les deux.
+    const precedent = poses[poses.length - 1];
+    if (precedent && precedent.mesure === mesures[i - 1] && possibles.includes(precedent.champ) && !nomme(possibles, avant, apres)) {
+      const v = enUniteDuChamp(mes.valeur, mes.unite ?? precedent.mesure.unite, precedent.champ);
+      if (v !== null && CORRECTION.test(avant)) {
+        lues[precedent.champ.cle] = [String(v)];
+        poses.push({ mesure: mes, champ: precedent.champ });
+        consommees.push(mes);
+        continue;
+      }
+      if (v !== null && /^ ?(?:ou|ou bien|voire) ?$/.test(avant)) {
+        if (!lues[precedent.champ.cle]!.includes(String(v))) lues[precedent.champ.cle]!.push(String(v));
+        poses.push({ mesure: mes, champ: precedent.champ });
+        consommees.push(mes);
+        continue;
+      }
+    }
+    const champ = nomme(possibles.filter((c) => lues[c.cle] === undefined), avant, apres, mes);
+    if (champ) {
+      const v = enUniteDuChamp(mes.valeur, mes.unite, champ);
+      if (v !== null) {
+        lues[champ.cle] = [String(v)];
+        poses.push({ mesure: mes, champ });
+        consommees.push(mes);
+      }
+      continue;
+    }
+    if (mes.unite !== null) sansChamp.push(mes);
+  }
+  // Une mesure que rien ne nomme : seulement si elle ne peut aller qu'à une donnée, et qu'aucune autre mesure ne la dispute.
+  for (const mes of sansChamp) {
+    const possibles = nombres.filter((c) => lues[c.cle] === undefined && famille(mes.unite) === famille(c.unite) && c.cle !== "marge" && !c.facultatif);
+    const rivales = sansChamp.filter((x) => famille(x.unite) === famille(mes.unite));
+    if (rivales.length !== 1) continue;
+    const manquants = possibles.filter((c) => deja[c.cle] === undefined);
+    const champ = possibles.find((c) => c.cle === attendue) ?? (manquants.length === 1 ? manquants[0] : manquants.length === 0 && possibles.length === 1 ? possibles[0] : undefined);
     if (!champ) continue;
-    const v = convertir(mes.valeur, mes.unite, champ.unite);
-    if (v !== null) donnees[champ.cle] = [String(v)];
+    const v = enUniteDuChamp(mes.valeur, mes.unite, champ);
+    if (v !== null) {
+      lues[champ.cle] = [String(v)];
+      consommees.push(mes);
+    }
   }
-  // « une couche », « un tronçon » : 1, quand le mot du champ suit juste.
-  for (const c of nombres.filter((x) => (x.unite === "u" || x.unite === undefined) && donnees[x.cle] === undefined)) {
-    if ((c.mots ?? []).some((mot) => new RegExp(`(?<![a-z])(?:un|une|un seul|une seule) ${sansAccent(mot).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z])`).test(reste))) donnees[c.cle] = ["1"];
+  // Une mesure rangée ne sert pas deux fois.
+  for (const mes of consommees) reste = blanc(reste, mes.debut, mes.fin);
+  // « une couche », « un tronçon » : 1 ; « aucune descente », « pas de coude » : 0, quand le mot de la donnée suit juste.
+  for (const c of nombres.filter((x) => famille(x.unite) === "u" && lues[x.cle] === undefined)) {
+    const mots = (c.mots ?? []).map((m) => sansAccent(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    if (!mots) continue;
+    if (new RegExp(`(?<![a-z])(?:un|une|un seul|une seule) (?:${mots})(?![a-z])`).test(reste)) lues[c.cle] = ["1"];
+    else if (new RegExp(`(?<![a-z])(?:aucun|aucune|pas de|pas d|sans|zero) (?:${mots})s?(?![a-z])`).test(reste)) lues[c.cle] = ["0"];
   }
-  return Object.entries(donnees).map(([cle, valeurs]) => ({ cle, valeurs }));
+  return reste;
 }
 
-function compatible(c: ChampDeFiche, unite: string | null): boolean {
-  if (unite === "%" || c.unite === "%") return unite === c.unite;
-  if (unite === null) return c.unite === "u" || c.unite === undefined;
-  if (c.unite === "m2" || c.unite === "m3") return unite === c.unite;
-  if (c.unite === "u" || c.unite === undefined) return false;
-  return ["m", "cm", "mm"].includes(unite);
+/** La donnée que les mots autour du nombre désignent : son mot collé devant (« entraxe 50 »), sinon juste derrière (« 2 tronçons »). */
+function nomme(champs: ChampDeFiche[], avant: string, apres: string, mes?: Mesure): ChampDeFiche | undefined {
+  const src = (m: string): string => sansAccent(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "(?:s|x)?[ -]+");
+  const fin = avant.split(/[,;.\n]/).pop()!;
+  const devant = champs
+    .map((c) => ({ c, poids: Math.max(0, ...(c.mots ?? []).map((m) => (famille(c.unite) !== "u" && new RegExp(`(?<![a-z])${src(m)}s?(?: (?:de|d|a|en|est|fait|font|fera|egale?|total|totale|environ|:|=))* ?$`).test(fin) ? sansAccent(m).length : 0))) }))
+    .filter((x) => x.poids > 0)
+    .sort((a, b) => b.poids - a.poids);
+  if (devant[0] && (!devant[1] || devant[0].poids > devant[1].poids)) return devant[0].c;
+  const derriere = champs
+    .map((c) => ({ c, poids: Math.max(0, ...(c.mots ?? []).map((m) => (new RegExp(`^ ?(?:(?:de|d|en|par) )?(?:(?:le|la|les|l) )?${src(m)}(?:s|x)?(?![a-z0-9])`).test(apres) ? sansAccent(m).length : 0))) }))
+    .filter((x) => x.poids > 0)
+    .sort((a, b) => b.poids - a.poids);
+  if (derriere.length === 0) return undefined;
+  const meilleurs = derriere.filter((x) => x.poids === derriere[0]!.poids);
+  if (meilleurs.length === 1) return meilleurs[0]!.c;
+  // Deux données portent ce mot : celle dont les bornes acceptent la valeur.
+  const plausibles = mes ? meilleurs.filter((x) => { const v = enUniteDuChamp(mes.valeur, mes.unite, x.c); return v !== null && !horsBornes(x.c, v); }) : [];
+  return plausibles.length === 1 ? plausibles[0]!.c : undefined;
 }
 
-/** Un mot du champ suit le nombre de près (« 2 tronçons », « 12 m de gouttière ») ou le précède juste (« longueur 12 »). */
-function proche(texte: string, mot: string, m: Mesure): boolean {
-  const apres = texte.slice(m.fin, Math.min(texte.length, m.fin + 8 + sansAccent(mot).length)).split(/[,;.]/)[0]!;
-  const avant = texte.slice(Math.max(0, m.debut - 6 - sansAccent(mot).length), m.debut).split(/[,;.]/).pop()!;
-  return dit(apres, mot) || dit(avant, mot);
-}

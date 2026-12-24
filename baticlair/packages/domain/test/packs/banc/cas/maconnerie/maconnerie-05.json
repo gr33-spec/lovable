@@ -1,0 +1,26 @@
+{
+  "id": "maconnerie-05",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "perdu",
+  "titre": "Un mur en parpaings, format inconnu",
+  "tours": [
+    {
+      "dit": "j'ai un mur à faire en parpaings"
+    }
+  ],
+  "reponses": {
+    "mur-blocs-beton.surface": "24 m²",
+    "mur-blocs-beton.epaisseur": "en 20",
+    "mur-blocs-beton.format": "?"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc béton, épaisseur 20 cm, format à préciser",
+      "texte": "24 m² de mur"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 3
+}

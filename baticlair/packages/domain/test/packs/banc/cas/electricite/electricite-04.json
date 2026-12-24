@@ -1,0 +1,57 @@
+{
+  "id": "electricite-04",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "presse",
+  "titre": "Salle de bain en saillie : prises, point lumineux sans DCL, sortie de câble, fil en couronnes",
+  "tours": [
+    {
+      "dit": "salle de bain tout en saillie : 3 prises de courant, 1 point lumineux sans DCL, une sortie de câble pour le sèche-serviette, et 2 couronnes de fil rigide 1,5 rouge"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "3",
+    "prise.pose": "En saillie",
+    "point-lumineux.nombre": "1",
+    "point-lumineux.pose": "En saillie",
+    "point-lumineux.dcl": "0",
+    "prise-specialisee.nombre": "1",
+    "prise-specialisee.appareil": "Sortie de câble 16/20 A",
+    "prise-specialisee.pose": "En saillie",
+    "cable.longueur": "200 m",
+    "cable.section": "1,5 mm²",
+    "cable.conducteurs": "Fil (1 conducteur)"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A en saillie",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Interrupteur simple allumage en saillie",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Sortie de câble 16/20 A en saillie",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Fil rigide 1 conducteur 1,5 mm² rouge",
+      "texte": "2 couronnes de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.nombre",
+    "prise.pose",
+    "point-lumineux.nombre",
+    "point-lumineux.pose",
+    "point-lumineux.dcl",
+    "prise-specialisee.nombre",
+    "prise-specialisee.appareil",
+    "prise-specialisee.pose",
+    "cable.section",
+    "cable.conducteurs"
+  ],
+  "questionsMax": 1
+}

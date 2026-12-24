@@ -1,0 +1,42 @@
+{
+  "id": "charpente-10",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "brouillon",
+  "titre": "Des centimètres pour la sablière, puis il enlève les pannes et rallonge",
+  "tours": [
+    {
+      "dit": "sablière 1850 cm en tout en 75 100 en pièces de 4 m, et 6 pannes de 5 m en 63x175"
+    },
+    {
+      "dit": "enlève les pannes, je les ai déjà"
+    },
+    {
+      "dit": "et la sablière finalement c'est 20 m en tout"
+    }
+  ],
+  "reponses": {
+    "sabliere.longueur": "20 m",
+    "sabliere.longueur_piece": "4 m",
+    "sabliere.section": "75 × 100 mm",
+    "pannes.nombre": "6",
+    "pannes.longueur": "5 m",
+    "pannes.section": "63 × 175 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Sablière ou lisse bois 75 × 100 mm",
+      "texte": "5 pièces de 4 m"
+    }
+  ],
+  "jamaisDemander": [
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "sabliere.section",
+    "pannes.nombre",
+    "pannes.longueur",
+    "pannes.section"
+  ],
+  "questionsMax": 0
+}

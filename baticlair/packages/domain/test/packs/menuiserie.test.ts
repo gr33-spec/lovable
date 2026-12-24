@@ -302,8 +302,8 @@ describe("menuiserie : conversations sans IA", () => {
 
   it("une cote dite sans unité n'est jamais prise pour un nombre de fenêtres", () => {
     const t = jouer(["une fenêtre pvc 120 par 135"]);
-    expect(t.fiche.ouvrages[0]!.donnees).toEqual({ matiere: "pvc" });
-    expect(t.liste.lignes).toHaveLength(0);
+    // « 120 par 135 » : largeur et hauteur, parce que les deux tiennent dans les bornes des cotes ; jamais un nombre de fenêtres.
+    expect(t.fiche.ouvrages[0]!.donnees).toMatchObject({ matiere: "pvc", largeur: 120, hauteur: 135 });
     const b = jouer(["bloc-porte 204 par 83 poussant gauche"]);
     expect(b.fiche.ouvrages[0]!.donnees).toEqual({ type: "bloc", largeur: "83", sens: "poussant-gauche", hauteur: "204" });
   });

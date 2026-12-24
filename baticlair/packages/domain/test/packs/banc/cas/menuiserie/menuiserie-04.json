@@ -1,0 +1,64 @@
+{
+  "id": "menuiserie-04",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "presse",
+  "titre": "Baie alu, porte d'entrée et deux portes-fenêtres, tout en dépose totale",
+  "tours": [
+    {
+      "dit": "une baie coulissante alu 2 vantaux de 240 par 215, une porte d'entrée alu pleine 90 par 215 poussant gauche, et deux portes-fenêtres pvc à la française 2 vantaux 140 par 215, tout en dépose totale"
+    }
+  ],
+  "reponses": {
+    "baie-coulissante.matiere": "Aluminium",
+    "baie-coulissante.vantaux": "2",
+    "baie-coulissante.largeur": "240 cm",
+    "baie-coulissante.hauteur": "215 cm",
+    "baie-coulissante.nombre": "1",
+    "porte-entree.matiere": "Aluminium",
+    "porte-entree.largeur": "90 cm",
+    "porte-entree.hauteur": "215 cm",
+    "porte-entree.sens": "Poussant gauche",
+    "porte-entree.nombre": "1",
+    "porte-fenetre.matiere": "PVC",
+    "porte-fenetre.ouverture": "À la française",
+    "porte-fenetre.largeur": "140 cm",
+    "porte-fenetre.hauteur": "215 cm",
+    "porte-fenetre.nombre": "2",
+    "porte-fenetre.vantaux": "2"
+  },
+  "attendu": [
+    {
+      "designation": "Baie coulissante aluminium, 2 vantaux, 240 × 215 cm (largeur × hauteur), pose en dépose totale",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Porte d'entrée aluminium pleine, 90 × 215 cm (largeur × hauteur), poussant gauche, pose en dépose totale",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Porte-fenêtre PVC à la française, 2 vantaux, 140 × 215 cm (largeur × hauteur), pose en dépose totale",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "baie-coulissante.matiere",
+    "baie-coulissante.vantaux",
+    "baie-coulissante.largeur",
+    "baie-coulissante.hauteur",
+    "baie-coulissante.nombre",
+    "porte-entree.matiere",
+    "porte-entree.largeur",
+    "porte-entree.hauteur",
+    "porte-entree.sens",
+    "porte-entree.nombre",
+    "porte-fenetre.matiere",
+    "porte-fenetre.ouverture",
+    "porte-fenetre.largeur",
+    "porte-fenetre.hauteur",
+    "porte-fenetre.nombre",
+    "porte-fenetre.vantaux"
+  ],
+  "questionsMax": 1
+}

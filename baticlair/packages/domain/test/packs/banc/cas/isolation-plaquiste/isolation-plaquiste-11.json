@@ -1,0 +1,56 @@
+{
+  "id": "isolation-plaquiste-11",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "document",
+  "titre": "Deux cloisons identiques, les longueurs sont sur la photo du carnet",
+  "tours": [
+    {
+      "dit": "j'ai deux cloisons placo à faire dans un appartement, les deux en 48, entraxe 60 cm"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Cloison placo séjour / cuisine : 4,80 m de long, ht 2,50 m\nCloison placo chambre : 3,60 m de long, ht 2,50 m\n1 pan chacune, BA13"
+    }
+  ],
+  "reponses": {
+    "cloison.longueur": "4,80 m",
+    "cloison.hauteur": "2,50 m",
+    "cloison.largeur": "48 mm",
+    "cloison.entraxe": "60 cm",
+    "cloison.pans": "1",
+    "cloison#2.longueur": "3,60 m",
+    "cloison#2.hauteur": "2,50 m",
+    "cloison#2.largeur": "48 mm",
+    "cloison#2.entraxe": "60 cm",
+    "cloison#2.pans": "1"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "14 plaques"
+    },
+    {
+      "designation": "Rail métallique de 48 mm",
+      "texte": "6 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 48 mm, pour une hauteur de 2,50 m",
+      "texte": "16 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "cloison.longueur",
+    "cloison.hauteur",
+    "cloison.largeur",
+    "cloison.entraxe",
+    "cloison.pans",
+    "cloison#2.longueur",
+    "cloison#2.hauteur",
+    "cloison#2.largeur",
+    "cloison#2.entraxe",
+    "cloison#2.pans"
+  ],
+  "questionsMax": 0
+}

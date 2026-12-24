@@ -19,7 +19,7 @@ export interface TourDePack {
 }
 
 export const JE_NE_SAIS_PAS = "Je ne sais pas";
-const NE_SAIT_PAS = /^(?:je (?:ne )?sais pas|j en sais rien|aucune idee|sais pas|je sais plus|pas sur|aucune|\?+)$/;
+const NE_SAIT_PAS = /^(?:je (?:ne )?sais pas|j en sais rien|aucune idee|sais pas|je sais plus|pas sur|\?+)$/;
 const OUI = /^(?:oui|ouais|yes|ok|c est (?:bien )?ca|exact|je garde|oui je garde|tout a fait|affirmatif)(?:[ ,.!].*)?$/;
 const NON = /^(?:non|nan|pas du tout|non je corrige|je corrige|erreur)(?:[ ,.!].*)?$/;
 
@@ -46,6 +46,9 @@ export function reponseDirecte(packs: readonly PackMetier[], fiche: FichePacks, 
   const base = { n: o.n, pack: o.pack, ouvrage: o.ouvrage };
   if (a.genre === "confirmer") {
     if (OUI.test(propre)) return { ouvrages: [{ ...base, donnees: [{ cle: `confirme:${a.cle}`, valeurs: ["oui"] }] }] };
+    // Il redonne la bonne valeur au lieu de répondre oui ou non : c'est la correction.
+    const corrige = nombreRepondu(champ, propre.replace(/^(?:non|nan|je corrige|non je corrige|erreur)[ ,.:!]*(?:c est |plutot |en fait )?/, ""));
+    if (corrige !== null) return { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [String(corrige)] }] }] };
     if (NON.test(propre)) return { ouvrages: [{ ...base, donnees: [{ cle: `confirme:${a.cle}`, valeurs: ["non"] }] }] };
     return null;
   }
@@ -60,13 +63,35 @@ export function reponseDirecte(packs: readonly PackMetier[], fiche: FichePacks, 
     // Une réponse courte à la question posée : ses mots sont la valeur. Une phrase longue part au remplissage.
     return t.length <= 60 && t.split(" ").length <= 6 ? { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [t] }] }] } : null;
   }
-  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a )?(\d+(?:[.,]\d+)?)\s*([a-z0-9²³% ]*?)$/.exec(propre);
+  const v = nombreRepondu(champ, propre);
+  return v === null ? null : { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [String(v)] }] }] };
+}
+
+const UN = /^(?:un|une|un seul|une seule|1 seul|1 seule)(?: [a-z]+){0,2}$/;
+const ZERO = /^(?:aucun|aucune|zero|non|pas d[e ]?|sans)(?: [a-z]+){0,2}$/;
+
+/**
+ * Un nombre répondu à la question posée, dans l'unité du champ : « 12 », « 12 m », « 200 litres », « 10 m² au litre »,
+ * « aucun » (0), « une seule » (1). Null quand la phrase dit autre chose.
+ */
+function nombreRepondu(champ: ChampDeFiche, propre: string): number | null {
+  if (champ.type !== "nombre") return null;
+  const compte = !champ.unite || champ.unite === "u";
+  if (compte && UN.test(propre)) return 1;
+  if (compte && ZERO.test(propre)) return 0;
+  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a |je dirais |disons )?(\d+(?:[.,]\d+)?) ?([^0-9]*)$/.exec(propre);
   if (!m) return null;
-  const unite = m[2] ? uniteDite(m[2].trim()) : null;
-  if (m[2] && !unite && !/^(?:pieces?|unites?|u)$/.test(m[2].trim()) && !(champ.unite === "%" && /^(?:%|pour cent|pourcent)$/.test(m[2].trim()))) return null;
-  const v = convertir(Number(m[1]!.replace(",", ".")), unite, champ.unite);
-  if (v === null) return null;
-  return { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [String(v)] }] }] };
+  const n = Number(m[1]!.replace(",", "."));
+  const suite = m[2]!.trim();
+  if (!suite) return champ.entier && !Number.isInteger(n) ? null : n;
+  if (suite.split(" ").length > 4) return null;
+  const mots = suite.split(" ");
+  // L'unité dite : les deux premiers mots (« metres carres »), sinon le premier (« m² au litre », « kg par m3 »).
+  const dite = /^(?:%|pour cent|pourcent)/.test(suite) ? "%" : (uniteDite(mots.slice(0, 2).join(" ")) ?? uniteDite(mots[0]!));
+  if (dite === null) return compte || mots.length <= 2 ? (champ.entier && !Number.isInteger(n) ? null : n) : null;
+  const du = (champ.unite ?? "u").toLowerCase();
+  if (dite === du) return n;
+  return convertir(n, dite, du) === null || !["m", "cm", "mm"].includes(du) || !["m", "cm", "mm"].includes(dite) ? null : convertir(n, dite, du);
 }
 
 /**
@@ -116,11 +141,20 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
     for (const [cle, valeur] of Object.entries(v.donnees)) {
       const champ = def.champs.find((c) => c.cle === cle)!;
       const ancien = o.donnees[cle];
-      if (ancien === valeur) continue;
+      if (ancien === valeur) {
+        if (avant.attente?.genre === "contradiction" && avant.attente.n === o.n && avant.attente.cle === cle) dits.push(`je garde ${valeurLisible(champ, valeur)}`);
+        continue;
+      }
+      // Un devis ou une photo qui dit autre chose que l'artisan : on ne choisit pas à sa place.
+      if (document && ancien !== undefined && !message.trim().match(/\d/)) {
+        delete o.donnees[cle];
+        contradictions.push({ genre: "contradiction", n: o.n, cle, valeurs: [ancien, valeur] });
+        continue;
+      }
       o.donnees[cle] = valeur;
       o.inconnus = o.inconnus.filter((x) => x !== cle);
       o.confirmes = o.confirmes.filter((x) => x !== cle);
-      dits.push(ancien === undefined ? valeurLisible(champ, valeur) : `${champ.libelle.toLowerCase()} ${valeurLisible(champ, ancien)} → ${valeurLisible(champ, valeur)}`);
+      dits.push(ancien === undefined ? valeurNommee(champ, valeur) : `${minuscule(champ.libelle)} ${valeurLisible(champ, ancien)} → ${valeurLisible(champ, valeur)}`);
     }
     for (const c of v.contradictions) contradictions.push({ genre: "contradiction", n: o.n, cle: c.cle, valeurs: c.valeurs });
     const nom = nomDeLOuvrage(def, o).toLowerCase();
@@ -154,7 +188,8 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   const liste = calculerLaListe(packs, fiche);
   const question = fiche.attente ? questionDe(packs, fiche, fiche.attente) : null;
   const rienCompris = notes.length === 0 && confirmations.length === 0;
-  const tete = rienCompris ? (avant.attente && question ? "Je n'ai pas saisi." : "") : notes.join(" ");
+  const dejaLa = avant.ouvrages.length + avant.lignes.length > 0;
+  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : notes.join(" ");
   const fin = question ? question.texte : fiche.ouvrages.length + fiche.lignes.length > 0 ? phraseDeFin(liste) : "";
   return { fiche, reponse: [tete, fin].filter(Boolean).join(" "), question, liste, refus: valide.refus };
 }
@@ -214,9 +249,22 @@ export function questionDe(packs: readonly PackMetier[], fiche: FichePacks, a: A
   return { texte: `${pour}${champ.question}`, boutons: [...(champ.type === "choix" ? (champ.choix ?? []).map((c) => c.libelle) : []), JE_NE_SAIS_PAS] };
 }
 
+/** « Zinc » → « zinc » ; « PVC », « BA13 », « 16 A » restent tels quels. */
+const minuscule = (t: string): string => (/^\p{Lu}[^\p{Lu}]*$/u.test(t) ? t.toLowerCase() : /^\p{Lu}\p{Ll}/u.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+
 function valeurLisible(champ: ChampDeFiche, v: number | string): string {
-  if (typeof v === "number") return avecUnite(v, champ.unite);
-  return (champ.choix ?? []).find((c) => c.valeur === v)?.libelle.toLowerCase() ?? v;
+  if (typeof v === "number") return avecUnite(v, champ.unite === "l" ? "L" : champ.unite);
+  const c = (champ.choix ?? []).find((x) => x.valeur === v);
+  return c ? minuscule(c.libelle) : v;
+}
+
+/** La valeur avec le nom de sa donnée, pour que « Noté » se relise : « longueur 12 m », « dauphin : oui », « zinc ». */
+function valeurNommee(champ: ChampDeFiche, v: number | string): string {
+  if (champ.type === "choix") {
+    const c = (champ.choix ?? []).find((x) => x.valeur === v);
+    return c && /^(?:oui|non)$/i.test(c.libelle) ? `${minuscule(champ.libelle)} : ${c.libelle.toLowerCase()}` : valeurLisible(champ, v);
+  }
+  return `${minuscule(champ.libelle)} ${valeurLisible(champ, v)}`;
 }
 
 /** La réponse à une contradiction : le bouton touché (« 12 m ») ou la valeur redite. */

@@ -48,6 +48,8 @@ const UNITES: [RegExp, string][] = [
   [/^(?:m|ml|metres?|metres? lineaires?)$/, "m"],
   [/^(?:cm|centimetres?)$/, "cm"],
   [/^(?:mm|millimetres?)$/, "mm"],
+  [/^(?:l|litres?)$/, "l"],
+  [/^(?:kg|kilos?|kilogrammes?)$/, "kg"],
 ];
 
 export function uniteDite(mot: string): string | null {

@@ -1,0 +1,31 @@
+{
+  "id": "plomberie-07",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "perdu",
+  "titre": "Un ballon d'eau chaude à remplacer, type inconnu",
+  "tours": [
+    {
+      "dit": "faut que je remplace un ballon d'eau chaude"
+    }
+  ],
+  "reponses": {
+    "chauffe-eau.nombre": "1",
+    "chauffe-eau.type": "?",
+    "chauffe-eau.capacite": "200 litres",
+    "chauffe-eau.groupe": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Chauffe-eau (électrique ou thermodynamique : à préciser), 200 L",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Groupe de sécurité pour chauffe-eau",
+      "texte": "1 pièce"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 4
+}

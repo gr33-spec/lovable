@@ -1,0 +1,76 @@
+{
+  "id": "electricite-11",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "document",
+  "titre": "Un T2 à câbler : la photo du carnet donne tout l'appareillage",
+  "tours": [
+    {
+      "dit": "j'ai un T2 à équiper"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "T2 - tout encastré placo\n14 prises de courant 16A\n5 points lumineux simple allumage - 5 DCL\n2 va et vient - 2 DCL\n1 prise TV\n2 prises RJ45"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "14",
+    "prise.pose": "Encastré en cloison sèche",
+    "point-lumineux.nombre": "5",
+    "point-lumineux.pose": "Encastré en cloison sèche",
+    "point-lumineux.dcl": "5",
+    "va-et-vient.nombre": "2",
+    "va-et-vient.pose": "Encastré en cloison sèche",
+    "va-et-vient.dcl": "2",
+    "prise-tv.nombre": "1",
+    "prise-tv.pose": "Encastré en cloison sèche",
+    "prise-rj45.nombre": "2",
+    "prise-rj45.pose": "Encastré en cloison sèche"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "14 pièces"
+    },
+    {
+      "designation": "Interrupteur simple allumage à encastrer",
+      "texte": "5 pièces"
+    },
+    {
+      "designation": "Interrupteur va-et-vient à encastrer",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Boîte DCL pour point lumineux",
+      "texte": "7 pièces"
+    },
+    {
+      "designation": "Prise TV coaxiale à encastrer",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Prise RJ45 à encastrer",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "26 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.nombre",
+    "prise.pose",
+    "point-lumineux.nombre",
+    "point-lumineux.pose",
+    "point-lumineux.dcl",
+    "va-et-vient.nombre",
+    "va-et-vient.pose",
+    "va-et-vient.dcl",
+    "prise-tv.nombre",
+    "prise-tv.pose",
+    "prise-rj45.nombre",
+    "prise-rj45.pose"
+  ],
+  "questionsMax": 0
+}

@@ -9,7 +9,8 @@ export function sansAccent(t: string): string {
     .toLowerCase()
     .replace(/[’'`]/g, " ")
     .replace(/œ/g, "oe")
-    .replace(/\s+/g, " ")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
     .trim();
 }
 
@@ -23,7 +24,13 @@ const echappe = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function dit(texte: string, mot: string): boolean {
   const m = sansAccent(mot);
   if (!m) return false;
-  return new RegExp(`(?<![a-z0-9])${echappe(m).replace(/ /g, "[ -]+")}(?:s|x|es)?(?![a-z0-9])`).test(texte);
+  return motifDe(m).test(texte);
+}
+
+/** Le motif d'un mot du pack dans un texte mis au propre : chaque mot peut porter son pluriel (« plaques de 3 m »). */
+export function motifDe(mot: string, drapeaux = ""): RegExp {
+  const m = sansAccent(mot);
+  return new RegExp(`(?<![a-z0-9])${echappe(m).replace(/ /g, "(?:s|x)?[ -]+")}(?:s|x|es)?(?![a-z0-9])`, drapeaux);
 }
 
 /**
@@ -31,7 +38,13 @@ export function dit(texte: string, mot: string): boolean {
  * fautes courantes, formes dictées) ramené au mot du métier. Aucun mot n'est ajouté.
  */
 export function auPropre(packs: readonly PackMetier[], brut: string): string {
-  let t = sansAccent(nombresDits(brut)).replace(PETIT_NOMBRE, (m) => String(PETITS[m]));
+  let t = sansAccent(nombresDits(brut))
+    // « neuf » n'est un nombre que devant ce qu'il compte (« neuf fenêtres ») : « pose en neuf », « pavillon neuf » restent.
+    .replace(PETIT_NOMBRE, (m, i: number, tout: string) => (m === "neuf" && !/^ (?:[a-z-]+[sx]|m|cm|mm|ml|m2|m²|metres?)(?![a-z])/.test(tout.slice(i + 4)) ? m : String(PETITS[m])))
+    // « dix pour cent » devient « 10 pour 100 » à la mise en chiffres : c'est « 10 % ».
+    .replace(/(\d) ?pour (?:100|cent)(?![0-9a-z])/g, "$1 %")
+    // « 4 m 50 », « 2 mètres 40 » : 4,50 m.
+    .replace(/(?<![\d.,])(\d+) ?(?:m|metres?) (\d{2})(?![\d.,]| ?(?:m|cm|mm|ml|m2|m²|%|par|x)(?![a-z]))/g, "$1,$2 m");
   const formes = packs
     .flatMap((p) => p.lexique.flatMap((l) => l.formes.map((f) => ({ forme: sansAccent(f), mot: sansAccent(l.mot) }))))
     .filter((f) => f.forme && f.forme !== f.mot)
