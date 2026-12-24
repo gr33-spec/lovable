@@ -1,0 +1,57 @@
+{
+ "id": "A02",
+ "genre": "dictee",
+ "commune": "Tréguier",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "toit ardoise 32 22 de 100 m2 à Tréguier"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 4337,
+      "tolerance_pct": 8
+     }
+    ]
+   }
+  },
+  {
+   "fiche": {
+    "cle": "surface",
+    "valeur": 90
+   }
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 3903,
+      "tolerance_pct": 4
+     }
+    ],
+    "sansDoublon": true
+   }
+  }
+ ]
+}

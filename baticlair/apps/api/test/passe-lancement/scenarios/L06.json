@@ -1,0 +1,20 @@
+{
+ "id": "L06",
+ "genre": "dictee",
+ "commune": "Merdrignac",
+ "canal": "voix",
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Merdrignac",
+   "dire": "Merdrignac"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "cent vingt mètres carrés de tuiles hp dix avec les liteaux et douze mètres de faîtage à sec à Merdrignac",
+   "canal": "voix"
+  }
+ ]
+}

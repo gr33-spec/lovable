@@ -1,0 +1,69 @@
+{
+ "id": "A01",
+ "genre": "dictee",
+ "commune": "Lannion",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "toit ardoise 32 22 de 70 m2 à Lannion"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 3036,
+      "tolerance_pct": 8
+     }
+    ],
+    "absents": [
+     "goutti"
+    ]
+   }
+  },
+  {
+   "quitter": true
+  },
+  {
+   "dire": "j'ai oublié la zinguerie, ajoute 14 mètres de gouttière zinc demi-ronde de 25 et une descente de 80 de 3 mètres"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 3036,
+      "tolerance_pct": 8
+     },
+     {
+      "motif": "^goutti[eè]re.*zinc",
+      "quantite": 4
+     }
+    ],
+    "sansDoublon": true
+   }
+  }
+ ]
+}

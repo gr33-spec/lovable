@@ -1,0 +1,50 @@
+{
+ "id": "L05",
+ "genre": "dictee",
+ "commune": "Lannion",
+ "canal": "voix",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur|descentes?.*(combien|quelle).*(haut|m[èe]tre|long)|longueur.*descente",
+   "valeur": "3",
+   "dire": "3 mètres"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "modele_gouttiere|ta gouttière|(mod[èe]le|forme|type|profil) de (la |ta )?gouttière|demi-ronde.*(nantaise|havraise)",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "diam|Ø",
+   "valeur": "80",
+   "dire": "de 80"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "deux pans huit par six ardoise trente-deux vingt-deux crochet inox gout zinc seize dev vingt-cinq deux dep c'est à Lannion",
+   "canal": "voix"
+  }
+ ]
+}

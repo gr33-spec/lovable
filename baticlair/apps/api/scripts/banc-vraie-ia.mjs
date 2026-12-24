@@ -16,7 +16,8 @@
 //   { verifier: { lignes: [{ motif, quantite?, tolerance_pct? }], absents: ["<regex>"], sansDoublon: true } }
 // Une règle répond aux questions de l'écran (« <id> <texte> ») ET aux questions que Mobiiz pose en clair dans la discussion
 // (« mobiiz <message> <boutons> ») : `valeur` touche un bouton (ou tape un chiffre), `dire` répond en toutes lettres par la
-// barre (« je sais pas, à peu près 10 m »), `suite` change de réponse à chaque fois que la question revient. `sinon` (du
+// barre (« je sais pas, à peu près 10 m ») ; les deux ensemble : le bouton à l'écran, les mots dans la discussion ; `suite`
+// change de réponse à chaque fois que la question revient. `sinon` (du
 // scénario, { dire }) : ce que l'artisan répond à une question de la discussion quand aucune règle ne va. `tours_max` (8) : le nombre de phrases de l'artisan, au plus.
 import { execFileSync } from "node:child_process";
 import { readFileSync, appendFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -65,7 +66,9 @@ for (const fichier of fichiers) {
     const n = fois.get(r) ?? 0;
     fois.set(r, n + 1);
     const c = r.suite ? r.suite[Math.min(n, r.suite.length - 1)] : r;
-    return c.dire !== undefined ? { dire: String(c.dire) } : { valeur: String(c.valeur) };
+    // `valeur` se touche à l'écran, `dire` se dit ; les deux : le bouton à l'écran, les mots dans la discussion.
+    if (sujet.startsWith("mobiiz ")) return { dire: String(c.dire ?? c.valeur) };
+    return c.valeur !== undefined ? { valeur: String(c.valeur) } : { dire: String(c.dire) };
   };
   const dire = (texte, propre) => {
     phrasesDites++;
@@ -123,7 +126,9 @@ for (const fichier of fichiers) {
         const boutons = [...q[3].matchAll(/(\S+)=« /g)].map((m) => m[1]);
         if (libre) {
           const libelles = [...q[3].matchAll(/\S+=« ([^»]*) »/g)].map((m) => m[1]);
-          const r = reponseDe(`${q[1]} ${q[2]}`) ?? { valeur: boutons[0] ?? "null" };
+          // Une question que le scénario n'a pas prévue : l'artisan ne devine pas, il touche « Je ne sais pas » quand le
+          // bouton existe (jamais le premier bouton venu : un format d'ardoise pris au hasard fausserait la liste).
+          const r = reponseDe(`${q[1]} ${q[2]}`) ?? { valeur: /null = « Je ne sais pas »/.test(q[3]) ? "null" : (boutons[0] ?? "null") };
           // Une réponse en toutes lettres part par la barre, la question reste à l'écran ; passé le nombre de phrases
           // permis, l'artisan touche « Je ne sais pas ».
           const parle = r.dire !== undefined && phrasesDites < toursMax;

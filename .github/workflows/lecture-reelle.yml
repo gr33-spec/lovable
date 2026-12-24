@@ -127,9 +127,12 @@ jobs:
           psql "$DATABASE_URL" -c 'update "user" set "emailVerified" = true' | grep -q 'UPDATE 1'
           liste="${CHANTIERS:-G1,P3,D46,V1,V2}"
           fichiers=""
-          for c in ${liste//,/ }; do fichiers="$fichiers ${DOSSIER:-test/faux-couvreur/banc-vraie-ia}/$c.json"; done
+          # Passe 2 (24 décembre 2026) : un motif vaut pour plusieurs cas (« L*,A* » = tous les nouveaux), et les cas de la
+          # passe de lancement sont contrôlés à sec avant le premier appel (JSON, attendus, pièces jointes).
+          if [ "$(basename "$(dirname "${DOSSIER:-x/y}")")" = "passe-lancement" ]; then node test/passe-lancement/valider.mjs test/passe-lancement; fi
+          for c in ${liste//,/ }; do for f in ${DOSSIER:-test/faux-couvreur/banc-vraie-ia}/$c.json; do fichiers="$fichiers $f"; done; done
           BANC_DUMP=1 node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
-          for c in ${liste//,/ }; do echo "================ $c"; cat banc/$c.fin.txt 2>/dev/null || cat banc/$c.mesure.json 2>/dev/null || true; done
+          for f in $fichiers; do c="$(basename "$f" .json)"; echo "================ $c"; cat "banc/$c.fin.txt" 2>/dev/null || cat "banc/$c.mesure.json" 2>/dev/null || true; done
           # Passe de lancement (Greg, 24 décembre 2026) : chaque cas noté sur 10 par le code.
           att="$(dirname "${DOSSIER:-x/y}")/attendus.json"
           if [ "$(basename "$(dirname "${DOSSIER:-x/y}")")" = "passe-lancement" ]; then node scripts/noter-passe.mjs banc "$att" | tee banc/notes.txt; fi

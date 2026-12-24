@@ -91,7 +91,12 @@ async function attendre() {
 async function ecran() {
   await attendre();
   const id = lire("id");
-  if (!id) return sortir("Rien encore : parle (dire).");
+  if (!id) {
+    // Avant la liste (passe 2) : ce que l'assistant vient de répondre se lit aussi (l'artisan perdu qu'il faut guider).
+    const d = lire("dernier");
+    if (!d?.message && !d?.erreur) return sortir("Rien encore : parle (dire).");
+    return sortir([...(d.erreur ? [`ERREUR DU SERVEUR : ${d.erreur}`] : []), `MOBIIZ : ${d.message ?? "(rien)"}`, ...(d.boutons?.length ? [`BOUTONS DE MOBIIZ : ${d.boutons.map((b) => `« ${b} »`).join(" ")} (touche-les en les disant avec « dire »)`] : []), "ÉTAPE : description (rien n'est encore créé)", "Rien encore : parle (dire)."].join("\n"));
+  }
   const { json: v } = await appel("GET", `/v1/quantitatifs/${id}?ecran=1`);
   const dernier = lire("dernier");
   const out = [];

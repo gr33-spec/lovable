@@ -58,7 +58,9 @@ function guidageDe(a, mesure, fin) {
   let sansBoutons = 0;
   for (const q of posees) {
     if ((q.texte.match(/\?/g) ?? []).length > 1 && doubles++ < 2) oter(1, `deux questions à la fois : ${q.texte}`);
-    if (q.texte.length > LONGUE && longues++ < 4) oter(0.5, `question longue (${q.texte.length} caractères) : ${q.texte.slice(0, 80)}…`);
+    // La longueur est celle de la question elle-même (la phrase qui finit par « ? »), pas de ce que Mobiiz dit avant.
+    const phrase = (q.texte.match(/[^.!?…\n]*\?/g) ?? [q.texte]).map((x) => x.trim()).sort((x, y) => y.length - x.length)[0];
+    if (phrase.length > LONGUE && longues++ < 4) oter(0.5, `question longue (${phrase.length} caractères) : ${phrase.slice(0, 80)}…`);
     if (Array.isArray(q.boutons) && q.boutons.length === 0 && /\bou\b[^?]*\?/i.test(q.texte) && sansBoutons++ < 4) oter(0.5, `choix fermé sans boutons : ${q.texte}`);
   }
   // Après une réponse en toutes lettres à une question de l'écran, Mobiiz dit quelque chose (il reformule, il récapitule).

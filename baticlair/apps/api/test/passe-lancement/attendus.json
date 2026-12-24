@@ -3047,5 +3047,1341 @@
   "calcul": "80 × 11 × 1,05 = 924 ; liteaux 80 × 2,95 × 1,1.",
   "ambigu": "Décision de Greg du 24 décembre 2026.",
   "admis": []
+ },
+ "L01": {
+  "titre": "Débutant : « toiture 2 pans en ardoise », puis une information à la fois",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 4164,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 5,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "Rien n'est dit : Mobiiz demande les mesures et le format. Réponses : 8 m de long, 6 m de rampant (2 × 8 × 6 = 96 m²), 32×22. 96 × 41,3 × 1,05 = 4164 ardoises ; crochets 4 pour 1 : 7 boîtes à agrafe, 2 à pointe.",
+  "ambigu": "Sans faîtage dit : pas de rang de faîtage exigé (36 ardoises, dans la tolérance). Si Mobiiz demande la surface plutôt que les côtés : 96 m², même liste.",
+  "admis": []
+ },
+ "L02": {
+  "titre": "Débutant : « je refais un toit en tuile »",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles? hp ?10",
+    "quantite": 1155,
+    "tolerance_pct": 6
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "contre",
+   "[ée]cran",
+   "^(liteaux|lattes|lattage)",
+   "fa[iî]ti"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "Réponses : 100 m², tuile HP10, rien d'autre. 100 × 11 × 1,05 = 1155 tuiles. Ni liteaux, ni contre-liteaux, ni écran : pas demandés.",
+  "ambigu": "",
+  "admis": []
+ },
+ "L03": {
+  "titre": "Débutant : « couverture zinc joint debout un pan »",
+  "attendu": [
+   {
+    "article": "Zinc en bobine 650 mm",
+    "unite": "ml",
+    "motif": "zinc.*bobine|bobine",
+    "quantite": 59,
+    "tolerance_pct": 8
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "fa[iî]tage|fa[iî]ti[eè]re",
+   "^bacs?\\b"
+  ],
+  "questions_max": 5,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "Réponses : 8 m de large, 4 m de rampant, je façonne, bobine de 650. 8 ÷ 0,58 = 14 bacs × (4 + 0,15) = 58,1 ml de bobine (même toit que T04, sans les rives).",
+  "ambigu": "Épaisseur et aspect du zinc : jamais dits ; une question courte est tolérée, les valeurs par défaut aussi.",
+  "admis": [
+   "patte",
+   "pointe|vis|fixation",
+   "natte"
+  ]
+ },
+ "L04": {
+  "titre": "Débutant : « je dois refaire un toit », sans rien d'autre",
+  "attendu": [
+   {
+    "article": "Ardoises 30×20",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*30\\s?[x×/ ]\\s?20",
+    "quantite": 5166,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 9,
+    "tolerance_pct": 12
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 3,
+    "tolerance_pct": 34
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 5,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "Mobiiz doit demander en quoi. Réponses : en ardoise, deux pans de 10 m par 5 m (100 m²), 30×20. 100 × 49,2 × 1,05 = 5166 ardoises ; 9 boîtes à agrafe, 3 à pointe.",
+  "ambigu": "",
+  "admis": []
+ },
+ "L05": {
+  "titre": "Pressé, à la voix : « 2 pans 8 par 6, ardoise 32 22 crochet inox, gout zinc 16 dév 25, 2 DEP »",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 4164,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "rampant",
+   "format",
+   "d[ée]velopp"
+  ],
+  "calcul": "2 × 8 × 6 = 96 m² × 41,3 × 1,05 = 4164 ; gouttière 16 m : tombe juste, 5 longueurs ; « 2 DEP » = deux descentes, hauteur demandée (3 m) : 6 m = 3 tubes de 2 m.",
+  "ambigu": "Gouttière : 16 m en une ligne (5 longueurs) ou 8 m par côté (3 + 3 = 6, règle « une de plus par côté ») : 5 ou 6 admis.",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "L06": {
+  "titre": "Pressé, à la voix : tuiles, liteaux, faîtage à sec",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles? hp ?10",
+    "quantite": 1386,
+    "tolerance_pct": 6
+   },
+   {
+    "article": "Liteaux",
+    "unite": "ml",
+    "motif": "^(liteaux|lattes|lattage)",
+    "quantite": 389,
+    "tolerance_pct": 12
+   },
+   {
+    "article": "Faîtières",
+    "unite": "pièce",
+    "motif": "^fa[iî]ti[eè]res?",
+    "quantite": 30,
+    "tolerance_pct": 20
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "contre",
+   "[ée]cran"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "quel(le)? tuile",
+   "liteau"
+  ],
+  "calcul": "120 × 11 × 1,05 = 1386 tuiles ; liteaux 120 × 2,95 × 1,1 = 389 ml ; faîtières 12 × 2,5 = 30.",
+  "ambigu": "Faîtage « à sec » sans dire le closoir : le closoir est admis, pas exigé.",
+  "admis": [
+   "closoir",
+   "about",
+   "vis|clip|fixation"
+  ]
+ },
+ "L07": {
+  "titre": "Brouillon : fautes de frappe, tout dans le désordre",
+  "attendu": [
+   {
+    "article": "Ardoises 30×20",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*30\\s?[x×/ ]\\s?20",
+    "quantite": 3396,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 6,
+    "tolerance_pct": 17
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format",
+   "diam",
+   "taille.*crochet"
+  ],
+  "calcul": "70 × 46,2 (crochet de 9) × 1,05 = 3396 ardoises ; 6 boîtes à agrafe, 2 à pointe ; gouttière 12 m : tombe juste, 4 longueurs ; une descente, hauteur demandée (3 m) = 2 tubes de 2 m.",
+  "ambigu": "",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "L08": {
+  "titre": "Brouillon : deux chiffres qui se contredisent dans la même phrase",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3951,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles de zinc 2 × 1 m (tout ce qui est plié, sur une ligne)",
+    "unite": "feuille",
+    "motif": "^feuilles?.*zinc",
+    "quantite": 2,
+    "tolerance_pct": 50
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "fa[cç]onn|plies",
+   "format"
+  ],
+  "calcul": "Le dernier chiffre dit fait foi : (90 × 41,3 + 10 ÷ 0,22) × 1,05 = 3951 ardoises ; 7 boîtes à agrafe, 2 à pointe ; faîtage 10 m = 5 bandes de 33, 3 par feuille = 2 feuilles.",
+  "ambigu": "Une question courte « 80 ou 90 ? » est admise ; prendre 80 sans rien demander est une faute.",
+  "admis": []
+ },
+ "L09": {
+  "titre": "Change d'avis pendant les questions : « ah non finalement 33×23 »",
+  "attendu": [
+   {
+    "article": "Ardoises 33×23",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*33\\s?[x×/ ]\\s?23",
+    "quantite": 2420,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 25
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 1,
+    "tolerance_pct": 100
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "32\\s?[x×/ ]\\s?22"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format"
+  ],
+  "calcul": "60 × 38,4 (33×23, crochet de 11) × 1,05 = 2420 ardoises ; 4 boîtes à agrafe, 1 à pointe (2 admises).",
+  "ambigu": "",
+  "admis": []
+ },
+ "L10": {
+  "titre": "Ne sait pas la longueur : « je sais pas, à peu près 10 m »",
+  "attendu": [
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^(tubes?|tuyaux?|descentes?)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "mod[èe]le",
+   "d[ée]velopp",
+   "mati[eè]re"
+  ],
+  "calcul": "La longueur manque : Mobiiz la demande. « Je sais pas trop », puis « à peu près 10 m » : 10 ÷ 4 = 3 longueurs.",
+  "ambigu": "« À peu près 10 m » : la ligne peut rester à confirmer (orange) ; 3 longueurs dans les deux cas.",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "L11": {
+  "titre": "Répond à côté, puis répond",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 1735,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 3,
+    "tolerance_pct": 34
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 1,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format"
+  ],
+  "calcul": "40 × 41,3 × 1,05 = 1735 ardoises ; 3 boîtes à agrafe, 1 à pointe. À la question de la qualité, l'artisan parle d'autre chose, puis répond.",
+  "ambigu": "",
+  "admis": []
+ },
+ "L12": {
+  "titre": "Commence à la voix, ajoute une photo, puis un devis PDF, même discussion",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 2602,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit Velux MK04",
+    "unite": "pièce",
+    "motif": "^(fen[êe]tres? de toit|velux)",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise MK04",
+    "unite": "pièce",
+    "motif": "^raccord",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 3,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format"
+  ],
+  "calcul": "60 × 41,3 × 1,05 = 2602 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
+  "ambigu": "Dépend de la route des pièces jointes (lot A2). Les Velux ne sont pas déduits de la surface (comme T02).",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "L13": {
+  "titre": "Chantier mixte en une phrase : ardoise, volige, noue zinc, gouttière",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 4033,
+    "tolerance_pct": 10
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Volige sapin 18 mm",
+    "unite": "m²",
+    "motif": "^volige",
+    "quantite": 90,
+    "tolerance_pct": 12
+   },
+   {
+    "article": "Feuilles de zinc 2 × 1 m (tout ce qui est plié, sur une ligne)",
+    "unite": "feuille",
+    "motif": "^feuilles?.*zinc",
+    "quantite": 2,
+    "tolerance_pct": 50
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format",
+   "fa[cç]onn|plies",
+   "longueur"
+  ],
+  "calcul": "(90 + 6 m de noue × 0,5) × 41,3 × 1,05 = 4033 ardoises ; 7 boîtes à agrafe, 2 à pointe ; volige 90 m² ; noue 6 m en 50 = 3 bandes, 2 par feuille = 2 feuilles ; gouttière 12 m : tombe juste, 4 longueurs.",
+  "ambigu": "Volige : 90 m² dits ; avec 10 % de chute (99 m²) reste dans la tolérance.",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti",
+   "pointe.*volige|pointes?\\b(?!.*crochet)"
+  ]
+ },
+ "L14": {
+  "titre": "Dépannage après tempête, à la voix : 40 ardoises cassées et 3 m de faîtage",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 40,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets d'ardoise",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti)",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles de zinc 2 × 1 m (tout ce qui est plié, sur une ligne)",
+    "unite": "feuille",
+    "motif": "^feuilles?.*zinc",
+    "quantite": 1,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format",
+   "fa[cç]onn|plies"
+  ],
+  "calcul": "40 ardoises dites = 40, sans perte ; 40 crochets nécessaires = 1 boîte de 500 ; faîtage 3 m = 2 bandes de 33 = 1 feuille.",
+  "ambigu": "",
+  "admis": []
+ },
+ "L15": {
+  "titre": "Gros chantier : 420 m², écran, liteaux, faîtage, 80 m de gouttière, six descentes",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 17896,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 29,
+    "tolerance_pct": 10
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 8,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Écran sous-toiture",
+    "unite": "rouleau de 75 m²",
+    "motif": "^[ée]cran",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Liteaux",
+    "unite": "ml",
+    "motif": "^(liteaux|lattes|lattage)",
+    "quantite": 4144,
+    "tolerance_pct": 12
+   },
+   {
+    "article": "Faîtage zinc",
+    "unite": "longueur de 2 m",
+    "motif": "^fa[iî]tage.*zinc",
+    "quantite": 18,
+    "tolerance_pct": 17
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 21,
+    "tolerance_pct": 5
+   },
+   {
+    "article": "Tubes de descente zinc Ø100",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 18,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^feuilles?.*zinc",
+   "contre"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format",
+   "hauteur",
+   "diam",
+   "taille.*crochet",
+   "fa[cç]onn|plies"
+  ],
+  "calcul": "(420 × 40,2 (crochet de 10) + 35 ÷ 0,22) × 1,05 = 17 896 ardoises ; 29 boîtes à agrafe, 8 à pointe ; écran 462 m² = 7 rouleaux de 75 ; liteaux 8,97 ml au m² + 10 % = 4 144 ml ; faîtage tout fait 35 m = 18 longueurs de 2 m ; gouttière 80 m : tombe juste, 21 longueurs ; descentes 6 × 6 = 36 m = 18 tubes de 2 m.",
+  "ambigu": "Gouttière : 20 longueurs (compte juste) ou 21 (une de plus), 22 si elle est servie en deux côtés : 20 à 22 admis. Écran : 6 à 8 rouleaux admis.",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "L16": {
+  "titre": "Informations manquantes : « gouttière zinc et deux descentes », hauteur inconnue",
+  "attendu": [
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": null,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 5,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "Réponses : 14 m, demi-ronde de 25, Ø 80 ; la hauteur des descentes, l'artisan ne la sait pas. Gouttière 14 ÷ 4 = 4 longueurs ; les tubes restent sur la liste, à préciser, jamais une quantité inventée.",
+  "ambigu": "Les tubes de descente : présents sans quantité (à préciser) ; une quantité sortie sans hauteur serait inventée.",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "L17": {
+  "titre": "Voix brouillonne : hésite, se reprend, raconte sa vie",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles? hp ?10",
+    "quantite": 1155,
+    "tolerance_pct": 6
+   },
+   {
+    "article": "Liteaux",
+    "unite": "ml",
+    "motif": "^(liteaux|lattes|lattage)",
+    "quantite": 330,
+    "tolerance_pct": 12
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "zinc|bobine|joint debout",
+   "belle",
+   "contre",
+   "[ée]cran"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "quel(le)? tuile",
+   "liteau"
+  ],
+  "calcul": "Seule la tuile compte (« non pardon ») : 100 × 11 × 1,05 = 1155 tuiles ; liteaux 100 × 2,95 × 1,1 = 325 ml.",
+  "ambigu": "",
+  "admis": []
+ },
+ "A01": {
+  "titre": "Revient le lendemain ajouter la zinguerie oubliée",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3036,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format",
+   "hauteur",
+   "diam",
+   "mod[èe]le",
+   "longueur"
+  ],
+  "calcul": "70 × 41,3 × 1,05 = 3036 ardoises ; 5 boîtes à agrafe, 2 à pointe. Le lendemain : gouttière 14 m = 4 longueurs ; descente 3 m = 2 tubes de 2 m. Les ardoises ne bougent pas.",
+  "ambigu": "",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "A02": {
+  "titre": "Corrige la fiche à la main : 90 m² au lieu de 100, la liste suit",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3903,
+    "tolerance_pct": 4
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format"
+  ],
+  "calcul": "100 m² dits : 4337 ardoises. Le champ « Surface » de la fiche passe à 90 : 90 × 41,3 × 1,05 = 3903 ; 7 boîtes à agrafe, 2 à pointe.",
+  "ambigu": "Dépend de la route de la fiche (contrat de la discussion, §4).",
+  "admis": []
+ },
+ "A03": {
+  "titre": "Corrige par la conversation : « le pan nord fait 8 m, pas 10 »",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3903,
+    "tolerance_pct": 5
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "format",
+   "rampant"
+  ],
+  "calcul": "10 × 5 + 10 × 5 = 100 m² : 4337 ardoises. Puis le pan nord à 8 m : 8 × 5 + 10 × 5 = 90 m² × 41,3 × 1,05 = 3903 ; 7 boîtes à agrafe, 2 à pointe.",
+  "ambigu": "Une question « seulement le pan nord ? » est admise. Tolérance serrée (5 %) : 100 m² resté tel quel est une faute.",
+  "admis": []
+ },
+ "A04": {
+  "titre": "Dépose un devis PDF, puis corrige : sans liteaux, en 33×23, deux descentes en plus",
+  "attendu": [
+   {
+    "article": "Ardoises 33×23",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*33\\s?[x×/ ]\\s?23",
+    "quantite": 2420,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 25
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 1,
+    "tolerance_pct": 100
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^(liteaux|lattes|lattage)",
+   "32\\s?[x×/ ]\\s?22"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "hauteur",
+   "diam"
+  ],
+  "calcul": "Devis : 60 m² d'ardoise 32×22, liteaux, gouttière 8 m (tombe juste : 3 longueurs). Après corrections : plus de liteaux ; 60 × 38,4 (33×23) × 1,05 = 2420 ardoises, 4 boîtes à agrafe, 1 à pointe ; 2 descentes de 3 m = 6 m = 3 tubes.",
+  "ambigu": "",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "A05": {
+  "titre": "Modifie à la main, puis par la conversation : « mets 3 boîtes au lieu de 2 »",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 4337,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 9,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Baguettes de soudure étain",
+    "unite": "pièce",
+    "motif": "baguettes? de soudure",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format"
+  ],
+  "calcul": "100 × 41,3 × 1,05 = 4337 ardoises ; calcul : 7 boîtes à agrafe, 2 à pointe. À la main : 9 boîtes à agrafe et 2 baguettes ajoutées. Par la conversation : 3 boîtes à pointe. Les 9 boîtes et les baguettes restent.",
+  "ambigu": "",
+  "admis": []
+ },
+ "A06": {
+  "titre": "Redit le même ajout deux fois : jamais deux gouttières",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 2602,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format",
+   "longueur"
+  ],
+  "calcul": "60 × 41,3 × 1,05 = 2602 ardoises ; 5 boîtes à agrafe, 2 à pointe ; gouttière 12 m une seule fois : tombe juste, 4 longueurs (8 = le doublon).",
+  "ambigu": "",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
+ },
+ "A07": {
+  "titre": "Revient le lendemain avec le devis de zinguerie, puis retire la descente",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 2602,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "format"
+  ],
+  "calcul": "60 × 41,3 × 1,05 = 2602 ardoises ; 5 boîtes à agrafe, 2 à pointe. Devis du lendemain : gouttière 14 m = 4 longueurs, une descente de 3 m (2 tubes), retirée ensuite.",
+  "ambigu": "Dépend de la route des pièces jointes (lot A2).",
+  "admis": [
+   "naissance",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "^crochets?.*goutti"
+  ]
+ },
+ "A08": {
+  "titre": "Retire une ligne à la main, puis ajoute par la conversation : le retrait tient",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles? hp ?10",
+    "quantite": 1155,
+    "tolerance_pct": 6
+   },
+   {
+    "article": "Liteaux",
+    "unite": "ml",
+    "motif": "^(liteaux|lattes|lattage)",
+    "quantite": 330,
+    "tolerance_pct": 12
+   },
+   {
+    "article": "Faîtières",
+    "unite": "pièce",
+    "motif": "^fa[iî]ti[eè]res?",
+    "quantite": 25,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Chatières",
+    "unite": "pièce",
+    "motif": "^chati[eè]res?",
+    "quantite": 6,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^closoir",
+   "contre",
+   "[ée]cran"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "quel(le)? tuile",
+   "liteau"
+  ],
+  "calcul": "100 × 11 × 1,05 = 1155 tuiles ; liteaux 100 × 2,95 × 1,1 ; faîtières 10 × 2,5 = 25 ; closoir retiré à la main : il ne revient pas quand la conversation ajoute 6 chatières.",
+  "ambigu": "",
+  "admis": []
  }
 }

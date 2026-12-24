@@ -1,0 +1,32 @@
+{
+ "id": "L09",
+ "genre": "dictee",
+ "commune": "Tréguier",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-33x23",
+   "dire": "33 23"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "ardoise 32 22 sur 60 m2 à Tréguier",
+   "pendant": true
+  },
+  {
+   "dire": "ah non finalement c'est de la 33 23"
+  }
+ ]
+}
