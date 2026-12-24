@@ -42,7 +42,7 @@ const gouttiereChamps: ChampDeFiche[] = [
   DEVELOPPE_G,
   nb("troncons", "Nombre de tronçons", "Ta gouttière est en combien de tronçons séparés (un par façade, en général) ?", "u", { mots: ["troncon", "facade", "pan", "cote"], min: 1, max: 20 }),
   nb("naissances", "Nombre de naissances", "Combien de naissances (une par descente) ?", "u", { mots: ["naissance", "descente"], min: 0, max: 20 }),
-  nb("angles", "Nombre d'angles", "Combien d'angles sur la gouttière ? (0 s'il n'y en a pas)", "u", { mots: ["angle", "equerre"], min: 0, max: 20 }),
+  nb("angles", "Nombre d'angles", "Combien d'angles sur la gouttière (0 s'il n'y en a pas) ?", "u", { mots: ["angle", "equerre"], min: 0, max: 20 }),
 ];
 
 const gout = (d: Donnees): string => `Gouttière ${choisi(gouttiereChamps, "forme", d, "forme à préciser")} ${choisi(gouttiereChamps, "matiere", d, "matière à préciser")}, développé ${choisi(gouttiereChamps, "developpe", d, "à préciser")}`;

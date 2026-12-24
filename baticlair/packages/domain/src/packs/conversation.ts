@@ -70,7 +70,7 @@ export function reponseDirecte(packs: readonly PackMetier[], fiche: FichePacks, 
  * Une seule question à la fois. Ce qui est dit ne se redemande jamais.
  */
 export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks, message: string, remplissage: Remplissage, document?: string | null): TourDePack {
-  const fiche: FichePacks = structuredClone(avant);
+  const fiche = JSON.parse(JSON.stringify(avant)) as FichePacks;
   const notes: string[] = [];
   const confirmations = remplissage.ouvrages.flatMap((o) => o.donnees.filter((d) => d.cle.startsWith("confirme:")).map((d) => ({ n: o.n ?? 0, cle: d.cle.slice(9), oui: d.valeurs[0] === "oui" })));
   const sansConfirmation: Remplissage = { ...remplissage, ouvrages: remplissage.ouvrages.map((o) => ({ ...o, donnees: o.donnees.filter((d) => !d.cle.startsWith("confirme:")) })) };
