@@ -47,6 +47,10 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
   const unCote = textes.some((t) => /gouttiere/.test(t) && /\b(un seul cote|d un seul cote|un cote|cote (?:rue|jardin|cour|nord|sud|est|ouest))\b/.test(t) && !/(deux|chaque|2) cotes?/.test(t));
   const plus: Record<string, EngineAnswer> = {};
   if (answers["param:gouttiere_du_toit"] === undefined) plus["param:gouttiere_du_toit"] = { value: String(Math.round(longueur * (unCote ? 1 : pans) * 100) / 100), unit: "m" };
+  // Les côtés de la gouttière (Greg, 24 décembre 2026 : une longueur de chute par côté) : sans longueur dite, un par égout ;
+  // une longueur dite qui fait les deux égouts (« 28 m » sur un toit de 14 m à deux pans) aussi.
+  const dites = lignes.filter((l) => /^gouttiere/.test(ouvrageDe(ref, l)?.id ?? "") && l.quantite !== null && /^m(?:l)?$/i.test((l.unite ?? "").trim())).map((l) => Number(String(l.quantite).replace(",", ".")));
+  if (pans === 2 && !unCote && answers["param:nb_lignes"] === undefined && (dites.length === 0 || (dites.length === 1 && Math.abs(dites[0]! - 2 * longueur) < 0.05)) && textes.some((t) => /gouttiere/.test(t))) plus["param:nb_lignes"] = { value: "2", unit: "u" };
   if (pans === 2 && answers["param:faitage_du_toit"] === undefined) plus["param:faitage_du_toit"] = { value: String(longueur), unit: "m" };
   return Object.keys(plus).length ? { ...answers, ...plus } : answers;
 }

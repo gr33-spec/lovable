@@ -1,0 +1,17 @@
+{
+ "id": "T25",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "tuiles HP10 deux pans dix mètres de long cinq mètres de rampant à Paimpol avec des rives zinc de chaque côté que j'achète toutes faites"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

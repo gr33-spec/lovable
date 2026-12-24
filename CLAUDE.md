@@ -1677,3 +1677,15 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Une analyse refusée faute d'e-mail confirmé le dit (« Confirme d'abord ton adresse e-mail »), avant : « limite atteinte ».
 - État de la passe, à relire après chaque résumé automatique : `baticlair/docs/passe-quantitatif-etat.md`.
 - Prompt `dictee_au_propre` v10. Fiche couverture `roofing-2026.12.24-114`. Tests : domaine `passe-lancement-24-decembre`.
+
+## Décisions du 24 décembre 2026 (soir) : les 8 règles du quantitatif tranchées par Greg
+
+- Rives « de chaque côté » sur deux pans : 4 rampants (confirmé). « Remplacement d'ardoises cassées » sur un devis : toujours un crochet par ardoise, que l'IA range l'ardoise ou non (confirmé, défaut corrigé).
+- RÈGLE CHANGÉE (crochets ajoutés à la main) : avant, ils s'ajoutaient toujours au calcul → le même article (type agrafe ou pointe compris) remplace le calcul, sa quantité est finale ; un article différent (cosinus, gouttière) s'ajoute.
+- RÈGLE CHANGÉE (petite réparation) : avant, « 18 crochets » → 1 boîte de 500, avec « 18 nécessaires » sous la ligne. Une quantité écrite ou corrigée à la main par l'artisan reste la sienne.
+- RÈGLE CHANGÉE (gouttière zinc) : avant, une longueur de plus sur le total → une par côté (2 × 12 m : 8 longueurs), ⓘ « Une longueur de chute par côté, modifiable ». Les côtés viennent de ce qui est dit (« de chaque côté », « autant de l'autre côté », « 2 x 12 m »), du devis, ou du toit à deux pans (donnée `nb_lignes`). PVC inchangé.
+- RÈGLE CHANGÉE (tour de cheminée) : avant, « combien de feuilles de zinc ? » → 1 feuille par cheminée, jamais demandée, ⓘ « Selon la taille de la cheminée, ajuste si besoin », + / − de la ligne. Une cheminée commandée toute faite garde sa question de taille.
+- RÈGLE CHANGÉE (dauphins) : avant, non déduits → 1 m par dauphin retiré de la longueur des tubes, dit dans « Voir le calcul ».
+- RÈGLE CHANGÉE (liteaux) : « avec les liteaux » ajoutait aussi des contre-liteaux → seul l'article écrit sort (`cites`, `par-le-code.ts`).
+- Corrigé en route : « 5 m chacune » créait une ligne « Chacune · 5 ml » ; « J'achète tout fait » seul n'était pas compris ; « toutes faites » devenait « faîtières ».
+- Prompt `dictee_au_propre` v11, fiche `roofing-2026.12.24-115`. Tests : domaine `huit-decisions-24-decembre`, 10 cas de plus au banc (58).

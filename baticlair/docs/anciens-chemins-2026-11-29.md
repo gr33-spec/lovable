@@ -927,3 +927,10 @@ Ancien supprimé :
 - « Combien de descentes ? » sur des tubes et des coudes déjà comptés ;
 - « Interdit : métal au mètre… » sur une ligne ajoutée à la main.
 Test : `packages/domain/test/passe-lancement-24-decembre.test.ts`.
+
+## 24 décembre 2026 (soir) : les 8 règles du quantitatif
+
+- « Pour l'entourage de ta cheminée, combien de feuilles de zinc te faut-il ? » n'est plus posée.
+- Les crochets de réparation à la pièce (« 18 crochets ») ; les crochets calculés en double de ceux ajoutés à la main.
+- La longueur de gouttière de plus comptée sur le total quand il y a deux côtés ; les tubes comptés sans retirer les dauphins.
+- Les contre-liteaux sortis d'un « avec les liteaux ». Test : `packages/domain/test/huit-decisions-24-decembre.test.ts`.

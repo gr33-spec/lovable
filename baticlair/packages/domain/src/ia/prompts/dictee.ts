@@ -17,7 +17,8 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // le mot de l'artisan d'abord (« Crochets cosinus inox 15 cm ») ; le code recolle aussi les deux lignes (`leMemeArticleRedit`).
 // v8 (Greg, 20 décembre 2026) : un toit dit par sa longueur et sa largeur garde les deux sur la première ligne (« longueur 17 m,
 // largeur 6,10 m ») ; le code en tire la surface (`surfaceParSesCotes`), jamais redemandée.
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 10 } as const;
+// v11 (Greg, 24 décembre 2026) : les deux côtés d'une gouttière restent dits (une longueur de chute par côté).
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 11 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -38,7 +39,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
   "- Ce que l'artisan dit de son FAÇONNAGE (« je façonne », « je plie », « je commande façonné », « tout fait ») se garde, mot pour mot, à la fin de la ligne de l'ouvrage visé (« Couverture zinc joint debout, 102 m², je façonne les bacs ») ; dit pour tout le chantier, sur une ligne à part (« Je façonne »). Jamais retiré : sinon la question est reposée.",
   // v9 (Greg, 20 décembre 2026) : les reprises.
-  "- Les REPRISES : « autant de faîtage » = la dernière longueur dite (« 6 m de gouttière, autant de faîtage » → « Gouttière, 6 m » et « Faîtage, 6 m ») ; « autant de gouttière de l'autre côté » = une mention de plus de la même longueur (la gouttière fait alors 12 m en tout, sur une seule ligne) ; « 6 m de gouttière des deux côtés » = 12 m. « je me suis trompé de chantier », « on recommence » : seul ce qui suit compte.",
+  "- Les REPRISES : « autant de faîtage » = la dernière longueur dite (« 6 m de gouttière, autant de faîtage » → « Gouttière, 6 m » et « Faîtage, 6 m ») ; « 6 m de gouttière des deux côtés », « 6 m de gouttière et autant de l'autre côté » → « Gouttière, 6 m de chaque côté » (n'additionne jamais les deux côtés : le code le fait) ; côtés différents → « Gouttière, 10 m d'un côté et 6 m de l'autre ». « je me suis trompé de chantier », « on recommence » : seul ce qui suit compte.",
   "- Les AUTOCORRECTIONS dites (« pardon », « c'est pas vrai », « non », « je me trompe », « enfin », « plutôt ») : garde seulement la version corrigée. Exemple : « tout le faîtage donc 17 m d'habillage pardon c'est pas vrai ce n'est pas un faîtage mais un habillage bandeau de développé 25 » → « Habillage bandeau zinc dév. 25, 17 m » (et aucun faîtage).",
   "- « Idem », « pareil », « le même » : reprends les caractéristiques de la pièce d'avant (« sur la rive une seule idem » après un habillage dév. 25 → « Habillage de rive zinc dév. 25, 1 rive »). La longueur d'une rive est celle du rampant quand il est dit : écris-la.",
   "- « Le reste », « tout le reste » d'une longueur déjà dite : fais la soustraction et écris le résultat (17 m de long dont 4 m de solin, « le reste en gouttière » → gouttière 13 m). C'est le SEUL calcul permis, avec la surface d'un pan quand la longueur et le rampant sont dits et que tu l'écris en plus des deux (« longueur 17 m, rampant 5,50 m »).",

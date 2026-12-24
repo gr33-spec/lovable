@@ -119,8 +119,9 @@ function lesCrochetsDesArdoisesDites(ref: Referential, dictee: boolean, lignes: 
   // chacune comme à la voix, sauf si le devis parle déjà de crochets ou de clous.
   const fixees = lignes.some((l) => /\b(?:crochets?|clous?|clouees?)\b/.test(motsDeLaFiche(l.designation)));
   return lignes.map((l) => {
-    const casse = !fixees && /\bremplacement|\bcassee?s?\b/.test(motsDeLaFiche(l.designation)) && l.role !== "pose" ? l.fournitures.find((f) => f.ouvrage === "remaniage-ardoises" && f.quantite && enPieces(f.unite)) : undefined;
-    if (casse && l.fournitures.length === 1) return { ...l, fournitures: [{ ...casse, ouvrage: null, emplacement: null, donnees: {} }, { nom: "Crochets d'ardoise", quantite: casse.quantite, unite: "u", ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: "1 crochet par ardoise" }] };
+    // Greg, 24 décembre 2026 : « les crochets doivent toujours être là » : que la lecture range l'ardoise dans un ouvrage ou non.
+    const casse = !fixees && /\b(?:remplacement|remplacer|cassee?s?|reparation|remaniage)\b/.test(motsDeLaFiche(l.designation)) && l.role !== "pose" && l.alaMain !== true ? l.fournitures.find((f) => (f.ouvrage === "remaniage-ardoises" || f.ouvrage === "couverture-ardoises-crochet" || (!f.ouvrage && /^ardoises?\b/.test(motsDeLaFiche(f.nom)) && !/\bfibre|\bfibro/.test(motsDeLaFiche(f.nom)))) && f.quantite && enPieces(f.unite)) : undefined;
+    if (casse) return { ...l, fournitures: [{ ...casse, nom: casse.nom.replace(/\s*,?\s*(?:qui sont\s+)?\bcass[ée]e?s?\b/giu, "").replace(/\s+(?:à|a)\s+remplacer\b/giu, "").trim(), ouvrage: null, emplacement: null, donnees: {} }, { nom: "Crochets d'ardoise", quantite: casse.quantite, unite: "u", ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: "1 crochet par ardoise" }, ...l.fournitures.filter((f) => f !== casse && f.quantite !== null)] };
     if (!(dictee || l.dite === true)) return l;
     const ardoise = l.fournitures.find((f) => f.ouvrage === "couverture-ardoises-crochet" && f.emplacement === "ardoise" && f.quantite && enPieces(f.unite));
     const crochet = l.fournitures.find((f) => f.ouvrage === "couverture-ardoises-crochet" && f.emplacement === "crochet" && !f.quantite);
@@ -1156,7 +1157,21 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   }
   // Les autres articles écrits sur la ligne (« sur tasseaux bois et couvre-joints ») : cités, le calcul les compte.
   // Une dictée : l'article qui suit toujours son ouvrage (`dicteAvec` : 1 crochet par ardoise) est cité même s'il n'est pas dit.
-  const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(avantPour(sansLesExclus(texte)), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));
+  const citesParFamille = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(avantPour(sansLesExclus(texte)), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));
+  // UN ARTICLE CITÉ NE CITE QUE LUI (Greg, 24 décembre 2026 : « retire les contre-liteaux non demandés ») : « avec les liteaux »
+  // nommait aussi les contre-liteaux, de la même famille. Entre places d'une même famille, les mots les plus longs d'abord
+  // (« contre-liteaux »), puis ce qui reste de la ligne ; une place que rien n'écrit à elle seule ne sort pas.
+  const cites = citesParFamille.filter((s) => {
+    const memes = w.slots.filter((x) => x.family === s.family && !x.formOf && x.key !== principal.key);
+    if (memes.length < 2 || !memes.some((x) => (x.keywords ?? []).length > 0)) return true;
+    let reste = ` ${avantPour(sansLesExclus(texte))} `;
+    const gagnes = new Set<string>();
+    const propres = memes.flatMap((x) => (x.keywords ?? []).map((k) => ({ x, k: motsDeLaFiche(k) }))).sort((p, q) => q.k.length - p.k.length);
+    for (const { x, k } of propres) if (contient(reste, k)) { gagnes.add(x.key); reste = reste.split(k).join(" "); }
+    const nus = memes.filter((x) => !(x.keywords ?? []).length);
+    if (motsDeFamille(ref, s.family).some((k) => contient(reste, k))) for (const x of nus) gagnes.add(x.key);
+    return gagnes.size === 0 || gagnes.has(s.key);
+  });
   // Une donnée dite sur une autre ligne par ses mots exacts (« bandes de rive pour les 2 côtés ») vaut pour l'ouvrage,
   // quand une seule ligne la dit ; un nombre lu sur la ligne (« bacs de 4 m ») ne vaut que pour elle.
   const donnees: Record<string, string> = {};

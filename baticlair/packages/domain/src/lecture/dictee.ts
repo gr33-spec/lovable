@@ -29,7 +29,7 @@ import { pointDuTexte } from "./electricite.js";
  * mot du métier mal entendu (« collier »).
  */
 const MOTS_COURANTS = new Set(
-  "cote cotes alors aussi scelle scelles scellee scellees scellement ventile ventilee ventiles neuve neufs neuves refaire refait autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
+  "faite faites cote cotes alors aussi scelle scelles scellee scellees scellement ventile ventilee ventiles neuve neufs neuves refaire refait autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -524,7 +524,7 @@ const DIAMETRE_DIT = /\b(descentes?|tuyaux?|tubes?)((?:\s+(?:de\s+descente|en\s+
  * tout », « tout fait » : le calcul le lit pour tout le chantier, avant : « « Je façonne » : c'est quoi ? » et une ligne de plus
  * chez le négoce) et ce qui est déjà là (« Toit ardoise déjà en place » : le support, avant : 1 428 ardoises commandées).
  */
-const FACONNAGE_SEUL = /^(?:et\s+|donc\s+|voil[àa]\s+)*(?:(?:je|on)\s+(?:vais\s+|veux\s+)?(?:les\s+|le\s+|la\s+|tout\s+)?(?:fa[cç]onn\w*|pli\w*|command\w*|ach[eè]t\w*|prend\w*|fai[st]|faire)|tout\s+(?:fait|fa[cç]onn[ée])|toutes?\s+(?:faites?|fa[cç]onn[ée]es?))(?:\s+(?:tout(?:es?)?|tous|moi[\s-]m[eê]me|nous[\s-]m[eê]mes?|sur\s+place|(?:les\s+|mes\s+|le\s+)?(?:pi[eè]ces?|zinc|zinguerie)|fa[cç]onn[ée]e?s?|faites?|fait|en\s+zinc))*\s*[.!]?$/iu;
+const FACONNAGE_SEUL = /^(?:et\s+|donc\s+|voil[àa]\s+)*(?:(?:(?:je|on)\s+|j['’]\s?)(?:vais\s+|veux\s+)?(?:les\s+|le\s+|la\s+|tout\s+)?(?:fa[cç]onn\w*|pli\w*|command\w*|ach[eè]t\w*|prend\w*|fai[st]|faire)|tout\s+(?:fait|fa[cç]onn[ée])|toutes?\s+(?:faites?|fa[cç]onn[ée]es?))(?:\s+(?:tout(?:es?)?|tous|moi[\s-]m[eê]me|nous[\s-]m[eê]mes?|sur\s+place|(?:les\s+|mes\s+|le\s+)?(?:pi[eè]ces?|zinc|zinguerie)|fa[cç]onn[ée]e?s?|faites?|fait|en\s+zinc))*\s*[.!]?$/iu;
 const DEJA_LA = /\b(?:d[ée]j[àa]\s+(?:en\s+place|pos[ée]e?s?|faite?s?|l[àa]|sur\s+place)|existante?s?|conserv[ée]e?s?|(?:ne\s+)?(?:bouge|change|touche)\s+pas)\s*[.!]?$/iu;
 const sansCommande = (segment: string): boolean => !/\d/.test(segment) && (FACONNAGE_SEUL.test(segment.trim()) || DEJA_LA.test(segment.trim()));
 
@@ -558,6 +558,8 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       return m ? `${m[2]} ${m[1]!.trim()}` : l;
     })
     .map(chacuneCompte)
+    // « 2 descentes zinc Ø80, 5 m chacune » : la hauteur de chacune (avant : une ligne « Chacune · 5 ml » et la hauteur redemandée).
+    .map((l) => (/^\s*\d+\s+\p{L}/u.test(l) ? l.replace(/,\s*(?:de\s+)?(\d+(?:[.,]\d+)?\s*(?:m|m[eè]tres?|ml))\s+chacune?s?(?!\p{L})/giu, " de $1") : l))
     // « …, surface 32 m², … » : la mesure de l'ouvrage d'avant, jamais une ligne « Surface ».
     .map((l) => l.replace(/(,\s*)(?:surface|superficie)\s+(?:de\s+|totale\s+)?(?=\d+(?:[.,]\d+)?\s*(?:m²|m2))/giu, "$1"))
     // « 3 boîtes de crochets à agrafe et une boîte à pointe » : une boîte de crochets, le mot repris de l'article d'avant.

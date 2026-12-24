@@ -229,7 +229,7 @@
    },
    {
     "article": "Tubes de descente zinc Ø80",
-    "quantite": 5,
+    "quantite": 4,
     "tolerance_pct": 0,
     "unite": "tube de 2 m",
     "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))"
@@ -266,7 +266,7 @@
    "diam",
    "jambon"
   ],
-  "calcul": "18 ÷ 4 = 5 longueurs ; crochets 37 ; descentes 2 × 5 = 10 m ÷ 2 = 5 tubes ; un jambon et un dauphin par descente = 2 et 2.",
+  "calcul": "18 ÷ 4 = 5 longueurs ; crochets 37 ; descentes 2 × 5 = 10 m ÷ 2 = 5 tubes ; un jambon et un dauphin par descente = 2 et 2. Décision 7 : 10 - 2 dauphins = 8 m = 4 tubes.",
   "ambigu": "Le dauphin (1 m) mange un mètre de tube par descente : 8 m = 4 tubes pour un couvreur économe. Attendu 5 (longueur totale dite).",
   "admis": [
    "naissance",
@@ -1853,7 +1853,7 @@
   "attendu": [
    {
     "article": "Tubes de descente zinc Ø100",
-    "quantite": 10,
+    "quantite": 9,
     "tolerance_pct": 0,
     "unite": "tube de 2 m",
     "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))"
@@ -1905,7 +1905,7 @@
    "hauteur",
    "diam"
   ],
-  "calcul": "19,5 m ÷ 2 = 10 tubes ; le reste est écrit à la pièce et part tel quel.",
+  "calcul": "19,5 m ÷ 2 = 10 tubes ; le reste est écrit à la pièce et part tel quel. Décision 7 : 19,5 - 3 dauphins = 16,5 m = 9 tubes.",
   "ambigu": "Jambon et jambonneau sont deux pièces différentes : jamais réunies.",
   "admis": [
    "collier"
@@ -2661,5 +2661,391 @@
   ],
   "calcul": "Tout est donné, rien à calculer : 60 ml, 2 boîtes, 1 boîte, 15 ml.",
   "ambigu": ""
+ },
+ "T25": {
+  "titre": "Décision 1 : rives de chaque côté sur deux pans",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "quantite": 1155,
+    "tolerance_pct": 6,
+    "unite": "pièce",
+    "motif": "^tuiles? hp ?10"
+   },
+   {
+    "article": "Rives zinc",
+    "quantite": 10,
+    "tolerance_pct": 0,
+    "unite": "longueur de 2 m",
+    "motif": "^rives?.*zinc"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "liteau"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "rampant",
+   "longueur",
+   "fa[cç]onn|plies"
+  ],
+  "calcul": "2 pans × 10 × 5 = 100 m² ; rives 4 rampants × 5 m = 20 m = 10 longueurs.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
+ },
+ "S10": {
+  "titre": "Décision 2 : crochets à agrafe ajoutés à la main, le même article",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 2602,
+    "tolerance_pct": 8,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "quantite": 7,
+    "tolerance_pct": 0,
+    "unite": "boîte",
+    "motif": "^crochets?(?!.*goutti).*agrafe"
+   },
+   {
+    "article": "Crochets à pointe",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "crochet"
+  ],
+  "calcul": "60 m² d'ardoise ; les 7 boîtes de l'artisan remplacent les crochets à agrafe calculés ; ceux à pointe restent.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
+ },
+ "S11": {
+  "titre": "Décision 2 : crochets cosinus ajoutés à la main, un article de plus",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 2602,
+    "tolerance_pct": 8,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "quantite": 5,
+    "tolerance_pct": 20,
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe"
+   },
+   {
+    "article": "Crochets à pointe",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe"
+   },
+   {
+    "article": "Crochets cosinus",
+    "quantite": 200,
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "cosinus"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "crochet"
+  ],
+  "calcul": "Les crochets calculés restent, les 200 cosinus s'ajoutent.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
+ },
+ "T26": {
+  "titre": "Décision 3 : petite réparation, la boîte entière",
+  "attendu": [
+   {
+    "article": "Ardoises 30×20",
+    "quantite": 18,
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "^ardoises?.*30\\s?[x×/ ]\\s?20"
+   },
+   {
+    "article": "Crochets d'ardoise",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti)"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface"
+  ],
+  "calcul": "18 ardoises, 18 crochets nécessaires = 1 boîte de 500.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
+ },
+ "T27": {
+  "titre": "Décision 4 : gouttière zinc de chaque côté",
+  "attendu": [
+   {
+    "article": "Gouttière zinc",
+    "quantite": 8,
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "longueur"
+  ],
+  "calcul": "12 m par côté : 3 longueurs + 1 de chute, deux fois = 8.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": [
+   "^(crochets?|colliers?).*goutti|naissance|collier|coude"
+  ]
+ },
+ "T28": {
+  "titre": "Décision 5 : gouttière PVC qui tombe juste",
+  "attendu": [
+   {
+    "article": "Gouttière PVC",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*pvc"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "longueur"
+  ],
+  "calcul": "2 × 12 = 24 m = 6 longueurs, rien en plus.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": [
+   "^(crochets?|colliers?).*goutti|naissance|collier|coude"
+  ]
+ },
+ "T29": {
+  "titre": "Décision 6 : tour de cheminée, une feuille",
+  "attendu": [
+   {
+    "article": "Feuilles de zinc 2 × 1 m",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": "feuille",
+    "motif": "^feuilles?.*zinc"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "ardoise"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "feuille",
+   "chemin",
+   "surface",
+   "fa[cç]onn|plies"
+  ],
+  "calcul": "Un tour de cheminée = 1 feuille.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
+ },
+ "P16": {
+  "titre": "Décision 7 : dauphins fonte retirés des tubes",
+  "attendu": [
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "quantite": 4,
+    "tolerance_pct": 0,
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)(?!.*(collier|coude|dauphin))"
+   },
+   {
+    "article": "Dauphins fonte 1 m",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "dauphin"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "hauteur",
+   "dauphin"
+  ],
+  "calcul": "2 × 5 = 10 m, moins 2 dauphins de 1 m = 8 m = 4 tubes de 2 m.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": [
+   "collier|coude"
+  ]
+ },
+ "P17": {
+  "titre": "Décision 8 : ardoises cassées après la tempête, crochets toujours là",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 40,
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Crochets d'ardoise",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti)"
+   },
+   {
+    "article": "Écran sous-toiture",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": "",
+    "motif": "[ée]cran"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface"
+  ],
+  "calcul": "40 ardoises, 40 crochets nécessaires = 1 boîte de 500.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
+ },
+ "T30": {
+  "titre": "Tuiles avec les liteaux, rien d'autre",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "quantite": 924,
+    "tolerance_pct": 6,
+    "unite": "pièce",
+    "motif": "^tuiles? hp ?10"
+   },
+   {
+    "article": "Liteaux",
+    "quantite": 260,
+    "tolerance_pct": 12,
+    "unite": "ml",
+    "motif": "^(liteaux|lattes|lattage)"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "contre",
+   "[ée]cran",
+   "fa[iî]ti"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "80 × 11 × 1,05 = 924 ; liteaux 80 × 2,95 × 1,1.",
+  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "admis": []
  }
 }

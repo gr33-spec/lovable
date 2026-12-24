@@ -47,17 +47,23 @@ function lesCorrectionsDeValeur(t: string): string {
   return texte;
 }
 
+/** La dernière pièce nommée avant une mesure (« Gouttière zinc dév. 25, 12 m de chaque côté » : la gouttière). */
+const dernierePiece = (avant: string) => [...avant.matchAll(/goutti[eè]res?|fa[iî]tages?|rives?|noues?|ar[eê]tiers?|solins?|bandes?|descentes?|couverture|toiture/giu)].pop()?.[0] ?? "";
+
+/** Une gouttière sur deux côtés garde ses deux lignes (Greg, 24 décembre 2026 : une longueur de chute par côté). */
+const DEUX_LIGNES = (dit: string) => (/goutti[eè]re/iu.test(dit) ? " sur 2 côtés" : "");
+
 /** « 6 m de gouttière des deux côtés » : 12 m. */
 function lesDeuxCotes(t: string): string {
   return t
     .split(/(?<=[,;.])|(?=\bet\b)/u)
-    .map((morceau) => {
+    .map((morceau, i, tous) => {
       const deux = /\s*\b(?:des\s+deux\s+c[oô]t[ée]s|de\s+chaque\s+c[oô]t[ée]|sur\s+les\s+deux\s+pans|sur\s+chaque\s+pan|de\s+part\s+et\s+d'autre)(?!\p{L})/iu;
       if (!deux.test(morceau)) return morceau;
       const longueurs = [...morceau.matchAll(LONGUEUR)];
       if (longueurs.length !== 1) return morceau;
       const l = longueurs[0]!;
-      return (morceau.slice(0, l.index) + `${nombreEcrit(nombreLu(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, "");
+      return (morceau.slice(0, l.index) + `${nombreEcrit(nombreLu(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, DEUX_LIGNES(/\p{L}{4,}/u.test(morceau.replace(deux, "").replace(LONGUEUR, "")) ? morceau : dernierePiece(tous.slice(0, i).join(""))));
     })
     .join("");
 }
@@ -71,7 +77,10 @@ function autantSansNom(t: string): string {
   const l = [...avant.matchAll(LONGUEUR)].pop();
   if (!l) return t;
   const debut = avant.slice(0, l.index);
-  return `${debut}${nombreEcrit(nombreLu(l[1]!) * 2)} m${avant.slice(l.index! + l[0].length).replace(/\s+[àa]\s+(?:gauche|droite)\s*$/iu, "")},${t.slice(m.index + m[0].length)}`.replace(/,\s*$/, "");
+  const suite = avant.slice(l.index! + l[0].length).replace(/\s+[àa]\s+(?:gauche|droite)\s*$/iu, "");
+  // La pièce mesurée : juste après sa longueur (« 10 m de gouttière »), sinon juste avant (« gouttière zinc, 10 m »).
+  const piece = /\p{L}{4,}/u.test(suite) ? suite : (debut.split(/[.;\n]|\d\s*(?:m|ml|mètres?)\b/iu).pop() ?? "");
+  return `${debut}${nombreEcrit(nombreLu(l[1]!) * 2)} m${suite}${DEUX_LIGNES(piece)},${t.slice(m.index + m[0].length)}`.replace(/,\s*$/, "");
 }
 
 /** « autant de faîtage » : la dernière longueur dite avant. */
@@ -90,8 +99,40 @@ function lesAutant(t: string): string {
     .replace(/\s*\b(?:de\s+l'?autre\s+c[oô]t[ée]|sur\s+l'?autre\s+pan|en\s+face)(?!\p{L})/giu, "");
 }
 
+/**
+ * « 10 m d'un côté et 6 m de l'autre », « 2 x 12 m », deux longueurs d'une gouttière (Greg, 24 décembre 2026) : la longueur
+ * totale, et ses côtés dits à la suite (« 16 m sur 2 côtés (10 m et 6 m) »), que la fiche lit (`cotesDeLaGouttiere`).
+ */
+function lesCotesDeLaGouttiere(t: string): string {
+  if (!/goutti[eè]re/iu.test(t)) return t;
+  const M = String.raw`${NOMBRE}\s*${UNITE_LIN}`;
+  const inegaux = new RegExp(String.raw`${M}\s+(?:d['’]un\s+c[oô]t[ée]|d['’]un\s+bord|devant|à\s+droite|côté\s+rue)\s*,?\s*(?:et\s+)?${M}\s+(?:de\s+l['’]autre(?:\s+(?:c[oô]t[ée]|bord))?|derri[eè]re|à\s+gauche|côté\s+(?:jardin|cour))(?!\p{L})`, "iu");
+  const fois = new RegExp(String.raw`(?<![\d.,x×])([2-4])\s*(?:x|×|fois)\s*${M}`, "iu");
+  return t.split(/(\n)/).map((ligne) => {
+    if (!/goutti[eè]re/iu.test(ligne)) return ligne;
+    return ligne
+      .replace(inegaux, (_, a: string, b: string) => `${nombreEcrit(nombreLu(a) + nombreLu(b))} m sur 2 côtés${nombreLu(a) === nombreLu(b) ? "" : ` (${a} m et ${b} m)`}`)
+      .replace(fois, (_, n: string, a: string) => `${nombreEcrit(Number(n) * nombreLu(a))} m sur ${n} côtés`);
+  }).join("");
+}
+
+/** Les côtés d'une gouttière écrits par `reprisesDites` : leur nombre, le premier quand ils sont inégaux, et le texte sans eux. */
+export function cotesDeLaGouttiere(texte: string): { texte: string; cotes: number; premier: string | null } | null {
+  const re = /\s*sur\s+(?:les\s+)?(2|3|4|deux|trois|quatre)\s+c[oô]t[ée]s(?:\s*\((\d+(?:[.,]\d+)?) m et \d+(?:[.,]\d+)? m\))?/giu;
+  let vu: { cotes: number; premier: string | null } | null = null;
+  const sans = texte.split("\n").map((l) => (/goutti[eè]re/iu.test(l) ? l.replace(re, (_, n: string, a?: string) => {
+    vu ??= { cotes: ({ deux: 2, trois: 3, quatre: 4 } as Record<string, number>)[n.toLowerCase()] ?? Number(n), premier: a?.replace(",", ".") ?? null };
+    return "";
+  }) : l)).join("\n");
+  if (vu) return { texte: sans, ...(vu as { cotes: number; premier: string | null }) };
+  // Deux longueurs de gouttière dites l'une après l'autre (« 10 m de gouttière et 6 m de gouttière ») : deux côtés.
+  const mentions = [...texte.matchAll(new RegExp(String.raw`${NOMBRE}\s*${UNITE_LIN}\s+(?:de\s+)?goutti[eè]re`, "giu"))].map((m) => nombreLu(m[1]!));
+  if (mentions.length === 2) return { texte, cotes: 2, premier: mentions[0] === mentions[1] ? null : String(mentions[0]) };
+  return null;
+}
+
 export function reprisesDites(texte: string): string {
-  return lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte)))));
+  return lesCotesDeLaGouttiere(lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte))))));
 }
 
 /**

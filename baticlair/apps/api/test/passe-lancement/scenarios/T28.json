@@ -1,0 +1,17 @@
+{
+ "id": "T28",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "gouttière PVC grise de vingt-cinq douze mètres d'un côté et autant de l'autre côté à Paimpol"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

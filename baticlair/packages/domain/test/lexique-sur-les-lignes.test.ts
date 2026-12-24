@@ -88,7 +88,7 @@ describe("les 32 cas de recette dans la chaîne de la dictée", () => {
   it("crochet_conflit : 10 et 12, chaque quantité sur son poste", () => {
     const e = cas("Dix crochets de gouttière et douze crochets d’ardoise.");
     expect(libelles(e)).toMatch(/Crochets de gouttière=10/);
-    expect(libelles(e)).toMatch(/Crochets d’ardoise=12/);
+    expect(libelles(e)).toMatch(/Crochets d’ardoise=1 boîte de 500/);
   });
   it("noue_paysage : une noue paysagère n'est jamais une noue zinc", () => {
     expect(libelles(cas("Créer une noue paysagère pour infiltration."))).not.toMatch(/Noues zinc/);

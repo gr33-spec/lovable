@@ -761,7 +761,14 @@ const NB_LIGNES_GOUTTIERE_PARAM: ParamDef = {
   unit: "u",
   kind: "site_data",
   question: "Combien de lignes de gouttière ?",
-  default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "une ligne de gouttière" },
+  // « Noues (2 x 5 m) » sur une autre ligne ne fait pas deux côtés de gouttière.
+  ownOnly: true,
+  choices: [
+    { label: "1 côté", value: "1" },
+    { label: "2 côtés", value: "2" },
+    { label: "3 côtés", value: "3" },
+  ],
+  default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "une ligne de gouttière", sur: true },
   // « Longueur : 2 x 10 m » : deux lignes de 10 m (deux fois les talons).
   textValues: [
     { value: "2", keywords: ["2 x", "2 ×", "2 lignes", "deux lignes", "2 troncons", "deux troncons", "2 pans", "deux pans", "2 faces", "deux faces"] },
@@ -769,6 +776,9 @@ const NB_LIGNES_GOUTTIERE_PARAM: ParamDef = {
     { value: "4", keywords: ["4 x", "4 ×", "4 lignes", "quatre lignes"] },
   ],
 };
+
+/** Deux côtés inégaux (« 10 m d'un côté, 6 m de l'autre ») : la longueur du premier ; posée par le code, jamais demandée. */
+const PREMIER_COTE_GOUTTIERE_PARAM: ParamDef = { key: "premier_cote_gouttiere", label: "Longueur du premier côté", unit: "m", kind: "site_data", question: "Longueur du premier côté ?", neverAsk: true, default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "côtés égaux", sur: true } };
 
 /**
  * L'espacement des crochets de gouttière (Greg, 30 novembre 2026, « on DEMANDE au lieu de déduire »). RÈGLE CHANGÉE : avant,
@@ -1944,7 +1954,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.24-114",
+  version: "roofing-2026.12.24-115",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -5106,7 +5116,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { id: "devant", libelle: "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DEVANT}, 0), 0)`, cle: "largeur_cheminee" },
             { id: "derriere", libelle: "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DERRIERE}, 0), 0)` },
             { id: "cotes", libelle: "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_COTES}, 0), 0)`, cle: "profondeur_cheminee" },
-            { id: "dites", libelle: "Cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}, ta réponse", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
+            { id: "dites", libelle: "Tour de cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
           ],
           unit: "u",
           core: true,
@@ -6006,6 +6016,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
         ZONE_PARAM,
         NB_LIGNES_GOUTTIERE_PARAM,
+        PREMIER_COTE_GOUTTIERE_PARAM,
         ESPACEMENT_CROCHETS_PARAM,
         NB_ANGLES_PARAM,
         DEVELOPPE_GOUTTIERE_PARAM,
@@ -6042,7 +6053,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // RÈGLE CHANGÉE (Greg, 4 décembre 2026) : avant, ml + 3 cm par jonction soudée (12 m → 4 longueurs, sans que
           // l'artisan comprenne pourquoi) → les longueurs de 4 m arrondies au-dessus, plus une si le total tombe juste
           // (12 m → 4 longueurs ; 13 m → 4), marqué « À vérifier ».
-          formula: "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere",
+          // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : sur deux côtés, avant une longueur de plus sur le total (24 m → 7) → une par
+          // côté (2 × 12 m → 4 + 4 = 8) ; un seul côté ne change pas.
+          formula: "(si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, arrondi_inf(premier_cote_gouttiere / regle.longueur_barre_gouttiere) + 1 + arrondi_inf((longueur_gouttiere - premier_cote_gouttiere) / regle.longueur_barre_gouttiere) + 1, nb_lignes * (arrondi_inf(longueur_gouttiere / nb_lignes / regle.longueur_barre_gouttiere) + 1))) * regle.longueur_barre_gouttiere",
           unit: "ml",
           core: true,
           exclusions: "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
@@ -6055,8 +6068,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Greg, 22 novembre 2026 : sous la flèche, en clair, « 5 longueurs couvrent 19,88 m » (pour repasser à 5 d'un toucher).
           postes: [
             { id: "longueur", libelle: "Gouttière {longueur_gouttiere|ml}", formule: "longueur_gouttiere", cle: "longueur_gouttiere" },
-            { id: "pile", libelle: "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs pile : le compte tombe juste, donc une longueur de plus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs (à vérifier ; dis « mets {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere)} » si tu n'en veux pas)", formule: "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0)" },
-            { id: "arrondi", libelle: "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs : arrondi au-dessus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs", formule: "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere)" },
+            { id: "pile", libelle: "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs pile : le compte tombe juste, donc une longueur de plus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs (à vérifier ; dis « mets {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere)} » si tu n'en veux pas)", formule: "si(nb_lignes > 1, 0, si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0))" },
+            { id: "arrondi", libelle: "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs : arrondi au-dessus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs", formule: "si(nb_lignes > 1, 0, si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere))" },
+            { id: "cotes", libelle: "{nb_lignes} côtés : une longueur de chute par côté : {= si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, arrondi_inf(premier_cote_gouttiere / regle.longueur_barre_gouttiere) + 1 + arrondi_inf((longueur_gouttiere - premier_cote_gouttiere) / regle.longueur_barre_gouttiere) + 1, nb_lignes * (arrondi_inf(longueur_gouttiere / nb_lignes / regle.longueur_barre_gouttiere) + 1))} longueurs de 4 m", formule: "si(nb_lignes > 1, (si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, arrondi_inf(premier_cote_gouttiere / regle.longueur_barre_gouttiere) + 1 + arrondi_inf((longueur_gouttiere - premier_cote_gouttiere) / regle.longueur_barre_gouttiere) + 1, nb_lignes * (arrondi_inf(longueur_gouttiere / nb_lignes / regle.longueur_barre_gouttiere) + 1))) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0)", cle: "nb_lignes" },
           ],
           // Comme au comptoir : « Gouttière zinc demi-ronde dév. 33 » ; le développé, il ne le devine pas.
           designation: "Gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
@@ -6069,11 +6083,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "crochets",
           slot: "crochet",
           // Un tous les 50 cm (40 en zone 3), plus un en bout (fondateur, D-2026-020 : « 21 calculés pour 10 m à 50 cm »).
-          formula: "arrondi_sup(longueur_gouttiere / espacement_crochets) + 1",
+          formula: "arrondi_sup(longueur_gouttiere / espacement_crochets) + nb_lignes",
           unit: "u",
           core: true,
-          exclusions: "Un crochet en bout de ligne compris (une seule ligne de gouttière).",
-          basis: "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout",
+          exclusions: "Un crochet en bout de chaque côté compris.",
+          basis: "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout de chaque côté",
           // Deux articles au comptoir : crochet sur chevron ou crochet bandeau, au développé de la gouttière.
           designation: "Crochets de gouttière {fixation_crochet} dév. {developpe_gouttiere|cm#}",
           precisionRequires: ["fixation_crochet", "developpe_gouttiere"],
@@ -6366,6 +6380,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { value: "4", keywords: ["longueur de 4 m", "longueurs de 4 m", "tube de 4 m", "tubes de 4 m", "en 4 m", "barres de 4 m"] },
           ],
         },
+        // Greg, 24 décembre 2026 : « dauphin fonte de 1 m : retiré de la longueur des tubes de la descente concernée ». Compté par
+        // le code d'après les dauphins du chantier (dits, écrits ou cochés), jamais demandé.
+        { key: "longueur_dauphins", label: "Longueur des dauphins", unit: "m", kind: "site_data", question: "Longueur totale des dauphins ?", neverAsk: true, default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "aucun dauphin", sur: true } },
         {
           key: "dauphin",
           label: "Dauphin",
@@ -6438,14 +6455,19 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "tube",
           // RÈGLE CHANGÉE (Greg, 14 décembre 2026 : « 6 m → 3 tubes de 2 m ») : la longueur totale des descentes en tubes de
           // vente, arrondie au-dessus (les chutes se raboutent). Avant : arrondi descente par descente (2 × 3 m = 4 tubes).
-          formula: "arrondi_sup(nb_descentes * hauteur_descente / longueur_tube)",
+          // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : les dauphins (1 m) sont retirés de cette longueur ; avant, non déduits.
+          formula: "arrondi_sup((nb_descentes * hauteur_descente - longueur_dauphins) / longueur_tube)",
+          postes: [
+            { id: "descentes", libelle: "{= nb_descentes * hauteur_descente} m de descente en tubes de {longueur_tube|m}", formule: "si(longueur_dauphins / longueur_tube > 0, 0, arrondi_sup(nb_descentes * hauteur_descente / longueur_tube))", cle: "hauteur_descente" },
+            { id: "sans-dauphins", libelle: "{= nb_descentes * hauteur_descente} m de descente, moins {longueur_dauphins|m} de dauphin = {= nb_descentes * hauteur_descente - longueur_dauphins} m en tubes de {longueur_tube|m}", formule: "si(longueur_dauphins / longueur_tube > 0, arrondi_sup((nb_descentes * hauteur_descente - longueur_dauphins) / longueur_tube), 0)", cle: "hauteur_descente" },
+          ],
           unit: "u",
           precision: "{nb_descentes|pluriel:descente:descentes} × {hauteur_descente|m}",
           pieceUnit: { one: "tube de {longueur_tube|m}", many: "tubes de {longueur_tube|m}" },
           designation: "Tubes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
           precisionRequires: ["diametre_descente"],
           core: true,
-          exclusions: "Longueur totale des descentes en tubes entiers, sans déduire les coudes ni le dauphin.",
+          exclusions: "Longueur totale des descentes, moins les dauphins, en tubes entiers, sans déduire les coudes.",
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,
           version: 1,

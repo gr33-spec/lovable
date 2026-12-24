@@ -1,0 +1,17 @@
+{
+ "id": "T29",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "je refais le tour de la cheminée en zinc à Paimpol le toit est en ardoise déjà en place je façonne tout"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

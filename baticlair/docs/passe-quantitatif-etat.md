@@ -120,3 +120,19 @@ Quatre attentes ont été assouplies en route, à raison : P06 (pliage, question
 - Pendant la passe, la conversation en direct (voix) est en pause telle quelle : recette pas finie, pas essayée sur l'iPhone ; registre RGPD et page de confidentialité à revoir.
 - P11 (8) : devis « 40 ardoises cassées », les 40 crochets manquent selon la façon dont l'IA range la ligne. T15 (9) : des contre-liteaux non dits ajoutés sous des tuiles. S03 (9) : une question de trop.
 - Sans l'IA, le code seul comprend moins bien une correction après la liste (T02, T15, T24) ; avec l'IA, ces cas sont justes.
+
+## Suite : les 8 décisions de Greg (24 décembre 2026, soir), EN COURS
+
+1. Rives « de chaque côté » sur deux pans : 4 rampants. 2. Crochets ajoutés à la main : même article → sa quantité remplace le calcul ; article différent (cosinus) → s'ajoute. 3. Petite réparation : au conditionnement de vente (1 boîte de 500, « 18 nécessaires » sous la ligne). 4. Gouttière zinc sur deux côtés : une longueur de plus par côté, ⓘ « Une longueur de chute par côté, modifiable ». 5. PVC qui tombe juste : rien en plus. 6. Tour de cheminée complet : 1 feuille, ⓘ « Selon la taille de la cheminée, ajuste si besoin ». 7. Dauphin fonte de 1 m : retiré de la longueur des tubes, dit dans « Voir le calcul ». 8. « 40 ardoises cassées » au devis : 40 crochets, toujours.
+Aussi : plus de contre-liteaux non demandés sur les tuiles. Ajouter les 8 cas au banc, rejouer tout (9/10 au moins, aucun sous 7, aucune ligne fausse), IA dans le reste des 8 €, sans agents, mise en ligne, compte rendu court (score, changements, coût IA).
+
+## Ensuite : écran « Photo ou voix » simplifié (Greg, 24 décembre 2026, soir), À FAIRE
+
+L'écran « Nouveau quantitatif » (trois choix) ne change pas. En touchant « Photo ou voix » :
+1. On arrive directement dans la conversation avec Mobiiz, façon ChatGPT, sans deuxième menu.
+2. En haut : « Décris-moi ton chantier, ou envoie une photo. », puis 2 étiquettes d'exemple à toucher (« Réfection ardoise 32×22, 2 pans de 60 m² », « Gouttière zinc 12 m + 2 descentes »), à la place de « Voir un exemple ».
+3. En bas, une seule barre : un appareil photo (prendre ou galerie, un seul bouton), le champ « Écris ou parle… », un seul gros micro jaune qui lance la conversation vocale ; pas disponible : bascule toute seule en dictée.
+4. Dès le premier message, la liste se construit et reste visible (téléphone : bouton « Ma liste » avec le nombre de lignes ; ordinateur : liste à droite).
+5. Aucun texte ne parle de pente, d'exposition ou de DTU.
+6. Garder tout ce qui marche derrière (moteur, photo, dictée, conversation) ; seul cet écran change.
+Skill frontend-design ; tester iPhone Safari, iPhone installé, Android, ordinateur ; mise en ligne sur le test ; compte rendu court avec capture avant / après.
