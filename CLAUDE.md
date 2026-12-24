@@ -1730,3 +1730,18 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md` (24 décembre 2026, un seul design). Gardées, parce que le design 2026 s'en sert : `page-entreprise.css` (base des pièces communes : barre du haut, visionneuse, formulaire, pied), `vitrines-agence.css` (carrousel des réalisations), `pied-compact.css`.
 - Tests : domaine `design-2026`, API « UN SEUL DESIGN » (`page-entreprise.test.ts`), e2e « un seul design » (`site-modeles.spec.ts`), « CHOIX DU MODÈLE » et la barre noire (`ma-page.spec.ts`).
 
+
+## Décisions du 24 décembre 2026 (soir) : l'aperçu avant l'envoi
+
+- RÈGLE CHANGÉE (Greg, capture iPhone) : avant (12 décembre), « Aperçu » s'ouvrait sur « L'e-mail » → toujours sur « Le PDF », premier onglet.
+- NOUVEAU (Greg) : « Modifier l'e-mail » dans l'aperçu : tout le texte se réécrit, pour ce chantier seulement (`project.mail_negoce`, migration additive `20261224180000_mail_negoce_chantier`, `PUT /v1/projects/:id/price-requests/mail`) ; « Remettre le texte de Mobiiz » revient au départ. Il part tel quel par tous les envois du chantier. Le nombre d'articles et la phrase de livraison suivent la liste ; le lien du négoce est mis à l'envoi, et revient à la fin si l'artisan l'a effacé. L'objet ne se modifie pas. À l'étape d'envoi, « Modifier le message » ouvre ce même texte dès qu'il a été réécrit (sinon, rien ne change).
+- Tests : API `mail-negoce-modifie`, e2e « § 50.7 » (`parcours-artisan.spec.ts`).
+
+## Décisions du 24 décembre 2026 (soir) : e-mails mis de côté, plus jamais lus par l'admin
+
+- RÈGLE CHANGÉE (Greg) : avant, l'admin voyait l'objet d'un e-mail envoyé à une adresse Mobiiz inconnue et pouvait ouvrir son contenu avec un motif → il ne voit que l'expéditeur, l'adresse visée et la date, jamais l'objet, le contenu ni les pièces jointes. Il l'envoie à l'artisan probable sans l'ouvrir (l'adresse Mobiiz la plus proche, à deux lettres près, seulement si une seule convient ; sinon il tape l'adresse) ; l'artisan le reçoit dans sa messagerie comme un message normal ; chaque remise est au journal de l'admin (`email:rattache`). Code : `reponses-recues.service.ts` (`misDeCote`, `artisanProbable`), `admin-emails.controller.ts`, `app/(app)/admin/emails/page.tsx`.
+- NOUVEAU : le négoce reçoit « Adresse inconnue chez Mobiiz, vérifie l'adresse de ton client. » (une fois par expéditeur et par 24 heures, jamais à une adresse de Mobiiz ni à un robot, rien de son message). En production et dans les tests (e-mails capturés) il part ; sur le site de test il est SIMULÉ (noté au journal technique, jamais envoyé).
+- NOUVEAU : les e-mails mis de côté sont effacés 30 jours après leur arrivée, chaque nuit (`DUREES.misDeCoteJours`), réattribués ou non (la copie vit chez l'artisan).
+- Les e-mails BLOQUÉS (suspects) gardent leur règle du 19 décembre : contenu ouvert seulement avec un motif, au journal.
+- Confidentialité (version du 24/12/2026) et registre RGPD (ligne 36) mis à jour. Tests : API `emails-mis-de-cote.test.ts` (remplace `emails-mis-de-cote-motif.test.ts`), `adresse-mobiiz.test.ts`.
+- Ancien système d'abonnement (Solo, Pro 79 €, codes d'activation, module `billing`) : à retirer entièrement (code, écrans, tests, textes ; colonnes gardées en base), APRÈS la passe 2 du quantitatif, qui tient les mêmes fichiers. Noté dans `banc-quantitatif/COORDINATION.md`.

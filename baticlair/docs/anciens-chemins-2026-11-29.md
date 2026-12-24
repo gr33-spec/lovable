@@ -960,3 +960,14 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 | Les flèches posées sur l'aperçu des modèles (verre dépoli, marges) | `apercu-glissable.tsx`, `.apercu-fleche` (`globals.css`) | supprimées ; e2e : aucune `.apercu-fleche`, les flèches de la barre sont sous l'aperçu |
 | La colonne `page_entreprise.design` | base | GARDÉE, plus lue (aucune migration destructive) |
 
+
+## 24 décembre 2026 (soir) : l'aperçu avant l'envoi
+
+Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet). « Le PDF » est le premier onglet et s'ouvre toujours. Test : `e2e/parcours-artisan.spec.ts`.
+
+## 24 décembre 2026 (soir) : e-mails mis de côté
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Lire le contenu » avec un motif, sur un e-mail mis de côté | `POST /v1/admin/emails-mis-de-cote/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts` |
+| L'objet d'un e-mail mis de côté dans la liste de l'admin | `misDeCote()`, Admin › E-mails | la liste n'a que `adresse`, `de`, `id`, `probable`, `recuLe` (même test) |

@@ -687,3 +687,10 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24 JE POUSSE (passe « sites artisans 2026 » : design à part du modèle, socle commun des dix modèles ; session kind-keller)
 - 2026-12-24 LIBRE (e7d7eb28 en ligne, site et API)
 - 2026-12-24T15:15:51Z · SaaS achat artisans · LIBRE (fin du paquet 5 en ligne avec 1c0e1b8d, vérification GitHub verte)
+- 2026-12-24 JE PRENDS (aperçu avant envoi : PDF en premier, e-mail modifiable ; session admiring-thompson) : `apps/web/src/components/{send-preview,envoi-negoces}.tsx`, `apps/api/src/modules/price-requests`, une migration additive `project.mail_negoce`. Rien dans les fichiers de la passe 2.
+- 2026-12-24T16:16:35Z · SaaS achat artisans · JE POUSSE (e-mails mis de côté jamais lus par l'admin ; touche la page Confidentialité et la ligne 36 du registre RGPD seulement, pas la ligne 38)
+- À FAIRE, SaaS achat artisans (Greg, 24 décembre 2026) : retirer ENTIÈREMENT l'ancien abonnement (Solo, Pro 79 €, codes d'activation : module `apps/api/src/modules/billing`, `/v1/billing`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES`, `PAYWALL`, `plan_limit_reached`, `assertCanCreateProject` appelé aussi dans `quantitatifs.service.ts`, tests `billing.test.ts`, `paywall-en-pause.test.ts`, textes) SANS migration destructive (colonnes `plan`, `requested_plan`… gardées, plus lues). ATTENDRE que la passe 2 du quantitatif (session vigilant-hopper) écrive LIBRE sur ses fichiers ; à reprendre par la discussion « SaaS achat artisans ».
+- 2026-12-24T16:20:20Z · SaaS achat artisans · LIBRE (a2929a67 en ligne, site et API)
+- 2026-12-24T16:22:31Z · session admiring-thompson · JE POUSSE dès la vérification GitHub verte, environ 30 min (aperçu avant envoi : PDF en premier, e-mail modifiable). Merci d'attendre « LIBRE ».
+- 2026-12-24T16:52:23Z · session admiring-thompson · LIBRE (d6eda6aa en ligne, site et API ; send-preview, envoi-negoces et price-requests rendus)
+- 2026-12-24T22:54:45Z · session admiring-thompson · JE POUSSE dès la vérification GitHub verte, environ 30 min (écran d'écriture de l'e-mail avant envoi : `send-preview`, `ecrire-email` seulement). Merci d'attendre « LIBRE ».

@@ -580,6 +580,8 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
 });
 
 test("un couvreur dépose son devis client (lecture sans IA)", { tag: "@safari" }, async ({ page }) => {
+  // Trois dépôts de suite, dont un de 7 Mo : 23 s d'ordinaire sur le Safari de GitHub, 30 s ne suffisaient pas toujours (24 décembre 2026).
+  test.setTimeout(75_000);
   await signUp(page);
   await createProject(page, "Toiture Leroy", "M. Leroy", "8 rue du Moulin, Vannes");
 
@@ -1164,15 +1166,42 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   // L'aperçu : l'objet et le mail mot pour mot, et le PDF joint qui s'ouvre dans BatiClair. Rien ne part.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  // Greg, 12 décembre 2026 : deux onglets sous le titre, « L'e-mail » d'abord, puis « Le PDF » ; le contenu change sur place,
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : « Le PDF » s'ouvre toujours en premier (avant : « L'e-mail »).
+  await expect(apercu.getByRole("tab").first()).toHaveText("Le PDF");
+  await expect(apercu.getByRole("tab", { name: "Le PDF" })).toHaveAttribute("aria-selected", "true");
+  await expect(apercu.getByRole("tabpanel", { name: "Le PDF" }).getByRole("img", { name: "Page 1" })).toBeInViewport({ timeout: 20_000 });
+  // Greg, 12 décembre 2026 : deux onglets sous le titre, « Le PDF » et « L'e-mail » ; le contenu change sur place,
   // à l'écran (avant : « Voir l'e-mail envoyé » l'ouvrait sous le PDF, hors de l'écran). Plus de « Voir l'e-mail » ni de « Voir le PDF ».
   await expect(apercu.getByRole("button", { name: /^(Voir l'e-mail envoyé|Masquer l'e-mail|Voir le PDF)$/ })).toHaveCount(0);
   const ongletMail = apercu.getByRole("tab", { name: "L'e-mail" });
+  await ongletMail.click();
   await expect(ongletMail).toHaveAttribute("aria-selected", "true");
   await expect(apercu.getByText("Objet :")).toBeInViewport();
   // Lot final, point 3 : l'objet est « Entreprise : demande de prix [famille], [commune] ».
   await expect(apercu.getByText(/: demande de prix/).first()).toBeVisible();
   await captureUx(page, "apercu-1-email");
+  // « Modifier l'e-mail » (Greg, 24 décembre 2026) : tout le texte, gardé pour ce chantier ; « Annuler » ne garde rien.
+  const champ = apercu.getByLabel("Ton e-mail");
+  await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
+  await champ.fill("perdu");
+  await expect(apercu.getByRole("button", { name: "Demander les prix à mes négoces" })).toHaveCount(0);
+  await apercu.getByRole("button", { name: "Annuler" }).click();
+  await expect(apercu.getByText("perdu")).toHaveCount(0);
+  await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
+  await champ.fill((await champ.inputValue()).replace("Bonjour,", "Bonjour Paul,\nJe passe jeudi matin au dépôt."));
+  await captureUx(page, "apercu-3-email-modification");
+  await apercu.getByRole("button", { name: "Enregistrer mon e-mail" }).click();
+  await expect(champ).toHaveCount(0);
+  await expect(apercu.getByText(/Je passe jeudi matin au dépôt\./)).toBeVisible();
+  await expect(apercu.getByText(/\(votre lien personnel\)/)).toBeVisible();
+  // Rouvert, l'aperçu montre encore le PDF d'abord, et l'e-mail modifié est toujours là.
+  await apercu.getByRole("button", { name: "Revenir à ma liste" }).click();
+  await actions.getByRole("button", { name: "Aperçu" }).click();
+  await expect(apercu.getByRole("tab", { name: "Le PDF" })).toHaveAttribute("aria-selected", "true");
+  await ongletMail.click();
+  await expect(apercu.getByText(/Je passe jeudi matin au dépôt\./)).toBeVisible();
+  await apercu.getByRole("button", { name: "Remettre le texte de Mobiiz" }).click();
+  await expect(apercu.getByText(/Je passe jeudi matin/)).toHaveCount(0);
   await apercu.getByRole("tab", { name: "Le PDF" }).click();
   await expect(apercu.getByText("Objet :")).toHaveCount(0);
   await expect(apercu.getByRole("tabpanel", { name: "Le PDF" }).getByRole("img", { name: "Page 1" })).toBeInViewport({ timeout: 20_000 });
@@ -1228,8 +1257,6 @@ test("§50.7 : les deux boutons du bas sont là même s'il reste des lignes oran
   // L'aperçu, lui, s'ouvre tout de suite : le mail et le PDF tels qu'ils partiraient.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  await expect(apercu.getByText("Objet :")).toBeVisible();
-  await apercu.getByRole("tab", { name: "Le PDF" }).click();
   await apercu.getByRole("button", { name: "Ouvrir en plein écran" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });
   await expect(pdf.getByRole("link", { name: "Télécharger" })).toBeVisible();
@@ -4315,7 +4342,6 @@ test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (
     await page.setViewportSize({ width: largeur, height: hauteur });
     await page.getByRole("group", { name: "Envoyer la liste" }).getByRole("button", { name: "Aperçu" }).click();
     const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-    await expect(apercu.getByText("Objet :")).toBeVisible();
     for (const onglet of ["L'e-mail", "Le PDF"]) {
       await apercu.getByRole("tab", { name: onglet }).click();
       if (onglet === "Le PDF") await expect(apercu.getByRole("img").first()).toBeVisible({ timeout: 15_000 });

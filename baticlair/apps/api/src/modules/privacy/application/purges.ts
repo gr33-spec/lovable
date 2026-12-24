@@ -33,6 +33,8 @@ export const DUREES = {
   listeAttenteMois: 12,
   /** « Proposer un article » des achats groupés (Greg, 7 décembre 2026, ligne 31 du registre) : 12 mois. */
   propositionsArticleMois: 12,
+  /** Les e-mails reçus sur une adresse Mobiiz inconnue (Greg, 24 décembre 2026, registre ligne 36) : 30 jours, puis effacés. */
+  misDeCoteJours: 30,
 } as const;
 
 const PAQUET = 200;
@@ -81,6 +83,7 @@ export interface BilanPurge {
   offresSessions: number;
   listeAttente: number;
   audience: number;
+  misDeCote: number;
 }
 
 export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = new Date()): Promise<BilanPurge> {
@@ -175,6 +178,10 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     },
   });
 
+  // Les e-mails mis de côté (adresse Mobiiz inconnue, Greg, 24 décembre 2026) : 30 jours après leur arrivée, effacés, qu'ils
+  // aient été réattribués (la copie vit alors dans la messagerie de l'artisan) ou non.
+  const misDeCote = await prisma.emailMisDeCote.deleteMany({ where: { recuLe: { lt: ilYa(maintenant, { jours: DUREES.misDeCoteJours }) } } });
+
   // Les codes SMS du groupé (Greg, 18 décembre 2026) : 30 jours, puis effacés (registre ligne 35).
   const codesSms = await prisma.codeSms.deleteMany({ where: { envoyeLe: { lt: ilYa(maintenant, { jours: 30 }) } } });
 
@@ -187,6 +194,7 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
 
   return {
     codesSms: codesSms.count,
+    misDeCote: misDeCote.count,
     audience: sels.count + empreintesVisites.count + visitesAnciennes.count,
     listeAttente: listeAttente.count,
     offresSessions,

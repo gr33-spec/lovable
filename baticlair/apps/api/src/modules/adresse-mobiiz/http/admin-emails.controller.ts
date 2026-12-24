@@ -18,7 +18,9 @@ const TEXTE_MAX = 20_000;
 
 /**
  * Correction après test de Greg (30 octobre 2026) : les e-mails reçus sur une adresse Mobiiz que personne n'a, mis de
- * côté ; l'admin les lit et les rattache à l'entreprise d'une adresse. Réservé aux `GROUPE_ADMINS`, code à 6 chiffres.
+ * côté. RÈGLE CHANGÉE (Greg, 24 décembre 2026) : avant, l'admin pouvait lire leur contenu avec un motif → il ne voit plus
+ * que l'expéditeur, l'adresse visée et la date, et les réattribue à l'artisan probable SANS LES OUVRIR (chaque
+ * réattribution au journal). Effacés 30 jours après leur arrivée. Réservé aux `GROUPE_ADMINS`, code à 6 chiffres.
  */
 @Controller("v1/admin/emails-mis-de-cote")
 @UseGuards(TenantGuard)
@@ -53,21 +55,6 @@ export class AdminEmailsController {
     const email = await this.garde(tenant);
     await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "emails:bloques", cible: "liste" } });
     return { items: await this.journal.suspects() };
-  }
-
-  /**
-   * LIRE UN E-MAIL MIS DE CÔTÉ, AVEC UN MOTIF (Greg, 19 décembre 2026, paquet 2 de l'audit). RÈGLE CHANGÉE : avant, la liste
-   * montrait le texte de chaque e-mail → elle ne dit que l'expéditeur, l'objet et la date ; le contenu s'ouvre ici, avec un
-   * motif (« signalement d'un artisan »…), et chaque ouverture est notée au journal de l'admin : qui, quand, quel e-mail,
-   * pourquoi (registre RGPD, ligne 36).
-   */
-  @Post(":id/lire")
-  @HttpCode(200)
-  async lire(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(lireBody)) body: z.infer<typeof lireBody>) {
-    const email = await this.garde(tenant);
-    const r = await this.recus.lireMisDeCote(id);
-    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "email:lu", cible: `mis de côté ${id} · motif : ${body.motif}`.slice(0, 200) } });
-    return r;
   }
 
   /** Le contenu d'un e-mail BLOQUÉ, relu chez Resend, aux mêmes conditions (motif obligatoire, ouverture notée). */
