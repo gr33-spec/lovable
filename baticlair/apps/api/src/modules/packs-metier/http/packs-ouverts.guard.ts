@@ -1,5 +1,5 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@nestjs/common";
-import type { RequestWithTenant } from "../../tenancy/http/tenant.guard.js";
+import type { TenantContext } from "../../tenancy/index.js";
 import { PacksService } from "../application/packs.service.js";
 
 /**
@@ -11,7 +11,7 @@ export class PacksOuvertsGuard implements CanActivate {
   constructor(@Inject(PacksService) private readonly packs: PacksService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest<RequestWithTenant>();
+    const req = context.switchToHttp().getRequest<{ tenant?: TenantContext }>();
     if (!req.tenant) return false;
     await this.packs.exiger(req.tenant);
     return true;

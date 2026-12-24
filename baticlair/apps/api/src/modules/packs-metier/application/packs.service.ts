@@ -4,7 +4,7 @@ import type { LecteurIa } from "../../../platform/ai/lecteur-ia.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { notFound } from "../../../platform/errors/domain-error.js";
 import type { ReglagePacks } from "../../../platform/reglages/reglage-packs.js";
-import type { BudgetInterpretation } from "../../interpretation/application/interpretation.service.js";
+import type { BudgetInterpretation } from "../../interpretation/index.js";
 import type { TenantContext } from "../../tenancy/index.js";
 
 export const TACHE_PACKS = "packs_remplissage";

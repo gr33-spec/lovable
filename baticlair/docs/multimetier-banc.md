@@ -5,11 +5,11 @@
 | Métier | Cas | Rejoués avec l'IA | Justesse | Guidage | À 9 ou plus sur les deux |
 |---|---|---|---|---|---|
 | charpente | 16 | 0 | 9,8 | 8,2 | 11 sur 16 |
-| electricite | 16 | 0 | 9,8 | 8,6 | 13 sur 16 |
-| isolation-plaquiste | 16 | 0 | 9,8 | 8,5 | 12 sur 16 |
+| electricite | 16 | 0 | 9,8 | 8,8 | 13 sur 16 |
+| isolation-plaquiste | 16 | 0 | 9,8 | 8,7 | 12 sur 16 |
 | maconnerie | 16 | 0 | 10,0 | 8,3 | 8 sur 16 |
-| menuiserie | 16 | 0 | 8,8 | 8,4 | 12 sur 16 |
-| multi-métiers | 12 | 0 | 8,7 | 6,7 | 5 sur 12 |
+| menuiserie | 16 | 0 | 8,8 | 8,5 | 12 sur 16 |
+| multi-métiers | 12 | 0 | 8,7 | 7,2 | 5 sur 12 |
 | peinture | 16 | 0 | 9,6 | 9,0 | 13 sur 16 |
 | plomberie | 16 | 0 | 9,1 | 7,5 | 6 sur 16 |
 | zinguerie | 16 | 0 | 10,0 | 9,0 | 13 sur 16 |
@@ -34,15 +34,15 @@
 | charpente-16 | negoce | 10 | 10 | 2 | code seul |  |
 | electricite-01 | presse | 10 | 5 | 2 | code seul | guidage : redemande va-et-vient.pose, déjà dit ; guidage : redemande prise-rj45.pose, déjà dit ; guidage : 2 questions, 0 au plus attendues |
 | electricite-02 | presse | 10 | 10 | 0 | code seul |  |
-| electricite-03 | presse | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
-| electricite-04 | presse | 10 | 9 | 1 | code seul | guidage : réponse trop longue |
+| electricite-03 | presse | 10 | 10 | 0 | code seul |  |
+| electricite-04 | presse | 10 | 10 | 1 | code seul |  |
 | electricite-05 | perdu | 10 | 10 | 6 | code seul |  |
 | electricite-06 | perdu | 10 | 10 | 5 | code seul |  |
 | electricite-07 | perdu | 10 | 10 | 7 | code seul |  |
 | electricite-08 | brouillon | 10 | 10 | 0 | code seul |  |
 | electricite-09 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
 | electricite-10 | brouillon | 10 | 10 | 0 | code seul |  |
-| electricite-11 | document | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
+| electricite-11 | document | 10 | 10 | 0 | code seul |  |
 | electricite-12 | document | 10 | 10 | 0 | code seul |  |
 | electricite-13 | document | 10 | 10 | 0 | code seul |  |
 | electricite-14 | negoce | 7 | 0 | 9 | code seul | ligne en trop : Brique de mur (à coller ou à maçonner : à préciser), épaisseur à préciser · à préciser ; guidage : question inattendue : mur-briques.surface ; guidage : question inattendue : mur-briques.pose ; guidage : question inattendue : mur-briques.epaisseur ; guidage : question inattendue : mur-briques.par_m2 ; guidage : redemande prise.pose, déjà dit ; guidage : redemande prise-specialisee.nombre, déjà dit ; guidage : redemande prise-specialisee#2.nombre, déjà dit ; guidage : 9 questions, 2 au plus attendues |
@@ -61,9 +61,9 @@
 | isolation-plaquiste-11 | document | 10 | 0 | 5 | code seul | guidage : redemande cloison.longueur, déjà dit ; guidage : redemande cloison.hauteur, déjà dit ; guidage : redemande cloison.pans, déjà dit ; guidage : redemande cloison#2.largeur, déjà dit ; guidage : redemande cloison#2.entraxe, déjà dit ; guidage : 5 questions, 0 au plus attendues |
 | isolation-plaquiste-12 | document | 7 | 10 | 0 | code seul | ligne manquante : Isolant en laine derrière doublage, épaisseur 100 mm · 34 m² |
 | isolation-plaquiste-13 | document | 10 | 3 | 3 | code seul | guidage : redemande rampants.surface, déjà dit ; guidage : redemande rampants.matiere, déjà dit ; guidage : redemande rampants.epaisseur, déjà dit ; guidage : 3 questions, 0 au plus attendues |
-| isolation-plaquiste-14 | negoce | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
-| isolation-plaquiste-15 | negoce | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
-| isolation-plaquiste-16 | negoce | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
+| isolation-plaquiste-14 | negoce | 10 | 10 | 0 | code seul |  |
+| isolation-plaquiste-15 | negoce | 10 | 10 | 0 | code seul |  |
+| isolation-plaquiste-16 | negoce | 10 | 10 | 0 | code seul |  |
 | maconnerie-01 | presse | 10 | 10 | 0 | code seul |  |
 | maconnerie-02 | presse | 10 | 7 | 3 | code seul | guidage : redemande dalle-beton.epaisseur, déjà dit ; guidage : 3 questions, 2 au plus attendues |
 | maconnerie-03 | presse | 10 | 3 | 3 | code seul | guidage : redemande semelle-filante.longueur, déjà dit ; guidage : redemande semelle-filante.largeur, déjà dit ; guidage : redemande semelle-filante.hauteur, déjà dit ; guidage : 3 questions, 0 au plus attendues |
@@ -83,7 +83,7 @@
 | menuiserie-01 | presse | 10 | 10 | 0 | code seul |  |
 | menuiserie-02 | presse | 10 | 10 | 0 | code seul |  |
 | menuiserie-03 | presse | 10 | 10 | 0 | code seul |  |
-| menuiserie-04 | presse | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
+| menuiserie-04 | presse | 10 | 10 | 0 | code seul |  |
 | menuiserie-05 | perdu | 10 | 10 | 6 | code seul |  |
 | menuiserie-06 | perdu | 10 | 10 | 4 | code seul |  |
 | menuiserie-07 | perdu | 10 | 10 | 5 | code seul |  |
@@ -96,16 +96,16 @@
 | menuiserie-14 | negoce | 4 | 8 | 1 | code seul | ligne fausse : Fenêtre PVC à la française, 2 vantaux, 125 × 135 cm (largeur × hauteur) · reçu 2 pièces, attendu 6 pièces ; ligne en trop : Fenêtre PVC à la française, 2 vantaux, 125 × 135 cm (largeur × hauteur), pose en rénovation · 4 pièces ; guidage : redemande porte-fenetre.nombre, déjà dit |
 | menuiserie-15 | negoce | 10 | 10 | 0 | code seul |  |
 | menuiserie-16 | negoce | 10 | 10 | 0 | code seul |  |
-| multi-01 | multi | 10 | 7 | 1 | code seul | guidage : redemande receveur.nombre, déjà dit ; guidage : réponse trop longue |
-| multi-02 | multi | 10 | 6 | 1 | code seul | guidage : redemande chevronnage.versants, déjà dit ; guidage : 1 questions, 0 au plus attendues ; guidage : réponse trop longue |
-| multi-03 | multi | 10 | 9 | 0 | code seul | guidage : réponse trop longue |
-| multi-04 | multi | 10 | 9 | 2 | code seul | guidage : réponse trop longue |
+| multi-01 | multi | 10 | 8 | 1 | code seul | guidage : redemande receveur.nombre, déjà dit |
+| multi-02 | multi | 10 | 7 | 1 | code seul | guidage : redemande chevronnage.versants, déjà dit ; guidage : 1 questions, 0 au plus attendues |
+| multi-03 | multi | 10 | 10 | 0 | code seul |  |
+| multi-04 | multi | 10 | 10 | 2 | code seul |  |
 | multi-05 | multi | 10 | 10 | 0 | code seul |  |
 | multi-06 | multi | 10 | 7 | 1 | code seul | guidage : redemande chauffe-eau.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues |
 | multi-07 | multi | 4 | 4 | 2 | code seul | ligne fausse : Solive bois 75 × 225 mm, longueur 4 m · reçu 3 pièces, attendu 14 pièces ; ligne fausse : Sabot de charpente pour solive 75 × 225 mm · reçu 6 pièces, attendu 28 pièces ; guidage : contradiction inattendue sur solivage.entraxe ; guidage : redemande solivage.longueur, déjà dit ; guidage : redemande solivage.longueur_piece, déjà dit ; guidage : 2 questions, 0 au plus attendues |
-| multi-08 | multi | 0 | 1 | 5 | code seul | ligne manquante : Plaque de plâtre BA13, 1,20 × 2,50 m · 7 plaques ; ligne manquante : Lisse métallique pour fourrures (haut et bas) · 6 barres de 3 m ; ligne manquante : Fourrure métallique verticale, pour une hauteur de 2,50 m · 15 pièces ; ligne manquante : Isolant en laine derrière doublage, épaisseur 100 mm · 20 m² ; ligne en trop : Complexe de doublage à coller, plaque de plâtre + isolant polystyrène 100 mm, 1,20 × 2,50 m · 7 panneaux ; guidage : redemande prise.pose, déjà dit ; guidage : redemande prise-rj45.pose, déjà dit ; guidage : redemande impression.surface, déjà dit ; guidage : « Je n'ai pas saisi » 1 fois ; guidage : 5 questions, 2 au plus attendues ; guidage : réponse trop longue |
+| multi-08 | multi | 0 | 2 | 5 | code seul | ligne manquante : Plaque de plâtre BA13, 1,20 × 2,50 m · 7 plaques ; ligne manquante : Lisse métallique pour fourrures (haut et bas) · 6 barres de 3 m ; ligne manquante : Fourrure métallique verticale, pour une hauteur de 2,50 m · 15 pièces ; ligne manquante : Isolant en laine derrière doublage, épaisseur 100 mm · 20 m² ; ligne en trop : Complexe de doublage à coller, plaque de plâtre + isolant polystyrène 100 mm, 1,20 × 2,50 m · 7 panneaux ; guidage : redemande prise.pose, déjà dit ; guidage : redemande prise-rj45.pose, déjà dit ; guidage : redemande impression.surface, déjà dit ; guidage : « Je n'ai pas saisi » 1 fois ; guidage : 5 questions, 2 au plus attendues |
 | multi-09 | multi | 10 | 10 | 0 | code seul |  |
-| multi-10 | multi | 10 | 6 | 1 | code seul | guidage : redemande va-et-vient.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues ; guidage : réponse trop longue |
+| multi-10 | multi | 10 | 7 | 1 | code seul | guidage : redemande va-et-vient.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues |
 | multi-11 | multi | 10 | 1 | 4 | code seul | guidage : redemande ossature-bois.longueur, déjà dit ; guidage : redemande ossature-bois.entraxe, déjà dit ; guidage : redemande ossature-bois.longueur_piece, déjà dit ; guidage : redemande ossature-bois.section, déjà dit ; guidage : 4 questions, 1 au plus attendues |
 | multi-12 | multi | 10 | 10 | 14 | code seul |  |
 | peinture-01 | presse | 10 | 10 | 0 | code seul |  |

@@ -107,6 +107,8 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   const valide = validerLeRemplissage(packs, fiche, document ? `${message}\n${document}` : message, sansConfirmation);
   const contradictions: Attente[] = [];
   const tranchees: string[] = [];
+  const nouveaux: number[] = [];
+  const nomsNouveaux: string[] = [];
 
   for (const c of confirmations) {
     const o = fiche.ouvrages.find((x) => x.n === c.n);
@@ -160,7 +162,11 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
     }
     for (const c of v.contradictions) contradictions.push({ genre: "contradiction", n: o.n, cle: c.cle, valeurs: c.valeurs });
     const nom = nomDeLOuvrage(def, o).toLowerCase();
-    if (nouveau) notes.push(`Noté : ${nom}${dits.length ? ` (${dits.join(", ")})` : ""}.`);
+    if (nouveau) {
+      notes.push(`Noté : ${nom}${dits.length ? ` (${dits.join(", ")})` : ""}.`);
+      nouveaux.push(notes.length - 1);
+      nomsNouveaux.push(nom);
+    }
     else if (dits.length) notes.push(`${dits.some((d) => d.includes("→")) ? "Je corrige" : "Noté"} pour ${nom} : ${dits.join(", ")}.`);
   }
 
@@ -196,7 +202,10 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   const question = fiche.attente ? questionDe(packs, fiche, fiche.attente) : null;
   const rienCompris = notes.length === 0 && confirmations.length === 0;
   const dejaLa = avant.ouvrages.length + avant.lignes.length > 0;
-  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : notes.join(" ");
+  // Beaucoup d'ouvrages d'un coup : on ne relit pas tout, on les nomme (le détail est dans la liste).
+  const longue = notes.join(" ").length > 260 && nouveaux.length > 1;
+  const dites = longue ? [`Noté : ${nomsNouveaux.join(", ")}.`, ...notes.filter((_, i) => !nouveaux.includes(i))] : notes;
+  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : dites.join(" ");
   const fin = question ? question.texte : fiche.ouvrages.length + fiche.lignes.length > 0 ? phraseDeFin(liste) : "";
   return { fiche, reponse: [tete, fin].filter(Boolean).join(" "), question, liste, refus: valide.refus };
 }

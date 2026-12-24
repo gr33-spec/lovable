@@ -34,11 +34,20 @@ Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafon
 1. Socle commun : FAIT.
 2. Huit packs écrits et au registre : FAIT (231 tests verts).
 3. Interrupteur serveur + test « intrus » API : FAIT. Écran caché + parcours « intrus » : FAIT.
-4. Banc : moteur FAIT ; cas en cours d'écriture par 9 agents testeurs (16 par métier, 12 multi-métiers).
-5. À FAIRE : corriger les défauts remontés par les testeurs, rejouer ; passage à la vraie IA (enregistrer les rejeux,
-   tenir `cout-ia.json`) ; corriger jusqu'à 9 sur 10 partout ; section admin de l'interrupteur à l'écran.
-6. À FAIRE : suite complète, poussée, vérification GitHub verte, `/version` du site et de l'API, compte rendu à Greg.
+4. Banc : FAIT. 140 cas (16 par métier, 12 multi-métiers) écrits par 9 agents testeurs. Sans aucune IA (`BANC_MODE=code`),
+   129 cas sur 140 ont la liste juste ; les 11 autres demandent la compréhension de l'IA (devis recopiés, deux ouvrages du
+   même genre dans un document, support pris pour un ouvrage).
+5. Défauts des testeurs corrigés dans le socle : lecture sans IA prudente (`remplir-code.ts` refait), réponses avec unité
+   (« 200 litres », « aucun », « une seule »), valeur corrigée sur « c'est inhabituel », notes relisibles, « Je n'ai pas
+   saisi : rien n'est changé », un devis qui contredit l'artisan pose « Je garde lequel ? » (file `fiche.doutes`), marge de
+   chute en zinguerie, béton au détail sous 1 m³, retrait dit (« enlève le solin »), « tout en dépose totale ».
+   Réglage à l'écran : Admin › Réglages › « Autres métiers (packs) » (`admin-reglage-packs.tsx`).
+6. EN COURS : passage à la vraie IA (workflow « Vraie lecture », case « packs »), rejeux à ranger dans
+   `test/packs/banc/rejeu/`, `cout-ia.json` à tenir ; corriger jusqu'à 9 sur 10 partout.
+7. À FAIRE : suite complète, poussée, vérification GitHub verte, `/version` du site et de l'API, compte rendu à Greg.
 
 ## Journal
 - 24/12 : socle, zinguerie, puis 7 packs écrits par agents ; champ « texte » libre, « % » et « une » lus par le code ;
   garde 404 avant lecture du corps ; fusion de la branche de test (aperçu avant envoi).
+- 24/12 (nuit) : défauts des testeurs corrigés (voir étape 5), consigne de remplissage v2, banc jugé sur les rejeux
+  (un cas sans rejeu est noté au tableau sans faire échouer la suite), décision écrite dans `CLAUDE.md`.
