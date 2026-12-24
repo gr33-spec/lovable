@@ -949,6 +949,10 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 | « Quantités inhabituelles : pas encore branché » | Admin, accueil | texte retiré (la surveillance existe) |
 | Réglages de l'ancien modèle dans les parcours (essai 3 chantiers, Solo, chasseurs) | `apps/web/playwright.config.ts` | retirés ; parcours verts sans eux |
 
+## 24 décembre 2026 (soir) : l'aperçu avant l'envoi
+
+Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet). « Le PDF » est le premier onglet et s'ouvre toujours. Test : `e2e/parcours-artisan.spec.ts`.
+
 ## 24 décembre 2026 (soir) : e-mails mis de côté
 
 | Ancien | Où | Preuve |

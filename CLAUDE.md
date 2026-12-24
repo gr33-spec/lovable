@@ -1722,6 +1722,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Proposition à trancher par Greg (rien n'est retiré) : garder six modèles (Horizon, Héritage, Original, Impact, Ancrage, Matière) et retirer Ligne, Trame, Relief et Perspective, trop proches des autres.
 - Tests : domaine `design-2026`, API « DESIGN 2026 » (`page-entreprise.test.ts`), parcours des sites (`site-fonctionnel`, `site-modeles`, `avant-apres`, `ma-page`, `mon-site-6-corrections`).
 
+## Décisions du 24 décembre 2026 (soir) : l'aperçu avant l'envoi
+
+- RÈGLE CHANGÉE (Greg, capture iPhone) : avant (12 décembre), « Aperçu » s'ouvrait sur « L'e-mail » → toujours sur « Le PDF », premier onglet.
+- NOUVEAU (Greg) : « Modifier l'e-mail » dans l'aperçu : tout le texte se réécrit, pour ce chantier seulement (`project.mail_negoce`, migration additive `20261224180000_mail_negoce_chantier`, `PUT /v1/projects/:id/price-requests/mail`) ; « Remettre le texte de Mobiiz » revient au départ. Il part tel quel par tous les envois du chantier. Le nombre d'articles et la phrase de livraison suivent la liste ; le lien du négoce est mis à l'envoi, et revient à la fin si l'artisan l'a effacé. L'objet ne se modifie pas. À l'étape d'envoi, « Modifier le message » ouvre ce même texte dès qu'il a été réécrit (sinon, rien ne change).
+- Tests : API `mail-negoce-modifie`, e2e « § 50.7 » (`parcours-artisan.spec.ts`).
+
 ## Décisions du 24 décembre 2026 (soir) : e-mails mis de côté, plus jamais lus par l'admin
 
 - RÈGLE CHANGÉE (Greg) : avant, l'admin voyait l'objet d'un e-mail envoyé à une adresse Mobiiz inconnue et pouvait ouvrir son contenu avec un motif → il ne voit que l'expéditeur, l'adresse visée et la date, jamais l'objet, le contenu ni les pièces jointes. Il l'envoie à l'artisan probable sans l'ouvrir (l'adresse Mobiiz la plus proche, à deux lettres près, seulement si une seule convient ; sinon il tape l'adresse) ; l'artisan le reçoit dans sa messagerie comme un message normal ; chaque remise est au journal de l'admin (`email:rattache`). Code : `reponses-recues.service.ts` (`misDeCote`, `artisanProbable`), `admin-emails.controller.ts`, `app/(app)/admin/emails/page.tsx`.

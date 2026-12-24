@@ -9,7 +9,7 @@ import type { RequestedLine } from "./price-request-email.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { priceRequestEmail, requestedQuantityText, supplierLineLabel } from "./price-request-email.js";
 import type { PriceRequestRecord, PriceRequestRepository, RecipientStatus } from "./price-request.repository.js";
-import { LIEN_ACCES_APERCU, LIEN_APERCU, mailEnHtml, texteLibreParDefaut, packetDocument, packetMail, packetPdf, packetSubject, type PacketDocument, type PacketSender, type PacketSupply, type SketchFile, type SupplierPacket, type ZonePdf } from "./supplier-packet.js";
+import { LIEN_ACCES_APERCU, LIEN_APERCU, mailEnHtml, texteLibreParDefaut, modeleDuMail, packetDocument, packetMail, packetPdf, packetSubject, type PacketDocument, type PacketSender, type PacketSupply, type SketchFile, type SupplierPacket, type ZonePdf } from "./supplier-packet.js";
 
 /** §47.5 : une commande passée chez le fournisseur retenu, telle qu'elle part au journal. */
 export interface SupplierOrder {
@@ -410,7 +410,7 @@ export class PriceRequestsService {
     tenant: TenantContext,
     projectId: string,
     input: { message: string | null; dueDate: Date | null; destinataire?: string | null; supplierId?: string | null; tutoie?: boolean | null },
-  ): Promise<{ subject: string; mail: string; texteLibre: string; tutoie: boolean; document: PacketDocument; hasLogo: boolean }> {
+  ): Promise<{ subject: string; mail: string; texteLibre: string; tutoie: boolean; mailModifie: boolean; document: PacketDocument; hasLogo: boolean }> {
     // §50.7 : l'aperçu s'ouvre aussi sur une liste en cours (lignes orange comprises) ; rien ne part d'ici.
     // Greg, 12 novembre 2026 : l'aperçu dit la même date que la demande, c'est-à-dire aucune si l'artisan n'en a pas choisi.
     const { packet, logo } = await this.order(tenant, projectId, { ...input, apercu: true });
@@ -421,9 +421,18 @@ export class PriceRequestsService {
       mail: this.mailApercu(packet, fournisseur?.contactName ?? null),
       texteLibre: packet.message?.trim() || texteLibreParDefaut(packet),
       tutoie: !!packet.tutoie,
+      mailModifie: !!packet.mail,
       document: packetDocument(packet, { destinataire: input.destinataire ?? fournisseur?.name ?? null, reponse: (await this.optionsPdf(tenant, packet, null)).reponse }),
       hasLogo: !!logo,
     };
+  }
+
+  /** « Modifier l'e-mail » dans l'aperçu (Greg, 24 décembre 2026) : gardé pour ce chantier ; vide, le texte de Mobiiz revient. */
+  async modifierMail(tenant: TenantContext, projectId: string, texte: string | null) {
+    assertCanWrite(tenant);
+    const { packet } = await this.order(tenant, projectId, { message: null, dueDate: null, apercu: true });
+    await this.requests.saveMail(tenant, projectId, texte?.trim() ? modeleDuMail(packet, texte) : null);
+    return this.preview(tenant, projectId, { message: null, dueDate: null });
   }
 
   /** Ce qui part chez le fournisseur : les lignes de la demande et le document (§45), depuis la liste validée. */
@@ -501,7 +510,7 @@ export class PriceRequestsService {
     if (lines.length === 0) throw validationFailed("Nothing to order", { reason: "no_material" });
     // §43 : les trois blocs, figés avec la demande (le mail et le PDF en sont deux rendus).
     const sender = await this.requests.sender(tenant, projectId);
-    const packet = buildPacket(
+    const construit = buildPacket(
       reviewed,
       {
         companyName: sender?.companyName ?? "",
@@ -525,6 +534,7 @@ export class PriceRequestsService {
       grouped,
       await this.requests.itemSketches(tenant, projectId),
     );
+    const packet: SupplierPacket = sender?.mailNegoce ? { ...construit, mail: sender.mailNegoce } : construit;
     return { takeoff, lines, packet, logo: sender?.logo ?? null };
   }
 
