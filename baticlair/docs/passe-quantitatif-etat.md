@@ -141,5 +141,7 @@ Skill frontend-design ; tester iPhone Safari, iPhone installé, Android, ordinat
 
 - Les 8 règles sont codées (b1561b80), 10 cas ajoutés au banc (58 cas : T25 à T30, S10, S11, P16, P17).
 - Rejeu à la vraie IA des 58 cas : 9,57 / 10 (1,26 $). Sous 7 : T25, T26, T29. Causes corrigées ensuite (test `rejeu-vraie-ia-24-decembre`) : « vingt-cinq douze mètres » refusé, « petite réparation à <commune> », « que j'achète toutes faites », « toit en place », « Descentes : Ø100 » lu comme 100 descentes, matière d'un jambon redemandée.
-- Coût IA cumulé : 5,89 $ (environ 5,5 € sur 8 €). Reste à faire : rejeu à la vraie IA des cas touchés, puis mise en ligne.
+- Coût IA cumulé : 5,89 $ (environ 5,5 € sur 8 €). Rejeu à la vraie IA des 15 cas touchés : 10 / 10, aucune ligne fausse (0,53 $).
 - Écran « Photo ou voix » : codé (`barre-conversation.tsx`, `liste-en-direct.tsx`, `nouveau-quantitatif.tsx`) ; reste les parcours, les captures « après » et la mise en ligne.
+- Bilan : chaque cas du banc est à 10 / 10 à la vraie IA (43 au premier passage, 15 après correction) ; coût IA cumulé 6,42 $ (environ 6 € sur 8 €). Vérification GitHub complète verte (8f212c4f).
+- Reste : essai sur un vrai iPhone et un vrai Android (voix, photo).
