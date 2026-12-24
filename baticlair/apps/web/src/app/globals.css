@@ -819,12 +819,18 @@ select {
 /* ZONE DE TOUCHER (audit du 18 décembre 2026, paquet 5) : un lien écrit dans une phrase (« Voir les tarifs ») fait la
    hauteur de son texte, trop petit pour le doigt. Une zone invisible de 44 px au moins l'entoure, sans rien déplacer :
    le lien reste où il est, seule la surface qui répond au toucher grandit. Seulement les liens sans classe (les liens de
-   texte) : un bouton ou une carte a déjà sa taille. */
+   texte) : un bouton ou une carte a déjà sa taille. Un lien de texte qui porte une classe (sa couleur) prend
+   `zone-toucher` (« Créer un compte » de la connexion) ; un lien souligné (`underline`, « Voir Pro », « Ajouter un
+   négoce », « Aide et contact »…) en profite d'office. */
 @layer base {
-  a:not([class]) {
+  a:not([class]),
+  a.underline,
+  .zone-toucher {
     position: relative;
   }
-  a:not([class])::after {
+  a:not([class])::after,
+  a.underline::after,
+  .zone-toucher::after {
     content: "";
     position: absolute;
     left: 50%;

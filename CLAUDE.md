@@ -38,7 +38,7 @@ Fiche lue par chaque nouvelle session. Le détail des règles produit est dans `
 - Police : **Plus Jakarta Sans** (tranché par Greg le 13 novembre 2026). Bricolage Grotesque n'est plus utilisée.
 - Ton : `baticlair/docs/TON.md`. Page publique : jamais « IA », « automatique », « précis », « exact » ; aucun montant ; aucune économie garantie.
 
-## État réel du code (13 novembre 2026)
+## État réel du code (mis à jour le 24 décembre 2026)
 
 - Monorepo pnpm + Turborepo dans `baticlair/` :
   - `packages/domain` : règles métier en TypeScript pur (catalogue, référentiels, achats groupés, missions, abonnement). L'API importe son `dist` : `pnpm -s build` après chaque changement.
@@ -47,7 +47,7 @@ Fiche lue par chaque nouvelle session. Le détail des règles produit est dans `
   - `referentiels/`, `docs/` : référentiels métier et documents de suivi.
 - Outils : Vercel (site et API), Neon (base), Resend (e-mails), Stripe (compte « Mobiiz »), Anthropic (lecture des devis, clé `BATICLAIR_ANTHROPIC_KEY`).
 - Tarifs (règle en vigueur, Greg, 28 novembre 2026 ; code `packages/domain/src/groupe/tarifs.ts` et `abonnement/abonnement.ts`) : Gratuit ; Pro à 19,90 € HT par mois ou 199 € HT par an (offre de lancement, prix normal 29,90 € / 299 € affiché barré) ; Pro Max masqué au lancement. Achats groupés 100 % gratuits. Rien n'est facturé aux négoces. Listes sans limite pour tous. Détail : « Décisions du 28 novembre 2026 : tarifs, offre de lancement ».
-- Réglages coupés par défaut : `MISSIONS_V1`, `ASSISTANT_IA`, `ACCES_DEMO`, `DEMO_PUBLIQUE`. (`ACHATS_GROUPES_V1` n'est plus lu depuis le 30 novembre 2026 : le groupé par sessions est toujours allumé.)
+- Réglages coupés par défaut : `MISSIONS_V1`, `ACCES_DEMO`, `DEMO_PUBLIQUE`. `ASSISTANT_IA` est allumé par défaut depuis le 7 décembre 2026. (`ACHATS_GROUPES_V1` n'est plus lu depuis le 30 novembre 2026 : le groupé par sessions est toujours allumé.)
 - Budget IA : `BUDGET_IA_JOUR` (20 € par défaut dans le code depuis le 8 décembre 2026 ; alerte à 80 % puis au dépassement, l'assistant passe sans IA jusqu'à minuit), `AI_MONTHLY_BUDGET_EUR`, plafonds de l'assistant.
 - Branche de test : `claude/saas-achat-artisans-prompt-1lyihx` (déployée sur test.mobiiz.fr). Aucune production à ce jour.
 
@@ -1697,3 +1697,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Aucun texte de cet écran ne parle de pente, d'exposition ni de DTU (la phrase de la photo de chantier comprise).
 - Compris aussi : « 2 pans de 60 m² » = 120 m² ; « 12 m + 2 descentes » = deux articles ; « de vingt-cinq douze mètres » = développé 25, 12 m ; « toit en place » n'est jamais commandé. Tests : domaine `rejeu-vraie-ia-24-decembre`, e2e `nouveau-quantitatif-choix`, `assistant-mobiiz`.
 - RÈGLE CHANGÉE (appli installée) : « Être prévenu des groupés ? » s'ouvrait par-dessus un quantitatif en cours → elle attend qu'on en soit sorti (`QuestionNotifications`).
+
+## Décisions du 24 décembre 2026 : ménage et confort, la fin du paquet 5 (audit du 18/12)
+
+- Le paquet 5 du 19 décembre n'était jamais passé en ligne : la série Safari était rouge, donc la mise en ligne n'était pas partie. Les corrections Safari faites depuis par les autres discussions l'ont remis au vert ; il part avec cette poussée.
+- Code mort supprimé (l'historique Git suffit) : l'ancienne boîte des messages (`Boite` de `messages.tsx`, et `filtrerBoite`, `groupesBoite`, `quandBoite`, `FILTRES_BOITE` du moteur), les dessins de l'ancienne landing (`landing-illustrations.tsx`, importés nulle part), le dossier `apps/web/undefined/` (captures commitées par erreur), les imports inutilisés.
+- Texte périmé retiré : Admin › « Pas encore branché » disait encore « Quantités inhabituelles » ; elles sont branchées depuis le 18 décembre (Admin › Groupé, sessions).
+- Tests de l'ancien modèle : la configuration des parcours ne pose plus `BILLING_PLANS` (essai à 3 chantiers, Solo 39 €, Pro 79 €), `PLAN_ACTIVATION_CODES`, `PAYWALL` ni `CHASSEURS` (personne ne les lit plus pour un vrai écran). Le long parcours « la liste comme une liste de courses » a 3 minutes (avant : 90 s, dépassées sur ordinateur).
+- RÈGLE CHANGÉE (toucher) : en plus des liens sans classe, les liens soulignés (`underline` : « Voir Pro », « Ajouter un négoce », « Aide et contact »…) et « Créer un compte » de la connexion (`zone-toucher`) répondent sur 44 px de haut, sans rien déplacer.
+- CLAUDE.md : « État réel du code » dit vrai (`ASSISTANT_IA` allumé par défaut depuis le 7 décembre 2026).
+- Reste, hors de cette discussion : l'ancien module `billing` (Solo, Pro 79 €, codes d'activation, limite de chantiers jamais appliquée) est encore branché, et son appel vit aussi dans le service du quantitatif (fichier de la discussion « Quantitatif ») : à retirer ensemble.

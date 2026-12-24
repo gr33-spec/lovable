@@ -17,18 +17,14 @@ import {
   fautesDisponibilite,
   fautesMission,
   fautesReponse,
-  filtrerBoite,
-  groupesBoite,
   masquerCoordonnees,
   METIERS_BATIMENT,
   periodeLisible,
   peutAnnonce,
-  quandBoite,
   refusOuverture,
   tarifLisible,
   typeReel,
   type ContexteOuverture,
-  type ElementBoite,
 } from "../src/index.js";
 
 const AUJ = "2026-11-10";
@@ -158,25 +154,5 @@ describe("la cloche et la boîte", () => {
     expect(categorieDuLien("/chantiers/abc#fournisseurs")).toBe("prix");
     expect(categorieDuLien("/achats-groupes/besoins/abc")).toBe("groupe");
     expect(categorieDuLien("/compte")).toBeNull();
-  });
-  const items: ElementBoite[] = [
-    { cle: "mission:1", sorte: "mission", titre: "Toitures Martin", sujet: "Mission · Plouha", extrait: "La mission est toujours disponible", le: "2026-11-10T08:42:00Z", nonLu: true, href: "/messages/1" },
-    { cle: "negoce:2", sorte: "negoce", titre: "Point.P Lannion", sujet: "Nouvelle proposition · Chantier Plouha", extrait: "Devis.pdf", le: "2026-11-10T07:17:00Z", nonLu: true, href: "/messages/negoce/2" },
-    { cle: "mission:3", sorte: "mission", titre: "Armor Littoral", sujet: null, extrait: "Disponible à partir du 18", le: "2026-11-09T10:00:00Z", nonLu: false, href: "/messages/3" },
-  ];
-  it("Tous, Missions, Négoces, Non lus ; la recherche ; les plus récents d'abord", () => {
-    expect(filtrerBoite(items, "tous").map((i) => i.cle)).toEqual(["mission:1", "negoce:2", "mission:3"]);
-    expect(filtrerBoite(items, "missions").map((i) => i.cle)).toEqual(["mission:1", "mission:3"]);
-    expect(filtrerBoite(items, "negoces").map((i) => i.cle)).toEqual(["negoce:2"]);
-    expect(filtrerBoite(items, "non-lus").map((i) => i.cle)).toEqual(["mission:1", "negoce:2"]);
-    expect(filtrerBoite(items, "tous", "plouha").map((i) => i.cle)).toEqual(["mission:1", "negoce:2"]);
-  });
-  it("« Aujourd'hui » puis « Plus tôt », à l'heure de Paris", () => {
-    const maintenant = new Date("2026-11-10T12:00:00Z");
-    expect(groupesBoite(items, maintenant).map((g) => [g.titre, g.items.length])).toEqual([["Aujourd'hui", 2], ["Plus tôt", 1]]);
-    expect(quandBoite("2026-11-10T08:42:00Z", maintenant)).toBe("09:42");
-    expect(quandBoite("2026-11-09T10:00:00Z", maintenant)).toBe("hier");
-    expect(quandBoite("2026-11-06T10:00:00Z", maintenant)).toBe("vendredi");
-    expect(quandBoite("2026-10-20T10:00:00Z", maintenant)).toBe("20 oct.");
   });
 });

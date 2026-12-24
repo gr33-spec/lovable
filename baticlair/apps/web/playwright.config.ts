@@ -40,9 +40,6 @@ export const apiEnv = {
   AI_PROVIDER: "fake",
   // Allumé par défaut depuis le 7 décembre 2026 : les parcours d'avant le gardent éteint (les parcours activés l'allument).
   ASSISTANT_IA: "off",
-  PLAN_ACTIVATION_CODES: "E2E-SOLO-CODE:solo",
-  // Le paywall est en pause en production (fondateur, 2026-10-11) ; les parcours gardent son écran prêt pour plus tard.
-  PAYWALL: "on",
   // L'accès démo « Découvrir l'application » (Greg, 7 novembre 2026) : allumé ici comme sur test.mobiiz.fr.
   ACCES_DEMO: "on",
   // Le chantier fictif d'un vrai compte est retiré de l'interface (Greg, 15 novembre 2026) : coupé par défaut. Il reste
@@ -51,12 +48,6 @@ export const apiEnv = {
   // La démonstration publique est retirée (Greg, 11 novembre 2026) : la landing n'a plus de bouton. Le point d'entrée reste
   // ouvert ICI seulement, pour le parcours interne qui garde la session fictive sous test (`acces-demo.spec.ts`).
   DEMO_PUBLIQUE: "on",
-  // Les parcours vérifient la limite de l'essai (3 chantiers), comme à l'ouverture ; en bêta, l'essai est sans limite.
-  BILLING_PLANS: JSON.stringify([
-    { key: "trial", label: "Essai gratuit", projectLimit: 3, period: "trial", priceEurMonth: null, offered: false },
-    { key: "solo", label: "Solo", projectLimit: 10, period: "month", priceEurMonth: 39, offered: true },
-    { key: "pro", label: "Pro", projectLimit: 30, period: "month", priceEurMonth: 79, offered: true },
-  ]),
   LOG_LEVEL: "warn",
   // 26 parcours créent chacun un compte et une entreprise depuis la même adresse : la limite de débit (5 entreprises/h) les bloquerait ; elle a son propre test API.
   RATE_LIMIT: "off",
@@ -66,8 +57,6 @@ export const apiEnv = {
   GROUPE: "on",
   // Étape 9 : l'admin du groupé (journal, lots, factures) pour ce seul compte des parcours.
   GROUPE_ADMINS: "admin-groupe@example.fr",
-  // Business model final (25 octobre 2026) : un chasseur d'opportunités par appareil des parcours (téléphone, ordinateur).
-  CHASSEURS: "chasseur-telephone@example.fr,chasseur-ordinateur@example.fr",
   // Recentrage (25 octobre 2026) : les regroupements ouverts dans toute la métropole sauf Paris (75), qui sert au parcours
   // « hors zone active » ; des prix repères de TEST (pas des prix réels) et le volume minimum de la couverture.
   ZONES_ACTIVES: Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0"))

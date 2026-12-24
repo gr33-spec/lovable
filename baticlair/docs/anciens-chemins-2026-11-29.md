@@ -938,3 +938,13 @@ Test : `packages/domain/test/passe-lancement-24-decembre.test.ts`.
 ## 24 décembre 2026 (soir) : écran « Photo ou voix »
 
 Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Parler avec Mobiiz » en grand, « Dicter (tu relis avant d'envoyer) », « Écrire plutôt », « Prendre une photo », « Ma galerie », « Voir un exemple »), le composant `ALaVoix`, le second micro, la boule plein écran à cet endroit (elle reste sur la liste et dans les questions), le mot « pente » dans la phrase de la photo de chantier. Tests : `nouveau-quantitatif-choix.spec.ts`.
+
+## 24 décembre 2026 : ménage (fin du paquet 5)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| L'ancienne boîte des messages (liste à filtres) | `components/messages.tsx`, `packages/domain/src/missions/missions.ts` | supprimée ; types et construction verts sans elle |
+| Les dessins de l'ancienne landing | `components/landing-illustrations.tsx` | importés nulle part ; supprimés |
+| Captures commitées par erreur | `apps/web/undefined/` | dossier supprimé |
+| « Quantités inhabituelles : pas encore branché » | Admin, accueil | texte retiré (la surveillance existe) |
+| Réglages de l'ancien modèle dans les parcours (essai 3 chantiers, Solo, chasseurs) | `apps/web/playwright.config.ts` | retirés ; parcours verts sans eux |

@@ -679,3 +679,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24 LIBRE (3e0fac59 en ligne, site et API)
 - 2026-12-24 JE PRENDS (réponses de Greg aux 8 règles, session admiring-thompson) : `packages/domain/src/{lecture,referential,ia/prompts/dictee}`, le banc `apps/api/test/passe-lancement`. Pas les fichiers voix, Paquet 5 ni sites.
 - 2026-12-24 JE PRENDS AUSSI (écran « Photo ou voix », même session) : `apps/web/src/components/{nouveau-quantitatif,barre-conversation,liste-en-direct,journey,mode-conversation,conversation-en-direct,chat-mobiiz}.tsx`, `lib/voix-realtime.ts`
+- 2026-12-24T12:56:07Z · SaaS achat artisans · JE POUSSE (fin du paquet 5 : ménage et confort)

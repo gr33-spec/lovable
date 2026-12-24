@@ -207,7 +207,6 @@ function Parcours({ periode }: { periode: Periode }) {
 const NON_BRANCHES = [
   { titre: "Publicité Meta : dépenses et résultats", manque: "Il faudrait relier le compte publicitaire Meta en lecture seule (une clé d'accès à créer par toi)." },
   { titre: "Coût par inscription", manque: "Viendra tout seul une fois la publicité Meta branchée : dépenses divisées par les inscriptions." },
-  { titre: "Quantités inhabituelles", manque: "Arrivera avec le lot sécurité du groupé (au-delà du seuil de l'admin, 3 000 m² par défaut, ou plus de 3 fois le quantitatif) : ses alertes s'afficheront dans « À regarder »." },
 ];
 /** La clé INSEE (audit du 18 décembre 2026, paquet 4) : affichée tant que le serveur dit qu'elle n'est pas posée. */
 const CLE_INSEE = {

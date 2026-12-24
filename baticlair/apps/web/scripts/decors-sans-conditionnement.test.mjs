@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const DECORS = ["../src/components/landing-illustrations.tsx", "../src/lib/exemple.ts"];
+const DECORS = ["../src/lib/exemple.ts"];
 const INTERDIT = /\b(couronnes?|bo[iî]tes?|palettes?|bottes?|paquets?|pots?|seaux?|cartons?) de \d/i;
 
 test("les décors et le chantier d'exemple n'écrivent aucun conditionnement chiffré sans source", () => {

@@ -529,7 +529,6 @@ export const alertePropositionNegoce = (p: { emailId: string; negoce: string; ch
 /** Greg, 15 novembre 2026 (lot G) : la boîte regroupe aussi les messages de Mobiiz (alertes des achats groupés, conseils). */
 /** Greg, 17 novembre 2026 : les demandes de devis reçues sur « Mon site » y entrent aussi (sorte « site »). */
 export type SorteBoite = "mission" | "negoce" | "mobiiz" | "site";
-export type FiltreBoite = "tous" | "missions" | "negoces" | "site" | "mobiiz" | "non-lus";
 export interface ElementBoite {
   /** Les deux circuits restent séparés : la clé dit d'où vient l'élément (« mission:<id> », « negoce:<id> »). */
   cle: string;
@@ -547,40 +546,6 @@ export interface ElementBoite {
   /** E-mail relié à une demande : il se lit sous son chantier. */
   rattache?: boolean;
 }
-export const FILTRES_BOITE: Choix<FiltreBoite>[] = [
-  { id: "tous", libelle: "Tous" },
-  { id: "missions", libelle: "Missions" },
-  { id: "negoces", libelle: "Négoces" },
-  { id: "site", libelle: "Clients" },
-  { id: "mobiiz", libelle: "Mobiiz" },
-  { id: "non-lus", libelle: "Non lus" },
-];
-export function filtrerBoite(items: ElementBoite[], filtre: FiltreBoite, recherche = ""): ElementBoite[] {
-  const q = sansAccent(recherche.trim());
-  return items
-    .filter((i) => (filtre === "tous" ? true : filtre === "missions" ? i.sorte === "mission" : filtre === "negoces" ? i.sorte === "negoce" : filtre === "site" ? i.sorte === "site" : filtre === "mobiiz" ? i.sorte === "mobiiz" : i.nonLu))
-    .filter((i) => !q || sansAccent(`${i.titre} ${i.sujet ?? ""} ${i.extrait}`).includes(q))
-    .sort((a, b) => b.le.localeCompare(a.le) || a.cle.localeCompare(b.cle));
-}
-/** « Aujourd'hui » puis « Plus tôt » (heure de Paris). */
-export function groupesBoite(items: ElementBoite[], maintenant: Date): { titre: string; items: ElementBoite[] }[] {
-  const jour = (d: Date) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(d);
-  const auj = jour(maintenant);
-  const a = items.filter((i) => jour(new Date(i.le)) === auj);
-  const b = items.filter((i) => jour(new Date(i.le)) !== auj);
-  return [{ titre: "Aujourd'hui", items: a }, { titre: "Plus tôt", items: b }].filter((g) => g.items.length > 0);
-}
-/** « 09:42 » le jour même, « hier », sinon le jour de la semaine (moins de 7 jours) ou « 3 nov. ». */
-export function quandBoite(iso: string, maintenant: Date): string {
-  const d = new Date(iso);
-  const jour = (x: Date) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(x);
-  const ecart = Math.round((Date.parse(`${jour(maintenant)}T00:00:00Z`) - Date.parse(`${jour(d)}T00:00:00Z`)) / 86_400_000);
-  if (ecart <= 0) return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(d);
-  if (ecart === 1) return "hier";
-  if (ecart < 7) return new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" }).format(d);
-  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }).format(d);
-}
-
 /** La catégorie d'une notification d'après l'écran qu'elle ouvre (réglages de la cloche, de l'e-mail et du push). */
 export function categorieDuLien(url: string): CategorieAlerte | null {
   if (/^\/messages\/site/.test(url)) return "site";
