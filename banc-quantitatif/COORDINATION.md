@@ -681,3 +681,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24 JE PRENDS AUSSI (écran « Photo ou voix », même session) : `apps/web/src/components/{nouveau-quantitatif,barre-conversation,liste-en-direct,journey,mode-conversation,conversation-en-direct,chat-mobiiz}.tsx`, `lib/voix-realtime.ts`
 - 2026-12-24T12:56:07Z · SaaS achat artisans · JE POUSSE (fin du paquet 5 : ménage et confort)
 - 2026-12-24 JE POUSSE (8 règles du quantitatif, écran « Photo ou voix » ; comprend 9e7a18eb, la fin du paquet 5, déjà en ligne)
+- 2026-12-24 LIBRE (1c0e1b8d en ligne, site et API)
