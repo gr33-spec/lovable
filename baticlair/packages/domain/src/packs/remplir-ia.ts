@@ -5,7 +5,7 @@ import type { Remplissage } from "./remplir.js";
 import { avecUnite } from "./texte.js";
 
 /** Version de la consigne de remplissage : à monter à chaque changement de texte (les rejeux en dépendent). */
-export const PACKS_PROMPT = "packs_remplissage-v1";
+export const PACKS_PROMPT = "packs_remplissage-v2";
 
 /** Ce que l'IA rend : un tableau rempli, rien d'autre. Aucun champ « valeur ou vide ». */
 export const remplissageIaSchema = z.object({
@@ -58,6 +58,13 @@ RÈGLES, sans exception :
 8. « ne_sait_pas » : quand l'artisan répond qu'il ne sait pas à la question en attente.
 9. Une question en attente est indiquée : une réponse courte (« 12 », « en zinc », « oui ») répond à cette question.
 10. Un message sans rapport avec un chantier, ou que tu ne comprends pas : tableau vide.
+11. Ce qui est dit « pour tout » (« tout en dépose totale », « compte 10 % de chute sur tout ») s'écrit sur CHAQUE ouvrage
+    concerné, ceux de la fiche compris (avec leur « n »).
+12. Un mot qui ne dit que le support ou le lieu (« sur le mur en parpaings », « entre chevrons », « dans une cloison de 72 »,
+    « murs en brique ») n'est PAS un ouvrage à compter : seulement ce que l'artisan pose ou commande.
+13. « ajoute », « en plus », « aussi » avec d'autres valeurs que celles d'un ouvrage déjà noté (« ajoute 4 disjoncteurs 20 A »
+    quand 9 de 16 A sont notés) : c'est un NOUVEL ouvrage (n = 0), pas une correction.
+14. Une marge de chute ou de casse dite en % va dans la clé « marge » de l'ouvrage, jamais dans une quantité.
 Tu ne vérifies aucune norme, aucun DTU. Tu ne corriges pas l'artisan.`;
 
 /** Le catalogue des packs, tel que l'IA le lit : ouvrages, clés, unités, choix. Stable, donc mis en cache. */

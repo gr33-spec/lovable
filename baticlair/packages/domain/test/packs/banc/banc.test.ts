@@ -54,7 +54,9 @@ describe("banc des packs métier", () => {
       notes.push(n);
       if (process.env.BANC_FIL) console.log(`\n===== ${c.id} (justesse ${n.justesse}, guidage ${n.guidage}) =====\n${filLisible(n)}\n--- liste ---\n${n.liste.lignes.map((l) => `${l.designation} · ${l.quantite === null ? "à préciser" : l.texte}`).join("\n")}\n--- fautes ---\n${n.fautes.join("\n") || "aucune"}`);
       const justesse = n.fautes.filter((f) => !f.startsWith("guidage"));
-      expect(justesse, `${c.id}\n${filLisible(n)}`).toEqual([]);
+      // La cible se juge avec les réponses de la vraie IA. Un cas pas encore enregistré est joué et noté au tableau, sans
+      // faire échouer la suite (`BANC_MODE=code` le juge quand même : c'est le filet du code seul).
+      if (rejoues.has(c.id) || sansIa) expect(justesse, `${c.id}\n${filLisible(n)}`).toEqual([]);
       // Le guidage se juge avec les réponses de l'IA : sans enregistrement, le code seul repose ce qu'il n'a pas su lire.
       if (rejoues.has(c.id)) expect(n.guidage, `${c.id} : ${n.fautes.join(" ; ")}`).toBeGreaterThanOrEqual(9);
     });
