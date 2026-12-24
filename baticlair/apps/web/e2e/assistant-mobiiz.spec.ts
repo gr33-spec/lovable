@@ -722,7 +722,7 @@ test.describe("la conversation en direct depuis « Photo ou voix »", () => {
     const vue = page.viewportSize()!;
     expect(p.height).toBeLessThanOrEqual(vue.height * 0.55);
     if (vue.width >= 1024) {
-      const l = (await page.getByRole("complementary", { name: "Ma liste en direct" }).boundingBox())!;
+      const l = (await page.getByRole("complementary", { name: "Mon chantier" }).boundingBox())!;
       expect(p.x + p.width).toBeLessThanOrEqual(l.x + 1);
     }
     await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
@@ -792,4 +792,114 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(true);
   await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
   await expect(panneau).toHaveCount(0);
+});
+
+/**
+ * DEUX RÉPONSES DITES À LA SUITE, DEUX CHEMINS (24 décembre 2026) : la conversation en direct branchait le chemin de l'écran
+ * une seule fois, à l'ouverture ; dès la deuxième phrase, elle parlait encore au premier. Elle appelle maintenant le dernier
+ * chemin de l'écran (`conversation-en-direct.tsx`). Sur la liste : deux phrases dites, deux passages par le moteur, chacun
+ * avec SA phrase et SON résultat.
+ */
+test("Conversation en direct sur la liste : deux phrases dites à la suite vont chacune au moteur, avec leur propre résultat", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { envoyesVoix: Record<string, unknown>[]; recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
+    w.envoyesVoix = [];
+    w.__transportVoix = () => ({
+      envoyer: (e: Record<string, unknown>) => w.envoyesVoix.push(e),
+      surEvenement: (f: (e: Record<string, unknown>) => void) => {
+        w.recevoirVoix = f;
+      },
+      micro: () => undefined,
+      fermer: () => undefined,
+    });
+  });
+  const dites: string[] = [];
+  await page.route("**/v1/quantitatifs/*/dire?ecran=1", async (r) => {
+    dites.push((r.request().postDataJSON() as { texte: string }).texte);
+    await r.continue();
+  });
+  const { id, projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
+  const sorties = () =>
+    page.evaluate(() =>
+      (window as unknown as { envoyesVoix: { item?: { type?: string; call_id?: string; output?: string } }[] }).envoyesVoix.filter((e) => e.item?.type === "function_call_output").map((e) => ({ appel: e.item!.call_id, sortie: e.item!.output })),
+    );
+  const dire = (appel: string, texte: string) =>
+    page.evaluate(
+      ({ appel, texte }) => {
+        const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+        w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+        w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: texte });
+        w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: appel, name: "agir", arguments: JSON.stringify({ texte }) });
+      },
+      { appel, texte },
+    );
+  await dire("appel-1", "Ajoute-moi deux descentes en zinc de 3 mètres");
+  await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBe(1);
+  await dire("appel-2", "Ajoute aussi deux fenêtres de toit 78x98");
+  await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBe(2);
+  const [une, deux] = await sorties();
+  expect(une!.appel).toBe("appel-1");
+  expect(deux!.appel).toBe("appel-2");
+  // Chaque phrase est partie telle quelle, une fois ; la deuxième réponse parle de la deuxième demande.
+  expect(dites).toEqual(["Ajoute-moi deux descentes en zinc de 3 mètres", "Ajoute aussi deux fenêtres de toit 78x98"]);
+  expect(deux!.sortie).not.toBe(une!.sortie);
+  expect(deux!.sortie).toMatch(/fenêtres? de toit/i);
+  await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/(descente|tube).*fenêtres? de toit/i);
+});
+
+/**
+ * LE MICRO JAUNE AVANT LA RÉPONSE DU SERVEUR (24 décembre 2026) : touché avant que `/v1/voix/etat` ait répondu, le micro jaune
+ * de la discussion écrite ouvrait la conversation à voix haute ; sans elle, on tombait sur l'ancienne conversation plein écran.
+ * Maintenant, comme aux questions et au départ d'un quantitatif : la discussion écrite revient et la dictée part dans la case.
+ */
+test.describe("le micro jaune de la discussion écrite, sans conversation à voix haute", () => {
+  test.use({ serviceWorkers: "block" });
+  test("touché avant la réponse du serveur, il retombe sur la dictée dans la case, jamais sur l'ancienne conversation", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => {
+      class FausseDictee {
+        lang = "";
+        interimResults = false;
+        continuous = false;
+        onresult: ((e: unknown) => void) | null = null;
+        onerror: ((e: unknown) => void) | null = null;
+        onend: (() => void) | null = null;
+        start() {
+          setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "ajoute 3 sacs de mortier" }], { isFinal: true })] }), 80);
+        }
+        stop() {
+          setTimeout(() => this.onend?.(), 20);
+        }
+        abort() {
+          this.onerror?.({ error: "aborted" });
+          this.onend?.();
+        }
+      }
+      (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
+      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
+    });
+    // Le serveur tarde à dire si la conversation à voix haute existe (réseau lent), puis dit non.
+    let repondre: () => void = () => undefined;
+    const attente = new Promise<void>((f) => (repondre = f));
+    await page.route("**/v1/voix/etat", async (r) => {
+      await attente;
+      await r.fulfill({ status: 200, json: { conversation: false } });
+    });
+    const { projetId } = await compteEtListe(page);
+    await page.goto(`/chantiers/${projetId}`);
+    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click({ timeout: 20_000 });
+    const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+    await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+    // La discussion écrite revient d'elle-même et dicte ; l'ancienne conversation (« Écrire plutôt ») ne s'ouvre pas.
+    await expect(assistant.getByRole("textbox")).toHaveValue("ajoute 3 sacs de mortier", { timeout: 20_000 });
+    await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Écrire plutôt" })).toHaveCount(0);
+    repondre();
+  });
 });

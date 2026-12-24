@@ -1222,7 +1222,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               {restantes.length === 1 ? "Dernière question" : `Encore ${restantes.length} questions`}
             </span>
           ) : null}
-          <BoutonMonChantier nombre={lignesDeListe} onOuvrir={() => setListeOuverte(true)} />
+          <BoutonMonChantier court nombre={lignesDeListe} onOuvrir={() => setListeOuverte(true)} />
           </>
         }
       />

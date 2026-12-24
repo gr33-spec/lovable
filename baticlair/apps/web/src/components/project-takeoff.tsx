@@ -103,6 +103,11 @@ export function ProjectTakeoff({
   // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
   // la conversation sur un autre écran.
   const [conversation, setConversation] = useState(false);
+  // LE MICRO JAUNE DE LA DISCUSSION ÉCRITE (24 décembre 2026) : touché avant que le serveur ait dit si la conversation à voix
+  // haute existe, il l'ouvrait quand même ; sans elle, on tombait sur l'ancienne conversation plein écran. Maintenant, comme
+  // aux questions et au départ d'un quantitatif : la discussion écrite revient et la dictée part (`repli`).
+  const [depuisLeMicro, setDepuisLeMicro] = useState(false);
+  const [dicter, setDicter] = useState(false);
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -479,22 +484,6 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {conversation && editable && !sent && quantitatif ? (
-        <ModeConversation
-          attente="fin-dite"
-          ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi."
-          onDire={async (texte) => (await dire(texte))?.texte ?? "C'est noté, ta liste est à jour. Autre chose ?"}
-          onFermer={() => {
-            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-            setConversation(false);
-          }}
-          onEcrire={() => {
-            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-            setConversation(false);
-            setAssistant(true);
-          }}
-        />
-      ) : null}
       {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={dire} /> : null}
       <SupplyList
         takeoff={takeoff}
@@ -516,6 +505,7 @@ export function ProjectTakeoff({
             ? () => {
                 // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : Mobiiz ouvre la discussion à voix haute ; « Écrire plutôt » mène à la discussion écrite.
                 deverrouillerLaVoix();
+                setDepuisLeMicro(false);
                 setConversation(true);
               }
             : null
@@ -650,6 +640,35 @@ export function ProjectTakeoff({
     const n = demande.recipients.length;
     return `C'est parti : la version ${dit?.version?.numero ?? ""} est envoyée à ${n} négoce${n > 1 ? "s" : ""}.`.replace("  ", " ");
   };
+  // LA VOIX RESTE APRÈS L'ENVOI (24 décembre 2026) : le serveur garde la discussion ouverte une fois la demande partie ; la
+  // conversation à voix haute aussi. RÈGLE CHANGÉE : avant, elle vivait dans l'écran de la liste, avant l'envoi seulement.
+  const conversationAVoixHaute = conversation && editable && quantitatif ? (
+        <ModeConversation
+          attente="fin-dite"
+          {...(depuisLeMicro
+            ? {
+                repli: () => {
+                  window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+                  setConversation(false);
+                  setDepuisLeMicro(false);
+                  setDicter(true);
+                  setAssistant(true);
+                },
+              }
+            : {})}
+          ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi."
+          onDire={async (texte) => (await dire(texte))?.texte ?? "C'est noté, ta liste est à jour. Autre chose ?"}
+          onFermer={() => {
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            setConversation(false);
+          }}
+          onEcrire={() => {
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            setConversation(false);
+            setAssistant(true);
+          }}
+        />
+      ) : null;
   const discussionDuChantier =
     assistant && quantitatif && editable ? (
       <AssistantMobiiz
@@ -664,14 +683,15 @@ export function ProjectTakeoff({
         conflit={dit?.conflit ?? null}
         {...(sent && dit?.version?.negoces?.length ? { onMiseAJour: envoyerLaMiseAJour } : {})}
         onConversation={
-          !sent
-            ? () => {
-                setAssistant(false);
-                deverrouillerLaVoix();
-                setConversation(true);
-              }
-            : undefined
+          () => {
+            setAssistant(false);
+            setDicter(false);
+            setDepuisLeMicro(true);
+            deverrouillerLaVoix();
+            setConversation(true);
+          }
         }
+        dicterALOuverture={dicter}
       />
     ) : null;
   const persoEtGroupe = quantitatif ? (
@@ -682,6 +702,7 @@ export function ProjectTakeoff({
   return (
     <>
       {discussionDuChantier}
+      {conversationAVoixHaute}
       {listShown ? (
         <section aria-label="Page des fournitures" className="flex flex-col gap-3">
           {sent || overview ? (

@@ -57,10 +57,20 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
   const annonceDite = useRef<string | null>(null);
   const finFil = useRef<HTMLDivElement>(null);
 
+  // TOUJOURS LE CHEMIN DU MOMENT (24 décembre 2026 : « je ne sais pas » dit à la 2e question tournait en « Je n'ai pas
+  // compris… »). Cause : le chemin de l'écran était branché une fois, à l'ouverture ; dès la deuxième réponse, la conversation
+  // parlait encore à la première question. Maintenant la session appelle le dernier `onDire` (et le dernier `onFermer`) de
+  // l'écran, quel qu'il soit : questions, liste, nouveau quantitatif. Avant : chaque écran devait s'en protéger lui-même.
+  const dernierDire = useRef(onDire);
+  const derniereFermeture = useRef(onFermer);
+  useEffect(() => {
+    dernierDire.current = onDire;
+    derniereFermeture.current = onFermer;
+  });
   // L'écran branche son chemin, puis Mobiiz dit la phrase d'ouverture de cet écran.
   useEffect(() => {
     session.brancher(async (texte) => {
-      const r = (await onDire(texte)) ?? "C'est noté.";
+      const r = (await dernierDire.current(texte)) ?? "C'est noté.";
       dernierResultat.current = r;
       return r;
     }, ouverture);
@@ -104,7 +114,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
 
   const fermer = () => {
     session.fermer();
-    onFermer();
+    derniereFermeture.current();
   };
   const envoyer = () => {
     if (!ecrit.trim()) return;

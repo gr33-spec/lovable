@@ -67,7 +67,8 @@ const ETIQUETTE = "shrink-0 rounded-full px-2 py-0.5 text-[12px] leading-5 font-
 function Champ({ champ, ouvert, occupe, onOuvrir, onValider }: { champ: ChampDeFiche; ouvert: boolean; occupe: boolean; onOuvrir: () => void; onValider: (valeur: string) => void }) {
   const [saisie, setSaisie] = useState("");
   const id = useId();
-  const nom = champ.element && champ.element !== champ.libelle ? `${champ.libelle} · ${champ.element}` : champ.libelle;
+  // L'élément mesuré se dit à côté du nom (« Longueur · Gouttière zinc ») ; jamais quand la valeur le dit déjà.
+  const nom = champ.element && champ.cle.startsWith("mesure:") && champ.element !== champ.libelle ? `${champ.libelle} · ${champ.element}` : champ.libelle;
   const contenu = (
     <>
       <span className="flex min-w-0 grow flex-col text-left">
@@ -81,7 +82,7 @@ function Champ({ champ, ouvert, occupe, onOuvrir, onValider }: { champ: ChampDeF
   );
   // Une donnée chiffrée accepte un nombre hors de ses boutons ; une donnée en mots sans boutons s'écrit.
   const chiffree = /^\d+(?:[.,]\d+)?$/.test(champ.valeur);
-  const libre = chiffree || !champ.choix?.length;
+  const libre = !champ.choix?.length || (chiffree && Boolean(champ.unite));
   return (
     <li className="flex flex-col border-b last:border-b-0" style={{ borderColor: COULEURS_CHAT.trait }}>
       {champ.modifiable ? (

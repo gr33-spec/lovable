@@ -84,6 +84,7 @@ export function AssistantMobiiz({
   historique,
   propositions: propositionsInitiales = [],
   onConversation,
+  dicterALOuverture = false,
   envoyee = false,
   version: versionDeListe = null,
   conflit = null,
@@ -95,6 +96,8 @@ export function AssistantMobiiz({
    * « Envoyer la mise à jour aux négoces ».
    */
   envoyee?: boolean;
+  /** Le micro jaune a été touché, mais la conversation à voix haute n'existe pas ici : la discussion revient et dicte. */
+  dicterALOuverture?: boolean;
   version?: VersionDeListe | null;
   /** La question à deux boutons qui attend (deux pièces qui se contredisent). */
   conflit?: ConflitDeFiche | null;
@@ -167,6 +170,14 @@ export function AssistantMobiiz({
   const [chantierOuvert, setChantierOuvert] = useState(false);
   const zone = useZoneVisible(enBas);
   const dictee = useDictee(champDicte.surVoix);
+
+  useEffect(() => {
+    if (!dicterALOuverture) return;
+    champDicte.avantDictee();
+    dictee.demarrer();
+    // Une fois, à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const qid = encodeURIComponent(quantitatifId);
   const corriger = useCallback(
