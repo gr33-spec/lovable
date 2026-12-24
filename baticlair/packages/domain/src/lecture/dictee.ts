@@ -1,3 +1,6 @@
+import { nombresDits } from "./nombres-dits.js";
+import { reprisesDites } from "./reprises-dites.js";
+import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "./toit-dit.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { LectureDevis, LectureLigne } from "./lecture.js";
@@ -23,7 +26,7 @@ import { pointDuTexte } from "./electricite.js";
 /** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
 // Matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un mot du couvreur mal entendu (« collier »).
 const MOTS_COURANTS = new Set(
-  "alors aussi scelle scelles scellee scellees scellement ventile ventilee ventiles neuve neufs neuves refaire refait autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
+  "cote cotes alors aussi scelle scelles scellee scellees scellement ventile ventilee ventiles neuve neufs neuves refaire refait autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -64,7 +67,7 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   // Un format dit « 30 par 20 », « 32 22 » ou « 32 x 22 » s'écrit comme au comptoir : « 30x20 » (jamais une longueur dite).
   // « 54 mètres carrés », « 12 mètres linéaires » (la dictée de l'iPhone l'écrit en toutes lettres) : l'unité du comptoir,
   // avant toute correction (« carrés » n'est jamais un mot du métier mal entendu ; Greg, 29 novembre 2026).
-  const unites = brut
+  const unites = nombresDits(brut)
     .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:m[eè]tres?\s+carr[ée]s?|m\s*carr[ée]s?|m2)(?![\p{L}\d])/giu, "$1 m²")
     .replace(/\b(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml")
     // Les erreurs d'écoute du couvreur que le son seul ne rattrape pas (grand test du 9 décembre 2026, dictée de Greg ;
@@ -522,6 +525,26 @@ export function uneLigneUnArticle(ligne: string): string {
 /** « trois descentes PVC de 100 de 5 mètres » : le nombre sans unité qui suit la descente est son diamètre (recette de lancement, V10). */
 const DIAMETRE_DIT = /\b(descentes?|tuyaux?|tubes?)((?:\s+(?:de\s+descente|en\s+zinc|en\s+pvc|zinc|pvc|alu|grise?s?|blanche?s?))*)\s+de\s+(\d{2,3})(?![\d,.]|\s*(?:m|cm|mm|ml|mètres?|metres?|%|°)(?![\p{L}]))/giu;
 
+/**
+ * CE QUI SE DIT SANS SE COMMANDER, seul sur sa ligne (passe du 24 décembre 2026) : le façonnage (« Je façonne », « Je plie
+ * tout », « tout fait » : le calcul le lit pour tout le chantier, avant : « « Je façonne » : c'est quoi ? » et une ligne de plus
+ * chez le négoce) et ce qui est déjà là (« Toit ardoise déjà en place » : le support, avant : 1 428 ardoises commandées).
+ */
+const FACONNAGE_SEUL = /^(?:et\s+|donc\s+|voil[àa]\s+)*(?:(?:je|on)\s+(?:vais\s+|veux\s+)?(?:les\s+|le\s+|la\s+|tout\s+)?(?:fa[cç]onn\w*|pli\w*|command\w*|ach[eè]t\w*|prend\w*|fai[st]|faire)|tout\s+(?:fait|fa[cç]onn[ée])|toutes?\s+(?:faites?|fa[cç]onn[ée]es?))(?:\s+(?:tout(?:es?)?|tous|moi[\s-]m[eê]me|nous[\s-]m[eê]mes?|sur\s+place|(?:les\s+|mes\s+|le\s+)?(?:pi[eè]ces?|zinc|zinguerie)|fa[cç]onn[ée]e?s?|faites?|fait|en\s+zinc))*\s*[.!]?$/iu;
+const DEJA_LA = /\b(?:d[ée]j[àa]\s+(?:en\s+place|pos[ée]e?s?|faite?s?|l[àa]|sur\s+place)|existante?s?|conserv[ée]e?s?|(?:ne\s+)?(?:bouge|change|touche)\s+pas)\s*[.!]?$/iu;
+const sansCommande = (segment: string): boolean => !/\d/.test(segment) && (FACONNAGE_SEUL.test(segment.trim()) || DEJA_LA.test(segment.trim()));
+
+/** « 2 descentes …, avec un jambon chacune » : deux jambons (jamais les coudes : « coudes par descente » est une donnée). */
+function chacuneCompte(ligne: string): string {
+  const n = /^\s*(\d+|deux|trois|quatre|cinq|six)\s+\p{L}/iu.exec(ligne)?.[1];
+  if (!n) return ligne;
+  const fois = Number(n) || (NOMBRE_DIT[n.toLowerCase()] ?? 1);
+  return ligne.replace(/\b(un|une|deux|trois|\d+)\s+((?!coudes?\b|m[eè]tres?\b|m\b|ml\b)\p{L}{4,}(?:\s+(?:en\s+)?(?:zinc|fonte|pvc|alu|inox|cuivre))?)\s+chacune?s?\b/giu, (_m, q: string, quoi: string) => {
+    const total = fois * (Number(q) || (NOMBRE_DIT[q.toLowerCase()] ?? 1));
+    return `${total} ${quoi}${total > 1 && !/[sx]$/.test(quoi) && !/\s/.test(quoi) ? "s" : ""}`;
+  });
+}
+
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
   const dit = sansBruitsDeDictee(texteDit)
@@ -534,6 +557,13 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       const m = /^(?!\s*\d)(.*\p{L}.*?)\s*[:,]\s*(\d{1,3})\s*\.?\s*$/u.exec(l);
       return m ? `${m[2]} ${m[1]!.trim()}` : l;
     })
+    .map(chacuneCompte)
+    // « …, surface 32 m², … » : la mesure de l'ouvrage d'avant, jamais une ligne « Surface ».
+    .map((l) => l.replace(/(,\s*)(?:surface|superficie)\s+(?:de\s+|totale\s+)?(?=\d+(?:[.,]\d+)?\s*(?:m²|m2))/giu, "$1"))
+    // « 3 boîtes de crochets à agrafe et une boîte à pointe » : une boîte de crochets, le mot repris de l'article d'avant.
+    .map((l) => l.replace(/(bo[iî]tes?\s+(?:de\s+)?crochets?\b[^\n]*?\b\w+\s+bo[iî]tes?)\s+(à\s+(?:pointe|agrafe)s?)\b/giu, "$1 de crochets $2"))
+    // « zinc naturel 0,65 » : l'épaisseur dite comme au comptoir, sans son unité (avant : « Épaisseur du zinc ? » redemandée).
+    .map((l) => (/\bzinc\b/i.test(l) ? l.replace(/(?<![\d,.])0[.,]([678][05]?)(?![\d.,]|\s*(?:mm|m|cm)(?!\p{L}))/gu, "0,$1 mm") : l))
     .join("\n");
   const fiche = ref.workItems.length === 0 ? ficheDeCalcul(ref.trade) : null;
   const lieu = communeDiteDansLaDictee(dit);
@@ -602,9 +632,13 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       }
       return [...acc, s];
     }, []));
-  const lignes: { ouvrage: string | null; mots: string[]; quantite: string | null; unite: string | null }[] = [];
+  const lignes: { ouvrage: string | null; mots: string[]; quantite: string | null; unite: string | null; aSavoir?: true }[] = [];
   let mesureEnAttente: { quantite: string; unite: string | null } | null = null;
   for (const seg of segments) {
+    if (sansCommande(seg)) {
+      lignes.push({ ouvrage: null, mots: [seg.trim()], quantite: null, unite: null, aSavoir: true });
+      continue;
+    }
     // « arêtiers 4 de 6 m » (Greg, 13 décembre 2026) : le nombre dit après le nom est celui des pièces, comme « 4 arêtiers de
     // 6 m » (24 m) ; avant, 6 m seulement.
     const parle = seg.replace(DEBUT_PARLE, "").replace(/^(\p{L}[\p{L}\s'’-]*?)\s+(\d{1,2})\s+(de\s+\d+(?:[.,]\d+)?\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²]).*)$/iu, "$2 $1 $3");
@@ -667,7 +701,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     if (!w && lu.quantite !== null && /^(?:longueur|largeur|hauteur|long|large)s?(?:\s+(?:environ|totale?|au total))?$/i.test(mots.trim())) continue;
     // « rampant 6 m », « rives sur tasseau des deux côtés » : une donnée d'un ouvrage déjà dit, jamais une fourniture
     // (couvreur testeur, chantier 4 : « Rampant 6 m » envoyé au négoce, puis le rampant redemandé).
-    const porteuse = !w ? [...lignes].reverse().find((l) => l.ouvrage && Object.keys(donneesEcrites(ref.workItems.find((x) => x.id === l.ouvrage)!.params, parle)).length > 0) : undefined;
+    // Ce qui a son compte à lui (« 3 boîtes de crochets à agrafe ») est un article, jamais une donnée de l'ouvrage.
+    const compte = lu.quantite !== null && lu.unite !== null && !/^(?:u|m|ml|m²|m2)$/i.test(lu.unite) && /^\s*(?:\d|un|deux|trois|quatre)/i.test(parle);
+    const porteuse = !w && !compte ? [...lignes].reverse().find((l) => l.ouvrage && Object.keys(donneesEcrites(ref.workItems.find((x) => x.id === l.ouvrage)!.params, parle)).length > 0) : undefined;
     if (porteuse) {
       // Collé par un espace : une virgule couperait la ligne pour le moteur (le format de l'ardoise ne se lirait plus).
       porteuse.mots[porteuse.mots.length - 1] += ` ${parle.charAt(0).toLowerCase()}${parle.slice(1)}`;
@@ -760,6 +796,7 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       // Une quantité en pièces (« deux chatières ») reste en pièces ; un ouvrage mesuré dit sans sa mesure prend son unité.
       const unite = l.unite ?? (l.ouvrage ? uniteDeLOuvrage(ref, l.ouvrage) : null);
       const designation = l.mots.join(", ");
+      if (l.aSavoir) return { ref: `voix:${i + 1}`, dite: true, role: "hors_quantitatif", designation, quantite: null, unite: null, fournitures: [] };
       // Électricité (multimétier, Greg, 22 décembre 2026) : une ligne comptée qui nomme un point du §3 (prise, va-et-vient,
       // télérupteur…) se calcule comme le point lu dans un devis (ce qu'il contient, additionné).
       const point = ref.trade === "electrical" && l.quantite !== null && unite === "u" ? pointDuTexte(designation) : null;
@@ -786,7 +823,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
  * demande ou les prend tels quels.
  */
 export function dicteeVaAuMoteur(ref: Referential, texte: string): boolean {
-  return lectureDeLaDictee(ref, texte).lignes.some(
+  // « un pan de 12 m de long sur 5 m de rampant » : la surface se tire des côtés, comme dans la fiche (`ficheDeLaDictee`).
+  const dit = toitDitCommeAUnCollegue(reprisesDites(nombresDits(texte))).split("\n").map(surfaceParSesCotes).join("\n");
+  return lectureDeLaDictee(ref, dit).lignes.some(
     (l) =>
       l.quantite !== null &&
       // Multimétier (22 décembre 2026) : une ligne rangée sur l'ouvrage de la fiche du métier, ou sur un point électrique.

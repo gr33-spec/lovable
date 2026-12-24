@@ -1,3 +1,4 @@
+import { nombresDits } from "../lecture/nombres-dits.js";
 import { reprisesDites, sujetAnnonce } from "../lecture/reprises-dites.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -18,7 +19,8 @@ import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Mod
  * Un vrai doute (deux articles possibles, une surface « en plus ou à la place ») : UNE question à boutons, jamais une
  * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
  */
-export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseDite: string): Comprehension {
+export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseBrute: string): Comprehension {
+  const phraseDite = nombresDits(phraseBrute);
   // « -5 ardoises » (grand test du 9 décembre 2026) : le signe moins se perdait et la phrase ajoutait 5 ardoises. Une
   // quantité négative ne veut rien dire : Mobiiz demande ce que l'artisan veut, rien n'est touché.
   if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phraseDite)) {

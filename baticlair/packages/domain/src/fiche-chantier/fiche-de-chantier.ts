@@ -1,3 +1,4 @@
+import { nombresDits } from "../lecture/nombres-dits.js";
 import { reprisesDites } from "../lecture/reprises-dites.js";
 import { baseOf, type Referential, type ParamDef, type WorkItemType } from "../referential/model.js";
 import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
@@ -5,7 +6,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
-import { toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
+import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
@@ -112,7 +113,7 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage, à droite une rive, en bas une gouttière » (Greg, 23 décembre
   // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).
-  const dit = toitDitCommeAUnCollegue(ditBrut.split("\n").map(reprisesDites).join("\n"));
+  const dit = toitDitCommeAUnCollegue(nombresDits(ditBrut).split("\n").map(reprisesDites).join("\n"));
   // Une ligne qui ne dit que les côtés du toit (« longueur 17 m, largeur 6,10 m », remise au propre sur sa propre ligne) rejoint
   // la ligne du toit qui la précède.
   const recollees: string[] = [];
@@ -133,16 +134,39 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   const physiques = leMemeArticleRedit(ref, sansTitre.flatMap((l) => deuxArticlesSansQuantite(ref, l)));
   if (physiques.length >= 2) {
     const donnees: Record<string, EngineAnswer> = {};
+    let ligneDesPans: string | null = null;
     const lignes = physiques.map((l) => {
       const dite = donneesDuChantierDites(ref, uneLigneUnArticle(dicteeAuPropre(ref, l).texte));
+      if (dite.donnees["param:nb_pans"] && ligneDesPans === null) ligneDesPans = dite.texte;
       Object.assign(donnees, dite.donnees);
       return dite.texte;
     });
-    return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l))).join("\n")), donnees });
+    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l))).join("\n"));
+    return communeDeLaDictee({ lecture, donnees: lesPansDeSonToit(ref, lecture, ligneDesPans, donnees) });
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
   return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
+}
+
+/**
+ * DEUX TOITS, DES PANS DITS POUR UN SEUL (passe du 24 décembre 2026, T09 : « toiture ardoise, deux pans, 120 m² ; petite
+ * terrasse zinc, rampant 3 m, largeur 4 m ») : les « deux pans » de l'ardoise coupaient la terrasse en deux (8 bacs au lieu de
+ * 7). Les pans restent à la couverture qui les dit ; une autre couverture garde un pan, comme sans rien dire.
+ */
+function lesPansDeSonToit(ref: Referential, lecture: LectureDevis, ligneDesPans: string | null, donnees: Record<string, EngineAnswer>): Record<string, EngineAnswer> {
+  const dits = donnees["param:nb_pans"];
+  if (!ligneDesPans || !dits || typeof dits === "string" || dits.value === "1") return donnees;
+  const toits = lecture.lignes.flatMap((l) => {
+    const w = l.quantite && /m²|m2/.test(l.unite ?? "") ? ouvrageNomme(ref, l.designation) : null;
+    return w?.section === "principal" && w.params.some((p) => p.key === "nb_pans") ? [{ w, l }] : [];
+  });
+  const mesurees = lecture.lignes.filter((l) => l.quantite && /m²|m2/.test(l.unite ?? "") && ouvrageNomme(ref, l.designation)?.section === "principal");
+  if (mesurees.length < 2) return donnees;
+  const premiersMots = n(ligneDesPans).replace(/^[\d\s,.]*(?:m²|m2)?\s*(?:de |d')?/, "").slice(0, 14);
+  const out = { ...donnees };
+  for (const { w, l } of toits) if (!n(l.designation).startsWith(premiersMots)) out[`param:nb_pans@${w.id}`] = { value: "1", unit: "u" };
+  return out;
 }
 
 /**
@@ -169,49 +193,6 @@ export function deuxArticlesSansQuantite(ref: Referential, ligne: string): strin
     const t = i < morceaux.length - 1 && qualif && seul(m) ? `${m} ${qualif}` : m;
     return t.charAt(0).toUpperCase() + t.slice(1);
   });
-}
-
-/**
- * LE TOIT DIT PAR SA LONGUEUR ET SA LARGEUR (Greg, 20 décembre 2026, iPhone : « je t'ai donné la longueur et la largeur », puis
- * « Surface du toit ? » reposée) : « longueur 17 m, largeur 6,10 m », « 17 m de long et 6,10 m de large », « 17 m par 6,10 m »
- * donnent la surface (17 × 6,10 = 103,7 m²), jamais demandée. Sur un seul pan, la largeur est aussi le rampant. Seulement dans
- * une ligne qui parle du toit et qui ne dit pas déjà ses m² ; « 32 x 22 » (format) et « 3 x 6 m » (compte) ne comptent pas.
- */
-export function surfaceParSesCotes(ligne: string): string {
-  // Greg, 23 décembre 2026 (« les deux pans font 140 m² et la petite terrasse en zinc fait 3 m de rampant par 5 m de largeur ») :
-  // une ligne qui dit déjà des m² peut dire une AUTRE surface par ses côtés, dans un autre morceau (après une virgule ou « et ») :
-  // chaque morceau sans m² qui nomme un toit ou un matériau se lit à part.
-  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(ligne) && /,\s|\s+et\s+/i.test(ligne)) {
-    const morceaux = ligne.split(/(,\s+|\s+et\s+)/i);
-    // La surface se colle à son morceau (« petite terrasse en zinc 15 m² ») : une virgule en ferait un morceau à part.
-    if (morceaux.length > 1) return morceaux.map((m, i) => (i % 2 === 0 && !/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(m) ? surfaceDUnMorceau(m).replace(/,\s*(\d+(?:,\d+)?\s*m²)/, " $1") : m)).join("");
-  }
-  return surfaceDUnMorceau(ligne);
-}
-
-function surfaceDUnMorceau(ligne: string): string {
-  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(ligne) || !/\b(?:couverture|toiture|toit|pans?|joint\s+debout|ardoises?|tuiles?|bacs?|zinc)\b/i.test(ligne)) return ligne;
-  const c = deuxCotesDits(ligne, { dicte: true });
-  if (!c) return ligne;
-  const unPan = /\b(?:un|1|seul)\s+pan\b|\bmonopente\b/i.test(ligne) && !/\brampant/i.test(ligne);
-  const fr = (v: number) => String(v).replace(".", ",");
-  // « …, toit de 17 m de long… » : le mot « toit » seul n'est pas un article, la surface va à l'ouvrage dit avant lui.
-  const avant = /\p{L}{3,}.*[,]\s*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu.test(c.avant) ? c.avant.replace(/[\s,]*(?:un\s+|le\s+|du\s+|mon\s+)?(?:toit|toiture)(?:\s+(?:de|fait|qui fait))?\s*$/iu, "") : c.avant;
-  // « 2 pans de 17 m par 6 m » : la surface d'un pan fois le nombre de pans.
-  const MOTS: Record<string, number> = { un: 1, "un seul": 1, deux: 2, trois: 3, quatre: 4 };
-  const pans = /\b(\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu.exec(c.avant)?.[1];
-  const fois = pans ? (MOTS[pans.toLowerCase()] ?? Number(pans)) : 1;
-  // « deux pans de 12 m par 6 m de rampant » (Greg, 22 décembre 2026) : les mots de la mesure ne restent jamais dans la ligne
-  // (avant : « …, deux pans de, 144 m² de rampant », puis une ligne « Pans » et une ligne « Rampant » chez le négoce) ; le
-  // nombre de pans et le rampant dit deviennent des données.
-  const sansPans = avant.replace(/[\s,]*\b(?:\d|un seul|un|deux|trois|quatre)\s+pans?\s+(?:de\s+)?$/iu, "");
-  const rampantDit = /^\s*(?:m(?:[eè]tres?)?\s+)?de\s+rampants?\b/iu.test(c.apres);
-  const apres = c.apres.replace(/^\s*(?:de\s+rampants?|de\s+long(?:ueur)?|de\s+large(?:ur)?)\b/iu, "");
-  // « 3 m de rampant par 5 m de largeur » : le rampant nommé, où qu'il soit.
-  const rampantNomme = /(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+de\s+rampants?\b/iu.exec(ligne)?.[1];
-  const rampant = rampantNomme ? rampantNomme.replace(".", ",") : unPan || rampantDit ? fr(c.b) : null;
-  const donnees = [pans ? (fois === 1 ? "un seul pan" : `${fois} pans`) : "", rampant ? `rampant ${rampant} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
-  return `${sansPans.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${donnees}${apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
 }
 
 /**
@@ -795,7 +776,8 @@ export const DOUTE_EN_ATTENTE = "conversation:doute";
  * la donne à l'élément mesuré en m² qu'il nomme (sa matière ou son nom : « zinc », « terrasse » ; « toiture », « pans »
  * pour le toit qui reste), quand la compréhension ne l'a pas déjà fait. Un doute (deux éléments possibles) : rien.
  */
-export function lesSurfacesOubliees(vue: VueDeFiche, phraseDite: string, faites: readonly Modification[]): Modification[] {
+export function lesSurfacesOubliees(vue: VueDeFiche, phraseBrute: string, faites: readonly Modification[]): Modification[] {
+  const phraseDite = nombresDits(phraseBrute);
   // « ajoute 20 m² », « 10 m² de plus » : un ajout, jamais une surface à remplacer (la compréhension en décide, avec son doute).
   if (/\b(?:ajoute|rajoute|ajouter|rajouter|en plus|de plus|enl[eè]ve|retire|supprime|moins)\b/i.test(phraseDite)) return [];
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage… » (Greg, 23 décembre 2026) : la surface et les bords se tirent

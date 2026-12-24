@@ -30,7 +30,7 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRangsDEgout(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true, lecture.metier !== null && lecture.source !== "dictee"))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
-  const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lesArticlesDesOuvragesDuDevis(ref, lues)))));
+  const lignes = lesPiecesDuBac(ref, piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lesArticlesDesOuvragesDuDevis(ref, lues))))));
   // Une question du modèle qu'attendait une ligne de rang d'égout (« Quelle ardoise ? ») : l'ouvrage demande lui-même son format.
   const avant = new Set(lecture.lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
   const apres = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
@@ -88,7 +88,7 @@ function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne
   if (dites.size === 0) return [...lignes];
   return lignes.map((l) => {
     // Dite en contenants (« 3 boîtes ») : elle part telle quelle, jamais reconvertie par le calcul.
-    const CONTENANT = /^(?:longueurs?(?: de .+)?|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?)$/;
+    const CONTENANT = /^(?:tubes?|barres?|longueurs?(?: de .+)?|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?)$/;
     const garde = l.fournitures
       .filter((f) => f.quantite || !cle(f) || !dites.has(cle(f)!) || dites.get(cle(f)!) === l.ref)
       .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));
@@ -105,7 +105,12 @@ function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne
 function lesCrochetsDesArdoisesDites(ref: Referential, dictee: boolean, lignes: readonly LectureLigne[]): LectureLigne[] {
   if (!ref.workItems.some((x) => x.id === "couverture-ardoises-crochet")) return [...lignes];
   const enPieces = (u: string | null | undefined) => /^(?:u|unite|piece|pce|pc)$/.test(motsDeLaFiche(u ?? ""));
+  // « Remplacement d'ardoises cassées, 40 u » d'un devis (passe du 24 décembre 2026, P11) : des ardoises comptées, donc un crochet
+  // chacune comme à la voix, sauf si le devis parle déjà de crochets ou de clous.
+  const fixees = lignes.some((l) => /\b(?:crochets?|clous?|clouees?)\b/.test(motsDeLaFiche(l.designation)));
   return lignes.map((l) => {
+    const casse = !fixees && /\bremplacement|\bcassee?s?\b/.test(motsDeLaFiche(l.designation)) && l.role !== "pose" ? l.fournitures.find((f) => f.ouvrage === "remaniage-ardoises" && f.quantite && enPieces(f.unite)) : undefined;
+    if (casse && l.fournitures.length === 1) return { ...l, fournitures: [{ ...casse, ouvrage: null, emplacement: null, donnees: {} }, { nom: "Crochets d'ardoise", quantite: casse.quantite, unite: "u", ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: "1 crochet par ardoise" }] };
     if (!(dictee || l.dite === true)) return l;
     const ardoise = l.fournitures.find((f) => f.ouvrage === "couverture-ardoises-crochet" && f.emplacement === "ardoise" && f.quantite && enPieces(f.unite));
     const crochet = l.fournitures.find((f) => f.ouvrage === "couverture-ardoises-crochet" && f.emplacement === "crochet" && !f.quantite);
@@ -169,6 +174,26 @@ function sansTeinteDArdoiseNaturelle(lecture: LectureDevis): LectureDevis {
  * que les bandes zinc repart sans ouvrage : le code la range en bandes zinc, pièce par pièce (feuilles si l'artisan plie,
  * longueurs de 2 m sinon ; développé 33 cm par défaut, ⓘ).
  */
+/**
+ * LA FAÎTIÈRE ET LES RIVES D'UN TOIT EN BAC ACIER (passe du 24 décembre 2026, T11 : « Faîtière, 20 m » partait en 60 faîtières de
+ * tuile) : sur un chantier dont la seule couverture est le bac acier, la faîtière et les rives mesurées sans autre matière sont
+ * celles du bac, en longueurs de 2 m.
+ */
+function lesPiecesDuBac(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const bac = ref.workItems.find((w) => w.id === "couverture-bac-acier");
+  const texte = lignes.filter((l) => l.role !== "hors_quantitatif" && l.role !== "pose").map((l) => motsDeLaFiche(l.designation));
+  const estBac = (t: string) => /\bbacs? (?:en )?aciers?\b|\btoles? (?:bac|nervuree)/.test(t);
+  if (!bac || !texte.some(estBac) || texte.some((t) => /\b(?:tuiles?|ardoises?|joint debout|tasseaux|fibres? ciment|fibrociment)\b/.test(t))) return [...lignes];
+  return lignes.map((l) => {
+    const t = motsDeLaFiche(l.designation);
+    const slot = /^(?:\w+ )?faiti?(?:ere|age)s?\b/.test(t) ? "faitiere" : /^(?:\w+ )?rives?\b/.test(t) ? "rive" : null;
+    if (!slot || l.role === "hors_quantitatif" || l.role === "pose" || l.fournitures.length !== 1 || /\b(?:zinc|terre cuite|cuivre|plomb|alu)\b/.test(t)) return l;
+    if (l.quantite && !/^(?:ml|m|metres? lineaires?)$/.test(motsDeLaFiche(l.unite ?? ""))) return l;
+    const mesure = bac.params.find((p) => p.fromLineQuantity && p.forSlots?.includes(slot))!.key;
+    return { ...l, fournitures: [{ ...l.fournitures[0]!, ouvrage: bac.id, emplacement: slot, quantite: l.quantite, unite: l.unite, attend: [], donnees: l.quantite ? { [mesure]: String(l.quantite) } : {} }] };
+  });
+}
+
 function lesBandesZincEnMetres(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const bandes = ref.workItems.find((w) => w.id === "bandes-zinc");
   const faitage = ref.workItems.find((w) => w.id === "faitage-zinc");
@@ -434,6 +459,9 @@ function lesCoudesDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]
       const n = Number(String(f.quantite ?? "").replace(",", "."));
       const enPieces = !/\bjeux?\b/.test(motsDeLaFiche(`${f.nom ?? ""} ${f.unite ?? ""}`)) && n > 0;
       const ecrit = parDescente ?? (enPieces && nbDescentes > 0 && Number.isInteger(n / nbDescentes) ? String(n / nbDescentes) : undefined);
+      // « 6 coudes » écrits sans qu'on connaisse le nombre de descentes : ils partent tels quels, rien n'est demandé (passe du
+      // 24 décembre 2026, S06 : « Combien de descentes ? », puis « Combien de coudes par descente ? »).
+      if (enPieces && !ecrit && nbDescentes === 0) return [{ ...f, nom, ouvrage: null, emplacement: null, attend: [], quantite: f.quantite, unite: f.unite }];
       return [{ ...f, nom, ouvrage, emplacement: "coude", quantite: enPieces && !ecrit ? f.quantite : null, unite: enPieces && !ecrit ? f.unite : null, donnees: { ...(f.donnees ?? {}), ...(ecrit ? { coudes_par_descente: ecrit } : {}) } }];
     });
     return { ...l, fournitures };
@@ -927,7 +955,21 @@ function sansRediteDeLaQuantite(ref: Referential, lignes: readonly LectureLigne[
  * (« sur zinc ») passe avant.
  */
 function donneesDesAutresOuvrages(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
-  const presents = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => (f.ouvrage ? [f.ouvrage] : []))));
+  // Les mots de la ligne de l'autre ouvrage passent avant son nom : « tuiles plates 17x27 » dit un raccord pour tuiles plates,
+  // même rangées avec les tuiles à emboîtement (passe du 24 décembre 2026, P13 : EDW au lieu d'EDP).
+  const ditPar = (p: Referential["workItems"][number]["params"][number]): string[] =>
+    lignes.flatMap((l2) => l2.fournitures.flatMap((f2) => {
+      const parOuvrage = (p.fromWorks ?? []).find((x) => f2.ouvrage && x.workItems.includes(f2.ouvrage));
+      if (!parOuvrage) return [];
+      // Seule la ligne de la couverture elle-même (ses tuiles, ses ardoises) dit sa sorte, jamais un accessoire.
+      const w2 = ref.workItems.find((x) => x.id === f2.ouvrage);
+      const famille = w2?.slots.find((sl) => sl.key === f2.emplacement)?.family;
+      if (!w2 || !famille || !w2.triggers.includes(famille)) return [parOuvrage.value];
+      const t2 = motsDeLaFiche(l2.designation);
+      // Une sorte que nul ouvrage ne donne (« tuiles plates ») ; jamais une teinte (« HP10 ardoisé ») prise pour une matière.
+      const precise = (p.textValues ?? []).find((v) => !p.fromWorks!.some((x) => x.value === v.value) && v.keywords.some((k) => contient(t2, motsDeLaFiche(k))));
+      return [precise?.value ?? parOuvrage.value];
+    }));
   return lignes.map((l) => {
     const t = motsDeLaFiche(l.designation);
     let change = false;
@@ -938,7 +980,7 @@ function donneesDesAutresOuvrages(ref: Referential, lignes: readonly LectureLign
       for (const p of w.params) {
         if (!p.fromWorks?.length) continue;
         if ((p.textValues ?? []).some((v) => v.keywords.some((k) => contient(t, motsDeLaFiche(k))))) continue;
-        const valeurs = [...new Set(p.fromWorks.filter((x) => x.workItems.some((id) => presents.has(id))).map((x) => x.value))];
+        const valeurs = [...new Set(ditPar(p))];
         if (valeurs.length === 1 && donnees[p.key] !== valeurs[0]) {
           donnees[p.key] = valeurs[0]!;
           change = true;

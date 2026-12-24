@@ -323,7 +323,7 @@ function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references 
   // chiffre (« HP 10 », banc du calcul C02, 21 novembre 2026). Jamais un mot courant, qui nommerait un produit par hasard, ni
   // le nom d'un article proposé par l'appli (« Tuiles HP10 » tant que l'artisan n'a pas choisi). Un nom de modèle en deux mots
   // (« Romane Sans », recette R11, 13 décembre 2026) se lit aussi : un seul mot courant ne nomme jamais un modèle.
-  const hits = ref.products.filter((p) => p.family === slot.family && p.aliases.some((a) => (references ? /\d/.test(a) || normalizeText(a).split(/[\s-]+/).filter((m) => m.length > 2).length >= 2 : /\d\s*x\s*\d/.test(normalizeText(a))) && texte.includes(` ${normalizeText(a)} `)));
+  const hits = ref.products.filter((p) => p.family === slot.family && p.aliases.some((a) => (references ? /\d/.test(a) || normalizeText(a).split(/[\s-]+/).filter((m) => m.length >= 2).length >= 2 : /\d\s*x\s*\d/.test(normalizeText(a))) && texte.includes(` ${normalizeText(a)} `)));
   return hits.length === 1 ? hits[0] : undefined;
 }
 
@@ -2618,7 +2618,8 @@ function finishPurchase(
   // qui redit un mot déjà dans le nom tombe (« Crochets antivent »).
   // « Crochets antivent d'antivent » : le mot redit juste après lui-même, par « de » ou « d' », tombe ; « fenêtre de toit,
   // à la taille de la fenêtre de toit » reste (le mot n'est pas redit juste derrière).
-  const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1");
+  // « Gouttière PVC blanc blanche » (P09) : la teinte écrite, puis la teinte calculée, accordée : une seule fois.
+  const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1").replace(/\b(blanc|gris|brun|noir|vert)\s+(blanche|grise|brune|noire|verte)\b/giu, (t, a: string, b: string) => (normalizeText(b).startsWith(normalizeText(a)) ? b : t));
   const toBuyPropre = finished.toBuy.map((b0) => {
     const b = sansRedite(b0.label) === b0.label ? b0 : { ...b0, label: sansRedite(b0.label) };
     if (!b.precision) return b;

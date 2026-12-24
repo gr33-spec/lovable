@@ -1,0 +1,75 @@
+/**
+ * LES NOMBRES DITS EN LETTRES (passe de lancement, 24 décembre 2026 : « dix-huit ardoises », « deux mètres cinquante »,
+ * « 5 mètres 50 de rampant », « neuf mètres de gouttière ») : la dictée de l'iPhone les écrit tantôt en chiffres, tantôt en
+ * lettres. Un seul endroit les met en chiffres, avant toute lecture ; avant, chaque lecteur connaissait ses quelques mots, et
+ * « dix mètres de rive » perdait sa longueur ou « 5 mètres 50 » devenait 5 m.
+ * « un », « une » et « neuf » tout seuls ne sont jamais convertis (« un toit », « un liteau neuf ») ; « neuf mètres », si.
+ */
+const PETITS: Record<string, number> = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16 };
+const DIZAINES: Record<string, number> = { vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60 };
+const MOT = [...Object.keys(PETITS), ...Object.keys(DIZAINES), "cent", "cents", "mille"].sort((a, b) => b.length - a.length).join("|");
+const SUITE = new RegExp(String.raw`(?<![\p{L}\d])(?:${MOT})(?:(?:[\s-]+et)?[\s-]+(?:${MOT}))*(?![\p{L}])`, "giu");
+const METRE = String.raw`(?:m[eè]tres?|m|ml)`;
+const UNITE = new RegExp(String.raw`^\s*(?:${METRE}|m²|m2|cm|mm|centim[eè]tres?|millim[eè]tres?)(?![\p{L}])`, "iu");
+
+/** La valeur d'une suite de mots (« cent vingt-cinq » → 125), ou null quand elle n'en fait pas un seul nombre (« trente vingt »). */
+function valeur(mots: string[]): number | null {
+  let total = 0;
+  let courant = 0;
+  let dernier = Infinity;
+  for (const m of mots) {
+    if (m === "et") continue;
+    if (m === "mille") {
+      total += (courant || 1) * 1000;
+      courant = 0;
+      dernier = 1000;
+      continue;
+    }
+    if (m === "cent" || m === "cents") {
+      if (courant > 9) return null;
+      courant = (courant || 1) * 100;
+      dernier = 100;
+      continue;
+    }
+    if (DIZAINES[m] !== undefined) {
+      // « quatre-vingts » : 4 × 20.
+      if (DIZAINES[m] === 20 && courant % 100 === 4 && dernier === 4) courant += 76;
+      else if (dernier <= 60) return null;
+      else courant += DIZAINES[m]!;
+      dernier = DIZAINES[m] === 20 && courant % 100 === 80 ? 60 : DIZAINES[m]!;
+      continue;
+    }
+    const v = PETITS[m]!;
+    // « soixante-douze », « quatre-vingt-dix » ; « vingt-trois » ; jamais « deux trois » ni « trente douze ».
+    if (dernier < 20 || (v >= 10 && dernier < 100 && dernier !== 60 && !(dernier === 10))) return null;
+    if (dernier === 10 && v > 9) return null;
+    courant += v;
+    dernier = v === 10 ? 20 : v;
+  }
+  return total + courant;
+}
+
+export function nombresDits(texte: string): string {
+  const enChiffres = lettresEnChiffres(texte)
+    // « zéro 65 », « 0 virgule 65 », « 5 virgule 5 » : la décimale du comptoir.
+    .replace(/(?<![\p{L}\d])(?:z[ée]ro|0)(?:\s+virgule)?\s+(\d{2})(?![\d.,])/giu, "0,$1")
+    .replace(/(?<![\d,.])(\d+)\s+virgule\s+(\d+)/giu, "$1,$2");
+  // « 5 mètres 50 », « 2 m 50 » : des centimètres, quand rien ne compte ensuite (jamais « 10 mètres 12 crochets »).
+  return enChiffres.replace(CENTIMETRES, "$1,$2 m");
+}
+
+const CENTIMETRES = new RegExp(String.raw`(?<![\d,.])(\d+)\s*${METRE}\s+(\d{2})(?=\s*(?:$|[.,;](?!\d)|(?:de|d['’]|et|par|sur|à|en|avec|chacune?s?|pour|puis|sous|qui|le|la|les)(?![\p{L}])))`, "giu");
+
+function lettresEnChiffres(texte: string): string {
+  return texte.replace(SUITE, (dit: string, ...reste: unknown[]) => {
+    const i = reste[reste.length - 2] as number;
+    const apres = texte.slice(i + dit.length);
+    const mots = dit.toLowerCase().split(/[\s-]+/).filter(Boolean);
+    const v = valeur(mots);
+    if (v === null) return dit;
+    // Un petit nombre seul reste en lettres (« deux descentes » se lit déjà), sauf devant une unité ou après « mètres ».
+    const avantMetre = new RegExp(String.raw`${METRE}\s+$`, "iu").test(texte.slice(0, i));
+    if (mots.length === 1 && (v <= 1 || (v <= 6 && !UNITE.test(apres)) || (v === 9 && !UNITE.test(apres)) || (avantMetre && v < 10 && !UNITE.test(apres)))) return dit;
+    return String(v);
+  });
+}

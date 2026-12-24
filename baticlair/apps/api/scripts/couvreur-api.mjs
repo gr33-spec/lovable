@@ -124,11 +124,16 @@ switch (commande) {
   case "nouveau-lignes": {
     // PASSE DE LANCEMENT (Greg, 24 décembre 2026) : un devis ou une liste tapée, ligne par ligne, par la porte de l'appli ;
     // `ajouts` : « Ajouter un article » (correction « ajouter »), tel qu'écrit.
-    const { lignes, entete, ajouts } = JSON.parse(reste[0]);
+    const { lignes, entete, ajouts, lecture } = JSON.parse(reste[0]);
+    // Rejeu sans IA : la vraie lecture enregistrée est rendue telle quelle par le double de test (repère « JEU-FC-… »).
+    if (lecture) {
+      mkdirSync(process.env.FAUX_COUVREUR_LECTURES, { recursive: true });
+      writeFileSync(join(process.env.FAUX_COUVREUR_LECTURES, `${conv}.json`), JSON.stringify({ lecture }));
+    }
     const { json: p, status } = await appel("POST", "/v1/projects", { name: conv });
     if (status >= 300) throw new Error(`chantier : ${status} ${JSON.stringify(p)}`);
     ecrire("projet", p.id);
-    const corps = [...(entete ? [{ libelle: entete, quantite: null, unite: null }] : []), ...lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite ?? null, unite: l.unite ?? null }))];
+    const corps = [...(entete ? [{ libelle: entete, quantite: null, unite: null }] : []), ...lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite ?? null, unite: l.unite ?? null })), ...(lecture ? [{ libelle: `Référence du devis JEU-FC-${conv}`, quantite: null, unite: null }] : [])];
     const { json: q, status: st } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes: corps });
     if (st >= 300) throw new Error(`devis : ${st} ${JSON.stringify(q).slice(0, 300)}`);
     ecrire("id", q.id);
@@ -165,6 +170,16 @@ switch (commande) {
     }
     ecrire("chrono", { lecture_ms: Date.now() - debut, etat: v.etat ?? null, erreur: v.erreur ?? null });
     fil("mobiiz", `J'ai lu ton devis (${v.etat ?? v.phase}).`);
+    await ecran();
+    break;
+  }
+  case "dire-propre": {
+    // Rejeu sans IA : la dictée telle que le vrai modèle l'a remise au propre (passage enregistré) part au moteur.
+    const texte = reste[0];
+    fil("compris", `rejeu : ${texte}`);
+    const r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: texte, projetId: lire("projet"), propre: true });
+    if (r.status >= 300) throw new Error(`dictée : ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
+    ecrire("id", r.json.id);
     await ecran();
     break;
   }

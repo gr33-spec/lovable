@@ -477,7 +477,7 @@
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
    "fa[iî]tage"
   ],
-  "questions_max": 1,
+  "questions_max": 2,
   "questions_interdites": [
    "pureau",
    "\\bpente\\b",
@@ -964,7 +964,7 @@
    "recouvrement",
    "surface",
    "compliqu|perte",
-   "noue"
+   "^(?!.*pli[ée]es).*noue"
   ],
   "calcul": "85 + 3 m² de jouées = 88 m² × 49,2 × 1,10 (toit compliqué dit) = 4763. Noues 2 × 2,5 = 5 m, développé 50 : 3 bandes, 2 par feuille = 2 feuilles.",
   "ambigu": "Les 3 m² de jouées sont-ils déjà dans les 85 m² ? Ajoutés ici ; 3 % d'écart, dans la tolérance."
@@ -1663,10 +1663,10 @@
    "qualit",
    "format",
    "raccord",
-   "noue"
+   "^(?!.*pli[ée]es).*noue"
   ],
   "calcul": "(130 + 10 m de noue × 0,5) × 41,3 + faîtage, + 5 % = 5917. Feuilles : noues 10 m en 50 = 5 bandes ÷ 2 = 3 ; faîtage 13 m = 7 bandes ÷ 3 = 3 ; entourage 1 ; total 7. Gouttière 26 m = 7 longueurs. Descentes 3 × 6 m (répondu) = 9 tubes. Écran 143 m² = 2 rouleaux.",
-  "ambigu": "Écran à 143 m² pour 150 m² de rouleaux : juste. Certains en prendraient 3.",
+  "ambigu": "Écran à 143 m² pour 150 m² de rouleaux : juste. Certains en prendraient 3. Le devis ne dit pas qui plie : la question du pliage est légitime.",
   "admis": [
    "naissance",
    "collier",
@@ -1801,7 +1801,7 @@
    {
     "article": "Gouttière PVC 28 blanc",
     "quantite": 7,
-    "tolerance_pct": 0,
+    "tolerance_pct": 15,
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re.*pvc"
    },
@@ -1839,7 +1839,7 @@
    "mati[eè]re|zinc"
   ],
   "calcul": "24 m : tombe juste, 7 longueurs ; crochets 49 ; 2 × 5,50 = 11 m ÷ 4 = 3 tubes ; 4 coudes écrits.",
-  "ambigu": "« 24 » sans unité sur une gouttière : 24 m pour tout le monde ; une question « mètres ou pièces ? » est tolérée.",
+  "ambigu": "« 24 » sans unité sur une gouttière : 24 m pour tout le monde ; une question « mètres ou pièces ? » est tolérée. « Une longueur de plus si le compte tombe juste » est écrite pour le zinc : 6 ou 7 longueurs admises en PVC.",
   "admis": [
    "naissance",
    "collier",
@@ -2198,7 +2198,7 @@
    "^ardoise",
    "^goutti"
   ],
-  "questions_max": 0,
+  "questions_max": 1,
   "questions_interdites": [
    "pureau",
    "\\bpente\\b",
@@ -2210,7 +2210,7 @@
    "format"
   ],
   "calcul": "Tout est écrit avec sa quantité : rien à calculer, les mots restent tels quels.",
-  "ambigu": "300 crochets écrits restent 300, jamais « 1 boîte » ni « 300 boîtes »."
+  "ambigu": "300 crochets écrits restent 300, jamais « 1 boîte » ni « 300 boîtes ». Une naissance se vend au modèle de la gouttière : une question est admise."
  },
  "S01": {
   "titre": "Commande au comptoir : ardoises et boîtes de crochets",

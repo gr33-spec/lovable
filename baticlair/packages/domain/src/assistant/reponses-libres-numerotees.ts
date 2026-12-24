@@ -189,6 +189,8 @@ export function deuxCotesDits(texte: string, o: { dicte?: boolean } = {}): { a: 
     new RegExp(`(?:une\\s+|la\\s+)?longueur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?[\\s,]*(?:et\\s+)?(?:une\\s+|la\\s+)?largeur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
     new RegExp(`(?:une\\s+|la\\s+)?largeur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?[\\s,]*(?:et\\s+)?(?:une\\s+|la\\s+)?longueur\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
     new RegExp(`(?:de\\s+)?${N}(?:${U})?\\s+de\\s+long(?:ueur)?[\\s,]*(?:et|sur|par|x|×)?\\s*${N}(?:${U})?\\s+de\\s+larg(?:e|eur)`, "iu"),
+    // « rampant 3 m, largeur 4 m » (remise au propre, passe du 24 décembre 2026 : la terrasse zinc partait en « 4 ml »).
+    new RegExp(`(?:rampants?|long(?:ueur)?|large(?:ur)?)\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})[\\s,]*(?:et\\s+)?(?:rampants?|long(?:ueur)?|large(?:ur)?)\\s+(?:de\\s+)?(?:environ\\s+)?${N}(?:${U})?`, "iu"),
     // « 3 m de rampant par 5 m de largeur » (Greg, 23 décembre 2026) : chaque côté nommé.
     new RegExp(`${N}(?:${U})?\\s+de\\s+(?:rampants?|long(?:ueur)?|large(?:ur)?)[\\s,]*(?:et|sur|par|x|×)\\s*${N}(?:${U})?\\s+de\\s+(?:rampants?|long(?:ueur)?|large(?:ur)?)`, "iu"),
     new RegExp(`(?<![\\d,.])${N}(${U})?\\s*(par|sur|x|×|\\*)\\s*${N}(${U})?(?![\\d.,])`, "iu"),

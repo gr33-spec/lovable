@@ -704,6 +704,12 @@ const EPAISSEUR_ZINC_PARAM: ParamDef = {
   kind: "artisan_preference",
   question: "Épaisseur du zinc ?",
   textLabels: ["epaisseur", "ep"],
+  // « zinc naturel 0,65 » : dite comme au comptoir, sans le mot (passe du 24 décembre 2026, T04, P08 : redemandée).
+  textValues: [
+    { value: "0.65", keywords: ["0,65 mm", "0.65 mm", "0,65", "0.65", "65/100"] },
+    { value: "0.7", keywords: ["0,70 mm", "0.70 mm", "0,7 mm", "0.7 mm", "0,70", "0.70", "70/100"] },
+    { value: "0.8", keywords: ["0,80 mm", "0.80 mm", "0,8 mm", "0.8 mm", "0,80", "0.80", "80/100"] },
+  ],
   default: { value: defautRegional("epaisseur_zinc").value, source: F, verification: FOUNDER_DOC, version: 1, note: defautRegional("epaisseur_zinc").note },
   choices: [
     { label: "0,65 mm", value: "0.65" },
@@ -1938,7 +1944,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.13-113",
+  version: "roofing-2026.12.24-114",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],

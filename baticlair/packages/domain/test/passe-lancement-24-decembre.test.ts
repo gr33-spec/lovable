@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { articlesDeLaListe } from "./support/passe-lancement.js";
+
+/** Passe « parfait avant lancement » (Greg, 24 décembre 2026) : les défauts trouvés par les 48 cas du testeur couvreur. */
+describe("la dictée remise au propre, cas du testeur couvreur", () => {
+  it("« Je façonne » seul sur sa ligne vaut pour tout : ni ligne, ni question « c'est quoi ? », ni pliage redemandé", () => {
+    for (const dit of ["Je façonne", "Je façonne tout", "Je plie tout"]) {
+      const e = articlesDeLaListe(`Rive zinc, 12 m\nFaîtage zinc, 10 m\n${dit}\nChantier à Trégastel`);
+      expect(e.liste.join(" | "), dit).toMatch(/Feuilles zinc/);
+      expect(e.liste.join(" | "), dit).not.toMatch(/façonne|plie/i);
+      expect(e.questions.join(" | "), dit).not.toMatch(/c'est quoi|plies|façonn/i);
+    }
+  });
+
+  it("l'épaisseur dite comme au comptoir (« zinc naturel 0,65 ») n'est jamais redemandée", () => {
+    const e = articlesDeLaListe("Couverture zinc joint debout naturel 0,65 en bobine de 650, un seul pan, longueur 8 m, rampant 4 m, surface 32 m²\nJe façonne tout\nChantier à Plougrescant");
+    expect(e.questions.join(" | ")).not.toMatch(/paisseur/);
+    expect(e.liste.join(" | ")).toMatch(/Bobine zinc naturel 0,65 mm, largeur 650 mm/);
+  });
+
+  it("« un jambon chacune » pour deux descentes : deux jambons", () => {
+    const e = articlesDeLaListe("Gouttière havraise zinc dév. 25, 18 m\n2 descentes zinc diamètre 80, 5 m chacune, avec un jambon chacune\nChantier à Perros-Guirec");
+    expect(e.liste.find((l) => /jambon|cuvette/i.test(l))).toMatch(/· 2 pièces/);
+  });
+
+  it("des boîtes dites sont finales : aucun crochet calculé en plus", () => {
+    const e = articlesDeLaListe("Couverture ardoise 32×22, surface 60 m²\n3 boîtes de crochets à agrafe\n1 boîte de crochets à pointe\nChantier à Bégard");
+    const crochets = e.liste.filter((l) => /crochet/i.test(l));
+    expect(crochets).toHaveLength(2);
+    expect(crochets.join(" | ")).toMatch(/agrafe · 3 boîtes.*pointe · 1 boîte/);
+  });
+
+  it("ce qui est déjà en place n'est jamais commandé", () => {
+    const e = articlesDeLaListe("Abergement de cheminée zinc 80×60 que je façonne\nToit ardoise déjà en place\nChantier à Lannion");
+    expect(e.liste.join(" | ")).not.toMatch(/ardoise|crochet/i);
+  });
+
+  it("la faîtière et les rives d'un toit en bac acier sont celles du bac", () => {
+    const e = articlesDeLaListe("Couverture bac acier gris anthracite avec feutre anti-condensation, deux pans, longueur 20 m, rampant 6 m\nFaîtière, 20 m\nRives, de chaque côté\nChantier à Rostrenen");
+    expect(e.liste.join(" | ")).not.toMatch(/terre cuite|60 pièces/);
+    expect(e.liste.filter((l) => /^(?:Fa[iî]ti|Rive)/.test(l)).join(" | ")).toMatch(/10.*12/);
+  });
+
+  it("les deux pans du toit d'ardoise ne coupent pas la petite terrasse en deux", () => {
+    const e = articlesDeLaListe("Toiture ardoise 30×20, deux pans, 120 m²\nPetite terrasse zinc joint debout 0,65, rampant 3 m, largeur 4 m, bobine de 650, je façonne\nChantier à Pleubian");
+    expect(e.liste.find((l) => /Bobine/.test(l))).toMatch(/· 23 m/);
+  });
+
+  it("« autant de l'autre côté » sans nommer la pièce, des mètres dits en lettres", () => {
+    const e = articlesDeLaListe("à Pontrieux goutière pvc de 25 gris seize mètres et autant de l'autre côté");
+    expect(e.liste.find((l) => /Goutti/.test(l))).toMatch(/· (?:8|9) longueurs de 4 m/);
+  });
+});

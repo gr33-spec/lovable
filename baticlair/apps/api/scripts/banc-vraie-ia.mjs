@@ -72,7 +72,7 @@ for (const fichier of fichiers) {
   // L'en-tête du vrai devis (« Chantier : 51100 Reims ») : le banc l'envoie comme le PDF le donne (Greg, 12 décembre 2026).
   if (s.pdf) cli("nouveau-pdf", s.id, resolve(dirname(fichier), s.pdf));
   else if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart), ...(s.entete ? [s.entete] : []));
-  else if (s.lignes && s.genre !== "main") cli("nouveau-lignes", s.id, JSON.stringify({ lignes: s.lignes, entete: s.entete }));
+  else if (s.lignes && s.genre !== "main") cli("nouveau-lignes", s.id, JSON.stringify({ lignes: s.lignes, entete: s.entete, lecture: s.lecture }));
   else if (s.genre === "main") cli("nouveau-lignes", s.id, JSON.stringify({ lignes: s.lignes, ajouts: s.ajouts }));
   else cli("nouveau", s.id);
   // En CI (BANC_DUMP=1) : la lecture d'origine, avant toute correction (une correction la réécrit).
@@ -88,7 +88,7 @@ for (const fichier of fichiers) {
   // `pendant` (Greg, 13 décembre 2026) : la phrase suivante part PENDANT les questions, avant d'y répondre (un changement
   // d'avis en cours de route) ; les autres partent une fois la liste faite.
   (s.phrases ?? []).forEach((p, i) => {
-    cli("dire", s.id, p.texte);
+    cli(i === 0 && s.propre ? "dire-propre" : "dire", s.id, i === 0 && s.propre ? s.propre : p.texte);
     if (s.phrases[i + 1]?.pendant) attendre();
     else regler();
   });

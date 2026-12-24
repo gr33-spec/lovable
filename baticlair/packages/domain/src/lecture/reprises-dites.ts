@@ -63,6 +63,18 @@ function lesDeuxCotes(t: string): string {
     .join("");
 }
 
+/** « 16 mètres et autant de l'autre côté », « 7 m à droite, pareil à gauche » (sans nommer la pièce) : la même, deux fois. */
+function autantSansNom(t: string): string {
+  const re = /[\s,]*(?:\bet\s+)?\b(?:(?:tout\s+)?autant|la\s+m[eê]me\s+(?:chose|longueur)|pareil|idem)\s+(?:de\s+l'?autre(?:\s+c[oô]t[ée])?|sur\s+l'?autre\s+(?:pan|c[oô]t[ée])|[àa]\s+(?:gauche|droite)|en\s+face|derri[eè]re|devant)(?!\p{L})/iu;
+  const m = re.exec(t);
+  if (!m) return t;
+  const avant = t.slice(0, m.index);
+  const l = [...avant.matchAll(LONGUEUR)].pop();
+  if (!l) return t;
+  const debut = avant.slice(0, l.index);
+  return `${debut}${fr(nb(l[1]!) * 2)} m${avant.slice(l.index! + l[0].length).replace(/\s+[àa]\s+(?:gauche|droite)\s*$/iu, "")},${t.slice(m.index + m[0].length)}`.replace(/,\s*$/, "");
+}
+
 /** « autant de faîtage » : la dernière longueur dite avant. */
 function lesAutant(t: string): string {
   const re = /\b(?:(?:j'?ai|il\s+y\s+a|y\s+a|il\s+me\s+faut|il\s+faut|mets?)\s+)?(?:(?:tout\s+)?autant|la\s+m[eê]me\s+(?:chose|longueur|quantit[ée])|pareil|idem)\s+(?:de\s+|d'|en\s+|pour\s+(?:les?\s+|la\s+|l')?)/giu;
@@ -80,7 +92,7 @@ function lesAutant(t: string): string {
 }
 
 export function reprisesDites(texte: string): string {
-  return lesDeuxCotes(lesAutant(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte))));
+  return lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte)))));
 }
 
 /**
