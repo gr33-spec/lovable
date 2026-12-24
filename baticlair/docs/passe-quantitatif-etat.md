@@ -172,3 +172,14 @@ Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté 
 ## Décisions qui attendent Greg (passe 2)
 
 - (à compléter)
+
+# EN ATTENTE, APRÈS LA PASSE 2 (même session) : « RETROUVER SON QUANTITATIF EN 2 SECONDES » (Greg, 24 décembre 2026, retour iPhone)
+
+Règles : branche de test, aucune dépense (donc aucun appel IA), sans agents, au plus court, pas de migration destructive, verrou, tests concernés puis suite complète, GitHub vert.
+1. Rien ne se perd : conversation, fiche et liste enregistrées en continu ; sorti par erreur, tout se retrouve à l'identique (repose sur le lot A1 de la passe 2).
+2. Retour : depuis la conversation, le bouton retour va à la liste des quantitatifs ; depuis l'écran d'après, le retour du téléphone ramène dans la conversation. À tester iPhone Safari et appli installée.
+3. Carte « Reprendre : <nom> · il y a 10 min » en haut de Demandes et sur l'Accueil : rouvre la conversation du dernier quantitatif en cours.
+4. Chaque quantitatif de la liste : nom parlant créé tout seul (« Réfection ardoise 32×22 · 2 pans »), modifiable d'un geste ; commune ou client si connus ; date lisible (« Aujourd'hui 13:22 », « Hier », « 18 déc. ») ; état (En cours / Envoyé aux négoces / Réponses reçues) ; nombre de lignes.
+5. En haut de la liste, rien d'autre : recherche (nom, commune, client, matériau) ; étiquettes Tous / En cours / Envoyés ; tri Récents (défaut, dernier modifié en haut) ou A à Z.
+6. L'existant reste derrière : seuls la liste, le retour et la carte changent.
+Tests : iPhone Safari, appli installée, Android, ordinateur. Mise en ligne sur le test, compte rendu court, capture de la liste avant / après (prendre la capture « avant » AVANT de toucher à l'écran Demandes).
