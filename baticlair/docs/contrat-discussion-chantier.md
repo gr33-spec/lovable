@@ -120,3 +120,87 @@ quantité de cette même ligne (« mets 15 sacs de colle »), c'est elle qui vau
 ## 6. Tests
 
 `apps/api/test/discussion-chantier.test.ts` (API), `packages/domain/test/fiche-structuree.test.ts` (rangement, origines).
+
+## 7. Une photo ou un devis ajouté à la même discussion (lot A2) : `POST /v1/quantitatifs/:id/pieces`
+
+Multipart, champ `file` (PDF, JPEG, PNG ou WebP ; 15 Mo au plus) ; `?ecran=1` accepté. Jamais un second quantitatif :
+la pièce est lue (mêmes lecteurs, mêmes quotas et budget qu'une lecture normale ; un devis PDF est anonymisé avant
+d'être gardé et lu), puis FUSIONNÉE par le code dans la même fiche ; la liste est recalculée en entier par le moteur.
+La lecture se fait dans la requête (pas d'état « en cours » à suivre).
+
+Réponse 200 : le quantitatif (comme `GET`), plus :
+
+```json
+{
+  "message": "Devis lu : j'ai ajouté Fenêtre de toit 78x98. Le devis dit 33×23, tu m'avais dit 32×22. Je garde lequel ?",
+  "boutons": ["Je garde 33×23 (devis)", "Je garde 32×22 (ce que tu m'as dit)"],
+  "annulable": true,
+  "piece": { "nom": "devis.pdf", "type": "application/pdf", "nature": "devis" },
+  "ajoutees": [{ "libelle": "Fenêtre de toit 78x98", "quantite": "2", "unite": "u" }],
+  "conflits": [{ "libelle": "Format", "element": "Couverture ardoise 32x22", "ancienne": "32×22", "nouvelle": "33×23",
+                 "question": "Le devis dit 33×23, tu m'avais dit 32×22. Je garde lequel ?",
+                 "boutons": ["Je garde 33×23 (devis)", "Je garde 32×22 (ce que tu m'as dit)"] }],
+  "proposees": []
+}
+```
+
+- `piece.nature` : `devis` (PDF), `liste` (photo d'un devis ou d'une liste, lue comme un document), `chantier` (photo de
+  chantier), `autre` (rien d'utile).
+- Fusion, par le code : un élément déjà dans la fiche (même ouvrage) n'est jamais ajouté deux fois ; même valeur = rien ;
+  une donnée qui manquait (une mesure, un format) est complétée ; le reste est ajouté (`ajoutees`, origine `devis`).
+- CONFLIT (même donnée, autre valeur : format, mesure, matière, donnée du chantier) : rien n'est écrasé. Chaque conflit
+  devient UNE question à deux boutons, posées une à la fois. La question en attente est dans tout DTO du quantitatif :
+  `conflit: { "question": "…", "boutons": ["…", "…"], "restants": 1 }` (absent quand il n'y en a pas). On y répond :
+  - au doigt : `POST /v1/quantitatifs/:id/reponses` avec `{ "reponses": [{ "question": "conflit", "valeur": "<le libellé du bouton>" }] }` ;
+  - par une phrase : `POST /v1/quantitatifs/:id/dire` (« garde le devis », « 32×22 », le libellé d'un bouton).
+  La réponse rend `message` (« C'est noté : je garde 33×23. » puis la question suivante s'il en reste) et `boutons`.
+  Une autre phrase dite entre-temps ne perd pas la question : elle est reposée à la fin de la réponse.
+- Une PHOTO DE CHANTIER ne mesure rien : ce qui s'y voit et n'est pas déjà dans la fiche est PROPOSÉ (`proposees`, des
+  noms, jamais une quantité ni une dimension), rien n'est ajouté ; `boutons` : « Oui, ajoute-les » / « Non, rien »
+  (même mécanique que `conflit`, même clé `conflit` pour répondre). Ajoutés sur le « oui » : origine `photo`, sans mesure.
+- Discussion : un message de l'artisan (`canal` `devis` ou `photo`, `piece { nom, type }`), puis la réponse de Mobiiz,
+  écrite par le code d'après la fusion (jamais un chiffre libre de l'IA).
+- Refus : 404 (quantitatif d'une autre entreprise), 400 `validation_failed` (pas de fichier), 422 `unreadable_document`,
+  `analysis_failed` (lecture en échec : rien n'est changé), `abonnement_requis` / `analysis_quota_reached` (quota),
+  409 `conflict` `{ etat: "en_cours" }` (le premier devis est encore en lecture).
+
+UN CHANTIER = UN QUANTITATIF : `POST /v1/quantitatifs` (PDF, `documentId` ou `dictee`) avec le `projetId` d'un chantier
+qui a déjà son quantitatif et sa discussion, et `POST /v1/projects/:id/liste`, ne créent plus un second quantitatif :
+ils passent par la même fusion et rendent le MÊME quantitatif (même `id`), avec les champs ci-dessus (une dictée passe
+par `/dire`). `POST /v1/quantitatifs` avec des `lignes` (partenaires) n'est pas changé.
+
+## 8. Les versions après l'envoi (lot A2)
+
+Tout DTO du quantitatif porte :
+
+```json
+"version": {
+  "numero": 2,
+  "envoyeeLe": "2026-12-24T10:00:00.000Z",
+  "modifieeDepuisEnvoi": true,
+  "negoces": ["<supplierId>"],
+  "changements": [
+    { "type": "ajoutee", "libelle": "Fenêtre de toit 78x98", "apres": { "quantite": "2", "unite": "u" } },
+    { "type": "retiree", "libelle": "Faîtières", "avant": { "quantite": "20", "unite": "u" } },
+    { "type": "quantite", "libelle": "Crochets inox", "avant": { "quantite": "3", "unite": "boîtes" }, "apres": { "quantite": "4", "unite": "boîtes" } }
+  ]
+}
+```
+
+- Avant tout envoi : `{ "numero": 1, "modifieeDepuisEnvoi": false, "negoces": [], "changements": [] }`.
+- Le premier envoi aux négoces est la version 1 (`envoyeeLe`). Tout changement de la liste après un envoi (discussion,
+  main, pièce jointe) ouvre la version suivante : `numero` = dernière version envoyée + 1, `modifieeDepuisEnvoi: true`,
+  `changements` = l'écart calculé par le code entre la liste envoyée et la liste du moment (avant → après). Revenir à
+  la liste envoyée referme la version (plus d'écart).
+- La discussion, `/dire`, `/pieces`, `PATCH /fiche` et `/corrections` restent permis après l'envoi (la liste validée
+  repasse en brouillon, à revalider avant l'envoi de la mise à jour). La demande déjà envoyée n'est jamais touchée.
+- ENVOYER LA MISE À JOUR : la route habituelle, `POST /v1/projects/:id/price-requests` (`supplierIds` = `version.negoces`
+  pour les mêmes négoces), puis l'envoi habituel. Le serveur voit l'écart et marque la NOUVELLE demande : champs
+  `version` (numéro) et `miseAJour: { version, changements: ["Ajouté : …", "Retiré : …", "Quantité : … 3 → 4 boîtes"] }`
+  sur la demande (`PriceRequestView`) ; l'objet du mail commence par « Mise à jour (version 2) », le mail et le PDF disent
+  que c'est une mise à jour et listent les changements en tête. Toutes les règles d'envoi valent (5 négoces, un circuit,
+  contrôle final, mail qui doit partir). Sans écart avec la liste envoyée (un négoce ajouté, « envoyer le reste »), la
+  demande garde la version en cours et n'est pas marquée.
+
+Tests : `apps/api/test/pieces-meme-fiche.test.ts`, `apps/api/test/versions-apres-envoi.test.ts`,
+`packages/domain/test/fusion-de-piece.test.ts`, `packages/domain/test/versions-de-liste.test.ts`.
