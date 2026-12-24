@@ -383,7 +383,7 @@ export function VedetteChantier({ realisation: r, nom }: { realisation: Realisat
   const libelle = `${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`;
   return (
     <figure className="pe-vedette" data-chantier={r.id}>
-      <button type="button" ref={carte} className="pe-vedette-photo" onClick={() => ouvrir(carte.current)} aria-label={libelle}>
+      <button type="button" ref={carte} className="pe-vedette-photo" tabIndex={-1} onClick={() => ouvrir(carte.current)} aria-label={libelle}>
         <Photo photo={premiere} alt="" sizes="(min-width: 900px) 64vw, 100vw" />
         {r.exemple ? <span className="pe-chantier-exemple">Exemple</span> : null}
       </button>

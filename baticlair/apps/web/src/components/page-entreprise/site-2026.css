@@ -852,7 +852,8 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .pe26 .pe-form :is(input, textarea):focus {
-  outline: none;
+  outline: 2px solid var(--encre);
+  outline-offset: 0;
   border-color: var(--encre);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--pe-teinte) 26%, transparent);
 }
@@ -1412,9 +1413,6 @@
   --t-lh: 1;
   --h1: clamp(42px, 10cqi, 128px);
 }
-.pe26[data-modele="perspective"] .s-h1-b {
-  font-style: italic;
-}
 .pe26[data-modele="perspective"].pe-avec-photo .s-hero-photo {
   margin: 20px var(--gouttiere) 0;
   border-radius: var(--r);
@@ -1538,4 +1536,41 @@
     max-width: 44rem;
     font-size: 18.5px;
   }
+}
+
+/* ================================================================================================
+ * APRÈS LA RELECTURE (24 décembre 2026) : les règles du design d'origine qui passaient encore devant.
+ * ================================================================================================ */
+/* La barre du haut, une fois l'accueil passé : le fond du modèle (jamais du blanc sous un texte clair, en Impact). */
+.pe.pe.pe26[data-defile] .pe-entete {
+  background: color-mix(in srgb, var(--fond) 84%, transparent);
+  border-bottom-color: var(--trait);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pe.pe.pe26[data-defile] .pe-entete,
+  .pe26 .pe-entete {
+    background: var(--fond);
+  }
+}
+/* Les titres gardent la police et le poids du modèle. */
+.pe.pe26[data-modele] main :is(h1, h2) {
+  font-family: var(--f-titre);
+  font-weight: var(--t-poids);
+}
+/* Le formulaire : une erreur se lit sur fond clair comme sur fond sombre ; la coche du merci sur son rond. */
+.pe26 .pe-form .pe-erreur,
+.pe26 .pe-erreur {
+  color: #b42318;
+}
+.pe26[data-modele="impact"] .pe-erreur {
+  color: #ffb4a8;
+}
+.pe26 .pe-merci-coche {
+  background: var(--jaune);
+  color: var(--sur-jaune);
+}
+.pe26 .pe-ep-carte {
+  border: 1px solid var(--trait);
+  background: var(--surface);
+  color: var(--encre);
 }

@@ -40,9 +40,14 @@ const POLICES: Record<string, string> = {
 
 export function Site2026({ contenu: c, apercu = false, annee = new Date().getFullYear() }: VuePageProps) {
   const { id: modele } = modeleDe(c.modele);
-  const { visibles, menu, accueil, titreHaut, titreBas, activite, style, garanties, premierePhrase, suitePresentation, zone, lien } = preparerSite(c, apercu, annee);
-  const presentation = [premierePhrase, suitePresentation].filter(Boolean).join(" ").trim();
-  const paragraphes = presentation ? presentation.split(/\n{2,}/) : [];
+  const { visibles, menu: menuComplet, accueil, titreHaut, titreBas, activite, style, garanties, premierePhrase, suitePresentation, zone, lien } = preparerSite(c, apercu, annee);
+  // La présentation telle qu'écrite (ses sauts de paragraphe compris) ; à défaut, ce que le socle en a tiré.
+  const presentation = (c.presentation?.trim() || [premierePhrase, suitePresentation].filter(Boolean).join(" ")).trim();
+  const paragraphes = presentation ? presentation.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean) : [];
+  // En design 2026, vérification, labels et ancienneté sont dans le bloc « confiance » : « À propos » n'existe que s'il a
+  // un texte ou une photo (jamais un titre seul, ni son entrée de menu).
+  const aPropos = visibles.includes("a-propos") && (paragraphes.length > 0 || !!c.photoEquipe);
+  const menu = aPropos ? menuComplet : menuComplet.filter((m) => m.id !== "a-propos");
   const metiers = c.metiers.map((m) => LIBELLES[m]).filter((x): x is string => !!x);
   const communes = communesDesChantiers(c.realisations);
   const experience = c.creeeEn && annee - c.creeeEn >= 1 ? annee - c.creeeEn : null;
@@ -116,10 +121,10 @@ export function Site2026({ contenu: c, apercu = false, annee = new Date().getFul
                 <p className="s-sous-titre">{metiers.length > 1 ? metiers.join(", ") : `Ce que ${c.nom} réalise pour vous.`}</p>
               </div>
               <ul className="s-prestas" data-nombre={c.prestations.length}>
-                {c.prestations.map((x) => {
+                {c.prestations.map((x, i) => {
                   const Icone = iconeDePrestation(x.titre, c.metierPrincipal);
                   return (
-                    <li key={x.titre}>
+                    <li key={`${i}-${x.titre}`}>
                       <span className="s-presta-icone" aria-hidden="true">
                         <Icone size={26} strokeWidth={1.7} />
                       </span>
@@ -173,8 +178,8 @@ export function Site2026({ contenu: c, apercu = false, annee = new Date().getFul
                       <ShieldCheck size={22} strokeWidth={1.8} aria-hidden="true" /> Assurances et labels
                     </h3>
                     <ul className="s-labels">
-                      {c.certifications.map((x) => (
-                        <li key={x}>
+                      {c.certifications.map((x, i) => (
+                        <li key={`${i}-${x}`}>
                           <ShieldCheck size={19} strokeWidth={1.9} aria-hidden="true" /> {x}
                         </li>
                       ))}
@@ -205,7 +210,7 @@ export function Site2026({ contenu: c, apercu = false, annee = new Date().getFul
           </section>
         ) : null}
 
-        {visibles.includes("a-propos") ? (
+        {aPropos ? (
           <section id="a-propos" className="s-section s-apropos" aria-labelledby="pe-t-apropos">
             <div className={`s-cadre s-apropos-grille${c.photoEquipe ? " s-apropos-photo" : ""}`}>
               {c.photoEquipe ? (
