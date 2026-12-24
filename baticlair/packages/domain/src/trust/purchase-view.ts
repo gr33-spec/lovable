@@ -425,11 +425,6 @@ export function supplierTest(designation: string, unit: string | null, trade?: s
 }
 
 /**
- * Ce qui garde une ligne orange, propre à ce chantier (§49) : un article cité par la pose sans être chiffré (les colliers
- * de « fixation »), un consommable sorti sur le « oui » de l'artisan, une valeur par défaut du tiroir pas encore
- * confirmée (§49.2.5 : « la ligne qui en dépend reste orange tant qu'un défaut non confirmé la porte »).
- */
-/**
  * Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau ; situation exposée, lue à la
  * commune). RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la pente aussi (valeur de la région, ⓘ), jamais « à confirmer ».
  */
@@ -503,6 +498,11 @@ function defautsDeLaLigne(group: readonly OwnedNeed[]): { texte: string; cle: st
   return { texte: `${said.charAt(0).toLocaleUpperCase("fr-FR")}${said.slice(1)}, par défaut`, cle: defaults[0]!.key };
 }
 
+/**
+ * Ce qui garde une ligne orange, propre à ce chantier (§49) : un article cité par la pose sans être chiffré (les colliers
+ * de « fixation »), un consommable sorti sur le « oui » de l'artisan, une valeur par défaut du tiroir pas encore
+ * confirmée (§49.2.5 : « la ligne qui en dépend reste orange tant qu'un défaut non confirmé la porte »).
+ */
 function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
   const out: RuleToConfirm[] = [];
   const cited = group.find((n) => n.citedAs)?.citedAs;
@@ -986,8 +986,6 @@ export const COUNTER = "comptoir:";
 /** §49.9 : une donnée du comptoir sans choix à proposer (« modèle et teinte de tuile ») : la ligne est « à préciser ». */
 export const A_PRECISER = "a-preciser:";
 
-const plain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
 /**
  * § 41.4 : l'artisan réécrit d'un tap le libellé ou la quantité d'une ligne du quantitatif. Ses mots
  * remplacent ceux de BatiClair (réponses « libelle:<ligne> » et « quantite:<ligne> ») ; le calcul
@@ -1059,7 +1057,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
   const precised = (item: PurchaseItem): PurchaseItem => {
     if (item.kind !== "direct" || !answered.has(item.lineIds[0]!)) return item;
     const value = answered.get(item.lineIds[0]!);
-    if (!value || plain(item.precision ?? "").includes(plain(value))) return item;
+    if (!value || norm(item.precision ?? "").includes(norm(value))) return item;
     return { ...item, precision: [value, item.precision].filter(Boolean).join(" · ") };
   };
   // §45.9 : la croix de l'aperçu retire l'article de la liste (« retire:<clé> »).
@@ -1294,12 +1292,6 @@ export function ruleValidatedBy(companies: { screen: number; order: number }): b
   return companies.screen >= 3 || companies.order >= 2 || (companies.order >= 1 && companies.screen >= 1);
 }
 
-/**
- * §47.1, §47.3, §47.4 : une ligne calculée avec une règle « à vérifier » (ou que les sources contredisent) sort ORANGE,
- * avec son chiffre et « Quantité à confirmer : [règle] ». « C'est bon » (réponse « ratio:<article> ») la passe au vert ;
- * corriger la quantité aussi (le chiffre de l'artisan remplace le calcul). Une règle confirmée par trois artisans
- * différents est VALIDÉE (`validated`) : elle sort verte partout. L'envoi attend que tout soit vert ou gris.
- */
 /** Une valeur par défaut confirmée une fois pour toutes (« confirme:param:pente=45 ») : les réponses la gardent. */
 export const CONFIRME = "confirme:";
 /** Les clés « confirme: » d'une ligne qu'on confirme : chacune de ses valeurs par défaut. */
@@ -1318,6 +1310,12 @@ export function avecLesAlertes(purchase: PurchaseView, answers: Record<string, u
   return { ...purchase, toBuy: purchase.toBuy.map((b) => alerteDeLaLigne(b, answers)) };
 }
 
+/**
+ * §47.1, §47.3, §47.4 : une ligne calculée avec une règle « à vérifier » (ou que les sources contredisent) sort ORANGE,
+ * avec son chiffre et « Quantité à confirmer : [règle] ». « C'est bon » (réponse « ratio:<article> ») la passe au vert ;
+ * corriger la quantité aussi (le chiffre de l'artisan remplace le calcul). Une règle confirmée par trois artisans
+ * différents est VALIDÉE (`validated`) : elle sort verte partout. L'envoi attend que tout soit vert ou gris.
+ */
 export function applyRuleConfirmations(
   purchase: PurchaseView,
   answers: Record<string, string | { value: string; unit: string } | null>,

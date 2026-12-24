@@ -1675,4 +1675,5 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (à confirmer par Greg) : « rives de chaque côté » sur un toit à DEUX pans, avant 2 rampants → 4 (deux pignons, deux rampants chacun).
 - RÈGLE CHANGÉE : « remplacement d'ardoises cassées, 40 u » écrit au devis : avant, 40 ardoises seules → avec 40 crochets, comme à la voix (sauf si le devis parle de crochets ou de clous).
 - Une analyse refusée faute d'e-mail confirmé le dit (« Confirme d'abord ton adresse e-mail »), avant : « limite atteinte ».
+- État de la passe, à relire après chaque résumé automatique : `baticlair/docs/passe-quantitatif-etat.md`.
 - Prompt `dictee_au_propre` v10. Fiche couverture `roofing-2026.12.24-114`. Tests : domaine `passe-lancement-24-decembre`.

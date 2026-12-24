@@ -5,7 +5,7 @@ import { Decimal } from "../shared/decimal.js";
 import { parseUnit, type UnitCode } from "../quantity/unit.js";
 import { paramsFromContext, type ChantierContext, type SiteFact } from "../referential/context.js";
 import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type EngineOptions, type ParamValue, type Question, type RuleToConfirm, type WorkItemInput } from "../referential/engine.js";
-import { FICHE_PARAMS_CHANTIER, ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
+import { ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
 import type { LineRole, RoleProposal } from "../referential/line-roles.js";
 import { baseOf, INSTANCE_SEP, type ParamDef, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
 import { baseDuMetier, zoneDeLAdresse, zoneDeLaCommune, type ZoneCommune } from "../referential/base/index.js";
@@ -23,6 +23,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
 import { lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
+import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -526,7 +527,10 @@ export function planDeLecture(
       // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : le rampant d'un toit en tuiles ne se demande ni ne se confirme, devis compris
       // (avant : la question du modèle « Longueur du rampant ? » faisait prendre « Jusqu'à 5,5 m », à confirmer) ; sans lui,
       // la pente de la région et le pureau du fabricant, avec une ⓘ, comme pour la dictée (11 décembre 2026).
-      .filter((cle) => !(cle === "longueur_rampant" && /^couverture-tuiles/.test(work?.id ?? "")));
+      .filter((cle) => !(cle === "longueur_rampant" && /^couverture-tuiles/.test(work?.id ?? "")))
+      // L'épaisseur du zinc ne se demande que pour un joint debout : ailleurs 0,65 reste écrite, même si la lecture pose la
+      // question (passe du 24 décembre 2026, P05 : « Feuilles zinc naturel 2 × 1 m, mm » chez le négoce).
+      .filter((cle) => !(cle === "epaisseur_zinc" && !work?.params.find((p) => p.key === cle)?.demandee));
     if (keys.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...keys])];
   }
   const context: ChantierContext = { facts };
@@ -590,7 +594,6 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   // (33 cm, ⓘ) s'applique alors au lieu d'une question en plus.
   const parLeMot = (): LectureQuestion | null => {
     if (ouvrages.size !== 0 || !lignes?.length) return null;
-    const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const mot = new RegExp(`\\b${suite.replace(/-/g, "[\\s-]")}s?\\b`, "i");
     const trouvees = plan.lines.filter((l) => l.status === "planned" && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) && mot.test(sansAccent(lignes.find((x) => l.ref === x.id || l.ref.startsWith(`${x.id}.`))?.ligne.designation ?? "")));
     const seuls = new Set(trouvees.map((l) => (l.status === "planned" ? l.workItemId : "")));
@@ -724,8 +727,10 @@ export interface EcranDeLecture {
   lignes: LigneLecture[];
   /** §49.9 : les lignes sans fourniture, dans l'ordre du devis. */
   sansFourniture: { lineId: string; label: string; measure: string | null }[];
-  /** Étape « Suggestions » : les oublis probables à proposer en cases, tant que l'artisan n'y a pas répondu ; vide : pas d'étape. */
-  /** `quantite` : ce que la case ajouterait, déjà calculé (« 9 longueurs de 2 m », Greg, 11 décembre 2026). */
+  /**
+   * Étape « Suggestions » : les oublis probables à proposer en cases, tant que l'artisan n'y a pas répondu ; vide : pas d'étape.
+   * `quantite` : ce que la case ajouterait, déjà calculé (« 9 longueurs de 2 m », Greg, 11 décembre 2026).
+   */
   suggestions: { key: string; label: string; categorie: string; quantite?: string }[];
 }
 
@@ -780,8 +785,19 @@ const UNITES: readonly { label: string; value: string }[] = [
   { label: "Litres", value: "l" },
 ];
 
-const unitWord = (unit: string | null) => (unit === "u" ? "pièces" : unit === "m2" ? "m²" : unit);
-
+/** La clé de la question d'un mot inconnu (« mot:rives a noe de chaque cote »), propre aux mots, jamais à la ligne. */
+export const MOT_INCONNU_KEY = "mot:";
+export const cleDuMotInconnu = (designation: string) =>
+  `${MOT_INCONNU_KEY}${sansAccent(designation.toLowerCase()).replace(/[^a-z0-9]+/g, " ").trim().slice(0, 80)}`;
+/** Les premiers mots d'une ligne, pour une question de 8 mots au plus (« Rives à Noé de chaque… »). */
+const motsCourts = (t: string) => {
+  const m = t.trim().split(/\s+/);
+  return m.length <= 4 ? m.join(" ") : `${m.slice(0, 4).join(" ")}…`;
+};
+/** La raison dite sur une ligne de fourniture que la lecture n'a pas su traduire en articles. */
+export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
+/** Une ligne que l'artisan a gardée telle qu'il l'a dite (« Garder tel quel », 14 décembre 2026) : le négoce la chiffrera. */
+export const LIGNE_GARDEE = "Gardée telle que tu l'as dite : ton négoce la chiffrera.";
 /**
  * ÉTAPE « SUGGESTIONS » (Greg, 17 novembre 2026, points 13 à 17). Après la lecture et avant les questions de précision :
  * « Coche ce qu'il te faut, on l'ajoute à ta liste. » Les propositions viennent de la fiche du métier (`suggested` sur un
@@ -789,19 +805,6 @@ const unitWord = (unit: string | null) => (unit === "u" ? "pièces" : unit === "
  * Cinq au plus ; aucune : pas d'étape. La réponse : les clés cochées séparées par des virgules, ou « aucune ».
  * RÈGLE CHANGÉE : §49.1 point 5 et point 3. Avant : aucune suggestion, et la naissance d'une gouttière ajoutée d'office.
  */
-/** La raison dite sur une ligne de fourniture que la lecture n'a pas su traduire en articles. */
-/** La clé de la question d'un mot inconnu (« mot:rives a noe de chaque cote »), propre aux mots, jamais à la ligne. */
-export const MOT_INCONNU_KEY = "mot:";
-export const cleDuMotInconnu = (designation: string) =>
-  `${MOT_INCONNU_KEY}${designation.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().slice(0, 80)}`;
-/** Les premiers mots d'une ligne, pour une question de 8 mots au plus (« Rives à Noé de chaque… »). */
-const motsCourts = (t: string) => {
-  const m = t.trim().split(/\s+/);
-  return m.length <= 4 ? m.join(" ") : `${m.slice(0, 4).join(" ")}…`;
-};
-export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
-/** Une ligne que l'artisan a gardée telle qu'il l'a dite (« Garder tel quel », 14 décembre 2026) : le négoce la chiffrera. */
-export const LIGNE_GARDEE = "Gardée telle que tu l'as dite : ton négoce la chiffrera.";
 export const SUGGESTIONS_KEY = "suggestions:choisies";
 /**
  * Faux couvreur D46-r12 (5 décembre 2026 : « mets-moi aussi les contre-liteaux, l'écran, les pointes et les clous », puis
@@ -926,11 +929,6 @@ export function suggestionsChoisies(reponse: unknown): ReadonlySet<string> {
 }
 
 /**
- * Les oublis probables d'un devis, d'après la fiche : dans l'ordre des ouvrages du devis, sans doublon, SANS LIMITE DE
- * NOMBRE (skill regles-metier du fondateur, 18/11/2026 : « toutes les cases décochées au départ, sans limite de nombre »).
- * Avant : cinq au plus (les pattes de fixation du D-2026-020 n'étaient pas proposées).
- */
-/**
  * SUGGESTIONS PAR CATÉGORIE (Greg, 22 novembre 2026) : « Range-les par catégorie (Couverture, Zinguerie, Fixations,
  * Ventilation…) avec un petit titre ; les plus importantes d'abord ; une vingtaine au plus. » La catégorie vient de la
  * famille de l'article (aucun mot de l'IA) ; dans une catégorie, l'ordre de la fiche.
@@ -954,6 +952,11 @@ export function rangerLesSuggestions<T extends { categorie: string }>(liste: rea
   return liste.map((x, i) => ({ x, i })).sort((a, b) => rang(a.x.categorie) - rang(b.x.categorie) || a.i - b.i).map((y) => y.x).slice(0, SUGGESTIONS_AU_PLUS);
 }
 
+/**
+ * Les oublis probables d'un devis, d'après la fiche : dans l'ordre des ouvrages du devis, sans doublon, SANS LIMITE DE
+ * NOMBRE (skill regles-metier du fondateur, 18/11/2026 : « toutes les cases décochées au départ, sans limite de nombre »).
+ * Avant : cinq au plus (les pattes de fixation du D-2026-020 n'étaient pas proposées).
+ */
 export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: string; label: string; categorie: string }[] {
   const out: { key: string; label: string; categorie: string }[] = [];
   for (const input of plan.inputs) {
@@ -990,15 +993,6 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
   }
   return out;
 }
-
-/**
- * LES TROIS ÉCRANS À PARTIR DE LA LECTURE : le calcul (ratios et conversions, §51.3), puis la liste dans l'ordre du devis,
- * chaque fourniture sous le nom que le modèle lui donne, orange quand elle attend une réponse ou une précision du
- * fournisseur ; les questions sont celles du modèle, et seulement elles (§51.2, §51.5).
- */
-const nombreDe = (v: string | undefined) => (v === undefined ? NaN : Number(v.replace(",", ".")));
-const enCm = (mm: number) => `${String(Math.round(mm) / 10).replace(".", ",")} cm`;
-
 
 /**
  * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
@@ -1075,10 +1069,7 @@ export function ecranDeLecture(input: {
   fiche?: FicheMetier;
   /**
    * Le parcours de l'appli (Greg, 30 novembre 2026) : sans adresse, la commune du chantier se demande, et la zone par défaut
-   * se dit « supposée … à vérifier ». Absent : le calcul seul (bancs), sans question de lieu.
-   */
-  /**
-   * Le parcours de l'appli (API) : la commune en dernier pour la livraison, l'exposition quand il le faut, et les choix de
+   * se dit « supposée … à vérifier » ; la commune en dernier pour la livraison, l'exposition quand il le faut, et les choix de
    * l'artisan demandés (`demandee`). Absent : le calcul seul (bancs, tests du calcul), avec la règle de secours.
    */
   demanderLaCommune?: boolean;
@@ -1132,6 +1123,11 @@ function avecLesPointesDesLiteauxSeuls(e: EcranDeLecture, lecture: LectureDevis,
   return { ...e, purchase: { ...e.purchase, toBuy: [...toBuy, item] } };
 }
 
+/**
+ * LES TROIS ÉCRANS À PARTIR DE LA LECTURE : le calcul (ratios et conversions, §51.3), puis la liste dans l'ordre du devis,
+ * chaque fourniture sous le nom que le modèle lui donne, orange quand elle attend une réponse ou une précision du
+ * fournisseur ; les questions sont celles du modèle, et seulement elles (§51.2, §51.5).
+ */
 function ecranDeLectureBrut(input: {
   ref: Referential;
   lecture: LectureDevis;
@@ -1151,10 +1147,7 @@ function ecranDeLectureBrut(input: {
   fiche?: FicheMetier;
   /**
    * Le parcours de l'appli (Greg, 30 novembre 2026) : sans adresse, la commune du chantier se demande, et la zone par défaut
-   * se dit « supposée … à vérifier ». Absent : le calcul seul (bancs), sans question de lieu.
-   */
-  /**
-   * Le parcours de l'appli (API) : la commune en dernier pour la livraison, l'exposition quand il le faut, et les choix de
+   * se dit « supposée … à vérifier » ; la commune en dernier pour la livraison, l'exposition quand il le faut, et les choix de
    * l'artisan demandés (`demandee`). Absent : le calcul seul (bancs, tests du calcul), avec la règle de secours.
    */
   demanderLaCommune?: boolean;
@@ -1519,10 +1512,8 @@ function ecranDeLectureBrut(input: {
     return null;
   };
   const asked: Asked[] = lecture.questions.filter((q) => !interdites.has(q.cle) && !(q.cle === CONSUMABLES_KEY && !fiche)).flatMap((q00) => {
-    const q1 = deLaFiche(rattacherQuestion(ref, plan, q00, lignes));
-    if (!q1) return [];
-    const q0 = q1;
-    const q = q1;
+    const q = deLaFiche(rattacherQuestion(ref, plan, q00, lignes));
+    if (!q) return [];
     // Posée sous un mot du modèle (« largeur de bobine »), c'est la même donnée interdite : écartée aussi.
     if (interdites.has(q.cle)) return [];
     const question = questionDeLecture(ref, plan, q, lignes);
@@ -1687,7 +1678,6 @@ function ecranDeLectureBrut(input: {
   }
   for (const q of fallback) {
     if (deCesOuvragesSeulement(q)) continue;
-    const donnee = scopedParam(q.key)?.name ?? q.key.replace(/^param:/, "");
     // Greg, 21 novembre 2026 : « Chaque case vide que la fiche métier exige devient une question. » L'article que le calcul ne
     // peut pas compter sans son modèle (« ardoises identiques à l'existant », banc du calcul C08) a sa question, posée par le
     // code avec les modèles de la fiche ; avant : seulement si le modèle la posait.
@@ -2218,32 +2208,27 @@ function raisonCourte(subjects: readonly string[]): string {
   return `${[head, ...rest].join(", ")} à préciser`;
 }
 
-/**
- * Le nom du comptoir est celui du modèle ; ce que le calcul y ajoute (« longueur 9 cm » des crochets, tirée de la pente et
- * de la zone) suit, car le comptoir en a besoin : les segments du nom calculé que le nom du modèle ne dit pas, sans « ? ».
- */
-/** Les dimensions écrites « 18x38 », « 32 × 22 », « 27*40 » d'un texte, sous une seule forme (« 18x38 »). */
 /** Les couleurs écrites telles quelles (« teinté noir », « anthracite », « RAL 7016 ») ; une finition (prépatiné, laqué) n'en est pas une. */
 export function teintesEcrites(texte: string): string[] {
   const re = /(?<![\p{L}])(?:teint[ée]e?s?\s+)?(?:noire?s?|anthracite|rouges?|brune?s?|grise?s?|blancs?|blanches?|vertes?|verts?|ardois[ée]e?s?|vieillie?s?|cuivr[ée]e?s?|bleue?s?)(?![\p{L}])|\bRAL\s?\d{4}\b/giu;
   return [...new Set([...texte.matchAll(re)].map((m) => m[0].trim()))];
 }
 
+/** Les dimensions écrites « 18x38 », « 32 × 22 », « 27*40 » d'un texte, sous une seule forme (« 18x38 »). */
 export function dimensionsEcrites(texte: string): string[] {
   return [...texte.matchAll(/(?<![\d,.])(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?![\d,.])/gi)].map((m) => `${m[1]!.replace(",", ".")}x${m[2]!.replace(",", ".")}`);
 }
 
+/**
+ * Le nom du comptoir est celui du modèle ; ce que le calcul y ajoute (« longueur 9 cm » des crochets, tirée de la pente et
+ * de la zone) suit, car le comptoir en a besoin : les segments du nom calculé que le nom du modèle ne dit pas, sans « ? ».
+ */
 function nomAvecCalcul(nom: string, calcule: string): string {
   const dit = normalizeText(nom);
   // « (modèle à préciser) » : la parenthèse que le calcul ajoute au nom quand l'artisan a refusé le modèle.
   const parenthese = /\s(\([^()]+\))$/.exec(calcule)?.[1];
   const words = (t: string) => t.replace(/\s\([^()]+\)$/, "").split(/\s+/).filter(Boolean);
-  const same = (w: string) =>
-    w
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[,;:]+$/, "");
+  const same = (w: string) => sansAccent(w.toLowerCase()).replace(/[,;:]+$/, "");
   const mine = words(nom).map(same);
   const theirs = words(calcule);
   // Le début commun (« Crochets d'ardoise inox standard, »), puis ce que le calcul ajoute (« longueur 11 cm », « dév. 25 »).
@@ -2619,7 +2604,7 @@ function finishPurchase(
   // « Crochets antivent d'antivent » : le mot redit juste après lui-même, par « de » ou « d' », tombe ; « fenêtre de toit,
   // à la taille de la fenêtre de toit » reste (le mot n'est pas redit juste derrière).
   // « Gouttière PVC blanc blanche » (P09) : la teinte écrite, puis la teinte calculée, accordée : une seule fois.
-  const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1").replace(/\b(blanc|gris|brun|noir|vert)\s+(blanche|grise|brune|noire|verte)\b/giu, (t, a: string, b: string) => (normalizeText(b).startsWith(normalizeText(a)) ? b : t));
+  const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1").replace(/\b(blanc|gris|brun|noir|vert)(?:\s+\d+(?:[.,]\d+)?\s*m)?\s+(blanche|grise|brune|noire|verte)\b/giu, (t, a: string, b: string) => (normalizeText(b).startsWith(normalizeText(a)) ? b : t));
   const toBuyPropre = finished.toBuy.map((b0) => {
     const b = sansRedite(b0.label) === b0.label ? b0 : { ...b0, label: sansRedite(b0.label) };
     if (!b.precision) return b;
@@ -2725,11 +2710,6 @@ function nombre(v: string | null | undefined): number | null {
 }
 
 /**
- * Une lecture SANS modèle (lignes d'un partenaire §38, ancien quantitatif sans lecture enregistrée) : chaque ligne est la
- * fourniture telle qu'écrite, sans ouvrage ni calcul ; une unité en heures, forfait ou jour n'est jamais une fourniture
- * (§49.9). Aucun mot n'est cherché dans la ligne.
- */
-/**
  * LA LECTURE RECALÉE SUR LES LIGNES ENVOYÉES (Greg, 12 décembre 2026, D015 : « Chantier : 51100 Reims » ne doit jamais
  * devenir une ligne). Le modèle saute une ligne qui n'est pas un article (l'en-tête, la référence du devis) : sa lecture
  * a alors moins de lignes que l'envoi. Avant, elle était jetée en silence et la liste repartait des lignes brutes. Chaque
@@ -2762,7 +2742,7 @@ export function lectureRecaleeSurLesLignes(
   return { ...lecture, lignes };
 }
 
-const motsDe = (t: string) => new Set(t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 3));
+const motsDe = (t: string) => new Set(sansAccent(t).toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 3));
 /** Une ligne lue est bien celle envoyée : la moitié au moins de ses mots (ou de ceux de l'envoi) s'y retrouvent. */
 function memeLigne(lue: string, envoyee: string): boolean {
   const a = motsDe(lue);
@@ -2796,6 +2776,11 @@ function placesParOrdre(lues: readonly LectureLigne[], lines: readonly { designa
   return places;
 }
 
+/**
+ * Une lecture SANS modèle (lignes d'un partenaire §38, ancien quantitatif sans lecture enregistrée) : chaque ligne est la
+ * fourniture telle qu'écrite, sans ouvrage ni calcul ; une unité en heures, forfait ou jour n'est jamais une fourniture
+ * (§49.9). Aucun mot n'est cherché dans la ligne.
+ */
 export function lectureDepuisLignes(lines: readonly { id: string; designation: string; quantity: string | null; unit: string | null }[], options: { alaMain?: boolean } = {}): LectureDevis {
   return {
     metier: null,

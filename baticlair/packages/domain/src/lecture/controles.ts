@@ -29,8 +29,8 @@ function lignesAbsentes(lecture: LectureDevis, devis: readonly LigneDuDevis[]): 
   return out;
 }
 
-/** Les faits du bref : chacun doit s'y lire (§6 / §51.5). */
 /**
+ * Les faits du bref : chacun doit s'y lire (§6 / §51.5).
  * Un fait du bref est dit quand une phrase du bref porte tous ses mots (une expression, ou plusieurs, dans n'importe quel
  * ordre) : « 4 Velux GGL SK06 114×118 … finition white finish » dit « 4 Velux SK06 114×118 GGL white finish ».
  */

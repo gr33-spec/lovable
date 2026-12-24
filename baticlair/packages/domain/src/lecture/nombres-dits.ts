@@ -7,6 +7,17 @@
  */
 const PETITS: Record<string, number> = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16 };
 const DIZAINES: Record<string, number> = { vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60 };
+/** Un nombre dit en un mot (« deux », « Vingt ») ou écrit en chiffres (« 12 ») ; NaN sinon. Le seul endroit qui connaît ces mots. */
+const EN_UN_MOT: Record<string, number> = { ...PETITS, ...DIZAINES, cent: 100 };
+export const nombreEnUnMot = (mot: string): number => EN_UN_MOT[mot.toLowerCase()] ?? Number(mot);
+
+/** « 5,50 » → 5.5. */
+export const nombreLu = (t: string): number => Number(t.replace(",", "."));
+/** 5.5 → « 5,5 », au centième. */
+export const nombreEcrit = (n: number): string => String(Math.round(n * 100) / 100).replace(".", ",");
+/** « 1 200,5 » → « 1200.5 », le texte qu'attend le moteur. */
+export const nombrePourLeMoteur = (t: string): string => t.replace(",", ".").replace(/\s/g, "");
+
 const MOT = [...Object.keys(PETITS), ...Object.keys(DIZAINES), "cent", "cents", "mille"].sort((a, b) => b.length - a.length).join("|");
 const SUITE = new RegExp(String.raw`(?<![\p{L}\d])(?:${MOT})(?:(?:[\s-]+et)?[\s-]+(?:${MOT}))*(?![\p{L}])`, "giu");
 const METRE = String.raw`(?:m[eè]tres?|m|ml)`;

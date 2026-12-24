@@ -518,12 +518,6 @@ export function slotsGivenByQuote(plan: QuotePlan, validation: TakeoffValidation
 export type EngineAnswer = string | { value: string; unit: string } | null;
 
 /**
- * Le calcul avec les réponses déjà données sur ce chantier. Une réponse sert
- * à TOUS les ouvrages qui en dépendent ; une question n'est posée qu'une fois.
- * « Aucun de ces produits » arrête la question (le besoin reste à documenter) ;
- * « Pas celui-ci » écarte le produit habituel pour ce chantier et redemande.
- */
-/**
  * Une valeur d'une contradiction, dite comme au comptoir (retour du fondateur, 2026-10-11) : « fenêtre 114 × 118 » plutôt
  * que le code « 114118 u », « 40° » plutôt que « 40 ° ».
  */
@@ -541,6 +535,12 @@ function sourceSaid(evidence: string): string {
   return quoted ? `${where} : ${quoted}` : where;
 }
 
+/**
+ * Le calcul avec les réponses déjà données sur ce chantier. Une réponse sert
+ * à TOUS les ouvrages qui en dépendent ; une question n'est posée qu'une fois.
+ * « Aucun de ces produits » arrête la question (le besoin reste à documenter) ;
+ * « Pas celui-ci » écarte le produit habituel pour ce chantier et redemande.
+ */
 export function computeWithAnswers(
   ref: Referential,
   plan: QuotePlan,

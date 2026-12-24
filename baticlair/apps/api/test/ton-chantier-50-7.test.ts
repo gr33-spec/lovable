@@ -45,10 +45,11 @@ describe("§50.7 : « Ton chantier », l'écran est le document", () => {
     const { agent, projectId, supplierId, bref, texte } = await chantier();
     const screen = await bref();
     // §51.5 : le bref est la fiche lue par le modèle (simulée ici), ligne par ligne, puis la ville.
+    // 24 décembre 2026 : l'épaisseur écrite au devis (« 0,65 mm ») est lue, donc dite (avant : absente du bref).
     // Le façonnage, réglé lot par lot (la couverture, la bande), reste à sa ligne : pas dans le bref.
-    expect(screen.map((l) => l.texte)).toEqual(["Ouvrage : couverture zinc à joint debout", "Surface : 91 m²", "Longueur du rampant : 7 m", "Pans : Un pan (monopente)", "Aspect du zinc : Quartz-Zinc", "Brest"]);
+    expect(screen.map((l) => l.texte)).toEqual(["Ouvrage : couverture zinc à joint debout", "Surface : 91 m²", "Longueur du rampant : 7 m", "Pans : Un pan (monopente)", "Épaisseur du zinc : 0,65 mm", "Aspect du zinc : Quartz-Zinc", "Brest"]);
     const created = (await agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [supplierId] }).expect(201)).body;
-    expect(await texte()).toBe("Couverture zinc à joint debout, 91 m². Longueur du rampant 7 m, pans : Un pan (monopente), aspect du zinc : Quartz-Zinc. Chantier à Brest.");
+    expect(await texte()).toBe("Couverture zinc à joint debout, 91 m². Longueur du rampant 7 m, pans : Un pan (monopente), épaisseur du zinc 0,65 mm, aspect du zinc : Quartz-Zinc. Chantier à Brest.");
     expect(created.packet.resume).toEqual([await texte()]);
   });
 

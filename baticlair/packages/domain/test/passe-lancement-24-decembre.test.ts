@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ecranDeLecture, type LectureDevis } from "../src/lecture/lecture.js";
+import { referentialFor } from "../src/referential/index.js";
 import { articlesDeLaListe } from "./support/passe-lancement.js";
 
 /** Passe « parfait avant lancement » (Greg, 24 décembre 2026) : les défauts trouvés par les 48 cas du testeur couvreur. */
@@ -75,5 +77,22 @@ describe("la dictée remise au propre, second passage à la vraie IA", () => {
     const e = articlesDeLaListe("Couverture ardoise 32×22, surface 80 m², liteaux 18×38\nChantier à Plestin-les-Grèves");
     expect(e.liste.join(" | ")).toMatch(/Liteaux 18[x×]38/);
     expect(e.liste.join(" | ")).not.toMatch(/Contre-liteaux/);
+  });
+});
+
+describe("un devis lu par l'IA", () => {
+  const ligne = (ref: string, role: string, designation: string, quantite: string | null, unite: string | null, fournitures: object[]) => ({ ref, role, designation, quantite, unite, fournitures });
+  const f = (nom: string, quantite: string | null, unite: string | null, ouvrage: string | null, emplacement: string | null, donnees = {}) => ({ nom, quantite, unite, ouvrage, emplacement, donnees, attend: [], aPreciser: [], precision: null });
+  const liste = (lignes: object[], questions: object[] = [], answers = {}) =>
+    ecranDeLecture({ ref: referentialFor("roofing")!, lecture: { source: "ia", metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions, contexte: null, notes: [], lignes } as unknown as LectureDevis, answers, preferences: {}, demanderLaCommune: true }).purchase.toBuy.map((b) => `${b.label} · ${b.quantity ?? "?"}`).join(" | ");
+
+  it("une épaisseur demandée par la lecture mais jamais posée reste 0,65 : jamais « 2 × 1 m, mm »", () => {
+    const porte = ligne("1", "fourniture_et_pose", "Bande porte-solin zinc façonnée sur place", "5", "ml", [f("Bande porte-solin zinc", "5", "ml", "bande-porte-solin", "porte_solin", { faconnage: "1" })]);
+    const q = { cle: "epaisseur_zinc", ligne: null, texte: "Ton zinc, il fait quelle épaisseur ?", unite: "mm", donnee: "épaisseur du zinc", boutons: [{ label: "0,65 mm", valeur: "0.65" }] };
+    expect(liste([porte], [q])).toMatch(/Feuilles zinc naturel 2 × 1 m, 0,65 mm/);
+  });
+
+  it("« 3 tubes » écrits restent 3 tubes, même lus « 3 u » : rien n'est demandé", () => {
+    expect(liste([ligne("1", "fourniture", "Tube descente PVC 80 4 m", "3", "tubes", [f("Tube descente PVC 80 4 m", "3", "u", "descente", "tube")])])).toBe("Tube descente PVC 80 4 m · 3 tubes");
   });
 });

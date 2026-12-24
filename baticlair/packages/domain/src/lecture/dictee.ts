@@ -1,10 +1,11 @@
-import { nombresDits } from "./nombres-dits.js";
+import { nombreEcrit, nombreEnUnMot, nombreLu, nombresDits } from "./nombres-dits.js";
 import { reprisesDites } from "./reprises-dites.js";
 import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "./toit-dit.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { LectureDevis, LectureLigne } from "./lecture.js";
 import { cleDeSon, corrigerTexte, vocabulaireDuMetier, type Doute } from "./orthographe.js";
+import { sansAccent } from "./sans-accent.js";
 import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
@@ -23,8 +24,10 @@ import { pointDuTexte } from "./electricite.js";
  * Le code seul, sans IA, sans coût.
  */
 
-/** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
-// Matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un mot du couvreur mal entendu (« collier »).
+/**
+ * Les mots courants d'une phrase dite, et les matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un
+ * mot du métier mal entendu (« collier »).
+ */
 const MOTS_COURANTS = new Set(
   "cote cotes alors aussi scelle scelles scellee scellees scellement ventile ventilee ventiles neuve neufs neuves refaire refait autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux parler parlons parle passer passons attends plutot".split(" "),
 );
@@ -37,8 +40,6 @@ function ecart(a: string, b: string): number {
   return d[a.length]![b.length]!;
 }
 
-const sansAccent = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
-
 export interface DicteeAuPropre {
   /** Le texte remis au propre, montré dans la bulle (corrigeable avant l'envoi). */
   texte: string;
@@ -46,12 +47,6 @@ export interface DicteeAuPropre {
   doutes: Doute[];
 }
 
-/**
- * La dictée remise au propre. D'abord les fautes « d'écriture » (comme un devis : même son, écrit autrement) ; puis les mots
- * que la dictée a mal entendus : un mot inconnu dont le SON est à une lettre d'un mot du métier (« châtia », « chatière ») ;
- * un seul candidat : remplacé ; plusieurs : un doute à boutons. Les chiffres, les sigles et les mots courants ne bougent pas.
- * `choix` : les réponses de l'artisan aux doutes (mot tel qu'entendu → mot choisi).
- */
 /** Les nombres d'un format d'ardoise dits en lettres (« quarante quarante » = 40x40 ; point 12 du 13 décembre 2026). */
 const DIZAINES: Record<string, number> = { vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60 };
 const UNITES_DITES: Record<string, number> = { un: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9 };
@@ -61,6 +56,12 @@ const NOMBRE_EN_LETTRES: Record<string, number> = Object.fromEntries(
 const UN_NOMBRE = `(?:${Object.keys(DIZAINES).join("|")})(?:[\\s-]+(?:et[\\s-]+un|${Object.keys(UNITES_DITES).join("|")}))?`;
 const FORMAT_EN_LETTRES = new RegExp(`\\b(${UN_NOMBRE})(?:\\s+(?:x|par|fois|sur)\\s+|[\\s-]+)(${UN_NOMBRE})\\b`, "giu");
 
+/**
+ * La dictée remise au propre. D'abord les fautes « d'écriture » (comme un devis : même son, écrit autrement) ; puis les mots
+ * que la dictée a mal entendus : un mot inconnu dont le SON est à une lettre d'un mot du métier (« châtia », « chatière ») ;
+ * un seul candidat : remplacé ; plusieurs : un doute à boutons. Les chiffres, les sigles et les mots courants ne bougent pas.
+ * `choix` : les réponses de l'artisan aux doutes (mot tel qu'entendu → mot choisi).
+ */
 export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<Record<string, string>> = {}): DicteeAuPropre {
   const vocab = vocabulaireDuMetier(ref);
   const doutes: Doute[] = [];
@@ -88,7 +89,7 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     // Dictée losange de Greg (13 décembre 2026) : « bonnes portes sur les rives et au faîtage » = bandes porte-solin.
     .replace(/\bbonnes?[\s-]+portes?\b(?=\s+(?:sur|aux?|en|zinc|solin|de|pour)\b|\s*$)/giu, "bandes porte-solin")
     // Les formats dits en lettres (« quarante quarante », « trente-deux vingt-deux ») s'écrivent en chiffres (point 12).
-    .replace(FORMAT_EN_LETTRES, (m, a: string, b: string) => `${NOMBRE_EN_LETTRES[sansAccent(a.toLowerCase().replace(/[\s-]+/g, " "))]}x${NOMBRE_EN_LETTRES[sansAccent(b.toLowerCase().replace(/[\s-]+/g, " "))]}`);
+    .replace(FORMAT_EN_LETTRES, (_m, a: string, b: string) => `${NOMBRE_EN_LETTRES[sansAccent(a.toLowerCase().replace(/[\s-]+/g, " "))]}x${NOMBRE_EN_LETTRES[sansAccent(b.toLowerCase().replace(/[\s-]+/g, " "))]}`);
   const formats = unites.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\*|\/|-|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
   const ecrit = corrigerTexte(formats, vocab, doutes, choix);
   const texte = ecrit.replace(/[\p{L}]+/gu, (mot) => {
@@ -139,8 +140,6 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   return { texte: auPluriel, doutes: [...doutes, ...doutesDuCouvreur(auPluriel, choix)] };
 }
 
-const NOMBRE_DIT: Record<string, number> = { une: 1, un: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 };
-
 /**
  * LES MOTS DU COUVREUR QUI LAISSENT PLUSIEURS POSSIBILITÉS (Greg, 5 décembre 2026 : « Tu parles d'arêtiers de croupe : peux-tu
  * préciser ? », jamais une ligne « À préciser ») : une question à boutons au moment où le mot est dit. Le bouton récrit la
@@ -153,7 +152,7 @@ function doutesDuCouvreur(texte: string, choix: Readonly<Record<string, string>>
   const doutes: Doute[] = [];
   const t = normalizeText(texte);
   const croupes = /\b(\d+|une|un|deux|trois|quatre|cinq|six)\s+(?:demi[\s-]?)?croupes?\b/.exec(t);
-  const nbCroupes = croupes ? (/^\d/.test(croupes[1]!) ? Number(croupes[1]) : NOMBRE_DIT[croupes[1]!]!) : /\b(?:demi[\s-]?)?croupes?\b/.test(t) ? 1 : 0;
+  const nbCroupes = croupes ? nombreEnUnMot(croupes[1]!) : /\b(?:demi[\s-]?)?croupes?\b/.test(t) ? 1 : 0;
   if (nbCroupes > 0) {
     const longueur = /(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?|metres?)\s+d['’]\s*ar[êe]ti[èe]r(?:e?s)?(?:\s+de\s+(?:la\s+|des\s+)?(?:demi[\s-]?)?croupes?)?|ar[êe]ti[èe]r(?:e?s)?(?:\s+de\s+(?:la\s+|des\s+)?(?:demi[\s-]?)?croupes?)?\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²])/iu.exec(texte);
     const deja = /\d+\s+ar[êe]tiers?\s+de\s+\d|en tout|au total|chacun/i.test(texte);
@@ -175,7 +174,8 @@ function doutesDuCouvreur(texte: string, choix: Readonly<Record<string, string>>
   return doutes;
 }
 
-const NOMBRES: Record<string, number> = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50, cent: 100 };
+/** Une quantité dite, en chiffres : « deux » → « 2 » ; « 12 » reste tel qu'écrit. */
+const enChiffres = (dit: string): string => (/^\d/.test(dit) ? dit : String(nombreEnUnMot(dit)));
 
 /** Ce qui s'entend avant l'article et ne dit rien de lui (« je dois environ », « j'ai une », « il me faut »). */
 const DEBUT_PARLE =
@@ -187,14 +187,14 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
   // « 4 longueurs de gouttière zinc dév. 25 de 4 m » (la remise au propre met la quantité en tête) : même chose.
   const lg2 = /^(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+longueurs?\s+(?:de\s+|d['’])(.+?)\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d])\s*$/iu.exec(t);
   if (lg2) {
-    const v = /^\d/.test(lg2[1]!) ? lg2[1]! : String(NOMBRES[lg2[1]!.toLowerCase()]);
+    const v = enChiffres(lg2[1]!);
     return { quantite: v, unite: `longueur${v === "1" ? "" : "s"}`, reste: `${lg2[2]!.trim()}, longueur unitaire ${lg2[3]!.replace(".", ",")} m` };
   }
   // « noue zinc 2 feuilles », « 3 feuilles de zinc pour la rive » (Greg, 13 décembre 2026 : la quantité de l'artisan est finale,
   // pour toute pièce, pas seulement la cheminée) : N feuilles, jamais un calcul ni une question de dimension derrière.
   const fe = /(?:^|\s)(\d+(?:[.,]5)?|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+(?:demi[-\s])?feuilles?(?:\s+(?:de|d['’])\s*(?:zinc|cuivre))?(?![\p{L}])/iu.exec(t);
   if (fe) {
-    const v = /^\d/.test(fe[1]!) ? fe[1]!.replace(",", ".") : fe[1]!.toLowerCase() === "une" ? "1" : String(NOMBRES[fe[1]!.toLowerCase()]);
+    const v = enChiffres(fe[1]!).replace(",", ".");
     const reste = (t.slice(0, fe.index) + " " + t.slice(fe.index + fe[0].length)).replace(/^\s*(?:pour|de)\s+(?:la|le|les|l['’])?\s*/i, "").replace(/\s*[:,]\s*$/, "").replace(/\s+/g, " ").trim();
     return { quantite: v, unite: v === "1" ? "feuille" : "feuilles", reste };
   }
@@ -202,7 +202,7 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
   // ne comptent rien. Une longueur dite après lui reste dans les mots de la ligne (la hauteur des descentes).
   const n = /^(\d{1,3}(?:[  ]\d{3})+|\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|cent)\s+(?=[\p{L}])(?!(?:m²|m2|ml|m|mètres?|metres?)(?![\p{L}]))/iu.exec(t);
   if (n) {
-    const v = /^\d/.test(n[1]!) ? n[1]!.replace(/[  ]/g, "") : String(NOMBRES[n[1]!.toLowerCase()]);
+    const v = enChiffres(n[1]!).replace(/[  ]/g, "");
     // « 2 boîtes de crochets de gouttière » (Greg, 12 décembre 2026, liste de courses) : le contenant dit est l'unité, l'article
     // est ce qui suit « de » ; avant, « Boites de crochets de gouttière · 2 pièces ».
     const c = /^(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?)\s+(?:de|d['’])\s*(?=\p{L})/iu.exec(t.slice(n[0].length));
@@ -217,7 +217,7 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
   // « 4 longueurs de 4 m » (Greg, 13 décembre 2026, la quantité de l'artisan est finale) : 4 longueurs, jamais 4 m.
   const lg = /(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+longueurs?\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d])/iu.exec(t);
   if (lg) {
-    const v = /^\d/.test(lg[1]!) ? lg[1]! : String(NOMBRES[lg[1]!.toLowerCase()]);
+    const v = enChiffres(lg[1]!);
     const reste = (t.slice(0, lg.index) + " " + t.slice(lg.index + lg[0].length)).replace(/\s*[:,]\s*$/, "").replace(/\s+/g, " ").trim();
     return { quantite: v, unite: `longueur${v === "1" ? "" : "s"}`, reste: `${reste}, longueur unitaire ${lg[2]!.replace(".", ",")} m` };
   }
@@ -258,17 +258,6 @@ function uniteDeLOuvrage(ref: Referential, id: string): string | null {
   return p ? (p.unit === "m2" ? "m²" : "ml") : null;
 }
 
-/**
- * La dictée devient une lecture, rangée comme un devis : une ligne par article dit (deux bouts de phrase sur le même ouvrage
- * se rejoignent : « une gouttière bandeau avec les crochets, gouttière bandeau de 25 »). La quantité dite fait la mesure de
- * l'ouvrage (50 m² de couverture, jamais 50 m² d'ardoises) ; un ouvrage mesuré sans quantité garde son unité et le moteur
- * demande la mesure (« Longueur de gouttière ? »).
- */
-/**
- * « le chantier est à Tréguier », « chantier a guingamp » (grand test du 9 décembre 2026, chemin sans IA) : la commune dite
- * est celle du chantier, jamais un bout de la ligne d'avant (« Velux mk06 à poser le chantier est à Tréguier »), et jamais
- * redemandée parce qu'elle était écrite sans majuscule ni accent. Seulement une commune que la carte connaît.
- */
 /** Des mots courants qui sont aussi des noms de communes (Aucun, 65 ; Rien…) : jamais un lieu quand ils sont dits en minuscules. */
 const PAS_UNE_COMMUNE = /^(?:aucun|aucune|rien|non|oui|peu|pres|près|cote|côte|cotes|côtes|partir|faire|deux|trois|quatre|part|plus|moins|environ|priori|nouveau|droite|gauche|bout|fond|dessus|dessous|plat|chaque|tout|tous|toute|toutes)$/u;
 /** Une réponse qui ne nomme aucune commune (« aucune », « je ne sais pas », « non ») : la question reste sans réponse. */
@@ -293,6 +282,11 @@ export function nomDApresLeContenu(designations: readonly string[]): string | nu
   return nom ? `${nom.charAt(0).toLocaleUpperCase("fr-FR")}${nom.slice(1)}` : null;
 }
 
+/**
+ * « le chantier est à Tréguier », « chantier a guingamp » (grand test du 9 décembre 2026, chemin sans IA) : la commune dite
+ * est celle du chantier, jamais un bout de la ligne d'avant (« Velux mk06 à poser le chantier est à Tréguier »), et jamais
+ * redemandée parce qu'elle était écrite sans majuscule ni accent. Seulement une commune que la carte connaît.
+ */
 export function communeDiteDansLaDictee(texte: string): { commune: string; reste: string } | null {
   const carte = baseDuMetier("couverture")?.carte ?? null;
   const re = /(?:^|[\s,;.])((?:et\s+)?(?:(?:le\s+)?chantier\s+(?:est\s+|se\s+trouve\s+)?(?:situé\s+)?(?:à|a|au|sur)\s+(?:la\s+commune\s+d[e'’]\s*)?|(?:c['’]est\s+)?(?:sur|dans)\s+la\s+commune\s+d[e'’]\s*))([\p{L}'’-]+(?:\s+[\p{L}'’-]+){0,3})/iu;
@@ -381,15 +375,9 @@ export function sansBruitsDeDictee(texte: string): string {
 }
 
 
-const nombreFr = (n: number): string => String(Math.round(n * 100) / 100).replace(".", ",");
-const lu = (t: string): number => Number(t.replace(",", "."));
+/** Le nombre de pans dit (« deux pans », « 3 pans »), 1 quand rien n'est dit. */
+const pansDits = (t: string): number => nombreEnUnMot(/\b(deux|2|trois|3|quatre|4)\s+pans?\b/i.exec(t)?.[1] ?? "1");
 
-/**
- * Une ligne du texte propre devient la forme du comptoir que le rangement lit : la quantité devant (« 17 m de habillage
- * bandeau zinc dév 25 »), les virgules en espaces. Le toit dit par sa longueur et son rampant prend sa surface (longueur ×
- * rampant × pans : 17 × 5,50 = 93,5 m², le rampant reste écrit) ; « surface 54 m² » passe devant ; « 1 rive 5,50 m » fait
- * 5,5 m. Aucun nombre inventé : seulement ceux de la ligne.
- */
 /**
  * LE TOIT DIT PAR SA LONGUEUR ET SON RAMPANT, DANS UNE DICTÉE D'UN SEUL SOUFFLE (Z-Greg-1, chemin sans IA) : « couverture zinc
  * un pan longueur 17 m rampant 5,50 m, solin 4 m… » donnait une couverture de « 17 m » (au mètre, orange « Interdit ») et
@@ -405,9 +393,8 @@ export function surfaceDuToitDite(texte: string): string {
       const longueur = /(?:une\s+)?longueur\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(seg);
       const rampant = /\brampants?\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(seg);
       if (!longueur || !rampant) return seg;
-      const pans = /\b(deux|2|trois|3|quatre|4)\s+pans?\b/i.exec(seg);
-      const nb = pans ? ({ deux: 2, trois: 3, quatre: 4 } as Record<string, number>)[pans[1]!.toLowerCase()] ?? Number(pans[1]) : 1;
-      return seg.replace(longueur[0], ` ${nombreFr(lu(longueur[1]!) * lu(rampant[1]!) * nb)} m² `).replace(/\s{2,}/g, " ");
+      const nb = pansDits(seg);
+      return seg.replace(longueur[0], ` ${nombreEcrit(nombreLu(longueur[1]!) * nombreLu(rampant[1]!) * nb)} m² `).replace(/\s{2,}/g, " ");
     })
     .join("");
 }
@@ -490,6 +477,12 @@ export function leMemeArticleRedit(ref: Referential, lignes: readonly string[]):
   return out;
 }
 
+/**
+ * Une ligne du texte propre devient la forme du comptoir que le rangement lit : la quantité devant (« 17 m de habillage
+ * bandeau zinc dév 25 »), les virgules en espaces. Le toit dit par sa longueur et son rampant prend sa surface (longueur ×
+ * rampant × pans : 17 × 5,50 = 93,5 m², le rampant reste écrit) ; « surface 54 m² » passe devant ; « 1 rive 5,50 m » fait
+ * 5,5 m. Aucun nombre inventé : seulement ceux de la ligne.
+ */
 export function uneLigneUnArticle(ligne: string): string {
   let l = ligne.replace(/[.;]\s*$/, "").trim();
   const m2 = /(?:^|[\s,])(?:d['’]une\s+)?(?:surface|superficie)\s+(?:de\s+|totale\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)/iu.exec(l);
@@ -497,14 +490,13 @@ export function uneLigneUnArticle(ligne: string): string {
   const longueur = /(?:^|[\s,])(?:longueur|long|largeur du toit)\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(l);
   const rampant = /\brampants?\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(l);
   if (!m2 && !/\d\s*(?:m²|m2)/i.test(l) && longueur && rampant) {
-    const pans = /\b(deux|2|trois|3|quatre|4)\s+pans?\b/i.exec(l);
-    const nb = pans ? ({ deux: 2, trois: 3, quatre: 4 } as Record<string, number>)[pans[1]!.toLowerCase()] ?? Number(pans[1]) : 1;
-    l = `${nombreFr(lu(longueur[1]!) * lu(rampant[1]!) * nb)} m² de ${l.replace(longueur[0], " ")}`;
+    const nb = pansDits(l);
+    l = `${nombreEcrit(nombreLu(longueur[1]!) * nombreLu(rampant[1]!) * nb)} m² de ${l.replace(longueur[0], " ")}`;
   }
   const rives = /(?:^|[\s,])(\d+|une?)\s+(rives?|pièces?)\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?)(?![\p{L}\d²])/iu.exec(l);
   if (rives && !/^\s*\d/.test(l)) {
     const n = /^une?$/i.test(rives[1]!) ? 1 : Number(rives[1]);
-    l = `${nombreFr(n * lu(rives[3]!))} m de ${l.replace(rives[0], " ")}`;
+    l = `${nombreEcrit(n * nombreLu(rives[3]!))} m de ${l.replace(rives[0], " ")}`;
   }
   // « 4 descentes PVC Ø 80 de 2,50 m, 2 coudes par descente » : les coudes sont dits AVEC la descente (T12).
   l = l.replace(/,\s*(?=(?:\d+|une?|deux|trois|quatre)\s+coudes?\s+(?:par\s+descente|chacune?))/iu, " avec ");
@@ -540,13 +532,19 @@ const sansCommande = (segment: string): boolean => !/\d/.test(segment) && (FACON
 function chacuneCompte(ligne: string): string {
   const n = /^\s*(\d+|deux|trois|quatre|cinq|six)\s+\p{L}/iu.exec(ligne)?.[1];
   if (!n) return ligne;
-  const fois = Number(n) || (NOMBRE_DIT[n.toLowerCase()] ?? 1);
+  const fois = nombreEnUnMot(n) || 1;
   return ligne.replace(/\b(un|une|deux|trois|\d+)\s+((?!coudes?\b|m[eè]tres?\b|m\b|ml\b)\p{L}{4,}(?:\s+(?:en\s+)?(?:zinc|fonte|pvc|alu|inox|cuivre))?)\s+chacune?s?\b/giu, (_m, q: string, quoi: string) => {
-    const total = fois * (Number(q) || (NOMBRE_DIT[q.toLowerCase()] ?? 1));
+    const total = fois * (nombreEnUnMot(q) || 1);
     return `${total} ${quoi}${total > 1 && !/[sx]$/.test(quoi) && !/\s/.test(quoi) ? "s" : ""}`;
   });
 }
 
+/**
+ * La dictée devient une lecture, rangée comme un devis : une ligne par article dit (deux bouts de phrase sur le même ouvrage
+ * se rejoignent : « une gouttière bandeau avec les crochets, gouttière bandeau de 25 »). La quantité dite fait la mesure de
+ * l'ouvrage (50 m² de couverture, jamais 50 m² d'ardoises) ; un ouvrage mesuré sans quantité garde son unité et le moteur
+ * demande la mesure (« Longueur de gouttière ? »).
+ */
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
   const dit = sansBruitsDeDictee(texteDit)

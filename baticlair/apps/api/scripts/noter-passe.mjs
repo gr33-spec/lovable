@@ -54,6 +54,11 @@ for (const [id, a] of Object.entries(tous)) {
         if (l.pret) fausse++;
       }
     }
+    // Un trou dans le nom (« Feuilles zinc 2 × 1 m, mm », « dév. ? ») : le négoce ne peut pas le chiffrer.
+    for (const l of lignes) if (/(?:^|[,\s])(?:mm|cm)\b/.test(l.nom.replace(/\d\s*(?:mm|cm)\b/g, "")) || /\?/.test(l.nom)) {
+      oter(2, `nom incomplet : ${l.texte}`);
+      if (l.pret) fausse++;
+    }
     for (const x of a.interdits ?? [])
       for (const l of lignes)
         if (re(x).test(l.nom)) {
