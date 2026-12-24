@@ -57,9 +57,9 @@ interface Mesure {
   fin: number;
 }
 
-const MESURE = /(\d+(?:[.,]\d+)?)\s*(m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres?|cm|centimetres?|mm|millimetres?|m)?(?![a-z0-9])/g;
+const MESURE = /(\d+(?:[.,]\d+)?)\s*(m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres?|cm|centimetres?|mm|millimetres?|%|pour cent|pourcent|m)?(?![a-z0-9])/g;
 const AVEC_UNITE = /\d+(?:[.,]\d+)?\s*(?:m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres?|cm|centimetres?|mm|millimetres?|m)(?![a-z0-9])/g;
-const PRODUIT = /(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?\s*(?:par|x|×|sur)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?(?![a-z0-9²])/g;
+const PRODUIT = /(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?\s*(?:par|x|×|sur)\s*(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?(?!\s*(?:cm|mm)(?![a-z]))(?![a-z0-9²])/g;
 
 function donneesDuMorceau(def: OuvrageDePack, morceau: string): Remplissage["ouvrages"][number]["donnees"] {
   const donnees: Record<string, string[]> = {};
@@ -79,7 +79,8 @@ function donneesDuMorceau(def: OuvrageDePack, morceau: string): Remplissage["ouv
   const nombres = champs.filter((x) => x.type === "nombre");
   // « 4 par 2,5 » : une surface, calculée par le code.
   const surface = nombres.find((c) => c.unite === "m2");
-  if (surface) {
+  // Jamais quand la surface est dite à côté (« 40 m² en blocs 20 x 50 » : 20 x 50 est le format du bloc).
+  if (surface && !/\d\s*(?:m2|m²|metres? carres?)(?![a-z0-9])/.test(reste)) {
     const p = PRODUIT.exec(reste);
     PRODUIT.lastIndex = 0;
     if (p) {
@@ -87,7 +88,7 @@ function donneesDuMorceau(def: OuvrageDePack, morceau: string): Remplissage["ouv
       reste = reste.replace(p[0], " ".repeat(p[0].length));
     }
   }
-  const mesures: Mesure[] = [...reste.matchAll(MESURE)].map((m) => ({ valeur: Number(m[1]!.replace(",", ".")), unite: m[2] ? uniteDite(m[2]) : null, debut: m.index, fin: m.index + m[0].length }));
+  const mesures: Mesure[] = [...reste.matchAll(MESURE)].map((m) => ({ valeur: Number(m[1]!.replace(",", ".")), unite: m[2] ? (/^(?:%|pour ?cent)$/.test(m[2]) ? "%" : uniteDite(m[2])) : null, debut: m.index, fin: m.index + m[0].length }));
   for (const mes of mesures) {
     const candidats = nombres.filter((c) => donnees[c.cle] === undefined && compatible(c, mes.unite));
     // Le champ dont un mot est tout près du nombre, sinon le seul champ possible.
@@ -97,10 +98,15 @@ function donneesDuMorceau(def: OuvrageDePack, morceau: string): Remplissage["ouv
     const v = convertir(mes.valeur, mes.unite, champ.unite);
     if (v !== null) donnees[champ.cle] = [String(v)];
   }
+  // « une couche », « un tronçon » : 1, quand le mot du champ suit juste.
+  for (const c of nombres.filter((x) => (x.unite === "u" || x.unite === undefined) && donnees[x.cle] === undefined)) {
+    if ((c.mots ?? []).some((mot) => new RegExp(`(?<![a-z])(?:un|une|un seul|une seule) ${sansAccent(mot).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z])`).test(reste))) donnees[c.cle] = ["1"];
+  }
   return Object.entries(donnees).map(([cle, valeurs]) => ({ cle, valeurs }));
 }
 
 function compatible(c: ChampDeFiche, unite: string | null): boolean {
+  if (unite === "%" || c.unite === "%") return unite === c.unite;
   if (unite === null) return c.unite === "u" || c.unite === undefined;
   if (c.unite === "m2" || c.unite === "m3") return unite === c.unite;
   if (c.unite === "u" || c.unite === undefined) return false;

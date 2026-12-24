@@ -71,7 +71,9 @@ export function catalogueDesPacks(packs: readonly PackMetier[]): string {
             .map((c) =>
               c.type === "choix"
                 ? `    - ${c.cle} (choix) : ${c.libelle}. Valeurs : ${(c.choix ?? []).map((x) => `${x.valeur} = ${x.libelle}${x.mots.length ? ` [${x.mots.join(", ")}]` : ""}`).join(" | ")}`
-                : `    - ${c.cle} (nombre${c.entier ? " entier" : ""}, ${c.unite ?? "u"}) : ${c.libelle}`,
+                : c.type === "texte"
+                  ? `    - ${c.cle} (texte : les mots exacts de l'artisan, jamais reformulés) : ${c.libelle}`
+                  : `    - ${c.cle} (nombre${c.entier ? " entier" : ""}, ${c.unite ?? "u"}) : ${c.libelle}`,
             )
             .join("\n");
           return `  * ouvrage « ${o.id} » : ${o.libelle}. Mots : ${o.mots.join(", ")}\n${champs}`;

@@ -55,10 +55,15 @@ export function reponseDirecte(packs: readonly PackMetier[], fiche: FichePacks, 
     // Une phrase longue peut dire autre chose en plus : elle part au remplissage.
     return v !== null && propre.split(" ").length <= 6 ? { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [v] }] }] } : null;
   }
-  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a )?(\d+(?:[.,]\d+)?)\s*([a-z0-9²³ ]*?)$/.exec(propre);
+  if (champ.type === "texte") {
+    const t = message.trim().replace(/\s+/g, " ");
+    // Une réponse courte à la question posée : ses mots sont la valeur. Une phrase longue part au remplissage.
+    return t.length <= 60 && t.split(" ").length <= 6 ? { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [t] }] }] } : null;
+  }
+  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a )?(\d+(?:[.,]\d+)?)\s*([a-z0-9²³% ]*?)$/.exec(propre);
   if (!m) return null;
   const unite = m[2] ? uniteDite(m[2].trim()) : null;
-  if (m[2] && !unite && !/^(?:pieces?|unites?|u)$/.test(m[2].trim())) return null;
+  if (m[2] && !unite && !/^(?:pieces?|unites?|u)$/.test(m[2].trim()) && !(champ.unite === "%" && /^(?:%|pour cent|pourcent)$/.test(m[2].trim()))) return null;
   const v = convertir(Number(m[1]!.replace(",", ".")), unite, champ.unite);
   if (v === null) return null;
   return { ouvrages: [{ ...base, donnees: [{ cle: a.cle, valeurs: [String(v)] }] }] };

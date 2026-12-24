@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PACKS, appliquerLeTour, ficheVide } from "../../src/packs/index.js";
+import * as Packs from "../../src/packs/index.js";
 import { dire, jouer, ligne } from "./support.js";
 
 
@@ -108,5 +109,52 @@ describe("socle des packs : le moteur calcule, la conversation guide", () => {
     expect(t.liste.lignes.map((l) => l.etat)).toContain("dit");
     expect(ligne(t, /silicone/)?.texte).toBe("3 cartouches");
     expect(t.liste.lignes.length).toBe(4 + 3 + 1);
+  });
+});
+
+describe("le champ texte, le pourcentage et « une » lus par le code", () => {
+  const pack: Packs.PackMetier = {
+    id: "essai",
+    nom: "Essai",
+    version: 1,
+    accueil: "Tu as quoi à faire ?",
+    lexique: [],
+    questionsTypes: [],
+    ouvrages: [
+      {
+        id: "poutre",
+        libelle: "Poutres",
+        mots: ["poutre"],
+        champs: [Packs.nb("nombre", "Nombre de poutres", "Combien de poutres ?", "u", { mots: ["poutre", "poutres"] }), Packs.tx("section", "Section", "Quelle section ?"), Packs.MARGE],
+        besoins: [{ cle: "poutre", designation: (d) => `Poutre ${String(d.section ?? "section à préciser")}`, depend: ["nombre"], besoin: (v) => v.nombre!, detail: (v) => `${v.nombre} poutres`, unite: "pièce", perte: (d) => Packs.marge(d), vente: Packs.PIECE }],
+      },
+    ],
+  };
+  const packs = [pack];
+
+  it("un texte n'entre que si chacun de ses mots est dit ; « 80×80 » vaut « 80x80 »", () => {
+    const fiche = Packs.ficheVide();
+    const r = Packs.validerLeRemplissage(packs, fiche, "3 poutres en 80x80", { ouvrages: [{ pack: "essai", ouvrage: "poutre", donnees: [{ cle: "nombre", valeurs: ["3"] }, { cle: "section", valeurs: ["80×80"] }] }] });
+    expect(r.ouvrages[0]!.donnees).toEqual({ nombre: 3, section: "80×80" });
+    const invente = Packs.validerLeRemplissage(packs, fiche, "3 poutres", { ouvrages: [{ pack: "essai", ouvrage: "poutre", donnees: [{ cle: "section", valeurs: ["75x225 douglas"] }] }] });
+    expect(invente.ouvrages[0]!.donnees).toEqual({});
+    expect(invente.refus.join(" ")).toContain("valeur non dite");
+  });
+
+  it("la réponse courte à une question de texte est gardée telle quelle ; « je ne sais pas » la laisse à préciser", () => {
+    let t = Packs.appliquerLeTour(packs, Packs.ficheVide(), "une poutre", Packs.remplirParLeCode(packs, Packs.ficheVide(), "une poutre"));
+    expect(t.fiche.ouvrages[0]!.donnees).toEqual({ nombre: 1 });
+    expect(t.question!.texte).toBe("Quelle section ?");
+    const direct = Packs.lireSansIa(packs, t.fiche, "100 x 200 lamellé")!;
+    t = Packs.appliquerLeTour(packs, t.fiche, "100 x 200 lamellé", direct);
+    expect(t.fiche.ouvrages[0]!.donnees.section).toBe("100 x 200 lamellé");
+    expect(t.liste.lignes[0]!.designation).toBe("Poutre 100 x 200 lamellé");
+  });
+
+  it("« 10 % de chute » est lu par le code, sans IA", () => {
+    const r = Packs.remplirParLeCode(packs, Packs.ficheVide(), "20 poutres avec 10 % de chute");
+    expect(r.ouvrages[0]!.donnees).toEqual(expect.arrayContaining([{ cle: "nombre", valeurs: ["20"] }, { cle: "marge", valeurs: ["10"] }]));
+    const t = Packs.appliquerLeTour(packs, Packs.ficheVide(), "20 poutres avec 10 % de chute", r);
+    expect(t.fiche.ouvrages[0]!.donnees).toMatchObject({ nombre: 20, marge: 10 });
   });
 });

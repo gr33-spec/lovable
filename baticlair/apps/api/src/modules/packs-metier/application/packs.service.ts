@@ -131,7 +131,7 @@ export function ficheSaine(f: Packs.FichePacks): Packs.FichePacks {
     for (const [cle, v] of Object.entries(o.donnees)) {
       const champ = def.champs.find((c) => c.cle === cle);
       if (!champ) continue;
-      if (champ.type === "nombre" ? typeof v === "number" && Number.isFinite(v) && v >= 0 : (champ.choix ?? []).some((c) => c.valeur === v)) donnees[cle] = v;
+      if (champ.type === "nombre" ? typeof v === "number" && Number.isFinite(v) && v >= 0 : champ.type === "texte" ? typeof v === "string" && v.trim().length > 0 && v.length <= 60 : (champ.choix ?? []).some((c) => c.valeur === v)) donnees[cle] = v;
     }
     return [{ n: o.n, pack: o.pack, ouvrage: o.ouvrage, ...(o.nom ? { nom: o.nom.slice(0, 60) } : {}), donnees, inconnus: o.inconnus.filter((c) => cles.has(c)), confirmes: o.confirmes.filter((c) => cles.has(c)) }];
   });

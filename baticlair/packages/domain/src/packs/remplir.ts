@@ -152,6 +152,10 @@ function valeurValide(champ: ChampDeFiche, brute: string, propre: string, dits: 
     if (!c) return null;
     return [c.libelle, c.valeur, ...c.mots].some((m) => dit(propre, m)) ? c.valeur : null;
   }
+  if (champ.type === "texte") {
+    const t = brute.trim().replace(/\s+/g, " ").slice(0, 60);
+    return t && tousLesMotsDits(t, propre) ? t : null;
+  }
   const n = calculerExpression(brute, dits, enMots);
   if (n === null) return null;
   if (champ.entier && !Number.isInteger(n)) return null;
@@ -165,6 +169,16 @@ function motsDits(mots: string, propre: string): boolean {
   const base = propre.replace(/[^a-z0-9]+/g, " ");
   const vus = ms.filter((m) => base.includes(m.replace(/(?:s|x)$/, ""))).length;
   return vus / ms.length >= 2 / 3;
+}
+
+/** Un texte gardé tel quel (section, teinte) : CHAQUE mot et chaque nombre vient de la phrase. */
+function tousLesMotsDits(texte: string, propre: string): boolean {
+  // « 80×80 », « 80x80 », « 80 par 80 » : les mêmes nombres.
+  const mots = (t: string): string[] => sansAccent(t).replace(/(\d)\s*[x×*/]\s*(?=\d)/g, "$1 ").split(/[^a-z0-9]+/).filter(Boolean);
+  const ms = mots(texte);
+  if (ms.length === 0) return false;
+  const base = ` ${mots(propre).join(" ")} `;
+  return ms.every((m) => base.includes(` ${m} `));
 }
 
 /** Hors bornes de vraisemblance : l'artisan confirme, on ne bloque pas. */

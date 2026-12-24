@@ -23,7 +23,8 @@ export interface ChampDeFiche {
   libelle: string;
   /** La question posée à l'artisan, courte, au tutoiement. */
   question: string;
-  type: "nombre" | "choix";
+  /** « texte » : quelques mots de l'artisan gardés tels quels (une section « 80×80 », une teinte « RAL 7016 »), jamais calculés. */
+  type: "nombre" | "choix" | "texte";
   /** L'unité d'un nombre : « m », « m2 », « cm », « mm », « u ». */
   unite?: string;
   choix?: Choix[];

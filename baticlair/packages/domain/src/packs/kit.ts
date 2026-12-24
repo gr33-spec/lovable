@@ -5,6 +5,11 @@ export function nb(cle: string, libelle: string, question: string, unite: string
   return { cle, libelle, question, type: "nombre", unite, ...(unite === "u" ? { entier: true } : {}), ...plus };
 }
 
+/** Un champ « texte » : les mots de l'artisan, recopiés sur la désignation (section libre, teinte, référence dite). */
+export function tx(cle: string, libelle: string, question: string, plus: Partial<ChampDeFiche> = {}): ChampDeFiche {
+  return { cle, libelle, question, type: "texte", ...plus };
+}
+
 /** Un champ « choix » : chaque choix est [valeur, libellé, ...mots dits par l'artisan]. */
 export function ch(cle: string, libelle: string, question: string, choix: [string, string, ...string[]][], plus: Partial<ChampDeFiche> = {}): ChampDeFiche {
   return { cle, libelle, question, type: "choix", choix: choix.map(([valeur, lib, ...mots]): Choix => ({ valeur, libelle: lib, mots })), ...plus };
