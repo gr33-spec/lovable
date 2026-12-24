@@ -16,8 +16,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-  // L'appareil photo sert au croquis d'une ligne ; plus de micro depuis le retrait de la voix (§50.7).
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  // Le micro pour Mobiiz lui-même seulement (Greg, 24 décembre 2026 : la conversation à voix haute ; avant, `microphone=()`
+  // bloquait le micro de toute la page).
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
   // La Content-Security-Policy est posée page par page par `src/proxy.ts`, avec un nonce neuf à chaque requête
   // (Greg, 26 octobre 2026 : plus de scripts en ligne sans nonce) : `cspDe` dans `src/lib/csp.ts`.
 ];
