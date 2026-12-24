@@ -627,7 +627,7 @@ test("Discuter avec Mobiiz sur la liste : il parle, il écoute, « C'est tout ? 
  * de clé) : la dictée part toute seule, au même endroit. RÈGLE CHANGÉE : avant, un second écran plein à la boule. Gardé :
  * « je ne te coupe pas » (rien ne part sur un silence), le micro coupé par Safari repart, le réseau coupé ne perd rien.
  */
-test("Photo ou voix : le micro dicte quand la conversation n'est pas là ; une coupure de Safari ne perd rien ; rien ne part sans « Envoyer »", async ({ page }) => {
+test("Photo ou voix : le micro dicte quand la conversation n'est pas là ; une coupure de Safari ne perd rien ; rien ne part sans « Envoyer »", { tag: "@safari" }, async ({ page }) => {
   test.setTimeout(120_000);
   await voixSimulee(page, ["80 m² d'ardoise 32x22", "!network", "et 12 m de gouttière zinc à Paimpol"]);
   await compteEtListe(page);
@@ -698,7 +698,10 @@ test("Photo ou voix : la conversation en direct s'ouvre du micro, sous la conver
   await page.addInitScript(() => {
     (window as unknown as { __transportVoix: () => unknown }).__transportVoix = () => ({ envoyer: () => undefined, surEvenement: () => undefined, micro: () => undefined, fermer: () => undefined });
   });
-  await page.route("**/v1/voix/etat", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ conversation: true }) }));
+  await page.route("**/v1/voix/etat", async (r) => {
+    const response = await r.fetch();
+    await r.fulfill({ response, json: { conversation: true } });
+  });
   await compteEtListe(page);
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
   await page.getByRole("button", { name: "Parler avec Mobiiz" }).click();
