@@ -157,13 +157,16 @@ Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté 
 | Lancement | Cas | Coût |
 |---|---|---|
 | « Avant », 58 cas existants, code de départ (run 51609740393, artefact gardé 7 jours ; copie locale scratchpad/avant58) | 58 | 1,2967 $ (97 appels) : 10,00 / 10 de justesse, aucune ligne fausse |
-| **Cumul** | | **1,30 $ ≈ 1,19 €** sur 8 € |
+| « Avant », 25 nouveaux cas L01-L17, A01-A08 (run 51612585442 ; copie scratchpad/avantLA) | 25 | 0,5751 $ (43 appels) : justesse 8,16, guidage 9,44 ; sous 8 : L02, L04, L05, L12, L17, A02, A03, A07 ; pas au bout : L04, L17 ; 6 lignes fausses, 0 doublon, 0 geste à la main écrasé |
+| **Cumul** | | **1,87 $ ≈ 1,72 €** sur 8 € |
 
 ## Étapes
 
 0. [fait, 0fb50846] Étape des questions : un seul gros micro jaune (`BarreSaisie` : conversation à voix haute, dictée si indisponible, `repli` dans `journey.tsx`) ; page Confidentialité et registre (ligne 38) : la conversation vocale passe par OpenAI. Reste : adapter les parcours qui cliquent « Dicter » là où la conversation existe (fait par le lot « écrans »).
 1. [en cours] Lot A1 (serveur) : contrat `docs/contrat-discussion-chantier.md`, messages de la discussion gardés en base, fiche chantier structurée avec origine de chaque donnée, modification champ par champ.
-2. [en cours] Lot B (banc) : pilote étendu (pièce jointe en cours de route, modification à la main, départ et retour), note de guidage, 20 nouveaux cas au moins.
+2. [fait, e4e92dd6 et 0a2eb991] Lot B (banc) : pilote étendu (pièce jointe en cours de route, modification à la main, départ et retour), note de guidage, 20 nouveaux cas au moins.
+2 bis. [en cours] Lot G (guidage et défauts du rejeu « avant ») : L04 « Toit : c'est quoi ? », L17 quantité de liteaux demandée, L05 un pan sur deux, A03 « le pan nord fait 8 m » sans effet, A04 descentes ajoutées sans tubes, L13 volige absente, L10 et L11 question reposée mot pour mot (reformuler et récapituler), L02 modèle de tuile, L03 bobine.
+2 ter. [en cours] Lot W0 : parcours adaptés au micro unique, captures « avant » dans `docs/captures/passe2/`.
 3. [à faire] Lot A2 (serveur) : photo ou devis ajouté à la même fiche, conflits demandés, versions après envoi, contexte et coût des appels IA.
 4. [à faire] Lot W (écrans) : une discussion par chantier rouverte depuis Demandes, « Mon chantier » (fiche + liste), tout modifiable, ⓘ par ligne.
 5. [à faire] Rejeu à la vraie IA (avant / après), agents testeurs (négoce, UX, moteur, coûts), corrections.
