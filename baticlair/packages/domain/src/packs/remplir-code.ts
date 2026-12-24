@@ -13,7 +13,10 @@ export function remplirParLeCode(packs: readonly PackMetier[], fiche: FichePacks
   const tous = ouvragesDits(packs, fiche, propre);
   const retirer: number[] = [];
   const vus = tous.filter((v) => {
-    if (!RETRAIT.test(propre.slice(0, v.debut))) return true;
+    // « enlève la descente », ou « pas de lavabos finalement, enlève-les ».
+    const suite = propre.slice(v.fin).split(/[.;\n]/)[0]!;
+    const apres = /(?<![a-z])(?:pas|plus) d[e ] ?$/.test(propre.slice(0, v.debut)) && /(?<![a-z])(?:enleve|retire|supprime|vire|annule|oublie)/.test(suite);
+    if (!RETRAIT.test(propre.slice(0, v.debut)) && !apres) return true;
     for (const o of fiche.ouvrages) if (o.pack === v.pack.id && o.ouvrage === v.def.id && !retirer.includes(o.n)) retirer.push(o.n);
     return false;
   });
@@ -36,6 +39,7 @@ export function remplirParLeCode(packs: readonly PackMetier[], fiche: FichePacks
   }
 
   const autre = /(?<![a-z])(?:autre|deuxieme|second|seconde)(?![a-z])/.test(propre);
+  const enPlus = /(?<![a-z])(?:ajoute[srz]?|rajoute[srz]?|en plus|aussi|encore|et puis)(?![a-z])/.test(propre);
   const debuts = vus.map((v, i) => (i === 0 ? 0 : debutDuMorceau(propre, vus[i - 1]!.fin, v.debut)));
   const ouvrages: (Remplissage["ouvrages"][number] & { def: OuvrageDePack })[] = [];
   for (const [i, v] of vus.entries()) {
@@ -48,12 +52,15 @@ export function remplirParLeCode(packs: readonly PackMetier[], fiche: FichePacks
       for (const d of donnees) if (!meme.donnees.some((m) => m.cle === d.cle)) meme.donnees.push(d);
       continue;
     }
-    ouvrages.push({ n: meme ? null : (existant?.n ?? null), pack: v.pack.id, ouvrage: v.def.id, donnees, def: v.def });
+    // « ajoute aussi 4 disjoncteurs 20 A » quand 9 de 16 A sont notés : un ouvrage de plus, pas une correction.
+    const contredit = !!existant && donnees.some((d) => existant.donnees[d.cle] !== undefined && d.valeurs.length === 1 && String(existant.donnees[d.cle]) !== d.valeurs[0]);
+    ouvrages.push({ n: meme || (enPlus && contredit) ? null : (existant?.n ?? null), pack: v.pack.id, ouvrage: v.def.id, donnees: enPlus && contredit ? donneesDuMorceau(v.def, morceau, null, null) : donnees, def: v.def });
   }
-  // « avec 10 % de chute sur tout » : la marge dite pour tout vaut pour chaque ouvrage qui en a une.
-  const marge = ouvrages.flatMap((o) => o.donnees.filter((d) => d.cle === "marge"))[0];
-  if (marge && /(?<![a-z])(?:tout|partout|l ensemble|le tout)(?![a-z])/.test(propre)) {
-    for (const o of ouvrages) if (o.def.champs.some((c) => c.cle === "marge") && !o.donnees.some((d) => d.cle === "marge")) o.donnees.push(marge);
+  // « …, tout en dépose totale », « le tout avec 10 % de chute » : ce qui suit « tout » vaut pour chaque ouvrage de la phrase.
+  const tout = /(?<![a-z])(?:tout|tous|toutes|partout)(?![a-z])/.exec(propre);
+  if (tout) {
+    const fin = propre.slice(tout.index);
+    for (const o of ouvrages) for (const d of donneesDuMorceau(o.def, fin, null, null)) if (d.valeurs.length === 1 && !o.donnees.some((x) => x.cle === d.cle)) o.donnees.push(d);
   }
   return { ouvrages: ouvrages.map(({ def: _def, ...o }) => o), ...(retirer.length ? { retirer } : {}), lignes: [] };
 }
@@ -68,7 +75,7 @@ interface Vu {
 /** « enlève la descente », « laisse tomber le solin », « plus de noue » : juste avant le mot de l'ouvrage. */
 const RETRAIT = /(?<![a-z])(?:enleve[srz]?|retire[srz]?|supprime[srz]?|vire[srz]?|annule[srz]?|oublie[srz]?|laisse tomber|pas besoin d[e ]|plus besoin d[e ]|finalement pas d[e ]|plus d[e ]) ?(?:moi )?(?:(?:le|la|les|l|du|des|de la|de l|ce|cette|ces|mon|ma|mes) )?$/;
 /** « sur le chevronnage », « sous la gouttière », « entre chevrons » : le mot dit un support, pas un ouvrage à compter. */
-const SUPPORT = /(?<![a-z])(?:sur|sous|contre|sans|entre|derriere|devant|dans|apres|avant) (?:(?:le|la|les|l|un|une|du|des|de la|de l|mon|ma|mes|chaque) )?$/;
+const SUPPORT = /(?<![a-z])(?:sur|sous|contre|sans|entre) (?:(?:le|la|les|l|un|une|du|des|de la|de l|mon|ma|mes|chaque) )?$/;
 
 const motsDuChamp = (c: ChampDeFiche): string[] => [...(c.mots ?? []), ...(c.choix ?? []).flatMap((x) => [x.libelle, ...x.mots])];
 
@@ -80,7 +87,7 @@ function dansUnMotDe(courant: Vu["def"], autrePack: boolean, propre: string, v: 
   for (const mot of courant.champs.flatMap(motsDuChamp)) {
     for (const r of propre.matchAll(motifDe(mot, "g"))) {
       const [d, f] = [r.index, r.index + r[0].length];
-      if (d <= v.debut && f >= v.fin && (f - d > v.fin - v.debut || autrePack)) return true;
+      if (d <= v.debut && f > v.debut && (autrePack ? f >= v.fin || d === v.debut : f >= v.fin && f - d > v.fin - v.debut)) return true;
     }
   }
   return false;
@@ -289,7 +296,8 @@ function lireLesNombres(champs: ChampDeFiche[], texte: string, lues: Record<stri
     const possibles = nombres.filter((c) => (mes.unite === null ? true : famille(mes.unite) === famille(c.unite)) && (!c.entier || Number.isInteger(mes.valeur)));
     // Une correction dans la phrase (« 12 m… non attends, 14 m ») : la dernière valeur remplace ; « 25 ou 33 » : les deux.
     const precedent = poses[poses.length - 1];
-    if (precedent && precedent.mesure === mesures[i - 1] && possibles.includes(precedent.champ) && !nomme(possibles, avant, apres)) {
+    const designe = nomme(possibles, avant, apres, mes);
+    if (precedent && precedent.mesure === mesures[i - 1] && possibles.includes(precedent.champ) && (designe === undefined || designe === precedent.champ)) {
       const v = enUniteDuChamp(mes.valeur, mes.unite ?? precedent.mesure.unite, precedent.champ);
       if (v !== null && CORRECTION.test(avant)) {
         lues[precedent.champ.cle] = [String(v)];
@@ -304,7 +312,17 @@ function lireLesNombres(champs: ChampDeFiche[], texte: string, lues: Record<stri
         continue;
       }
     }
-    const champ = nomme(possibles.filter((c) => lues[c.cle] === undefined), avant, apres, mes);
+    // La même donnée nommée deux fois avec deux valeurs, sans « non, plutôt » : il se contredit, on lui demandera.
+    if (designe && lues[designe.cle] !== undefined) {
+      const v = enUniteDuChamp(mes.valeur, mes.unite, designe);
+      if (v !== null && !lues[designe.cle]!.includes(String(v))) {
+        if (CORRECTION.test(avant)) lues[designe.cle] = [String(v)];
+        else lues[designe.cle]!.push(String(v));
+      }
+      consommees.push(mes);
+      continue;
+    }
+    const champ = designe;
     if (champ) {
       const v = enUniteDuChamp(mes.valeur, mes.unite, champ);
       if (v !== null) {
@@ -321,8 +339,9 @@ function lireLesNombres(champs: ChampDeFiche[], texte: string, lues: Record<stri
     const possibles = nombres.filter((c) => lues[c.cle] === undefined && famille(mes.unite) === famille(c.unite) && c.cle !== "marge" && !c.facultatif);
     const rivales = sansChamp.filter((x) => famille(x.unite) === famille(mes.unite));
     if (rivales.length !== 1) continue;
+    const plausibles = possibles.filter((c) => { const v = enUniteDuChamp(mes.valeur, mes.unite, c); return v !== null && !horsBornes(c, v); });
     const manquants = possibles.filter((c) => deja[c.cle] === undefined);
-    const champ = possibles.find((c) => c.cle === attendue) ?? (manquants.length === 1 ? manquants[0] : manquants.length === 0 && possibles.length === 1 ? possibles[0] : undefined);
+    const champ = possibles.find((c) => c.cle === attendue) ?? (manquants.length === 1 ? manquants[0] : manquants.length === 0 && plausibles.length === 1 ? plausibles[0] : undefined);
     if (!champ) continue;
     const v = enUniteDuChamp(mes.valeur, mes.unite, champ);
     if (v !== null) {
@@ -347,12 +366,12 @@ function nomme(champs: ChampDeFiche[], avant: string, apres: string, mes?: Mesur
   const src = (m: string): string => sansAccent(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "(?:s|x)?[ -]+");
   const fin = avant.split(/[,;.\n]/).pop()!;
   const devant = champs
-    .map((c) => ({ c, poids: Math.max(0, ...(c.mots ?? []).map((m) => (famille(c.unite) !== "u" && new RegExp(`(?<![a-z])${src(m)}s?(?: (?:de|d|a|en|est|fait|font|fera|egale?|total|totale|environ|:|=))* ?$`).test(fin) ? sansAccent(m).length : 0))) }))
+    .map((c) => ({ c, poids: Math.max(0, ...(c.mots ?? []).map((m) => (new RegExp(famille(c.unite) !== "u" ? `(?<![a-z])${src(m)}s?(?: (?:de|d|a|en|est|fait|font|fera|egale?|total|totale|environ|:|=))* ?$` : `(?<![a-z])${src(m)}s? ?[:=] ?$`).test(fin) ? sansAccent(m).length : 0))) }))
     .filter((x) => x.poids > 0)
     .sort((a, b) => b.poids - a.poids);
   if (devant[0] && (!devant[1] || devant[0].poids > devant[1].poids)) return devant[0].c;
   const derriere = champs
-    .map((c) => ({ c, poids: Math.max(0, ...(c.mots ?? []).map((m) => (new RegExp(`^ ?(?:(?:de|d|en|par) )?(?:(?:le|la|les|l) )?${src(m)}(?:s|x)?(?![a-z0-9])`).test(apres) ? sansAccent(m).length : 0))) }))
+    .map((c) => ({ c, poids: Math.max(0, ...(c.mots ?? []).map((m) => ((mes?.unite != null || famille(c.unite) === "u") && new RegExp(`^ ?(?:(?:de|d|en|par) )?(?:(?:le|la|les|l) )?${src(m)}(?:s|x)?(?![a-z0-9])(?! ?(?:(?:de|d|a|en) |: ?|= ?)?\\d)`).test(apres) ? sansAccent(m).length : 0))) }))
     .filter((x) => x.poids > 0)
     .sort((a, b) => b.poids - a.poids);
   if (derriere.length === 0) return undefined;

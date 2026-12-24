@@ -431,7 +431,7 @@ describe("pack maçonnerie : le contrat commun", () => {
           expect(texte, ou).not.toMatch(MARQUES);
           expect(texte, ou).not.toMatch(/\b(?:lot|forfait|ensemble|dtu|norme|obligatoire|il faut)\b/i);
           expect(l.quantite, ou).not.toBeNull();
-          expect(Number.isInteger(l.quantite), ou).toBe(true);
+          expect(Number.isInteger(l.quantite) || (l.quantite! < 1 && l.unite === "m³"), ou).toBe(true);
           expect(l.quantite!, ou).toBeGreaterThan(0);
         }
         for (const r of liste.rappels) expect(r, o.id).not.toMatch(/\b(?:dtu|norme|obligatoire|il faut)\b/i);

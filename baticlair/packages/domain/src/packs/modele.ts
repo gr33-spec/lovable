@@ -46,6 +46,8 @@ export interface Vente {
   contenance: number;
   un: string;
   plusieurs: string;
+  /** Vendu au détail sous une unité (béton, sable au m³) : « 0,24 m³ », jamais arrondi à 1. Au-dessus, l'arrondi normal. */
+  detailSousUnite?: boolean;
 }
 
 /** Une règle de calcul : un besoin (dans son unité), une perte, une unité de vente. Le moteur fait le reste. */
@@ -135,6 +137,8 @@ export interface FichePacks {
   ouvrages: OuvrageDit[];
   lignes: LigneDite[];
   attente: Attente | null;
+  /** Les contradictions qui attendent leur tour d'être tranchées (un devis qui contredit plusieurs choses dites). */
+  doutes?: { n: number; cle: string; valeurs: (number | string)[] }[];
   suivant: number;
 }
 

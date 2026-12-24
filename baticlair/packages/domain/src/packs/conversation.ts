@@ -106,6 +106,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   const sansConfirmation: Remplissage = { ...remplissage, ouvrages: remplissage.ouvrages.map((o) => ({ ...o, donnees: o.donnees.filter((d) => !d.cle.startsWith("confirme:")) })) };
   const valide = validerLeRemplissage(packs, fiche, document ? `${message}\n${document}` : message, sansConfirmation);
   const contradictions: Attente[] = [];
+  const tranchees: string[] = [];
 
   for (const c of confirmations) {
     const o = fiche.ouvrages.find((x) => x.n === c.n);
@@ -141,6 +142,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
     for (const [cle, valeur] of Object.entries(v.donnees)) {
       const champ = def.champs.find((c) => c.cle === cle)!;
       const ancien = o.donnees[cle];
+      tranchees.push(`${o.n}/${cle}`);
       if (ancien === valeur) {
         if (avant.attente?.genre === "contradiction" && avant.attente.n === o.n && avant.attente.cle === cle) dits.push(`je garde ${valeurLisible(champ, valeur)}`);
         continue;
@@ -184,7 +186,12 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
     o.inconnus = o.inconnus.filter((c) => utiles.has(c));
   }
 
-  fiche.attente = prochaineAttente(packs, fiche, contradictions, avant.attente, valide);
+  // Les contradictions attendent chacune leur tour : une seule question à la fois, aucune n'est oubliée.
+  const doutes = [...(fiche.doutes ?? []), ...contradictions.flatMap((c) => (c.genre === "contradiction" ? [{ n: c.n, cle: c.cle, valeurs: c.valeurs }] : []))].filter((d) => !tranchees.includes(`${d.n}/${d.cle}`) || contradictions.some((c) => c.genre === "contradiction" && c.n === d.n && c.cle === d.cle));
+  const uniques = doutes.filter((d, i) => doutes.findLastIndex((x) => x.n === d.n && x.cle === d.cle) === i && fiche.ouvrages.some((o) => o.n === d.n && !o.inconnus.includes(d.cle)));
+  if (uniques.length) fiche.doutes = uniques;
+  else delete fiche.doutes;
+  fiche.attente = prochaineAttente(packs, fiche, uniques.map((d) => ({ genre: "contradiction" as const, ...d })), avant.attente, valide);
   const liste = calculerLaListe(packs, fiche);
   const question = fiche.attente ? questionDe(packs, fiche, fiche.attente) : null;
   const rienCompris = notes.length === 0 && confirmations.length === 0;
@@ -202,11 +209,6 @@ function phraseDeFin(liste: ListeDePacks): string {
 
 function prochaineAttente(packs: readonly PackMetier[], fiche: FichePacks, contradictions: Attente[], avant: Attente | null, valide: RemplissageValide): Attente | null {
   if (contradictions[0]) return contradictions[0];
-  // Une contradiction posée et pas encore tranchée reste posée.
-  if (avant?.genre === "contradiction") {
-    const o = fiche.ouvrages.find((x) => x.n === avant.n);
-    if (o && o.donnees[avant.cle] === undefined && !o.inconnus.includes(avant.cle)) return avant;
-  }
   for (const o of fiche.ouvrages) {
     const def = ouvrageDuPack(packs, o.pack, o.ouvrage);
     if (!def) continue;

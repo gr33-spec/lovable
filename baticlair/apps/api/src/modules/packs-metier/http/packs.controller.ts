@@ -37,6 +37,7 @@ const ficheSchema = z.object({
     .max(60),
   lignes: z.array(z.object({ n: z.number().int().min(1).max(10_000), mots: z.string().max(120), quantite: z.number().finite().nullable(), unite: z.string().max(30).nullable() })).max(60),
   attente: attente.nullable(),
+  doutes: z.array(z.object({ n: z.number().int(), cle: z.string().max(60), valeurs: z.array(valeur).min(2).max(6) })).max(40).optional(),
   suivant: z.number().int().min(1).max(10_000),
 });
 const tourBody = z.object({ fiche: ficheSchema, message: z.string().trim().min(1).max(1000) });

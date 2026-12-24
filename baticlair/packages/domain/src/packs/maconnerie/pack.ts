@@ -16,7 +16,7 @@ import { fr } from "../texte.js";
  */
 
 const BLOC: Vente = vente(1, "bloc", "blocs");
-const M3: Vente = vente(1, "m³", "m³");
+const M3: Vente = { ...vente(1, "m³", "m³"), detailSousUnite: true };
 const KG: Vente = vente(1, "kg", "kg");
 
 const surface = (question: string, mots: string[], max = 1000): ChampDeFiche => nb("surface", "Surface", question, "m2", { mots: [...mots, "surface"], min: 1, max });

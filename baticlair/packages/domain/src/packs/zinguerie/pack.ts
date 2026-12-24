@@ -1,4 +1,4 @@
-import { PIECE, OUI_NON, ch, choisi, nb, vente } from "../kit.js";
+import { MARGE, PIECE, OUI_NON, ch, choisi, marge, nb, rappelMarge, vente } from "../kit.js";
 import type { ChampDeFiche, Donnees, OuvrageDePack, PackMetier, RegleDeBesoin } from "../modele.js";
 import { fr } from "../texte.js";
 
@@ -43,6 +43,7 @@ const gouttiereChamps: ChampDeFiche[] = [
   nb("troncons", "Nombre de tronçons", "Ta gouttière est en combien de tronçons séparés (un par façade, en général) ?", "u", { mots: ["troncon", "facade", "pan", "cote"], min: 1, max: 20 }),
   nb("naissances", "Nombre de naissances", "Combien de naissances (une par descente) ?", "u", { mots: ["naissance", "descente"], min: 0, max: 20 }),
   nb("angles", "Nombre d'angles", "Combien d'angles sur la gouttière (0 s'il n'y en a pas) ?", "u", { mots: ["angle", "equerre"], min: 0, max: 20 }),
+  MARGE,
 ];
 
 const gout = (d: Donnees): string => `Gouttière ${choisi(gouttiereChamps, "forme", d, "forme à préciser")} ${choisi(gouttiereChamps, "matiere", d, "matière à préciser")}, développé ${choisi(gouttiereChamps, "developpe", d, "à préciser")}`;
@@ -57,6 +58,7 @@ const gouttiere: OuvrageDePack = {
     {
       cle: (d) => `gouttiere-${gk(d)}`,
       designation: gout,
+      perte: marge,
       depend: ["longueur"],
       besoin: (v) => v.longueur!,
       detail: (v) => `${fr(v.longueur!)} m de gouttière`,
@@ -123,6 +125,7 @@ const descenteChamps: ChampDeFiche[] = [
     ["100", "Ø 100", "100", "de 100", "diametre 100"],
   ]),
   ch("dauphin", "Dauphin", "Tu mets un dauphin en pied de descente ?", OUI_NON.map(([v, l, ...m]) => [v, l, ...m.map((x) => (x === "oui" || x === "non" ? x : `${x} dauphin`)), ...(v === "oui" ? ["dauphin"] : [])] as [string, string, ...string[]])),
+  MARGE,
 ];
 
 const desc = (d: Donnees): string => `${choisi(descenteChamps, "matiere", d, "matière à préciser")} ${choisi(descenteChamps, "diametre", d, "Ø à préciser").replace("ø", "Ø")}`;
@@ -137,6 +140,7 @@ const descente: OuvrageDePack = {
     {
       cle: (d) => `tubes-${dk(d)}`,
       designation: (d) => `Tuyau de descente ${desc(d)}`,
+      perte: marge,
       depend: ["nombre", "hauteur"],
       besoin: (v) => v.nombre! * v.hauteur!,
       detail: (v) => `${fr(v.nombre!)} descente${v.nombre! > 1 ? "s" : ""} × ${fr(v.hauteur!)} m`,
@@ -194,6 +198,7 @@ function piecePliee(id: string, libelle: string, mots: string[]): OuvrageDePack 
       ["0.7", "0,7 mm", "0,7", "0.7", "0,70", "70 centiemes"],
       ["0.8", "0,8 mm", "0,8", "0.8", "0,80", "80 centiemes"],
     ], { facultatif: true }),
+    MARGE,
   ];
   const quoi = (d: Donnees): string => `${choisi(champs, "matiere", d, "matière à préciser")}${d.epaisseur ? ` ${choisi(champs, "epaisseur", d, "")}` : ""}`;
   const epaisseur = (d: Donnees): string | undefined => (d.epaisseur ? undefined : "épaisseur");
@@ -202,6 +207,7 @@ function piecePliee(id: string, libelle: string, mots: string[]): OuvrageDePack 
       cle: (d) => `${id}-fait-${d.matiere ?? "?"}-${d.developpe ?? "?"}-${d.epaisseur ?? "?"}`,
       designation: (d) => `${libelle} ${quoi(d)} façonnée, développé ${d.developpe === undefined ? "à préciser" : `${fr(d.developpe as number)} cm`}`,
       si: (d) => d.faconnage !== "feuilles",
+      perte: marge,
       depend: ["longueur"],
       besoin: (v) => v.longueur!,
       detail: (v) => `${fr(v.longueur!)} m`,
@@ -215,6 +221,7 @@ function piecePliee(id: string, libelle: string, mots: string[]): OuvrageDePack 
       cle: (d) => `${id}-feuilles-${d.matiere ?? "?"}-${d.epaisseur ?? "?"}-${d.developpe ?? "?"}`,
       designation: (d) => `Feuilles ${quoi(d)} 2 × 1 m, pour ${libelle.toLowerCase()} (développé ${d.developpe === undefined ? "à préciser" : `${fr(d.developpe as number)} cm`})`,
       si: (d) => d.faconnage === "feuilles",
+      perte: marge,
       depend: ["longueur", "developpe"],
       // Dans une feuille de 1 m de large : autant de bandes de 2 m que le développé y tient de fois.
       besoin: (v) => v.longueur! / (Math.max(1, Math.floor(100 / v.developpe! + 1e-9)) * 2),
@@ -233,7 +240,7 @@ function piecePliee(id: string, libelle: string, mots: string[]): OuvrageDePack 
     mots,
     champs,
     besoins: regles,
-    rappels: ["Pattes de fixation et pointes des pièces pliées : à voir avec ton négoce.", "Recouvrements entre deux longueurs : ajoute ta marge habituelle si tu en veux une."],
+    rappels: (d) => ["Pattes de fixation et pointes des pièces pliées : à voir avec ton négoce.", ...rappelMarge(d)],
   };
 }
 

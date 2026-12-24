@@ -110,13 +110,14 @@ export function calculerLaListe(packs: readonly PackMetier[], fiche: FichePacks)
     const brut = ms.reduce((s, m) => s + (m.besoin ?? 0), 0);
     if (brut <= 0) continue;
     const avecPerte = brut * (1 + premier.perte / 100);
-    const quantite = Math.max(1, Math.ceil(avecPerte / premier.vente.contenance - 1e-9));
+    const unites = avecPerte / premier.vente.contenance;
+    const quantite = premier.vente.detailSousUnite && unites < 1 ? Math.ceil(unites * 100 - 1e-9) / 100 : Math.max(1, Math.ceil(unites - 1e-9));
     const unite = quantite > 1 ? premier.vente.plusieurs : premier.vente.un;
     const parts = ms.map((m) => m.detail).filter(Boolean);
     const etapes = [
       parts.length > 1 ? `${parts.join(" + ")} = ${avecUnite(brut, premier.unite)}` : `${parts[0] ?? ""}${parts[0]?.includes("=") ? "" : ` = ${avecUnite(brut, premier.unite)}`}`.trim(),
       ...(premier.perte > 0 ? [`+ ${fr(premier.perte)} % de perte = ${avecUnite(avecPerte, premier.unite)}`] : []),
-      premier.vente.contenance === 1 && fr(avecPerte) === String(quantite) ? "" : `→ ${quantite} ${unite}`,
+      premier.vente.contenance === 1 && fr(avecPerte) === String(quantite) ? "" : `→ ${fr(quantite)} ${unite}`,
     ].filter(Boolean);
     lignes.push({
       cle,
@@ -124,7 +125,7 @@ export function calculerLaListe(packs: readonly PackMetier[], fiche: FichePacks)
       designation: premier.designation,
       quantite,
       unite,
-      texte: `${quantite} ${unite}`,
+      texte: `${fr(quantite)} ${unite}`,
       calcul: etapes.join(" ; "),
       etat: "calcule",
       ...(aPreciser ? { aPreciser: `${aPreciser.charAt(0).toUpperCase()}${aPreciser.slice(1)} : ${A_PRECISER}` } : {}),

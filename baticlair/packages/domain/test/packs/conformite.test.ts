@@ -79,7 +79,8 @@ describe("chaque pack respecte le contrat commun", () => {
           expect(`${l.designation} ${l.texte} ${l.calcul} ${l.aPreciser ?? ""}`, ou).not.toMatch(/undefined|NaN|null|\[object|Infinity/);
           expect(`${l.designation} ${l.texte}`, ou).not.toMatch(MARQUES);
           if (l.quantite !== null) {
-            expect(Number.isInteger(l.quantite), ou).toBe(true);
+            // Entière, sauf ce qui se vend au détail sous une unité (0,24 m³ de béton).
+            expect(Number.isInteger(l.quantite) || (l.quantite! < 1 && l.unite === "m³"), ou).toBe(true);
             expect(l.quantite, ou).toBeGreaterThan(0);
           }
         }

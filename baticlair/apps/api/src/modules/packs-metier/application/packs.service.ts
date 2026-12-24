@@ -139,5 +139,5 @@ export function ficheSaine(f: Packs.FichePacks): Packs.FichePacks {
   const a = f.attente;
   const attente = !a ? null : a.genre === "travaux" ? a : numeros.has(a.n) ? a : null;
   const suivant = Math.max(f.suivant, 1, ...ouvrages.map((o) => o.n + 1), ...f.lignes.map((l) => l.n + 1));
-  return { ouvrages, lignes: f.lignes.map((l) => ({ n: l.n, mots: l.mots.slice(0, 120), quantite: l.quantite, unite: l.unite })), attente, suivant };
+  return { ouvrages, lignes: f.lignes.map((l) => ({ n: l.n, mots: l.mots.slice(0, 120), quantite: l.quantite, unite: l.unite })), attente, ...(f.doutes?.length ? { doutes: f.doutes.filter((d) => numeros.has(d.n)) } : {}), suivant };
 }
