@@ -2,7 +2,7 @@
 
 > À relire après chaque résumé automatique, avant de continuer (Greg, 24 décembre 2026). Mis à jour à chaque étape.
 
-Dernière mise à jour : 24 décembre 2026, après le 3e passage à la vraie IA et le nettoyage du relecteur.
+Dernière mise à jour : 24 décembre 2026, après le 4e passage à la vraie IA (code final).
 
 ## Règles de la passe
 
@@ -26,7 +26,7 @@ Règles du quantitatif à ne pas casser :
 ## Étapes
 
 1. [fait] 48 cas de couvreur breton (24 dictées T, 15 devis P, 9 saisies S) : `apps/api/test/passe-lancement/`.
-2. [fait] Trois passages à la vraie IA, notés par le code (`apps/api/scripts/noter-passe.mjs`).
+2. [fait] Quatre passages à la vraie IA, notés par le code (`apps/api/scripts/noter-passe.mjs`).
 3. [fait] Corrections générales ; dernier rejeu avec les lectures enregistrées : P05 passe à 9, S06 à 10.
 4. [fait] Nettoyage du relecteur senior (d95ba5bd), comportement identique, fusionné.
 5. [en cours] Suite complète, vérification GitHub, mise en ligne sur le site de test, `/version`.
@@ -39,61 +39,62 @@ Règles du quantitatif à ne pas casser :
 | 1, avant | 39 | 8,87 | T04, T13, T23 | 9 | 1,13 $ |
 | 2 | 48 | 9,46 | T07, T12, T18 | 4 | 1,16 $ |
 | 3 | 48 | 9,85 | aucun | 0 | 1,17 $ |
+| 4, code final, grille durcie | 48 | 9,92 | aucun | 0 | 1,18 $ |
 
-**Coût total : 3,45 $ (environ 3,20 €) sur 8 €.** La grille a ensuite été durcie (un nom à trou, « 2 × 1 m, mm », est une faute) : le passage 3 vaut alors 9,81, P05 à 5, une ligne fausse ; défaut corrigé depuis, pas encore repassé à la vraie IA.
+**Coût total : 4,63 $ (environ 4,30 €) sur 8 €.** La grille a ensuite été durcie (un nom à trou, « 2 × 1 m, mm », est une faute) : le passage 3 vaut alors 9,81, P05 à 5, une ligne fausse ; défaut corrigé, P05 à 10 au passage 4.
 
 Quatre attentes ont été assouplies en route, à raison : P06 (pliage, question légitime), P09 (6 ou 7 longueurs en PVC), P15 (modèle de gouttière), T09 (épaisseur du joint debout, question voulue par Greg).
 
-| Cas | Titre | 1 | 2 | 3 |
-|---|---|---|---|---|
-| T01 | Longère ardoise deux pans, « autant de gouttière de chaque côté » | 8 | 10 | 10 |
-| T02 | Ardoise 30×20 et quatre Velux, « finalement six » | 10 | 10 | 10 |
-| T03 | Gouttière et descentes, « c'est pas 10 c'est 12 » pendant les questions | 10 | 10 | 10 |
-| T04 | Penty, joint debout façonné un seul pan, bobine de 650 | 6 | 10 | 10 |
-| T05 | Havraise, jambons et dauphins fonte | 8 | 10 | 10 |
-| T06 | Fibres-ciment losangé 40×40, crochets cosinus, faîtage zinc tout fait | 10 | 10 | 10 |
-| T07 | Réparation tempête, 18 ardoises et le solin | 10 | 3 | 10 |
-| T08 | Toit à quatre pans, arêtiers, gouttière nantaise tout le tour | 10 | 10 | 10 |
-| T09 | Toit d'ardoise et petite terrasse zinc dans la même phrase | 8 | 8 | 10 |
-| T10 | Tuiles HP10 deux pans, faîtage scellé | 10 | 10 | 10 |
-| T11 | Hangar bac acier deux pans, faîtière et rives | 8 | 10 | 10 |
-| T12 | Gouttière PVC, « autant de l'autre côté », coudes par descente | 10 | 5 | 10 |
-| T13 | Quantités données : trois boîtes de crochets, deux feuilles pour la cheminée | 5 | 10 | 10 |
-| T14 | Je plie, puis « finalement je les prends toutes faites » | 10 | 10 | 10 |
-| T15 | Tuiles, faîtage à sec, « enlève le closoir » | 10 | 10 | 10 |
-| T16 | Gouttière zinc 9 m, puis « mets 14 m de gouttière » | 10 | 10 | 10 |
-| T17 | Dictée mal entendue : « fête âge », « goûts tierce », « bonnes portes » | 7 | 10 | 10 |
-| T18 | Chien-assis, jouées en ardoise, « toit compliqué » | 10 | 2 | 10 |
-| T19 | Zinc à tasseaux deux pans, façonné | 10 | 10 | 10 |
-| T20 | Rive « autant à gauche », faîtage, tout plié | 7 | 10 | 10 |
-| T21 | Reprise du rang d'égout et gouttière neuve | 10 | 10 | 10 |
-| T22 | « Je me suis trompé de chantier, on recommence » | 10 | 10 | 10 |
-| T23 | Entourage de cheminée façonné, puis « il y a deux cheminées » | 1 | 10 | 10 |
-| T24 | Format corrigé après la liste, puis une gouttière ajoutée | 10 | 9 | 10 |
-| P01 | Réfection d'un penty en ardoise 30×20, crochets de 9 | 10 | 10 | 10 |
-| P02 | Tuiles Volnay PV, devis plein de fautes | 7 | 10 | 10 |
-| P03 | Hangar bac acier 240 m², visserie au forfait | 10 | 10 | 10 |
-| P04 | Ardoise fibres-ciment 40×24, 110 m² | 10 | 10 | 10 |
-| P05 | Souche : entourage, porte-solin et mortier | 10 | 9 | 7 |
-| P06 | Maison mixte : ardoise, noues, Velux, cheminée, gouttières | 9 | 10 | 10 |
-| P07 | Reprise du rang d'égout 30×20 et chanlatte | 10 | 10 | 10 |
-| P08 | Joint debout en bacs tout faits, bord de mer | 10 | 10 | 10 |
-| P09 | Gouttières PVC, lignes sans unité | 8 | 10 | 10 |
-| P10 | Descentes : jambons, jambonneaux, dauphins | 10 | 10 | 10 |
-| P11 | Tempête : 40 ardoises et faîtage terre cuite | 8 | 10 | 10 |
-| P12 | Longère 180 m² à croupes, volige, arêtiers ardoise | 10 | 9 | 10 |
-| P13 | Tuiles plates et Velux, « finalement deux » | 7 | 10 | 10 |
-| P14 | Maison en ardoise et appentis en fibres-ciment | 10 | 10 | 10 |
-| P15 | Fournitures écrites à la pièce avec les mots du métier | 9 | 10 | 10 |
-| S01 | Commande au comptoir : ardoises et boîtes de crochets | – | 10 | 10 |
-| S02 | Gouttière tapée en mètres, puis soudure ajoutée | – | 10 | 10 |
-| S03 | Feuilles de zinc et quincaillerie, mots gardés | – | 9 | 9 |
-| S04 | Tuiles au m² tapées, accessoires ajoutés ensuite | – | 10 | 10 |
-| S05 | Bois et écran, fautes de frappe | – | 10 | 10 |
-| S06 | PVC au comptoir, longueurs et tubes déjà comptés | – | 10 | 7 |
-| S07 | Petit toit d'ardoise au m², crochets ajoutés à la main | – | 10 | 10 |
-| S08 | Lignes ajoutées au mètre et au m², parties telles quelles | – | 10 | 10 |
-| S09 | Bobine de zinc et pattes, puis « 15 m de bardelis » | – | 10 | 10 |
+| Cas | Titre | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| T01 | Longère ardoise deux pans, « autant de gouttière de chaque côté » | 8 | 10 | 10 | 10 |
+| T02 | Ardoise 30×20 et quatre Velux, « finalement six » | 10 | 10 | 10 | 10 |
+| T03 | Gouttière et descentes, « c'est pas 10 c'est 12 » pendant les questions | 10 | 10 | 10 | 10 |
+| T04 | Penty, joint debout façonné un seul pan, bobine de 650 | 6 | 10 | 10 | 10 |
+| T05 | Havraise, jambons et dauphins fonte | 8 | 10 | 10 | 10 |
+| T06 | Fibres-ciment losangé 40×40, crochets cosinus, faîtage zinc tout fait | 10 | 10 | 10 | 10 |
+| T07 | Réparation tempête, 18 ardoises et le solin | 10 | 3 | 10 | 10 |
+| T08 | Toit à quatre pans, arêtiers, gouttière nantaise tout le tour | 10 | 10 | 10 | 10 |
+| T09 | Toit d'ardoise et petite terrasse zinc dans la même phrase | 8 | 8 | 10 | 10 |
+| T10 | Tuiles HP10 deux pans, faîtage scellé | 10 | 10 | 10 | 10 |
+| T11 | Hangar bac acier deux pans, faîtière et rives | 8 | 10 | 10 | 10 |
+| T12 | Gouttière PVC, « autant de l'autre côté », coudes par descente | 10 | 5 | 10 | 10 |
+| T13 | Quantités données : trois boîtes de crochets, deux feuilles pour la cheminée | 5 | 10 | 10 | 10 |
+| T14 | Je plie, puis « finalement je les prends toutes faites » | 10 | 10 | 10 | 10 |
+| T15 | Tuiles, faîtage à sec, « enlève le closoir » | 10 | 10 | 10 | 9 |
+| T16 | Gouttière zinc 9 m, puis « mets 14 m de gouttière » | 10 | 10 | 10 | 10 |
+| T17 | Dictée mal entendue : « fête âge », « goûts tierce », « bonnes portes » | 7 | 10 | 10 | 10 |
+| T18 | Chien-assis, jouées en ardoise, « toit compliqué » | 10 | 2 | 10 | 10 |
+| T19 | Zinc à tasseaux deux pans, façonné | 10 | 10 | 10 | 10 |
+| T20 | Rive « autant à gauche », faîtage, tout plié | 7 | 10 | 10 | 10 |
+| T21 | Reprise du rang d'égout et gouttière neuve | 10 | 10 | 10 | 10 |
+| T22 | « Je me suis trompé de chantier, on recommence » | 10 | 10 | 10 | 10 |
+| T23 | Entourage de cheminée façonné, puis « il y a deux cheminées » | 1 | 10 | 10 | 10 |
+| T24 | Format corrigé après la liste, puis une gouttière ajoutée | 10 | 9 | 10 | 10 |
+| P01 | Réfection d'un penty en ardoise 30×20, crochets de 9 | 10 | 10 | 10 | 10 |
+| P02 | Tuiles Volnay PV, devis plein de fautes | 7 | 10 | 10 | 10 |
+| P03 | Hangar bac acier 240 m², visserie au forfait | 10 | 10 | 10 | 10 |
+| P04 | Ardoise fibres-ciment 40×24, 110 m² | 10 | 10 | 10 | 10 |
+| P05 | Souche : entourage, porte-solin et mortier | 10 | 9 | 7 | 10 |
+| P06 | Maison mixte : ardoise, noues, Velux, cheminée, gouttières | 9 | 10 | 10 | 10 |
+| P07 | Reprise du rang d'égout 30×20 et chanlatte | 10 | 10 | 10 | 10 |
+| P08 | Joint debout en bacs tout faits, bord de mer | 10 | 10 | 10 | 10 |
+| P09 | Gouttières PVC, lignes sans unité | 8 | 10 | 10 | 10 |
+| P10 | Descentes : jambons, jambonneaux, dauphins | 10 | 10 | 10 | 10 |
+| P11 | Tempête : 40 ardoises et faîtage terre cuite | 8 | 10 | 10 | 8 |
+| P12 | Longère 180 m² à croupes, volige, arêtiers ardoise | 10 | 9 | 10 | 10 |
+| P13 | Tuiles plates et Velux, « finalement deux » | 7 | 10 | 10 | 10 |
+| P14 | Maison en ardoise et appentis en fibres-ciment | 10 | 10 | 10 | 10 |
+| P15 | Fournitures écrites à la pièce avec les mots du métier | 9 | 10 | 10 | 10 |
+| S01 | Commande au comptoir : ardoises et boîtes de crochets | – | 10 | 10 | 10 |
+| S02 | Gouttière tapée en mètres, puis soudure ajoutée | – | 10 | 10 | 10 |
+| S03 | Feuilles de zinc et quincaillerie, mots gardés | – | 9 | 9 | 9 |
+| S04 | Tuiles au m² tapées, accessoires ajoutés ensuite | – | 10 | 10 | 10 |
+| S05 | Bois et écran, fautes de frappe | – | 10 | 10 | 10 |
+| S06 | PVC au comptoir, longueurs et tubes déjà comptés | – | 10 | 7 | 10 |
+| S07 | Petit toit d'ardoise au m², crochets ajoutés à la main | – | 10 | 10 | 10 |
+| S08 | Lignes ajoutées au mètre et au m², parties telles quelles | – | 10 | 10 | 10 |
+| S09 | Bobine de zinc et pattes, puis « 15 m de bardelis » | – | 10 | 10 | 10 |
 
 ## Corrigé
 
@@ -117,4 +118,5 @@ Quatre attentes ont été assouplies en route, à raison : P06 (pliage, question
 ## Reste connu
 
 - Pendant la passe, la conversation en direct (voix) est en pause telle quelle : recette pas finie, pas essayée sur l'iPhone ; registre RGPD et page de confidentialité à revoir.
+- P11 (8) : devis « 40 ardoises cassées », les 40 crochets manquent selon la façon dont l'IA range la ligne. T15 (9) : des contre-liteaux non dits ajoutés sous des tuiles. S03 (9) : une question de trop.
 - Sans l'IA, le code seul comprend moins bien une correction après la liste (T02, T15, T24) ; avec l'IA, ces cas sont justes.
