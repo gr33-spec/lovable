@@ -912,3 +912,13 @@ Ancien supprimé :
 - la réouverture automatique de la conversation en plein écran sur la liste (« Ta liste est prête. Tu veux changer quelque chose ? ») : la liste s'affiche, une phrase est dite ;
 - la carte des suggestions muette en conversation.
 Test : e2e « Discuter avec Mobiiz pendant les questions d'un devis ».
+
+## 24 décembre 2026 : ménage (fin du paquet 5)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| L'ancienne boîte des messages (liste à filtres) | `components/messages.tsx`, `packages/domain/src/missions/missions.ts` | supprimée ; types et construction verts sans elle |
+| Les dessins de l'ancienne landing | `components/landing-illustrations.tsx` | importés nulle part ; supprimés |
+| Captures commitées par erreur | `apps/web/undefined/` | dossier supprimé |
+| « Quantités inhabituelles : pas encore branché » | Admin, accueil | texte retiré (la surveillance existe) |
+| Réglages de l'ancien modèle dans les parcours (essai 3 chantiers, Solo, chasseurs) | `apps/web/playwright.config.ts` | retirés ; parcours verts sans eux |

@@ -1,18 +1,18 @@
 "use client";
 
-import { ArrowUp, Bell, Briefcase, CreditCard, FileText, Globe, Mail, MoreHorizontal, Paperclip, Phone } from "lucide-react";
+import { ArrowUp, FileText, Mail, MoreHorizontal, Paperclip, Phone } from "lucide-react";
 import { AvatarEntreprise } from "./image-profil";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FILTRES_BOITE, filtrerBoite, groupesBoite, MOTIFS_SIGNALEMENT, periodeLisible, PHRASE_FORMATS, quandBoite, type ElementBoite, type FiltreBoite } from "../../../../packages/domain/src/missions/missions";
+import { MOTIFS_SIGNALEMENT, periodeLisible, PHRASE_FORMATS } from "../../../../packages/domain/src/missions/missions";
 import { api, ApiError, getActiveCompanyId, type EmailRecu } from "@/lib/api";
 import { EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "./envoi-negoces";
 import { cleEnvoi, ouvrirFichierPro, phraseErreur, tailleLisible, type ConversationVue } from "@/lib/missions";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
-import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, LienJaune, Puces, Recherche, Refus, TitreSection } from "./ux-kit";
-import { coupeAuMot, libelleChantier, titreCourt } from "@/lib/titres";
+import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, Refus } from "./ux-kit";
+import { libelleChantier } from "@/lib/titres";
 import { BarreActionsMessage, ComposeurReponse, ElementsMenuFil, FeuilleTransfert, type ComposeurPoignee } from "./actions-message";
 import { ClasserReponse } from "./classer-reponse";
 import { FilEmails } from "./fil-email";
@@ -23,97 +23,6 @@ import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/ci
  * commune ; les circuits restent séparés : une conversation Missions s'ouvre sur `/messages/<id>`, une réponse de négoce
  * sur `/messages/negoce/<id>` (elle reste aussi dans son quantitatif).
  */
-
-/** Captures 22 et 47 : la boîte. */
-export function Boite() {
-  const [filtre, setFiltre] = useState<FiltreBoite>("tous");
-  const [q, setQ] = useState("");
-  const fetcher = useCallback((signal: AbortSignal) => api<{ items: ElementBoite[]; missions: boolean }>("/v1/boite", { signal }), []);
-  const { data, error, reload } = useResource(fetcher);
-  const tous = data?.items ?? [];
-  const items = filtrerBoite(tous, filtre, q);
-  const aClasser = tous.filter((i) => i.aClasser).length;
-  const maintenant = new Date();
-  // Une réponse saisie par le lien s'ouvre dans son quantitatif : elle est marquée lue au passage.
-  const marquer = (i: ElementBoite) => {
-    if (i.nonLu && (i.cle.startsWith("reponse:") || i.cle.startsWith("alerte:"))) void api("/v1/boite/lu", { method: "POST", body: { cle: i.cle } }).catch(() => undefined);
-  };
-  return (
-    <>
-      {/* Onglet « Messages » du téléphone (Greg, 18 novembre 2026) : un onglet n'a pas de flèche retour ; l'ordinateur la garde. */}
-      <div className="hidden lg:block">
-        <EcranTitre titre="Messages et réponses" retour="/" />
-      </div>
-      <GrandTitre sous={tous.length ? "Négoces, Missions, demandes reçues sur ton site et messages de Mobiiz." : "Tes échanges apparaîtront ici."}>{data && tous.length === 0 ? "Aucun message pour le moment" : "Messages"}</GrandTitre>
-      {tous.length > 0 ? <Recherche valeur={q} onChange={setQ} placeholder="Rechercher" /> : null}
-      <Puces label="Filtrer la boîte" choix={FILTRES_BOITE} valeur={filtre} onChange={setFiltre} />
-      {/* Greg, 12 novembre 2026 : ce qui demande une action se lit d'abord ; le reste est déjà dans son quantitatif. */}
-      {aClasser > 0 ? (
-        <Link href="/messages?a-relier=1" className={`pressable flex items-center gap-3 border-2 border-accent p-4 ${CARTE}`}>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[16px] font-extrabold">
-              {aClasser} réponse{aClasser > 1 ? "s" : ""} à classer
-            </span>
-            <span className="text-[13px] text-[#5c5648]">Mobiiz n&apos;a pas reconnu la demande. Les autres réponses sont déjà dans leur quantitatif.</span>
-          </span>
-          <span className="shrink-0 text-[14px] font-extrabold text-[#0b6b43]">Classer</span>
-        </Link>
-      ) : null}
-      {data === null ? (
-        <EtatEcran erreur={error} onReessayer={reload} />
-      ) : tous.length === 0 ? (
-        <>
-          <div className={`flex flex-col items-center gap-2 p-6 text-center ${CARTE}`}>
-            <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-accent text-on-accent">
-              <CreditCard size={30} />
-            </span>
-            <p className="text-[20px] font-extrabold">Tu retrouveras ici</p>
-            <p className="text-[14px] text-[#5c5648]">
-              les réponses de tes négoces, tes conversations Missions,
-              <br />
-              les demandes reçues sur ton site et les messages de Mobiiz.
-            </p>
-            <p className="pt-2 text-[12px] text-[#6b6557]">La cloche reste réservée aux alertes courtes.</p>
-          </div>
-          {data.missions ? <LienJaune href="/missions">Découvrir les missions</LienJaune> : null}
-          <LienContour href="/demandes">Voir mes demandes</LienContour>
-        </>
-      ) : items.length === 0 ? (
-        <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
-          <p className="text-[16px] font-extrabold">{q.trim() ? "Aucun résultat pour cette recherche" : filtre === "non-lus" ? "Tout est lu" : filtre === "missions" ? "Aucune conversation Missions" : filtre === "site" ? "Aucune demande reçue sur ton site" : "Aucune réponse de négoce"}</p>
-          <p className="text-[14px] text-[#5c5648]">{filtre === "negoces" ? "Les réponses arrivent ici dès qu'un négoce répond à une demande de prix." : filtre === "missions" ? "Une conversation s'ouvre après une réponse à une mission." : filtre === "site" ? "Quand un visiteur clique sur « Demander un devis » sur ton site, son message arrive ici et par e-mail." : "Change de filtre pour voir le reste."}</p>
-        </div>
-      ) : (
-        groupesBoite(items, maintenant).map((g) => (
-          <section key={g.titre} aria-label={g.titre} className="flex flex-col gap-3">
-            <TitreSection>{g.titre}</TitreSection>
-            <ul className="flex flex-col gap-3">
-              {g.items.map((i) => (
-                <li key={i.cle}>
-                  <Link href={i.href} onClick={() => marquer(i)} aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "Négoce"}, ${i.titre}${i.sorte === "negoce" ? (i.aClasser ? ", à classer" : ", classée dans son quantitatif") : ""}${i.nonLu ? ", non lu" : ""}`} className={`pressable flex items-start gap-3 p-4 ${CARTE}`}>
-                    <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#efece6]">
-                      {i.sorte === "mission" ? <Briefcase size={20} /> : i.sorte === "mobiiz" ? <Bell size={20} /> : i.sorte === "site" ? <Globe size={20} /> : <CreditCard size={20} />}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <Etiquette ton={i.sorte === "mobiiz" ? "gris" : i.sorte === "mission" || i.sorte === "site" || i.aClasser ? "jaune" : "vert"}>{i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : i.aClasser ? "À classer" : "Classée"}</Etiquette>
-                      <span className="text-[17px] font-extrabold break-words">{titreCourt(i.titre, 56)}</span>
-                      {i.sujet ? <span className="text-[13px] font-extrabold break-words text-[#6b5300]">{titreCourt(i.sujet, 64)}</span> : null}
-                      <span className="text-[13px] break-words text-[#5c5648]">{coupeAuMot(i.extrait, 70)}</span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-3">
-                      <span className="text-[12px] text-[#6b6557]">{quandBoite(i.le, maintenant)}</span>
-                      {i.nonLu ? <span aria-hidden="true" className="size-3.5 rounded-full bg-accent" /> : null}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      )}
-    </>
-  );
-}
 
 const heure = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
 

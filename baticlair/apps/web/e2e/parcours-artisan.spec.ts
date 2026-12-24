@@ -4425,8 +4425,9 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
  * phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » au-dessus de l'envoi. Captures dans `LISTE_CAPTURES`.
  */
 test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +, tout effacer avec confirmation", async ({ page }, info) => {
-  // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne.
-  test.slow();
+  // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne, et il a
+  // dépassé les 90 s de `test.slow()` sur ordinateur (audit du 18/12) : 3 minutes, comme les autres longs parcours.
+  test.setTimeout(180_000);
   const dossier = process.env.LISTE_CAPTURES;
   const cliche = async (nom: string) => {
     if (!dossier) return;

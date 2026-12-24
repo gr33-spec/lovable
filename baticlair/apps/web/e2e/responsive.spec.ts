@@ -186,3 +186,14 @@ test("zone de toucher : « Voir les tarifs » répond au doigt sur 44 px de haut
   expect(await touche(-21)).toBe("/tarifs");
   expect(await touche(21)).toBe("/tarifs");
 });
+
+test("zone de toucher : « Créer un compte » de la connexion répond au doigt sur 44 px de haut", async ({ page }) => {
+  await page.goto("/connexion");
+  const lien = page.getByRole("link", { name: "Créer un compte" });
+  const box = (await lien.boundingBox())!;
+  expect(box.height).toBeLessThan(44);
+  const touche = (dy: number) =>
+    page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ?? null, [box.x + box.width / 2, box.y + box.height / 2 + dy] as const);
+  expect(await touche(-21)).toBe("/commencer");
+  expect(await touche(21)).toBe("/commencer");
+});
