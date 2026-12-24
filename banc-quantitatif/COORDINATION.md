@@ -677,3 +677,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24 PASSE « PARFAIT AVANT LANCEMENT » (session admiring-thompson) : je prends `packages/domain/src/{lecture,lexique,fiche-chantier,referential,trust}`, `packages/domain/src/ia/prompts`, `apps/api/src/modules/{quantitatifs,takeoff,interpretation}`, les bancs `apps/api/test/{faux-couvreur,recette-lancement,passe-lancement}` et `scripts/{banc-vraie-ia,couvreur-api}.mjs`.
 - 2026-12-24 JE POUSSE (passe « parfait avant lancement » du quantitatif)
 - 2026-12-24 LIBRE (3e0fac59 en ligne, site et API)
+- 2026-12-24T12:56:07Z · SaaS achat artisans · JE POUSSE (fin du paquet 5 : ménage et confort)
