@@ -51,12 +51,12 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     base: "Intérêt légitime (faire marcher la messagerie)",
     duree: "30 jours après l'arrivée, puis effacés ; le journal des remises : 12 mois",
   },
-  // Greg, 19 décembre 2026 (paquet 2 de l'audit) : un e-mail bloqué ne s'ouvre qu'avec un motif, noté au journal.
+  // Greg, 24 décembre 2026 : un e-mail bloqué n'est jamais ouvert par l'équipe non plus.
   {
-    finalite: "Les e-mails mis de côté comme suspects : vérifier la sécurité, traiter un signalement",
-    donnees: "Expéditeur, objet, date, raison du blocage ; le contenu n'est ouvert qu'avec un motif ; le journal de chaque ouverture (qui, quand, pourquoi)",
+    finalite: "Les e-mails bloqués comme suspects : te protéger (pièce jointe dangereuse, expéditeur douteux), te laisser les débloquer ou les supprimer",
+    donnees: "Pour l'équipe : expéditeur, adresse visée, date, raison du blocage, jamais l'objet, le contenu ni les pièces jointes ; pour toi : le message entier dans ton dossier « Bloqués », sans ses pièces dangereuses ; le journal de chaque déblocage ou suppression par l'équipe",
     base: "Intérêt légitime (sécurité)",
-    duree: "Les e-mails : comme les autres e-mails reçus ; le journal des ouvertures : 12 mois",
+    duree: "30 jours après l'arrivée, puis effacés (un e-mail débloqué devient un message normal) ; le journal : 12 mois",
   },
   {
     finalite: "Les statistiques anonymes de prix (« prix observés dans ton secteur »)",
@@ -255,9 +255,10 @@ export default function ConfidentialitePage() {
         <p className={s.p}>
           L&apos;équipe de {NOM_APP} ne lit pas tes messages. Un e-mail envoyé à une adresse Mobiiz qui n&apos;existe pas (une faute de frappe) n&apos;est jamais
           ouvert : l&apos;équipe n&apos;en voit que l&apos;expéditeur, l&apos;adresse visée et la date, le remet à l&apos;artisan qu&apos;il visait sans le lire, et
-          l&apos;expéditeur est prévenu que l&apos;adresse est inconnue ; il est effacé 30 jours après son arrivée. Les e-mails mis de côté comme suspects : l&apos;équipe
-          n&apos;en voit que l&apos;expéditeur, l&apos;objet et la date, et n&apos;ouvre leur contenu que pour un motif précis (un signalement, une vérification de
-          sécurité). Chaque remise et chaque ouverture sont notées : qui, quand, pourquoi. Ces traces sont gardées 12 mois.
+          l&apos;expéditeur est prévenu que l&apos;adresse est inconnue ; il est effacé 30 jours après son arrivée. Un e-mail bloqué comme suspect n&apos;est
+          jamais ouvert non plus : l&apos;équipe n&apos;en voit que l&apos;expéditeur, l&apos;adresse visée, la date et la raison du blocage, et peut seulement le
+          débloquer ou le supprimer ; tu le retrouves dans ton dossier « Bloqués », d&apos;où tu le débloques ou le supprimes ; il est effacé 30 jours après son
+          arrivée. Chaque geste de l&apos;équipe est noté : qui, quand. Ces traces sont gardées 12 mois.
         </p>
       </section>
 

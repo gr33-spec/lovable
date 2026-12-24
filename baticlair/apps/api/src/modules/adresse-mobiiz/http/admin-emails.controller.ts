@@ -10,11 +10,9 @@ import { CONFIG, EMAIL_RECU } from "../../../platform/tokens.js";
 import { JournalEntrants } from "../../../platform/email/journal-entrants.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { ReponsesRecuesService } from "../application/reponses-recues.service.js";
+import { isUuid } from "../../../platform/validation/ids.js";
 
 const rattacherBody = z.object({ adresse: z.string().trim().min(3).max(120) });
-/** Le motif d'une ouverture (Greg, 19 décembre 2026) : obligatoire, noté au journal de l'admin. */
-const lireBody = z.object({ motif: z.string().trim().min(3).max(160) });
-const TEXTE_MAX = 20_000;
 
 /**
  * Correction après test de Greg (30 octobre 2026) : les e-mails reçus sur une adresse Mobiiz que personne n'a, mis de
@@ -57,17 +55,28 @@ export class AdminEmailsController {
     return { items: await this.journal.suspects() };
   }
 
-  /** Le contenu d'un e-mail BLOQUÉ, relu chez Resend, aux mêmes conditions (motif obligatoire, ouverture notée). */
-  @Post("bloques/:id/lire")
+  /**
+   * E-MAILS BLOQUÉS, JAMAIS LUS (Greg, 24 décembre 2026). RÈGLE CHANGÉE : avant, « Lire le contenu » avec un motif → l'admin
+   * débloque (la copie part dans les Reçus de l'artisan) ou supprime, sans ouvrir ; chaque geste est au journal de l'admin.
+   */
+  @Post("bloques/:id/debloquer")
   @HttpCode(200)
-  async lireBloque(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(lireBody)) body: z.infer<typeof lireBody>) {
+  async debloquer(@Tenant() tenant: TenantContext, @Param("id") id: string) {
     const email = await this.garde(tenant);
-    const { trouve, emailId } = await this.journal.identifiantResend(id);
-    if (!trouve) throw notFound("E-mail");
-    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "email:lu", cible: `bloqué ${id} · motif : ${body.motif}`.slice(0, 200) } });
-    // Une pièce jointe bloquée n'est jamais téléchargée : seulement son nom.
-    const lu = emailId ? await this.lecteur.lire(emailId).catch(() => null) : null;
-    return { id, texte: lu?.text ? lu.text.slice(0, TEXTE_MAX) : null, pieces: lu ? lu.attachments.map((a) => a.filename) : [], relu: !!lu };
+    if (!isUuid(id)) throw notFound("E-mail");
+    if (!(await this.journal.debloquer(id))) throw notFound("E-mail");
+    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "email:debloque", cible: id } });
+    return { ok: true };
+  }
+
+  @Post("bloques/:id/supprimer")
+  @HttpCode(200)
+  async supprimer(@Tenant() tenant: TenantContext, @Param("id") id: string) {
+    const email = await this.garde(tenant);
+    if (!isUuid(id)) throw notFound("E-mail");
+    if (!(await this.journal.supprimer(id))) throw notFound("E-mail");
+    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "email:supprime", cible: id } });
+    return { ok: true };
   }
 
   @Post(":id/rattacher")

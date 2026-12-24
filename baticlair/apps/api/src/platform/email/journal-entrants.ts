@@ -18,10 +18,10 @@ export class JournalEntrants {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async noter(e: { adresse: string; companyId?: string | null; recu: Pick<EmailRecu, "from" | "subject" | "authentification">; verdict: VerdictEntrant; emailId: string | null }): Promise<void> {
+  async noter(e: { adresse: string; companyId?: string | null; recu: Pick<EmailRecu, "from" | "subject" | "authentification">; verdict: VerdictEntrant; emailId: string | null }): Promise<string> {
     const adresse = adresseNueEntrante(e.adresse);
     const a = e.recu.authentification ?? null;
-    await this.prisma.emailEntrant.create({
+    const ligne = await this.prisma.emailEntrant.create({
       data: {
         adresse,
         companyId: e.companyId ?? null,
@@ -43,17 +43,44 @@ export class JournalEntrants {
       this.logger.warn({ adresse, n }, "e-mails entrants : volume anormal");
       this.alerter?.alert("email_entrant", `Volume anormal : ${n} e-mails reçus en une heure sur ${adresse} (seuil : ${SEUIL_VOLUME_HEURE}). Voir Admin › E-mails bloqués.`);
     }
+    return ligne.id;
   }
 
-  /** La liste de l'admin : les messages suspects, du plus récent au plus ancien, avec leur raison. */
-  /** L'identifiant Resend d'un e-mail bloqué, pour relire son contenu (seulement avec un motif, voir l'admin). */
-  async identifiantResend(id: string): Promise<{ trouve: boolean; emailId: string | null }> {
-    const m = await this.prisma.emailEntrant.findFirst({ where: { id, suspect: true }, select: { emailId: true } });
-    return { trouve: !!m, emailId: m?.emailId ?? null };
+  /** Relie la ligne du journal à la copie rangée chez l'artisan (débloquer, supprimer sans ouvrir). */
+  async relier(id: string, emailRecuId: string): Promise<void> {
+    await this.prisma.emailEntrant.update({ where: { id }, data: { emailRecuId } });
   }
 
+  /**
+   * La liste de l'admin : les messages suspects, du plus récent au plus ancien. RÈGLE CHANGÉE (Greg, 24 décembre 2026) :
+   * avant, l'objet, le nom des pièces bloquées et, avec un motif, le contenu → l'expéditeur, l'adresse visée, la date et la
+   * raison du blocage, rien d'autre. `chezArtisan` : une copie attend dans le dossier « Bloqués » d'un artisan (débloquable).
+   */
   async suspects(take = 200) {
-    const liste = await this.prisma.emailEntrant.findMany({ where: { suspect: true }, orderBy: { recuLe: "desc" }, take });
-    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, objet: m.objet, raisons: m.raisons, piecesBloquees: m.piecesBloquees, spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString() }));
+    const liste = await this.prisma.emailEntrant.findMany({ where: { suspect: true }, orderBy: { recuLe: "desc" }, take, select: { id: true, adresse: true, de: true, raisons: true, spf: true, dkim: true, dmarc: true, recuLe: true, emailRecuId: true } });
+    // Le nom d'une pièce jointe est du contenu : l'admin lit « Pièce jointe dangereuse », jamais son nom.
+    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, raisons: m.raisons.map((r) => (r.startsWith("Pièce jointe dangereuse") ? "Pièce jointe dangereuse" : r)), spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString(), chezArtisan: !!m.emailRecuId }));
+  }
+
+  /** Débloquer sans ouvrir : la copie de l'artisan sort de « Bloqués » vers ses Reçus ; la ligne quitte la liste. */
+  async debloquer(id: string): Promise<boolean> {
+    const m = await this.prisma.emailEntrant.findFirst({ where: { id, suspect: true }, select: { emailRecuId: true } });
+    if (!m?.emailRecuId) return false;
+    await this.prisma.$transaction([
+      this.prisma.emailRecuArtisan.updateMany({ where: { id: m.emailRecuId, indesirable: true }, data: { indesirable: false, indesirablePar: null } }),
+      this.prisma.emailEntrant.update({ where: { id }, data: { suspect: false } }),
+    ]);
+    return true;
+  }
+
+  /** Supprimer sans ouvrir : la copie de l'artisan (encore bloquée) et la ligne du journal. */
+  async supprimer(id: string): Promise<boolean> {
+    const m = await this.prisma.emailEntrant.findFirst({ where: { id, suspect: true }, select: { emailRecuId: true } });
+    if (!m) return false;
+    await this.prisma.$transaction([
+      ...(m.emailRecuId ? [this.prisma.emailRecuArtisan.deleteMany({ where: { id: m.emailRecuId, indesirable: true, indesirablePar: "mobiiz" } })] : []),
+      this.prisma.emailEntrant.delete({ where: { id } }),
+    ]);
+    return true;
   }
 }

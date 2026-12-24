@@ -70,6 +70,15 @@ export interface EmailRecuVue {
   rangeParMobiiz: boolean;
   /** « Aucune, c'est un simple message » : il n'attend plus d'être relié à une demande. */
   simpleMessage: boolean;
+  /** Bloqué par Mobiiz comme suspect (Greg, 24 décembre 2026) : dossier « Bloqués », pièces jamais téléchargeables. */
+  bloque?: boolean;
+  raison?: string;
+  piecesBloquees?: string[];
+}
+
+/** Un e-mail BLOQUÉ par Mobiiz (suspect), pas un indésirable signalé par l'artisan. */
+function bloqueParMobiiz(e: { indesirable: boolean; indesirablePar?: string | null }): boolean {
+  return e.indesirable && e.indesirablePar === "mobiiz";
 }
 
 type Evenement = { email_id?: string; from?: string; to?: string[] | string; subject?: string; created_at?: string };
@@ -218,7 +227,10 @@ export class ReponsesRecuesService {
     // LE FILTRE (Greg, 22 novembre 2026) : SPF, DKIM et DMARC du serveur de réception, pièces jointes, usurpation de
     // Mobiiz. Suspect : en Indésirables, jamais rattaché à une demande, aucune alerte ; noté pour l'admin.
     const verdict = verdictDuRecu(recu, this.domaine);
-    await this.journal?.noter({ adresse: `${cible.adresse}@${this.domaine}`, companyId, recu, verdict, emailId: evenement.email_id ?? null }).catch((err: unknown) => this.logger.warn({ err }, "adresse mobiiz: journal des entrants indisponible"));
+    const ligneJournal = await this.journal?.noter({ adresse: `${cible.adresse}@${this.domaine}`, companyId, recu, verdict, emailId: evenement.email_id ?? null }).catch((err: unknown) => {
+      this.logger.warn({ err }, "adresse mobiiz: journal des entrants indisponible");
+      return undefined;
+    });
     // Une réponse de négoce ne passe pour telle que si elle se rattache à une vraie demande de CET artisan (étiquette) ET que
     // l'expéditeur est prouvé être ce négoce (saboteur, 22 novembre 2026 : l'étiquette peut fuiter, par un transfert ou
     // une copie) : même adresse, ou même domaine privé, et DMARC passé. Sinon l'e-mail attend dans « Réponses à classer ».
@@ -278,6 +290,8 @@ export class ReponsesRecuesService {
       include: { fichiers: { select: { id: true, nom: true, type: true } } },
     });
     if (verdict.suspect) {
+      // Le lien journal → copie de l'artisan : l'admin débloque ou supprime sans ouvrir (Greg, 24 décembre 2026).
+      if (ligneJournal) await this.journal?.relier(ligneJournal, email.id).catch(() => undefined);
       this.logger.warn({ adresse: cible.adresse, raisons: verdict.raisons }, "adresse mobiiz: e-mail suspect mis en indésirables");
       return { traite: true, id: email.id, rattache: false, indesirable: true };
     }
@@ -485,7 +499,9 @@ export class ReponsesRecuesService {
   }
 
   async fichier(tenant: TenantContext, id: string, fichierId: string): Promise<{ nom: string; type: string; contenu: Uint8Array }> {
-    await this.charger(tenant, id);
+    const e = await this.charger(tenant, id);
+    // Une pièce d'un e-mail BLOQUÉ ne s'ouvre jamais directement (Greg, 24 décembre 2026) : d'abord « Débloquer ».
+    if (bloqueParMobiiz(e)) throw validationFailed("Blocked", { reason: "bloque", phrase: "Cet e-mail est bloqué : débloque-le d'abord pour ouvrir ses pièces jointes." });
     const f = await this.prisma.emailRecuFichier.findFirst({ where: { id: fichierId, emailId: id } });
     if (!f) throw notFound("Fichier");
     return { nom: f.nom, type: f.type, contenu: new Uint8Array(f.contenu) };
@@ -733,13 +749,15 @@ export class ReponsesRecuesService {
     if (tenant.role === "viewer") throw new DomainError("forbidden", "Read-only membership");
     await this.charger(tenant, id);
     await this.prisma.emailRecuArtisan.updateMany({ where: { id, companyId: tenant.companyId }, data: indesirable ? { indesirable: true, indesirablePar: "artisan" } : { indesirable: false, indesirablePar: null } });
+    // Débloqué par l'artisan (Greg, 24 décembre 2026) : il quitte aussi la liste des bloqués de l'admin.
+    if (!indesirable) await this.prisma.emailEntrant.updateMany({ where: { emailRecuId: id, suspect: true }, data: { suspect: false } });
     return this.vue(await this.charger(tenant, id));
   }
 
   /** Le dossier « Indésirables » : jamais supprimés en silence, avec la raison. */
   async indesirables(tenant: TenantContext) {
     const liste = await this.prisma.emailRecuArtisan.findMany({ where: { companyId: tenant.companyId, indesirable: true }, orderBy: { recuLe: "desc" }, take: 200, select: { id: true, de: true, objet: true, texte: true, recuLe: true, raisons: true, indesirablePar: true, piecesBloquees: true } });
-    return liste.map((e) => ({ id: e.id, expediteur: nomExpediteur(e.de), objet: e.objet, extrait: (e.texte ?? "").replace(/\s+/g, " ").trim().slice(0, 140), le: e.recuLe.toISOString(), raison: e.indesirablePar === "artisan" ? "Signalé par toi" : (e.raisons[0] ?? "Mis de côté par Mobiiz"), piecesBloquees: e.piecesBloquees }));
+    return liste.map((e) => ({ id: e.id, bloque: e.indesirablePar === "mobiiz", expediteur: nomExpediteur(e.de), objet: e.objet, extrait: (e.texte ?? "").replace(/\s+/g, " ").trim().slice(0, 140), le: e.recuLe.toISOString(), raison: e.indesirablePar === "artisan" ? "Signalé par toi" : (e.raisons[0] ?? "Mis de côté par Mobiiz"), piecesBloquees: e.piecesBloquees }));
   }
 
   private async charger(tenant: TenantContext, id: string) {
@@ -761,6 +779,9 @@ export class ReponsesRecuesService {
     luLe: Date | null;
     tropLourdes: string[];
     indesirable: boolean;
+    indesirablePar?: string | null;
+    raisons?: string[];
+    piecesBloquees?: string[];
     rangePar: string | null;
     simpleMessage: boolean;
     fichiers: { id: string; nom: string; type: string; taille: number; documentId: string | null }[];
@@ -778,6 +799,7 @@ export class ReponsesRecuesService {
       fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille, devisRecu: !!f.documentId })),
       tropLourdes: e.tropLourdes,
       indesirable: e.indesirable,
+      ...(bloqueParMobiiz(e) ? { bloque: true, raison: e.raisons?.[0] ?? "Mis de côté par Mobiiz", piecesBloquees: e.piecesBloquees ?? [] } : {}),
       rangeParMobiiz: !!e.recipient && (e.rangePar === "reference" || e.rangePar === "adresse"),
       simpleMessage: e.simpleMessage,
     };

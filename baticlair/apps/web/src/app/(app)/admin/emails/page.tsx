@@ -108,9 +108,9 @@ interface Bloque {
   id: string;
   adresse: string;
   de: string;
-  objet: string;
   raisons: string[];
-  piecesBloquees: string[];
+  /** Une copie attend dans le dossier « Bloqués » d'un artisan : elle peut être débloquée. */
+  chezArtisan: boolean;
   spf: string | null;
   dkim: string | null;
   dmarc: string | null;
@@ -119,7 +119,9 @@ interface Bloque {
 
 /**
  * LES E-MAILS BLOQUÉS (Greg, 22 novembre 2026 : « rien n'est supprimé en silence ») : chaque message jugé suspect sur
- * contact@ ou une adresse Mobiiz, avec sa raison et le verdict SPF, DKIM, DMARC du serveur de réception.
+ * contact@ ou une adresse Mobiiz, avec sa raison et le verdict SPF, DKIM, DMARC du serveur de réception. RÈGLE CHANGÉE
+ * (Greg, 24 décembre 2026) : avant, l'objet et « Lire le contenu » avec un motif → jamais l'objet, le contenu ni les pièces
+ * jointes ; « Débloquer » (l'e-mail part dans la messagerie de l'artisan) ou « Supprimer », sans l'ouvrir, au journal.
  */
 function Bloques() {
   const charger = useCallback((signal: AbortSignal) => api<{ items: Bloque[] }>("/v1/admin/emails-mis-de-cote/bloques", { signal }), []);
@@ -142,7 +144,6 @@ function Bloques() {
                 <p className="text-[14px] text-muted">
                   À <strong className="text-ink">{m.adresse}</strong> · de {m.de} · {new Date(m.recuLe).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}
                 </p>
-                <p className="text-[16px] font-bold">{m.objet || "Sans objet"}</p>
                 <ul className="list-disc pl-5 text-[14px] text-danger">
                   {m.raisons.map((r) => (
                     <li key={r}>{r}</li>
@@ -153,7 +154,7 @@ function Bloques() {
                   <summary className="cursor-pointer">Contrôles de l&apos;expéditeur : {[m.spf, m.dkim, m.dmarc].every((v) => v === "pass") ? "tous réussis" : "au moins un n'est pas réussi"}</summary>
                   SPF : {m.spf ?? "inconnu"} · DKIM : {m.dkim ?? "inconnu"} · DMARC : {m.dmarc ?? "inconnu"}
                 </details>
-                <LireAvecMotif chemin={`/v1/admin/emails-mis-de-cote/bloques/${m.id}/lire`} id={m.id} />
+                <GestesBloque m={m} onFait={reload} />
               </Card>
             </li>
           ))}
@@ -163,81 +164,42 @@ function Bloques() {
   );
 }
 
-/** Les motifs proposés ; « Autre » se précise en quelques mots. */
-const MOTIFS = ["Signalement d'un artisan", "Vérifier un e-mail bloqué"] as const;
-
-/**
- * LIRE LE CONTENU, AVEC UN MOTIF (Greg, 19 décembre 2026, paquet 2 de l'audit). RÈGLE CHANGÉE : avant, le texte de chaque
- * e-mail mis de côté s'affichait dans la liste → par défaut, seulement l'expéditeur, l'objet et la date ; « Lire le
- * contenu » demande pourquoi, et le serveur note l'ouverture au journal de l'admin (qui, quand, pourquoi).
- */
-function LireAvecMotif({ chemin, id }: { chemin: string; id: string }) {
-  const [ouvert, setOuvert] = useState(false);
-  const [motif, setMotif] = useState<string | null>(null);
-  const [autre, setAutre] = useState("");
-  const [lu, setLu] = useState<{ texte: string | null; pieces: string[]; relu?: boolean } | null>(null);
+/** Débloquer ou supprimer un e-mail bloqué, sans jamais l'ouvrir (Greg, 24 décembre 2026). */
+function GestesBloque({ m, onFait }: { m: Bloque; onFait: () => void }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const motifFinal = motif === "Autre" ? autre.trim() : motif;
-  async function lire() {
-    if (!motifFinal || motifFinal.length < 3) return;
+  async function faire(geste: "debloquer" | "supprimer") {
+    const question = geste === "debloquer" ? `Débloquer cet e-mail ? Tu ne l'ouvres pas : il part dans la messagerie de ${m.adresse}.` : "Supprimer cet e-mail ? Il disparaît aussi du dossier « Bloqués » de l'artisan.";
+    if (!window.confirm(question)) return;
     setErreur(null);
     setEnvoi(true);
     try {
-      setLu(await api<{ texte: string | null; pieces: string[]; relu?: boolean }>(chemin, { method: "POST", body: { motif: motifFinal } }));
+      await api(`/v1/admin/emails-mis-de-cote/bloques/${m.id}/${geste}`, { method: "POST" });
+      onFait();
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
       setEnvoi(false);
     }
   }
-  if (lu) {
-    return (
-      <div className="flex flex-col gap-2 rounded-xl border border-line p-3" data-testid={`contenu-${id}`}>
-        <p className="text-[13px] text-muted">{`Ouvert pour : ${motifFinal}. Cette ouverture est notée au journal.`}</p>
-        {lu.texte ? <p className="text-[14px] whitespace-pre-wrap">{lu.texte}</p> : <p className="text-[14px] text-muted">{lu.relu === false ? "Le contenu n'a pas pu être relu." : "Aucun texte."}</p>}
-        {lu.pieces.length ? <p className="text-[13px] text-muted">Pièces jointes : {lu.pieces.join(", ")}</p> : null}
-      </div>
-    );
-  }
-  if (!ouvert) {
-    return (
-      <Button variant="secondary" className="self-start" onClick={() => setOuvert(true)}>
-        Lire le contenu
-      </Button>
-    );
-  }
   return (
-    <fieldset className="flex flex-col gap-2 rounded-xl border border-line p-3">
-      <legend className="px-1 text-[15px] font-bold">Pourquoi ouvres-tu cet e-mail ?</legend>
+    <>
+      <p className="text-[13px] text-muted">Le contenu ne s&apos;ouvre pas.{m.chezArtisan ? " L'artisan le voit dans son dossier « Bloqués »." : ""}</p>
       <div className="flex flex-wrap gap-2">
-        {[...MOTIFS, "Autre"].map((x) => (
-          <button
-            key={x}
-            type="button"
-            aria-pressed={motif === x}
-            onClick={() => setMotif(x)}
-            className={`min-h-11 rounded-full border px-4 text-[14px] font-semibold ${motif === x ? "border-ink bg-ink text-ground" : "border-line"}`}
-          >
-            {x === "Autre" ? "Autre (je précise)" : x}
-          </button>
-        ))}
+        {m.chezArtisan ? (
+          <Button onClick={() => void faire("debloquer")} disabled={envoi}>
+            Débloquer
+          </Button>
+        ) : null}
+        <Button variant="secondary" onClick={() => void faire("supprimer")} disabled={envoi}>
+          Supprimer
+        </Button>
       </div>
-      {motif === "Autre" ? <Field id={`motif-${id}`} label="Le motif" value={autre} onChange={(e) => setAutre(e.target.value)} maxLength={160} /> : null}
-      <p className="text-[13px] text-muted">Ce que tu ouvres est noté : qui, quand, pourquoi.</p>
       {erreur ? (
         <p role="alert" className="text-[14px] font-semibold text-danger">
           {erreur}
         </p>
       ) : null}
-      <div className="flex gap-2">
-        <Button onClick={() => void lire()} disabled={envoi || !motifFinal || motifFinal.length < 3}>
-          Lire le contenu
-        </Button>
-        <Button variant="secondary" onClick={() => setOuvert(false)}>
-          Annuler
-        </Button>
-      </div>
-    </fieldset>
+    </>
   );
 }

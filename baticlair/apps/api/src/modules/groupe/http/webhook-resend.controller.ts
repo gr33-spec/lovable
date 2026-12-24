@@ -77,7 +77,7 @@ export class WebhookResendController {
     // Greg, 14 novembre 2026 : ce qui arrive sur contact@ est transféré vers l'adresse d'alerte réglée dans l'admin
     // (avant : une adresse fixe de la configuration).
     const vers = this.config.contact ? await this.adresse.actuelle().catch(() => null) : null;
-    const contact = await renvoyerContact(this.config.contact && vers ? { ...this.config.contact, vers } : this.config.contact, evenement.data, this.lecteur, this.envoi, this.logger, this.config.emailDomaine, (e) => this.journal.noter({ adresse: e.adresse, recu: e.recu, verdict: e.verdict, emailId: e.emailId }));
+    const contact = await renvoyerContact(this.config.contact && vers ? { ...this.config.contact, vers } : this.config.contact, evenement.data, this.lecteur, this.envoi, this.logger, this.config.emailDomaine, async (e) => { await this.journal.noter({ adresse: e.adresse, recu: e.recu, verdict: e.verdict, emailId: e.emailId }); });
     if (contact) return contact;
     // R7 : un e-mail à l'adresse Mobiiz d'un artisan (réponse d'un négoce) arrive dans Mobiiz.
     const artisan = await this.reponses.recevoir(evenement.data, this.lecteur);

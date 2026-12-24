@@ -955,3 +955,11 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 |---|---|---|
 | « Lire le contenu » avec un motif, sur un e-mail mis de côté | `POST /v1/admin/emails-mis-de-cote/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts` |
 | L'objet d'un e-mail mis de côté dans la liste de l'admin | `misDeCote()`, Admin › E-mails | la liste n'a que `adresse`, `de`, `id`, `probable`, `recuLe` (même test) |
+
+## 24 décembre 2026 (nuit) : e-mails bloqués
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Lire le contenu » avec un motif, sur un e-mail bloqué | `POST /v1/admin/emails-mis-de-cote/bloques/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts`, `e2e/admin-emails.spec.ts` |
+| L'objet et le nom des pièces d'un e-mail bloqué dans la liste de l'admin | `JournalEntrants.suspects` | la liste n'a que `adresse`, `de`, `id`, `raisons` (sans nom de pièce), `recuLe`, contrôles, `chezArtisan` |
+| Les bloqués mêlés aux indésirables de l'artisan | Messages › Indésirables | dossier « Bloqués » à part (`e2e/admin-emails.spec.ts`) |
