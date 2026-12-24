@@ -234,7 +234,7 @@ export const RELANCES_DU_MICRO = 3;
  * « C'est tout ? » : « oui » (« c'est tout », « vas-y »…) envoie tout ce qui a été dit ; « non » ou de nouveaux mots
  * continuent la description, rien n'est perdu ; « c'est tout » dit à la fin, ou « J'ai fini », envoie aussi.
  */
-export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attente = "silence" }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite" }) {
+export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attente = "silence", annonce }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite"; /** Ce que l'écran montre de neuf (une question arrivée du serveur, le calcul) : dit à voix haute dès que Mobiiz écoute sans que rien n'ait été dit. */ annonce?: { cle: string; texte: string } | null }) {
   const [etat, setEtat] = useState<Etat>("parle");
   const [phrase, setPhrase] = useState(ouverture);
   const [entendu, setEntendu] = useState("");
@@ -363,11 +363,35 @@ export function ModeConversation({ ouverture, onDire, onFermer, onEcrire, attent
     dictee.arreter();
     setEtat("reflechit");
     // Une réponse tout de suite (Greg : « toi tu me réponds dans la foulée ») : Mobiiz dit qu'il a entendu pendant qu'il travaille.
-    void direAVoixHaute("D'accord, je regarde.");
+    // Une réponse courte (une question à boutons) ne l'a pas : la question suivante vient tout de suite (Greg, 24 décembre
+    // 2026 : « c'est pas fluide »).
+    if (attente === "fin-dite") void direAVoixHaute("D'accord, je regarde.");
     const reponse = await onDire(texte).catch(() => "Ça n'est pas passé. Redis-le moi, s'il te plaît.");
     if (ferme.current) return;
     parler(reponse ?? "C'est noté. On continue ?");
-  }, [dictee, onDire, parler]);
+  }, [dictee, onDire, parler, attente]);
+
+  // CE QUI ARRIVE APRÈS SE DIT (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : une question
+  // qui arrive du serveur après la réponse de Mobiiz, le calcul qui démarre, les suggestions : dits dès que Mobiiz écoute et
+  // que rien n'a encore été dit ; jamais deux fois la même chose, jamais par-dessus l'artisan ni pendant que Mobiiz parle.
+  const annonceDite = useRef<string | null>(null);
+  const derniereDite = useRef(ouverture);
+  useEffect(() => {
+    derniereDite.current = phrase;
+  }, [phrase]);
+  useEffect(() => {
+    if (!annonce || etat !== "ecoute" || dit.current.trim() || debut.current || demande.current) return;
+    if (annonceDite.current === annonce.cle) return;
+    const t = window.setTimeout(() => {
+      if (ferme.current || envoi.current || dit.current.trim()) return;
+      annonceDite.current = annonce.cle;
+      // Déjà dite dans la réponse qui vient de finir : rien à redire.
+      if (derniereDite.current.includes(annonce.texte)) return;
+      dictee.arreter();
+      parler(annonce.texte);
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [annonce, etat, dictee, parler]);
 
   // Une réponse courte : un silence de 2,5 s après des mots l'envoie. Une description : seulement « c'est tout »,
   // « vas-y »… dits à la fin (après un court instant, pour ne pas couper « c'est tout ce qu'il me faut »).

@@ -903,3 +903,12 @@ Test : les parcours qui cherchaient « Parler à Mobiiz », « Mode mains libres
 ## 23 décembre 2026 (nuit) : la voix naturelle
 
 - Ancien supprimé : la conversation à voix haute qui ne parlait qu'avec la voix du téléphone (`SpeechSynthesisUtterance` direct dans `parler` et pour « D'accord, je regarde. »). Tout passe par `direAVoixHaute` : la voix d'OpenAI, la voix du téléphone seulement en repli.
+
+## 24 décembre 2026 : la conversation à voix haute qui enchaîne
+
+Ancien supprimé :
+- la relecture de l'écran 120 ms après une réponse (la question suivante du serveur n'était jamais dite) ;
+- « D'accord, je regarde. » avant une réponse courte à une question ;
+- la réouverture automatique de la conversation en plein écran sur la liste (« Ta liste est prête. Tu veux changer quelque chose ? ») : la liste s'affiche, une phrase est dite ;
+- la carte des suggestions muette en conversation.
+Test : e2e « Discuter avec Mobiiz pendant les questions d'un devis ».

@@ -3565,7 +3565,32 @@ const dicteeEntendue = (page: Page) => page.evaluate(() => (window as unknown as
 
 test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le texte s'écrit dans la case pendant qu'on parle, rien ne part avant « Envoyer »", async ({ page }) => {
   // RÈGLE CHANGÉE : la dictée en bulle du 22 novembre (onde, chrono, envoi à l'arrêt) est retirée des questions.
-  await fausseDicteeContinue(page, ["j'achète tout fait"]);
+  // Une écoute = une réponse (comme le micro du téléphone, relancé après chaque phrase de Mobiiz).
+  await page.addInitScript((morceaux: string[]) => {
+    let n = 0;
+    class FausseDictee {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onstart: (() => void) | null = null;
+      start() {
+        const t = morceaux[n++] ?? "";
+        setTimeout(() => this.onstart?.(), 10);
+        if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 80);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 20);
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
+  }, ["j'achète tout fait", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "rien"]);
   await signUp(page);
   await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
@@ -3617,7 +3642,32 @@ test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 
       }
     };
   });
-  await fausseDicteeContinue(page, ["j'achète tout fait"]);
+  // Une écoute = une réponse (comme le micro du téléphone, relancé après chaque phrase de Mobiiz).
+  await page.addInitScript((morceaux: string[]) => {
+    let n = 0;
+    class FausseDictee {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onstart: (() => void) | null = null;
+      start() {
+        const t = morceaux[n++] ?? "";
+        setTimeout(() => this.onstart?.(), 10);
+        if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 80);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 20);
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
+  }, ["j'achète tout fait", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "rien"]);
   await signUp(page);
   await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
@@ -3633,10 +3683,16 @@ test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 
   // La première chose dite : la question en cours, avec ses choix.
   await expect.poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz))[0] ?? "").toMatch(/^On y va\. .+\?/);
   // « j'achète tout fait » : compris comme au clavier, et Mobiiz le dit.
-  await expect(conv.getByLabel("Ce que dit Mobiiz")).toContainText(/Noté : Je commande façonné/, { timeout: 15_000 });
-  await conv.getByRole("button", { name: "Fermer la conversation" }).click();
-  await expect(conv).toHaveCount(0);
-  await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
+  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz)).join(" | "), { timeout: 15_000 }).toMatch(/Noté : Je commande façonné/);
+  // JAMAIS BLOQUÉ (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : après chaque réponse,
+  // Mobiiz dit la question suivante, même celle qui revient du serveur, jusqu'aux oublis ou au calcul.
+  await expect
+    .poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz)).join(" | "), { timeout: 60_000 })
+    .toMatch(/Ton chantier est complet, ou tu veux que je te suggère des oublis \?|Je calcule ta liste/);
+  const dits = await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz);
+  // Chaque réponse a sa suite : jamais un « C'est noté » seul suivi de rien.
+  if (process.env.MONTRE_DITS) console.log(dits.join("\n"));
+  expect(dits.filter((t) => /\?|calcule/.test(t)).length).toBeGreaterThanOrEqual(2);
 });
 
 test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {

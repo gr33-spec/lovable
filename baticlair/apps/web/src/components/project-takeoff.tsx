@@ -9,14 +9,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
 import { COMMENCER_LES_POINTS, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
-import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
+import { AnalysisScreen, CalculScreen, ConversationSuggestions, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
-import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
+import { CONVERSATION_OUVERTE, deverrouillerLaVoix, direAVoixHaute, ModeConversation } from "@/components/mode-conversation";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -309,7 +309,14 @@ export function ProjectTakeoff({
   const suggestions = takeoff.status === "draft" && !archived && phase !== "calcul" && !lotsAConfirmer(takeoff) ? suggestionsAProposer(takeoff) : null;
   // Pendant les questions, c'est la discussion qui montre les cases (sans jamais se fermer) ; ici, seulement une liste déjà
   // calculée dont l'étape n'est pas passée.
-  if (suggestions && phase !== "questions") return <SuggestionsCard options={suggestions} devisLu={takeoff.devisLu !== false} pending={pending} error={actionError} onContinuer={(valeur) => void repondre([{ question: CLE_SUGGESTIONS, valeur }])} />;
+  // Venu en parlant (la conversation suit), les suggestions se proposent à voix haute (Greg, 24 décembre 2026).
+  if (suggestions && phase !== "questions")
+    return (
+      <>
+        <SuggestionsCard options={suggestions} devisLu={takeoff.devisLu !== false} pending={pending} error={actionError} onContinuer={(valeur) => void repondre([{ question: CLE_SUGGESTIONS, valeur }])} />
+        {typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1" ? <ConversationSuggestions options={suggestions} onContinuer={(valeur) => repondre([{ question: CLE_SUGGESTIONS, valeur }])} onDire={dire} /> : null}
+      </>
+    );
   if (phase === "questions" && takeoff.status === "draft" && !archived) {
     // §52 : un devis de plus d'un lot passe d'abord par la carte « Lots repérés » ; « C'est bon » ouvre les questions.
     if (lotsAConfirmer(takeoff)) {
@@ -345,7 +352,13 @@ export function ProjectTakeoff({
   // LE MODE CONVERSATION SUIT JUSQU'À LA LISTE (Greg, 21 décembre 2026 : « le truc s'est arrêté tout seul ») : le drapeau
   // posé par la dictée ou les questions est lu ICI, quand la liste s'affiche (avant : lu dès l'ouverture du chantier, il
   // était effacé avant les questions, qui perdaient la conversation). La conversation l'efface en s'ouvrant.
-  if (!conversation && editable && !sent && quantitatif && typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1") setConversation(true);
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026 : « ça m'a remis l'IA conversationnelle comme si j'avais rien dit, alors que le
+  // quantitatif était caché derrière ») : avant, la conversation se rouvrait en plein écran sur la liste ; maintenant la
+  // liste s'affiche, Mobiiz le dit une fois à voix haute, et « Parler avec Mobiiz » reprend la conversation.
+  if (editable && quantitatif && typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1") {
+    window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+    if (!sent) void direAVoixHaute("Voilà ta liste. Si tu veux changer quelque chose, touche Parler avec Mobiiz.");
+  }
   // Toutes les actions passent par la porte : réponses, corrections, validation.
   const qid = encodeURIComponent(quantitatif!.id);
   const call = (path: "reponses" | "corrections" | "validation", body?: unknown) =>

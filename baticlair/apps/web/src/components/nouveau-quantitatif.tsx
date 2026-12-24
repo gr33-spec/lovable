@@ -519,7 +519,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
               window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
               return `Ça n'a pas marché : ${echecDuMoteur.current} Redis-moi ton chantier quand tu veux.`;
             }
-            if (parti) return "C'est prêt, j'ouvre ta liste.";
+            if (parti) return "C'est noté, j'ouvre ton chantier.";
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
             // « Tu m'entends ? », « bonjour » : la réponse du code, sans IA, puis on revient au chantier.
             const hors = reponseHorsSujet(texte, { prenom });

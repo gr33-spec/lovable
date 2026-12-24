@@ -837,7 +837,36 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     messagesVus.current = messages;
     questionVue.current = courante;
   });
-  const questionParlee = (q: typeof courante) => (q ? [q.simple.texte, q.simple.options.length ? `${q.simple.options.map((o) => o.label).slice(0, 4).join(", ou ")}.` : ""].filter(Boolean).join(" ") : "");
+  const questionParlee = (q: typeof courante) => (q ? [q.simple.texte, q.simple.options.length ? `${q.simple.options.map((o) => o.label.replace(/\s*\(.*?\)/g, "")).slice(0, 4).join(", ou ")}.` : ""].filter(Boolean).join(" ") : "");
+  // ATTENDRE LE SERVEUR AVANT DE RÉPONDRE (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué »).
+  // Avant : la voix relisait le fil 120 ms après la réponse, avant que la question suivante revienne du serveur. Maintenant
+  // elle attend que l'écran soit posé (rien en cours) et qu'il ait du neuf : une phrase de Mobiiz, une autre question, les
+  // suggestions, ou le calcul ; 20 secondes au plus.
+  const occupeVu = useRef(false);
+  const suggestionsVues = useRef<readonly { label: string; value: string }[] | null>(null);
+  const suggestionsListees = useRef(false);
+  const calculVu = useRef(false);
+  useEffect(() => {
+    occupeVu.current = pending || reflexion || verification;
+    suggestionsVues.current = aSuggerer && !courante ? aSuggerer : null;
+    calculVu.current = enCalcul;
+  });
+  const apresLeServeur = async (avant: number, avantQuestion: string | null, sinon: string): Promise<string> => {
+    const debut = Date.now();
+    let calme = 0;
+    for (;;) {
+      await new Promise((ok) => window.setTimeout(ok, 150));
+      const nouveau = messagesVus.current.slice(avant).some((m) => m.de === "mobiiz") || (questionVue.current?.key ?? null) !== avantQuestion || Boolean(suggestionsVues.current) || calculVu.current;
+      calme = occupeVu.current ? 0 : calme + 150;
+      if ((nouveau && calme >= 300) || calme >= 2500 || Date.now() - debut > 20_000) break;
+    }
+    const dit = messagesVus.current.slice(avant).filter((m) => m.de === "mobiiz").map((m) => m.texte);
+    const q = questionVue.current;
+    // La question encore ouverte se redit, sauf si Mobiiz vient d'en poser une (jamais « C'est noté » suivi de rien).
+    const suite = q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
+    return [...dit, suite].filter(Boolean).join(" ") || sinon;
+  };
+
   /** Une phrase (ou un bouton de doute) qui part à la fiche chantier ; la phrase de Mobiiz revient, avec ses boutons. */
   const parler = async (texte: string) => {
     if (!onDire) return;
@@ -1089,6 +1118,14 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // « Calculer ma liste » s'affiche, jamais un écran sans issue.
   const [relances, setRelances] = useState(0);
   const enCalcul = toutRepondu && !aSuggerer && !courante && !error;
+  // Ce qui arrive plus tard (une question du serveur, le calcul) se dit dès que Mobiiz écoute.
+  const annonceVocale = courante
+    ? { cle: `q:${courante.key}`, texte: questionParlee(courante) }
+    : aSuggerer
+      ? { cle: "suggestions", texte: PHRASE_PROPOSER_SUGGESTIONS }
+      : enCalcul
+        ? { cle: "calcul", texte: "C'est bon, j'ai tout. Je calcule ta liste." }
+        : null;
   useEffect(() => {
     if (!enCalcul || pending || relances >= 3) return;
     const t = setTimeout(() => {
@@ -1318,16 +1355,29 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         {conversation ? (
           <ModeConversation
             ouverture={courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
+            annonce={annonceVocale}
             onDire={async (texte) => {
+              // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
+              // sinon les cases dont l'artisan dit le nom.
+              const cases = suggestionsVues.current;
+              if (cases && !questionVue.current && onReponses) {
+                const e = etapeSuggestions(texte, cases, suggestionsListees.current);
+                suggestionsListees.current = e.lister;
+                if (e.choix) {
+                  onReponses([{ question: CLE_SUGGESTIONS, valeur: e.choix }]);
+                  return await apresLeServeur(messagesVus.current.length, null, e.choix === AUCUNE_SUGGESTION ? "Parfait, je calcule ta liste." : "C'est noté, je calcule ta liste.");
+                }
+                if (!e.phrase?.startsWith("Souvent") && texte.split(/\s+/).length > 2 && /\p{L}{4,}/u.test(texte)) {
+                  const avant = messagesVus.current.length;
+                  await envoyer(texte);
+                  return `${await apresLeServeur(avant, null, "C'est noté.")} Autre chose dans les oublis, ou on calcule ?`.replace(PHRASE_PROPOSER_SUGGESTIONS, "").trim();
+                }
+                return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
+              }
               const avant = messagesVus.current.length;
               const avantQuestion = questionVue.current?.key ?? null;
               await envoyer(texte);
-              // Le fil s'écrit au rendu suivant : on le relit juste après.
-              await new Promise((ok) => window.setTimeout(ok, 120));
-              const dit = messagesVus.current.slice(avant).filter((m) => m.de === "mobiiz").map((m) => m.texte);
-              const q = questionVue.current;
-              if (!q && !dit.length) return "C'est bon, j'ai tout. Je calcule ta liste.";
-              return [...dit, q && (q.key !== avantQuestion || !dit.length) ? questionParlee(q) : ""].filter(Boolean).join(" ") || "C'est noté.";
+              return await apresLeServeur(avant, avantQuestion, "C'est noté.");
             }}
             onFermer={() => {
               window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
@@ -1387,6 +1437,73 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
 /** La clé de l'étape « Suggestions » (la même que le serveur) et sa réponse quand rien n'est coché. */
 export const CLE_SUGGESTIONS = "suggestions:choisies";
 const AUCUNE_SUGGESTION = "aucune";
+
+/** LES SUGGESTIONS EN DISCUSSION (Greg, 24 décembre 2026 : « Est-ce que tu veux que je te suggère quelque chose, ou tu es sûr
+ * d'avoir ton chantier en intégralité ? ») : d'abord la question, puis, s'il veut, les oublis courants nommés, et il répond
+ * comme il parle (« oui, l'écran sous-toiture et les contre-lattes »). */
+export const PHRASE_PROPOSER_SUGGESTIONS = "Ton chantier est complet, ou tu veux que je te suggère des oublis ?";
+export function phraseSuggestions(cases: readonly { label: string }[]): string {
+  const noms = cases.slice(0, 6).map((c) => c.label.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase());
+  const liste = noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}` : noms[0];
+  return `Souvent, on oublie : ${liste}${cases.length > 6 ? ", et d'autres à l'écran" : ""}. Dis-moi ce que tu prends, ou « rien ».`;
+}
+
+const sansAccents = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ");
+/** Ce que l'artisan dit des suggestions : « rien » → aucune, « toutes » → toutes, sinon les cases nommées ; `null` si rien de clair. */
+export function suggestionsDites(texte: string, cases: readonly { label: string; value: string }[]): string | null {
+  const t = sansAccents(texte);
+  if (/\b(toutes?|tous)\b/.test(t) && !/\b(rien|aucune?)\b/.test(t)) return cases.map((c) => c.value).join(",");
+  const prises = cases.filter((c) => {
+    const mots = sansAccents(c.label.replace(/\(.*?\)/g, " ")).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !["pour", "avec", "tous", "gouttiere", "descente"].includes(w));
+    return mots.some((w) => t.includes(w.replace(/s$/, "")));
+  });
+  if (prises.length && !/^\s*(non|rien)\b/.test(t)) return prises.map((c) => c.value).join(",");
+  if (/\b(rien|aucune?|non|continue[rz]?|passe[rz]?|c est bon|ca va|pas besoin|complet|sur|tout y est|j ai tout)\b/.test(t)) return AUCUNE_SUGGESTION;
+  return null;
+}
+
+/** Il veut des suggestions (« oui », « vas-y », « suggère »), il n'en veut pas (« c'est complet »), ou il en nomme déjà. */
+export function etapeSuggestions(texte: string, cases: readonly { label: string; value: string }[], listees: boolean): { choix: string | null; phrase: string | null; lister: boolean } {
+  const t = sansAccents(texte);
+  if (!listees && /\b(oui|vas y|suggere|propose|dis moi|ouais|d accord|ok|go|montre)\b/.test(t) && !/\b(complet|pas besoin)\b/.test(t)) {
+    const nommees = suggestionsDites(texte, cases);
+    if (nommees && nommees !== AUCUNE_SUGGESTION && !/^\s*(oui|ouais|vas y|ok|d accord)\W*$/.test(t)) return { choix: nommees, phrase: null, lister: false };
+    return { choix: null, phrase: phraseSuggestions(cases), lister: true };
+  }
+  const choix = suggestionsDites(texte, cases);
+  if (choix) return { choix, phrase: null, lister: false };
+  return { choix: null, phrase: listees ? "Je n'ai pas reconnu. Dis-moi le nom, ou « rien »." : PHRASE_PROPOSER_SUGGESTIONS, lister: listees };
+}
+
+/** Les suggestions à la voix, sans questions avant (la carte seule) : la même discussion, par-dessus la carte. */
+export function ConversationSuggestions({ options, onContinuer, onDire }: { options: readonly { label: string; value: string }[]; onContinuer: (valeur: string) => Promise<void> | void; onDire?: (texte: string) => Promise<ReponseDire | null> }) {
+  const listees = useRef(false);
+  const [ouverte, setOuverte] = useState(true);
+  if (!ouverte) return null;
+  return (
+    <ModeConversation
+      ouverture={`J'ai compris ton chantier. ${PHRASE_PROPOSER_SUGGESTIONS}`}
+      onDire={async (texte) => {
+        const e = etapeSuggestions(texte, options, listees.current);
+        listees.current = e.lister;
+        if (e.choix) {
+          // La liste se calcule : la conversation laisse la main à l'écran (la liste se lit, elle ne se rouvre pas dessus).
+          window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
+          await onContinuer(e.choix);
+          return e.choix === AUCUNE_SUGGESTION ? "Parfait. Je calcule ta liste." : "C'est noté. Je calcule ta liste.";
+        }
+        // Un article qui n'est pas dans les suggestions (« et des contre-lattes ») : il part sur le chantier, comme dit.
+        if (!e.phrase?.startsWith("Souvent") && onDire && texte.split(/\s+/).length > 2 && /\p{L}{4,}/u.test(texte)) {
+          const fait = await onDire(texte).catch(() => null);
+          if (fait?.texte) return `${fait.texte} Autre chose dans les oublis, ou on calcule ?`;
+        }
+        return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
+      }}
+      onFermer={() => setOuverte(false)}
+      onEcrire={() => setOuverte(false)}
+    />
+  );
+}
 
 /** Les propositions de l'étape « Suggestions », quand le serveur l'ouvre (elle passe avant toute autre question). */
 /** Un chantier de couverture (sa liste parle d'un toit) : « fenêtre » s'y dit « fenêtre de toit ». */
