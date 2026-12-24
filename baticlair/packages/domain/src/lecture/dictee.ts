@@ -506,6 +506,8 @@ export function uneLigneUnArticle(ligne: string): string {
     const n = /^une?$/i.test(rives[1]!) ? 1 : Number(rives[1]);
     l = `${nombreFr(n * lu(rives[3]!))} m de ${l.replace(rives[0], " ")}`;
   }
+  // « 4 descentes PVC Ø 80 de 2,50 m, 2 coudes par descente » : les coudes sont dits AVEC la descente (T12).
+  l = l.replace(/,\s*(?=(?:\d+|une?|deux|trois|quatre)\s+coudes?\s+(?:par\s+descente|chacune?))/iu, " avec ");
   // Une mesure en fin de ligne (« Habillage bandeau zinc dév. 25, 17 m ») passe devant.
   const fin = /(?:(?<!\d),|,(?=\s))\s*(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(m²|m2|ml|m)\s*$/iu.exec(l);
   if (fin && !/^\s*\d/.test(l)) l = `${fin[1]} ${fin[2]} de ${l.slice(0, fin.index)}`;
@@ -782,6 +784,17 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
   const aretier = ref.workItems.find((x) => x.id === "aretier");
   if (aretier && /\b(?:demi[\s-]?)?croupes?\b/.test(normalizeText(texte)) && !lignes.some((l) => l.ouvrage === "aretier")) {
     lignes.push({ ouvrage: "aretier", mots: ["Arêtiers de croupe"], quantite: null, unite: null });
+  }
+  // « Chien-assis, jouées en ardoise 3 m² en tout » (T18) : la même ardoise que le toit, en plus de sa surface ; jamais un second
+  // toit dont le format se redemande.
+  const FORMAT = /\d\s*[x×]\s*\d/;
+  const toit = lignes.find((l) => l.ouvrage && /ardoise/i.test(l.mots.join(" ")) && FORMAT.test(l.mots.join(" ")) && l.quantite && /m²|m2/.test(l.unite ?? "") && !/jou[ée]es?/i.test(l.mots.join(" ")));
+  if (toit) {
+    for (const j of lignes.filter((l) => /jou[ée]es?/i.test(l.mots.join(" ")) && /ardoise/i.test(l.mots.join(" ")) && !FORMAT.test(l.mots.join(" ")) && l.quantite && /m²|m2/.test(l.unite ?? ""))) {
+      toit.quantite = String(Math.round((Number(toit.quantite!.replace(",", ".")) + Number(j.quantite!.replace(",", "."))) * 100) / 100);
+      toit.mots.push(`dont ${j.quantite} m² de jouées`);
+      lignes.splice(lignes.indexOf(j), 1);
+    }
   }
   return {
     source: "dictee",

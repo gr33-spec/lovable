@@ -27,6 +27,11 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
     const reste = lectureParLeCode(ref, { ...lecture, lignes: lecture.lignes.filter((l) => !points.includes(l)) });
     return { ...reste, lignes: lecture.lignes.map((l) => (points.includes(l) ? l : reste.lignes.find((x) => x.ref === l.ref) ?? null)).filter((l): l is LectureLigne => l !== null) };
   }
+  // « Arêtiers ardoise fermés, 2 croupes, 22 ml » rendus sans fourniture par la lecture (P12) : des ardoises en plus, calculées par
+  // l'ouvrage de l'arêtier, jamais des mètres envoyés au négoce.
+  if (ref.workItems.some((w) => w.id === "aretier") && lecture.lignes.some((l) => l.fournitures.length === 0 && estAretierArdoise(l))) {
+    return lectureParLeCode(ref, { ...lecture, lignes: lecture.lignes.map((l) => (l.fournitures.length === 0 && estAretierArdoise(l) ? { ...l, role: "fourniture_et_pose" as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: "aretier", emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] } : l)) });
+  }
   const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRangsDEgout(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true, lecture.metier !== null && lecture.source !== "dictee"))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
@@ -38,6 +43,9 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const questions = lecture.questions.filter((q) => !(avant.has(q.cle) && !apres.has(q.cle) && q.ligne !== null && rangees2.has(q.ligne)));
   return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: laQuantiteDiteEstFinale(ref, lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))) });
 }
+
+const estAretierArdoise = (l: LectureLigne): boolean =>
+  !!l.quantite && l.role !== "hors_quantitatif" && l.role !== "pose" && /^aretiers? (?:\w+ )?ardoises?\b/.test(motsDeLaFiche(l.designation));
 
 /**
  * LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026 : « 3 boîtes de crochets » donnait aussi 700 crochets calculés).
@@ -263,8 +271,10 @@ function leForfaitDUnArticleCalcule(ref: Referential, lignes: readonly LectureLi
       .filter((w) => auDevis.has(w.id))
       .flatMap((w) => w.slots.filter((sl) => !sl.formOf && !sl.measureOnly && (w.needs ?? []).some((n) => n.slot === sl.key) && [...motsDEmplacement(ref, w, sl), ...motsDeLaFiche(sl.label).split(" ")].some(prend)).map((sl) => ({ w, sl })));
     // Le premier mot du titre est l'article (« Mortier solin » : du mortier, pas la bande porte-solin).
-    const tete = mots[0] ?? "";
-    const parLaTete = trouves.filter((t) => [...motsDEmplacement(ref, t.w, t.sl), ...motsDeLaFiche(t.sl.label).split(" ")].some((k) => k.length >= 3 && (tete === k || tete === `${k}s` || (tete.startsWith(k) && tete.length <= k.length + 5))));
+    const parTete = (tete: string) => trouves.filter((t) => [...motsDEmplacement(ref, t.w, t.sl), ...motsDeLaFiche(t.sl.label).split(" ")].some((k) => k.length >= 3 && (tete === k || tete === `${k}s` || (tete.startsWith(k) && tete.length <= k.length + 5))));
+    const parLeTitre = parTete(mots[0] ?? "");
+    // « Joint de solin au mortier » : le titre dit le travail, la fourniture lue nomme l'article (« Mortier pour joint… », P05).
+    const parLaTete = parLeTitre.length > 0 ? parLeTitre : parTete(motsDeLaFiche(l.fournitures[0]?.nom ?? "").split(" ")[0] ?? "");
     let uniques = [...new Map((parLaTete.length > 0 ? parLaTete : trouves).map((t) => [`${t.w.id}/${t.sl.key}`, t])).values()];
     // Le même article dans deux ouvrages du devis (le mortier de l'abergement et de la bande porte-solin) : l'ouvrage dont le nom
     // partage le plus de mots avec la ligne (« solin »), puis le plus simple.

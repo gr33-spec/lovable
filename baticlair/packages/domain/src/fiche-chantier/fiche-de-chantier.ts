@@ -130,14 +130,17 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // article (avant : « c'est quoi ? » et une ligne de plus), quand d'autres lignes disent ce qu'il faut.
   const toutes = brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l));
   const titre = (l: string) => !/\d/.test(l) && /^(?:petite?s?\s+|grosse?s?\s+)?(?:r[ée]paration|r[ée]fection|r[ée]novation|reprise|travaux|entretien|d[ée]pannage)s?\b/iu.test(l);
-  const sansTitre = toutes.filter((l) => !titre(l)).length >= 1 ? toutes.filter((l) => !titre(l)) : toutes;
-  const physiques = leMemeArticleRedit(ref, sansTitre.flatMap((l) => deuxArticlesSansQuantite(ref, l)));
+  // « Réparation, 18 ardoises 32×22 à remplacer » : le titre devant un article part aussi (passe du 24 décembre 2026, T07 :
+  // « Surface du toit ? », puis 2 169 ardoises au lieu de 18).
+  const sansTitre = (toutes.filter((l) => !titre(l)).length >= 1 ? toutes.filter((l) => !titre(l)) : toutes)
+    .map((l) => l.replace(/^(?:petite?s?\s+|grosse?s?\s+)?(?:r[ée]paration|r[ée]fection|r[ée]novation|reprise|travaux|entretien|d[ée]pannage)s?\s*[,:]\s*(?=\d|\p{L})/iu, ""));
+  const physiques = leMemeArticleRedit(ref, sansTitre.flatMap((l) => deuxArticlesSansQuantite(ref, l)).flatMap((l) => articleAvecSaSection(ref, l)));
   if (physiques.length >= 2) {
     const donnees: Record<string, EngineAnswer> = {};
     let ligneDesPans: string | null = null;
     const lignes = physiques.map((l) => {
       const dite = donneesDuChantierDites(ref, uneLigneUnArticle(dicteeAuPropre(ref, l).texte));
-      if (dite.donnees["param:nb_pans"] && ligneDesPans === null) ligneDesPans = dite.texte;
+      if (ligneDesPans === null && (dite.donnees["param:nb_pans"] || /\b(?:deux|2|trois|3|quatre|4)\s+pans\b/i.test(l))) ligneDesPans = dite.texte;
       Object.assign(donnees, dite.donnees);
       return dite.texte;
     });
@@ -150,13 +153,29 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
 }
 
 /**
+ * « Couverture ardoise 32×22, 80 m², liteaux 18×38 » (passe du 24 décembre 2026, T24) : un second article dit avec SA section
+ * est une ligne à lui (avant : « Liteaux 18×40 » et des contre-liteaux jamais dits). Seulement un article de la fiche qui n'est
+ * pas celui de la couverture, écrit après une virgule avec sa section (« 18×38 »).
+ */
+function articleAvecSaSection(ref: Referential, ligne: string): string[] {
+  const morceaux = ligne.split(/,\s+/);
+  if (morceaux.length < 2) return [ligne];
+  const cle = (t: string) => n(t).replace(/(?:s|x)\b/g, "");
+  const seconds = new Set(ref.workItems.flatMap((w) => w.slots.filter((sl) => !w.triggers.includes(sl.family)).map((sl) => cle(sl.label).split(" ")[0]!)).filter((x) => x.length >= 5));
+  const gardes: string[] = [];
+  const apart: string[] = [];
+  morceaux.forEach((m, i) => (i > 0 && /\d\s*[x×]\s*\d/.test(m) && seconds.has(cle(m).split(" ")[0]!) && !/^ardoise|^tuile/.test(cle(m)) ? apart : gardes).push(m.trim()));
+  return [gardes.join(", "), ...apart.map((m) => m.charAt(0).toUpperCase() + m.slice(1))];
+}
+
+/**
  * DEUX TOITS, DES PANS DITS POUR UN SEUL (passe du 24 décembre 2026, T09 : « toiture ardoise, deux pans, 120 m² ; petite
  * terrasse zinc, rampant 3 m, largeur 4 m ») : les « deux pans » de l'ardoise coupaient la terrasse en deux (8 bacs au lieu de
  * 7). Les pans restent à la couverture qui les dit ; une autre couverture garde un pan, comme sans rien dire.
  */
 function lesPansDeSonToit(ref: Referential, lecture: LectureDevis, ligneDesPans: string | null, donnees: Record<string, EngineAnswer>): Record<string, EngineAnswer> {
   const dits = donnees["param:nb_pans"];
-  if (!ligneDesPans || !dits || typeof dits === "string" || dits.value === "1") return donnees;
+  if (!ligneDesPans || (dits && typeof dits !== "string" && dits.value === "1")) return donnees;
   const toits = lecture.lignes.flatMap((l) => {
     const w = l.quantite && /m²|m2/.test(l.unite ?? "") ? ouvrageNomme(ref, l.designation) : null;
     return w?.section === "principal" && w.params.some((p) => p.key === "nb_pans") ? [{ w, l }] : [];

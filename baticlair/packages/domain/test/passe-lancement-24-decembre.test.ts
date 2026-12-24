@@ -51,3 +51,29 @@ describe("la dictée remise au propre, cas du testeur couvreur", () => {
     expect(e.liste.find((l) => /Goutti/.test(l))).toMatch(/· (?:8|9) longueurs de 4 m/);
   });
 });
+
+describe("la dictée remise au propre, second passage à la vraie IA", () => {
+  it("« Réparation, 18 ardoises » : 18 ardoises et 18 crochets, jamais la surface du toit", () => {
+    const e = articlesDeLaListe("Réparation, 18 ardoises 32×22 à remplacer\nSolin au mortier 3 m, à refaire\nChantier à Tréguier");
+    expect(e.liste.join(" | ")).toMatch(/32[x×]22 · 18 pièces/);
+    expect(e.questions.join(" | ")).not.toMatch(/[Ss]urface/);
+  });
+
+  it("les coudes dits après une virgule sont ceux de la descente", () => {
+    const e = articlesDeLaListe("Gouttière PVC dév. 25 gris, 32 m\n4 descentes PVC Ø 80 de 2,50 m, 2 coudes par descente\nChantier à Pontrieux");
+    expect(e.liste.join(" | ")).toMatch(/Tubes de descente PVC Ø80.* · 3 tubes de 4 m/);
+    expect(e.liste.join(" | ")).toMatch(/Coudes de descente PVC Ø80 · 8 pièces/);
+  });
+
+  it("les jouées en ardoise s'ajoutent au toit, sans second format demandé", () => {
+    const e = articlesDeLaListe("Couverture ardoise 30×20, 85 m², toit compliqué\nChien-assis, jouées en ardoise 3 m² en tout\nChantier à Pléneuf Val André");
+    expect(e.liste.filter((l) => /^Ardoises/.test(l))).toHaveLength(1);
+    expect(e.questions.join(" | ")).not.toMatch(/Quelle ardoise|format/i);
+  });
+
+  it("les liteaux dits avec leur section la gardent, sans contre-liteaux ajoutés", () => {
+    const e = articlesDeLaListe("Couverture ardoise 32×22, surface 80 m², liteaux 18×38\nChantier à Plestin-les-Grèves");
+    expect(e.liste.join(" | ")).toMatch(/Liteaux 18[x×]38/);
+    expect(e.liste.join(" | ")).not.toMatch(/Contre-liteaux/);
+  });
+});
