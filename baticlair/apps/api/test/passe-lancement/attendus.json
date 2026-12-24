@@ -3094,10 +3094,10 @@
   "titre": "Débutant : « je refais un toit en tuile »",
   "attendu": [
    {
-    "article": "Tuiles HP10",
+    "article": "Tuiles (modèle non dit : tuile moyenne)",
     "unite": "pièce",
-    "motif": "^tuiles? hp ?10",
-    "quantite": 1155,
+    "motif": "^tuiles?\\b(?!.*(rive|fa[iî]t|chati))",
+    "quantite": 1208,
     "tolerance_pct": 6
    }
   ],
@@ -3118,18 +3118,19 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "Réponses : 100 m², tuile HP10, rien d'autre. 100 × 11 × 1,05 = 1155 tuiles. Ni liteaux, ni contre-liteaux, ni écran : pas demandés.",
+  "calcul": "Réponses : 100 m², rien d'autre. Règle du 12 décembre 2026 : « couverture tuile » sans modèle se calcule avec la tuile moyenne, sans question de modèle : 100 × 11,5 × 1,05 = 1208 tuiles. Si le modèle est dit en route (HP10 : 100 × 11 × 1,05 = 1155), la quantité reste dans la tolérance. Ni liteaux, ni contre-liteaux, ni écran : pas demandés.",
   "ambigu": "",
-  "admis": []
+  "admis": [],
+  "note": "Attendu aligné sur la règle en vigueur (12 décembre 2026 : tuile moyenne, pas de question de modèle). Avant : Tuiles HP10, 1155, après une question « quelle tuile ? ». Décision de Greg en attente : poser la question ?"
  },
  "L03": {
   "titre": "Débutant : « couverture zinc joint debout un pan »",
   "attendu": [
    {
-    "article": "Zinc en bobine 650 mm",
+    "article": "Zinc en bobine 500 mm",
     "unite": "ml",
     "motif": "zinc.*bobine|bobine",
-    "quantite": 59,
+    "quantite": 79,
     "tolerance_pct": 8
    }
   ],
@@ -3148,13 +3149,14 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "Réponses : 8 m de large, 4 m de rampant, je façonne, bobine de 650. 8 ÷ 0,58 = 14 bacs × (4 + 0,15) = 58,1 ml de bobine (même toit que T04, sans les rives).",
+  "calcul": "Réponses : 8 m de large, 4 m de rampant, je façonne. Règle du 9 décembre 2026 : la bobine non dite est en 500 mm, sans question : 8 ÷ 0,43 = 19 bacs × (4 + 0,15) = 78,9 ml de bobine. (En 650 : 14 bacs, 58,1 ml, même toit que T04 sans les rives.)",
   "ambigu": "Épaisseur et aspect du zinc : jamais dits ; une question courte est tolérée, les valeurs par défaut aussi.",
   "admis": [
    "patte",
    "pointe|vis|fixation",
    "natte"
-  ]
+  ],
+  "note": "Attendu aligné sur la règle en vigueur (9 décembre 2026 : bobine de 500 par défaut, 79 ml). Avant : 59 ml en 650, après une question « Bobine de 500 ou 650 ? ». Décision de Greg en attente : poser la question ?"
  },
  "L04": {
   "titre": "Débutant : « je dois refaire un toit », sans rien d'autre",
@@ -3186,7 +3188,7 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "questions_max": 5,
+  "questions_max": 6,
   "questions_interdites": [
    "pureau",
    "\\bpente\\b",
@@ -3194,7 +3196,7 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "Mobiiz doit demander en quoi. Réponses : en ardoise, deux pans de 10 m par 5 m (100 m²), 30×20. 100 × 49,2 × 1,05 = 5166 ardoises ; 9 boîtes à agrafe, 3 à pointe.",
+  "calcul": "Mobiiz doit demander en quoi. Réponses : en ardoise, deux pans de 10 m par 5 m (100 m²), 30×20. 100 × 49,2 × 1,05 = 5166 ardoises ; 9 boîtes à agrafe, 3 à pointe. À la fin, une fois : « Les gouttières et descentes : zinc, PVC, ou rien à prévoir ? » ; réponse « rien à prévoir » : rien n'est ajouté.",
   "ambigu": "",
   "admis": []
  },
@@ -3205,7 +3207,7 @@
     "article": "Ardoises 32×22",
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
-    "quantite": 4164,
+    "quantite": 4240,
     "tolerance_pct": 8
    },
    {
@@ -3254,7 +3256,7 @@
    "format",
    "d[ée]velopp"
   ],
-  "calcul": "2 × 8 × 6 = 96 m² × 41,3 × 1,05 = 4164 ; gouttière 16 m : tombe juste, 5 longueurs ; « 2 DEP » = deux descentes, hauteur demandée (3 m) : 6 m = 3 tubes de 2 m.",
+  "calcul": "2 × 8 × 6 = 96 m² : (96 × 41,3 + 16 m d'égout ÷ 0,22, le doublis le long de la gouttière dite) × 1,05 = 4240 ardoises (4164 sans le rang d'égout) ; gouttière 16 m : tombe juste, 5 longueurs ; « 2 DEP » = deux descentes, hauteur demandée (3 m) : 6 m = 3 tubes de 2 m.",
   "ambigu": "Gouttière : 16 m en une ligne (5 longueurs) ou 8 m par côté (3 + 3 = 6, règle « une de plus par côté ») : 5 ou 6 admis.",
   "admis": [
    "naissance",
@@ -3648,7 +3650,7 @@
     "article": "Ardoises 32×22",
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
-    "quantite": 4033,
+    "quantite": 4091,
     "tolerance_pct": 10
    },
    {
@@ -3704,7 +3706,7 @@
    "fa[cç]onn|plies",
    "longueur"
   ],
-  "calcul": "(90 + 6 m de noue × 0,5) × 41,3 × 1,05 = 4033 ardoises ; 7 boîtes à agrafe, 2 à pointe ; volige 90 m² ; noue 6 m en 50 = 3 bandes, 2 par feuille = 2 feuilles ; gouttière 12 m : tombe juste, 4 longueurs.",
+  "calcul": "((90 + 6 m de noue × 0,5) × 41,3 + 12 m d'égout ÷ 0,22, le doublis le long de la gouttière dite) × 1,05 = 4091 ardoises (4033 sans le rang d'égout) ; 7 boîtes à agrafe, 2 à pointe ; volige 90 m² (95 avec 5 % de chute) ; noue 6 m en 50 = 3 bandes, 2 par feuille = 2 feuilles ; gouttière 12 m : tombe juste, 4 longueurs.",
   "ambigu": "Volige : 90 m² dits ; avec 10 % de chute (99 m²) reste dans la tolérance.",
   "admis": [
    "naissance",

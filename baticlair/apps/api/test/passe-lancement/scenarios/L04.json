@@ -4,6 +4,11 @@
  "commune": "Guingamp",
  "reponses": [
   {
+   "si": "goutti[eè]res? et descentes|rien à prévoir",
+   "valeur": "rien",
+   "dire": "rien à prévoir"
+  },
+  {
    "si": "en quoi|quel(le)? (mat[ée]riau|couverture|type de (toit|couverture))|ardoise.*tuile|tuile.*ardoise|quoi comme",
    "dire": "en ardoise"
   },
