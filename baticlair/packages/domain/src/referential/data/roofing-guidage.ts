@@ -20,4 +20,19 @@ export const ROOFING_GUIDAGE: GuidageDeMetier = {
       ],
     },
   ],
+  // Greg, 24 décembre 2026 : l'artisan guidé qui n'a jamais parlé de zinguerie reçoit UNE fois, à la fin, la question des
+  // gouttières. « Rien à prévoir » n'ajoute rien ; « Zinc » ou « PVC » valent une gouttière et des descentes dites, dont le
+  // moteur demande ensuite ce qui lui manque (modèle, développé, nombre et hauteur des descentes).
+  questionsDeFin: [
+    {
+      cle: "gouttieres et descentes",
+      question: "Les gouttières et descentes : zinc, PVC, ou rien à prévoir ?",
+      dejaDit: ["goutt", "descente", "cheneau", "zinguerie", "dalle", "eaux pluviales"],
+      choix: [
+        { label: "Zinc", valeur: "zinc", lignes: [{ designation: "Gouttière zinc", unite: "ml" }, { designation: "Descentes zinc", unite: "u" }] },
+        { label: "PVC", valeur: "pvc", lignes: [{ designation: "Gouttière PVC", unite: "ml" }, { designation: "Descentes PVC", unite: "u" }] },
+        { label: "Rien à prévoir", valeur: "rien" },
+      ],
+    },
+  ],
 };

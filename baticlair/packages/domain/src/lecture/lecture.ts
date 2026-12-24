@@ -1,5 +1,5 @@
 import { estMoyenne } from "../referential/engine.js";
-import { ouvrageVagueDit } from "../referential/guidage.js";
+import { ouvrageVagueDit, questionsDeFinDuMetier } from "../referential/guidage.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
 import { Decimal } from "../shared/decimal.js";
@@ -1302,6 +1302,16 @@ function ecranDeLectureBrut(input: {
     }
     return [{ ...l, designation: v, fournitures: [] }];
   });
+  // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : « Zinc » ou « PVC » à « Les gouttières et descentes ? » vaut ses
+  // lignes dites (données du métier), à la suite ; « Rien à prévoir » n'ajoute rien.
+  for (const fin of questionsDeFinDuMetier(ref.trade)) {
+    const brut = input.answers?.[`${MOT_INCONNU_KEY}${fin.cle}`];
+    const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
+    const choix = typeof v === "string" ? fin.choix.find((c) => c.valeur === v.trim() || c.label.toLowerCase() === v.trim().toLowerCase()) : undefined;
+    for (const [i, l] of (choix?.lignes ?? []).entries()) {
+      lignesDites.push({ ref: `guide:${fin.cle.replace(/\s+/g, "-")}:${i + 1}`, dite: true, role: "fourniture_et_pose", designation: l.designation, quantite: null, unite: l.unite, fournitures: [{ nom: l.designation, quantite: null, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] });
+    }
+  }
   const lectureDite = lignesDites.length === input.lecture.lignes.length && lignesDites.every((l, i) => l === input.lecture.lignes[i]) ? input.lecture : { ...input.lecture, lignes: lignesDites };
   const aLaMain = lectureDite.lignes.filter((l) => l.alaMain);
   const lue = aLaMain.length ? { ...lectureDite, lignes: lectureDite.lignes.filter((l) => !l.alaMain) } : lectureDite;
@@ -2144,7 +2154,11 @@ function ecranDeLectureBrut(input: {
   // Ni une ligne dont un article a bien été lu et attend seulement une réponse (recette en ligne du 19 novembre 2026).
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
-  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  // « Je dois refaire un toit » (Greg, 24 décembre 2026) : un ouvrage dit sans sa matière n'est PAS une ligne de la liste ; il
+  // n'est que la question du métier (« Ton toit, tu le refais en quoi ? »), jusqu'à la réponse.
+  const enGuidage = (l: (typeof lignes)[number]) => !!l.ligne.dite && !l.ligne.alaMain && !!ouvrageVagueDit(ref.trade, l.ligne.designation);
+  const aChiffrer = oubliees.filter((l) => !enGuidage(l));
+  const complet = aChiffrer.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...aChiffrer.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
   // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
@@ -2158,6 +2172,15 @@ function ecranDeLectureBrut(input: {
       return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] };
     });
   doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
+  // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : à l'artisan GUIDÉ seulement (son ouvrage vague a reçu sa réponse),
+  // une seule fois (sa réponse est gardée), en DERNIER (aucune autre question n'attend), quand l'ouvrage a sa mesure et que
+  // rien de ce qu'elle propose n'est dit. Jamais à celui qui a dicté son chantier.
+  const guide = input.lecture.lignes.some((l) => l.dite && !l.alaMain && !!ouvrageVagueDit(ref.trade, l.designation) && !!answers[cleDuMotInconnu(l.designation)]);
+  if (guide && doutesOrthographe.length === 0 && !complet.questions.some((q) => q.question) && complet.toBuy.some((b) => b.quantity !== null && b.quantity !== undefined)) {
+    const dit = sansAccent(lectureDite.lignes.map((l) => l.designation).join(" \n ").toLowerCase());
+    const fin = questionsDeFinDuMetier(ref.trade).find((f) => answers[`${MOT_INCONNU_KEY}${f.cle}`] === undefined && !f.dejaDit.some((m) => new RegExp(`(?:^|[^a-z])${m}`).test(dit)));
+    if (fin) doutesOrthographe.push({ key: `${MOT_INCONNU_KEY}${fin.cle}`, kind: "choose" as const, text: fin.question, options: fin.choix.map((c) => ({ label: c.label, value: c.valeur })) });
+  }
   const dites = new Set(oubliees.map((l) => l.id));
   const sansFourniture = lignes.filter((l) => !l.fourniture && !dites.has(l.id)).map((l) => ({ lineId: l.id, label: l.designation.trim(), measure: mesureDe(l) || null }));
   // Les doutes d'orthographe (Greg, 22 novembre 2026) sont des questions de la liste aussi : le serveur, l'écran et l'envoi

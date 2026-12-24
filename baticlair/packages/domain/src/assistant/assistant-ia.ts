@@ -28,7 +28,9 @@
  * clavier. Mobiiz lit les devis et les notes, pas les toitures.
  */
 
-export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 6 } as const;
+// v7 (Greg, 24 décembre 2026, L17 : « Liteaux : quelle longueur, en mètres ? » après « tuile HP10, 100 m², avec les liteaux ») :
+// la quantité ne se demande que pour une fourniture nue, jamais quand un ouvrage mesuré est dit.
+export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 7 } as const;
 
 /** Ce que Mobiiz répond à une photo de toit, de chantier ou de bâtiment (Greg, 7 décembre 2026), mot pour mot. */
 export const PHRASE_PHOTO_CHANTIER =
@@ -48,7 +50,7 @@ export const ASSISTANT_IA_SYSTEM = [
   "- UNE SEULE question à la fois : la plus utile pour chiffrer (matière, développé, diamètre, épaisseur, format, teinte). Elle tient en une phrase courte, au tutoiement, nomme l'article, et propose 2 à 5 choix courts quand ils existent. Les autres questions viendront après sa réponse.",
   "- L'objectif est un quantitatif parfait. Un article FLOU, INCOMPLET ou que tu ne reconnais pas ne va PAS dans « lignes » tant qu'il n'est pas clair : pose d'abord la question, courte. Exemple : « Ardoise 5 et fruitier » → aucune ligne, et la question « Quelle ardoise : format, origine, choix ? » ; quand il a répondu, la question suivante « “fruitier”, tu veux dire quoi ? ». Un nombre dont tu ne sais pas s'il est une quantité, un format ou un choix (« ardoise 5 ») se demande, il ne se devine pas.",
   "- Un mot que tu ne connais pas n'est jamais remplacé par un article qui lui ressemble : demande ce que l'artisan veut dire, avec ses mots entre guillemets.",
-  "- Si l'artisan n'a pas dit la quantité d'un article, demande-la, avec son unité (« Gouttière : quelle longueur, en mètres ? »). Ne la devine jamais.",
+  "- Ne devine jamais une quantité. Tu ne demandes la quantité d'un article que s'il est dit SEUL, comme une fourniture nue, sans aucun ouvrage ni aucune mesure d'où le calcul la tirerait (« de la gouttière zinc » seule : « Gouttière : quelle longueur, en mètres ? »). Dès que l'artisan a dit un ouvrage avec sa surface ou ses dimensions (« 100 m² de tuile avec les liteaux », « deux pans de 8 par 6 »), ne demande JAMAIS la quantité de ce qui s'en calcule (liteaux, crochets, voliges, écran, faîtage, rives, gouttière du toit) : laisse sa quantité à null, le calcul s'en charge. Ne la devine jamais.",
   "- Ne demande jamais une adresse, une date de livraison ni un prix.",
   "- Chaque question porte « ligne » : le rang (0 pour la première) de l'article de « lignes » qu'elle concerne, ou null si elle concerne tout le chantier. Quand il manque une information, dis dans « message », en une phrase, pourquoi le négoce en a besoin pour chiffrer.",
   "- Si l'artisan répond à une de tes questions, intègre sa réponse dans la désignation de l'article concerné et rends la liste complète, à jour.",
@@ -128,6 +130,11 @@ const motsDe = (s: string) => (aPlat(s).match(/[a-z]{4,}/g) ?? []).filter((m) =>
 /** Deux mots se ressemblent : même début (4 lettres), comme « gouttieres » et « gouttiere », « ardoise » et « ardoises ». */
 const proches = (a: string, b: string) => a.slice(0, 4) === b.slice(0, 4);
 
+/** Une question qui demande une quantité (« quelle longueur », « combien de mètres », « quelle surface »). */
+const QUESTION_DE_QUANTITE = /\b(?:quelle (?:longueur|quantite|surface)|combien (?:de |d')?(?:metres?|m2|ml|m\b|pieces?|longueurs?|rouleaux?|bottes?|il (?:t'en|en) faut)|quel (?:metrage|nombre|lineaire))/;
+/** Un ouvrage dit avec sa mesure : une surface (« 100 m² », « cent mètres carrés ») ou des côtés (« 8 par 6 », « 8 m sur 6 »). */
+const OUVRAGE_MESURE = /(?:\d|\b(?:cent|mille|vingt|trente|quarante|cinquante|soixante|dix)\b)\s*(?:m2|m²|metres? carres?)|\b\d+(?:[.,]\d+)?\s*(?:m(?:etres?)?\s*)?(?:par|sur)\s*\d+(?:[.,]\d+)?\b/;
+
 /**
  * Revalide la sortie du modèle : seul ce qui passe les règles du code devient une ligne ou une question. `echanges` : toute
  * la conversation en cours ; seuls les messages de l'ARTISAN comptent pour « dit ».
@@ -146,6 +153,9 @@ export function validerAssistantIa(echanges: readonly EchangeAssistant[], wire: 
   // Un choix proposé par le vendeur puis repris par l'artisan (« 33 ») est dit par l'artisan : seul son texte compte.
   const nombres = nombresDits(dit);
   const mots = motsDe(dit);
+  const ouvrageMesure = OUVRAGE_MESURE.test(aPlat(dit));
+  // Ce qui est dit « avec » ou « sur » l'ouvrage mesuré (« 100 m² de tuile avec les liteaux », « sur volige ») s'en calcule.
+  const accessoires = [...aPlat(dit).matchAll(/\b(?:avec|sur)\s+((?:(?:les?|la|l|des?|du|un|une|mes|ses)[\s']+)?[a-z]{4,})/g)].flatMap((m) => motsDe(m[1]!));
   const lignes: LigneAssistantIa[] = [];
   let ecartees = 0;
   // Le rang d'une ligne du modèle dans les lignes gardées (une question suit sa ligne, ou tombe avec elle).
@@ -181,6 +191,10 @@ export function validerAssistantIa(echanges: readonly EchangeAssistant[], wire: 
     .map((q) => ({ texte: q.texte.replace(/\s+/g, " ").trim().slice(0, 200), choix: q.choix.map((c) => c.replace(/\s+/g, " ").trim().slice(0, 60)).filter(Boolean).slice(0, 6), ligne: q.ligne === undefined || q.ligne === null ? null : rang.get(q.ligne)! }))
     // Jamais une question d'adresse, de date ou de prix : elles se règlent ailleurs.
     .filter((q) => q.texte.length >= 4 && !/\b(adresse|prix|tarif|livraison|livre|quand)\b/.test(aPlat(q.texte)))
+    // L17 (24 décembre 2026) : dès qu'un ouvrage est dit avec sa mesure, le moteur calcule ce qui est dit « avec » lui et pose
+    // lui-même ce qui lui manque ; une question de quantité du modèle sur cet article (« Liteaux : quelle longueur, en
+    // mètres ? ») tombe. Une fourniture dite à part (« et de la gouttière ») garde sa question.
+    .filter((q) => !(ouvrageMesure && QUESTION_DE_QUANTITE.test(aPlat(q.texte)) && [...motsDe(q.texte), ...(q.ligne === null ? [] : motsDe(lignes[q.ligne]?.libelle ?? ""))].some((m) => accessoires.some((x) => proches(m, x)))))
     // Greg, 14 novembre 2026 : UNE question à la fois (avant : trois au plus).
     .slice(0, 1);
   return { nature, lignes, questions, message: wire.message.replace(/\s+/g, " ").trim().slice(0, 300), ecartees };
