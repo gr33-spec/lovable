@@ -3,6 +3,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import type { EngineAnswer } from "../trust/artisan-view.js";
 import type { LectureLigne } from "./lecture.js";
 import { ouvrageNomme } from "./par-le-code.js";
+import { partiesDeLaFiche } from "../fiche-chantier/parties.js";
 
 /** Le nombre de pans dit par l'artisan, tel quel (« quatre pans » = 4) ; `param:nb_pans` reste borné aux choix de la fiche. */
 export const PANS_DITS_KEY = "toit:pans";
@@ -44,6 +45,11 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
   });
   if (surfaces.length !== 1) return answers;
   const longueur = Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
+  // DES PANS DE LONGUEURS DIFFÉRENTES (Greg, 24 décembre 2026 : « le pan nord fait 8 m, pas 10 ») : la gouttière suit chaque
+  // égout (8 + 10 = 18 m, une longueur de chute par côté) ; le faîtage ne se tire plus de la moyenne (9 m n'est la longueur
+  // d'aucun pan) : il se demande, comme sur un toit qui n'est pas simple.
+  const longueurs = partiesDeLaFiche(answers as Record<string, EngineAnswer>).map((p) => Number(p.longueur));
+  const inegaux = longueurs.length === pans && longueurs.every((x) => Number.isFinite(x) && x > 0) && longueurs.some((x) => x !== longueurs[0]);
   const unCote = textes.some((t) => /gouttiere/.test(t) && /\b(un seul cote|d un seul cote|un cote|cote (?:rue|jardin|cour|nord|sud|est|ouest))\b/.test(t) && !/(deux|chaque|2) cotes?/.test(t));
   const plus: Record<string, EngineAnswer> = {};
   if (answers["param:gouttiere_du_toit"] === undefined) plus["param:gouttiere_du_toit"] = { value: String(Math.round(longueur * (unCote ? 1 : pans) * 100) / 100), unit: "m" };
@@ -51,6 +57,7 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
   // une longueur dite qui fait les deux égouts (« 28 m » sur un toit de 14 m à deux pans) aussi.
   const dites = lignes.filter((l) => /^gouttiere/.test(ouvrageDe(ref, l)?.id ?? "") && l.quantite !== null && /^m(?:l)?$/i.test((l.unite ?? "").trim())).map((l) => Number(String(l.quantite).replace(",", ".")));
   if (pans === 2 && !unCote && answers["param:nb_lignes"] === undefined && (dites.length === 0 || (dites.length === 1 && Math.abs(dites[0]! - 2 * longueur) < 0.05)) && textes.some((t) => /gouttiere/.test(t))) plus["param:nb_lignes"] = { value: "2", unit: "u" };
-  if (pans === 2 && answers["param:faitage_du_toit"] === undefined) plus["param:faitage_du_toit"] = { value: String(longueur), unit: "m" };
+  if (pans === 2 && inegaux && !unCote && plus["param:nb_lignes"] && answers["param:premier_cote_gouttiere"] === undefined && cles.has("premier_cote_gouttiere")) plus["param:premier_cote_gouttiere"] = { value: String(longueurs[0]), unit: "m" };
+  if (pans === 2 && !inegaux && answers["param:faitage_du_toit"] === undefined) plus["param:faitage_du_toit"] = { value: String(longueur), unit: "m" };
   return Object.keys(plus).length ? { ...answers, ...plus } : answers;
 }

@@ -4,6 +4,8 @@ import { planDeFiche, type FiltreDeRubrique, type PlanDeFiche, type RubriqueDeMe
 import { normalizeText } from "../trades/trade-profile.js";
 import type { EngineAnswer } from "../trust/artisan-view.js";
 import { calculerLaFiche, vueDeLaFiche, type EcranDeLaFiche, type FicheDeChantier, type Modification } from "./fiche-de-chantier.js";
+import { partiesDuMetier } from "../referential/parties-d-ouvrage.js";
+import { cleDePartie, elementDesParties, nomDeLaPartie, surfaceDesParties } from "./parties.js";
 
 /**
  * LA FICHE CHANTIER, RUBRIQUE PAR RUBRIQUE, AVEC L'ORIGINE DE CHAQUE DONNÉE (Greg, 24 décembre 2026, passe « le ChatGPT du
@@ -121,6 +123,24 @@ export function ficheStructuree(ref: Referential, fiche: FicheDeChantier, option
     poser(rubriqueCommune, { cle: COMMUNE_KEY, libelle: "Commune", valeur: commune.trim(), origine: origines[COMMUNE_KEY]?.source ?? "texte", modifiable: true });
   }
 
+  // Les parties de l'ouvrage (les pans du toit), un groupe de champs par partie, à des clés stables. Quand chacune a sa
+  // surface, la mesure de l'ouvrage est leur somme : elle se lit, et se change par ses parties (jamais deux vérités).
+  const decl = partiesDuMetier(ref.trade);
+  const rubriqueDesParties = plan.rubriques.find((r) => r.parties);
+  const parties = decl && rubriqueDesParties ? (vue.parties ?? []) : [];
+  const mesureDesParties = decl && surfaceDesParties(parties) !== null ? (elementDesParties(ref, decl, vue.elements)?.id ?? null) : null;
+  for (const p of parties) {
+    const groupe = nomDeLaPartie(decl!, p);
+    const origine = (d: "nom" | "longueur" | "largeur" | "surface"): OrigineDeChamp => origines[cleDePartie(d, p.id)]?.source ?? "texte";
+    const champ = (d: "nom" | "longueur" | "largeur" | "surface", libelle: string, valeur: string, c: Partial<ChampDeFiche> = {}) => poser(rubriqueDesParties!, { cle: cleDePartie(d, p.id), libelle: `${groupe} · ${libelle}`, valeur, origine: origine(d), modifiable: true, element: groupe, ...c });
+    if (p.nom) champ("nom", "Nom", p.nom);
+    if (p.longueur) champ("longueur", decl!.libelles.longueur, p.longueur, { unite: "m" });
+    if (p.largeur) champ("largeur", decl!.libelles.largeur, p.largeur, { unite: "m" });
+    // La surface tirée de la longueur et de la largeur se lit sans se modifier ; dite telle quelle, elle se modifie.
+    const calculee = !!(p.longueur && p.largeur);
+    if (p.surface !== null) champ("surface", decl!.libelles.surface, String(p.surface), { unite: "m²", modifiable: !calculee, origine: calculee ? origine("longueur") : origine("surface") });
+  }
+
   // Les éléments : leurs mots (type, format) et leur mesure (surface, longueur, nombre), chacun dans sa rubrique.
   const rubriqueDesMots = new Map<string, RubriqueDeMetier>();
   const mesures: { r: RubriqueDeMetier; c: ChampDeFiche; mots: string }[] = [];
@@ -134,7 +154,7 @@ export function ficheStructuree(ref: Referential, fiche: FicheDeChantier, option
     poser(rm, { cle: `mots:${e.id}`, libelle: rm.libelleDesMots ?? "Désignation", valeur: e.mots, origine: origines[`mots:${e.id}`]?.source ?? defaut, modifiable: true, element: e.mots });
     if (e.quantite !== null && e.quantite !== "") {
       const u = unite(e.unite);
-      const c: ChampDeFiche = { cle: `mesure:${e.id}`, libelle: nomDeLaMesure(e.unite), valeur: e.quantite, ...(u ? { unite: u } : {}), origine: origines[`mesure:${e.id}`]?.source ?? defaut, modifiable: true, element: e.mots };
+      const c: ChampDeFiche = { cle: `mesure:${e.id}`, libelle: nomDeLaMesure(e.unite), valeur: e.quantite, ...(u ? { unite: u } : {}), origine: origines[`mesure:${e.id}`]?.source ?? defaut, modifiable: e.id !== mesureDesParties, element: e.mots };
       mesures.push({ r: rubriqueDe(plan, w, mots, "mesures"), c, mots: e.mots });
     }
   }

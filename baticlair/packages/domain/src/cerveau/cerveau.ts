@@ -26,6 +26,7 @@ import {
   type Modification,
   type VueDeFiche,
 } from "../fiche-chantier/fiche-de-chantier.js";
+import { cleDePartieLue, douteDesParties } from "../fiche-chantier/parties.js";
 
 /**
  * LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026 : « Si je dis la même chose à Claude dans une conversation, il fait mieux que
@@ -41,7 +42,8 @@ import {
  */
 // v20 (Greg, 13 décembre 2026) : changements d'avis dictés (« faire sonner » = façonner, « fête âge », « goûts tierce »).
 // v21 (Greg, 22 décembre 2026) : la conversation bridée au quantitatif (questions du métier, rien d'autre), et par métier.
-export const CERVEAU_PROMPT = { id: "cerveau", version: 21 } as const;
+// v22 (Greg, 24 décembre 2026) : les pans du toit se corrigent un par un (« le pan nord fait 8 m, pas 10 », `partie`).
+export const CERVEAU_PROMPT = { id: "cerveau", version: 22 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -73,6 +75,7 @@ export const OUTILS_CERVEAU = [
               cle: { type: "string", description: "donnee : la clé de la donnée (« param:pente »)." },
               valeur: { type: "string", description: "donnee : la VALEUR d'un bouton (pas son libellé), ou le nombre dit, ou les mots d'une qualité qui se nomme." },
               article: { type: "string", description: "La clé d'un article calculé de la liste." },
+              partie: { type: "string", description: "donnee, seulement pour UNE PARTIE de l'ouvrage listée dans le dossier (un pan du toit) : son nom ou son numéro tel que dit (« nord », « 2 »), « tous » pour toutes, « ? » si l'artisan n'en nomme aucune ; `cle` dit alors la dimension (« longueur », « rampant », « surface », « nom »). Vide sinon." },
             },
             required: ["type"],
           },
@@ -147,7 +150,7 @@ export type NomOutilCerveau = (typeof OUTILS_CERVEAU)[number]["name"];
 const texte = z.string().max(900).optional().nullable();
 const entreeModifier = z.object({
   modifications: z
-    .array(z.object({ type: z.string().max(40), texte, mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte }))
+    .array(z.object({ type: z.string().max(40), texte, mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte, partie: texte }))
     .max(12),
 });
 const entreeRepondre = z.object({ question: z.string().max(200), valeur: z.string().max(200), unite: texte });
@@ -197,6 +200,17 @@ export function listePourLeCerveau(purchase: PurchaseView): string {
   return [...lignes, ...aChiffrer].join("\n") || "(liste vide)";
 }
 
+/** Les parties de l'ouvrage (les pans du toit) dans le dossier : celles de la fiche, sinon celles qu'elle laisse déduire. */
+function partiesPourLeCerveau(vue: VueDeFiche): string[] {
+  const decl = vue.motsDesParties;
+  if (!decl) return [];
+  const fr = (x: string | number | null | undefined) => (x === null || x === undefined ? "?" : String(x).replace(".", ","));
+  const lignes = vue.parties?.length
+    ? vue.parties.map((p) => `- ${p.id.slice(1)} · ${p.nom ?? "sans nom"} · ${decl.libelles.longueur.toLowerCase()} ${fr(p.longueur)} m · ${decl.libelles.largeur.toLowerCase()} ${fr(p.largeur)} m · ${fr(p.surface)} m²`)
+    : (vue.partiesDeduites ?? []).map((p, i) => `- ${i + 1} · sans nom · ${decl.libelles.longueur.toLowerCase()} ${fr(p.longueur)} m · ${decl.libelles.largeur.toLowerCase()} ${fr(p.largeur)} m · ${fr(p.surface ?? (p.longueur && p.largeur ? Math.round(p.longueur * p.largeur * 100) / 100 : null))} m²`);
+  return ["", `${decl.pluriel.toUpperCase()} (numéro · nom · mesures ; se corrigent avec \`donnee\` et \`partie\` ; la mesure de l'ouvrage est leur somme, refaite par le code) :`, ...lignes];
+}
+
 /** Le dossier d'un tour : ce que le modèle sait de la fiche, de la liste et du moteur, à cet instant. */
 export function dossierDuCerveau(ref: Referential, vue: VueDeFiche, purchase: PurchaseView): string {
   // La mesure que l'ouvrage attend du devis ou de l'artisan (sans elle, le moteur ne calcule rien et ne demande rien).
@@ -221,6 +235,7 @@ export function dossierDuCerveau(ref: Referential, vue: VueDeFiche, purchase: Pu
     "",
     "DONNÉES DE LA FICHE (clé · nom · valeur) :",
     ...(donnees.length ? donnees : ["(aucune)"]),
+    ...partiesPourLeCerveau(vue),
     "",
     "LISTE CALCULÉE PAR LE MOTEUR (clé · article · quantité · état) :",
     listePourLeCerveau(purchase),
@@ -298,6 +313,7 @@ export const CERVEAU_SYSTEME = [
   "- Une pente se dit en degrés ; une pente dite en pourcentage (« pente à 30 % ») se donne telle quelle avec l'unité « % » (« 30 % ») : le code la convertit en degrés, jamais 30°. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
   "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair, avec les nombres exacts que rend `expliquer` (jamais un nombre arrondi par toi : « 40,22 au m² », pas « environ 40 »).",
   "- Un article qui se compte en pièces (crochets, chatières, naissances) dit en mètres : demande le nombre de pièces, ou rattache-le à l'ouvrage qui le calcule ; jamais un élément en mètres.",
+  "- Les pans du toit (liste PANS du dossier) : quand l'artisan donne ou corrige la longueur, le rampant ou la surface d'UN pan (« le pan nord fait 8 m, pas 10 »), ou des pans sans en nommer un (« les pans font 8 m, pas 10 »), utilise `donnee` avec `partie` (le nom ou le numéro du pan tel qu'il le dit : « nord », « 2 » ; « tous » pour tous les pans ; « ? » s'il n'en nomme aucun) et `cle` = « longueur », « rampant » ou « surface ». Un pan nommé pour la première fois (« nord ») se donne tel quel : le code le range. Une surface dite pour tout le toit (« les deux pans font 140 m² ») reste la mesure de la couverture (`mesure`), jamais une donnée de pan. Ne recalcule jamais toi-même la surface du toit et ne demande jamais la mesure de l'autre pan : le code refait la somme, et c'est lui qui pose la question quand il ne sait pas quel pan est visé.",
   "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
   "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
   "- Tant qu'une question du moteur reste ouverte, n'annonce AUCUN nombre d'articles (ardoises, crochets, boîtes, longueurs…) : ses réponses le changent encore. Dis seulement ce que tu as compris ; la liste montrera les chiffres une fois tout répondu.",
@@ -403,7 +419,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
           case "element":
             return [{ type: "element", mots: s(m.mots), quantite: s(m.quantite) || null, unite: s(m.unite) || null }];
           case "donnee":
-            return [{ type: "donnee", cle: s(m.cle), valeur: s(m.valeur), unite: s(m.unite) || null }];
+            return [{ type: "donnee", cle: s(m.cle), valeur: s(m.valeur), unite: s(m.unite) || null, ...(s(m.partie) ? { partie: s(m.partie) } : {}) }];
           case "mesure":
             return [{ type: "mesure", element: el(m.element), quantite: s(m.quantite), unite: s(m.unite) || null }];
           case "mots":
@@ -420,6 +436,14 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
             return [];
         }
       });
+      // Cas A03 à la vraie IA (24 décembre 2026, « le pan nord fait 8 m, pas 10 », puis « Et le pan sud, il fait combien ? ») :
+      // quand le code ne sait pas quelle partie est visée, ou qu'une surface dite contredit la somme des parties, c'est LUI
+      // qui pose la question, avec les parties en boutons ; rien n'est changé avant la réponse.
+      const douteParties = douteDesParties(ref, vue, mods);
+      if (douteParties) {
+        if (tour.question) return refuser("une question est déjà posée à l'artisan : rien n'est changé.");
+        return { tour: { ...tour, question: douteParties, refus: [...tour.refus, "modifier_fiche : la partie visée n'est pas sûre"] }, resultat: `REFUSÉ : rien n'est changé. La question « ${douteParties.question} » est posée par le code, avec ses boutons : finis ton tour par une réponse courte, sans autre question.`, erreur: true };
+      }
       const { valides, refusees } = validerModifications(ref, vue, mods);
       const fiche = appliquerALaFiche(ref, tour.fiche, valides);
       // Faux couvreur G1-r12 (5 décembre 2026, « 17 m de large, rampant de 6 m, donc 102 m² pour un pan ») : une surface que
@@ -566,6 +590,7 @@ function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
         ? "ça se commande en pièces, jamais au mètre ni au m² : pose une question à l'artisan pour le nombre de pièces (ou rattache-le à l'ouvrage qui le calcule)"
         : "des mots de comptoir, pas une phrase (et une mesure en chiffres)";
     case "donnee":
+      if (m.partie || cleDePartieLue(m.cle)) return "partie inconnue ou valeur illisible : `partie` = un nom ou un numéro du dossier (ou « tous »), `cle` = longueur, rampant ou surface, `valeur` = un nombre ; si la fiche n'a encore ni parties ni nombre de parties, demande-le à l'artisan";
       return vue.donnees.some((d) => d.cle === m.cle || d.nom === m.cle) ? "valeur hors des boutons ou hors des limites" : "clé inconnue : prends une clé du dossier";
     case "mesure":
     case "mots":

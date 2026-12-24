@@ -155,3 +155,87 @@ function surfaceDUnMorceau(ligne: string): string {
   const donnees = [pans ? (fois === 1 ? "un seul pan" : `${fois} pans`) : "", rampant ? `rampant ${rampant} m` : ""].filter(Boolean).map((d) => `, ${d}`).join("");
   return `${sansPans.replace(/[\s,]*$/, "")}, ${fr(Math.round(c.produit * fois * 100) / 100)} m²${donnees}${apres.replace(/^\s*/, " ")}`.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
 }
+
+/**
+ * LES PANS DITS AVEC LEURS DIMENSIONS (Greg, 24 décembre 2026 : la fiche tient « pans (longueur, rampant, surface) »). Sur un
+ * pan, « 8 par 6 » = 8 m de long par 6 m de rampant. Lus ici, avec les mots du couvreur :
+ *  - « deux pans de 10 par 6 », « 2 pans 8 par 6 », « deux pans de 10 mètres de long par 5 de rampant », « deux pans, longueur
+ *    10 m, rampant 5 m » : N pans égaux ;
+ *  - « un pan de 8 par 5 et un de 10 par 5 » : un pan par mesure ;
+ *  - « pan nord 10 m de long, rampant 6 », « le pan côté rue fait 8 par 5 » : un pan nommé ;
+ *  - « 2 pans de 60 m² » : N pans par leur surface.
+ * Rend les pans, et le texte remis dans la forme que la dictée range déjà (« 2 pans, longueur 10 m, rampant 5 m », ou la
+ * surface : « 90 m², 2 pans, rampant 5 m ») : la surface, le rampant et les bords se tirent ensuite comme avant. Un format
+ * (« ardoise 32 22 ») n'est jamais un pan : il faut le mot « pan » juste avant les deux mesures.
+ */
+export function lesPansDits(texte: string): { texte: string; pans: PanDit[]; parties: PanDit[] } {
+  const NB = String.raw`(\d|un\s+seul|un|une|deux|trois|quatre)`;
+  const V = String.raw`(\d+(?:[.,]\d+)?)`;
+  const U = String.raw`(?:\s*(?:m[eè]tres?|ml|m)(?![\p{L}\d²]))?`;
+  const LONG = String.raw`(?:\s+de\s+long(?:ueur)?)?`;
+  const RAMP = String.raw`(?:\s+de\s+(?:rampants?|large(?:ur)?))?`;
+  const PAR = String.raw`\s*(?:par|sur|x|×)\s*`;
+  const DEUX = `${V}${U}${LONG}${PAR}${V}${U}${RAMP}`;
+  const NOM = String.raw`(nord|sud|est|ouest|avant|arri[eè]re|droit|gauche|principal|c[ôo]t[ée]\s+(?!de\b)\p{L}+|sur\s+(?:rue|jardin|cour)|\d)`;
+  const fr = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
+  const nb = (t: string) => (/^un/i.test(t) ? 1 : nombreEnUnMot(t.toLowerCase()));
+  const sense = (a: number, b: number) => a > 0 && b > 0 && a <= 100 && b <= 40;
+  const pans: PanDit[] = [];
+  let reste = texte;
+  const ecrire = (liste: readonly PanDit[], compte: boolean): string => {
+    pans.push(...liste);
+    const egaux = liste.every((p) => p.longueur === liste[0]!.longueur && p.largeur === liste[0]!.largeur);
+    if (compte && egaux && liste[0]!.longueur && liste[0]!.largeur) return `${liste.length === 1 ? "1 pan" : `${liste.length} pans`}, longueur ${fr(liste[0]!.longueur)} m, rampant ${fr(liste[0]!.largeur)} m`;
+    const complets = liste.every((p) => p.longueur && p.largeur);
+    const rampant = liste.every((p) => p.largeur && p.largeur === liste[0]!.largeur) ? `, rampant ${fr(liste[0]!.largeur!)} m` : "";
+    if (!complets) return `${compte && liste.length > 1 ? `${liste.length} pans` : ""}${rampant}`.replace(/^, /, "");
+    return `${fr(liste.reduce((s, p) => s + p.longueur! * p.largeur!, 0))} m²${compte && liste.length > 1 ? `, ${liste.length} pans` : ""}${rampant}`;
+  };
+
+  // « un pan de 8 par 5 et un de 10 par 5 » : un pan par mesure.
+  const UN = String.raw`(?:un|1|l['’]autre|un\s+autre|le\s+(?:premier|second|deuxi[eè]me))(?:\s+pan)?\s*(?:de\s+|fait\s+|à\s+)?${DEUX}`;
+  const liste = new RegExp(String.raw`\b(?:un|1)\s+pan\s*(?:de\s+|fait\s+)?${DEUX}((?:\s*(?:,|et|puis|plus|\+)\s*(?:et\s+)?${UN})+)`, "iu").exec(reste);
+  if (liste) {
+    const tous = [...liste[0].matchAll(new RegExp(DEUX, "giu"))].map((m) => ({ longueur: nombreLu(m[1]!), largeur: nombreLu(m[2]!) }));
+    if (tous.length >= 2 && tous.every((p) => sense(p.longueur, p.largeur))) reste = reste.replace(liste[0], ecrire(tous, true));
+  }
+  // « pan nord 10 m de long, rampant 6 », « le pan sud fait 8 par 5 » : des pans nommés.
+  const nomme = new RegExp(String.raw`\b(?:le\s+|un\s+)?pan\s+${NOM}\s*(?:[:,]|fait|mesure|de|est\s+de)?\s*${V}${U}${LONG}(?:(?:${PAR}|\s*,?\s*(?:et\s+)?(?:un\s+|le\s+)?rampants?\s*(?:de\s+|fait\s+)?)${V}${U}${RAMP}|\s*,?\s*(?:et\s+)?${V}${U}\s+de\s+rampants?)?`, "giu");
+  const nommes = [...reste.matchAll(nomme)].flatMap((m) => {
+    const largeur = m[3] ?? m[4];
+    const p: PanDit = { nom: m[1]!.toLowerCase().replace(/\s+/g, " "), longueur: nombreLu(m[2]!), ...(largeur ? { largeur: nombreLu(largeur) } : {}) };
+    return p.longueur! > 0 && p.longueur! <= 100 && (!p.largeur || sense(p.longueur!, p.largeur)) ? [{ brut: m[0], p }] : [];
+  });
+  if (nommes.length && pans.length === 0) {
+    nommes.forEach(({ brut }, i) => { reste = reste.replace(brut, i === 0 ? "\u0000" : " "); });
+    reste = reste.replace("\u0000", ecrire(nommes.map((x) => x.p), nommes.length > 1)).replace(/\s+(?:et|,)\s*(?=,|$)/giu, "");
+  }
+  if (pans.length === 0) {
+    // « deux pans de 10 par 6 », « 2 pans 8 par 6 », « deux pans de 10 mètres de long par 5 de rampant ».
+    const egaux = new RegExp(String.raw`\b${NB}\s+pans?\s*,?\s*(?:(?:de|font|qui\s+font|faisant|chacun)\s+)*${DEUX}(?:\s+chacun)?`, "iu").exec(reste);
+    // « deux pans, longueur 10 m, rampant 5 m » (la remise au propre), dans un ordre ou dans l'autre.
+    const propre = egaux ? null : new RegExp(String.raw`\b${NB}\s+pans?\s*,?\s*(?:de\s+)?(?:(?:la\s+)?longueur\s*(?:de\s+)?${V}${U}\s*,?\s*(?:et\s+)?(?:le\s+)?(?:rampant|largeur)\s*(?:de\s+)?${V}${U}|(?:le\s+)?rampant\s*(?:de\s+)?${V}${U}\s*,?\s*(?:et\s+)?(?:la\s+)?longueur\s*(?:de\s+)?${V}${U})`, "iu").exec(reste);
+    const m = egaux ?? propre;
+    if (m) {
+      const k = nb(m[1]!);
+      const [longueur, largeur] = egaux || m[2] ? [nombreLu(m[2]!), nombreLu(m[3]!)] : [nombreLu(m[5]!), nombreLu(m[4]!)];
+      if (k >= 1 && k <= 4 && sense(longueur, largeur)) reste = reste.replace(m[0], ecrire(Array.from({ length: k }, () => ({ longueur, largeur })), true));
+    }
+  }
+  if (pans.length === 0) {
+    // « 2 pans de 60 m² » : la surface de chaque pan (le texte ne change pas : la dictée en tire déjà la surface du toit).
+    const surfaces = new RegExp(String.raw`\b${NB}\s+pans?\s+de\s+${V}\s*(?:m²|m2|m[eè]tres?\s+carr[ée]s?)(?:\s+chacun)?(?!\s*(?:en tout|au total|total))`, "iu").exec(reste);
+    const k = surfaces ? nb(surfaces[1]!) : 0;
+    if (surfaces && k >= 1 && k <= 4) pans.push(...Array.from({ length: k }, () => ({ surface: nombreLu(surfaces[2]!) })));
+  }
+  const propre = reste.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").replace(/,\s*,/g, ",").trim();
+  return { texte: pans.length ? propre : texte, pans, parties: pans };
+}
+
+/** Un pan tel que dit : son nom, sa longueur (à l'égout), son rampant (`largeur`), ou sa surface. */
+export interface PanDit {
+  nom?: string | null;
+  longueur?: number | null;
+  largeur?: number | null;
+  surface?: number | null;
+}

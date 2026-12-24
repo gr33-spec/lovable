@@ -10,6 +10,8 @@ export const ROOFING_RUBRIQUES: PlanDeFiche = {
     { cle: "chantier", titre: "Chantier", commune: true, donnees: ["zone", "situation", "zone_vent"] },
     // Les pans : leur nombre, le rampant, la surface (la mesure de la couverture).
     { cle: "toit", titre: "Toit", mesures: { sections: ["principal"] }, donnees: ["nb_pans", "longueur_rampant", "pente"] },
+    // Chaque pan dit avec ses dimensions (Greg, 24 décembre 2026) : nom, longueur, rampant, surface ; un groupe de champs par pan.
+    { cle: "pans", titre: "Pans", parties: true },
     // Le matériau : son type et son format (les mots de la couverture), puis ses données (qualité, crochets, pureau…).
     { cle: "materiau", titre: "Matériau", mots: { sections: ["principal"] }, libelleDesMots: "Matériau et format" },
     { cle: "rives", titre: "Rives", elements: { mots: ["rive"] }, donnees: ["longueur_rives", "nb_rives_jd", "nb_rives_tasseau", "longueur_rive_bac"] },

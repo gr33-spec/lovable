@@ -30,6 +30,8 @@ export interface RubriqueDeMetier {
   libelleDesMots?: string;
   /** Les données (nom court du référentiel) rangées ici, quel que soit leur ouvrage. */
   donnees?: readonly string[];
+  /** Les parties de l'ouvrage dites une à une (les pans d'un toit : `partiesDuMetier`) se lisent ici, un groupe de champs par partie. */
+  parties?: true;
   /** La commune du chantier se lit ici. */
   commune?: true;
   /** Ce que rien d'autre ne range. */
