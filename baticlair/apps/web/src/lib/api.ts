@@ -571,6 +571,8 @@ export interface PacketDocument {
 export interface QuotePreview {
   subject: string;
   mail: string;
+  /** L'artisan a réécrit l'e-mail de ce chantier. */
+  mailModifie: boolean;
   document: PacketDocument;
   hasLogo: boolean;
 }

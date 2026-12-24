@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   StreamableFile,
@@ -56,6 +57,7 @@ const createBody = z.object({
 const addBody = z.object({ supplierIds });
 const repartitionBody = createBody.pick({ supplierIds: true, articles: true });
 const previewBody = createBody.omit({ supplierIds: true }).extend({ destinataire: z.string().trim().max(200).nullish(), supplierId: z.string().max(60).nullish() });
+const mailBody = z.object({ texte: z.string().max(5000).nullable() });
 const statusBody = z.object({
   status: z.enum(["to_send", "sent", "declined"]),
 });
@@ -214,6 +216,12 @@ export class PriceRequestsController {
   @HttpCode(200)
   async preview(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(previewBody)) body: z.infer<typeof previewBody>) {
     return this.requests.preview(tenant, projectId, { message: body.message ?? null, dueDate: body.dueDate ?? null, destinataire: body.destinataire ?? null, supplierId: body.supplierId ?? null, tutoie: body.tutoie ?? null });
+  }
+
+  /** L'e-mail réécrit par l'artisan pour ce chantier (null : le texte de Mobiiz). Rend le nouvel aperçu ; rien ne part. */
+  @Put("projects/:projectId/price-requests/mail")
+  async modifierMail(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(mailBody)) body: z.infer<typeof mailBody>) {
+    return this.requests.modifierMail(tenant, projectId, body.texte);
   }
 
   /** Qui reçoit quoi, avant l'envoi : les lignes triées par métier de chaque négoce choisi. Rien n'est créé. */

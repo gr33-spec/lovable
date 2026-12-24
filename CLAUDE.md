@@ -1707,3 +1707,9 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (toucher) : en plus des liens sans classe, les liens soulignés (`underline` : « Voir Pro », « Ajouter un négoce », « Aide et contact »…) et « Créer un compte » de la connexion (`zone-toucher`) répondent sur 44 px de haut, sans rien déplacer.
 - CLAUDE.md : « État réel du code » dit vrai (`ASSISTANT_IA` allumé par défaut depuis le 7 décembre 2026).
 - Reste, hors de cette discussion : l'ancien module `billing` (Solo, Pro 79 €, codes d'activation, limite de chantiers jamais appliquée) est encore branché, et son appel vit aussi dans le service du quantitatif (fichier de la discussion « Quantitatif ») : à retirer ensemble.
+
+## Décisions du 24 décembre 2026 (soir) : l'aperçu avant l'envoi
+
+- RÈGLE CHANGÉE (Greg, capture iPhone) : avant (12 décembre), « Aperçu » s'ouvrait sur « L'e-mail » → toujours sur « Le PDF », premier onglet.
+- NOUVEAU (Greg) : « Modifier l'e-mail » dans l'aperçu : tout le texte se réécrit, pour ce chantier seulement (`project.mail_negoce`, migration additive `20261224180000_mail_negoce_chantier`, `PUT /v1/projects/:id/price-requests/mail`) ; « Remettre le texte de Mobiiz » revient au départ. Il part tel quel par tous les envois du chantier. Le nombre d'articles et la phrase de livraison suivent la liste ; le lien du négoce est mis à l'envoi, et revient à la fin si l'artisan l'a effacé. L'objet ne se modifie pas. À l'étape d'envoi, « Modifier le message » ouvre ce même texte dès qu'il a été réécrit (sinon, rien ne change).
+- Tests : API `mail-negoce-modifie`, e2e « § 50.7 » (`parcours-artisan.spec.ts`).
