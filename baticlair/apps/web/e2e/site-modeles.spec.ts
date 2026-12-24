@@ -144,7 +144,8 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await v.locator("#contact").scrollIntoViewIfNeeded();
   // Sur téléphone ce menu est caché (le menu déroulant le remplace) : on le lit par son adresse.
   await expect(v.locator('nav[aria-label="Menu de la page"] a[href="#contact"]')).toHaveAttribute("aria-current", "location");
-  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", "rgba(255, 255, 255, 0.8)");
+  // Verre dépoli : le fond du modèle, en partie transparent (design 2026 : 84 %, écrit « color(srgb … / 0.84) » par le navigateur).
+  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", /(, |\/ )0\.8\d?\)$/);
   if (CAPTURES) {
     mkdirSync(CAPTURES, { recursive: true });
     await v.screenshot({ path: `${CAPTURES}/${info.project.name}-horizon.png`, fullPage: true });
