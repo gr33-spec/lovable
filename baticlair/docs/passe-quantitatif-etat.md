@@ -163,17 +163,19 @@ Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté 
 ## Étapes
 
 0. [fait, 0fb50846] Étape des questions : un seul gros micro jaune (`BarreSaisie` : conversation à voix haute, dictée si indisponible, `repli` dans `journey.tsx`) ; page Confidentialité et registre (ligne 38) : la conversation vocale passe par OpenAI. Reste : adapter les parcours qui cliquent « Dicter » là où la conversation existe (fait par le lot « écrans »).
-1. [en cours] Lot A1 (serveur) : contrat `docs/contrat-discussion-chantier.md`, messages de la discussion gardés en base, fiche chantier structurée avec origine de chaque donnée, modification champ par champ.
+1. [fait, 14b6999a, d26fedc1, 319a6aad] Lot A1 (serveur) : contrat `docs/contrat-discussion-chantier.md`, messages de la discussion gardés en base, fiche chantier structurée avec origine de chaque donnée, modification champ par champ.
 2. [fait, e4e92dd6 et 0a2eb991] Lot B (banc) : pilote étendu (pièce jointe en cours de route, modification à la main, départ et retour), note de guidage, 20 nouveaux cas au moins.
 2 bis. [en cours] Lot G (guidage et défauts du rejeu « avant ») : L04 « Toit : c'est quoi ? », L17 quantité de liteaux demandée, L05 un pan sur deux, A03 « le pan nord fait 8 m » sans effet, A04 descentes ajoutées sans tubes, L13 volige absente, L10 et L11 question reposée mot pour mot (reformuler et récapituler), L02 modèle de tuile, L03 bobine.
 2 ter. [en cours] Lot W0 : parcours adaptés au micro unique, captures « avant » dans `docs/captures/passe2/`.
-3. [à faire] Lot A2 (serveur) : photo ou devis ajouté à la même fiche, conflits demandés, versions après envoi, contexte et coût des appels IA.
-4. [à faire] Lot W (écrans) : une discussion par chantier rouverte depuis Demandes, « Mon chantier » (fiche + liste), tout modifiable, ⓘ par ligne.
+3. [en cours] Lot A2 (serveur) : photo ou devis ajouté à la même fiche, conflits demandés, versions après envoi, contexte et coût des appels IA.
+4. [en cours] Lot W (écrans) : une discussion par chantier rouverte depuis Demandes, « Mon chantier » (fiche + liste), tout modifiable, ⓘ par ligne.
 5. [à faire] Rejeu à la vraie IA (avant / après), agents testeurs (négoce, UX, moteur, coûts), corrections.
 6. [à faire] Suite complète, fusion, mise en ligne, compte rendu.
 
 ## Décisions qui attendent Greg (passe 2)
 
+- Messages de la discussion : gardés aussi longtemps que le quantitatif, sans durée propre (supposé ; à confirmer). Le texte n'est pas anonymisé (ce sont les mots de l'artisan).
+- Une réponse donnée à la voix sur l'écran des questions est notée « écrit » (pas « voix ») pour l'instant.
 - (à compléter)
 
 # EN ATTENTE, APRÈS LA PASSE 2 (même session) : « RETROUVER SON QUANTITATIF EN 2 SECONDES » (Greg, 24 décembre 2026, retour iPhone)
