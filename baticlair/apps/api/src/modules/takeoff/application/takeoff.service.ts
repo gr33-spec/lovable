@@ -743,6 +743,80 @@ export class TakeoffService {
    * lit pas ce devis (lecteur simulé sans lecture enregistrée) ; une lecture en échec est une lecture échouée.
    */
   private async readLecture(tenant: TenantContext, doc: DocumentWithProcessing, prepared: Prepared, analysisId: string): Promise<ReviewedTakeoff | null> {
+    const lu = await this.lectureDuDevis(tenant, doc, prepared, analysisId);
+    if (lu === null) return null;
+    const { lecture, lignes, trade, ref, model } = lu;
+    if (ref) await this.reading.referentials?.ensure(ref);
+    const takeoff = await this.takeoffs.create(tenant, {
+      projectId: doc.projectId,
+      documentId: doc.id,
+      analysisId,
+      referentialVersion: ref?.version ?? null,
+      trade,
+      promptId: LECTURE_PROMPT.id,
+      promptVersion: LECTURE_PROMPT.version,
+      model,
+      notes: lecture.notes,
+      context: lecture.contexte,
+      fiche: ficheAvecBref(lecture.fiche, lecture.bref),
+      lecture,
+      lines: lignes.map((l) => ({
+        designation: l.designation.trim(),
+        quantityRaw: l.quantity?.trim() || null,
+        unitRaw: l.unit?.trim() || null,
+        reference: null,
+        // Le repère de la ligne dans la lecture (« 1:003 », « 1:003.2 ») : la ligne enregistrée reste reliée à sa lecture.
+        sourceRefs: [l.id],
+        sourcePages: [],
+        section: [],
+        aiDoubt: null,
+        reading: { role: l.ligne.role, articles: [], faconnage: null, manque: [] },
+      })),
+    });
+    await this.reading.nameProject?.(tenant, doc.projectId, quoteIdentity(lecture.contexte)).catch((error: unknown) => this.onRecordFailure(error));
+    await this.meter.complete(analysisId);
+    return this.review(tenant, takeoff);
+  }
+
+  /**
+   * UNE PIÈCE LUE POUR LA MÊME FICHE (Greg, 24 décembre 2026 : « Mobiiz l'intègre à la même fiche […] sans repartir de
+   * zéro ») : un devis PDF ajouté en cours de discussion est lu par LA MÊME lecture qu'un devis déposé (texte anonymisé,
+   * mêmes garde-fous de coût, même décompte d'analyse, même journal), mais AUCUN quantitatif n'est créé : la lecture est
+   * rendue, le code la fusionne dans la fiche qui existe. `metier` : celui du quantitatif en cours.
+   */
+  async lireUnePiece(tenant: TenantContext, documentId: string, metier: string): Promise<{ lecture: LectureDevis; model: string }> {
+    assertCanWrite(tenant);
+    const doc = await this.documents.findById(tenant, documentId);
+    if (!doc) throw notFound("Document");
+    if (doc.purpose !== "client_quote") throw validationFailed("Only a client quote gives a materials list");
+    if (!this.reading.lecteur) throw new DomainError("ai_unavailable", "AI reading is not configured");
+    const prepared = await this.aiInput.prepare(tenant, doc);
+    const policy = this.reading.policy ?? DEFAULT_EXTRACTION_POLICY;
+    const plan = planReading(prepared.pages, policy, priceTableAt((this.reading.now ?? (() => new Date()))()));
+    if (plan.estimate.totalMicroUsd > (this.reading.maxAnalysisMicroUsd ?? DEFAULT_MAX_ANALYSIS_MICRO_USD)) {
+      throw new DomainError("unreadable_document", "Estimated reading cost is abnormal for a quote", { reason: "abnormal_size" });
+    }
+    const begin = await this.meter.begin({ companyId: tenant.companyId, userId: tenant.userId, projectId: doc.projectId, documentId, kind: "client_quote", poids: poidsAnalyse(lignesDuTexte(prepared.input.numberedText)) });
+    if (begin.status === "already_done") throw new DomainError("conflict", "Analysis already completed for this document", { reason: "piece_deja_lue" });
+    const analysisId = begin.analysis.id;
+    try {
+      const lu = await this.lectureDuDevis(tenant, { ...doc, trade: metier }, prepared, analysisId);
+      if (!lu) {
+        await this.meter.fail(analysisId);
+        throw new DomainError("analysis_failed", "No reader for this quote", { reason: "no_lecture" });
+      }
+      await this.meter.complete(analysisId);
+      return { lecture: lu.lecture, model: lu.model };
+    } catch (error) {
+      const known = error instanceof DomainError && error.code === "analysis_failed";
+      if (!known) await this.meter.fail(analysisId).catch(() => undefined);
+      this.reading.onReadingFailed?.(known ? String((error.details as { reason?: string } | undefined)?.reason ?? "analysis_failed") : "unexpected_error");
+      throw error;
+    }
+  }
+
+  /** La lecture d'un devis par le modèle, comptée et relue par le code, SANS rien créer : `null` quand ce lecteur ne lit pas ce devis. */
+  private async lectureDuDevis(tenant: TenantContext, doc: DocumentWithProcessing, prepared: Prepared, analysisId: string): Promise<{ lecture: LectureDevis; lignes: ReturnType<typeof lignesDeLecture>; trade: string; ref: Referential | null; model: string } | null> {
     const demo = doc.projectId ? ((await this.reading.lecteurDemo?.(tenant, doc.projectId)) ?? null) : null;
     const lecteur = demo ?? this.reading.lecteur!;
     const started = Date.now();
@@ -809,36 +883,7 @@ export class TakeoffService {
       throw new DomainError("analysis_failed", "Nothing was read in this quote", { reason: "nothing_read" });
     }
     await this.saveStats(analysisId, stats("completed", undefined, lignes.length));
-    if (ref) await this.reading.referentials?.ensure(ref);
-    const takeoff = await this.takeoffs.create(tenant, {
-      projectId: doc.projectId,
-      documentId: doc.id,
-      analysisId,
-      referentialVersion: ref?.version ?? null,
-      trade,
-      promptId: LECTURE_PROMPT.id,
-      promptVersion: LECTURE_PROMPT.version,
-      model: result.model,
-      notes: lecture.notes,
-      context: lecture.contexte,
-      fiche: ficheAvecBref(lecture.fiche, lecture.bref),
-      lecture,
-      lines: lignes.map((l) => ({
-        designation: l.designation.trim(),
-        quantityRaw: l.quantity?.trim() || null,
-        unitRaw: l.unit?.trim() || null,
-        reference: null,
-        // Le repère de la ligne dans la lecture (« 1:003 », « 1:003.2 ») : la ligne enregistrée reste reliée à sa lecture.
-        sourceRefs: [l.id],
-        sourcePages: [],
-        section: [],
-        aiDoubt: null,
-        reading: { role: l.ligne.role, articles: [], faconnage: null, manque: [] },
-      })),
-    });
-    await this.reading.nameProject?.(tenant, doc.projectId, quoteIdentity(lecture.contexte)).catch((error: unknown) => this.onRecordFailure(error));
-    await this.meter.complete(analysisId);
-    return this.review(tenant, takeoff);
+    return { lecture, lignes, trade, ref, model: result.model };
   }
 
   /**

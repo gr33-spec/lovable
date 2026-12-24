@@ -193,6 +193,20 @@ export class QuantitatifsController {
     return this.quantitatifs.dire(tenant, id, body.texte, { ecran: query.ecran === "1" }, body.canal === "voix" ? "voix" : "texte");
   }
 
+  /**
+   * `POST /v1/quantitatifs/:id/pieces` (Greg, 24 décembre 2026) : une photo ou un devis PDF ajouté à la MÊME discussion.
+   * Multipart, champ `file`. La pièce est lue puis fusionnée dans la même fiche : jamais un second quantitatif, jamais un
+   * doublon, jamais une valeur écrasée en silence (un conflit devient une question à deux boutons).
+   */
+  @Throttle({ default: HOURLY(30) })
+  @Post(":id/pieces")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: HARD_MAX_UPLOAD_BYTES, files: 1 } }))
+  async piece(@Tenant() tenant: TenantContext, @Param("id") id: string, @UploadedFile() file: UploadedPdf | undefined, @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>) {
+    if (!file?.buffer?.length) throw validationFailed("A file is required", [{ path: "file", message: "required" }]);
+    return this.quantitatifs.ajouterUnePiece(tenant, id, { name: file.originalname || "piece", bytes: new Uint8Array(file.buffer) }, { ecran: query.ecran === "1" });
+  }
+
   /** La discussion du chantier, du plus ancien message au plus récent (contrat : `docs/contrat-discussion-chantier.md`). */
   @Get(":id/discussion")
   discussion(@Tenant() tenant: TenantContext, @Param("id") id: string, @Query(new ZodPipe(z.object({ limite: z.coerce.number().int().min(1).max(200).optional(), avant: z.string().uuid().optional() }))) query: { limite?: number; avant?: string }) {
