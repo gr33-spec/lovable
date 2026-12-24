@@ -6,7 +6,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
-import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
+import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
@@ -15,7 +15,8 @@ import { percentSlopeToDegrees } from "../referential/units.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
 import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
 import { partiesDuMetier, type PartiesDeMetier } from "../referential/parties-d-ouvrage.js";
-import { lireLesParties } from "../lecture/parties-dites.js";
+import { sansAbreviations } from "../referential/abreviations.js";
+import { ceQuiSuitLesParties, lireLesParties } from "../lecture/parties-dites.js";
 import { cleDePartieLue, douteDesParties, elementDesParties, lireLaModificationDePartie, mesureContraire, oublierLesParties, PARTIES_OUBLIEES, partiesDeduites, partiesDeLaFiche, remplacerLesParties, surfaceDesParties, valeurCommune, type PartieDeFiche, type PartieDite } from "./parties.js";
 
 /**
@@ -134,10 +135,14 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).
   // « deux pans de 10 par 6 », « un pan de 8 par 5 et un de 10 par 5 », « pan nord 10 m de long, rampant 6 » (Greg, 24 décembre
   // 2026) : les parties de l'ouvrage dites par le métier vont à la fiche ; le texte repart dans la forme déjà rangée.
-  const parties = lireLesParties(ref.trade, nombresDits(ditBrut).split("\n").map(reprisesDites).join("\n"));
+  // « gout zinc 16 dév 25, 2 DEP » (Greg, 24 décembre 2026) : les abréviations du métier d'abord, en mots du comptoir.
+  const parties = lireLesParties(ref.trade, nombresDits(sansAbreviations(ref.trade, ditBrut)).split("\n").map(reprisesDites).join("\n"));
   const fiche = ficheDuTexte(ref, parties.texte);
   if (parties.parties.length === 0) return fiche;
   const donnees = { ...fiche.donnees };
+  // Les bords que la dictée tire du toit (faîtage, rives, gouttière sans longueur dite) suivront les pans corrigés.
+  const bords = bordsTiresDuToit(parties.texte, toitDitCommeAUnCollegue(parties.texte), fiche.lecture.lignes);
+  if (bords) donnees[BORDS_DU_TOIT] = bords;
   remplacerLesParties(donnees, parties.parties);
   return accorderAuxParties(ref, { lecture: fiche.lecture, donnees });
 }
@@ -763,7 +768,8 @@ function poserLaDonneeDePartie(donnees: Record<string, EngineAnswer>, cle: strin
  * partie a sa surface, la mesure de l'ouvrage EST leur somme (elle la remplace, jamais en plus) ; le nombre de parties et la
  * largeur commune vont aux données du moteur que le métier déclare. Des parties incomplètes ne changent rien à la mesure.
  */
-export function accorderAuxParties(ref: Referential, fiche: FicheDeChantier, largeurAvant: string | null = null): FicheDeChantier {
+export function accorderAuxParties(ref: Referential, ficheDite: FicheDeChantier, largeurAvant: string | null = null): FicheDeChantier {
+  let fiche = ficheDite;
   const decl = partiesDuMetier(ref.trade);
   const parties = partiesDeLaFiche(fiche.donnees);
   if (!decl || parties.length === 0) return fiche;
@@ -784,6 +790,10 @@ export function accorderAuxParties(ref: Referential, fiche: FicheDeChantier, lar
     else if (largeurAvant && actuelle && typeof actuelle !== "string" && Number(actuelle.value) === Number(largeurAvant) && parties.every((p) => p.largeur)) delete donnees[cle];
   }
   const somme = surfaceDesParties(parties);
+  // Ce que le métier a tiré des parties à la dictée (faîtage, rives, gouttière) suit la correction.
+  const lecture0 = fiche.lecture;
+  const suites = ceQuiSuitLesParties(ref.trade, donnees, parties).filter((x) => lecture0.lignes.some((l) => l.ref === x.element && l.quantite !== null && Number(l.quantite.replace(",", ".")) !== Number(x.quantite)));
+  if (suites.length) fiche = appliquerALaFiche(ref, { lecture: fiche.lecture, donnees }, suites.map((x) => ({ type: "mesure" as const, element: x.element, quantite: x.quantite, unite: null })));
   const element = elementDesParties(ref, decl, fiche.lecture.lignes.map((l) => ({ id: l.ref, quantite: l.quantite, unite: l.unite, ouvrage: ouvrageDeLigne(ref, l)?.id ?? null })));
   if (somme === null || !element || (element.quantite !== null && Math.abs(Number(element.quantite.replace(",", ".")) - somme) < 0.005)) return { lecture: fiche.lecture, donnees };
   return appliquerALaFiche(ref, { lecture: fiche.lecture, donnees }, [{ type: "mesure", element: element.id, quantite: String(somme), unite: "m²" }]);

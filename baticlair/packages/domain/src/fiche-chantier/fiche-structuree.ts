@@ -1,4 +1,5 @@
-import { COMMUNE_KEY } from "../lecture/lecture.js";
+import { cleDuMotInconnu, COMMUNE_KEY } from "../lecture/lecture.js";
+import { ouvrageVagueDit } from "../referential/guidage.js";
 import { baseOf, type ParamDef, type Referential, type WorkItemType } from "../referential/model.js";
 import { planDeFiche, type FiltreDeRubrique, type PlanDeFiche, type RubriqueDeMetier } from "../referential/rubriques-de-fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -146,6 +147,9 @@ export function ficheStructuree(ref: Referential, fiche: FicheDeChantier, option
   const mesures: { r: RubriqueDeMetier; c: ChampDeFiche; mots: string }[] = [];
   for (const e of vue.elements) {
     const ligne = fiche.lecture.lignes.find((l) => l.ref === e.id);
+    // « Je dois refaire un toit » (Greg, 24 décembre 2026) : un ouvrage dit sans sa matière n'est pas un élément « Toit » de la
+    // fiche ; il n'est que la question du métier, jusqu'à la réponse.
+    if (ligne?.dite && !ligne.alaMain && e.quantite === null && !fiche.donnees[cleDuMotInconnu(ligne.designation)] && ouvrageVagueDit(ref.trade, ligne.designation)) continue;
     const w = ouvrage(e.ouvrage);
     const mots = motsDe(e.mots);
     const defaut: OrigineDeChamp = origines[`element:${e.id}`]?.source ?? (ligne?.dite ? "texte" : lus);

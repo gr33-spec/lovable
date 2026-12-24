@@ -131,6 +131,8 @@ export * from "./fiche-chantier/comprendre.js";
 export * from "./fiche-chantier/controle-final.js";
 export * from "./fiche-chantier/comprendre-ia.js";
 export * from "./fiche-chantier/fiche-structuree.js";
+export * from "./fiche-chantier/parties.js";
+export * from "./referential/parties-d-ouvrage.js";
 export * from "./referential/rubriques-de-fiche.js";
 export * from "./referential/guidage.js";
 export * from "./cerveau/cerveau.js";

@@ -182,10 +182,10 @@ export function lesPansDits(texte: string): { texte: string; pans: PanDit[]; par
   const sense = (a: number, b: number) => a > 0 && b > 0 && a <= 100 && b <= 40;
   const pans: PanDit[] = [];
   let reste = texte;
-  const ecrire = (liste: readonly PanDit[], compte: boolean): string => {
+  const ecrire = (liste: readonly PanDit[], compte: boolean, dit?: string): string => {
     pans.push(...liste);
     const egaux = liste.every((p) => p.longueur === liste[0]!.longueur && p.largeur === liste[0]!.largeur);
-    if (compte && egaux && liste[0]!.longueur && liste[0]!.largeur) return `${liste.length === 1 ? "1 pan" : `${liste.length} pans`}, longueur ${fr(liste[0]!.longueur)} m, rampant ${fr(liste[0]!.largeur)} m`;
+    if (compte && egaux && liste[0]!.longueur && liste[0]!.largeur) return `${dit ?? (liste.length === 1 ? "1 pan" : `${liste.length} pans`)}, longueur ${fr(liste[0]!.longueur)} m, rampant ${fr(liste[0]!.largeur)} m`;
     const complets = liste.every((p) => p.longueur && p.largeur);
     const rampant = liste.every((p) => p.largeur && p.largeur === liste[0]!.largeur) ? `, rampant ${fr(liste[0]!.largeur!)} m` : "";
     if (!complets) return `${compte && liste.length > 1 ? `${liste.length} pans` : ""}${rampant}`.replace(/^, /, "");
@@ -219,7 +219,7 @@ export function lesPansDits(texte: string): { texte: string; pans: PanDit[]; par
     if (m) {
       const k = nb(m[1]!);
       const [longueur, largeur] = egaux || m[2] ? [nombreLu(m[2]!), nombreLu(m[3]!)] : [nombreLu(m[5]!), nombreLu(m[4]!)];
-      if (k >= 1 && k <= 4 && sense(longueur, largeur)) reste = reste.replace(m[0], ecrire(Array.from({ length: k }, () => ({ longueur, largeur })), true));
+      if (k >= 1 && k <= 4 && sense(longueur, largeur)) reste = reste.replace(m[0], ecrire(Array.from({ length: k }, () => ({ longueur, largeur })), true, /^\s*\S+(?:\s+seul)?\s+pans?/iu.exec(m[0])?.[0].trim()));
     }
   }
   if (pans.length === 0) {
@@ -238,4 +238,54 @@ export interface PanDit {
   longueur?: number | null;
   largeur?: number | null;
   surface?: number | null;
+}
+
+/** Les bords dont la longueur a été tirée du toit à la dictée (faîtage, rives, gouttière) : ils suivent les pans corrigés. */
+export const BORDS_DU_TOIT = "toit:bords";
+interface BordTire { ref: string; bord: "faitage" | "rive" | "gouttiere"; fois: number }
+
+/**
+ * CE QUE LA DICTÉE A TIRÉ DU TOIT (« en haut un faîtage, à droite une rive, en bas une gouttière » : 25 m de faîtage, 10 m de
+ * rive) est noté avec son multiple (une rive = 1 × le rampant ; deux gouttières = 2 × la longueur), pour que ces longueurs
+ * suivent quand l'artisan corrige un pan (Greg, 24 décembre 2026). Une longueur DITE par l'artisan n'est jamais notée ici.
+ */
+export function bordsTiresDuToit(avant: string, apres: string, lignes: readonly { ref: string; designation: string; quantite: string | null }[]): string | null {
+  if (avant === apres) return null;
+  const rampant = trouver(avant, RAMPANT);
+  const longueur = rampant ? trouver(avant.replace(rampant.brut, " "), LONGUEUR) : null;
+  if (!rampant || !longueur) return null;
+  const pris = new Set<string>();
+  const bords: BordTire[] = [];
+  for (const l of apres.split("\n").slice(1)) {
+    const m = /^([\d,]+) m de (faîtage|rives?|gouttière)/u.exec(l.trim());
+    if (!m) continue;
+    const bord = m[2]!.startsWith("fa") ? "faitage" : m[2]!.startsWith("rive") ? "rive" : "gouttiere";
+    const q = nombreLu(m[1]!);
+    const re = bord === "faitage" ? /fa[iî]tage/i : bord === "rive" ? /rives?/i : /goutti[eè]re/i;
+    const ligne = lignes.find((x) => !pris.has(x.ref) && re.test(x.designation) && x.quantite !== null && Math.abs(nombreLu(x.quantite) - q) < 0.005);
+    const base = bord === "rive" ? rampant.valeur : longueur.valeur;
+    if (!ligne || base <= 0) continue;
+    pris.add(ligne.ref);
+    bords.push({ ref: ligne.ref, bord, fois: Math.round((q / base) * 1000) / 1000 });
+  }
+  return bords.length ? JSON.stringify(bords) : null;
+}
+
+/** Les bords tirés du toit, recalculés d'après les pans de la fiche : la longueur commune, le rampant commun, ou la somme des égouts. */
+export function lesBordsQuiSuivent(note: unknown, pans: readonly { longueur: string | null; largeur: string | null }[]): { element: string; quantite: string }[] {
+  if (typeof note !== "string" || pans.length === 0) return [];
+  let bords: BordTire[];
+  try {
+    bords = JSON.parse(note) as BordTire[];
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(bords)) return [];
+  const commun = (d: "longueur" | "largeur") => (pans.every((p) => p[d] !== null && Number(p[d]) === Number(pans[0]![d])) ? Number(pans[0]![d]) : null);
+  const [longueur, rampant] = [commun("longueur"), commun("largeur")];
+  const somme = pans.every((p) => p.longueur !== null) ? pans.reduce((s, p) => s + Number(p.longueur), 0) : null;
+  return bords.flatMap((b) => {
+    const q = b.bord === "rive" ? (rampant ? b.fois * rampant : null) : longueur ? b.fois * longueur : b.bord === "gouttiere" && somme && b.fois === pans.length ? somme : null;
+    return q && typeof b.ref === "string" ? [{ element: b.ref, quantite: String(Math.round(q * 100) / 100) }] : [];
+  });
 }
