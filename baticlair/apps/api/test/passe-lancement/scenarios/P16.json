@@ -1,0 +1,35 @@
+{
+ "id": "P16",
+ "genre": "devis",
+ "commune": "Paimpol",
+ "entete": "Chantier : 22500 Paimpol",
+ "lignes": [
+  {
+   "libelle": "Dépose des descentes",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Descentes zinc Ø80, 2 descentes de 5 m",
+   "quantite": "10",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Dauphin fonte 1 m Ø80",
+   "quantite": "2",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

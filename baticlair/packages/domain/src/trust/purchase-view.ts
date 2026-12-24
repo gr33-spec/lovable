@@ -797,6 +797,7 @@ export function purchaseView(
       lineIds: [o.lineId],
       state: item?.state === "verified" || o.aLaMain ? "ready" : "to_confirm",
       ...(o.aLaMain ? { parLArtisan: true as const } : {}),
+      ...((postes) => (postes ? { postes } : {}))(pieces ? posteDesDauphins(o.lineId, link.plan, o.read.quantity, pieces) : null),
       ...(gap ? { rules: [gap], ...(gapValues(gap, pieces?.unit ?? written?.unit ?? "") ? { gap: gapValues(gap, pieces?.unit ?? written?.unit ?? "")! } : {}) } : {}),
       assumptionKeys: [],
     });
@@ -1113,6 +1114,21 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
 }
 
 
+/** Greg, 24 décembre 2026 : la longueur des dauphins (1 m chacun) se retire de celle des tubes. */
+const sansDauphins = (total: Decimal, params: Record<string, { value: string }> | undefined): Decimal => {
+  const d = new Decimal(params?.longueur_dauphins?.value ?? 0);
+  return d.greaterThan(0) && total.greaterThan(d) ? total.minus(d) : total;
+};
+/** « Voir le calcul » d'une ligne écrite en mètres dont les dauphins sont retirés. */
+function posteDesDauphins(lineId: string, plan: QuotePlan, metres: string | null, pieces: { count: string; unit: string }): NonNullable<PurchaseItem["postes"]> | null {
+  const planned = plan.lines.find((l) => l.ref === lineId);
+  const d = planned?.status === "planned" ? plan.inputs.find((i) => i.workItemId === planned.workItemId)?.params.longueur_dauphins?.value : undefined;
+  if (!d || !metres) return null;
+  const total = new Decimal(String(metres).replace(",", "."));
+  if (!total.greaterThan(d)) return null;
+  return [{ id: "sans-dauphins", texte: `${fr(total)} m de descente, moins ${fr(new Decimal(d))} m de dauphin = ${fr(total.minus(d))} m, en ${pieces.unit}`, valeur: pieces.count, unite: "u" }];
+}
+
 /**
  * « Tuyau de descente … (2 descentes de 3 mètres), 6 m » : la longueur se commande en longueurs, telles que le devis les
  * décrit (2 longueurs de 3 m), seulement quand le compte écrit tombe juste (D-2026-020).
@@ -1130,7 +1146,7 @@ function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], pl
     const ecriteT = params?.["longueur_tube"];
     const pvcT = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
     const venteT = ecriteT && ecriteT.origin === "devis" ? new Decimal(ecriteT.value).times(parseRefUnit(ecriteT.unit).factor) : new Decimal(pvcT ? 4 : 2);
-    const nT = new Decimal(v.quantity).dividedBy(venteT).ceil();
+    const nT = sansDauphins(new Decimal(v.quantity), params).dividedBy(venteT).ceil();
     const pieceT = from.piece ?? { one: "longueur", many: "longueurs" };
     return { count: fr(nT), unit: `${nT.equals(1) ? pieceT.one : pieceT.many} de ${fr(venteT)} m` };
   }
@@ -1144,7 +1160,7 @@ function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], pl
   const pvc = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
   const vente = ecrite && ecrite.origin === "devis" ? new Decimal(ecrite.value).times(parseRefUnit(ecrite.unit).factor) : new Decimal(pvc ? 4 : 2);
   // Greg, 14 décembre 2026 : la longueur totale en tubes de vente (2 descentes de 3 m = 3 tubes de 2 m).
-  const n = new Decimal(count.value).times(metres).dividedBy(vente).ceil();
+  const n = sansDauphins(new Decimal(count.value).times(metres), params).dividedBy(vente).ceil();
   const piece = from.piece ?? { one: "longueur", many: "longueurs" };
   return { count: fr(n), unit: `${n.equals(1) ? piece.one : piece.many} de ${fr(vente)} m` };
 }

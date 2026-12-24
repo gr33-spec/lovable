@@ -21,7 +21,7 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
@@ -1047,7 +1047,28 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
       }
     }
   }
-  return Object.keys(ajouts).length ? ecranDeLectureBrut({ ...input, answers: { ...answers, ...ajouts } }) : brut;
+  // UN TOUR DE CHEMINÉE = 1 FEUILLE (Greg, 24 décembre 2026) : « combien de feuilles ? » ne se demande plus ; une feuille par
+  // cheminée, ⓘ « Selon la taille de la cheminée, ajuste si besoin », et le + / − de la ligne. Avant : une question à boutons.
+  if (input.demanderLaCommune === true) {
+    for (const q of brut.purchase.questions) {
+      const k = q.question?.key ?? "";
+      const m = /^param:feuilles_cheminee(@.+)?$/.exec(k);
+      if (!m || k in answers || ajouts[k]) continue;
+      const cheminees = input.lecture.lignes.filter((l) => l.role !== "hors_quantitatif" && l.role !== "pose" && /\b(?:cheminees?|souches?|conduits?)\b/.test(normalizeText(l.designation)));
+      const n = cheminees.reduce((t, l) => {
+        const dit = Number(/\b(\d{1,2})\s+(?:entourages?|abergements?|tours?|cheminees?|souches?)\b/.exec(normalizeText(l.designation))?.[1] ?? NaN);
+        const compte = /^(?:u|unites?|pieces?|pce|ens|ensembles?|)$/.test(normalizeText(l.unite ?? "")) ? Number(String(l.quantite ?? "").replace(",", ".")) : NaN;
+        return Math.max(t, Number.isInteger(compte) && compte > 0 ? compte : dit > 0 ? dit : 1);
+      }, 1);
+      ajouts[k] = { value: String(n), unit: "u" };
+      for (const w of input.ref.workItems) for (const p of w.params) if (p.parDefautAvec?.param === "feuilles_cheminee" && answers[`param:${p.key}${m[1] ?? ""}`] === undefined && answers[`param:${p.key}`] === undefined) ajouts[`param:${p.key}${m[1] ?? ""}`] = { value: p.parDefautAvec.valeur, unit: p.unit };
+    }
+  }
+  const e = Object.keys(ajouts).length ? ecranDeLectureBrut({ ...input, answers: { ...answers, ...ajouts } }) : brut;
+  if (input.demanderLaCommune !== true || Object.keys(answers).some((k) => /^param:feuilles_cheminee/.test(k) && answers[k] != null)) return e;
+  if (input.lecture.lignes.some((l) => /\b(?:cheminees?|souches?)\b/.test(normalizeText(l.designation)) && (/\d\s*(?:demi )?feuilles?\b/.test(normalizeText(l.designation)) || /^feuilles?$/.test(normalizeText(l.unite ?? ""))))) return e;
+  const texte = "Selon la taille de la cheminée, ajuste si besoin";
+  return { ...e, purchase: { ...e.purchase, toBuy: e.purchase.toBuy.map((b) => (/^feuilles\b/i.test(b.label) && b.needIds.some((id) => /abergement/.test(id)) ? { ...b, hypotheses: [...(b.hypotheses ?? []), texte], hypotheseVisible: true as const } : b)) } };
 }
 
 export function ecranDeLecture(input: {
@@ -1080,7 +1101,105 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {});
+  return lesCrochetsALaBoite(lesCrochetsDeLArtisan(avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {}), input), input.answers ?? {});
+}
+
+type EntreeDeLEcran = Parameters<typeof ecranDeLecture>[0];
+const estCrochetDArdoise = (label: string) => /^crochets?\b/i.test(label) && !/goutti|tuile|fa[iî]ti|antivent|crampon|cosinus|ar[êe]ti|bardeau|[ée]chelle|s[ée]curit/i.test(label);
+/** Deux crochets de gouttière, ou deux crochets d'ardoise du même type (un type non dit vaut pour les deux). */
+function memeCrochet(ajoute: string, calcule: string): boolean {
+  const goutt = (t: string) => /^crochets?\b/i.test(t) && /goutti/i.test(t);
+  if (goutt(ajoute) || goutt(calcule)) return goutt(ajoute) && goutt(calcule);
+  if (!estCrochetDArdoise(ajoute) || !estCrochetDArdoise(calcule)) return false;
+  const type = (t: string) => (/agraf/i.test(t) ? "agrafe" : /pointe/i.test(t) ? "pointe" : null);
+  return !type(ajoute) || !type(calcule) || type(ajoute) === type(calcule);
+}
+
+/**
+ * DES CROCHETS AJOUTÉS À LA MAIN (Greg, 24 décembre 2026) : le même article que le calcul → la quantité de l'artisan remplace
+ * le calcul (elle est finale) ; un article différent (« crochets cosinus ») s'ajoute.
+ */
+function lesCrochetsDeLArtisan(e: EcranDeLecture, input: EntreeDeLEcran): EcranDeLecture {
+  const aLaMain = new Set([...(input.lines ?? new Map()).entries()].filter(([, l]) => l.aLaMain).map(([id]) => id));
+  const siens = e.purchase.toBuy.filter((b) => b.quantity !== null && /^crochets?\b/i.test(b.label) && (b.parLArtisan || b.lineIds.some((id) => aLaMain.has(id))));
+  if (siens.length === 0) return e;
+  const remplacees = new Set(e.purchase.toBuy.filter((b) => b.kind === "computed" && !siens.includes(b) && siens.some((x) => memeCrochet(x.label, b.label))).map((b) => b.key));
+  return remplacees.size ? { ...e, purchase: sansLesArticles(e.purchase, remplacees) } : e;
+}
+
+/** La liste sans ces articles, partout où ils se lisent (articles, groupes, lignes de l'écran). */
+function sansLesArticles(p: PurchaseView, cles: ReadonlySet<string>): PurchaseView {
+  const groupes = p.screen.groups.map((g) => ({ ...g, rows: g.rows.filter((r) => !r.itemKey || !cles.has(r.itemKey)) }));
+  const rows = groupes.flatMap((g) => g.rows);
+  return {
+    ...p,
+    toBuy: p.toBuy.filter((b) => !cles.has(b.key)),
+    groups: p.groups.map((g) => ({ ...g, itemKeys: g.itemKeys.filter((k) => !cles.has(k)) })),
+    screen: { ...p.screen, groups: groupes, total: rows.length, toCheck: rows.filter((r) => r.status === "check").length },
+  };
+}
+
+/**
+ * LES CROCHETS D'ARDOISE À LA BOÎTE (Greg, 24 décembre 2026 : « on commande toujours au conditionnement de vente, donc 1 boîte
+ * de 500, avec "18 nécessaires" affiché sous la ligne »). Avant : une réparation partait en « 18 crochets ». Une quantité que
+ * l'artisan a écrite ou corrigée lui-même sur la ligne reste la sienne.
+ */
+function lesCrochetsALaBoite(e: EcranDeLecture, answers: Answers): EcranDeLecture {
+  const BOITE = 500;
+  const toBuy = e.purchase.toBuy.map((b) => {
+    const n = Number(b.order?.count ?? NaN);
+    if (b.parLArtisan || b.edited?.includes("quantity") || !estCrochetDArdoise(b.label) || !(n > 0) || !/^(?:u|unit[ée]s?|pi[èe]ces?|crochets?)$/i.test(b.order!.unit)) return b;
+    const boites = Math.ceil(n / BOITE);
+    const unit = boites > 1 ? "boîtes de 500" : "boîte de 500";
+    return { ...b, quantity: `${boites} ${unit}`, order: { count: String(boites), unit }, approx: null, hypotheses: [`${n} nécessaires`, ...(b.hypotheses ?? [])], hypotheseVisible: true as const };
+  });
+  return toBuy.every((b, i) => b === e.purchase.toBuy[i]) ? e : { ...e, purchase: { ...e.purchase, toBuy } };
+}
+
+/**
+ * LES CÔTÉS D'UNE GOUTTIÈRE ZINC ÉCRITS AU DEVIS (Greg, 24 décembre 2026 : une longueur de chute par côté) : une ligne mesurée
+ * par côté, « sur les deux côtés, 24 ml », « (2 longueurs de 8 m) » (plus longues qu'une barre de 4 m : des côtés).
+ */
+function lesCotesDeGouttiereDuDevis(plan: QuotePlan, lecture: LectureDevis, answers: Answers): void {
+  if (Object.keys(answers).some((k) => /^param:nb_lignes(@|$)/.test(k))) return;
+  for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "gouttiere" && !x.params.nb_lignes)) {
+    const refs = plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => x.ref);
+    const lignes = lecture.lignes.filter((l) => /\bgouttiere/.test(normalizeText(l.designation)) && refs.some((r) => r === l.ref || r.startsWith(`${l.ref}.`)));
+    const pose = (n: string, preuve: string) => { i.params.nb_lignes = { value: n, unit: "u", origin: "devis", evidence: preuve }; };
+    const mesures = lignes.filter((l) => /^goutt/.test(normalizeText(l.designation)) && /^(?:ml|m)$/i.test((l.unite ?? "").trim())).map((l) => Number(String(l.quantite).replace(",", "."))).filter((x) => x > 0);
+    if (mesures.length > 1) {
+      pose(String(mesures.length), `${mesures.length} lignes de gouttière au devis`);
+      if (mesures.length === 2 && mesures[0] !== mesures[1]) i.params.premier_cote_gouttiere = { value: String(mesures[0]), unit: "m", origin: "devis", evidence: "Premier côté" };
+      continue;
+    }
+    const texte = lignes.map((l) => normalizeText(l.designation)).join(" ; ");
+    const longues = /\b([2-4]) longueurs? de (\d+(?:[.,]\d+)?) ?m\b/.exec(texte);
+    if (longues && Number(longues[2]!.replace(",", ".")) > 4) pose(longues[1]!, longues[0]);
+    else if (/\b(?:chaque|deux|2) (?:cotes?|facades?|longs? pans?)\b/.test(texte)) pose("2", "Gouttière sur deux côtés");
+  }
+}
+
+/**
+ * LES DAUPHINS SE RETIRENT DES TUBES (Greg, 24 décembre 2026) : « dauphin fonte de 1 m : retiré de la longueur des tubes de la
+ * descente concernée ». Leur nombre : écrit sur leur ligne, sinon un par descente ; leur longueur : 1 m, ou celle qui est écrite.
+ */
+function lesDauphinsRetires(plan: QuotePlan, lecture: LectureDevis, answers: Answers): void {
+  for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "descente")) {
+    const lu = (k: string) => {
+      const a = answers[scopedKey(k, i.workItemId)] ?? answers[`param:${k}`];
+      return Number(String((a && typeof a === "object" ? a.value : a) ?? i.params[k]?.value ?? "").replace(",", "."));
+    };
+    const lignes = lecture.lignes.filter((l) => l.role !== "hors_quantitatif" && l.role !== "pose" && /\bdauphins?\b/.test(normalizeText(l.designation)) && !/\b(?:sans|pas de|aucun) dauphins?\b/.test(normalizeText(l.designation)));
+    if (lignes.length === 0 && !i.mentioned.includes("dauphin") && lu("dauphin") !== 1) continue;
+    const seule = lignes.find((l) => /^(?:\d+ )?dauphins?\b/.test(normalizeText(l.designation)) && Number(String(l.quantite ?? "").replace(",", ".")) > 0);
+    const nombre = seule ? Number(String(seule.quantite).replace(",", ".")) : lu("nb_descentes");
+    const longueur = Number((/\bdauphins?\b[^\d]*(\d(?:[.,]\d+)?)\s*m\b/i.exec(seule?.designation ?? "")?.[1] ?? "1").replace(",", "."));
+    const enMetres = lecture.lignes.filter((l) => l.fournitures.some((f) => f.ouvrage === "descente" && f.emplacement === "tube") && /^(?:ml|m)$/i.test((l.unite ?? "").trim())).reduce((t, l) => t + Number(String(l.quantite ?? "0").replace(",", ".")), 0);
+    const total = lu("nb_descentes") * lu("hauteur_descente") || enMetres;
+    const retire = nombre * longueur;
+    if (!(retire > 0) || !(total > retire)) continue;
+    i.params.longueur_dauphins = { value: String(retire), unit: "m", origin: "artisan", evidence: `${nombre} dauphin${nombre > 1 ? "s" : ""} de ${String(longueur).replace(".", ",")} m` };
+  }
 }
 
 /**
@@ -1180,7 +1299,10 @@ function ecranDeLectureBrut(input: {
   const auPropre = devisAuPropre(ref, lue, input.answers ?? {});
   // LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026) : la même résolution par poste pour la dictée et le devis, avant le
   // rangement par le code (`leLexiqueSurLesLignes`) : un mot d'atelier avec un indice est appliqué (ⓘ), sans indice demandé.
-  const parLeLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
+  const auLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
+  // Un article que le lexique vient de ranger (« Jambon zinc 80 » : la descente) garde ce que sa ligne écrit : la matière ne se
+  // redemande pas (S03, 24 décembre 2026).
+  const parLeLexique = { ...auLexique, lecture: { ...auLexique.lecture, lignes: auLexique.lecture.lignes.map((l) => motsJamaisDemandes(ref, l)) } };
   const rangee = lesFeuillesDites(ref, parLeLexique.lecture);
   const lecture = aLaMain.length ? { ...rangee, lignes: [...rangee.lignes, ...aLaMain] } : rangee;
   const answers = input.answers ?? {};
@@ -1262,6 +1384,8 @@ function ecranDeLectureBrut(input: {
   // (égout compris, matière des descentes, largeur des bacs, rives du pan) ou « Valeur par défaut à confirmer : crochets
   // standard » → la valeur courante, une ⓘ sur la ligne, « Modifier » rouvre la question. Ce que le devis, la voix ou
   // l'artisan dit l'emporte (jamais posée sur une donnée déjà dite).
+  lesDauphinsRetires(plan, lecture, answers);
+  lesCotesDeGouttiereDuDevis(plan, lecture, answers);
   const defautsDits = new Map<string, { texte: string; cle: string; sur: RegExp }[]>();
   const tousLesDefautsDits: { texte: string; cle: string; sur: RegExp }[] = [];
   if (ref.trade === "roofing" && parcours) {
@@ -1276,7 +1400,7 @@ function ecranDeLectureBrut(input: {
     const faconnageDit = (pour: "bacs" | "pieces"): string | null => {
       // « je vais le faire moi-même » (dictée losange de Greg, 13 décembre 2026) = je façonne.
       const FAC = /\b(?:je (?:les |le |la )?(?:faconne|plie)|je (?:vais |veux )?(?:les |le |la )?(?:faire|fais|plier|faconner) moi meme|faconnage et pose|plie(?:e|es|s)? sur place|faconne(?:e|es|s)? sur place)\b/;
-      const CMD = /\b(?:je (?:les |le |la )?(?:commande|achete)|tout fait|toute faite|toutes faites|tout faits|deja faconne)/;
+      const CMD = /\b(?:je (?:les |le |la |l )?(?:commande|achete|prends)|j achete|tout fait|toute faite|toutes faites|tout faits|deja faconne)/;
       const BACS = /\b(?:joint debout|bacs?|tasseaux?|bobines?)\b/;
       const PIECES = /\b(?:faitage|rives?|bandes?|solins?|noues?|abergements?|habillages?|egout|pieces?|zinguerie|aretiers?)\b/;
       // UNE RÉPONSE GÉNÉRALE VAUT POUR TOUT (Greg, 13 décembre 2026) : « je façonne », « je façonne tout », « je commande
@@ -1295,7 +1419,7 @@ function ecranDeLectureBrut(input: {
         const relatif = /\bque je\b/.test(t);
         // Un devis écrit le façonnage d'UNE ligne (« façonnage et pose ») : il reste à elle ; l'artisan qui parle (« je ») parle
         // pour tout le chantier.
-        if (!relatif && (/\bje\b/.test(t) || (!b && !pc))) general = dit;
+        if (!relatif && (/\b(?:je|j)\b/.test(t) || (!b && !pc))) general = dit;
         else if ((pour === "bacs" && b) || (pour === "pieces" && (pc || relatif || !b))) precis = dit;
       }
       return precis ?? general;
@@ -1377,6 +1501,15 @@ function ecranDeLectureBrut(input: {
       // bande d'arêtier de 33 par défaut, ⓘ modifiable (Greg, 13 décembre 2026). Avant : « Arêtier zinc : bande de 25 ou de 33 ? ».
       { cle: "developpe_aretier", sur: /ar[êe]ti|^Feuilles/i, ouvrages: /^aretier/, valeur: () => "330", texte: () => "Arêtier en bande de 33 cm, par défaut, modifiable" },
     ];
+    // GOUTTIÈRE ZINC SUR PLUSIEURS CÔTÉS (Greg, 24 décembre 2026) : ⓘ « Une longueur de chute par côté, modifiable ».
+    for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "gouttiere")) {
+      const rep = answers["param:nb_lignes"];
+      const n = Number((rep && typeof rep === "object" ? rep.value : rep) ?? i.params.nb_lignes?.value ?? "1");
+      if (!(n > 1)) continue;
+      const d = { texte: "Une longueur de chute par côté, modifiable", cle: "param:nb_lignes", sur: /^Gouttière/i };
+      tousLesDefautsDits.push(d);
+      for (const r of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => x.ref)) defautsDits.set(r, [...(defautsDits.get(r) ?? []), d]);
+    }
     const texteEcritDuDevis = [
       ...lecture.lignes.map((l) => l.designation),
       ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"),

@@ -47,7 +47,7 @@ describe("descentes : longueurs de 2 m, coudes, colliers tous les 2 m, dauphin d
     const v = readQuoteComplet([{ ref: "1", designation: "Descente zinc Ø100, hauteur 5 m", quantity: "2", unit: "u" }], { "param:dauphin": { value: "1", unit: "u" } });
     expect(v.questions).toEqual([]);
     expect(got(v)).toEqual({
-      "Tubes de descente zinc Ø100, longueur 2 m": "5 tubes de 2 m", // arrondi_sup(2 × 5 / 2) (Greg, 14 décembre 2026)
+      "Tubes de descente zinc Ø100, longueur 2 m": "4 tubes de 2 m", // 2 × 5 m, moins 2 dauphins de 1 m = 8 m (Greg, 24 décembre 2026)
       "Coudes de descente zinc Ø100": "4 pièces",
       "Colliers de descente zinc Ø100": "8 pièces", // 2 × (arrondi_sup(5 / 2) + 1)
       "Dauphins Ø100, 1 m": "2 pièces",

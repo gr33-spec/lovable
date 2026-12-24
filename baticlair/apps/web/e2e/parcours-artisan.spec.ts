@@ -2997,10 +2997,9 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
   // la photo de chantier, comment reprendre une photo de devis, et la saisie à la voix s'ouvre ; jamais « PDF » abîmé.
   await depot.setInputFiles({ name: "photo-floue.png", mimeType: "image/png", buffer: photo });
   await confirmer();
-  await expect(page.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
+  await expect(page.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
   await expect(page.getByText("Si c'était ton devis ou tes notes, reprends la photo bien à plat, bien éclairée.")).toBeVisible();
-  await expect(page.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
-  await page.getByRole("button", { name: "Écrire plutôt" }).click();
+  await expect(page.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
   // Le service de lecture en panne (recette en ligne, 24 octobre 2026) : la panne et son code support, jamais « reprends la photo ».
   await depot.setInputFiles({ name: "liste-panne.png", mimeType: "image/png", buffer: photo });
   await confirmer();
@@ -3326,7 +3325,7 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   // La clé INSEE, tant qu'elle n'est pas posée (audit du 18 décembre 2026, paquet 4) : ce qu'il faut pour la brancher.
   await expect(nonBranche.getByText("Clé INSEE : vérification du nom des entreprises", { exact: true })).toBeVisible();
   await expect(nonBranche.getByText(/INSEE_API_KEY/)).toBeVisible();
-  await expect(nonBranche.getByRole("listitem")).toHaveCount(4);
+  await expect(nonBranche.getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("navigation", { name: "Menu de l'admin" }).getByRole("link")).toHaveText(["Vue d'ensemble", "Artisans", "Groupé", "Négoces", "Réglages", "Signalements"]);
   await page.getByRole("link", { name: /^Nouveaux inscrits : / }).click();
   await expect(page.getByRole("heading", { name: "Nouveaux inscrits" })).toBeVisible();
@@ -3725,10 +3724,10 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
   await expect(page.getByText("Comment veux-tu le préparer ?")).toBeVisible();
   await entreeVoix.click();
-  const voix = ecran.getByRole("region", { name: "À la voix" });
+  const voix = ecran;
   await expect(voix).toBeVisible();
   // « Annuler » : rien ne reste, rien ne part.
-  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
+  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
   await expect(ecoute).toBeVisible();
   await ecoute.getByRole("button", { name: "Annuler", exact: true }).click();
@@ -3737,7 +3736,7 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect(ecran.getByText("il me faut 12 m de gouttière zinc")).toHaveCount(0);
   // Une vraie dictée : Safari coupe après le premier morceau, l'écoute repart seule et garde tout ; aucun texte à l'écran.
   await page.evaluate(() => ((window as unknown as { dicteeLancees?: number }).dicteeLancees = 0));
-  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
+  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect(ecoute).toBeVisible();
   await expect(ecoute.getByLabel(/^Durée \d+:\d\d$/)).toBeVisible();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
@@ -3749,13 +3748,13 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-1-ecoute.png` });
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle à relire : tout ce qui a été dit, avant et après la coupure.
-  const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
-  const texte = relire.getByRole("textbox");
+  const relire = ecran;
+  const texte = relire.getByRole("textbox", { name: "Ton message" });
   await expect(texte).toHaveValue("il me faut 12 m de gouttière zinc et 2 descentes de 3 m");
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-2-relire.png` });
   await texte.fill("il me faut 12 m de gouttière zinc et 2 descentes de 4 m");
   // Greg, 28 novembre 2026 : la dictée qui nomme un ouvrage passe par le moteur, comme un devis : les questions s'ouvrent.
-  await relire.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await relire.getByRole("button", { name: "Envoyer le message" }).click();
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
 });
 
@@ -3771,8 +3770,8 @@ test("dictée sans IA (Greg, 14 décembre 2026) : « IA indisponible » s'affich
   await page.goto("/chantiers/nouveau");
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  const voix = ecran.getByRole("region", { name: "À la voix" });
-  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
+  const voix = ecran;
+  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
   // Dès l'arrêt, avant toute liste : la saisie à la main s'ouvre avec la phrase qui dit pourquoi.
@@ -3788,18 +3787,13 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await page.goto("/chantiers/nouveau");
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  const voix = ecran.getByRole("region", { name: "À la voix" });
-  // DICTÉE « UN SEUL GESTE » (Greg, 11 décembre 2026) : le titre, la consigne en une phrase, le gros micro, « Écrire
-  // plutôt » en vrai bouton et l'exemple replié (avant : « Décris ton chantier », l'exemple en italique toujours affiché).
-  await expect(voix.getByRole("heading", { name: "Dis-moi ton chantier" })).toBeVisible();
-  await expect(voix.getByText("Surface, pente, matériaux, longueurs, commune. Comme au comptoir.")).toBeVisible();
-  await expect(voix.getByText(/« 54 m² d'ardoise/)).toBeHidden();
-  await voix.getByText("Voir un exemple").click();
-  await expect(voix.getByText(/« 54 m² d'ardoise/)).toBeVisible();
-  await expect(voix.getByRole("button", { name: "Écrire plutôt" })).toBeVisible();
+  const voix = ecran;
+  // « PHOTO OU VOIX » (Greg, 24 décembre 2026) : la conversation tout de suite, une seule barre (photo, champ, micro). Avant :
+  // « Dis-moi ton chantier » et six boutons.
+  await expect(voix.getByRole("heading", { name: "Décris-moi ton chantier, ou envoie une photo." })).toBeVisible();
   await captureUx(page, "04-voix-depart");
   await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
-  await voix.getByRole("button", { name: "Dicter", exact: true }).click();
+  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   // Greg, 11 décembre 2026 (nuit, V3) : plus de pense-bête ; un écran calme, le micro, l'onde et le texte qui s'écrit.
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
@@ -3808,9 +3802,9 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await captureUx(page, "05-voix-ecoute");
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle : le texte remis au propre avec les mots du métier, corrigeable avant l'envoi.
-  const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
-  await expect(relire.getByRole("textbox")).toHaveValue(/deux chatières$/);
-  await relire.getByRole("button", { name: "Envoyer", exact: true }).click();
+  const relire = ecran;
+  await expect(relire.getByRole("textbox", { name: "Ton message" })).toHaveValue(/deux chatières$/);
+  await relire.getByRole("button", { name: "Envoyer le message" }).click();
   // Le même parcours qu'un devis : les questions, puis le calcul, l'étape « Suggestions », la liste.
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
   const posees = await repondreAuxQuestions(page, async (q) => {
@@ -3846,7 +3840,7 @@ test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune qu
   await page.goto("/chantiers/nouveau");
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Dicter", exact: true }).click();
+  await ecran.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
   await expect(ecoute).toBeVisible();
   await captureUx(page, "v3-1-avant-de-parler");
@@ -3856,8 +3850,8 @@ test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune qu
   await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
   await captureUx(page, "v3-2-pendant");
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
-  const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
-  const texte = relire.getByRole("textbox");
+  const relire = ecran;
+  const texte = relire.getByRole("textbox", { name: "Ton message" });
   await expect(texte).toBeVisible();
   // Aucune question mot par mot (« coup » : corps, coude, couv ou croupe ?).
   await expect(relire.getByText(/Tu as dit/)).toHaveCount(0);
@@ -3865,7 +3859,7 @@ test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune qu
   // Le cadre grandit avec le texte : tout est visible, sans défilement interne.
   expect(await texte.evaluate((t: HTMLTextAreaElement) => t.scrollHeight <= t.clientHeight + 2)).toBe(true);
   await captureUx(page, "v3-3-relire");
-  await relire.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await relire.getByRole("button", { name: "Envoyer le message" }).click();
   await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
   const posees = await repondreAuxQuestions(page);
   expect(posees.join(" | ")).not.toMatch(/[Pp]ente|Commune|chantier est où|Surface|coup/);
@@ -3879,10 +3873,10 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
   await page.goto("/chantiers/nouveau");
   await page.getByRole("link", { name: /^Photo ou voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Dicter", exact: true }).click();
+  await ecran.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
-  await ecran.getByRole("region", { name: "Ce que tu as dit" }).getByRole("button", { name: "Envoyer", exact: true }).click();
+  await ecran.getByRole("button", { name: "Envoyer le message" }).click();
   await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
 }
 
@@ -4429,8 +4423,9 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
  * phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » au-dessus de l'envoi. Captures dans `LISTE_CAPTURES`.
  */
 test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +, tout effacer avec confirmation", async ({ page }, info) => {
-  // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne.
-  test.slow();
+  // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne, et il a
+  // dépassé les 90 s de `test.slow()` sur ordinateur (audit du 18/12) : 3 minutes, comme les autres longs parcours.
+  test.setTimeout(180_000);
   const dossier = process.env.LISTE_CAPTURES;
   const cliche = async (nom: string) => {
     if (!dossier) return;

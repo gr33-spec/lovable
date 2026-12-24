@@ -1,12 +1,12 @@
 "use client";
 
-import { AudioLines, Camera, ChevronRight, Images, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
+import { Camera, ChevronRight, Images, ClipboardList, FileText, Layers, PencilLine, Tag, Package, X } from "lucide-react";
 import { prenomAffiche } from "@/lib/prenom";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnalysisScreen } from "@/components/journey";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fichiersEnAttente, reprendreLesFichiers } from "@/lib/fichiers-en-attente";
 import { lireDescription, type LigneDecrite } from "../../../../packages/domain/src/assistant/assistant";
 import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuivante, laisserAPreciser, refuser, type ArticleCompris } from "../../../../packages/domain/src/assistant/article-compris";
@@ -20,11 +20,13 @@ import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
 import { InfoAnalyse } from "@/components/coup-de-main-ia";
 import { api, ApiError, apiEnDirect, EVENEMENT_ABONNEMENT_REQUIS, MAX_DOCUMENT_BYTES, messageErreur, newActionKey, type Project, type Quantitatif } from "@/lib/api";
-import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
+import { useDictee } from "@/lib/dictee";
 import { NEW_PROJECT_NAME } from "@/lib/project-name";
 import { useSession } from "@/lib/session";
 import { attachFile } from "@/lib/upload";
-import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EcouteEnCours, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "./chat-mobiiz";
+import { BarreConversation } from "./barre-conversation";
+import { BoutonMaListe, FeuilleMaListe, PanneauMaListe, type ArticleEnDirect } from "./liste-en-direct";
+import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "./chat-mobiiz";
 
 /**
  * NOUVEAU QUANTITATIF, UNE SEULE PORTE (Greg, 7 novembre 2026, captures « Mobiiz | Assistant » : « deux parcours distincts
@@ -72,6 +74,18 @@ type SansId = { de: "etapes"; etapes: EtapeIa[]; fini: boolean } | { de: "mobiiz
 /** Ce que Mobiiz voit sur une photo de toit (Greg, 21 décembre 2026) : à cocher, le nombre se corrige, rien n'entre sans « C'est bon ». */
 type VuSurLaPhoto = { libelle: string; quantite: string | null; garde: boolean };
 type Element = SansId & { id: number };
+
+/** Les deux exemples à toucher de « Photo ou voix » (Greg, 24 décembre 2026) : ils remplissent la case, l'artisan les adapte. */
+const EXEMPLES_CHANTIER = ["Réfection ardoise 32×22, 2 pans de 60\u00a0m²", "Gouttière zinc 12 m + 2 descentes"];
+
+/** Les matériaux d'une description remise au propre, le temps du calcul (une ligne par article ; jamais la commune ni « je façonne »). */
+const articlesLus = (texte: string): ArticleEnDirect[] => {
+  const lignes = texte.includes("\n") ? texte.split("\n") : texte.split(/,\s+|\s+\+\s+|\s+et\s+(?=\d|une?\s|des\s)/i);
+  return lignes
+    .map((l) => l.trim().replace(/^[,.\s]+|[,.\s]+$/g, ""))
+    .filter((l) => /\p{L}{4,}/u.test(l) && !/^(?:chantier|commune|je |j'|à |a |pente|rampant|avec |\d+ pans?\b)/iu.test(l))
+    .map((l, i) => ({ cle: `lu-${i}`, nom: l.charAt(0).toUpperCase() + l.slice(1), quantite: null, note: "Je calcule…" }));
+};
 
 const EXEMPLE = "Ex. : 1 000 ardoises 32×22 Espagne 1er choix et 950 crochets inox 100 mm";
 
@@ -134,8 +148,13 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   // « Déposer mon devis » (Greg, 13 décembre 2026) : le fichier choisi sur l'écran d'avant part à l'analyse ; sans lui
   // (page rechargée), la feuille « Ajouter » s'ouvre.
   const [feuille, setFeuille] = useState(() => entree === "devis" || entree === "photo" || (entree === "fichier" && !fichiersEnAttente()));
-  // « À LA VOIX » (Greg, 27 novembre 2026) : décrire son chantier en parlant, dès le départ d'un nouveau quantitatif.
-  const [aLaVoix, setALaVoix] = useState(() => !surAjout && (entree === "voix" || entree === "dictee"));
+  // « PHOTO OU VOIX » (Greg, 24 décembre 2026 : « l'artisan vient déjà de choisir ») : la conversation tout de suite, UNE barre
+  // (photo, champ, micro) et la liste qui se construit. RÈGLE CHANGÉE : avant, « Dis-moi ton chantier » et ses six boutons.
+  const [simple, setSimple] = useState(() => !surAjout && (entree === "voix" || entree === "dictee"));
+  const [replis, setReplis] = useState(0);
+  const [listeOuverte, setListeOuverte] = useState(false);
+  // Les matériaux lus dans la description, pendant que le moteur calcule.
+  const [lus, setLus] = useState<ArticleEnDirect[]>([]);
   const [discussion, setDiscussion] = useState(false);
   const [catalogue, setCatalogue] = useState(reprise);
   const [aConfirmer, setAConfirmer] = useState<{ fichiers: File[]; nature: "devis" | "liste" } | null>(null);
@@ -146,7 +165,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   const { fil, enBas } = useFil([elements.length, occupe, lecture]);
   const zone = useZoneVisible(enBas);
   const compteur = useRef(0);
-  const ids = { photo: useId(), galerie: useId(), document: useId() };
+  const ids = { photo: useId(), galerie: useId(), document: useId(), unePhoto: useId() };
   const cleDepot = useRef(newActionKey());
   // Plein écran par-dessus l'app : l'en-tête et le menu derrière deviennent inertes (ni touchés, ni lus) tant qu'elle est ouverte.
   useEffect(() => {
@@ -207,7 +226,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   async function versLeMoteur(texte: string, dejaAuPropre?: boolean, parLIa?: boolean): Promise<boolean> {
     if (surAjout) return false;
     echecDuMoteur.current = null;
-    const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
+    const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
     // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : sans IA, rien n'est commencé : « Je saisis ma liste » s'ouvre, avec la phrase.
     if (propre && "iaIndisponible" in propre && propre.iaIndisponible) {
       router.push(saisieSansIa(propre.cause));
@@ -215,6 +234,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     }
     if (!propre?.versLeMoteur) return false;
     setOccupe(true);
+    setLus(articlesLus(propre.texte));
+    champ.setSaisie("");
     // PAS DE TEMPS MORT (Greg, 5 décembre 2026) : ce qui est dit s'affiche aussitôt en bulle, puis ce que fait Mobiiz
     // (« Je lis ton chantier… », « Je calcule ta liste… ») ; passé 5 s, « J'analyse ton chantier, encore un instant… » ;
     // en cas d'échec, la raison et « Réessayer ». Le serveur lit puis calcule dans le même appel.
@@ -231,7 +252,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       // alors que le serveur a fini. On redemande avec LA MÊME clé : le serveur rend la liste déjà créée (ou dit qu'il y
       // travaille encore), jamais une seconde liste. Seule une vraie erreur s'affiche.
       const cle = newActionKey();
-      const corps = { dictee: propre.texte, ...(parLIa ? { propre: true } : {}) };
+      // Remis au propre par l'IA : le moteur range ce texte tel quel, sans second appel.
+      const corps = { dictee: propre.texte, ...(parLIa || ("parLIa" in propre && propre.parLIa) ? { propre: true } : {}) };
       const q = await creerAvecLaMemeCle(() => api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: corps, idempotencyKey: cle }));
       changer("C'est prêt, j'ouvre ta liste.");
       router.push(versListe(q.projetId));
@@ -239,6 +261,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     } catch (e) {
       setElements((xs) => xs.flatMap((x) => (x.id === id ? [] : [x])));
       echecDuMoteur.current = messageErreur(e);
+      setLus([]);
       if (e instanceof ApiError && e.reason === "ia_indisponible") router.push(saisieSansIa(/analyses/.test(e.phrase ?? "") ? "compte" : /minuit/.test(e.phrase ?? "") ? "budget" : "panne"));
       else ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true, parLIa) });
       return true;
@@ -393,13 +416,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         ajouterElement({ de: "moi", texte: images.length > 1 ? `${images.length} photos` : "Photo", apercu: URL.createObjectURL(images[0]!) });
         dire(vue.message);
         ajouterElement({ de: "vu", lignes: vue.lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite, garde: true })), questions: vue.questions ?? [], envoye: false });
-        setALaVoix(false);
         return;
       }
       if (vue?.ia && (vue.nature === "chantier" || vue.nature === "autre")) {
         ajouterElement({ de: "moi", texte: images.length > 1 ? `${images.length} photos` : "Photo", apercu: URL.createObjectURL(images[0]!) });
         dire(vue.message || "Je ne vois ni devis ni notes sur cette photo. Reprends-la, ou dis-moi ce qu'il te faut.");
-        if (vue.nature === "chantier") setALaVoix(true);
+        if (vue.nature === "chantier") setSimple(true);
         return;
       }
       if (vue?.ia && (vue.nature === "liste" || vue.nature === "devis")) return setAConfirmer({ fichiers: fs, nature: vue.nature });
@@ -422,7 +444,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   function photoSansRienDeLisible() {
     dire(PHRASE_PHOTO_CHANTIER);
     dire("Si c'était ton devis ou tes notes, reprends la photo bien à plat, bien éclairée.");
-    setALaVoix(true);
+    setSimple(true);
   }
 
   async function analyser(fs: File[], nature: "devis" | "liste") {
@@ -498,18 +520,39 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       <input id={ids.photo} type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label="Prendre une photo" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
       <input id={ids.galerie} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" aria-label="Choisir une photo" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
       <input id={ids.document} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" aria-label="Choisir un PDF ou un fichier" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
+      {/* UN SEUL BOUTON (Greg, 24 décembre 2026) : sans « capture », le téléphone propose l'appareil ET la galerie ; le PDF accepté
+          fait aussi montrer l'appareil photo par Android. */}
+      <input id={ids.unePhoto} type="file" accept="image/*,application/pdf" multiple className="sr-only" aria-label="Photo de ton chantier" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
     </>
   );
 
-  // « Un seul geste » (Greg, 11 décembre 2026) : tant que rien n'est encore dit ni lu, « À la voix » prend tout l'écran.
-  const voixPleinEcran = aLaVoix && elements.length === 0 && !lecture && !liste;
+  const accueil = simple && elements.length === 0 && !lecture && !liste;
+  // LA LISTE EN DIRECT (Greg, 24 décembre 2026) : ce que Mobiiz a lu, puis ce qui est dans la liste.
+  const enDirect: ArticleEnDirect[] = lus.length
+    ? lus
+    : elements.flatMap((e): ArticleEnDirect[] =>
+        e.de === "compris" && e.etat !== "corrige"
+          ? e.lignes.filter((l) => !l.decochee).map((l, i) => ({ cle: `${e.id}-${i}`, nom: designationRetenue(l, e.comprises?.[i]), quantite: l.quantite ? `${nombreFr(l.quantite)} ${l.unite && l.unite !== "u" ? l.unite : ""}`.trim() : null, note: e.etat === "ajoute" ? null : "À confirmer" }))
+          : e.de === "vu"
+            ? e.lignes.filter((l) => l.garde).map((l, i) => ({ cle: `${e.id}-${i}`, nom: l.libelle, quantite: l.quantite, note: "Vu sur ta photo" }))
+            : [],
+      );
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Nouveau quantitatif" className={`fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)] ${surAjout ? "lg:left-1/2 lg:w-1/2 lg:border-l lg:border-[var(--chat-texte)]/15" : ""}`} style={{ backgroundColor: COULEURS_CHAT.fond }}>
       {champs}
       {discussion ? (
         <ModeConversation
           attente="fin-dite"
-          ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Décris-moi ton chantier, prends ton temps. Quand tu as fini, dis : c'est tout.`}
+          {...(simple
+            ? {
+                listeADroite: true,
+                repli: () => {
+                  setDiscussion(false);
+                  setReplis((n) => n + 1);
+                },
+              }
+            : {})}
+          ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Décris-moi ton chantier, prends ton temps.${simple ? "" : " Quand tu as fini, dis : c'est tout."}`}
           onDire={async (texte) => {
             // La conversation continue sur les questions, puis sur la liste.
             window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
@@ -533,24 +576,43 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           onEcrire={() => {
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
             setDiscussion(false);
-            setALaVoix(false);
           }}
         />
       ) : null}
-      <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} />
+      <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} apres={simple && !liste ? <BoutonMaListe nombre={enDirect.length} onOuvrir={() => setListeOuverte(true)} /> : undefined} />
+      {listeOuverte ? <FeuilleMaListe articles={enDirect} onFermer={() => setListeOuverte(false)} /> : null}
+      <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
-        <div ref={fil} className={`${voixPleinEcran ? "hidden" : "flex"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4`}>
+        {accueil ? (
+          <div className="flex min-h-0 flex-1 flex-col justify-center gap-7 overflow-y-auto px-5 py-6">
+            <h1 className="max-w-[17ch] text-[clamp(30px,8.6vw,40px)] leading-[1.12] font-extrabold tracking-[-0.03em] text-balance">Décris-moi ton chantier, ou envoie une photo.</h1>
+            <ul aria-label="Exemples" className="flex flex-col items-start gap-2.5">
+              {EXEMPLES_CHANTIER.map((x) => (
+                <li key={x}>
+                  <button type="button" onClick={() => champ.setSaisie(x.replace(/\u00a0/g, " "))} className="pressable min-h-12 rounded-[24px] border px-4 py-2.5 text-left text-[16px] leading-snug font-semibold" style={{ borderColor: "var(--chat-trait-fort)" }}>
+                    {x}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div ref={fil} className={`${accueil ? "hidden" : "flex"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4`}>
           {liste ? (
             <button type="button" onClick={() => router.push(versListe(liste.projetId))} className="pressable flex min-h-11 items-center gap-2 self-end rounded-full border-2 px-4 text-[15px] font-bold" style={{ borderColor: COULEURS_CHAT.jaune }}>
               <ClipboardList size={18} aria-hidden="true" style={{ color: "var(--chat-jaune-texte)" }} /> Ma liste · {liste.n}
             </button>
           ) : null}
+          {simple ? null : (
+          <>
           <Bulle de="mobiiz">
             <TexteMobiiz>{surAjout ? "Je complète ta liste en cours. Donne-moi ce que tu as, tu vérifies avant d'ajouter." : `Bonjour${prenom ? ` ${prenom}` : ""}. Donne-moi ce que tu as : je prépare, tu vérifies.`}</TexteMobiiz>
           </Bulle>
           {/* Greg, 14 novembre 2026 : plus de gros boutons en vrac ; comme dans Claude ou ChatGPT, tout passe par la barre du
               bas : le « + » (photo, document), le micro, le clavier. (Avant : quatre grands boutons sous le bonjour.) */}
           <p className="pl-10 text-[14px] text-[var(--chat-texte)]/70">{EXEMPLE}</p>
+          </>
+          )}
           {elements.map((e) =>
             e.de === "moi" ? (
               <Bulle key={e.id} de="moi">
@@ -632,24 +694,34 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           {lecture === "liste" ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/70">J&apos;envoie ton document… la lecture continue sur ta liste.</p> : null}
           {lecture === "devis" ? <AnalysisScreen /> : null}
         </div>
-        {aLaVoix ? (
-          <ALaVoix
-            plein={voixPleinEcran}
+        {simple ? (
+          <BarreConversation
+            valeur={champ.saisie}
+            onChange={champ.setSaisie}
             occupe={occupe || Boolean(lecture)}
-            onEnvoyer={(texte, auMoteur, parLIa) => {
-              setALaVoix(false);
-              void (auMoteur ? versLeMoteur(texte, true, parLIa) : Promise.resolve(false)).then((parti) => (parti ? undefined : envoyer(texte)));
-            }}
-            onEcrire={() => setALaVoix(false)}
-            photoId={ids.photo}
-            galerieId={ids.galerie}
-            onDiscuter={
-              surAjout || liste
+            idPhoto={ids.unePhoto}
+            parler={
+              liste
                 ? undefined
                 : () => {
                     deverrouillerLaVoix();
                     setDiscussion(true);
                   }
+            }
+            onParlerFini={replis}
+            onSansIa={(cause) => router.push(saisieSansIa(cause))}
+            onEnvoyer={(texte, propre) => {
+              if (!liste && propre?.versLeMoteur) {
+                champ.setSaisie("");
+                void versLeMoteur(texte, true, propre.parLIa === true);
+              } else void envoyer(texte);
+            }}
+            avant={
+              liste ? (
+                <button type="button" onClick={() => router.push(versListe(liste.projetId))} className="pressable mb-2 flex min-h-12 w-full items-center justify-center rounded-2xl text-[16px] font-extrabold text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+                  Voir ma liste ({liste.n})
+                </button>
+              ) : undefined
             }
           />
         ) : (
@@ -694,6 +766,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         />
         )}
       </div>
+      {simple ? <PanneauMaListe articles={enDirect} /> : null}
+      </div>
       {feuille ? <FeuilleAjouter liste={liste !== null} ids={ids} onListe={liste ? () => router.push(versListe(liste.projetId)) : undefined} onFermer={() => setFeuille(false)} /> : null}
       {aConfirmer ? (
         <ConfirmerAnalyse
@@ -712,232 +786,9 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   );
 }
 
-/**
- * « À LA VOIX » (Greg, 27 novembre 2026) : l'artisan décrit son chantier en parlant. Un toucher sur « Parler » ; pendant
- * qu'il parle, l'onde jaune au rythme de sa voix, le chrono, le gros bouton rouge et « Annuler » ; aucun texte. À l'arrêt,
- * ce qu'il a dit arrive dans une bulle qu'il corrige, puis « Envoyer à l'analyse ». Rien ne part tout seul : ni au silence
- * (Safari coupe l'écoute, elle repart et garde tout), ni à l'arrêt. « Annuler » efface ce qui a été dit.
- */
 /** La saisie à la main, proposée quand l'IA n'est pas disponible (Greg, 13 décembre 2026). */
 const LIEN_SAISIE_A_LA_MAIN = "/chantiers/nouveau?mode=manuel";
 const saisieSansIa = (cause: unknown) => `${LIEN_SAISIE_A_LA_MAIN}${typeof cause === "string" && /^(compte|budget|panne)$/.test(cause) ? `&ia=${cause}` : ""}`;
-
-function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false, photoId, galerieId, onDiscuter }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean; /** PHOTO DU TOIT (Greg, 21 décembre 2026) : le champ photo de la page, ouvert d'ici. */ photoId?: string; /** Le champ « galerie » de la page (photos déjà prises). */ galerieId?: string; /** Le mode conversation (Greg, 21 décembre 2026). */ onDiscuter?: () => void }) {
-  const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
-  const [texte, setTexte] = useState("");
-  // Greg, 28 novembre 2026 : la dictée recopie des sons (« châtia ») ; le texte est remis au propre avec les mots du métier
-  // AVANT d'arriver dans la bulle. RÈGLE CHANGÉE (Greg, 11 décembre 2026, nuit : « Tu as dit coup : c'est corps, coude… ? »
-  // pour « du coup ») : plus aucune question mot par mot avant l'envoi ; la phrase entière est comprise après, dans son
-  // contexte, et un vrai doute qui change les quantités se demande alors, avec des boutons.
-  const [auMoteur, setAuMoteur] = useState(false);
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le texte brut sous « Relis et corrige » → la dictée récrite par Mobiiz en
-  // mots de couvreur, sous « Ce que j'ai compris », modifiable au doigt (`parLIa` : le serveur l'a récrite ; sinon le texte dit).
-  const [parLIa, setParLIa] = useState(false);
-  // Greg, 13 décembre 2026 : l'IA indisponible se dit tout de suite, avec la saisie à la main (rien n'est rangé en silence).
-  const routeur = useRouter();
-  const caseTexte = useRef<HTMLTextAreaElement>(null);
-  // Le cadre « Relis et corrige » prend la hauteur de tout le texte (Safari ne connaît pas `field-sizing`).
-  useEffect(() => {
-    const c = caseTexte.current;
-    if (!c) return;
-    c.style.height = "auto";
-    c.style.height = `${c.scrollHeight + 2}px`;
-  });
-  // « Je transcris… » s'affiche dès l'arrêt (aucun temps mort, Greg, 5 décembre 2026), puis la bulle remise au propre ;
-  // sans réponse du serveur, la bulle garde ce que la dictée a entendu.
-  const [transcrit, setTranscrit] = useState(false);
-  const remettreAuPropre = useCallback((brut: string) => {
-    setTexte(brut);
-    setAuMoteur(false);
-    setParLIa(false);
-    if (!brut) return;
-    setTranscrit(true);
-    void api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
-      .then((r) => {
-        if (r.iaIndisponible) return void routeur.push(saisieSansIa(r.cause));
-        setTexte(r.texte);
-        setAuMoteur(r.versLeMoteur);
-        setParLIa(r.parLIa === true);
-      })
-      .catch(() => undefined)
-      .finally(() => setTranscrit(false));
-  }, [routeur]);
-  const dit = useRef("");
-  const annulee = useRef(false);
-  // Ce qui a été entendu : il s'écrit à l'écran pendant qu'il parle (Greg, 11 décembre 2026, nuit).
-  const [entendu, setEntendu] = useState("");
-  const dictee = useDictee(
-    useCallback((t: string) => {
-      dit.current = t;
-      setEntendu(t);
-    }, []),
-    { continu: true },
-  );
-  const ecoutait = useRef(false);
-  // PAUSE ET REPRISE (Greg, 21 décembre 2026) : en pause, le micro est rendu mais rien ne part ; « Reprendre » continue la phrase.
-  const [enPause, setEnPause] = useState(false);
-  const pause = useRef(false);
-  useEffect(() => {
-    if (dictee.ecoute) {
-      ecoutait.current = true;
-      return;
-    }
-    if (!ecoutait.current) return;
-    ecoutait.current = false;
-    if (annulee.current || pause.current) return;
-    remettreAuPropre(dit.current.trim());
-    setEtape("relire");
-  }, [dictee.ecoute, remettreAuPropre]);
-  const parler = () => {
-    dit.current = "";
-    setEntendu("");
-    annulee.current = false;
-    pause.current = false;
-    setEnPause(false);
-    setEtape("ecoute");
-    dictee.demarrer();
-  };
-  const probleme = dictee.probleme && dictee.probleme !== PHRASES_DICTEE.rien ? dictee.probleme : null;
-  return (
-    <div className={`${plein ? "flex min-h-0 flex-1 flex-col" : "shrink-0"} px-4 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:px-6`} style={{ backgroundColor: COULEURS_CHAT.fond }}>
-      {probleme ? (
-        <p role="alert" className="px-2 pb-2 text-[14px] font-semibold text-[#FF8A6B]">
-          {probleme}
-        </p>
-      ) : null}
-      {etape === "ecoute" && (dictee.ecoute || enPause) ? (
-        <EcouteEnCours
-          activite={dictee.activite}
-          enDirect={entendu}
-          enPause={enPause}
-          onPause={() => {
-            pause.current = true;
-            setEnPause(true);
-            dictee.arreter();
-          }}
-          onReprendre={() => {
-            pause.current = false;
-            setEnPause(false);
-            dictee.reprendre();
-          }}
-          onArreter={() => {
-            if (!pause.current) return dictee.arreter();
-            // Arrêter pendant la pause : on passe tout de suite à la relecture, avec tout ce qui a été dit.
-            pause.current = false;
-            setEnPause(false);
-            remettreAuPropre(dit.current.trim());
-            setEtape("relire");
-          }}
-          onAnnuler={() => {
-            annulee.current = true;
-            pause.current = false;
-            setEnPause(false);
-            dit.current = "";
-            dictee.annuler();
-            setEtape("pret");
-          }}
-        />
-      ) : etape === "relire" ? (
-        <section aria-label={parLIa ? "Ce que j'ai compris" : "Ce que tu as dit"} className="flex flex-col gap-2 rounded-[28px] p-3" style={{ backgroundColor: "var(--chat-carte)" }}>
-          {transcrit ? (
-            <p role="status" className="animate-pulse px-1 py-3 text-[16px] font-semibold text-[#111111]">
-              Je transcris…
-            </p>
-          ) : texte ? (
-            <>
-              <label className="px-1 text-[14px] font-semibold text-[#111111]/70" htmlFor="ce-que-tu-as-dit">
-                {parLIa ? "Ce que j'ai compris (corrige au doigt si besoin) :" : "Relis et corrige si besoin :"}
-              </label>
-              {/* Le cadre grandit avec le texte (Greg, 11 décembre 2026, nuit : « tout le texte visible, sans défilement dans le cadre »). */}
-              <textarea ref={caseTexte} id="ce-que-tu-as-dit" value={texte} onChange={(e) => setTexte(e.target.value)} rows={2} className="w-full resize-none overflow-hidden rounded-[20px] px-4 py-3 text-[17px] leading-snug text-[#111111] [field-sizing:content]" style={{ backgroundColor: COULEURS_CHAT.jaune }} />
-              <button type="button" disabled={occupe || !texte.trim()} onClick={() => onEnvoyer(texte.trim(), auMoteur, parLIa)} className="pressable min-h-12 rounded-full bg-[#111111] px-5 text-[16px] font-extrabold text-white disabled:opacity-50">
-                Envoyer
-              </button>
-            </>
-          ) : (
-            <p role="status" className="px-1 text-[15px] text-[#111111]/80">
-              Je n&apos;ai rien entendu. Réessaie en parlant près du téléphone.
-            </p>
-          )}
-          <button type="button" onClick={parler} className="pressable min-h-11 rounded-full px-4 text-[15px] font-semibold text-[#111111]/75">
-            Recommencer
-          </button>
-        </section>
-      ) : (
-        // DICTÉE « UN SEUL GESTE » (Greg, 11 décembre 2026, direction A validée) : un titre, une phrase, un énorme micro jaune
-        // qui pulse doucement, « Écrire plutôt » en vrai bouton et l'exemple replié. Avant : une carte claire, l'exemple en
-        // italique, un micro de 64 px et « Écrire plutôt » en lien.
-        <section aria-label="À la voix" className={`flex flex-col items-center gap-3 ${plein ? "flex-1 justify-between pt-4" : "py-3"}`}>
-          <div className="flex flex-col items-center gap-1.5 text-center">
-            <h2 className={`font-extrabold tracking-[-0.02em] ${plein ? "text-[28px] leading-tight" : "text-[20px]"}`}>Dis-moi ton chantier</h2>
-            <p className="max-w-[22rem] text-[16px] leading-snug text-[var(--chat-texte)]/75">Surface, pente, matériaux, longueurs, commune. Comme au comptoir.</p>
-          </div>
-          {onDiscuter ? (
-            // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026 : « je veux discuter avec Mobiiz dès que je touche le bouton ;
-            // le petit bouton avec les ondes ») : le gros rond aux ondes lance la discussion à voix haute (Mobiiz répond et pose
-            // ses questions en parlant) ; le micro, à côté, fait la retranscription (on relit avant d'envoyer).
-            <div className="flex flex-col items-center gap-3">
-              <button
-                type="button"
-                onClick={onDiscuter}
-                aria-label="Parler avec Mobiiz"
-                className={`micro-pulse pressable flex items-center justify-center rounded-full text-[#111111] ${plein ? "size-[140px]" : "size-24"}`}
-                style={{ backgroundColor: COULEURS_CHAT.jaune }}
-              >
-                <AudioLines size={plein ? 60 : 42} strokeWidth={2.2} aria-hidden="true" />
-              </button>
-              <p aria-hidden="true" className="text-[17px] font-bold">
-                Parler avec Mobiiz
-              </p>
-              <p className="-mt-2 max-w-[20rem] text-center text-[15px] leading-snug text-[var(--chat-texte)]/70">Il te répond à voix haute et te pose ses questions.</p>
-              <button type="button" onClick={parler} aria-label="Dicter" className="pressable flex min-h-12 items-center gap-2 rounded-full border-2 px-5 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
-                <Mic size={20} aria-hidden="true" /> Dicter (tu relis avant d&apos;envoyer)
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3">
-              <button
-                type="button"
-                onClick={parler}
-                aria-label="Dicter"
-                className={`micro-pulse pressable flex items-center justify-center rounded-full text-[#111111] ${plein ? "size-[140px]" : "size-24"}`}
-                style={{ backgroundColor: COULEURS_CHAT.jaune }}
-              >
-                <Mic size={plein ? 56 : 40} strokeWidth={2.2} aria-hidden="true" />
-              </button>
-              <p aria-hidden="true" className="text-[17px] font-bold">
-                Touche pour parler
-              </p>
-            </div>
-          )}
-          <div className="flex w-full flex-col items-center gap-1">
-            <button type="button" onClick={onEcrire} className="pressable min-h-13 w-full max-w-md rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
-              Écrire plutôt
-            </button>
-            {photoId ? (
-              // GALERIE (Greg, 21 décembre 2026 : « il faut aussi pouvoir accéder à la galerie », sa photo de chantier y est
-              // déjà) : « Prendre une photo » ouvre l'appareil, « Ma galerie » les photos du téléphone.
-              <div className="flex w-full max-w-md gap-2">
-                <label htmlFor={photoId} className="pressable flex min-h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-3 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
-                  <Camera size={20} aria-hidden="true" /> Prendre une photo
-                </label>
-                {galerieId ? (
-                  <label htmlFor={galerieId} className="pressable flex min-h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-3 text-[16px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
-                    <Images size={20} aria-hidden="true" /> Ma galerie
-                  </label>
-                ) : null}
-              </div>
-            ) : null}
-            <details className="group w-full max-w-md text-center">
-              <summary className="mx-auto inline-flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-[var(--chat-texte)]/75 underline underline-offset-4">Voir un exemple</summary>
-              <p className="px-2 pb-1 text-[15px] leading-snug text-[var(--chat-texte)]/80">« 54 m² d&apos;ardoise 32×22, pente 45°, 12 m de gouttière zinc de 25, chantier à Paimpol. »</p>
-            </details>
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
 
 /** La désignation retenue : celle du catalogue une fois l'interprétation confirmée, sinon les mots de l'artisan. */
 const designationRetenue = (l: LigneDecrite, c: ArticleCompris | null | undefined) => (c && c.confirme && c.choixProduit !== null ? designationFinale(c) : l.libelle);

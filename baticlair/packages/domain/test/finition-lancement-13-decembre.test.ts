@@ -64,7 +64,8 @@ describe("finition avant lancement : les défauts des devis sous 8/10 (Greg, 13 
 
   it("R16 : les tubes de descente en tubes (6 ml de zinc = 3 tubes de 2 m), le bardelis une seule fois, avec sa longueur", () => {
     const r = liste(lecture("Bardelis"));
-    expect(r.lignes).toContain("Tubes de descente zinc Ø80 · 3 tubes de 2 m");
+    // Greg, 24 décembre 2026 : les dauphins de 1 m du devis se retirent des tubes.
+    expect(r.lignes).toContain("Tubes de descente zinc Ø80 · 2 tubes de 2 m");
     expect(r.lignes.filter((x) => /Bardelis/.test(x))).toEqual(["Bardelis ardoise en rive · 8 ml"]);
   });
 
@@ -94,7 +95,7 @@ describe("finition avant lancement : les défauts des devis sous 8/10 (Greg, 13 
     const l = lectureDeLaDictee(ref, dicteeAuPropre(ref, "Remplacement de 30 ardoises cassées 30 20 et 2 m de faîtage zinc à Tréguier").texte);
     const r = liste(l);
     expect(r.lignes).toContain("Ardoises 30x20 · 30 pièces");
-    expect(r.lignes).toContain("Crochets d'ardoise · 30 pièces");
+    expect(r.lignes).toContain("Crochets d'ardoise · 1 boîte de 500");
   });
 
   it("rejeu : R05 le faîtage et l'égout zinc en feuilles, R12 une seule visserie, R27 pas de « Tuiles de rive » sans quantité", () => {

@@ -29,7 +29,8 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « combien de feuilles ? » est posée, la taille de la cheminée ne se demande
     // plus (1 × 1 m par défaut, ⓘ) ; elle reste modifiable sur la ligne (« Modifier » = param:perimetre_cheminee).
     expect(q.questions.some((x) => /perimetre_cheminee/.test(x.id))).toBe(false);
-    expect(q.questions.some((x) => /feuilles_cheminee/.test(x.id))).toBe(true);
+    // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : le nombre de feuilles non plus : une par cheminée, ⓘ, « − / + » sur la ligne.
+    expect(q.questions.some((x) => /feuilles_cheminee/.test(x.id))).toBe(false);
     let r = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:perimetre_cheminee", valeur: "1,2 × 0,8" }] })).body as Q;
     const avecSolin = (x: Q) => x.lignes.find((l) => /solin/i.test(l.libelle) && l.hypothese);
     expect(avecSolin(r)?.hypothese).toBe("Compté pour 2 cheminées de 1,2 m × 0,8 m, soit 8 m de solin");

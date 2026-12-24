@@ -612,7 +612,7 @@ export function useChampDicte() {
 }
 
 /** Le micro refusé : le chemin exact pour ce téléphone, puis « Réessayer » (une page web n'ouvre pas les Réglages). */
-function AideMicroBloque({ onReessayer }: { onReessayer: () => void }) {
+export function AideMicroBloque({ onReessayer }: { onReessayer: () => void }) {
   const [aide] = useState(() => aideMicro(typeof navigator === "undefined" ? "" : navigator.userAgent));
   return (
     <div role="alert" className="mx-1 mb-2 flex flex-col gap-2 rounded-2xl p-3 text-[#111111]" style={{ backgroundColor: "var(--chat-carte)" }}>

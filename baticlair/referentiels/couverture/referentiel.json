@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.24-114",
+  "version": "roofing-2026.12.24-115",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -21914,7 +21914,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}, ta réponse",
+              "libelle": "Tour de cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)",
               "cle": "feuilles_cheminee"
             }
@@ -26241,6 +26241,21 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Combien de lignes de gouttière ?",
+          "ownOnly": true,
+          "choices": [
+            {
+              "label": "1 côté",
+              "value": "1"
+            },
+            {
+              "label": "2 côtés",
+              "value": "2"
+            },
+            {
+              "label": "3 côtés",
+              "value": "3"
+            }
+          ],
           "default": {
             "value": "1",
             "source": "fondateur-referentiel-2026-10-03",
@@ -26251,7 +26266,8 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "une ligne de gouttière"
+            "note": "une ligne de gouttière",
+            "sur": true
           },
           "textValues": [
             {
@@ -26290,6 +26306,27 @@
               ]
             }
           ]
+        },
+        {
+          "key": "premier_cote_gouttiere",
+          "label": "Longueur du premier côté",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur du premier côté ?",
+          "neverAsk": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "côtés égaux",
+            "sur": true
+          }
         },
         {
           "key": "espacement_crochets",
@@ -26832,7 +26869,7 @@
         {
           "id": "profil",
           "slot": "profil",
-          "formula": "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere",
+          "formula": "(si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, arrondi_inf(premier_cote_gouttiere / regle.longueur_barre_gouttiere) + 1 + arrondi_inf((longueur_gouttiere - premier_cote_gouttiere) / regle.longueur_barre_gouttiere) + 1, nb_lignes * (arrondi_inf(longueur_gouttiere / nb_lignes / regle.longueur_barre_gouttiere) + 1))) * regle.longueur_barre_gouttiere",
           "unit": "ml",
           "core": true,
           "exclusions": "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
@@ -26849,12 +26886,18 @@
             {
               "id": "pile",
               "libelle": "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs pile : le compte tombe juste, donc une longueur de plus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs (à vérifier ; dis « mets {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere)} » si tu n'en veux pas)",
-              "formule": "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0)"
+              "formule": "si(nb_lignes > 1, 0, si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0))"
             },
             {
               "id": "arrondi",
               "libelle": "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs : arrondi au-dessus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs",
-              "formule": "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere)"
+              "formule": "si(nb_lignes > 1, 0, si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere))"
+            },
+            {
+              "id": "cotes",
+              "libelle": "{nb_lignes} côtés : une longueur de chute par côté : {= si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, arrondi_inf(premier_cote_gouttiere / regle.longueur_barre_gouttiere) + 1 + arrondi_inf((longueur_gouttiere - premier_cote_gouttiere) / regle.longueur_barre_gouttiere) + 1, nb_lignes * (arrondi_inf(longueur_gouttiere / nb_lignes / regle.longueur_barre_gouttiere) + 1))} longueurs de 4 m",
+              "formule": "si(nb_lignes > 1, (si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, arrondi_inf(premier_cote_gouttiere / regle.longueur_barre_gouttiere) + 1 + arrondi_inf((longueur_gouttiere - premier_cote_gouttiere) / regle.longueur_barre_gouttiere) + 1, nb_lignes * (arrondi_inf(longueur_gouttiere / nb_lignes / regle.longueur_barre_gouttiere) + 1))) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0)",
+              "cle": "nb_lignes"
             }
           ],
           "designation": "Gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
@@ -26873,11 +26916,11 @@
         {
           "id": "crochets",
           "slot": "crochet",
-          "formula": "arrondi_sup(longueur_gouttiere / espacement_crochets) + 1",
+          "formula": "arrondi_sup(longueur_gouttiere / espacement_crochets) + nb_lignes",
           "unit": "u",
           "core": true,
-          "exclusions": "Un crochet en bout de ligne compris (une seule ligne de gouttière).",
-          "basis": "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout",
+          "exclusions": "Un crochet en bout de chaque côté compris.",
+          "basis": "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout par côté",
           "designation": "Crochets de gouttière {fixation_crochet} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "fixation_crochet",
@@ -27216,6 +27259,21 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Combien de lignes de gouttière ?",
+          "ownOnly": true,
+          "choices": [
+            {
+              "label": "1 côté",
+              "value": "1"
+            },
+            {
+              "label": "2 côtés",
+              "value": "2"
+            },
+            {
+              "label": "3 côtés",
+              "value": "3"
+            }
+          ],
           "default": {
             "value": "1",
             "source": "fondateur-referentiel-2026-10-03",
@@ -27226,7 +27284,8 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "une ligne de gouttière"
+            "note": "une ligne de gouttière",
+            "sur": true
           },
           "textValues": [
             {
@@ -28170,6 +28229,27 @@
           ]
         },
         {
+          "key": "longueur_dauphins",
+          "label": "Longueur des dauphins",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur totale des dauphins ?",
+          "neverAsk": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "aucun dauphin",
+            "sur": true
+          }
+        },
+        {
           "key": "dauphin",
           "label": "Dauphin",
           "unit": "u",
@@ -28479,7 +28559,21 @@
         {
           "id": "tubes",
           "slot": "tube",
-          "formula": "arrondi_sup(nb_descentes * hauteur_descente / longueur_tube)",
+          "formula": "arrondi_sup((nb_descentes * hauteur_descente - longueur_dauphins) / longueur_tube)",
+          "postes": [
+            {
+              "id": "descentes",
+              "libelle": "{= nb_descentes * hauteur_descente} m de descente en tubes de {longueur_tube|m}",
+              "formule": "si(longueur_dauphins / longueur_tube > 0, 0, arrondi_sup(nb_descentes * hauteur_descente / longueur_tube))",
+              "cle": "hauteur_descente"
+            },
+            {
+              "id": "sans-dauphins",
+              "libelle": "{= nb_descentes * hauteur_descente} m de descente, moins {longueur_dauphins|m} de dauphin = {= nb_descentes * hauteur_descente - longueur_dauphins} m en tubes de {longueur_tube|m}",
+              "formule": "si(longueur_dauphins / longueur_tube > 0, arrondi_sup((nb_descentes * hauteur_descente - longueur_dauphins) / longueur_tube), 0)",
+              "cle": "hauteur_descente"
+            }
+          ],
           "unit": "u",
           "precision": "{nb_descentes|pluriel:descente:descentes} × {hauteur_descente|m}",
           "pieceUnit": {
@@ -28491,7 +28585,7 @@
             "diametre_descente"
           ],
           "core": true,
-          "exclusions": "Longueur totale des descentes en tubes entiers, sans déduire les coudes ni le dauphin.",
+          "exclusions": "Longueur totale des descentes, moins les dauphins, en tubes entiers, sans déduire les coudes.",
           "source": "fondateur-reponses-2026-10-05",
           "verification": {
             "status": "verified",

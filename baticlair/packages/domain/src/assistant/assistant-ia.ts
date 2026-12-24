@@ -32,7 +32,7 @@ export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 6 } a
 
 /** Ce que Mobiiz répond à une photo de toit, de chantier ou de bâtiment (Greg, 7 décembre 2026), mot pour mot. */
 export const PHRASE_PHOTO_CHANTIER =
-  "Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.";
+  "Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, ardoise ou zinc…), et je te fais la liste.";
 
 /** La consigne système (envoyée telle quelle ; testée). */
 export const ASSISTANT_IA_SYSTEM = [
