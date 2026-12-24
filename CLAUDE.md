@@ -1726,6 +1726,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 
 - RÈGLE CHANGÉE (Greg, capture iPhone) : avant (12 décembre), « Aperçu » s'ouvrait sur « L'e-mail » → toujours sur « Le PDF », premier onglet.
 - NOUVEAU (Greg) : « Modifier l'e-mail » dans l'aperçu : tout le texte se réécrit, pour ce chantier seulement (`project.mail_negoce`, migration additive `20261224180000_mail_negoce_chantier`, `PUT /v1/projects/:id/price-requests/mail`) ; « Remettre le texte de Mobiiz » revient au départ. Il part tel quel par tous les envois du chantier. Le nombre d'articles et la phrase de livraison suivent la liste ; le lien du négoce est mis à l'envoi, et revient à la fin si l'artisan l'a effacé. L'objet ne se modifie pas. À l'étape d'envoi, « Modifier le message » ouvre ce même texte dès qu'il a été réécrit (sinon, rien ne change).
+- RÈGLE CHANGÉE (Greg, capture iPhone, « pas top niveau UX ») : avant, l'e-mail se modifiait dans la carte de l'aperçu ; clavier ouvert, le texte était caché derrière « Enregistrer mon e-mail » et la liste se voyait dessous → un écran d'écriture à lui (`ecrire-email.tsx`) : « Annuler » et « Enregistrer » dans une barre fine en haut, le texte sur toute la place jusqu'au clavier, le papier derrière le clavier ; « Annuler » après un changement demande d'abord ; le retour du téléphone enregistre. Pas essayé sur un vrai iPhone.
 - Tests : API `mail-negoce-modifie`, e2e « § 50.7 » (`parcours-artisan.spec.ts`).
 
 ## Décisions du 24 décembre 2026 (soir) : e-mails mis de côté, plus jamais lus par l'admin

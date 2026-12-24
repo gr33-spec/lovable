@@ -1185,12 +1185,38 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
   await champ.fill("perdu");
   await expect(apercu.getByRole("button", { name: "Demander les prix à mes négoces" })).toHaveCount(0);
+  // Un changement ne se perd pas d'un toucher : « Annuler » demande d'abord.
   await apercu.getByRole("button", { name: "Annuler" }).click();
+  await apercu.getByRole("button", { name: "Continuer" }).click();
+  await expect(champ).toHaveValue("perdu");
+  await apercu.getByRole("button", { name: "Annuler" }).click();
+  await apercu.getByRole("button", { name: "Abandonner" }).click();
+  await expect(champ).toHaveCount(0);
   await expect(apercu.getByText("perdu")).toHaveCount(0);
   await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
   await champ.fill((await champ.inputValue()).replace("Bonjour,", "Bonjour Paul,\nJe passe jeudi matin au dépôt."));
+  // CLAVIER OUVERT (Greg, 24 décembre 2026, capture iPhone : le texte était caché) : le texte prend la place jusqu'au
+  // clavier, « Enregistrer » reste en haut, et la page ne se voit jamais derrière.
+  await page.evaluate(() => {
+    const vv = window.visualViewport!;
+    Object.defineProperty(vv, "height", { value: 363, configurable: true });
+    vv.dispatchEvent(new Event("resize"));
+  });
+  await expect.poll(async () => { const b = (await champ.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(363);
+  const zoneTexte = (await champ.boundingBox())!;
+  expect(zoneTexte.y).toBeLessThan(80);
+  expect(zoneTexte.height).toBeGreaterThan(220);
+  const enregistrer = (await apercu.getByRole("button", { name: "Enregistrer", exact: true }).boundingBox())!;
+  expect(enregistrer.y + enregistrer.height).toBeLessThan(80);
+  // Sous la zone visible (là où iOS pose sa pastille), le papier de l'e-mail, pas la liste.
+  expect(await page.evaluate(() => document.elementFromPoint(100, 420)?.closest("[role=dialog]")?.getAttribute("aria-label"))).toBe("Ce que reçoit le fournisseur");
   await captureUx(page, "apercu-3-email-modification");
-  await apercu.getByRole("button", { name: "Enregistrer mon e-mail" }).click();
+  await page.evaluate(() => {
+    const vv = window.visualViewport!;
+    delete (vv as unknown as { height?: number }).height;
+    vv.dispatchEvent(new Event("resize"));
+  });
+  await apercu.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(champ).toHaveCount(0);
   await expect(apercu.getByText(/Je passe jeudi matin au dépôt\./)).toBeVisible();
   await expect(apercu.getByText(/\(votre lien personnel\)/)).toBeVisible();

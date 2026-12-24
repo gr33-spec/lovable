@@ -2,6 +2,7 @@
 
 import { Pencil, Send, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EcrireEmail } from "@/components/ecrire-email";
 import { PdfPages } from "@/components/pdf-pages";
 import { Button, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, getActiveCompanyId, type QuotePreview } from "@/lib/api";
@@ -20,7 +21,8 @@ import { figerLaPage } from "../lib/figer-page";
  * l'écran. « Demander les prix à mes négoces » et « Revenir à ma liste » restent fixes en bas.
  *
  * RÈGLE CHANGÉE (Greg, 24 décembre 2026) : avant, « L'e-mail » s'affichait en premier → « Le PDF » est le premier onglet, et
- * celui qui s'ouvre toujours. NOUVEAU : « Modifier l'e-mail » ; le texte réécrit est gardé pour ce chantier.
+ * celui qui s'ouvre toujours. NOUVEAU : « Modifier l'e-mail » ; le texte réécrit est gardé pour ce chantier,
+ * et s'écrit dans son propre écran (`ecrire-email.tsx`).
  */
 export function SendPreview({ projectId, onSend, onClose }: { projectId: string; onSend: () => void; onClose: () => void }) {
   const id = encodeURIComponent(projectId);
@@ -30,34 +32,21 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
   const [pdf, setPdf] = useState<Blob | null>(null);
   const [pdfEnPanne, setPdfEnPanne] = useState(false);
   const [onglet, setOnglet] = useState<"email" | "pdf">("pdf");
-  // Le texte en cours de modification ; null : on lit seulement.
-  const [brouillon, setBrouillon] = useState<string | null>(null);
+  // L'écran d'écriture (`EcrireEmail`) prend toute la place pendant la modification.
+  const [enModification, setEnModification] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [refus, setRefus] = useState<ApiError | null>(null);
-  const champ = useRef<HTMLTextAreaElement>(null);
-  const enModification = brouillon !== null;
-  useEffect(() => {
-    if (enModification) champ.current?.focus({ preventScroll: true });
-  }, [enModification]);
-  async function enregistrer(texte: string | null): Promise<boolean> {
+  async function enregistrer(texte: string | null) {
     setEnCours(true);
     setRefus(null);
     try {
       setData(await api<QuotePreview>(`/v1/projects/${id}/price-requests/mail`, { method: "PUT", body: { texte } }));
-      setBrouillon(null);
-      return true;
+      setEnModification(false);
     } catch (e) {
       setRefus(e instanceof ApiError ? e : new ApiError("internal_error", 500));
-      return false;
     } finally {
       setEnCours(false);
     }
-  }
-  // La croix pendant la modification : ce qui vient d'être écrit est gardé, jamais perdu.
-  async function fermer() {
-    if (enCours) return;
-    if (brouillon !== null && brouillon !== data?.mail && !(await enregistrer(brouillon))) return;
-    onClose();
   }
   const contenu = useRef<HTMLDivElement>(null);
   // Le contenu de l'onglet choisi s'affiche en haut, jamais sous l'écran.
@@ -101,64 +90,53 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
     <div role="dialog" aria-modal="true" aria-label="Ce que reçoit le fournisseur" // Greg, 12 décembre 2026 (iPhone : l'écran débordait et glissait de gauche à droite) : la fenêtre ne dépasse jamais la
       // largeur du téléphone et rien n'y défile de côté ; le PDF garde son zoom à deux doigts (dans son cadre).
       className="fixed top-0 right-0 left-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-x-hidden bg-ground">
-      <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
-        <h2 className="font-display text-[20px] font-extrabold">Ce que reçoit le fournisseur</h2>
-        <button type="button" onClick={() => void fermer()} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
-          <X size={20} aria-hidden="true" />
-        </button>
-      </div>
-      <div role="tablist" aria-label="Ce que reçoit le fournisseur" className="mx-auto flex w-full max-w-2xl shrink-0 gap-1 px-3 pb-2">
-        {(
-          [
-            ["pdf", "Le PDF"],
-            ["email", "L'e-mail"],
-          ] as const
-        ).map(([cle, nom]) => (
-          <button
-            key={cle}
-            type="button"
-            role="tab"
-            id={`apercu-onglet-${cle}`}
-            aria-selected={onglet === cle}
-            aria-controls={`apercu-panneau-${cle}`}
-            onClick={() => setOnglet(cle)}
-            className={`min-h-11 grow rounded-xl px-4 text-[16px] font-bold transition-colors ${onglet === cle ? "border-2 border-accent bg-surface text-ink shadow-card" : "border border-line bg-transparent text-muted"}`}
-          >
-            {nom}
-          </button>
-        ))}
-      </div>
-      <div ref={contenu} className="min-h-0 min-w-0 grow overflow-x-hidden overflow-y-auto px-3 pb-4">
-        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-3">
-          {error && !data ? <ErrorNotice error={error} onRetry={reload} /> : null}
-          {!data && !error ? <Spinner /> : null}
-          {data && onglet === "email" ? (
-            <section role="tabpanel" id="apercu-panneau-email" aria-labelledby="apercu-onglet-email" aria-label="Le mail" className="w-full max-w-full min-w-0 rounded-xl bg-surface p-4 shadow-card">
-              <p className="text-[15px] [overflow-wrap:anywhere]">
-                <span className="font-bold">Objet : </span>
-                {data.subject}
-              </p>
-              {brouillon !== null ? (
-                <div className="mt-3 flex flex-col gap-2">
-                  <label htmlFor="apercu-mail" className="text-[14px] font-bold">
-                    Ton e-mail
-                  </label>
-                  <textarea
-                    ref={champ}
-                    id="apercu-mail"
-                    value={brouillon}
-                    maxLength={5000}
-                    rows={12}
-                    onChange={(e) => setBrouillon(e.target.value)}
-                    className="field-sizing-content min-h-60 w-full rounded-xl border border-line bg-surface p-3 text-[16px] leading-snug text-ink outline-none focus-visible:border-accent"
-                  />
-                  <p className="text-[14px] text-muted">Garde « (votre lien personnel) » : chaque négoce y reçoit son lien pour déposer son devis.</p>
-                </div>
-              ) : (
-                <>
-                  <pre className="mt-3 max-w-full font-sans text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{data.mail}</pre>
+      {enModification && data ? (
+        <EcrireEmail depart={data.mail} enCours={enCours} refus={refus} onEnregistrer={(texte) => void enregistrer(texte)} onAnnuler={() => setEnModification(false)} />
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
+            <h2 className="font-display text-[20px] font-extrabold">Ce que reçoit le fournisseur</h2>
+            <button type="button" onClick={onClose} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <div role="tablist" aria-label="Ce que reçoit le fournisseur" className="mx-auto flex w-full max-w-2xl shrink-0 gap-1 px-3 pb-2">
+            {(
+              [
+                ["pdf", "Le PDF"],
+                ["email", "L'e-mail"],
+              ] as const
+            ).map(([cle, nom]) => (
+              <button
+                key={cle}
+                type="button"
+                role="tab"
+                id={`apercu-onglet-${cle}`}
+                aria-selected={onglet === cle}
+                aria-controls={`apercu-panneau-${cle}`}
+                onClick={() => setOnglet(cle)}
+                className={`min-h-11 grow rounded-xl px-4 text-[16px] font-bold transition-colors ${onglet === cle ? "border-2 border-accent bg-surface text-ink shadow-card" : "border border-line bg-transparent text-muted"}`}
+              >
+                {nom}
+              </button>
+            ))}
+          </div>
+          <div ref={contenu} className="min-h-0 min-w-0 grow overflow-x-hidden overflow-y-auto px-3 pb-4">
+            <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-3">
+              {error && !data ? <ErrorNotice error={error} onRetry={reload} /> : null}
+              {!data && !error ? <Spinner /> : null}
+              {data && onglet === "email" ? (
+                <section role="tabpanel" id="apercu-panneau-email" aria-labelledby="apercu-onglet-email" aria-label="Le mail" className="w-full max-w-full min-w-0 rounded-xl bg-surface p-4 shadow-card">
+                  <p className="text-[15px] [overflow-wrap:anywhere]">
+                    <span className="font-bold">Objet : </span>
+                    {data.subject}
+                  </p>
+                  <pre className="mt-3 max-w-full font-sans text-[16px] leading-normal whitespace-pre-wrap [overflow-wrap:anywhere]">{data.mail}</pre>
                   <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <button type="button" onClick={() => setBrouillon(data.mail)} className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[15px] font-bold">
+                    <button type="button" onClick={() => {
+                        setRefus(null);
+                        setEnModification(true);
+                      }} className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[15px] font-bold">
                       <Pencil size={16} aria-hidden="true" />
                       Modifier l&apos;e-mail
                     </button>
@@ -168,62 +146,41 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
                       </button>
                     ) : null}
                   </div>
-                </>
-              )}
-              {refus ? (
-                <div className="mt-3">
-                  <ErrorNotice error={refus} />
-                </div>
+                  {refus ? (
+                    <div className="mt-3">
+                      <ErrorNotice error={refus} />
+                    </div>
+                  ) : null}
+                </section>
               ) : null}
-            </section>
-          ) : null}
-          {data && onglet === "pdf" ? (
-            <section role="tabpanel" id="apercu-panneau-pdf" aria-labelledby="apercu-onglet-pdf" aria-label="Le PDF envoyé au négoce" className="w-full max-w-full min-w-0 overflow-hidden rounded-xl bg-surface shadow-card">
-              {pdf && !pdfEnPanne ? (
-                <>
-                  <PdfPages file={pdf} title="Le PDF envoyé au négoce" onError={() => setPdfEnPanne(true)} largeur />
-                  <div className="flex justify-center p-2">
-                    <button type="button" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })} className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-muted underline underline-offset-4">
-                      Ouvrir en plein écran
-                    </button>
-                  </div>
-                </>
-              ) : pdfEnPanne ? (
-                <div className="flex flex-col items-start gap-3 p-4">
-                  <p className="text-[15px] text-muted">Le PDF ne s&apos;affiche pas ici.</p>
-                  <Button variant="secondary" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })}>
-                    Ouvrir en plein écran
-                  </Button>
-                </div>
-              ) : (
-                <div className="p-6">
-                  <Spinner />
-                </div>
-              )}
-            </section>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col items-center gap-1 bg-ground px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-line">
-        {brouillon !== null ? (
-          <>
-            <Button className="min-h-14 w-full max-w-2xl text-[17px]" disabled={enCours} onClick={() => void enregistrer(brouillon)}>
-              Enregistrer mon e-mail
-            </Button>
-            <button
-              type="button"
-              disabled={enCours}
-              onClick={() => {
-                setBrouillon(null);
-                setRefus(null);
-              }}
-              className="inline-flex min-h-11 items-center text-sm font-bold text-muted"
-            >
-              Annuler
-            </button>
-          </>
-        ) : (
-          <>
+              {data && onglet === "pdf" ? (
+                <section role="tabpanel" id="apercu-panneau-pdf" aria-labelledby="apercu-onglet-pdf" aria-label="Le PDF envoyé au négoce" className="w-full max-w-full min-w-0 overflow-hidden rounded-xl bg-surface shadow-card">
+                  {pdf && !pdfEnPanne ? (
+                    <>
+                      <PdfPages file={pdf} title="Le PDF envoyé au négoce" onError={() => setPdfEnPanne(true)} largeur />
+                      <div className="flex justify-center p-2">
+                        <button type="button" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })} className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-muted underline underline-offset-4">
+                          Ouvrir en plein écran
+                        </button>
+                      </div>
+                    </>
+                  ) : pdfEnPanne ? (
+                    <div className="flex flex-col items-start gap-3 p-4">
+                      <p className="text-[15px] text-muted">Le PDF ne s&apos;affiche pas ici.</p>
+                      <Button variant="secondary" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })}>
+                        Ouvrir en plein écran
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="p-6">
+                      <Spinner />
+                    </div>
+                  )}
+                </section>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-center gap-1 bg-ground px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-line">
             <Button className="min-h-14 w-full max-w-2xl text-[17px]" onClick={onSend}>
               <Send size={18} aria-hidden="true" />
               Demander les prix à mes négoces
@@ -231,9 +188,9 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
             <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center text-sm font-bold text-muted">
               Revenir à ma liste
             </button>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
