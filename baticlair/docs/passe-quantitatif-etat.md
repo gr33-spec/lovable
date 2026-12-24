@@ -145,3 +145,29 @@ Skill frontend-design ; tester iPhone Safari, iPhone installé, Android, ordinat
 - Écran « Photo ou voix » : codé (`barre-conversation.tsx`, `liste-en-direct.tsx`, `nouveau-quantitatif.tsx`) ; reste les parcours, les captures « après » et la mise en ligne.
 - Bilan : chaque cas du banc est à 10 / 10 à la vraie IA (43 au premier passage, 15 après correction) ; coût IA cumulé 6,42 $ (environ 6 € sur 8 €). Vérification GitHub complète verte (8f212c4f).
 - Reste : essai sur un vrai iPhone et un vrai Android (voix, photo).
+
+# PASSE 2 : « le ChatGPT du quantitatif » (Greg, 24 décembre 2026, nuit)
+
+> Reprise : lire cette section. Branche de travail `claude/vigilant-hopper-qyd4ds` (partie de la branche de test) ; à la fin seulement, fusion dans `claude/saas-achat-artisans-prompt-1lyihx` et poussée (= mise en ligne du test). Le banc à la vraie IA se lance sur la branche de travail (`gh api … workflows/lecture-reelle.yml/dispatches -f ref=claude/vigilant-hopper-qyd4ds`). Verrou posé dans `banc-quantitatif/COORDINATION.md` (3d3f855e).
+
+Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté à part des 6 € de la passe 1), noter chaque lancement ci-dessous ; Stripe test seulement ; pas de DNS ; ne remonter à Greg que les décisions de produit ou de prix.
+
+## Dépense IA de la passe 2
+
+| Lancement | Cas | Coût |
+|---|---|---|
+| (aucun pour l'instant) | | 0 $ |
+
+## Étapes
+
+0. [fait, 0fb50846] Étape des questions : un seul gros micro jaune (`BarreSaisie` : conversation à voix haute, dictée si indisponible, `repli` dans `journey.tsx`) ; page Confidentialité et registre (ligne 38) : la conversation vocale passe par OpenAI. Reste : adapter les parcours qui cliquent « Dicter » là où la conversation existe (fait par le lot « écrans »).
+1. [en cours] Lot A1 (serveur) : contrat `docs/contrat-discussion-chantier.md`, messages de la discussion gardés en base, fiche chantier structurée avec origine de chaque donnée, modification champ par champ.
+2. [en cours] Lot B (banc) : pilote étendu (pièce jointe en cours de route, modification à la main, départ et retour), note de guidage, 20 nouveaux cas au moins.
+3. [à faire] Lot A2 (serveur) : photo ou devis ajouté à la même fiche, conflits demandés, versions après envoi, contexte et coût des appels IA.
+4. [à faire] Lot W (écrans) : une discussion par chantier rouverte depuis Demandes, « Mon chantier » (fiche + liste), tout modifiable, ⓘ par ligne.
+5. [à faire] Rejeu à la vraie IA (avant / après), agents testeurs (négoce, UX, moteur, coûts), corrections.
+6. [à faire] Suite complète, fusion, mise en ligne, compte rendu.
+
+## Décisions qui attendent Greg (passe 2)
+
+- (à compléter)
