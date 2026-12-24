@@ -68,7 +68,7 @@ function Champ({ champ, ouvert, occupe, onOuvrir, onValider }: { champ: ChampDeF
   const [saisie, setSaisie] = useState("");
   const id = useId();
   // L'élément mesuré se dit à côté du nom (« Longueur · Gouttière zinc ») ; jamais quand la valeur le dit déjà.
-  const nom = champ.element && champ.cle.startsWith("mesure:") && champ.element !== champ.libelle ? `${champ.libelle} · ${champ.element}` : champ.libelle;
+  const nom = champ.element && champ.cle.startsWith("mesure:") && !champ.libelle.toLowerCase().includes(champ.element.toLowerCase()) ? `${champ.libelle} · ${champ.element}` : champ.libelle;
   const contenu = (
     <>
       <span className="flex min-w-0 grow flex-col text-left">
@@ -192,7 +192,7 @@ function Ligne({ item, takeoff, modifiable, occupe, allumee, corriger, repondre 
   };
   return (
     <li data-allumee={allumee ? "" : undefined} className="ligne-chantier flex flex-col rounded-2xl" style={{ backgroundColor: COULEURS_CHAT.bulle }}>
-      <div className="flex items-stretch gap-1">
+      <div className={`flex items-stretch gap-1 ${calculee ? "" : "pr-3"}`}>
         {modifiable ? (
           <button type="button" onClick={ouvrir} aria-expanded={ouvert === "modifier"} aria-label={`Modifier la ligne : ${item.label}`} className="pressable flex min-h-13 min-w-0 grow items-start gap-3 rounded-2xl py-3 pr-1 pl-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2">
             <CorpsDeLigne item={item} origine={origine} />

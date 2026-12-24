@@ -56,13 +56,12 @@ export function DetailDuCalcul({
       ))}
       {defauts.map((d) => (
         <div key={d.cle} className="flex flex-col gap-1.5">
-          <p>
-            {d.texte}
-            {" · "}
-            <button type="button" onClick={() => setChange(change === d.cle ? null : d.cle)} aria-label={`Changer : ${d.texte}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 grow">{d.texte}</p>
+            <button type="button" onClick={() => setChange(change === d.cle ? null : d.cle)} aria-label={`Changer : ${d.texte}`} className="inline-flex min-h-11 shrink-0 items-center px-1 font-semibold text-ink underline underline-offset-2">
               Changer
             </button>
-          </p>
+          </div>
           {change === d.cle ? (
             <div className="flex flex-wrap gap-2">
               {d.choix.map((c) => (
