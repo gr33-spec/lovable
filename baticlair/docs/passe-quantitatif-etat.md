@@ -136,3 +136,10 @@ L'écran « Nouveau quantitatif » (trois choix) ne change pas. En touchant « P
 5. Aucun texte ne parle de pente, d'exposition ou de DTU.
 6. Garder tout ce qui marche derrière (moteur, photo, dictée, conversation) ; seul cet écran change.
 Skill frontend-design ; tester iPhone Safari, iPhone installé, Android, ordinateur ; mise en ligne sur le test ; compte rendu court avec capture avant / après.
+
+## État au 24 décembre 2026 (soir)
+
+- Les 8 règles sont codées (b1561b80), 10 cas ajoutés au banc (58 cas : T25 à T30, S10, S11, P16, P17).
+- Rejeu à la vraie IA des 58 cas : 9,57 / 10 (1,26 $). Sous 7 : T25, T26, T29. Causes corrigées ensuite (test `rejeu-vraie-ia-24-decembre`) : « vingt-cinq douze mètres » refusé, « petite réparation à <commune> », « que j'achète toutes faites », « toit en place », « Descentes : Ø100 » lu comme 100 descentes, matière d'un jambon redemandée.
+- Coût IA cumulé : 5,89 $ (environ 5,5 € sur 8 €). Reste à faire : rejeu à la vraie IA des cas touchés, puis mise en ligne.
+- Écran « Photo ou voix » : codé (`barre-conversation.tsx`, `liste-en-direct.tsx`, `nouveau-quantitatif.tsx`) ; reste les parcours, les captures « après » et la mise en ligne.

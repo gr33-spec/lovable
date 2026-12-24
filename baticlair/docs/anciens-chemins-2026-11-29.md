@@ -934,3 +934,7 @@ Test : `packages/domain/test/passe-lancement-24-decembre.test.ts`.
 - Les crochets de réparation à la pièce (« 18 crochets ») ; les crochets calculés en double de ceux ajoutés à la main.
 - La longueur de gouttière de plus comptée sur le total quand il y a deux côtés ; les tubes comptés sans retirer les dauphins.
 - Les contre-liteaux sortis d'un « avec les liteaux ». Test : `packages/domain/test/huit-decisions-24-decembre.test.ts`.
+
+## 24 décembre 2026 (soir) : écran « Photo ou voix »
+
+Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Parler avec Mobiiz » en grand, « Dicter (tu relis avant d'envoyer) », « Écrire plutôt », « Prendre une photo », « Ma galerie », « Voir un exemple »), le composant `ALaVoix`, le second micro, la boule plein écran à cet endroit (elle reste sur la liste et dans les questions), le mot « pente » dans la phrase de la photo de chantier. Tests : `nouveau-quantitatif-choix.spec.ts`.

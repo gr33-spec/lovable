@@ -21,7 +21,7 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
@@ -1299,7 +1299,10 @@ function ecranDeLectureBrut(input: {
   const auPropre = devisAuPropre(ref, lue, input.answers ?? {});
   // LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026) : la même résolution par poste pour la dictée et le devis, avant le
   // rangement par le code (`leLexiqueSurLesLignes`) : un mot d'atelier avec un indice est appliqué (ⓘ), sans indice demandé.
-  const parLeLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
+  const auLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
+  // Un article que le lexique vient de ranger (« Jambon zinc 80 » : la descente) garde ce que sa ligne écrit : la matière ne se
+  // redemande pas (S03, 24 décembre 2026).
+  const parLeLexique = { ...auLexique, lecture: { ...auLexique.lecture, lignes: auLexique.lecture.lignes.map((l) => motsJamaisDemandes(ref, l)) } };
   const rangee = lesFeuillesDites(ref, parLeLexique.lecture);
   const lecture = aLaMain.length ? { ...rangee, lignes: [...rangee.lignes, ...aLaMain] } : rangee;
   const answers = input.answers ?? {};

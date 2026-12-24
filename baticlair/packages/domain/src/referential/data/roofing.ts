@@ -6087,7 +6087,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Un crochet en bout de chaque côté compris.",
-          basis: "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout de chaque côté",
+          basis: "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout par côté",
           // Deux articles au comptoir : crochet sur chevron ou crochet bandeau, au développé de la gouttière.
           designation: "Crochets de gouttière {fixation_crochet} dév. {developpe_gouttiere|cm#}",
           precisionRequires: ["fixation_crochet", "developpe_gouttiere"],

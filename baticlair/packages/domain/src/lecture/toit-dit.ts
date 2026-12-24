@@ -112,7 +112,13 @@ export function toitDitCommeAUnCollegue(texte: string): string {
  * donnent la surface (17 × 6,10 = 103,7 m²), jamais demandée. Sur un seul pan, la largeur est aussi le rampant. Seulement dans
  * une ligne qui parle du toit et qui ne dit pas déjà ses m² ; « 32 x 22 » (format) et « 3 x 6 m » (compte) ne comptent pas.
  */
-export function surfaceParSesCotes(ligne: string): string {
+export function surfaceParSesCotes(brute: string): string {
+  // « Réfection ardoise 32×22, 2 pans de 60 m² » (Greg, 24 décembre 2026) : la surface de chaque pan, fois le nombre de pans
+  // (avant : une ligne « Pans de 60 m² · 2 pièces », puis « Surface du toit ? »).
+  const ligne = brute.replace(/\b(\d|deux|trois|quatre)\s+pans?\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)(?:\s+chacun)?(?!\s*(?:en tout|au total|total))/iu, (_, p: string, m: string) => {
+    const k = nombreEnUnMot(p) ?? Number(p);
+    return `${String(Math.round(k * Number(m.replace(",", ".")) * 100) / 100).replace(".", ",")} m², ${k} pans`;
+  });
   // Greg, 23 décembre 2026 (« les deux pans font 140 m² et la petite terrasse en zinc fait 3 m de rampant par 5 m de largeur ») :
   // une ligne qui dit déjà des m² peut dire une AUTRE surface par ses côtés, dans un autre morceau (après une virgule ou « et ») :
   // chaque morceau sans m² qui nomme un toit ou un matériau se lit à part.

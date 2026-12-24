@@ -58,12 +58,12 @@ function lesDeuxCotes(t: string): string {
   return t
     .split(/(?<=[,;.])|(?=\bet\b)/u)
     .map((morceau, i, tous) => {
-      const deux = /\s*\b(?:des\s+deux\s+c[oô]t[ée]s|de\s+chaque\s+c[oô]t[ée]|sur\s+les\s+deux\s+pans|sur\s+chaque\s+pan|de\s+part\s+et\s+d'autre)(?!\p{L})/iu;
+      const deux = /\s*\b(?:des\s+deux\s+c[oô]t[ée]s|de\s+chaque\s+c[oô]t[ée]|sur\s+les\s+deux\s+pans|sur\s+chaque\s+pan|de\s+part\s+et\s+d'autre)(?!\p{L})(?:\s+(?:de\s+la\s+(?:maison|toiture)|du\s+(?:toit|b[âa]timent|pavillon|garage)))?(?!\p{L})/iu;
       if (!deux.test(morceau)) return morceau;
       const longueurs = [...morceau.matchAll(LONGUEUR)];
       if (longueurs.length !== 1) return morceau;
       const l = longueurs[0]!;
-      return (morceau.slice(0, l.index) + `${nombreEcrit(nombreLu(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, DEUX_LIGNES(/\p{L}{4,}/u.test(morceau.replace(deux, "").replace(LONGUEUR, "")) ? morceau : dernierePiece(tous.slice(0, i).join(""))));
+      return (morceau.slice(0, l.index) + `${nombreEcrit(nombreLu(l[1]!) * 2)} m` + morceau.slice(l.index! + l[0].length)).replace(deux, DEUX_LIGNES(dernierePiece(morceau) || dernierePiece(tous.slice(0, i).join(""))));
     })
     .join("");
 }
@@ -77,9 +77,9 @@ function autantSansNom(t: string): string {
   const l = [...avant.matchAll(LONGUEUR)].pop();
   if (!l) return t;
   const debut = avant.slice(0, l.index);
-  const suite = avant.slice(l.index! + l[0].length).replace(/\s+[àa]\s+(?:gauche|droite)\s*$/iu, "");
+  const suite = avant.slice(l.index! + l[0].length).replace(/\s+(?:[àa]\s+(?:gauche|droite)|d['’]un\s+c[oô]t[ée])\s*$/iu, "");
   // La pièce mesurée : juste après sa longueur (« 10 m de gouttière »), sinon juste avant (« gouttière zinc, 10 m »).
-  const piece = /\p{L}{4,}/u.test(suite) ? suite : (debut.split(/[.;\n]|\d\s*(?:m|ml|mètres?)\b/iu).pop() ?? "");
+  const piece = /\p{L}{4,}/u.test(suite) ? suite : dernierePiece(debut);
   return `${debut}${nombreEcrit(nombreLu(l[1]!) * 2)} m${suite}${DEUX_LIGNES(piece)},${t.slice(m.index + m[0].length)}`.replace(/,\s*$/, "");
 }
 
@@ -131,8 +131,13 @@ export function cotesDeLaGouttiere(texte: string): { texte: string; cotes: numbe
   return null;
 }
 
+/** « Réparation ardoise 30 ardoises 32x22… » : l'annonce, puis l'article. */
+const REPARATION_DE = /^\s*(?:petite?\s+)?(?:r[ée]paration|d[ée]pannage)\s+(?:de\s+|d['’]\s*)?(?:ardoises?|tuiles?|couverture|toiture|toit)\s*,?\s+(?=\d)/iu;
+/** « Petite réparation à Pontrieux 18 ardoises… » : le lieu, puis l'article (jamais « Petite réparation 18 ardoises »). */
+const REPARATION_A = /^\s*(?:une?\s+)?(?:petite?\s+)?(?:r[ée]paration|d[ée]pannage)\s+[àa]\s+(\p{L}[\p{L}'’ -]*?)\s*,?\s+(?=\d)/iu;
+
 export function reprisesDites(texte: string): string {
-  return lesCotesDeLaGouttiere(lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte))))));
+  return lesCotesDeLaGouttiere(lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte.replace(REPARATION_A, "chantier à $1, ").replace(REPARATION_DE, "")))))));
 }
 
 /**

@@ -1014,7 +1014,7 @@ function donneesDesAutresOuvrages(ref: Referential, lignes: readonly LectureLign
  * sur toute ligne rangée dans son ouvrage, même une ligne de fourniture seule que le code ne décompose pas : elle ne
  * dépend pas de ce que la lecture a pensé à noter. Un seul mot trouvé, sinon rien.
  */
-function motsJamaisDemandes(ref: Referential, l: LectureLigne): LectureLigne {
+export function motsJamaisDemandes(ref: Referential, l: LectureLigne): LectureLigne {
   const t = motsDeLaFiche(l.designation);
   let change = false;
   const fournitures = l.fournitures.map((f) => {

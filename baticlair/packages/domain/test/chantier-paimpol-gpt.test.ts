@@ -18,7 +18,7 @@ describe("chantier de Paimpol (comparé à ChatGPT)", () => {
     const cles = e.purchase.questions.map((q) => q.key);
     expect(cles.some((k) => /surface|longueur_gouttiere|longueur_faitage|longueur_faitiere/.test(k))).toBe(false);
     expect(lignes.some((l) => /^(?:Pans|Rampant)\b/.test(l.label))).toBe(false);
-    expect(lignes.find((l) => /^Gouttière/.test(l.label))!.quantity).toMatch(/^7 longueurs/);
+    expect(lignes.find((l) => /^Gouttière/.test(l.label))!.quantity).toMatch(/^8 longueurs/); // deux égouts de 12 m : une longueur de chute par côté (Greg, 24 décembre 2026)
     expect(lignes.find((l) => /^Faîtières/.test(l.label))!.quantity).toMatch(/^\d+/);
     expect(lignes.find((l) => /^Closoir/.test(l.label))!.quantity).toMatch(/^3 rouleaux/);
   });
@@ -77,7 +77,8 @@ describe("chantier de Paimpol (comparé à ChatGPT)", () => {
   it("réparation (Q2) : « une trentaine d'ardoises » = 30 pièces et 30 crochets, sans surface demandée", () => {
     const t = "Réparation ardoise\nUne trentaine d'ardoises 32×22\nFaîtage zinc 6 m\nChantier à Perros-Guirec";
     expect(ligne(t, /^Ardoises/)!.quantity).toMatch(/^30\b/);
-    expect(ligne(t, /^Crochets/)!.quantity).toMatch(/^30\b/);
+    // Greg, 24 décembre 2026 : au conditionnement de vente, « 30 nécessaires » sous la ligne.
+    expect(ligne(t, /^Crochets/)!.quantity).toBe("1 boîte de 500");
     expect(q(t)).not.toMatch(/surface|mot:/);
   });
   it("« 4 velux sur un pan » ne dit pas que le toit n'a qu'un pan", () => {

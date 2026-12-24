@@ -1,4 +1,4 @@
-import { nombresDits } from "../../lecture/nombres-dits.js";
+import { nombresDits, nombresPossibles } from "../../lecture/nombres-dits.js";
 import { SOCLE_ARTISAN } from "./socle.js";
 import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js";
 import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js";
@@ -79,7 +79,8 @@ export function dicteePropreValide(brut: string, propre: string): boolean {
   const dits = new Set<number>([...nombres(brut), ...nombres(nombresDits(brut))]);
   for (const mot of brut.toLowerCase().split(/[^\p{L}]+/u)) if (NOMBRES_DITS[mot] !== undefined) dits.add(NOMBRES_DITS[mot]!);
   const liste = [...dits];
-  const derives = new Set<number>(liste);
+  // « trente vingt », « vingt-cinq douze » : chaque nombre que ces mots peuvent dire, sans calcul dessus.
+  const derives = new Set<number>([...liste, ...nombresPossibles(brut)]);
   const proche = (a: number, b: number) => Math.abs(a - b) < 0.011;
   for (const a of liste) for (const b of liste) for (const v of [a - b, a + b, a * b]) derives.add(Math.round(v * 100) / 100);
   // « 30 % » dit, « 16,7° » écrit : la pente convertie par le code est permise.

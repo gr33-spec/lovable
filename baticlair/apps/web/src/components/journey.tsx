@@ -1,7 +1,7 @@
 "use client";
 
 import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, PHRASES_REFLEXION, Puce, Reflexion, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
-import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { BoutonMaListe, FeuilleMaListe, PanneauMaListe } from "./liste-en-direct";
 import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
@@ -664,8 +664,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // « Ma liste · 5 articles » (Greg, 16 novembre 2026) : la liste se construit sous les yeux de l'artisan ; le bandeau
   // l'ouvre à tout moment, chaque article avec son origine.
   const [listeOuverte, setListeOuverte] = useState(false);
-  useFermerAuRetour(listeOuverte, () => setListeOuverte(false));
   const articles = takeoff.purchase.toBuy;
+  const enDirect = articles.map((a) => ({ cle: a.key, nom: a.label, quantite: a.quantity, note: origineDeLaLigne(a), aRegler: a.state === "to_confirm" }));
   const champ = useChampDicte();
   // LA DICTÉE DANS LA CASE (Greg, 27 novembre 2026, essai sur iPhone : « on répond aux questions en un toucher ») :
   // RÈGLE CHANGÉE : la dictée en bulle du 22 novembre (onde, chrono, envoi à l'arrêt) est retirée des questions ; le texte
@@ -1149,44 +1149,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               {restantes.length === 1 ? "Dernière question" : `Encore ${restantes.length} questions`}
             </span>
           ) : null}
-          {articles.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setListeOuverte(true)}
-              className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--chat-texte)]"
-              style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: "var(--chat-voile)" }}
-            >
-              <ListChecks size={16} aria-hidden="true" className="text-[var(--chat-jaune-texte)]" />
-              Ma liste · {articles.length} article{articles.length > 1 ? "s" : ""}
-            </button>
-          ) : null}
+          <BoutonMaListe nombre={articles.length} onOuvrir={() => setListeOuverte(true)} />
           </>
         }
       />
-      {listeOuverte ? (
-        <div role="dialog" aria-modal="true" aria-label="Ma liste" className="absolute top-0 left-0 z-10 flex h-full w-full flex-col" style={{ backgroundColor: COULEURS_CHAT.fond }}>
-          <div className="flex shrink-0 items-center gap-2 border-b px-3 pt-[max(env(safe-area-inset-top),8px)] pb-2" style={{ borderColor: COULEURS_CHAT.trait }}>
-            <p className="min-w-0 grow truncate pl-1 text-[16px] font-bold">
-              Ma liste · {articles.length} article{articles.length > 1 ? "s" : ""}
-            </p>
-            <button type="button" onClick={() => setListeOuverte(false)} aria-label="Fermer ma liste" className="pressable flex size-11 shrink-0 items-center justify-center rounded-full active:bg-[var(--chat-texte)]/10">
-              <X size={20} aria-hidden="true" />
-            </button>
-          </div>
-          <p className="shrink-0 px-4 pt-3 text-[14px] text-[var(--chat-texte)]/75">Elle se complète avec tes réponses. Tu pourras tout corriger à la fin.</p>
-          <ul aria-label="Articles de ma liste" className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-3">
-            {articles.map((a) => (
-              <li key={a.key} className="flex items-start gap-3 rounded-2xl px-4 py-3" style={{ backgroundColor: COULEURS_CHAT.bulle }}>
-                <span className="flex min-w-0 grow flex-col">
-                  <span className="text-[15px] leading-snug font-semibold break-words">{a.label}</span>
-                  <span className={`text-[13px] ${a.state === "to_confirm" ? "font-bold text-[#FF8A6B]" : "text-[var(--chat-texte)]/70"}`}>{origineDeLaLigne(a)}</span>
-                </span>
-                <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{a.quantity ?? ""}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {listeOuverte ? <FeuilleMaListe articles={enDirect} onFermer={() => setListeOuverte(false)} /> : null}
+      <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           {messages.map((m, i) =>
@@ -1356,6 +1324,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
           <ModeConversation
             ouverture={courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
             annonce={annonceVocale}
+            listeADroite
             onDire={async (texte) => {
               // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
               // sinon les cases dont l'artisan dit le nom.
@@ -1428,6 +1397,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             }}
           />
         </div>
+      </div>
+      <PanneauMaListe articles={enDirect} />
       </div>
     </div>
   );

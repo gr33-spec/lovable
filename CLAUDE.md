@@ -1689,3 +1689,10 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (liteaux) : « avec les liteaux » ajoutait aussi des contre-liteaux → seul l'article écrit sort (`cites`, `par-le-code.ts`).
 - Corrigé en route : « 5 m chacune » créait une ligne « Chacune · 5 ml » ; « J'achète tout fait » seul n'était pas compris ; « toutes faites » devenait « faîtières ».
 - Prompt `dictee_au_propre` v11, fiche `roofing-2026.12.24-115`. Tests : domaine `huit-decisions-24-decembre`, 10 cas de plus au banc (58).
+
+## Décisions du 24 décembre 2026 (soir) : l'écran « Photo ou voix » simplifié
+
+- « Nouveau quantitatif » (trois choix) ne change pas. RÈGLE CHANGÉE (Greg) : avant, « Photo ou voix » ouvrait « Dis-moi ton chantier » avec six boutons (Parler avec Mobiiz, Dicter, Écrire plutôt, Prendre une photo, Ma galerie, Voir un exemple) → on arrive directement dans la conversation : « Décris-moi ton chantier, ou envoie une photo. », deux étiquettes d'exemple à toucher (elles remplissent la case), et une seule barre en bas : l'appareil photo (prendre ou galerie, un seul bouton), « Écris ou parle… », un seul gros micro jaune. Le micro lance la conversation vocale ; indisponible, il passe tout seul en dictée. Code : `barre-conversation.tsx`, `nouveau-quantitatif.tsx`.
+- Dès le premier message, la liste se construit et reste visible : « Ma liste » avec le nombre de lignes sur téléphone, la liste à droite sur ordinateur, pendant les questions aussi (`liste-en-direct.tsx`).
+- Aucun texte de cet écran ne parle de pente, d'exposition ni de DTU (la phrase de la photo de chantier comprise).
+- Compris aussi : « 2 pans de 60 m² » = 120 m² ; « 12 m + 2 descentes » = deux articles ; « de vingt-cinq douze mètres » = développé 25, 12 m ; « toit en place » n'est jamais commandé. Tests : domaine `rejeu-vraie-ia-24-decembre`, e2e `nouveau-quantitatif-choix`, `assistant-mobiiz`.

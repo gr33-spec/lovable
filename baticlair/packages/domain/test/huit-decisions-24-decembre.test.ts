@@ -59,6 +59,12 @@ describe("les huit décisions du 24 décembre 2026", () => {
     expect(quantite("Couverture ardoise 32×22 Espagne 1er choix, 60 m²\nNoues zinc dév. 50 (2 x 5 m), 10 m\nGouttière zinc demi-ronde dév. 33, 26 m", /^gouttière/i)).toEqual(["7 longueurs de 4 m"]);
   });
 
+  it("« 2 pans de 60 m² » = 120 m², « + » sépare deux articles (exemples de « Photo ou voix »)", () => {
+    const n = Number(quantite("Réfection ardoise 32×22, 2 pans de 60 m²", /^ardoises/i)[0]!.replace(/\D/g, ""));
+    expect(n).toBeGreaterThan(4600);
+    expect(quantite("Gouttière zinc 12 m + 2 descentes", /^gouttière/i)).toEqual(["4 longueurs de 4 m"]);
+  });
+
   it("5. gouttière PVC qui tombe juste : rien en plus", () => {
     expect(quantite("Gouttière PVC grise de 25, 12 m de chaque côté", /^gouttière/i)).toEqual(["6 longueurs de 4 m"]);
   });

@@ -26920,7 +26920,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Un crochet en bout de chaque côté compris.",
-          "basis": "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout de chaque côté",
+          "basis": "pour {longueur_gouttiere|ml} de gouttière, un tous les {espacement_crochets|cm} + 1 en bout par côté",
           "designation": "Crochets de gouttière {fixation_crochet} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "fixation_crochet",

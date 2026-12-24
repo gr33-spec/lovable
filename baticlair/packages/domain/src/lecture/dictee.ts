@@ -524,8 +524,8 @@ const DIAMETRE_DIT = /\b(descentes?|tuyaux?|tubes?)((?:\s+(?:de\s+descente|en\s+
  * tout », « tout fait » : le calcul le lit pour tout le chantier, avant : « « Je façonne » : c'est quoi ? » et une ligne de plus
  * chez le négoce) et ce qui est déjà là (« Toit ardoise déjà en place » : le support, avant : 1 428 ardoises commandées).
  */
-const FACONNAGE_SEUL = /^(?:et\s+|donc\s+|voil[àa]\s+)*(?:(?:(?:je|on)\s+|j['’]\s?)(?:vais\s+|veux\s+)?(?:les\s+|le\s+|la\s+|tout\s+)?(?:fa[cç]onn\w*|pli\w*|command\w*|ach[eè]t\w*|prend\w*|fai[st]|faire)|tout\s+(?:fait|fa[cç]onn[ée])|toutes?\s+(?:faites?|fa[cç]onn[ée]es?))(?:\s+(?:tout(?:es?)?|tous|moi[\s-]m[eê]me|nous[\s-]m[eê]mes?|sur\s+place|(?:les\s+|mes\s+|le\s+)?(?:pi[eè]ces?|zinc|zinguerie)|fa[cç]onn[ée]e?s?|faites?|fait|en\s+zinc))*\s*[.!]?$/iu;
-const DEJA_LA = /\b(?:d[ée]j[àa]\s+(?:en\s+place|pos[ée]e?s?|faite?s?|l[àa]|sur\s+place)|existante?s?|conserv[ée]e?s?|(?:ne\s+)?(?:bouge|change|touche)\s+pas)\s*[.!]?$/iu;
+const FACONNAGE_SEUL = /^(?:que\s+|et\s+|donc\s+|voil[àa]\s+)*(?:(?:(?:je|on)\s+|j['’]\s?)(?:vais\s+|veux\s+)?(?:les\s+|le\s+|la\s+|tout\s+)?(?:fa[cç]onn\w*|pli\w*|command\w*|ach[eè]t\w*|prend\w*|fai[st]|faire)|tout\s+(?:fait|fa[cç]onn[ée])|toutes?\s+(?:faites?|fa[cç]onn[ée]es?))(?:\s+(?:tout(?:es?)?|tous|moi[\s-]m[eê]me|nous[\s-]m[eê]mes?|sur\s+place|(?:les\s+|mes\s+|le\s+)?(?:pi[eè]ces?|zinc|zinguerie)|fa[cç]onn[ée]e?s?|faites?|fait|en\s+zinc))*\s*[.!]?$/iu;
+const DEJA_LA = /\b(?:en\s+place|d[ée]j[àa]\s+(?:en\s+place|pos[ée]e?s?|faite?s?|l[àa]|sur\s+place)|existante?s?|conserv[ée]e?s?|(?:ne\s+)?(?:bouge|change|touche)\s+pas)\s*[.!]?$/iu;
 const sansCommande = (segment: string): boolean => !/\d/.test(segment) && (FACONNAGE_SEUL.test(segment.trim()) || DEJA_LA.test(segment.trim()));
 
 /** « 2 descentes …, avec un jambon chacune » : deux jambons (jamais les coudes : « coudes par descente » est une donnée). */
@@ -837,13 +837,16 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
  */
 export function dicteeVaAuMoteur(ref: Referential, texte: string): boolean {
   // « un pan de 12 m de long sur 5 m de rampant » : la surface se tire des côtés, comme dans la fiche (`ficheDeLaDictee`).
-  const dit = toitDitCommeAUnCollegue(reprisesDites(nombresDits(texte))).split("\n").map(surfaceParSesCotes).join("\n");
-  return lectureDeLaDictee(ref, dit).lignes.some(
+  const dit = toitDitCommeAUnCollegue(reprisesDites(nombresDits(texte)).replace(/ sur 2 côtés/g, "")).split("\n").map(surfaceParSesCotes).join("\n");
+  const lignes = lectureDeLaDictee(ref, communeDiteDansLaDictee(dit)?.reste ?? dit).lignes;
+  return lignes.some(
     (l) =>
       l.quantite !== null &&
       // Multimétier (22 décembre 2026) : une ligne rangée sur l'ouvrage de la fiche du métier, ou sur un point électrique.
       (l.fournitures[0]?.ouvrage != null ||
         (ouvrageNomme(ref, l.designation) !== null && (l.unite === "m²" || l.unite === "ml")) ||
+        // « 18 ardoises 30x20 cassées à remplacer » : une réparation comptée en pièces (24 décembre 2026).
+        /\b(?:ardoises?|tuiles?)\b.*\b(?:cass[ée]e?s?|remplacer|changer|remplacement)(?!\p{L})/iu.test(l.designation) ||
         // J4 (Greg, 12 décembre 2026 : « deux jambonneaux pour la descente zinc ») : une pièce comptée POUR un ouvrage du
         // métier (« pour la descente », « sur le chéneau ») part au moteur aussi : la liste se crée avec les valeurs par
         // défaut de l'ouvrage, jamais une phrase sans bouton ni une liste vide quand le code reprend la main.

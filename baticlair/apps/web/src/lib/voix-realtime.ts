@@ -283,7 +283,8 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null): Promise<Transp
 }
 
 let disponible: Promise<boolean> | null = null;
-function conversationDisponible(): Promise<boolean> {
+/** La conversation à voix haute est-elle branchée sur ce serveur ? (Demandé une fois.) */
+export function conversationDisponible(): Promise<boolean> {
   disponible ??= api<{ conversation?: boolean }>("/v1/voix/etat")
     .then((e) => e.conversation === true)
     .catch(() => {

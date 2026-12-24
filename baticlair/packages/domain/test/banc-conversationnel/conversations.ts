@@ -483,8 +483,8 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { texte: "remplacement de 15 ardoises 32x22 cassées et 3 m de faîtage" } },
     attendu: [
       "Ardoises 32x22 = 15 pièces",
-      // Greg, 13 décembre 2026 : dans une dictée de réparation, les crochets suivent les ardoises (1 par ardoise).
-      "Crochets d'ardoise = 15 pièces",
+      // Greg, 13 décembre 2026 : dans une dictée de réparation, les crochets suivent les ardoises (1 par ardoise), à la boîte (24 décembre).
+      "Crochets d'ardoise = 1 boîte de 500",
       "Faîtières = 9 pièces",
     ],
   },
