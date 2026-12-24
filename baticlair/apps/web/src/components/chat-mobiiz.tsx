@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, AudioLines, Check, ChevronDown, Eye, Mic, Pause, Play, Plus, Sparkles, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Check, ChevronDown, Eye, Mic, Pause, Play, Plus, Sparkles, Square, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "./logo";
 import { aideMicro, PHRASES_DICTEE } from "@/lib/dictee";
+import { conversationDisponible } from "@/lib/voix-realtime";
 import { useTheme } from "@/lib/theme";
 import { figerLaPage } from "../lib/figer-page";
 
@@ -294,14 +295,27 @@ export function BarreSaisie({
    */
   dicteeEnBulle?: boolean;
   /**
-   * PARLER AVEC MOBIIZ, COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026 : « le petit bouton avec les petites ondes ») : la case
-   * vide, le bouton d'envoi devient un rond noir aux ondes jaunes qui ouvre la conversation à voix haute (Mobiiz répond en
-   * parlant) ; le micro, lui, reste la dictée (le texte s'écrit dans la case).
+   * PARLER AVEC MOBIIZ (Greg, 24 décembre 2026) : donnée, la barre n'a qu'UN gros micro jaune, qui ouvre la conversation à
+   * voix haute (Mobiiz répond en parlant) et dicte tout seul si elle n'est pas disponible ; dès qu'on écrit, il devient « Envoyer ».
    */
   onConversation?: () => void;
 }) {
   const champ = useRef<HTMLTextAreaElement>(null);
   const appuiMicro = useRef(0);
+  // La conversation à voix haute existe-t-elle sur ce serveur ? Su d'avance : sans elle, le toucher dicte tout de suite
+  // (Safari veut que le micro parte du toucher).
+  const vocale = useRef(true);
+  const avecVoix = Boolean(onConversation);
+  useEffect(() => {
+    if (!avecVoix) return;
+    let fini = false;
+    void conversationDisponible().then((oui) => {
+      if (!fini) vocale.current = oui;
+    });
+    return () => {
+      fini = true;
+    };
+  }, [avecVoix]);
   const ajuster = useCallback(() => {
     const el = champ.current;
     if (!el) return;
@@ -365,37 +379,44 @@ export function BarreSaisie({
             className="w-full resize-none bg-transparent py-2.5 text-[16px] leading-[22px] text-[#111111] outline-none placeholder:text-[#111111]/45"
           />
         </label>
-        <button
-          type="button"
-          aria-label={ecoute ? "Arrêter la dictée" : "Dicter"}
-          aria-pressed={ecoute}
-          onPointerDown={() => (appuiMicro.current = Date.now())}
-          onClick={(e) => {
-            if (ecoute) return onArreter();
-            // JAMAIS TOUT SEUL (Greg, 14 décembre 2026, iPhone : le micro partait à l'ouverture de la discussion) : il ne
-            // démarre que sur un vrai toucher de CE bouton (ou le clavier), jamais sur un clic fantôme du toucher d'avant.
-            const toucher = e.detail > 0;
-            if (!e.isTrusted || (toucher && Date.now() - appuiMicro.current > 1500)) return;
-            appuiMicro.current = 0;
-            onDicter();
-          }}
-          className={`pressable flex size-11 shrink-0 items-center justify-center rounded-full ${ecoute ? "bg-[#FF5A3C] text-white" : "bg-[#111111]/[0.07] text-[#111111]"}`}
-        >
-          {ecoute ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
-        </button>
-        {onConversation && !plein && !ecoute ? (
-          <button type="button" aria-label="Parler avec Mobiiz" onClick={onConversation} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[#FED206]">
-            <AudioLines size={21} strokeWidth={2.4} aria-hidden="true" />
+        {/* UN SEUL MICRO (Greg, 24 décembre 2026 : « il reste deux boutons côte à côte, micro et ondes ») : là où Mobiiz parle,
+            un gros micro jaune ouvre la conversation à voix haute, et dicte tout seul si elle n'est pas disponible.
+            RÈGLE CHANGÉE : avant, un micro gris (dictée) et un rond noir aux ondes (conversation). */}
+        {ecoute ? (
+          <button type="button" aria-label="Arrêter la dictée" aria-pressed onClick={onArreter} className={`pressable flex ${onConversation ? "size-14" : "size-11"} shrink-0 items-center justify-center rounded-full bg-[#FF5A3C] text-white`}>
+            <Square size={16} fill="currentColor" aria-hidden="true" />
           </button>
-        ) : (
+        ) : onConversation && plein ? null : (
+          <button
+            type="button"
+            aria-label={onConversation ? "Parler avec Mobiiz" : "Dicter"}
+            aria-pressed={false}
+            disabled={onConversation ? occupe : false}
+            onPointerDown={() => (appuiMicro.current = Date.now())}
+            onClick={(e) => {
+              // JAMAIS TOUT SEUL (Greg, 14 décembre 2026, iPhone : le micro partait à l'ouverture de la discussion) : il ne
+              // démarre que sur un vrai toucher de CE bouton (ou le clavier), jamais sur un clic fantôme du toucher d'avant.
+              const toucher = e.detail > 0;
+              if (!e.isTrusted || (toucher && Date.now() - appuiMicro.current > 1500)) return;
+              appuiMicro.current = 0;
+              if (onConversation && vocale.current) onConversation();
+              else onDicter();
+            }}
+            className={onConversation ? "pressable flex size-14 shrink-0 items-center justify-center rounded-full text-[#111111] disabled:opacity-40" : "pressable flex size-11 shrink-0 items-center justify-center rounded-full bg-[#111111]/[0.07] text-[#111111]"}
+            style={onConversation ? { backgroundColor: COULEURS_CHAT.jaune } : undefined}
+          >
+            <Mic size={onConversation ? 28 : 20} strokeWidth={onConversation ? 2.3 : 2} aria-hidden="true" />
+          </button>
+        )}
+        {onConversation && !plein ? null : (
         <button
           type="submit"
           aria-label="Envoyer le message"
           disabled={!plein || occupe}
-          className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-[#111111] transition-opacity disabled:opacity-35"
+          className={`pressable flex ${onConversation ? "size-14" : "size-11"} shrink-0 items-center justify-center rounded-full text-[#111111] transition-opacity disabled:opacity-35`}
           style={{ backgroundColor: COULEURS_CHAT.jaune }}
         >
-          <ArrowUp size={21} strokeWidth={2.4} aria-hidden="true" />
+          <ArrowUp size={onConversation ? 26 : 21} strokeWidth={2.4} aria-hidden="true" />
         </button>
         )}
       </form>

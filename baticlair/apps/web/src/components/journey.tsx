@@ -671,6 +671,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // RÈGLE CHANGÉE : la dictée en bulle du 22 novembre (onde, chrono, envoi à l'arrêt) est retirée des questions ; le texte
   // s'écrit dans la case pendant qu'on parle, et rien ne part avant « Envoyer ». L'onde vit au départ d'un quantitatif.
   const dictee = useDictee(champ.surVoix);
+  const microTouche = useRef(false);
   const numeroMessage = useRef(0);
   // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que la question de Mobiiz (ses boutons, en tête du
   // fil) attend sa réponse, aucune question de l'écran ne se pose et rien ne se calcule. Avant : « Surface du toit ? »
@@ -1325,6 +1326,16 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             ouverture={courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
             annonce={annonceVocale}
             listeADroite
+            // LE MICRO JAUNE BASCULE TOUT SEUL EN DICTÉE (Greg, 24 décembre 2026) : la conversation à voix haute n'a pas pu
+            // s'ouvrir ; la dictée ne part que si l'artisan vient de toucher le micro ici, jamais toute seule.
+            repli={() => {
+              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+              setConversation(false);
+              if (!microTouche.current) return;
+              microTouche.current = false;
+              champ.avantDictee();
+              dictee.demarrer();
+            }}
             onDire={async (texte) => {
               // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
               // sinon les cases dont l'artisan dit le nom.
@@ -1393,6 +1404,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             onConversation={() => {
               dictee.annuler();
               deverrouillerLaVoix();
+              microTouche.current = true;
               setConversation(true);
             }}
           />
