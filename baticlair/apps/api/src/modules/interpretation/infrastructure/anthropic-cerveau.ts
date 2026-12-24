@@ -24,7 +24,16 @@ export class AnthropicCerveau implements ModeleCerveau {
     const debut = Date.now();
     const usage: AiUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0 };
     const tools: Anthropic.Tool[] = entree.outils.map((o) => ({ name: o.name, description: o.description, input_schema: o.input_schema as unknown as Anthropic.Tool.InputSchema }));
-    const messages: Anthropic.MessageParam[] = [{ role: "user", content: entree.message }];
+    const messages: Anthropic.MessageParam[] = [{ role: "user", content: [{ type: "text", text: entree.message }] }];
+    // UN SECOND POINT DE CACHE, MOBILE (passe du 24 décembre 2026, agent coûts) : la plupart des tours font deux requêtes ou plus
+    // (outil, puis réponse) et repayaient le dossier plein tarif à chaque fois. Le point suit le dernier bloc envoyé : la
+    // requête suivante relit tout ce qui précède. Le texte envoyé au modèle ne change pas, seul son prix.
+    const avecPointDeCache = (): Anthropic.MessageParam[] =>
+      messages.map((m, i) => {
+        if (i !== messages.length - 1 || typeof m.content === "string" || m.content.length === 0) return m;
+        const blocs = m.content.map((b, j, tous) => (j === tous.length - 1 && (b.type === "text" || b.type === "tool_result") ? { ...b, cache_control: { type: "ephemeral" as const } } : b));
+        return { ...m, content: blocs };
+      });
     let appels = 0;
     const echeanceMs = entree.longue ? Math.max(this.echeanceMs, 75_000) : this.echeanceMs;
     const maxAppels = entree.longue ? 10 : 6;
@@ -40,7 +49,7 @@ export class AnthropicCerveau implements ModeleCerveau {
             // La consigne et les outils restent en cache (le préfixe : outils, puis consigne).
             system: [{ type: "text", text: entree.systeme, cache_control: { type: "ephemeral" } }],
             tools,
-            messages,
+            messages: avecPointDeCache(),
             output_config: { effort: "low" },
           },
           { timeout: reste },
