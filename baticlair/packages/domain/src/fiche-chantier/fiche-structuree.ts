@@ -280,3 +280,7 @@ export function originesApres(origines: OriginesDeFiche, avant: FicheDeChantier 
   }
   return out;
 }
+
+// La fusion d'une pièce jointe et les versions après l'envoi (lot A2) sortent par ici, avec la fiche structurée.
+export * from "./fusion.js";
+export * from "./versions.js";
