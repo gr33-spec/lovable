@@ -91,7 +91,10 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
       // largeur du téléphone et rien n'y défile de côté ; le PDF garde son zoom à deux doigts (dans son cadre).
       className="fixed top-0 right-0 left-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-x-hidden bg-ground">
       {enModification && data ? (
-        <EcrireEmail depart={data.mail} enCours={enCours} refus={refus} onEnregistrer={(texte) => void enregistrer(texte)} onAnnuler={() => setEnModification(false)} />
+        <EcrireEmail depart={data.mail} enCours={enCours} refus={refus} onEnregistrer={(texte) => void enregistrer(texte)} onAnnuler={() => {
+            setRefus(null);
+            setEnModification(false);
+          }} />
       ) : (
         <>
           <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">

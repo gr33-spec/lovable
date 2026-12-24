@@ -1189,8 +1189,15 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   await apercu.getByRole("button", { name: "Annuler" }).click();
   await apercu.getByRole("button", { name: "Continuer" }).click();
   await expect(champ).toHaveValue("perdu");
+  // Un enregistrement en panne se dit, le texte reste, et « Annuler » répond toujours.
+  await page.route("**/price-requests/mail", (route) => route.abort());
+  await apercu.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(apercu.getByRole("alert")).toBeVisible();
+  await expect(champ).toHaveValue("perdu");
+  await page.unroute("**/price-requests/mail");
   await apercu.getByRole("button", { name: "Annuler" }).click();
   await apercu.getByRole("button", { name: "Abandonner" }).click();
+  await expect(apercu.getByRole("alert")).toHaveCount(0);
   await expect(champ).toHaveCount(0);
   await expect(apercu.getByText("perdu")).toHaveCount(0);
   await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();

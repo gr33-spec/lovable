@@ -67,9 +67,7 @@ export function EcrireEmail({ depart, enCours, refus, onEnregistrer, onAnnuler }
         />
         <div className="shrink-0 border-t border-line bg-surface">
           <div className="mx-auto w-full max-w-2xl px-5 py-2">
-            {refus ? (
-              <ErrorNotice error={refus} />
-            ) : quitter ? (
+            {quitter ? (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3">
                 <p className="text-[15px] font-bold">Abandonner tes changements ?</p>
                 <div className="flex gap-1">
@@ -88,6 +86,8 @@ export function EcrireEmail({ depart, enCours, refus, onEnregistrer, onAnnuler }
                   </button>
                 </div>
               </div>
+            ) : refus ? (
+              <ErrorNotice error={refus} />
             ) : (
               <p className="text-[14px] leading-snug text-muted">{texte.includes(LIEN) ? "Chaque négoce aura son propre lien dans l'e-mail." : "Lien du négoce effacé : Mobiiz le remettra à la fin."}</p>
             )}
