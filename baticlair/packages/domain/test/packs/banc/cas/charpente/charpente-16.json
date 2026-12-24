@@ -1,0 +1,72 @@
+{
+  "id": "charpente-16",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "negoce",
+  "titre": "Abri en ossature : montants à un entraxe inhabituel, lisses, poteaux, OSB",
+  "tours": [
+    {
+      "dit": "mur à ossature bois de 10 m de long, montants de 2 m 50 en 45x95, entraxe 125 cm"
+    },
+    {
+      "dit": "lisse basse et lisse haute, 20 m en tout, en pièces de 4 m"
+    },
+    {
+      "dit": "3 poteaux bois de 3 m de long"
+    },
+    {
+      "dit": "25 m2 d'osb de 9 d'épaisseur en grands panneaux"
+    }
+  ],
+  "reponses": {
+    "ossature-bois.longueur": "10 m",
+    "ossature-bois.entraxe": "125 cm",
+    "ossature-bois.longueur_piece": "2,50 m",
+    "ossature-bois.section": "45 × 95 mm",
+    "sabliere.longueur": "20 m",
+    "sabliere.longueur_piece": "4 m",
+    "sabliere.section": "Autre section",
+    "bois-a-la-piece.nombre": "3",
+    "bois-a-la-piece.longueur": "3 m",
+    "bois-a-la-piece.section": "Autre section",
+    "panneaux-osb.surface": "25 m2",
+    "panneaux-osb.format": "Panneaux 2,50 × 1,25 m",
+    "panneaux-osb.epaisseur": "9 mm"
+  },
+  "confirmations": {
+    "ossature-bois.entraxe": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "Montant d'ossature bois 45 × 95 mm, longueur 2,5 m",
+      "texte": "9 pièces"
+    },
+    {
+      "designation": "Sablière ou lisse bois section à préciser",
+      "texte": "5 pièces de 4 m"
+    },
+    {
+      "designation": "Bois de charpente section à préciser, longueur 3 m",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Panneau OSB épaisseur 9 mm, 2,50 × 1,25 m, bords droits",
+      "texte": "8 panneaux de 2,50 × 1,25 m"
+    }
+  ],
+  "jamaisDemander": [
+    "ossature-bois.longueur",
+    "ossature-bois.entraxe",
+    "ossature-bois.longueur_piece",
+    "ossature-bois.section",
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "bois-a-la-piece.nombre",
+    "bois-a-la-piece.longueur",
+    "panneaux-osb.surface",
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur"
+  ],
+  "questionsMax": 2
+}

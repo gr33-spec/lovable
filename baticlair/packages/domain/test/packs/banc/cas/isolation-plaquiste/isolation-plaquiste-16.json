@@ -1,0 +1,50 @@
+{
+  "id": "isolation-plaquiste-16",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "negoce",
+  "titre": "Garage : soufflage au sac avec 5 % de perte, plafond feu en plaques de 3 m",
+  "tours": [
+    {
+      "dit": "Isolation des combles perdus en soufflage : 140 m², laine de verre, R 8, le sac couvre 2,5 m², avec 5 % de perte. Et un plafond placo dans le garage : 7,20 m dans le sens des fourrures, 5,60 m de large, entraxe 60 cm, suspentes tous les 120 cm, en plaque de 3 m, BA13 feu."
+    }
+  ],
+  "reponses": {
+    "combles-perdus.surface": "140 m²",
+    "combles-perdus.technique": "Soufflé",
+    "combles-perdus.matiere": "Laine de verre",
+    "combles-perdus.resistance": "8",
+    "plafond.longueur": "7,20 m",
+    "plafond.largeur": "5,60 m",
+    "plafond.entraxe": "60 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant laine de verre à souffler pour combles perdus, résistance thermique R = 8",
+      "texte": "59 sacs"
+    },
+    {
+      "designation": "Plaque de plâtre BA13 feu, 1,20 × 3,00 m",
+      "texte": "12 plaques"
+    },
+    {
+      "designation": "Fourrure métallique de plafond",
+      "texte": "27 barres de 3 m"
+    },
+    {
+      "designation": "Suspente pour fourrure de plafond",
+      "texte": "77 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "combles-perdus.surface",
+    "combles-perdus.technique",
+    "combles-perdus.matiere",
+    "combles-perdus.resistance",
+    "plafond.longueur",
+    "plafond.largeur",
+    "plafond.entraxe"
+  ],
+  "questionsMax": 0
+}

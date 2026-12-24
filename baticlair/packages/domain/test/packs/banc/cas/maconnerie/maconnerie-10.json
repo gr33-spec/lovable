@@ -1,0 +1,44 @@
+{
+  "id": "maconnerie-10",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "brouillon",
+  "titre": "Sous-dalle : il enlève le treillis puis change l'épaisseur du hérisson",
+  "tours": [
+    {
+      "dit": "Hérisson de 60 m² sur 20 cm d'épaisseur, le film polyane dessus en rouleau de 150, et du treillis soudé en panneaux de 3,60 x 2,40"
+    },
+    {
+      "dit": "en fait enlève le treillis soudé, j'en ai en stock"
+    },
+    {
+      "dit": "et le hérisson finalement c'est 25 cm d'épaisseur"
+    }
+  ],
+  "reponses": {
+    "herisson.surface": "60 m²",
+    "herisson.epaisseur": "20 cm",
+    "film-polyane.surface": "60 m²",
+    "film-polyane.rouleau": "150 m² (6 × 25 m)",
+    "treillis-soude.surface": "60 m²",
+    "treillis-soude.panneau": "3,60 × 2,40 m"
+  },
+  "attendu": [
+    {
+      "designation": "Cailloux (pierre concassée) pour hérisson",
+      "texte": "15 m³"
+    },
+    {
+      "designation": "Film polyane (polyéthylène)",
+      "texte": "1 rouleau de 150 m² (6 × 25 m)"
+    }
+  ],
+  "jamaisDemander": [
+    "herisson.surface",
+    "herisson.epaisseur",
+    "film-polyane.rouleau",
+    "treillis-soude.panneau"
+  ],
+  "questionsMax": 2
+}

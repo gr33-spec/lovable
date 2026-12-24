@@ -1,0 +1,54 @@
+{
+  "id": "isolation-plaquiste-02",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "presse",
+  "titre": "Plafond sur fourrures et soufflage des combles au-dessus",
+  "tours": [
+    {
+      "dit": "Plafond placo sur fourures F530, 6 m dans le sens des fourrures par 4 m de large, entraxe 50 cm, suspantes tous les 120 cm, avec cornière de rive. Et au-dessus isolation des combles perdus en souflage, 24 m², ouatte, R 7."
+    }
+  ],
+  "reponses": {
+    "plafond.longueur": "6 m",
+    "plafond.largeur": "4 m",
+    "plafond.entraxe": "50 cm",
+    "combles-perdus.surface": "24 m²",
+    "combles-perdus.technique": "Soufflé",
+    "combles-perdus.matiere": "Ouate de cellulose",
+    "combles-perdus.resistance": "7"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "8 plaques"
+    },
+    {
+      "designation": "Fourrure métallique de plafond",
+      "texte": "18 barres de 3 m"
+    },
+    {
+      "designation": "Suspente pour fourrure de plafond",
+      "texte": "54 pièces"
+    },
+    {
+      "designation": "Cornière de rive pour plafond",
+      "texte": "7 barres de 3 m"
+    },
+    {
+      "designation": "Isolant ouate de cellulose à souffler pour combles perdus, résistance thermique R = 7",
+      "texte": "24 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "plafond.longueur",
+    "plafond.largeur",
+    "plafond.entraxe",
+    "combles-perdus.surface",
+    "combles-perdus.technique",
+    "combles-perdus.matiere",
+    "combles-perdus.resistance"
+  ],
+  "questionsMax": 0
+}

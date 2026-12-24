@@ -1,0 +1,27 @@
+{
+  "id": "charpente-05",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "perdu",
+  "titre": "Des chevrons à poser, il ne sait ni la section ni la longueur",
+  "tours": [
+    {
+      "dit": "j'ai des chevrons à poser"
+    }
+  ],
+  "reponses": {
+    "chevronnage.longueur": "9 m",
+    "chevronnage.versants": "1",
+    "chevronnage.entraxe": "50 cm",
+    "chevronnage.longueur_piece": "?",
+    "chevronnage.section": "?"
+  },
+  "attendu": [
+    {
+      "designation": "Chevron bois section à préciser, longueur à préciser",
+      "texte": "19 pièces"
+    }
+  ],
+  "questionsMax": 5
+}

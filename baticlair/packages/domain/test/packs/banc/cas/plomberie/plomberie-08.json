@@ -1,0 +1,31 @@
+{
+  "id": "plomberie-08",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "brouillon",
+  "titre": "PER : il se corrige dans la phrase, puis change encore d'avis",
+  "tours": [
+    {
+      "dit": "12 mètres de per de 16 gainé rouge, non attends, 14 mètres"
+    },
+    {
+      "dit": "finalement c'est 18 m de per"
+    }
+  ],
+  "reponses": {
+    "tube-per.diametre": "16",
+    "tube-per.longueur": "14 m"
+  },
+  "attendu": [
+    {
+      "designation": "Tube PER Ø 16 gainé rouge",
+      "texte": "18 m"
+    }
+  ],
+  "jamaisDemander": [
+    "tube-per.diametre",
+    "tube-per.longueur"
+  ],
+  "questionsMax": 0
+}

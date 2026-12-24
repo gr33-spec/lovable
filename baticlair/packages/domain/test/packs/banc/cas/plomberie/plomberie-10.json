@@ -1,0 +1,44 @@
+{
+  "id": "plomberie-10",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "brouillon",
+  "titre": "WC et lavabos : un de plus, puis plus de lavabos",
+  "tours": [
+    {
+      "dit": "3 wc à poser avec pipe et 2 lavabos"
+    },
+    {
+      "dit": "finalement c'est 4 wc"
+    },
+    {
+      "dit": "en fait pas de lavabos, enlève-les"
+    }
+  ],
+  "reponses": {
+    "wc.nombre": "3",
+    "wc.type": "À poser",
+    "wc.pipe": "Oui",
+    "lavabo.nombre": "2",
+    "lavabo.genre": "Lavabo"
+  },
+  "attendu": [
+    {
+      "designation": "WC à poser (cuvette et réservoir)",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Pipe de raccordement de WC",
+      "texte": "4 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "wc.nombre",
+    "wc.type",
+    "wc.pipe",
+    "lavabo.nombre",
+    "lavabo.genre"
+  ],
+  "questionsMax": 0
+}

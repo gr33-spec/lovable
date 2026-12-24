@@ -1,0 +1,42 @@
+{
+  "id": "maconnerie-03",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "presse",
+  "titre": "Semelle filante en toupie et mur en blocs à bancher",
+  "tours": [
+    {
+      "dit": "Semelle filante 40 ml, 50 de large sur 35 de haut, béton en toupie. Dessus je monte un mur en blocs à bancher de 20, 48 m2, format 20x50."
+    }
+  ],
+  "reponses": {
+    "semelle-filante.longueur": "40 m",
+    "semelle-filante.largeur": "50 cm",
+    "semelle-filante.hauteur": "35 cm",
+    "semelle-filante.beton": "Livré en toupie",
+    "mur-blocs-beton.surface": "48 m²",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour semelles de fondation",
+      "texte": "7 m³"
+    },
+    {
+      "designation": "Bloc béton à bancher, épaisseur 20 cm, face 20 × 50 cm",
+      "texte": "480 blocs"
+    }
+  ],
+  "jamaisDemander": [
+    "semelle-filante.longueur",
+    "semelle-filante.largeur",
+    "semelle-filante.hauteur",
+    "semelle-filante.beton",
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format"
+  ],
+  "questionsMax": 0
+}

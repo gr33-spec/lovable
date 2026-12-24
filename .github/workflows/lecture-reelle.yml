@@ -48,6 +48,24 @@ on:
         type: string
         default: ""
 
+      # Packs métier (Greg, 24 décembre 2026) : le banc des autres métiers, sans serveur ni base. Plafond obligatoire.
+      packs:
+        description: "Banc des packs métier (autres métiers que la couverture)"
+        type: boolean
+        default: false
+      packs_cas:
+        description: "Packs : cas à jouer (vide = tous), ex. charpente,multi"
+        type: string
+        default: ""
+      packs_budget:
+        description: "Packs : plafond de ce passage en dollars (5 au plus)"
+        type: string
+        default: "1"
+      packs_documents:
+        description: "Packs : faire recopier les documents par l'IA"
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -157,6 +175,45 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  packs:
+    name: Banc des packs métier à la vraie IA
+    if: ${{ inputs.packs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/domain build
+      - name: Les cas
+        working-directory: baticlair/apps/api
+        env:
+          CAS: ${{ inputs.packs_cas }}
+          BUDGET_USD: ${{ inputs.packs_budget }}
+          MODELE: ${{ inputs.modele }}
+          DOCUMENTS: ${{ inputs.packs_documents && '1' || '0' }}
+        run: |
+          if [ -z "$BATICLAIR_ANTHROPIC_KEY" ]; then echo "::error::Secret BATICLAIR_ANTHROPIC_KEY absent"; exit 1; fi
+          pnpm exec tsx scripts/banc-packs.ts banc-packs
+      - name: Résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banc-packs
+          path: baticlair/apps/api/banc-packs/
+          retention-days: 7
+          if-no-files-found: ignore
+
   rejeu:
     name: Rejeu de stabilité (D-2026-020, D-2026-024, D.2026.105)
     if: ${{ inputs.rejeu }}
@@ -204,7 +261,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc }}
+    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

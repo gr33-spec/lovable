@@ -1,0 +1,67 @@
+{
+  "id": "maconnerie-16",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "negoce",
+  "titre": "Maison : briques rectifiées, deux murs de parpaings qui s'additionnent, chape fluide",
+  "tours": [
+    {
+      "dit": "Maison : murs en briques rectifiées à coller, épaisseur 20 cm, 85 m², 10,7 briques au m²"
+    },
+    {
+      "dit": "Pour le garage un mur en parpaings creux de 20, 22 m², format 20x50"
+    },
+    {
+      "dit": "J'ai aussi un autre mur en parpaings creux de 20, 14 m², même format 20x50"
+    },
+    {
+      "dit": "Et une chape fluide de 40 m² en 5 cm d'épaisseur"
+    }
+  ],
+  "reponses": {
+    "mur-briques.surface": "85 m²",
+    "mur-briques.pose": "À coller (rectifiée)",
+    "mur-briques.epaisseur": "20 cm",
+    "mur-briques.par_m2": "10,7",
+    "mur-blocs-beton.surface": "22 m²",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)",
+    "mur-blocs-beton#2.surface": "14 m²",
+    "mur-blocs-beton#2.epaisseur": "20 cm",
+    "mur-blocs-beton#2.format": "20 × 50 (10 au m²)",
+    "chape.surface": "40 m²",
+    "chape.epaisseur": "5 cm",
+    "chape.type": "Fluide, en toupie"
+  },
+  "attendu": [
+    {
+      "designation": "Brique de mur rectifiée à coller, épaisseur 20 cm (10,7 au m²)",
+      "texte": "910 briques"
+    },
+    {
+      "designation": "Bloc béton creux, épaisseur 20 cm, face 20 × 50 cm",
+      "texte": "360 blocs"
+    },
+    {
+      "designation": "Chape fluide livrée en toupie",
+      "texte": "2 m³"
+    }
+  ],
+  "jamaisDemander": [
+    "mur-briques.surface",
+    "mur-briques.pose",
+    "mur-briques.epaisseur",
+    "mur-briques.par_m2",
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format",
+    "mur-blocs-beton#2.surface",
+    "mur-blocs-beton#2.epaisseur",
+    "mur-blocs-beton#2.format",
+    "chape.surface",
+    "chape.epaisseur",
+    "chape.type"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,52 @@
+{
+  "id": "charpente-11",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "document",
+  "titre": "Un solivage annoncé, puis la photo du carnet avec tout dessus",
+  "tours": [
+    {
+      "dit": "j'ai un solivage à faire à l'étage"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Solivage étage\nlongueur à couvrir 6,40 m\nentraxe 40 cm\nsolives 63x175 en 4 m\nsur sabots\n\nOSB dalles rainurées épaisseur 22 mm : 26 m2"
+    }
+  ],
+  "reponses": {
+    "solivage.longueur": "6,40 m",
+    "solivage.entraxe": "40 cm",
+    "solivage.longueur_piece": "4 m",
+    "solivage.section": "63 × 175 mm",
+    "solivage.sabots": "Oui, sur sabots",
+    "panneaux-osb.surface": "26 m2",
+    "panneaux-osb.format": "Dalles rainurées 2,50 × 0,675 m",
+    "panneaux-osb.epaisseur": "22 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Solive bois 63 × 175 mm, longueur 4 m",
+      "texte": "17 pièces"
+    },
+    {
+      "designation": "Sabot de charpente pour solive 63 × 175 mm",
+      "texte": "34 pièces"
+    },
+    {
+      "designation": "Panneau OSB épaisseur 22 mm, 2,50 × 0,675 m, rainuré",
+      "texte": "16 dalles de 2,50 × 0,675 m"
+    }
+  ],
+  "jamaisDemander": [
+    "solivage.longueur",
+    "solivage.entraxe",
+    "solivage.longueur_piece",
+    "solivage.section",
+    "solivage.sabots",
+    "panneaux-osb.surface",
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur"
+  ],
+  "questionsMax": 0
+}

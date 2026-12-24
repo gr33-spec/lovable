@@ -1,0 +1,40 @@
+{
+  "id": "isolation-plaquiste-04",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "presse",
+  "titre": "Rampants en deux couches croisées et frein-vapeur",
+  "tours": [
+    {
+      "dit": "Isolation des rampants, 65 m², laine de verre en deux couches croisées : épaisseur 100 mm entre chevrons et deuxième couche de 140 mm. Plus un frein vapeur sur les 65 m², rouleau de 75 m², 10 % en plus pour les recouvrements."
+    }
+  ],
+  "reponses": {
+    "rampants.surface": "65 m²",
+    "rampants.matiere": "Laine de verre",
+    "rampants.epaisseur": "100 mm",
+    "pare-vapeur.surface": "65 m²"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant laine de verre pour rampants, épaisseur 100 mm",
+      "texte": "65 m²"
+    },
+    {
+      "designation": "Isolant laine de verre pour rampants, deuxième couche, épaisseur 140 mm",
+      "texte": "65 m²"
+    },
+    {
+      "designation": "Membrane frein-vapeur",
+      "texte": "1 rouleau de 75 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "rampants.surface",
+    "rampants.matiere",
+    "rampants.epaisseur",
+    "pare-vapeur.surface"
+  ],
+  "questionsMax": 0
+}

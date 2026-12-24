@@ -1,0 +1,74 @@
+{
+  "id": "isolation-plaquiste-15",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "negoce",
+  "titre": "Combles aménagés : rampants fibre de bois, pare-vapeur, doublage des pignons, cloison",
+  "tours": [
+    {
+      "dit": "Aménagement de combles. Isolation des rampants : 48 m², fibre de bois, épaisseur 145 mm. Pare-vapeur : 48 m². Doublage sur ossature des pignons : 7 m de mur, hauteur 2,40 m, montants de 48, entraxe 60 cm, 2 pans, avec 45 mm de laine derrière. Cloison placo 72/48 : 5 m de long, hauteur 2,40 m, entraxe 60 cm, un seul pan."
+    }
+  ],
+  "reponses": {
+    "rampants.surface": "48 m²",
+    "rampants.matiere": "Fibre de bois",
+    "rampants.epaisseur": "145 mm",
+    "pare-vapeur.surface": "48 m²",
+    "doublage.pose": "Sur ossature",
+    "doublage.longueur": "7 m",
+    "doublage.hauteur": "2,40 m",
+    "doublage.ossature": "Montants et rails de 48 mm",
+    "doublage.entraxe": "60 cm",
+    "doublage.pans": "2",
+    "cloison.longueur": "5 m",
+    "cloison.hauteur": "2,40 m",
+    "cloison.largeur": "48 mm",
+    "cloison.entraxe": "60 cm",
+    "cloison.pans": "1"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant fibre de bois pour rampants, épaisseur 145 mm",
+      "texte": "48 m²"
+    },
+    {
+      "designation": "Membrane pare-vapeur",
+      "texte": "48 m²"
+    },
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "15 plaques"
+    },
+    {
+      "designation": "Rail métallique de 48 mm",
+      "texte": "8 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 48 mm, pour une hauteur de 2,40 m",
+      "texte": "24 pièces"
+    },
+    {
+      "designation": "Isolant en laine derrière doublage, épaisseur 45 mm",
+      "texte": "17 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "rampants.surface",
+    "rampants.matiere",
+    "rampants.epaisseur",
+    "pare-vapeur.surface",
+    "doublage.pose",
+    "doublage.longueur",
+    "doublage.hauteur",
+    "doublage.ossature",
+    "doublage.entraxe",
+    "doublage.pans",
+    "cloison.longueur",
+    "cloison.hauteur",
+    "cloison.largeur",
+    "cloison.entraxe",
+    "cloison.pans"
+  ],
+  "questionsMax": 1
+}

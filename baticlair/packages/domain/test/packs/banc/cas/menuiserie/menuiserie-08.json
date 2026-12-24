@@ -1,0 +1,33 @@
+{
+  "id": "menuiserie-08",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "brouillon",
+  "titre": "Plinthes chêne : il se corrige tout de suite, puis ajoute une chute",
+  "tours": [
+    {
+      "dit": "j'ai 35 mètres de plinthes en chêne… non attends, 38 mètres, en barres de 2 m"
+    },
+    {
+      "dit": "finalement mets-moi 10 % de chute sur les plinthes"
+    }
+  ],
+  "reponses": {
+    "plinthes.longueur": "38 m",
+    "plinthes.matiere": "Bois massif",
+    "plinthes.barre": "2 m"
+  },
+  "attendu": [
+    {
+      "designation": "Plinthe bois massif",
+      "texte": "21 barres de 2 m"
+    }
+  ],
+  "jamaisDemander": [
+    "plinthes.longueur",
+    "plinthes.matiere",
+    "plinthes.barre"
+  ],
+  "questionsMax": 1
+}
