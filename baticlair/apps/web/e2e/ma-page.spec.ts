@@ -686,6 +686,21 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await expect(modeles.getByText("5 sur 10", { exact: true })).toBeVisible();
     await expect(apercu(p).locator("[data-modele=impact]")).toHaveCount(1);
     await expect.poll(centre).toBeLessThanOrEqual(4);
+    // LES FLÈCHES DANS LA BARRE NOIRE (Greg, 24 décembre 2026 : posées sur l'aperçu, elles recouvraient le texte du site sur
+    // iPhone) : plus aucune flèche sur l'aperçu ; « Modèle précédent / suivant » sont SOUS l'aperçu, à 44 px, et changent le modèle.
+    await expect(p.locator(".apercu-fleche, .apercu-fleche-marge")).toHaveCount(0);
+    const basApercu = (await apercu(p).boundingBox())!;
+    for (const nom of ["Modèle précédent", "Modèle suivant"]) {
+      const f = (await modeles.getByRole("button", { name: nom }).boundingBox())!;
+      expect(f.y, `${nom} : sous l'aperçu, jamais dessus`).toBeGreaterThanOrEqual(basApercu.y + basApercu.height - 25);
+      expect(Math.min(f.width, f.height), `${nom} : 44 px`).toBeGreaterThanOrEqual(44);
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.x + f.width).toBeLessThanOrEqual(largeur);
+    }
+    await modeles.getByRole("button", { name: "Modèle précédent" }).click();
+    await expect(roue.getByRole("radio", { name: "Ancrage" })).toHaveAttribute("aria-checked", "true");
+    await modeles.getByRole("button", { name: "Modèle suivant" }).click();
+    await expect(roue.getByRole("radio", { name: "Impact" })).toHaveAttribute("aria-checked", "true");
     await roue.getByRole("radio", { name: "Impact" }).press("ArrowRight");
     await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");
     // Glisser l'aperçu lui-même vers la gauche : le modèle suivant ; vers la droite : le précédent.
@@ -1281,7 +1296,7 @@ test("CLAVIER DANS UNE FENÊTRE (Greg, 8 décembre 2026, capture iPhone « Nouve
   await expect.poll(async () => Math.round((await fiche.boundingBox())!.y)).toBe(0);
 });
 
-test("CHOIX DU MODÈLE : flèches en verre de chaque côté (masquées au bout), les voisins qui dépassent, l'invitation à glisser une seule fois (Greg, 9 décembre 2026)", async ({ page }, info) => {
+test("CHOIX DU MODÈLE : les flèches hors de l'aperçu (barre noire sur téléphone, panneau sur ordinateur ; Greg, 24 décembre 2026), les voisins qui dépassent, l'invitation à glisser une seule fois", async ({ page }, info) => {
   test.setTimeout(120_000);
   await inscrire(page, `Toits Glisse ${unique()}`);
   await page.goto("/mon-site?guide=1");
@@ -1290,20 +1305,28 @@ test("CHOIX DU MODÈLE : flèches en verre de chaque côté (masquées au bout),
   // L'invitation : une seule fois, la phrase, puis elle s'en va (premier changement de modèle ou 3 secondes).
   await expect(guide.getByText("Glisse pour voir les autres modèles")).toBeVisible();
   if (info.project.name === "telephone") await page.screenshot({ path: `test-results/telephone-glisser-invite.png` });
-  // Les flèches de l'aperçu (verre dépoli) ; un nouveau site démarre en Horizon (2e) : un voisin de chaque côté.
-  // Sur téléphone (Greg, 11 décembre 2026), les flèches sont dans les marges, à côté du petit téléphone, jamais dessus.
-  const fleche = (nom: string) => guide.locator(`:is(.apercu-fleche, .apercu-fleche-marge)[aria-label="${nom}"]`);
-  await expect(fleche("Modèle suivant")).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : plus aucune flèche posée sur l'aperçu (elles recouvraient le texte du site) ;
+  // elles sont dans la barre noire du bas sur téléphone, dans le panneau de droite sur ordinateur, jamais sur le site.
+  await expect(guide.locator(".apercu-fleche, .apercu-fleche-marge")).toHaveCount(0);
+  const fleche = (nom: string) => guide.getByRole("button", { name: nom, exact: true });
+  const site = (await guide.getByTestId("parcours-vitrine-apercu").filter({ visible: true }).first().boundingBox())!;
+  for (const nom of ["Modèle précédent", "Modèle suivant"]) {
+    const f = (await fleche(nom).boundingBox())!;
+    const dehors = f.y >= site.y + site.height - 1 || f.x >= site.x + site.width - 1 || f.x + f.width <= site.x + 1 || f.y + f.height <= site.y + 1;
+    expect(dehors, `${nom} : hors de l'aperçu du site`).toBe(true);
+  }
+  // Un nouveau site démarre en Horizon (2e) : un voisin de chaque côté.
+  await expect(fleche("Modèle suivant")).toBeEnabled();
   await expect(guide.locator(".apercu-voisin-gauche")).toHaveCount(1);
   await expect(guide.locator(".apercu-voisin-droite")).toHaveCount(1);
   await fleche("Modèle précédent").click();
   await expect(guide.getByText("Glisse pour voir les autres modèles")).toHaveCount(0);
-  // Premier modèle : ni flèche « précédent », ni voisin à gauche.
-  await expect(fleche("Modèle précédent")).toHaveCount(0);
+  // Premier modèle : la flèche « précédent » grisée, aucun voisin à gauche.
+  await expect(fleche("Modèle précédent")).toBeDisabled();
   await expect(guide.locator(".apercu-voisin-gauche")).toHaveCount(0);
   await fleche("Modèle suivant").click();
-  await expect(fleche("Modèle précédent")).toBeVisible();
-  if (info.project.name === "ordinateur") await page.screenshot({ path: `test-results/ordinateur-glisser-fleches.png` });
+  await expect(fleche("Modèle précédent")).toBeEnabled();
+  await page.screenshot({ path: `test-results/${info.project.name}-modeles-fleches.png` });
   // Rouvert : l'invitation ne revient plus.
   await page.goto("/mon-site?guide=1");
   await expect(guide).toBeVisible();
