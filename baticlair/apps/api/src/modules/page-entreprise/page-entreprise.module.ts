@@ -8,17 +8,18 @@ import type { AppLogger } from "../../platform/logging/logger.js";
 import { CONFIG, EMAIL_SENDER, LOGGER } from "../../platform/tokens.js";
 import { AbonnementModule, AbonnementService } from "../abonnement/index.js";
 import { TenancyModule } from "../tenancy/index.js";
+import { IdentityModule } from "../identity/index.js";
 import { NotificationsMessagesService } from "../../platform/notifications/notifications-messages.js";
 import { lienEmailsCoupes } from "../privacy/index.js";
 import { PageEntrepriseService } from "./application/page-entreprise.service.js";
-import { MaPageController, PagesEntreprisesProsController, PagesEntreprisesTacheController, PagesPubliquesAdminController, PagesPubliquesController } from "./http/page-entreprise.controller.js";
+import { MaPageController, PagesEntreprisesProsController, PagesEntreprisesEntreProsController, PagesEntreprisesTacheController, PagesPubliquesAdminController, PagesPubliquesController } from "./http/page-entreprise.controller.js";
 import { StockageBlob, StockageCoupe, StockageLocal, type StockagePhotos } from "./infrastructure/stockage-photos.js";
 import { STOCKAGE_PAGES } from "./tokens.js";
 
 /** MA PAGE MOBIIZ (Greg, 16 novembre 2026) : tables nouvelles, trois portes (l'artisan, les visiteurs, l'admin). */
 @Module({
-  imports: [TenancyModule, AbonnementModule],
-  controllers: [MaPageController, PagesPubliquesController, PagesPubliquesAdminController, PagesEntreprisesTacheController, PagesEntreprisesProsController],
+  imports: [TenancyModule, AbonnementModule, IdentityModule],
+  controllers: [MaPageController, PagesPubliquesController, PagesPubliquesAdminController, PagesEntreprisesTacheController, PagesEntreprisesProsController, PagesEntreprisesEntreProsController],
   providers: [
     {
       provide: STOCKAGE_PAGES,
