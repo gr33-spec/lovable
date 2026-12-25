@@ -1003,6 +1003,7 @@ Ancien supprimé :
 ## 25 décembre 2026 (soir) : écran « Ta liste est prête »
 
 Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant.tsx`) et la place qu'il réservait ; « Étape 1 sur 4 · Liste prête » et ses traits avant l'envoi, sur téléphone ; « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » et « Liste tirée de ton devis : vérifie les quantités. » (un seul avertissement) ; depuis la liste, l'ancienne conversation plein écran à la boule (la conversation en direct, sinon la dictée). Test : e2e « ON VOIT LA LISTE ».
+
 ## 25 décembre 2026 (soir) : le slogan revient, sauf e-mails et négoces
 
 - Ancien supprimé : le test « jamais « Plus on est, moins on paie » » sur la page d'accueil (remplacé par « le garde ») ;

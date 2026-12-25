@@ -2297,7 +2297,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
   await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
   await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
-  await expect(page.getByRole("note").filter({ hasText: /Vérifie ta liste/ })).toBeVisible();
+  await expect(page.getByText(/Mobiiz peut se tromper : vérifie ta liste avant l'envoi/)).toBeVisible();
   await expect(page.getByText(/pour un compte qui n'a rien payé pendant cette période, à 100 €/)).toBeVisible();
   await expect(page.getByText(/Pas de droit de rétractation/)).toBeVisible();
   await expect(page.getByText(/tribunal de commerce de Saint-Brieuc/)).toBeVisible();
