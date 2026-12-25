@@ -301,8 +301,9 @@ export function choixDuConflit(d: DouteDeConflit, phrase: string): DouteDeFiche[
 }
 
 /** Ce que Mobiiz dit après la fusion, en UNE ligne, écrit par le code d'après le résultat (jamais un chiffre de l'IA). */
-export function phraseDeLaFusion(source: SourceDePiece, f: FusionDePiece): string {
-  const lu = source === "devis" ? "Devis lu" : "Photo lue";
+export function phraseDeLaFusion(source: SourceDePiece, f: FusionDePiece, enPhoto = false): string {
+  // Une photo de devis ou de notes compte comme un devis pour les conflits ; à l'artisan, on dit « Photo lue ».
+  const lu = source === "devis" && !enPhoto ? "Devis lu" : "Photo lue";
   const un = (a: FusionDePiece["ajoutees"][number]) => `${a.libelle}${a.quantite ? ` (${mesureDite(a.quantite, a.unite)})` : ""}`;
   const liste = (noms: string[]) => (noms.length > 4 ? `${noms.slice(0, 4).join(", ")} et ${noms.length - 4} autre${noms.length - 4 > 1 ? "s" : ""}` : noms.join(", "));
   const morceaux: string[] = [];

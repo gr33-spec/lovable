@@ -31,7 +31,7 @@ describe("la relance guidée d'une question en attente", () => {
     const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "Couverture ardoise 32x22, 90 m², gouttière zinc demi-ronde dév. 25", canal: "voix" })).body as Vue;
     expect(e.questions[0]).toMatchObject({ id: "engine:param:longueur_gouttiere", texte: QUESTION });
     const un = await dire(agent, e.id, "il fait beau aujourd'hui");
-    expect(un.message).toBe(`J'ai déjà : couverture ardoise 32x22 90 m², gouttière zinc demi-ronde dév 25. Il me manque juste ça : ${QUESTION} Si tu ne sais pas, dis-le, j'avance sans.`);
+    expect(un.message).toBe(`J'ai déjà : couverture ardoise 32x22 90 m², gouttière zinc demi-ronde dév 25. Il me manque juste ça : ${QUESTION} Même à peu près. Si tu ne sais pas, dis-le, j'avance sans.`);
     expect(un.message).not.toBe(QUESTION);
     expect(un.boutons).toEqual(["Je ne sais pas"]);
     expect(un.questions).toHaveLength(e.questions.length);

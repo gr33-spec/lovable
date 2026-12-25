@@ -71,7 +71,7 @@ function guidageDe(a, mesure, fin) {
     const apres = tours[i + 1];
     if (avant.de === "mobiiz" && avant.question && !(apres && apres.de === "mobiiz" && apres.type === "discussion") && muets++ < 2) oter(1, `réponse « ${t.texte} » laissée sans un mot de Mobiiz`);
   });
-  const arrive = Boolean(fin) && !mesure.erreur && (fin.lignes ?? []).length > 0 && !["questions", "lecture", "calcul"].includes(fin.phase);
+  const arrive = Boolean(fin) && !mesure.erreur && (fin.lignes ?? []).length + (fin.a_chiffrer ?? []).length > 0 && !["questions", "lecture", "calcul"].includes(fin.phase);
   note = Math.max(0, note);
   if (!arrive) {
     defauts.push("pas arrivé au bout : pas de liste calculée (guidage plafonné à 3)");

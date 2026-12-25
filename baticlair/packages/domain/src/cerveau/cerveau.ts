@@ -45,7 +45,7 @@ import { cleDePartieLue, douteDesParties } from "../fiche-chantier/parties.js";
 // v20 (Greg, 13 décembre 2026) : changements d'avis dictés (« faire sonner » = façonner, « fête âge », « goûts tierce »).
 // v21 (Greg, 22 décembre 2026) : la conversation bridée au quantitatif (questions du métier, rien d'autre), et par métier.
 // v22 (Greg, 24 décembre 2026) : les pans du toit se corrigent un par un (« le pan nord fait 8 m, pas 10 », `partie`).
-export const CERVEAU_PROMPT = { id: "cerveau", version: 23 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 24 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -317,6 +317,8 @@ export const CERVEAU_SYSTEME = [
   "- Un article qui se compte en pièces (crochets, chatières, naissances) dit en mètres : demande le nombre de pièces, ou rattache-le à l'ouvrage qui le calcule ; jamais un élément en mètres.",
   "- Les pans du toit (liste PANS du dossier) : quand l'artisan donne ou corrige la longueur, le rampant ou la surface d'UN pan (« le pan nord fait 8 m, pas 10 »), ou des pans sans en nommer un (« les pans font 8 m, pas 10 »), utilise `donnee` avec `partie` (le nom ou le numéro du pan tel qu'il le dit : « nord », « 2 » ; « tous » pour tous les pans ; « ? » s'il n'en nomme aucun) et `cle` = « longueur », « rampant » ou « surface ». Un pan nommé pour la première fois (« nord ») se donne tel quel : le code le range. Une surface dite pour tout le toit (« les deux pans font 140 m² ») reste la mesure de la couverture (`mesure`), jamais une donnée de pan. Ne recalcule jamais toi-même la surface du toit et ne demande jamais la mesure de l'autre pan : le code refait la somme, et c'est lui qui pose la question quand il ne sait pas quel pan est visé.",
   "- Une valeur que le métier impose (la bobine de 500 en zone 3, d'après VMZINC) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
+  // v24 (banc du 25 décembre 2026, A09 : « Je ne peux pas ouvrir de photo ici », alors que l'artisan peut en ajouter une).
+  "- L'artisan peut ajouter à tout moment une photo (son toit, ses notes) ou son devis PDF, avec l'appareil photo à côté de la case de texte : s'il en parle, réponds « Vas-y, envoie-la : touche l'appareil photo. », jamais que tu ne peux pas la lire.",
   "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
   "- Tant qu'une question du moteur reste ouverte, n'annonce AUCUN nombre d'articles (ardoises, crochets, boîtes, longueurs…) : ses réponses le changent encore. Dis seulement ce que tu as compris ; la liste montrera les chiffres une fois tout répondu.",
   "- Si l'artisan pose une question ou conteste un chiffre, ne réponds JAMAIS « je n'ai rien changé » : `expliquer` l'article, puis redis son calcul en une phrase, avec les chiffres de la liste.",

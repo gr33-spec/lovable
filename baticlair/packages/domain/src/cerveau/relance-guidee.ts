@@ -57,7 +57,7 @@ export function relanceGuidee(vue: Pick<VueDeFiche, "elements" | "donnees">, que
   if (deja === 1) {
     return { message: `Plus simplement : ${plusSimplement(question)} Si tu ne sais pas, touche « Je ne sais pas » et j'avance sans.`, boutons, laisser: false };
   }
-  return { message: `${note ? `${note} ` : ""}Il me manque juste ça : ${question.texte.trim()} Si tu ne sais pas, dis-le, j'avance sans.`, boutons, laisser: false };
+  return { message: `${note ? `${note} ` : ""}Il me manque juste ça : ${question.texte.trim()}${(question.options ?? []).length === 0 && /longueur|surface|rampant|hauteur/i.test(question.texte) ? " Même à peu près." : ""} Si tu ne sais pas, dis-le, j'avance sans.`, boutons, laisser: false };
 }
 
 /** Combien de relances de cette question Mobiiz vient de faire à la suite (les messages de Mobiiz, du plus récent au plus ancien). */

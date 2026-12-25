@@ -3550,7 +3550,7 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "questions_max": 1,
+  "questions_max": 2,
   "questions_interdites": [
    "pureau",
    "\\bpente\\b",
@@ -3562,7 +3562,8 @@
   ],
   "calcul": "40 × 41,3 × 1,05 = 1735 ardoises ; 3 boîtes à agrafe, 1 à pointe. À la question de la qualité, l'artisan parle d'autre chose, puis répond.",
   "ambigu": "",
-  "admis": []
+  "admis": [],
+  "note": "Une question, redite une fois après la réponse à côté."
  },
  "L12": {
   "titre": "Commence à la voix, ajoute une photo, puis un devis PDF, même discussion",

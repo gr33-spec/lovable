@@ -89,7 +89,7 @@ describe("la discussion d'un chantier, par l'API", () => {
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
     const apres = await discussion(agent, e.id);
     expect(apres.total).toBe(7);
-    expect(fil(apres)[2]).toBe("artisan/texte: Ardoise NF (type Cupa)");
+    expect(fil(apres)[4]).toBe("artisan/texte: Ardoise NF (type Cupa)");
     // Par pages : les deux derniers, puis ceux d'avant.
     const page = await discussion(agent, e.id, "?limite=2");
     expect(page.messages.map((m) => m.id)).toEqual(apres.messages.slice(5).map((m) => m.id));

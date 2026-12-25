@@ -23,6 +23,8 @@ function compteACote(answers: unknown): { cle: string; n: number } | null {
     return null;
   }
 }
+/** « Je sais pas trop, faut que je mesure » : il ne sait pas ENCORE ; la question se redit avec « même à peu près ». */
+const DOIT_MESURER = /^\s*(?:(?:bah|ben|euh|heu)\s*,?\s*)?(?:(?:je|j['’ ]?)\s*(?:ne\s+|n['’])?(?:sais|sait)\s*pas\s*(?:trop|encore|du tout|bien)?\s*,?\s*)?(?:il\s+)?(?:faut|faudrait|je dois|je vais)\s+(?:que\s+)?(?:je\s+|j['’]aille\s+)?(?:mesur|v[ée]rifi|regard|demand|voir)[^\d]*$/i;
 const EST_UNE_RELANCE = /^(?:J'ai déjà : |Il me manque juste ça : |Plus simplement : )/;
 import { envoisDeVersion, lignesDeVersion } from "../../takeoff/index.js";
 
@@ -371,7 +373,7 @@ export class QuantitatifsService {
       // 2026) ; seul le recentrage sec est remplacé par la relance.
       const p = perimetreDuMessage(texte, { deja: 0 });
       const horsSujet = !p.dans && p.reponse === RECENTRAGE;
-      if (horsSujet || NE_SAIT_PAS.test(texte)) {
+      if (horsSujet || NE_SAIT_PAS.test(texte) || DOIT_MESURER.test(texte)) {
         const guidee = await this.relanceEnAttente(tenant, row, ready, texte);
         if (guidee) {
           const fil = filDeLaConversation(avant.fiche.donnees);
@@ -601,7 +603,7 @@ export class QuantitatifsService {
       dejaLue ? "Ce devis est déjà dans ta fiche : je n'ai rien changé."
       : nature === "autre" ? "Je ne vois rien d'utile pour ta liste sur cette photo. Envoie une photo du chantier, d'un devis ou d'une liste."
       : nature === "chantier" ? (proposees.length > 0 ? "" : "Photo lue : ce que j'y vois est déjà dans ta fiche, je n'ai rien changé. Une photo ne mesure rien : dis-moi les mesures.")
-      : phraseDeLaFusion(source, fusion);
+      : phraseDeLaFusion(source, fusion, !!image);
     const message = [lue, file_[0]?.question ?? ""].filter(Boolean).join(" ");
     const apres = appliquerALaFiche(ref, fiche, fusion.modifications);
     const fil = filDeLaConversation(fiche.donnees);
