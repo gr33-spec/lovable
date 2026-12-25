@@ -130,6 +130,19 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   const zone = ordi ? page.getByRole("region", { name: "Message ouvert" }) : page;
   if (!ordi) await expect(page).toHaveURL(/\/messages\/negoce\//);
   await expect(zone.getByRole("region", { name: "Fil des messages" })).toBeVisible();
+  if (ordi) {
+    // Le fil ouvert vit dans l'adresse (recette du 25 décembre 2026) : rafraîchir le garde ouvert, « Précédent » revient à
+    // la liste sans quitter Messages, « Suivant » le rouvre.
+    await expect(page).toHaveURL(/\/messages\?fil=negoce:/);
+    await page.reload();
+    await expect(zone.getByRole("region", { name: "Fil des messages" })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/messages$/);
+    await expect(zone.getByRole("region", { name: "Fil des messages" })).toHaveCount(0);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/messages\?fil=negoce:/);
+    await expect(zone.getByRole("region", { name: "Fil des messages" })).toBeVisible();
+  }
   // Jamais de bouton « Appeler » dans un échange avec un négoce.
   await expect(zone.getByRole("link", { name: /^Appeler/ })).toHaveCount(0);
   // La barre d'Apple Mail et d'Outlook (Greg, 12 décembre 2026) : Supprimer · Archiver · Répondre · Transférer ; sur
@@ -193,7 +206,8 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await expect(zone2.getByText("Ce message est dans les indésirables")).toBeHidden();
   // Supprimer depuis le message ouvert : retour à la liste, « Supprimé · Annuler », comme le geste de la liste.
   await zone2.getByRole("toolbar", { name: "Actions sur le message" }).getByRole("button", { name: "Supprimer" }).click();
-  if (!ordi) await expect(page).toHaveURL(/\/messages$/);
+  // Sur ordinateur aussi : le fil supprimé quitte l'adresse.
+  await expect(page).toHaveURL(/\/messages$/);
   const toast = page.getByRole("status").filter({ hasText: "Supprimé" });
   await expect(toast).toBeVisible();
   await expect(page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ })).toHaveCount(0);

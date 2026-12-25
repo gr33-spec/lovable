@@ -1,11 +1,11 @@
 import { DEPARTEMENTS } from "../../../../packages/domain/src/groupe/geographie";
-import { BADGE_BIENTOT_DISPONIBLE, metierInscriptionOuvert } from "../../../../packages/domain/src/inscription/metiers-ouverts";
+import { metierInscriptionOuvert } from "../../../../packages/domain/src/inscription/metiers-ouverts";
 import { TRADES } from "./trades";
 
 /**
  * L'INSCRIPTION PAR MÉTIER (Greg, 19 novembre 2026) : les métiers dits comme l'artisan se nomme (« Électricien », pas
- * « Électricité »), dans l'ordre de `TRADES`. Seul « Couvreur » est ouvert (`metierInscriptionOuvert`) ; les autres sont
- * « Bientôt disponible » et mènent à la liste d'attente.
+ * « Électricité »), dans l'ordre de `TRADES`. L'inscription ne montre que les métiers ouverts
+ * (`useMetiersProposes`, Greg, 25 décembre 2026) ; les autres noms ne servent qu'à l'admin et aux anciens comptes.
  */
 const NOMS: Record<string, { nom: string; pluriel: string }> = {
   roofing: { nom: "Couvreur", pluriel: "couvreurs" },
@@ -62,7 +62,6 @@ export const METIERS_INSCRIPTION: readonly MetierInscription[] = TRADES.map((t) 
 }));
 
 export const metierInscription = (id: string | null | undefined) => METIERS_INSCRIPTION.find((m) => m.id === id) ?? null;
-export { BADGE_BIENTOT_DISPONIBLE };
 
 /** Les départements de métropole et d'outre-mer, pour la liste de l'inscription (code et nom). */
 export const DEPARTEMENTS_INSCRIPTION = DEPARTEMENTS.map((d) => ({

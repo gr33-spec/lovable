@@ -107,9 +107,9 @@ export function CarteLien({ href, onClick, fichier, icone: Icone, titre, sous, j
 }
 
 /** Les filtres en pastilles (« Tous · Missions · Négoces · Non lus ») : des boutons à bascule, un seul actif. */
-export function Puces<T extends string>({ choix, valeur, onChange, label, entieres = false }: { choix: readonly { id: T; libelle: string }[]; valeur: T; onChange: (v: T) => void; label: string; /** Peu de choix qui doivent TOUS se voir : ils se partagent la largeur, sans défilement (le libellé passe sur deux lignes s'il le faut). */ entieres?: boolean }) {
+export function Puces<T extends string>({ choix, valeur, onChange, label, entieres = false, aLaLigneSurOrdinateur = false }: { choix: readonly { id: T; libelle: string }[]; valeur: T; onChange: (v: T) => void; label: string; /** Peu de choix qui doivent TOUS se voir : ils se partagent la largeur, sans défilement (le libellé passe sur deux lignes s'il le faut). */ entieres?: boolean; /** Sur ordinateur (souris, pas de défilement au doigt), les choix passent à la ligne au lieu d'être coupés (zoom à 125 %). */ aLaLigneSurOrdinateur?: boolean }) {
   return (
-    <div role="group" aria-label={label} className={entieres ? "grid gap-2 sm:max-w-[30rem]" : "-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]"} style={entieres ? { gridTemplateColumns: `repeat(${choix.length}, minmax(0, 1fr))` } : undefined}>
+    <div role="group" aria-label={label} className={entieres ? "grid gap-2 sm:max-w-[30rem]" : `-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] ${aLaLigneSurOrdinateur ? "lg:flex-wrap lg:overflow-visible" : ""}`} style={entieres ? { gridTemplateColumns: `repeat(${choix.length}, minmax(0, 1fr))` } : undefined}>
       {choix.map((c) => (
         <button key={c.id} type="button" aria-pressed={valeur === c.id} onClick={() => onChange(c.id)} className={`pressable min-h-11 rounded-full font-extrabold ${entieres ? "px-2 py-1 text-[13px] leading-tight sm:text-[14px]" : "shrink-0 px-4 text-[14px] whitespace-nowrap"} ${valeur === c.id ? "bg-accent text-on-accent" : "border border-ink/35 text-ink"}`}>
           {c.libelle}
@@ -245,7 +245,7 @@ export function Interrupteur({ actif, onChange, titre, sous, disabled = false }:
         <span className="text-[16px] font-extrabold">{titre}</span>
         <span className="text-[13px] text-[#5c5648]">{sous}</span>
       </span>
-      <button type="button" role="switch" aria-checked={actif} aria-label={titre} disabled={disabled} onClick={() => onChange(!actif)} className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-150 disabled:opacity-50 ${actif ? "bg-accent" : "bg-[#1c1c1f]"}`}>
+      <button type="button" role="switch" aria-checked={actif} aria-label={titre} disabled={disabled} onClick={() => onChange(!actif)} className={`relative h-8 w-14 shrink-0 rounded-full before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] transition-colors duration-150 disabled:opacity-50 ${actif ? "bg-accent" : "bg-[#1c1c1f]"}`}>
         <span aria-hidden="true" className={`absolute top-1 size-6 rounded-full bg-white shadow transition-[left] duration-150 ${actif ? "left-7" : "left-1"}`} />
       </button>
     </div>

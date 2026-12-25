@@ -3,7 +3,7 @@
 import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { useDateSession } from "@/lib/date-session";
 import { Minus, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AgCodePostal, codePostalDuLieu } from "@/components/ag-code-postal";
 import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { VerificationEntreprise } from "@/components/ag-v1-commun";
@@ -13,6 +13,8 @@ import { proposerInstallation } from "@/lib/installation";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, dansNJours, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
+import { lireNombreFr, uniteSeCompte, verdictQuantiteGroupe } from "@baticlair/domain";
 
 const nf = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
 
@@ -56,25 +58,24 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   const [erreur, setErreur] = useState<string | null>(null);
   const [cle] = useState(newActionKey);
   const [aValider, setAValider] = useState<BesoinAValider[] | null>(null);
-  const fermer = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    fermer.current?.focus();
-    const touche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFermer();
-    };
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
-  }, [onFermer]);
+  // Le clavier (25 décembre 2026) : le focus entre dans la feuille, Tab y reste, Échap ne ferme que la fenêtre du dessus.
+  const feuille = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(feuille, { onEchap: onFermer });
 
-  const q = Number(saisie.replace(/\s/g, "").replace(",", "."));
-  const qOk = Number.isFinite(q) && q > 0;
+  // UN SEUL lecteur de nombre et UN SEUL contrôle, les mêmes que le serveur (25 décembre 2026) : « 1.000 » = 1000, un
+  // entier d'au moins 1 pour ce qui se compte, 2 décimales au plus pour ce qui se mesure. Avant : « 0,0001 » passait.
+  const lu = lireNombreFr(saisie);
+  const verdict = verdictQuantiteGroupe(lu, unite);
+  const q = lu ?? 0;
+  const qOk = verdict.ok;
+  const uniteSeCompteIci = uniteSeCompte(unite.code);
   const lieuOk = !!codePostalDuLieu(lieu);
   const photo = photoArticle(reference.type, reference.attributs);
   const nom = nomDArticle(reference.libelle);
-  const manque = !complet ? "Choisis les caractéristiques." : !qOk ? "Écris ta quantité." : !lieuOk ? "Indique le code postal du chantier." : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
+  const manque = !complet ? "Choisis les caractéristiques." : !verdict.ok ? (saisie.trim() ? "Corrige la quantité." : "Écris ta quantité.") : !lieuOk ? "Indique le code postal du chantier." : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
 
   async function ajouter() {
-    if (manque) return;
+    if (manque || pending) return;
     setPending(true);
     setErreur(null);
     const dateBesoin = jourDans(30);
@@ -97,7 +98,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
 
   return (
     <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label={`Ajouter : ${titreCourt(reference.libelle)}`} onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
+      <div ref={feuille} role="dialog" aria-modal="true" aria-label={`Ajouter : ${titreCourt(reference.libelle)}`} onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="flex items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite, sans optimiseur */}
           {photo ? <img src={photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-2xl object-cover" /> : null}
@@ -106,7 +107,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
             {nom.precision ? <p className="mt-0.5 text-[15px] font-semibold">{nom.precision}</p> : null}
             {cloture ? <p className="mt-1 text-[14px] text-muted">{`Groupé du ${dateSession(cloture)} · ${dansNJours(cloture)}`}</p> : null}
           </div>
-          <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
+          <button data-focus-initial type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
             <X size={20} aria-hidden="true" />
           </button>
         </div>
@@ -121,17 +122,39 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
             Combien ?
           </label>
           <div className="flex items-center gap-2">
-            <button type="button" aria-label={`Enlever ${nf(pas)}`} onClick={() => setSaisie(nf(Math.max(0, (qOk ? q : 0) - pas)))} className="pressable grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface">
+            <button type="button" aria-label={`Enlever ${nf(pas)}`} onClick={() => setSaisie(nf(Math.max(0, q - pas)))} className="pressable grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface">
               <Minus size={20} aria-hidden="true" />
             </button>
             <span className="flex min-w-0 flex-1 items-baseline gap-1.5 rounded-xl border border-line bg-surface px-3 focus-within:border-accent">
-              <input id="ag-rapide-quantite" inputMode="decimal" enterKeyHint="done" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="0" className="min-h-12 w-full min-w-0 bg-transparent text-[20px] font-extrabold tabular-nums outline-none" />
+              <input
+                id="ag-rapide-quantite"
+                data-focus-ordinateur
+                inputMode={uniteSeCompteIci ? "numeric" : "decimal"}
+                enterKeyHint="done"
+                value={saisie}
+                onChange={(e) => setSaisie(e.target.value)}
+                // Entrée valide, comme le bouton (25 décembre 2026 ; avant : rien).
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void ajouter();
+                  }
+                }}
+                aria-invalid={!!saisie.trim() && !verdict.ok}
+                aria-describedby={saisie.trim() && !verdict.ok ? "ag-rapide-quantite-erreur" : undefined}
+                placeholder="0" className="min-h-12 w-full min-w-0 bg-transparent text-[20px] font-extrabold tabular-nums outline-none" />
               <span className="shrink-0 text-[14px] font-semibold text-muted">{unite.pluriel}</span>
             </span>
-            <button type="button" aria-label={`Ajouter ${nf(pas)}`} onClick={() => setSaisie(nf((qOk ? q : 0) + pas))} className="pressable grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface">
+            <button type="button" aria-label={`Ajouter ${nf(pas)}`} onClick={() => setSaisie(nf(q + pas))} className="pressable grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface">
               <Plus size={20} aria-hidden="true" />
             </button>
           </div>
+          {/* « 0 » ou « 0,0001 » : la raison se lit sous la case, pas seulement un bouton grisé (25 décembre 2026). */}
+          {saisie.trim() && !verdict.ok ? (
+            <p id="ag-rapide-quantite-erreur" role="alert" className="text-[14px] font-semibold text-danger">
+              {verdict.phrase}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-2">

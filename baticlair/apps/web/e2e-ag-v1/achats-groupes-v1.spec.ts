@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
-import { confirmerEmail } from "../e2e/confirmer-email";
+import { confirmerEmail, voirTousLesMetiers } from "../e2e/confirmer-email";
 import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
@@ -380,7 +380,8 @@ test("retirer un besoin : « Garder mon besoin » d'abord, puis « Confirmer le 
 
 test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux besoins confirmés", async ({ page }) => {
   test.setTimeout(180_000);
-  await inscrire(page);
+  // Le lot Électricité : un compte de test (Greg, 25 décembre 2026, les autres métiers sont fermés aux comptes normaux).
+  await voirTousLesMetiers(page, (await inscrire(page)).email);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
     lignes: [
       { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" },

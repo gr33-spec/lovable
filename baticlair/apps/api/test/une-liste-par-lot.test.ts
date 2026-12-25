@@ -4,6 +4,12 @@ import { LECTURE_READER, type LectureRequest } from "../src/modules/takeoff/appl
 import { FakeLectureReader } from "../src/modules/takeoff/infrastructure/fake-lecture-reader.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * §52 (directive du fondateur, 2026-10-12 : « on y va franco, fais en sorte que l'appli fonctionne en multi métiers ») :
  * « Un devis multi-lots donne une liste par lot, chacun avec son référentiel. » Par l'API : un devis électricité +

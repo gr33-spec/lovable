@@ -10,6 +10,7 @@ import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/inde
 import { PilotageService } from "../../pilotage/index.js";
 import { JetonRefuse, verifierJetonGithub, type LireCles } from "../application/jeton-github.js";
 import { RapportRefuse, SauvegardeService } from "../application/sauvegarde.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 export const LECTEUR_CLES_GITHUB = Symbol("LECTEUR_CLES_GITHUB");
 
@@ -55,7 +56,7 @@ export class SauvegardeInterneController {
   @Get("veille")
   async veille(@Headers("authorization") authorization: string | undefined) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     return this.service.veille();
   }
 }

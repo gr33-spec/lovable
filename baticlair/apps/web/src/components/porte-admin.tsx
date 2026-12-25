@@ -15,6 +15,8 @@ export function PorteAdmin({ children }: { children: React.ReactNode }) {
     deuxFacteurs: boolean;
   } | null>(null);
   const [erreur, setErreur] = useState<ApiError | null>(null);
+  // Recette « public », 25 décembre 2026 : une panne proposait seulement sa phrase ; « Réessayer » redemande.
+  const [essai, setEssai] = useState(0);
   useEffect(() => {
     const c = new AbortController();
     api<{ admin: boolean; deuxFacteurs: boolean }>(
@@ -22,15 +24,17 @@ export function PorteAdmin({ children }: { children: React.ReactNode }) {
       { signal: c.signal },
     ).then(
       (valeur) => {
-        if (!c.signal.aborted) setStatut(valeur);
+        if (c.signal.aborted) return;
+        setErreur(null);
+        setStatut(valeur);
       },
       (e: unknown) => {
         if (!c.signal.aborted) setErreur(asError(e));
       },
     );
     return () => c.abort();
-  }, []);
-  if (erreur) return <ErrorNotice error={erreur} />;
+  }, [essai]);
+  if (erreur) return <ErrorNotice error={erreur} onRetry={() => setEssai((n) => n + 1)} />;
   if (!statut) return <Spinner />;
   if (!statut.admin)
     return (

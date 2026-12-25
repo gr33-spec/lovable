@@ -262,7 +262,7 @@ describe("la demande perso", () => {
     const rappel = mailsVers(ctx, "b@negoce.fr").at(-1)!;
     expect(rappel.subject).toBe("Toitures A : votre proposition tarifaire");
     // Greg, 12 novembre 2026 : le rappel d'une demande individuelle reste cordial et ne porte pas la signature des achats groupés.
-    expect(rappel.text).toMatch(/^Bonjour,\n\nJe me permets de revenir vers vous au sujet de la demande de prix de Toitures A\. Dans la mesure du possible, une réponse avant le \d+(er)? \S+ lui rendrait service\./);
+    expect(rappel.text).toMatch(/^Bonjour,\n\nJe me permets de revenir vers vous au sujet de notre demande de prix\. Dans la mesure du possible, une réponse avant le \d+(er)? \S+ nous rendrait service\./);
     expect(rappel.text).not.toMatch(/closes|achètent ensemble/);
     expect((await tache(new Date(envoyeLe.getTime() + 6 * 86_400_000))).body).toMatchObject({ relances: 0 });
     // La demande close, plus de chiffrage.

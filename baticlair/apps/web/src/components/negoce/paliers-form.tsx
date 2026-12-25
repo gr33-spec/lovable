@@ -154,9 +154,9 @@ export function DepartementsForm({ valeur, onChange }: { valeur: string[]; onCha
       <legend className="text-[14px] font-semibold">Départements desservis</legend>
       <div className="flex flex-wrap items-center gap-2">
         {valeur.map((d) => (
-          <span key={d} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-[14px] font-bold">
+          <span key={d} className="inline-flex items-center rounded-full border border-line bg-surface pl-3 text-[14px] font-bold">
             {d}
-            <button type="button" aria-label={`Retirer le département ${d}`} onClick={() => onChange(valeur.filter((x) => x !== d))} className="text-muted">
+            <button type="button" aria-label={`Retirer le département ${d}`} onClick={() => onChange(valeur.filter((x) => x !== d))} className="grid size-11 place-items-center rounded-full text-[18px] text-muted">
               ×
             </button>
           </span>

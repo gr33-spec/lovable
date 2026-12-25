@@ -16,8 +16,6 @@ import { figerLaPage } from "../lib/figer-page";
  * la promesse : c'est déroutant ») : la landing s'ouvre sur l'accroche ; la démo ne s'ouvre jamais d'elle-même, seulement
  * par « Voir comment ça marche (30 s) » sous l'accroche, ou par le lien « Revoir la démo » (`/?demo`). Elle s'ouvre alors
  * en plein écran (`top: 0; height: 100dvh`, page derrière figée), « Passer » ou Échap la referment.
- * MULTIMÉTIER (même jour) : l'écran 1 montre la remise au propre sur une liste de couverture, puis de plomberie, puis de
- * placo (`EXEMPLE.metiers`), qui défilent seules tant qu'on ne touche pas un métier.
  */
 export function DemoSurBouton({ className = "" }: { className?: string }) {
   const [ouverte, setOuverte] = useState(false);
@@ -127,38 +125,10 @@ function Exemple() {
   return <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-bold text-muted">Exemple</span>;
 }
 
-/** Le temps de lire une liste avant la suivante (3 listes en ≈ 12 s : la démo entière tient en 30 s). */
-const DEFILEMENT_MS = 4000;
-
-/** Écran 1 : la liste donnée en photo et ce qui en sort, dans les mots du comptoir, métier par métier. */
+/** Écran 1 : la liste donnée en photo et ce qui en sort, dans les mots du comptoir. */
 function EcranDevis() {
-  const [rang, setRang] = useState(0);
-  const [touche, setTouche] = useState(false);
-  useEffect(() => {
-    if (touche || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => setRang((r) => (r + 1) % EXEMPLE.metiers.length), DEFILEMENT_MS);
-    return () => window.clearInterval(t);
-  }, [touche]);
-  const m = EXEMPLE.metiers[rang]!;
   return (
     <div className="flex flex-col gap-3 text-ink">
-      <div role="tablist" aria-label="Métier de l'exemple" className="grid grid-cols-3 gap-1.5">
-        {EXEMPLE.metiers.map((x, i) => (
-          <button
-            key={x.metier}
-            type="button"
-            role="tab"
-            aria-selected={i === rang}
-            onClick={() => {
-              setTouche(true);
-              setRang(i);
-            }}
-            className={`pressable inline-flex min-h-11 items-center justify-center rounded-full px-1 text-[13px] font-bold min-[400px]:text-[14px] ${i === rang ? "bg-ink text-white" : "border border-line text-ink"}`}
-          >
-            {x.metier}
-          </button>
-        ))}
-      </div>
       <div className="flex items-center gap-3 rounded-xl bg-ground p-3">
         <FileText size={22} aria-hidden="true" className="shrink-0 text-accent-text" />
         <div className="flex min-w-0 flex-col">
@@ -166,12 +136,12 @@ function EcranDevis() {
             {/* Plan « finition », bloc 4 : l'écran dit « ta liste, donnée en photo », la carte ne parle plus d'un devis. */}
             Photo de ta liste <Exemple />
           </span>
-          <span className="truncate text-[13px] text-muted">{m.photo}</span>
+          <span className="truncate text-[13px] text-muted">{EXEMPLE.photo}</span>
         </div>
       </div>
       <p className="text-[14px] font-bold text-muted">Donnée en photo, remise au propre, ligne par ligne :</p>
-      <ul aria-label={`Liste de fournitures (exemple ${m.metier.toLowerCase()})`} className="flex flex-col divide-y divide-line rounded-xl bg-ground">
-        {m.liste.map((l) => (
+      <ul aria-label="Liste de fournitures (exemple couverture)" className="flex flex-col divide-y divide-line rounded-xl bg-ground">
+        {EXEMPLE.liste.map((l) => (
           <li key={l.designation} className="flex items-center gap-3 px-3 py-2.5">
             <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-mark-ok text-white" aria-hidden="true">
               <Check size={14} strokeWidth={3} />
@@ -181,7 +151,7 @@ function EcranDevis() {
           </li>
         ))}
       </ul>
-      <p className="text-[13px] text-muted">Couverture, plomberie, placo… : chaque ligne précise rejoint celles des artisans de ton métier et de ton secteur.</p>
+      <p className="text-[13px] text-muted">Chaque ligne précise rejoint celles des artisans de ton métier et de ton secteur.</p>
     </div>
   );
 }

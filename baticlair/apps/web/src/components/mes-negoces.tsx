@@ -7,6 +7,7 @@ import { Badge, Button, Card, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, newActionKey, type Supplier } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { nom } from "@/lib/nom";
+import { famillesVisibles, useMetiersOuverts } from "@/lib/metiers-visibles";
 import { cocherSpecialite } from "../../../../packages/domain/src/groupe/specialites";
 
 /**
@@ -216,6 +217,7 @@ function NegoceForm({ premier, prerempli, onDone }: { premier: boolean; prerempl
   const [email, setEmail] = useState(prerempli?.email ?? "");
   const [numeroCompte, setNumeroCompte] = useState("");
   const [departement, setDepartement] = useState("");
+  const ouverts = useMetiersOuverts();
   const [familles, setFamilles] = useState<Set<string>>(new Set());
   const [favori, setFavori] = useState(premier);
   const [pending, setPending] = useState(false);
@@ -280,7 +282,7 @@ function NegoceForm({ premier, prerempli, onDone }: { premier: boolean; prerempl
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-bold">Ce qu&apos;il vend</legend>
         <div className="flex flex-wrap gap-1.5">
-          {FAMILLES.map((f) => (
+          {famillesVisibles(FAMILLES, ouverts, [...familles]).map((f) => (
             <label key={f.id} className={`relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-[13px] font-bold ${familles.has(f.id) ? "bg-accent text-on-accent" : "bg-surface text-ink"}`}>
               <input type="checkbox" className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0" checked={familles.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Vend : ${f.label}`} />
               {f.label}

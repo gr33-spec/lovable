@@ -1,5 +1,6 @@
 "use client";
 
+import { lireNombreFr } from "@baticlair/domain";
 import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -11,6 +12,7 @@ import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { proposerInstallation } from "@/lib/installation";
 import { api, messageErreur, newActionKey } from "@/lib/api";
+import { lotsVisibles, useMetiersOuverts } from "@/lib/metiers-visibles";
 import { CASE_BESOIN_REEL, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
@@ -92,6 +94,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [precisions, setPrecisions] = useState<Record<string, Record<string, string>>>({});
   const [ouvertPreciser, setOuvertPreciser] = useState<string | null>(null);
+  const ouverts = useMetiersOuverts();
   const [pourquoi, setPourquoi] = useState<string | null>(null);
   const [blocage, setBlocage] = useState<string | null>(null);
   const [etape, setEtape] = useState<"selection" | "confirmer">("selection");
@@ -235,7 +238,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
 
   const verification = !!dateBesoin && choisies.some((c) => !compat[c.ligne.key]);
 
-  const pret = choisies.length > 0 && !!codePostalDuLieu(lieu) && !!dateBesoin && choisies.every((c) => Number(c.quantite.replace(",", ".")) > 0 && (() => {
+  const pret = choisies.length > 0 && !!codePostalDuLieu(lieu) && !!dateBesoin && choisies.every((c) => (lireNombreFr(c.quantite) ?? 0) > 0 && (() => {
     const k = compat[c.ligne.key];
     return !!k && k !== "erreur" && (!!k.compatible || k.ouverture.possible);
   })());
@@ -247,7 +250,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     setAValider(
       choisies.map((c) => {
         const k = compat[c.ligne.key] as CompatibiliteV1;
-        return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: null, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe ?? null, projectId, articleKey: c.ligne.key };
+        return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: (lireNombreFr(c.quantite) ?? 0), unite: c.unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: null, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe ?? null, projectId, articleKey: c.ligne.key };
       }),
     );
   }
@@ -329,7 +332,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                           Lot de la ligne {l.designation}
                         </label>
                         <select id={`lot-${l.key}`} value={l.lot} onChange={(e) => void changerLot(l, e.target.value)} className="min-h-11 self-start rounded-full border border-line bg-surface px-3 text-[14px] font-semibold">
-                          {LOTS_V1.map((x) => (
+                          {lotsVisibles(LOTS_V1, ouverts, l.lot).map((x) => (
                             <option key={x.id} value={x.id}>
                               Lot : {libelleLot(x.id)}
                             </option>
@@ -514,10 +517,10 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                 : !pret
                   ? (() => {
                       // L'erreur qui reste nomme la ligne et le champ (lot E).
-                      const f = choisies.find((c) => !(Number(c.quantite.replace(",", ".")) > 0) || compat[c.ligne.key] === "erreur");
+                      const f = choisies.find((c) => !((lireNombreFr(c.quantite) ?? 0) > 0) || compat[c.ligne.key] === "erreur");
                       if (!f) return "Vérifie chaque ligne.";
                       const nom = f.ligne.produit!.nom;
-                      return !(Number(f.quantite.replace(",", ".")) > 0) ? `« ${nom} » : indique la quantité.` : `« ${nom} » : vérification impossible, réessaie.`;
+                      return !((lireNombreFr(f.quantite) ?? 0) > 0) ? `« ${nom} » : indique la quantité.` : `« ${nom} » : vérification impossible, réessaie.`;
                     })()
                 : !etat.verification.complete
                   ? "Complète la vérification ci-dessus : SIRET, e-mail, qualité."

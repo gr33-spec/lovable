@@ -24,6 +24,29 @@ export const CONVERSATION_GRATUIT_EUR_DEFAUT = 0.5;
 /** Ce qu'une conversation coûte au plus, compté d'avance face au budget du jour. */
 export const COUT_PROBABLE_EUR = 0.3;
 
+/**
+ * UNE DÉCLARATION D'USAGE NE VAUT QUE POUR UNE CONVERSATION OUVERTE PAR LE SERVEUR (recette de nuit, 25 décembre 2026,
+ * faille n° 7 de l'attaquant : n'importe quel compte déclarait des jetons sans conversation et vidait le budget IA du
+ * jour de tout le monde). À chaque ouverture réussie, le serveur note une ligne à 0 € (`TACHE_OUVERTURE`) pour ce compte ;
+ * une déclaration n'est comptée que s'il en existe une de moins de `DUREE_MAX_CONVERSATION_MIN`, et dans la limite de
+ * `plafondConversationMicroUsd`. L'écran n'envoie aucun identifiant : la conversation est la dernière ouverte du compte.
+ */
+export const TACHE_OUVERTURE = "voix_ouverture";
+/** Une session Realtime d'OpenAI dure 60 minutes au plus ; 5 minutes de marge pour la dernière déclaration. */
+export const DUREE_MAX_CONVERSATION_MIN = 65;
+/**
+ * Ce qu'une conversation peut coûter au plus selon son âge : 0,10 $ d'entrée (les consignes et l'outil, relus à chaque
+ * réponse) puis 0,15 $ la minute (large : une minute pleine de parole dans les deux sens coûte environ 0,05 $ au prix du
+ * modèle « mini »), jamais plus de 2 $.
+ */
+export const CONVERSATION_BASE_USD = 0.1;
+export const CONVERSATION_USD_MINUTE = 0.15;
+export const CONVERSATION_MAX_USD = 2;
+export function plafondConversationMicroUsd(minutesEcoulees: number): number {
+  const minutes = Math.max(0, Math.min(minutesEcoulees, DUREE_MAX_CONVERSATION_MIN));
+  return Math.round(Math.min(CONVERSATION_BASE_USD + CONVERSATION_USD_MINUTE * minutes, CONVERSATION_MAX_USD) * 1_000_000);
+}
+
 export const OUTIL_AGIR = {
   type: "function",
   name: "agir",
@@ -72,6 +95,9 @@ export function coutMicroUsd(u: UsageConversation): number {
 
 export type LireJson = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
+/** Ce que devient une déclaration d'usage : comptée (en entier ou jusqu'au plafond), ou refusée sans rien compter. */
+export type UsageNote = { compte: true; microUsd: number } | { compte: false; raison: "coupee" | "sans_conversation" | "plafond" | "vide" };
+
 export type OuvertureConversation = { ok: true; sdp: string; modele: string } | { ok: false; raison: "coupee" | "plafond" | "panne" };
 
 export class ConversationVoixService {
@@ -99,7 +125,7 @@ export class ConversationVoixService {
    * Ouvre la conversation : l'offre WebRTC du téléphone part chez OpenAI DEPUIS LE SERVEUR (clé éphémère de 10 minutes,
    * jamais montrée au navigateur), la réponse revient au téléphone ; le son passe ensuite directement entre les deux.
    */
-  async ouvrir(companyId: string, offre: string): Promise<OuvertureConversation> {
+  async ouvrir(companyId: string, offre: string, userId: string | null = null): Promise<OuvertureConversation> {
     if (!this.allumee) return { ok: false, raison: "coupee" };
     const mois = debutDuMoisAParis(this.now());
     if ((await this.depense(mois)) + COUT_PROBABLE_EUR > this.env.plafondEur) return { ok: false, raison: "plafond" };
@@ -147,6 +173,13 @@ export class ConversationVoixService {
         console.error(`conversation voix : appel refusé par OpenAI (${appel.status}) : ${reponse.slice(0, 400)}`);
         return { ok: false, raison: "panne" };
       }
+      // La conversation est ouverte POUR CE COMPTE : c'est cette ligne (0 €) qui autorise ses déclarations d'usage.
+      await this.prisma.aiExecution.create({
+        data: {
+          companyId, userId, task: TACHE_OUVERTURE, route: "text", provider: "openai", model: this.env.modele, promptId: "conversation_voix_ouverture", promptVersion: 1,
+          inputTokens: 0, outputTokens: 0, costMicroUsd: 0n, priceTableVersion: "openai-realtime-mini-2026-12", status: "success", durationMs: 0,
+        },
+      });
       return { ok: true, sdp: reponse, modele: this.env.modele };
     } catch (e) {
       console.error(`conversation voix : ${(e as Error).message}`);
@@ -154,19 +187,40 @@ export class ConversationVoixService {
     }
   }
 
-  /** Ce qu'une conversation a consommé, déclaré par l'écran à chaque réponse : compté dans les plafonds du compte et du jour. */
-  async noter(companyId: string, userId: string | null, u: UsageConversation): Promise<void> {
+  /**
+   * Ce qu'une conversation a consommé, déclaré par l'écran à chaque réponse : compté dans les plafonds du compte et du jour.
+   * RÈGLE CHANGÉE (recette de nuit, 25 décembre 2026) : avant, toute déclaration était comptée → seulement celle d'une
+   * conversation ouverte par le serveur pour ce compte depuis moins de 65 minutes, fonction allumée, et jusqu'au plafond
+   * de la conversation (selon son âge) ; au-delà ou sans conversation, RIEN n'est compté.
+   */
+  async noter(companyId: string, userId: string | null, u: UsageConversation): Promise<UsageNote> {
+    if (!this.allumee) return { compte: false, raison: "coupee" };
     const micro = coutMicroUsd(u);
-    if (micro <= 0) return;
-    await this.prisma.aiExecution
-      .create({
+    if (micro <= 0) return { compte: false, raison: "vide" };
+    const maintenant = this.now();
+    const note = await this.prisma.$transaction(async (tx): Promise<UsageNote> => {
+      // Deux déclarations au même instant : une seule à la fois par compte (le plafond est relu sous le verrou).
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`voix-usage:${companyId}`}))`;
+      const ouverture = await tx.aiExecution.findFirst({
+        where: { companyId, ...(userId ? { userId } : {}), task: TACHE_OUVERTURE, createdAt: { gte: new Date(maintenant.getTime() - DUREE_MAX_CONVERSATION_MIN * 60_000) } },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      if (!ouverture) return { compte: false, raison: "sans_conversation" };
+      const deja = await tx.aiExecution.aggregate({ where: { companyId, ...(userId ? { userId } : {}), task: TACHE_CONVERSATION, createdAt: { gte: ouverture.createdAt } }, _sum: { costMicroUsd: true } });
+      const reste = plafondConversationMicroUsd((maintenant.getTime() - ouverture.createdAt.getTime()) / 60_000) - Number(deja._sum.costMicroUsd ?? 0n);
+      if (reste <= 0) return { compte: false, raison: "plafond" };
+      const compte = Math.min(micro, reste);
+      await tx.aiExecution.create({
         data: {
           companyId, userId, task: TACHE_CONVERSATION, route: "text", provider: "openai", model: this.env.modele, promptId: "conversation_voix", promptVersion: 1,
           inputTokens: Math.round(u.audioEntree + u.texteEntree + u.audioEntreeCache + u.texteEntreeCache), outputTokens: Math.round(u.audioSortie + u.texteSortie),
-          costMicroUsd: BigInt(micro), priceTableVersion: "openai-realtime-mini-2026-12", status: "success", durationMs: 0,
+          costMicroUsd: BigInt(compte), priceTableVersion: "openai-realtime-mini-2026-12", status: "success", durationMs: 0,
         },
-      })
-      .catch(() => undefined);
-    this.veille.oublier();
+      });
+      return { compte: true, microUsd: compte };
+    });
+    if (note.compte) this.veille.oublier();
+    return note;
   }
 }

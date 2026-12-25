@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { MesBesoinsV1 } from "@/components/ag-v1-besoins";
 import { MesListes } from "@/components/mes-demandes-negoces";
 import { PageTitle, Skeleton } from "@/components/ui";
+import { GroupeNeRepondPas } from "@/components/groupe-ne-repond-pas";
 import { useAgV1 } from "@/lib/ag-v1";
 
 type Sorte = "negoces" | "groupees";
@@ -26,7 +26,7 @@ function Demandes() {
   const router = useRouter();
   const pathname = usePathname();
   const sorte: Sorte = params.get("type") === "groupees" ? "groupees" : "negoces";
-  const { etat } = useAgV1();
+  const { etat, recharger } = useAgV1();
   const choisir = (s: Sorte) => router.replace(s === "negoces" ? pathname : `${pathname}?type=${s}`, { scroll: false });
   return (
     <div className="flex flex-col gap-4">
@@ -57,13 +57,7 @@ function Demandes() {
         ) : etat ? (
           <MesBesoinsV1 integre />
         ) : (
-          <p className="text-[15px] text-muted">
-            Tes besoins groupés se suivent dans{" "}
-            <Link href="/achats-groupes?vue=mes-groupes" className="font-semibold underline underline-offset-4">
-              Mes groupes
-            </Link>
-            .
-          </p>
+          <GroupeNeRepondPas recharger={recharger} />
         )}
       </div>
     </div>

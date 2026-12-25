@@ -314,6 +314,8 @@ export function ProjectTakeoff({
     const nothingRead = (data.reading?.reason === "nothing_read" && !refused && !lost) || (refused && actionError?.reason === "nothing_read");
     const sentence = nothingRead
       ? "Je n'ai rien lu dans ce devis."
+      : data.reading?.reason === "metier_bientot" && !refused && !lost
+        ? "Ce métier arrive bientôt sur Mobiiz."
       : refused
         ? // La phrase du serveur d'abord (« Confirme d'abord ton adresse e-mail… »), jamais le message général de son code
           // (ami de Greg, 23 novembre 2026 : « Un champ n'est pas correctement rempli » sur un e-mail pas encore confirmé).

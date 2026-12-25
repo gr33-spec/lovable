@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useBack } from "@/lib/history";
 import { phraseErreur } from "@/lib/missions";
 import { reduireImage } from "@/lib/reduire-image";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 import { useTyping } from "@/lib/typing";
 import { FilsContexte, vibrer, type EtatFil, type GesteFil } from "./fil-glissable";
 import { BoutonJaune, CARTE, Refus } from "./ux-kit";
@@ -260,10 +261,30 @@ export const ComposeurReponse = forwardRef<ComposeurPoignee, { a: string; url: s
     },
     envoyer: () => void envoyerRef.current(),
   }));
-  const ajouter = async (liste: FileList | null) => {
+  // GLISSER-DÉPOSER ET CLAVIER (recette du 25 décembre 2026, ordinateur) : avant, un PDF déposé sur la zone s'ouvrait dans
+  // un onglet et rien n'était joint ; Ctrl + Entrée n'envoyait pas. Un fichier déposé sur la zone est joint, avec les mêmes
+  // contrôles que le bouton « Joindre » ; déposé ailleurs dans la fenêtre, il n'ouvre jamais un onglet.
+  const [survol, setSurvol] = useState(false);
+  useEffect(() => {
+    const bloquer = (e: DragEvent) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes("Files")) return;
+      e.preventDefault();
+      if (e.type === "drop") setSurvol(false);
+    };
+    window.addEventListener("dragover", bloquer);
+    window.addEventListener("drop", bloquer);
+    return () => {
+      window.removeEventListener("dragover", bloquer);
+      window.removeEventListener("drop", bloquer);
+    };
+  }, []);
+  const ajouter = async (liste: FileList | File[] | null) => {
     setRefus(null);
     const nouveaux: File[] = [];
+    const types = ACCEPTE.split(",");
     for (const f of Array.from(liste ?? [])) {
+      // Le bouton filtre par son `accept` ; un fichier déposé passe le même tri.
+      if (!(f.type ? types.includes(f.type) : /\.(pdf|jpe?g|png|webp|hei[cf])$/i.test(f.name))) return setRefus("Format non accepté : joins un PDF ou une photo.");
       if (f.type.startsWith("image/") && f.size > 600_000) {
         try {
           const b = await reduireImage(f, 1600, 0.82);
@@ -302,7 +323,28 @@ export const ComposeurReponse = forwardRef<ComposeurPoignee, { a: string; url: s
     envoyerRef.current = envoyer;
   });
   return (
-    <section ref={section} aria-label="Répondre" data-composeur className={`flex scroll-mb-[calc(var(--nav-space)+1rem)] flex-col gap-2 p-4 ${CARTE}`}>
+    <section
+      ref={section}
+      aria-label="Répondre"
+      data-composeur
+      data-depot={survol ? "" : undefined}
+      onDragOver={(e) => {
+        if (!Array.from(e.dataTransfer.types).includes("Files")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setSurvol(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSurvol(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setSurvol(false);
+        void ajouter(e.dataTransfer.files);
+      }}
+      className={`flex scroll-mb-[calc(var(--nav-space)+1rem)] flex-col gap-2 p-4 ${CARTE} ${survol ? "outline-2 outline-offset-2 outline-accent outline-dashed" : ""}`}
+    >
       <p className="text-[15px] text-muted">
         À : <span className="font-extrabold text-ink">{a}</span>
       </p>
@@ -314,6 +356,14 @@ export const ComposeurReponse = forwardRef<ComposeurPoignee, { a: string; url: s
           setTexte(ev.target.value);
           if (envoi === "parti") setEnvoi("repos");
         }}
+        onKeyDown={(ev) => {
+          // Ctrl + Entrée (Cmd + Entrée sur Mac) envoie, comme Outlook et Gmail ; Entrée seule reste un saut de ligne.
+          if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && envoi !== "envoi") {
+            ev.preventDefault();
+            void envoyer();
+          }
+        }}
+        aria-keyshortcuts="Control+Enter Meta+Enter"
         aria-label={`Répondre à ${a}`}
         rows={4}
         maxLength={10_000}
@@ -348,6 +398,8 @@ export const ComposeurReponse = forwardRef<ComposeurPoignee, { a: string; url: s
           {envoi === "envoi" ? "Envoi…" : "Envoyer ma réponse"}
         </BoutonJaune>
       </div>
+      {survol ? <p className="text-[14px] font-bold">Dépose ton fichier ici pour le joindre.</p> : null}
+      <p className="hidden text-[13px] text-muted lg:block">Glisse un PDF ou une photo ici pour le joindre. Ctrl + Entrée envoie.</p>
       <p className="text-[13px] text-muted">{note}</p>
     </section>
   );
@@ -360,12 +412,9 @@ export function FeuilleTransfert({ url, objet, fermer }: { url: string; objet: s
   const [envoi, setEnvoi] = useState<"repos" | "envoi" | "parti">("repos");
   const [refus, setRefus] = useState<string | null>(null);
   const champ = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    champ.current?.focus();
-    const echap = (e: KeyboardEvent) => e.key === "Escape" && fermer();
-    window.addEventListener("keydown", echap);
-    return () => window.removeEventListener("keydown", echap);
-  }, [fermer]);
+  const fenetre = useRef<HTMLDivElement>(null);
+  // Échap ferme, Tab reste dans la fenêtre, le focus revient au message à la fermeture.
+  usePiegeAFocus(fenetre, { onEchap: fermer });
   const valide = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email.trim());
   const transferer = async () => {
     setEnvoi("envoi");
@@ -382,7 +431,7 @@ export function FeuilleTransfert({ url, objet, fermer }: { url: string; objet: s
   };
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 lg:items-center lg:p-4" onClick={fermer}>
-      <div role="dialog" aria-modal="true" aria-label="Transférer le message" className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-card lg:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
+      <div ref={fenetre} role="dialog" aria-modal="true" aria-label="Transférer le message" className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-card lg:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[18px] font-extrabold">TR : {objet || "message"}</p>
           <button type="button" aria-label="Fermer" onClick={fermer} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full">
@@ -391,11 +440,30 @@ export function FeuilleTransfert({ url, objet, fermer }: { url: string; objet: s
         </div>
         <label className="flex flex-col gap-1 text-[15px] font-bold">
           À
-          <input ref={champ} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="adresse@exemple.fr" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal outline-none focus:border-ink" />
+          <input
+            ref={champ}
+            data-focus-initial
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && valide && envoi === "repos") {
+                e.preventDefault();
+                void transferer();
+              }
+            }}
+            type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="adresse@exemple.fr" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal outline-none focus:border-ink" />
         </label>
         <label className="flex flex-col gap-1 text-[15px] font-bold">
           Un mot (facultatif)
-          <textarea {...TEXTE_LIBRE} value={mot} onChange={(e) => setMot(e.target.value)} rows={3} maxLength={10_000} className="rounded-xl border border-line bg-surface p-3 text-[16px] font-normal outline-none focus:border-ink" />
+          <textarea
+            {...TEXTE_LIBRE}
+            value={mot}
+            onChange={(e) => setMot(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && valide && envoi === "repos") {
+                e.preventDefault();
+                void transferer();
+              }
+            }}
+            rows={3} maxLength={10_000} className="rounded-xl border border-line bg-surface p-3 text-[16px] font-normal outline-none focus:border-ink" />
         </label>
         <p className="text-[13px] text-muted">Le message et ses pièces jointes partent de ton adresse Mobiiz.</p>
         {refus ? <Refus>{refus}</Refus> : null}

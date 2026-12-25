@@ -113,7 +113,7 @@ export interface LectureDevis {
   contexte: Record<string, string> | null;
   notes: string[];
   /** Lecture lot par lot (24 octobre 2026) : les lots dont la lecture a échoué, dits à l'artisan (`phraseLotNonLu`). */
-  lotsNonLus?: { metier: string; libelle: string }[];
+  lotsNonLus?: { metier: string; libelle: string; /** Un métier pas encore ouvert (Greg, 25 décembre 2026) : pas une panne. */ ferme?: true }[];
   /**
    * Lecture par tranches : les repères que le CODE a écartés exprès (un titre vide, une suite recollée à sa ligne). Tout
    * autre repère d'une tranche absent des lignes rendues est une ligne oubliée par le modèle (§49.1).
@@ -208,7 +208,7 @@ export function parseLecture(raw: unknown): LectureDevis | null {
       const nonLus = list(o.lotsNonLus).flatMap((x) => {
         const l = x && typeof x === "object" ? (x as Record<string, unknown>) : {};
         const metier = str(l.metier, 40);
-        return metier ? [{ metier, libelle: str(l.libelle, 80) ?? metier }] : [];
+        return metier ? [{ metier, libelle: str(l.libelle, 80) ?? metier, ...(l.ferme === true ? { ferme: true as const } : {}) }] : [];
       });
       return nonLus.length > 0 ? { lotsNonLus: nonLus } : {};
     })(),

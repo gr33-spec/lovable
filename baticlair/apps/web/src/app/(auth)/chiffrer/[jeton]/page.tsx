@@ -75,6 +75,14 @@ const centimes = (n: number) => Math.round(Number((n * 100).toPrecision(12))) / 
 /** Un prix unitaire s'écrit avec ses décimales (1,275 €) : le négoce relit ce qu'il a saisi, pas un arrondi. */
 const prixUnitaire = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
 
+/** « 25 décembre 2026 à 14:02 », à l'heure de Paris. */
+function quandFr(iso: string): string {
+  const d = new Date(iso);
+  const jour = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(d).replace(/^1 /, "1er ");
+  const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(d);
+  return `${jour} à ${heure}`;
+}
+
 export default function ChiffrerPage() {
   const { jeton } = useParams<{ jeton: string }>();
   const [page, setPage] = useState<PageChiffrage | null>(null);
@@ -103,6 +111,7 @@ export default function ChiffrerPage() {
   const [depot, setDepot] = useState(false);
   const [nouveauDevis, setNouveauDevis] = useState(false);
   const [survol, setSurvol] = useState(false);
+  const [dejaParti, setDejaParti] = useState(false);
   const [avance, setAvance] = useState<string | null>(null);
   const enCours = useRef(false);
   const choix = useRef<HTMLInputElement>(null);
@@ -147,6 +156,46 @@ export default function ChiffrerPage() {
       );
   }
   useEffect(charger, [chemin]);
+  // REJEU DU 25 DÉCEMBRE 2026 : après un envoi (devis, prix, refus, question), la confirmation pouvait rester au-dessus
+  // de l'écran (iPhone, 1366 × 768, demi-fenêtre, zoom 150 %). Son titre est amené à l'écran et reçoit le focus (les
+  // lecteurs d'écran le lisent) ; sans glissement sous « réduire les animations ».
+  const annonce = useRef<"devis" | "prix" | "refus" | "precision" | null>(null);
+  useEffect(() => {
+    const quoi = annonce.current;
+    if (!quoi || !page) return;
+    annonce.current = null;
+    const titre = document.querySelector<HTMLElement>(`[data-confirmation="${quoi}"]`);
+    if (!titre) return;
+    titre.focus({ preventScroll: true });
+    titre.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [page]);
+  // Échap sur « précision » ou « refus » : le focus revient au bouton qui avait ouvert le panneau.
+  const boutonPrecision = useRef<HTMLButtonElement>(null);
+  const boutonRefus = useRef<HTMLButtonElement>(null);
+  // Recette du 25 décembre 2026 : un fichier lâché à côté de la zone ne remplace plus jamais la page par le PDF ; lâché
+  // n'importe où sur la page, il est pris comme le devis quand la zone de dépôt est affichée.
+  const deposerIci = useRef<(f: File | null) => void>(() => undefined);
+  useEffect(() => {
+    deposerIci.current = (f) => void choisir(f);
+  });
+  useEffect(() => {
+    const avecFichier = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    const survole = (e: DragEvent) => {
+      if (avecFichier(e)) e.preventDefault();
+    };
+    const lache = (e: DragEvent) => {
+      if (!avecFichier(e)) return;
+      e.preventDefault();
+      setSurvol(false);
+      if (choix.current) deposerIci.current(e.dataTransfer?.files?.[0] ?? null);
+    };
+    window.addEventListener("dragover", survole);
+    window.addEventListener("drop", lache);
+    return () => {
+      window.removeEventListener("dragover", survole);
+      window.removeEventListener("drop", lache);
+    };
+  }, []);
 
   async function envoyer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -198,6 +247,7 @@ export default function ChiffrerPage() {
         },
       });
       setModifier(false);
+      annonce.current = "prix";
       charger();
     } catch (e) {
       setErreur(
@@ -229,6 +279,10 @@ export default function ChiffrerPage() {
         return setErreurDepot("Cette photo (format HEIC) n'a pas pu être lue. Prenez la photo directement depuis ce bouton, ou envoyez une capture d'écran du devis.");
       }
       f = jpeg;
+    }
+    if (f.size === 0) {
+      setFichier(null);
+      return setErreurDepot("Ce fichier est vide. Choisissez-en un autre.");
     }
     if (f.size > DEVIS_MAX) {
       setFichier(null);
@@ -271,10 +325,13 @@ export default function ChiffrerPage() {
         corps.append("nom", fichier.name);
       }
       setAvance("Envoi… 100 %");
-      await api(`${chemin}/devis`, { method: "POST", body: corps });
+      const fait = await api<{ deja?: boolean }>(`${chemin}/devis`, { method: "POST", body: corps });
+      // Recette du 25 décembre 2026 : la page dit vrai. Le même fichier renvoyé dans la minute n'est pas reparti.
+      setDejaParti(!!fait?.deja);
       setFichier(null);
       setMot("");
       setNouveauDevis(false);
+      annonce.current = "devis";
       charger();
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError("internal_error", 500);
@@ -330,6 +387,7 @@ export default function ChiffrerPage() {
       });
       setGeste(null);
       setTexte("");
+      annonce.current = quoi === "refuser" ? "refus" : quoi === "precision" ? "precision" : null;
       charger();
     } catch (e) {
       setErreur(messageErreur(e, {}, { vous: true }));
@@ -359,7 +417,8 @@ export default function ChiffrerPage() {
         chiffres: page.lignes.filter((l) => page.reponse!.prix[l.cle] != null).length,
       }
     : null;
-  const ouverte = !page.close && !page.commande;
+  // Recette du 25 décembre 2026 : la commande est partie chez un autre négoce : la demande est close pour celui-ci.
+  const ouverte = !page.close && !page.commande && !page.attribuee;
   // Le plan B : déplié par le négoce, ou pour modifier une offre déjà saisie.
   const formulaire =
     ((planB && (page.etat === "a_chiffrer" || page.etat === "refuse")) || modifier) &&
@@ -369,7 +428,7 @@ export default function ChiffrerPage() {
   const date = page.demande?.date ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(page.demande.date)).replace(/^1 /, "1er ") : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div data-page-negoce className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <PageTitle>
           {page.but === "commander"
@@ -433,10 +492,6 @@ export default function ChiffrerPage() {
         </Card>
       </section>
 
-      {/* Greg, 13 décembre 2026 : après le devis, « Recevoir les prochaines demandes… » en un geste (avant : « Créer mon
-          compte négoce », l'inscription complète avec SIRET, dépôts et paliers). */}
-      {page.abonnement ? <AbonnementZone jeton={jeton} proposition={page.abonnement} /> : null}
-
       {page.commande ? (
         <Card className="flex flex-col gap-3 p-4" aria-label="Commande">
           <SectionTitle>
@@ -460,7 +515,14 @@ export default function ChiffrerPage() {
         </Card>
       ) : null}
 
-      {page.close && !page.commande && page.etat === "a_chiffrer" && !page.devis ? (
+      {page.attribuee && !page.commande ? (
+        <p role="status" className="rounded-xl bg-ground p-4 text-[15px]">
+          {/* Rejeu du 25 décembre 2026 : « Merci pour votre réponse » seulement à un négoce qui a répondu. */}
+          Cette demande est close.{page.devis || page.reponse || page.precision || page.etat !== "a_chiffrer" ? " Merci pour votre réponse." : ""}
+        </p>
+      ) : null}
+
+      {page.close && !page.attribuee && !page.commande && page.etat === "a_chiffrer" && !page.devis ? (
         <p className="rounded-xl bg-ground p-4 text-[15px]">
           Cette demande est close : la date de besoin est passée.
         </p>
@@ -473,8 +535,17 @@ export default function ChiffrerPage() {
             <span className="mb-1 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent">
               <Check size={28} strokeWidth={2.6} aria-hidden />
             </span>
-            <h2 className="text-[22px] font-extrabold leading-tight">Devis envoyé à {page.artisan}</h2>
+            <h2 data-confirmation="devis" tabIndex={-1} className="text-[22px] font-extrabold leading-tight outline-none">Devis envoyé à {page.artisan}</h2>
             <p className="text-[16px] text-muted">{page.artisan} vous recontacte directement.</p>
+            {page.devis ? (
+              <p className="max-w-full break-words text-[14px] text-muted" data-testid="devis-envoye-detail">
+                {page.devis.nom ? `${page.devis.nom} · ` : ""}
+                {page.devis.depose ? "envoyé" : "reçu"} le {quandFr(page.devis.le)}
+              </p>
+            ) : null}
+            {dejaParti ? (
+              <p role="status" className="text-[14px] text-muted">Ce fichier était déjà envoyé : il n&apos;est pas reparti une seconde fois.</p>
+            ) : null}
             {ouverte ? (
               <button
                 type="button"
@@ -488,10 +559,14 @@ export default function ChiffrerPage() {
         </section>
       ) : null}
 
+      {/* Greg, 13 décembre 2026 : après le devis, « Recevoir les prochaines demandes… » en un geste. Recette du
+          25 décembre 2026 : SOUS « Devis envoyé », qui reste en haut de l'écran sur un petit téléphone (avant : au-dessus). */}
+      {page.abonnement ? <AbonnementZone jeton={jeton} proposition={page.abonnement} /> : null}
+
       {page.precision ? (
         <section aria-label="Votre question">
           <Card className="flex flex-col gap-1.5 p-4">
-            <p className="text-[14px] font-semibold text-muted">
+            <p data-confirmation="precision" tabIndex={-1} className="text-[14px] font-semibold text-muted outline-none">
               Votre question
             </p>
             <p className="text-[15px]">« {page.precision.question} »</p>
@@ -510,7 +585,7 @@ export default function ChiffrerPage() {
       ) : null}
 
       {page.etat === "refuse" && !devisParti ? (
-        <p className="rounded-xl bg-ground p-4 text-[15px]">
+        <p data-confirmation="refus" tabIndex={-1} className="rounded-xl bg-ground p-4 text-[15px] outline-none">
           Vous avez indiqué ne pas chiffrer cette demande
           {page.refusMotif ? ` (« ${page.refusMotif} »)` : ""}. Vous pouvez
           encore envoyer votre devis ci-dessous.
@@ -530,12 +605,7 @@ export default function ChiffrerPage() {
                 setSurvol(true);
               }}
               onDragLeave={() => setSurvol(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setSurvol(false);
-                void choisir(e.dataTransfer.files?.[0] ?? null);
-              }}
-              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${survol ? "border-accent bg-accent/10" : "border-line bg-ground"}`}
+              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${survol ? "border-accent bg-accent/10" : "border-line bg-ground"}`}
             >
               <input
                 ref={choix}
@@ -558,7 +628,7 @@ export default function ChiffrerPage() {
                   <Upload size={28} aria-hidden />
                   <span className="text-[17px] font-extrabold">Déposer mon devis PDF</span>
                   <span className="text-[14px] text-muted">
-                    <span className="hidden lg:inline">Glissez le fichier ici, ou cliquez pour le choisir. </span>
+                    <span className="souris-seulement">Glissez le fichier ici, ou cliquez pour le choisir. </span>
                     PDF ou photo, 10 Mo au plus.
                   </span>
                 </>
@@ -586,6 +656,21 @@ export default function ChiffrerPage() {
             <Button onClick={() => void deposer()} pending={depot} disabled={depot} className="w-full">
               Envoyer mon devis
             </Button>
+            {nouveauDevis ? (
+              <button
+                type="button"
+                disabled={depot}
+                onClick={() => {
+                  // « Envoyer une version corrigée » se quitte : le devis déjà envoyé reste tel quel.
+                  setNouveauDevis(false);
+                  setFichier(null);
+                  setErreurDepot(null);
+                }}
+                className="min-h-11 self-center text-[15px] font-semibold underline underline-offset-4"
+              >
+                Annuler
+              </button>
+            ) : null}
             {avance ? (
               <p role="status" className="text-center text-[14px] text-muted tabular-nums">{avance}</p>
             ) : null}
@@ -606,6 +691,7 @@ export default function ChiffrerPage() {
               <div className="flex flex-wrap justify-center gap-x-6 gap-y-1">
                 <button
                   type="button"
+                  ref={boutonPrecision}
                   aria-expanded={geste === "precision"}
                   onClick={() => (setGeste(geste === "precision" ? null : "precision"), setTexte(""), setErreur(null))}
                   disabled={pending}
@@ -615,6 +701,7 @@ export default function ChiffrerPage() {
                 </button>
                 <button
                   type="button"
+                  ref={boutonRefus}
                   aria-expanded={geste === "refus"}
                   onClick={() => (setGeste(geste === "refus" ? null : "refus"), setTexte(""), setErreur(null))}
                   disabled={pending}
@@ -634,6 +721,14 @@ export default function ChiffrerPage() {
                         void action("precision", { question: texte.trim() });
                       } else
                         void action("refuser", { motif: texte.trim() || null });
+                    }}
+                    onKeyDown={(e) => {
+                      // Recette du 25 décembre 2026 : Échap referme le panneau.
+                      if (e.key !== "Escape") return;
+                      (geste === "precision" ? boutonPrecision : boutonRefus).current?.focus();
+                      setGeste(null);
+                      setTexte("");
+                      setErreur(null);
                     }}
                     className="flex flex-col gap-2"
                   >
@@ -671,7 +766,7 @@ export default function ChiffrerPage() {
 
       {page.reponse && !formulaire && !page.commande ? (
         <Card className="flex flex-col gap-2 p-4">
-          <p className="text-[15px] font-semibold text-ok">
+          <p data-confirmation="prix" tabIndex={-1} className="text-[15px] font-semibold text-ok outline-none">
             Votre offre est envoyée, valable jusqu&apos;au{" "}
             {jourFr(page.reponse.valideJusquau)}.
           </p>

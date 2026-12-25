@@ -12,7 +12,7 @@ import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { CommentCaMarche, useMaintenant } from "@/components/ag-suivi";
-import { reboursCloture } from "@baticlair/domain";
+import { PHRASE_GROUPE_EN_BREF, reboursCloture } from "@baticlair/domain";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { VignetteGroupe } from "@/components/vignette-groupe";
@@ -28,9 +28,15 @@ export const lienAchat = (a: AchatV1) => `/achats-groupes?ajouter=1&type=${encod
 /** Au-delà de 15 articles au catalogue, une recherche (Greg, 5 décembre 2026) ; en dessous, la liste suffit. */
 export const RECHERCHE_DES = 15;
 
-/** Mon besoin pour cette référence du catalogue (même produit, mêmes caractéristiques), s'il existe. */
+/**
+ * Mon besoin pour cette référence du catalogue (même produit, mêmes caractéristiques) DANS LE GROUPÉ ENCORE OUVERT, s'il
+ * existe. RÈGLE CHANGÉE (recette du 25 décembre 2026) : avant, un besoin d'une session finie (négoces consultés, offre
+ * reçue) disait encore « Déjà ajouté » et empêchait d'ajouter l'article au groupé suivant → seul un besoin de la session
+ * ouverte compte ; l'ancien reste visible, avec son état, dans « Mes besoins en cours ».
+ */
 export function monBesoinPour(r: { type: string; attributs: Record<string, string> }, besoins: readonly BesoinV1[]): BesoinV1 | null {
-  return besoins.find((b) => b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
+  const ouvert = (b: BesoinV1) => b.etat !== "retire" && (!b.session || b.session.statut === "ouverte");
+  return besoins.find((b) => ouvert(b) && b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
 }
 
 
@@ -103,6 +109,8 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
           </button>
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
+        {/* Gratuit et anonyme, dit en clair dès l'onglet (recette du 25 décembre 2026 ; avant : seulement dans « Comment ça marche »). */}
+        <p className="text-[14.5px] leading-snug font-semibold" data-testid="groupe-en-bref">{PHRASE_GROUPE_EN_BREF}</p>
         {familles.length ? <ReboursEnTete cloture={familles.map((f) => f.prochaineCloture).sort()[0]!} phrase={unePhrase ? phraseDe(familles[0]!) : null} /> : null}
       </div>
       <VignetteGroupe />

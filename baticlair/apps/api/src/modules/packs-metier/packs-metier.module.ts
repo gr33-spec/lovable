@@ -28,7 +28,6 @@ const version = (etiquette: string): { id: string; version: number } => {
   imports: [TenancyModule, PilotageModule, AiUsageModule],
   controllers: [PacksController, PacksAdminController],
   providers: [
-    { provide: ReglagePacks, useFactory: (p: PrismaService, c: AppConfig) => new ReglagePacks(p, { actif: c.packsMetiers.actif, comptesDeTest: c.packsMetiers.comptesDeTest }), inject: [PrismaService, CONFIG] },
     {
       provide: PacksService,
       useFactory: (prisma: PrismaService, reglage: ReglagePacks, config: AppConfig, logger: AppLogger, recorder: AiUsageRecorder, veille: VeilleBudgetIa) => {
@@ -42,6 +41,6 @@ const version = (etiquette: string): { id: string; version: number } => {
       inject: [PrismaService, ReglagePacks, CONFIG, LOGGER, AiUsageRecorder, VeilleBudgetIa],
     },
   ],
-  exports: [PacksService, ReglagePacks],
+  exports: [PacksService],
 })
 export class PacksMetierModule {}

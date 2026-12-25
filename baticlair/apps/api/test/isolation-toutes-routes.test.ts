@@ -419,8 +419,10 @@ describe("isolation entre entreprises, toutes les routes", () => {
     // Ce qui répond sans session : la santé du service, le compteur et l'argument des tarifs de la page publique (un nombre, rien d'une
     // entreprise), et les demandes d'accès elles-mêmes (inscription, connexion…).
     // Les conditions négoce et la déconnexion de l'espace négoce se lisent sans compte (23 octobre 2026) : aucune donnée.
+    // Les métiers que l'inscription propose (25 décembre 2026) : des identifiants, aucune donnée.
     // `/version` (Greg, 22 novembre 2026) : le commit en ligne et l'environnement, rien d'autre.
-    expect(open.filter((o) => !/ \/(v1\/)?version |\/v1\/health|\/v1\/public\/(compteur|tarif|visite|demo|sitemap-sites)|\/api\/auth|\/v1\/auth|\/v1\/negoce\/(conditions|deconnexion)/.test(o))).toEqual([]);
+    // « Entre pros » d'un site (25 décembre 2026) : sans session, 204 et un corps vide, jamais une donnée.
+    expect(open.filter((o) => !/ \/(v1\/)?version |GET \/v1\/pages-entreprises\/:adresse\/entre-pros → 204|\/v1\/health|\/v1\/public\/(compteur|tarif|visite|demo|sitemap-sites|metiers)|\/api\/auth|\/v1\/auth|\/v1\/negoce\/(conditions|deconnexion)/.test(o))).toEqual([]);
   });
 });
 

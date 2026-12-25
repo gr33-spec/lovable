@@ -163,3 +163,29 @@ describe("l'affichage", () => {
     expect(estImageDeSignature({ nom: "devis.pdf", type: "application/pdf", taille: 3_000 })).toBe(false);
   });
 });
+
+describe("un e-mail hostile ne gèle jamais la lecture (recette de nuit, 25 décembre 2026)", () => {
+  it("une entité numérique qui n'existe pas est retirée, sans erreur", () => {
+    expect(texteDuHtml("<p>A&#x110000;B&#1114112;C&#xD800;D&#0;E&#233;</p>")).toBe("ABCDEé");
+  });
+
+  it("des milliers de balises ouvertes jamais fermées et des suites d'espaces se lisent sans geler", () => {
+    const cas = [
+      "<a href='https://exemple.fr/x'>".repeat(20000) + "<!--".repeat(20000) + "<b>".repeat(20000),
+      "<div ".repeat(40000),
+      "<".repeat(200000),
+      "<p>fin</p>" + " ".repeat(190000) + "x",
+      "<script>".repeat(30000),
+      "<a href='https://exemple.fr/".repeat(8000),
+    ];
+    for (const html of cas) {
+      const t = Date.now();
+      texteDuHtml(html);
+      expect(Date.now() - t).toBeLessThan(3000);
+    }
+  });
+
+  it("le lien, le gras, le commentaire et le style d'un vrai e-mail sont lus comme avant", () => {
+    expect(texteDuHtml(`<head><style>p{color:red}</style></head><!-- caché --><p>Voir <A HREF="https://negoce.fr/devis">le devis</A> et <STRONG>merci</STRONG></p>`)).toBe("Voir le devis<https://negoce.fr/devis> et *merci*");
+  });
+});

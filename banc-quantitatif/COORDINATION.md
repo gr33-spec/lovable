@@ -695,13 +695,13 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-24T16:52:23Z · session admiring-thompson · LIBRE (d6eda6aa en ligne, site et API ; send-preview, envoi-negoces et price-requests rendus)
 - 2026-12-24 JE PRENDS (MULTIMÉTIER, packs des autres métiers ; session sharp-feynman) : seulement des fichiers NEUFS, rien de la passe 2 : `packages/domain/src/packs/*`, `packages/domain/test/packs/*`, `apps/api/src/modules/packs-metier/*`, `apps/api/src/platform/reglages/reglage-packs.ts`, `apps/api/scripts/banc-packs.ts`, `apps/api/test/packs-intrus.test.ts`, `apps/web/src/app/(app)/essai-metiers`, `apps/web/src/components/essai-metiers.tsx`, `apps/web/e2e/essai-metiers-intrus.spec.ts`, `docs/multimetier-*.md`. Fichiers communs touchés par une ligne chacun : `packages/domain/src/index.ts` (export `Packs`), `apps/api/src/app.module.ts` (module), `apps/api/src/platform/config/config.ts` (3 variables), `apps/web/playwright.config.ts` (2 variables), `.github/workflows/lecture-reelle.yml` (travail « packs », à la main).
 
-## MULTIMÉTIER : CE QU'IL RESTE À BRANCHER DANS LA PARTIE COMMUNE (après la passe 2 du quantitatif)
+## MULTIMÉTIER : CE QU'IL RESTE À BRANCHER DANS LA PARTIE COMMUNE (EN PAUSE jusqu'après le lancement, Greg, 25 décembre 2026)
 
 Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture ; les autres métiers sont des PACKS cachés derrière un interrupteur (Admin, clé `packs_metiers` de `parametre_groupe` ; `PACKS_METIERS`, `COMPTES_TEST_METIERS`), visibles des seuls comptes de test, sur l'écran à part `/essai-metiers`. Les packs ne touchent à aucun fichier de la passe 2. État et reprise : `baticlair/docs/multimetier-etat.md`. À faire par la session qui tient le quantitatif, quand Greg ouvrira un métier :
 
 1. UNE SEULE DISCUSSION. Aujourd'hui les packs ont leur conversation à eux (`Packs.appliquerLeTour`, `POST /v1/packs/tour`, fiche tenue par l'écran, aucune table). À brancher : la discussion du quantitatif (`cerveau`, `fiche-chantier`, `QuantitatifsService.dire`) doit passer la main aux packs quand la phrase nomme un ouvrage d'un pack ouvert, et garder la fiche des packs dans le chantier (colonne JSON à ajouter sur `takeoff`, additive).
 2. LA LISTE ET L'ENVOI. La liste des packs (`Packs.calculerLaListe` : désignation, quantité, unité de vente, « à préciser avec ton négoce ») n'entre pas encore dans `supply-list`, les versions de liste, le PDF ni l'envoi aux négoces. À brancher : chaque `LigneDeListe` d'un pack devient une ligne « à la main » du chantier (`aLaMain`, jamais recalculée par le moteur du couvreur), avec son pack comme lot (« Envoyer une partie », « Qui reçoit quoi » par métier du négoce).
-3. FUITES EXISTANTES, à fermer avant d'ouvrir (un compte normal voit déjà d'autres métiers) : un devis ou des lignes d'électricité chez un couvreur sont calculés par les anciennes fiches (`multimetier-metier-lu.test.ts` l'attend) ; `POST /v1/quantitatifs { metier }` ne vérifie pas que le métier est ouvert ; `GET /v1/metiers` liste tous les métiers ; `/commencer` et le choix du métier montrent 25 métiers ; `METIERS_OUVERTS` vaut « tous » hors production. À trancher par Greg : garder ces anciens chemins ou les fermer derrière le même interrupteur.
+3. FAIT le 25 décembre 2026 (`MetiersDuCompte`, `lecture/metiers-fermes.ts`). Constat d'origine : FUITES EXISTANTES, à fermer avant d'ouvrir (un compte normal voit déjà d'autres métiers) : un devis ou des lignes d'électricité chez un couvreur sont calculés par les anciennes fiches (`multimetier-metier-lu.test.ts` l'attend) ; `POST /v1/quantitatifs { metier }` ne vérifie pas que le métier est ouvert ; `GET /v1/metiers` liste tous les métiers ; `/commencer` et le choix du métier montrent 25 métiers ; `METIERS_OUVERTS` vaut « tous » hors production. À trancher par Greg : garder ces anciens chemins ou les fermer derrière le même interrupteur.
 4. CE QUI EST PROPRE À LA COUVERTURE DANS LE SOCLE (constats, lecture seule) : `ficheDeLaDictee` et `dicteeAuPropre` appliquent les réécritures du couvreur à tous les métiers (« portes » → porte-solin, « 32 22 » → format d'ardoise) ; le lexique et la remise au propre sont ceux de la couverture ; `cerveauSysteme` retire les mots du zinc par une expression écrite en dur ; un métier sans tiroir retombe en silence sur `ROOFING_REFERENTIAL` à plusieurs endroits ; `vueDeLaFiche` ignore les fiches métier ; une dictée ne fait qu'un métier par chantier (`ecranParLots` ne sert qu'aux devis) ; un PDF ajouté en cours de discussion n'est pas fusionné à la fiche ; l'outil `ouvrage_inconnu` du cerveau laisse l'IA proposer une quantité.
 5. ANCIENS MOTEURS DES AUTRES MÉTIERS (tiroirs `referential/data/*`, fiches `referentiels/metiers/*.md`, `lecture/electricite.ts`) : ils restent en place. Les packs n'en reprennent que les conditionnements marqués « sûr » ; leurs ratios « à vérifier » ne sont pas repris. À décider par Greg quand un pack ouvre : le pack remplace l'ancien moteur du métier (« l'ancien disparaît »).
 6. HABITUDES, SUGGESTIONS, GROUPÉ : pas branchés sur les packs (aucune habitude d'entreprise, aucune case « Suggestions », aucun article de pack au catalogue du groupé).
@@ -717,6 +717,8 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T05:48:19Z · session vigilant-hopper (passe 2 du quantitatif) · JE POUSSE (une discussion = un chantier : fiche, pièces ajoutées, versions, guidage du débutant, micro unique, confidentialité ; migration additive `20261224200000_discussion_chantier`). Suites locales vertes.
 - 2026-12-25T10:57:48Z · session sharp-feynman · LIBRE (MULTIMÉTIER : 450adb69 en ligne, contenu dans 35cb38a0 ; packs cachés). Reste rouge en CI : Safari, `e2e/discussion-chantier.spec.ts` (`tel` ne reconnaît pas le projet « safari »), signalé à la passe 2.
 - 2026-12-25T10:58:13Z · session (écriture au clavier) · LIBRE (mon travail en ligne dans 35cb38a0, site et API ; le Safari rouge vient de `discussion-chantier`, en cours de correction par la passe 2)
+- 2026-12-25T10:59:31Z JE PRENDS (MULTIMÉTIER, décisions de Greg du 25 décembre, session sharp-feynman) : fermer les autres métiers pour un compte normal. Fichiers : `packages/domain/src/{inscription,catalogue/ouverture.ts,packs}`, `apps/api/src/platform/reglages/{reglage-metiers,reglage-packs}.ts`, `apps/api/src/modules/{tenancy,catalogue,recentrage/application/droits.service.ts}`, `apps/web/src/lib/{trades,metiers-inscription}.ts`, écrans du choix du métier (`/commencer`, `/inscription`, `/bienvenue`, `trade-picker`, `inscription-metier`, cartes « Mes métiers » de `profil-cartes`). Rien de la passe 2.
+- 2026-12-25T10:59:31Z J'ATTENDS LE « LIBRE » DE LA PASSE 2 (session vigilant-hopper) pour brancher les packs dans la discussion unique, la liste, les versions, le PDF et l'envoi : `packages/domain/src/{cerveau,fiche-chantier,lecture,trust}`, `apps/api/src/modules/{quantitatifs,takeoff,interpretation,price-requests}`, une migration additive. Décisions de Greg : quantités nettes et rappel (marge seulement si l'artisan la dit) ; à l'ouverture d'un métier, son pack REMPLACE l'ancien moteur (un seul calcul par métier).
 - 2026-12-25T16:25:40Z · session vigilant-hopper (passe 2 du quantitatif, puis « retrouver son quantitatif ») · JE POUSSE (Demandes, accueil, retours, nom parlant ; correction du parcours Safari ; migration additive `20261225090000_titre_parlant`). Suites locales vertes. Merci d'attendre « LIBRE ».
 - 2026-12-25T00:30:00Z · session kind-keller · LIBRE (87a33ae8 en ligne, site et API ; fichiers des sites rendus)
 - 2026-12-25T16:59:47Z · session admiring-thompson · LIBRE (13476c57 en ligne, site et API ; vérification GitHub entièrement verte, Safari compris ; `send-preview` rendu)
@@ -725,6 +727,36 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T21:11:04Z · session vigilant-hopper · JE POUSSE (fin de la passe quantitatif : décisions de Greg du 25 décembre, rejeu complet).
 - 2026-12-25T21:38:08Z · session vigilant-hopper · LIBRE (285a7101 en ligne, site et API : fin de la passe quantitatif). RENDUS : tout le moteur (`packages/domain/src/*`), les prompts, `apps/api/src/modules/{quantitatifs,takeoff,interpretation}`, `journey.tsx`, `nouveau-quantitatif.tsx`. Multimétier : tu peux brancher les packs. Paquet 5 : tu peux retirer l'ancien abonnement (`billing`).
 - 2026-12-25T21:38:08Z · session vigilant-hopper · JE PRENDS (écran « Ta liste est prête », demande de Greg) : `apps/web/src/components/{supply-list,suivi-chantier,project-takeoff,chat-mobiiz,assistant-mobiiz}.tsx`, `app/(app)/chantiers/[id]/page.tsx`, e2e `parcours-artisan` et `assistant-mobiiz`. Rien d'autre.
+- 2026-12-25T21:42:51Z · session sharp-feynman · MULTIMÉTIER EN PAUSE jusqu'après le lancement (Greg, 25 décembre 2026) : je n'attends plus rien et ne branche pas les packs ; ma ligne « J'ATTENDS LE LIBRE » du 25 décembre est annulée. Reprise pas à pas : `baticlair/docs/multimetier-etat.md`, « EN PAUSE ». Il ne reste que la fermeture des autres métiers à pousser.
+- 2026-12-25T22:29:41Z · session sharp-feynman · JE POUSSE (MULTIMÉTIER : autres métiers fermés aux comptes normaux, puis pause). Touche `/commencer`, `/inscription`, une ligne de `profil-cartes`, deux lignes de `project-takeoff`, `takeoff.service`, `quantitatifs.service`. Suites locales vertes.
 - 2026-12-25T21:47:33Z · Landing · JE POUSSE (slogan revenu sur la page d'accueil, test e-mails et négoces ; Entre pros 204 pour un visiteur : page-entreprise.controller, entre-pros.tsx)
 - 2026-12-25T21:49:55Z · Landing · LIBRE (9ee05e7f en ligne, site et API)
 - 2026-12-25T21:59:08Z · Recette de nuit (session focused-volta) · JE POUSSE dès la vérification GitHub verte de la fusion, environ 40 min. Merci d'attendre « LIBRE ».
+- 2026-12-25T22:27:25Z · Landing · JE POUSSE (test d'isolation : Entre pros 204)
+- 2026-12-25T22:32:42Z · Recette de nuit (session focused-volta) · LIBRE (c9bb1f79 en ligne, site et API ; la passe s'arrête, tous mes fichiers sont rendus)
+
+## Recette de nuit (focused-volta), 25 décembre 2026 : trouvé dans les fichiers des autres, PAS corrigé
+
+Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichiers.
+
+**Quantitatif**
+- La page de chiffrage du négoce dit « 5 000 pièces » et « 950 pièces » là où le PDF et l'e-mail disent « 10 boîtes » et « 2 boîtes de 500 » : la même demande a deux unités.
+- « Dispo en groupé » sur la liste : 123 × 32 px sur iPhone, sous les 44 px (`supply-list.tsx`, capture `quantitatif-dispo-en-groupe-iphone.png`).
+- Carte de Demandes sur iPhone : la date est coupée (« 2 lignes · Aujou… », capture `quantitatif-date-coupee-demandes-iphone.png`).
+- Ligne ouverte de la liste, sur ordinateur : la touche Entrée n'enregistre pas la quantité.
+- CORRIGÉ par la recette de nuit une fois `send-preview` rendu : Échap et Tab dans l'aperçu avant envoi.
+
+**Sites des artisans**
+- CORRIGÉ par la recette de nuit une fois les fichiers des sites rendus : « Recadrer mon logo » ne dépasse plus de l'écran quand l'entreprise a un nom long.
+- iPhone Safari : une erreur de page à l'ouverture de `/mon-site` (requête `_rsc`), sans effet visible.
+
+**Page d'accueil publique**
+- CORRIGÉ par la recette de nuit une fois la page rendue : Échap ferme le menu replié.
+- Demi-fenêtre : « Questions » du menu s'arrête environ 130 px trop bas. Quelques liens du pied de page font 24 px de haut.
+
+**Confidentialité et registre**
+- Brevo (SMS) n'est pas cité dans la politique ; « désinscription dans chaque e-mail » n'est pas vrai pour tous les e-mails ; une note interne « (Greg, 26 octobre 2026…) » se lit dans le tableau.
+
+**À qui le reprendra**
+- L'image du petit tour porte « IA » et « Quantitatif automatique ».
+- Ancien module `billing` : `/v1/billing` rend encore Solo 39 € et Pro 79 € (retrait déjà prévu après la passe 2).

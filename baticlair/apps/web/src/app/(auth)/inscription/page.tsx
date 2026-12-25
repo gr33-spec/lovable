@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 import { EcranAdresseMobiiz } from "@/components/adresse-mobiiz";
-import { ChampDepartement, ChoixMetier } from "@/components/inscription-metier";
-import { PHRASE_METIER_FERME } from "../../../../../../packages/domain/src/inscription/essai";
+import { ChampDepartement, ChoixMetier, useMetiersProposes } from "@/components/inscription-metier";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import { Button, ErrorNotice, Field, PageTitle } from "@/components/ui";
 import { VERSION_CGU } from "@/lib/legal";
@@ -22,7 +21,7 @@ const CODES_DEPARTEMENTS = DEPARTEMENTS_INSCRIPTION.map((d) => d.code);
  *
  * L'INSCRIPTION PAR MÉTIER (Greg, 19 novembre 2026 ; RÈGLE CHANGÉE : avant, un ou plusieurs métiers au choix, tous
  * ouverts) : en haut, « Ton métier ». Aucun métier n'est choisi d'office (Greg, 11 décembre 2026 ; avant : « Couvreur ») ;
- * un métier pas encore ouvert entre aussi, avec le message « Mobiiz démarre avec les couvreurs », et la liste d'attente (RÈGLE CHANGÉE le même jour : avant, liste d'attente sans compte). Cette inscription complète
+ * seuls les métiers ouverts se choisissent (Greg, 25 décembre 2026 ; RÈGLE CHANGÉE : avant, tous) ; « Mon métier n'est pas là » laisse un e-mail. Cette inscription complète
  * n'est plus liée depuis la landing (le nouvel onboarding est `/commencer`) ; elle reste servie, parcours de test compris. Le métier
  * (`?metier=`) et le département (`?departement=`, ou celui touché sur la carte d'une page régionale) arrivent déjà
  * remplis. Les comptes déjà créés ne sont pas touchés.
@@ -39,13 +38,14 @@ function Inscription() {
   const router = useRouter();
   const params = useSearchParams();
   // Jamais de métier choisi d'office (Greg, 11 décembre 2026) : un choix explicite, ou celui de l'adresse (`?metier=`).
-  const [metier, setMetier] = useState<string>(() => metierInscription(params.get("metier"))?.id ?? "");
+  const [voulu, setMetier] = useState<string>(() => metierInscription(params.get("metier"))?.id ?? "");
   // Le département : celui de l'adresse (`?departement=`), sinon celui touché sur la carte d'une page régionale (gardé sur
   // l'appareil) ; ce que l'artisan choisit dans la liste l'emporte.
   const [saisi, setDepartement] = useState<string | null>(() => departementConnu(params.get("departement"))?.code ?? null);
   const garde = useDepartementChoisi(CODES_DEPARTEMENTS);
   const departement = saisi ?? garde ?? "";
-  const choisi = metierInscription(metier) ?? null;
+  const choisi = useMetiersProposes(departement).find((m) => m.id === voulu) ?? null;
+  const metier = choisi?.id ?? "";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [cgu, setCgu] = useState(false);
@@ -102,8 +102,6 @@ function Inscription() {
       });
       // Le parrainage (Greg, 29 novembre 2026) : arrivé par un lien d'invitation, même il y a des jours, il reste rattaché.
       setActiveCompanyId(c.id);
-      // Un métier pas encore ouvert (Greg, 11 décembre 2026) : la liste d'attente de son métier, comme le dit l'écran.
-      if (!choisi.ouvert) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
       await suivreInvitationGardee();
       setPending(false);
       setAdresse(true);
@@ -122,6 +120,7 @@ function Inscription() {
         <p className="text-[17px] leading-relaxed text-muted">Gratuit, sans carte bancaire. Ta liste remise au propre en deux minutes.</p>
       </div>
       <ChoixMetier
+        departement={departement}
         value={metier}
         onChange={(m) => {
           setMetier(m);
@@ -131,13 +130,6 @@ function Inscription() {
       {manqueMetier ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">
           Choisis ton métier.
-        </p>
-      ) : null}
-      {/* RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : un autre métier entre aussi, avec ce message ; avant, liste
-          d'attente sans compte. */}
-      {choisi && !choisi.ouvert ? (
-        <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-4 text-[15px] leading-relaxed font-semibold">
-          {PHRASE_METIER_FERME}
         </p>
       ) : null}
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

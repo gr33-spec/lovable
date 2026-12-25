@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, ErrorNotice, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
@@ -14,7 +14,7 @@ interface PageSession {
   departement: { code: string; nom: string };
   ouverte: boolean;
   reponsesAvant: string | null;
-  references: { referenceId: string; libelle: string; quantite: number; unite: string }[];
+  references: { referenceId: string; libelle: string; quantite: number; enClair?: string; unite: string }[];
   livraisons: { nombre: number; retraits: number; communes: string[]; codesPostaux?: { codePostal: string; commune: string | null; chantiers: number }[] };
   informations: string[];
   refuse: boolean;
@@ -29,6 +29,15 @@ interface PageSession {
     deposeLe: string;
   };
 }
+
+/** Le devis PDF : 10 Mo au plus ; au-delà de 3 Mo il part en morceaux (Vercel refuse toute requête de plus de 4,5 Mo). */
+const PDF_MAX = 10 * 1024 * 1024;
+const MORCEAU = 3 * 1024 * 1024;
+const TROP_LOURD = "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger.";
+const PAS_UN_PDF = "Format non accepté : déposez votre devis en PDF.";
+const VIDE = "Ce fichier est vide. Choisissez-en un autre.";
+const idEnvoi = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}-envoi`);
+const dateHeure = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 const lisible = (t: string) => t.replace(/ /g, " ");
 const nombre = (q: number) => lisible(q.toLocaleString("fr-FR", { maximumFractionDigits: 3 }));
@@ -62,6 +71,50 @@ export default function PageNegoceSession() {
   const [pdf, setPdf] = useState<File | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
+  const [avance, setAvance] = useState<string | null>(null);
+  const champPdf = useRef<HTMLInputElement>(null);
+  // Rejeu du 25 décembre 2026 : le refus du dernier fichier choisi reste dit à « Envoyer mon offre », sans aucune requête
+  // (avant : le message s'effaçait et le serveur répondait « Le devis PDF officiel est obligatoire »).
+  const [refusPdf, setRefusPdf] = useState<string | null>(null);
+
+  /** Le fichier choisi ou lâché : vérifié ICI, avant tout envoi (recette du 25 décembre 2026). */
+  function choisirPdf(f: File | null) {
+    if (!f) {
+      setRefusPdf(null);
+      return setPdf(null);
+    }
+    const refus = f.type !== "application/pdf" && !/\.pdf$/i.test(f.name) ? PAS_UN_PDF : f.size === 0 ? VIDE : f.size > PDF_MAX ? TROP_LOURD : null;
+    setRefusPdf(refus);
+    if (refus) {
+      setPdf(null);
+      if (champPdf.current) champPdf.current.value = "";
+      return setMsg({ ok: false, texte: refus });
+    }
+    setMsg(null);
+    setPdf(f);
+  }
+  // Un fichier lâché n'importe où sur la page ne la remplace jamais par le PDF : il devient le devis joint.
+  const lacher = useRef<(f: File | null) => void>(() => undefined);
+  useEffect(() => {
+    lacher.current = choisirPdf;
+  });
+  useEffect(() => {
+    const avecFichier = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    const survole = (e: DragEvent) => {
+      if (avecFichier(e)) e.preventDefault();
+    };
+    const lache = (e: DragEvent) => {
+      if (!avecFichier(e)) return;
+      e.preventDefault();
+      if (champPdf.current) lacher.current(e.dataTransfer?.files?.[0] ?? null);
+    };
+    window.addEventListener("dragover", survole);
+    window.addEventListener("drop", lache);
+    return () => {
+      window.removeEventListener("dragover", survole);
+      window.removeEventListener("drop", lache);
+    };
+  }, []);
 
   function remplir(p: PageSession) {
     setPage(p);
@@ -91,6 +144,7 @@ export default function PageNegoceSession() {
 
   async function envoyer() {
     if (!page) return;
+    if (refusPdf && !pdf) return setMsg({ ok: false, texte: refusPdf });
     setPending(true);
     setMsg(null);
     const offre = {
@@ -113,13 +167,43 @@ export default function PageNegoceSession() {
     };
     const corps = new FormData();
     corps.set("offre", JSON.stringify(offre));
-    if (pdf) corps.set("pdf", pdf);
     try {
+      if (pdf && pdf.size <= MORCEAU) corps.set("pdf", pdf);
+      else if (pdf) {
+        const envoi = idEnvoi();
+        const morceaux = Math.ceil(pdf.size / MORCEAU);
+        for (let rang = 0; rang < morceaux; rang++) {
+          setAvance(`Envoi du devis… ${Math.round((rang / morceaux) * 100)} %`);
+          const m = new FormData();
+          m.append("envoi", envoi);
+          m.append("rang", String(rang));
+          m.append("morceau", pdf.slice(rang * MORCEAU, (rang + 1) * MORCEAU), "morceau");
+          await api(`/v1/negoce-session/${jeton}/morceau`, { method: "POST", body: m });
+        }
+        corps.set("envoi", envoi);
+        corps.set("morceaux", String(morceaux));
+        corps.set("nom", pdf.name);
+      }
       remplir(await api<PageSession>(`/v1/negoce-session/${jeton}`, { method: "POST", body: corps }));
+      setPdf(null);
+      if (champPdf.current) champPdf.current.value = "";
       setMsg({ ok: true, texte: "Merci, votre offre est enregistrée. Vous pouvez la corriger jusqu'à l'échéance." });
     } catch (e) {
-      setMsg({ ok: false, texte: messageErreur(e, { pdf_requis: "Le devis PDF officiel est obligatoire.", pdf_invalide: "Déposez un devis PDF de 8 Mo au plus.", delai_passe: "Le délai de réponse est passé." }, { vous: true }) });
+      const err = e instanceof ApiError ? e : new ApiError("internal_error", 500);
+      // Jamais « Erreur 500 » ni « Cette demande n'est pas acceptée » pour une question de taille (25 décembre 2026).
+      setMsg({
+        ok: false,
+        texte:
+          err.status === 413
+            ? TROP_LOURD
+            : err.status === 0
+              ? "Pas de connexion internet : réessayez dès que le réseau revient. Votre saisie est gardée."
+              : err.status >= 500 || err.code === "internal_error"
+                ? "Un problème est survenu de notre côté. Votre saisie est gardée, réessayez dans un instant."
+                : messageErreur(err, { pdf_requis: "Le devis PDF officiel est obligatoire.", pdf_invalide: PAS_UN_PDF, pdf_trop_lourd: TROP_LOURD, envoi_incomplet: "L'envoi a été interrompu. Réessayez dans un instant.", delai_passe: "Le délai de réponse est passé." }, { vous: true }),
+      });
     } finally {
+      setAvance(null);
       setPending(false);
     }
   }
@@ -130,13 +214,26 @@ export default function PageNegoceSession() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div data-page-negoce className="flex flex-col gap-5">
       <PageTitle>Demande de prix groupée</PageTitle>
       <p className="text-[16px]">
-        Bonjour {page.negoce}, voici une commande regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
+        Bonjour {page.negoce}, voici une demande de prix regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
       </p>
       {page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Vous avez indiqué ne pas chiffrer cette demande. Merci de votre réponse.</p> : null}
-      {!page.ouverte && !page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Le délai de réponse est passé.</p> : null}
+      {/* Recette du 25 décembre 2026 : le négoce qui a répondu le lit, avant comme après le délai. */}
+      {page.offre && !page.refuse ? (
+        <section aria-label="Votre offre" className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
+          <p role="status" className="text-[17px] font-extrabold">
+            Votre offre a bien été reçue le {dateHeure(page.offre.deposeLe)}.
+          </p>
+          <p className="text-[15px] text-muted">
+            Devis joint : {page.offre.pdfNom}
+            {page.offre.totalHt != null ? ` · total ${lisible(page.offre.totalHt.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} € HT` : ""}.
+          </p>
+          <p className="text-[15px] text-muted">{page.ouverte ? "Vous pouvez la corriger ci-dessous jusqu'à l'échéance." : "Le délai de réponse est passé : elle ne se modifie plus."}</p>
+        </section>
+      ) : null}
+      {!page.ouverte && !page.refuse && !page.offre ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Le délai de réponse est passé.</p> : null}
 
       <section aria-labelledby="t-besoins" className="flex flex-col gap-2">
         <h2 id="t-besoins" className="text-[18px] font-extrabold">
@@ -147,7 +244,7 @@ export default function PageNegoceSession() {
             <li key={r.referenceId} className="flex flex-col p-3">
               <span className="text-[16px] font-bold">{r.libelle}</span>
               <span className="text-[15px] text-muted">
-                {nombre(r.quantite)} · prix demandé {r.unite}
+                {r.enClair ?? nombre(r.quantite)} · prix demandé {r.unite}
               </span>
             </li>
           ))}
@@ -245,7 +342,11 @@ export default function PageNegoceSession() {
           </label>
           <label className="flex flex-col gap-1 text-[15px] font-semibold">
             Votre devis PDF officiel (obligatoire{page.offre ? " ; déjà reçu : " + page.offre.pdfNom : ""})
-            <input type="file" accept="application/pdf" className="text-[15px]" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} />
+            <input ref={champPdf} type="file" accept="application/pdf" className="text-[15px]" onChange={(e) => choisirPdf(e.target.files?.[0] ?? null)} />
+            <span className="text-[14px] font-normal text-muted">
+              PDF, 10 Mo au plus.<span className="souris-seulement"> Vous pouvez aussi glisser le fichier sur cette page.</span>
+              {pdf ? ` Fichier choisi : ${pdf.name}.` : ""}
+            </span>
           </label>
           <label className="flex min-h-11 items-start gap-2 text-[16px]">
             <input type="checkbox" className="mt-1" checked={individuel} onChange={(e) => setIndividuel(e.target.checked)} /> Mon tarif s&apos;applique aussi à un artisan qui commande seul.
@@ -261,6 +362,11 @@ export default function PageNegoceSession() {
           <Button type="submit" pending={pending} disabled={!conforme}>
             {page.offre ? "Mettre à jour mon offre" : "Envoyer mon offre"}
           </Button>
+          {avance ? (
+            <p role="status" className="text-center text-[14px] text-muted tabular-nums">
+              {avance}
+            </p>
+          ) : null}
           {!page.offre ? (
             <button type="button" className="min-h-11 self-center text-[15px] font-semibold underline underline-offset-4" onClick={() => void refuser()}>
               Je ne chiffre pas cette demande

@@ -128,8 +128,11 @@ test("Profil › Notifications : la grille des alertes du groupé, enregistrée 
   await expect(tel).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await expect(grille.getByRole("checkbox", { name: "Nouveau groupé ouvert : Téléphone" })).toHaveAttribute("aria-checked", "false");
-  const ceTel = page.getByRole("region", { name: "Sur ce téléphone" });
+  // Sur ordinateur, la carte dit « Sur cet ordinateur » (recette « nouvel artisan », 25 décembre 2026).
+  const surOrdinateur = test.info().project.name === "ordinateur";
+  const ceTel = page.getByRole("region", { name: surOrdinateur ? "Sur cet ordinateur" : "Sur ce téléphone" });
   await expect(ceTel).toBeVisible();
+  if (surOrdinateur) await expect(page.getByRole("region", { name: "Sur ce téléphone" })).toHaveCount(0);
   if (test.info().project.name === "ordinateur") await expect(ceTel).toContainText("Sur ordinateur, rien à installer");
   else await expect(ceTel.getByRole("button", { name: "Installer Mobiiz" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(MAGASINS);

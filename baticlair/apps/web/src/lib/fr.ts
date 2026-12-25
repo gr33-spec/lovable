@@ -53,6 +53,15 @@ const errorMessages: Record<string, string> = {
   EMAIL_ALREADY_VERIFIED: "Ton adresse e-mail est déjà confirmée.",
 };
 
+/**
+ * « Mon entreprise » : le champ fautif et pourquoi (recette « nouvel artisan », 25 décembre 2026 ; avant : « Un champ n'est
+ * pas correctement rempli », sans dire lequel). Affiché sous le champ, avant l'envoi et quand le serveur le refuse.
+ */
+export const FAUTES_ENTREPRISE = {
+  siret: "Le SIRET doit faire 14 chiffres.",
+  email: "L'adresse e-mail n'est pas valable.",
+} as const;
+
 /** Motifs précis d'un document refusé. */
 const unreadableReasons: Record<string, string> = {
   not_pdf: "Ce fichier n'est pas un PDF. Enregistre le devis en PDF depuis ton logiciel, puis réessaie.",
@@ -98,6 +107,7 @@ const reasonMessages: Record<string, string> = {
   ne_livre_pas: "Ce négoce ne livre pas ta zone : choisis-en un autre.",
   pas_de_garantie: "Cette grille garantie n'est plus ouverte.",
   reglages_invalides: "Ces réglages ne vont pas : deux jours de clôture différents entre 1 et 28, heures entre 0 et 23, réponse en 1 à 40 jours ouvrés.",
+  metier_bientot: "Ce métier arrive bientôt sur Mobiiz.",
   nothing_read: "Je n'ai rien lu dans ce devis. Réessaie, ou redépose le PDF.",
   empty_list: "La liste est vide : rien ne part au fournisseur.",
   faconnage_required: "Dis-moi d'abord, pour chaque pièce de zinc, si tu la façonnes ou si tu la commandes façonnée.",

@@ -3,7 +3,7 @@ import { METIERS_CATALOGUE, type MetierCatalogue } from "./catalogue.js";
 /**
  * L'OUVERTURE DES MÉTIERS (Greg, 15 novembre 2026, lot C : « au lancement public seuls Couverture et Peinture seront
  * utilisables ; tous les autres métiers restent visibles avec le badge "Bientôt" »). UNE liste canonique (les métiers du
- * catalogue) et UN réglage (`METIERS_OUVERTS`) : ouvrir un métier ne demande aucune modification d'écran. Zinguerie et
+ * catalogue) et UN réglage (Admin › Réglages, `METIERS_OUVERTS_DEPART` au départ) : ouvrir un métier ne demande aucune modification d'écran. Zinguerie et
  * Étanchéité restent des métiers à part, même « Bientôt ».
  */
 export type MetiersOuverts = "tous" | readonly MetierCatalogue[];
@@ -23,28 +23,22 @@ export const METIERS_TOUJOURS_OUVERTS: readonly MetierCatalogue[] = ["couverture
 export function avecLaZinguerie(codes: readonly MetierCatalogue[]): MetierCatalogue[] {
   return codes.includes("couverture") && !codes.includes("zinguerie") ? [...codes, "zinguerie"] : [...codes];
 }
-export const BADGE_BIENTOT = "Bientôt";
-export const PHRASE_METIER_BIENTOT = "Ce métier arrive bientôt sur Mobiiz.";
 
 /**
- * Le réglage, lu une fois : « tous », ou des codes de métier séparés par des virgules. Sans réglage : la production ouvre
- * la Couverture seule ; ailleurs (site de test, développement), tout est ouvert. Un code inconnu est ignoré ; un
- * réglage qui n'ouvre rien retombe sur le lancement (jamais une application sans métier).
+ * Le réglage de départ (`METIERS_OUVERTS_DEPART`), lu une fois : « tous », ou des codes de métier séparés par des virgules.
+ * RÈGLE CHANGÉE (Greg, 25 décembre 2026) : avant, sans réglage, tout était ouvert hors production (et `METIERS_OUVERTS`
+ * ouvrait tout sur le site de test) ; maintenant, PARTOUT, la Couverture et sa Zinguerie seules. L'ancien nom n'est plus lu.
+ * Un code inconnu est ignoré ; un réglage qui n'ouvre rien retombe sur le lancement (jamais une application sans métier).
  */
-export function lireMetiersOuverts(valeur: string | undefined | null, production: boolean): MetiersOuverts {
+export function lireMetiersOuverts(valeur: string | undefined | null): MetiersOuverts {
   const v = (valeur ?? "").trim().toLowerCase();
-  if (!v) return production ? METIERS_OUVERTS_AU_LANCEMENT : "tous";
+  if (!v) return METIERS_OUVERTS_AU_LANCEMENT;
   if (v === "tous") return "tous";
   const codes = v.split(",").map((x) => x.trim()).filter((x): x is MetierCatalogue => (METIERS_CATALOGUE as readonly string[]).includes(x));
   return codes.length ? avecLaZinguerie(codes) : METIERS_OUVERTS_AU_LANCEMENT;
 }
 
 export const metierOuvert = (m: string, ouverts: MetiersOuverts): boolean => ouverts === "tous" || (ouverts as readonly string[]).includes(m);
-
-/** Les métiers ouverts d'abord, dans l'ordre d'origine : un métier « Bientôt » ne passe jamais devant un métier utilisable. */
-export function ouvertsDAbord<T extends { ouvert: boolean }>(liste: readonly T[]): T[] {
-  return [...liste.filter((x) => x.ouvert), ...liste.filter((x) => !x.ouvert)];
-}
 
 /**
  * Le métier du catalogue derrière un lot des achats groupés. Les lots « Isolation » et « Bois » s'affichent sous le nom

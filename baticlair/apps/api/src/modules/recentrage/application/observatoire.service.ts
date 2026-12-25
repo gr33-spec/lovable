@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { prixObserve, referenceStricte, regionDe, OBSERVATOIRE_MOIS } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
+import { celluleCsv } from "../../../platform/csv/csv.js";
 
 /**
  * L'OBSERVATOIRE DES PRIX (Greg, 25 octobre 2026) : chaque prix de négoce (réponse perso, offre négociée) est noté SANS
@@ -94,8 +95,9 @@ export class ObservatoireService {
   /** L'export CSV (admin) : aucune colonne qui identifie un négoce ou un artisan. */
   async csv(): Promise<string> {
     const obs = await this.prisma.observationPrix.findMany({ orderBy: [{ le: "desc" }], take: 50_000 });
-    const q = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const lignes = obs.map((o) => [q(o.article), q(o.libelle), String(o.prixUnitaireHt), o.quantite === null ? "" : String(o.quantite), q(o.unite), q(o.palier ?? ""), o.departement, o.le.toISOString().slice(0, 10), o.type, o.statut, q(o.region ?? "")].join(";"));
+    // Les textes viennent des artisans et des négoces : jamais de formule de tableur (recette de nuit, 25 décembre 2026).
+    const q = (v: string) => celluleCsv(v, true);
+    const lignes = obs.map((o) => [q(o.article), q(o.libelle), String(o.prixUnitaireHt), o.quantite === null ? "" : String(o.quantite), q(o.unite), q(o.palier ?? ""), celluleCsv(o.departement), o.le.toISOString().slice(0, 10), celluleCsv(o.type), celluleCsv(o.statut), q(o.region ?? "")].join(";"));
     return ["article;libelle;prix_unitaire_ht;quantite;unite;palier;departement;date;type;statut;region", ...lignes].join("\n");
   }
 }

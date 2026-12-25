@@ -21,3 +21,23 @@ test("le code du site public n'importe jamais le paquet domaine entier", () => {
   }
   assert.deepEqual(fautifs, [], `Importe « @baticlair/domain/page-entreprise » à la place, dans : ${fautifs.join(", ")}`);
 });
+
+// VITESSE DE L'APPLI (recette « public », 25 décembre 2026). Avant : chaque écran de l'appli chargeait un fichier de 8,9 Mo
+// (tout le paquet domaine : référentiels, catalogue), parce que le paquet ne se déclarait pas « sans effet de bord » et que
+// le constructeur n'osait rien en retirer. Après : `"sideEffects": false` dans son package.json, et chaque écran ne charge
+// que ce qu'il importe (/demandes : 9,8 Mo → 0,85 Mo de JavaScript). Ce test garde la déclaration, et vérifie qu'elle
+// reste VRAIE : aucun fichier du domaine n'est importé pour son seul effet (`import "./x"`).
+const DOMAINE = new URL("../../../packages/domain/", import.meta.url).pathname;
+function fichiersTs(dossier) {
+  return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? fichiersTs(join(dossier, e.name)) : /\.ts$/.test(e.name) ? [join(dossier, e.name)] : []));
+}
+
+test("le paquet domaine se déclare sans effet de bord : l'appli ne charge que ce qu'elle importe", () => {
+  const paquet = JSON.parse(readFileSync(join(DOMAINE, "package.json"), "utf8"));
+  assert.equal(paquet.sideEffects, false, "« sideEffects: false » a disparu de packages/domain/package.json : chaque écran rechargerait 9 Mo.");
+});
+
+test("aucun fichier du domaine n'est importé pour son seul effet", () => {
+  const fautifs = fichiersTs(join(DOMAINE, "src")).filter((f) => /^\s*import\s+["']/m.test(readFileSync(f, "utf8")));
+  assert.deepEqual(fautifs, [], `Un « import "…" » nu serait retiré par le constructeur : ${fautifs.join(", ")}`);
+});

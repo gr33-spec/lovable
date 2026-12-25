@@ -9,12 +9,13 @@ import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import { Button, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, newActionKey, setActiveCompanyId } from "@/lib/api";
 import { VERSION_CGU } from "@/lib/legal";
-import { metierInscription, METIERS_INSCRIPTION, type MetierInscription } from "@/lib/metiers-inscription";
+import { MetierAbsent, useMetiersProposes } from "@/components/inscription-metier";
+import { metierInscription, type MetierInscription } from "@/lib/metiers-inscription";
 import { choisirDepartement as retenirDepartement } from "@/lib/regions/departement-choisi";
-import { PHRASE_METIER_FERME } from "../../../../../../packages/domain/src/inscription/essai";
 import { portableValide } from "../../../../../../packages/domain/src/groupe/identite-artisan";
 import { PHRASE_TELEPHONE_SMS } from "../../../../../../packages/domain/src/groupe/securite-groupe";
 import { garderInvitation, suivreInvitationGardee } from "@/lib/invitation-gardee";
+import { garderInscription, lireInscription, oublierInscription } from "@/lib/inscription-gardee";
 import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe } from "../../../../../../packages/domain/src/inscription/liste-attente";
 
 
@@ -47,8 +48,8 @@ export default function Commencer() {
   // tardive « déjà un compte » (réseau lent) emmenait l'artisan ailleurs depuis l'écran du métier. Maintenant : aucun métier
   // d'office (sauf celui de l'adresse, `?metier=`, et alors l'écran du métier ne s'affiche pas) ; un choix explicite pour
   // continuer ; « Continuer » ignoré un court instant à l'arrivée ; un compte déjà connu ne voit jamais ces écrans.
-  const [metier, setMetier] = useState<string | null>(null);
-  const [metierDeLAdresse, setMetierDeLAdresse] = useState(false);
+  const [choix, setMetier] = useState<string | null>(null);
+  const [voulu, setVoulu] = useState<string | null>(null);
   const [connu, setConnu] = useState<"attente" | "nouveau">("attente");
   const [email, setEmail] = useState("");
   const [visibles, setVisibles] = useState<readonly string[] | null>(null);
@@ -79,14 +80,30 @@ export default function Commencer() {
     };
   }, [router]);
 
-  // Le métier de l'adresse (pages par métier, `?metier=`) : déjà connu, son écran ne s'affiche pas.
+  // RIEN N'EST PERDU (recette « nouvel artisan », 25 décembre 2026 ; avant : rafraîchir, ou revenir des CGU, remettait la
+  // carte à vide) : le département et le métier sont relus du stockage de l'onglet (`lib/inscription-gardee`), l'étape de
+  // l'historique du navigateur (elle survit au rafraîchissement). Relu avant que la carte s'affiche (« Un instant… »).
+  useEffect(() => {
+    const garde = lireInscription();
+    const e = (window.history.state as { etapeCommencer?: Etape } | null)?.etapeCommencer;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (garde.departement) setDepartement(garde.departement);
+    if (garde.metier && metierInscription(garde.metier)) setMetier(garde.metier);
+    // Sans le département gardé, on repart vraiment de la carte : sinon, toucher un département passait seul à l'étape d'après.
+    if (garde.departement && (e === "metier" || e === "compte")) setEtape(e);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  // Le métier de l'adresse (pages par métier, `?metier=`) : déjà connu, son écran ne s'affiche pas. Un métier fermé dans
+  // l'adresse est ignoré (Greg, 25 décembre 2026) : l'écran du métier s'affiche, avec les ouverts seulement.
+  const proposes = useMetiersProposes(departement?.code ?? "");
   useEffect(() => {
     const m = metierInscription(new URLSearchParams(window.location.search).get("metier"));
-    if (!m) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMetier(m.id);
-    setMetierDeLAdresse(true);
+    if (m) setVoulu(m.id);
   }, []);
+  const metierDeLAdresse = voulu !== null && proposes.some((m) => m.id === voulu);
+  const metier = metierDeLAdresse ? voulu : proposes.some((m) => m.id === choix) ? choix : null;
 
   // Chantier 05 : arrivé par un lien d'invitation (« /commencer?invitation=… ») : le code est gardé 30 jours (`lib/invitation-gardee`).
   useEffect(() => {
@@ -101,8 +118,9 @@ export default function Commencer() {
    * la création du compte, l'écran « Vérifie ton e-mail » remplace l'étape (on ne revient pas au formulaire).
    */
   const allerA = (suivante: Etape, remplacer = false) => {
-    const { feuille: _feuille, ...etat } = (window.history.state ?? {}) as Record<string, unknown>;
+    const { feuille: _feuille, zoomCarte: _zoom, ...etat } = (window.history.state ?? {}) as Record<string, unknown>;
     void _feuille;
+    void _zoom;
     if (remplacer) window.history.replaceState({ ...etat, etapeCommencer: suivante }, "");
     else window.history.pushState({ ...etat, etapeCommencer: suivante }, "");
     setEtape(suivante);
@@ -122,8 +140,10 @@ export default function Commencer() {
   }, [etape]);
 
   const etapes: readonly Etape[] = metierDeLAdresse ? ["carte", "compte"] : ["carte", "metier", "compte"];
-  const numero = etapes.indexOf(etape);
-  const choisi = METIERS_INSCRIPTION.find((m) => m.id === metier) ?? null;
+  // Une étape dont il manque le choix d'avant (stockage refusé, lien direct) : on repart de la carte, jamais d'un écran vide.
+  const etapeVue: Etape = (etape === "metier" && !departement) || (etape === "compte" && !(departement && metier)) ? "carte" : etape;
+  const numero = etapes.indexOf(etapeVue);
+  const choisi = proposes.find((m) => m.id === metier) ?? null;
   if (connu === "attente")
     return (
       <p role="status" className="py-16 text-center text-[17px] font-semibold text-muted">
@@ -149,7 +169,7 @@ export default function Commencer() {
         </div>
       ) : null}
 
-      {etape === "carte" ? (
+      {etapeVue === "carte" ? (
         <section className="flex flex-col gap-4" aria-labelledby="t-carte">
           <h1 id="t-carte" className="text-[30px] leading-tight font-extrabold tracking-tight">
             On commence par chez toi.
@@ -159,6 +179,7 @@ export default function Commencer() {
             departement={departement?.code ?? null}
             onDepartement={(code, nom) => {
               setDepartement({ code, nom });
+              garderInscription({ departement: { code, nom } });
               retenirDepartement(code);
             }}
           />
@@ -176,92 +197,82 @@ export default function Commencer() {
         </section>
       ) : null}
 
-      {etape === "metier" ? <EtapeMetier metier={metier} onMetier={setMetier} onContinuer={() => allerA("compte")} choisi={choisi} /> : null}
+      {etapeVue === "metier" ? (
+        <EtapeMetier
+          proposes={proposes}
+          departement={departement?.code ?? ""}
+          metier={metier}
+          onMetier={(id) => {
+            setMetier(id);
+            garderInscription({ metier: id });
+          }}
+          onContinuer={() => allerA("compte")}
+          choisi={choisi}
+        />
+      ) : null}
 
-      {etape === "compte" && departement && metier ? (
+      {etapeVue === "compte" && departement && metier ? (
         <EtapeCompte
           departement={departement.code}
           metier={metier}
           onFait={(e) => {
+            oublierInscription();
             setEmail(e);
             allerA("email", true);
           }}
         />
       ) : null}
 
-      {etape === "email" ? <EtapeEmail email={email} /> : null}
+      {etapeVue === "email" ? <EtapeEmail email={email} /> : null}
     </>
   );
 }
 
 function EtapeMetier({
+  proposes,
+  departement,
   metier,
   onMetier,
   onContinuer,
   choisi,
 }: {
+  /** Les métiers ouverts dans ce département (Greg, 25 décembre 2026 ; RÈGLE CHANGÉE : avant, les vingt-cinq). */
+  proposes: readonly MetierInscription[];
+  departement: string;
   metier: string | null;
   onMetier: (id: string) => void;
   onContinuer: () => void;
   choisi: MetierInscription | null;
 }) {
-  const [tous, setTous] = useState(false);
   // Le toucher qui a amené ici (« Continuer » de la carte, au même endroit) ne passe jamais cet écran.
   const [pret, setPret] = useState(false);
   useEffect(() => {
     const t = window.setTimeout(() => setPret(true), GARDE_DOUBLE_TOUCHER_MS);
     return () => window.clearTimeout(t);
   }, []);
-  const [premier, ...autres] = METIERS_INSCRIPTION;
-  const montres = tous ? autres : autres.filter((m, i) => i < 9 || m.id === metier);
   return (
     <section className="flex flex-col gap-4" aria-labelledby="t-metier">
       <h1 id="t-metier" className="text-[30px] leading-tight font-extrabold tracking-tight">
         Ton métier ?
       </h1>
-      <button
-        type="button"
-        aria-pressed={metier === premier!.id}
-        onClick={() => onMetier(premier!.id)}
-        className={`pressable flex min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 text-left ${metier === premier!.id ? "mzo-choisi" : "border-line bg-surface text-ink"}`}
-      >
-        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-current" aria-hidden="true">
-          {metier === premier!.id ? <Check size={16} strokeWidth={3} /> : null}
-        </span>
-        <span className="flex flex-col">
-          <span className="text-[18px] font-extrabold">{premier!.nom}</span>
-          <span className="text-[13px] opacity-75">{premier!.detail}</span>
-        </span>
-      </button>
-      <p className="text-[13px] font-semibold text-muted">Ou un autre métier :</p>
-      <div className="flex flex-wrap gap-2">
-        {montres.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            aria-pressed={metier === m.id}
-            onClick={() => onMetier(m.id)}
-            className={`pressable inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-semibold ${metier === m.id ? "mzo-choisi" : "border-line bg-surface text-ink"}`}
-          >
-            {metier === m.id ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : null}
-            {m.nom}
-          </button>
-        ))}
-        {!tous && autres.length > montres.length ? (
-          <button
-            type="button"
-            onClick={() => setTous(true)}
-            className="pressable inline-flex min-h-11 items-center rounded-full border border-dashed border-line px-4 text-[15px] font-semibold text-accent-text"
-          >
-            Voir les {autres.length - montres.length} autres
-          </button>
-        ) : null}
-      </div>
-      {choisi && !choisi.ouvert ? (
-        <p role="status" className="mzo-rodage">
-          {PHRASE_METIER_FERME}
-        </p>
-      ) : null}
+      {proposes.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          aria-pressed={metier === m.id}
+          onClick={() => onMetier(m.id)}
+          className={`pressable flex min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 text-left ${metier === m.id ? "mzo-choisi" : "border-line bg-surface text-ink"}`}
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-full border border-current" aria-hidden="true">
+            {metier === m.id ? <Check size={16} strokeWidth={3} /> : null}
+          </span>
+          <span className="flex flex-col">
+            <span className="text-[18px] font-extrabold">{m.nom}</span>
+            <span className="text-[13px] opacity-75">{m.detail}</span>
+          </span>
+        </button>
+      ))}
+      <MetierAbsent departement={departement} source="inscription" />
       <div className="mzo-barre">
         <p className="text-[16px] font-bold">{choisi ? choisi.nom : "Choisis ton métier"}</p>
         <Button onClick={onContinuer} disabled={!pret || !choisi}>
@@ -273,17 +284,20 @@ function EtapeMetier({
 }
 
 function EtapeCompte({ departement, metier, onFait }: { departement: string; metier: string; onFait: (email: string) => void }) {
-  const [nom, setNom] = useState("");
-  const [email, setEmail] = useState("");
+  // Ce qui est tapé est gardé le temps de l'onglet (rafraîchir, précédent / suivant, détour par les CGU) ; le mot de passe,
+  // lui, n'est JAMAIS gardé : il se retape. Cet écran ne s'affiche que dans le navigateur (après « Un instant… »).
+  const [garde] = useState(lireInscription);
+  const [nom, setNom] = useState(garde.nom ?? "");
+  const [email, setEmail] = useState(garde.email ?? "");
   const [motDePasseSaisi, setMotDePasseSaisi] = useState("");
-  const [telephone, setTelephone] = useState("");
-  const [cgu, setCgu] = useState(false);
+  const [telephone, setTelephone] = useState(garde.telephone ?? "");
+  const [cgu, setCgu] = useState(garde.cgu ?? false);
   // Chantier 05 : la liste d'attente, sur un choix explicite (jamais cochée d'office), seulement si pas encore ouvert.
-  const [prevenir, setPrevenir] = useState(false);
+  const [prevenir, setPrevenir] = useState(garde.prevenir ?? false);
+  useEffect(() => {
+    garderInscription({ nom, email, telephone, cgu, prevenir });
+  }, [nom, email, telephone, cgu, prevenir]);
   const enAttente = !estOuvert(metier, departement);
-  // Un métier pas encore ouvert (Greg, 11 décembre 2026) : inscrit d'office sur la liste d'attente de son métier, l'écran le
-  // dit ; un couvreur d'un département pas encore ouvert garde la case à cocher.
-  const metierFerme = !metierInscription(metier)?.ouvert;
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<ApiError | null>(null);
@@ -318,7 +332,7 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
       });
       setActiveCompanyId(c.id);
       await api("/v1/me/cgu", { method: "POST", body: { version: VERSION_CGU } });
-      if (metierFerme || (enAttente && prevenir)) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
+      if (enAttente && prevenir) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
       await suivreInvitationGardee();
       // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : le petit tour s'ouvre à la toute première connexion, avant le premier essai
       // (« On fait un essai ? » ouvre le quantitatif) ; avant, il était noté « vu » ici et ne s'ouvrait jamais.
@@ -390,23 +404,21 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
         />
         <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
           <input type="checkbox" checked={cgu} onChange={(e) => setCgu(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />
-          <span>
+          {/* Les deux liens s'ouvrent dans un nouvel onglet (le formulaire reste là) ; l'interligne leur laisse à chacun sa
+              ligne au doigt, sans qu'un lien recouvre l'autre (recette « nouvel artisan », 25 décembre 2026). */}
+          <span className="leading-8">
             J&apos;accepte les{" "}
-            <Link href="/cgu" className="font-semibold text-accent-text underline">
+            <Link href="/cgu" target="_blank" rel="noopener" className="font-semibold text-accent-text underline">
               conditions générales d&apos;utilisation
             </Link>{" "}
             et la{" "}
-            <Link href="/confidentialite" className="font-semibold text-accent-text underline">
+            <Link href="/confidentialite" target="_blank" rel="noopener" className="font-semibold text-accent-text underline">
               politique de confidentialité
             </Link>
             .
           </span>
         </label>
-        {metierFerme ? (
-          <p className="text-[15px] leading-snug text-muted" data-testid="liste-attente-d-office">
-            Tu es inscrit sur la liste d&apos;attente des {metierInscription(metier)?.pluriel ?? "artisans de ton métier"} : un e-mail dès que c&apos;est ouvert, et un lien pour te désinscrire.
-          </p>
-        ) : enAttente ? (
+        {enAttente ? (
           <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
             <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />
             <span>

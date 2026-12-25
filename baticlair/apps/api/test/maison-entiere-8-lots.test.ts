@@ -4,6 +4,12 @@ import { LECTURE_READER, type LectureRequest } from "../src/modules/takeoff/appl
 import { FakeLectureReader, ouvrageDeFiche } from "../src/modules/takeoff/infrastructure/fake-lecture-reader.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * ÉTAPE 3 DE LA MISSION (Greg, 2026-10-19) : « un devis de maison entière, huit lots, en test permanent ». Un constructeur
  * dépose le devis d'une maison : maçonnerie, électricité, plomberie, carrelage, sols, peinture, serrurerie, façade. Le

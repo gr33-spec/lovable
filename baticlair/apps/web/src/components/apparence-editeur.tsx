@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { api, getActiveCompanyId } from "@/lib/api";
 import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "@/components/page-entreprise/cadrage-logo";
 import { openFile } from "@/lib/open-document";
+import { useDepotImage } from "@/lib/depot-image";
 import { useResource } from "@/lib/use-resource";
 import { CarteApparence } from "./apparence";
 import { EnTeteRubrique } from "./en-tete-rubrique";
@@ -388,6 +389,17 @@ export function Logo({ onChange }: { onChange: () => void }) {
       .catch(() => setHasLogo(false));
   }, []);
 
+  // Le fichier choisi par le bouton OU lâché sur la carte (glisser-déposer, ordinateur) : les mêmes contrôles.
+  function choisir(f: File) {
+    if (!/^image\/(png|jpeg)$/.test(f.type)) {
+      setMessage({ ok: false, texte: "Ce fichier n'est pas une image PNG ou JPEG." });
+      return;
+    }
+    setMessage(null);
+    setACadrer(f);
+  }
+  const depot = useDepotImage(choisir, hasLogo !== null && !pending);
+
   // Le même recadrage que Mon site › Photos (Greg, 6 décembre 2026 : « le même outil, pas un deuxième ») : un logo
   // choisi passe d'abord par « Recadrer mon logo » ; « Recadrer mon logo » rouvre celui en place.
 
@@ -433,7 +445,7 @@ export function Logo({ onChange }: { onChange: () => void }) {
   }
 
   return (
-    <Card className="flex flex-col gap-3 p-4" aria-busy={hasLogo === null || pending}>
+    <Card className={`flex flex-col gap-3 p-4 ${depot.survol ? "outline-2 outline-dashed outline-accent" : ""}`} aria-busy={hasLogo === null || pending} data-testid="zone-logo" {...depot.zone}>
       <h3 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">Logo</h3>
       {logoMobiiz ? <AvisLogoMobiiz /> : null}
       <div className="flex items-center gap-3">
@@ -461,7 +473,7 @@ export function Logo({ onChange }: { onChange: () => void }) {
             disabled={hasLogo === null || pending}
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) { setMessage(null); setACadrer(f); }
+              if (f) choisir(f);
               e.target.value = "";
             }}
           />
@@ -478,7 +490,7 @@ export function Logo({ onChange }: { onChange: () => void }) {
           ) : null}
         </div>
       </div>
-      <p className="text-[13px] text-muted">PNG ou JPEG. Tu le recadres, puis « Utiliser ce logo » l&apos;enregistre.</p>
+      <p className="text-[13px] text-muted">PNG ou JPEG. Sur ordinateur, tu peux aussi glisser l&apos;image ici. Tu la recadres, puis « Utiliser ce logo » l&apos;enregistre.</p>
       {aCadrer ? (
         <CadrageLogo key={aCadrer.name + aCadrer.size} fichier={aCadrer} nom={nom} onAnnuler={() => setACadrer(null)} onEnvoyer={envoyer} />
       ) : null}

@@ -128,6 +128,9 @@ function nettoyer(v: string | null | undefined, max: number): string | null {
   return t ? t.slice(0, max) : null;
 }
 
+/** Un label propre à un autre métier ne se propose qu'à lui. */
+const CERTIFICATION_DU_METIER: Readonly<Record<string, readonly string[]>> = { Qualifelec: ["electrical"], QualiPV: ["solar"], QualiPAC: ["hvac", "plumbing"], Qualigaz: ["plumbing", "hvac"] };
+
 export type RolePhoto = "galerie" | "couverture" | "equipe" | "avant" | "apres";
 /** Les deux photos d'un avant / après (Greg, 10 décembre 2026) : une de chaque par chantier. */
 const ROLES_AVANT_APRES = ["avant", "apres"] as const;
@@ -163,6 +166,12 @@ export class PageEntrepriseService {
     /** L'e-mail unique de notification de message (Greg, 6 décembre 2026). */
     private readonly messages: NotificationsMessagesService | null = null,
   ) {}
+
+  /** Les métiers que cette entreprise voit (`MetiersDuCompte`, branché par le module) ; sans branchement, la couverture. */
+  private metiersVisibles: (companyId: string) => Promise<readonly string[]> = async () => ["roofing"];
+  brancherMetiersVisibles(f: (companyId: string) => Promise<readonly string[]>): void {
+    this.metiersVisibles = f;
+  }
 
   async traitementsTermines(): Promise<void> {
     while (this.enCours.size) await Promise.allSettled([...this.enCours]);
@@ -358,6 +367,7 @@ export class PageEntrepriseService {
 
   /** L'éditeur : réglages, valeurs du profil (pour « prérempli, synchronisé »), aperçu et photos (en cours compris). */
   async maPage(t: TenantContext) {
+    const visibles = await this.metiersVisibles(t.companyId);
     const page = await this.pageDe(t.companyId);
     const [e, contenu, photos] = await Promise.all([
       this.entreprise(t.companyId),
@@ -406,8 +416,9 @@ export class PageEntrepriseService {
         teintes: TEINTES,
         couleursBoutons: COULEURS_BOUTONS,
         modeles: MODELES_SITE,
-        photosDefaut: PHOTOS_DEFAUT.map((p) => ({ id: p.id, nom: p.nom, metier: p.metier, vignette: vignetteDefaut(p) })),
-        certifications: CERTIFICATIONS_SUGGEREES,
+        // Les photos des métiers que ce compte voit, du sien, et celle déjà choisie (Greg, 25 décembre 2026 ; avant : tous).
+        photosDefaut: PHOTOS_DEFAUT.filter((p) => p.metier === null || p.id === page.photoDefaut || e.trades.includes(p.metier) || visibles.includes(p.metier)).map((p) => ({ id: p.id, nom: p.nom, metier: p.metier, vignette: vignetteDefaut(p) })),
+        certifications: CERTIFICATIONS_SUGGEREES.filter((c) => !CERTIFICATION_DU_METIER[c] || CERTIFICATION_DU_METIER[c]!.some((m) => e.trades.includes(m) || visibles.includes(m))),
         engagements: ENGAGEMENTS,
         theme: themeDuMetier(contenu.metierPrincipal),
         limites: LIMITES_PAGE,

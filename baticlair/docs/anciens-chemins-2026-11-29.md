@@ -982,6 +982,22 @@ Ancien supprimé :
 - Le chargement de la police « niveau studio » et de `landing.css` par toutes les pages publiques (`app/(public)/layout.tsx`).
 - Test : e2e « La page d'accueil publique » (l'ordre des titres sans le slogan).
 
+## 25 décembre 2026 : recette de nuit
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Lire un e-mail bloqué avec un motif ; son objet dans la liste | `POST /v1/admin/emails-mis-de-cote/bloques/:id/lire`, Admin › E-mails | 404 ; `emails-mis-de-cote.test.ts` |
+| Lien de demande mort après une relance ou une commande | `demande-perso.service.ts` | `recette-negoce-25-decembre.test.ts` |
+| « Un dépôt par minute, quel que soit le fichier » | `demande-perso.service.ts` | même test |
+| Pied « Gérer vos e-mails » vers le compte de l'artisan, dans les e-mails aux négoces | `mise-en-page.ts` | même test |
+| « Déposez un devis PDF de 8 Mo au plus » | consultation d'un groupé | même test |
+| Groupé « en consultation » chez aucun négoce ; « Voici une commande regroupée » ; « 10,053 (le mille) » | sessions groupées | `groupe-recette-25-decembre.test.ts` |
+| « Paiement reçu. On active ton abonnement… » avant toute confirmation | `/abonnement` | texte retiré |
+| Renvoi d'une demande par la messagerie de l'ordinateur (quand Mobiiz envoie les e-mails) | carte d'un négoce, rappel | liens retirés |
+| Bloc « Où en est chaque ligne » et l'appel `/v1/projects/:id/cycle` (404) | `dossier-demande.tsx` | retirés |
+| « Cette page n'est pas encore ouverte » et le lien « Mes groupes » quand le groupé est en panne | Demandes › Groupées, fiche d'un besoin | `recette-nuit.spec.ts` |
+| Slogan dans le message d'invitation partagé | `messageInvitation` | `slogan-jamais-dans-les-emails.test.ts` |
+
 ## 25 décembre 2026 : retrouver son quantitatif en 2 secondes
 
 Ancien supprimé :
@@ -1003,6 +1019,15 @@ Ancien supprimé :
 ## 25 décembre 2026 (soir) : écran « Ta liste est prête »
 
 Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant.tsx`) et la place qu'il réservait ; « Étape 1 sur 4 · Liste prête » et ses traits avant l'envoi, sur téléphone ; « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » et « Liste tirée de ton devis : vérifie les quantités. » (un seul avertissement) ; depuis la liste, l'ancienne conversation plein écran à la boule (la conversation en direct, sinon la dictée). Test : e2e « ON VOIT LA LISTE ».
+
+## 25 décembre 2026 : les autres métiers fermés aux comptes normaux
+
+- Inscription : la liste des 25 métiers, « Ou un autre métier », « Voir les N autres », « Mobiiz démarre avec les couvreurs… » et l'inscription d'office à la liste d'attente (`/commencer`, `/inscription`, `/bienvenue`). La phrase reste sur l'accueil des comptes d'AVANT, qui gardent leur métier.
+- Catalogue, groupé, « Mes négoces », profil : les métiers « Bientôt » (`BADGE_BIENTOT`, `BADGE_BIENTOT_DISPONIBLE`, `ouvertsDAbord`) ; ils ne s'affichent plus.
+- `iaOuvertePour` (domaine), remplacé par `quantitatifOuvertPour`.
+- Le calcul d'un métier fermé par l'ancien moteur, par devis, dictée, liste saisie ou `POST /v1/quantitatifs { metier }`.
+- La variable `METIERS_OUVERTS`, remplacée par `METIERS_OUVERTS_DEPART`.
+- Tests : domaine `metiers-fermes` ; API `autres-metiers-fermes`, `multimetier-metier-lu` ; e2e `choix-metier.spec.ts`, `onboarding.spec.ts`, `couvreurs-bretagne.spec.ts`.
 
 ## 25 décembre 2026 (soir) : le slogan revient, sauf e-mails et négoces
 

@@ -14,6 +14,7 @@ import { EspaceNegoceService, GroupeModule, GroupeService } from "../groupe/inde
 import { IdentiteService } from "./application/identite.service.js";
 import { IdentiteController } from "./http/identite.controller.js";
 import { PriceRequestsModule, PriceRequestsService } from "../price-requests/index.js";
+import { MetiersDuCompte } from "../../platform/reglages/metiers-du-compte.js";
 import { TenancyModule } from "../tenancy/index.js";
 import { PilotageModule } from "../pilotage/index.js";
 import { DemandePersoService } from "./application/demande-perso.service.js";
@@ -35,13 +36,17 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
   providers: [
     {
       provide: DroitsService,
-      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig) => new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins }),
-      inject: [PrismaService, AbonnementService, CONFIG],
+      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig, m: MetiersDuCompte) => {
+        const d = new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins });
+        d.brancherMetiersVisibles((companyId) => m.pourUneEntreprise(companyId).then((v) => v.trades));
+        return d;
+      },
+      inject: [PrismaService, AbonnementService, CONFIG, MetiersDuCompte],
     },
     {
       provide: DemandePersoService,
       useFactory: (p: PrismaService, pr: PriceRequestsService, d: DroitsService, espace: EspaceNegoceService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) => {
-        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, secretSms: c.authSecret, stopNegoce: (email) => espace.lienStopPourEmail(email), abonnerZone: (e, m) => espace.abonnerZone(e, m), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
+        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, secretSms: c.authSecret, stopNegoce: (email, nom) => espace.lienStopPourEmail(email, new Date(), nom), abonnerZone: (e, m) => espace.abonnerZone(e, m), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
         // Lot final, point 6 : les relances préviennent l'artisan comme les achats groupés (notification, puis e-mail).
         const notifs = new NotificationsGroupeService(p, push, e, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine, c.webAppUrl);
         s.brancherPrevenir((companyId, m, courriel) => notifs.prevenir(companyId, m, courriel));
@@ -107,6 +112,7 @@ export class RecentrageModule implements OnModuleInit {
     this.meter.brancherDroitIa((companyId, userId) => this.droits.assistantPermis(companyId, userId));
     this.meter.brancherScan((companyId) => this.droits.verifierScan(companyId));
     // Greg, 11 décembre 2026 : métier pas encore ouvert, le quantitatif avec l'IA (devis, photo, voix) est refusé.
+    this.meter.brancherMetiersVisibles((companyId) => this.droits.metiersVisibles(companyId));
     this.meter.brancherMetier((companyId) => this.droits.verifierMetier(companyId));
     // Business model final (25 octobre 2026) : observatoire, vérification des négoces.
     this.demandes.brancherObservatoire(this.observatoire);

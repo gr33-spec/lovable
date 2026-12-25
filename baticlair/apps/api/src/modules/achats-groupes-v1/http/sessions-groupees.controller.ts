@@ -13,9 +13,13 @@ import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/inde
 import { PilotageService } from "../../pilotage/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
-import { SessionsGroupeesService } from "../application/sessions-groupees.service.js";
+import { OFFRE_MORCEAU_OCTETS, OFFRE_PDF_MAX_OCTETS, SessionsGroupeesService } from "../application/sessions-groupees.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 const depotBody = z.object({ depot: z.boolean() });
+const idEnvoi = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
+const morceauBody = z.object({ envoi: idEnvoi, rang: z.coerce.number().int().min(0).max(9) });
+const envoiBody = z.object({ envoi: idEnvoi, morceaux: z.coerce.number().int().min(1).max(10), nom: z.string().trim().min(1).max(200) });
 const dep = z.string().trim().regex(/^(\d{2}|2A|2B|97\d)$/);
 const familleBody = z.object({ metier: z.string().min(2).max(40), nom: z.string().trim().min(2).max(60), departements: z.array(dep).min(1).max(30), rythmeJours: z.number().int().min(7).max(90), minimumArtisans: z.number().int().min(1).max(50) });
 const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional(), misEnAvant: z.boolean().optional() });
@@ -253,15 +257,31 @@ export class SessionsNegoceController {
   @Throttle({ default: HOURLY(30) })
   @Post(":jeton")
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor("pdf", { storage: memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } }))
-  deposer(@Param("jeton") jeton: string, @Body() body: { offre?: string }, @UploadedFile() file: { originalname: string; mimetype: string; buffer: Buffer } | undefined) {
+  @UseInterceptors(FileInterceptor("pdf", { storage: memoryStorage(), limits: { fileSize: OFFRE_PDF_MAX_OCTETS, files: 1 } }))
+  deposer(@Param("jeton") jeton: string, @Body() body: { offre?: string; envoi?: string; morceaux?: string; nom?: string }, @UploadedFile() file: { originalname: string; mimetype: string; buffer: Buffer } | undefined) {
     let offre: unknown;
     try {
       offre = JSON.parse(body?.offre ?? "null");
     } catch {
       throw validationFailed("Invalid offer", { reason: "offre_invalide" });
     }
-    return this.sessions.deposerOffre(jeton, offre, file ? { nom: file.originalname, type: file.mimetype, contenu: file.buffer } : null);
+    // Le devis arrivé en morceaux (25 décembre 2026) : l'identifiant de l'envoi, le nombre de morceaux, le nom du fichier.
+    const lu = envoiBody.safeParse({ envoi: body?.envoi, morceaux: body?.morceaux, nom: body?.nom });
+    const envoi = !file && body?.envoi ? (lu.success ? { id: lu.data.envoi, morceaux: lu.data.morceaux, nom: lu.data.nom } : null) : null;
+    if (!file && body?.envoi && !envoi) throw validationFailed("Invalid upload", { reason: "envoi_incomplet", message: "L'envoi a été interrompu. Réessayez dans un instant." });
+    // Un nom envoyé en UTF-8 arrive lu en latin-1 par multer : on le relit.
+    const nomDe = (n: string) => (/[\u00c2-\u00f4][\u0080-\u00bf]/.test(n) ? Buffer.from(n, "latin1").toString("utf8") : n);
+    return this.sessions.deposerOffre(jeton, offre, file ? { nom: nomDe(file.originalname), type: file.mimetype, contenu: file.buffer } : null, envoi);
+  }
+
+  /** Un morceau du devis PDF (3 Mo au plus) : Vercel refuse toute requête de plus de 4,5 Mo avant l'API. */
+  @Public()
+  @Throttle({ default: HOURLY(120) })
+  @Post(":jeton/morceau")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("morceau", { storage: memoryStorage(), limits: { fileSize: OFFRE_MORCEAU_OCTETS + 1, files: 1, fields: 3 } }))
+  morceau(@Param("jeton") jeton: string, @Body(new ZodPipe(morceauBody)) body: z.infer<typeof morceauBody>, @UploadedFile() morceau: { buffer: Buffer } | undefined) {
+    return this.sessions.recevoirMorceau(jeton, body.envoi, body.rang, morceau?.buffer ?? null);
   }
 
   @Public()
@@ -291,7 +311,7 @@ export class CatalogueDeTestController {
   async catalogue(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ departement: dep }))) b: { departement: string }) {
     if (this.config.env !== "test") throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test catalogue");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test catalogue");
     return this.sessions.catalogueDeTest(b.departement);
   }
 
@@ -302,7 +322,7 @@ export class CatalogueDeTestController {
   async alerte(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ companyId: z.uuid(), departement: dep, type: z.enum(TYPES_ALERTE_GROUPE) }))) b: { companyId: string; departement: string; type: (typeof TYPES_ALERTE_GROUPE)[number] }) {
     if (this.config.env !== "test") throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test alerte");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test alerte");
     return this.sessions.alerteDEssai(b.companyId, b.departement, b.type);
   }
 
@@ -313,7 +333,7 @@ export class CatalogueDeTestController {
   codeSms(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ actif: z.boolean() }))) b: { actif: boolean }) {
     if (this.config.env !== "test") throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test code SMS");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test code SMS");
     process.env.CODE_SMS_GROUPE = b.actif ? "on" : "off";
     return { actif: b.actif };
   }

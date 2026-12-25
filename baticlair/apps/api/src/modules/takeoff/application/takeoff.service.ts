@@ -52,6 +52,10 @@ import {
   ecranDeLecture,
   ecranParLots,
   LOTS_KEY,
+  metierDeLecture,
+  metierFerme,
+  PHRASE_METIER_BIENTOT,
+  sansLesMetiersFermes,
   SUGGESTIONS_AUCUNE,
   SUGGESTIONS_KEY,
   SUGGESTIONS_DITES,
@@ -629,8 +633,11 @@ export class TakeoffService {
     tradeDonne: string,
     siteNotes: string | null,
     compter: (attempt: number, r: ReadAttempt<unknown>, prompt: { id: string; version: number }) => Promise<void>,
+    ouverts: readonly string[],
   ): Promise<{ result: ReadAttempt<LectureDevis>; trade: string } | null> {
-    let trade = tradeDonne;
+    // Greg, 25 décembre 2026 : un métier fermé n'est jamais calculé par l'ancien moteur (`metiers-fermes.ts`).
+    let trade = metierDeLecture(tradeDonne.split(","), ouverts);
+    const sansFermes = (r: ReadAttempt<LectureDevis>): ReadAttempt<LectureDevis> => (r.status === "success" && r.output ? { ...r, output: sansLesMetiersFermes(r.output, ouverts) } : r);
     const referentielsDe = (metiers: readonly string[]) =>
       metiers.map((m) => referentialFor(m)).filter((r): r is Referential => r !== null).map((r) => `=== Référentiel ${tradeProfile(r.trade).label} (${r.trade}) ===\n${exportPourLecture(r)}`).join("\n\n");
     const lire = (t: string, metiers: readonly string[]) => {
@@ -647,14 +654,15 @@ export class TakeoffService {
     const pari = ensemble ? lire(trade, [donne]) : null;
     pari?.catch(() => null);
     const reperage = donne === "general" ? { metiers: [], sections: [] } : await this.reperer(lecteur, document.numberedText, compter);
-    const vus = reperage.metiers;
+    if (reperage.metiers.length > 0 && reperage.metiers.every((m) => metierFerme(m, ouverts))) throw metierBientot();
+    const vus = reperage.metiers.filter((m) => ouverts.includes(m));
     if (pari) {
       const confirme = (vus.length === 0 || (vus.length === 1 && vus[0] === donne)) && !lectureParLots([donne], document.numberedText);
       const lu = await pari.catch(() => null);
-      const garde = confirme && lu !== null && lu.status === "success" && lu.output !== null && metiersDesLots(lu.output, trade).length === 0 && metierAutre(lu.output, trade) === null;
+      const garde = confirme && lu !== null && lu.status === "success" && lu.output !== null && metiersDesLots(lu.output, trade).filter((m) => ouverts.includes(m)).length === 0 && metierAutre(lu.output, trade) === null;
       // Gardée : c'est LA lecture (essai n° 1). Écartée : elle est comptée à part (essai n° 0), elle a coûté.
       if (lu) await compter(garde ? 1 : 0, lu, LECTURE_PROMPT);
-      if (garde && lu) return { result: lu, trade };
+      if (garde && lu) return { result: sansFermes(lu), trade };
     }
     // Un devis d'un autre métier que le compte : ce métier ; un devis à plusieurs lots sans le métier du compte : le principal.
     if (vus.length > 0 && !vus.includes(donne)) trade = vus[0]!;
@@ -666,7 +674,7 @@ export class TakeoffService {
     let result = await lire(trade, dejaLus);
     if (result === null) return null;
     await compter(1, result, LECTURE_PROMPT);
-    const lotsAutres = result.status === "success" && result.output ? metiersDesLots(result.output, trade).filter((m) => !dejaLus.includes(m)) : [];
+    const lotsAutres = result.status === "success" && result.output ? metiersDesLots(result.output, trade).filter((m) => !dejaLus.includes(m) && ouverts.includes(m)) : [];
     if (lotsAutres.length > 0) {
       const relu = await lire(trade, [...dejaLus, ...lotsAutres]);
       if (relu) {
@@ -675,7 +683,8 @@ export class TakeoffService {
       }
     }
     const autre = lotsAutres.length === 0 && vus.length <= 1 && result.status === "success" && result.output ? metierAutre(result.output, trade) : null;
-    if (autre) {
+    if (autre && metierFerme(autre, ouverts)) throw metierBientot();
+    if (autre && ouverts.includes(autre)) {
       const relu = await lire(autre, [autre]);
       if (relu) {
         await compter(2, relu, LECTURE_PROMPT);
@@ -685,7 +694,7 @@ export class TakeoffService {
         }
       }
     }
-    return { result, trade };
+    return { result: sansFermes(result), trade };
   }
 
   /**
@@ -835,7 +844,7 @@ export class TakeoffService {
     const lu = await this.lireLeDevis(suivi.lecteur(lecteur), document, trade, siteNotes, async (n, r, prompt) => {
       // La lecture simulée du chantier fictif ne coûte rien : rien n'est compté comme un appel au modèle.
       if (!demo) cost += await this.record(tenant, doc, counted, prepared.processingId, analysisId, n, r, prompt);
-    }).finally(() => suivi.fin());
+    }, await this.meter.metiersVisibles(tenant.companyId)).finally(() => suivi.fin());
     if (lu === null) return null;
     const result = lu.result;
     trade = lu.trade;
@@ -884,6 +893,11 @@ export class TakeoffService {
     }
     await this.saveStats(analysisId, stats("completed", undefined, lignes.length));
     return { lecture, lignes, trade, ref, model: result.model };
+  }
+
+  /** Les métiers que cette entreprise voit (`MetiersDuCompte`). */
+  metiersVisibles(companyId: string): Promise<readonly string[]> {
+    return this.meter.metiersVisibles(companyId);
   }
 
   /**
@@ -945,8 +959,9 @@ export class TakeoffService {
       // illisible était jetée sans rien dire et la liste reprenait les lignes telles qu'écrites. Maintenant : la lecture se
       // recale sur les lignes envoyées (le modèle saute l'en-tête), sinon UN nouvel essai, puis un message clair et une
       // alerte à l'équipe ; rien n'est créé.
+      const ouverts = await this.meter.metiersVisibles(tenant.companyId);
       const lireUneFois = async () => {
-        const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, compter);
+        const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, compter, ouverts);
         const r = lu?.result ?? null;
         const recalee = r && r.status === "success" && r.output ? lectureRecaleeSurLesLignes(r.output, lines) : null;
         return { lu, recalee, raison: !r ? "no_lecture" : r.status !== "success" ? String(r.errorCode ?? r.status) : !r.output ? "invalid_output" : "lignes_non_recalees" };
@@ -1641,6 +1656,10 @@ export class TakeoffService {
     }
     // §52, la carte « Lots repérés » : au moins un lot, chacun un métier (« electrical,plumbing »).
     if (key === LOTS_KEY && (typeof value !== "string" || !/^[a-z0-9_-]{1,40}(,[a-z0-9_-]{1,40})*$/.test(value))) throw validationFailed("Answer the kept lots", { reason: "invalid_answer" });
+    if (key === LOTS_KEY && typeof value === "string") {
+      const ouverts = await this.metiersVisibles(tenant.companyId);
+      if (value.split(",").some((m) => metierFerme(m, ouverts))) throw new DomainError("forbidden", "Trade not open yet", { reason: "metier_bientot", phrase: PHRASE_METIER_BIENTOT });
+    }
     // Étape « Suggestions » : « aucune », ou des cases « ouvrage/emplacement » séparées par des virgules.
     if (key === SUGGESTIONS_KEY && (typeof value !== "string" || !(value === SUGGESTIONS_AUCUNE || (value.length <= 8000 && /^[a-z0-9_/+-]{3,400}(,[a-z0-9_/+-]{3,400}){0,99}$/.test(value))))) throw validationFailed("Answer the ticked suggestions", { reason: "invalid_answer" });
     await this.ecrire(tenant, takeoff, key, value, previous);
@@ -2116,6 +2135,9 @@ function lignesGardees(lecture: LectureDevis, keys: readonly string[], ids: Read
  * §52 : le métier que la lecture a lu dans le devis, quand il diffère de celui qu'on lui a donné et qu'il a un tiroir ;
  * sinon null. Un devis à plusieurs lots garde le métier du chantier (une liste par lot viendra avec ses référentiels).
  */
+/** Le devis entier est d'un métier pas encore ouvert : rien n'est calculé ni décompté, l'écran dit la phrase. */
+const metierBientot = () => new DomainError("analysis_failed", "Trade not open yet", { reason: "metier_bientot", phrase: PHRASE_METIER_BIENTOT });
+
 export function metierAutre(lecture: LectureDevis, tradeDonne: string): string | null {
   if (!lecture.metier || lecture.lots.length > 1) return null;
   const lu = tradeIdOf(lecture.metier);

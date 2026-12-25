@@ -37,6 +37,12 @@ describe("chantier 05", () => {
     expect(PHRASE_INVITATION).toBe("Tu connais d'autres artisans ? Invite-les à découvrir Mobiiz. Plus on est, moins on paie.");
   });
 
+  it("le message que l'artisan partage (e-mail, SMS, WhatsApp) ne porte ni slogan ni promesse d'économie", () => {
+    const m = messageInvitation("https://test.mobiiz.fr/invitation/abcdefghij");
+    expect(m).not.toMatch(/plus on est|moins on paie|prix des gros|moins cher|économi/i);
+    expect(m.endsWith("https://test.mobiiz.fr/invitation/abcdefghij")).toBe(true);
+  });
+
   it("l'e-mail d'ouverture : un lien d'action, le lien de désinscription en dernière ligne", () => {
     const t = texteAnnonce({ metier: "drywall", departement: { code: "22", nom: "Côtes-d'Armor" }, aUnCompte: false, lienAction: "https://x/commencer", lienDesinscription: "https://x/liste-attente/desinscription?jeton=j" });
     expect(t).toContain("les plaquistes du 22 (Côtes-d'Armor)");

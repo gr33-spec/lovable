@@ -12,9 +12,11 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
  * synchronisation explicite, idempotente, rejouable sans doublon, sans écrasement, avec un relevé avant et après »).
  */
 let ctx: TestContext;
-const VARS = ["GROUPE", "GROUPE_ADMINS", "ZONES_ACTIVES", "CATALOGUE_SYNCHRO_AUTO"] as const;
+const VARS = ["GROUPE", "GROUPE_ADMINS", "ZONES_ACTIVES", "CATALOGUE_SYNCHRO_AUTO", "METIERS_OUVERTS_DEPART"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
+  // Tous les métiers ouverts : ces tests éprouvent les catalogues de chacun (au lancement, la couverture seule : `autres-metiers-fermes`).
+  process.env.METIERS_OUVERTS_DEPART = "tous";
   process.env.GROUPE = "on";
   process.env.ZONES_ACTIVES = "22";
   process.env.GROUPE_ADMINS = "greg@example.fr";

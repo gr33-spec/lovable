@@ -154,6 +154,17 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   const articles = a.page.getByRole("list", { name: `Articles : Ardoise ${dep}` });
   await expect(articles.getByRole("link", { name: /Déjà ajouté · 4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
   await capture(a.page, "groupes");
+  // REJEU DU 25 DÉCEMBRE 2026 : « + » puis F5 dans la seconde ne perd plus la quantité (la requête part quand la page se
+  // décharge) ; puis « − » et F5 : retour à 4 800.
+  {
+    const quantite = carteBesoin.getByLabel("Quantité (ardoises)");
+    await carteBesoin.getByRole("button", { name: "Ajouter 100" }).click();
+    await a.page.reload();
+    await expect(quantite).toHaveValue(/^4\s900$/);
+    await carteBesoin.getByRole("button", { name: "Enlever 100" }).click();
+    await a.page.reload();
+    await expect(quantite).toHaveValue(/^4\s800$/);
+  }
 
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
   await expect(a.page.getByText("Session ouverte").first()).toBeVisible();
@@ -191,6 +202,25 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await capture(a.page, "suivi-relance");
   await suivi.getByRole("button", { name: "Je l'ai appelé" }).click();
   await expect(suivi.getByText("Tu l'as appelé.")).toBeVisible();
+  // REJEU DU 25 DÉCEMBRE 2026 : la session de A est partie chez les négoces. Son besoin reste dans « Mes besoins en
+  // cours » avec son état, mais l'article ne dit plus « Déjà ajouté » : il s'ajoute au groupé suivant.
+  await a.page.goto("/achats-groupes");
+  await expect(a.page.getByRole("region", { name: "Mes besoins en cours" }).getByTestId("etat-groupe")).toBeVisible();
+  await expect(articles.getByRole("link", { name: /Déjà ajouté/ })).toHaveCount(0);
+  await articles.getByRole("button", { name: /^Ajouter : / }).click();
+  {
+    // « 0 » et « 0,0001 » : la raison se lit sous la case, pas seulement un bouton grisé.
+    const feuille = a.page.getByRole("dialog", { name: /^Ajouter : / });
+    await feuille.getByLabel("Combien ?").fill("0");
+    await expect(feuille.getByRole("alert")).toHaveText("Il faut au moins 1 ardoise.");
+    await feuille.getByLabel("Combien ?").fill("0,0001");
+    await expect(feuille.getByRole("alert")).toHaveText("Il faut au moins 1 ardoise.");
+    await feuille.getByLabel("Combien ?").fill("12,5");
+    await expect(feuille.getByRole("alert")).toHaveText("Écris un nombre entier d'ardoises, sans virgule.");
+    await expect(feuille.getByRole("button", { name: "Ajouter au groupé" })).toBeDisabled();
+    await capture(a.page, "ajout-quantite-refusee");
+    await feuille.getByRole("button", { name: "Fermer" }).click();
+  }
 
   // Le négoce : son lien (boîte de test), le formulaire, le PDF obligatoire, la case de conformité.
   const mails = (await (await g.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { text: string }[] };
@@ -201,8 +231,8 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   const np = await n.newPage();
   await np.goto(lien);
   await expect(np.getByRole("heading", { name: "Demande de prix groupée" })).toBeVisible();
-  // 4 800 + 1 920 ardoises = 6,72 mille ; jamais le nom d'un artisan. Le conditionnement, c'est le négoce qui le donne.
-  await expect(np.getByText(/6,72 · prix demandé au mille/)).toBeVisible();
+  // 4 800 + 1 920 ardoises = 6 720, dites en clair (recette de nuit du 25 décembre 2026 ; avant : « 6,72 ») ; jamais le nom d'un artisan. Le conditionnement, c'est le négoce qui le donne.
+  await expect(np.getByText(/6\s720 ardoises · prix demandé au mille/)).toBeVisible();
   await expect(np.getByText(/Alain|Bruno|Toitures/)).toHaveCount(0);
   await np.getByLabel("SIRET de votre établissement").fill("12345678900011");
   await np.getByLabel("Prix unitaire HT (au mille)").fill("900");
@@ -215,8 +245,20 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await np.getByLabel("Ville de votre dépôt (où l'artisan peut venir chercher)").fill("Limoges");
   await np.getByLabel("Offre valable jusqu'au").fill(jourDans(45));
   await np.getByLabel("Montant total HT de votre devis").fill("6148");
-  await np.getByLabel(/Votre devis PDF officiel/).setInputFiles({ name: "devis-groupe.pdf", mimeType: "application/pdf", buffer: PDF });
   await np.getByRole("checkbox", { name: "Les informations saisies correspondent à mon devis PDF joint." }).check();
+  // REJEU DU 25 DÉCEMBRE 2026 : un PDF de plus de 10 Mo, puis « Envoyer mon offre » : la raison reste dite, rien ne part.
+  let envois = 0;
+  np.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/v1/negoce-session/")) envois++;
+  });
+  await np.getByLabel(/Votre devis PDF officiel/).setInputFiles({ name: "gros.pdf", mimeType: "application/pdf", buffer: Buffer.concat([PDF, Buffer.alloc(10 * 1024 * 1024)]) });
+  await expect(np.getByRole("alert").filter({ hasText: "Fichier" })).toHaveText("Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger.");
+  await np.getByRole("button", { name: "Envoyer mon offre" }).click();
+  await expect(np.getByRole("alert").filter({ hasText: "Fichier" })).toHaveText("Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger.");
+  expect(envois).toBe(0);
+  await np.getByLabel(/Votre devis PDF officiel/).setInputFiles({ name: "vide.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+  await expect(np.getByRole("alert").filter({ hasText: "fichier" })).toHaveText("Ce fichier est vide. Choisissez-en un autre.");
+  await np.getByLabel(/Votre devis PDF officiel/).setInputFiles({ name: "devis-groupe.pdf", mimeType: "application/pdf", buffer: PDF });
   await capture(np, "negoce-formulaire");
   await np.getByRole("button", { name: "Envoyer mon offre" }).click();
   await expect(np.getByText("Merci, votre offre est enregistrée.", { exact: false })).toBeVisible();
@@ -225,8 +267,12 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   // L'admin : fin du délai (essai), la comparaison par le code, la validation.
   await g.page.reload();
   await g.page.getByRole("tab", { name: "Sessions" }).click();
-  await g.page.getByRole("tabpanel", { name: "Sessions" }).getByRole("button", { name: new RegExp(`Ardoise ${dep} · ${dep}`) }).first().click();
-  await g.page.getByRole("button", { name: "Fin du délai maintenant (essai)" }).click();
+  // La session ouverte est gardée dans l'adresse (25 décembre 2026) : après le rafraîchissement elle est déjà ouverte,
+  // un toucher la refermerait.
+  const finDuDelai = g.page.getByRole("button", { name: "Fin du délai maintenant (essai)" });
+  await finDuDelai.waitFor({ timeout: 5000 }).catch(() => null);
+  if (!(await finDuDelai.isVisible())) await g.page.getByRole("tabpanel", { name: "Sessions" }).getByRole("button", { name: new RegExp(`Ardoise ${dep} · ${dep}`) }).first().click();
+  await finDuDelai.click();
   // 900 × 6,72 + 50 × 2 livraisons = 6 148 € HT.
   await expect(g.page.getByText(/1\. Négoce du Limousin · coût global 6\s148/)).toBeVisible();
   await capture(g.page, "admin-offres");

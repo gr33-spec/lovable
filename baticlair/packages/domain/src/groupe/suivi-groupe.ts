@@ -47,15 +47,18 @@ export const delaiEnClair = (joursOuvres: number) => `${joursOuvres} jour${jours
 /** « COMMENT ÇA MARCHE » : 4 étapes, une phrase chacune (plein écran la première fois, ⓘ ensuite, et l'aide). */
 export function etapesExplication(r: { minimum: number; delaiJoursOuvres: number }): { titre: string; phrase: string }[] {
   return [
-    { titre: "Tu ajoutes tes besoins", phrase: "Tu ajoutes tes besoins avant la clôture : le compte à rebours te dit combien de temps il reste." },
+    { titre: "Tu ajoutes tes besoins", phrase: "C'est gratuit. Tu dis ce qu'il te faut avant la clôture : le compte à rebours te dit le temps qui reste." },
+    { titre: "Tu restes anonyme", phrase: `Les autres artisans ne voient jamais ton nom ni ta quantité. Le groupé part s'il y a au moins ${r.minimum} artisans.` },
     {
       titre: "Mobiiz envoie la demande",
-      phrase: `À la clôture, s'il y a au moins ${r.minimum} artisans, Mobiiz envoie la demande cumulée aux négoces invités par les participants. Chaque négoce ne la reçoit qu'une fois, et les artisans restent anonymes.`,
+      phrase: `À la clôture, Mobiiz envoie la demande groupée à tes négoces. Chaque négoce la reçoit une seule fois et répond sous ${delaiEnClair(r.delaiJoursOuvres)}.`,
     },
-    { titre: "Les négoces répondent", phrase: `Les négoces répondent sous ${delaiEnClair(r.delaiJoursOuvres)}.` },
-    { titre: "Tu reçois ton offre", phrase: "Tu reçois ton offre, livraison comprise, et tu commandes chez le négoce. Retrait au dépôt possible ensuite : la livraison est déduite de la facture." },
+    { titre: "Tu reçois les réponses", phrase: "Tu reçois les réponses de tes négoces et la meilleure offre du groupe, livraison comprise. Tu commandes chez le négoce, si tu veux." },
   ];
 }
+
+/** L'onglet « Groupés », en une ligne : gratuit, anonyme, sans engagement. */
+export const PHRASE_GROUPE_EN_BREF = "Gratuit et anonyme : les autres artisans ne voient jamais ton nom ni ta quantité. Tu décides à l'offre.";
 
 /** L'état d'un négoce invité par l'artisan, dans une session (« Calipro : pas encore répondu »). */
 export type EtatNegoceSession = "offre" | "refus" | "attente" | "non_parti" | "a_venir";
@@ -98,6 +101,8 @@ export function suiviSession(s: SessionSuivie, maintenant: Date): { etapes: Etap
   const consultee = !!s.consultationLe;
   const finDelai = !!s.reponsesAvant && s.reponsesAvant.getTime() <= maintenant.getTime();
   const apres = ["analyse", "transmise", "sans_offre"].includes(s.statut);
+  // Une session partie sans aucun négoce (avant le 25 décembre 2026) : jamais « Devis attendus d'ici … ».
+  const sansNegoce = consultee && s.negocesConsultes === 0 && (s.statut === "consultation" || s.statut === "analyse");
   const etat = (fait: boolean, enCours: boolean): EtatEtape => (fait ? "fait" : enCours ? "en_cours" : "a_venir");
   const rebours = reboursCloture(s.clotureLe, maintenant);
   const etapes: EtapeSuivi[] = [
@@ -105,7 +110,7 @@ export function suiviSession(s: SessionSuivie, maintenant: Date): { etapes: Etap
     {
       cle: "envoye",
       libelle: "Envoyé aux négoces",
-      detail: consultee ? `${dateEtHeure(s.consultationLe!)} · ${s.negocesConsultes} négoce${s.negocesConsultes > 1 ? "s" : ""}` : null,
+      detail: sansNegoce ? "Aucun négoce à consulter" : consultee ? `${dateEtHeure(s.consultationLe!)} · ${s.negocesConsultes} négoce${s.negocesConsultes > 1 ? "s" : ""}` : null,
       etat: etat(consultee, !ouverte && !consultee),
     },
     { cle: "attente", libelle: "Réponses attendues avant", detail: s.reponsesAvant ? dateEtHeure(s.reponsesAvant) : null, etat: etat(consultee && (finDelai || apres), consultee && !finDelai && !apres) },
@@ -127,7 +132,8 @@ export function suiviSession(s: SessionSuivie, maintenant: Date): { etapes: Etap
   else if (ouverte) {
     const manque = Math.max(0, s.minimum - s.artisans);
     prochaine = manque > 0 ? `${rebours}. Il faut encore ${manque} artisan${manque > 1 ? "s" : ""} pour que le groupé parte.` : `${rebours}. Le groupé part à la clôture.`;
-  } else if (s.statut === "consultation" && s.reponsesAvant && !finDelai) prochaine = `Devis attendus d'ici ${jourEtHeure(s.reponsesAvant)}.`;
+  } else if (sansNegoce) prochaine = "Aucun négoce à consulter pour cette session : invite tes négoces pour le prochain groupé.";
+  else if (s.statut === "consultation" && s.reponsesAvant && !finDelai) prochaine = `Devis attendus d'ici ${jourEtHeure(s.reponsesAvant)}.`;
   else if (s.statut === "consultation" || s.statut === "analyse") prochaine = "Mobiiz vérifie les offres reçues. Ton offre arrive ici.";
   else if (s.statut === "transmise" && s.offreRecue && !s.commandeLe) prochaine = "Ton offre est là : commande directement chez le négoce.";
   else if (s.commandeLe) prochaine = `Commandé le ${dateEtHeure(s.commandeLe)}.`;

@@ -92,7 +92,27 @@ export function CarteFrance({
 }) {
   const [choix, setChoix] = useState<ChoixRegion | null>(null);
   // Une région ouverte : le retour ramène d'abord à la France entière (Greg, 8 décembre 2026).
-  useFermerAuRetour(!!choix, () => setChoix(null));
+  useFermerAuRetour(!!choix, () => setChoix(null), { reprendre: true });
+  // « Suivant » du navigateur répond aussi sur la carte (recette « nouvel artisan », 25 décembre 2026) : l'étape de la région
+  // ouverte dit laquelle (`zoomCarte`) ; y revenir par « Suivant » (ou rafraîchir dessus) la rouvre.
+  useEffect(() => {
+    if (!choix) return;
+    const code = choix.type === "metropole" ? choix.region.code : choix.code;
+    const etat = (window.history.state ?? {}) as Record<string, unknown>;
+    if (typeof etat.feuille === "string" && etat.zoomCarte !== code) window.history.replaceState({ ...etat, zoomCarte: code }, "");
+  }, [choix]);
+  useEffect(() => {
+    const rouvrir = () => {
+      const etat = (window.history.state ?? {}) as { feuille?: unknown; zoomCarte?: unknown };
+      if (typeof etat.feuille !== "string" || typeof etat.zoomCarte !== "string") return;
+      const r = REGIONS_CARTE.find((x) => x.code === etat.zoomCarte);
+      const om = OUTRE_MER.find((x) => x.code === etat.zoomCarte);
+      setChoix((avant) => avant ?? (r ? { type: "metropole", region: r } : om ? { type: "outre-mer", code: om.code, nom: om.nom } : null));
+    };
+    rouvrir();
+    window.addEventListener("popstate", rouvrir);
+    return () => window.removeEventListener("popstate", rouvrir);
+  }, []);
   const [deps, setDeps] = useState<DepartementCarte[] | null>(null);
   const [erreur, setErreur] = useState(false);
   const region = choix?.type === "metropole" ? choix.region : null;
