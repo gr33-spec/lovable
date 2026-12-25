@@ -200,3 +200,13 @@ Règles : branche de test, aucune dépense (donc aucun appel IA), sans agents, a
 5. En haut de la liste, rien d'autre : recherche (nom, commune, client, matériau) ; étiquettes Tous / En cours / Envoyés ; tri Récents (défaut, dernier modifié en haut) ou A à Z.
 6. L'existant reste derrière : seuls la liste, le retour et la carte changent.
 Tests : iPhone Safari, appli installée, Android, ordinateur. Mise en ligne sur le test, compte rendu court, capture de la liste avant / après (prendre la capture « avant » AVANT de toucher à l'écran Demandes).
+
+# À FAIRE ENSUITE (Greg, 25 décembre 2026, après la fin de la passe) : ÉCRAN « TA LISTE EST PRÊTE »
+
+Règles : branche de test, aucune dépense, sans agents, au plus court, du rangement (pas de refonte), suite complète une fois, GitHub vert.
+1. Plus aucun bouton flottant sur la liste : rangée du bas = rond jaune micro/ondes (« Parler avec Mobiiz », conversation vocale, bascule en dictée) · « Demander les prix » (le plus large) · « Aperçu ». Rien ne recouvre une ligne.
+2. Retirer « Étape 1 sur 4 · Liste prête ».
+3. UN avertissement : « Vérifie ta liste avant l'envoi. » (« tirée de ton devis » si c'est le cas), refermable, ne revient pas pour ce chantier.
+4. Titre et sous-titre sur une ligne ; au moins 4 fournitures visibles sur un iPhone standard ; tout accessible au défilement.
+5. Garder : ⓘ, crayon, « Voir le calcul », « Dispo en groupé », « Envoyer une partie », « Demander les prix », « Aperçu ».
+Tests : iPhone Safari, appli installée, Android, ordinateur. En ligne sur le test, capture avant / après.

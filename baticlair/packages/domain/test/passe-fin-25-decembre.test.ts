@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appliquerALaFiche, fusionnerLaPiece, lectureDepuisLignes, vueDeLaFiche, calculerLaFiche, ficheDeLaDictee, messageSansPente, QUESTIONS_LAISSEES, relanceGuidee, ROOFING_REFERENTIAL as ref, sansPente, surfaceAuSol, unTour, comprendreEnCode, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
+import { appliquerALaFiche, executerOutil, fusionnerLaPiece, lectureDepuisLignes, vueDeLaFiche, calculerLaFiche, ficheDeLaDictee, messageSansPente, QUESTIONS_LAISSEES, relanceGuidee, ROOFING_REFERENTIAL as ref, sansPente, surfaceAuSol, unTour, comprendreEnCode, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
 
 /**
  * LES DÉCISIONS DE GREG DU 25 DÉCEMBRE 2026 (fin de la passe du quantitatif) : plus aucune pente ; surface au sol → le rampant ;
@@ -185,4 +185,10 @@ describe("rejeu complet à la vraie IA : T01 et P13", () => {
     const sans = appliquerALaFiche(ref, f, [{ type: "retirer_article", article: `line:${ligne.ref}` }]);
     expect(sans.lecture.lignes.some((l) => l.ref === ligne.ref)).toBe(false);
   });
+});
+
+it("rejeu A04 : « 2 descentes de 80 de 3 m » n'est jamais lu comme des m² (« 3 m » suivi de « 2 descentes »)", () => {
+  const fiche: FicheDeChantier = { lecture: lectureDepuisLignes([{ id: "2", designation: "Ardoises naturelles Espagne 1er choix 33x23", quantity: "60", unit: "m²" }]), donnees: {} };
+  const r = executerOutil(ref, { fiche, question: null, modifications: [], refus: [], recalcul: false, phrase: "ajoute 2 descentes de 80 de 3 mètres" } as never, "modifier_fiche", { modifications: [{ type: "ajouter", texte: "2 descentes de 80 de 3 m" }] }, (f) => calc(f));
+  expect(r.resultat).toMatch(/^FAIT/);
 });

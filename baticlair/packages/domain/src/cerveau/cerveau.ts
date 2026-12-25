@@ -581,7 +581,7 @@ function surfaceSansLesPans(ref: Referential, tour: TourDuCerveau, valides: Modi
   if (/\bm\s*(?:2|²)|\bcarres?\b|\bpans?\b|monopente|appentis|double pente/.test(p) || /m²/.test(tour.phrase)) return false;
   const enM2 = (x: string | null | undefined) => x === "m2" || x === "m²";
   const ecrit = valides.some((m) =>
-    (m.type === "mesure" && enM2(m.unite)) || (m.type === "element" && enM2(m.unite)) || (m.type === "ajouter" && /\bm\s*(?:2|²)|m²|carres?\b/.test(n(m.texte) + m.texte)),
+    (m.type === "mesure" && enM2(m.unite)) || (m.type === "element" && enM2(m.unite)) || (m.type === "ajouter" && /\bm\s*(?:2|²)|m²|carres?\b/.test(`${n(m.texte)} ; ${m.texte}`)),
   );
   if (!ecrit) return false;
   const apres = vueDeLaFiche(ref, fiche, calculer(fiche));
