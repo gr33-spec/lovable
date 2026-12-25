@@ -277,12 +277,13 @@ describe("pack plomberie : la conversation sans IA", () => {
   });
 
   it("une taille n'est jamais prise pour un nombre d'appareils", () => {
-    // « chauffe-eau de 200 », « receveur 90 par 90 », « vasque de 80 », « vanne de 16 » : aucun nombre d'appareils lu.
+    // « chauffe-eau de 200 », « receveur 90 par 90 », « vasque de 80 », « vanne de 16 » : la taille n'est jamais le nombre
+    // d'appareils. « un », « une » devant l'appareil dit qu'il y en a un.
     for (const phrase of ["un chauffe-eau de 200", "un receveur 90 par 90", "une vasque de 80", "une vanne de 16", "une baignoire 170 par 70"]) {
       const t = jouer([phrase]);
-      expect(t.fiche.ouvrages[0]!.donnees.nombre, phrase).toBeUndefined();
-      expect(t.question?.texte, phrase).toMatch(/^Combien/);
+      expect(t.fiche.ouvrages[0]!.donnees.nombre, phrase).toBe(1);
     }
+    for (const phrase of ["chauffe-eau de 200", "vanne de 16", "vasque de 80"]) expect(jouer([phrase]).fiche.ouvrages[0]!.donnees.nombre, phrase).toBeUndefined();
     // « une nourrice 4 départs » : 4 départs, et UNE nourrice (« une » lu par le code).
     expect(jouer(["une nourrice 4 départs"]).fiche.ouvrages[0]!.donnees).toEqual({ departs: 4, nombre: 1 });
   });

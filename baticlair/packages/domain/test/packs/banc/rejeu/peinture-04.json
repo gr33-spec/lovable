@@ -1,0 +1,90 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "6bb63b82c904d1d2": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-facade",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "180"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "teinte"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "15L"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "lasure",
+     "nom": "bardage",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "aspect",
+       "valeurs": [
+        "incolore"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

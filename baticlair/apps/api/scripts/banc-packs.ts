@@ -55,9 +55,10 @@ function compter(model: string, usage: Parameters<typeof computeAiCost>[1]): voi
 
 /** Le document d'un cas, dessiné comme une page de notes (texte noir sur blanc), pour que l'IA le recopie pour de vrai. */
 async function imageDuTexte(texte: string): Promise<Uint8Array> {
-  const lignes = texte.split("\n").flatMap((l) => l.match(/.{1,70}(?:\s|$)|.{1,70}/g) ?? [""]);
+  // Aucune ligne coupée par le bord de l'image : on passe à la ligne entre deux mots, et l'image est assez large.
+  const lignes = texte.split("\n").flatMap((l) => l.match(/.{1,60}(?:\s|$)|\S+/g) ?? [""]);
   const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="${80 + lignes.length * 44}"><rect width="100%" height="100%" fill="#fffdf5"/>${lignes.map((l, i) => `<text x="40" y="${70 + i * 44}" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" fill="#1b1b1b">${esc(l.trim())}</text>`).join("")}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="${80 + lignes.length * 44}"><rect width="100%" height="100%" fill="#fffdf5"/>${lignes.map((l, i) => `<text x="40" y="${70 + i * 44}" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" fill="#1b1b1b">${esc(l.trim())}</text>`).join("")}</svg>`;
   return new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer());
 }
 

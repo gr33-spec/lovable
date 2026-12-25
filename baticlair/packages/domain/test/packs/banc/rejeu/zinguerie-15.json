@@ -1,0 +1,166 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "65b09af497d98665": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "gouttiere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "11"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "carree"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "troncons",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "naissances",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "angles",
+       "valeurs": [
+        "0"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "de13498ff7ef5ef6": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "gouttiere",
+     "nom": "derrière",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "9"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "carree"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "troncons",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "naissances",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "angles",
+       "valeurs": [
+        "0"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "853deb33cd46eec5": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "couvertine",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "feuilles"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "0.8"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

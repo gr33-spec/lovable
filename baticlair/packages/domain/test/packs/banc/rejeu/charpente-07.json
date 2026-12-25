@@ -1,0 +1,34 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "253e727e2d8d0911": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "voligeage",
+     "nom": "",
+     "donnees": []
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "planche-de-rive",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "a8eb880f9297d1b1": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

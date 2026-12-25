@@ -1,0 +1,108 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "d2fe646e13657683": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "combles-perdus",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "140"
+       ]
+      },
+      {
+       "cle": "technique",
+       "valeurs": [
+        "souffle"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "verre"
+       ]
+      },
+      {
+       "cle": "resistance",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "sac",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "plafond",
+     "nom": "garage",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "7.20"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "5.60"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "suspentes",
+       "valeurs": [
+        "120"
+       ]
+      },
+      {
+       "cle": "longueur_plaque",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "epaisseur_plaque",
+       "valeurs": [
+        "ba13"
+       ]
+      },
+      {
+       "cle": "type_plaque",
+       "valeurs": [
+        "feu"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}
