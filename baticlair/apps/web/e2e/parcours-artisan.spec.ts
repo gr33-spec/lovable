@@ -1203,7 +1203,26 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   await expect(champ).toHaveAttribute("spellcheck", "true");
   await champ.fill("perdu");
   await expect(apercu.getByRole("button", { name: "Demander les prix à mes négoces" })).toHaveCount(0);
+  // Un changement ne se perd pas d'un toucher : la croix demande d'abord.
   await apercu.getByRole("button", { name: "Annuler la modification" }).click();
+  await apercu.getByRole("button", { name: "Continuer" }).click();
+  await expect(champ).toHaveValue("perdu");
+  // Un enregistrement en panne se dit, le texte reste, et la croix répond toujours.
+  // (Dans la page : sur le moteur de Safari, une requête qui passe par le service worker échappe à `page.route`.)
+  await page.evaluate(() => {
+    const w = window as unknown as { vraiFetch?: typeof fetch };
+    w.vraiFetch = window.fetch;
+    window.fetch = (...args) => (String(args[0] instanceof Request ? args[0].url : args[0]).includes("/price-requests/mail") ? Promise.reject(new TypeError("Load failed")) : w.vraiFetch!.apply(window, args));
+  });
+  await apercu.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(apercu.getByRole("alert")).toBeVisible();
+  await expect(champ).toHaveValue("perdu");
+  await page.evaluate(() => {
+    window.fetch = (window as unknown as { vraiFetch: typeof fetch }).vraiFetch;
+  });
+  await apercu.getByRole("button", { name: "Annuler la modification" }).click();
+  await apercu.getByRole("button", { name: "Abandonner" }).click();
+  await expect(champ).toHaveCount(0);
   await expect(apercu.getByText("perdu")).toHaveCount(0);
   await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
   await captureUx(page, "apercu-3a-email-modification-avant-clavier");
@@ -1216,6 +1235,8 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   const zone = (await champ.boundingBox())!;
   expect(zone.y + zone.height).toBeLessThanOrEqual(visible);
   expect(zone.height).toBeGreaterThan(visible * 0.6);
+  // Derrière le clavier : le fond de l'écran d'écriture, jamais la liste.
+  expect(await page.evaluate((y) => document.elementFromPoint(100, y)?.closest("[role=dialog]")?.getAttribute("aria-label"), visible + 40)).toBe("Ce que reçoit le fournisseur");
   const enregistrer = apercu.getByRole("button", { name: "Enregistrer", exact: true });
   expect((await enregistrer.boundingBox())!.y).toBeGreaterThanOrEqual(0);
   await champ.fill((await champ.inputValue()).replace("Bonjour,", "Bonjour Paul,\nJe passe jeudi matin au dépôt."));

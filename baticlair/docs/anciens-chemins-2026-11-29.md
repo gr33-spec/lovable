@@ -963,6 +963,8 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 
 ## 24 décembre 2026 (soir) : l'aperçu avant l'envoi
 
+- Supprimé : la modification de l'e-mail dans la carte de l'aperçu et son gros bouton « Enregistrer mon e-mail » ; remplacés par l'écran d'écriture (dans `send-preview.tsx`). Test : e2e « §50.7 : en bas, deux boutons figés » (clavier simulé).
+
 Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet). « Le PDF » est le premier onglet et s'ouvre toujours. Test : `e2e/parcours-artisan.spec.ts`.
 
 ## 24 décembre 2026 (soir) : e-mails mis de côté
