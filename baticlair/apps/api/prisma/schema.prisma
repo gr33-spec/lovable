@@ -318,6 +318,8 @@ model Project {
   siteNotes      String?
   /// L'e-mail au négoce réécrit par l'artisan dans l'aperçu (Greg, 24 décembre 2026) ; null : le texte de Mobiiz.
   mailNegoce     String?       @map("mail_negoce")
+  /// Le titre parlant fait par le code (Greg, 24 décembre 2026) ; null : pas encore calculé ; vide : nom choisi par l'artisan.
+  titreAuto      String?       @map("titre_auto")
   /// Métier du chantier, choisi à la création quand le devis ne le dit pas (« roofing », « tiling »…) ; null = celui de l'entreprise.
   trade          String?
   /// « achat-groupe » : liste créée par le chemin « Besoin groupé » (Greg, 19 novembre 2026). Elle vit dans Demandes ›

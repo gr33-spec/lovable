@@ -229,6 +229,10 @@ export class PrismaTakeoffRepository implements TakeoffRepository {
     return count === 1;
   }
 
+  async noterActivite(tenant: TenantContext, projectId: string): Promise<void> {
+    await this.prisma.project.updateMany({ where: { id: projectId, companyId: tenant.companyId }, data: { lastActivityAt: new Date() } });
+  }
+
   async finishCalcul(tenant: TenantContext, id: string, at: Date): Promise<void> {
     await this.prisma.takeoff.updateMany({ where: { id, companyId: tenant.companyId }, data: { calculatedAt: at } });
   }

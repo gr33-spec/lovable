@@ -113,7 +113,7 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
   await expect(sortes.getByRole("tab")).toHaveText(["Négoces", "Groupées"]);
   await expect(sortes.getByRole("tab", { name: "Négoces" })).toHaveAttribute("aria-selected", "true");
   // Les états des demandes de prix restent, en filtres secondaires.
-  await expect(page.getByRole("button", { name: "Réponses reçues" }).or(page.getByRole("link", { name: "Réponses reçues" })).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Envoyés", exact: true })).toBeVisible();
   await sortes.getByRole("tab", { name: "Groupées" }).click();
   await expect(page).toHaveURL(/\/demandes\?type=groupees$/);
   await expect(page.getByText("Aucun besoin groupé pour le moment")).toBeVisible();

@@ -80,6 +80,7 @@ export function AssistantMobiiz({
   quantitatifId,
   onUpdated,
   onClose,
+  onRetour,
   onSend,
   historique,
   propositions: propositionsInitiales = [],
@@ -108,6 +109,8 @@ export function AssistantMobiiz({
   quantitatifId: string;
   onUpdated: (q: Quantitatif) => void;
   onClose: () => void;
+  /** Ouverte par « Reprendre » : la flèche mène à la liste des quantitatifs (Greg, 24 décembre 2026). */
+  onRetour?: (() => void) | undefined;
   onSend: () => void;
   /** « Décris ton chantier » : la conversation déjà commencée continue dans le même fil. */
   historique?: Message[];
@@ -414,7 +417,7 @@ export function AssistantMobiiz({
       className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]"
       style={{ backgroundColor: COULEURS_CHAT.fond }}
     >
-      <EnTeteChat onFermer={onClose} onVoirPdf={grand ? undefined : () => setVoirPdf(true)} pdfJusquAuGrandEcran apres={<BoutonMonChantier court nombre={lignesDuChantier({ takeoff: courant })} onOuvrir={() => setChantierOuvert(true)} />} />
+      <EnTeteChat onFermer={onRetour ?? onClose} onVoirPdf={grand ? undefined : () => setVoirPdf(true)} pdfJusquAuGrandEcran apres={<BoutonMonChantier court nombre={lignesDuChantier({ takeoff: courant })} onOuvrir={() => setChantierOuvert(true)} />} />
       {chantierOuvert && !ordinateur ? <FeuilleMonChantier {...chantier} onFermer={() => setChantierOuvert(false)} /> : null}
       <ChampDePiece id={piece.idPhoto} occupe={occupe || piece.enCours} onFichier={(f) => void piece.joindre(f)} />
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">

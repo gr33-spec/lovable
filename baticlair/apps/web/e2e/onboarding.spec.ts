@@ -329,8 +329,8 @@ test("« Continuer avec Google » (Greg, 19 décembre 2026) : seulement quand la
   await sans.goto("/connexion");
   await expect(sans.getByLabel("Mot de passe")).toBeVisible();
   await expect(sans.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(0);
-  // Un autre appareil (cache du navigateur à part).
-  const ctx = await browser.newContext({ ...(test.info().project.use as object) });
+  // Un autre appareil (cache du navigateur à part), sans service worker : il répondrait à la place de la santé simulée.
+  const ctx = await browser.newContext({ ...(test.info().project.use as object), serviceWorkers: "block" });
   const page = await ctx.newPage();
   // Clé posée (santé simulée) : le bouton, puis le départ chez Google (simulé : retour d'un compte inconnu).
   await page.route("**/v1/health", (r) => r.fulfill({ json: { status: "ok", features: { email: true, google: true, missions: false } } }));

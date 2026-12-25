@@ -59,6 +59,13 @@ const fields = (b: z.infer<typeof lineBody>) => ({
 export class TakeoffController {
   constructor(@Inject(TakeoffService) private readonly takeoffs: TakeoffService) {}
 
+  /** Un geste sur la liste compte comme une activité du chantier (« Récents », « Reprendre », Greg, 24 décembre 2026). */
+  private async geste(tenant: TenantContext, fait: Promise<Awaited<ReturnType<TakeoffService["validate"]>>>) {
+    const resultat = await fait;
+    await this.takeoffs.noterActivite(tenant, resultat.takeoff.projectId);
+    return toDto(resultat);
+  }
+
   /** Lance la lecture du devis client par l'IA (ou renvoie la liste déjà préparée, sans nouveau coût). */
   @Throttle({ default: HOURLY(30) })
   @Post("documents/:id/takeoff")
@@ -82,19 +89,19 @@ export class TakeoffController {
 
   @Patch("takeoff-lines/:id")
   async updateLine(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(lineBody)) body: z.infer<typeof lineBody>) {
-    return toDto(await this.takeoffs.updateLine(tenant, id, fields(body)));
+    return this.geste(tenant, this.takeoffs.updateLine(tenant, id, fields(body)));
   }
 
   /** « C'est bon » : ligne douteuse vérifiée par l'artisan, gardée telle quelle. */
   @Post("takeoff-lines/:id/confirm")
   @HttpCode(200)
   async confirmLine(@Tenant() tenant: TenantContext, @Param("id") id: string) {
-    return toDto(await this.takeoffs.confirmLine(tenant, id));
+    return this.geste(tenant, this.takeoffs.confirmLine(tenant, id));
   }
 
   @Delete("takeoff-lines/:id")
   async deleteLine(@Tenant() tenant: TenantContext, @Param("id") id: string) {
-    return toDto(await this.takeoffs.deleteLine(tenant, id));
+    return this.geste(tenant, this.takeoffs.deleteLine(tenant, id));
   }
 
   @Post("takeoffs/:id/lines")
@@ -105,14 +112,14 @@ export class TakeoffController {
     @Body(new ZodPipe(lineBody.extend({ depuisApercu: z.boolean().optional() }))) body: z.infer<typeof lineBody> & { depuisApercu?: boolean },
   ) {
     // « + Ajouter une ligne » de l'aperçu avant envoi (§45.9) : la liste validée le reste.
-    return toDto(await this.takeoffs.addLine(tenant, id, fields(body), { keepStatus: body.depuisApercu === true }));
+    return this.geste(tenant, this.takeoffs.addLine(tenant, id, fields(body), { keepStatus: body.depuisApercu === true }));
   }
 
   /** Une décision qui règle plusieurs lignes en un geste (« Oui, à la pièce », « Oui, tels qu'écrits »). */
   @Post("takeoffs/:id/decisions")
   @HttpCode(200)
   async decide(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(decisionBody)) body: z.infer<typeof decisionBody>) {
-    return toDto(await this.takeoffs.decide(tenant, id, body));
+    return this.geste(tenant, this.takeoffs.decide(tenant, id, body));
   }
 
   /** Réponse à une question du calcul (produit, donnée du chantier), pour ce chantier. */
@@ -120,18 +127,18 @@ export class TakeoffController {
   @HttpCode(200)
   async answer(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(answerBody)) body: z.infer<typeof answerBody>) {
     const value = body.value && typeof body.value === "object" ? { value: body.value.value.replace(",", "."), unit: body.value.unit } : body.value;
-    return toDto(await this.takeoffs.answer(tenant, id, body.key, value));
+    return this.geste(tenant, this.takeoffs.answer(tenant, id, body.key, value));
   }
 
   @Post("takeoffs/:id/validate")
   @HttpCode(200)
   async validate(@Tenant() tenant: TenantContext, @Param("id") id: string) {
-    return toDto(await this.takeoffs.validate(tenant, id));
+    return this.geste(tenant, this.takeoffs.validate(tenant, id));
   }
 
   @Post("takeoffs/:id/reopen")
   @HttpCode(200)
   async reopen(@Tenant() tenant: TenantContext, @Param("id") id: string) {
-    return toDto(await this.takeoffs.reopen(tenant, id));
+    return this.geste(tenant, this.takeoffs.reopen(tenant, id));
   }
 }

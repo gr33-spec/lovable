@@ -48,3 +48,6 @@ export function libelleChantier(nom: string, max = 56): string {
   const n = titreCourt(nom.trim(), max);
   return /^chantier\b/i.test(n) ? n : `Chantier ${n}`;
 }
+
+/** Le nom d'un quantitatif à l'écran : celui de l'artisan, sinon le titre parlant fait par Mobiiz (Greg, 24 décembre 2026). */
+export const nomDuQuantitatif = (p: { name: string; resume?: { titre?: string | null } | null }): string => p.resume?.titre || p.name;

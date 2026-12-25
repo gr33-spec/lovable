@@ -71,3 +71,12 @@ export function useBack(fallback: string): () => void {
     else router.push(fallback);
   }, [router, fallback]);
 }
+
+/**
+ * DEPUIS LA CONVERSATION D'UN QUANTITATIF, « RETOUR » MÈNE À LA LISTE DES QUANTITATIFS (Greg, 24 décembre 2026) : toujours
+ * `/demandes`, ajouté à l'historique ; le retour du téléphone, depuis cette liste, ramène donc dans la conversation.
+ */
+export function useVersMesQuantitatifs(): () => void {
+  const router = useRouter();
+  return useCallback(() => router.push("/demandes"), [router]);
+}

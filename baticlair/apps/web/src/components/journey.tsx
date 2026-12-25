@@ -4,7 +4,7 @@ import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, PHRASES_REFLEX
 import { BoutonMonChantier, FeuilleMonChantier, PanneauMonChantier } from "./mon-chantier";
 import { BoutonPhoto, ChampDePiece, FilDuChantier, NoteDuFil, PieceJointe, useEnvoiDePiece } from "./fil-du-chantier";
 import { avantLeFil, useDiscussionDuChantier, type MessageDuChantier, type QuantitatifDit } from "@/lib/discussion-chantier";
-import { useBack } from "@/lib/history";
+import { useVersMesQuantitatifs } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
@@ -18,7 +18,7 @@ import { Button, ErrorNotice } from "@/components/ui";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import type { ApiError, Takeoff } from "@/lib/api";
 import { NOM_APP } from "@/lib/nom";
-import { PREFIXE_QUANTITATIF_EN_COURS, type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
+import { PREFIXE_QUANTITATIF_EN_COURS, type DonneesQuantitatifEnCours } from "@/lib/quantitatifs-en-cours";
 import { figerLaPage } from "../lib/figer-page";
 
 /*
@@ -599,8 +599,9 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
 export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId, quantitatifId, onMaj }: { projectId?: string; /** Le quantitatif : son fil et sa fiche se relisent du serveur (Greg, 24 décembre 2026). */ quantitatifId?: string; /** Un geste à la main dans « Mon chantier », une pièce ajoutée : le quantitatif recalculé. */ onMaj?: (q: QuantitatifDit) => void; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
-  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
-  const retourDuChat = useBack("/demandes");
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : depuis la conversation, « Retour » mène à la liste des quantitatifs (avant, le
+  // 8 décembre : l'écran d'où l'on venait). Le retour du téléphone, depuis cette liste, ramène dans la conversation.
+  const retourDuChat = useVersMesQuantitatifs();
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   const toit = chantierDeToit(takeoff);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
@@ -1655,8 +1656,9 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
  * serveur), sans limite de nombre (skill du fondateur) ; aucune proposition : pas d'étape.
  */
 export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string; quantite?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
-  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
-  const retourDuChat = useBack("/demandes");
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : depuis la conversation, « Retour » mène à la liste des quantitatifs (avant, le
+  // 8 décembre : l'écran d'où l'on venait). Le retour du téléphone, depuis cette liste, ramène dans la conversation.
+  const retourDuChat = useVersMesQuantitatifs();
   // La page derrière ne bouge pas pendant les suggestions (Greg, 14 décembre 2026, iPhone).
   useEffect(() => figerLaPage(), []);
   return (
