@@ -1,0 +1,33 @@
+{
+ "id": "L15",
+ "genre": "dictee",
+ "commune": "Saint-Brieuc",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Saint-Brieuc",
+   "dire": "Saint-Brieuc"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "gros chantier à Saint-Brieuc : 420 m2 d'ardoise 32 22 crochet inox de 10, avec l'écran et les liteaux 18 38, 35 m de faîtage zinc acheté tout fait, 80 m de gouttière zinc nantaise de 33 et 6 descentes de 100 de 6 m"
+  }
+ ]
+}

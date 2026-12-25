@@ -4,7 +4,8 @@ import { DomainError, notFound, validationFailed } from "../../../platform/error
 import type { ExceptionSignalee } from "../../../platform/supervision/exceptions.js";
 import type { DocumentsService } from "../../documents/index.js";
 import type { SupplierRepository } from "../../suppliers/index.js";
-import type { ReviewedTakeoff } from "../../takeoff/index.js";
+import { envoisDeVersion, lignesDeVersion, type ReviewedTakeoff } from "../../takeoff/index.js";
+import { etatDeVersion, phrasesDesChangements } from "@baticlair/domain";
 import type { RequestedLine } from "./price-request-email.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { priceRequestEmail, requestedQuantityText, supplierLineLabel } from "./price-request-email.js";
@@ -22,6 +23,9 @@ export interface SupplierOrder {
 export interface PriceRequestView extends PriceRequestRecord {
   /** E-mail prêt à envoyer, par destinataire : le texte des trois blocs (§43.5). */
   emails: Map<string, { subject: string; body: string }>;
+  /** Les versions après l'envoi (24 décembre 2026) : la version de la liste, et la mise à jour dite au négoce (nulle sinon). */
+  version?: number | null;
+  miseAJour?: { version: number; changements: string[] } | null;
 }
 
 /** La date du jour, AAAA-MM-JJ, en heure de Paris. */
@@ -535,7 +539,7 @@ export class PriceRequestsService {
       await this.requests.itemSketches(tenant, projectId),
     );
     const packet: SupplierPacket = sender?.mailNegoce ? { ...construit, mail: sender.mailNegoce } : construit;
-    return { takeoff, lines, packet, logo: sender?.logo ?? null };
+    return { takeoff, lines, packet, logo: sender?.logo ?? null, liste: lignesDeVersion(full) };
   }
 
   /**
@@ -593,8 +597,20 @@ export class PriceRequestsService {
       throw validationFailed("Due date in the past", { reason: "date_passee", phrase: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas.", message: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas." });
     if (input.message?.trim() || input.tutoie !== undefined) await this.requests.saveModele(tenant, { message: input.message?.trim() || undefined, tutoie: input.tutoie ?? undefined });
     input = { ...input, dueDate };
-    const { takeoff, lines, packet } = await this.order(tenant, projectId, input);
+    const { takeoff, lines, packet, liste } = await this.order(tenant, projectId, input);
     await this.controleAvantEnvoi(tenant, takeoff.id, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
+    // LES VERSIONS APRÈS L'ENVOI (Greg, 24 décembre 2026 : « un ajout crée une nouvelle version de la liste, clairement
+    // signalée, sans casser la demande déjà envoyée ») : la demande porte sa version et la liste entière du moment. Si la
+    // liste s'écarte de celle déjà envoyée, c'est une MISE À JOUR : une nouvelle demande, qui le dit et liste ce qui change
+    // (pour une sélection : ce qui change parmi ses lignes). La demande d'avant n'est jamais touchée.
+    const etat = etatDeVersion(envoisDeVersion((await this.requests.listByProject(tenant, projectId)).map((r) => ({ takeoffId: r.takeoffId, packet: r.packet, recipients: r.recipients.map((x) => ({ status: x.status, sentAt: x.sentAt, supplierId: x.supplier.id })) })), takeoff.id), liste);
+    packet.version = etat.numero;
+    packet.liste_figee = liste;
+    if (etat.modifieeDepuisEnvoi) {
+      const choisis = input.articles && input.articles.length > 0 ? new Set(input.articles) : null;
+      const changements = etat.changements.filter((c) => !choisis || choisis.has(c.cle));
+      if (changements.length > 0) packet.mise_a_jour = { version: etat.numero, changements: phrasesDesChangements(changements) };
+    }
     const supplierIds = await this.checkSuppliers(tenant, input.supplierIds);
     const created = await this.requests.create(tenant, {
       projectId,
@@ -847,7 +863,7 @@ export class PriceRequestsService {
         }),
       );
     }
-    return { ...request, emails };
+    return { ...request, emails, version: request.packet?.version ?? null, miseAJour: request.packet?.mise_a_jour ?? null };
   }
 }
 

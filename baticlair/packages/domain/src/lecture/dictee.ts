@@ -545,10 +545,38 @@ function chacuneCompte(ligne: string): string {
  * l'ouvrage (50 m² de couverture, jamais 50 m² d'ardoises) ; un ouvrage mesuré sans quantité garde son unité et le moteur
  * demande la mesure (« Longueur de gouttière ? »).
  */
+/**
+ * LE SUPPORT DIT AVEC SON ÉPAISSEUR EST UNE FOURNITURE (passe du 24 décembre 2026, L13 : « toit ardoise 32 22 de 90 m2 sur
+ * volige sapin de 18 » ; la volige n'était pas dans la liste, ses mots restaient collés à l'ardoise). Après une couverture
+ * (ouvrage principal de la fiche du métier), « sur <un autre ouvrage de la fiche> » dit AVEC sa section ou son épaisseur
+ * (« de 18 », « 18 mm », « 27×40 ») est un article que l'artisan décrit pour l'acheter : une ligne à lui, que le moteur
+ * mesure d'après le toit. Dit sans rien (« ardoise sur volige ») : le support, la façon de poser, jamais une ligne de plus.
+ */
+function supportDitAvecSaSection(ref: Referential, segment: string): string[] {
+  const m = /[\s,]+sur\s+(?:(?:de\s+la|du|des|une?|les?|la)\s+)?(?=\p{L})/iu.exec(segment);
+  if (!m) return [segment];
+  const tete = segment.slice(0, m.index);
+  const suite = segment.slice(m.index + m[0].length);
+  const support = suite.split(/,\s+|\s+(?:et|avec|puis)\s+/iu)[0]!;
+  const section = /(?:\bde\s+)?\d+(?:[.,]\d+)?\s*(?:mm\b|[x×]\s*\d+)|\bde\s+\d{1,3}(?![\d.,]|\s*(?:m|ml|m²|m2|cm|mètres?)(?![\p{L}]))/iu.test(support);
+  if (!section) return [segment];
+  const wt = ouvrageNomme(ref, tete);
+  const ws = ouvrageNomme(ref, support.replace(/\d.*$/u, "").trim());
+  if (!wt || wt.section !== "principal" || !ws || ws.id === wt.id) return [segment];
+  const reste = suite.slice(support.length);
+  return [`${tete}${reste}`.trim(), support.charAt(0).toUpperCase() + support.slice(1)];
+}
+
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
   const dit = sansBruitsDeDictee(texteDit)
     .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")
+    // « 2 descentes de gouttière de diamètre 80, de 3 m de haut » (passe du 24 décembre 2026, A04 : rangées sous la gouttière,
+    // « Haut · 3 ml » à part, aucun tube) : une descente de gouttière est une descente ; son diamètre et sa hauteur dits en
+    // toutes lettres sont ses données, sur sa ligne.
+    .replace(/\b(descentes?)\s+(?:de\s+(?:la\s+)?goutti[eè]res?|d['’]eaux?\s+pluviales?|(?:d['’]\s*)?e\.?p\.?(?![\p{L}\d]))/giu, "$1")
+    .replace(/(\b(?:descentes?|tuyaux?|tubes?|naissances?|coudes?|dauphins?)\b[^\n,;.]*?)[\s,]+(?:de\s+|en\s+)?diam[eè]tre\s+(?:de\s+)?(\d{2,3})(?:\s*mm)?(?![\d\p{L}])/giu, "$1 Ø$2")
+    .replace(/(\bdescentes?\b[^\n;.]*?)[\s,]+(?:de\s+|sur\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|m[eè]tres?)\s+de\s+haut(?:eur)?(?![\p{L}])/giu, "$1 hauteur $2 m")
     .replace(DIAMETRE_DIT, "$1$2 Ø$3")
     // « Jambon zinc pour la descente : 2 », « …, 2 » : une ligne qui finit par un nombre seul (sans unité) et n'en a pas en tête
     // prend ce nombre comme quantité, en tête (rejeux J1 du 12 décembre 2026 : la remise au propre par l'IA l'écrit en fin).
@@ -636,7 +664,14 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     }, []));
   const lignes: { ouvrage: string | null; mots: string[]; quantite: string | null; unite: string | null; aSavoir?: true }[] = [];
   let mesureEnAttente: { quantite: string; unite: string | null } | null = null;
-  for (const seg of segments) {
+  // Le support dit avec sa section : une ligne à lui, jamais recollé à la couverture d'avant.
+  const supports = new Set<string>();
+  const avecSupports = segments.flatMap((s) => {
+    const coupe = supportDitAvecSaSection(ref, s);
+    if (coupe.length === 2) supports.add(coupe[1]!);
+    return coupe;
+  });
+  for (const seg of avecSupports) {
     if (sansCommande(seg)) {
       lignes.push({ ouvrage: null, mots: [seg.trim()], quantite: null, unite: null, aSavoir: true });
       continue;
@@ -736,7 +771,7 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     const precedente = lignes[lignes.length - 1];
     // Le texte remis au propre (une ligne = un article, Greg, 13 décembre 2026, dictée losange 40×40) : jamais collé à la ligne
     // d'avant ; « Crochets inox 15 cm, crochets cosinus » est un article à lui, jamais des mots de l'ardoise.
-    if (!unParLigne && w && couverture && quantite === null && precedente?.ouvrage && precedente.ouvrage !== w.id && precedente.quantite !== null && !lignes.some((l) => l.ouvrage === w.id)) {
+    if (!unParLigne && !supports.has(seg) && w && couverture && quantite === null && precedente?.ouvrage && precedente.ouvrage !== w.id && precedente.quantite !== null && !lignes.some((l) => l.ouvrage === w.id)) {
       precedente.mots[precedente.mots.length - 1] += ` ${mots.charAt(0).toLowerCase()}${mots.slice(1)}`;
       continue;
     }

@@ -23,15 +23,15 @@
        ]
       },
       {
-       "cle": "forme",
-       "valeurs": [
-        "poudre"
-       ]
-      },
-      {
        "cle": "consommation",
        "valeurs": [
         "0.8"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "poudre"
        ]
       }
      ]

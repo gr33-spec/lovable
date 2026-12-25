@@ -1,0 +1,47 @@
+{
+ "id": "L01",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "surface|m²|m2|mètres carrés",
+   "valeur": "96",
+   "dire": "96 mètres carrés"
+  },
+  {
+   "si": "rampant",
+   "valeur": "6",
+   "dire": "6 mètres de rampant"
+  },
+  {
+   "si": "longueur|long\\b|largeur|dimension|mesure",
+   "valeur": "8",
+   "dire": "8 mètres de long"
+  },
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "crochet",
+   "dire": "je sais pas, comme d'habitude"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Paimpol",
+   "dire": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "toiture 2 pans en ardoise"
+  }
+ ]
+}

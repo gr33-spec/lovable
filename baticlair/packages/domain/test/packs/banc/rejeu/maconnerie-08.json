@@ -8,7 +8,7 @@
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "dalle-beton",
-     "nom": "garage",
+     "nom": "",
      "donnees": [
       {
        "cle": "surface",
@@ -35,18 +35,18 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "e7277caa4398a0c4": {
+  "67572ffbcd00547e": {
    "ouvrages": [
     {
      "n": 1,
      "pack": "maconnerie",
      "ouvrage": "dalle-beton",
-     "nom": "garage",
+     "nom": "",
      "donnees": [
       {
        "cle": "epaisseur",
        "valeurs": [
-        "16"
+        "0.16"
        ]
       }
      ]

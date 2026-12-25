@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { useBack } from "@/lib/history";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * LE KIT DES ÉCRANS « PREMIUM » (Greg, 10 novembre 2026, captures MOBIIZ-PREMIUM) : les pièces communes aux nouveaux
@@ -214,7 +215,7 @@ export function ChampChoix({ label, erreur, choix, vide, ...reste }: React.Selec
 export function ChampLong({ label, erreur, ...reste }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; erreur?: string | undefined }) {
   return (
     <Champ label={label} erreur={erreur}>
-      <textarea rows={3} {...reste} aria-invalid={erreur ? true : undefined} className={`${SAISIE} resize-none leading-snug`} />
+      <textarea {...TEXTE_LIBRE} rows={3} {...reste} aria-invalid={erreur ? true : undefined} className={`${SAISIE} resize-none leading-snug`} />
     </Champ>
   );
 }

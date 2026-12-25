@@ -61,7 +61,10 @@ test("la phrase dictée de la capture : une surface à calculer, elle passe par 
   // moteur (comme un devis), puis le calcul, les suggestions et la liste.
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 60_000 });
   await expect(page.getByRole("region", { name: "Les questions" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("52 m²")).toHaveCount(0);
+  // Passe du 24 décembre 2026 : la discussion, la fiche et la liste en cours se voient maintenant pendant les questions ;
+  // la phrase de l'artisan (avec ses « 52 m² ») s'y relit, et une ligne encore en m² y est dite « à donner en pièces ».
+  // Ce qui reste interdit : l'ancienne carte qui recopiait la phrase en articles.
+  await expect(page.getByText(/Mobiiz propose/)).toHaveCount(0);
 });
 
 test("une photo de toit (Greg, 21 décembre 2026 ; avant, le 7 décembre : rien) : ce qui se voit, à cocher, la surface demandée, puis les questions du moteur", async ({ page }) => {
@@ -114,7 +117,10 @@ test("« Ardoise 5 et fruitier » : une question avant d'ajouter, une à la fois
   // Comme dans Claude ou ChatGPT : aucun gros bouton dans le fil, tout est dans la barre du bas.
   await expect(chat.getByRole("group", { name: "Donne à Mobiiz ce que tu as" })).toHaveCount(0);
   await expect(chat.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" })).toBeVisible();
-  await expect(chat.getByRole("button", { name: "Dicter" })).toBeVisible();
+  // UN SEUL MICRO (Greg, 24 décembre 2026) : le gros micro jaune, plus de micro gris « Dicter » à côté du rond aux ondes.
+  await expect(chat.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(1);
+  await expect(chat.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Dicter" })).toHaveCount(0);
   await expect(chat.getByText(/Analyses disponibles/)).toHaveCount(0);
   const dossier = process.env.CAPTURES_ASSISTANT;
   if (dossier) await page.screenshot({ path: path.join(dossier, `${test.info().project.name}-1-accueil-nuit.png`) });

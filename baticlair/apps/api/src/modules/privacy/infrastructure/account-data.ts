@@ -42,10 +42,18 @@ export class AccountData {
             projectId: true,
             status: true,
             answers: true,
+            // D'où vient chaque donnée de la fiche chantier (registre, ligne 39).
+            origines: true,
             createdAt: true,
             validatedAt: true,
             lines: { select: { designation: true, quantityRaw: true, unitRaw: true, reference: true, role: true }, orderBy: { position: "asc" } },
           },
+        }),
+        // La discussion de chaque chantier avec Mobiiz (registre, ligne 39) : ses messages, dans l'ordre.
+        discussions: await this.prisma.messageDiscussion.findMany({
+          where: { companyId },
+          select: { quantitatifId: true, auteur: true, canal: true, texte: true, pieceNom: true, createdAt: true },
+          orderBy: [{ quantitatifId: "asc" }, { rang: "asc" }],
         }),
         suppliers: await this.prisma.supplier.findMany({ where: { companyId }, select: { name: true, contactName: true, email: true, phone: true, notes: true, createdAt: true } }),
         priceRequests: await this.prisma.priceRequest.findMany({

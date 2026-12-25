@@ -12,6 +12,7 @@ import {
 import { openDocument, openFile } from "@/lib/open-document";
 import { euros, type DemandePerso } from "@/lib/recentrage";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * LE DOSSIER D'UNE DEMANDE (Greg, 6 novembre 2026, prompt maître point 18 : Suivi / Offres / Documents ; avant, Résumé /
@@ -247,7 +248,7 @@ function LigneSuiviNegoce({ l, onRepondu }: { l: LigneNegoce; onRepondu: () => v
               <label htmlFor={`precision-${l.cle}`} className="text-[14px] font-semibold">
                 Ta réponse
               </label>
-              <textarea id={`precision-${l.cle}`} value={reponse} onChange={(e) => setReponse(e.target.value)} rows={2} maxLength={1000} className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent" />
+              <textarea {...TEXTE_LIBRE} id={`precision-${l.cle}`} value={reponse} onChange={(e) => setReponse(e.target.value)} rows={2} maxLength={1000} className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent" />
               {erreur ? (
                 <p role="alert" className="text-[14px] font-semibold text-danger">
                   {erreur}

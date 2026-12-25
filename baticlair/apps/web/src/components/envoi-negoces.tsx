@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Card, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * L'ENVOI À SES NÉGOCES EN TROIS TEMPS (Greg, lot final, points 1 et 4) : la première fois seulement, « Avant d'envoyer »
@@ -299,7 +300,7 @@ export function EtapeApercu({
           <label htmlFor="message-libre" className="text-[14px] font-semibold">
             Ton message
           </label>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             id="message-libre"
             rows={apercu.mailModifie ? 12 : 5}
             value={brouillon}

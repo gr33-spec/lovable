@@ -1764,3 +1764,19 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Titres d'onglet : « Se connecter », « Créer mon compte » (avec l'aperçu de partage), « Accès négoce » ; avant, « Mobiiz » seul.
 - Accessibilité : « Aller au contenu » au premier Tab, contour de focus noir en mode jour, étiquette « IA » lisible par les lecteurs d'écran (100 sur les quatre pages mesurées).
 - État et ce qui reste pour les sites d'artisans : `baticlair/docs/seo-etat.md`.
+
+## Décisions du 25 décembre 2026 : écrire au clavier sur iPhone
+
+- RÈGLE CHANGÉE (Greg, iPhone, « Modifier l'e-mail » de l'aperçu) : avant, clavier ouvert, le champ était écrasé sous l'objet, l'étiquette « Ton e-mail » et les onglets, et « Enregistrer mon e-mail » (gros bouton jaune) et « Annuler » prenaient le reste → un écran d'écriture : en haut la croix (= Annuler) et un petit « Enregistrer », toujours visibles ; l'objet sur une ligne ; le texte occupe tout jusqu'au clavier et défile pour garder le curseur ; onglets et boutons du bas masqués pendant l'écriture ; l'aide se range pendant la saisie. Code : `send-preview.tsx`.
+- RÈGLE CHANGÉE (toute l'appli) : avant, rien sur les champs de texte long (le champ de l'e-mail s'appelait « mail », Safari le prenait pour une connexion et proposait mots de passe, cartes, adresses) → chaque champ de texte long (e-mail au négoce, réponse et transfert de Messages, notes, demandes, page négoce, admin) porte `TEXTE_LIBRE` (`lib/texte-libre.ts` : pas de remplissage automatique, gestionnaires de mots de passe ignorés ; correction, majuscules et dictée du clavier gardées). Test permanent `apps/web/scripts/textes-libres.test.mjs` (tout nouveau `<textarea>` doit le porter).
+- Ancien supprimé : « Enregistrer mon e-mail », le « Annuler » du bas et l'étiquette « Ton e-mail » de l'écriture de l'e-mail. Test : e2e « §50.7 … @safari » (clavier simulé, téléphone, ordinateur et, en CI, WebKit iPhone).
+
+## Décisions du 25 décembre 2026 : passe 2 du quantitatif, « une discussion = un chantier »
+
+- RÈGLE CHANGÉE : avant, la discussion d'un quantitatif n'était gardée que sur l'appareil, et la liste remplaçait la conversation → une discussion = un chantier = une fiche chantier = un quantitatif : les messages sont gardés en base (`message_discussion`, migration additive `20261224200000_discussion_chantier`), la fiche dit l'origine de chaque donnée (`takeoff.origines`), se lit et se corrige dans « Mon chantier » (fiche + liste), et se reprend à l'identique. Contrat : `baticlair/docs/contrat-discussion-chantier.md`.
+- NOUVEAU : une photo, un PDF, une dictée ou un texte ajoutés à un chantier entrent dans la MÊME fiche (`POST /v1/quantitatifs/:id/pieces`), sans doublon ; une valeur qui contredit la fiche = UNE question à deux boutons. Une ligne modifiée à la main n'est jamais écrasée. Après un envoi aux négoces, une modification crée une version 2 ; la demande envoyée garde sa liste.
+- Guidage du débutant : une question à la fois, courte, à boutons, avec ses mots simples (`referential/guidage.ts`, `roofing-guidage.ts`) ; pans nommés ; une relance si la réponse ne dit rien, jamais une question déjà répondue.
+- RÈGLE CHANGÉE : aux questions, un seul gros micro jaune (avant : micro et rond aux ondes). Confidentialité (version du 24/12/2026) : la conversation vocale en direct envoie la voix à OpenAI ; registre RGPD lignes 38 et 39.
+- RÈGLE CHANGÉE : la phrase de façonnage ne part plus dans une désignation ; « égout compris » ne se dit plus quand la gouttière est écrite.
+- Banc : 83 cas (`apps/api/test/passe-lancement/scenarios`), deux notes (justesse, guidage). À la vraie IA : 58 anciens 10/10 avant ; 25 nouveaux 8,16 / 9,44 avant ; après corrections, seuls L01 à L08 rejoués (10/10) : crédit Anthropic de test épuisé, 75 cas à rejouer. Coût : environ 2 centimes par quantitatif ; second point de cache posé, aucun modèle changé.
+- À trancher par Greg et état : `baticlair/docs/passe-quantitatif-etat.md` (passe 2).

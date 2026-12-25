@@ -154,6 +154,20 @@ describe("l'assistant connecté à l'IA : ce que le code accepte du modèle", ()
     ]);
   });
 
+  it("L17 (24 décembre 2026) : un ouvrage dit avec sa mesure, jamais une question de quantité sur ce qui s'en calcule", () => {
+    const liteaux = { lignes: [{ designation: "Tuile HP10", quantite: "100", unite: "m²" }, { designation: "Liteaux", quantite: null, unite: null }], questions: [{ texte: "Liteaux : quelle longueur, en mètres ?", choix: [], ligne: 1 }, { texte: "Liteaux : quelle section ?", choix: ["27×40", "25×38"], ligne: 1 }] };
+    // « tuile HP10, 100 m², avec les liteaux » : le moteur calcule les liteaux ; la question de longueur tombe, celle du comptoir reste.
+    expect(validerAssistantIa(dit("du zinc joint debout non pardon de la tuile hp dix cent mètres carrés avec les liteaux"), wire(liteaux)).questions.map((q) => q.texte)).toEqual(["Liteaux : quelle section ?"]);
+    expect(validerAssistantIa(dit("tuile HP10 100 m² avec les liteaux"), wire({ ...liteaux, questions: liteaux.questions.slice(0, 1) })).questions).toEqual([]);
+    expect(validerAssistantIa(dit("2 pans 8 par 6 en ardoise avec la gouttière"), wire({ lignes: [{ designation: "Gouttière", quantite: null, unite: null }], questions: [{ texte: "Gouttière : combien de mètres ?", choix: [], ligne: 0 }] })).questions).toEqual([]);
+    // Une fourniture dite à part d'un ouvrage mesuré garde sa question : rien ne dit que le calcul la tire du toit.
+    expect(validerAssistantIa(dit("52 m² d'ardoise et de la gouttière havraise"), wire({ lignes: [{ designation: "Gouttière havraise", quantite: null, unite: null }], questions: [{ texte: "Quelle longueur, en mètres ?", choix: [], ligne: 0 }] })).questions).toHaveLength(1);
+    // Une fourniture nue, sans ouvrage ni mesure : la quantité se demande toujours.
+    expect(validerAssistantIa(dit("des liteaux"), wire({ lignes: [{ designation: "Liteaux", quantite: null, unite: null }], questions: [{ texte: "Liteaux : quelle longueur, en mètres ?", choix: [], ligne: 0 }] })).questions.map((q) => q.texte)).toEqual(["Liteaux : quelle longueur, en mètres ?"]);
+    expect(ASSISTANT_IA_SYSTEM).toMatch(/fourniture nue/);
+    expect(ASSISTANT_IA_SYSTEM).toMatch(/ne demande JAMAIS la quantité de ce qui s'en calcule/);
+  });
+
   it("la consigne tient les règles du comptoir ; la conversation part dans l'ordre", () => {
     for (const regle of [/N'ajoute JAMAIS un article/, /N'invente JAMAIS une quantité/, /UNE SEULE question à la fois/, /FLOU, INCOMPLET ou que tu ne reconnais pas/, /Ne la devine jamais/, /Ne demande jamais une adresse/, /Chaque question porte « ligne »/, /une photo ne mesure rien/, /« liste » ou « devis » : ne recopie rien/]) expect(ASSISTANT_IA_SYSTEM).toMatch(regle);
     expect(assistantIaDossier([{ de: "artisan", texte: "12 m de gouttière" }, { de: "assistant", texte: "Quel développé ?" }, { de: "artisan", texte: "33" }])).toBe("ARTISAN : 12 m de gouttière\nVENDEUR : Quel développé ?\nARTISAN : 33");

@@ -54,6 +54,10 @@
       {
        "cle": "nombre",
        "valeurs": []
+      },
+      {
+       "cle": "pose",
+       "valeurs": []
       }
      ]
     }

@@ -1,5 +1,5 @@
 import { AnalysisMeter } from "../../ai-usage/index.js";
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
@@ -55,7 +55,7 @@ const contexte = {
  * un devis déjà déposé sur le chantier. Ni l'une ni l'autre en multipart (PDF).
  */
 // « Décris ton chantier » (Greg, 28 novembre 2026) : le texte dicté, remis au propre ; il passe par le moteur comme un devis.
-const entree = z.object({ ...contexte, lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2400).optional(), propre: z.boolean().optional() });
+const entree = z.object({ ...contexte, lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2400).optional(), canal: z.enum(["voix", "texte"]).optional(), propre: z.boolean().optional() });
 const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.string().optional() });
 
 /**
@@ -144,7 +144,7 @@ export class QuantitatifsController {
     @Res({ passthrough: true }) res: Response,
     @Req() req: RequestWithUser,
   ) {
-    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, propre: body.propre === true, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
+    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, propre: body.propre === true, canal: body.canal, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
     const r = { ecran: query.ecran === "1" };
     if ([file, body.lignes, body.documentId, body.dictee].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
     // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis et voix refusés avant tout ; la liste écrite passe toujours.
@@ -183,8 +183,52 @@ export class QuantitatifsController {
   /** « Ajoute un Velux », « retire les chatières », « mets 3 descentes » : à tout moment, écrit ou dicté (Greg, 28 novembre 2026). */
   @Post(":id/dire")
   @HttpCode(200)
-  dire(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(1000) }))) body: { texte: string }, @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>) {
-    return this.quantitatifs.dire(tenant, id, body.texte, { ecran: query.ecran === "1" });
+  dire(
+    @Tenant() tenant: TenantContext,
+    @Param("id") id: string,
+    // `canal` (Greg, 24 décembre 2026) : la phrase a été dite à la voix ou écrite ; gardé comme origine de ce qu'elle pose.
+    @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(1000), canal: z.enum(["voix", "texte"]).optional() }))) body: { texte: string; canal?: "voix" | "texte" },
+    @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>,
+  ) {
+    return this.quantitatifs.dire(tenant, id, body.texte, { ecran: query.ecran === "1" }, body.canal === "voix" ? "voix" : "texte");
+  }
+
+  /**
+   * `POST /v1/quantitatifs/:id/pieces` (Greg, 24 décembre 2026) : une photo ou un devis PDF ajouté à la MÊME discussion.
+   * Multipart, champ `file`. La pièce est lue puis fusionnée dans la même fiche : jamais un second quantitatif, jamais un
+   * doublon, jamais une valeur écrasée en silence (un conflit devient une question à deux boutons).
+   */
+  @Throttle({ default: HOURLY(30) })
+  @Post(":id/pieces")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: HARD_MAX_UPLOAD_BYTES, files: 1 } }))
+  async piece(@Tenant() tenant: TenantContext, @Param("id") id: string, @UploadedFile() file: UploadedPdf | undefined, @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>) {
+    if (!file?.buffer?.length) throw validationFailed("A file is required", [{ path: "file", message: "required" }]);
+    return this.quantitatifs.ajouterUnePiece(tenant, id, { name: file.originalname || "piece", bytes: new Uint8Array(file.buffer) }, { ecran: query.ecran === "1" });
+  }
+
+  /** La discussion du chantier, du plus ancien message au plus récent (contrat : `docs/contrat-discussion-chantier.md`). */
+  @Get(":id/discussion")
+  discussion(@Tenant() tenant: TenantContext, @Param("id") id: string, @Query(new ZodPipe(z.object({ limite: z.coerce.number().int().min(1).max(200).optional(), avant: z.string().uuid().optional() }))) query: { limite?: number; avant?: string }) {
+    return this.quantitatifs.laDiscussion(tenant, id, { limite: query.limite, avant: query.avant });
+  }
+
+  /** La fiche chantier structurée : rubriques, champs avec leur origine, ce qui manque. */
+  @Get(":id/fiche")
+  fiche(@Tenant() tenant: TenantContext, @Param("id") id: string) {
+    return this.quantitatifs.laFiche(tenant, id);
+  }
+
+  /** Un champ de la fiche modifié à la main : validé comme une correction dite, la liste est recalculée. */
+  @Throttle({ default: HOURLY(300) })
+  @Patch(":id/fiche")
+  modifierLaFiche(
+    @Tenant() tenant: TenantContext,
+    @Param("id") id: string,
+    @Body(new ZodPipe(z.object({ cle: z.string().trim().min(1).max(200), valeur: z.string().trim().max(300).nullable() }))) body: { cle: string; valeur: string | null },
+    @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>,
+  ) {
+    return this.quantitatifs.modifierLaFiche(tenant, id, body.cle, body.valeur ?? null, { ecran: query.ecran === "1" });
   }
 
   /**

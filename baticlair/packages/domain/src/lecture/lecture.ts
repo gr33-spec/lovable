@@ -1,4 +1,5 @@
 import { estMoyenne } from "../referential/engine.js";
+import { ouvrageVagueDit, questionsDeFinDuMetier } from "../referential/guidage.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
 import { Decimal } from "../shared/decimal.js";
@@ -21,7 +22,7 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, ouvrageNomme, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
@@ -1282,7 +1283,8 @@ function ecranDeLectureBrut(input: {
   const motDit = (l: LectureLigne) => {
     if (!l.dite || l.alaMain) return undefined;
     const k = cleDuMotInconnu(l.designation);
-    const brut = input.answers?.[k] ?? input.preferences?.params?.[k];
+    // Un ouvrage dit sans sa matière (« toit ») se demande à chaque chantier : jamais l'habitude de l'entreprise.
+    const brut = input.answers?.[k] ?? (ouvrageVagueDit(ref.trade, l.designation) ? undefined : input.preferences?.params?.[k]);
     const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
     return typeof v === "string" && v.trim() ? v.trim() : undefined;
   };
@@ -1291,8 +1293,25 @@ function ecranDeLectureBrut(input: {
     if (!v) return [l];
     if (v === "retirer") return [];
     if (v === "garder") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    // L'ouvrage choisi à la question du métier (« Ton toit, tu le refais en quoi ? ») est lu comme s'il avait été dit.
+    if (ouvrageVagueDit(ref.trade, l.designation)) {
+      // Comme une ligne dite : un ouvrage mesuré dit sans sa mesure prend son unité (le moteur demande alors la mesure).
+      const mesure = ouvrageNomme(ref, v)?.params.find((x) => x.fromLineQuantity && /^(?:m|m2)$/.test(x.unit));
+      const unite = l.unite ?? (mesure ? (mesure.unit === "m2" ? "m²" : "ml") : null);
+      return [{ ...l, designation: v, unite, fournitures: [{ nom: v, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    }
     return [{ ...l, designation: v, fournitures: [] }];
   });
+  // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : « Zinc » ou « PVC » à « Les gouttières et descentes ? » vaut ses
+  // lignes dites (données du métier), à la suite ; « Rien à prévoir » n'ajoute rien.
+  for (const fin of questionsDeFinDuMetier(ref.trade)) {
+    const brut = input.answers?.[`${MOT_INCONNU_KEY}${fin.cle}`];
+    const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
+    const choix = typeof v === "string" ? fin.choix.find((c) => c.valeur === v.trim() || c.label.toLowerCase() === v.trim().toLowerCase()) : undefined;
+    for (const [i, l] of (choix?.lignes ?? []).entries()) {
+      lignesDites.push({ ref: `guide:${fin.cle.replace(/\s+/g, "-")}:${i + 1}`, dite: true, role: "fourniture_et_pose", designation: l.designation, quantite: null, unite: l.unite, fournitures: [{ nom: l.designation, quantite: null, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] });
+    }
+  }
   const lectureDite = lignesDites.length === input.lecture.lignes.length && lignesDites.every((l, i) => l === input.lecture.lignes[i]) ? input.lecture : { ...input.lecture, lignes: lignesDites };
   const aLaMain = lectureDite.lignes.filter((l) => l.alaMain);
   const lue = aLaMain.length ? { ...lectureDite, lignes: lectureDite.lignes.filter((l) => !l.alaMain) } : lectureDite;
@@ -1424,9 +1443,11 @@ function ecranDeLectureBrut(input: {
       }
       return precis ?? general;
     };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp }[] = [
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp; muetSi?: (i: (typeof plan.inputs)[number]) => boolean }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
-      { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
+      // Passe 2 (cas L05, L07, T01, T08, P01, P06 du banc) : quand la gouttière est écrite, son rang d'égout est compté (règle
+      // de Greg du 21 novembre 2026) ; la ⓘ ne dit donc plus « Tes m² comprennent l'égout » : le calcul dit le rang ajouté.
+      { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut", muetSi: (i) => Number(i.params.longueur_gouttiere?.value ?? "0") > 0 },
       { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
       // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1, V3) : « gouttière dév. 25 → descente Ø 80 par défaut (ⓘ) », « développé 25
       // par défaut avec ⓘ », « teinte noire par défaut ». Avant : trois questions. Ce qui est dit ou écrit l'emporte.
@@ -1505,7 +1526,17 @@ function ecranDeLectureBrut(input: {
     for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "gouttiere")) {
       const rep = answers["param:nb_lignes"];
       const n = Number((rep && typeof rep === "object" ? rep.value : rep) ?? i.params.nb_lignes?.value ?? "1");
-      if (!(n > 1)) continue;
+      if (!(n > 1)) {
+        // Passe 2 (cas L07 du banc : 12 m → 4 longueurs, ⓘ « arrondies au-dessus », qui fait 3) : un seul côté dont le
+        // compte tombe juste prend une longueur de plus (règle de Greg du 4 décembre 2026) ; la ⓘ le dit, comme le calcul.
+        const barre = Number(ref.workItems.find((w) => w.id === "gouttiere")?.constants?.longueur_barre_gouttiere?.value ?? "0");
+        const longueur = Number(i.params.longueur_gouttiere?.value ?? "0");
+        if (!(barre > 0 && longueur > 0) || Number(i.params.premier_cote_gouttiere?.value ?? "0") > 0 || Math.abs(longueur / barre - Math.round(longueur / barre)) >= 0.001) continue;
+        const pile = { texte: "Le compte tombe juste : une longueur de plus", cle: "param:longueur_gouttiere", sur: /^Gouttière/i };
+        tousLesDefautsDits.push(pile);
+        for (const r of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => x.ref)) defautsDits.set(r, [...(defautsDits.get(r) ?? []), pile]);
+        continue;
+      }
       const d = { texte: "Une longueur de chute par côté, modifiable", cle: "param:nb_lignes", sur: /^Gouttière/i };
       tousLesDefautsDits.push(d);
       for (const r of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => x.ref)) defautsDits.set(r, [...(defautsDits.get(r) ?? []), d]);
@@ -1536,6 +1567,7 @@ function ecranDeLectureBrut(input: {
         const texte = d.texte(v);
         i.params[d.cle] = { value: v, unit: def.unit, origin: "artisan", evidence: texte };
         if (i.askInstead?.includes(d.cle)) i.askInstead = i.askInstead.filter((k) => k !== d.cle);
+        if (d.muetSi?.(i)) continue;
         tousLesDefautsDits.push({ texte, cle: `param:${d.cle}`, sur: d.sur });
         for (const l of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId)) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), { texte, cle: `param:${d.cle}`, sur: d.sur }]);
       }
@@ -2036,7 +2068,9 @@ function ecranDeLectureBrut(input: {
     ...e,
     toBuy: e.toBuy.map((b) => {
       const dits = [...(b.lineIds.length ? b.lineIds.flatMap((id) => defautsDits.get(id) ?? []) : tousLesDefautsDits), ...(zoneDite && b.lineIds.some((id) => ouvragesExposes.has(id)) ? [zoneDite] : [])].filter((d, n, tous) => d.sur.test(b.label) && tous.findIndex((x) => x.texte === d.texte) === n);
-      if (dits.length === 0) return b;
+      // Passe 2 (cas T26 du banc : « Ardoises 30x20 · 18 pièces » portait « Tes m² comprennent l'égout ; pente 45° ; rampant… ») :
+      // un nombre que l'artisan a dit n'est le fruit d'aucun calcul ; il ne porte aucune valeur par défaut d'un calcul.
+      if (dits.length === 0 || (b.kind === "direct" && b.needIds.length === 0)) return b;
       return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }), defautsModifiables: [...(b.defautsModifiables ?? []), ...dits.flatMap((d) => { const choix = choixDuDefaut(d.cle); return choix.length ? [{ texte: d.texte, cle: d.cle, choix }] : []; })] };
     }),
   });
@@ -2135,14 +2169,33 @@ function ecranDeLectureBrut(input: {
   // Ni une ligne dont un article a bien été lu et attend seulement une réponse (recette en ligne du 19 novembre 2026).
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
-  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  // « Je dois refaire un toit » (Greg, 24 décembre 2026) : un ouvrage dit sans sa matière n'est PAS une ligne de la liste ; il
+  // n'est que la question du métier (« Ton toit, tu le refais en quoi ? »), jusqu'à la réponse.
+  const enGuidage = (l: (typeof lignes)[number]) => !!l.ligne.dite && !l.ligne.alaMain && !!ouvrageVagueDit(ref.trade, l.ligne.designation);
+  const aChiffrer = oubliees.filter((l) => !enGuidage(l));
+  const complet = aChiffrer.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...aChiffrer.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
   // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
     // Ni une ligne déjà réglée : par la réponse de ce chantier, par celle de l'entreprise (mémoire), ou gardée telle quelle.
-    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && !input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)])
-    .map((l) => ({ key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] }));
+    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && (!input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)] || !!ouvrageVagueDit(ref.trade, l.ligne.designation)))
+    .map((l) => {
+      // L'OUVRAGE DIT SANS SA MATIÈRE (passe du 24 décembre 2026, L04 : « je dois refaire un toit ») : la question du métier
+      // et ses boutons (données du métier, `referential/guidage.ts`), jamais « « Toit » : c'est quoi ? ».
+      const vague = ouvrageVagueDit(ref.trade, l.ligne.designation);
+      if (vague) return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: vague.question, options: vague.choix.map((c) => ({ label: c.label, value: c.valeur })) };
+      return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] };
+    });
   doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
+  // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : à l'artisan GUIDÉ seulement (son ouvrage vague a reçu sa réponse),
+  // une seule fois (sa réponse est gardée), en DERNIER (aucune autre question n'attend), quand l'ouvrage a sa mesure et que
+  // rien de ce qu'elle propose n'est dit. Jamais à celui qui a dicté son chantier.
+  const guide = input.lecture.lignes.some((l) => l.dite && !l.alaMain && !!ouvrageVagueDit(ref.trade, l.designation) && !!answers[cleDuMotInconnu(l.designation)]);
+  if (guide && doutesOrthographe.length === 0 && !complet.questions.some((q) => q.question) && complet.toBuy.some((b) => b.quantity !== null && b.quantity !== undefined)) {
+    const dit = sansAccent(lectureDite.lignes.map((l) => l.designation).join(" \n ").toLowerCase());
+    const fin = questionsDeFinDuMetier(ref.trade).find((f) => answers[`${MOT_INCONNU_KEY}${f.cle}`] === undefined && !f.dejaDit.some((m) => new RegExp(`(?:^|[^a-z])${m}`).test(dit)));
+    if (fin) doutesOrthographe.push({ key: `${MOT_INCONNU_KEY}${fin.cle}`, kind: "choose" as const, text: fin.question, options: fin.choix.map((c) => ({ label: c.label, value: c.valeur })) });
+  }
   const dites = new Set(oubliees.map((l) => l.id));
   const sansFourniture = lignes.filter((l) => !l.fourniture && !dites.has(l.id)).map((l) => ({ lineId: l.id, label: l.designation.trim(), measure: mesureDe(l) || null }));
   // Les doutes d'orthographe (Greg, 22 novembre 2026) sont des questions de la liste aussi : le serveur, l'écran et l'envoi

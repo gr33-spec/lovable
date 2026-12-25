@@ -15,6 +15,7 @@ import {
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { euros, jourFr, type PageChiffrage } from "@/lib/recentrage";
 import { AbonnementZone } from "@/components/negoce/abonnement-zone";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /** L'unité en toutes lettres (Greg, 11 décembre 2026 : jamais « u ») : « 4 pièces », « 562 m », « 2 rouleaux ». */
 const PIECE = /^(u|u\.|unite|unité|unités|unites|pce|pces|pc|pcs|p|piece|pièce|pieces|pièces)$/i;
@@ -567,7 +568,7 @@ export default function ChiffrerPage() {
               <label htmlFor="mot" className="text-[14px] font-semibold">
                 Un mot pour l&apos;artisan (facultatif)
               </label>
-              <textarea
+              <textarea {...TEXTE_LIBRE}
                 id="mot"
                 value={mot}
                 onChange={(e) => setMot(e.target.value)}
@@ -639,7 +640,7 @@ export default function ChiffrerPage() {
                     <label htmlFor="geste-texte" className="text-[14px] font-semibold">
                       {geste === "precision" ? "Votre question" : "Pourquoi ? (facultatif)"}
                     </label>
-                    <textarea
+                    <textarea {...TEXTE_LIBRE}
                       id="geste-texte"
                       value={texte}
                       onChange={(e) => setTexte(e.target.value)}

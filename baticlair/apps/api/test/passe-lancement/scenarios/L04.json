@@ -1,0 +1,56 @@
+{
+ "id": "L04",
+ "genre": "dictee",
+ "commune": "Guingamp",
+ "reponses": [
+  {
+   "si": "goutti[eè]res? et descentes|rien à prévoir",
+   "valeur": "rien",
+   "dire": "rien à prévoir"
+  },
+  {
+   "si": "en quoi|quel(le)? (mat[ée]riau|couverture|type de (toit|couverture))|ardoise.*tuile|tuile.*ardoise|quoi comme",
+   "dire": "en ardoise"
+  },
+  {
+   "si": "surface|m²|m2|mètres carrés",
+   "valeur": "100",
+   "dire": "deux pans de 10 mètres par 5"
+  },
+  {
+   "si": "rampant",
+   "valeur": "5",
+   "dire": "5 mètres"
+  },
+  {
+   "si": "longueur|long\\b|dimension|mesure|combien de pans",
+   "valeur": "10",
+   "dire": "deux pans de 10 mètres par 5"
+  },
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-30x20",
+   "dire": "30 20"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "crochet",
+   "dire": "je sais pas"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Guingamp",
+   "dire": "Guingamp"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "je dois refaire un toit"
+  }
+ ]
+}
