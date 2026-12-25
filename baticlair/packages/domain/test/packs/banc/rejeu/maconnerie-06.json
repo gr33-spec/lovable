@@ -8,8 +8,13 @@
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "dalle-beton",
-     "nom": "abri de jardin",
-     "donnees": []
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": []
+      }
+     ]
     }
    ],
    "retirer": [],

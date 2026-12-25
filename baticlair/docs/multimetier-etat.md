@@ -42,12 +42,19 @@ Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafon
    saisi : rien n'est changé », un devis qui contredit l'artisan pose « Je garde lequel ? » (file `fiche.doutes`), marge de
    chute en zinguerie, béton au détail sous 1 m³, retrait dit (« enlève le solin »), « tout en dépose totale ».
    Réglage à l'écran : Admin › Réglages › « Autres métiers (packs) » (`admin-reglage-packs.tsx`).
-6. EN COURS : passage à la vraie IA (workflow « Vraie lecture », case « packs »), rejeux à ranger dans
-   `test/packs/banc/rejeu/`, `cout-ia.json` à tenir ; corriger jusqu'à 9 sur 10 partout.
-7. À FAIRE : suite complète, poussée, vérification GitHub verte, `/version` du site et de l'API, compte rendu à Greg.
+6. FAIT (25/12) : passage à la vraie IA (Haiku, consigne `packs_remplissage-v3`). 140 cas sur 140 à 9 ou plus sur les
+   deux notes au passage retenu (run 51694320885), rejeux rangés dans `test/packs/banc/rejeu/`, coût dans `cout-ia.json`
+   (0,83 $ en six passages, 5 € de plafond). L'IA varie d'un passage à l'autre (136 à 140 selon le passage) : c'est le
+   code qui rattrape (`affinerLeRemplissage`, `remplir-code.ts`) : ouvrage retrouvé quand elle se trompe de métier, unité
+   convertie, support ou décor écarté (« lambris sous rampants », « murs en brique : 8 prises »), « ajoute aussi » = un
+   ouvrage de plus, marge sur le seul ouvrage dit, ligne libre refusée quand un ouvrage existe, tableau vide relu par le
+   code sans jamais corriger une valeur notée. Couronnes de câble dites (« 2 couronnes ») comptées telles quelles.
+7. Suite complète, poussée, vérification GitHub, `/version` : voir le journal.
 
 ## Journal
 - 24/12 : socle, zinguerie, puis 7 packs écrits par agents ; champ « texte » libre, « % » et « une » lus par le code ;
   garde 404 avant lecture du corps ; fusion de la branche de test (aperçu avant envoi).
 - 24/12 (nuit) : défauts des testeurs corrigés (voir étape 5), consigne de remplissage v2, banc jugé sur les rejeux
   (un cas sans rejeu est noté au tableau sans faire échouer la suite), décision écrite dans `CLAUDE.md`.
+- 25/12 : quatre passages à la vraie IA, corrections entre chaque (voir étape 6) ; l'image d'un document du banc ne coupe
+  plus une ligne longue (c'était un défaut du banc, pas de Mobiiz).

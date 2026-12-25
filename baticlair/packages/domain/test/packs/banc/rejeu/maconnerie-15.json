@@ -68,15 +68,15 @@
        ]
       },
       {
-       "cle": "format",
-       "valeurs": [
-        "20x50"
-       ]
-      },
-      {
        "cle": "type",
        "valeurs": [
         "creux"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "20x50"
        ]
       },
       {

@@ -11,15 +11,15 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "longueur",
-       "valeurs": [
-        "60"
-       ]
-      },
-      {
        "cle": "diametre",
        "valeurs": [
         "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "60"
        ]
       },
       {
@@ -49,15 +49,15 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "nombre",
-       "valeurs": [
-        "2"
-       ]
-      },
-      {
        "cle": "departs",
        "valeurs": [
         "5"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
        ]
       }
      ]
