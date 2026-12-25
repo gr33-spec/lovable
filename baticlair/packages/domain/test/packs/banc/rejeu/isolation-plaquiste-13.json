@@ -1,0 +1,94 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "68a9f960351ed547": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "aa9b51ef33d71aa2": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "rampants",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "2*9*4.5"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "verre"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "200"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "pare-vapeur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "81"
+       ]
+      },
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "75"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "9"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "2.4"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "50"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Isolation des rampants : 2 pans de 9 x 4,50 m\nlaine de verre épaisseur 200 mm\nPare-vapeur 81 m2, rouleaux de 75 m2\nPlafond placo sous faîtage : 9 m sens des fourrures, 2,40 m de large, entraxe 50 cm"
+ }
+}

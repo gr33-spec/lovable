@@ -1,0 +1,116 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "e8c9b8fc5c83185f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "83"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-droit"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "72"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "73"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-gauche"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "72"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "mdf"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

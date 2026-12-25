@@ -1,0 +1,45 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "763f26552b73ead9": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [
+    {
+     "mots": "une ligne pour un atelier au fond du jardin",
+     "quantite": "",
+     "unite": ""
+    }
+   ],
+   "ne_sait_pas": []
+  },
+  "985c78ed15dd7ba4": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [
+    {
+     "mots": "câble électrique",
+     "quantite": "",
+     "unite": ""
+    }
+   ],
+   "ne_sait_pas": []
+  },
+  "682f8d4095353efc": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "gaine-icta",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

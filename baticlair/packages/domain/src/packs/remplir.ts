@@ -152,7 +152,7 @@ export function validerLeRemplissage(packs: readonly PackMetier[], fiche: FicheP
   };
 }
 
-function ouvrageNomme(packs: readonly PackMetier[], pack: string, ouvrage: string): { pack: string; def: OuvrageDePack } | null {
+export function ouvrageNomme(packs: readonly PackMetier[], pack: string, ouvrage: string): { pack: string; def: OuvrageDePack } | null {
   const exact = ouvrageDuPack(packs, pack, ouvrage);
   if (exact) return { pack, def: exact };
   const tous = packs.flatMap((p) => p.ouvrages.map((def) => ({ pack: p.id, def })));

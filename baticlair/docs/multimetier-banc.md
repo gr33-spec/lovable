@@ -4,155 +4,155 @@
 
 | Métier | Cas | Rejoués avec l'IA | Justesse | Guidage | À 9 ou plus sur les deux |
 |---|---|---|---|---|---|
-| charpente | 16 | 0 | 9,8 | 9,1 | 13 sur 16 |
-| electricite | 16 | 0 | 9,8 | 9,3 | 14 sur 16 |
-| isolation-plaquiste | 16 | 0 | 9,8 | 9,6 | 14 sur 16 |
-| maconnerie | 16 | 0 | 10,0 | 8,8 | 12 sur 16 |
-| menuiserie | 16 | 0 | 9,2 | 9,7 | 14 sur 16 |
-| multi-métiers | 12 | 0 | 8,7 | 8,7 | 6 sur 12 |
-| peinture | 16 | 0 | 9,6 | 9,2 | 14 sur 16 |
-| plomberie | 16 | 0 | 9,1 | 8,3 | 10 sur 16 |
-| zinguerie | 16 | 0 | 10,0 | 9,4 | 14 sur 16 |
+| charpente | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
+| electricite | 16 | 16 | 10,0 | 9,9 | 16 sur 16 |
+| isolation-plaquiste | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
+| maconnerie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
+| menuiserie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
+| multi-métiers | 12 | 12 | 10,0 | 10,0 | 12 sur 12 |
+| peinture | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
+| plomberie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
+| zinguerie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
 
 | Cas | Artisan | Justesse | Guidage | Questions | Lecture | Fautes |
 |---|---|---|---|---|---|---|
-| charpente-01 | presse | 10 | 10 | 0 | code seul |  |
-| charpente-02 | presse | 10 | 5 | 2 | code seul | guidage : redemande solivage.longueur, déjà dit ; guidage : redemande solivage.longueur_piece, déjà dit ; guidage : 2 questions, 0 au plus attendues |
-| charpente-03 | presse | 10 | 10 | 0 | code seul |  |
-| charpente-04 | presse | 10 | 10 | 1 | code seul |  |
-| charpente-05 | perdu | 10 | 10 | 5 | code seul |  |
-| charpente-06 | perdu | 10 | 10 | 5 | code seul |  |
-| charpente-07 | perdu | 10 | 10 | 4 | code seul |  |
-| charpente-08 | brouillon | 10 | 10 | 0 | code seul |  |
-| charpente-09 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| charpente-10 | brouillon | 10 | 10 | 0 | code seul |  |
-| charpente-11 | document | 10 | 9 | 5 | code seul | guidage : 5 questions, 0 au plus attendues |
-| charpente-12 | document | 7 | 6 | 5 | code seul | ligne en trop : Chevron bois 63 × 75 mm, longueur à préciser · à préciser ; guidage : question inattendue : chevronnage#2.versants ; guidage : question inattendue : chevronnage#2.entraxe ; guidage : question inattendue : chevronnage#2.longueur_piece ; guidage : 5 questions, 0 au plus attendues |
-| charpente-13 | document | 10 | 10 | 0 | code seul |  |
-| charpente-14 | negoce | 10 | 10 | 0 | code seul |  |
-| charpente-15 | negoce | 10 | 7 | 1 | code seul | guidage : redemande panneaux-osb.epaisseur, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| charpente-16 | negoce | 10 | 10 | 2 | code seul |  |
-| electricite-01 | presse | 10 | 5 | 2 | code seul | guidage : redemande va-et-vient.pose, déjà dit ; guidage : redemande prise-rj45.pose, déjà dit ; guidage : 2 questions, 0 au plus attendues |
-| electricite-02 | presse | 10 | 10 | 0 | code seul |  |
-| electricite-03 | presse | 10 | 10 | 0 | code seul |  |
-| electricite-04 | presse | 10 | 10 | 1 | code seul |  |
-| electricite-05 | perdu | 10 | 10 | 6 | code seul |  |
-| electricite-06 | perdu | 10 | 10 | 5 | code seul |  |
-| electricite-07 | perdu | 10 | 10 | 7 | code seul |  |
-| electricite-08 | brouillon | 10 | 10 | 0 | code seul |  |
-| electricite-09 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| electricite-10 | brouillon | 10 | 10 | 0 | code seul |  |
-| electricite-11 | document | 10 | 10 | 0 | code seul |  |
-| electricite-12 | document | 10 | 10 | 0 | code seul |  |
-| electricite-13 | document | 10 | 10 | 0 | code seul |  |
-| electricite-14 | negoce | 7 | 5 | 9 | code seul | ligne en trop : Brique de mur (à coller ou à maçonner : à préciser), épaisseur à préciser · à préciser ; guidage : question inattendue : mur-briques.surface ; guidage : question inattendue : mur-briques.pose ; guidage : question inattendue : mur-briques.epaisseur ; guidage : question inattendue : mur-briques.par_m2 ; guidage : 9 questions, 2 au plus attendues |
-| electricite-15 | negoce | 10 | 10 | 0 | code seul |  |
-| electricite-16 | negoce | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| isolation-plaquiste-01 | presse | 10 | 10 | 0 | code seul |  |
-| isolation-plaquiste-02 | presse | 10 | 10 | 0 | code seul |  |
-| isolation-plaquiste-03 | presse | 10 | 10 | 0 | code seul |  |
-| isolation-plaquiste-04 | presse | 10 | 10 | 0 | code seul |  |
-| isolation-plaquiste-05 | perdu | 10 | 10 | 5 | code seul |  |
-| isolation-plaquiste-06 | perdu | 10 | 10 | 4 | code seul |  |
-| isolation-plaquiste-07 | perdu | 10 | 10 | 6 | code seul |  |
-| isolation-plaquiste-08 | brouillon | 10 | 10 | 1 | code seul |  |
-| isolation-plaquiste-09 | brouillon | 10 | 10 | 1 | code seul |  |
-| isolation-plaquiste-10 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| isolation-plaquiste-11 | document | 10 | 5 | 5 | code seul | guidage : redemande cloison#2.largeur, déjà dit ; guidage : redemande cloison#2.entraxe, déjà dit ; guidage : 5 questions, 0 au plus attendues |
-| isolation-plaquiste-12 | document | 7 | 10 | 0 | code seul | ligne manquante : Isolant en laine derrière doublage, épaisseur 100 mm · 34 m² |
-| isolation-plaquiste-13 | document | 10 | 9 | 3 | code seul | guidage : 3 questions, 0 au plus attendues |
-| isolation-plaquiste-14 | negoce | 10 | 10 | 0 | code seul |  |
-| isolation-plaquiste-15 | negoce | 10 | 10 | 0 | code seul |  |
-| isolation-plaquiste-16 | negoce | 10 | 10 | 0 | code seul |  |
-| maconnerie-01 | presse | 10 | 10 | 0 | code seul |  |
-| maconnerie-02 | presse | 10 | 7 | 3 | code seul | guidage : redemande dalle-beton.epaisseur, déjà dit ; guidage : 3 questions, 2 au plus attendues |
-| maconnerie-03 | presse | 10 | 3 | 3 | code seul | guidage : redemande semelle-filante.longueur, déjà dit ; guidage : redemande semelle-filante.largeur, déjà dit ; guidage : redemande semelle-filante.hauteur, déjà dit ; guidage : 3 questions, 0 au plus attendues |
-| maconnerie-04 | presse | 10 | 7 | 1 | code seul | guidage : redemande chape.dosage, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| maconnerie-05 | perdu | 10 | 10 | 3 | code seul |  |
-| maconnerie-06 | perdu | 10 | 10 | 4 | code seul |  |
-| maconnerie-07 | perdu | 10 | 10 | 4 | code seul |  |
-| maconnerie-08 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| maconnerie-09 | brouillon | 10 | 10 | 0 | code seul |  |
-| maconnerie-10 | brouillon | 10 | 10 | 2 | code seul |  |
-| maconnerie-11 | document | 10 | 10 | 0 | code seul |  |
-| maconnerie-12 | document | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| maconnerie-13 | document | 10 | 7 | 3 | code seul | guidage : redemande chape.conso, déjà dit ; guidage : 3 questions, 2 au plus attendues |
-| maconnerie-14 | negoce | 10 | 10 | 0 | code seul |  |
-| maconnerie-15 | negoce | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| maconnerie-16 | negoce | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| menuiserie-01 | presse | 10 | 10 | 0 | code seul |  |
-| menuiserie-02 | presse | 10 | 10 | 0 | code seul |  |
-| menuiserie-03 | presse | 10 | 10 | 0 | code seul |  |
-| menuiserie-04 | presse | 10 | 10 | 0 | code seul |  |
-| menuiserie-05 | perdu | 10 | 10 | 6 | code seul |  |
-| menuiserie-06 | perdu | 10 | 10 | 4 | code seul |  |
-| menuiserie-07 | perdu | 10 | 10 | 5 | code seul |  |
-| menuiserie-08 | brouillon | 10 | 10 | 0 | code seul |  |
-| menuiserie-09 | brouillon | 10 | 10 | 0 | code seul |  |
-| menuiserie-10 | brouillon | 10 | 10 | 2 | code seul |  |
-| menuiserie-11 | document | 0 | 9 | 5 | code seul | ligne manquante : Fenêtre PVC oscillo-battante, 2 vantaux, 120 × 135 cm (largeur × hauteur), double vitrage, pose en rénovation · 3 pièces ; ligne manquante : Fenêtre PVC oscillo-battante, 1 vantail, 60 × 95 cm (largeur × hauteur), double vitrage, pose en rénovation · 2 pièces ; ligne en trop : Fenêtre PVC oscillo-battante, 2 vantaux, 120 × 135 cm (largeur × hauteur), pose en rénovation · 3 pièces ; ligne en trop : Fenêtre PVC oscillo-battante, 1 vantail, 60 × 95 cm (largeur × hauteur), double vitrage · 2 pièces ; guidage : 5 questions, 1 au plus attendues |
-| menuiserie-12 | document | 10 | 10 | 0 | code seul |  |
-| menuiserie-13 | document | 7 | 6 | 5 | code seul | ligne fausse : Couvre-joint MDF · reçu 1 barre de 60 m, attendu 28 barres de 2,2 m ; guidage : contradiction inattendue sur habillage.barre ; guidage : redemande habillage.longueur, déjà dit ; guidage : 5 questions, 1 au plus attendues |
-| menuiserie-14 | negoce | 10 | 10 | 1 | code seul |  |
-| menuiserie-15 | negoce | 10 | 10 | 0 | code seul |  |
-| menuiserie-16 | negoce | 10 | 10 | 0 | code seul |  |
-| multi-01 | multi | 10 | 8 | 1 | code seul | guidage : redemande receveur.nombre, déjà dit |
-| multi-02 | multi | 10 | 7 | 1 | code seul | guidage : redemande chevronnage.versants, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| multi-03 | multi | 10 | 10 | 0 | code seul |  |
-| multi-04 | multi | 10 | 10 | 2 | code seul |  |
-| multi-05 | multi | 10 | 10 | 0 | code seul |  |
-| multi-06 | multi | 10 | 7 | 1 | code seul | guidage : redemande chauffe-eau.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| multi-07 | multi | 4 | 8 | 2 | code seul | ligne fausse : Solive bois 75 × 225 mm, longueur 4 m · reçu 3 pièces, attendu 14 pièces ; ligne fausse : Sabot de charpente pour solive 75 × 225 mm · reçu 6 pièces, attendu 28 pièces ; guidage : contradiction inattendue sur solivage.entraxe ; guidage : 2 questions, 0 au plus attendues |
-| multi-08 | multi | 0 | 8 | 5 | code seul | ligne manquante : Plaque de plâtre BA13, 1,20 × 2,50 m · 7 plaques ; ligne manquante : Lisse métallique pour fourrures (haut et bas) · 6 barres de 3 m ; ligne manquante : Fourrure métallique verticale, pour une hauteur de 2,50 m · 15 pièces ; ligne manquante : Isolant en laine derrière doublage, épaisseur 100 mm · 20 m² ; ligne en trop : Complexe de doublage à coller, plaque de plâtre + isolant polystyrène 100 mm, 1,20 × 2,50 m · 7 panneaux ; guidage : « Je n'ai pas saisi » 1 fois ; guidage : 5 questions, 2 au plus attendues |
-| multi-09 | multi | 10 | 10 | 0 | code seul |  |
-| multi-10 | multi | 10 | 7 | 1 | code seul | guidage : redemande va-et-vient.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| multi-11 | multi | 10 | 9 | 4 | code seul | guidage : 4 questions, 1 au plus attendues |
-| multi-12 | multi | 10 | 10 | 14 | code seul |  |
-| peinture-01 | presse | 10 | 10 | 0 | code seul |  |
-| peinture-02 | presse | 10 | 10 | 0 | code seul |  |
-| peinture-03 | presse | 10 | 7 | 1 | code seul | guidage : redemande enduit-lissage.consommation, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| peinture-04 | presse | 10 | 10 | 0 | code seul |  |
-| peinture-05 | perdu | 10 | 10 | 5 | code seul |  |
-| peinture-06 | perdu | 10 | 10 | 3 | code seul |  |
-| peinture-07 | perdu | 10 | 10 | 6 | code seul |  |
-| peinture-08 | brouillon | 10 | 10 | 0 | code seul |  |
-| peinture-09 | brouillon | 10 | 10 | 1 | code seul |  |
-| peinture-10 | brouillon | 10 | 10 | 0 | code seul |  |
-| peinture-11 | document | 10 | 10 | 0 | code seul |  |
-| peinture-12 | document | 10 | 10 | 0 | code seul |  |
-| peinture-13 | document | 4 | 1 | 2 | code seul | ligne manquante : Enduit de lissage en pâte prêt à l'emploi · 55 kg ; ouvrage resté sans réponse : Enduit de lissage ; guidage : repose enduit-lissage.consommation ; guidage : la conversation tourne en rond ; guidage : « Je n'ai pas saisi » 2 fois ; guidage : 2 questions, 1 au plus attendues |
-| peinture-14 | negoce | 10 | 10 | 0 | code seul |  |
-| peinture-15 | negoce | 10 | 10 | 0 | code seul |  |
-| peinture-16 | negoce | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| plomberie-01 | presse | 10 | 7 | 1 | code seul | guidage : redemande chauffe-eau.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| plomberie-02 | presse | 1 | 9 | 0 | code seul | ligne fausse : Tube PVC d'évacuation Ø 100 · reçu 10 barres de 4 m, attendu 5 barres de 4 m ; ligne manquante : Tube PVC d'évacuation Ø 40 · 2 barres de 4 m ; ligne manquante : Coudes pour tube PVC d'évacuation Ø 40 · 3 pièces ; guidage : contradiction inattendue sur evacuation-pvc.coudes |
-| plomberie-03 | presse | 10 | 7 | 1 | code seul | guidage : redemande vanne-arret.nombre, déjà dit ; guidage : 1 questions, 0 au plus attendues |
-| plomberie-04 | presse | 10 | 5 | 2 | code seul | guidage : redemande lavabo.nombre, déjà dit ; guidage : redemande receveur.nombre, déjà dit ; guidage : 2 questions, 0 au plus attendues |
-| plomberie-05 | perdu | 10 | 10 | 3 | code seul |  |
-| plomberie-06 | perdu | 10 | 10 | 3 | code seul |  |
-| plomberie-07 | perdu | 10 | 10 | 4 | code seul |  |
-| plomberie-08 | brouillon | 10 | 10 | 0 | code seul |  |
-| plomberie-09 | brouillon | 10 | 3 | 4 | code seul | guidage : redemande receveur.nombre, déjà dit ; guidage : redemande receveur.largeur, déjà dit ; guidage : redemande baignoire.nombre, déjà dit ; guidage : 4 questions, 1 au plus attendues |
-| plomberie-10 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| plomberie-11 | document | 10 | 10 | 2 | code seul |  |
-| plomberie-12 | document | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| plomberie-13 | document | 4 | 5 | 2 | code seul | ligne manquante : Tube PVC d'évacuation Ø 40 · 2 barres de 4 m ; ligne manquante : Coudes pour tube PVC d'évacuation Ø 40 · 2 pièces ; guidage : redemande tube-per#2.longueur, déjà dit ; guidage : redemande vanne-arret.nombre, déjà dit ; guidage : 2 questions, 0 au plus attendues |
-| plomberie-14 | negoce | 10 | 9 | 2 | code seul | guidage : 2 questions, 0 au plus attendues |
-| plomberie-15 | negoce | 10 | 10 | 0 | code seul |  |
-| plomberie-16 | negoce | 10 | 9 | 2 | code seul | guidage : 2 questions, 0 au plus attendues |
-| zinguerie-01 | presse | 10 | 10 | 0 | code seul |  |
-| zinguerie-02 | presse | 10 | 10 | 1 | code seul |  |
-| zinguerie-03 | presse | 10 | 10 | 0 | code seul |  |
-| zinguerie-04 | presse | 10 | 4 | 2 | code seul | guidage : contradiction inattendue sur couvertine.developpe ; guidage : redemande couvertine.longueur, déjà dit ; guidage : redemande couvertine.developpe, déjà dit ; guidage : 2 questions, 0 au plus attendues |
-| zinguerie-05 | perdu | 10 | 10 | 7 | code seul |  |
-| zinguerie-06 | perdu | 10 | 10 | 5 | code seul |  |
-| zinguerie-07 | perdu | 10 | 10 | 4 | code seul |  |
-| zinguerie-08 | brouillon | 10 | 9 | 1 | code seul | guidage : 1 questions, 0 au plus attendues |
-| zinguerie-09 | brouillon | 10 | 10 | 0 | code seul |  |
-| zinguerie-10 | brouillon | 10 | 8 | 3 | code seul | guidage : contradiction inattendue sur solin.developpe ; guidage : 3 questions, 1 au plus attendues |
-| zinguerie-11 | document | 10 | 10 | 0 | code seul |  |
-| zinguerie-12 | document | 10 | 10 | 0 | code seul |  |
-| zinguerie-13 | document | 10 | 10 | 0 | code seul |  |
-| zinguerie-14 | negoce | 10 | 10 | 0 | code seul |  |
-| zinguerie-15 | negoce | 10 | 10 | 0 | code seul |  |
-| zinguerie-16 | negoce | 10 | 10 | 0 | code seul |  |
+| charpente-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| charpente-02 | presse | 10 | 10 | 0 | IA rejouée |  |
+| charpente-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| charpente-04 | presse | 10 | 10 | 1 | IA rejouée |  |
+| charpente-05 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| charpente-06 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| charpente-07 | perdu | 10 | 10 | 4 | IA rejouée |  |
+| charpente-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| charpente-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| charpente-10 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| charpente-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| charpente-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| charpente-13 | document | 10 | 10 | 0 | IA rejouée |  |
+| charpente-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| charpente-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| charpente-16 | negoce | 10 | 10 | 2 | IA rejouée |  |
+| electricite-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| electricite-02 | presse | 10 | 10 | 0 | IA rejouée |  |
+| electricite-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| electricite-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| electricite-05 | perdu | 10 | 10 | 6 | IA rejouée |  |
+| electricite-06 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| electricite-07 | perdu | 10 | 9 | 7 | IA rejouée | guidage : « Je n'ai pas saisi » 1 fois |
+| electricite-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| electricite-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| electricite-10 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| electricite-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| electricite-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| electricite-13 | document | 10 | 10 | 0 | IA rejouée |  |
+| electricite-14 | negoce | 10 | 10 | 2 | IA rejouée |  |
+| electricite-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| electricite-16 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-02 | presse | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-05 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| isolation-plaquiste-06 | perdu | 10 | 10 | 4 | IA rejouée |  |
+| isolation-plaquiste-07 | perdu | 10 | 10 | 6 | IA rejouée |  |
+| isolation-plaquiste-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-10 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-13 | document | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| isolation-plaquiste-16 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-02 | presse | 10 | 10 | 2 | IA rejouée |  |
+| maconnerie-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-05 | perdu | 10 | 10 | 3 | IA rejouée |  |
+| maconnerie-06 | perdu | 10 | 10 | 4 | IA rejouée |  |
+| maconnerie-07 | perdu | 10 | 10 | 4 | IA rejouée |  |
+| maconnerie-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-10 | brouillon | 10 | 10 | 2 | IA rejouée |  |
+| maconnerie-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-13 | document | 10 | 10 | 2 | IA rejouée |  |
+| maconnerie-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| maconnerie-16 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-02 | presse | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-05 | perdu | 10 | 10 | 6 | IA rejouée |  |
+| menuiserie-06 | perdu | 10 | 10 | 4 | IA rejouée |  |
+| menuiserie-07 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| menuiserie-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-10 | brouillon | 10 | 10 | 1 | IA rejouée |  |
+| menuiserie-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-13 | document | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| menuiserie-16 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| multi-01 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-02 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-03 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-04 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-05 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-06 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-07 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-08 | multi | 10 | 10 | 2 | IA rejouée |  |
+| multi-09 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-10 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-11 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-12 | multi | 10 | 10 | 12 | IA rejouée |  |
+| peinture-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| peinture-02 | presse | 10 | 10 | 0 | IA rejouée |  |
+| peinture-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| peinture-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| peinture-05 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| peinture-06 | perdu | 10 | 10 | 3 | IA rejouée |  |
+| peinture-07 | perdu | 10 | 10 | 6 | IA rejouée |  |
+| peinture-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| peinture-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| peinture-10 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| peinture-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| peinture-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| peinture-13 | document | 10 | 10 | 1 | IA rejouée |  |
+| peinture-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| peinture-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| peinture-16 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-02 | presse | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-05 | perdu | 10 | 10 | 3 | IA rejouée |  |
+| plomberie-06 | perdu | 10 | 10 | 3 | IA rejouée |  |
+| plomberie-07 | perdu | 10 | 10 | 3 | IA rejouée |  |
+| plomberie-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-10 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-11 | document | 10 | 10 | 2 | IA rejouée |  |
+| plomberie-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-13 | document | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| plomberie-16 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-01 | presse | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-02 | presse | 10 | 10 | 1 | IA rejouée |  |
+| zinguerie-03 | presse | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-04 | presse | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-05 | perdu | 10 | 10 | 7 | IA rejouée |  |
+| zinguerie-06 | perdu | 10 | 10 | 5 | IA rejouée |  |
+| zinguerie-07 | perdu | 10 | 10 | 4 | IA rejouée |  |
+| zinguerie-08 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-09 | brouillon | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-10 | brouillon | 10 | 10 | 1 | IA rejouée |  |
+| zinguerie-11 | document | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-12 | document | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-13 | document | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-14 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-15 | negoce | 10 | 10 | 0 | IA rejouée |  |
+| zinguerie-16 | negoce | 10 | 10 | 0 | IA rejouée |  |

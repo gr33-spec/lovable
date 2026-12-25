@@ -1,0 +1,58 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "b03473e96229cc07": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-murs",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "72"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "2.5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

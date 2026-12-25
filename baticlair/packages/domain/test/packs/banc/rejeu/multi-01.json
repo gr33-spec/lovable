@@ -1,0 +1,188 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "79f9fdfa40d8c558": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "cloison",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "3.2"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type_plaque",
+       "valeurs": [
+        "hydrofuge"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "receveur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "90"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "120"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "wc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "suspendu"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-per",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "bleu"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-murs",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "22"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

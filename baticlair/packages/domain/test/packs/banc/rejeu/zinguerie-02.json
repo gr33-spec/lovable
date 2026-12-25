@@ -1,0 +1,96 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "ad7e82bbb44fc7c7": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "gouttiere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "24"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "nantaise"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "troncons",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "naissances",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "descente",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "dauphin",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

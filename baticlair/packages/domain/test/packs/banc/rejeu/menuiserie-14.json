@@ -1,0 +1,198 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "e866da88b23a42f9": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "francaise"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "125"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "135"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "renovation"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "544af501beb5ecbb": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "rez-de-chaussée",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "francaise"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "125"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "135"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "porte-fenetre",
+     "nom": "rez-de-chaussée",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "francaise"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "145"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "215"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "ff7d813e4305607c": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "habillage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "38"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "couvre-joint"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "6"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

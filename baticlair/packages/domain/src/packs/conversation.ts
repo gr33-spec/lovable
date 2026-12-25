@@ -163,6 +163,23 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
       dits.push(ancien === undefined ? valeurNommee(champ, valeur) : `${minuscule(champ.libelle)} ${valeurLisible(champ, ancien)} → ${valeurLisible(champ, valeur)}`);
     }
     for (const c of v.contradictions) contradictions.push({ genre: "contradiction", n: o.n, cle: c.cle, valeurs: c.valeurs });
+    // Un document qui détaille le même travail en plusieurs lignes (« fenêtres en réno » annoncées, puis deux dimensions
+    // sur le carnet) : un choix dit pour ce travail vaut pour la ligne de plus, si toutes les lignes déjà notées le partagent.
+    if (nouveau && document) {
+      const memes = avant.ouvrages.filter((x) => x.pack === o.pack && x.ouvrage === o.ouvrage);
+      const reditAussi = valide.ouvrages.some((x) => x.n !== null && memes.some((m) => m.n === x.n));
+      if (memes.length > 0 && reditAussi) {
+        for (const champ of def.champs) {
+          if (champ.type !== "choix" || o.donnees[champ.cle] !== undefined) continue;
+          const valeurs = new Set(memes.map((m) => m.donnees[champ.cle]));
+          const [commune] = [...valeurs];
+          if (valeurs.size === 1 && commune !== undefined) {
+            o.donnees[champ.cle] = commune;
+            dits.push(valeurNommee(champ, commune));
+          }
+        }
+      }
+    }
     const nom = nomDeLOuvrage(def, o).toLowerCase();
     if (nouveau) {
       notes.push(`Noté : ${nom}${dits.length ? ` (${dits.join(", ")})` : ""}.`);
@@ -209,7 +226,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   // Beaucoup d'ouvrages d'un coup : on ne relit pas tout, on les nomme (le détail est dans la liste).
   const longue = notes.join(" ").length > 260 && nouveaux.length > 1;
   const dites = longue ? [`Noté : ${nomsNouveaux.join(", ")}.`, ...notes.filter((_, i) => !nouveaux.includes(i))] : notes;
-  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : dites.join(" ");
+  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (document && dejaLa ? "Rien de nouveau dans ton document : je garde ce que j'ai noté." : question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : dites.join(" ");
   const fin = question ? question.texte : fiche.ouvrages.length + fiche.lignes.length > 0 ? phraseDeFin(liste) : "";
   return { fiche, reponse: [tete, fin].filter(Boolean).join(" "), question, liste, refus: valide.refus };
 }

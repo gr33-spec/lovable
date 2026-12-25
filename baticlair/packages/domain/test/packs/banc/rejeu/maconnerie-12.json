@@ -1,0 +1,113 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "c85618b10d2e6d47": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "semelle-filante",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "beton",
+       "valeurs": [
+        "gache"
+       ]
+      },
+      {
+       "cle": "dosage",
+       "valeurs": [
+        "350"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "ea852c2ff26ce5b2": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "maconnerie",
+     "ouvrage": "semelle-filante",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "36"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "35"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "dalle-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "75"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "beton",
+       "valeurs": [
+        "pret"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Semelles filantes béton armé, largeur 50 cm, hauteur 35 cm, longueur 36 ml\nDallage béton armé, épaisseur 12 cm, surface 75 m2, béton prêt à l'emploi livré en toupie"
+ }
+}

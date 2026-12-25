@@ -1,0 +1,62 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "e2189b0c65eff81d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "cloison",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "cloison",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "efa4872edb708e4d": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Cloison placo séjour / cuisine : 4,80 m de long, ht 2,50 m\nCloison placo chambre : 3,60 m de long, ht 2,50 m\n1 pan chacune, BA13"
+ }
+}
