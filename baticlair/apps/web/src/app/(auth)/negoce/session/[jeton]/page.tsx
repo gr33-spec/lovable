@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ErrorNotice, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /** Ce que l'API rend pour le lien d'un négoce (`GET /v1/negoce-session/:jeton`). */
 interface PageSession {
@@ -230,7 +231,7 @@ export default function PageNegoceSession() {
             </label>
             <label className="flex flex-col gap-1 text-[15px] font-semibold">
               Conditions (délai, zone, horaires…)
-              <textarea className={`${INPUT} min-h-24 py-3`} value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={600} />
+              <textarea {...TEXTE_LIBRE} className={`${INPUT} min-h-24 py-3`} value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={600} />
             </label>
           </fieldset>
           <label className="flex flex-col gap-1 text-[15px] font-semibold">

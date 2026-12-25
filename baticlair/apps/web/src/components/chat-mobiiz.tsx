@@ -6,6 +6,7 @@ import { Logo } from "./logo";
 import { aideMicro, PHRASES_DICTEE } from "@/lib/dictee";
 import { useTheme } from "@/lib/theme";
 import { figerLaPage } from "../lib/figer-page";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * LA CONVERSATION MOBIIZ (Greg, 31 octobre 2026, capture « Assistant Mobiiz » : « une véritable interface de discussion,
@@ -348,7 +349,7 @@ export function BarreSaisie({
         ) : null}
         <label className="flex min-h-11 flex-1 items-center pl-3">
           <span className="sr-only">Ton message</span>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             ref={champ}
             rows={1}
             value={valeur}

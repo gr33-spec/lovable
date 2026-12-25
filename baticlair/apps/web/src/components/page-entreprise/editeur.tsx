@@ -52,6 +52,7 @@ import { lienDeLApercu } from "./navigation";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
 import { figerLaPage } from "../../lib/figer-page";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * « MON SITE » (Greg, 16 novembre 2026), onglet de la navigation principale. RÈGLE CHANGÉE (Greg, 17 novembre 2026 :
@@ -199,7 +200,7 @@ function Champ({ label, valeur, onChange, placeholder, max, multi = false, type 
           </span>
         ) : null}
       </span>
-      {multi ? <textarea rows={5} maxLength={max} value={valeur} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={cls} /> : <input type={type} inputMode={inputMode} maxLength={max} value={valeur} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${cls} min-h-13`} />}
+      {multi ? <textarea {...TEXTE_LIBRE} rows={5} maxLength={max} value={valeur} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={cls} /> : <input type={type} inputMode={inputMode} maxLength={max} value={valeur} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${cls} min-h-13`} />}
       {aide ? <span className="text-[14px] text-muted">{aide}</span> : null}
     </label>
   );
@@ -1528,7 +1529,7 @@ export function EditeurMaPage() {
                 <Trash2 size={18} aria-hidden="true" />
               </button>
             </div>
-            <textarea
+            <textarea {...TEXTE_LIBRE}
               aria-label={`Phrase de la prestation ${i + 1}`}
               value={x.texte}
               maxLength={200}

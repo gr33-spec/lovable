@@ -9,6 +9,7 @@ import { formule, Info, jour, jourEtHeure, metier } from "@/components/admin-vue
 import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, SectionTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 type Etat = "nouveau" | "en_cours" | "regle" | "prevenu";
 interface Remontee {
@@ -271,7 +272,7 @@ function Note({ id, note, onFait }: { id: string; note: Fiche["note"]; onFait: (
       <label htmlFor="note-interne" className="text-[14px] text-muted">
         Visible seulement par l&apos;admin, jamais par l&apos;artisan. Par exemple : « appelé le 12, problème de logo ».
       </label>
-      <textarea id="note-interne" value={texte} onChange={(e) => setTexte(e.target.value)} rows={4} maxLength={4000} className={`${INPUT} py-3`} />
+      <textarea {...TEXTE_LIBRE} id="note-interne" value={texte} onChange={(e) => setTexte(e.target.value)} rows={4} maxLength={4000} className={`${INPUT} py-3`} />
       {note ? (
         <p className="text-[14px] text-muted">
           Modifiée le {jourEtHeure(note.modifieLe)} par {note.modifiePar}
