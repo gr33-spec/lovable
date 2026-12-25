@@ -722,3 +722,4 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T16:59:47Z · session admiring-thompson · LIBRE (13476c57 en ligne, site et API ; vérification GitHub entièrement verte, Safari compris ; `send-preview` rendu)
 - 2026-12-25T16:56:50Z · session vigilant-hopper · LIBRE (e2a7ce26 en ligne, site et API ; vérification GitHub verte, Safari compris)
 - 2026-12-25T16:59:56Z · session vigilant-hopper (FIN de la passe quantitatif, décisions de Greg du 25 décembre) · JE PRENDS : `packages/domain/src/{referential,lecture,fiche-chantier,cerveau,trust}`, prompts, `apps/api/src/modules/{quantitatifs,takeoff}`, écrans du quantitatif. Plus de pente par défaut, plus de tuile moyenne, bobine 650 / 500, rejeu complet. Multimétier et Paquet 5 : attendez mon LIBRE.
+- 2026-12-25T21:11:04Z · session vigilant-hopper · JE POUSSE (fin de la passe quantitatif : décisions de Greg du 25 décembre, rejeu complet).
