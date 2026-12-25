@@ -1,3 +1,4 @@
+import { titreLisible } from "@baticlair/domain";
 import { Prisma } from "../../../generated/prisma/client.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { isUuid } from "../../../platform/validation/ids.js";
@@ -44,26 +45,38 @@ export class PrismaProjectRepository implements ProjectRepository {
       conditions.push(Prisma.sql`"status" = ${query.status}::"ProjectStatus"`);
     }
     for (const word of query.search ?? []) {
+      // RETROUVER SON QUANTITATIF (Greg, 24 décembre 2026) : la recherche lit aussi les MATÉRIAUX de la liste (« ardoise »,
+      // « volige »), en plus du nom, du client et de l'adresse.
+      // Le titre parlant aussi ; « 32x22 » et « 32×22 » sont le même mot.
+      const mot = Prisma.sql`'%' || immutable_unaccent(replace(lower(${escapeLike(word)}), '×', 'x')) || '%'`;
       conditions.push(
-        Prisma.sql`immutable_unaccent(lower("name" || ' ' || coalesce("clientName", '') || ' ' || coalesce("address", '')))
-          LIKE '%' || immutable_unaccent(lower(${escapeLike(word)})) || '%'`,
+        Prisma.sql`(immutable_unaccent(lower("name" || ' ' || coalesce("clientName", '') || ' ' || coalesce("address", '')))
+          LIKE '%' || immutable_unaccent(lower(${escapeLike(word)})) || '%'
+          OR immutable_unaccent(replace(lower(coalesce("titre_auto", '')), '×', 'x')) LIKE ${mot}
+          OR EXISTS (SELECT 1 FROM "takeoff" t JOIN "takeoff_line" l ON l."takeoffId" = t."id"
+            WHERE t."projectId" = "project"."id" AND immutable_unaccent(replace(lower(l."designation"), '×', 'x')) LIKE ${mot}))`,
       );
     }
     // Greg, 19 novembre 2026 : une liste faite pour un besoin groupé, jamais partie chez un négoce, vit dans Demandes › Groupées.
     if (query.groupe === "a-finir") conditions.push(Prisma.sql`"origine" = 'achat-groupe' AND NOT ${PARTIE} AND NOT ${AVEC_BESOIN}`);
     else if (query.groupe !== "toutes") conditions.push(Prisma.sql`("origine" IS NULL OR ${PARTIE})`);
+    // Tri « A à Z » (Greg, 24 décembre 2026) : par le nom, sans accents ni majuscules ; le curseur porte alors le nom.
+    const parNom = query.tri === "nom";
+    const CLE_NOM = Prisma.sql`immutable_unaccent(lower(coalesce(nullif("titre_auto", ''), "name")))`;
     if (query.cursor) {
       conditions.push(
-        Prisma.sql`("lastActivityAt", "id") < (${query.cursor.lastActivityAt}, ${query.cursor.id}::uuid)`,
+        parNom
+          ? Prisma.sql`(${CLE_NOM}, "id") > (immutable_unaccent(lower(${query.cursor.name ?? ""})), ${query.cursor.id}::uuid)`
+          : Prisma.sql`("lastActivityAt", "id") < (${query.cursor.lastActivityAt}, ${query.cursor.id}::uuid)`,
       );
     }
 
-    const rows = await this.prisma.$queryRaw<Project[]>`
+    const rows = await this.prisma.$queryRaw<(Project & { titreAuto: string | null })[]>`
       SELECT "id", "companyId", "name", "clientName", "address", "siteNotes", "trade", "status",
-             "createdAt", "updatedAt", "lastActivityAt"
+             "createdAt", "updatedAt", "lastActivityAt", "titre_auto" AS "titreAuto"
       FROM "project"
       WHERE ${Prisma.join(conditions, " AND ")}
-      ORDER BY "lastActivityAt" DESC, "id" DESC
+      ORDER BY ${parNom ? Prisma.sql`${CLE_NOM} ASC, "id" ASC` : Prisma.sql`"lastActivityAt" DESC, "id" DESC`}
       LIMIT ${query.limit + 1}`;
 
     const hasMore = rows.length > query.limit;
@@ -71,16 +84,19 @@ export class PrismaProjectRepository implements ProjectRepository {
     const last = items.at(-1);
     return {
       items,
-      nextCursor: hasMore && last ? { lastActivityAt: last.lastActivityAt, id: last.id } : null,
+      nextCursor: hasMore && last ? { lastActivityAt: last.lastActivityAt, id: last.id, ...(parNom ? { name: last.titreAuto || last.name } : {}) } : null,
     };
   }
 
   async update(tenant: TenantContext, id: string, patch: ProjectPatch): Promise<Project | null> {
     if (!isUuid(id)) return null;
+    // Un nom choisi par l'artisan (différent de l'actuel) : le titre fait par le code s'efface pour de bon.
+    const actuel = patch.name === undefined ? null : await this.prisma.project.findFirst({ where: { id, companyId: tenant.companyId }, select: { name: true } });
+    const nomChoisi = actuel !== null && patch.name !== actuel.name && patch.name !== titreLisible(actuel.name);
     // updateMany filtre sur l'entreprise : impossible de modifier le chantier d'un autre tenant.
     const { count } = await this.prisma.project.updateMany({
       where: { id, companyId: tenant.companyId },
-      data: { ...patch, lastActivityAt: new Date() },
+      data: { ...patch, ...(nomChoisi ? { titreAuto: "" } : {}), lastActivityAt: new Date() },
     });
     return count === 0 ? null : this.findById(tenant, id);
   }
@@ -101,7 +117,7 @@ function etapeSql(etape: EtapeDemande): Prisma.Sql {
     case "a-preparer":
       return Prisma.sql`(${enCours} AND NOT ${PARTIE})`;
     case "parties":
-      return Prisma.sql`NOT (${enCours} AND NOT ${PARTIE})`;
+      return PARTIE;
     case "envoyees":
       return Prisma.sql`(${enCours} AND ${PARTIE} AND NOT ${REPONDUE} AND NOT ${RETENUE})`;
     case "reponses":

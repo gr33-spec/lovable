@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, type Project } from "@/lib/api";
-import { titreCourt } from "@/lib/titres";
+import { dateLisible } from "@/lib/quand";
+import { nomDuQuantitatif, titreCourt } from "@/lib/titres";
 
 /**
  * « MES LISTES » (Greg, 1er novembre 2026) : la carte d'une liste (entièrement cliquable, avec un vrai bouton « … », jamais
@@ -18,7 +19,19 @@ export interface Refus {
   phrase: string;
 }
 
-const jour = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }).format(new Date(iso));
+/**
+ * L'ÉTAT D'UN QUANTITATIF, EN TROIS MOTS (Greg, 24 décembre 2026 ; RÈGLE CHANGÉE : avant, « Brouillon », « À vérifier »,
+ * « Prête », « Demande envoyée », « N réponses reçues ») : « En cours », « Envoyé aux négoces », « Réponses reçues ».
+ * Une commande passée et une liste terminée gardent leur mot.
+ */
+export function etatDuQuantitatif(projet: Project): string {
+  const r = projet.resume ?? null;
+  if (projet.status === "archived") return "Terminée";
+  if (r?.demande?.choisi) return "Commandé";
+  if (r?.demande && r.demande.reponses > 0) return "Réponses reçues";
+  if (r?.demande) return "Envoyé aux négoces";
+  return "En cours";
+}
 
 export function CarteListe({
   projet,
@@ -37,25 +50,76 @@ export function CarteListe({
   reprendre?: boolean;
 }) {
   const r = projet.resume ?? null;
-  const lieu = [projet.clientName, projet.address].filter(Boolean).join(" · ");
-  const meta = [r ? (r.lignes > 1 ? `${r.lignes} lignes` : `${r.lignes} ligne`) : null, r?.origine ?? null, `Modifiée le ${jour(projet.lastActivityAt)}`].filter(Boolean).join(" · ");
-  const statut = r?.statut ?? (projet.status === "archived" ? "Terminée" : null);
-  const ton = statut && /réponse|retenu|Prête|Terminée/.test(statut) ? "bg-ok-bg text-ok" : statut && /vérifier|Brouillon/.test(statut) ? "bg-accent/35 text-ink" : "bg-ground text-ink";
+  // Le nom se change d'un geste, sur la carte (le crayon) : il s'affiche aussitôt, le serveur l'enregistre.
+  const [choisi, setNom] = useState<string | null>(null);
+  const nom = choisi ?? nomDuQuantitatif(projet);
+  const [renomme, setRenomme] = useState<string | null>(null);
+  const [rate, setRate] = useState(false);
+  const lieu = [projet.clientName, projet.address ?? r?.commune].filter(Boolean).join(" · ");
+  const meta = [r ? (r.lignes > 1 ? `${r.lignes} lignes` : `${r.lignes} ligne`) : null, dateLisible(projet.lastActivityAt)].filter(Boolean).join(" · ");
+  const statut = etatDuQuantitatif(projet);
+  const ton = /Réponses|Commandé|Terminée/.test(statut) ? "bg-ok-bg text-ok" : statut === "En cours" ? "bg-accent/35 text-ink" : "bg-ground text-ink";
+  async function enregistrerLeNom() {
+    const n = (renomme ?? "").trim();
+    if (!n || n === nom) return setRenomme(null);
+    setRate(false);
+    try {
+      await api(`/v1/projects/${encodeURIComponent(projet.id)}`, { method: "PATCH", body: { name: n } });
+      setNom(n);
+      setRenomme(null);
+    } catch {
+      setRate(true);
+    }
+  }
   // Téléphone (375 px) : le statut passe sous le nom, à côté de la ligne d'infos ; rien ne déborde sur le « … ».
   const corps = (
     <span className="flex min-w-0 grow flex-col gap-1">
-      <span className="text-[16px] font-extrabold break-words">{titreCourt(projet.name, 64)}</span>
+      <span className="text-[16px] font-extrabold break-words">{titreCourt(nom, 64)}</span>
       {lieu ? <span className="truncate text-[14px] text-muted">{lieu}</span> : null}
       <span className="flex min-w-0 items-center gap-2">
-        {statut ? <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ${ton}`}>{statut}</span> : null}
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ${ton}`}>{statut}</span>
         <span className="min-w-0 truncate text-[13px] text-muted">{meta}</span>
       </span>
     </span>
   );
+  if (renomme !== null && !selection) {
+    return (
+      <form
+        className="flex flex-col gap-2 rounded-2xl bg-surface p-3.5 text-ink shadow-card"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void enregistrerLeNom();
+        }}
+      >
+        <label htmlFor={`nom-${projet.id}`} className="text-[13px] font-bold text-muted">
+          Nom du quantitatif
+        </label>
+        <input
+          id={`nom-${projet.id}`}
+          autoFocus
+          value={renomme}
+          maxLength={120}
+          onChange={(e) => setRenomme(e.target.value)}
+          onFocus={(e) => e.currentTarget.select()}
+          enterKeyHint="done"
+          className="min-h-12 rounded-xl border border-line bg-transparent px-3 text-[16px] font-semibold outline-none focus:border-accent"
+        />
+        {rate ? <span role="alert" className="text-[14px] font-semibold text-danger">Le nom n&apos;est pas enregistré. Réessaie dans un instant.</span> : null}
+        <span className="flex gap-2">
+          <button type="submit" className="pressable min-h-11 grow rounded-xl bg-accent px-4 text-[15px] font-extrabold text-on-accent">
+            Enregistrer
+          </button>
+          <button type="button" onClick={() => setRenomme(null)} className="pressable min-h-11 rounded-xl border border-line px-4 text-[15px] font-semibold">
+            Annuler
+          </button>
+        </span>
+      </form>
+    );
+  }
   if (selection) {
     return (
       <label className={`flex min-h-[4.5rem] cursor-pointer items-center gap-3 rounded-2xl bg-surface p-3.5 text-ink shadow-card ${selection.coche ? "ring-2 ring-danger" : ""}`}>
-        <input type="checkbox" checked={selection.coche} onChange={selection.basculer} aria-label={`Choisir : ${projet.name}`} className="size-6 shrink-0 accent-[var(--color-danger)]" />
+        <input type="checkbox" checked={selection.coche} onChange={selection.basculer} aria-label={`Choisir : ${nom}`} className="size-6 shrink-0 accent-[var(--color-danger)]" />
         {corps}
       </label>
     );
@@ -65,11 +129,12 @@ export function CarteListe({
       <Link href={`/chantiers/${projet.id}`} className="pressable flex min-h-[4.5rem] min-w-0 grow items-center gap-3 rounded-2xl p-3.5 pr-1 focus-visible:outline-2 focus-visible:outline-accent">
         {corps}
         {reprendre ? (
-          <span className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-[14px] font-extrabold text-on-accent">Reprendre</span>
-        ) : (
-          <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
-        )}
+          <span className="hidden shrink-0 rounded-full bg-accent px-3.5 py-2 text-[14px] font-extrabold text-on-accent sm:inline">Reprendre</span>
+        ) : null}
       </Link>
+      <button type="button" aria-label={`Renommer : ${nom}`} onClick={() => setRenomme(nom)} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ground focus-visible:outline-2 focus-visible:outline-accent">
+        <Pencil size={18} aria-hidden="true" />
+      </button>
       <MenuListe projet={projet} occupe={occupe} onSupprimer={onSupprimer} onTerminer={onTerminer} />
     </div>
   );
@@ -92,11 +157,11 @@ function MenuListe({ projet, occupe, onSupprimer, onTerminer }: { projet: Projec
   const item = "flex min-h-12 w-full items-center px-4 text-left text-[15px] font-semibold hover:bg-ground focus-visible:bg-ground focus-visible:outline-none";
   return (
     <div ref={boite} className="relative shrink-0 pr-1.5">
-      <button type="button" aria-label={`Actions : ${projet.name}`} aria-haspopup="menu" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)} className="pressable flex size-11 items-center justify-center rounded-full text-muted hover:bg-ground focus-visible:outline-2 focus-visible:outline-accent">
+      <button type="button" aria-label={`Actions : ${nomDuQuantitatif(projet)}`} aria-haspopup="menu" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)} className="pressable flex size-11 items-center justify-center rounded-full text-muted hover:bg-ground focus-visible:outline-2 focus-visible:outline-accent">
         <MoreHorizontal size={22} aria-hidden="true" />
       </button>
       {ouvert ? (
-        <div role="menu" aria-label={`Actions : ${projet.name}`} className="animate-rise absolute top-12 right-1.5 z-30 flex w-64 flex-col overflow-hidden rounded-xl border border-line bg-surface py-1 text-ink shadow-card">
+        <div role="menu" aria-label={`Actions : ${nomDuQuantitatif(projet)}`} className="animate-rise absolute top-12 right-1.5 z-30 flex w-64 flex-col overflow-hidden rounded-xl border border-line bg-surface py-1 text-ink shadow-card">
           <Link role="menuitem" href={`/chantiers/${projet.id}`} className={item}>
             Ouvrir
           </Link>
