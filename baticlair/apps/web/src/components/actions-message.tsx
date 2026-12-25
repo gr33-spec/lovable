@@ -9,6 +9,7 @@ import { reduireImage } from "@/lib/reduire-image";
 import { useTyping } from "@/lib/typing";
 import { FilsContexte, vibrer, type EtatFil, type GesteFil } from "./fil-glissable";
 import { BoutonJaune, CARTE, Refus } from "./ux-kit";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * UN MESSAGE OUVERT, LA BARRE D'APPLE MAIL ET D'OUTLOOK (Greg, 12 décembre 2026 : « copier Outlook au maximum pour que ce
@@ -305,7 +306,7 @@ export const ComposeurReponse = forwardRef<ComposeurPoignee, { a: string; url: s
       <p className="text-[15px] text-muted">
         À : <span className="font-extrabold text-ink">{a}</span>
       </p>
-      <textarea
+      <textarea {...TEXTE_LIBRE}
         id="repondre-message"
         ref={zone}
         value={texte}
@@ -394,7 +395,7 @@ export function FeuilleTransfert({ url, objet, fermer }: { url: string; objet: s
         </label>
         <label className="flex flex-col gap-1 text-[15px] font-bold">
           Un mot (facultatif)
-          <textarea value={mot} onChange={(e) => setMot(e.target.value)} rows={3} maxLength={10_000} className="rounded-xl border border-line bg-surface p-3 text-[16px] font-normal outline-none focus:border-ink" />
+          <textarea {...TEXTE_LIBRE} value={mot} onChange={(e) => setMot(e.target.value)} rows={3} maxLength={10_000} className="rounded-xl border border-line bg-surface p-3 text-[16px] font-normal outline-none focus:border-ink" />
         </label>
         <p className="text-[13px] text-muted">Le message et ses pièces jointes partent de ton adresse Mobiiz.</p>
         {refus ? <Refus>{refus}</Refus> : null}

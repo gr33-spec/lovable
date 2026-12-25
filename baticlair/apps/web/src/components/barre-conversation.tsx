@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
 import { conversationDisponible } from "@/lib/voix-realtime";
 import { AideMicroBloque, COULEURS_CHAT, EcouteEnCours } from "./chat-mobiiz";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /** Ce que rend la remise au propre d'une dictée ; `iaIndisponible` : la saisie à la main s'ouvre (Greg, 13 décembre 2026). */
 export type AuPropre = { texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string };
@@ -225,7 +226,7 @@ export function BarreConversation({
         </label>
         <label className="flex min-h-14 min-w-0 flex-1 items-center">
           <span className="sr-only">Ton message</span>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             ref={champ}
             rows={1}
             value={valeur}

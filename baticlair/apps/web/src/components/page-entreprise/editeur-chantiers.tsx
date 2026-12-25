@@ -7,6 +7,7 @@ import { api, type ApiError } from "@/lib/api";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
 import { BlocAvantApres } from "./editeur-avant-apres";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /** Un chantier de l'éditeur : son titre et ses détails facultatifs (Greg, 5 décembre 2026). */
 export interface ChantierEditeur {
@@ -62,7 +63,7 @@ export function ChampsDetailsChantier({ valeurs, onChange, onQuitter, sansDescri
       </label>
       {sansDescriptif ? null : <label className="flex flex-col gap-1.5 text-[14px] font-bold">
         Court descriptif
-        <textarea value={valeurs.descriptif} onChange={maj("descriptif")} onBlur={() => onQuitter?.("descriptif")} maxLength={400} rows={3} placeholder="Ce que tu as fait, en deux ou trois phrases." className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] font-normal" />
+        <textarea {...TEXTE_LIBRE} value={valeurs.descriptif} onChange={maj("descriptif")} onBlur={() => onQuitter?.("descriptif")} maxLength={400} rows={3} placeholder="Ce que tu as fait, en deux ou trois phrases." className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] font-normal" />
       </label>}
     </fieldset>
   );

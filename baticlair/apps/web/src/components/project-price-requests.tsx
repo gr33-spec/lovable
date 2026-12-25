@@ -26,6 +26,7 @@ import { TON, phraseRelanceArtisan } from "../../../../packages/domain/src/group
 import { euros, type DemandePerso, type OffrePerso } from "@/lib/recentrage";
 import { dateHeureCourte, premiereLigneDuMessage } from "../../../../packages/domain/src/groupe/reponse-negoce";
 import { figerLaPage } from "../lib/figer-page";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 
 function toError(e: unknown): ApiError {
@@ -1074,7 +1075,7 @@ function NewRequest({
           <label htmlFor={`${id}-message`} className="font-bold">
             Message
           </label>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             id={`${id}-message`}
             rows={3}
             value={message}

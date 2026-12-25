@@ -17,12 +17,6 @@
        ]
       },
       {
-       "cle": "modele",
-       "valeurs": [
-        "vitree"
-       ]
-      },
-      {
        "cle": "largeur",
        "valeurs": [
         "90"
@@ -38,6 +32,12 @@
        "cle": "sens",
        "valeurs": [
         "tirant-droit"
+       ]
+      },
+      {
+       "cle": "modele",
+       "valeurs": [
+        "vitree"
        ]
       },
       {

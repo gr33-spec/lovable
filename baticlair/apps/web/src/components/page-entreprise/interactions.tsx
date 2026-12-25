@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { PhotoRefusee, reduireImage } from "@/lib/reduire-image";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import Link from "next/link";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * Les deux gestes d'un visiteur sur une page publique : écrire à l'entreprise (son e-mail n'est jamais montré, le message
@@ -123,7 +124,7 @@ export function ContactPage({ adresse, nom, telephone = null, apercu = false }: 
       </label>
       <label>
         <span>Votre projet</span>
-        <textarea name="message" required minLength={5} maxLength={2000} rows={4} />
+        <textarea {...TEXTE_LIBRE} name="message" required minLength={5} maxLength={2000} rows={4} />
       </label>
       {photo ? (
         <div className="pe-form-photo-choisie">
@@ -211,7 +212,7 @@ export function SignalerPage({ adresse, apercu = false, court = false }: { adres
         </fieldset>
         <label>
           <span>Précision (facultatif)</span>
-          <textarea name="precision" maxLength={1000} rows={2} />
+          <textarea {...TEXTE_LIBRE} name="precision" maxLength={1000} rows={2} />
         </label>
         {erreur ? <p className="pe-erreur">{erreur}</p> : null}
         {essai ? <p className="pe-note pe-note-apercu" role="status">Ceci est un aperçu, rien n&apos;est envoyé.</p> : null}

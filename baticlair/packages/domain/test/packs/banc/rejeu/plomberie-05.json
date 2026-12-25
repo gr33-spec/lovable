@@ -9,7 +9,14 @@
      "pack": "plomberie",
      "ouvrage": "wc",
      "nom": "",
-     "donnees": []
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      }
+     ]
     }
    ],
    "retirer": [],

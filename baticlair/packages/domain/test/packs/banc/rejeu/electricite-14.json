@@ -23,26 +23,19 @@
        ]
       }
      ]
-    },
-    {
-     "n": 0,
-     "pack": "maconnerie",
-     "ouvrage": "mur-briques",
-     "nom": "cuisine",
-     "donnees": []
     }
    ],
    "retirer": [],
    "lignes": [],
    "ne_sait_pas": []
   },
-  "4a66935475d93721": {
+  "810f72a0835d0c46": {
    "ouvrages": [
     {
      "n": 0,
      "pack": "electricite",
      "ouvrage": "prise-specialisee",
-     "nom": "plaque de cuisson",
+     "nom": "",
      "donnees": [
       {
        "cle": "nombre",
@@ -63,38 +56,18 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "793fafb39624b1aa": {
+  "7814f7d4e9271ebf": {
    "ouvrages": [
     {
      "n": 0,
      "pack": "electricite",
      "ouvrage": "prise-specialisee",
-     "nom": "four",
+     "nom": "",
      "donnees": [
       {
        "cle": "nombre",
        "valeurs": [
-        "1"
-       ]
-      },
-      {
-       "cle": "appareil",
-       "valeurs": [
-        "20"
-       ]
-      }
-     ]
-    },
-    {
-     "n": 0,
-     "pack": "electricite",
-     "ouvrage": "prise-specialisee",
-     "nom": "lave-vaisselle",
-     "donnees": [
-      {
-       "cle": "nombre",
-       "valeurs": [
-        "1"
+        "2"
        ]
       },
       {
@@ -110,24 +83,18 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "3a04a6b678d6d4a9": {
+  "416cf578419fdcaa": {
    "ouvrages": [
     {
      "n": 0,
      "pack": "electricite",
      "ouvrage": "cable",
-     "nom": "plaque",
+     "nom": "",
      "donnees": [
       {
        "cle": "longueur",
        "valeurs": [
         "50"
-       ]
-      },
-      {
-       "cle": "type",
-       "valeurs": [
-        "r2v"
        ]
       },
       {
@@ -141,6 +108,12 @@
        "valeurs": [
         "6"
        ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "r2v"
+       ]
       }
      ]
     }
@@ -149,7 +122,7 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "ea69f840e50f604a": {
+  "369b1652ee308478": {
    "ouvrages": [
     {
      "n": 0,
@@ -164,9 +137,9 @@
        ]
       },
       {
-       "cle": "type",
+       "cle": "section",
        "valeurs": [
-        "r2v"
+        "2.5"
        ]
       },
       {
@@ -176,9 +149,9 @@
        ]
       },
       {
-       "cle": "section",
+       "cle": "type",
        "valeurs": [
-        "2.5"
+        "r2v"
        ]
       }
      ]

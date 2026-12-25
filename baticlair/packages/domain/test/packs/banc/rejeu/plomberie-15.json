@@ -50,15 +50,15 @@
      "nom": "rez-de-chaussée",
      "donnees": [
       {
-       "cle": "diametre",
-       "valeurs": [
-        "16"
-       ]
-      },
-      {
        "cle": "longueur",
        "valeurs": [
         "9"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
        ]
       },
       {

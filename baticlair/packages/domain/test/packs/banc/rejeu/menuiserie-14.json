@@ -163,12 +163,6 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "longueur",
-       "valeurs": [
-        "38"
-       ]
-      },
-      {
        "cle": "type",
        "valeurs": [
         "couvre-joint"
@@ -178,6 +172,12 @@
        "cle": "matiere",
        "valeurs": [
         "pvc"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "38"
        ]
       },
       {
