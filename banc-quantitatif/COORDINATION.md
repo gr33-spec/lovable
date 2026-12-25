@@ -763,3 +763,4 @@ Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichi
 - 2026-12-25T23:00:00Z · Landing · JE POUSSE (test-mailbox.controller : deux comparaisons du secret alignées sur secretInterneValide, pour remettre la vérification GitHub au vert)
 - 2026-12-25T23:09:54Z · session sharp-feynman · JE POUSSE (barre des modèles : le centrage n'est plus pris pour un geste ; `barre-modeles.tsx`, `page-entreprise.service.ts`)
 - 2026-12-25T23:25:18Z · Landing · LIBRE (3067f246 : vérification GitHub entièrement verte)
+- 2026-12-25T23:50:19Z · session vigilant-hopper · JE POUSSE (écran « Ta liste est prête » : on voit la liste ; fusion de 0aa3c824)
