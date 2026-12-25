@@ -49,7 +49,7 @@ Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafon
    convertie, support ou décor écarté (« lambris sous rampants », « murs en brique : 8 prises »), « ajoute aussi » = un
    ouvrage de plus, marge sur le seul ouvrage dit, ligne libre refusée quand un ouvrage existe, tableau vide relu par le
    code sans jamais corriger une valeur notée. Couronnes de câble dites (« 2 couronnes ») comptées telles quelles.
-7. Suite complète, poussée, vérification GitHub, `/version` : voir le journal.
+7. Poussé (450adb69) et en ligne sur le site de test, site et API ; packs cachés. Vérification GitHub du commit suivant (35cb38a0, qui contient les packs) : tout vert sauf « Parcours Safari », deux parcours de la passe 2 (`discussion-chantier.spec.ts`), signalés à cette discussion.
 
 ## Journal
 - 24/12 : socle, zinguerie, puis 7 packs écrits par agents ; champ « texte » libre, « % » et « une » lus par le code ;
@@ -58,3 +58,4 @@ Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafon
   (un cas sans rejeu est noté au tableau sans faire échouer la suite), décision écrite dans `CLAUDE.md`.
 - 25/12 : quatre passages à la vraie IA, corrections entre chaque (voir étape 6) ; l'image d'un document du banc ne coupe
   plus une ligne longue (c'était un défaut du banc, pas de Mobiiz).
+- 25/12 (matin) : 140 cas sur 140, coût total 0,83 $ (0,76 €) ; en ligne sur le site de test, étape 7 finie.
