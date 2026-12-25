@@ -1,10 +1,10 @@
 "use client";
 
-import { Send, X } from "lucide-react";
+import { Pencil, Send, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PdfPages } from "@/components/pdf-pages";
 import { Button, ErrorNotice, Spinner } from "@/components/ui";
-import { api, getActiveCompanyId, type QuotePreview } from "@/lib/api";
+import { api, ApiError, getActiveCompanyId, type QuotePreview } from "@/lib/api";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 import { figerLaPage } from "../lib/figer-page";
@@ -18,15 +18,47 @@ import { figerLaPage } from "../lib/figer-page";
  * ne marchait pas) : avant, le PDF en grand puis les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF »
  * → deux onglets sous le titre, « L'e-mail » (affiché en premier) et « Le PDF » ; le contenu change sur place, en haut de
  * l'écran. « Demander les prix à mes négoces » et « Revenir à ma liste » restent fixes en bas.
+ *
+ * RÈGLE CHANGÉE (Greg, 24 décembre 2026) : avant, « L'e-mail » s'affichait en premier → « Le PDF » est le premier onglet, et
+ * celui qui s'ouvre toujours. NOUVEAU : « Modifier l'e-mail » ; le texte réécrit est gardé pour ce chantier.
  */
 export function SendPreview({ projectId, onSend, onClose }: { projectId: string; onSend: () => void; onClose: () => void }) {
   const id = encodeURIComponent(projectId);
   const fetchPreview = useCallback((signal: AbortSignal) => api<QuotePreview>(`/v1/projects/${id}/price-requests/preview`, { method: "POST", body: {}, signal }), [id]);
-  const { data, error, reload } = useResource(fetchPreview);
+  const { data, setData, error, reload } = useResource(fetchPreview);
   const urlPdf = `/v1/projects/${id}/demande-de-devis.pdf?apercu=1`;
   const [pdf, setPdf] = useState<Blob | null>(null);
   const [pdfEnPanne, setPdfEnPanne] = useState(false);
-  const [onglet, setOnglet] = useState<"email" | "pdf">("email");
+  const [onglet, setOnglet] = useState<"email" | "pdf">("pdf");
+  // Le texte en cours de modification ; null : on lit seulement.
+  const [brouillon, setBrouillon] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+  const [refus, setRefus] = useState<ApiError | null>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
+  const enModification = brouillon !== null;
+  useEffect(() => {
+    if (enModification) champ.current?.focus({ preventScroll: true });
+  }, [enModification]);
+  async function enregistrer(texte: string | null): Promise<boolean> {
+    setEnCours(true);
+    setRefus(null);
+    try {
+      setData(await api<QuotePreview>(`/v1/projects/${id}/price-requests/mail`, { method: "PUT", body: { texte } }));
+      setBrouillon(null);
+      return true;
+    } catch (e) {
+      setRefus(e instanceof ApiError ? e : new ApiError("internal_error", 500));
+      return false;
+    } finally {
+      setEnCours(false);
+    }
+  }
+  // La croix pendant la modification : ce qui vient d'être écrit est gardé, jamais perdu.
+  async function fermer() {
+    if (enCours) return;
+    if (brouillon !== null && brouillon !== data?.mail && !(await enregistrer(brouillon))) return;
+    onClose();
+  }
   const contenu = useRef<HTMLDivElement>(null);
   // Le contenu de l'onglet choisi s'affiche en haut, jamais sous l'écran.
   useEffect(() => {
@@ -71,15 +103,15 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
       className="fixed top-0 right-0 left-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-x-hidden bg-ground">
       <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
         <h2 className="font-display text-[20px] font-extrabold">Ce que reçoit le fournisseur</h2>
-        <button type="button" onClick={onClose} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
+        <button type="button" onClick={() => void fermer()} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
           <X size={20} aria-hidden="true" />
         </button>
       </div>
       <div role="tablist" aria-label="Ce que reçoit le fournisseur" className="mx-auto flex w-full max-w-2xl shrink-0 gap-1 px-3 pb-2">
         {(
           [
-            ["email", "L'e-mail"],
             ["pdf", "Le PDF"],
+            ["email", "L'e-mail"],
           ] as const
         ).map(([cle, nom]) => (
           <button
@@ -106,7 +138,43 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
                 <span className="font-bold">Objet : </span>
                 {data.subject}
               </p>
-              <pre className="mt-3 max-w-full font-sans text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{data.mail}</pre>
+              {brouillon !== null ? (
+                <div className="mt-3 flex flex-col gap-2">
+                  <label htmlFor="apercu-mail" className="text-[14px] font-bold">
+                    Ton e-mail
+                  </label>
+                  <textarea
+                    ref={champ}
+                    id="apercu-mail"
+                    value={brouillon}
+                    maxLength={5000}
+                    rows={12}
+                    onChange={(e) => setBrouillon(e.target.value)}
+                    className="field-sizing-content min-h-60 w-full rounded-xl border border-line bg-surface p-3 text-[16px] leading-snug text-ink outline-none focus-visible:border-accent"
+                  />
+                  <p className="text-[14px] text-muted">Garde « (votre lien personnel) » : chaque négoce y reçoit son lien pour déposer son devis.</p>
+                </div>
+              ) : (
+                <>
+                  <pre className="mt-3 max-w-full font-sans text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{data.mail}</pre>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button type="button" onClick={() => setBrouillon(data.mail)} className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[15px] font-bold">
+                      <Pencil size={16} aria-hidden="true" />
+                      Modifier l&apos;e-mail
+                    </button>
+                    {data.mailModifie ? (
+                      <button type="button" disabled={enCours} onClick={() => void enregistrer(null)} className="inline-flex min-h-11 items-center text-[14px] font-semibold text-muted underline underline-offset-4">
+                        Remettre le texte de Mobiiz
+                      </button>
+                    ) : null}
+                  </div>
+                </>
+              )}
+              {refus ? (
+                <div className="mt-3">
+                  <ErrorNotice error={refus} />
+                </div>
+              ) : null}
             </section>
           ) : null}
           {data && onglet === "pdf" ? (
@@ -137,13 +205,34 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-center gap-1 bg-ground px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-line">
-        <Button className="min-h-14 w-full max-w-2xl text-[17px]" onClick={onSend}>
-          <Send size={18} aria-hidden="true" />
-          Demander les prix à mes négoces
-        </Button>
-        <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center text-sm font-bold text-muted">
-          Revenir à ma liste
-        </button>
+        {brouillon !== null ? (
+          <>
+            <Button className="min-h-14 w-full max-w-2xl text-[17px]" disabled={enCours} onClick={() => void enregistrer(brouillon)}>
+              Enregistrer mon e-mail
+            </Button>
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={() => {
+                setBrouillon(null);
+                setRefus(null);
+              }}
+              className="inline-flex min-h-11 items-center text-sm font-bold text-muted"
+            >
+              Annuler
+            </button>
+          </>
+        ) : (
+          <>
+            <Button className="min-h-14 w-full max-w-2xl text-[17px]" onClick={onSend}>
+              <Send size={18} aria-hidden="true" />
+              Demander les prix à mes négoces
+            </Button>
+            <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center text-sm font-bold text-muted">
+              Revenir à ma liste
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

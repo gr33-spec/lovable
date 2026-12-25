@@ -1,0 +1,64 @@
+{
+  "id": "maconnerie-15",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "negoce",
+  "titre": "Mur de clôture : semelle gâchée, parpaings de 15, chaînage",
+  "tours": [
+    {
+      "dit": "Mur de clôture : semelle filante de 25 m, 40 cm de large et 30 cm de haut, béton gâché à la bétonnière, dosé à 350 kg de ciment"
+    },
+    {
+      "dit": "Dessus mur en parpaings creux de 15, 30 m², format 20x50, avec 5 % de casse"
+    },
+    {
+      "dit": "Et le chaînage en haut, 25 m, armatures toutes faites dans des blocs en U"
+    }
+  ],
+  "reponses": {
+    "semelle-filante.longueur": "25 m",
+    "semelle-filante.largeur": "40 cm",
+    "semelle-filante.hauteur": "30 cm",
+    "semelle-filante.beton": "Je le gâche moi-même",
+    "semelle-filante.dosage": "350",
+    "mur-blocs-beton.surface": "30 m²",
+    "mur-blocs-beton.epaisseur": "15 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)",
+    "chainage.longueur": "25 m",
+    "chainage.armature": "Oui",
+    "chainage.blocs_u": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Ciment pour béton de semelles de fondation, dosé à 350 kg par m³",
+      "texte": "1050 kg"
+    },
+    {
+      "designation": "Bloc béton creux, épaisseur 15 cm, face 20 × 50 cm",
+      "texte": "315 blocs"
+    },
+    {
+      "designation": "Armature de chaînage toute faite",
+      "texte": "5 longueurs de 6 m"
+    },
+    {
+      "designation": "Bloc béton en U pour chaînage, longueur 50 cm",
+      "texte": "50 blocs"
+    }
+  ],
+  "jamaisDemander": [
+    "semelle-filante.longueur",
+    "semelle-filante.largeur",
+    "semelle-filante.hauteur",
+    "semelle-filante.beton",
+    "semelle-filante.dosage",
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format",
+    "chainage.longueur",
+    "chainage.armature",
+    "chainage.blocs_u"
+  ],
+  "questionsMax": 0
+}

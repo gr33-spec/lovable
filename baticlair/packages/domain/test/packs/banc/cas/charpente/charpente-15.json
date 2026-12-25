@@ -1,0 +1,60 @@
+{
+  "id": "charpente-15",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "negoce",
+  "titre": "Mezzanine : deux travées de solives identiques qui s'additionnent, et le plancher OSB",
+  "tours": [
+    {
+      "dit": "solivage de 4 m de long, entraxe 40 cm, solives de 3 m en 63x150, sans sabots"
+    },
+    {
+      "dit": "un deuxième solivage pareil : 4 m de long, entraxe 40 cm, solives de 3 m en 63x150, sans sabots"
+    },
+    {
+      "dit": "et 24 m2 d'osb en dalles rainurées de 18 d'épaisseur"
+    }
+  ],
+  "reponses": {
+    "solivage.longueur": "4 m",
+    "solivage.entraxe": "40 cm",
+    "solivage.longueur_piece": "3 m",
+    "solivage.section": "63 × 150 mm",
+    "solivage.sabots": "Non, sans sabots",
+    "solivage#2.longueur": "4 m",
+    "solivage#2.entraxe": "40 cm",
+    "solivage#2.longueur_piece": "3 m",
+    "solivage#2.section": "63 × 150 mm",
+    "solivage#2.sabots": "Non, sans sabots",
+    "panneaux-osb.surface": "24 m2",
+    "panneaux-osb.format": "Dalles rainurées 2,50 × 0,675 m",
+    "panneaux-osb.epaisseur": "18 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Solive bois 63 × 150 mm, longueur 3 m",
+      "texte": "22 pièces"
+    },
+    {
+      "designation": "Panneau OSB épaisseur 18 mm, 2,50 × 0,675 m, rainuré",
+      "texte": "15 dalles de 2,50 × 0,675 m"
+    }
+  ],
+  "jamaisDemander": [
+    "solivage.longueur",
+    "solivage.entraxe",
+    "solivage.longueur_piece",
+    "solivage.section",
+    "solivage.sabots",
+    "solivage#2.longueur",
+    "solivage#2.entraxe",
+    "solivage#2.longueur_piece",
+    "solivage#2.section",
+    "solivage#2.sabots",
+    "panneaux-osb.surface",
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur"
+  ],
+  "questionsMax": 0
+}

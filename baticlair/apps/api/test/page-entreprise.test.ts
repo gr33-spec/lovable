@@ -168,6 +168,29 @@ describe("Ma page : réglages", () => {
     }
   });
 
+  it("UN SEUL DESIGN (Greg, 24 décembre 2026) : plus aucun choix de design ; l'ancien réglage est ignoré, jamais rendu, et ne crée rien « à publier »", async () => {
+    const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
+    await rendrePublique(a.agent);
+    await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc" }).expect(200);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    const lire = async () => (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
+    const avant = await lire();
+    expect(avant).not.toHaveProperty("design");
+    expect((await a.agent.get("/v1/ma-page").expect(200)).body.reglages).not.toHaveProperty("design");
+    // Un ancien écran qui enverrait encore le réglage : ignoré, rien ne change, rien à publier.
+    for (const design of ["2026", null, "2027"]) {
+      const r = (await a.agent.patch("/v1/ma-page").send({ design }).expect(200)).body;
+      expect(r.reglages).not.toHaveProperty("design");
+      expect(r.publication.changementsAPublier).toBe(false);
+    }
+    // Une page d'avant (la colonne vide ou « 2026 », un instantané publié qui porte encore un design) : même site, rien à publier.
+    for (const design of [null, "2026"]) {
+      await ctx.prisma.pageEntreprise.updateMany({ where: { adresse: "toits-martin" }, data: { design } });
+      expect(await lire()).toEqual({ ...avant, majLe: expect.anything() });
+      expect((await a.agent.get("/v1/ma-page").expect(200)).body.publication.changementsAPublier).toBe(false);
+    }
+  });
+
   it("PHOTO PAR DÉFAUT : celle du métier, qui suit le métier ; la galerie la remplace ; crédit en pied de page ; la photo de l'artisan passe devant", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);

@@ -207,6 +207,23 @@ export interface ContenuPage {
   majLe: string;
 }
 
+/**
+ * LES COMMUNES OÙ L'ARTISAN A TRAVAILLÉ (passe 2026) : celles qu'il a lui-même écrites sur ses chantiers, sans doublon, dans
+ * l'ordre de ses chantiers, huit au plus. Rien n'est deviné ni calculé (aucune carte, aucun service extérieur) ; un chantier
+ * d'exemple n'en donne aucune.
+ */
+export const COMMUNES_AFFICHEES_MAX = 8;
+export function communesDesChantiers(realisations: readonly Pick<RealisationPublique, "commune" | "exemple">[]): string[] {
+  const vues = new Map<string, string>();
+  for (const r of realisations) {
+    const v = r.exemple ? "" : (r.commune ?? "").trim().replace(/\s+/g, " ");
+    if (!v) continue;
+    const cle = v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s'’-]+/g, " ");
+    if (!vues.has(cle)) vues.set(cle, villeLisible(v));
+  }
+  return [...vues.values()].slice(0, COMMUNES_AFFICHEES_MAX);
+}
+
 /** La ville de la zone (« Lannion, Perros-Guirec et le Trégor » → « Lannion »). */
 export function villeDeLaZone(zone: string | null | undefined): string | null {
   const v = zone?.split(/[,;/(]| et | - /)[0]?.trim();

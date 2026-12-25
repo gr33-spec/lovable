@@ -1,0 +1,37 @@
+{
+  "id": "peinture-08",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "brouillon",
+  "titre": "Se corrige dans la phrase : 60 m²… non, 72",
+  "tours": [
+    {
+      "dit": "peinture des murs 60 m2… non attends, 72 m2, deux couches, satin blanc, rendement 10 m2 au litre, en pots de 2,5 litres"
+    }
+  ],
+  "reponses": {
+    "peinture-murs.surface": "72 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "10 m²",
+    "peinture-murs.finition": "Satin",
+    "peinture-murs.teinte": "Blanc"
+  },
+  "confirmations": {
+    "peinture-murs.rendement": "Non, je corrige"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture murs intérieurs, satin, blanc",
+      "texte": "6 pots de 2,5 L"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte"
+  ],
+  "questionsMax": 0
+}

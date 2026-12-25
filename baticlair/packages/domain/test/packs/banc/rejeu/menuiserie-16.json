@@ -1,0 +1,142 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "8b8d9addc9c236e9": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "porte-entree",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "acier"
+       ]
+      },
+      {
+       "cle": "modele",
+       "valeurs": [
+        "vitree"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "90"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "215"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "tirant-droit"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "neuf"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "3a4076ccb979539c": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "baie-coulissante",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "650"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "215"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "182bc19812b935fa": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "fixe"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "80"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

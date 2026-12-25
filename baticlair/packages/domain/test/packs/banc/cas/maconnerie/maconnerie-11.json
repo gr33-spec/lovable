@@ -1,0 +1,66 @@
+{
+  "id": "maconnerie-11",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "document",
+  "titre": "Garage : la dalle dite, le reste sur la photo du carnet",
+  "tours": [
+    {
+      "dit": "Je monte un garage, je commence par la dalle béton : 50 m² en 12 cm d'épaisseur, livrée en toupie"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Murs garage : parpaings creux de 20, format 20x50 : 62 m2\nChaînage haut : 28 ml, avec armatures toutes faites, dans des blocs en U\nTreillis soudé pour la dalle : 50 m2, panneaux 6 x 2,40"
+    }
+  ],
+  "reponses": {
+    "dalle-beton.surface": "50 m²",
+    "dalle-beton.epaisseur": "12 cm",
+    "dalle-beton.beton": "Livré en toupie",
+    "mur-blocs-beton.surface": "62 m²",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)",
+    "chainage.longueur": "28 m",
+    "chainage.armature": "Oui",
+    "chainage.blocs_u": "Oui",
+    "treillis-soude.surface": "50 m²",
+    "treillis-soude.panneau": "6 × 2,40 m"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "6 m³"
+    },
+    {
+      "designation": "Bloc béton creux, épaisseur 20 cm, face 20 × 50 cm",
+      "texte": "620 blocs"
+    },
+    {
+      "designation": "Armature de chaînage toute faite",
+      "texte": "5 longueurs de 6 m"
+    },
+    {
+      "designation": "Bloc béton en U pour chaînage, longueur 50 cm",
+      "texte": "56 blocs"
+    },
+    {
+      "designation": "Treillis soudé en panneaux de 6 × 2,40 m",
+      "texte": "4 panneaux de 6 × 2,40 m"
+    }
+  ],
+  "jamaisDemander": [
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton",
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format",
+    "chainage.longueur",
+    "chainage.armature",
+    "chainage.blocs_u",
+    "treillis-soude.surface",
+    "treillis-soude.panneau"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,34 @@
+{
+  "id": "peinture-01",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "presse",
+  "titre": "Murs d'un plateau de bureaux, tout dicté d'un coup, en seaux de 15 L",
+  "tours": [
+    {
+      "dit": "Peinture des murs 85 m2 deux couches, mat blanc, rendement 10 m2 au litre, je prends des seaux de 15 litres"
+    }
+  ],
+  "reponses": {
+    "peinture-murs.surface": "85 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "10 m²",
+    "peinture-murs.finition": "Mat",
+    "peinture-murs.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture murs intérieurs, mat, blanc",
+      "texte": "2 seaux de 15 L"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte"
+  ],
+  "questionsMax": 0
+}

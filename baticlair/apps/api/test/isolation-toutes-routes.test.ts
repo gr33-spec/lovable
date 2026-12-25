@@ -356,6 +356,7 @@ describe("isolation entre entreprises, toutes les routes", () => {
       ["patch", `/v1/suppliers/${ids.supplier}`, { notes: "Volé" }],
       ["post", `/v1/projects/${ids.project}/price-requests`, { supplierIds: [bSupplier] }],
       ["post", `/v1/projects/${ids.project}/price-requests/preview`, {}],
+      ["put", `/v1/projects/${ids.project}/price-requests/mail`, { texte: "Volé" }],
       ["post", `/v1/price-requests/${ids.priceRequest}/recipients`, { supplierIds: [bSupplier] }],
       ["patch", `/v1/price-requests/${ids.priceRequest}/classification`, { classified: true, retainedSupplierIds: [ids.supplier] }],
       ["patch", `/v1/price-request-recipients/${ids.recipient}`, { status: "declined" }],

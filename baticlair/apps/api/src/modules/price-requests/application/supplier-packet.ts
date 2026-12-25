@@ -67,6 +67,11 @@ export interface SupplierPacket {
   reference?: string;
   /** Le mot de l'artisan, s'il en a écrit un, en paragraphe du mail. */
   message?: string | null;
+  /**
+   * L'e-mail réécrit par l'artisan dans l'aperçu (Greg, 24 décembre 2026), pour ce chantier ; il remplace tout le texte.
+   * Gardé avec ses repères (`modeleDuMail`) : le nombre d'articles, la livraison et le lien restent justes à l'envoi.
+   */
+  mail?: string | null;
   /** Réponse souhaitée avant le… (date en toutes lettres). */
   echeance?: string | null;
   /** Lot final, point 3 : le prénom de l'artisan (signature « Jean, Toitures Martin »). */
@@ -169,6 +174,8 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
   // « un chantier de couverture ardoise à Ploubazlanec » : le chantier tel que le bref le nomme, sans ses mesures ; sinon
   // le métier et la commune.
   const nomme = /\bpour (un chantier[^:.]*)/.exec(p.phrase ?? "")?.[1]?.trim();
+  // L'artisan a réécrit l'e-mail dans l'aperçu : c'est le sien qui part, avec le vrai lien du négoce.
+  if (p.mail?.trim()) return mailDeLArtisan(p, p.mail, o.lien ?? null);
   const chantier = (nomme ? sansFaconnage(nomme) : null) || `un chantier${metier ? ` de ${metier}` : ""}${p.commune ? ` à ${p.commune}` : ""}`;
   const voici = `Voici une demande de prix pour ${chantier} (liste en pièce jointe, ${n} article${n > 1 ? "s" : ""}).`;
   return [
@@ -181,10 +188,45 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
     // Le lien est seul sur sa ligne, sans point derrière : un point collé à une adresse la casse dans certaines messageries.
     // RÈGLE CHANGÉE (Greg, 11 décembre 2026 : « presque tous font leur devis dans leur logiciel ») : le devis PDF d'abord,
     // comme la page du lien ; avant, « chiffrez en ligne en 2 minutes ».
-    `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis PDF en pièce jointe${o.lien ? `, ou ${tu ? "dépose-le" : "déposez-le"} sur cette page (sans compte) :\n${o.lien}` : "."}`,
+    phraseReponse(tu, o.lien ?? null),
     ...(tel ? [`Une question ? ${tel}.`] : []),
     `Merci d'avance,\n${packetSignature(p)}`,
   ].join("\n");
+}
+
+const phraseReponse = (tu: boolean, lien: string | null) =>
+  `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis PDF en pièce jointe${lien ? `, ou ${tu ? "dépose-le" : "déposez-le"} sur cette page (sans compte) :\n${lien}` : "."}`;
+
+const compteArticles = (p: SupplierPacket) => {
+  const n = enVoie(p).length;
+  return `${n} article${n > 1 ? "s" : ""}`;
+};
+
+/**
+ * L'E-MAIL MODIFIÉ PAR L'ARTISAN (Greg, 24 décembre 2026 : « la possibilité de modifier le mail à cet endroit »). Le texte tel
+ * qu'il l'a écrit, où trois passages que l'app connaît deviennent des repères : le nombre d'articles, la phrase de livraison
+ * et le lien. Une liste changée après coup, ou une demande partie en plusieurs lots, ne dit donc jamais un faux nombre.
+ */
+export function modeleDuMail(p: SupplierPacket, texte: string): string {
+  return texte
+    .replace(/\r\n?/g, "\n")
+    .replace(`(liste en pièce jointe, ${compteArticles(p)})`, "(liste en pièce jointe, {articles})")
+    .replace(`en pièce jointe (${compteArticles(p)})`, "en pièce jointe ({articles})")
+    .replace(phraseLivraison(p.commune), "{livraison}")
+    // Le lien est seul sur sa ligne : c'est là qu'il devient le bouton « Déposer mon devis » ; une seule fois.
+    .split(LIEN_APERCU)
+    .map((t, i) => (i === 0 ? t.replace(/[ \t]+$/, "") : t.replace(/^[ \t]*\.?[ \t]*/, "")))
+    .reduce((debut, suite, i) => (i === 1 ? `${debut}${debut && !debut.endsWith("\n") ? "\n" : ""}{lien}${suite && !suite.startsWith("\n") ? "\n" : ""}${suite}` : `${debut}${suite}`))
+    .trim();
+}
+
+function mailDeLArtisan(p: SupplierPacket, modele: string, lien: string | null): string {
+  let t = modele.trim().replace("{articles}", () => compteArticles(p)).replace("{livraison}", () => phraseLivraison(p.commune));
+  if (p.echeance && !t.includes(p.echeance)) t += `\nSi possible, réponse souhaitée avant le ${p.echeance}.`;
+  // Sans le lien, le négoce ne pourrait plus déposer son devis : effacé par l'artisan, il revient à la fin.
+  if (lien) t = t.includes("{lien}") ? t.replace("{lien}", () => lien) : `${t}\n\n${phraseReponse(!!p.tutoie, lien)}`;
+  else t = t.replace(/, ou d[ée]pose[zr]?-le sur cette page \(sans compte\) :\n\{lien\}/, ".").replace("{lien}", "");
+  return t;
 }
 
 /** Mise en forme HTML (texte et HTML, pour la délivrabilité). */

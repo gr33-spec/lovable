@@ -43,6 +43,7 @@ import { PagesRegionalesModule } from "./modules/pages-regionales/pages-regional
 import { CommunauteModule } from "./modules/communaute/communaute.module.js";
 import { AudienceModule } from "./modules/audience/audience.module.js";
 import { VoixModule } from "./modules/voix/voix.module.js";
+import { PacksMetierModule } from "./modules/packs-metier/packs-metier.module.js";
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { VoixModule } from "./modules/voix/voix.module.js";
     HealthModule,
     AudienceModule,
     VoixModule,
+    PacksMetierModule,
     PrivacyModule,
     QuantitatifsModule,
     PartnersModule,

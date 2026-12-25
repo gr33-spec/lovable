@@ -144,7 +144,8 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await v.locator("#contact").scrollIntoViewIfNeeded();
   // Sur téléphone ce menu est caché (le menu déroulant le remplace) : on le lit par son adresse.
   await expect(v.locator('nav[aria-label="Menu de la page"] a[href="#contact"]')).toHaveAttribute("aria-current", "location");
-  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", "rgba(255, 255, 255, 0.8)");
+  // Verre dépoli : le fond du modèle, en partie transparent (design 2026 : 84 %, écrit « color(srgb … / 0.84) » par le navigateur).
+  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", /(, |\/ )0\.8\d?\)$/);
   if (CAPTURES) {
     mkdirSync(CAPTURES, { recursive: true });
     await v.screenshot({ path: `${CAPTURES}/${info.project.name}-horizon.png`, fullPage: true });
@@ -307,4 +308,46 @@ test("appli sur ordinateur : le menu se parcourt au clavier, le focus se voit, r
   expect(contour.style !== "none" && contour.largeur > 0 ? true : contour.ombre !== "none").toBe(true);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/messages$/);
+});
+
+/**
+ * UN SEUL DESIGN (Greg, 24 décembre 2026 : « le design 2026 n'est pas une option, c'est LE design de Mobiiz »). ANCIEN
+ * SUPPRIMÉ : « Passer au design 2026 », « Revenir au design d'origine » et l'ancien design. Tout site s'affiche en design
+ * 2026, sans action de l'artisan, même si un ancien écran envoie encore l'ancien réglage.
+ */
+test("un seul design : aucun choix de design dans Mon site ; le site en ligne est en design 2026, quel que soit l'ancien réglage", async ({ page, browser }, info) => {
+  test.setTimeout(180_000);
+  const telephone = info.project.name === "telephone";
+  await inscrire(page, `Toits Design ${unique()}`);
+  const appel = (methode: string, chemin: string, corps?: unknown) =>
+    page.evaluate(
+      async ({ methode, chemin, corps }) => {
+        const c = localStorage.getItem("baticlair.companyId");
+        const r = await fetch(chemin, { method: methode, headers: { "content-type": "application/json", ...(c ? { "x-company-id": c } : {}) }, body: corps === undefined ? undefined : JSON.stringify(corps) });
+        return { status: r.status, body: (await r.json().catch(() => null)) as { reglages?: Record<string, unknown> & { adresse: string } } | null };
+      },
+      { methode, chemin, corps },
+    );
+  // L'ancien réglage « design d'origine », envoyé par un ancien écran : ignoré.
+  const avant = await appel("PATCH", "/v1/ma-page", { visible: true, design: null });
+  expect(avant.status).toBe(200);
+  expect(avant.body!.reglages).not.toHaveProperty("design");
+  const adresse = avant.body!.reglages!.adresse;
+  expect((await appel("POST", "/v1/ma-page/publication", {})).status).toBeLessThan(300);
+  await appel("POST", "/api/pages-entreprises/rafraichir", {});
+  const v = await visiteur(browser, page, telephone);
+  await v.goto(`/e/${adresse}`);
+  await expect(v.locator(".pe.pe26")).toHaveCount(1);
+  await expect(v.locator("#accueil h1")).toBeVisible();
+  await sansDefilementHorizontal(v, "le site en ligne");
+  await mentionsLegales(v);
+  await v.context().close();
+
+  // Mon site : ni bloc, ni bouton de design, dans « Modèles » comme dans « Publier ».
+  await page.goto("/mon-site");
+  for (const nom of ["Modèles", "Publier"]) {
+    await onglet(page, nom);
+    await expect(page.getByTestId("design-site")).toHaveCount(0);
+    await expect(page.getByText(/design 2026|design d'origine/i)).toHaveCount(0);
+  }
 });

@@ -44,11 +44,18 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     base: "Contrat (les CGU) ; intérêt légitime pour contact@ (te répondre)",
     duree: "Tant que le compte vit ; contact@ : renvoyé à l'équipe, pas gardé dans l'application",
   },
-  // Greg, 19 décembre 2026 (paquet 2 de l'audit) : un e-mail mis de côté ne s'ouvre qu'avec un motif, noté au journal.
+  // Greg, 24 décembre 2026 : un e-mail envoyé à une adresse Mobiiz inconnue n'est jamais ouvert par l'équipe.
   {
-    finalite: "Les e-mails que Mobiiz n'a pas pu ranger ou qu'il a mis de côté comme suspects : les rattacher au bon compte, traiter un signalement, vérifier la sécurité",
+    finalite: "Les e-mails envoyés à une adresse Mobiiz qui n'existe pas (une faute de frappe) : les remettre au bon artisan, prévenir l'expéditeur",
+    donnees: "Expéditeur, adresse visée, date ; le contenu est gardé pour l'artisan mais jamais ouvert par l'équipe ; le journal de chaque remise",
+    base: "Intérêt légitime (faire marcher la messagerie)",
+    duree: "30 jours après l'arrivée, puis effacés ; le journal des remises : 12 mois",
+  },
+  // Greg, 19 décembre 2026 (paquet 2 de l'audit) : un e-mail bloqué ne s'ouvre qu'avec un motif, noté au journal.
+  {
+    finalite: "Les e-mails mis de côté comme suspects : vérifier la sécurité, traiter un signalement",
     donnees: "Expéditeur, objet, date, raison du blocage ; le contenu n'est ouvert qu'avec un motif ; le journal de chaque ouverture (qui, quand, pourquoi)",
-    base: "Intérêt légitime (faire marcher la messagerie, sécurité)",
+    base: "Intérêt légitime (sécurité)",
     duree: "Les e-mails : comme les autres e-mails reçus ; le journal des ouvertures : 12 mois",
   },
   {
@@ -253,10 +260,11 @@ export default function ConfidentialitePage() {
           européenne (et le Data Privacy Framework quand la société y adhère).
         </p>
         <p className={s.p}>
-          L&apos;équipe de {NOM_APP} ne lit pas tes messages. Les e-mails qu&apos;elle n&apos;a pas pu ranger, ou qu&apos;elle a mis de côté comme suspects, sont gardés pour
-          être rattachés au bon compte ou vérifiés : l&apos;équipe n&apos;en voit que l&apos;expéditeur, l&apos;objet et la date. Elle n&apos;ouvre leur contenu que pour un motif
-          précis (un signalement, un e-mail à rattacher, une vérification de sécurité), et chaque ouverture est notée : qui, quand, pourquoi. Ces traces sont
-          gardées 12 mois.
+          L&apos;équipe de {NOM_APP} ne lit pas tes messages. Un e-mail envoyé à une adresse Mobiiz qui n&apos;existe pas (une faute de frappe) n&apos;est jamais
+          ouvert : l&apos;équipe n&apos;en voit que l&apos;expéditeur, l&apos;adresse visée et la date, le remet à l&apos;artisan qu&apos;il visait sans le lire, et
+          l&apos;expéditeur est prévenu que l&apos;adresse est inconnue ; il est effacé 30 jours après son arrivée. Les e-mails mis de côté comme suspects : l&apos;équipe
+          n&apos;en voit que l&apos;expéditeur, l&apos;objet et la date, et n&apos;ouvre leur contenu que pour un motif précis (un signalement, une vérification de
+          sécurité). Chaque remise et chaque ouverture sont notées : qui, quand, pourquoi. Ces traces sont gardées 12 mois.
         </p>
       </section>
 

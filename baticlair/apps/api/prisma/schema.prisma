@@ -316,6 +316,8 @@ model Project {
   address        String?
   /// Infos chantier facultatives : la note de l'artisan (texte libre, commentaires de croquis). Lue à chaque calcul.
   siteNotes      String?
+  /// L'e-mail au négoce réécrit par l'artisan dans l'aperçu (Greg, 24 décembre 2026) ; null : le texte de Mobiiz.
+  mailNegoce     String?       @map("mail_negoce")
   /// Métier du chantier, choisi à la création quand le devis ne le dit pas (« roofing », « tiling »…) ; null = celui de l'entreprise.
   trade          String?
   /// « achat-groupe » : liste créée par le chemin « Besoin groupé » (Greg, 19 novembre 2026). Elle vit dans Demandes ›
@@ -3455,6 +3457,8 @@ model PageEntreprise {
   modele               String?
   /// Le modèle d'avant le dernier changement de modèle (« Revenir au modèle précédent »).
   modelePrecedent      String?   @map("modele_precedent")
+  /// PLUS LUE (Greg, 24 décembre 2026 : un seul design, celui de 2026, pour tous les sites). Gardée : aucune migration destructive.
+  design               String?
   /// L'instantané publié (`InstantanePublie`) : ce que lit le visiteur. Null : jamais publié depuis le 27 novembre 2026.
   publie               Json?
   publieLe             DateTime? @map("publie_le") @db.Timestamptz(3)

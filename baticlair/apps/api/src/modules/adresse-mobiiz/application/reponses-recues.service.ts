@@ -99,6 +99,12 @@ export class ReponsesRecuesService {
     private readonly messages: NotificationsMessagesService | null = null,
     /** Production Vercel : la recette interne n'y entre jamais chez un artisan (Greg, 11 décembre 2026). */
     private readonly enProduction = false,
+    /**
+     * L'avis « adresse inconnue » au négoce part vraiment (Greg, 24 décembre 2026) : en production, ou quand les e-mails ne
+     * quittent pas la machine (capture des tests, console). Sur le site de test (Resend), il est SIMULÉ : noté au journal
+     * technique, jamais envoyé.
+     */
+    private readonly avisNegoceReel = false,
   ) {}
 
   /** Le webhook : null quand l'e-mail ne vise aucune adresse Mobiiz (la suite du routage décide). */
@@ -128,22 +134,43 @@ export class ReponsesRecuesService {
       },
     });
     this.logger.warn({ id: m.id }, "adresse mobiiz: e-mail mis de côté (adresse inconnue)");
+    await this.prevenirLExpediteur(m.id, m.de, m.recuLe).catch((err: unknown) => this.logger.warn({ err }, "adresse mobiiz: avis au négoce non envoyé"));
     return { traite: false, raison: "adresse_inconnue", misDeCote: true, id: m.id };
   }
 
-  /** Les e-mails mis de côté qui attendent l'admin, du plus récent au plus ancien. */
-  async misDeCote() {
-    const liste = await this.prisma.emailMisDeCote.findMany({ where: { rattacheLe: null }, orderBy: { recuLe: "desc" }, take: 200 });
-    // Greg, 19 décembre 2026 (paquet 2 de l'audit) : la liste ne dit que l'expéditeur, l'objet et la date ; le contenu ne
-    // s'ouvre qu'avec un motif (`lireMisDeCote`, noté au journal de l'admin).
-    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, objet: m.objet, recuLe: m.recuLe.toISOString() }));
+  /**
+   * L'AVIS AU NÉGOCE (Greg, 24 décembre 2026) : « Adresse inconnue chez Mobiiz, vérifie l'adresse de ton client. » Une fois
+   * par expéditeur et par 24 heures (jamais une rafale), jamais à une adresse de Mobiiz ni à un robot (pas de boucle), et
+   * sans rien redire de l'e-mail reçu.
+   */
+  private async prevenirLExpediteur(id: string, de: string, recuLe: Date): Promise<void> {
+    const vers = adresseNue(de);
+    if (!vers.includes("@") || !this.mailer) return;
+    if ((this.domaine && vers.endsWith(`@${this.domaine}`)) || this.adressesInternes.includes(vers)) return;
+    if (/^(mailer-daemon|postmaster|no-?reply|ne-?pas-?repondre|bounce)/i.test(vers)) return;
+    const recent = await this.prisma.emailMisDeCote.count({ where: { id: { not: id }, de, recuLe: { gte: new Date(recuLe.getTime() - 24 * 3600_000) } } });
+    if (recent > 0) return;
+    const avis = {
+      to: vers,
+      subject: "Adresse inconnue chez Mobiiz",
+      text: "Bonjour,\n\nAdresse inconnue chez Mobiiz, vérifie l'adresse de ton client.\n\nTon message n'a été remis à personne.",
+    };
+    if (!this.avisNegoceReel) {
+      this.logger.info({ id }, "adresse mobiiz: avis « adresse inconnue » au négoce simulé (site de test, rien n'est envoyé)");
+      return;
+    }
+    await this.mailer.send(avis);
   }
 
-  /** Le contenu d'un e-mail mis de côté : le texte gardé et le nom des pièces jointes (l'appelant note le motif). */
-  async lireMisDeCote(id: string) {
-    const m = await this.prisma.emailMisDeCote.findUnique({ where: { id } });
-    if (!m) throw notFound("E-mail");
-    return { id: m.id, texte: m.texte, pieces: m.pieces };
+  /**
+   * Les e-mails mis de côté qui attendent l'admin, du plus récent au plus ancien. RÈGLE CHANGÉE (Greg, 24 décembre 2026) :
+   * avant, l'objet et, avec un motif, le contenu → l'expéditeur, l'adresse visée et la date, rien d'autre ; jamais l'objet,
+   * le contenu ni les pièces jointes. Avec l'artisan probable : l'adresse Mobiiz la plus proche de celle qui a été tapée.
+   */
+  async misDeCote() {
+    const liste = await this.prisma.emailMisDeCote.findMany({ where: { rattacheLe: null }, orderBy: { recuLe: "desc" }, take: 200, select: { id: true, adresse: true, de: true, recuLe: true } });
+    const adresses = liste.length ? await this.prisma.adresseMobiiz.findMany({ select: { adresse: true, company: { select: { name: true } } } }) : [];
+    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, recuLe: m.recuLe.toISOString(), probable: artisanProbable(m.adresse, adresses) }));
   }
 
   /** L'admin rattache un e-mail mis de côté à l'entreprise d'une adresse Mobiiz : il rejoint ses reçus, l'artisan est prévenu. */
@@ -828,4 +855,40 @@ export const TEXTE_RECU_MAX = 200_000;
 function texteGarde200k(texte: string | null): string | null {
   if (!texte || texte.length <= TEXTE_RECU_MAX) return texte;
   return `${texte.slice(0, TEXTE_RECU_MAX - 80)}\n\n[Message coupé : trop long pour être gardé en entier.]`;
+}
+
+/** Distance d'édition (lettres ajoutées, retirées ou changées) entre deux adresses courtes. */
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let avant = d[0]!;
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = d[j]!;
+      d[j] = Math.min(d[j]! + 1, d[j - 1]! + 1, avant + (a[i - 1] === b[j - 1] ? 0 : 1));
+      avant = tmp;
+    }
+  }
+  return d[b.length]!;
+}
+
+/**
+ * L'artisan probable d'un e-mail mis de côté (Greg, 24 décembre 2026) : l'adresse Mobiiz la plus proche de l'adresse
+ * tapée, à deux lettres près au plus, et seulement si elle est la seule à cette distance (jamais un choix au hasard).
+ */
+export function artisanProbable(adresseTapee: string, adresses: { adresse: string; company: { name: string } }[]): { adresse: string; entreprise: string } | null {
+  const nom = adresseTapee.trim().toLowerCase().replace(/@.*$/, "");
+  if (!nom) return null;
+  let meilleure: { adresse: string; entreprise: string } | null = null;
+  let min = 3;
+  let egales = 0;
+  for (const a of adresses) {
+    const d = distance(nom, a.adresse);
+    if (d < min) {
+      min = d;
+      meilleure = { adresse: a.adresse, entreprise: a.company.name };
+      egales = 1;
+    } else if (d === min) egales += 1;
+  }
+  return meilleure && egales === 1 ? meilleure : null;
 }

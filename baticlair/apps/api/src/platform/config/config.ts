@@ -183,6 +183,16 @@ const envSchema = z
      * public. Coupé par défaut : routes en 404 et onglet absent ; allumé seulement sur la prévisualisation (test.mobiiz.fr).
      */
     MISSIONS_V1: z.enum(["on", "off"]).default("off"),
+    /**
+     * LES PACKS MÉTIER (décision de Greg, 24 décembre 2026) : au lancement, Mobiiz reste en couverture ; les autres métiers
+     * sont préparés et CACHÉS. `PACKS_METIERS=on` ne les montre qu'aux comptes de test (`COMPTES_TEST_METIERS`, e-mails
+     * séparés par des virgules, e-mail vérifié exigé). Coupé par défaut : routes en 404, rien à l'écran. Réglable dans
+     * l'admin sans redéploiement (`ReglagePacks`).
+     */
+    PACKS_METIERS: z.enum(["on", "off"]).default("off"),
+    COMPTES_TEST_METIERS: z.string().optional(),
+    /** Le modèle qui remplit la fiche des packs (il ne calcule rien : le plus économique suffit). */
+    AI_PACKS_MODEL: z.string().min(1).default("claude-haiku-5-5"),
     ALERTES_GROUPE: z.enum(["on", "off"]).default("on"),
     /**
      * MA PAGE MOBIIZ (Greg, 16 novembre 2026) : où vont les photos des pages publiques. `blob` : Vercel Blob (CDN,
@@ -465,6 +475,8 @@ export interface AppConfig {
    */
   alertesGroupe: boolean;
   missionsV1: boolean;
+  /** Les packs métier cachés : l'interrupteur par défaut et les comptes de test par défaut (`ReglagePacks` passe devant). */
+  packsMetiers: { actif: boolean; comptesDeTest: string[]; modele: string };
   /** Ma page Mobiiz : le stockage des photos (jamais la base). */
   pagesEntreprises: { stockage: "blob" | "local" | "off"; blobToken: string | null; dossierLocal: string };
   /** Rubriques sorties de l'interface du MVP, réactivables (`MEMOIRE_VISIBLE`, `CONNEXIONS_LOGICIEL`). */
@@ -647,6 +659,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     achatsGroupesV1: true,
     alertesGroupe: e.ALERTES_GROUPE !== "off",
     missionsV1: e.MISSIONS_V1 === "on",
+    packsMetiers: { actif: e.PACKS_METIERS === "on", comptesDeTest: (e.COMPTES_TEST_METIERS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean), modele: e.AI_PACKS_MODEL },
     pagesEntreprises: {
       stockage: e.STOCKAGE_PHOTOS ?? (e.BLOB_READ_WRITE_TOKEN ? "blob" : e.NODE_ENV === "production" ? "off" : "local"),
       blobToken: e.BLOB_READ_WRITE_TOKEN ?? null,

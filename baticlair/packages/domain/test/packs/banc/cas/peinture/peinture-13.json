@@ -1,0 +1,67 @@
+{
+  "id": "peinture-13",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "document",
+  "titre": "Lissage dicté, puis la photo des notes ajoute toile de verre, impression et peinture",
+  "tours": [
+    {
+      "dit": "enduit de lissage en pâte sur 55 m2, deux passes"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Couloir + entrée\nToile de verre 55 m2, rouleaux de 50\nImpression 55 m2, 1 couche, rendement 9 m2/L\nPeinture murs 55 m2, 2 couches, satin teinté, rendement 11 m2/L, pots de 10 L"
+    }
+  ],
+  "reponses": {
+    "enduit-lissage.surface": "55 m²",
+    "enduit-lissage.passes": "2",
+    "enduit-lissage.consommation": "0,5 kg",
+    "enduit-lissage.forme": "En pâte",
+    "toile-de-verre.surface": "55 m²",
+    "toile-de-verre.rouleau": "Rouleau de 50 m²",
+    "impression.surface": "55 m²",
+    "impression.couches": "1",
+    "impression.rendement": "9 m²",
+    "peinture-murs.surface": "55 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "11 m²",
+    "peinture-murs.finition": "Satin",
+    "peinture-murs.teinte": "Teinté"
+  },
+  "attendu": [
+    {
+      "designation": "Enduit de lissage en pâte prêt à l'emploi",
+      "texte": "55 kg"
+    },
+    {
+      "designation": "Toile de verre à peindre, rouleau de 50 m²",
+      "texte": "2 rouleaux de 50 m²"
+    },
+    {
+      "designation": "Impression (sous-couche)",
+      "texte": "7 litres"
+    },
+    {
+      "designation": "Peinture murs intérieurs, satin, teinté",
+      "texte": "1 seau de 10 L"
+    }
+  ],
+  "jamaisDemander": [
+    "enduit-lissage.surface",
+    "enduit-lissage.passes",
+    "enduit-lissage.forme",
+    "toile-de-verre.surface",
+    "toile-de-verre.rouleau",
+    "impression.surface",
+    "impression.couches",
+    "impression.rendement",
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte"
+  ],
+  "questionsMax": 1
+}

@@ -1,5 +1,5 @@
 import { ReseauxSite } from "./reseaux-site";
-import { ArrowRight, Award, BadgeCheck, CalendarDays, Car, Clock, FileCheck, Leaf, Mail, MapPin, Phone, ShieldCheck, Star, Zap, type LucideIcon } from "lucide-react";
+import { Award, BadgeCheck, CalendarDays, Car, Clock, FileCheck, Leaf, MapPin, Phone, ShieldCheck, Zap, type LucideIcon } from "lucide-react";
 import {
   lienAppel,
   menuDeLaPage,
@@ -8,7 +8,6 @@ import {
   rubriquesVisibles,
   couleurBoutonsDe,
   couleurSurSombre,
-  modeleDe,
   melange,
   teinteDe,
   texteSurCouleur,
@@ -21,20 +20,16 @@ import {
 } from "@baticlair/domain/page-entreprise";
 import { EDITEUR, HEBERGEUR } from "@/lib/legal";
 import { TRADES } from "@/lib/trades";
-import { EnTeteSite, ListeChantiers, RetourMonSite, SuiviDefilement } from "./navigation";
-import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
 
 export { Photo };
-import { AdresseEntreprise, ContactPage, GarderLeContact, SignalerPage } from "./interactions";
-import { EntrePros } from "./entre-pros";
-import { ModeleHorizon } from "./modele-horizon";
-import { ModeleHeritage } from "./modele-heritage";
+import { GarderLeContact, SignalerPage } from "./interactions";
+import { Site2026 } from "./site-2026";
 import "./page-entreprise.css";
-import "./nouveaux-modeles.css";
-import "./finition-vitrines.css";
 import "./vitrines-agence.css";
 import "./pied-compact.css";
+// La passe 2026, chargée en dernier : à précision égale, elle passe devant les feuilles du design d'origine.
+import "./site-2026.css";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026, REFONTE du même jour : « quand un client ouvre le lien, il doit croire qu'il est
@@ -76,14 +71,12 @@ export interface VuePageProps {
 
 /**
  * LES MODÈLES DE SITE (Greg, 27 novembre 2026) : chaque modèle est un habillage qui lit le MÊME contenu ; changer de
- * modèle ne touche à aucune donnée. Horizon et Héritage ont leur propre structure ; les autres
- * modèles partagent les mêmes sections et interactions avec Original.
+ * modèle ne touche à aucune donnée. UN SEUL DESIGN (Greg, 24 décembre 2026 : « le design 2026 n'est pas une option, c'est
+ * LE design de Mobiiz ») : tous les sites, nouveaux et existants, sont rendus par `Site2026`, dans leur modèle. Avant : un
+ * choix « design d'origine / design 2026 » et trois anciens rendus (Original, Horizon, Héritage), supprimés.
  */
 export function VuePage(props: VuePageProps) {
-  const { id } = modeleDe(props.contenu.modele);
-  if (id === "horizon") return <ModeleHorizon {...props} />;
-  if (id === "heritage") return <ModeleHeritage {...props} />;
-  return <ModeleAtelier {...props} />;
+  return <Site2026 {...props} />;
 }
 
 /**
@@ -142,227 +135,6 @@ export function preparerSite(c: ContenuPage, apercu: boolean, annee: number) {
   const lien = (href: string) => href;
 
   return { visibles, menu, accueil, titreHaut, titreBas, activite, style, ville, garanties, premierePhrase, suitePresentation, zone, confiance, lien };
-}
-
-/** Le modèle « Atelier » : barre blanche, grande photo d'accueil, prestations en cartes, réalisations en grand. */
-function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullYear() }: VuePageProps) {
-  const { id: modele } = modeleDe(c.modele);
-  const { visibles, menu, accueil, titreHaut, titreBas, activite, style, ville, garanties, premierePhrase, suitePresentation, zone, confiance, lien } = preparerSite(c, apercu, annee);
-
-  return (
-    <div className={`pe${modele === "atelier" ? "" : " pe-nouveau-modele"}${accueil ? " pe-avec-photo" : ""}${apercu ? " pe-apercu" : ""}`} data-modele={modele} style={style}>
-      <SuiviDefilement />
-      {apercu ? null : <RetourMonSite />}
-      <EnTeteSite nom={c.nom} activite={activite} logo={c.logo} initiales={initiales(c.nom)} telephone={c.telephone} menu={menu} />
-
-      <main id="contenu">
-        <section id="accueil" className="pe-accueil" data-site="accueil" aria-labelledby="pe-titre">
-          {accueil ? (
-            <div className="pe-accueil-photo" data-site="photo-accueil">
-              <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? `Photo d'illustration : ${titreAccueil(c)}` : `Chantier réalisé par ${c.nom}`} sizes="100vw" prioritaire />
-            </div>
-          ) : null}
-          <div className="pe-cadre pe-accueil-texte">
-            <p className="pe-accueil-nom" data-site="nom">{c.nom}</p>
-            <h1 id="pe-titre">
-              {titreHaut}
-              {titreBas ? (
-                <>
-                  {" "}
-                  <span className="pe-accueil-ville">{titreBas}</span>
-                </>
-              ) : null}
-            </h1>
-            {c.accroche ? <p className="pe-accueil-accroche">{c.accroche}</p> : null}
-            <div className="pe-actions">
-              <a href="#contact" className="pe-btn pe-btn-appel">
-                <Mail size={19} strokeWidth={2.2} aria-hidden="true" /> Demander un devis
-              </a>
-              {c.telephone ? (
-                <a href={lienAppel(c.telephone)} className="pe-btn pe-btn-second">
-                  <Phone size={19} strokeWidth={2.2} aria-hidden="true" /> {c.telephone}
-                </a>
-              ) : null}
-            </div>
-            {c.lienGoogle ? (
-              <a href={lien(c.lienGoogle)} rel="noopener nofollow" target="_blank" className="pe-lien-google">
-                <Star size={17} strokeWidth={2.2} aria-hidden="true" /> Voir nos avis Google
-              </a>
-            ) : null}
-            {garanties.length ? (
-              <ul className="pe-preuves" data-site="garanties" aria-label="Garanties" lang="fr" style={{ "--pe-preuves": Math.min(garanties.length, 3) } as React.CSSProperties}>
-                {garanties.map(({ texte, Icone }) => (
-                  <li key={texte}>
-                    <span className="pe-preuve-icone" aria-hidden="true">
-                      <Icone size={20} strokeWidth={2} />
-                    </span>
-                    {texte}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        </section>
-
-        {visibles.includes("prestations") ? (
-          <section id="prestations" className="pe-section pe-section-prestations" aria-labelledby="pe-t-prestations">
-            <div className="pe-cadre pe-prestations-grille">
-              <div className="pe-prestations-tete">
-                <h2 id="pe-t-prestations">Nos prestations</h2>
-                <p className="pe-sous-titre">Ce que {c.nom} réalise pour vous{ville ? `, à ${ville} et alentours` : ""}.</p>
-              </div>
-              <ul className="pe-prestations">
-                {c.prestations.map((x) => {
-                  const Icone = iconeDePrestation(x.titre, c.metierPrincipal);
-                  return (
-                    <li key={x.titre}>
-                      <Icone className="pe-prestation-icone" size={34} strokeWidth={1.6} aria-hidden="true" />
-                      <div>
-                        <h3>{x.titre}</h3>
-                        {x.texte ? <p className="pe-prestation-texte">{x.texte}</p> : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {premierePhrase && visibles.includes("a-propos") ? (
-                <a href={lien("#a-propos")} className={`pe-carte-apropos${c.photoEquipe ?? accueil ? " pe-carte-apropos-photo" : ""}`}>
-                  {c.photoEquipe ?? accueil ? (
-                    <span className="pe-carte-apropos-image" aria-hidden="true">
-                      <Photo photo={(c.photoEquipe ?? accueil)!} alt="" sizes="(min-width: 960px) 30vw, 100vw" />
-                    </span>
-                  ) : null}
-                  <span className="pe-carte-apropos-texte">
-                    <span className="pe-carte-apropos-titre">
-                      {c.nom}
-                      {c.exemples?.presentation ? <span className="pe-exemple">Exemple</span> : null}
-                    </span>
-                    <span className="pe-carte-apropos-phrase">{premierePhrase}</span>
-                    <span className="pe-carte-apropos-lien">
-                      En savoir plus <ArrowRight size={16} strokeWidth={2.4} aria-hidden="true" />
-                    </span>
-                  </span>
-                </a>
-              ) : null}
-            </div>
-            {confiance.length ? (
-              <div className="pe-cadre">
-                <ul id="zone" className="pe-confiance" aria-label="Zone d'intervention, horaires et certifications">
-                  {confiance.map(({ etiquette, valeur, Icone }) => (
-                    <li key={etiquette + valeur}>
-                      <Icone size={30} strokeWidth={1.6} aria-hidden="true" />
-                      <span>
-                        <span className="pe-confiance-etiquette">{etiquette}</span>
-                        <span className="pe-confiance-valeur">{valeur}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </section>
-        ) : confiance.length ? (
-          <section id="zone" className="pe-section pe-section-confiance" aria-label="Zone d'intervention et horaires">
-            <div className="pe-cadre">
-              <ul className="pe-confiance">
-                {confiance.map(({ etiquette, valeur, Icone }) => (
-                  <li key={etiquette + valeur}>
-                    <Icone size={30} strokeWidth={1.6} aria-hidden="true" />
-                    <span>
-                      <span className="pe-confiance-etiquette">{etiquette}</span>
-                      <span className="pe-confiance-valeur">{valeur}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        ) : null}
-
-        {/* Le niveau « pros » : rien pour un visiteur, rien dans l'aperçu ; une entreprise connectée le voit ici, après les
-            prestations (spécialiste UI/UX, 19 novembre 2026 : avant, il passait devant elles). */}
-        {apercu ? null : <EntrePros adresse={c.adresse} />}
-
-        {visibles.includes("realisations") ? (
-          <section id="realisations" className="pe-section pe-section-realisations" aria-labelledby="pe-t-realisations">
-            <div className="pe-cadre">
-              <ListeChantiers realisations={c.realisations} nom={c.nom} titre={<h2 id="pe-t-realisations">Nos réalisations</h2>} />
-            </div>
-          </section>
-        ) : null}
-
-        {visibles.includes("a-propos") ? (
-          <section id="a-propos" className="pe-section" aria-labelledby="pe-t-apropos">
-            <div className={`pe-cadre pe-apropos${c.photoEquipe ? " pe-apropos-photo" : ""}`}>
-              {c.photoEquipe ? (
-                <div className="pe-apropos-image">
-                  <Photo photo={c.photoEquipe} alt={`L'équipe de ${c.nom}`} sizes="(min-width: 900px) 40vw, 100vw" />
-                </div>
-              ) : null}
-              <div className="pe-apropos-texte">
-                <div className="pe-apropos-tete">
-                  <h2 id="pe-t-apropos">À propos</h2>
-                  {c.exemples?.presentation ? <span className="pe-exemple">Exemple</span> : null}
-                </div>
-                <div className="pe-apropos-corps">
-                  {suitePresentation
-                    ? suitePresentation.split(/\n{2,}/).map((para, i) => (
-                        <p key={i} className="pe-texte">
-                          {para}
-                        </p>
-                      ))
-                    : null}
-                  {c.verifiee || c.certifications.length || c.creeeEn ? (
-                    <ul className="pe-qualifs">
-                      {c.verifiee ? (
-                        <li>
-                          <BadgeCheck size={20} aria-hidden="true" /> Entreprise vérifiée
-                        </li>
-                      ) : null}
-                      {c.certifications.map((x) => (
-                        <li key={x}>
-                          <ShieldCheck size={20} aria-hidden="true" /> {x}
-                        </li>
-                      ))}
-                      {c.creeeEn ? (
-                        <li>
-                          <CalendarDays size={20} aria-hidden="true" /> Depuis {c.creeeEn}
-                        </li>
-                      ) : null}
-                    </ul>
-                  ) : null}
-                  {c.certifications.length ? <p className="pe-note">Certifications et assurances déclarées par l&apos;entreprise.</p> : null}
-                </div>
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        <section id="contact" className="pe-contact" aria-labelledby="pe-t-contact">
-          <div className="pe-cadre pe-contact-grille">
-            <div className="pe-contact-gauche">
-              <h2 id="pe-t-contact">Un projet ? Parlons-en</h2>
-              <p className="pe-contact-intro">{c.nom} vous répond directement.</p>
-              {c.telephone ? (
-                <a href={lienAppel(c.telephone)} className="pe-btn pe-btn-appel pe-btn-grand">
-                  <Phone size={21} strokeWidth={2.2} aria-hidden="true" /> {c.telephone}
-                </a>
-              ) : null}
-              {c.adressePostale ? <AdresseEntreprise adresse={c.adressePostale} /> : null}
-              <ReseauxSite c={c} lien={lien} />
-            </div>
-            <div className="pe-contact-form">
-              <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <PiedSite c={c} activite={activite} zone={zone} lien={lien} apercu={apercu} />
-
-      <BarreAppel telephone={c.telephone} />
-    </div>
-  );
 }
 
 /** Le pied de page, le même pour tous les modèles (mentions légales, confidentialité, signalement : obligatoires). */

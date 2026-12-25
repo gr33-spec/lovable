@@ -1,0 +1,38 @@
+{
+  "id": "menuiserie-12",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "document",
+  "titre": "Plinthes MDF : le devis contredit la longueur et la barre dites",
+  "tours": [
+    {
+      "dit": "40 mètres de plinthes mdf à poser, en barres de 2,40 m"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Plinthes MDF blanc hauteur 100 mm : 46 ml\nBarres de 2,44 m"
+    }
+  ],
+  "reponses": {
+    "plinthes.longueur": "46 m",
+    "plinthes.matiere": "MDF",
+    "plinthes.barre": "2,44 m"
+  },
+  "tranche": {
+    "plinthes.longueur": "46 m",
+    "plinthes.barre": "2,44 m"
+  },
+  "attendu": [
+    {
+      "designation": "Plinthe MDF, hauteur 100 mm",
+      "texte": "19 barres de 2,44 m"
+    }
+  ],
+  "jamaisDemander": [
+    "plinthes.longueur",
+    "plinthes.matiere",
+    "plinthes.barre"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,89 @@
+{
+  "id": "zinguerie-12",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "document",
+  "titre": "Un devis cuivre complet envoyé d'entrée",
+  "tours": [
+    {
+      "dit": "voilà le devis",
+      "document": "DEVIS ZINGUERIE\n1. Gouttière nantaise cuivre développé 33 - 18,00 ml - 2 tronçons - 2 naissances - 2 angles\n2. Descente cuivre diamètre 80 - 2 descentes - hauteur 5,00 m - sans dauphin\n3. Noue cuivre développé 50 cm - 7,50 ml - fournie façonnée"
+    }
+  ],
+  "reponses": {
+    "gouttiere.longueur": "18 m",
+    "gouttiere.matiere": "Cuivre",
+    "gouttiere.forme": "Nantaise",
+    "gouttiere.developpe": "33",
+    "gouttiere.troncons": "2",
+    "gouttiere.naissances": "2",
+    "gouttiere.angles": "2",
+    "descente.nombre": "2",
+    "descente.hauteur": "5 m",
+    "descente.matiere": "Cuivre",
+    "descente.diametre": "Ø 80",
+    "descente.dauphin": "Non",
+    "noue.longueur": "7,50 m",
+    "noue.matiere": "Cuivre",
+    "noue.developpe": "50 cm",
+    "noue.faconnage": "Achetée toute faite"
+  },
+  "attendu": [
+    {
+      "designation": "Gouttière nantaise cuivre, développé 33",
+      "texte": "5 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière nantaise cuivre, développé 33",
+      "texte": "38 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière nantaise cuivre, développé 33",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière nantaise cuivre, développé 33",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Angles pour gouttière nantaise cuivre, développé 33",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Tuyau de descente cuivre Ø 80",
+      "texte": "5 longueurs de 2 m"
+    },
+    {
+      "designation": "Coudes cuivre Ø 80",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Colliers de descente cuivre Ø 80",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Noue cuivre façonnée, développé 50 cm",
+      "texte": "4 longueurs de 2 m"
+    }
+  ],
+  "jamaisDemander": [
+    "gouttiere.longueur",
+    "gouttiere.matiere",
+    "gouttiere.forme",
+    "gouttiere.developpe",
+    "gouttiere.troncons",
+    "gouttiere.naissances",
+    "gouttiere.angles",
+    "descente.nombre",
+    "descente.hauteur",
+    "descente.matiere",
+    "descente.diametre",
+    "descente.dauphin",
+    "noue.longueur",
+    "noue.matiere",
+    "noue.developpe",
+    "noue.faconnage"
+  ],
+  "questionsMax": 0
+}

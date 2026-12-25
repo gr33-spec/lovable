@@ -1827,7 +1827,6 @@ export function EditeurMaPage() {
               actif={actif === "modeles"}
               index={indexModele}
               total={listeModeles.length}
-              onPas={(pas) => choisirModele(indexModele + pas)}
               voisin={(pas) => {
                 const m = listeModeles[indexModele + pas];
                 return m ? <div style={{ width: 430 }}><VuePage contenu={{ ...contenu, modele: m.id as ContenuPage["modele"] }} apercu /></div> : null;

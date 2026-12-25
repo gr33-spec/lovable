@@ -1,5 +1,13 @@
 # Où j'en suis — discussion « messagerie / Mon site » (à lire en premier à chaque reprise)
 
+## SITES ARTISANS : UN SEUL DESIGN, CELUI DE 2026 (24 décembre 2026, session kind-keller)
+- Tous les sites (nouveaux et existants) sont rendus par `site-2026.tsx` (un socle, dix modèles = dix directions
+  artistiques dans `site-2026.css`). Plus aucun choix de design ; `page_entreprise.design` reste en base, plus lue.
+- Flèches des modèles : dans la barre noire du bas (`barre-modeles.tsx`), jamais sur l'aperçu.
+- Feuilles gardées (le design 2026 s'en sert) : `page-entreprise.css`, `vitrines-agence.css`, `pied-compact.css`.
+  `page-entreprise.css` contient encore des règles de l'ancien design, sans effet : à élaguer un jour, à part.
+- À trancher par Greg : garder six modèles (Horizon, Héritage, Original, Impact, Ancrage, Matière), retirer les quatre autres.
+
 Mis à jour : 22 novembre 2026, soir. Session : https://claude.ai/code/session_0188g8PcmvctNcTq82VPRdt3
 
 ## En ligne (test.mobiiz.fr, commit 5e925054, chaîne 123 verte, vérifié par /version)

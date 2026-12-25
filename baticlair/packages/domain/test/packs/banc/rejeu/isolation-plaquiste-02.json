@@ -1,0 +1,84 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "c60b9933b0b56a11": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "suspentes",
+       "valeurs": [
+        "120"
+       ]
+      },
+      {
+       "cle": "rive",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "combles-perdus",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "technique",
+       "valeurs": [
+        "souffle"
+       ]
+      },
+      {
+       "cle": "surface",
+       "valeurs": [
+        "24"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "ouate"
+       ]
+      },
+      {
+       "cle": "resistance",
+       "valeurs": [
+        "7"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

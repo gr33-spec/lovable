@@ -1,0 +1,51 @@
+{
+  "id": "charpente-04",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "presse",
+  "titre": "Mur à ossature bois, ses lisses et son contreventement OSB",
+  "tours": [
+    {
+      "dit": "mob de 9 m 20 de long, montants 45 145 tous les 60 en 2 m 70, lisse basse et lisse haute 18 m 40 en tout en longueurs de 5 m, et 28 m2 d'osb de 12 en grands panneaux pour le contreventement"
+    }
+  ],
+  "reponses": {
+    "ossature-bois.longueur": "9,20 m",
+    "ossature-bois.entraxe": "60 cm",
+    "ossature-bois.longueur_piece": "2,70 m",
+    "ossature-bois.section": "45 × 145 mm",
+    "sabliere.longueur": "18,40 m",
+    "sabliere.longueur_piece": "5 m",
+    "sabliere.section": "Autre section",
+    "panneaux-osb.surface": "28 m2",
+    "panneaux-osb.format": "Panneaux 2,50 × 1,25 m",
+    "panneaux-osb.epaisseur": "12 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Montant d'ossature bois 45 × 145 mm, longueur 2,7 m",
+      "texte": "17 pièces"
+    },
+    {
+      "designation": "Sablière ou lisse bois section à préciser",
+      "texte": "4 pièces de 5 m"
+    },
+    {
+      "designation": "Panneau OSB épaisseur 12 mm, 2,50 × 1,25 m, bords droits",
+      "texte": "9 panneaux de 2,50 × 1,25 m"
+    }
+  ],
+  "jamaisDemander": [
+    "ossature-bois.longueur",
+    "ossature-bois.entraxe",
+    "ossature-bois.longueur_piece",
+    "ossature-bois.section",
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "panneaux-osb.surface",
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur"
+  ],
+  "questionsMax": 1
+}

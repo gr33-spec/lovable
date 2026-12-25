@@ -163,6 +163,7 @@ function packet(value: unknown): SupplierPacket | null {
       : {}),
     ...(typeof p.reference === "string" ? { reference: p.reference } : {}),
     ...(typeof p.message === "string" ? { message: p.message } : {}),
+    ...(typeof p.mail === "string" ? { mail: p.mail } : {}),
     ...(typeof p.echeance === "string" ? { echeance: p.echeance } : {}),
     ...(p.ratios_en_validation === true ? { ratios_en_validation: true } : {}),
     // Lot final : le prénom de l'artisan, la famille de la demande, le tutoiement.
@@ -261,6 +262,10 @@ export class PrismaPriceRequestRepository implements PriceRequestRepository {
     return rows.map((r) => ({ id: r.id, nom: r.originalName, itemKey: r.itemKey!, note: r.note }));
   }
 
+  async saveMail(tenant: TenantContext, projectId: string, mail: string | null): Promise<void> {
+    await this.prisma.project.updateMany({ where: { id: projectId, companyId: tenant.companyId }, data: { mailNegoce: mail } });
+  }
+
   async saveModele(tenant: TenantContext, m: { message?: string | undefined; tutoie?: boolean | undefined }): Promise<void> {
     await this.prisma.company.update({ where: { id: tenant.companyId }, data: { ...(m.message !== undefined ? { modeleMessage: m.message } : {}), ...(m.tutoie !== undefined ? { tutoieNegoces: m.tutoie } : {}) } });
   }
@@ -278,7 +283,7 @@ export class PrismaPriceRequestRepository implements PriceRequestRepository {
       isUuid(projectId)
         ? this.prisma.project.findFirst({
             where: { id: projectId, companyId: tenant.companyId },
-            select: { id: true, name: true, address: true, siteNotes: true, trade: true },
+            select: { id: true, name: true, address: true, siteNotes: true, trade: true, mailNegoce: true },
           })
         : Promise.resolve(null),
     ]);
@@ -290,6 +295,7 @@ export class PrismaPriceRequestRepository implements PriceRequestRepository {
       trade: project.trade ?? company.trades[0] ?? null,
       modeleMessage: company.modeleMessage,
       tutoie: company.tutoieNegoces,
+      mailNegoce: project.mailNegoce,
       project: { id: project.id, name: project.name, address: project.address, siteNotes: project.siteNotes },
       // Recette n° 2 (14 novembre 2026) : l'e-mail IMPRIMÉ (PDF, bon) n'est jamais l'e-mail de connexion de l'artisan (« Ton
       // e-mail, lui, n'est jamais donné ») : seulement l'e-mail de contact de l'entreprise, s'il l'a rempli. `emailReponse`
