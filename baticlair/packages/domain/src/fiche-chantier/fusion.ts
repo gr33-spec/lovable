@@ -1,3 +1,4 @@
+import { lectureDeLaDictee } from "../lecture/dictee.js";
 import type { LectureDevis } from "../lecture/lecture.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -74,7 +75,15 @@ type Element = VueDeFiche["elements"][number];
  */
 export function fusionnerLaPiece(ref: Referential, fiche: FicheDeChantier, vue: VueDeFiche, piece: LectureDevis, donnees: Readonly<Record<string, EngineAnswer>> = {}): FusionDePiece {
   const out: FusionDePiece = { modifications: [], ajoutees: [], completees: [], identiques: 0, conflits: [], nonRangees: [] };
-  const utiles = piece.lignes.filter((l) => l.role !== "hors_quantitatif" && l.fournitures.length > 0);
+  // Des notes manuscrites écrivent le nombre dans les mots (« 2 descentes zinc Ø80 de 3 m », sans colonne de quantité) : la
+  // ligne se lit comme si elle était dite. Avant (banc du 25 décembre 2026, L12 et A09) : « c'est quoi ? ».
+  const utiles = piece.lignes
+    .filter((l) => l.role !== "hors_quantitatif" && l.fournitures.length > 0)
+    .map((l) => {
+      if (l.quantite !== null || !/^\s*\d{1,3}\s+\p{L}{3,}/u.test(l.designation)) return l;
+      const dites = lectureDeLaDictee(ref, l.designation).lignes;
+      return dites.length === 1 && dites[0]!.quantite !== null ? { ...dites[0]!, ref: l.ref } : l;
+    });
   const vuePiece = vueDeLaFiche(ref, { lecture: { ...piece, lignes: utiles }, donnees: {} });
   const principal = (ouvrage: string | null) => !!ouvrage && ref.workItems.find((w) => w.id === ouvrage)?.section === "principal";
   const valide = (m: Modification) => validerModifications(ref, vue, [m]).valides;
@@ -292,8 +301,9 @@ export function choixDuConflit(d: DouteDeConflit, phrase: string): DouteDeFiche[
 }
 
 /** Ce que Mobiiz dit après la fusion, en UNE ligne, écrit par le code d'après le résultat (jamais un chiffre de l'IA). */
-export function phraseDeLaFusion(source: SourceDePiece, f: FusionDePiece): string {
-  const lu = source === "devis" ? "Devis lu" : "Photo lue";
+export function phraseDeLaFusion(source: SourceDePiece, f: FusionDePiece, enPhoto = false): string {
+  // Une photo de devis ou de notes compte comme un devis pour les conflits ; à l'artisan, on dit « Photo lue ».
+  const lu = source === "devis" && !enPhoto ? "Devis lu" : "Photo lue";
   const un = (a: FusionDePiece["ajoutees"][number]) => `${a.libelle}${a.quantite ? ` (${mesureDite(a.quantite, a.unite)})` : ""}`;
   const liste = (noms: string[]) => (noms.length > 4 ? `${noms.slice(0, 4).join(", ")} et ${noms.length - 4} autre${noms.length - 4 > 1 ? "s" : ""}` : noms.join(", "));
   const morceaux: string[] = [];

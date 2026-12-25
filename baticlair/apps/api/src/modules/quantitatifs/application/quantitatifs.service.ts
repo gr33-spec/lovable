@@ -5,12 +5,26 @@ import type { FicheDeChantier, OrigineDeChamp } from "@baticlair/domain";
 import { champDeLaFiche, ficheStructuree, lectureDepuisLignes, modificationDuChamp, phraseALaMain, valeurLisible } from "@baticlair/domain";
 import { DiscussionChantier, messageDuDocument, messagesDesReponses, type FicheEnregistree, type MessageANoter } from "./discussion-chantier.js";
 import { anonymiserLigne, choixDuConflit, DOUTE_EN_ATTENTE, douteDesProposees, douteDuConflit, estUnConflit, etatDeVersion, fusionnerLaPiece, NON_RIEN, OUI_AJOUTE, phraseDeLaFusion, proposeesDeLaPhoto, type DouteDeConflit, type FusionDePiece, type LectureDevis, type SourceDePiece } from "@baticlair/domain";
-import { relanceGuidee, relancesALaSuite, type RelanceGuidee } from "@baticlair/domain";
+import { QUESTIONS_LAISSEES, questionsLaissees, relanceGuidee, relancesALaSuite, sansPente, type RelanceGuidee } from "@baticlair/domain";
 import { imageMimeType, looksLikePdf } from "../../documents/index.js";
 
 /** « Je sais pas », « aucune idée » : l'artisan ne sait pas répondre à la question posée. */
 const NE_SAIT_PAS = /^\s*(?:bah|ben|euh|non|heu)?[\s,]*(?:(?:je|j['’ ]?)\s*(?:ne\s+|n['’])?(?:sais|sait|c)\s*(?:pas|rien|plus)(?:\s+(?:trop|du tout|moi))?|aucune\s+id[ée]e|pas\s+la\s+moindre\s+id[ée]e|j['’ ]?en\s+sais\s+rien|\?+)\s*[.!?]*\s*$/i;
 /** Une relance guidée déjà faite se reconnaît à ses premiers mots (la question posée la première fois n'en est pas une). */
+/** Combien de fois de suite l'artisan a parlé d'autre chose pendant qu'une question attendait (gardé avec la fiche). */
+const REPONSES_A_COTE = "conversation:a-cote";
+function compteACote(answers: unknown): { cle: string; n: number } | null {
+  const brut = (answers as Record<string, unknown> | null)?.[REPONSES_A_COTE];
+  if (typeof brut !== "string") return null;
+  try {
+    const x = JSON.parse(brut) as { cle?: unknown; n?: unknown };
+    return typeof x.cle === "string" && typeof x.n === "number" ? { cle: x.cle, n: x.n } : null;
+  } catch {
+    return null;
+  }
+}
+/** « Je sais pas trop, faut que je mesure » : il ne sait pas ENCORE ; la question se redit avec « même à peu près ». */
+const DOIT_MESURER = /^\s*(?:(?:bah|ben|euh|heu)\s*,?\s*)?(?:(?:je|j['’ ]?)\s*(?:ne\s+|n['’])?(?:sais|sait)\s*pas\s*(?:trop|encore|du tout|bien)?\s*,?\s*)?(?:il\s+)?(?:faut|faudrait|je dois|je vais)\s+(?:que\s+)?(?:je\s+|j['’]aille\s+)?(?:mesur|v[ée]rifi|regard|demand|voir)[^\d]*$/i;
 const EST_UNE_RELANCE = /^(?:J'ai déjà : |Il me manque juste ça : |Plus simplement : )/;
 import { envoisDeVersion, lignesDeVersion } from "../../takeoff/index.js";
 
@@ -29,16 +43,6 @@ function conflitsEnFile(donnees: Readonly<Record<string, EngineAnswer>>): DouteD
   }
 }
 
-/** Les questions que la relance guidée a laissées de côté (jamais reposées par la discussion). */
-const QUESTIONS_LAISSEES = "conversation:laissees";
-function questionsLaissees(answers: Readonly<Record<string, EngineAnswer>>): string[] {
-  try {
-    const l = JSON.parse(String(answers[QUESTIONS_LAISSEES] ?? "[]")) as unknown;
-    return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
 const sansDoute = (donnees: Readonly<Record<string, EngineAnswer>>): Record<string, EngineAnswer> => Object.fromEntries(Object.entries(donnees).filter(([k]) => k !== DOUTE_EN_ATTENTE));
 
 /** Ce qu'une photo montre, dit par l'assistant (éteint ou en panne : `null`, la photo est lue comme un document). */
@@ -303,7 +307,9 @@ export class QuantitatifsService {
   async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}, canal: "voix" | "texte" = "texte") {
     const row = await this.row(tenant, id);
     const avant = await this.avantLeGeste(row);
-    const { origine, ...dit } = (await this.direSansTrace(tenant, row, texte, rendu)) as Awaited<ReturnType<QuantitatifsService["direSansTrace"]>> & { origine?: SourceDePiece };
+    const attendait = await this.questionEnAttente(tenant, row);
+    const { origine, ...brut } = (await this.direSansTrace(tenant, row, texte, rendu)) as Awaited<ReturnType<QuantitatifsService["direSansTrace"]>> & { origine?: SourceDePiece };
+    const dit = origine ? brut : await this.apresTroisReponsesACote(tenant, row, attendait, texte, brut, rendu);
     // Un conflit resté sans réponse (l'artisan a parlé d'autre chose) n'est jamais perdu : sa question revient à la fin.
     const r = origine ? dit : await this.reposerLeConflit(tenant, row, dit, rendu);
     // La phrase et la réponse de Mobiiz rejoignent la discussion ; ce que la phrase a posé dans la fiche garde son canal
@@ -313,6 +319,39 @@ export class QuantitatifsService {
       { de: "mobiiz", canal: "systeme", texte: r.message ?? "" },
     ]);
     return r;
+  }
+
+  /** La première question du moteur encore ouverte (celles laissées de côté exceptées), ou `null`. */
+  private async questionEnAttente(tenant: TenantContext, row: Row): Promise<string | null> {
+    const ready = await this.ready(tenant, row);
+    const laissees = questionsLaissees(ready.takeoff.answers);
+    return ready.purchase.questions.find((x) => x.question && !laissees.includes(x.key))?.key ?? null;
+  }
+
+  /**
+   * TROIS RÉPONSES À CÔTÉ, PAR TOUS LES CHEMINS (Greg, 25 décembre 2026 : « Quand Mobiiz abandonne une question à la troisième
+   * réponse à côté, la ligne concernée reste « à préciser » »). Avant, seules les relances du code étaient comptées : quand
+   * l'IA répondait elle-même (« c'est déjà dans ta liste »), la même question revenait sans fin (banc du 25 décembre, A09).
+   * Compte une phrase qui n'a rien changé à la fiche et laisse la même question ouverte ; une question posée à Mobiiz ou une
+   * phrase qui sert ne compte pas.
+   */
+  private async apresTroisReponsesACote<R extends { message?: string; boutons: string[]; annulable: boolean }>(tenant: TenantContext, row: Row, attendait: string | null, texte: string, r: R, rendu: Rendu): Promise<R> {
+    const { takeoff } = await this.ready(tenant, row);
+    const avant = compteACote(takeoff.answers);
+    const encore = attendait !== null && (await this.questionEnAttente(tenant, row)) === attendait;
+    const demande = /\?|\b(?:pourquoi|comment|c['’]est quoi)\b/i.test(texte);
+    const n = encore && !r.annulable && !("iaIndisponible" in r) && !demande ? (avant?.cle === attendait ? avant.n : 0) + 1 : encore && avant?.cle === attendait && !r.annulable ? avant.n : 0;
+    if (n === (avant?.n ?? 0) && (n === 0 || avant?.cle === attendait)) return r;
+    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, takeoff.id);
+    const donnees = { ...fiche.donnees };
+    delete donnees[REPONSES_A_COTE];
+    const laisser = n >= 3 && !isMandatoryQuestion(attendait!) && !douteEnAttente(fiche);
+    if (n > 0 && !laisser) donnees[REPONSES_A_COTE] = JSON.stringify({ cle: attendait, n });
+    await this.takeoffs.enregistrerLaFiche(tenant, takeoff.id, fiche, { ...fiche, donnees });
+    if (!laisser) return r;
+    const guidee = { ...relanceGuidee({ elements: [], donnees: [] }, { cle: attendait!, texte: "" }, 2), cle: attendait! };
+    const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
+    return { ...r, ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons };
   }
 
   private async direSansTrace(tenant: TenantContext, row: Row, texte: string, rendu: Rendu) {
@@ -337,7 +376,7 @@ export class QuantitatifsService {
       // 2026) ; seul le recentrage sec est remplacé par la relance.
       const p = perimetreDuMessage(texte, { deja: 0 });
       const horsSujet = !p.dans && p.reponse === RECENTRAGE;
-      if (horsSujet || NE_SAIT_PAS.test(texte)) {
+      if (horsSujet || NE_SAIT_PAS.test(texte) || DOIT_MESURER.test(texte)) {
         const guidee = await this.relanceEnAttente(tenant, row, ready, texte);
         if (guidee) {
           const fil = filDeLaConversation(avant.fiche.donnees);
@@ -476,7 +515,9 @@ export class QuantitatifsService {
     for (let i = aLaSuite.length - 1; i >= 0 && EST_UNE_RELANCE.test(aLaSuite[i]!) && relancesALaSuite([aLaSuite[i]!], question) === 1; i--) deja++;
     const obligatoire = isMandatoryQuestion(d.question.key);
     // « Je ne sais pas » touché sous une relance : la question est laissée tout de suite.
-    const touche = !obligatoire && texte.trim() === "Je ne sais pas" && EST_UNE_RELANCE.test(derniere);
+    // Le modèle d'un article (« Quel modèle de tuile ? ») : « je sais pas » est une vraie réponse (Greg, 25 décembre 2026), la
+    // ligne reste « à préciser avec ton négoce » ; jamais la même question une deuxième fois.
+    const touche = !obligatoire && ((texte.trim() === "Je ne sais pas" && EST_UNE_RELANCE.test(derniere)) || (d.question.key.startsWith("product:") && NE_SAIT_PAS.test(texte)));
     const r = relanceGuidee(vue, question, obligatoire ? Math.min(deja, 1) : touche ? 2 : deja);
     return { ...r, boutons: obligatoire ? r.boutons.filter((b) => b.valeur !== null) : r.boutons, cle: d.key };
   }
@@ -565,7 +606,7 @@ export class QuantitatifsService {
       dejaLue ? "Ce devis est déjà dans ta fiche : je n'ai rien changé."
       : nature === "autre" ? "Je ne vois rien d'utile pour ta liste sur cette photo. Envoie une photo du chantier, d'un devis ou d'une liste."
       : nature === "chantier" ? (proposees.length > 0 ? "" : "Photo lue : ce que j'y vois est déjà dans ta fiche, je n'ai rien changé. Une photo ne mesure rien : dis-moi les mesures.")
-      : phraseDeLaFusion(source, fusion);
+      : phraseDeLaFusion(source, fusion, !!image);
     const message = [lue, file_[0]?.question ?? ""].filter(Boolean).join(" ");
     const apres = appliquerALaFiche(ref, fiche, fusion.modifications);
     const fil = filDeLaConversation(fiche.donnees);
@@ -661,9 +702,9 @@ export class QuantitatifsService {
       if (cause) return { texte, versLeMoteur: false, parLIa: false, iaIndisponible: phraseIaIndisponible(cause), cause };
     }
     const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
-    if (parLIa) return { texte: parLIa, versLeMoteur: true, parLIa: true };
+    if (parLIa) return { texte: sansPente(parLIa) || parLIa, versLeMoteur: true, parLIa: true };
     const propre = dicteeAuPropre(ref, texte);
-    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
+    return { texte: ref.trade === "roofing" ? sansPente(propre.texte) || propre.texte : propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
   }
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {

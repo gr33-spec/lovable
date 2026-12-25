@@ -60,7 +60,8 @@ export function toitDitCommeAUnCollegue(texte: string): string {
   const longueur = trouver(texte.replace(rampant.brut, " "), LONGUEUR);
   if (!longueur || longueur.valeur <= 0) return texte;
   // Une surface déjà dite, ou un toit à croupes, arêtiers ou noues (pas un rectangle) : rien ne change.
-  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/iu.test(texte) || /\b(croupes?|ar[êe]tiers?|noues?)\b/iu.test(texte)) return texte;
+  const auSol = surfaceAuSol(texte);
+  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/iu.test(auSol ? auSol.reste : texte) || /\b(croupes?|ar[êe]tiers?|noues?)\b/iu.test(texte)) return texte;
   const p = PANS.exec(texte);
   const pans = p ? nombreEnUnMot(p[1]!) : 1;
   if (pans > 2) return texte;
@@ -104,6 +105,21 @@ export function toitDitCommeAUnCollegue(texte: string): string {
   const lignes = morceaux.join("").split("\n").map((l) => l.replace(/\s{2,}/g, " ").replace(/\s+([,.;])/g, "$1").replace(/^[\s,.;]+|[\s,;]+$/g, "").replace(/(?:[\s,.;]+(?:et|puis|alors|donc|ensuite))+[\s,.;]*$/iu, "").trim());
   const gardees = lignes.flatMap((l) => l.split(/(?<=\.)\s+(?=\p{Lu})/u)).filter((l) => l && !vide(l));
   return (i >= 0 ? gardees : [`Couverture, ${surface}`, ...gardees]).join("\n");
+}
+
+/**
+ * LA SURFACE AU SOL (Greg, 25 décembre 2026 : « Si l'artisan donne une surface au sol, Mobiiz lui demande la longueur du rampant,
+ * jamais la pente ») : « 100 m² au sol », « emprise au sol de 100 m² », « 100 m² d'emprise ». Rend les m² et le texte sans eux ;
+ * `null` quand rien n'est dit au sol. La surface du toit vient ensuite du rampant et de la longueur (fiche couverture).
+ */
+export function surfaceAuSol(texte: string): { m2: string; reste: string } | null {
+  const M2 = String.raw`(\d+(?:[.,]\d+)?)\s*(?:m²|m2|m[eè]tres?\s+carr[ée]s?)`;
+  const m =
+    new RegExp(String.raw`(?:\s*,)?\s*(?:(?:de|environ|fait|font|avec)\s+)*${M2}\s*(?:de\s+surface\s+|d['’]emprise\s+)?(?:au\s+sol|d['’]emprise)(?![\p{L}])`, "iu").exec(texte) ??
+    new RegExp(String.raw`(?:\s*,)?\s*(?:(?:la|une|avec|une)\s+)*(?:surface|emprise)\s+au\s+sol\s*(?:(?:est|de|fait|:|=|d['’]environ|environ)\s*)*${M2}`, "iu").exec(texte);
+  if (!m) return null;
+  const reste = `${texte.slice(0, m.index)}, ${texte.slice(m.index + m[0].length)}`.replace(/\s+,/g, ",").replace(/,(?:\s*,)+/g, ",").replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+  return { m2: m[1]!.replace(",", "."), reste };
 }
 
 /**

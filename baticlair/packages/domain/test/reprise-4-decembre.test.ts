@@ -78,7 +78,7 @@ describe("reprise du 4 décembre 2026", () => {
     const p = calc(tour.fiche).purchase;
     expect(p.questions.some((q) => q.question)).toBe(true);
     const r = reponseConforme("Compris : pente à 45° au lieu de 30°. Avec cette pente, je passe à 2 380 ardoises 32x22 et 5 boîtes de 500 crochets de 11 cm.", tour, p, "Finalement, la pente est à 45°");
-    expect(r).toBe("Compris : pente à 45° au lieu de 30°.");
+    expect(r).toBe("C'est noté."); // plus un mot sur la pente (Greg, 25 décembre 2026)
     const r2 = reponseConforme("Compris : faîtage de 9,50 m, j'ai ajouté 29 faîtières, et les ardoises passent à 2 490.", tour, p, "le faîtage c'est neuf mètres cinquante");
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : plus d'écho de ce que l'artisan vient de dire.
     expect(r2).toBe("C'est noté.");

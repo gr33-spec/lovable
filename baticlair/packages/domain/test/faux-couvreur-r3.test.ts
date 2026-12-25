@@ -124,8 +124,9 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     const cles = () => calc(seul).purchase.questions.filter((q) => q.question).map((q) => q.question!.key);
     expect(cles()).not.toContain("param:largeur_bobine");
     const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!;
-    // Commune pas encore dite : zone 3 par prudence, donc 500 mm.
-    expect(bobine(seul).label).toMatch(/largeur 500 mm/);
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : 650 tant que la commune n'est pas dite, 500 seulement en zone 3 (avant : 500 par prudence).
+    expect(bobine(seul).label).toMatch(/largeur 650 mm/);
+    expect(bobine({ ...seul, donnees: { ...seul.donnees, [COMMUNE_KEY]: "Paimpol" } }).label).toMatch(/largeur 500 mm/);
     const rostrenen = { ...seul, donnees: { ...seul.donnees, [COMMUNE_KEY]: "Rostrenen", [EXPOSITION_KEY]: "normale" } };
     expect(bobine(rostrenen).label).toMatch(/largeur 650 mm/);
     expect(calc(rostrenen).purchase.livraison?.question?.key).not.toBe(COMMUNE_KEY);
@@ -231,8 +232,8 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     const dit = { ...avecChoix, donnees: { ...avecChoix.donnees, [EXPOSITION_KEY]: "1" } };
     expect(cles(dit)).toEqual([]);
     expect(calc(dit).purchase.canValidate).toBe(true);
-    // Zone 1, 45° → recouvrement 73 mm → crochets de 8 cm (73 + 3, arrondi au cm).
-    expect(calc(dit).purchase.toBuy.find((b) => /^Crochets d'ardoise inox à agrafe/.test(b.label))!.label).toMatch(/longueur 8 cm/);
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de pente, le crochet courant hors zone 3 (avant 8 cm).
+    expect(calc(dit).purchase.toBuy.find((b) => /^Crochets d'ardoise inox à agrafe/.test(b.label))!.label).toMatch(/longueur 9 cm/);
   });
 
   it("Greg, 9 décembre : joint debout, la largeur des bacs est une ⓘ ; dite par l'artisan, elle l'emporte", () => {

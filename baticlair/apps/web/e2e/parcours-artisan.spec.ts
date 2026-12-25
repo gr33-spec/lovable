@@ -4067,7 +4067,8 @@ test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de p
   await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 30_000 });
   // Le crochet déduit, dit par une ⓘ sur les ardoises. RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le nombre au m² vient
   // de la table Cupa par format et crochet ; hors table, « Crochets de N cm, valeur la plus proche des tables ».
-  await expect(liste.getByText(/Crochets de \d+ cm, valeur la plus proche des tables/).first()).toBeAttached();
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de pente, donc plus de « hors table » ; la pente dite est ignorée, jamais écrite.
+  await expect(liste.getByText(/pente|valeur la plus proche des tables/i)).toHaveCount(0);
   // Jamais des crochets en m², jamais de décimales dans un seuil.
   await expect(page.getByText(/24[.,]23/)).toHaveCount(0);
   await expect(liste.getByText(/^Crochets d'ardoise[^\n]*m²/)).toHaveCount(0);

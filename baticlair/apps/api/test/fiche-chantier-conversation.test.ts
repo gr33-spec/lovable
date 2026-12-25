@@ -73,19 +73,16 @@ async function pdf(agent: Agent, e: Ecran, nom: string): Promise<void> {
 const GREG = "je dois environ 50 m² d'ardoise 32x22 la pente est à 30° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux châtia";
 
 describe("la fiche chantier, par l'API", () => {
-  it("la dictée de Greg du 29 novembre : « finalement la pente est à 45° » change la pente, rien d'autre ; même liste qu'une dictée directe à 45°", async () => {
+  it("la dictée de Greg du 29 novembre : une pente dite, puis une autre, ne change plus rien ; même liste qu'une dictée sans pente (Greg, 25 décembre 2026)", async () => {
     const agent = await artisan();
     const e = await dicter(agent, GREG);
-    // RÈGLE CHANGÉE (13 décembre 2026) : l'exposition ne se demande plus, site exposé par défaut (le plus prudent) : à 30°, le
-    // recouvrement monte de 10 % et le crochet passe de 13 à 14 cm (avant : la réponse « 3 » à la question de l'exposition).
-    expect(liste(e).join(" | ")).toMatch(/longueur 14 cm/);
     const apres = await dire(agent, e, "finalement la pente est à 45°");
-    expect(apres.message).toBe("Compris : pente 45° au lieu de 30°. Je recalcule.");
+    expect(apres.message).toBe("Pas besoin de ça pour ta liste, on continue.");
     // Jamais la phrase dans la liste, jamais un doublon, jamais de m².
-    expect(liste(apres).join(" | ")).not.toMatch(/finalement|pente est/i);
+    expect(liste(apres).join(" | ")).not.toMatch(/finalement|pente/i);
     expect(new Set(liste(apres)).size).toBe(liste(apres).length);
     expect(liste(apres).join(" | ")).not.toMatch(/m²/);
-    const direct = await dicter(agent, GREG.replace("30°", "45°"));
+    const direct = await dicter(agent, GREG.replace("la pente est à 30° ", ""));
     expect(liste(apres)).toEqual(liste(direct));
     await pdf(agent, apres, "conversation-1-greg-29-novembre.pdf");
   }, 180_000);
@@ -125,9 +122,9 @@ describe("la fiche chantier, par l'API", () => {
 
   it("par l'IA (son double) : la phrase comprise, et une modification inventée refusée par le code", async () => {
     const agent = await artisan("on");
-    const e = await dicter(agent, "50 m² d'ardoise 32x22 pente 30°");
-    const apres = await dire(agent, e, "invente : finalement la pente est à 45°");
-    expect(apres.message).toBe("Compris : pente 45° au lieu de 30°. Je recalcule.");
+    const e = await dicter(agent, "50 m² d'ardoise 32x22");
+    const apres = await dire(agent, e, "invente : finalement 60 m² d'ardoise au lieu de 50");
+    expect(apres.message).toMatch(/60 m² au lieu de 50 m²/);
     expect(await ctx!.prisma.aiExecution.count({ where: { task: "comprehension_fiche" } })).toBe(1);
     expect(liste(apres).join(" | ")).not.toMatch(/Edilians|invente/i);
   }, 120_000);

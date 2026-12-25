@@ -58,10 +58,9 @@ describe("jamais de quantité demandée à l'artisan", () => {
     expect(v.questions).toEqual([]);
     // « Fourniture et pose ardoises » n'écrit pas de crochets : ils viennent quand même (Greg, 4 décembre 2026).
     expect(bought(v)).toEqual(COMPLETE);
-    // Hypothèses dites, en tête la pente (45°) et la zone (3).
+    // Hypothèses dites, en tête la zone (3) ; plus jamais de pente (Greg, 25 décembre 2026).
     // Greg, 21 novembre 2026 : avant elles, les ouvrages au mètre que le devis n'écrit pas (arêtier, noue : zéro, dit).
-    expect(v.assumptions.slice(0, 2).map((a) => [a.key, a.value, a.unit])).toEqual([
-      ["param:pente", "45", "°"],
+    expect(v.assumptions.slice(0, 1).map((a) => [a.key, a.value, a.unit])).toEqual([
       ["param:zone", "III", "u"],
     ]);
     expect(v.canValidate).toBe(true);

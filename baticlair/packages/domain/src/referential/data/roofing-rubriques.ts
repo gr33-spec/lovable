@@ -9,7 +9,7 @@ export const ROOFING_RUBRIQUES: PlanDeFiche = {
   rubriques: [
     { cle: "chantier", titre: "Chantier", commune: true, donnees: ["zone", "situation", "zone_vent"] },
     // Les pans : leur nombre, le rampant, la surface (la mesure de la couverture).
-    { cle: "toit", titre: "Toit", mesures: { sections: ["principal"] }, donnees: ["nb_pans", "longueur_rampant", "pente"] },
+    { cle: "toit", titre: "Toit", mesures: { sections: ["principal"] }, donnees: ["nb_pans", "longueur_rampant", "surface_au_sol", "longueur_toit"] },
     // Chaque pan dit avec ses dimensions (Greg, 24 décembre 2026) : nom, longueur, rampant, surface ; un groupe de champs par pan.
     { cle: "pans", titre: "Pans", parties: true },
     // Le matériau : son type et son format (les mots de la couverture), puis ses données (qualité, crochets, pureau…).
@@ -23,9 +23,9 @@ export const ROOFING_RUBRIQUES: PlanDeFiche = {
     { cle: "accessoires", titre: "Accessoires", reste: true },
   ],
   // Notées par le code d'après une autre donnée (les pans, la géométrie du toit) : jamais un champ.
-  cachees: ["monopente", "gouttiere_du_toit", "faitage_du_toit", "premier_cote_gouttiere"],
-  // Mobiiz ne vérifie ni pente, ni exposition (Greg, 13 décembre 2026) : montrées seulement quand l'artisan les dit.
-  jamaisParDefaut: ["pente", "zone", "zone_vent", "situation", "entraxe_supports"],
+  cachees: ["monopente", "pans_du_toit", "gouttiere_du_toit", "faitage_du_toit", "premier_cote_gouttiere"],
+  // Mobiiz ne vérifie pas l'exposition (Greg, 13 décembre 2026) : montrées seulement quand l'artisan les dit.
+  jamaisParDefaut: ["zone", "zone_vent", "situation", "entraxe_supports"],
   // « Quatre pans » : le nombre dit, gardé à part (`PANS_DITS_KEY`).
   dites: { nb_pans: "toit:pans" },
 };
