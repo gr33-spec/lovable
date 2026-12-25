@@ -7,26 +7,28 @@
    "retirer": [],
    "lignes": [
     {
-     "mots": "une ligne pour un atelier au fond du jardin",
+     "mots": "tirer une ligne pour un atelier au fond du jardin",
      "quantite": "",
      "unite": ""
     }
    ],
    "ne_sait_pas": []
   },
-  "985c78ed15dd7ba4": {
-   "ouvrages": [],
-   "retirer": [],
-   "lignes": [
+  "9b2fb658fb036cf5": {
+   "ouvrages": [
     {
-     "mots": "câble électrique",
-     "quantite": "",
-     "unite": ""
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "cable",
+     "nom": "",
+     "donnees": []
     }
    ],
+   "retirer": [],
+   "lignes": [],
    "ne_sait_pas": []
   },
-  "682f8d4095353efc": {
+  "746e70219d5abfb1": {
    "ouvrages": [
     {
      "n": 0,

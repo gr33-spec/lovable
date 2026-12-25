@@ -57,9 +57,9 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "nombre",
+       "cle": "type",
        "valeurs": [
-        "3"
+        "bloc"
        ]
       },
       {
@@ -78,6 +78,12 @@
        "cle": "cloison",
        "valeurs": [
         "72"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
        ]
       }
      ]

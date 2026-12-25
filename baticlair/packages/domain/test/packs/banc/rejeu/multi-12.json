@@ -36,14 +36,7 @@
      "pack": "plomberie",
      "ouvrage": "lavabo",
      "nom": "",
-     "donnees": [
-      {
-       "cle": "nombre",
-       "valeurs": [
-        "1"
-       ]
-      }
-     ]
+     "donnees": []
     }
    ],
    "retirer": [],

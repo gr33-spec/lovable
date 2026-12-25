@@ -11,12 +11,6 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "type",
-       "valeurs": [
-        "bloc"
-       ]
-      },
-      {
        "cle": "largeur",
        "valeurs": [
         "83"
@@ -48,12 +42,6 @@
      "ouvrage": "bloc-porte",
      "nom": "",
      "donnees": [
-      {
-       "cle": "type",
-       "valeurs": [
-        "bloc"
-       ]
-      },
       {
        "cle": "largeur",
        "valeurs": [
@@ -101,7 +89,7 @@
       {
        "cle": "barre",
        "valeurs": [
-        "2.4"
+        "2.40"
        ]
       }
      ]

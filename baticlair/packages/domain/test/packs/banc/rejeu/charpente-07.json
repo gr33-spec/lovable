@@ -24,22 +24,7 @@
    "ne_sait_pas": []
   },
   "a8eb880f9297d1b1": {
-   "ouvrages": [
-    {
-     "n": 1,
-     "pack": "charpente",
-     "ouvrage": "voligeage",
-     "nom": "",
-     "donnees": [
-      {
-       "cle": "surface",
-       "valeurs": [
-        "65"
-       ]
-      }
-     ]
-    }
-   ],
+   "ouvrages": [],
    "retirer": [],
    "lignes": [],
    "ne_sait_pas": []

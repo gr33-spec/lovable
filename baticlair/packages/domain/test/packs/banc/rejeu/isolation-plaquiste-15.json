@@ -7,6 +7,13 @@
     {
      "n": 0,
      "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": []
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
      "ouvrage": "rampants",
      "nom": "",
      "donnees": [
@@ -65,7 +72,7 @@
       {
        "cle": "hauteur",
        "valeurs": [
-        "2.4"
+        "2.40"
        ]
       },
       {
@@ -87,7 +94,7 @@
        ]
       },
       {
-       "cle": "isolant",
+       "cle": "epaisseur",
        "valeurs": [
         "45"
        ]
@@ -109,7 +116,7 @@
       {
        "cle": "hauteur",
        "valeurs": [
-        "2.4"
+        "2.40"
        ]
       },
       {

@@ -11,15 +11,15 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "surface",
-       "valeurs": [
-        "35"
-       ]
-      },
-      {
        "cle": "epaisseur",
        "valeurs": [
         "20"
+       ]
+      },
+      {
+       "cle": "surface",
+       "valeurs": [
+        "35"
        ]
       },
       {

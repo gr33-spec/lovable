@@ -95,6 +95,12 @@
      "nom": "",
      "donnees": [
       {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
        "cle": "type",
        "valeurs": [
         "electrique"

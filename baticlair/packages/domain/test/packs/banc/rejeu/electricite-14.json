@@ -23,13 +23,20 @@
        ]
       }
      ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-briques",
+     "nom": "cuisine",
+     "donnees": []
     }
    ],
    "retirer": [],
    "lignes": [],
    "ne_sait_pas": []
   },
-  "810f72a0835d0c46": {
+  "4a66935475d93721": {
    "ouvrages": [
     {
      "n": 0,
@@ -56,18 +63,38 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "0272ccc4645d0321": {
+  "793fafb39624b1aa": {
    "ouvrages": [
     {
      "n": 0,
      "pack": "electricite",
      "ouvrage": "prise-specialisee",
-     "nom": "four et lave-vaisselle",
+     "nom": "four",
      "donnees": [
       {
        "cle": "nombre",
        "valeurs": [
-        "2"
+        "1"
+       ]
+      },
+      {
+       "cle": "appareil",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-specialisee",
+     "nom": "lave-vaisselle",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
        ]
       },
       {
@@ -83,7 +110,46 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "113b2644ff7e6801": {
+  "3a04a6b678d6d4a9": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "cable",
+     "nom": "plaque",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "r2v"
+       ]
+      },
+      {
+       "cle": "conducteurs",
+       "valeurs": [
+        "3g"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "6"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "ea69f840e50f604a": {
    "ouvrages": [
     {
      "n": 0,
@@ -94,19 +160,7 @@
       {
        "cle": "longueur",
        "valeurs": [
-        "50"
-       ]
-      },
-      {
-       "cle": "section",
-       "valeurs": [
-        "6"
-       ]
-      },
-      {
-       "cle": "conducteurs",
-       "valeurs": [
-        "3g"
+        "100"
        ]
       },
       {
@@ -114,44 +168,17 @@
        "valeurs": [
         "r2v"
        ]
-      }
-     ]
-    }
-   ],
-   "retirer": [],
-   "lignes": [],
-   "ne_sait_pas": []
-  },
-  "2f6b5d13afc4e6f2": {
-   "ouvrages": [
-    {
-     "n": 4,
-     "pack": "electricite",
-     "ouvrage": "cable",
-     "nom": "",
-     "donnees": [
+      },
       {
-       "cle": "longueur",
+       "cle": "conducteurs",
        "valeurs": [
-        "50+100"
+        "3g"
        ]
       },
       {
        "cle": "section",
        "valeurs": [
         "2.5"
-       ]
-      },
-      {
-       "cle": "conducteurs",
-       "valeurs": [
-        "3g"
-       ]
-      },
-      {
-       "cle": "type",
-       "valeurs": [
-        "r2v"
        ]
       }
      ]

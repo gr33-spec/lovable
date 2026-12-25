@@ -34,7 +34,7 @@
      "n": 0,
      "pack": "charpente",
      "ouvrage": "ossature-bois",
-     "nom": "Extension",
+     "nom": "",
      "donnees": []
     }
    ],
@@ -42,7 +42,7 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "05fe03a00c1a9d2a": {
+  "7eb7bab22374454f": {
    "ouvrages": [
     {
      "n": 1,
@@ -68,12 +68,12 @@
      "n": 2,
      "pack": "charpente",
      "ouvrage": "ossature-bois",
-     "nom": "Extension",
+     "nom": "",
      "donnees": [
       {
-       "cle": "longueur",
+       "cle": "hauteur",
        "valeurs": [
-        "20"
+        "2"
        ]
       },
       {
@@ -83,15 +83,15 @@
        ]
       },
       {
-       "cle": "longueur_piece",
-       "valeurs": [
-        "2.7"
-       ]
-      },
-      {
        "cle": "section",
        "valeurs": [
         "45x145"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "2.7"
        ]
       }
      ]
@@ -129,15 +129,15 @@
        ]
       },
       {
-       "cle": "longueur_piece",
-       "valeurs": [
-        "5"
-       ]
-      },
-      {
        "cle": "section",
        "valeurs": [
         "75x100"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "5"
        ]
       }
      ]

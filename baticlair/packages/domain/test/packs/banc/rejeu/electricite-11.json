@@ -14,7 +14,7 @@
      "n": 0,
      "pack": "electricite",
      "ouvrage": "prise",
-     "nom": "",
+     "nom": "T2",
      "donnees": [
       {
        "cle": "nombre",
@@ -34,7 +34,7 @@
      "n": 0,
      "pack": "electricite",
      "ouvrage": "point-lumineux",
-     "nom": "",
+     "nom": "T2",
      "donnees": [
       {
        "cle": "nombre",
@@ -60,7 +60,7 @@
      "n": 0,
      "pack": "electricite",
      "ouvrage": "va-et-vient",
-     "nom": "",
+     "nom": "T2",
      "donnees": [
       {
        "cle": "nombre",
@@ -86,7 +86,7 @@
      "n": 0,
      "pack": "electricite",
      "ouvrage": "prise-tv",
-     "nom": "",
+     "nom": "T2",
      "donnees": [
       {
        "cle": "nombre",
@@ -100,7 +100,7 @@
      "n": 0,
      "pack": "electricite",
      "ouvrage": "prise-rj45",
-     "nom": "",
+     "nom": "T2",
      "donnees": [
       {
        "cle": "nombre",

@@ -49,13 +49,13 @@
        ]
       },
       {
-       "cle": "blocs_u",
+       "cle": "armature",
        "valeurs": [
         "oui"
        ]
       },
       {
-       "cle": "armature",
+       "cle": "blocs_u",
        "valeurs": [
         "oui"
        ]

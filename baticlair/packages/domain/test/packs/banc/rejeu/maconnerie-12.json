@@ -82,15 +82,15 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "surface",
-       "valeurs": [
-        "75"
-       ]
-      },
-      {
        "cle": "epaisseur",
        "valeurs": [
         "12"
+       ]
+      },
+      {
+       "cle": "surface",
+       "valeurs": [
+        "75"
        ]
       },
       {

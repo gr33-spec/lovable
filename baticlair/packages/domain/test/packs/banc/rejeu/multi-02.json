@@ -55,15 +55,15 @@
        ]
       },
       {
-       "cle": "type",
-       "valeurs": [
-        "creux"
-       ]
-      },
-      {
        "cle": "format",
        "valeurs": [
         "20x50"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "creux"
        ]
       }
      ]
@@ -78,6 +78,12 @@
        "cle": "versants",
        "valeurs": [
         "1"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "63x75"
        ]
       },
       {
@@ -96,12 +102,6 @@
        "cle": "longueur_piece",
        "valeurs": [
         "4"
-       ]
-      },
-      {
-       "cle": "section",
-       "valeurs": [
-        "63x75"
        ]
       }
      ]

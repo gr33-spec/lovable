@@ -27,17 +27,10 @@
       {
        "cle": "type",
        "valeurs": [
-        "stratifie"
+        "Vernis"
        ]
       }
      ]
-    },
-    {
-     "n": 0,
-     "pack": "peinture",
-     "ouvrage": "vernis",
-     "nom": "",
-     "donnees": []
     }
    ],
    "retirer": [],

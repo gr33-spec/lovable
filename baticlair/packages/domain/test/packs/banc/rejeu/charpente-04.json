@@ -17,12 +17,6 @@
        ]
       },
       {
-       "cle": "section",
-       "valeurs": [
-        "45x145"
-       ]
-      },
-      {
        "cle": "entraxe",
        "valeurs": [
         "60"
@@ -32,6 +26,12 @@
        "cle": "longueur_piece",
        "valeurs": [
         "2.70"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "45x145"
        ]
       }
      ]

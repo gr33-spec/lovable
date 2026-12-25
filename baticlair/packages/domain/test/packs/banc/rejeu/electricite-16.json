@@ -143,12 +143,6 @@
        ]
       },
       {
-       "cle": "conducteurs",
-       "valeurs": [
-        "fil"
-       ]
-      },
-      {
        "cle": "type",
        "valeurs": [
         "rigide"
@@ -158,6 +152,12 @@
        "cle": "couleur",
        "valeurs": [
         "rouge"
+       ]
+      },
+      {
+       "cle": "conducteurs",
+       "valeurs": [
+        "fil"
        ]
       }
      ]

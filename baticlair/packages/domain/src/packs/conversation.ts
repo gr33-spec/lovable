@@ -79,7 +79,8 @@ function nombreRepondu(champ: ChampDeFiche, propre: string): number | null {
   const compte = !champ.unite || champ.unite === "u";
   if (compte && UN.test(propre)) return 1;
   if (compte && ZERO.test(propre)) return 0;
-  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a |je dirais |disons )?(\d+(?:[.,]\d+)?) ?([^0-9]*)$/.exec(propre);
+  // « 65 m2 », « 3 m3 » : le chiffre de l'unité n'est pas un second nombre.
+  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a |je dirais |disons )?(\d+(?:[.,]\d+)?) ?([^0-9]*)$/.exec(propre.replace(/(?<![a-z])m ?2(?![\d,.])/g, "m²").replace(/(?<![a-z])m ?3(?![\d,.])/g, "m³"));
   if (!m) return null;
   const n = Number(m[1]!.replace(",", "."));
   const suite = m[2]!.trim();

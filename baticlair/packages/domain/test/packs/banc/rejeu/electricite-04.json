@@ -83,6 +83,12 @@
      "nom": "",
      "donnees": [
       {
+       "cle": "couronnes",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
        "cle": "section",
        "valeurs": [
         "1.5"
@@ -104,12 +110,6 @@
        "cle": "couleur",
        "valeurs": [
         "rouge"
-       ]
-      },
-      {
-       "cle": "longueur",
-       "valeurs": [
-        "2"
        ]
       }
      ]

@@ -9,14 +9,7 @@
      "pack": "plomberie",
      "ouvrage": "chauffe-eau",
      "nom": "",
-     "donnees": [
-      {
-       "cle": "nombre",
-       "valeurs": [
-        "1"
-       ]
-      }
-     ]
+     "donnees": []
     }
    ],
    "retirer": [],

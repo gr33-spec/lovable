@@ -43,18 +43,6 @@
        ]
       },
       {
-       "cle": "finition",
-       "valeurs": [
-        "satin"
-       ]
-      },
-      {
-       "cle": "teinte",
-       "valeurs": [
-        "blanc"
-       ]
-      },
-      {
        "cle": "couches",
        "valeurs": [
         "2"
@@ -64,6 +52,18 @@
        "cle": "rendement",
        "valeurs": [
         "12"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
        ]
       }
      ]

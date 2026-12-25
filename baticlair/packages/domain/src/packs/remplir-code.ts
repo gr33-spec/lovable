@@ -432,6 +432,12 @@ export function affinerLeRemplissage(packs: readonly PackMetier[], fiche: FicheP
     }
     const k = cle(trouve.pack, trouve.def.id);
     if (typeof brut.n !== "number" && !dits.has(k) && (seulementSupport.has(k) || ditEnSupport(trouve.def))) continue;
+    // Un ouvrage sans aucune donnée, que le texte ne nomme pas, ou qui n'est que le décor d'un autre (« murs en brique :
+    // 8 prises encastrées ») : rien à commander pour lui.
+    if (typeof brut.n !== "number" && brut.donnees.length === 0 && ia.ouvrages.some((x) => x !== brut && x.donnees.length > 0)) {
+      const decor = vus.filter((v) => cle(v.pack.id, v.def.id) === k).every((v) => /^[^.;:\n]{0,40}:/.test(propre.slice(v.debut)) && !/\d/.test(propre.slice(v.debut).split(":")[0]!));
+      if (!dits.has(k) || decor) continue;
+    }
     const rang = rangs.get(k) ?? 0;
     rangs.set(k, rang + 1);
     const o = { ...brut, pack: trouve.pack, ouvrage: trouve.def.id, donnees: [...brut.donnees] };
@@ -468,6 +474,11 @@ export function affinerLeRemplissage(packs: readonly PackMetier[], fiche: FicheP
   const affine: Remplissage = { ...ia, ouvrages, lignes };
   const vide = ouvrages.length === 0 && lignes.length === 0 && !(ia.retirer ?? []).length && !(ia.neSaitPas ?? []).length;
   // Un tableau vide sur une fiche vide : le code lit seul. Sur une fiche déjà remplie, « rien de nouveau » est une réponse.
-  // Sur une fiche déjà remplie, il n'ajoute que du neuf : « rien de nouveau » est une réponse, jamais une correction du code seul.
-  return vide && (fiche.ouvrages.length === 0 || code.ouvrages.every((o) => typeof o.n !== "number")) ? code : affine;
+  // Sur une fiche déjà remplie, il ne fait qu'ajouter (un ouvrage de plus, une réponse qui manquait) : « rien de nouveau »
+  // est une réponse, et le code seul ne corrige jamais une valeur déjà notée.
+  const ajouteSeulement = code.ouvrages.every((o) => {
+    const noté = typeof o.n === "number" ? fiche.ouvrages.find((x) => x.n === o.n) : undefined;
+    return !noté || o.donnees.every((d) => d.valeurs.length === 1 && (noté.donnees[d.cle] === undefined || String(noté.donnees[d.cle]) === d.valeurs[0]));
+  });
+  return vide && ajouteSeulement ? code : affine;
 }

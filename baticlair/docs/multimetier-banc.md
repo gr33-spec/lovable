@@ -9,7 +9,7 @@
 | isolation-plaquiste | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
 | maconnerie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
 | menuiserie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
-| multi-métiers | 12 | 12 | 10,0 | 10,0 | 12 sur 12 |
+| multi-métiers | 12 | 12 | 9,5 | 10,0 | 11 sur 12 |
 | peinture | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
 | plomberie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
 | zinguerie | 16 | 16 | 10,0 | 10,0 | 16 sur 16 |
@@ -99,14 +99,14 @@
 | multi-01 | multi | 10 | 10 | 0 | IA rejouée |  |
 | multi-02 | multi | 10 | 10 | 0 | IA rejouée |  |
 | multi-03 | multi | 10 | 10 | 0 | IA rejouée |  |
-| multi-04 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-04 | multi | 10 | 10 | 2 | IA rejouée |  |
 | multi-05 | multi | 10 | 10 | 0 | IA rejouée |  |
 | multi-06 | multi | 10 | 10 | 0 | IA rejouée |  |
 | multi-07 | multi | 10 | 10 | 0 | IA rejouée |  |
 | multi-08 | multi | 10 | 10 | 2 | IA rejouée |  |
 | multi-09 | multi | 10 | 10 | 0 | IA rejouée |  |
 | multi-10 | multi | 10 | 10 | 0 | IA rejouée |  |
-| multi-11 | multi | 10 | 10 | 0 | IA rejouée |  |
+| multi-11 | multi | 4 | 10 | 0 | IA rejouée | ligne manquante : Montant d'ossature bois 45 × 145 mm, longueur 2,7 m · 35 pièces ; ligne en trop : Montant d'ossature bois 45 × 145 mm, longueur 2 m · 35 pièces |
 | multi-12 | multi | 10 | 10 | 12 | IA rejouée |  |
 | peinture-01 | presse | 10 | 10 | 0 | IA rejouée |  |
 | peinture-02 | presse | 10 | 10 | 0 | IA rejouée |  |

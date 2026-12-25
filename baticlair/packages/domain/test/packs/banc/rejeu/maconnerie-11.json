@@ -41,7 +41,7 @@
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "mur-blocs-beton",
-     "nom": "Murs garage",
+     "nom": "garage",
      "donnees": [
       {
        "cle": "surface",
@@ -73,7 +73,7 @@
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "chainage",
-     "nom": "Chaînage haut",
+     "nom": "haut",
      "donnees": [
       {
        "cle": "longueur",
@@ -99,7 +99,7 @@
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "treillis-soude",
-     "nom": "Treillis soudé dalle",
+     "nom": "",
      "donnees": [
       {
        "cle": "surface",

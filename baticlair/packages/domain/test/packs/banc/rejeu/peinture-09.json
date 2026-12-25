@@ -18,18 +18,6 @@
        ]
       },
       {
-       "cle": "finition",
-       "valeurs": [
-        "mat"
-       ]
-      },
-      {
-       "cle": "teinte",
-       "valeurs": [
-        "blanc"
-       ]
-      },
-      {
        "cle": "couches",
        "valeurs": [
         "2"
@@ -39,6 +27,18 @@
        "cle": "rendement",
        "valeurs": [
         "9"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "mat"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
        ]
       }
      ]

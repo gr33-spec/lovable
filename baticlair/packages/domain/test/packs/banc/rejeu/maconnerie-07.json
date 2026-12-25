@@ -8,8 +8,33 @@
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "semelle-filante",
-     "nom": "muret",
-     "donnees": []
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": []
+      },
+      {
+       "cle": "largeur",
+       "valeurs": []
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": []
+      },
+      {
+       "cle": "beton",
+       "valeurs": []
+      },
+      {
+       "cle": "dosage",
+       "valeurs": []
+      },
+      {
+       "cle": "marge",
+       "valeurs": []
+      }
+     ]
     }
    ],
    "retirer": [],

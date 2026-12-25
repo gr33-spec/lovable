@@ -11,9 +11,9 @@
      "nom": "",
      "donnees": [
       {
-       "cle": "forme",
+       "cle": "longueur",
        "valeurs": [
-        "havraise"
+        "16"
        ]
       },
       {
@@ -23,15 +23,15 @@
        ]
       },
       {
-       "cle": "developpe",
+       "cle": "forme",
        "valeurs": [
-        "33"
+        "havraise"
        ]
       },
       {
-       "cle": "longueur",
+       "cle": "developpe",
        "valeurs": [
-        "16"
+        "33"
        ]
       },
       {
@@ -76,7 +76,7 @@
       {
        "cle": "hauteur",
        "valeurs": [
-        "4.5"
+        "4.50"
        ]
       },
       {
