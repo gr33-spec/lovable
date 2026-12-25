@@ -107,6 +107,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   const valide = validerLeRemplissage(packs, fiche, document ? `${message}\n${document}` : message, sansConfirmation);
   const contradictions: Attente[] = [];
   const tranchees: string[] = [];
+  let redits = 0;
   const nouveaux: number[] = [];
   const nomsNouveaux: string[] = [];
 
@@ -145,6 +146,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
       const champ = def.champs.find((c) => c.cle === cle)!;
       const ancien = o.donnees[cle];
       tranchees.push(`${o.n}/${cle}`);
+      if (ancien === valeur) redits += 1;
       if (ancien === valeur) {
         if (avant.attente?.genre === "contradiction" && avant.attente.n === o.n && avant.attente.cle === cle) dits.push(`je garde ${valeurLisible(champ, valeur)}`);
         continue;
@@ -200,7 +202,9 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   fiche.attente = prochaineAttente(packs, fiche, uniques.map((d) => ({ genre: "contradiction" as const, ...d })), avant.attente, valide);
   const liste = calculerLaListe(packs, fiche);
   const question = fiche.attente ? questionDe(packs, fiche, fiche.attente) : null;
-  const rienCompris = notes.length === 0 && confirmations.length === 0;
+  // Un devis qui redit ce qui est déjà noté, ou une contradiction à trancher : ce n'est pas « rien compris ».
+  if (notes.length === 0 && confirmations.length === 0 && uniques.length === 0 && redits > 0) notes.push("C'est bien ce que j'avais noté.");
+  const rienCompris = notes.length === 0 && confirmations.length === 0 && uniques.length === 0;
   const dejaLa = avant.ouvrages.length + avant.lignes.length > 0;
   // Beaucoup d'ouvrages d'un coup : on ne relit pas tout, on les nomme (le détail est dans la liste).
   const longue = notes.join(" ").length > 260 && nouveaux.length > 1;
@@ -252,7 +256,7 @@ export function questionDe(packs: readonly PackMetier[], fiche: FichePacks, a: A
   const plusieurs = fiche.ouvrages.filter((x) => x.pack === o.pack && x.ouvrage === o.ouvrage).length > 1 || fiche.ouvrages.length > 1;
   const pour = plusieurs ? `${nomDeLOuvrage(def, o)} : ` : "";
   if (a.genre === "contradiction") {
-    return { texte: `${pour}tu m'as dit ${a.valeurs.map((v) => valeurLisible(champ, v)).join(" et ")} pour ${champ.libelle.toLowerCase()}. Je garde lequel ?`, boutons: a.valeurs.map((v) => valeurLisible(champ, v)) };
+    return { texte: `${pour}${pour ? "tu" : "Tu"} m'as dit ${a.valeurs.map((v) => valeurLisible(champ, v)).join(" et ")} pour ${champ.libelle.toLowerCase()}. Je garde lequel ?`, boutons: a.valeurs.map((v) => valeurLisible(champ, v)) };
   }
   if (a.genre === "confirmer") {
     return { texte: `${pour}${champ.libelle} : ${valeurLisible(champ, a.valeur)}, c'est inhabituel. Tu confirmes ?`, boutons: ["Oui, je garde", "Non, je corrige"] };
