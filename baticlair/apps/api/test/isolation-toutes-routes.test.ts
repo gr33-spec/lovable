@@ -420,9 +420,8 @@ describe("isolation entre entreprises, toutes les routes", () => {
     // entreprise), et les demandes d'accès elles-mêmes (inscription, connexion…).
     // Les conditions négoce et la déconnexion de l'espace négoce se lisent sans compte (23 octobre 2026) : aucune donnée.
     // `/version` (Greg, 22 novembre 2026) : le commit en ligne et l'environnement, rien d'autre.
-    // « Entre pros » (Greg, 25 décembre 2026) : sans session, une réponse VIDE (204), jamais un contenu ; tout autre statut échoue.
-    const VIDE_SANS_SESSION = "GET /v1/pages-entreprises/:adresse/entre-pros → 204";
-    expect(open.filter((o) => o !== VIDE_SANS_SESSION && !/ \/(v1\/)?version |\/v1\/health|\/v1\/public\/(compteur|tarif|visite|demo|sitemap-sites)|\/api\/auth|\/v1\/auth|\/v1\/negoce\/(conditions|deconnexion)/.test(o))).toEqual([]);
+    // « Entre pros » d'un site (25 décembre 2026) : sans session, 204 et un corps vide, jamais une donnée.
+    expect(open.filter((o) => !/ \/(v1\/)?version |GET \/v1\/pages-entreprises\/:adresse\/entre-pros → 204|\/v1\/health|\/v1\/public\/(compteur|tarif|visite|demo|sitemap-sites)|\/api\/auth|\/v1\/auth|\/v1\/negoce\/(conditions|deconnexion)/.test(o))).toEqual([]);
   });
 });
 
