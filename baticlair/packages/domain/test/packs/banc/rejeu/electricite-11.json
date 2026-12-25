@@ -1,0 +1,122 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "01d5c519816e836b": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "bf4df156ce42023d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "point-lumineux",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "va-et-vient",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-tv",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-rj45",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "T2 - tout encastré placo\n14 prises de courant 16A\n5 points lumineux simple allumage - 5 DCL\n2 va et vient - 2 DCL\n1 prise TV\n2 prises RJ45"
+ }
+}

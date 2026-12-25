@@ -1,0 +1,28 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "34b6f2cb4aac42ce": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "renovation"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

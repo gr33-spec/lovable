@@ -1,0 +1,21 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "8296269d630c6022": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-murs",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

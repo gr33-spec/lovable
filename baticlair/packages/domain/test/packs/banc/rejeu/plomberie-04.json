@@ -1,0 +1,106 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "dab72d8a5e69c0e3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "wc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "suspendu"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "lavabo",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "genre",
+       "valeurs": [
+        "vasque"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "receveur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "120"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "90"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-per",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "22"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "nu"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

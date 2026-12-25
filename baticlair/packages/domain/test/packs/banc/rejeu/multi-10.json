@@ -1,0 +1,276 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "c2e5d542016a7f10": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "caec802d2167d605": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-multicouche",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "35"
+       ]
+      },
+      {
+       "cle": "couronne",
+       "valeurs": [
+        "50"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "8"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "wc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "poser"
+       ]
+      },
+      {
+       "cle": "pipe",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "lavabo",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "genre",
+       "valeurs": [
+        "vasque"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "18"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "va-et-vient",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "tableau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "rangees",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "modules",
+       "valeurs": [
+        "13"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "16"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "oscillo"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "120"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "135"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "55"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "mdf"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Lot plomberie - Alimentation en multicouche Ø 16 : 35 m, en couronnes de 50 m - Évacuation PVC Ø 40 : 12 m, 8 coudes - WC à poser avec pipe : 1 u - Vasque : 2 u Lot électricité - Prises de courant 16 A encastrées en cloison sèche : 18 u - Va-et-vient encastrés en cloison sèche : 3 u, avec 3 DCL - Tableau électrique 2 rangées de 13 modules : 1 u - Disjoncteurs 16 A : 6 u Lot menuiserie - Fenêtres PVC oscillo-battantes 2 vantaux, largeur 120 cm, hauteur 135 cm : 4 u - Plinthes MDF : 55 m, barres de 2,40 m"
+ }
+}

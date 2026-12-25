@@ -1,0 +1,89 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "dcd1d5e735797a10": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-beton-cellulaire",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "25"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "f5b80ca254280926": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "maconnerie",
+     "ouvrage": "mur-beton-cellulaire",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "38"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "25"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "chape",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "22"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "sacs"
+       ]
+      },
+      {
+       "cle": "conso",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Extension : murs en béton cellulaire épaisseur 25 cm, surface 38 m2\nChape mortier 22 m2, épaisseur 5 cm, mortier en sacs, 20 kg par m2 et par cm"
+ }
+}

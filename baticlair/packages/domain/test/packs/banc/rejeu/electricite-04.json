@@ -1,0 +1,124 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "f4f4f615810ad0da": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "saillie"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "point-lumineux",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "saillie"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "0"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-specialisee",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "appareil",
+       "valeurs": [
+        "sortie"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "saillie"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "cable",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "section",
+       "valeurs": [
+        "1.5"
+       ]
+      },
+      {
+       "cle": "conducteurs",
+       "valeurs": [
+        "fil"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "rigide"
+       ]
+      },
+      {
+       "cle": "couleur",
+       "valeurs": [
+        "rouge"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

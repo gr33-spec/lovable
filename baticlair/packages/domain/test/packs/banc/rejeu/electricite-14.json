@@ -1,0 +1,166 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "f2348788f790781d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "cuisine",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "maconnerie"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "810f72a0835d0c46": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-specialisee",
+     "nom": "plaque de cuisson",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "appareil",
+       "valeurs": [
+        "32"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "0272ccc4645d0321": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-specialisee",
+     "nom": "four et lave-vaisselle",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "appareil",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "113b2644ff7e6801": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "cable",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "conducteurs",
+       "valeurs": [
+        "3g"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "r2v"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "2f6b5d13afc4e6f2": {
+   "ouvrages": [
+    {
+     "n": 4,
+     "pack": "electricite",
+     "ouvrage": "cable",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "50+100"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "conducteurs",
+       "valeurs": [
+        "3g"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "r2v"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}
