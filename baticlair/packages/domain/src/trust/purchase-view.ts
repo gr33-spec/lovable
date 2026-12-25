@@ -430,7 +430,7 @@ export function supplierTest(designation: string, unit: string | null, trade?: s
  */
 // Greg, 12 décembre 2026 : le zinc est naturel et en 0,65 mm par défaut, sans question ni « à confirmer » (la désignation le
 // dit, modifiable d'un toucher ; une couleur ou une épaisseur dite au devis ou à la voix l'emporte).
-const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:pente", "param:diametre_crochet", "param:aspect_zinc", "param:epaisseur_zinc"]);
+const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:diametre_crochet", "param:aspect_zinc", "param:epaisseur_zinc"]);
 export const DEFAUTS_AFFICHES: ReadonlySet<string> = SHOWN_ONLY;
 
 /**
@@ -904,11 +904,11 @@ export function purchaseView(
     // pas compter pour ce modèle, est à préciser (le fournisseur le chiffre pour la mesure du devis).
     const custom = engine.customProducts?.[n.slot];
     if (custom) {
-      toQuote.push({ key: `need:${n.needId}`, label: custom.charAt(0).toUpperCase() + custom.slice(1), measure, reason: "Modèle écrit par l'artisan : le fournisseur compte les pièces pour la mesure du devis.", lineIds: o ? [o.lineId] : [], custom: true });
+      toQuote.push({ key: `need:${n.needId}`, label: custom.charAt(0).toUpperCase() + custom.slice(1), measure, reason: "Nombre de pièces à préciser avec ton négoce, pour ce modèle.", lineIds: o ? [o.lineId] : [], custom: true });
       customQuantity.push({ key: `${A_PRECISER}${n.question!.key}`, state: "to_confirm", title: "Quantité", text: "Quantité à préciser : écris-la sur la ligne, ou laisse le fournisseur la compter.", lineIds: o ? [o.lineId] : [], primary: { action: "keep", label: "C'est bon" }, secondary: ["edit"] });
       continue;
     }
-    toQuote.push({ key: `need:${n.needId}`, label: o ? `${n.slotLabel} (${withoutLabour(o.designation)})` : n.slotLabel, measure, reason: "Aucun modèle choisi : le fournisseur propose et chiffre.", lineIds: o ? [o.lineId] : [] });
+    toQuote.push({ key: `need:${n.needId}`, label: o && !new RegExp(`^${n.slotLabel}\\b`, "i").test(withoutLabour(o.designation)) ? `${n.slotLabel} (${withoutLabour(o.designation)})` : n.slotLabel, measure, reason: "Modèle à préciser avec ton négoce.", lineIds: o ? [o.lineId] : [] });
   }
   for (const o of view.ouvrages) {
     const measure = [o.read.quantity, o.read.unit].filter(Boolean).join(" ");

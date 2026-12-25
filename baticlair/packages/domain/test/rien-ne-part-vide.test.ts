@@ -39,7 +39,7 @@ describe("l'envoi attend une liste pleine et sans question", () => {
     ], CROCHETS_A_AGRAFE, [], {});
     // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le rampant ne change plus la commande d'ardoises (table Cupa par format et
     // crochet) : il n'est plus demandé. Restent deux réponses (avant : trois).
-    expect(crochetsRepondus.questions.filter((q) => q.question)).toHaveLength(2);
+    expect(crochetsRepondus.questions.filter((q) => q.question)).toHaveLength(3); // la qualité, le nombre et le Ø des descentes : plus rien n'attend le rampant (Greg, 25 décembre 2026)
     expect(crochetsRepondus.canValidate).toBe(false);
   });
 });

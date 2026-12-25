@@ -200,3 +200,31 @@ Règles : branche de test, aucune dépense (donc aucun appel IA), sans agents, a
 5. En haut de la liste, rien d'autre : recherche (nom, commune, client, matériau) ; étiquettes Tous / En cours / Envoyés ; tri Récents (défaut, dernier modifié en haut) ou A à Z.
 6. L'existant reste derrière : seuls la liste, le retour et la carte changent.
 Tests : iPhone Safari, appli installée, Android, ordinateur. Mise en ligne sur le test, compte rendu court, capture de la liste avant / après (prendre la capture « avant » AVANT de toucher à l'écran Demandes).
+
+# FIN DE LA PASSE (Greg, 25 décembre 2026) : SES DÉCISIONS ET LE REJEU COMPLET
+
+- Décisions appliquées : plus aucune pente ; tuile sans modèle → le modèle se demande, « Je ne sais pas » = « à préciser avec ton négoce » ; bobine de 650 (500 en zone 3) ; messages gardés aussi longtemps que le quantitatif ; question abandonnée à la 3e réponse à côté = ligne « à préciser ».
+- Banc : 86 cas (58 anciens, 28 nouveaux). Contrôle « zéro pente » ajouté au noteur.
+
+| Rejeu à la vraie IA | Cas | Résultat | Coût |
+|---|---|---|---|
+| 1 (51822212857) | L12, L17, A02, A03, A07, L18, L19, A09 | L12 7, L18 0, A09 0, le reste 10 | 0,5116 $ |
+| 2 (51824292017) | 17 nouveaux | justesse 10, guidage 9,59 (L10 8, L11 9, L18 défaut du noteur) | 0,5343 $ |
+| 3 (51824950557) | 58 anciens, L10, L11, L18, A09 | 9,94 ; T01 8, P13 8 | 1,3984 $ |
+| 4 (51847048586) | 32, dont T01, P13 et tous les nouveaux restants | 9,94 ; A04 8, aucune ligne fausse | 0,7557 $ |
+| 5 (51847903402) | A04, L09, L16 | 10 | 0,1281 $ |
+| **Total** | | **dernière note de chacun des 86 cas : 10 / 10** | **3,33 $ ≈ 3,1 €** sur 5 € |
+
+- Limite honnête : un même devis lu deux fois par l'IA peut varier (P13 et T01 étaient à 10 avant, 8 au rejeu 3) ; les 58 anciens n'ont été rejoués qu'une fois après les corrections, sauf T01, T02, T23, T24, T25, T27, P13.
+- Défauts corrigés grâce au rejeu 3 et 4 : « gouttière 14 m de chaque côté » dite en discussion (14 m au lieu de 28) ; quantité dite sur une ligne reprise du devis perdue à l'enregistrement ; « 2 descentes de 3 m » lu comme des m² et refusé.
+- Reste connu : la surface des Velux n'est pas retirée des ardoises.
+
+# À FAIRE ENSUITE (Greg, 25 décembre 2026, après la fin de la passe) : ÉCRAN « TA LISTE EST PRÊTE »
+
+Règles : branche de test, aucune dépense, sans agents, au plus court, du rangement (pas de refonte), suite complète une fois, GitHub vert.
+1. Plus aucun bouton flottant sur la liste : rangée du bas = rond jaune micro/ondes (« Parler avec Mobiiz », conversation vocale, bascule en dictée) · « Demander les prix » (le plus large) · « Aperçu ». Rien ne recouvre une ligne.
+2. Retirer « Étape 1 sur 4 · Liste prête ».
+3. UN avertissement : « Vérifie ta liste avant l'envoi. » (« tirée de ton devis » si c'est le cas), refermable, ne revient pas pour ce chantier.
+4. Titre et sous-titre sur une ligne ; au moins 4 fournitures visibles sur un iPhone standard ; tout accessible au défilement.
+5. Garder : ⓘ, crayon, « Voir le calcul », « Dispo en groupé », « Envoyer une partie », « Demander les prix », « Aperçu ».
+Tests : iPhone Safari, appli installée, Android, ordinateur. En ligne sur le test, capture avant / après.

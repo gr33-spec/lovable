@@ -34,7 +34,6 @@ const COURTES: Readonly<Record<string, string>> = {
   largeur_bobine: "Largeur de bobine ?",
   largeur_bobine_tasseaux: "Largeur de bobine ?",
   longueur_rampant: "Longueur du rampant ?",
-  pente: "Pente du toit ?",
   // 8 MOTS AU PLUS, UNE LIGNE, DES BOUTONS (Greg, 12 décembre 2026, dictée zinc réelle). Les boutons disent le reste.
   situation: "Exposition du chantier ?",
   ardoises_a_prevoir: "Combien d'ardoises à prévoir ?",

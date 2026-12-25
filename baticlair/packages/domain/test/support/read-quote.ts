@@ -54,6 +54,6 @@ export function readQuote(
     ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture, answers: { [SUGGESTIONS_KEY]: SUGGESTIONS_DU_BANC, ...r, ...answers }, preferences, options, extraFacts, interdits: false }).purchase;
   const vue = ecran({});
   // Seulement quand la question du rampant (ardoise, tuiles) est posée : un rampant écrit au devis n'est jamais remplacé.
-  const demande = vue.questions.some((d) => d.question?.key === "param:longueur_rampant" && !/bacs/i.test(d.question.text ?? ""));
+  const demande = vue.questions.some((d) => d.question?.key === "param:longueur_rampant" && !(d.question.options ?? []).length && !/bacs/i.test(d.question.text ?? ""));
   return demande ? ecran(RAMPANT_DU_BANC) : vue;
 }

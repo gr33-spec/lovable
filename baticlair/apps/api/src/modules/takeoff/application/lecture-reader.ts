@@ -12,7 +12,7 @@ import { NOM_APP } from "@baticlair/domain";
  * bref, les questions (une par donnée manquante, aucune sur une donnée lue), et pour chaque ligne du devis la fourniture
  * nommée ou « sans fourniture ». Le code calcule ensuite (ratios, conversions) : jamais une règle de mots.
  */
-export const LECTURE_PROMPT = { id: "lecture_devis", version: 9 } as const;
+export const LECTURE_PROMPT = { id: "lecture_devis", version: 10 } as const;
 
 /** §49.1 du référentiel (6 octobre 2026), mot pour mot : d'où vient chaque ligne de la liste. */
 export const RULE_49_1 = `RÈGLE §49.1 DU RÉFÉRENTIEL : d'où vient chaque ligne de la liste.
@@ -61,11 +61,15 @@ Une question seulement quand le devis ne permet ni de lire ni de déduire la don
 - Un bloc de pièces qui n'est rattaché à aucun logement : lequel.
 - Mode de pose quand il change les fournitures et n'est pas écrit : encastré (boîtes + gaine ICTA) ou en saillie (moulures, boîtes en saillie). Question à boutons : encastré / saillie, « encastré » en premier en rénovation lourde ou neuf. Règle générale (51.6) : tout orange a sa question, et la liste est entièrement verte une fois répondu.`;
 
+/** La décision de Greg du 25 décembre 2026, qui prime sur les exemples plus anciens cités plus haut. */
+export const REGLE_SANS_PENTE = `RÈGLE DE GREG DU 25 DÉCEMBRE 2026, ELLE PRIME SUR TOUT EXEMPLE CONTRAIRE : la pente du toit ne sert à rien. Ne la mets ni dans la fiche, ni dans le bref, ni dans une donnée, ni dans une question, même écrite au devis. Le calcul se fait sur la surface du toit ou sur la longueur et le rampant des pans. Une surface écrite « au sol » n'est pas la surface du toit : garde les mots « au sol » dans la désignation.`;
+
 /** Les règles propres à un métier, mot pour mot, ajoutées au lecteur quand le devis est de ce métier. */
 const REGLES_DU_METIER: Readonly<Record<string, readonly string[]>> = {
   electrical: [RULE_ELEC_1, RULE_ELEC_4, RULE_ELEC_5],
   // Version 9 (Greg, 6 décembre 2026) : le vocabulaire du couvreur, pour lire croupe, terrasson, coyau… sans rien ajouter.
-  roofing: [blocLexiqueDuCouvreur()],
+  // Version 10 (Greg, 25 décembre 2026) : la pente du toit n'existe plus dans Mobiiz.
+  roofing: [blocLexiqueDuCouvreur(), REGLE_SANS_PENTE],
 };
 
 /** Les métiers du référentiel : l'identifiant que le lecteur rend, et son nom. */

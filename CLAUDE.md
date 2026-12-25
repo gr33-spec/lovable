@@ -18,7 +18,7 @@ Fiche lue par chaque nouvelle session. Le détail des règles produit est dans `
 
 - Fondateur : Grégory Roy, ancien couvreur, non technicien. On lui parle simplement, court, en français, en le tutoyant.
 - Entité : BATI INVEST (SARL, RCS Saint-Brieuc). Contact : contact@mobiiz.fr. Site de test : test.mobiiz.fr (API : api-test.mobiiz.fr).
-- Slogans : « Par des artisans, pour les artisans » / « Plus on est, moins on paie » (ce dernier ni sur la page d'accueil, ni sur les sites d'artisans, ni dans les e-mails : Greg, 25 décembre 2026).
+- Slogans : « Par des artisans, pour les artisans » / « Plus on est, moins on paie » (ce dernier interdit SEULEMENT dans les e-mails et dans tout ce que voit un négoce ; partout ailleurs on le garde : Greg, 25 décembre 2026).
 - Le produit s'appelle Mobiiz. Le dossier du code s'appelle encore `baticlair` (ancien nom) : ne pas le renommer.
 
 ## Trois briques
@@ -1765,6 +1765,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Accessibilité : « Aller au contenu » au premier Tab, contour de focus noir en mode jour, étiquette « IA » lisible par les lecteurs d'écran (100 sur les quatre pages mesurées).
 - État et ce qui reste pour les sites d'artisans : `baticlair/docs/seo-etat.md`.
 
+## Décisions du 25 décembre 2026 (soir) : le slogan revient, sauf e-mails et négoces
+
+- RÈGLE CHANGÉE (Greg, correction de sa consigne du matin) : avant (le matin même), « Plus on est, moins on paie » retiré de la page d'accueil, de la page Côtes-d'Armor, de la page d'invitation et de l'image de partage → il y revient (surtitre, titre des paliers, signature, appel final, carte Achats groupés, titre de la page, image de partage) ; il reste dans l'appli (guide, signature des Groupés, invitation). Il est interdit SEULEMENT dans les e-mails et dans tout ce que voit un négoce. Gardés du matin : vitesse, accessibilité, titres d'onglet, captures à jour.
+- Preuve permanente : `apps/api/test/slogan-jamais-dans-les-emails.test.ts` lit tout le code du serveur (e-mails, PDF, pages qu'il produit), les textes d'e-mails du domaine, et les pages négoce (accès négoce, espace négoce, chiffrage, conditions) AVEC tout ce qu'elles importent, de proche en proche ; il échoue si le slogan y apparaît. `scripts/landing-coup-de-main.test.mjs` vérifie qu'il reste sur la page d'accueil et ses pages sœurs.
+- RÈGLE CHANGÉE (sites d'artisans) : avant, un visiteur sans compte recevait 401 du bloc « Entre pros » (erreur dans sa console) → réponse vide 204 ; avec une session, mêmes contrôles qu'avant (`PagesEntreprisesEntreProsController`). Le code inutilisé signalé est celui de Next et React (inévitable) ; la photo d'accueil passe déjà l'audit.
+
 ## Décisions du 25 décembre 2026 : écrire au clavier sur iPhone
 
 - RÈGLE CHANGÉE (Greg, iPhone, « Modifier l'e-mail » de l'aperçu) : avant, clavier ouvert, le champ était écrasé sous l'objet, l'étiquette « Ton e-mail » et les onglets, et « Enregistrer mon e-mail » (gros bouton jaune) et « Annuler » prenaient le reste → un écran d'écriture : en haut la croix (= Annuler) et un petit « Enregistrer », toujours visibles ; l'objet sur une ligne ; le texte occupe tout jusqu'au clavier et défile pour garder le curseur ; onglets et boutons du bas masqués pendant l'écriture ; l'aide se range pendant la saisie. Code : `send-preview.tsx`.
@@ -1804,3 +1810,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (retours) : depuis la conversation, « Retour » mène à la liste des quantitatifs (avant : l'écran d'où l'on venait) ; le retour du téléphone, depuis l'écran d'après, ramène dans la conversation.
 - Défaut corrigé : un geste sur un quantitatif (discussion, réponse, quantité) ne changeait pas sa date → il le remonte en tête de « Récents » (`noterActivite`, `tracer`).
 - Tests : domaine `titre-parlant`, API `retrouver-son-quantitatif`, e2e `retrouver-son-quantitatif.spec.ts` (@safari).
+
+## Décisions du 25 décembre 2026 : fin de la passe du quantitatif, plus jamais de pente
+
+- RÈGLE CHANGÉE (Greg ; remplace toutes les règles antérieures sur la pente, « 45° en Bretagne » compris) : avant, pente de la région ou 45° par défaut, ⓘ → Mobiiz ne demande, n'affiche et n'invente JAMAIS de pente. Le calcul part de la surface ou des dimensions des pans (longueur × rampant). Une pente dite est ignorée sans un mot de plus (« Pas besoin de ça pour ta liste, on continue. »). Une surface AU SOL n'est pas le toit : Mobiiz demande la longueur du rampant (puis la longueur du toit et le nombre de pans s'ils manquent), jamais la pente. Code : `lecture/sans-pente.ts`, fiche `roofing-2026.12.25-116`. Un ancien chantier garde son calcul, sans plus rien afficher de la pente.
+- RÈGLE CHANGÉE (crochet d'ardoise non dit, choix de Claude Code faute de pente) : avant, tiré de la pente et de la zone → 9 cm, 10 en zone 3, 11 en zone 3 exposée ou commune inconnue, ⓘ modifiable. Écran sous-toiture : toujours + 10 %.
+- RÈGLE CHANGÉE : « Toiture tuile » sans modèle, avant tuile moyenne → « Quel modèle de tuile ? » (boutons et « Je ne sais pas ») ; sans modèle, la ligne reste « à préciser avec ton négoce », sans nombre. Plus de tuile moyenne.
+- Bobine de zinc : 650 par défaut, 500 en zone 3 (règle du 9 décembre ; le cas qui prenait 500 est corrigé).
+- RÈGLE CHANGÉE : une question abandonnée (3e réponse à côté, ou « Je ne sais pas » à la relance) laisse sa ligne « à préciser », jamais calculée avec une valeur prise au hasard.
+- Messages des conversations : gardés aussi longtemps que le quantitatif (confirmé).
+- Banc : contrôle « zéro pente » dans `noter-passe.mjs` ; cas L18, L19, A09. Tests : domaine `passe-fin-25-decembre`. État et notes : `baticlair/docs/passe-quantitatif-etat.md`.

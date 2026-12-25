@@ -30,9 +30,9 @@ describe("le chantier en bref", () => {
   it("une hypothèse non confirmée n'y figure pas : les descentes absentes du devis n'apparaissent qu'une fois répondues (§45.7 test 6)", () => {
     expect(briefFacts(briefOf()).join(" ")).not.toMatch(/descente/);
     expect(briefFacts(briefOf({ "param:nb_descentes": { value: "2", unit: "u" } }))).toContain("2 descentes");
-    // Pente par défaut (45°) : une hypothèse, pas un fait ; répondue : un fait.
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : la pente ne se dit plus jamais, même répondue autrefois.
     expect(briefFacts(briefOf()).join(" ")).not.toMatch(/\bpente \d/);
-    expect(briefFacts(briefOf({ "param:pente": { value: "35", unit: "°" } }))).toContain("pente 35°");
+    expect(briefFacts(briefOf({ "param:pente": { value: "35", unit: "°" } })).join(" ")).not.toMatch(/\bpente\b/);
   });
 
   it("jamais un paramètre interne (zone, poids posé, marge, largeur de bobine), au plus huit faits", () => {

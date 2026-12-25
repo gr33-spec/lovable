@@ -10,18 +10,16 @@ import { EGOUT_COMPRIS_OUI, readQuote } from "./support/read-quote.js";
 const TOITURE = [{ ref: "1", designation: "Couverture en tuiles mécaniques terre cuite", quantity: "120", unit: "m²" }];
 const read = (answers: Record<string, unknown>) => readQuote(TOITURE, answers as never, [], undefined, { acceptDraft: true });
 
-// RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « produit inconnu de la table → valeur moyenne de sa famille, avec ⓘ ») : avant,
-// un modèle écrit sous « Autre » sortait orange « Quantité à préciser », sans quantité ; maintenant la ligne porte le nom écrit
-// et se calcule avec la valeur moyenne des tuiles de la table, dite sous l'article.
+// RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de tuile moyenne. Avant (12 décembre), un modèle écrit sous « Autre » se calculait avec la valeur
+// moyenne des tuiles de la table ; maintenant la ligne porte le nom écrit, sans quantité inventée.
 describe("« Autre » : un modèle écrit par l'artisan", () => {
-  it("la question des tuiles se ferme ; une seule ligne, au nom écrit, calculée avec la valeur moyenne (ⓘ)", () => {
+  it("la question des tuiles se ferme ; une seule ligne, au nom écrit, sans quantité inventée", () => {
     const p = read({ "product:tuile": "Tuile Romane Canal Monier" });
     expect(p.questions.filter((q) => q.question?.key === "product:tuile")).toEqual([]);
-    expect(p.toQuote).toEqual([]);
-    const tuiles = p.toBuy.filter((b) => b.lineIds.includes("1") && /tuile/i.test(b.label));
-    expect(tuiles.map((b) => b.label)).toEqual(["Tuile Romane Canal Monier"]);
-    expect(tuiles[0]!.quantity).toMatch(/pièces$/);
-    expect(tuiles[0]!.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu ; Moyenne des fiches (de 10,8 à 12,2 au m²). Ajuste selon ton pureau.");
+    const siennes = [...p.toBuy, ...p.toQuote].filter((b) => b.lineIds.includes("1") && /tuile/i.test(b.label));
+    expect(siennes.map((b) => b.label)).toEqual(["Tuile Romane Canal Monier"]);
+    expect("quantity" in siennes[0]! ? siennes[0]!.quantity : null).toBeNull();
+    expect(JSON.stringify(p)).not.toMatch(/moyenne/i);
   });
 
   it("un modèle du référentiel choisi au bouton se calcule comme avant", () => {
@@ -32,8 +30,9 @@ describe("« Autre » : un modèle écrit par l'artisan", () => {
 
   it("aucun modèle (question close sans réponse) : une seule ligne pour la surface, jamais deux", () => {
     const p = read({ "product:tuile": null });
-    expect(p.toBuy.filter((b) => b.lineIds.includes("1") && /^Tuiles/.test(b.label))).toHaveLength(1);
-    expect(p.toQuote.filter((q) => q.lineIds.includes("1"))).toHaveLength(0);
+    const siennes = [...p.toBuy, ...p.toQuote].filter((b) => b.lineIds.includes("1") && /tuile/i.test(b.label));
+    expect(siennes).toHaveLength(1);
+    expect("quantity" in siennes[0]! ? siennes[0]!.quantity : null).toBeNull();
   });
 });
 

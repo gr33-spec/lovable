@@ -1006,3 +1006,18 @@ Ancien supprimé :
 - Sur la carte d'une liste : « Modifiée le … », l'origine (« Saisie », « Devis ») et les états « Brouillon », « À vérifier », « Prête », « Demande envoyée ».
 - Le retour de la conversation vers l'écran d'où l'on venait.
 - Tests : e2e `retrouver-son-quantitatif.spec.ts`, `accueil-mes-listes.spec.ts`.
+
+## 25 décembre 2026 : plus jamais de pente
+
+- La donnée « pente » de la fiche couverture, sa valeur par région (45° en Bretagne), sa question, ses boutons (30° / 35° / 45°), sa ⓘ, et le recouvrement tiré du DTU par la pente.
+- La tuile moyenne (« Valeur moyenne, modèle non reconnu ») et sa source ; « J'ai identifié : Tuiles HP10. C'est bien ce modèle ? » quand le modèle est écrit.
+- Les fourchettes du rampant (« Jusqu'à 5,5 m »…) : une vraie longueur en mètres.
+- « Aucun modèle choisi : le fournisseur propose et chiffre. » et « Calcul impossible sans « Pureau minimal » de tuile. » → « Modèle à préciser avec ton négoce. »
+- « pente 45° » dans l'animation du devis de la page d'accueil.
+- Tests : domaine `passe-fin-25-decembre.test.ts`.
+## 25 décembre 2026 (soir) : le slogan revient, sauf e-mails et négoces
+
+- Ancien supprimé : le test « jamais « Plus on est, moins on paie » » sur la page d'accueil (remplacé par « le garde ») ;
+  les phrases de remplacement du matin là où elles doublaient le slogan (surtitre, titre des paliers, signature, appel final,
+  carte Achats groupés, titre de la page, alt de l'image de partage).
+- Ancien supprimé : le refus 401 du bloc « Entre pros » pour un visiteur sans compte (désormais 204).

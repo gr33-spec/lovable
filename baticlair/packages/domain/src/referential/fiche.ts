@@ -4,6 +4,7 @@ import type { Question } from "./engine.js";
 import { baseOf, type ParamDef, type Referential, type WorkItemType } from "./model.js";
 import { readDimension, type QuotePlan } from "./plan.js";
 import { parseRefUnit, sameDim } from "./units.js";
+import { messageSansPente, parleDePente, sansPente } from "../lecture/sans-pente.js";
 
 /**
  * §51 (fondateur, 2026-10-10) : LE MOTEUR VOIT LE CHANTIER AVANT DE COMPTER. Temps un : l'IA lit le devis entier et
@@ -41,7 +42,7 @@ export interface FicheChantier {
  * Les données d'un TOIT, partagées par tous ses ouvrages : la pente, le rampant, la zone, les descentes, le zinc. Une
  * donnée de pièce (le développé d'une bande, son façonnage) reste à sa ligne : la fiche ne la prête jamais à une autre.
  */
-export const FICHE_PARAMS_CHANTIER = ["pente", "longueur_rampant", "nb_pans", "zone", "nb_descentes", "diametre_descente", "hauteur_descente", "epaisseur_zinc", "aspect_zinc", "entraxe_supports", "gouttiere_du_toit", "faitage_du_toit"] as const;
+export const FICHE_PARAMS_CHANTIER = ["surface_au_sol", "longueur_toit", "pans_du_toit", "longueur_rampant", "nb_pans", "zone", "nb_descentes", "diametre_descente", "hauteur_descente", "epaisseur_zinc", "aspect_zinc", "entraxe_supports", "gouttiere_du_toit", "faitage_du_toit"] as const;
 
 const singular = (t: string) =>
   normalizeText(t)
@@ -227,7 +228,12 @@ export function ficheChantier(input: {
 }): FicheChantier {
   const { ref, plan } = input;
   // Une donnée corrigée sur le document sans libellé propre (« longueur rampant ») reprend le nom du référentiel.
-  const donnees: FicheDonnee[] = (input.ai?.donnees ?? []).map((d) => {
+  // Plus jamais de pente dans la fiche d'un toit (Greg, 25 décembre 2026), même lue au devis ou gardée d'avant.
+  const sansLaPente = (d: FicheDonnee) => ref.trade !== "roofing" || !(parleDePente(d.cle) || parleDePente(d.libelle));
+  const donnees: FicheDonnee[] = (input.ai?.donnees ?? []).filter(sansLaPente).flatMap((d) => {
+    const valeur = ref.trade === "roofing" && d.valeur ? messageSansPente(sansPente(d.valeur)) : d.valeur;
+    return d.valeur && !valeur ? [] : [{ ...d, valeur }];
+  }).map((d) => {
     const def = ref.workItems.flatMap((w) => w.params).find((p) => p.key === d.cle);
     return def && d.libelle === d.cle.replace(/_/g, " ") ? { ...d, libelle: def.label } : { ...d };
   });

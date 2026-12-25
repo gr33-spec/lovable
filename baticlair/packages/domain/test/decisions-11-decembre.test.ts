@@ -44,22 +44,14 @@ describe("décisions de Greg du 11 décembre 2026", () => {
     expect(ligne(/^Bandes de rive/)?.hypotheses).toContain("2 rives par pan, par défaut");
   });
 
-  it("tuiles dictées sans rampant : jamais « Longueur du rampant ? », pente par défaut et pureau du fabricant en ⓘ", () => {
-    const { posees, e } = jusquAuxSuggestions("toiture en tuiles mécaniques de 90 m2 avec 10 m de faitage chantier a guingamp", "Guingamp");
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de tuile moyenne ni de pente : le modèle se demande (HP10 au premier bouton), 90 × 11 × 1,05 = 1 040.
+  it.each(["", "rampant de 6 m "])("tuiles dictées (%s) : jamais le rampant ni la pente ; le modèle se demande et calcule", (rampant) => {
+    const { posees, e } = jusquAuxSuggestions(`toiture en tuiles mécaniques de 90 m2 ${rampant}avec 10 m de faitage chantier a guingamp`, "Guingamp");
     expect(posees).not.toContain("param:longueur_rampant");
-    // Greg, 12 décembre 2026 : le modèle n'est pas dit, la valeur moyenne de la famille (avant : « Quel produit ? », HP10 au bouton).
+    expect(posees.join(" ")).toMatch(/product:tuile/);
     const tuiles = e.purchase.toBuy.find((b) => /^Tuiles\b/.test(b.label))!;
-    expect(tuiles.quantity).toBe("1 087 pièces"); // milieu de la table, 11,5 au m² (Greg, 12 décembre 2026) : 90 × 11,5 × 1,05
-    expect(tuiles.hypotheses).toContain("Valeur moyenne, modèle non reconnu ; Moyenne des fiches (de 10,8 à 12,2 au m²). Ajuste selon ton pureau.");
-    expect(tuiles.hypotheses).toContain("Pente 45° par défaut");
-  });
-
-  it("tuiles avec le rampant dit : même liste, sans ⓘ de pente (Greg, 12 décembre 2026 : le rampant ne change plus le pureau)", () => {
-    const { posees, e } = jusquAuxSuggestions("toiture en tuiles mécaniques de 90 m2 rampant de 6 m avec 10 m de faitage chantier a guingamp", "Guingamp");
-    expect(posees).not.toContain("param:longueur_rampant");
-    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles\b/.test(b.label))!;
-    expect(tuiles.hypotheses ?? []).not.toContain("Pente 45° par défaut");
-    expect(tuiles.quantity).toBe("1 087 pièces");
+    expect(tuiles.quantity).toBe("1 040 pièces");
+    expect(JSON.stringify(tuiles)).not.toMatch(/pente|Valeur moyenne/i);
   });
 
   it("P3 : « mets 50000 m2 » que le modèle redemande à l'écrit sans rien tenter : le code pose la question, avec ses boutons", () => {

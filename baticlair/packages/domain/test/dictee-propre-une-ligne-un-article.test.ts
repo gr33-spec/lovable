@@ -63,7 +63,7 @@ describe("une ligne du texte propre = un article", () => {
     const { f, questions } = calcul(V3, { "param:modele_gouttiere": { value: "1", unit: "u" } });
     expect(f.lecture.lignes.map((l) => [l.designation, l.quantite, l.unite])).toEqual([["Couverture ardoise fibrociment", "54", "m²"], ["Gouttière", "12", "ml"]]);
     expect(f.donnees["chantier:commune"]).toBe("Paimpol (22500)");
-    expect(f.donnees["param:pente"]).toEqual({ value: "16.7", unit: "°" });
+    expect(f.donnees["param:pente"]).toBeUndefined(); // plus aucune pente (Greg, 25 décembre 2026)
     expect(questions).not.toContain("param:surface");
     expect(questions).toEqual(["product:ardoise"]);
   });

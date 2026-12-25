@@ -95,7 +95,7 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 - D9 : corriger son e-mail après l'inscription ; demande modifiée après l'envoi (« version 2 »).
 - D10 : titre des chantiers visible sur la fiche admin d'un artisan ?
 - D11 : production : exiger l'adresse du client avant paiement et poser `STRIPE_TAX_RATE_ID` ; cocher `charge.refunded`.
-- D12 : « Plus on est, moins on paie » dans l'encart d'invitation de l'appli : garder ?
+- D12 : « Plus on est, moins on paie » dans l'encart d'invitation de l'appli : TRANCHÉ par Greg le 25 décembre au soir (il reste ; interdit seulement dans les e-mails et chez les négoces ; le message partagé, qui part aussi par e-mail, reste sans slogan).
 
 ## Atterrissage du 25 décembre 2026, 21 h UTC (Greg : « on finit et on s'arrête »)
 

@@ -895,7 +895,13 @@ export function donneesEcrites(params: readonly ParamDef[], texte: string): Reco
     const ecart = p.labelGap ? `(?: [a-z]+){0,${p.labelGap}}` : "";
     for (const label of labels) {
       const re = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ecart} (?:de |d |: |= )?(\\d+(?:[.,]\\d+)?) ?(ml|m|cm|mm)(?= |$|[,.;)])`, "g");
-      for (const m of t.matchAll(re)) lus.add(`${m[1]!.replace(",", ".")} ${m[2] === "ml" ? "m" : m[2]}`);
+      // Hors des bornes de la donnée (« crochet inox, rampant 6 m » : 600 cm), ce n'est pas sa valeur (Greg, 25 décembre 2026).
+      const enMm: Record<string, number> = { mm: 1, cm: 10, m: 1000, ml: 1000 };
+      for (const m of t.matchAll(re)) {
+        const n = (Number(m[1]!.replace(",", ".")) * enMm[m[2]!]!) / enMm[p.unit]!;
+        if (p.textRange && (n < Number(p.textRange.min) || n > Number(p.textRange.max))) continue;
+        lus.add(`${m[1]!.replace(",", ".")} ${m[2] === "ml" ? "m" : m[2]}`);
+      }
       // « crochets de 11 » : une donnée qui se dit sans son unité au comptoir (`bareNumber`), dans ses bornes (`textRange`).
       if (p.bareNumber && p.textRange) {
         const nu = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ecart} (?:de |d )(\\d+(?:[.,]\\d+)?)(?= |$|[,.;)])`, "g");

@@ -1,6 +1,6 @@
 # Passe « parfait avant lancement » (24 décembre 2026)
 
-83 cas de couvreur breton, un compte neuf par cas :
+86 cas de couvreur breton, un compte neuf par cas :
 
 - les 58 de la première passe : 30 dictées (T), 17 devis (P), 11 saisies à la main (S) ;
 - passe 2, 17 cas « artisan perdu ou brouillon » (L01 à L17) : débutant qui ne dit presque rien (ardoise, tuile, zinc, « je dois refaire un toit »), pressé à la voix, fautes et désordre, chiffres qui se contredisent, change d'avis, ne sait pas une mesure, répond à côté, voix puis photo puis devis, chantier mixte, dépannage, gros chantier, informations manquantes ;

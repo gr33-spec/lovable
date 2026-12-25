@@ -29,7 +29,8 @@ export function EntrePros({ adresse }: { adresse: string }) {
   useEffect(() => {
     const c = new AbortController();
     fetch(`/v1/pages-entreprises/${encodeURIComponent(adresse)}/entre-pros`, { credentials: "same-origin", cache: "no-store", signal: c.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<EntreProsVue>) : null))
+      // Un visiteur sans compte reçoit 204 (rien à montrer), jamais une erreur (25 décembre 2026).
+      .then((r) => (r.ok && r.status !== 204 ? (r.json() as Promise<EntreProsVue>) : null))
       .then((v) => setVue(v))
       .catch(() => undefined);
     return () => c.abort();

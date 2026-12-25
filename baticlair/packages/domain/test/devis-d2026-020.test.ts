@@ -60,10 +60,11 @@ describe("D-2026-020 : la longueur de crochet écrite au devis fait foi, et le r
   // Règle changée (Greg, 21 novembre 2026) : ces devis d'une ligne n'écrivent pas de gouttière, l'égout se demande ; ici
   // répondu « Oui » (les m² le comprennent déjà) : rien n'est ajouté.
   // NF DTU 40.11 (fiche couverture) : zone 1, 45° → recouvrement 73 mm → crochet 73 + 3 = 76 mm, soit 8 cm (avant 9).
-  it("sans longueur écrite : calculée (zone 1, 45° → recouvrement 73 mm → crochet 8 cm)", () => {
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de pente : le crochet courant, 9 cm hors zone 3 (avant 8 cm, tiré de 45°).
+  it("sans longueur écrite : le crochet courant, 9 cm hors zone 3", () => {
     const v = readQuote([ardoises("Couverture en ardoises naturelles 32x22 au crochet")], REPONDU, ZONE_1);
-    expect(crochets(v)?.label).toBe("Crochets d'ardoise inox à agrafe standard, longueur 8 cm");
-    expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 8 cm");
+    expect(crochets(v)?.label).toBe("Crochets d'ardoise inox à agrafe standard, longueur 9 cm");
+    expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 9 cm");
   });
   // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, le crochet écrit fixait le recouvrement (crochet − 5 mm, pureau 10,75 cm) et
   // les ardoises suivaient → le pureau vient du NF DTU 40.11 (zone 1, 45° : 73 mm, pureau 12,35 cm), le crochet écrit est
@@ -90,8 +91,8 @@ describe("D-2026-020 : la longueur de crochet écrite au devis fait foi, et le r
   });
   it("« Ø 2,7 mm » n'est pas une longueur de crochet", () => {
     const v = readQuote([ardoises("Couverture en ardoises naturelles 32x22 au crochet inox 2,7 mm")], REPONDU, ZONE_1);
-    expect(crochets(v)?.label).toMatch(/longueur 8 cm/);
-    expect(pointes(v)?.label).toMatch(/longueur 8 cm/);
+    expect(crochets(v)?.label).toMatch(/longueur 9 cm/);
+    expect(pointes(v)?.label).toMatch(/longueur 9 cm/);
   });
 });
 
@@ -154,10 +155,10 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(v.toBuy.find((b) => b.label.startsWith("Bande porte-solin zinc"))?.precision).toBe("4 m au devis");
   });
 
-  it("ardoises : pièces d'après 48 m², crochet 11, pente 30°, la marge écrite ; crochets inox 11 cm = un par ardoise", () => {
+  it("ardoises : pièces d'après 48 m², crochet 11, la marge écrite ; crochets inox 11 cm = un par ardoise", () => {
     const ardoises = v.toBuy[0]!;
-    // Greg, 21 novembre 2026 : la précision détaille les ouvrages au mètre (avant : « … (crochet 11 cm, pente 30°) + 5 % de marge »).
-    expect(ardoises.precision).toBe("48 m² × 41,3 ardoises/m² (crochet 11 cm, pente 30°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge");
+    // Greg, 21 novembre 2026 : la précision détaille les ouvrages au mètre (avant : « … (crochet 11 cm) + 5 % de marge »).
+    expect(ardoises.precision).toBe("48 m² × 41,3 ardoises/m² (crochet 11 cm), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge");
     expect(v.toBuy[1]!.precision).toBe("un par ardoise commandée");
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Tant qu'elle attend : la ligne sans le type, un par ardoise, orange, avec sa question.
@@ -175,7 +176,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "1 boîte de 500"],
     ]);
     expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 735 pièces", "434 pièces"]);
-    expect(plan.inputs.find((i) => i.workItemId === "couverture-ardoises-crochet")?.params.pente?.value).toBe("30");
+    expect(plan.inputs.find((i) => i.workItemId === "couverture-ardoises-crochet")?.params.pente).toBeUndefined() // Greg, 25 décembre 2026;
   });
 
   it("gouttière Havraise : longueurs de barre, orange « Info manquante : développé » tant que l'artisan n'a pas répondu, avec le retour d'angle écrit ; naissance d'office", () => {

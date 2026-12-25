@@ -22,26 +22,22 @@ describe("valeurs par défaut logiques, réglées par région", () => {
   it("les valeurs vivent dans la fiche, par région ; seule la Bretagne est renseignée", () => {
     expect(DEFAUTS_PAR_REGION_COUVERTURE.map((r) => r.region)).toEqual(["bretagne"]);
     expect(DEFAUTS_PAR_REGION_COUVERTURE[0]!.departements).toEqual(["22", "29", "35", "56"]);
-    expect(DEFAUTS_PAR_REGION_COUVERTURE[0]!.valeurs.pente!.value).toBe("45");
+    expect(DEFAUTS_PAR_REGION_COUVERTURE[0]!.valeurs.pente).toBeUndefined();
   });
 
-  it("32×22 sans pente ni crochet : 45°, crochets calculés (10 cm), une ⓘ, aucune question sur la pente ni le crochet", () => {
+  it("32×22 sans crochet : crochets courants (10 cm), une ⓘ, aucune question ni un mot sur la pente", () => {
     const c = calc("60 m² d'ardoise 32x22", ARDOISE);
     expect(c.questions).toEqual([]);
-    expect(hyp(c, "param:pente")).toBe("45");
+    expect(hyp(c, "param:pente")).toBeUndefined();
     expect(hyp(c, "param:longueur_crochet")).toBe("10");
     const crochets = ligne(c, /^Crochets d'ardoise inox à agrafe/);
     expect(crochets.label).toMatch(/longueur 10 cm/);
     expect(crochets.assumptionKeys).toContain("param:longueur_crochet");
   });
 
-  it("pente changée à 35° : recouvrement, crochets et ardoises recalculés, sans rien redemander", () => {
-    const avant = calc("60 m² d'ardoise 32x22", ARDOISE);
-    const apres = calc("60 m² d'ardoise 32x22", { ...ARDOISE, "param:pente": { value: "35", unit: "°" } });
-    expect(apres.questions).toEqual([]);
-    expect(Number(hyp(apres, "derived:recouvrement"))).toBeGreaterThan(Number(hyp(avant, "derived:recouvrement")));
-    expect(ligne(apres, /^Crochets d'ardoise inox à agrafe/).label).toMatch(/longueur 11 cm/);
-    expect(ligne(apres, /^Ardoises/).quantity).not.toBe(ligne(avant, /^Ardoises/).quantity);
+  it("une ancienne pente répondue ne change rien (Greg, 25 décembre 2026)", () => {
+    const liste = (d: Record<string, EngineAnswer>) => calc("60 m² d'ardoise 32x22", d).purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`);
+    expect(liste({ ...ARDOISE, "param:pente": { value: "35", unit: "°" } })).toEqual(liste(ARDOISE));
   });
 
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie pas le chantier ») : avant, « Le devis dit 13 cm, le
