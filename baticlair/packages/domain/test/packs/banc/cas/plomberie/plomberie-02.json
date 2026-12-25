@@ -1,0 +1,48 @@
+{
+  "id": "plomberie-02",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "presse",
+  "titre": "Deux évacuations PVC, en 100 et en 40",
+  "tours": [
+    {
+      "dit": "évac pvc en 100, dix-huit mètres, 4 coudes et 2 culottes, plus du pvc de 40 pour la cuisine, six mètres et 3 coudes"
+    }
+  ],
+  "reponses": {
+    "evacuation-pvc.diametre": "100",
+    "evacuation-pvc.longueur": "18 m",
+    "evacuation-pvc#2.diametre": "40",
+    "evacuation-pvc#2.longueur": "6 m"
+  },
+  "attendu": [
+    {
+      "designation": "Tube PVC d'évacuation Ø 100",
+      "texte": "5 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 100",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Culottes pour tube PVC d'évacuation Ø 100",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Tube PVC d'évacuation Ø 40",
+      "texte": "2 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 40",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "evacuation-pvc.diametre",
+    "evacuation-pvc.longueur",
+    "evacuation-pvc#2.diametre",
+    "evacuation-pvc#2.longueur"
+  ],
+  "questionsMax": 0
+}

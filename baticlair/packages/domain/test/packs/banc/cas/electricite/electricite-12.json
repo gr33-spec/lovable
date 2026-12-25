@@ -1,0 +1,52 @@
+{
+  "id": "electricite-12",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "document",
+  "titre": "Le devis dit 12 prises alors qu'il en avait dit 10, et ajoute des va-et-vient",
+  "tours": [
+    {
+      "dit": "j'ai 10 prises de courant à poser, encastrées en maçonnerie"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "12 prises de courant 2P+T 16 A encastrées maçonnerie\n3 va et vient encastrés maçonnerie - 3 DCL"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "12",
+    "prise.pose": "Encastré en maçonnerie",
+    "va-et-vient.nombre": "3",
+    "va-et-vient.pose": "Encastré en maçonnerie",
+    "va-et-vient.dcl": "3"
+  },
+  "tranche": {
+    "prise.nombre": "12"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "12 pièces"
+    },
+    {
+      "designation": "Interrupteur va-et-vient à encastrer",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, à sceller (maçonnerie)",
+      "texte": "18 pièces"
+    },
+    {
+      "designation": "Boîte DCL pour point lumineux",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.pose",
+    "va-et-vient.nombre",
+    "va-et-vient.pose",
+    "va-et-vient.dcl"
+  ],
+  "questionsMax": 1
+}

@@ -134,3 +134,5 @@ export * from "./cerveau/cerveau.js";
 export * from "./apprentissage/regles-apprises.js";
 export * from "./temps/paris.js";
 export * from "./audience/audience.js";
+/** Les packs métier (Greg, 24 décembre 2026) : dans leur espace de noms, pour ne rien mêler au moteur de la couverture. */
+export * as Packs from "./packs/index.js";

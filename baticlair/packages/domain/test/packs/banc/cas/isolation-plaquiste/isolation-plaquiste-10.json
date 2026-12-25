@@ -1,0 +1,42 @@
+{
+  "id": "isolation-plaquiste-10",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "brouillon",
+  "titre": "Combles en rouleaux : surface corrigée deux fois, cm pour l'épaisseur, 2e couche ajoutée",
+  "tours": [
+    {
+      "dit": "Isolation des combles perdus, 90 m²... non pardon 110 m², en rouleaux, laine de roche, 20 cm d'épaisseur."
+    },
+    {
+      "dit": "finalement c'est 120 m², j'avais oublié le dessus du garage"
+    },
+    {
+      "dit": "en fait je rajoute une deuxième couche de 100 mm sur les combles perdus"
+    }
+  ],
+  "reponses": {
+    "combles-perdus.surface": "120 m²",
+    "combles-perdus.technique": "En rouleaux ou panneaux",
+    "combles-perdus.matiere": "Laine de roche",
+    "combles-perdus.epaisseur": "20 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant laine de roche pour combles perdus, épaisseur 200 mm",
+      "texte": "120 m²"
+    },
+    {
+      "designation": "Isolant laine de roche pour combles perdus, deuxième couche, épaisseur 100 mm",
+      "texte": "120 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "combles-perdus.surface",
+    "combles-perdus.technique",
+    "combles-perdus.matiere",
+    "combles-perdus.epaisseur"
+  ],
+  "questionsMax": 0
+}

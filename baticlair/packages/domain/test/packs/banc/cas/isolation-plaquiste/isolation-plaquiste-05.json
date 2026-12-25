@@ -1,0 +1,35 @@
+{
+  "id": "isolation-plaquiste-05",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "perdu",
+  "titre": "Une cloison, il ne sait ni la hauteur ni l'entraxe",
+  "tours": [
+    {
+      "dit": "j'ai une cloison en placo à faire"
+    }
+  ],
+  "reponses": {
+    "cloison.longueur": "sept mètres",
+    "cloison.hauteur": "?",
+    "cloison.largeur": "48 mm",
+    "cloison.entraxe": "?",
+    "cloison.pans": "1"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, largeur 1,20 m, longueur à préciser",
+      "texte": null
+    },
+    {
+      "designation": "Rail métallique de 48 mm",
+      "texte": "5 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 48 mm, hauteur à préciser",
+      "texte": null
+    }
+  ],
+  "questionsMax": 5
+}

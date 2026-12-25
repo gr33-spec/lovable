@@ -1,0 +1,25 @@
+{
+  "id": "peinture-06",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "perdu",
+  "titre": "Tapisserie d'une chambre, ne connaît pas le format des rouleaux",
+  "tours": [
+    {
+      "dit": "j'ai de la tapisserie à poser dans une chambre"
+    }
+  ],
+  "reponses": {
+    "papier-peint.longueur": "douze mètres",
+    "papier-peint.hauteur": "2,50 m",
+    "papier-peint.rouleau": "?"
+  },
+  "attendu": [
+    {
+      "designation": "Papier peint",
+      "texte": "30 m²"
+    }
+  ],
+  "questionsMax": 3
+}

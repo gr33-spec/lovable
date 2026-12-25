@@ -1,0 +1,43 @@
+{
+  "id": "isolation-plaquiste-09",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "brouillon",
+  "titre": "Plafond : deux longueurs sans trancher, cm et m mélangés, cornière retirée",
+  "tours": [
+    {
+      "dit": "Plafond en placo dans un séjour, 5 m ou 5,50 m dans le sens des fourrures je sais plus, 380 cm de large, entraxe 0,50 m, avec cornière de rive."
+    },
+    {
+      "dit": "en fait pas de cornière de rive sur le plafond placo, enlève-la"
+    }
+  ],
+  "reponses": {
+    "plafond.longueur": "5,50 m",
+    "plafond.largeur": "3,80 m",
+    "plafond.entraxe": "50 cm"
+  },
+  "tranche": {
+    "plafond.longueur": "5,50 m"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "7 plaques"
+    },
+    {
+      "designation": "Fourrure métallique de plafond",
+      "texte": "17 barres de 3 m"
+    },
+    {
+      "designation": "Suspente pour fourrure de plafond",
+      "texte": null
+    }
+  ],
+  "jamaisDemander": [
+    "plafond.largeur",
+    "plafond.entraxe"
+  ],
+  "questionsMax": 1
+}

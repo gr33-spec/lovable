@@ -1,0 +1,76 @@
+{
+  "id": "isolation-plaquiste-14",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "negoce",
+  "titre": "Salle de bain : cloison hydro en 70, doublage collé, plafond hydro avec cornière",
+  "tours": [
+    {
+      "dit": "Pour une salle de bain. Cloison placo : 3,20 m de long, 2,50 m de haut, en 70, entraxe 40 cm, un seul pan, plaque hydrofuge, avec laine. Doublage collé sur le mur extérieur : 6 m de mur, 2,50 m de haut, complexe polystyrène avec 80 mm d'isolant. Plafond placo : 3,20 m dans le sens des fourrures, 2,10 m de large, entraxe 50 cm, plaque hydrofuge, avec cornière de rive."
+    }
+  ],
+  "reponses": {
+    "cloison.longueur": "3,20 m",
+    "cloison.hauteur": "2,50 m",
+    "cloison.largeur": "70 mm",
+    "cloison.entraxe": "40 cm",
+    "cloison.pans": "1",
+    "doublage.pose": "Collé",
+    "doublage.longueur": "6 m",
+    "doublage.hauteur": "2,50 m",
+    "doublage.epaisseur": "80 mm",
+    "plafond.longueur": "3,20 m",
+    "plafond.largeur": "2,10 m",
+    "plafond.entraxe": "50 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13 hydrofuge, 1,20 × 2,50 m",
+      "texte": "8 plaques"
+    },
+    {
+      "designation": "Rail métallique de 70 mm",
+      "texte": "3 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 70 mm, pour une hauteur de 2,50 m",
+      "texte": "9 pièces"
+    },
+    {
+      "designation": "Isolant en laine pour cloison sur ossature de 70 mm",
+      "texte": "8 m²"
+    },
+    {
+      "designation": "Complexe de doublage à coller, plaque de plâtre + isolant polystyrène 80 mm, 1,20 × 2,50 m",
+      "texte": "5 panneaux"
+    },
+    {
+      "designation": "Fourrure métallique de plafond",
+      "texte": "7 barres de 3 m"
+    },
+    {
+      "designation": "Suspente pour fourrure de plafond",
+      "texte": null
+    },
+    {
+      "designation": "Cornière de rive pour plafond",
+      "texte": "4 barres de 3 m"
+    }
+  ],
+  "jamaisDemander": [
+    "cloison.longueur",
+    "cloison.hauteur",
+    "cloison.largeur",
+    "cloison.entraxe",
+    "cloison.pans",
+    "doublage.pose",
+    "doublage.longueur",
+    "doublage.hauteur",
+    "doublage.epaisseur",
+    "plafond.longueur",
+    "plafond.largeur",
+    "plafond.entraxe"
+  ],
+  "questionsMax": 1
+}

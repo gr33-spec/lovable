@@ -64,6 +64,9 @@ export const apiEnv = {
     .join(","),
   PRIX_REPERES: "ardoise:pieces=1.2,liteau:m=0.5",
   SEUIL_VOLUME_MIN: "couverture=3000",
+  // Les packs métier, cachés (24 décembre 2026) : ouverts ici pour les seuls comptes de test de `essai-metiers-intrus.spec.ts`.
+  PACKS_METIERS: "on",
+  COMPTES_TEST_METIERS: "essai-metiers-telephone@example.fr,essai-metiers-ordinateur@example.fr,essai-metiers-safari@example.fr",
 };
 
 /**

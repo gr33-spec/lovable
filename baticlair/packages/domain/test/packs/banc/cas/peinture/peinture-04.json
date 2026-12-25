@@ -1,0 +1,44 @@
+{
+  "id": "peinture-04",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "presse",
+  "titre": "Ravalement en teinté avec 10 % de perte, plus une lasure sur bardage",
+  "tours": [
+    {
+      "dit": "peinture de fassade cent quatre-vingts mètres carrés, deux couches, teinté, rendement 5 m2 au litre, en seaux de 15 litres avec 10 % de perte, et une lazure incolore sur le bardage 40 m2 trois couches rendement 12 m2 par litre"
+    }
+  ],
+  "reponses": {
+    "peinture-facade.surface": "180 m²",
+    "peinture-facade.couches": "2",
+    "peinture-facade.rendement": "5 m²",
+    "peinture-facade.teinte": "Teinté",
+    "lasure.surface": "40 m²",
+    "lasure.couches": "3",
+    "lasure.rendement": "12 m²",
+    "lasure.aspect": "Incolore"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture de façade, teinté",
+      "texte": "6 seaux de 15 L"
+    },
+    {
+      "designation": "Lasure bois, incolore",
+      "texte": "10 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-facade.surface",
+    "peinture-facade.couches",
+    "peinture-facade.rendement",
+    "peinture-facade.teinte",
+    "lasure.surface",
+    "lasure.couches",
+    "lasure.rendement",
+    "lasure.aspect"
+  ],
+  "questionsMax": 0
+}

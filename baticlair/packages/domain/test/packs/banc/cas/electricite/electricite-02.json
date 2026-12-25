@@ -1,0 +1,48 @@
+{
+  "id": "electricite-02",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "presse",
+  "titre": "Deux câbles R2V et de la gaine, dictés dans la même phrase",
+  "tours": [
+    {
+      "dit": "il me faut 250 m de câble R2V 3G2,5, 180 m de 3G1,5 en R2V aussi, et 120 mètres de gaine ICTA de 20"
+    }
+  ],
+  "reponses": {
+    "cable.longueur": "250 m",
+    "cable.section": "2,5 mm²",
+    "cable.conducteurs": "Câble 3G",
+    "cable#2.longueur": "180 m",
+    "cable#2.section": "1,5 mm²",
+    "cable#2.conducteurs": "Câble 3G",
+    "gaine-icta.longueur": "120 m",
+    "gaine-icta.diametre": "Ø 20"
+  },
+  "attendu": [
+    {
+      "designation": "Câble U-1000 R2V 3G2,5 mm²",
+      "texte": "3 couronnes de 100 m"
+    },
+    {
+      "designation": "Câble U-1000 R2V 3G1,5 mm²",
+      "texte": "2 couronnes de 100 m"
+    },
+    {
+      "designation": "Gaine ICTA Ø 20 mm",
+      "texte": "2 couronnes de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "cable.longueur",
+    "cable.section",
+    "cable.conducteurs",
+    "cable#2.longueur",
+    "cable#2.section",
+    "cable#2.conducteurs",
+    "gaine-icta.longueur",
+    "gaine-icta.diametre"
+  ],
+  "questionsMax": 0
+}

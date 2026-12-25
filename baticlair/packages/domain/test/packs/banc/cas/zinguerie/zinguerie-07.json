@@ -1,0 +1,26 @@
+{
+  "id": "zinguerie-07",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "perdu",
+  "titre": "Un solin contre un mur, développé inconnu",
+  "tours": [
+    {
+      "dit": "j'ai un solin à faire contre un mur"
+    }
+  ],
+  "reponses": {
+    "solin.longueur": "4,50 m",
+    "solin.matiere": "zinc",
+    "solin.developpe": "?",
+    "solin.faconnage": "je l'achète toute faite"
+  },
+  "attendu": [
+    {
+      "designation": "Bande de solin zinc façonnée, développé à préciser",
+      "texte": "3 longueurs de 2 m"
+    }
+  ],
+  "questionsMax": 4
+}

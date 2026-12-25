@@ -1,0 +1,37 @@
+{
+  "id": "electricite-06",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "perdu",
+  "titre": "Du câble et de la gaine pour un atelier, sans savoir le nombre de conducteurs ni la longueur de gaine",
+  "tours": [
+    {
+      "dit": "faut que je tire une ligne pour un atelier au fond du jardin"
+    },
+    {
+      "dit": "c'est du câble électrique qu'il me faut"
+    },
+    {
+      "dit": "et de la gaine ICTA pour aller avec"
+    }
+  ],
+  "reponses": {
+    "cable.longueur": "quatre-vingts mètres",
+    "cable.section": "2,5 mm²",
+    "cable.conducteurs": "?",
+    "gaine-icta.longueur": "?",
+    "gaine-icta.diametre": "Ø 25"
+  },
+  "attendu": [
+    {
+      "designation": "Câble électrique 2,5 mm², nombre de conducteurs à préciser",
+      "texte": "1 couronne de 100 m"
+    },
+    {
+      "designation": "Gaine ICTA Ø 25 mm",
+      "texte": null
+    }
+  ],
+  "questionsMax": 5
+}
