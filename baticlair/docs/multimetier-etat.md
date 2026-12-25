@@ -51,6 +51,30 @@ Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafon
    code sans jamais corriger une valeur notée. Couronnes de câble dites (« 2 couronnes ») comptées telles quelles.
 7. Poussé (450adb69) et en ligne sur le site de test, site et API ; packs cachés. Vérification GitHub du commit suivant (35cb38a0, qui contient les packs) : tout vert sauf « Parcours Safari », deux parcours de la passe 2 (`discussion-chantier.spec.ts`), signalés à cette discussion.
 
+## EN PAUSE JUSQU'APRÈS LE LANCEMENT (Greg, 25 décembre 2026)
+
+« Le multimétier n'est pas utile au lancement (couverture seule) et consomme trop. » Aucun agent, aucun rejeu, aucun appel
+à la vraie IA avant que Greg relance.
+
+FAIT avant la pause (étape 8) : les autres métiers sont fermés à un compte normal (inscription, profil, catalogue, négoces,
+groupé, Mon site, quantitatif). Règle unique : `tradesVisibles` (domaine), `MetiersDuCompte` (serveur). L'ancien moteur ne
+calcule plus un métier fermé : `lecture/metiers-fermes.ts`, `TakeoffService.lireLeDevis`, `QuantitatifsService.tradeFor`.
+
+Décisions valables à la reprise : aucune marge de chute par défaut (quantités nettes et rappel) ; à l'ouverture d'un métier,
+son pack remplace l'ancien moteur de ce métier (un seul moteur par métier ; tiroirs et fiches de l'ancien retirés ce jour-là).
+
+À FAIRE à la reprise, dans cet ordre (rien n'est commencé dans le code) :
+1. La discussion unique. Fiche des packs gardée dans `takeoff.answers` sous une clé réservée (`packs:fiche`), donc sans
+   migration. Dans `QuantitatifsService.direSansTrace`, après le hors-sujet et avant le cerveau : couper la phrase par
+   morceaux ; les mots de la couverture d'abord, puis `remplirParLeCode` des packs ouverts ; un morceau neutre suit le
+   précédent. La zinguerie reste au moteur de la couverture. La question d'un pack passe par `conflit { question, boutons }`.
+2. La liste et l'envoi. Chaque `LigneDeListe` d'un pack devient une ligne à la main (`takeoffs.addLine`), identifiant stable
+   par clé, lot = son pack : elle entre alors seule dans les versions, le PDF et l'envoi (« Envoyer une partie »).
+3. Habitudes, suggestions, groupé : seulement ce qui est sûr ; aucun article de pack au catalogue du groupé sans Greg.
+4. Remplacement de l'ancien moteur métier par métier, avec sa liste « Ancien supprimé ».
+5. Rejeu à la vraie IA : les 140 cas des packs et le banc de la couverture, trois passages, 9 ou plus ; plafond de Greg : 3 €.
+Constats sur le socle commun (points 1, 2, 4, 5, 6) : `banc-quantitatif/COORDINATION.md`, « MULTIMÉTIER ».
+
 ## Journal
 - 24/12 : socle, zinguerie, puis 7 packs écrits par agents ; champ « texte » libre, « % » et « une » lus par le code ;
   garde 404 avant lecture du corps ; fusion de la branche de test (aperçu avant envoi).
@@ -59,3 +83,4 @@ Branche : `claude/saas-achat-artisans-prompt-1lyihx`. Rien en production. Plafon
 - 25/12 : quatre passages à la vraie IA, corrections entre chaque (voir étape 6) ; l'image d'un document du banc ne coupe
   plus une ligne longue (c'était un défaut du banc, pas de Mobiiz).
 - 25/12 (matin) : 140 cas sur 140, coût total 0,83 $ (0,76 €) ; en ligne sur le site de test, étape 7 finie.
+- 25/12 (soir) : autres métiers fermés aux comptes normaux ; multimétier mis en pause par Greg.

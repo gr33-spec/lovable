@@ -85,7 +85,7 @@ test("1, 2, 12, 15 : le sommaire, ses quatre groupes, chaque rubrique s'ouvre et
     ["Mon entreprise", /\/compte\/entreprise$/, async (p) => {
       await expect(p.getByLabel("Nom de l'entreprise", { exact: true })).toBeVisible();
       await expect(p.getByLabel("SIRET", { exact: true })).toBeVisible();
-      await expect(p.getByText(/^Voir les \d+ métiers$/)).toBeVisible();
+      await expect(p.getByText(/^Voir (le métier|les \d+ métiers)$/)).toBeVisible();
     }],
     ["Notifications", /\/compte\/notifications$/, async (p) => {
       await expect(p.getByRole("checkbox", { name: /Recevoir les e-mails/ })).toBeVisible();

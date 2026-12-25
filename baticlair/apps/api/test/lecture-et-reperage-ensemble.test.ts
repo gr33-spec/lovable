@@ -8,6 +8,12 @@ import { CONFIG } from "../src/platform/tokens.js";
 import { makePdf } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * VITESSE (Greg, 17 novembre 2026 : « Lecture du devis : 24 secondes, c'est trop long »). Avec
  * `LECTURE_ET_REPERAGE_ENSEMBLE`, la lecture part avec le métier du compte en même temps que le repérage des métiers,

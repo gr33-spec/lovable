@@ -999,3 +999,12 @@ Ancien supprimé :
 - « Aucun modèle choisi : le fournisseur propose et chiffre. » et « Calcul impossible sans « Pureau minimal » de tuile. » → « Modèle à préciser avec ton négoce. »
 - « pente 45° » dans l'animation du devis de la page d'accueil.
 - Tests : domaine `passe-fin-25-decembre.test.ts`.
+
+## 25 décembre 2026 : les autres métiers fermés aux comptes normaux
+
+- Inscription : la liste des 25 métiers, « Ou un autre métier », « Voir les N autres », « Mobiiz démarre avec les couvreurs… » et l'inscription d'office à la liste d'attente (`/commencer`, `/inscription`, `/bienvenue`). La phrase reste sur l'accueil des comptes d'AVANT, qui gardent leur métier.
+- Catalogue, groupé, « Mes négoces », profil : les métiers « Bientôt » (`BADGE_BIENTOT`, `BADGE_BIENTOT_DISPONIBLE`, `ouvertsDAbord`) ; ils ne s'affichent plus.
+- `iaOuvertePour` (domaine), remplacé par `quantitatifOuvertPour`.
+- Le calcul d'un métier fermé par l'ancien moteur, par devis, dictée, liste saisie ou `POST /v1/quantitatifs { metier }`.
+- La variable `METIERS_OUVERTS`, remplacée par `METIERS_OUVERTS_DEPART`.
+- Tests : domaine `metiers-fermes` ; API `autres-metiers-fermes`, `multimetier-metier-lu` ; e2e `choix-metier.spec.ts`, `onboarding.spec.ts`, `couvreurs-bretagne.spec.ts`.

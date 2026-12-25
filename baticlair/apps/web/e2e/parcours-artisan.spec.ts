@@ -549,6 +549,8 @@ test("2026-10-12 : sur téléphone, la barre du menu reste figée en bas de chaq
 
 test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et compte sont derrière l'initiale", async ({ page }) => {
   await voirTousLesMetiers(page, await signUp(page));
+  // L'écran relit son compte (ses métiers visibles viennent de changer).
+  await page.reload();
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   // Achat groupé (Greg, 27 octobre 2026) : Accueil, Achats groupés, le « + » jaune au centre, Mes listes, Profil.
   // Ordinateur (Greg, 31 octobre 2026, soir : « on a de la place ») : « Mes négoces » en plus, dans la colonne.

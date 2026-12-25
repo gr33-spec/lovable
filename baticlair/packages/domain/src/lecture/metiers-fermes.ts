@@ -11,8 +11,12 @@ import type { LectureDevis } from "./lecture.js";
 /** Ce qu'un couvreur pose avec sa couverture : ces lignes restent chez lui, calculées par la couverture ou telles qu'écrites. */
 const AVEC_LA_COUVERTURE: readonly string[] = ["roofing", "carpentry", "waterproofing", "cladding"];
 
+/** Tout est ouvert (« Autre métier » ne l'est qu'avec « tous ») : aucun nom de lot, même inconnu, n'est fermé. */
+const toutOuvert = (ouverts: readonly string[]): boolean => ouverts.includes("other");
+
 /** Un métier que ce compte n'a pas le droit de faire calculer. */
 export const metierFerme = (metier: string, ouverts: readonly string[]): boolean => {
+  if (toutOuvert(ouverts)) return false;
   const id = tradeIdOf(metier);
   return id !== "general" && !ouverts.includes(id) && !AVEC_LA_COUVERTURE.includes(id);
 };
@@ -22,6 +26,7 @@ export const metierDeLecture = (trades: readonly string[], ouverts: readonly str
 
 /** Les lignes d'un lot fermé sortent de la liste (jamais calculées, jamais envoyées) ; l'écran dit lequel. Le reste ne bouge pas. */
 export function sansLesMetiersFermes(lecture: LectureDevis, ouverts: readonly string[]): LectureDevis {
+  if (toutOuvert(ouverts)) return lecture;
   const fermes = lecture.lots.filter((l) => metierFerme(l.metier, ouverts));
   if (fermes.length === 0) {
     // Les lots voisins (charpente, étanchéité) sans leur métier ouvert : une seule liste, celle de la couverture.

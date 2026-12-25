@@ -7,6 +7,12 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import type { FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * LA LECTURE LOT PAR LOT (décision du fondateur, 24 octobre 2026, « option 1 ») : la vraie lecture de 7954 (trois métiers,
  * 8 pages) a été coupée ; un gros devis de plusieurs métiers est lu en UN APPEL PAR MÉTIER, chacun avec son référentiel,
