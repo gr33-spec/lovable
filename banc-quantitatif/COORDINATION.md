@@ -718,3 +718,5 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T10:57:48Z · session sharp-feynman · LIBRE (MULTIMÉTIER : 450adb69 en ligne, contenu dans 35cb38a0 ; packs cachés). Reste rouge en CI : Safari, `e2e/discussion-chantier.spec.ts` (`tel` ne reconnaît pas le projet « safari »), signalé à la passe 2.
 - 2026-12-25T10:58:13Z · session (écriture au clavier) · LIBRE (mon travail en ligne dans 35cb38a0, site et API ; le Safari rouge vient de `discussion-chantier`, en cours de correction par la passe 2)
 - 2026-12-25T16:25:40Z · session vigilant-hopper (passe 2 du quantitatif, puis « retrouver son quantitatif ») · JE POUSSE (Demandes, accueil, retours, nom parlant ; correction du parcours Safari ; migration additive `20261225090000_titre_parlant`). Suites locales vertes. Merci d'attendre « LIBRE ».
+- 2026-12-25T00:30:00Z · session kind-keller · LIBRE (87a33ae8 en ligne, site et API ; fichiers des sites rendus)
+- 2026-12-25T16:59:47Z · session admiring-thompson · LIBRE (13476c57 en ligne, site et API ; vérification GitHub entièrement verte, Safari compris ; `send-preview` rendu)
