@@ -1735,7 +1735,6 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 
 - RÈGLE CHANGÉE (Greg, capture iPhone) : avant (12 décembre), « Aperçu » s'ouvrait sur « L'e-mail » → toujours sur « Le PDF », premier onglet.
 - NOUVEAU (Greg) : « Modifier l'e-mail » dans l'aperçu : tout le texte se réécrit, pour ce chantier seulement (`project.mail_negoce`, migration additive `20261224180000_mail_negoce_chantier`, `PUT /v1/projects/:id/price-requests/mail`) ; « Remettre le texte de Mobiiz » revient au départ. Il part tel quel par tous les envois du chantier. Le nombre d'articles et la phrase de livraison suivent la liste ; le lien du négoce est mis à l'envoi, et revient à la fin si l'artisan l'a effacé. L'objet ne se modifie pas. À l'étape d'envoi, « Modifier le message » ouvre ce même texte dès qu'il a été réécrit (sinon, rien ne change).
-- RÈGLE CHANGÉE (Greg, capture iPhone, « pas top niveau UX ») : avant, l'e-mail se modifiait dans la carte de l'aperçu ; clavier ouvert, le texte était caché derrière « Enregistrer mon e-mail » et la liste se voyait dessous → un écran d'écriture à lui (`ecrire-email.tsx`) : « Annuler » et « Enregistrer » dans une barre fine en haut, le texte sur toute la place jusqu'au clavier, le papier derrière le clavier ; « Annuler » après un changement demande d'abord ; le retour du téléphone enregistre. Pas essayé sur un vrai iPhone.
 - Tests : API `mail-negoce-modifie`, e2e « § 50.7 » (`parcours-artisan.spec.ts`).
 
 ## Décisions du 24 décembre 2026 (soir) : e-mails mis de côté, plus jamais lus par l'admin
@@ -1765,3 +1764,11 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Titres d'onglet : « Se connecter », « Créer mon compte » (avec l'aperçu de partage), « Accès négoce » ; avant, « Mobiiz » seul.
 - Accessibilité : « Aller au contenu » au premier Tab, contour de focus noir en mode jour, étiquette « IA » lisible par les lecteurs d'écran (100 sur les quatre pages mesurées).
 - État et ce qui reste pour les sites d'artisans : `baticlair/docs/seo-etat.md`.
+
+## Décisions du 25 décembre 2026 : écrire au clavier sur iPhone
+
+- RÈGLE CHANGÉE (Greg, iPhone, « Modifier l'e-mail » de l'aperçu) : avant, clavier ouvert, le champ était écrasé sous l'objet, l'étiquette « Ton e-mail » et les onglets, et « Enregistrer mon e-mail » (gros bouton jaune) et « Annuler » prenaient le reste → un écran d'écriture : en haut la croix (= Annuler) et un petit « Enregistrer », toujours visibles ; l'objet sur une ligne ; le texte occupe tout jusqu'au clavier et défile pour garder le curseur ; onglets et boutons du bas masqués pendant l'écriture ; l'aide se range pendant la saisie. Code : `send-preview.tsx`.
+- RÈGLE CHANGÉE (toute l'appli) : avant, rien sur les champs de texte long (le champ de l'e-mail s'appelait « mail », Safari le prenait pour une connexion et proposait mots de passe, cartes, adresses) → chaque champ de texte long (e-mail au négoce, réponse et transfert de Messages, notes, demandes, page négoce, admin) porte `TEXTE_LIBRE` (`lib/texte-libre.ts` : pas de remplissage automatique, gestionnaires de mots de passe ignorés ; correction, majuscules et dictée du clavier gardées). Test permanent `apps/web/scripts/textes-libres.test.mjs` (tout nouveau `<textarea>` doit le porter).
+- RÈGLE CHANGÉE (25 décembre 2026) : avant, la croix de l'écriture effaçait le texte sans demander → « Abandonner tes changements ? » (Abandonner / Continuer) s'il a changé ; le retour du téléphone l'enregistre ; derrière le clavier, le fond de l'écran, jamais la liste.
+- Ancien supprimé : « Enregistrer mon e-mail », le « Annuler » du bas et l'étiquette « Ton e-mail » de l'écriture de l'e-mail. Test : e2e « §50.7 … @safari » (clavier simulé, téléphone, ordinateur et, en CI, WebKit iPhone).
+

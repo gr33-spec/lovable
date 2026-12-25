@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { Comparateur, PhotoCadree } from "./avant-apres";
 import { envoyerPhoto, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * AVANT / APRÈS, CÔTÉ ARTISAN (Greg, 10 décembre 2026). Un seul interrupteur par chantier, « Montrer un avant / après »,
@@ -149,7 +150,7 @@ export function BlocAvantApres({
           {!actif ? <p className="text-[14px] text-muted">{stockage ? "Coche la case ci-dessus pour ajouter tes photos." : "L'envoi de photos n'est pas encore ouvert sur ce site."}</p> : null}
           <label className="flex flex-col gap-1.5 text-[14px] font-bold">
             Description courte
-            <textarea value={descriptif} onChange={(e) => onDescriptif(e.target.value)} onBlur={() => onDescriptifQuitte?.()} maxLength={400} rows={2} placeholder="Réfection complète en ardoise naturelle, Paimpol" className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] font-normal" />
+            <textarea {...TEXTE_LIBRE} value={descriptif} onChange={(e) => onDescriptif(e.target.value)} onBlur={() => onDescriptifQuitte?.()} maxLength={400} rows={2} placeholder="Réfection complète en ardoise naturelle, Paimpol" className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] font-normal" />
           </label>
           {pret(avant) && pret(apres) && avant?.statut === "prete" && apres?.statut === "prete" ? (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">

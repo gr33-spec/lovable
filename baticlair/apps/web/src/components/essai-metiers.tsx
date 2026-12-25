@@ -4,6 +4,7 @@ import { ArrowUp, ChevronDown, Paperclip, RotateCcw } from "lucide-react";
 import { notFound } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /*
  * ESSAI DES AUTRES MÉTIERS (décision de Greg, 24 décembre 2026) : écran CACHÉ, réservé aux comptes de test. Le serveur
@@ -334,7 +335,7 @@ export function EssaiMetiers() {
               }}
             />
           </label>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             ref={champ}
             value={texte}
             onChange={(e) => setTexte(e.target.value)}

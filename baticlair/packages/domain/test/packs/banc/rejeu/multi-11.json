@@ -34,7 +34,7 @@
      "n": 0,
      "pack": "charpente",
      "ouvrage": "ossature-bois",
-     "nom": "",
+     "nom": "Extension",
      "donnees": []
     }
    ],
@@ -42,7 +42,7 @@
    "lignes": [],
    "ne_sait_pas": []
   },
-  "7eb7bab22374454f": {
+  "3c5939c0ab23f447": {
    "ouvrages": [
     {
      "n": 1,
@@ -65,38 +65,6 @@
      ]
     },
     {
-     "n": 2,
-     "pack": "charpente",
-     "ouvrage": "ossature-bois",
-     "nom": "",
-     "donnees": [
-      {
-       "cle": "hauteur",
-       "valeurs": [
-        "2"
-       ]
-      },
-      {
-       "cle": "entraxe",
-       "valeurs": [
-        "60"
-       ]
-      },
-      {
-       "cle": "section",
-       "valeurs": [
-        "45x145"
-       ]
-      },
-      {
-       "cle": "longueur_piece",
-       "valeurs": [
-        "2.7"
-       ]
-      }
-     ]
-    },
-    {
      "n": 0,
      "pack": "maconnerie",
      "ouvrage": "herisson",
@@ -112,6 +80,38 @@
        "cle": "epaisseur",
        "valeurs": [
         "20"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "ossature-bois",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "45x145"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "2.7"
        ]
       }
      ]
@@ -181,6 +181,6 @@
   }
  },
  "documents": {
-  "1": "Extension ossature bois - notes chantier\ndalle béton 24 m2 ép 12 cm toupie\nhérisson 24 m2 ép 20 cm\nmur ossature bois 20 m, montants 45x145 entraxe 60, montants de 2,\nlisse basse 20 m en 75x100, pièces de 5 m\ncombles perdus 24 m2 soufflé ouate R 7"
+  "1": "Extension ossature bois - notes chantier\ndalle béton 24 m2 ép 12 cm toupie\nhérisson 24 m2 ép 20 cm\nmur ossature bois 20 m, montants 45x145 entraxe 60, montants de 2,70 m\nlisse basse 20 m en 75x100, pièces de 5 m\ncombles perdus 24 m2 soufflé ouate R 7"
  }
 }

@@ -23,15 +23,15 @@
        ]
       },
       {
-       "cle": "longueur",
-       "valeurs": [
-        "7"
-       ]
-      },
-      {
        "cle": "section",
        "valeurs": [
         "75x200"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "7"
        ]
       }
      ]

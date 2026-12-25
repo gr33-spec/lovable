@@ -7,6 +7,7 @@ import { LifeBuoy } from "lucide-react";
 import { Button, INPUT } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { capturerEcran, reduireImage } from "@/lib/capture-ecran";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * « SIGNALER UN PROBLÈME » (Greg, 13 novembre 2026) : un bouton sur chaque écran de l'application (dans « Mon menu ») et
@@ -105,7 +106,7 @@ export function SignalerProbleme({ connecte, className = "", sansBouton = false,
                 <label htmlFor="signalement-message" className="text-[16px] font-semibold">
                   Que se passe-t-il ?
                 </label>
-                <textarea id="signalement-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={3000} placeholder="Ex. le bouton Envoyer ne répond pas." className={`${INPUT} py-3`} />
+                <textarea {...TEXTE_LIBRE} id="signalement-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={3000} placeholder="Ex. le bouton Envoyer ne répond pas." className={`${INPUT} py-3`} />
                 {connecte ? null : (
                   <>
                     <label htmlFor="signalement-email" className="text-[16px] font-semibold">
