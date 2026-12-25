@@ -172,8 +172,9 @@ export class PilotageService {
   }
 
   /** Les visiteurs des pages de Mobiiz (mesure d'audience maison, 18 décembre 2026), sites des artisans à part. */
+  // Les visites sont rangées au jour de PARIS (`audience.service.ts`) : avant, le jour UTC les perdait de minuit à 1 h.
   private async visiteurs(de: Date, a: Date): Promise<number> {
-    const r = await this.prisma.visiteJour.aggregate({ where: { pageEntrepriseId: null, jour: { gte: new Date(`${jourIso(de)}T00:00:00Z`), lt: new Date(`${jourIso(a)}T00:00:00Z`) } }, _sum: { visiteurs: true } });
+    const r = await this.prisma.visiteJour.aggregate({ where: { pageEntrepriseId: null, jour: { gte: new Date(`${jourAParis(de)}T00:00:00Z`), lt: new Date(`${jourAParis(a)}T00:00:00Z`) } }, _sum: { visiteurs: true } });
     return r._sum.visiteurs ?? 0;
   }
 

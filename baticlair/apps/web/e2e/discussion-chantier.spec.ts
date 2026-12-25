@@ -71,7 +71,7 @@ const sansDefilementHorizontal = async (page: Page) => expect(await page.evaluat
 
 test("Une discussion par chantier : le fil relu du serveur, « Mon chantier » (fiche et liste), une donnée corrigée recalcule, une quantité changée à la main reste, la photo dans la barre, « d'où vient ce chiffre »", { tag: "@safari" }, async ({ page }, info) => {
   test.setTimeout(240_000);
-  const tel = info.project.name === "telephone";
+  const tel = info.project.name !== "ordinateur";
   await signUp(page);
   const projetId = await createProject(page);
   const questions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
@@ -158,7 +158,6 @@ test("Une discussion par chantier : le fil relu du serveur, « Mon chantier » (
   // A. Sorti par Demandes puis revenu : la même discussion, à l'identique (sa phrase, la photo, l'ajout).
   await page.goto("/demandes");
   await expect(page.getByRole("heading", { name: "Demandes", level: 1 })).toBeVisible();
-  await page.getByText(/^\d+ listes? à terminer$/).click();
   await page.locator(`a[href*="/chantiers/${projetId}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/chantiers/${projetId}`));
   await expect(page.getByRole("dialog", { name: "Questions de Mobiiz" })).toBeVisible({ timeout: 30_000 });
@@ -198,7 +197,7 @@ async function ouvrirLaDiscussionEcrite(page: Page) {
 
 test("Sur la liste : une seule action principale dans le fil, « Mon chantier » à droite sur ordinateur ; après l'envoi la discussion reste, un ajout fait une version 2 et « Envoyer la mise à jour aux négoces »", { tag: "@safari" }, async ({ page }, info) => {
   test.setTimeout(240_000);
-  const tel = info.project.name === "telephone";
+  const tel = info.project.name !== "ordinateur";
   await signUp(page);
   const { id, projetId } = await listePrete(page);
   await page.goto(`/chantiers/${projetId}`);

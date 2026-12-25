@@ -963,6 +963,8 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 
 ## 24 décembre 2026 (soir) : l'aperçu avant l'envoi
 
+- Supprimé : la modification de l'e-mail dans la carte de l'aperçu et son gros bouton « Enregistrer mon e-mail » ; remplacés par l'écran d'écriture (dans `send-preview.tsx`). Test : e2e « §50.7 : en bas, deux boutons figés » (clavier simulé).
+
 Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet). « Le PDF » est le premier onglet et s'ouvre toujours. Test : `e2e/parcours-artisan.spec.ts`.
 
 ## 24 décembre 2026 (soir) : e-mails mis de côté
@@ -994,3 +996,12 @@ Ancien supprimé :
 | Renvoi d'une demande par la messagerie de l'ordinateur (quand Mobiiz envoie les e-mails) | carte d'un négoce, rappel | liens retirés |
 | Bloc « Où en est chaque ligne » et l'appel `/v1/projects/:id/cycle` (404) | `dossier-demande.tsx` | retirés |
 | Slogan dans le message d'invitation partagé | `messageInvitation` | `slogan-jamais-dans-les-emails.test.ts` |
+
+## 25 décembre 2026 : retrouver son quantitatif en 2 secondes
+
+Ancien supprimé :
+- Demandes : les filtres « Toutes », « À terminer », « Envoyées », « Réponses reçues », « Terminées » et le bandeau replié « N listes à terminer » (`mes-demandes-negoces.tsx`) ; « Sélectionner » n'est plus à côté des filtres mais sous la liste. Les anciennes adresses `?statut=…` mènent à la bonne étiquette.
+- La carte « Quantitatif en cours » de l'accueil (`carte-quantitatif-en-cours.tsx`), remplacée par « Reprendre : … » (`carte-reprendre.tsx`).
+- Sur la carte d'une liste : « Modifiée le … », l'origine (« Saisie », « Devis ») et les états « Brouillon », « À vérifier », « Prête », « Demande envoyée ».
+- Le retour de la conversation vers l'écran d'où l'on venait.
+- Tests : e2e `retrouver-son-quantitatif.spec.ts`, `accueil-mes-listes.spec.ts`.

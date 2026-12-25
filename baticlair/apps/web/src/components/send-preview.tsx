@@ -8,6 +8,7 @@ import { api, ApiError, getActiveCompanyId, type QuotePreview } from "@/lib/api"
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 import { figerLaPage } from "../lib/figer-page";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
@@ -54,8 +55,17 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
   const enModification = brouillon !== null;
   // Le clavier est sur le champ : l'aide se range, le texte prend toute la place.
   const [saisie, setSaisie] = useState(false);
+  // Un texte changé ne se perd pas d'un toucher : la croix demande d'abord ; le retour du téléphone le garde.
+  const [quitter, setQuitter] = useState(false);
+  const change = brouillon !== null && brouillon !== data?.mail;
+  function demanderAnnulation() {
+    if (change) setQuitter(true);
+    else annulerModification();
+  }
+  useFermerAuRetour(enModification, () => (change ? void enregistrer(brouillon) : annulerModification()));
   function annulerModification() {
     if (enCours) return;
+    setQuitter(false);
     setBrouillon(null);
     setRefus(null);
     setSaisie(false);
@@ -66,6 +76,7 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
   async function enregistrer(texte: string | null): Promise<boolean> {
     setEnCours(true);
     setRefus(null);
+    setQuitter(false);
     try {
       setData(
         await api<QuotePreview>(`/v1/projects/${id}/price-requests/mail`, {
@@ -139,7 +150,7 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
           <button
             type="button"
             disabled={enCours}
-            onClick={annulerModification}
+            onClick={demanderAnnulation}
             aria-label="Annuler la modification"
             className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-xl"
           >
@@ -181,13 +192,34 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
           </div>
         </>
       )}
+      {/* Derrière le clavier : le fond de l'écran d'écriture, jamais la liste du chantier. */}
+      {enModification ? <div aria-hidden="true" className="fixed inset-x-0 top-0 -z-10 h-[200vh] bg-ground" /> : null}
       {enModification && data ? (
         <div className="mx-auto flex min-h-0 w-full max-w-2xl grow flex-col gap-2 px-3 pt-2 pb-4">
           <p className="shrink-0 truncate text-[14px] text-muted">
             <span className="font-bold text-ink">Objet : </span>
             {data.subject}
           </p>
-          {refus ? (
+          {quitter ? (
+            <div role="alert" className="flex shrink-0 flex-wrap items-center justify-between gap-x-3">
+              <p className="text-[15px] font-bold">Abandonner tes changements ?</p>
+              <div className="flex gap-1">
+                <button type="button" onClick={annulerModification} className="inline-flex min-h-11 items-center px-3 text-[15px] font-semibold text-muted">
+                  Abandonner
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuitter(false);
+                    champ.current?.focus({ preventScroll: true });
+                  }}
+                  className="pressable inline-flex min-h-11 items-center rounded-full border border-line px-4 text-[15px] font-bold"
+                >
+                  Continuer
+                </button>
+              </div>
+            </div>
+          ) : refus ? (
             <div className="shrink-0">
               <ErrorNotice error={refus} />
             </div>
@@ -202,11 +234,14 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
             name="texte-du-message"
             value={brouillon ?? ""}
             maxLength={5000}
-            onChange={(e) => setBrouillon(e.target.value)}
+            onChange={(e) => {
+              setBrouillon(e.target.value);
+              setQuitter(false);
+            }}
             onFocus={() => setSaisie(true)}
             onBlur={() => setSaisie(false)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") annulerModification();
+              if (e.key === "Escape") demanderAnnulation();
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void enregistrer(brouillon);
             }}
             className="min-h-0 w-full grow resize-none overflow-y-auto rounded-xl border border-line bg-surface p-3 text-[16px] leading-snug text-ink outline-none focus-visible:border-accent"

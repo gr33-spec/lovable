@@ -25,7 +25,7 @@ export type ProjectStatusFilter = ProjectStatus | "all";
  * À préparer : rien n'est encore parti ; Envoyées : partie, sans réponse ; Réponses reçues : au moins une réponse, aucun
  * négoce retenu ; Terminées : marquée terminée ou un négoce retenu.
  */
-/** « parties » (Greg, 22 novembre 2026) : tout sauf les brouillons, qui vivent repliés en bas de Demandes. */
+/** « parties » : au moins une demande partie chez un négoce, répondue, commandée ou terminée comprises (étiquette « Envoyés », Greg, 24 décembre 2026). */
 export type EtapeDemande = "a-preparer" | "parties" | "envoyees" | "reponses" | "terminees";
 
 export interface ProjectListQuery {
@@ -42,12 +42,16 @@ export interface ProjectListQuery {
    * besoin publié ; « toutes » ne filtre rien.
    */
   groupe?: "sans" | "a-finir" | "toutes";
+  /** « Récents » (par défaut, dernière activité) ou « A à Z » (Greg, 24 décembre 2026). */
+  tri?: "recents" | "nom";
 }
 
 /** Position dans la liste triée par dernière activité. */
 export interface ProjectCursor {
   lastActivityAt: Date;
   id: string;
+  /** Le nom de la dernière liste rendue, quand la page est triée de A à Z. */
+  name?: string;
 }
 
 export interface ProjectPage {

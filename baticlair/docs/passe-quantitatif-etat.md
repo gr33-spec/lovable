@@ -190,7 +190,7 @@ Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté 
 - Vraie IA : crédit de la clé de test épuisé pendant le rejeu « après ». Rejoués après corrections : L01 à L08 (tous 10/10). PAS rejoués après corrections : L09 à L17, A01 à A08 et les 58 anciens cas (75 cas). Cible 9,9 non prouvée. Commande de rejeu plus haut.
 - Mise en ligne : poussée sur la branche de test, vérifiée par `/version` (voir COORDINATION.md).
 
-# EN ATTENTE, APRÈS LA PASSE 2 (même session) : « RETROUVER SON QUANTITATIF EN 2 SECONDES » (Greg, 24 décembre 2026, retour iPhone)
+# FAIT LE 25 DÉCEMBRE 2026 : « RETROUVER SON QUANTITATIF EN 2 SECONDES » (Greg, 24 décembre 2026, retour iPhone)
 
 Règles : branche de test, aucune dépense (donc aucun appel IA), sans agents, au plus court, pas de migration destructive, verrou, tests concernés puis suite complète, GitHub vert.
 1. Rien ne se perd : conversation, fiche et liste enregistrées en continu ; sorti par erreur, tout se retrouve à l'identique (repose sur le lot A1 de la passe 2).

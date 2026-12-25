@@ -1298,6 +1298,9 @@ export class QuantitatifsService {
    */
   private async tracer(row: Row, avant: FicheEnregistree | null, source: OrigineDeChamp, messages: readonly MessageANoter[]): Promise<void> {
     try {
+      // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : avant, seuls un dépôt ou un envoi changeaient la date du chantier → chaque
+      // geste compte : « Récents » et « Reprendre » montrent vraiment le dernier quantitatif travaillé.
+      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { lastActivityAt: new Date() } });
       await this.discussion.noter(row, messages);
       const takeoffId = row.takeoffId ?? (await this.prisma.quantitatif.findFirst({ where: { id: row.id, companyId: row.companyId }, select: { takeoffId: true } }))?.takeoffId;
       if (takeoffId) await this.discussion.suivreLesOrigines(row.companyId, takeoffId, avant, source);

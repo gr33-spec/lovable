@@ -1702,6 +1702,10 @@ export class TakeoffService {
     });
   }
 
+  noterActivite(tenant: TenantContext, projectId: string): Promise<void> {
+    return this.takeoffs.noterActivite(tenant, projectId);
+  }
+
   /**
    * L'artisan valide : seulement quand aucune ligne n'est bloquante (quantité
    * absente ou illisible) et que chaque doute a été vu (corrigé ou confirmé).

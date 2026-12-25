@@ -98,8 +98,10 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   expect((await apiJson(page, "PATCH", `/v1/projects/${q.body.projetId}`, { name: "Toiture de la passe mobile" })).status).toBe(200);
   await page.goto("/");
   await expect(page.getByRole("main").getByText("Toiture de la passe mobile").first()).toBeVisible();
-  // Sur téléphone (Greg, 11 décembre 2026) : la liste à vérifier est « À traiter », en carte noire ; la carte de départ s'efface.
-  await expect(page.getByRole("region", { name: tel ? "À traiter" : "Mon activité" }).getByText("Toiture de la passe mobile")).toHaveCount(1);
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : avant, dans « À traiter » (téléphone) ou « Mon activité » (ordinateur) → la
+  // carte « Reprendre », en haut ; le dossier n'est montré qu'une fois, et la carte de départ s'efface.
+  await expect(page.getByRole("main").getByRole("link", { name: /^Reprendre : / })).toHaveCount(1);
+  await expect(page.getByRole("main").getByText("Toiture de la passe mobile")).toHaveCount(1);
   if (tel) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" })).toHaveCount(0);
   for (const lien of await page.getByRole("main").getByRole("link").all()) expect((await lien.boundingBox())!.height, `cible de 44 px sur l'accueil : « ${(await lien.textContent())?.trim()} »`).toBeGreaterThanOrEqual(44);
   await tientSurLEcran(page, "Accueil");

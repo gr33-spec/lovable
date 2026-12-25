@@ -110,6 +110,15 @@ describe("le tableau de bord admin", () => {
     expect((await greg.agent.get("/v1/admin/pilotage/detail/essais_semaine")).status).toBe(403);
   });
 
+  it("les visiteurs se comptent au jour de Paris : à 0 h 01 (23 h 01 UTC la veille), ceux du jour sont là, pas ceux du mois d'avant", async () => {
+    const { PilotageService } = await import("../src/modules/pilotage/application/pilotage.service.js");
+    const ligne = (jour: string, visiteurs: number) => ({ jour: new Date(`${jour}T00:00:00Z`), cle: "accueil", provenance: "direct", appareil: "telephone", vues: visiteurs, visiteurs });
+    await ctx.prisma.visiteJour.createMany({ data: [ligne("2026-11-30", 7), ligne("2026-12-01", 2), ligne("2026-12-25", 3)] });
+    const service = new PilotageService(ctx.prisma as never, { groupe: { admins: [] } } as never, ctx.emails as never, {} as never) as unknown as { visiteurs: (de: Date, a: Date) => Promise<number> };
+    const maintenant = Date.parse("2026-12-24T23:01:00Z");
+    expect(await service.visiteurs(new Date("2026-11-30T23:00:00Z"), new Date(maintenant + 86_400_000))).toBe(5);
+  });
+
   it("les réglages (seuil IA, services, prix de l'abonnement) et l'alerte de coût IA une fois par jour", async () => {
     const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest", ["roofing"]);
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
