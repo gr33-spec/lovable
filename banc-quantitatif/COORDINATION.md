@@ -710,4 +710,5 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T00:12:01Z · Recette de nuit (session focused-volta) · JE PRENDS : parcours hors quantitatif et hors sites (inscription, connexion, profil, négoces, demandes, messagerie, groupé côté artisan, espace négoce, admin, abonnement, e-mails, pages légales sauf Confidentialité). Je ne touche à aucun fichier pris ci-dessus ; ce que j'y trouve est noté plus bas avec capture, sans correction. État : `baticlair/docs/recette-nuit-etat.md`.
 - 2026-12-25T00:20:58Z · session kind-keller · JE POUSSE (tous les sites en design 2026, sans choix ; flèches des modèles dans la barre du bas ; fichiers des sites seulement)
 - 2026-12-25T05:35:29Z · Landing · JE POUSSE (page d'accueil sans slogan, vitesse, titres, accessibilité ; fichiers des sites non touchés)
+- 2026-12-25T05:37:36Z · Landing · LIBRE (7280232d en ligne, site et API)
 - 2026-12-25T05:35:48Z · session (écriture au clavier) · JE POUSSE : écran « Modifier l'e-mail » clavier ouvert (`send-preview`) et `TEXTE_LIBRE` sur les champs de texte long. Suite locale verte.
