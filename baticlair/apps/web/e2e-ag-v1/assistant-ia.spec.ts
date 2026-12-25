@@ -61,7 +61,10 @@ test("la phrase dictée de la capture : une surface à calculer, elle passe par 
   // moteur (comme un devis), puis le calcul, les suggestions et la liste.
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 60_000 });
   await expect(page.getByRole("region", { name: "Les questions" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("52 m²")).toHaveCount(0);
+  // Passe du 24 décembre 2026 : la discussion, la fiche et la liste en cours se voient maintenant pendant les questions ;
+  // la phrase de l'artisan (avec ses « 52 m² ») s'y relit, et une ligne encore en m² y est dite « à donner en pièces ».
+  // Ce qui reste interdit : l'ancienne carte qui recopiait la phrase en articles.
+  await expect(page.getByText(/Mobiiz propose/)).toHaveCount(0);
 });
 
 test("une photo de toit (Greg, 21 décembre 2026 ; avant, le 7 décembre : rien) : ce qui se voit, à cocher, la surface demandée, puis les questions du moteur", async ({ page }) => {
