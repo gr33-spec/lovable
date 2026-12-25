@@ -785,7 +785,9 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await createProject(page, "Chantier 2", "", "");
   // « Client non renseigné » n'existe plus : un chantier sans client ni adresse n'a rien sous son nom.
   await page.goto("/chantiers?vue=suivi");
-  await expect(page.getByText("Chantier 2")).toBeVisible();
+  // Il est dans la liste ET dans « Reprendre » (Greg, 25 décembre 2026).
+  await expect(page.getByRole("link", { name: /^Reprendre : Chantier 2/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Chantier 2/ })).toBeVisible();
   await expect(page.getByText("Client non renseigné")).toHaveCount(0);
   await createProject(page, "Chantier 3", "", "");
   await page.goto("/chantiers/nouveau?mode=assistant");
