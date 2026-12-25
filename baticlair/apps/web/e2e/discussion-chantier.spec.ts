@@ -158,7 +158,6 @@ test("Une discussion par chantier : le fil relu du serveur, « Mon chantier » (
   // A. Sorti par Demandes puis revenu : la même discussion, à l'identique (sa phrase, la photo, l'ajout).
   await page.goto("/demandes");
   await expect(page.getByRole("heading", { name: "Demandes", level: 1 })).toBeVisible();
-  await page.getByText(/^\d+ listes? à terminer$/).click();
   await page.locator(`a[href*="/chantiers/${projetId}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/chantiers/${projetId}`));
   await expect(page.getByRole("dialog", { name: "Questions de Mobiiz" })).toBeVisible({ timeout: 30_000 });

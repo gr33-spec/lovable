@@ -6,6 +6,8 @@ import { ArrowLeft, ChevronRight, CircleCheck, MessageCircle, Plus, Users } from
 import Link from "next/link";
 import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { useVersMesQuantitatifs } from "@/lib/history";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
 import { COMMENCER_LES_POINTS, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
@@ -14,7 +16,7 @@ import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
-import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
+import { PREFIXE_QUANTITATIF_EN_COURS } from "@/lib/quantitatifs-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, direAVoixHaute, ModeConversation } from "@/components/mode-conversation";
 import { sessionVoixOuverte } from "@/lib/voix-realtime";
@@ -216,6 +218,44 @@ export function ProjectTakeoff({
     const id = window.setTimeout(() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 80);
     return () => window.clearTimeout(id);
   }, [ecranPlein, recalculs]);
+  // LE RETOUR DU TÉLÉPHONE RAMÈNE DANS LA CONVERSATION (Greg, 24 décembre 2026) : la liste qui suit les questions garde une
+  // étape d'historique ; le geste de retour rouvre la discussion du chantier (une fois), au lieu de quitter le chantier.
+  const [apresDiscussion, setApresDiscussion] = useState(false);
+  const vuLesQuestions = useRef(false);
+  useEffect(() => {
+    if (phase === "questions" || phase === "calcul") vuLesQuestions.current = Boolean(data?.takeoff);
+    else if (vuLesQuestions.current) {
+      vuLesQuestions.current = false;
+      setApresDiscussion(true);
+    }
+  }, [phase, data?.takeoff]);
+  useFermerAuRetour(apresDiscussion && !ecranPlein && !conversation, () => {
+    setApresDiscussion(false);
+    setAssistant(true);
+  });
+  // « REPRENDRE » (`?discussion=1`, Greg, 24 décembre 2026) : la conversation se rouvre directement. Pendant les questions elle
+  // est déjà à l'écran ; sur une liste prête, la discussion s'ouvre par-dessus. Le paramètre ne sert qu'une fois.
+  const versMesQuantitatifs = useVersMesQuantitatifs();
+  const [parReprise, setParReprise] = useState(false);
+  const pretPourReprise = Boolean(data?.takeoff) && phase === "resultat" && Boolean(quantitatif) && !archived;
+  const repriseVoulue = useRef(false);
+  useEffect(() => {
+    if (!data?.takeoff) return;
+    const adresse = new URL(window.location.href);
+    if (adresse.searchParams.has("discussion")) {
+      repriseVoulue.current = true;
+      adresse.searchParams.delete("discussion");
+      window.history.replaceState(window.history.state, "", adresse);
+    }
+    if (phase !== "resultat") repriseVoulue.current = false;
+    if (!repriseVoulue.current || !pretPourReprise) return;
+    const id = window.setTimeout(() => {
+      repriseVoulue.current = false;
+      setParReprise(true);
+      setAssistant(true);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [data?.takeoff, phase, pretPourReprise]);
   const hasList = Boolean(data?.takeoff);
   useEffect(() => {
     onHasList?.(hasList);
@@ -676,7 +716,11 @@ export function ProjectTakeoff({
         projectId={projectId}
         quantitatifId={quantitatif.id}
         onUpdated={update}
-        onClose={() => setAssistant(false)}
+        onClose={() => {
+          setParReprise(false);
+          setAssistant(false);
+        }}
+        onRetour={parReprise ? versMesQuantitatifs : undefined}
         onSend={send}
         envoyee={sent}
         version={dit?.version ?? null}

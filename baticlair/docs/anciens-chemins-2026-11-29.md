@@ -981,3 +981,12 @@ Ancien supprimé :
 - Les captures du groupé où l'on lisait « Livré sur chantier / Retrait au dépôt » et « Catalogue de test 22 » (`public/landing/v4/ecran-groupe*`).
 - Le chargement de la police « niveau studio » et de `landing.css` par toutes les pages publiques (`app/(public)/layout.tsx`).
 - Test : e2e « La page d'accueil publique » (l'ordre des titres sans le slogan).
+
+## 25 décembre 2026 : retrouver son quantitatif en 2 secondes
+
+Ancien supprimé :
+- Demandes : les filtres « Toutes », « À terminer », « Envoyées », « Réponses reçues », « Terminées » et le bandeau replié « N listes à terminer » (`mes-demandes-negoces.tsx`) ; « Sélectionner » n'est plus à côté des filtres mais sous la liste. Les anciennes adresses `?statut=…` mènent à la bonne étiquette.
+- La carte « Quantitatif en cours » de l'accueil (`carte-quantitatif-en-cours.tsx`), remplacée par « Reprendre : … » (`carte-reprendre.tsx`).
+- Sur la carte d'une liste : « Modifiée le … », l'origine (« Saisie », « Devis ») et les états « Brouillon », « À vérifier », « Prête », « Demande envoyée ».
+- Le retour de la conversation vers l'écran d'où l'on venait.
+- Tests : e2e `retrouver-son-quantitatif.spec.ts`, `accueil-mes-listes.spec.ts`.

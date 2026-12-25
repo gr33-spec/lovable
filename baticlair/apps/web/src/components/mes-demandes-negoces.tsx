@@ -2,51 +2,48 @@
 
 import { AideBouton } from "@/components/aide";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ClipboardList, Mail, PencilLine, Search, Truck } from "lucide-react";
+import { ArrowUpDown, ClipboardList, Mail, Search, Truck } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ReprendreEnTete } from "@/components/carte-reprendre";
 import { ConfirmerSuppression, CarteListe, ListeNonSupprimable, type Refus } from "@/components/mes-listes";
 import { BackButton, Button, ButtonLink, EmptyState, ErrorNotice, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, type Project, type ProjectPage } from "@/lib/api";
 import { fr } from "@/lib/fr";
 import { useResource } from "@/lib/use-resource";
 
-type Filter = "toutes" | "a-preparer" | "envoyees" | "reponses" | "terminees";
+type Filter = "tous" | "en-cours" | "envoyes";
 /**
- * « MES DEMANDES » (Greg, 1er novembre 2026) : les étapes d'un dossier. Pas d'« Archivées » : l'archivage, c'est « Terminées ».
- * RÈGLE CHANGÉE (Greg, 22 novembre 2026) : avant, les brouillons mêlés aux demandes envoyées dans « Toutes » → sous
- * « Toutes », ils vivent repliés en bas, « À terminer (N) » ; le filtre « À préparer » les montre seuls.
+ * RETROUVER SON QUANTITATIF EN 2 SECONDES (Greg, 24 décembre 2026). RÈGLE CHANGÉE : avant, cinq filtres (Toutes, À terminer,
+ * Envoyées, Réponses reçues, Terminées) et les brouillons repliés dans un bandeau « N listes à terminer » → trois étiquettes
+ * et UNE liste, la dernière modifiée en haut ; chaque carte dit son état.
  */
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "toutes", label: "Toutes" },
-  { value: "a-preparer", label: "À terminer" },
-  { value: "envoyees", label: "Envoyées" },
-  { value: "reponses", label: "Réponses reçues" },
-  { value: "terminees", label: "Terminées" },
+const FILTERS: { value: Filter; label: string; etape: string | null }[] = [
+  { value: "tous", label: "Tous", etape: null },
+  { value: "en-cours", label: "En cours", etape: "a-preparer" },
+  { value: "envoyes", label: "Envoyés", etape: "parties" },
 ];
-/** Les anciens liens (« ?statut=tous », « termines », « en-cours ») restent valables. */
-const ANCIENS: Record<string, Filter> = { tous: "toutes", termines: "terminees", "en-cours": "toutes", toutes: "toutes", terminees: "terminees", "a-preparer": "a-preparer", envoyees: "envoyees", reponses: "reponses" };
+/** Les anciens liens restent valables. */
+const ANCIENS: Record<string, Filter> = { "en-cours": "en-cours", envoyes: "envoyes", "a-preparer": "en-cours", envoyees: "envoyes", reponses: "envoyes" };
 const VIDES: Record<Filter, string> = {
-  toutes: "Aucune demande pour l'instant",
-  "a-preparer": "Rien à terminer",
-  envoyees: "Aucune demande en attente de réponse",
-  reponses: "Aucune réponse à lire",
-  terminees: "Aucune demande terminée",
+  tous: "Aucun quantitatif pour l'instant",
+  "en-cours": "Aucun quantitatif en cours",
+  envoyes: "Aucun quantitatif envoyé",
 };
 
 /**
  * « MES LISTES » (Greg, 1er novembre 2026 ; avant : « Chantiers », alors que le menu disait « Mes listes ») : le titre,
- * « Nouvelle liste » (le même départ que le « + » et l'accueil), la recherche, les filtres Toutes / En cours / Terminées (pas
- * d'« Archivées » : l'archivage, c'est « Terminée »), des cartes compactes avec leur « … », et la suppression définitive :
- * une liste, ou plusieurs avec « Sélectionner » (filtre « Toutes ») ; toujours confirmée, toujours décidée par le serveur.
- * La recherche et le filtre vivent dans l'adresse (?q=…&statut=…).
+ * « Nouvelle liste » (le même départ que le « + » et l'accueil), la recherche, trois étiquettes, un tri, des cartes compactes avec leur « … », et la suppression définitive :
+ * une liste, ou plusieurs avec « Sélectionner » (étiquette « Tous ») ; toujours confirmée, toujours décidée par le serveur.
+ * La recherche et le filtre vivent dans l'adresse (?q=…&statut=…&tri=nom).
  */
 export function MesListes({ integre = false }: { integre?: boolean } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const q = params.get("q") ?? "";
-  const filter: Filter = ANCIENS[params.get("statut") ?? ""] ?? "toutes";
+  const filter: Filter = ANCIENS[params.get("statut") ?? ""] ?? "tous";
+  const parNom = params.get("tri") === "nom";
 
   const [draft, setDraft] = useState(q);
   const [more, setMore] = useState<{ items: Project[]; cursor: string | null; key: string } | null>(null);
@@ -61,16 +58,18 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
   const [erreur, setErreur] = useState<string | null>(null);
 
   const updateUrl = useCallback(
-    (next: { q?: string; statut?: Filter | null }) => {
+    (next: { q?: string; statut?: Filter | null; tri?: "nom" | "recents" }) => {
       const sp = new URLSearchParams(params.toString());
       if (next.q !== undefined) {
         if (next.q) sp.set("q", next.q);
         else sp.delete("q");
       }
       if (next.statut !== undefined) {
-        if (next.statut && next.statut !== "toutes") sp.set("statut", next.statut);
+        if (next.statut && next.statut !== "tous") sp.set("statut", next.statut);
         else sp.delete("statut");
       }
+      if (next.tri === "nom") sp.set("tri", "nom");
+      else if (next.tri) sp.delete("tri");
       // Le suivi reste le suivi quand la recherche et le filtre se vident (sans cela, on retombait sur l'entrée).
       sp.set("vue", "suivi");
       const qs = sp.toString();
@@ -86,24 +85,20 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
     return () => clearTimeout(t);
   }, [draft, q, updateUrl]);
 
-  const queryKey = `${filter}|${q.trim()}`;
+  const queryKey = `${filter}|${parNom}|${q.trim()}`;
   const fetchPage = useCallback(
     (signal: AbortSignal | undefined, after: string | null) => {
-      // « Toutes » sans recherche : ce qui est parti ; les brouillons sont à part, repliés en bas. Une recherche porte sur tout.
-      const sp = new URLSearchParams(filter === "toutes" ? (q.trim() ? { status: "all", limit: "30", resume: "1" } : { etape: "parties", limit: "30", resume: "1" }) : { etape: filter, limit: "30", resume: "1" });
+      const etape = FILTERS.find((f) => f.value === filter)!.etape;
+      const sp = new URLSearchParams({ ...(etape ? { etape } : { status: "all" }), limit: "30", resume: "1" });
+      if (parNom) sp.set("tri", "nom");
       if (q.trim()) sp.set("q", q.trim());
       if (after) sp.set("cursor", after);
       return api<ProjectPage>(`/v1/projects?${sp.toString()}`, signal ? { signal } : {});
     },
-    [filter, q],
+    [filter, parNom, q],
   );
   const fetchFirst = useCallback((signal: AbortSignal) => fetchPage(signal, null), [fetchPage]);
   const { data: first, error: firstError, reload } = useResource(fetchFirst);
-  const avecBrouillons = filter === "toutes" && !q.trim();
-  const fetchBrouillons = useCallback((signal: AbortSignal) => (avecBrouillons ? api<ProjectPage>("/v1/projects?etape=a-preparer&limit=30&resume=1", { signal }) : Promise.resolve(null)), [avecBrouillons]);
-  const { data: brouillonsPage, reload: rechargerBrouillons } = useResource(fetchBrouillons);
-  const brouillons = brouillonsPage ? brouillonsPage.items.filter((p) => !retirees.has(p.id)) : [];
-
   const extra = more && more.key === queryKey ? more : null;
   const items = first ? [...first.items, ...(extra?.items ?? [])].filter((p) => !retirees.has(p.id)) : null;
   const cursor = extra ? extra.cursor : (first?.nextCursor ?? null);
@@ -161,7 +156,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
     }
   }
 
-  const choisies = items && selection ? [...items, ...brouillons].filter((p) => selection.has(p.id)) : [];
+  const choisies = items && selection ? items.filter((p) => selection.has(p.id)) : [];
   return (
     <>
       {/* « Mes demandes » + « Créer un quantitatif » + Aide débordaient d'un iPhone SE : les actions passent à la ligne.
@@ -197,10 +192,11 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
         </Link>
       </nav>
       )}
+      {!q.trim() && !selection ? <ReprendreEnTete key={retirees.size} /> : null}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-4">
         <div className="flex flex-col gap-1.5 lg:grow">
           <label htmlFor="search" className="sr-only">
-            Rechercher un quantitatif ou un chantier
+            Rechercher un quantitatif
           </label>
           <div className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-4 text-ink transition-[border-color] duration-150 focus-within:border-accent">
             <Search size={20} className="text-muted" aria-hidden="true" />
@@ -210,15 +206,12 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
               enterKeyHint="search"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Rechercher un chantier"
+              placeholder="Nom, commune, client, matériau"
               className="min-h-11 grow bg-transparent text-[16px] outline-none placeholder:text-muted"
             />
           </div>
         </div>
-        {/* Audit UX (1er novembre 2026) : sur un iPhone SE, « Sélectionner » chevauchait « Terminées » ; il passe à la ligne
-            seulement quand la place manque. Sans marge négative : elle élargissait la page sur téléphone (barre du menu décalée). */}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          {/* Cinq étapes, toutes visibles : elles passent à la ligne sur téléphone (jamais un filtre caché hors de l'écran). */}
           <div role="group" aria-label="Filtrer" className="flex min-w-0 grow flex-wrap gap-1.5 pb-1">
             {FILTERS.map((f) => (
               <button
@@ -235,11 +228,15 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
               </button>
             ))}
           </div>
-          {filter === "toutes" && items && (items.length > 0 || brouillons.length > 0) && !selection ? (
-            <button type="button" onClick={() => setSelection(new Set())} className="ml-auto min-h-11 shrink-0 px-1 text-[15px] font-bold whitespace-nowrap text-accent-text">
-              Sélectionner
-            </button>
-          ) : null}
+          <button
+            type="button"
+            aria-label={parNom ? "Tri : A à Z. Passer aux plus récents" : "Tri : récents. Passer de A à Z"}
+            onClick={() => updateUrl({ tri: parNom ? "recents" : "nom" })}
+            className="pressable flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-[15px] font-bold whitespace-nowrap"
+          >
+            <ArrowUpDown size={16} aria-hidden="true" />
+            {parNom ? "A à Z" : "Récents"}
+          </button>
         </div>
       </div>
 
@@ -262,45 +259,11 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
           }}
         />
       ) : null}
-      {/* Les brouillons, repliés (Greg, 22 novembre 2026) : ils ne noient plus les demandes envoyées. RÈGLE CHANGÉE (retour de
-          Greg du 6 décembre 2026) : « À terminer » vient EN PREMIER, au-dessus des demandes envoyées ; avant, en bas. */}
-      {avecBrouillons && brouillons.length > 0 ? (
-        // UN VRAI BANDEAU D'ACTION (Greg, 9 décembre 2026 ; avant : une ligne « À terminer (22) » discrète, qu'on comprenait
-        // mal) : liseré et fond jaune léger, un crayon, « 22 listes à terminer », ce que c'est, et « Voir ». Un seul mot pour
-        // une seule idée : le filtre « À préparer » s'appelle aussi « À terminer » (c'était la même chose).
-        <details open={selection ? true : undefined} className="group rounded-[20px] border-2 border-accent" style={{ background: "color-mix(in srgb, var(--color-accent) 12%, transparent)" }}>
-          <summary aria-label={`${brouillons.length}${brouillonsPage?.nextCursor ? "+" : ""} ${brouillons.length > 1 ? "listes" : "liste"} à terminer`} className="pressable flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent" aria-hidden="true">
-              <PencilLine size={20} />
-            </span>
-            <span className="flex min-w-0 grow flex-col">
-              <span className="text-[17px] leading-tight font-extrabold">
-                {brouillons.length}
-                {brouillonsPage?.nextCursor ? "+" : ""} {brouillons.length > 1 ? "listes" : "liste"} à terminer
-              </span>
-              <span className="text-[14px] leading-snug text-muted">Commencées, pas encore envoyées à tes négoces</span>
-            </span>
-            <span className="shrink-0 rounded-full bg-ink px-4 py-2 text-[14px] font-extrabold text-ground group-open:hidden">Voir</span>
-            <span className="hidden shrink-0 rounded-full border border-line px-4 py-2 text-[14px] font-extrabold group-open:inline">Replier</span>
-          </summary>
-          <ul className="grid grid-cols-1 gap-2.5 px-3 pb-3 lg:grid-cols-2 2xl:grid-cols-3">
-            {brouillons.map((p) => (
-              <li key={p.id}>
-                <CarteListe
-                  projet={p}
-                  selection={selection ? { coche: selection.has(p.id), basculer: () => setSelection((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; }) } : null}
-                  occupe={verif} onSupprimer={() => void demanderSuppression([p])} onTerminer={() => void basculerTerminee(p).then(rechargerBrouillons)} reprendre />
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-
       {items === null && !error ? <Skeleton lines={4} label="Chargement des listes…" /> : null}
       {items && items.length > 0 ? (
         <>
           <p className="sr-only" aria-live="polite">
-            {items.length > 1 ? `${items.length} demandes` : "1 demande"}
+            {items.length > 1 ? `${items.length} quantitatifs` : "1 quantitatif"}
           </p>
           <ul className={`grid grid-cols-1 gap-2.5 lg:grid-cols-2 2xl:grid-cols-3 ${selection ? "pb-24" : ""}`}>
             {items.map((p) => (
@@ -309,7 +272,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
                   projet={p}
                   selection={selection ? { coche: selection.has(p.id), basculer: () => setSelection((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; }) } : null}
                   occupe={verif}
-                  reprendre={filter === "a-preparer"}
+                  reprendre={filter === "en-cours"}
                   onSupprimer={() => void demanderSuppression([p])}
                   onTerminer={() => void basculerTerminee(p)}
                 />
@@ -321,16 +284,22 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
               {fr.actions.loadMore}
             </Button>
           ) : null}
+          {/* Sous la liste (Greg, 24 décembre 2026 : en haut, la recherche, trois étiquettes et le tri, rien d'autre). */}
+          {filter === "tous" && items && items.length > 0 && !selection ? (
+            <button type="button" onClick={() => setSelection(new Set())} className="min-h-11 self-center shrink-0 px-1 text-[15px] font-bold whitespace-nowrap text-accent-text">
+              Sélectionner
+            </button>
+          ) : null}
         </>
       ) : null}
-      {items && items.length === 0 && !(avecBrouillons && brouillons.length > 0) ? (
+      {items && items.length === 0 ? (
         q.trim() ? (
-          <EmptyState icon={<Search size={40} />} title="Aucune demande trouvée">
-            <p className="max-w-xs text-[16px] text-muted">Essaie un nom de liste, un client, une ville ou une partie de l&apos;adresse.</p>
+          <EmptyState icon={<Search size={40} />} title="Aucun quantitatif trouvé">
+            <p className="max-w-xs text-[16px] text-muted">Essaie un nom, une commune, un client ou un matériau.</p>
           </EmptyState>
         ) : (
           <EmptyState icon={<ClipboardList size={40} />} title={VIDES[filter]}>
-            {filter === "toutes" || filter === "a-preparer" ? <ButtonLink href="/chantiers/nouveau">Nouveau quantitatif</ButtonLink> : null}
+            {filter !== "envoyes" ? <ButtonLink href="/chantiers/nouveau">Nouveau quantitatif</ButtonLink> : null}
           </EmptyState>
         )
       ) : null}

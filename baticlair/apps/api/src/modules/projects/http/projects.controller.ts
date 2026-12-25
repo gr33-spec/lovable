@@ -45,20 +45,22 @@ const listQuery = z.object({
   resume: z.enum(["1"]).optional(),
   /** Greg, 19 novembre 2026 : les listes faites pour un besoin groupé (voir `ProjectListQuery.groupe`). */
   groupe: z.enum(["sans", "a-finir", "toutes"]).optional(),
+  /** Greg, 24 décembre 2026 : « Récents » (par défaut) ou « A à Z ». */
+  tri: z.enum(["recents", "nom"]).optional(),
 });
 
 /** Curseur opaque pour le client : base64url de « date|id ». */
 function encodeCursor(c: ProjectCursor): string {
-  return Buffer.from(`${c.lastActivityAt.toISOString()}|${c.id}`).toString("base64url");
+  return Buffer.from(`${c.lastActivityAt.toISOString()}|${c.id}${c.name === undefined ? "" : `|${c.name}`}`).toString("base64url");
 }
 
 function decodeCursor(raw: string): ProjectCursor {
-  const [iso, id] = Buffer.from(raw, "base64url").toString("utf8").split("|");
+  const [iso, id, ...nom] = Buffer.from(raw, "base64url").toString("utf8").split("|");
   const date = iso ? new Date(iso) : new Date(Number.NaN);
   if (!id || !isUuid(id) || Number.isNaN(date.getTime())) {
     throw validationFailed("Invalid cursor", [{ path: "cursor", message: "invalid" }]);
   }
-  return { lastActivityAt: date, id };
+  return { lastActivityAt: date, id, ...(nom.length > 0 ? { name: nom.join("|") } : {}) };
 }
 
 function toDto(p: Project) {
@@ -104,6 +106,7 @@ export class ProjectsController {
       ...(search.length > 0 ? { search } : {}),
       ...(query.cursor ? { cursor: decodeCursor(query.cursor) } : {}),
       groupe: query.groupe ?? "sans",
+      ...(query.tri ? { tri: query.tri } : {}),
     });
     const resumes = query.resume ? await this.listes.resumes(tenant.companyId, page.items) : null;
     return { items: page.items.map((p) => (resumes ? { ...toDto(p), resume: resumes.get(p.id) ?? null } : toDto(p))), nextCursor: page.nextCursor ? encodeCursor(page.nextCursor) : null };

@@ -264,6 +264,9 @@ export interface Project {
 
 /** Le résumé d'une liste : ce que montre sa carte et ce que le serveur permet (suppression définitive). */
 export interface ResumeListe {
+  /** « Réfection ardoise 32×22 · 2 pans » ; null quand l'artisan a choisi son nom (Greg, 24 décembre 2026). */
+  titre?: string | null;
+  commune?: string | null;
   lignes: number;
   origine: "Devis" | "Photo ou document" | "Saisie" | null;
   statut: string;

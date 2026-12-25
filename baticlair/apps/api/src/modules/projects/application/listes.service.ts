@@ -1,3 +1,4 @@
+import { COMMUNE_KEY, communeOf, estUnNomAutomatique, nEstPasUneCommune, PANS_DITS_KEY, titreParlant } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError, notFound } from "../../../platform/errors/domain-error.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
@@ -37,6 +38,10 @@ const MAX_IDS = 50;
 
 /** Ce que la carte d'une liste montre (« Mes listes ») et ce que l'accueil suit (`resume.demande`). */
 export interface ResumeListe {
+  /** « Réfection ardoise 32×22 · 2 pans » (Greg, 24 décembre 2026) ; null quand l'artisan a choisi son nom. */
+  titre: string | null;
+  /** La commune dite dans la discussion ou lue au devis. */
+  commune: string | null;
   lignes: number;
   origine: "Devis" | "Photo ou document" | "Saisie" | null;
   statut: string;
@@ -68,11 +73,11 @@ export class ListesService {
     const ids = projets.map((p) => p.id);
     const out = new Map<string, ResumeListe>();
     if (ids.length === 0) return out;
-    const [takeoffs, demandes, raisons] = await Promise.all([
+    const [takeoffs, demandes, raisons, noms] = await Promise.all([
       this.prisma.takeoff.findMany({
         where: { companyId, projectId: { in: ids } },
         orderBy: { createdAt: "desc" },
-        select: { projectId: true, status: true, source: true, _count: { select: { lines: true } }, lines: { select: { origin: true }, take: 1, orderBy: { position: "asc" } } },
+        select: { projectId: true, status: true, source: true, answers: true, lines: { select: { origin: true, designation: true }, orderBy: { position: "asc" } } },
       }),
       this.prisma.priceRequest.findMany({
         where: { companyId, projectId: { in: ids } },
@@ -80,7 +85,9 @@ export class ListesService {
         select: { projectId: true, classifiedAt: true, retainedSupplierIds: true, suiviRappelLe: true, regleLe: true, recipients: { select: { status: true, sentAt: true, reponduLe: true, documentId: true } } },
       }),
       this.raisons(companyId, ids),
+      this.prisma.project.findMany({ where: { companyId, id: { in: ids } }, select: { id: true, name: true, address: true, titreAuto: true } }),
     ]);
+    const titres: { id: string; titre: string }[] = [];
     for (const p of projets) {
       const t = takeoffs.find((x) => x.projectId === p.id);
       const ds = demandes.filter((d) => d.projectId === p.id);
@@ -118,8 +125,21 @@ export class ListesService {
                     : t
                       ? "À vérifier"
                       : "Brouillon";
-      out.set(p.id, { lignes: t?._count.lines ?? 0, origine, statut, demande, achatGroupe, supprimable: raison === null, raison, phrase: raison ? PHRASES_REFUS[raison] : null });
+      const reponses = (t?.answers ?? {}) as Record<string, unknown>;
+      const dite = reponses[COMMUNE_KEY];
+      const commune = typeof dite === "string" && !nEstPasUneCommune(dite) ? dite.trim() : null;
+      // Le titre se refait quand le chantier change ; il est gardé pour la recherche et le tri de A à Z.
+      const nom = noms.find((x) => x.id === p.id);
+      const designations = t?.lines.map((l) => l.designation) ?? [];
+      const auto = !!nom && nom.titreAuto !== "" && (nom.titreAuto !== null || estUnNomAutomatique(nom.name, { communes: [commune, commune?.replace(/\s*\(.*$/, ""), communeOf(nom.address)], designations }));
+      const pansDits = reponses[PANS_DITS_KEY] ?? reponses["param:nb_pans"];
+      const pans = Number(pansDits && typeof pansDits === "object" ? (pansDits as { value?: unknown }).value : (pansDits ?? NaN));
+      const titre = auto ? titreParlant({ designations, pans: Number.isInteger(pans) ? pans : null }) : null;
+      if (nom && t && (auto ? titre : "") !== null && (auto ? titre : "") !== nom.titreAuto) titres.push({ id: p.id, titre: auto ? titre! : "" });
+      out.set(p.id, { titre, commune, lignes: t?.lines.length ?? 0, origine, statut, demande, achatGroupe, supprimable: raison === null, raison, phrase: raison ? PHRASES_REFUS[raison] : null });
     }
+    // `name` relu dans la condition : un nom choisi entre-temps n'est jamais écrasé.
+    await Promise.all(titres.map((x) => this.prisma.project.updateMany({ where: { id: x.id, companyId, OR: [{ titreAuto: null }, { titreAuto: { not: "" } }] }, data: { titreAuto: x.titre } })));
     return out;
   }
 
