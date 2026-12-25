@@ -26,7 +26,7 @@ export default async function Invitation({ params }: { params: Promise<{ code: s
       </h1>
       <p className="text-[17px] leading-relaxed">
         Par des artisans, pour les artisans : prépare ta liste de matériaux, compare tes négoces et achète en groupe avec les artisans de ton
-        secteur. Plus on est, moins on paie.
+        secteur.
       </p>
       <p className="text-[15px] leading-relaxed text-muted">{PHRASE_DISPONIBILITE}</p>
       <ButtonLink href={commencer} className="self-stretch sm:self-start">
