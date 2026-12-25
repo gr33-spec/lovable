@@ -33,7 +33,24 @@ officielle, robots.txt valide).
   chantier / Retrait au dépôt », retiré le 12 décembre, et un catalogue de test) ; l'étape 1 dit « le code postal du
   chantier » (c'est ce que l'appli demande) ; le slogan est retiré de la page, de son titre et de l'aperçu de partage.
 
-## Noté pour les sites d'artisans (code tenu par la passe « sites artisans 2026 », non touché)
+## Le slogan (Greg, 25 décembre 2026, soir)
+
+« Plus on est, moins on paie » revient sur la page d'accueil, la page Côtes-d'Armor, la page d'invitation et l'image de
+partage. Interdit seulement dans les e-mails et chez les négoces (test `slogan-jamais-dans-les-emails`). Scores inchangés
+(accueil 95/100/100, tarifs 95/100/100).
+
+## Sites d'artisans (repris le 25 décembre au soir, verrou libéré)
+
+- Fait : le bloc « Entre pros » répond 204 à un visiteur sans compte (avant : 401 et une erreur dans la console). Bonnes
+  pratiques 96 → 100.
+- JavaScript « inutilisé » (53 Ko) : ce sont les deux morceaux communs de Next et React (routeur, hydratation), chargés par
+  toute page Next ; rien à retirer sans changer d'outil. CSS : 14 Ko inutilisés sur la feuille des sites (toutes les
+  rubriques des dix modèles) ; la couper par modèle est possible plus tard, gain faible.
+- Photo d'accueil : l'audit d'optimisation des images passe maintenant (design 2026, AVIF/WebP aux bonnes tailles).
+- Performance du site artisan mesurée à 90 (avant 87 à 91).
+
+## Historique : noté le matin, avant reprise
+
 
 - Titre, description, données structurées (entreprise locale) et aperçu de partage : présents (vérifiés le 25 décembre).
 - Un visiteur déclenche `GET /v1/pages-entreprises/<adresse>/entre-pros`, qui répond 401 : erreur dans la console (bonnes
@@ -44,6 +61,4 @@ officielle, robots.txt valide).
 
 ## Reste, hors de cette passe
 
-- Les phrases « Plus on est, moins on paie » de l'APPLI (guide du premier lancement, signature de l'onglet Groupés, phrase
-  d'invitation) ne sont pas touchées : la consigne visait la page d'accueil et les sites. À trancher par Greg.
 - La feuille de style de toute l'appli (`globals.css`) reste chargée par la landing (décision du 9 décembre : on n'y touche pas).

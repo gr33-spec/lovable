@@ -119,10 +119,11 @@ test("la landing : la liste d'exemple a les quantités corrigées", () => {
   assert.equal(Math.ceil((2203 - Math.round(2203 / 5)) / 500), 4);
 });
 
-// AUCUN SLOGAN (Greg, 25 décembre 2026) : « Plus on est, moins on paie » n'est plus écrit sur la page d'accueil, son titre,
-// son aperçu de partage, la page Côtes-d'Armor ni la page d'invitation.
-test("la page d'accueil et ses pages sœurs : jamais « Plus on est, moins on paie »", () => {
-  for (const f of ["app/(public)/decouvrir/landing-premium.tsx", "app/(public)/decouvrir/page.tsx", "components/landing-premium.tsx", "components/landing-sections.tsx", "components/landing-scenes.tsx", "lib/partage.ts", "components/page-locale/page-locale.tsx", "app/(entree)/invitation/[code]/page.tsx"]) {
-    assert.doesNotMatch(sansCommentaires(lire(f)), /plus on est,? moins on paie/i, f);
+// LE SLOGAN RESTE SUR LA PAGE D'ACCUEIL (Greg, 25 décembre 2026) : « Plus on est, moins on paie » est interdit seulement dans
+// les e-mails et chez les négoces (test du serveur `slogan-jamais-dans-les-emails`) ; la page d'accueil, son titre, son aperçu de
+// partage, la page Côtes-d'Armor et la page d'invitation le gardent.
+test("la page d'accueil et ses pages sœurs gardent « Plus on est, moins on paie »", () => {
+  for (const f of ["app/(public)/decouvrir/landing-premium.tsx", "app/(public)/decouvrir/page.tsx", "lib/partage.ts", "components/page-locale/page-locale.tsx", "app/(entree)/invitation/[code]/page.tsx"]) {
+    assert.match(sansCommentaires(lire(f)), /plus on est,? moins on paie/i, f);
   }
 });

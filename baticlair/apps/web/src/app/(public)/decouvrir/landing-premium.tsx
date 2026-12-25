@@ -171,7 +171,7 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
 const OUTILS = [
   { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix", badge: "IA" },
   { cle: "c2", ico: "i-upload", titre: "Demande de\u00a0prix", sous: "Ta liste chez 5\u00a0négoces" },
-  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Au prix des gros, à\u00a0plusieurs" },
+  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
   { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
 ] as const;
 
@@ -259,7 +259,7 @@ export function LandingPremium() {
           </div>
           <div className="wrap mz2-hero-grid">
             <div className="mz2-hero-copy">
-              <span className="mz2-kicker">Les achats groupés des artisans</span>
+              <span className="mz2-kicker">Plus on est, moins on paie</span>
               <h1 id="heroTitle" tabIndex={-1}>
                 <span className="l1">Groupe tes achats entre artisans.</span> <span>Achète au prix des gros.</span>
               </h1>
@@ -310,7 +310,7 @@ export function LandingPremium() {
           </div>
         </section>
 
-        {/* 3. À PLUSIEURS, LE VOLUME COMPTE */}
+        {/* 3. PLUS ON EST, MOINS ON PAIE */}
         <section className="mz2-collectif-wrap" id="collectif" aria-labelledby="collectiveTitle">
           <div className="wrap">
             <div className="mz2-collectif">
@@ -319,7 +319,7 @@ export function LandingPremium() {
                   <Icone id="i-people" />
                 </span>
                 <div>
-                  <h2 id="collectiveTitle">À plusieurs, le volume compte</h2>
+                  <h2 id="collectiveTitle">Plus on est, moins on paie</h2>
                   <p>Seul, ta commande pèse peu. À plusieurs artisans du même métier et du même département, le volume compte face aux négoces.</p>
                   <Link id="collectifCTA" className="mz2-lien-jaune" href="/commencer">
                     Rejoindre le groupé <Icone id="i-arrow" className="arrow" />
@@ -422,7 +422,7 @@ export function LandingPremium() {
                 <p>Et les négoces y gagnent aussi : ces volumes leur permettent de négocier plus fort auprès de leurs propres fournisseurs, pour potentiellement proposer de meilleures conditions aux artisans.</p>
                 <p>Tout le monde a intérêt à jouer collectif. Et chacun reste libre de ses achats.</p>
               </div>
-              <p className="histoire-signature">Mobiiz. Par des artisans, pour les artisans.</p>
+              <p className="histoire-signature">Mobiiz. Plus on est, moins on paie.</p>
             </div>
           </div>
         </section>
@@ -431,9 +431,9 @@ export function LandingPremium() {
         <section className="final-section" id="commencer" aria-labelledby="finalTitle">
           <div className="wrap">
             <div className="final-card">
-              <span className="label">Ton premier besoin en deux minutes</span>
+              <span className="label">Par des artisans. Pour les artisans.</span>
               <h2 id="finalTitle">
-                Achète à plusieurs, <span>au prix des gros.</span>
+                Plus on est, <span>moins on paie.</span>
               </h2>
               <p>Inscris-toi, ajoute ton premier besoin au groupé de ton département. Ta liste de matériaux et ton site sont là aussi.</p>
               <Link id="finalPrimaryCTA" className="btn btn-yellow" href="/commencer">

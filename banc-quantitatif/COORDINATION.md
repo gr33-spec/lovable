@@ -725,3 +725,6 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T21:11:04Z · session vigilant-hopper · JE POUSSE (fin de la passe quantitatif : décisions de Greg du 25 décembre, rejeu complet).
 - 2026-12-25T21:38:08Z · session vigilant-hopper · LIBRE (285a7101 en ligne, site et API : fin de la passe quantitatif). RENDUS : tout le moteur (`packages/domain/src/*`), les prompts, `apps/api/src/modules/{quantitatifs,takeoff,interpretation}`, `journey.tsx`, `nouveau-quantitatif.tsx`. Multimétier : tu peux brancher les packs. Paquet 5 : tu peux retirer l'ancien abonnement (`billing`).
 - 2026-12-25T21:38:08Z · session vigilant-hopper · JE PRENDS (écran « Ta liste est prête », demande de Greg) : `apps/web/src/components/{supply-list,suivi-chantier,project-takeoff,chat-mobiiz,assistant-mobiiz}.tsx`, `app/(app)/chantiers/[id]/page.tsx`, e2e `parcours-artisan` et `assistant-mobiiz`. Rien d'autre.
+- 2026-12-25T21:47:33Z · Landing · JE POUSSE (slogan revenu sur la page d'accueil, test e-mails et négoces ; Entre pros 204 pour un visiteur : page-entreprise.controller, entre-pros.tsx)
+- 2026-12-25T21:49:55Z · Landing · LIBRE (9ee05e7f en ligne, site et API)
+- 2026-12-25T21:59:08Z · Recette de nuit (session focused-volta) · JE POUSSE dès la vérification GitHub verte de la fusion, environ 40 min. Merci d'attendre « LIBRE ».
