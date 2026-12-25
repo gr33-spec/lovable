@@ -271,17 +271,70 @@ export function initialesExpediteur(nom: string): string {
 /* ------------------------------------------------------------------------------------------------- Le HTML reçu */
 
 const BLOCS_CITES = [
-  /<div[^>]*class=["'][^"']*\bgmail_quote\b/i,
+  /<div[^>]{0,2000}class=["'][^"']*\bgmail_quote\b/i,
   /<blockquote\b/i,
-  /<div[^>]*id=["']divRplyFwdMsg["']/i,
-  /<div[^>]*id=["']appendonsend["']/i,
-  /<hr[^>]*id=["']stopSpelling["']/i,
-  /<div[^>]*class=["'][^"']*\b(?:moz-cite-prefix|yahoo_quoted|ms-outlook-mobile-reference-message|OutlookMessageHeader|zmail_extra|protonmail_quote)\b/i,
-  /<div[^>]*id=["'](?:mail-editor-reference-message-container|reply-intro|_origin|isForwardContent|isReplyContent)["']/i,
-  /<div[^>]*style=["'][^"']*border-top\s*:\s*solid\s*#(?:E1E1E1|B5C4DF)[^"']*["']/i,
+  /<div[^>]{0,2000}id=["']divRplyFwdMsg["']/i,
+  /<div[^>]{0,2000}id=["']appendonsend["']/i,
+  /<hr[^>]{0,2000}id=["']stopSpelling["']/i,
+  /<div[^>]{0,2000}class=["'][^"']*\b(?:moz-cite-prefix|yahoo_quoted|ms-outlook-mobile-reference-message|OutlookMessageHeader|zmail_extra|protonmail_quote)\b/i,
+  /<div[^>]{0,2000}id=["'](?:mail-editor-reference-message-container|reply-intro|_origin|isForwardContent|isReplyContent)["']/i,
+  /<div[^>]{0,2000}style=["'][^"']*border-top\s*:\s*solid\s*#(?:E1E1E1|B5C4DF)[^"']*["']/i,
 ];
 
 const ENTITES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", eacute: "é", egrave: "è", agrave: "à", ccedil: "ç", ecirc: "ê", ocirc: "ô", ucirc: "û", icirc: "î", laquo: "«", raquo: "»", rsquo: "’", lsquo: "‘", hellip: "…", euro: "€" };
+
+/** Au-delà, le HTML reçu est coupé avant d'être lu (un vrai e-mail de négoce pèse quelques dizaines de Ko). */
+const HTML_MAX = 200_000;
+
+/** Le caractère d'une entité numérique ; rien pour un numéro qui n'existe pas (« &#x110000; ») ou un caractère de contrôle. */
+function caractere(n: number): string {
+  if (!Number.isInteger(n) || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff) || (n < 32 && n !== 9 && n !== 10 && n !== 13)) return "";
+  return String.fromCodePoint(n);
+}
+
+/**
+ * Un « < » qui n'ouvre pas une balise (pas de « > » avant le « < » suivant) devient « &lt; », en un passage : après
+ * lui, toute balise est fermée, et aucun motif ne relit la fin du message à chaque « < ».
+ */
+function sansChevronOrphelin(h: string): string {
+  let sortie = "";
+  let fait = 0;
+  let ferme = h.indexOf(">");
+  for (let i = h.indexOf("<"); i >= 0; ) {
+    const suivant = h.indexOf("<", i + 1);
+    if (ferme >= 0 && ferme < i) ferme = h.indexOf(">", i + 1);
+    if (ferme < 0 || (suivant >= 0 && suivant < ferme)) {
+      sortie += `${h.slice(fait, i)}&lt;`;
+      fait = i + 1;
+    }
+    if (ferme < 0 && suivant < 0) break;
+    i = suivant;
+  }
+  return sortie + h.slice(fait);
+}
+
+/**
+ * Remplace chaque « ouvrant … fermant » par ce que rend `rendu`, en UN passage : un ouvrant sans fermant arrête la
+ * recherche (plus aucun fermant après lui), au lieu de relire la fin du message à chaque ouvrant.
+ */
+function paires(h: string, ouvrant: RegExp, fermant: (m: RegExpExecArray) => string, rendu: (m: RegExpExecArray, contenu: string) => string): string {
+  const bas = h.toLowerCase();
+  const sansFermant = new Set<string>();
+  let sortie = "";
+  let fait = 0;
+  ouvrant.lastIndex = 0;
+  for (let m = ouvrant.exec(h); m; m = ouvrant.exec(h)) {
+    const f = fermant(m);
+    if (sansFermant.has(f)) continue;
+    const debut = m.index + m[0].length;
+    const fin = bas.indexOf(f, debut);
+    if (fin < 0) { sansFermant.add(f); continue; }
+    sortie += h.slice(fait, m.index) + rendu(m, h.slice(debut, fin));
+    fait = fin + f.length;
+    ouvrant.lastIndex = fait;
+  }
+  return sortie + h.slice(fait);
+}
 
 /**
  * Le texte d'un e-mail qui n'a que du HTML : une ligne par bloc (Outlook écrit chaque ligne dans une « div »), liens
@@ -290,29 +343,34 @@ const ENTITES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">",
  */
 export function texteDuHtml(html: string | null | undefined): string | null {
   if (!html) return null;
-  let h = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(style|script|head|title)\b[\s\S]*?<\/\1>/gi, "");
+  // Un e-mail hostile ne doit jamais geler le serveur (recette de nuit, 25 décembre 2026) : taille plafonnée, longues
+  // suites d'espaces ramenées à 40 (sinon les motifs ci-dessous repartent de chaque espace).
+  let h = sansChevronOrphelin(html.slice(0, HTML_MAX).replace(/\s{40,}/g, (e) => e.slice(0, 40)));
+  h = paires(h, /<!--/g, () => "-->", () => "");
+  h = paires(h, /<(style|script|head|title)\b/gi, (m) => `</${m[1]!.toLowerCase()}>`, () => "");
   const positions = BLOCS_CITES.map((re) => re.exec(h)?.index ?? -1).filter((p) => p >= 0);
   if (positions.length) {
     const p = Math.min(...positions);
     h = `${h.slice(0, p)}\n${SEPARATEUR_CITATION}\n${h.slice(p)}`;
   }
+  h = paires(h, /<a\b[^>]{0,2000}href=["'](https?:\/\/[^"']{1,2000})["'][^>]{0,2000}>/gi, () => "</a>", (m, contenu) => {
+    const url = m[1]!;
+    const libelle = contenu.replace(/<[^>]{1,2000}>/g, "").trim();
+    return !libelle || libelle.replace(/^https?:\/\//, "").replace(/\/$/, "") === url.replace(/^https?:\/\//, "").replace(/\/$/, "") ? url : `${libelle}\u0001${url}\u0002`;
+  });
+  h = paires(h, /<(b|strong)\b[^>]{0,2000}>/gi, (m) => `</${m[1]!.toLowerCase()}>`, (_m, c) => (c.replace(/<[^>]{1,2000}>/g, "").trim() ? `*${c.trim()}*` : c));
   h = h
-    .replace(/<a\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_t, url: string, contenu: string) => {
-      const libelle = contenu.replace(/<[^>]+>/g, "").trim();
-      return !libelle || libelle.replace(/^https?:\/\//, "").replace(/\/$/, "") === url.replace(/^https?:\/\//, "").replace(/\/$/, "") ? url : `${libelle}\u0001${url}\u0002`;
-    })
-    .replace(/<(b|strong)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_t, _b, c: string) => (c.replace(/<[^>]+>/g, "").trim() ? `*${c.trim()}*` : c))
     .replace(/<br\s*\/?>/gi, "\u0005")
-    .replace(/<li\b[^>]*>/gi, "\n• ")
+    .replace(/<li\b[^>]{0,2000}>/gi, "\n• ")
     .replace(/<\/p>\s*/gi, "</p>\u0003")
     // Une suite de balises de bloc (« </div><div> ») fait UN retour à la ligne.
-    .replace(/(?:\s*(?:<\/?(?:div|p|tr|li|h[1-6]|blockquote|table|tbody|thead|ul|ol|center|section|article)\b[^>]*>|<hr\b[^>]*>)\s*)+/gi, "\n")
+    .replace(/\s*(?:(?:<\/?(?:div|p|tr|li|h[1-6]|blockquote|table|tbody|thead|ul|ol|center|section|article)\b[^>]{0,2000}>|<hr\b[^>]{0,2000}>)\s*)+/gi, "\n")
     .replace(/<\/t[dh]>/gi, " ")
     .replace(/\n?\u0003\n?/g, "\n\n")
     .replace(/\u0005\n?/g, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&#x([0-9a-f]+);/gi, (_t, x: string) => String.fromCodePoint(parseInt(x, 16)))
-    .replace(/&#(\d+);/g, (_t, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/<[^>]{1,2000}>/g, "")
+    .replace(/&#x([0-9a-f]+);/gi, (_t, x: string) => caractere(parseInt(x, 16)))
+    .replace(/&#(\d+);/g, (_t, d: string) => caractere(Number(d)))
     .replace(/&([a-z]+);/gi, (t, e: string) => ENTITES[e.toLowerCase()] ?? t)
     .replace(/\u0001/g, "<")
     .replace(/\u0002/g, ">")

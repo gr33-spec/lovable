@@ -42,6 +42,11 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 
 (rempli au fil de la passe)
 
+1. **Faille, haute : un seul e-mail reçu gelait le serveur.** Un e-mail HTML hostile (balises jamais fermées, longues suites
+   d'espaces) faisait tourner `texteDuHtml` sans fin ; une entité `&#x110000;` rendait une erreur 500 au webhook.
+   Corrigé dans `packages/domain/src/messagerie/citation.ts` (lecture en un passage, taille plafonnée à 200 Ko, entité bornée).
+   Tests : `packages/domain/test/emails-cites.test.ts` (« un e-mail hostile ne gèle jamais la lecture »). FAIT, pas encore poussé.
+
 ## Noté pour les autres discussions (sans y toucher)
 
 (rempli au fil de la passe ; captures dans `docs/recette-nuit/`)
