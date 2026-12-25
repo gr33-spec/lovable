@@ -58,6 +58,14 @@ export function BarreModeles({
   const piste = useRef<HTMLDivElement>(null);
   const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
   const auto = useRef(false);
+  const finAuto = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Le centrage automatique n'est jamais pris pour un glissement du doigt (25 décembre 2026) : une seule échéance, repoussée
+  // tant que ça défile. Avant, la fin d'un premier centrage libérait le suivant, et des choix rapprochés revenaient en arrière.
+  const centrageEnCours = (ms: number) => {
+    auto.current = true;
+    if (finAuto.current !== null) clearTimeout(finAuto.current);
+    finAuto.current = setTimeout(() => { auto.current = false; }, ms);
+  };
   const total = modeles.length;
 
   // Le choisi se centre tout seul (sans glisser sous « réduire les animations », ni au premier affichage) ; et encore quand
@@ -67,9 +75,9 @@ export function BarreModeles({
     const p = piste.current;
     const b = p?.querySelectorAll<HTMLElement>('[role="radio"]')[indexRef.current];
     if (!p || !b || !p.clientWidth) return;
-    auto.current = true;
+    if (attente.current !== null) clearTimeout(attente.current);
+    centrageEnCours(doux ? 450 : 50);
     p.scrollTo({ left: b.offsetLeft - (p.clientWidth - b.offsetWidth) / 2, behavior: doux ? "smooth" : "instant" });
-    setTimeout(() => { auto.current = false; }, doux ? 450 : 50);
   };
   const premier = useRef(true);
   useLayoutEffect(() => {
@@ -101,11 +109,12 @@ export function BarreModeles({
 
   useEffect(() => () => {
     if (attente.current !== null) clearTimeout(attente.current);
+    if (finAuto.current !== null) clearTimeout(finAuto.current);
   }, []);
 
   // Après un glissement du doigt : la pastille arrêtée au centre devient le modèle choisi.
   function apresDefilement() {
-    if (auto.current) return;
+    if (auto.current) return centrageEnCours(300);
     if (attente.current !== null) clearTimeout(attente.current);
     attente.current = setTimeout(() => {
       const p = piste.current;
@@ -140,6 +149,8 @@ export function BarreModeles({
         role="radiogroup"
         aria-label={nomGroupe}
         onScroll={apresDefilement}
+        onTouchMove={() => { auto.current = false; }}
+        onWheel={() => { auto.current = false; }}
         onKeyDown={(event) => {
           const pas = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 } as Partial<Record<string, number>>)[event.key];
           const suivant = event.key === "Home" ? 0 : event.key === "End" ? total - 1 : pas === undefined ? undefined : Math.max(0, Math.min(total - 1, index + pas));

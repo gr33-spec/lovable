@@ -367,9 +367,9 @@ export class PageEntrepriseService {
 
   /** L'éditeur : réglages, valeurs du profil (pour « prérempli, synchronisé »), aperçu et photos (en cours compris). */
   async maPage(t: TenantContext) {
-    const visibles = await this.metiersVisibles(t.companyId);
     const page = await this.pageDe(t.companyId);
-    const [e, contenu, photos] = await Promise.all([
+    const [visibles, e, contenu, photos] = await Promise.all([
+      this.metiersVisibles(t.companyId),
       this.entreprise(t.companyId),
       this.contenu(page),
       this.prisma.photoPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ role: "asc" }, { ordre: "asc" }, { createdAt: "asc" }] }),
