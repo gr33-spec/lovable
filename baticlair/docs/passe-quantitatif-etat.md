@@ -183,6 +183,13 @@ Règles : celles de la passe 1, plus : plafond IA de CETTE passe 8 € (compté 
 - L02 : « couverture tuile » sans modèle prend la tuile moyenne (règle du 12 décembre). Demander le modèle (HP10…), ou garder ? (attendu aligné sur la règle en vigueur en attendant)
 - (à compléter)
 
+## Fin de la passe 2 (25 décembre 2026, matin)
+
+- Tout le travail est commité ; branche de test fusionnée plusieurs fois (packs métier, sites 2026, landing, écran d'écriture de l'e-mail).
+- Suites complètes : moteur 268 fichiers verts, serveur 232 fichiers / 1 203 tests verts, lint et types propres, site construit, parcours 464 + 116 passés (un test adapté : la phrase dictée se relit dans la discussion gardée).
+- Vraie IA : crédit de la clé de test épuisé pendant le rejeu « après ». Rejoués après corrections : L01 à L08 (tous 10/10). PAS rejoués après corrections : L09 à L17, A01 à A08 et les 58 anciens cas (75 cas). Cible 9,9 non prouvée. Commande de rejeu plus haut.
+- Mise en ligne : poussée sur la branche de test, vérifiée par `/version` (voir COORDINATION.md).
+
 # EN ATTENTE, APRÈS LA PASSE 2 (même session) : « RETROUVER SON QUANTITATIF EN 2 SECONDES » (Greg, 24 décembre 2026, retour iPhone)
 
 Règles : branche de test, aucune dépense (donc aucun appel IA), sans agents, au plus court, pas de migration destructive, verrou, tests concernés puis suite complète, GitHub vert.
