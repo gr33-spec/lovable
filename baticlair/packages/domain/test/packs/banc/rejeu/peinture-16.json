@@ -1,0 +1,130 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "cde1f0c3c320a2e2": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "enduit-lissage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "38"
+       ]
+      },
+      {
+       "cle": "passes",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "consommation",
+       "valeurs": [
+        "0.4"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "poudre"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "e0fd96e86fedcd52": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "papier-peint",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "4.20"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.60"
+       ]
+      },
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "large"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "e7243f59c8232fc6": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "22"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "mat"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

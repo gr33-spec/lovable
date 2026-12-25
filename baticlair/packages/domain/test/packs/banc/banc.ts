@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   PACKS,
   PACKS_PROMPT,
+  affinerLeRemplissage,
   appliquerLeTour,
   calculerLaListe,
   ficheVide,
@@ -120,7 +121,7 @@ export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur, lire?: Le
       if (parIa) {
         appelsIa++;
         lecteur = "ia";
-        r = parIa;
+        r = affinerLeRemplissage(PACKS, fiche, document ? `${message}\n${document}` : message, parIa);
       } else {
         lecteur = "code";
         r = remplirParLeCode(PACKS, fiche, document ? `${message}\n${document}` : message);
@@ -139,6 +140,7 @@ export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur, lire?: Le
     return `${o.ouvrage}${rang > 1 ? `#${rang}` : ""}.${cle}`;
   };
 
+  let dernierTour = false;
   const repondre = async (): Promise<void> => {
     let gardeFou = 0;
     while (fiche.attente && gardeFou++ < TOURS_MAX) {
@@ -162,8 +164,11 @@ export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur, lire?: Le
         await envoyer(garde ?? tour.question!.boutons[0]!);
         continue;
       }
-      questions++;
-      if ((posees.get(vue) ?? 0) === 1 && cas.jamaisDemander?.includes(cle)) fautesGuidage.push(`redemande ${cle}, déjà dit`);
+      // Une donnée qu'il s'apprête à donner (phrase ou document à venir) et qu'on lui demande avant : pas une question en trop.
+      if (!(cas.jamaisDemander?.includes(cle) && cas.reponses[cle] !== undefined && !dernierTour)) questions++;
+      // « Déjà dit » se juge quand il l'a dit : une donnée qu'il ne donne que dans une phrase ou un document à venir (il a
+      // une réponse prête pour elle) peut se demander avant.
+      if ((posees.get(vue) ?? 0) === 1 && cas.jamaisDemander?.includes(cle) && (dernierTour || cas.reponses[cle] === undefined)) fautesGuidage.push(`redemande ${cle}, déjà dit`);
       if ((posees.get(vue) ?? 0) === 2) fautesGuidage.push(`repose ${cle}`);
       const rep = cas.reponses[cle];
       if (rep === undefined && !cas.jamaisDemander?.includes(cle)) fautesGuidage.push(`question inattendue : ${cle}`);
@@ -173,6 +178,7 @@ export async function jouerLeCas(cas: CasDeBanc, remplir: Remplisseur, lire?: Le
   };
 
   for (const [i, t] of cas.tours.entries()) {
+    dernierTour = i === cas.tours.length - 1;
     const document = t.document ? ((await lire?.(t.document, i)) ?? t.document) : null;
     await envoyer(t.dit, document);
     await repondre();

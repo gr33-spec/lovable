@@ -95,12 +95,16 @@ export function validerLeRemplissage(packs: readonly PackMetier[], fiche: FicheP
   const refus: string[] = [];
   const ouvrages: OuvrageValide[] = [];
 
-  for (const o of r.ouvrages ?? []) {
-    const def = ouvrageDuPack(packs, o.pack, o.ouvrage);
-    if (!def) {
-      refus.push(`ouvrage inconnu : ${o.pack}/${o.ouvrage}`);
+  for (const brut of r.ouvrages ?? []) {
+    // L'IA nomme parfois le bon ouvrage dans le mauvais métier (« charpente/rampants ») : s'il n'y en a qu'un de ce nom, c'est lui.
+    const trouve = ouvrageNomme(packs, brut.pack, brut.ouvrage);
+    if (!trouve) {
+      refus.push(`ouvrage inconnu : ${brut.pack}/${brut.ouvrage}`);
       continue;
     }
+    const o = { ...brut, pack: trouve.pack };
+    const def = trouve.def;
+    o.ouvrage = def.id;
     const existant = typeof o.n === "number" ? fiche.ouvrages.find((x) => x.n === o.n) : undefined;
     if (typeof o.n === "number" && (!existant || existant.pack !== o.pack || existant.ouvrage !== o.ouvrage)) {
       refus.push(`numéro ${o.n} : pas cet ouvrage sur la fiche`);
@@ -148,6 +152,35 @@ export function validerLeRemplissage(packs: readonly PackMetier[], fiche: FicheP
   };
 }
 
+export function ouvrageNomme(packs: readonly PackMetier[], pack: string, ouvrage: string): { pack: string; def: OuvrageDePack } | null {
+  const exact = ouvrageDuPack(packs, pack, ouvrage);
+  if (exact) return { pack, def: exact };
+  const tous = packs.flatMap((p) => p.ouvrages.map((def) => ({ pack: p.id, def })));
+  const memes = tous.filter((x) => x.def.id === ouvrage);
+  if (memes.length === 1) return memes[0]!;
+  const proches = tous.filter((x) => (x.pack === pack || memes.length === 0) && (ouvrage.includes(x.def.id) || x.def.id.includes(ouvrage)) && Math.min(ouvrage.length, x.def.id.length) >= 5);
+  return proches.length === 1 ? proches[0]! : null;
+}
+
+/**
+ * « 0,16 m » rendu « 0.16 » pour une donnée en cm : le nombre est bien dit, mais dans une autre unité. Quand il n'est dit
+ * qu'avec cette unité-là, le code le convertit (16 cm). Dit avec deux unités, ou sans unité : on n'y touche pas.
+ */
+function dansLUniteDuChamp(n: number, champ: ChampDeFiche, propre: string): number {
+  if (!champ.unite || !["m", "cm", "mm"].includes(champ.unite)) return n;
+  const ecrit = String(n).replace(".", "[.,]") + (Number.isInteger(n) ? "(?:[.,]0+)?" : "0*");
+  const unites = new Set<string>();
+  let nu = false;
+  for (const m of propre.matchAll(new RegExp(`(?<![\\d.,])${ecrit}(?![\\d.,]) ?(m2|m²|m3|m³|metres? carres?|metres? cubes?|ml|metres?|cm|centimetres?|mm|millimetres?|m)?(?![a-z0-9])`, "g"))) {
+    const u = m[1] ? uniteDite(m[1]) : null;
+    if (u && ["m", "cm", "mm"].includes(u)) unites.add(u);
+    else nu = true;
+  }
+  if (nu || unites.size !== 1) return n;
+  const [u] = [...unites];
+  return u === champ.unite ? n : (convertir(n, u!, champ.unite) ?? n);
+}
+
 function valeurValide(champ: ChampDeFiche, brute: string, propre: string, dits: readonly number[], enMots: readonly number[]): number | string | null {
   if (champ.type === "choix") {
     const c = (champ.choix ?? []).find((x) => x.valeur === brute || sansAccent(x.libelle) === sansAccent(brute));
@@ -161,7 +194,7 @@ function valeurValide(champ: ChampDeFiche, brute: string, propre: string, dits: 
   const n = calculerExpression(brute, dits, enMots);
   if (n === null) return null;
   if (champ.entier && !Number.isInteger(n)) return null;
-  return n;
+  return /^\s*\d+(?:[.,]\d+)?\s*$/.test(brute) && horsBornes(champ, n) ? dansLUniteDuChamp(n, champ, propre) : n;
 }
 
 /** Les mots gardés d'une ligne ou d'un nom viennent de la phrase : au moins les deux tiers de ses mots y figurent. */

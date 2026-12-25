@@ -43,7 +43,7 @@ const COTES = ch("cotes", "Cotes prises", "Tes cotes sont en tableau ou hors tou
 ], { facultatif: true });
 
 const POSE = ch("pose", "Type de pose", "Tu poses en rénovation, en dépose totale ou en neuf ?", [
-  ["renovation", "Pose en rénovation", "renovation", "reno", "sur dormant existant", "sur ancien dormant"],
+  ["renovation", "Pose en rénovation", "pose en renovation", "pose renovation", "en renovation", "pose en reno", "en reno", "pose reno", "sur dormant existant", "sur ancien dormant"],
   ["depose-totale", "Pose en dépose totale", "depose totale", "depose complete", "en tunnel", "en feuillure"],
   ["neuf", "Pose en neuf", "en neuf", "pose neuf", "en applique", "construction neuve"],
 ], { facultatif: true });

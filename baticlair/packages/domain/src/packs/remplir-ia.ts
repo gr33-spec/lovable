@@ -5,7 +5,7 @@ import type { Remplissage } from "./remplir.js";
 import { avecUnite } from "./texte.js";
 
 /** Version de la consigne de remplissage : à monter à chaque changement de texte (les rejeux en dépendent). */
-export const PACKS_PROMPT = "packs_remplissage-v2";
+export const PACKS_PROMPT = "packs_remplissage-v3";
 
 /** Ce que l'IA rend : un tableau rempli, rien d'autre. Aucun champ « valeur ou vide ». */
 export const remplissageIaSchema = z.object({
@@ -64,7 +64,18 @@ RÈGLES, sans exception :
     « murs en brique ») n'est PAS un ouvrage à compter : seulement ce que l'artisan pose ou commande.
 13. « ajoute », « en plus », « aussi » avec d'autres valeurs que celles d'un ouvrage déjà noté (« ajoute 4 disjoncteurs 20 A »
     quand 9 de 16 A sont notés) : c'est un NOUVEL ouvrage (n = 0), pas une correction.
-14. Une marge de chute ou de casse dite en % va dans la clé « marge » de l'ouvrage, jamais dans une quantité.
+14. Une marge de chute ou de casse dite en % va dans la clé « marge » du SEUL ouvrage pour lequel elle est dite (celui
+    dont l'artisan parle à ce moment-là), jamais dans une quantité, jamais sur les autres ouvrages.
+15. Un DOCUMENT (devis, notes, croquis) se lit ligne par ligne, comme si l'artisan le dictait : chaque donnée écrite va
+    dans le tableau. Une ligne qui parle d'un ouvrage déjà noté le complète (avec son « n ») ; une ligne qui nomme un
+    autre ouvrage du catalogue en crée un. Tu rends aussi les valeurs déjà notées quand le document les redit.
+16. « lignes » ne sert QUE si aucun ouvrage du catalogue ne correspond. « 38 m de couvre-joint PVC en barres de 6 m »,
+    « OSB dalles rainurées 22 mm : 26 m2 » sont des ouvrages du catalogue, pas des lignes.
+17. Une donnée dite avec d'autres mots que son libellé reste dite : « sur un pan », « un seul mur », « une façade » = 1 ;
+    « tous les 60 » = entraxe 60. Mais tu ne déduis rien de ce qui n'est pas dit : « réno d'une maison » ne dit pas le
+    type de pose, « salle de bain » ne dit pas le type de plaque.
+18. Le « pack » et l'« ouvrage » sont recopiés EXACTEMENT du catalogue (l'ouvrage « rampants » est dans le pack
+    « isolation-plaquiste », pas ailleurs).
 Tu ne vérifies aucune norme, aucun DTU. Tu ne corriges pas l'artisan.`;
 
 /** Le catalogue des packs, tel que l'IA le lit : ouvrages, clés, unités, choix. Stable, donc mis en cache. */

@@ -1,0 +1,162 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "20eeed92722f03c5": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "24"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "culottes",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "bd897199d5600cf6": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "descente",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "dauphin",
+       "valeurs": [
+        "non"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "e790ffd1e92a6470": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "chauffe-eau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "electrique"
+       ]
+      },
+      {
+       "cle": "capacite",
+       "valeurs": [
+        "200"
+       ]
+      },
+      {
+       "cle": "groupe",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "vertical"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-specialisee",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "appareil",
+       "valeurs": [
+        "sortie"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "saillie"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

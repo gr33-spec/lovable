@@ -1722,6 +1722,15 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Proposition à trancher par Greg (rien n'est retiré) : garder six modèles (Horizon, Héritage, Original, Impact, Ancrage, Matière) et retirer Ligne, Trame, Relief et Perspective, trop proches des autres.
 - Tests : domaine `design-2026`, API « DESIGN 2026 » (`page-entreprise.test.ts`), parcours des sites (`site-fonctionnel`, `site-modeles`, `avant-apres`, `ma-page`, `mon-site-6-corrections`).
 
+## Décisions du 24 décembre 2026 (soir) : tous les sites en design 2026, sans choix
+
+- RÈGLE CHANGÉE (Greg : « le design 2026 n'est pas une option, c'est LE design de Mobiiz ; on n'est pas encore lancés ») : avant (le matin même), le design était un choix à part du modèle (`page_entreprise.design`, « Passer au design 2026 » / « Revenir au design d'origine », un site existant gardait l'ancien design) → UN SEUL DESIGN : tous les sites, nouveaux et existants, sont rendus par `Site2026`, sans action de l'artisan. La colonne `page_entreprise.design` reste en base, plus jamais lue ni écrite (aucune migration) ; un ancien écran qui l'envoie encore est ignoré ; elle ne crée jamais de « changements à publier ».
+- L'écran Modèles redevient simple : choisir un modèle, voir l'aperçu, « Choisir ce modèle », publier.
+- RÈGLE CHANGÉE (flèches du carrousel des modèles, capture iPhone de Greg : elles recouvraient le texte du site) : avant, deux flèches posées sur l'aperçu (verre dépoli) ou dans ses marges → plus aucune flèche sur l'aperçu ; sur téléphone, « Modèle précédent / suivant » sont dans la barre noire du bas, de chaque côté de « 3 sur 10 » (44 px, grisées au bout) ; sur ordinateur, dans le panneau de droite (déjà là). Le glissement du doigt et les pastilles marchent comme avant. Code : `barre-modeles.tsx`, `apercu-glissable.tsx`.
+- Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md` (24 décembre 2026, un seul design). Gardées, parce que le design 2026 s'en sert : `page-entreprise.css` (base des pièces communes : barre du haut, visionneuse, formulaire, pied), `vitrines-agence.css` (carrousel des réalisations), `pied-compact.css`.
+- Tests : domaine `design-2026`, API « UN SEUL DESIGN » (`page-entreprise.test.ts`), e2e « un seul design » (`site-modeles.spec.ts`), « CHOIX DU MODÈLE » et la barre noire (`ma-page.spec.ts`).
+
+
 ## Décisions du 24 décembre 2026 (soir) : l'aperçu avant l'envoi
 
 - RÈGLE CHANGÉE (Greg, capture iPhone) : avant (12 décembre), « Aperçu » s'ouvrait sur « L'e-mail » → toujours sur « Le PDF », premier onglet.

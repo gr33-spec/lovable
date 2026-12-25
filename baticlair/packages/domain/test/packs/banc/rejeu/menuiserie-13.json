@@ -1,0 +1,169 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "0f9087de54db9f24": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "741ce25152deb88a": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "93"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-droit"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "98"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "ame",
+       "valeurs": [
+        "pleine"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "204"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "83"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-gauche"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "98"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "ame",
+       "valeurs": [
+        "pleine"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "204"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "habillage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "couvre-joint"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "mdf"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Lot menuiseries intérieures\n- Bloc-porte âme pleine 93 x 204 poussant droit, huisserie cloison 98 mm : 6 u\n- Bloc-porte âme pleine 83 x 204 poussant gauche, huisserie cloison 98 mm : 4 u\n- Couvre-joints MDF : 60 ml en barres de 2,20 m"
+ }
+}

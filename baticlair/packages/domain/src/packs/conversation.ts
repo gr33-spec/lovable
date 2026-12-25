@@ -79,7 +79,8 @@ function nombreRepondu(champ: ChampDeFiche, propre: string): number | null {
   const compte = !champ.unite || champ.unite === "u";
   if (compte && UN.test(propre)) return 1;
   if (compte && ZERO.test(propre)) return 0;
-  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a |je dirais |disons )?(\d+(?:[.,]\d+)?) ?([^0-9]*)$/.exec(propre);
+  // « 65 m2 », « 3 m3 » : le chiffre de l'unité n'est pas un second nombre.
+  const m = /^(?:environ |a peu pres |dans les |c est |ca fait |il fait |elle fait |il y en a |y en a |je dirais |disons )?(\d+(?:[.,]\d+)?) ?([^0-9]*)$/.exec(propre.replace(/(?<![a-z])m ?2(?![\d,.])/g, "m²").replace(/(?<![a-z])m ?3(?![\d,.])/g, "m³"));
   if (!m) return null;
   const n = Number(m[1]!.replace(",", "."));
   const suite = m[2]!.trim();
@@ -107,6 +108,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   const valide = validerLeRemplissage(packs, fiche, document ? `${message}\n${document}` : message, sansConfirmation);
   const contradictions: Attente[] = [];
   const tranchees: string[] = [];
+  let redits = 0;
   const nouveaux: number[] = [];
   const nomsNouveaux: string[] = [];
 
@@ -145,6 +147,7 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
       const champ = def.champs.find((c) => c.cle === cle)!;
       const ancien = o.donnees[cle];
       tranchees.push(`${o.n}/${cle}`);
+      if (ancien === valeur) redits += 1;
       if (ancien === valeur) {
         if (avant.attente?.genre === "contradiction" && avant.attente.n === o.n && avant.attente.cle === cle) dits.push(`je garde ${valeurLisible(champ, valeur)}`);
         continue;
@@ -161,6 +164,23 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
       dits.push(ancien === undefined ? valeurNommee(champ, valeur) : `${minuscule(champ.libelle)} ${valeurLisible(champ, ancien)} → ${valeurLisible(champ, valeur)}`);
     }
     for (const c of v.contradictions) contradictions.push({ genre: "contradiction", n: o.n, cle: c.cle, valeurs: c.valeurs });
+    // Un document qui détaille le même travail en plusieurs lignes (« fenêtres en réno » annoncées, puis deux dimensions
+    // sur le carnet) : un choix dit pour ce travail vaut pour la ligne de plus, si toutes les lignes déjà notées le partagent.
+    if (nouveau && document) {
+      const memes = avant.ouvrages.filter((x) => x.pack === o.pack && x.ouvrage === o.ouvrage);
+      const reditAussi = valide.ouvrages.some((x) => x.n !== null && memes.some((m) => m.n === x.n));
+      if (memes.length > 0 && reditAussi) {
+        for (const champ of def.champs) {
+          if (champ.type !== "choix" || o.donnees[champ.cle] !== undefined) continue;
+          const valeurs = new Set(memes.map((m) => m.donnees[champ.cle]));
+          const [commune] = [...valeurs];
+          if (valeurs.size === 1 && commune !== undefined) {
+            o.donnees[champ.cle] = commune;
+            dits.push(valeurNommee(champ, commune));
+          }
+        }
+      }
+    }
     const nom = nomDeLOuvrage(def, o).toLowerCase();
     if (nouveau) {
       notes.push(`Noté : ${nom}${dits.length ? ` (${dits.join(", ")})` : ""}.`);
@@ -200,12 +220,14 @@ export function appliquerLeTour(packs: readonly PackMetier[], avant: FichePacks,
   fiche.attente = prochaineAttente(packs, fiche, uniques.map((d) => ({ genre: "contradiction" as const, ...d })), avant.attente, valide);
   const liste = calculerLaListe(packs, fiche);
   const question = fiche.attente ? questionDe(packs, fiche, fiche.attente) : null;
-  const rienCompris = notes.length === 0 && confirmations.length === 0;
+  // Un devis qui redit ce qui est déjà noté, ou une contradiction à trancher : ce n'est pas « rien compris ».
+  if (notes.length === 0 && confirmations.length === 0 && uniques.length === 0 && redits > 0) notes.push("C'est bien ce que j'avais noté.");
+  const rienCompris = notes.length === 0 && confirmations.length === 0 && uniques.length === 0;
   const dejaLa = avant.ouvrages.length + avant.lignes.length > 0;
   // Beaucoup d'ouvrages d'un coup : on ne relit pas tout, on les nomme (le détail est dans la liste).
   const longue = notes.join(" ").length > 260 && nouveaux.length > 1;
   const dites = longue ? [`Noté : ${nomsNouveaux.join(", ")}.`, ...notes.filter((_, i) => !nouveaux.includes(i))] : notes;
-  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : dites.join(" ");
+  const tete = rienCompris ? ((avant.attente && avant.attente.genre !== "travaux" && question) || dejaLa ? (document && dejaLa ? "Rien de nouveau dans ton document : je garde ce que j'ai noté." : question ? "Je n'ai pas saisi." : "Je n'ai pas saisi : rien n'est changé.") : "") : dites.join(" ");
   const fin = question ? question.texte : fiche.ouvrages.length + fiche.lignes.length > 0 ? phraseDeFin(liste) : "";
   return { fiche, reponse: [tete, fin].filter(Boolean).join(" "), question, liste, refus: valide.refus };
 }
@@ -252,7 +274,7 @@ export function questionDe(packs: readonly PackMetier[], fiche: FichePacks, a: A
   const plusieurs = fiche.ouvrages.filter((x) => x.pack === o.pack && x.ouvrage === o.ouvrage).length > 1 || fiche.ouvrages.length > 1;
   const pour = plusieurs ? `${nomDeLOuvrage(def, o)} : ` : "";
   if (a.genre === "contradiction") {
-    return { texte: `${pour}tu m'as dit ${a.valeurs.map((v) => valeurLisible(champ, v)).join(" et ")} pour ${champ.libelle.toLowerCase()}. Je garde lequel ?`, boutons: a.valeurs.map((v) => valeurLisible(champ, v)) };
+    return { texte: `${pour}${pour ? "tu" : "Tu"} m'as dit ${a.valeurs.map((v) => valeurLisible(champ, v)).join(" et ")} pour ${champ.libelle.toLowerCase()}. Je garde lequel ?`, boutons: a.valeurs.map((v) => valeurLisible(champ, v)) };
   }
   if (a.genre === "confirmer") {
     return { texte: `${pour}${champ.libelle} : ${valeurLisible(champ, a.valeur)}, c'est inhabituel. Tu confirmes ?`, boutons: ["Oui, je garde", "Non, je corrige"] };
