@@ -18,7 +18,7 @@ Fiche lue par chaque nouvelle session. Le détail des règles produit est dans `
 
 - Fondateur : Grégory Roy, ancien couvreur, non technicien. On lui parle simplement, court, en français, en le tutoyant.
 - Entité : BATI INVEST (SARL, RCS Saint-Brieuc). Contact : contact@mobiiz.fr. Site de test : test.mobiiz.fr (API : api-test.mobiiz.fr).
-- Slogans : « Par des artisans, pour les artisans » / « Plus on est, moins on paie ».
+- Slogans : « Par des artisans, pour les artisans » / « Plus on est, moins on paie » (ce dernier ni sur la page d'accueil, ni sur les sites d'artisans, ni dans les e-mails : Greg, 25 décembre 2026).
 - Le produit s'appelle Mobiiz. Le dossier du code s'appelle encore `baticlair` (ancien nom) : ne pas le renommer.
 
 ## Trois briques
@@ -1755,3 +1755,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Interrupteur : Admin › Réglages › « Autres métiers (packs) » (allumer, et les e-mails des comptes de test) ; `PACKS_METIERS` (éteint par défaut) et `COMPTES_TEST_METIERS` ne servent que de valeur de départ. Éteint ou compte normal : toutes les routes `/v1/packs*` répondent 404 et l'écran `/essai-metiers` dit « Page introuvable » (tests `apps/api/test/packs-intrus.test.ts`, `apps/web/e2e/essai-metiers-intrus.spec.ts`).
 - Les packs sont un système à part tant que la passe du quantitatif couverture tient les fichiers communs : ce qu'il reste à brancher est dans `banc-quantitatif/COORDINATION.md` (« MULTIMÉTIER »). État et reprise : `baticlair/docs/multimetier-etat.md` ; notes du banc : `baticlair/docs/multimetier-banc.md`.
 - Banc : 16 cas par métier et 12 cas multi-métiers (`packages/domain/test/packs/banc/`), deux notes par cas (justesse de la liste, guidage), rejoués sans rien dépenser avec les réponses enregistrées de la vraie IA ; vraie IA seulement par le workflow « Vraie lecture », case « packs », plafonné avant chaque appel. Coût cumulé : `packages/domain/test/packs/banc/cout-ia.json` (5 € au plus pour la passe).
+
+## Décisions du 25 décembre 2026 : page d'accueil et sites, vitesse, référencement, accessibilité
+
+- RÈGLE CHANGÉE (Greg) : avant, « Plus on est, moins on paie » sur la page d'accueil (surtitre, titre des paliers, signature, appel final, carte Achats groupés, titre de la page, aperçu de partage) → plus aucun slogan dans ces textes : « Les achats groupés des artisans », « À plusieurs, le volume compte », « Mobiiz. Par des artisans, pour les artisans. », « Achète à plusieurs, au prix des gros. », carte « Au prix des gros, à plusieurs ». Aussi retiré de la page Côtes-d'Armor et de la page d'invitation. Gardé dans l'appli (guide, signature des Groupés, phrase d'invitation) : à trancher par Greg.
+- RÈGLE CHANGÉE (vitesse) : avant, la police des titres « niveau studio » et `landing.css` étaient chargées par toutes les pages publiques → seulement par /couvreurs, les mentions légales et l'accès négoce (`app/(public)/titre.tsx`). Accueil sur téléphone : 87 → 95 (Lighthouse local).
+- Captures du groupé de la page d'accueil et image de partage refaites sur l'appli d'aujourd'hui (avant : « Retrait au dépôt », « Catalogue de test 22 », « Tuile »).
+- Titres d'onglet : « Se connecter », « Créer mon compte » (avec l'aperçu de partage), « Accès négoce » ; avant, « Mobiiz » seul.
+- Accessibilité : « Aller au contenu » au premier Tab, contour de focus noir en mode jour, étiquette « IA » lisible par les lecteurs d'écran (100 sur les quatre pages mesurées).
+- État et ce qui reste pour les sites d'artisans : `baticlair/docs/seo-etat.md`.
