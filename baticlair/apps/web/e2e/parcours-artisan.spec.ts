@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
 import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
+import { voirTousLesMetiers } from "./confirmer-email";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
 /** Le titre de la landing (Greg, 12 décembre 2026 : les achats groupés d'abord). */
@@ -365,12 +366,12 @@ test("« Mes listes » (Greg, 1er novembre 2026) : le « … » de chaque carte,
 test("déconnexion puis reconnexion ramène à la page demandée", async ({ page }) => {
   const email = await signUp(page);
   await page.goto("/compte/entreprise");
-  // §52 (mission du fondateur, 2026-10-19) : « Métiers couverts », l'état de chaque métier. FRICTIONS : la liste est
-  // repliée derrière « Voir les N métiers ».
-  await page.getByText(/^Voir les \d+ métiers$/).click();
+  // §52 (mission du fondateur, 2026-10-19) : « Métiers couverts », l'état de chaque métier, replié. RÈGLE CHANGÉE (Greg,
+  // 25 décembre 2026) : seuls les métiers ouverts y sont (avant : « Voir les 25 métiers »).
+  await page.getByText(/^Voir (le métier|les \d+ métiers)$/).click();
   const metiers = page.getByRole("list", { name: "Métiers couverts" });
   await expect(metiers.getByRole("listitem").filter({ hasText: "Couverture" }).first()).toContainText("Relu par un artisan");
-  await expect(metiers.getByRole("listitem").filter({ hasText: "Électricité" }).first()).toContainText("En validation");
+  await expect(metiers.getByRole("listitem").filter({ hasText: "Électricité" })).toHaveCount(0);
   // Profil et paramètres (1er novembre 2026) : « Se déconnecter » est dans « Informations personnelles ».
   await page.goto("/compte/informations");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -547,7 +548,7 @@ test("2026-10-12 : sur téléphone, la barre du menu reste figée en bas de chaq
 });
 
 test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et compte sont derrière l'initiale", async ({ page }) => {
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   // Achat groupé (Greg, 27 octobre 2026) : Accueil, Achats groupés, le « + » jaune au centre, Mes listes, Profil.
   // Ordinateur (Greg, 31 octobre 2026, soir : « on a de la place ») : « Mes négoces » en plus, dans la colonne.
@@ -841,7 +842,7 @@ test("RGPD : l'artisan télécharge ses données, puis supprime son compte (en t
 });
 
 test("plusieurs logements : un devis d'électricien pièce par pièce donne la liste à commander", async ({ page }) => {
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   await createProject(page, "Résidence Les Pins", "SCI Les Pins", "4 allée des Pins, Vannes");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-electricien-logements.pdf"));
   await passQuestions(page);
@@ -856,7 +857,7 @@ test("plusieurs logements : un devis d'électricien pièce par pièce donne la l
 });
 
 test("§52 : la carte « Parties du devis » : retirer un lot, en ajouter un, « C'est bon », une section par lot gardé", async ({ page }) => {
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   await createProject(page, "Immeuble Les Tilleuls", "SCI Les Tilleuls", "8 rue des Tilleuls, Vannes");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-multi-lots.pdf"));
   // Directive du fondateur (2026-10-13) : après la lecture, « Parties du devis : Électricité · VMC · Sanitaire ».
@@ -3471,7 +3472,7 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
 
 test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat groupé, sans sa logique ; une suggestion, un matériau absent, la désignation libre, quantité et unité, retour sans perte, bouton dynamique, puis l'éditeur ; aucun crédit, aucun achat groupé, aucun négoce", async ({ page }) => {
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   const jaugeAvant = (await apiJson<{ quotas?: unknown; jauge?: unknown }>(page, "GET", "/v1/ai-usage/jauge")).body;
   await page.goto("/chantiers/nouveau?mode=manuel");
   const ecran = page.getByRole("dialog", { name: "Saisir ma liste" });

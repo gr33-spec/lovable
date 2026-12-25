@@ -112,6 +112,7 @@ export class RecentrageModule implements OnModuleInit {
     this.meter.brancherDroitIa((companyId, userId) => this.droits.assistantPermis(companyId, userId));
     this.meter.brancherScan((companyId) => this.droits.verifierScan(companyId));
     // Greg, 11 décembre 2026 : métier pas encore ouvert, le quantitatif avec l'IA (devis, photo, voix) est refusé.
+    this.meter.brancherMetiersVisibles((companyId) => this.droits.metiersVisibles(companyId));
     this.meter.brancherMetier((companyId) => this.droits.verifierMetier(companyId));
     // Business model final (25 octobre 2026) : observatoire, vérification des négoces.
     this.demandes.brancherObservatoire(this.observatoire);

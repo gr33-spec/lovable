@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { voirTousLesMetiers } from "./confirmer-email";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026) : le parcours complet, sur téléphone (Pixel 7, et petit iPhone 375 px plus bas)
@@ -27,7 +28,8 @@ async function inscrire(page: Page, entreprise: string, metier = "Couverture, ch
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
-  await page.getByLabel("E-mail professionnel").fill(`artisan-${unique()}@example.fr`);
+  const email = `artisan-${unique()}@example.fr`;
+  await page.getByLabel("E-mail professionnel").fill(email);
   await page.getByLabel("Mot de passe").fill("motdepasse-solide");
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
@@ -35,6 +37,7 @@ async function inscrire(page: Page, entreprise: string, metier = "Couverture, ch
   await expect(page.getByRole("navigation", { name: "Navigation principale" })).toBeVisible();
   const autre = METIERS[metier];
   if (autre) {
+    await voirTousLesMetiers(page, email);
     const statut = await page.evaluate(async (trades) => {
       const c = localStorage.getItem("baticlair.companyId");
       return (await fetch("/v1/company/trades", { method: "PATCH", headers: { "content-type": "application/json", ...(c ? { "x-company-id": c } : {}) }, body: JSON.stringify({ trades }) })).status;

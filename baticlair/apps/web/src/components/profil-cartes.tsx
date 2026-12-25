@@ -188,7 +188,7 @@ export function MetiersCard() {
       {metiers ? (
         <details className="group">
           <summary className="min-h-10 cursor-pointer list-none py-2 text-sm font-bold text-accent-text">
-            <span className="group-open:hidden">Voir les {metiers.length} métiers</span>
+            <span className="group-open:hidden">{metiers.length > 1 ? `Voir les ${metiers.length} métiers` : "Voir le métier"}</span>
             <span className="hidden group-open:inline">Replier</span>
           </summary>
         <ul aria-label="Métiers couverts" className="flex flex-col divide-y divide-line">

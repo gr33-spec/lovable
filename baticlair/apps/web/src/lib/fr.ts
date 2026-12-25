@@ -98,6 +98,7 @@ const reasonMessages: Record<string, string> = {
   ne_livre_pas: "Ce négoce ne livre pas ta zone : choisis-en un autre.",
   pas_de_garantie: "Cette grille garantie n'est plus ouverte.",
   reglages_invalides: "Ces réglages ne vont pas : deux jours de clôture différents entre 1 et 28, heures entre 0 et 23, réponse en 1 à 40 jours ouvrés.",
+  metier_bientot: "Ce métier arrive bientôt sur Mobiiz.",
   nothing_read: "Je n'ai rien lu dans ce devis. Réessaie, ou redépose le PDF.",
   empty_list: "La liste est vide : rien ne part au fournisseur.",
   faconnage_required: "Dis-moi d'abord, pour chaque pièce de zinc, si tu la façonnes ou si tu la commandes façonnée.",

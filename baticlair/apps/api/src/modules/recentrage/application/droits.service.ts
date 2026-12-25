@@ -252,7 +252,7 @@ export class DroitsService {
   }
 
   /** Les métiers que cette entreprise voit (`MetiersDuCompte`, branché par le module). Sans branchement : la couverture seule. */
-  private metiersVisibles: (companyId: string) => Promise<readonly string[]> = async () => tradesVisibles(METIERS_OUVERTS_AU_LANCEMENT);
+  metiersVisibles: (companyId: string) => Promise<readonly string[]> = async () => tradesVisibles(METIERS_OUVERTS_AU_LANCEMENT);
   brancherMetiersVisibles(f: (companyId: string) => Promise<readonly string[]>): void {
     this.metiersVisibles = f;
   }

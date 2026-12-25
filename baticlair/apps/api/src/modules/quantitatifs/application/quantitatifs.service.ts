@@ -1,4 +1,4 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, metierFerme, PHRASE_METIER_BIENTOT, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { appliquerALaFiche, lesSurfacesOubliees, validerModifications, calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier, OrigineDeChamp } from "@baticlair/domain";
@@ -162,8 +162,11 @@ export class QuantitatifsService {
    * Le métier du devis et son tiroir (§22) : celui demandé, sinon le premier métier de l'entreprise qui a un référentiel.
    * Pas de tiroir ouvert pour ce métier : erreur claire (422 « no_referential »), jamais les règles d'un autre métier.
    */
-  private tradeFor(tenant: TenantContext, ctx: Contexte): string {
-    const trade = ctx.metier ? tradeIdOf(ctx.metier) : (tenant.trades.find((t) => referentialFor(t)) ?? tenant.trades[0] ?? "roofing");
+  private async tradeFor(tenant: TenantContext, ctx: Contexte): Promise<string> {
+    // Greg, 25 décembre 2026 : jamais un métier que ce compte ne voit pas, même demandé.
+    const ouverts = await this.takeoffs.metiersVisibles(tenant.companyId);
+    if (ctx.metier && metierFerme(ctx.metier, ouverts)) throw new DomainError("forbidden", "Trade not open yet", { reason: "metier_bientot", phrase: PHRASE_METIER_BIENTOT, message: PHRASE_METIER_BIENTOT });
+    const trade = ctx.metier ? tradeIdOf(ctx.metier) : (tenant.trades.find((t) => ouverts.includes(t) && referentialFor(t)) ?? tenant.trades.find((t) => referentialFor(t)) ?? tenant.trades[0] ?? "roofing");
     if (!referentialFor(trade)) {
       const disponibles = REFERENTIALS.map((r) => METIER_NAMES[r.trade] ?? r.trade);
       throw new DomainError("no_referential", `No referential for trade « ${ctx.metier ?? trade} »`, {
@@ -190,7 +193,7 @@ export class QuantitatifsService {
   }
 
   async fromPdf(tenant: TenantContext, file: { name: string; bytes: Uint8Array }, ctx: Contexte, rendu: Rendu = {}) {
-    this.tradeFor(tenant, ctx);
+    await this.tradeFor(tenant, ctx);
     const deja = await this.enCours(tenant, ctx.projetId, ctx);
     if (deja) return this.ajouterUnePiece(tenant, deja.id, file, rendu);
     await this.assertQuota(tenant, ctx);
@@ -246,7 +249,7 @@ export class QuantitatifsService {
   /** Un devis déjà déposé sur le chantier (le chat de l'appli) : même quantitatif s'il existe, lecture sinon. */
   async fromDocument(tenant: TenantContext, documentId: string, ctx: Contexte, rendu: Rendu = {}, options: { confirmeGros?: boolean } = {}) {
     assertCanWrite(tenant);
-    this.tradeFor(tenant, ctx);
+    await this.tradeFor(tenant, ctx);
     await this.assertQuota(tenant, ctx);
     if (!/^[0-9a-f-]{36}$/i.test(documentId)) throw notFound("Document");
     const { document } = await this.documents.get(tenant, documentId);
@@ -267,7 +270,7 @@ export class QuantitatifsService {
   }
 
   async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}, options: { telleQuelle?: boolean } = {}) {
-    const trade = this.tradeFor(tenant, ctx);
+    const trade = await this.tradeFor(tenant, ctx);
     await this.assertQuota(tenant, ctx);
     const projectId = await this.project(tenant, ctx);
     const reviewed = await this.takeoffs.fromLines(
@@ -651,7 +654,7 @@ export class QuantitatifsService {
    * sans droit ou refusée : le code seul, comme avant.
    */
   async dicteeAuPropre(tenant: TenantContext, texte: string) {
-    const ref = referentialFor(this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
+    const ref = referentialFor(await this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
     // Greg, 13 décembre 2026 : sans IA, on le dit avant de traiter (jamais la dictée rangée en silence par le code seul).
     if (ref.trade === "roofing" && this.comprehension?.reel) {
       const cause = await this.comprehension.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
@@ -664,7 +667,7 @@ export class QuantitatifsService {
   }
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {
-    const trade = this.tradeFor(tenant, ctx);
+    const trade = await this.tradeFor(tenant, ctx);
     // Une description de plus sur un chantier qui a déjà son quantitatif : une phrase de plus dans la même discussion.
     const deja = await this.enCours(tenant, ctx.projetId, ctx);
     if (deja) return this.dire(tenant, deja.id, texte, rendu, ctx.canal ?? "texte");

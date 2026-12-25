@@ -72,6 +72,14 @@ export class AnalysisMeter {
   verifierMetier(companyId: string): Promise<void> {
     return this.metierPermis(companyId);
   }
+  /** Les métiers que cette entreprise voit (`MetiersDuCompte`), branché par les droits ; sans branchement, la couverture. */
+  private visibles: (companyId: string) => Promise<readonly string[]> = async () => ["roofing"];
+  brancherMetiersVisibles(f: (companyId: string) => Promise<readonly string[]>): void {
+    this.visibles = f;
+  }
+  metiersVisibles(companyId: string): Promise<readonly string[]> {
+    return this.visibles(companyId);
+  }
   /** Le métier du compte a-t-il l'IA et les calculs (couvreur, ou métier ouvert par l'admin) ? Jamais bloquant. */
   metierOuvert(companyId: string): Promise<boolean> {
     return this.metierPermis(companyId).then(

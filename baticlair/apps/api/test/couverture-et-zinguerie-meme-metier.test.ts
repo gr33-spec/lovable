@@ -31,7 +31,8 @@ describe("couverture et zinguerie, un seul métier", () => {
     expect((await agent.get("/v1/health").expect(200)).body.features.metiersOuverts).toEqual(["couverture", "zinguerie"]);
     const metiers = (await agent.get("/v1/catalogue").expect(200)).body.metiers as { code: string; ouvert: boolean }[];
     expect(metiers.find((m) => m.code === "zinguerie")?.ouvert).toBe(true);
-    expect(metiers.find((m) => m.code === "etancheite")?.ouvert).toBe(false);
+    // Un métier fermé ne se voit plus (Greg, 25 décembre 2026 ; avant : visible, « Bientôt »).
+    expect(metiers.find((m) => m.code === "etancheite")).toBeUndefined();
 
     const dictee = "60 m² d'ardoise 32x22, 12 m de gouttière zinc demi-ronde de 33, 2 descentes de 3 m en zinc, un abergement de cheminée en zinc, le chantier est à Paimpol";
     const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee, reference: "Ardoise et zinguerie" });

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { confirmerEmail } from "../e2e/confirmer-email";
+import { confirmerEmail, voirTousLesMetiers } from "../e2e/confirmer-email";
 import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
@@ -31,6 +31,8 @@ async function inscrire(page: Page) {
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
   await confirmerEmail(page, email);
+  // Au lancement, un compte normal ne voit que Couverture et Zinguerie : ces parcours prennent un compte de test.
+  await voirTousLesMetiers(page, email);
 }
 
 const bouton = (ou: Locator, nom: string) => ou.getByRole("button", { name: nom, exact: true }).filter({ visible: true });

@@ -116,15 +116,14 @@ test("sans passer par la carte, l'inscription générale ne choisit aucun métie
   await expect(page.getByLabel("Ton département")).toHaveValue("56");
 });
 
-test("à l'inscription complète, un métier pas encore ouvert entre aussi, avec le message « Mobiiz démarre avec les couvreurs »", async ({ page }) => {
-  await page.goto("/inscription?departement=22");
-  const elec = page.getByRole("button", { name: "Électricien", exact: true });
-  await elec.click();
-  await expect(elec).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("status")).toHaveText("Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.");
-  // Le formulaire de compte reste : il entre dans l'appli.
-  await expect(page.getByLabel("Mot de passe")).toBeVisible();
-  await expect(page.getByText("Bientôt disponible")).toHaveCount(0);
+// RÈGLE CHANGÉE (Greg, 25 décembre 2026) : avant, un métier pas encore ouvert entrait avec « Mobiiz démarre avec les couvreurs ».
+test("à l'inscription complète, seule la couverture se choisit ; « Mon métier n'est pas là » laisse un e-mail", async ({ page }) => {
+  await page.goto("/inscription?departement=22&metier=electrical");
+  await expect(page.getByRole("group", { name: "Ton métier" }).locator("button[aria-pressed]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Couvreur/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText(/Électricien|Plombier|Peintre/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Mon métier n’est pas là" }).click();
+  await expect(page.getByRole("status")).toHaveText("Ce métier arrive bientôt sur Mobiiz.");
 });
 
 test("la page Bretagne n'est pas indexée et n'est liée nulle part", async ({ page }) => {

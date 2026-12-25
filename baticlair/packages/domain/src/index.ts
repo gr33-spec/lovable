@@ -58,6 +58,7 @@ export * from "./lecture/par-le-code.js";
 export * from "./lecture/texte-du-devis.js";
 export * from "./lecture/controles.js";
 export * from "./lecture/lots.js";
+export * from "./lecture/metiers-fermes.js";
 export * from "./lecture/par-lots.js";
 export { DE00000071_LECTURE } from "./lecture/exemples/de00000071.js";
 export { D2026_020_LECTURE } from "./lecture/exemples/d2026-020.js";
