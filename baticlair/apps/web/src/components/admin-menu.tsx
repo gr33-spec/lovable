@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { Button, PageTitle } from "@/components/ui";
 
 /**
@@ -87,14 +89,37 @@ export const pageAdmin = (href: string) => THEMES_ADMIN.flatMap((t) => t.pages).
 const PILULE = (actif: boolean) =>
   `flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[15px] font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-accent ${actif ? "border-ink bg-ink text-ground" : "border-line bg-surface"}`;
 
+/**
+ * LA BANDE DU MENU (recette de nuit, 25 décembre 2026, défaut 4) : elle passe à la ligne dès 640 px de large, et à toute
+ * largeur dès qu'il y a une souris (demi-fenêtre, zoom à 150 % ou plus). Avant : sous 1024 px, une bande qui défilait sans
+ * barre visible ; à la souris, « Signalements », « Sites » et « Corrections » restaient hors de l'écran. Sur un téléphone
+ * (doigt seul, écran étroit), elle défile toujours au doigt.
+ */
+const BANDE = "-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [@media(any-pointer:fine)]:mx-0 [@media(any-pointer:fine)]:flex-wrap [@media(any-pointer:fine)]:overflow-visible [@media(any-pointer:fine)]:px-0";
+
 /** Le menu, en haut de chaque page de l'admin (posé par `admin/layout.tsx`). */
 export function MenuAdmin() {
   const chemin = usePathname() ?? "/admin";
+  // RÈGLE CHANGÉE (recette « public », 25 décembre 2026) : avant, un artisan qui tapait « /admin » voyait le menu de l'admin et
+  // ses sous-menus (sans aucune donnée). Maintenant le menu ne s'affiche qu'à un compte admin ; une panne de la question
+  // « suis-je admin ? » le laisse affiché (l'admin ne perd jamais son menu, et le serveur garde chaque page).
+  const [admin, setAdmin] = useState<boolean | null>(null);
+  useEffect(() => {
+    let fini = false;
+    api<{ admin: boolean }>("/v1/admin/pilotage/statut").then(
+      (r) => !fini && setAdmin(r.admin),
+      () => !fini && setAdmin(true),
+    );
+    return () => {
+      fini = true;
+    };
+  }, []);
+  if (!admin) return null;
   if (chemin.startsWith("/admin/alerte")) return null;
   const theme = themeDe(chemin);
   return (
     <div className="flex flex-col gap-2">
-      <nav aria-label="Menu de l'admin" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+      <nav aria-label="Menu de l'admin" className={`flex gap-2 pb-1 ${BANDE}`}>
         {THEMES_ADMIN.map((t) => (
           <Link key={t.href} href={t.href} aria-current={theme === t ? "page" : undefined} className={PILULE(theme === t)}>
             {t.libelle}
@@ -102,7 +127,7 @@ export function MenuAdmin() {
         ))}
       </nav>
       {theme && theme.pages.length > 1 ? (
-        <nav aria-label={`Pages : ${theme.libelle}`} className="-mx-4 flex gap-x-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+        <nav aria-label={`Pages : ${theme.libelle}`} className={`flex gap-x-4 ${BANDE}`}>
           {theme.pages.map((p) => {
             const ici = chemin === p.href || (p.href !== "/admin" && chemin.startsWith(`${p.href}/`)) || (p.href === "/admin" && chemin.startsWith("/admin/tableau"));
             return (

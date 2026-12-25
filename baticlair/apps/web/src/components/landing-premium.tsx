@@ -53,6 +53,18 @@ const ANCRES = [
 export function EntetePremium() {
   const [ouvert, setOuvert] = useState(false);
   const ancres = ANCRES;
+  const boutonMenu = useRef<HTMLButtonElement>(null);
+  // Échap referme le menu replié et rend le clavier à son bouton (recette de nuit, 25 décembre 2026).
+  useEffect(() => {
+    if (!ouvert) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOuvert(false);
+      boutonMenu.current?.focus();
+    };
+    document.addEventListener("keydown", touche);
+    return () => document.removeEventListener("keydown", touche);
+  }, [ouvert]);
   return (
     <header className="site-header">
       <div className="wrap nav">
@@ -79,7 +91,7 @@ export function EntetePremium() {
             Essayer gratuitement <Fleche />
           </Link>
           <BoutonJourNuit />
-          <button type="button" className="menu-toggle" aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={ouvert} aria-controls="navMenu" onClick={() => setOuvert((o) => !o)}>
+          <button ref={boutonMenu} type="button" className="menu-toggle" aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={ouvert} aria-controls="navMenu" onClick={() => setOuvert((o) => !o)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>

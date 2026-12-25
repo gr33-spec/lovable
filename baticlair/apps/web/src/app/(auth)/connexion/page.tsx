@@ -92,6 +92,17 @@ function LoginForm() {
     return r.sansMotDePasse;
   }
 
+  // DÉJÀ CONNECTÉ (recette « nouvel artisan », 25 décembre 2026 ; avant : le formulaire s'affichait quand même, par un
+  // signet ou le lien d'un e-mail) : une session ouverte mène à l'appli (ou à la page demandée, même contrôle du retour).
+  useEffect(() => {
+    const c = new AbortController();
+    api("/v1/me", { signal: c.signal }).then(
+      () => router.replace(safeReturnPath(params.get("retour"))),
+      () => undefined,
+    );
+    return () => c.abort();
+  }, [router, params]);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

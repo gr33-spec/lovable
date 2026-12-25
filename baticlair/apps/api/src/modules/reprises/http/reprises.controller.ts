@@ -8,6 +8,7 @@ import { FILE_REPRISE } from "../../../platform/reprise/reprise.module.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 /** Ce que voit l'artisan : ses actions qui attendent un nouvel essai, ou qui ont échoué (revue du 26 octobre 2026). */
 @Controller("v1")
@@ -34,7 +35,7 @@ export class RepriseTacheController {
   @Get("reprises")
   async traiter(@Headers("authorization") authorization: string | undefined) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     return this.file.traiter();
   }
 }

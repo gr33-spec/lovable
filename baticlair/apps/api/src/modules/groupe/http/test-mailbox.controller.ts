@@ -8,6 +8,7 @@ import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { ReglagePacks } from "../../../platform/reglages/reglage-packs.js";
 import { CONFIG, EMAIL_RECU, EMAIL_SENDER } from "../../../platform/tokens.js";
 import { Public } from "../../identity/index.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 /**
  * LA BOÎTE AUX LETTRES DE TEST (décision du 2026-10-20, `docs/DECISIONS.md`) : les parcours e2e lisent les e-mails
@@ -59,7 +60,7 @@ export class TestMailboxController {
   emailRecu(@Headers("authorization") authorization: string | undefined, @Body() body: Partial<EmailRecu>) {
     if (this.config.env !== "test" || !(this.lecteur instanceof LecteurEmailRecuDeTest)) throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test mailbox");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test mailbox");
     this.lecteur.deposer(body);
     return { depose: true };
   }
@@ -69,7 +70,7 @@ export class TestMailboxController {
   emails(@Headers("authorization") authorization: string | undefined, @Query("to") to: string | undefined) {
     if (this.config.env !== "test" || !(this.email instanceof CapturingEmailSender)) throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test mailbox");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test mailbox");
     const sent = this.email.sent.filter((m) => !to || m.to.toLowerCase() === to.toLowerCase());
     return { emails: sent.map((m) => ({ to: m.to, subject: m.subject, text: m.text, replyTo: m.replyTo ?? null, from: m.from ?? null, html: m.html ?? null, attachments: (m.attachments ?? []).map((a) => a.filename) })) };
   }

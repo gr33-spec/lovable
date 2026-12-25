@@ -152,6 +152,8 @@ test("R7 : l'écran dédié, le bloc Compte (copier, modifier une fois), le rapp
   const href = (await sms.getAttribute("href"))!;
   expect(href).toMatch(/^sms:/);
   expect(decodeURIComponent(href)).toMatch(/Bonjour, je viens de t'envoyer une demande de prix par Mobiiz\. Si tu ne la vois pas, regarde tes spams\. Le lien direct : https?:\/\/\S+\/chiffrer\/[\w-]+$/);
+  // Sur ordinateur (souris), « Copier le message » passe devant le SMS (recette du 25 décembre 2026) ; jamais sur téléphone.
+  await expect(previens.getByRole("button", { name: "Copier le message pour Négoce Dupont" })).toHaveCount(test.info().project.name === "ordinateur" ? 1 : 0);
   await expect(previens.getByRole("button", { name: "Je l'ai déjà prévenu" })).toBeVisible();
   await expect(previens.getByRole("link", { name: /L'appeler/ })).toHaveCount(0);
   // Le lien long passe à la ligne : jamais de défilement de côté.

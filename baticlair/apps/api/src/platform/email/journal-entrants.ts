@@ -1,4 +1,4 @@
-import { adresseNueEntrante, SEUIL_VOLUME_HEURE, volumeAnormal, type VerdictEntrant } from "@baticlair/domain";
+import { adresseNueEntrante, raisonPourAdmin, SEUIL_VOLUME_HEURE, volumeAnormal, type VerdictEntrant } from "@baticlair/domain";
 import type { Alerter } from "../alerts/alerter.js";
 import type { PrismaService } from "../database/prisma.service.js";
 import type { AppLogger } from "../logging/logger.js";
@@ -45,15 +45,12 @@ export class JournalEntrants {
     }
   }
 
-  /** La liste de l'admin : les messages suspects, du plus récent au plus ancien, avec leur raison. */
-  /** L'identifiant Resend d'un e-mail bloqué, pour relire son contenu (seulement avec un motif, voir l'admin). */
-  async identifiantResend(id: string): Promise<{ trouve: boolean; emailId: string | null }> {
-    const m = await this.prisma.emailEntrant.findFirst({ where: { id, suspect: true }, select: { emailId: true } });
-    return { trouve: !!m, emailId: m?.emailId ?? null };
-  }
-
+  /**
+   * La liste de l'admin : les messages suspects, du plus récent au plus ancien, avec leur raison. Jamais l'objet, le
+   * contenu ni les pièces jointes (recette de nuit, 25 décembre 2026) : l'expéditeur, l'adresse visée, la date, la raison.
+   */
   async suspects(take = 200) {
     const liste = await this.prisma.emailEntrant.findMany({ where: { suspect: true }, orderBy: { recuLe: "desc" }, take });
-    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, objet: m.objet, raisons: m.raisons, piecesBloquees: m.piecesBloquees, spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString() }));
+    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, raisons: m.raisons.map(raisonPourAdmin), spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString() }));
   }
 }

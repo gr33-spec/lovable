@@ -10,6 +10,7 @@ import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { forbidden } from "../../../platform/errors/domain-error.js";
 import { exigerDeuxFacteurs } from "../../../platform/http/deux-facteurs.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 import { exigerTurnstile } from "../../../platform/http/turnstile.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { qrSvg } from "../../../platform/qr/qr.js";
@@ -355,8 +356,7 @@ export class PagesEntreprisesTacheController {
   @Throttle({ default: HOURLY(30) })
   @Get("menage")
   async menage(@Headers("authorization") authorization: string | undefined, @Query("maintenant") demande?: string) {
-    const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, this.config.cronSecret)) throw forbidden("Scheduled task only");
     const maintenant = this.config.env === "test" && demande && !Number.isNaN(Date.parse(demande)) ? new Date(demande) : new Date();
     return this.pages.menage(maintenant);
   }

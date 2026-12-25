@@ -4,14 +4,15 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { BesoinV1Detail } from "@/components/ag-v1-besoins";
 import { ChoixDuQuantitatif, DepuisQuantitatifV1 } from "@/components/ag-v1-quantitatif";
-import { BackButton, EmptyState, Skeleton } from "@/components/ui";
+import { GroupeNeRepondPas } from "@/components/groupe-ne-repond-pas";
+import { BackButton, Skeleton } from "@/components/ui";
 import { useAgV1, type EtatV1 } from "@/lib/ag-v1";
 
-/** Les pages du parcours V1 : rien quand le réglage est coupé (l'ancien parcours reste celui de l'application). */
+/** Les pages du groupé : l'état d'abord ; en panne, une phrase et « Réessayer ». */
 function AvecV1({ children }: { children: (etat: EtatV1) => React.ReactNode }) {
-  const { etat } = useAgV1();
+  const { etat, recharger } = useAgV1();
   if (etat === undefined) return <Skeleton card="h-56" lines={2} label="Chargement…" />;
-  if (etat === null) return <EmptyState icon={null} title="Page indisponible">Cette page n&apos;est pas encore ouverte.</EmptyState>;
+  if (etat === null) return <GroupeNeRepondPas recharger={recharger} />;
   return <Suspense fallback={<Skeleton card="h-56" lines={2} label="Chargement…" />}>{children(etat)}</Suspense>;
 }
 

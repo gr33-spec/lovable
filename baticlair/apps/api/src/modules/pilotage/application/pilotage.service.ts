@@ -116,8 +116,11 @@ export class PilotageService {
     if (!this.estAdmin(user) || !user.sessionId) throw forbidden("Reserved to admins");
     if ((await this.echecsRecents(user)) >= ECHECS_MAX) throw validationFailed("Too many wrong codes, locked for 30 minutes", { reason: "code_bloque" });
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    const data = { userId: user.userId, codeHash: this.empreinte(code, user.sessionId), expireLe: new Date(this.now().getTime() + VALIDITE_CODE_MS), tentatives: 0, valideLe: null };
-    await this.prisma.codeAdmin.upsert({ where: { sessionId: user.sessionId }, create: { sessionId: user.sessionId, ...data }, update: data });
+    const data = { userId: user.userId, codeHash: this.empreinte(code, user.sessionId), expireLe: new Date(this.now().getTime() + VALIDITE_CODE_MS), tentatives: 0 };
+    // UN NOUVEAU CODE NE FERME PAS UNE SESSION DÉJÀ VALIDÉE (recette de nuit, 25 décembre 2026, défaut 13) : avant, le demander
+    // remettait `valideLe` à zéro, et la même connexion ouverte dans une autre fenêtre retombait sur « Recevoir mon code ».
+    // La validation reste liée à LA session (jamais au compte) et s'éteint toute seule (2 heures, 30 minutes sans action).
+    await this.prisma.codeAdmin.upsert({ where: { sessionId: user.sessionId }, create: { sessionId: user.sessionId, ...data, valideLe: null }, update: data });
     await this.email.send({ to: user.email, subject: `Ton code d'accès au pilotage ${NOM_APP}`, text: [`Ton code : ${code}`, "", "Il est valable 10 minutes, pour cette connexion seulement.", "Si tu n'as rien demandé, ne le donne à personne."].join("\n"), mustDeliver: true });
     await this.journal(user, "code_envoye");
     return { envoye: true };

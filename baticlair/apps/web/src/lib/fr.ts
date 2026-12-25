@@ -53,6 +53,15 @@ const errorMessages: Record<string, string> = {
   EMAIL_ALREADY_VERIFIED: "Ton adresse e-mail est déjà confirmée.",
 };
 
+/**
+ * « Mon entreprise » : le champ fautif et pourquoi (recette « nouvel artisan », 25 décembre 2026 ; avant : « Un champ n'est
+ * pas correctement rempli », sans dire lequel). Affiché sous le champ, avant l'envoi et quand le serveur le refuse.
+ */
+export const FAUTES_ENTREPRISE = {
+  siret: "Le SIRET doit faire 14 chiffres.",
+  email: "L'adresse e-mail n'est pas valable.",
+} as const;
+
 /** Motifs précis d'un document refusé. */
 const unreadableReasons: Record<string, string> = {
   not_pdf: "Ce fichier n'est pas un PDF. Enregistre le devis en PDF depuis ton logiciel, puis réessaie.",

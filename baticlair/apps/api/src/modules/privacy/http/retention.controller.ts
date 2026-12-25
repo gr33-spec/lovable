@@ -9,6 +9,7 @@ import { Throttle } from "@nestjs/throttler";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { Public } from "../../identity/index.js";
 import { AccountData } from "../infrastructure/account-data.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 /**
  * Purge quotidienne (tâche planifiée Vercel, `vercel.json` → crons) : comptes sans visite depuis
@@ -28,7 +29,7 @@ export class RetentionController {
   @Get("purge-inactive")
   async purge(@Headers("authorization") authorization: string | undefined, @Query("maintenant") maintenantDemande?: string) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     const maintenant = this.config.env === "test" && maintenantDemande && !Number.isNaN(Date.parse(maintenantDemande)) ? new Date(maintenantDemande) : new Date();
     const purged = await this.data.purgeInactive(maintenant);
     // RGPD (24 octobre 2026) : chaque durée du registre, appliquée chaque nuit.

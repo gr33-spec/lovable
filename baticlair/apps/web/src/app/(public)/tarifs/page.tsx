@@ -30,7 +30,8 @@ const ETAPES = [
 ] as const;
 
 const FAQ = [
-  { q: "Qu'est-ce qui est gratuit ?", r: TARIFS.question.r },
+  // La réponse du domaine répond à « C'est gratuit ? » (« Oui : … ») ; ici la question est « Qu'est-ce qui… », sans « Oui ».
+  { q: "Qu'est-ce qui est gratuit ?", r: TARIFS.question.r.replace(/^Oui : (.)/, (_, l: string) => l.toUpperCase()) },
   { q: "Qu'est-ce que Pro ajoute ?", r: "L'accès complet : Mobiiz lit tes devis et ta voix et prépare ta liste, ton site en ligne, tout l'historique de « Mes prix », et chaque nouvelle fonction. Rien n'est jamais facturé en plus de l'abonnement." },
   { q: "Que veut dire « prix garanti » ?", r: "Si tu t'abonnes pendant l'offre de lancement, ton prix est garanti tant que ton abonnement reste actif, c'est-à-dire sans interruption. Si tu résilies puis reviens plus tard, c'est le prix du moment qui s'applique." },
   TARIFS.limite,
@@ -65,6 +66,11 @@ export default function TarifsPage() {
           <p className="max-w-[40ch] text-[19px] leading-[1.5] text-[#FBF8F3]/75 sm:text-[22px]">
             <strong className="font-extrabold text-accent">{avant} :</strong> {apres}
           </p>
+          {/* Recette « public » (25 décembre 2026) : un bouton d'action dès le haut de la page, le même que sur l'accueil
+              (avant : le seul bouton était tout en bas, à plusieurs écrans de défilement). */}
+          <ButtonLink href="/commencer" variant="accent" className="min-h-14 self-start rounded-full px-9 text-[16px] shadow-[0_18px_45px_rgba(254,210,6,0.25)]">
+            Essayer gratuitement
+          </ButtonLink>
         </section>
 
         <TarifsFormules />

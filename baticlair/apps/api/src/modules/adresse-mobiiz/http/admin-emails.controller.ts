@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { LecteurEmailRecu } from "../../../platform/email/contact-entrant.js";
-import { forbidden, notFound } from "../../../platform/errors/domain-error.js";
+import { forbidden } from "../../../platform/errors/domain-error.js";
 import { exigerDeuxFacteurs } from "../../../platform/http/deux-facteurs.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { CONFIG, EMAIL_RECU } from "../../../platform/tokens.js";
@@ -12,9 +12,6 @@ import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js"
 import { ReponsesRecuesService } from "../application/reponses-recues.service.js";
 
 const rattacherBody = z.object({ adresse: z.string().trim().min(3).max(120) });
-/** Le motif d'une ouverture (Greg, 19 décembre 2026) : obligatoire, noté au journal de l'admin. */
-const lireBody = z.object({ motif: z.string().trim().min(3).max(160) });
-const TEXTE_MAX = 20_000;
 
 /**
  * Correction après test de Greg (30 octobre 2026) : les e-mails reçus sur une adresse Mobiiz que personne n'a, mis de
@@ -49,25 +46,15 @@ export class AdminEmailsController {
   /**
    * Les e-mails bloqués (Greg, 22 novembre 2026) : tout message jugé suspect sur contact@ ou une adresse Mobiiz, avec sa
    * raison (DMARC, SPF et DKIM, usurpation de Mobiiz, pièce jointe dangereuse). Rien n'est supprimé en silence.
+   * RÈGLE CHANGÉE (recette de nuit, 25 décembre 2026) : avant, l'admin lisait l'objet dans la liste, et le texte et le nom
+   * des pièces jointes avec un motif (`POST …/bloques/:id/lire`) → comme pour les e-mails mis de côté, il ne voit plus
+   * que l'expéditeur, l'adresse visée, la date et la raison du blocage. La route de lecture n'existe plus.
    */
   @Get("bloques")
   async bloques(@Tenant() tenant: TenantContext) {
     const email = await this.garde(tenant);
     await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "emails:bloques", cible: "liste" } });
     return { items: await this.journal.suspects() };
-  }
-
-  /** Le contenu d'un e-mail BLOQUÉ, relu chez Resend, aux mêmes conditions (motif obligatoire, ouverture notée). */
-  @Post("bloques/:id/lire")
-  @HttpCode(200)
-  async lireBloque(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(lireBody)) body: z.infer<typeof lireBody>) {
-    const email = await this.garde(tenant);
-    const { trouve, emailId } = await this.journal.identifiantResend(id);
-    if (!trouve) throw notFound("E-mail");
-    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: "email:lu", cible: `bloqué ${id} · motif : ${body.motif}`.slice(0, 200) } });
-    // Une pièce jointe bloquée n'est jamais téléchargée : seulement son nom.
-    const lu = emailId ? await this.lecteur.lire(emailId).catch(() => null) : null;
-    return { id, texte: lu?.text ? lu.text.slice(0, TEXTE_MAX) : null, pieces: lu ? lu.attachments.map((a) => a.filename) : [], relu: !!lu };
   }
 
   @Post(":id/rattacher")

@@ -17,7 +17,8 @@ import {
   Field,
 } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
-import { nom, NOM_APP } from "@/lib/nom";
+import { FAUTES_ENTREPRISE } from "@/lib/fr";
+import { NOM_APP } from "@/lib/nom";
 import { useSession } from "@/lib/session";
 import Link from "next/link";
 
@@ -404,12 +405,27 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
     (key: keyof typeof draft) => (e: React.ChangeEvent<HTMLInputElement>) => {
       setDraft({ ...draft, [key]: e.target.value });
       setSaved(false);
+      if (key === "siret" || key === "email") setFautes((f) => ({ ...f, [key]: undefined }));
     };
+  // QUEL CHAMP, ET POURQUOI (recette « nouvel artisan », 25 décembre 2026 ; avant : « Un champ n'est pas correctement
+  // rempli » en bas de la carte) : la phrase s'affiche sous le champ fautif, avant l'envoi comme au refus du serveur.
+  const [fautes, setFautes] = useState<{ siret?: string; email?: string }>({});
 
   const [numeroAValider, setNumeroAValider] = useState<string | null>(null);
   async function save() {
-    setPending(true);
+    if (pending) return;
+    const siret = draft.siret.replace(/\s/g, "");
+    const relevees = {
+      siret: siret && !/^\d{14}$/.test(siret) ? FAUTES_ENTREPRISE.siret : undefined,
+      email: draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) ? FAUTES_ENTREPRISE.email : undefined,
+    };
+    setFautes(relevees);
     setError(null);
+    if (relevees.siret || relevees.email) {
+      document.getElementById(relevees.siret ? ids.siret : ids.email)?.focus();
+      return;
+    }
+    setPending(true);
     try {
       const p = await api<CompanyProfile>("/v1/company/profile", {
         method: "PATCH",
@@ -436,6 +452,7 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
     } catch (e) {
       // Un numéro validé par SMS ne change que par un code reçu sur le nouveau (Greg, 18 décembre 2026).
       if (e instanceof ApiError && e.reason === "telephone_a_valider") setNumeroAValider(draft.phone);
+      else if (e instanceof ApiError && e.code === "validation_failed" && (e.champ === "siret" || e.champ === "email")) setFautes({ [e.champ]: FAUTES_ENTREPRISE[e.champ] });
       else setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
     } finally {
       setPending(false);
@@ -450,7 +467,18 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
     .filter(Boolean)
     .join(" · ");
   return (
-    <Card id="coordonnees" className="flex scroll-mt-4 flex-col gap-3 p-4" aria-busy={!charge}>
+    <Card
+      id="coordonnees"
+      className="flex scroll-mt-4 flex-col gap-3 p-4"
+      aria-busy={!charge}
+      // Entrée dans un des champs de la fiche enregistre (avant : il fallait aller chercher le bouton).
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || e.nativeEvent.isComposing || !changed) return;
+        if (!(e.target instanceof HTMLInputElement) || !Object.values(ids).includes(e.target.id)) return;
+        e.preventDefault();
+        void save();
+      }}
+    >
       <h2 className="text-[20px] font-extrabold">Mon entreprise</h2>
       <p className="text-[15px] text-muted">
         Une seule fiche : ton site, tes PDF et tes demandes aux négoces la reprennent. Un changement ici se voit partout.
@@ -480,6 +508,7 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
         onChange={set("siret")}
         inputMode="numeric"
         placeholder="14 chiffres"
+        error={fautes.siret}
       />
       <Field
         id={ids.phone}
@@ -507,6 +536,7 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
         onChange={set("email")}
         type="email"
         autoComplete="email"
+        error={fautes.email}
       />
       <p className="rounded-2xl bg-ground px-3 py-2 text-sm">
         <span className="font-bold">Signature : </span>
@@ -554,7 +584,7 @@ export function EmailsActifs() {
   return (
     <label className="flex min-h-11 items-center gap-3 text-[15px]">
       <input type="checkbox" checked={actifs} disabled={pending} onChange={(e) => void changer(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-      Recevoir les e-mails du {nom}
+      Recevoir les e-mails de notification de {NOM_APP}
     </label>
   );
 }

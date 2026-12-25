@@ -733,3 +733,29 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T21:49:55Z · Landing · LIBRE (9ee05e7f en ligne, site et API)
 - 2026-12-25T21:59:08Z · Recette de nuit (session focused-volta) · JE POUSSE dès la vérification GitHub verte de la fusion, environ 40 min. Merci d'attendre « LIBRE ».
 - 2026-12-25T22:27:25Z · Landing · JE POUSSE (test d'isolation : Entre pros 204)
+
+## Recette de nuit (focused-volta), 25 décembre 2026 : trouvé dans les fichiers des autres, PAS corrigé
+
+Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichiers.
+
+**Quantitatif**
+- La page de chiffrage du négoce dit « 5 000 pièces » et « 950 pièces » là où le PDF et l'e-mail disent « 10 boîtes » et « 2 boîtes de 500 » : la même demande a deux unités.
+- « Dispo en groupé » sur la liste : 123 × 32 px sur iPhone, sous les 44 px (`supply-list.tsx`, capture `quantitatif-dispo-en-groupe-iphone.png`).
+- Carte de Demandes sur iPhone : la date est coupée (« 2 lignes · Aujou… », capture `quantitatif-date-coupee-demandes-iphone.png`).
+- Ligne ouverte de la liste, sur ordinateur : la touche Entrée n'enregistre pas la quantité.
+- CORRIGÉ par la recette de nuit une fois `send-preview` rendu : Échap et Tab dans l'aperçu avant envoi.
+
+**Sites des artisans**
+- CORRIGÉ par la recette de nuit une fois les fichiers des sites rendus : « Recadrer mon logo » ne dépasse plus de l'écran quand l'entreprise a un nom long.
+- iPhone Safari : une erreur de page à l'ouverture de `/mon-site` (requête `_rsc`), sans effet visible.
+
+**Page d'accueil publique**
+- CORRIGÉ par la recette de nuit une fois la page rendue : Échap ferme le menu replié.
+- Demi-fenêtre : « Questions » du menu s'arrête environ 130 px trop bas. Quelques liens du pied de page font 24 px de haut.
+
+**Confidentialité et registre**
+- Brevo (SMS) n'est pas cité dans la politique ; « désinscription dans chaque e-mail » n'est pas vrai pour tous les e-mails ; une note interne « (Greg, 26 octobre 2026…) » se lit dans le tableau.
+
+**À qui le reprendra**
+- L'image du petit tour porte « IA » et « Quantitatif automatique ».
+- Ancien module `billing` : `/v1/billing` rend encore Solo 39 € et Pro 79 € (retrait déjà prévu après la passe 2).

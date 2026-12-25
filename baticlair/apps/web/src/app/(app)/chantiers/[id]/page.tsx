@@ -16,6 +16,7 @@ import { Badge, BackButton, Button, ErrorNotice, Field, Skeleton } from "@/compo
 import { api, ApiError, type Project, type ProjectDocument } from "@/lib/api";
 import { ActionsChantierProvider, useActionsChantier } from "@/lib/actions-chantier";
 import { openDocument } from "@/lib/open-document";
+import { useMenuUnique } from "@/lib/menu-unique";
 import { fr } from "@/lib/fr";
 import { useResource } from "@/lib/use-resource";
 import { noterChantierVu } from "@/lib/history";
@@ -147,6 +148,9 @@ function Header({
   const [confirmRemove, setConfirmRemove] = useState(false);
   const mapsUrl = project.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.address)}` : null;
   const [menu, setMenu] = useState(false);
+  // Un seul menu « ··· » ouvert à la fois ; Échap et un clic à côté le ferment (recette du 25 décembre 2026).
+  const entete = useRef<HTMLElement>(null);
+  useMenuUnique(menu, () => setMenu(false), entete);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const busy = useRef(false);
@@ -192,7 +196,7 @@ function Header({
   const item = "flex min-h-13 w-full items-center text-left text-[16px] font-semibold";
   return (
     // En-tête d'une conversation : retour, nom du chantier, menu ; le client et l'adresse en petit dessous.
-    <header className="flex flex-col gap-1">
+    <header ref={entete} className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <BackButton fallback="/chantiers?vue=suivi" compact />
         {/* Le nom lu dans le devis ; un tap rouvre le devis (§50.4). Il se renomme par « Modifier le chantier ». */}
@@ -209,6 +213,7 @@ function Header({
           type="button"
           onClick={() => setMenu(!menu)}
           aria-expanded={menu}
+          aria-haspopup="menu"
           aria-label="Plus d'actions sur le chantier"
           disabled={pending}
           className="pressable bouton-nuit flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60"

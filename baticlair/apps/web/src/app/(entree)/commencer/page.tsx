@@ -15,6 +15,7 @@ import { choisirDepartement as retenirDepartement } from "@/lib/regions/departem
 import { portableValide } from "../../../../../../packages/domain/src/groupe/identite-artisan";
 import { PHRASE_TELEPHONE_SMS } from "../../../../../../packages/domain/src/groupe/securite-groupe";
 import { garderInvitation, suivreInvitationGardee } from "@/lib/invitation-gardee";
+import { garderInscription, lireInscription, oublierInscription } from "@/lib/inscription-gardee";
 import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe } from "../../../../../../packages/domain/src/inscription/liste-attente";
 
 
@@ -79,6 +80,20 @@ export default function Commencer() {
     };
   }, [router]);
 
+  // RIEN N'EST PERDU (recette « nouvel artisan », 25 décembre 2026 ; avant : rafraîchir, ou revenir des CGU, remettait la
+  // carte à vide) : le département et le métier sont relus du stockage de l'onglet (`lib/inscription-gardee`), l'étape de
+  // l'historique du navigateur (elle survit au rafraîchissement). Relu avant que la carte s'affiche (« Un instant… »).
+  useEffect(() => {
+    const garde = lireInscription();
+    const e = (window.history.state as { etapeCommencer?: Etape } | null)?.etapeCommencer;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (garde.departement) setDepartement(garde.departement);
+    if (garde.metier && metierInscription(garde.metier)) setMetier(garde.metier);
+    // Sans le département gardé, on repart vraiment de la carte : sinon, toucher un département passait seul à l'étape d'après.
+    if (garde.departement && (e === "metier" || e === "compte")) setEtape(e);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
   // Le métier de l'adresse (pages par métier, `?metier=`) : déjà connu, son écran ne s'affiche pas. Un métier fermé dans
   // l'adresse est ignoré (Greg, 25 décembre 2026) : l'écran du métier s'affiche, avec les ouverts seulement.
   const proposes = useMetiersProposes(departement?.code ?? "");
@@ -103,8 +118,9 @@ export default function Commencer() {
    * la création du compte, l'écran « Vérifie ton e-mail » remplace l'étape (on ne revient pas au formulaire).
    */
   const allerA = (suivante: Etape, remplacer = false) => {
-    const { feuille: _feuille, ...etat } = (window.history.state ?? {}) as Record<string, unknown>;
+    const { feuille: _feuille, zoomCarte: _zoom, ...etat } = (window.history.state ?? {}) as Record<string, unknown>;
     void _feuille;
+    void _zoom;
     if (remplacer) window.history.replaceState({ ...etat, etapeCommencer: suivante }, "");
     else window.history.pushState({ ...etat, etapeCommencer: suivante }, "");
     setEtape(suivante);
@@ -124,7 +140,9 @@ export default function Commencer() {
   }, [etape]);
 
   const etapes: readonly Etape[] = metierDeLAdresse ? ["carte", "compte"] : ["carte", "metier", "compte"];
-  const numero = etapes.indexOf(etape);
+  // Une étape dont il manque le choix d'avant (stockage refusé, lien direct) : on repart de la carte, jamais d'un écran vide.
+  const etapeVue: Etape = (etape === "metier" && !departement) || (etape === "compte" && !(departement && metier)) ? "carte" : etape;
+  const numero = etapes.indexOf(etapeVue);
   const choisi = proposes.find((m) => m.id === metier) ?? null;
   if (connu === "attente")
     return (
@@ -151,7 +169,7 @@ export default function Commencer() {
         </div>
       ) : null}
 
-      {etape === "carte" ? (
+      {etapeVue === "carte" ? (
         <section className="flex flex-col gap-4" aria-labelledby="t-carte">
           <h1 id="t-carte" className="text-[30px] leading-tight font-extrabold tracking-tight">
             On commence par chez toi.
@@ -161,6 +179,7 @@ export default function Commencer() {
             departement={departement?.code ?? null}
             onDepartement={(code, nom) => {
               setDepartement({ code, nom });
+              garderInscription({ departement: { code, nom } });
               retenirDepartement(code);
             }}
           />
@@ -178,20 +197,33 @@ export default function Commencer() {
         </section>
       ) : null}
 
-      {etape === "metier" ? <EtapeMetier proposes={proposes} departement={departement?.code ?? ""} metier={metier} onMetier={setMetier} onContinuer={() => allerA("compte")} choisi={choisi} /> : null}
+      {etapeVue === "metier" ? (
+        <EtapeMetier
+          proposes={proposes}
+          departement={departement?.code ?? ""}
+          metier={metier}
+          onMetier={(id) => {
+            setMetier(id);
+            garderInscription({ metier: id });
+          }}
+          onContinuer={() => allerA("compte")}
+          choisi={choisi}
+        />
+      ) : null}
 
-      {etape === "compte" && departement && metier ? (
+      {etapeVue === "compte" && departement && metier ? (
         <EtapeCompte
           departement={departement.code}
           metier={metier}
           onFait={(e) => {
+            oublierInscription();
             setEmail(e);
             allerA("email", true);
           }}
         />
       ) : null}
 
-      {etape === "email" ? <EtapeEmail email={email} /> : null}
+      {etapeVue === "email" ? <EtapeEmail email={email} /> : null}
     </>
   );
 }
@@ -252,13 +284,19 @@ function EtapeMetier({
 }
 
 function EtapeCompte({ departement, metier, onFait }: { departement: string; metier: string; onFait: (email: string) => void }) {
-  const [nom, setNom] = useState("");
-  const [email, setEmail] = useState("");
+  // Ce qui est tapé est gardé le temps de l'onglet (rafraîchir, précédent / suivant, détour par les CGU) ; le mot de passe,
+  // lui, n'est JAMAIS gardé : il se retape. Cet écran ne s'affiche que dans le navigateur (après « Un instant… »).
+  const [garde] = useState(lireInscription);
+  const [nom, setNom] = useState(garde.nom ?? "");
+  const [email, setEmail] = useState(garde.email ?? "");
   const [motDePasseSaisi, setMotDePasseSaisi] = useState("");
-  const [telephone, setTelephone] = useState("");
-  const [cgu, setCgu] = useState(false);
+  const [telephone, setTelephone] = useState(garde.telephone ?? "");
+  const [cgu, setCgu] = useState(garde.cgu ?? false);
   // Chantier 05 : la liste d'attente, sur un choix explicite (jamais cochée d'office), seulement si pas encore ouvert.
-  const [prevenir, setPrevenir] = useState(false);
+  const [prevenir, setPrevenir] = useState(garde.prevenir ?? false);
+  useEffect(() => {
+    garderInscription({ nom, email, telephone, cgu, prevenir });
+  }, [nom, email, telephone, cgu, prevenir]);
   const enAttente = !estOuvert(metier, departement);
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -366,13 +404,15 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
         />
         <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
           <input type="checkbox" checked={cgu} onChange={(e) => setCgu(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />
-          <span>
+          {/* Les deux liens s'ouvrent dans un nouvel onglet (le formulaire reste là) ; l'interligne leur laisse à chacun sa
+              ligne au doigt, sans qu'un lien recouvre l'autre (recette « nouvel artisan », 25 décembre 2026). */}
+          <span className="leading-8">
             J&apos;accepte les{" "}
-            <Link href="/cgu" className="font-semibold text-accent-text underline">
+            <Link href="/cgu" target="_blank" rel="noopener" className="font-semibold text-accent-text underline">
               conditions générales d&apos;utilisation
             </Link>{" "}
             et la{" "}
-            <Link href="/confidentialite" className="font-semibold text-accent-text underline">
+            <Link href="/confidentialite" target="_blank" rel="noopener" className="font-semibold text-accent-text underline">
               politique de confidentialité
             </Link>
             .

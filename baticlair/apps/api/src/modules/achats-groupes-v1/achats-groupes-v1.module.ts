@@ -1,6 +1,7 @@
 import { EspaceNegoceService } from "../groupe/index.js";
 import { ReglageMetiers } from "../../platform/reglages/reglage-metiers.js";
 import { Module } from "@nestjs/common";
+import { GeoApiCommunes, TableCommunes, type AnnuaireCommunes } from "../../platform/communes/communes.js";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
@@ -36,7 +37,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.
       provide: SessionsGroupeesService,
       useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, push: PushSender, espace: EspaceNegoceService) => {
-        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), stopNegoce: (email) => espace.lienStopPourEmail(email) });
+        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), stopNegoce: (email, nom) => espace.lienStopPourEmail(email, new Date(), nom), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) });
         // LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : téléphone, appli, et l'e-mail du matin à l'adresse des notifications.
         const lienStop = (companyId: string) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId);
         const adresses = new NotificationsMessagesService(p, e, c.webAppUrl, lienStop, c.emailDomaine);
@@ -48,6 +49,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     {
       provide: AchatsGroupesV1Service,
       useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers, codeSms: CodeSmsService) => {
+        const annuaire: AnnuaireCommunes = c.env === "production" || c.env === "staging" ? new GeoApiCommunes() : new TableCommunes();
         const ag = new AchatsGroupesV1Service(
           p,
           {
@@ -60,11 +62,13 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
             },
             // Greg, 21 novembre 2026 (prix) : l'offre d'un achat groupé et sa commande vont à l'observatoire, sans nom.
             observatoire,
+            // Un code postal écrit seul est complété par sa commune (25 décembre 2026) ; la table fixe hors production.
+            communes: (cp) => annuaire.parCodePostal(cp),
           },
           e,
           // La prévisualisation (test.mobiiz.fr) tourne en NODE_ENV=production : la clôture anticipée de test y reste permise
           // (recette en ligne, Greg, 7 novembre 2026) ; la vraie production la refuse toujours.
-          { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: () => metiers.dernier() },
+          { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: () => metiers.dernier(), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) },
           undefined,
           sessions,
         );

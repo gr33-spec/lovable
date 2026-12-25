@@ -60,7 +60,8 @@ function Suppliers() {
       </div>
 
       {creating ? (
-        <Card className="flex flex-col gap-3 p-4">
+        // Échap ferme le formulaire, comme « Annuler » (recette « nouvel artisan », 25 décembre 2026).
+        <Card className="flex flex-col gap-3 p-4" onKeyDown={(e) => e.key === "Escape" && setCreating(false)}>
           <h2 className="text-[20px] font-extrabold tracking-[-0.02em]">Nouveau négoce</h2>
           <SupplierForm
             submitLabel="Ajouter"
@@ -103,7 +104,7 @@ function Suppliers() {
         {shown.map((s) => (
           <li key={s.id}>
             {editingId === s.id ? (
-              <Card className="flex flex-col gap-3 p-4">
+              <Card className="flex flex-col gap-3 p-4" onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}>
                 <SupplierForm
                   supplier={s}
                   others={items}

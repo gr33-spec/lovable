@@ -116,19 +116,36 @@ describe("e-mails mis de côté : jamais lus par l'admin, réattribués sans êt
     expect(artisanProbable("ab@mobiiz.fr", [{ adresse: "aa", company: { name: "A" } }, { adresse: "bb", company: { name: "B" } }])).toBeNull();
   });
 
-  it("un e-mail bloqué (indésirable) : même règle, le contenu relu seulement avec un motif", async () => {
+  /**
+   * RÈGLE CHANGÉE (recette de nuit, 25 décembre 2026) : avant, l'admin lisait l'objet d'un e-mail bloqué dans la liste, et
+   * son texte et ses pièces jointes avec un motif → plus jamais : l'expéditeur, l'adresse visée, la date, la raison.
+   * L'ancien disparaît : la route de lecture répond 404.
+   */
+  it("un e-mail bloqué (indésirable) : l'admin ne lit ni l'objet, ni le contenu, ni les pièces jointes ; l'ancienne route n'existe plus", async () => {
     const { agent: admin } = await signUpWithCompany(ctx.app, "greg@example.fr", "BATI INVEST");
     await doubleAuthentification(ctx, admin, "greg@example.fr");
     await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
     auth = { spf: "fail", dkim: "fail", dmarc: "fail" };
     await webhook("toitures-martin@mobiiz.fr").expect(200);
-    const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as { id: string }[];
+    const enBase = await ctx.prisma.emailEntrant.findFirstOrThrow({ where: { suspect: true } });
+    expect(enBase.objet).toBe("Re: votre demande");
+    await ctx.prisma.emailEntrant.update({ where: { id: enBase.id }, data: { raisons: ["Pièce jointe dangereuse : devis confidentiel.exe"] } });
+    const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as Record<string, unknown>[];
     expect(bloques).toHaveLength(1);
-    expect(JSON.stringify(bloques)).not.toContain("confidentiel");
-    expect((await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${bloques[0]!.id}/lire`).send({})).status).toBe(400);
-    const lu = (await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${bloques[0]!.id}/lire`).send({ motif: "Vérifier un e-mail bloqué" }).expect(200)).body;
-    expect(lu.texte).toContain("confidentiel");
-    expect((await ctx.prisma.journalAdmin.findFirstOrThrow({ where: { action: "email:lu" } })).cible).toContain("motif : Vérifier un e-mail bloqué");
+    // Ce que l'admin garde : qui, à qui, quand, pourquoi (et les contrôles de l'expéditeur). Rien d'autre.
+    expect(Object.keys(bloques[0]!).sort()).toEqual(["adresse", "de", "dkim", "dmarc", "id", "raisons", "recuLe", "spf"]);
+    expect((bloques[0]!.raisons as string[]).length).toBeGreaterThan(0);
+    const sorti = JSON.stringify(bloques);
+    expect(sorti).not.toContain("confidentiel");
+    expect(sorti).not.toContain("votre demande");
+    // L'ancienne route de lecture : 404, avec ou sans motif, et rien au journal.
+    for (const corps of [{}, { motif: "Vérifier un e-mail bloqué" }]) {
+      const r = await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${bloques[0]!.id}/lire`).send(corps);
+      expect(r.status).toBe(404);
+      expect(JSON.stringify(r.body)).not.toContain("confidentiel");
+    }
+    expect((await admin.get(`/v1/admin/emails-mis-de-cote/bloques/${bloques[0]!.id}/lire`)).status).toBe(404);
+    expect(await ctx.prisma.journalAdmin.count({ where: { action: "email:lu" } })).toBe(0);
   });
 
   it("un artisan n'ouvre jamais la liste et ne réattribue rien", async () => {

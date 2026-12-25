@@ -66,6 +66,18 @@ export function quantiteComparee(quantiteProduit: number, code: string): number 
   return u ? Math.round((quantiteProduit / u.diviseur) * 1000) / 1000 : quantiteProduit;
 }
 
+/**
+ * La quantité demandée, EN CLAIR pour le négoce (25 décembre 2026) : « 10 053 ardoises », jamais « 10,053 (le mille) ».
+ * La quantité figée est dans l'unité de comparaison (le mille) : elle est remise dans l'unité du produit. Produit ou
+ * unité inconnus : le nombre seul.
+ */
+export function quantiteDemandeeEnClair(r: { type: string; quantite: number; uniteComparaison: string }): string {
+  const base = Math.round(r.quantite * (uniteComparaison(r.uniteComparaison)?.diviseur ?? 1) * 100) / 100;
+  const nombre = base.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/[\u00a0\u202f]/g, " ");
+  const u = produitV1(r.type)?.unite;
+  return u ? `${nombre} ${base >= 2 ? u.pluriel : u.singulier}` : nombre;
+}
+
 /* ------------------------------------------------------------------------------------------- le catalogue */
 
 export interface ReferenceCatalogue {
@@ -123,6 +135,8 @@ export function fautesDeReference(r: { type: string; attributs: Readonly<Record<
   const fautes: string[] = [];
   const p = produitV1(r.type);
   if (!p) return ["Produit inconnu de Mobiiz."];
+  // Une référence sans aucune caractéristique (« Ardoise » tout court) ne se chiffre pas (recette du 25 décembre 2026).
+  if (p.caracteristiques.length && !Object.keys(r.attributs).length) fautes.push(`Choisis au moins une caractéristique (ex. : ${p.caracteristiques[0]!.libelle.toLowerCase()}).`);
   for (const [k, v] of Object.entries(r.attributs)) {
     const c = p.caracteristiques.find((x) => x.attribut === k);
     if (!c) fautes.push(`« ${k} » n'est pas une caractéristique de ${p.libelle.toLowerCase()}.`);
@@ -280,6 +294,14 @@ export function familleAtteintMinimum(participations: readonly { companyId: stri
 
 export const phraseReport = (prochaine: Date) =>
   `Pas assez d'artisans cette fois : ton besoin passe automatiquement à la session du ${dateCourte(prochaine)}. Tu peux le retirer ou le modifier à tout moment.`;
+
+/**
+ * Assez d'artisans, mais AUCUN négoce à consulter (25 décembre 2026) : la vérité, et le besoin passe au groupé suivant,
+ * comme quand il manque des artisans. Avant : la session partait « en consultation » chez 0 négoce, et l'écran disait
+ * « Devis attendus d'ici … ».
+ */
+export const PHRASE_AUCUN_NEGOCE = "Aucun négoce à consulter pour cette session.";
+export const phraseReportSansNegoce = (prochaine: Date) => `${PHRASE_AUCUN_NEGOCE.slice(0, -1)} : invite tes négoces, ton besoin passe au groupé du ${dateCourte(prochaine)}.`;
 
 /* ------------------------------------------------------------------------------------- la liste des négoces */
 
@@ -460,6 +482,30 @@ export function fraisLivraisonPour(l: Pick<LivraisonLue, "fraisParLivraisonHt" |
 /** La phrase de la demande au négoce sur le retrait (Greg, 12 décembre 2026). */
 export const PHRASE_RETRAIT_FACTURE = "Si l'artisan vient chercher sa commande au dépôt, la livraison est retirée de sa facture.";
 
+/**
+ * DEUX ÉCRITURES DU MÊME LIEU (recette du 25 décembre 2026) : « Quimper (29000) » et « 29000 » sont le même chantier, pas
+ * deux livraisons. Un code postal écrit seul prend l'écriture complète du même code quand il n'y en a QU'UNE dans la
+ * liste ; avec deux communes du même code (« Paimpol (22500) », « Kerfot (22500) »), il reste à part : on ne devine pas.
+ * La règle de prix ne change pas (une livraison par lieu). Rend, pour chaque lieu tel qu'écrit, le lieu à retenir.
+ */
+export function lieuxUnifies(lieux: readonly (string | null | undefined)[]): (lieu: string | null | undefined) => string {
+  const nommes = new Map<string, Map<string, string>>();
+  for (const brut of lieux) {
+    const lieu = (brut ?? "").trim();
+    const cp = codePostalDe(lieu);
+    if (!cp || lieu === cp) continue;
+    const m = nommes.get(cp) ?? new Map<string, string>();
+    if (!m.has(lieu.toLowerCase())) m.set(lieu.toLowerCase(), lieu);
+    nommes.set(cp, m);
+  }
+  return (brut) => {
+    const lieu = (brut ?? "").trim();
+    if (!/^\d{5}$/.test(lieu)) return lieu;
+    const m = nommes.get(lieu);
+    return m && m.size === 1 ? [...m.values()][0]! : lieu;
+  };
+}
+
 /** Une livraison de l'offre d'un artisan : un lieu (le sien, jamais montré à un autre), ses frais (0 = franco). */
 export interface LivraisonOffrePerso {
   lieu: string;
@@ -517,9 +563,10 @@ export function offrePersonnelle(
   const marchandise = arrondi2(lignes.reduce((s, l) => s + l.totalHt, 0));
   // Une livraison par lieu (même lieu écrit deux fois = une livraison) ; le franco se juge sur ce que porte CHAQUE livraison.
   const lieux = new Map<string, { lieu: string; marchandise: number }>();
+  const unifie = lieuxUnifies(besoins.filter((b) => b.reception === "livraison").map((b) => b.lieu));
   for (const b of besoins) {
     if (b.reception !== "livraison") continue;
-    const lieu = (b.lieu ?? "").trim();
+    const lieu = unifie(b.lieu);
     const cle = lieu.toLowerCase();
     const x = lieux.get(cle) ?? { lieu, marchandise: 0 };
     x.marchandise += (prixDe.get(b.referenceId) ?? 0) * b.quantiteComparee;

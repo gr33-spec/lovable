@@ -42,7 +42,8 @@ export function relancesDues(e: EtatRelance, maintenant: Date): RelancesDues {
 /**
  * Le rappel au négoce (vouvoiement), au nom de son client ; le lien de réponse reste le même mécanisme qu'à l'envoi.
  * `individuelle` (Greg, 12 novembre 2026) : le rappel d'une demande de prix individuelle reste cordial, invite d'abord à
- * répondre à l'e-mail, et ne porte jamais la signature des achats groupés.
+ * répondre à l'e-mail, et ne porte jamais la signature des achats groupés. Il part au nom de l'entreprise : « notre demande »
+ * (RÈGLE CHANGÉE le 25 décembre 2026 ; avant, « la demande de prix de <entreprise> », à la troisième personne) et finit par son nom.
  */
 export function mailRelanceDemande(m: { entreprise: string; dateLimite: Date; lien: string | null; prenomCommercial?: string | null; individuelle?: boolean; /** Aucune date n'a été choisie par l'artisan : le rappel n'en invente pas. */ sansDate?: boolean }): { objet: string; texte: string } {
   const bonjour = `Bonjour${m.prenomCommercial?.trim() ? ` ${m.prenomCommercial.trim()}` : ""},`;
@@ -53,11 +54,14 @@ export function mailRelanceDemande(m: { entreprise: string; dateLimite: Date; li
         bonjour,
         "",
         m.sansDate
-          ? `Je me permets de revenir vers vous au sujet de la demande de prix de ${m.entreprise}, restée sans réponse pour le moment.`
-          : `Je me permets de revenir vers vous au sujet de la demande de prix de ${m.entreprise}. Dans la mesure du possible, une réponse avant le ${jourFr(m.dateLimite)} lui rendrait service.`,
+          ? `Je me permets de revenir vers vous au sujet de notre demande de prix, restée sans réponse pour le moment.`
+          : `Je me permets de revenir vers vous au sujet de notre demande de prix. Dans la mesure du possible, une réponse avant le ${jourFr(m.dateLimite)} nous rendrait service.`,
         "",
-        "Le plus simple est de répondre directement à cet e-mail, avec votre devis en pièce jointe : il lui arrive.",
+        "Le plus simple est de répondre directement à cet e-mail, avec votre devis en pièce jointe.",
         ...(m.lien ? [`Vous pouvez aussi déposer votre devis PDF sur cette page, sans inscription : ${m.lien}`] : []),
+        "",
+        "Cordialement,",
+        m.entreprise,
         "",
         "--",
         `Demande de prix envoyée avec ${NOM_APP}.`,

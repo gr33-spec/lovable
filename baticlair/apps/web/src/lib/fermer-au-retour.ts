@@ -17,7 +17,8 @@ import { useEffect, useRef } from "react";
  */
 const pile: string[] = [];
 
-export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quitter: () => void } {
+export function useFermerAuRetour(ouvert: boolean, onFermer: () => void, options?: { reprendre?: boolean }): { quitter: () => void } {
+  const reprendre = options?.reprendre === true;
   const fermerRef = useRef(onFermer);
   const actif = useRef<string | null>(null);
   useEffect(() => {
@@ -25,9 +26,14 @@ export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quit
   });
   useEffect(() => {
     if (!ouvert) return;
-    const marque = Math.random().toString(36).slice(2);
     const etat = (window.history.state ?? {}) as Record<string, unknown>;
-    window.history.pushState({ ...etat, feuille: marque }, "");
+    // « SUIVANT » DU NAVIGATEUR RÉPOND (recette « nouvel artisan », 25 décembre 2026 ; seulement avec `reprendre`, la carte
+    // de l'inscription) : l'étape courante est déjà celle d'une feuille que personne ne tient plus (on y revient par
+    // précédent / suivant, ou après un rafraîchissement) : on la reprend au lieu d'en empiler une autre, qui effaçait tout
+    // ce qui suivait dans l'historique (« Suivant » restait mort).
+    const orpheline = reprendre && typeof etat.feuille === "string" && !pile.includes(etat.feuille) ? etat.feuille : null;
+    const marque = orpheline ?? Math.random().toString(36).slice(2);
+    if (!orpheline) window.history.pushState({ ...etat, feuille: marque }, "");
     pile.push(marque);
     actif.current = marque;
     const retour = () => {
@@ -54,7 +60,7 @@ export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quit
         if ((window.history.state as { feuille?: string } | null)?.feuille === marque) window.history.back();
       }
     };
-  }, [ouvert]);
+  }, [ouvert, reprendre]);
   return {
     quitter: () => {
       if (actif.current) {

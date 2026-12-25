@@ -97,7 +97,7 @@ export class SignalementsService {
     return `${this.config.webAppUrl}/admin/signalements?id=${id}`;
   }
   /** Un e-mail de signalement ne doit jamais faire échouer le signalement lui-même. */
-  private async envoyer(email: { to: string; subject: string; text: string }): Promise<void> {
+  private async envoyer(email: { to: string; subject: string; text: string; sansCompte?: boolean }): Promise<void> {
     try {
       await this.emails.send(email);
     } catch (e) {
@@ -129,6 +129,8 @@ export class SignalementsService {
       await this.envoyer({
         to: email,
         subject: tu ? OBJET_ACCUSE : OBJET_ACCUSE_VOUS,
+        // Un visiteur sans compte n'a pas de réglages d'e-mails : pas de « Gérer tes e-mails » dans le pied.
+        sansCompte: !n.companyId && n.origine !== "negoce",
         text: tu
           ? `Bonjour,\n\nMerci, on a bien reçu ton signalement :\n\n« ${n.message.trim().slice(0, 500)} »\n\nOn regarde, et on te prévient dès que c'est réglé.\n\nL'équipe Mobiiz`
           : `Bonjour,\n\nMerci, nous avons bien reçu votre signalement :\n\n« ${n.message.trim().slice(0, 500)} »\n\nNous regardons, et nous vous prévenons dès que c'est réglé.\n\nL'équipe Mobiiz`,
@@ -211,7 +213,7 @@ export class SignalementsService {
         const tu = apres.origine === "artisan";
         if (apres.companyId)
           await ecrireAlerte(this.prisma, apres.companyId, { categorie: "conseils", genre: "information", titre: "C'est réglé", detail: texte.replace(/\s+/g, " ").slice(0, 160), action: "Voir", href: "/", cle: `signalement-regle:${id}` }).catch((e: unknown) => this.logger.error({ err: e }, "signalement : cloche non écrite"));
-        if (apres.email) await this.envoyer({ to: apres.email, subject: tu ? OBJET_REGLE : OBJET_REGLE_VOUS, text: texte.replace(/ L'équipe Mobiiz$/, "\n\nL'équipe Mobiiz") });
+        if (apres.email) await this.envoyer({ to: apres.email, subject: tu ? OBJET_REGLE : OBJET_REGLE_VOUS, text: texte.replace(/ L'équipe Mobiiz$/, "\n\nL'équipe Mobiiz"), sansCompte: !apres.companyId && apres.origine !== "negoce" });
       }
     }
     const fin = await this.prisma.signalement.findUnique({ where: { id }, select: { prevenuLe: true } });

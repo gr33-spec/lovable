@@ -1255,6 +1255,12 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   await expect(apercu.getByText(/Je passe jeudi matin au dépôt\./)).toBeVisible();
   await expect(apercu.getByText(/\(votre lien personnel\)/)).toBeVisible();
   // Rouvert, l'aperçu montre encore le PDF d'abord, et l'e-mail modifié est toujours là.
+  // Au clavier de l'ordinateur : Tab reste dans l'aperçu, Échap revient à la liste (recette de nuit, 25 décembre 2026).
+  for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest("[role=dialog]")?.getAttribute("aria-label"))).toBe("Ce que reçoit le fournisseur");
+  await page.keyboard.press("Escape");
+  await expect(apercu).toHaveCount(0);
+  await actions.getByRole("button", { name: "Aperçu" }).click();
   await apercu.getByRole("button", { name: "Revenir à ma liste" }).click();
   await actions.getByRole("button", { name: "Aperçu" }).click();
   await expect(apercu.getByRole("tab", { name: "Le PDF" })).toHaveAttribute("aria-selected", "true");

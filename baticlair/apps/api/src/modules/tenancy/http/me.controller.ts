@@ -10,6 +10,7 @@ import { MetiersDuCompte } from "../../../platform/reglages/metiers-du-compte.js
 import { z } from "zod";
 import { Idempotent } from "../../../platform/http/idempotency.interceptor.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
+import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { CurrentUser, type AuthenticatedUser } from "../../identity/index.js";
 import { MAX_LOGO_BYTES, TenancyService } from "../application/tenancy.service.js";
 import type { TenantContext } from "../domain/tenant-context.js";
@@ -35,6 +36,7 @@ export class MeController {
   constructor(
     @Inject(TenancyService) private readonly tenancy: TenancyService,
     @Inject(MetiersDuCompte) private readonly metiersDuCompte: MetiersDuCompte,
+    @Inject(PrismaService) private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -51,8 +53,11 @@ export class MeController {
   async me(@CurrentUser() user: AuthenticatedUser) {
     const companies = await this.tenancy.listMemberships(user.userId);
     const visibles = companies[0] ? await this.metiersDuCompte.pourUneEntreprise(companies[0].companyId) : await this.metiersDuCompte.pourUnUtilisateur(user.userId, null);
+    // « Compte et sécurité » ne propose « Choisir un mot de passe » qu'à un compte qui n'en a pas choisi (ancien parcours
+    // « essai », A3 du 8 décembre 2026) : recette « nouvel artisan », 25 décembre 2026.
+    const compte = await this.prisma.user.findUnique({ where: { id: user.userId }, select: { motDePasseChoisi: true } });
     return {
-      user: { id: user.userId, email: user.email, name: user.name, emailVerified: user.emailVerified },
+      user: { id: user.userId, email: user.email, name: user.name, emailVerified: user.emailVerified, motDePasseChoisi: compte?.motDePasseChoisi ?? true },
       companies: companies.map((c) => ({ id: c.companyId, name: c.companyName, role: c.role, trades: c.trades, prenom: c.prenom ?? null })),
       /** Les métiers que ce compte peut choisir (inscription, profil). */
       metiersOuverts: visibles.trades,

@@ -9,6 +9,9 @@ import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
 import { SessionsGroupeesService } from "../application/sessions-groupees.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
+import { Throttle } from "@nestjs/throttler";
+import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 
 const jour = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const attributs = z.record(z.string().max(40), z.string().trim().max(60));
@@ -20,11 +23,17 @@ const attributs = z.record(z.string().max(40), z.string().trim().max(60));
 const reception = z.literal("livraison").default("livraison");
 /** Le lieu du chantier : il porte un code postal (« Paimpol (22500) », « 22500 »), qui sert au négoce pour chiffrer la livraison. */
 const lieuChantier = z.string().trim().min(5).max(300).refine((l) => /(?:^|\D)\d{5}(?!\d)/.test(l), { message: "Indique le code postal du chantier." });
+/**
+ * La quantité : un nombre, rien de plus ici. Le contrôle (entier d'au moins 1 pour ce qui se compte, 2 décimales au plus
+ * pour ce qui se mesure, plafond) est fait par le service avec `verdictQuantiteGroupe`, qui rend une phrase claire
+ * (25 décembre 2026 ; avant : « positive », donc « 0,0001 ardoise » passait, et « trop grand » sortait en message technique).
+ */
+const quantiteSaisie = z.number();
 const compatibiliteBody = z.object({ type: z.string().min(1).max(40), attributs, reception, dateBesoin: jour });
 const besoinBody = z.object({
   type: z.string().min(1).max(40),
   attributs,
-  quantite: z.number().positive().max(10_000_000),
+  quantite: quantiteSaisie,
   unite: z.string().min(1).max(20),
   parUnite: z.number().positive().max(1_000_000).nullable().optional(),
   conversionConfirmee: z.boolean().optional(),
@@ -40,7 +49,7 @@ const besoinBody = z.object({
 });
 const confirmerBody = z.object({ besoins: z.array(besoinBody).min(1).max(30), confirmation: z.boolean(), cleIdempotence: z.string().min(8).max(80), codeSms: z.string().trim().max(12).nullable().optional() });
 const apercuBody = z.object({ besoins: z.array(besoinBody).min(1).max(30) });
-const quantiteBody = z.object({ quantite: z.number().positive().max(10_000_000), parUnite: z.number().positive().max(1_000_000).nullable().optional(), conversionConfirmee: z.boolean().optional(), quantiteInhabituelleConfirmee: z.boolean().optional() });
+const quantiteBody = z.object({ quantite: quantiteSaisie, parUnite: z.number().positive().max(1_000_000).nullable().optional(), conversionConfirmee: z.boolean().optional(), quantiteInhabituelleConfirmee: z.boolean().optional() });
 const retraitBody = z.object({ motif: z.enum(["annule", "autrement", "autre"]), precision: z.string().trim().max(300).nullable().optional() });
 const habilitationBody = z.object({ role: z.enum(["dirigeant", "autorise"]) });
 const lotBody = z.object({ lot: z.string().min(1).max(30) });
@@ -173,18 +182,21 @@ export class AchatsGroupesV1TacheController {
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
+  // Une limite propre, comme les autres tâches planifiées (recette de nuit, 25 décembre 2026 : ces deux routes n'en avaient pas).
   @Public()
+  @Throttle({ default: HOURLY(60) })
   @Get("achats-groupes-v1/rappels")
   rappels(@Headers("authorization") authorization: string | undefined) {
-    if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, this.config.cronSecret)) throw forbidden("Scheduled task only");
     return this.ag.rappels();
   }
 
   /** Les alertes du groupé du matin (Greg, 9 décembre 2026) : 7 h 30 à Paris (deux horaires UTC, été comme hiver). */
   @Public()
+  @Throttle({ default: HOURLY(60) })
   @Get("achats-groupes-v1/alertes")
   alertes(@Headers("authorization") authorization: string | undefined) {
-    if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, this.config.cronSecret)) throw forbidden("Scheduled task only");
     return this.sessions.alertesDuJour();
   }
 }

@@ -12,6 +12,7 @@ import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/inde
 import { HabitudesService, RecapApprentissage } from "../../learning/index.js";
 import { DemoService } from "../application/demo.service.js";
 import { PilotageService } from "../application/pilotage.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 const codeBody = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
 const reglagesBody = z.object({
@@ -146,7 +147,7 @@ export class PilotagePublicController {
   @Get("internal/pilotage")
   async tache(@Headers("authorization") authorization: string | undefined) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     // Le récapitulatif de l'apprentissage (Greg, 5 décembre 2026) : les règles proposées depuis le dernier e-mail.
     return { alerteIa: await this.pilotage.alerteIa(), stockage: await this.pilotage.alerteStockage().catch(() => null), apprentissage: await this.recap.envoyerSiDu() };
   }

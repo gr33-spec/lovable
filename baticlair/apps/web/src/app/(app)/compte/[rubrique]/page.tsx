@@ -187,10 +187,13 @@ function Informations() {
     <>
       {error ? <ErrorNotice error={error} /> : null}
       <Card className="flex flex-col gap-3 p-4">
-        <div className="flex flex-col">
-          <span className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">Nom</span>
-          <span className="text-[16px] font-bold">{me.user.name}</span>
-        </div>
+        {/* Un compte créé par `/commencer` n'a pas de nom de personne : pas de ligne « Nom » vide. */}
+        {me.user.name.trim() ? (
+          <div className="flex flex-col">
+            <span className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">Nom</span>
+            <span className="text-[16px] font-bold">{me.user.name}</span>
+          </div>
+        ) : null}
         <div className="flex flex-col">
           <span className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">E-mail</span>
           <span className="text-[16px] break-all">{me.user.email}</span>

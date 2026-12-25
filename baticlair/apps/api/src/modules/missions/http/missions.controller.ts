@@ -15,6 +15,7 @@ import { PilotageService } from "../../pilotage/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { BoiteService, GESTES_FIL } from "../application/boite.service.js";
 import { MissionsService } from "../application/missions.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 const jour = z.iso.date();
 const court = (max: number) => z.string().trim().max(max);
@@ -473,7 +474,7 @@ export class NotificationsMessagesTacheController {
   @Get()
   async recapitulatifs(@Headers("authorization") authorization: string | undefined) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     return this.b.envoyerRecapitulatifs();
   }
 }

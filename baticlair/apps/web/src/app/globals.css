@@ -838,6 +838,15 @@ select {
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+  /* JAMAIS SUR LE LIEN VOISIN (recette « nouvel artisan », 25 décembre 2026 : sur téléphone, toucher « conditions générales
+     d'utilisation » ouvrait la politique de confidentialité, dont la zone de 44 px recouvrait la ligne du dessus). Deux
+     liens dans la même phrase (même parent) : aucune zone agrandie, chacun répond sur son propre texte, et c'est à la
+     phrase de leur laisser de la place (interligne, liens sur deux lignes). */
+  :has(> a ~ a) > a:not([class])::after,
+  :has(> a ~ a) > a.underline::after,
+  :has(> a ~ a) > .zone-toucher::after {
+    content: none;
+  }
 }
 
 /* LE MODE CONVERSATION (Greg, 21 décembre 2026 : « la boule qui bouge », comme Gemini ou ChatGPT). Une boule de lumière jaune :
@@ -992,4 +1001,23 @@ select {
 .ligne-chantier[data-allumee] { animation: ligne-allumee 1.8s ease-out 1; }
 @media (prefers-reduced-motion: reduce) {
   .ligne-chantier[data-allumee] { animation: none; box-shadow: inset 0 0 0 2px #fed206; }
+}
+
+/* PAGES DES NÉGOCES (recette du 25 décembre 2026) : `/chiffrer/<lien>` et `/negoce/session/<lien>` portent
+   `data-page-negoce`. Plus larges sur ordinateur (avant : 448 px, comme la connexion) ; « Glissez le fichier ici » dès
+   qu'il y a une souris (avant : à partir de 1024 px de large) ; une feuille d'impression simple. */
+main:has(> [data-page-negoce]) { max-width: 45rem; }
+.souris-seulement { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .souris-seulement { display: inline; }
+}
+@media print {
+  html:has([data-page-negoce]),
+  html:has([data-page-negoce]) body { background: #fff !important; color: #000 !important; }
+  main:has(> [data-page-negoce]) { max-width: none; padding: 0; min-height: 0; }
+  main:has(> [data-page-negoce]) * { color: #000 !important; background: transparent !important; box-shadow: none !important; }
+  /* Ni « Signaler un problème », ni pied, ni boutons : seulement le logo et la demande. */
+  main:has(> [data-page-negoce]) > :not([data-page-negoce]):not(a),
+  [data-page-negoce] button,
+  [data-page-negoce] input[type="file"] { display: none !important; }
 }

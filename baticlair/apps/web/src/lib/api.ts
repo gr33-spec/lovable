@@ -231,7 +231,8 @@ export function newActionKey(): string {
 // ---------------------------------------------------------------------------
 
 export interface Me {
-  user: { id: string; email: string; name: string; emailVerified: boolean };
+  /** `motDePasseChoisi` : faux seulement pour un compte de l'ancien parcours « essai », qui n'en a jamais choisi. */
+  user: { id: string; email: string; name: string; emailVerified: boolean; motDePasseChoisi?: boolean };
   companies: { id: string; name: string; role: "owner" | "admin" | "member" | "viewer"; trades: string[]; prenom?: string | null }[];
   /** Les métiers que ce compte voit et peut choisir (Greg, 25 décembre 2026) ; absent : la couverture seule. */
   metiersOuverts?: string[];

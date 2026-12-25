@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { useAbonnement } from "@/components/abonnement";
-import { Button, Card, ErrorNotice, PageTitle } from "@/components/ui";
+import { Button, ButtonLink, Card, ErrorNotice, PageTitle } from "@/components/ui";
 import { api, ApiError, type Formule, type Periodicite } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -24,7 +24,10 @@ function Paiement() {
   const router = useRouter();
   const { data } = useAbonnement();
   const chargerSession = useCallback((signal: AbortSignal) => api<{ formule: Formule; periodicite?: Periodicite; garantie?: string | null; retour?: "abonnement" | "mon-site" }>(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { signal }), [session]);
-  const choix = useResource(chargerSession).data;
+  const lecture = useResource(chargerSession);
+  const choix = lecture.data;
+  // Sans session, ou avec une session inconnue (lien recopié, page rouverte) : on le dit, au lieu de boutons grisés sans un mot.
+  const introuvable = !session || !!lecture.error;
   const formule = choix?.formule;
   const offre = data?.offres.find((o) => o.formule === formule);
   const annuel = choix?.periodicite === "annuel" ? (offre?.annuel ?? null) : null;
@@ -42,6 +45,19 @@ function Paiement() {
       setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
       setPending(null);
     }
+  }
+  if (introuvable) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageTitle>Paiement (simulation)</PageTitle>
+        <Card className="flex flex-col gap-4 p-5">
+          <p className="text-[17px]">Cette page de paiement n&apos;est plus valable. Rien n&apos;a été payé : repars de « Mon abonnement ».</p>
+          <ButtonLink href="/abonnement" className="self-start">
+            Mon abonnement
+          </ButtonLink>
+        </Card>
+      </div>
+    );
   }
   return (
     <div className="flex flex-col gap-4">

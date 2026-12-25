@@ -7,6 +7,7 @@ import { DemandePersoService } from "../application/demande-perso.service.js";
 import { DroitsService } from "../application/droits.service.js";
 import { ObservatoireService } from "../application/observatoire.service.js";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
+import { csvPourTableur } from "../../../platform/csv/csv.js";
 
 /**
  * « Préviens ton négoce » et le bloc « Prix observés dans ton secteur » de « Mes prix ». (L'ancien regroupement négocié
@@ -89,6 +90,7 @@ export class NegocesAdminController {
   async csv(@CurrentUser() user: AuthenticatedUser) {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "export_observatoire");
-    return this.observatoire.csv();
+    // La marque UTF-8 en tête : Excel lit alors les accents.
+    return csvPourTableur(await this.observatoire.csv());
   }
 }

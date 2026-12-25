@@ -15,7 +15,7 @@ export function LiensLegaux({ sauf, clair = false }: { sauf?: string; clair?: bo
   return (
     <nav aria-label="Pages légales" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {PAGES_LEGALES.filter((p) => p.href !== ici).map((p) => (
-        <Link key={p.href} href={p.href} className={`inline-flex min-h-11 items-center font-semibold underline ${clair ? "text-white/70" : "text-muted"}`}>
+        <Link key={p.href} href={p.href} className={`inline-flex min-h-11 min-w-11 items-center justify-center font-semibold underline ${clair ? "text-white/70" : "text-muted"}`}>
           {p.label}
         </Link>
       ))}
