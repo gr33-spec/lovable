@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { Button, PageTitle } from "@/components/ui";
 
 /**
@@ -98,6 +100,21 @@ const BANDE = "-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex
 /** Le menu, en haut de chaque page de l'admin (posé par `admin/layout.tsx`). */
 export function MenuAdmin() {
   const chemin = usePathname() ?? "/admin";
+  // RÈGLE CHANGÉE (recette « public », 25 décembre 2026) : avant, un artisan qui tapait « /admin » voyait le menu de l'admin et
+  // ses sous-menus (sans aucune donnée). Maintenant le menu ne s'affiche qu'à un compte admin ; une panne de la question
+  // « suis-je admin ? » le laisse affiché (l'admin ne perd jamais son menu, et le serveur garde chaque page).
+  const [admin, setAdmin] = useState<boolean | null>(null);
+  useEffect(() => {
+    let fini = false;
+    api<{ admin: boolean }>("/v1/admin/pilotage/statut").then(
+      (r) => !fini && setAdmin(r.admin),
+      () => !fini && setAdmin(true),
+    );
+    return () => {
+      fini = true;
+    };
+  }, []);
+  if (!admin) return null;
   if (chemin.startsWith("/admin/alerte")) return null;
   const theme = themeDe(chemin);
   return (

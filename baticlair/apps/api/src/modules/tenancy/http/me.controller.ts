@@ -8,6 +8,7 @@ import { metiersCouverts, TRADES } from "@baticlair/domain";
 import { z } from "zod";
 import { Idempotent } from "../../../platform/http/idempotency.interceptor.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
+import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { CurrentUser, type AuthenticatedUser } from "../../identity/index.js";
 import { MAX_LOGO_BYTES, TenancyService } from "../application/tenancy.service.js";
 import type { TenantContext } from "../domain/tenant-context.js";
@@ -30,14 +31,20 @@ const profileBody = z.object({ name: field, address: field, siret: field, phone:
 
 @Controller("v1")
 export class MeController {
-  constructor(@Inject(TenancyService) private readonly tenancy: TenancyService) {}
+  constructor(
+    @Inject(TenancyService) private readonly tenancy: TenancyService,
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+  ) {}
 
   /** Qui suis-je, et à quelles entreprises ai-je accès ? (sert à l'onboarding) */
   @Get("me")
   async me(@CurrentUser() user: AuthenticatedUser) {
     const companies = await this.tenancy.listMemberships(user.userId);
+    // « Compte et sécurité » ne propose « Choisir un mot de passe » qu'à un compte qui n'en a pas choisi (ancien parcours
+    // « essai », A3 du 8 décembre 2026) : recette « nouvel artisan », 25 décembre 2026.
+    const compte = await this.prisma.user.findUnique({ where: { id: user.userId }, select: { motDePasseChoisi: true } });
     return {
-      user: { id: user.userId, email: user.email, name: user.name, emailVerified: user.emailVerified },
+      user: { id: user.userId, email: user.email, name: user.name, emailVerified: user.emailVerified, motDePasseChoisi: compte?.motDePasseChoisi ?? true },
       companies: companies.map((c) => ({ id: c.companyId, name: c.companyName, role: c.role, trades: c.trades, prenom: c.prenom ?? null })),
     };
   }

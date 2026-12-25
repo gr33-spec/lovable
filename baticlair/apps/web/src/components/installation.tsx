@@ -311,7 +311,11 @@ export function QuestionNotifications() {
   );
 }
 
-/** Profil › Notifications : « Sur ce téléphone » (installer, recevoir les notifications), dit selon l'appareil. */
+/**
+ * Profil › Notifications : « Sur ce téléphone » (installer, recevoir les notifications), dit selon l'appareil ; sur
+ * ordinateur, la carte s'appelle « Sur cet ordinateur » (recette « nouvel artisan », 25 décembre 2026 ; avant : « Sur ce
+ * téléphone » partout).
+ */
 export function CeTelephone() {
   const a = useAppareil();
   const [permission, setPermission] = useState<NotificationPermission | "impossible" | null>(null);
@@ -322,6 +326,7 @@ export function CeTelephone() {
   }, []);
   if (!a || permission === null) return null;
   const iosAncien = !notificationsPossiblesUneFoisInstallee();
+  const titre = a === "ordinateur" ? "Sur cet ordinateur" : "Sur ce téléphone";
   const ligne = (texte: string, ok = false) => (
     <p className="flex items-start gap-2 text-[15px] leading-snug">
       {ok ? <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-ok" /> : null}
@@ -329,8 +334,8 @@ export function CeTelephone() {
     </p>
   );
   return (
-    <section aria-label="Sur ce téléphone" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <h2 className="text-[17px] font-extrabold">Sur ce téléphone</h2>
+    <section aria-label={titre} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+      <h2 className="text-[17px] font-extrabold">{titre}</h2>
       {a === "huawei" ? ligne("Sur ce téléphone, tes alertes arrivent dans la cloche et par e-mail.") : null}
       {a === "ordinateur" ? ligne("Sur ordinateur, rien à installer : garde Mobiiz ouvert dans ton navigateur. Tes alertes arrivent dans la cloche et par e-mail.") : null}
       {a === "installe" ? ligne("Mobiiz est installé sur ce téléphone.", true) : null}

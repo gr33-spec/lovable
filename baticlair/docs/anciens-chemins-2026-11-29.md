@@ -979,3 +979,18 @@ Ancien supprimé :
 - Les captures du groupé où l'on lisait « Livré sur chantier / Retrait au dépôt » et « Catalogue de test 22 » (`public/landing/v4/ecran-groupe*`).
 - Le chargement de la police « niveau studio » et de `landing.css` par toutes les pages publiques (`app/(public)/layout.tsx`).
 - Test : e2e « La page d'accueil publique » (l'ordre des titres sans le slogan).
+
+## 25 décembre 2026 : recette de nuit
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Lire un e-mail bloqué avec un motif ; son objet dans la liste | `POST /v1/admin/emails-mis-de-cote/bloques/:id/lire`, Admin › E-mails | 404 ; `emails-mis-de-cote.test.ts` |
+| Lien de demande mort après une relance ou une commande | `demande-perso.service.ts` | `recette-negoce-25-decembre.test.ts` |
+| « Un dépôt par minute, quel que soit le fichier » | `demande-perso.service.ts` | même test |
+| Pied « Gérer vos e-mails » vers le compte de l'artisan, dans les e-mails aux négoces | `mise-en-page.ts` | même test |
+| « Déposez un devis PDF de 8 Mo au plus » | consultation d'un groupé | même test |
+| Groupé « en consultation » chez aucun négoce ; « Voici une commande regroupée » ; « 10,053 (le mille) » | sessions groupées | `groupe-recette-25-decembre.test.ts` |
+| « Paiement reçu. On active ton abonnement… » avant toute confirmation | `/abonnement` | texte retiré |
+| Renvoi d'une demande par la messagerie de l'ordinateur (quand Mobiiz envoie les e-mails) | carte d'un négoce, rappel | liens retirés |
+| Bloc « Où en est chaque ligne » et l'appel `/v1/projects/:id/cycle` (404) | `dossier-demande.tsx` | retirés |
+| Slogan dans le message d'invitation partagé | `messageInvitation` | `slogan-jamais-dans-les-emails.test.ts` |

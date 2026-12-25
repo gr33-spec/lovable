@@ -63,6 +63,8 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     // L'adresse Mobiiz se fabrique toujours au premier besoin.
     expect(await ctx.prisma.adresseMobiiz.count({ where: { companyId } })).toBe(0);
     const me = (await agent.get("/v1/me").expect(200)).body;
+    // Il a choisi son mot de passe : « Compte et sécurité » ne lui propose pas d'en « choisir un » (recette du 25 décembre 2026).
+    expect(me.user.motDePasseChoisi).toBe(true);
     expect(me.companies[0].name).toBe("Mon entreprise");
     // Mon site : le nom, et une adresse tirée du nom (plus jamais « entreprise-… »).
     const page = (await agent.get("/v1/ma-page").expect(200)).body;
@@ -110,7 +112,9 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     const lien = new URL(/https?:\/\/\S+/.exec(mails[0]!.text)![0]);
     const jeton = new URL((await visiteur.get(`${lien.pathname}${lien.search}`)).headers.location!).searchParams.get("token")!;
     await visiteur.post("/v1/auth/reset-password").set("origin", WEB_ORIGIN).send({ token: jeton, newPassword: "mon-mot-de-passe-solide" }).expect(200);
-    expect((await visiteur.get("/v1/me").expect(200)).body.user.email).toBe("sans-mdp@toitures.fr");
+    const apres = (await visiteur.get("/v1/me").expect(200)).body;
+    expect(apres.user.email).toBe("sans-mdp@toitures.fr");
+    expect(apres.user.motDePasseChoisi).toBe(true);
     expect((await ctx.prisma.user.findUniqueOrThrow({ where: { email: "sans-mdp@toitures.fr" } })).motDePasseChoisi).toBe(true);
   });
 

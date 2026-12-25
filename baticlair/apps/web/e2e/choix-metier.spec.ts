@@ -203,3 +203,75 @@ test("un plombier s'inscrit : la phrase, la liste d'attente d'office, et un accu
   await expect(page).toHaveURL(/mode=manuel/);
   await expect(page.getByText("Un problème est survenu")).toHaveCount(0);
 });
+
+/**
+ * RIEN N'EST PERDU PENDANT L'INSCRIPTION (recette « nouvel artisan », 25 décembre 2026 ; avant : rafraîchir, faire précédent
+ * puis suivant, ou aller lire les CGU remettait la carte à vide). L'étape, le département, le métier et ce qui est tapé
+ * sont gardés le temps de l'onglet ; le mot de passe, jamais. Les CGU et la confidentialité s'ouvrent dans un nouvel onglet.
+ */
+test("inscription : rafraîchir, précédent puis suivant et les CGU ne font rien perdre (sauf le mot de passe)", async ({ page }) => {
+  await page.goto("/commencer");
+  await jusquAuMetier(page);
+  // Rafraîchir sur l'écran du métier : on y reste, le département est gardé.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
+  await page.getByRole("button", { name: /^Couvreur/ }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
+  await page.getByLabel("Ton e-mail").fill("martin@example.fr");
+  await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
+  await page.getByLabel("Ton portable").fill("06 12 34 56 78");
+  const formulaireGarde = async () => {
+    await expect(page.getByLabel("Nom de ton entreprise")).toHaveValue("Toitures Martin");
+    await expect(page.getByLabel("Ton e-mail")).toHaveValue("martin@example.fr");
+    await expect(page.getByLabel("Ton portable")).toHaveValue("06 12 34 56 78");
+    // Le mot de passe n'est jamais gardé.
+    await expect(page.getByLabel("Choisis ton mot de passe")).toHaveValue("");
+  };
+  // Rafraîchir sur le formulaire.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
+  await formulaireGarde();
+  expect(await page.evaluate(() => sessionStorage.getItem("mobiiz.inscription") ?? "")).not.toContain("un-mot-de-passe-solide");
+  // Précédent, puis « Suivant » du navigateur.
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Couvreur/ })).toHaveAttribute("aria-pressed", "true");
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
+  await formulaireGarde();
+  // Les deux liens légaux : un nouvel onglet chacun, le formulaire reste là ; le bon lien ouvre la bonne page.
+  for (const [nom, adresse] of [
+    ["conditions générales d'utilisation", /\/cgu$/],
+    ["politique de confidentialité", /\/confidentialite$/],
+  ] as const) {
+    const lien = page.getByRole("link", { name: nom });
+    await expect(lien).toHaveAttribute("target", "_blank");
+    const [onglet] = await Promise.all([page.waitForEvent("popup"), lien.click()]);
+    await expect(onglet).toHaveURL(adresse);
+    await onglet.close();
+  }
+  await formulaireGarde();
+  // Jusqu'à la carte : le département choisi y est encore, et « Suivant » du navigateur ramène au métier.
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "On commence par chez toi." })).toBeVisible();
+  await expect(page.getByText("Côtes-d'Armor (22)")).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
+});
+
+test("un lien de confirmation faux ou expiré : une page qui le dit, et la connexion", async ({ page }) => {
+  await page.goto("/?error=INVALID_TOKEN");
+  await expect(page).toHaveURL(/\/lien-expire$/);
+  await expect(page.getByRole("heading", { name: "Ce lien n'est plus valable." })).toBeVisible();
+  await expect(page.getByText("Connecte-toi et demande un nouveau lien.")).toBeVisible();
+  await page.getByRole("link", { name: "Me connecter" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+});
+
+test("/connexion avec une session déjà ouverte mène à l'accueil de l'appli", async ({ page }) => {
+  await compteExistant(page);
+  await page.goto("/connexion");
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+});

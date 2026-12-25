@@ -139,9 +139,13 @@ export function texteAnnonce(a: AnnonceAEcrire): string {
 /** L'encart d'invitation de l'accueil (cahier 05, §4, mot pour mot). */
 export const PHRASE_INVITATION = "Tu connais d'autres artisans ? Invite-les à découvrir Mobiiz. Plus on est, moins on paie.";
 
-/** Le message que l'artisan partage lui-même. Ni prix, ni promesse, ni date. */
+/**
+ * Le message que l'artisan partage lui-même (e-mail, SMS, WhatsApp). Ni prix, ni promesse, ni date, NI SLOGAN : RÈGLE
+ * CHANGÉE (recette « nouvel artisan », 25 décembre 2026 ; règle de Greg du 12 décembre : aucun slogan dans un e-mail) :
+ * avant, « … comparer ses négoces et acheter en groupe. Plus on est, moins on paie. ».
+ */
 export const messageInvitation = (lien: string): string =>
-  `Je t'invite à découvrir Mobiiz, l'appli faite par des artisans pour les artisans : comparer ses négoces et acheter en groupe. Plus on est, moins on paie. ${lien}`;
+  `Je t'invite à découvrir Mobiiz, l'appli faite par des artisans pour les artisans : préparer sa liste de matériaux, demander ses prix à ses négoces et acheter en groupe. ${lien}`;
 
 /** Un code d'invitation : 10 caractères, minuscules et chiffres (sans 0, o, 1, l, pour se lire sans erreur). */
 export const ALPHABET_INVITATION = "23456789abcdefghijkmnpqrstuvwxyz";

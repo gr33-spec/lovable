@@ -50,7 +50,7 @@ export interface DemandePerso {
   closLe: string | null;
   close: boolean;
   lignes: { cle: string; designation: string; quantite: number; unite: string; repere: string | null }[];
-  destinataires: { id: string; nom: string; statut: "a_envoyer" | "envoye" | "relance" | "repondu" | "refuse"; suivi: string | null; vaRepondre?: boolean; refusMotif?: string | null; precision?: { question: string; reponse: string | null } | null }[];
+  destinataires: { id: string; nom: string; statut: "a_envoyer" | "envoye" | "relance" | "repondu" | "refuse"; suivi: string | null; relanceLe?: string | null; vaRepondre?: boolean; refusMotif?: string | null; precision?: { question: string; reponse: string | null } | null }[];
   offres: OffrePerso[];
   commande: { recipientId: string; nom: string; suivi: "recue" | "confirmee" | "livree" | null; commandeLe: string } | null;
 }
@@ -79,6 +79,8 @@ export interface PageChiffrage {
     minimumCommandeHt?: number | null;
     dechargement?: string | null;
   } | null;
+  /** Recette du 25 décembre 2026 : la commande est partie chez un autre négoce (la demande est close pour celui-ci). */
+  attribuee?: boolean;
   commande: { le: string; suivi: string | null } | null;
   /** Le parcours du négoce : motif d'un refus, précision et sa réponse. */
   refusMotif?: string | null;

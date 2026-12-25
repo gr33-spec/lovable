@@ -714,3 +714,28 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T05:35:48Z · session (écriture au clavier) · JE POUSSE : écran « Modifier l'e-mail » clavier ouvert (`send-preview`) et `TEXTE_LIBRE` sur les champs de texte long. Suite locale verte.
 - 2026-12-25T05:36:07Z · session sharp-feynman · JE POUSSE (MULTIMÉTIER : réponses enregistrées du banc des packs, 140 sur 140 ; fichiers des packs seulement, rien de la page d'accueil ni de la passe 2)
 - 2026-12-25T05:48:19Z · session vigilant-hopper (passe 2 du quantitatif) · JE POUSSE (une discussion = un chantier : fiche, pièces ajoutées, versions, guidage du débutant, micro unique, confidentialité ; migration additive `20261224200000_discussion_chantier`). Suites locales vertes.
+
+## Recette de nuit (focused-volta), 25 décembre 2026 : trouvé dans les fichiers des autres, PAS corrigé
+
+Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichiers.
+
+**Quantitatif**
+- La page de chiffrage du négoce dit « 5 000 pièces » et « 950 pièces » là où le PDF et l'e-mail disent « 10 boîtes » et « 2 boîtes de 500 » : la même demande a deux unités.
+- « Dispo en groupé » sur la liste : 123 × 32 px sur iPhone, sous les 44 px (`supply-list.tsx`, capture `quantitatif-dispo-en-groupe-iphone.png`).
+- Ligne ouverte de la liste, sur ordinateur : la touche Entrée n'enregistre pas la quantité.
+- Aperçu avant envoi (`send-preview.tsx`) : Échap ne ferme pas, Tab sort de la fenêtre.
+
+**Sites des artisans**
+- « Recadrer mon logo » dépasse de l'écran sur iPhone quand l'entreprise a un nom long (`cadrage-logo.tsx`, capture `sites-recadrer-logo-iphone.png`).
+- iPhone Safari : une erreur de page à l'ouverture de `/mon-site` (requête `_rsc`), sans effet visible.
+
+**Page d'accueil publique**
+- Menu replié (téléphone et demi-fenêtre) : Échap ne le ferme pas (capture `landing-menu-demi-fenetre.png`).
+- Demi-fenêtre : « Questions » du menu s'arrête environ 130 px trop bas. Quelques liens du pied de page font 24 px de haut.
+
+**Confidentialité et registre**
+- Brevo (SMS) n'est pas cité dans la politique ; « désinscription dans chaque e-mail » n'est pas vrai pour tous les e-mails ; une note interne « (Greg, 26 octobre 2026…) » se lit dans le tableau.
+
+**À qui le reprendra**
+- L'image du petit tour porte « IA » et « Quantitatif automatique ».
+- Ancien module `billing` : `/v1/billing` rend encore Solo 39 € et Pro 79 € (retrait déjà prévu après la passe 2).

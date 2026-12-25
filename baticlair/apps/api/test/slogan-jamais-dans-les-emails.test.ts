@@ -41,6 +41,11 @@ describe("le slogan n'apparaît dans aucun e-mail ni sur une page négoce", () =
     expect(fautifs(modeles)).toEqual([]);
   });
 
+  it("le message d'invitation que l'artisan partage (il part aussi par e-mail) n'en écrit aucune", async () => {
+    const { messageInvitation } = await import("@baticlair/domain");
+    expect(messageInvitation("https://test.mobiiz.fr/invitation/abcdefghij")).not.toMatch(INTERDIT);
+  });
+
   it("les pages vues par un négoce (réponse, espace négoce, session groupée, conditions) n'en écrivent aucune", () => {
     const a = (n: string) => path.join(racine, "apps/web/src/app/(auth)", n);
     expect(fautifs(["chiffrer", "negoce", "negoces", "conditions-negoce"].flatMap((d) => fichiers(a(d))))).toEqual([]);

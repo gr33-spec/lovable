@@ -46,7 +46,7 @@ export class VoixController {
   @HttpCode(204)
   async usage(@Tenant() tenant: TenantContext, @Body(new ZodPipe(usage)) u: z.infer<typeof usage>, @Res({ passthrough: true }) res: Response) {
     const note = await this.conversation.noter(tenant.companyId, tenant.userId ?? null, { audioEntree: u.audioEntree ?? 0, audioEntreeCache: u.audioEntreeCache ?? 0, texteEntree: u.texteEntree ?? 0, texteEntreeCache: u.texteEntreeCache ?? 0, audioSortie: u.audioSortie ?? 0, texteSortie: u.texteSortie ?? 0, secondesTranscrites: u.secondesTranscrites ?? 0 });
-    if (!note.compte) res.setHeader("X-Voix", note.raison);
+    if (note.compte === false) res.setHeader("X-Voix", note.raison);
   }
 
   @Throttle({ default: HOURLY(300) })

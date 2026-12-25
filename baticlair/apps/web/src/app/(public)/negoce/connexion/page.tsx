@@ -38,7 +38,7 @@ export default function ConnexionNegocePage() {
         <main className="mz-negoce-page">
           <section aria-labelledby="negoce-titre">
             <p className="mz-kicker mz-etiq">Pour les négoces</p>
-            <h1 id="negoce-titre" className="mz-titre mz-h1" style={{ fontSize: "clamp(48px, 11vw, 92px)" }}>
+            <h1 id="negoce-titre" className="mz-titre mz-h1" style={{ fontSize: "clamp(min(48px, 12.8vw), 11vw, 92px)", overflowWrap: "break-word" }}>
               Des demandes propres. <span className="mz-surligne">Gratuit pour vous.</span>
             </h1>
             <ul className="mz-negoce-points">

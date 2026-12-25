@@ -69,7 +69,7 @@ export default function MentionsLegalesPage() {
               <p className={s.p}>
                 Le nom {NOM_APP}, l&apos;application et ses référentiels métier
                 appartiennent à {EDITEUR.nom}. Les listes et les devis que vous
-                déposez restent les vôtres :{NOM_APP} les lit pour vous rendre
+                déposez restent les vôtres : {NOM_APP} les lit pour vous rendre
                 le service, rien d&apos;autre.
               </p>
             </section>

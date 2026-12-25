@@ -336,6 +336,8 @@ export class DemandePersoService {
         nom: r.supplier.name,
         statut: r.refuseLe ? "refuse" : r.reponduLe ? "repondu" : r.relanceLe ? "relance" : r.status === "sent" ? "envoye" : "a_envoyer",
         suivi: r.suivi,
+        // Recette du 25 décembre 2026 : l'artisan voit que son négoce a été relancé (« Relancé le 12 déc. »).
+        relanceLe: r.relanceLe?.toISOString() ?? null,
         // Le parcours du négoce (6 novembre 2026).
         refusMotif: r.refuseLe ? r.refusMotif : null,
         precision: r.precisionQuestion ? { question: r.precisionQuestion, reponse: r.precisionReponse } : null,
@@ -998,9 +1000,13 @@ export class DemandePersoService {
         const jeton = await this.nouveauJeton(r.id, { relanceLe: maintenant });
         const pied = await this.piedNegoce(r.supplier.email, r.supplier.name);
         const via = await this.expediteurDe(d.companyId).catch(() => null);
+        // Recette du 25 décembre 2026 : la relance joint le PDF de la demande, comme le premier e-mail (le négoce n'a
+        // pas à retrouver le premier message). Un PDF qui ne se prépare pas ne bloque jamais la relance.
+        const tenant = await this.tenantDe(d.companyId).catch(() => null);
+        const joint = tenant && this.demandes.pdf ? await this.demandes.pdf(tenant, d.id, r.id).catch(() => null) : null;
         const m = mailRelanceDemande({ entreprise: d.company.name, dateLimite: d.dueDate ?? new Date(dateLimite.getTime() - 86_400_000), lien: `${this.cfg.webAppUrl}/chiffrer/${jeton}`, prenomCommercial: r.supplier.contactName, individuelle: true, sansDate: !d.dueDate });
         await this.mailer
-          .send({ to: r.supplier.email, subject: m.objet, text: [m.texte, ...pied].join("\n"), negoce: true, html: mailEnHtml(m.texte, `${this.cfg.webAppUrl}/chiffrer/${jeton}`), ...(via ? { from: via.from, ...(r.etiquette ? { replyTo: via.replyTo(r.etiquette) } : {}) } : {}), envoi: { companyId: d.companyId, sorte: "relance", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name } })
+          .send({ to: r.supplier.email, subject: m.objet, text: [m.texte, ...pied].join("\n"), negoce: true, html: mailEnHtml(m.texte, `${this.cfg.webAppUrl}/chiffrer/${jeton}`), ...(joint ? { attachments: [{ filename: joint.filename, contentType: "application/pdf", contentBase64: Buffer.from(joint.bytes).toString("base64") }] } : {}), ...(via ? { from: via.from, ...(r.etiquette ? { replyTo: via.replyTo(r.etiquette) } : {}) } : {}), envoi: { companyId: d.companyId, sorte: "relance", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name } })
           .catch(() => undefined);
         relances++;
       }

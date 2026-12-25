@@ -10,7 +10,7 @@
  * - « J'ai commandé ✓ » facultatif, compté dans l'admin ; la relance à mi-délai une seule fois.
  */
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { purgerSelonLeRegistre } from "../src/modules/privacy/application/purges.js";
 import { doubleAuthentification } from "./support/admin.js";
 import { SIRET_ARTISAN } from "./support/cycle.js";
@@ -35,6 +35,23 @@ afterAll(async () => {
     else process.env[k] = v;
   }
 });
+/**
+ * DÉSINSCRIPTION DES ALERTES DE L'ARTISAN (recette « public », 25 décembre 2026). Avant : « C'est ajouté au groupé », « pas
+ * d'offre complète » et « ton besoin passe à la session… » partaient sans lien de désinscription (seulement « Gérer tes
+ * e-mails »). Chaque e-mail de ce genre envoyé par un test de ce fichier porte son lien en un clic.
+ */
+const ALERTES_ARTISAN = /^C'est ajouté au groupé|^Groupé : (pas d'offre complète|ton besoin passe)/;
+const alertesVues = new Set<string>();
+afterEach(() => {
+  for (const m of ctx.emails.sent.filter((e) => ALERTES_ARTISAN.test(e.subject))) {
+    alertesVues.add(ALERTES_ARTISAN.exec(m.subject)![0]);
+    expect(m.text, m.subject).toMatch(/Ne plus recevoir ces e-mails : \S+\/emails\/stop\/\S+/);
+  }
+});
+afterAll(() => {
+  expect([...alertesVues].sort(), "les trois alertes ont été envoyées par ce fichier").toEqual(["C'est ajouté au groupé", "Groupé : pas d'offre complète", "Groupé : ton besoin passe"]);
+});
+
 beforeEach(async () => {
   await resetDatabase(ctx.prisma);
   ctx.emails.sent.length = 0;
@@ -530,6 +547,9 @@ it("une modification en attente de la clôture relit la quantité désormais fig
   const demande = await confirmer(a.agent, [ARDOISE()]).expect(201);
   await confirmer(b.agent, [ARDOISE()]).expect(201);
   const id = demande.body.besoins[0].id;
+  // Un négoce à consulter : sans lui, la session ne part chez personne et le besoin est reporté (25 décembre 2026).
+  const negoce = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
+  await a.agent.put(`/v1/ag/besoins/${id}/invitations`).send({ supplierIds: [negoce.id] }).expect(200);
   const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { departement: "22" } });
   const attente = async (minimum: number) => {
     await vi.waitFor(async () => {

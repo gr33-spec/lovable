@@ -21,6 +21,9 @@ const LIENS_UN_CLIC = /^\/(emails\/stop|negoce\/opposition|negoce\/desabonner)\/
 
 export function proxy(request: NextRequest) {
   if (request.method === "POST" && LIENS_UN_CLIC.test(request.nextUrl.pathname)) return NextResponse.rewrite(new URL(`/v1${request.nextUrl.pathname}`, request.url));
+  // UN LIEN D'E-MAIL FAUX, COUPÉ OU EXPIRÉ (recette « nouvel artisan », 25 décembre 2026) : better-auth ramène à l'accueil
+  // avec `?error=INVALID_TOKEN` (ou un voisin). Avant : l'accueil s'affichait sans un mot. Maintenant : une page qui le dit.
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.get("error")) return NextResponse.redirect(new URL("/lien-expire", request.url));
   const nonce = nouveauNonce();
   const csp = cspDe(nonce, process.env.NODE_ENV === "development", !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const enTetes = new Headers(request.headers);

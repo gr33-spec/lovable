@@ -135,6 +135,8 @@ export function fautesDeReference(r: { type: string; attributs: Readonly<Record<
   const fautes: string[] = [];
   const p = produitV1(r.type);
   if (!p) return ["Produit inconnu de Mobiiz."];
+  // Une référence sans aucune caractéristique (« Ardoise » tout court) ne se chiffre pas (recette du 25 décembre 2026).
+  if (p.caracteristiques.length && !Object.keys(r.attributs).length) fautes.push(`Choisis au moins une caractéristique (ex. : ${p.caracteristiques[0]!.libelle.toLowerCase()}).`);
   for (const [k, v] of Object.entries(r.attributs)) {
     const c = p.caracteristiques.find((x) => x.attribut === k);
     if (!c) fautes.push(`« ${k} » n'est pas une caractéristique de ${p.libelle.toLowerCase()}.`);

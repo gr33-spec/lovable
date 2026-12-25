@@ -1,7 +1,8 @@
 "use client";
 
 import { Archive, ArchiveRestore, Check, Mail, MailOpen, MoreHorizontal, Pin, PinOff, ShieldAlert, Trash2, Undo2 } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
+import { useMenuUnique } from "@/lib/menu-unique";
 
 /**
  * LA MESSAGERIE FAÇON OUTLOOK (Greg, 11 décembre 2026), sans refaire la page : chaque fil se glisse (à gauche : Supprimer en
@@ -150,19 +151,8 @@ export function Fil({ cle, libelle, nonLu, lisible = true, indesirable = false, 
     if (etat?.nonLu) c.geste([cle], "vu");
   };
 
-  // Le menu se ferme au clic dehors et à Échap.
-  useEffect(() => {
-    if (!menu) return;
-    const fermer = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !boite.current?.contains(e.target as Node)) setMenu(false);
-    };
-    document.addEventListener("pointerdown", fermer);
-    document.addEventListener("keydown", fermer);
-    return () => {
-      document.removeEventListener("pointerdown", fermer);
-      document.removeEventListener("keydown", fermer);
-    };
-  }, [menu]);
+  // Un seul menu ouvert à la fois ; il se ferme au clic dehors et à Échap.
+  useMenuUnique(menu, () => setMenu(false), boite);
 
   const ouvert = dx !== 0;
   const actionMenu = (g: GesteFil) => () => {
@@ -244,7 +234,7 @@ export function Fil({ cle, libelle, nonLu, lisible = true, indesirable = false, 
             </span>
           ) : null}
           {!selection ? (
-            <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label={`Plus d'actions : ${libelle}`} onClick={() => setMenu(!menu)} className="pressable flex size-10 items-center justify-center rounded-full text-muted hover:bg-(--voile-1) hover:text-ink">
+            <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label={`Plus d'actions : ${libelle}`} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full text-muted hover:bg-(--voile-1) hover:text-ink">
               <MoreHorizontal size={20} aria-hidden="true" />
             </button>
           ) : null}

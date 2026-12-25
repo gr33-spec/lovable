@@ -192,6 +192,8 @@ describe("le parcours du négoce", () => {
     const mail = mailsVers(ctx, "a@toitures.fr").find((m) => /a besoin d'une précision/.test(m.subject))!;
     expect(mail.text).toContain("Les liteaux : traités classe 2 ou classe 4 ?");
     expect(mail.text).toContain("?onglet=suivi");
+    // Recette « public », 25 décembre 2026 : cette alerte à l'artisan porte son lien de désinscription en un clic.
+    expect(mail.text).toMatch(/Ne plus recevoir ces e-mails : \S+\/emails\/stop\/\S+/);
     const b = await destinataire(a, demandeId, "Négoce B");
     expect(b.negoce.precision).toMatchObject({ question: "Les liteaux : traités classe 2 ou classe 4 ?", reponse: null });
     // « À faire » : la question attend l'artisan, puis disparaît une fois répondue.

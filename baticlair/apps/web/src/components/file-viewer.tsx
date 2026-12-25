@@ -6,6 +6,7 @@ import { getActiveCompanyId } from "@/lib/api";
 import { OPEN_FILE_EVENT, type OpenFileRequest } from "@/lib/open-document";
 import { PdfPages } from "./pdf-pages";
 import { figerLaPage } from "../lib/figer-page";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
 type Loaded = OpenFileRequest & { objectUrl: string; file: File };
 
@@ -128,12 +129,9 @@ export function FileViewer() {
     };
   }, [request]);
 
-  useEffect(() => {
-    if (!request) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [request, close]);
+  // Échap ne ferme que le document (la fenêtre du dessous, « Devis reçus » par exemple, reste ouverte) ; Tab y reste.
+  const fenetre = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetre, { actif: !!request, onEchap: close });
 
   if (!request) return null;
   const isImage = loaded?.file.type.startsWith("image/");
@@ -149,7 +147,7 @@ export function FileViewer() {
   const bar = "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-extrabold";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={request.title} className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ink">
+    <div ref={fenetre} role="dialog" aria-modal="true" aria-label={request.title} className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ink">
       <div className="flex items-center gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] pb-2 text-white">
         <button
           type="button"

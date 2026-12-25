@@ -1,7 +1,7 @@
 "use client";
 
-import { MessageSquare } from "lucide-react";
-import { useCallback, useState } from "react";
+import { Copy, MessageSquare } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, Card, SectionTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { prixFr, type APrevenir, type PrixDuSecteur } from "@/lib/prevenir-negoce";
@@ -28,6 +28,23 @@ export function PrevenirNegoce({ demandeIds, onFini }: { demandeIds: string[]; o
   );
   const { data } = useResource(fetcher);
   const [faits, setFaits] = useState<string[]>([]);
+  // Sur ordinateur (souris), le lien « sms: » n'ouvre le plus souvent rien : « Copier le message » passe devant
+  // (recette du 25 décembre 2026). Le SMS reste, et reste seul sur téléphone.
+  const [ordinateur, setOrdinateur] = useState(false);
+  const [copie, setCopie] = useState<string | null>(null);
+  useEffect(() => {
+    // Lu une fois monté : la réponse n'existe que dans le navigateur.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOrdinateur(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ?? false);
+  }, []);
+  async function copier(id: string, texte: string) {
+    try {
+      await navigator.clipboard.writeText(texte);
+      setCopie(id);
+    } catch {
+      setCopie(null);
+    }
+  }
   if (!data) return null;
   const restants = data.negoces.filter((n) => !faits.includes(n.supplierId));
   if (data.negoces.length === 0) return null;
@@ -52,6 +69,18 @@ export function PrevenirNegoce({ demandeIds, onFini }: { demandeIds: string[]; o
       {restants.map((n) => (
         <div key={n.supplierId} className="flex flex-col gap-2 rounded-xl bg-ground p-3">
           <span className="text-[16px] font-extrabold">{n.nom}</span>
+          {ordinateur ? (
+            <>
+              <button type="button" onClick={() => void copier(n.supplierId, n.texte)} className={LIEN_SECONDAIRE} aria-label={`Copier le message pour ${n.nom}`}>
+                <Copy size={18} aria-hidden="true" /> Copier le message
+              </button>
+              {copie === n.supplierId ? (
+                <p role="status" className="text-[14px] font-semibold text-ok">
+                  Message copié, avec le lien. Colle-le dans un e-mail, WhatsApp ou un SMS.
+                </p>
+              ) : null}
+            </>
+          ) : null}
           <a href={n.sms} className={LIEN_SECONDAIRE} aria-label={`Envoyer le lien par SMS à ${n.nom}`}>
             <MessageSquare size={18} aria-hidden="true" /> Envoyer le lien par SMS
           </a>
@@ -60,7 +89,7 @@ export function PrevenirNegoce({ demandeIds, onFini }: { demandeIds: string[]; o
           </Button>
         </div>
       ))}
-      <p className="text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">Le SMS part de ton téléphone : « {restants[0]!.texte} »</p>
+      <p className="text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">{ordinateur ? "Le message" : "Le SMS part de ton téléphone"} : « {restants[0]!.texte} »</p>
       <Button variant="ghost" onClick={onFini}>
         Passer
       </Button>

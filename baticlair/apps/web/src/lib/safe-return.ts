@@ -9,7 +9,6 @@ const ORIGINE = "https://interne.invalid";
  */
 export function safeReturnPath(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
-  // eslint-disable-next-line no-control-regex -- c'est justement les caractères de contrôle qu'on refuse
   if (/[\u0000-\u001f\u007f\\]/.test(value)) return "/";
   try {
     const lue = new URL(value, ORIGINE);

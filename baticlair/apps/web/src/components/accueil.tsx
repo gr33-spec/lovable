@@ -327,15 +327,33 @@ export function AccueilMaquette() {
       [],
     ),
   );
-  const { data: projets } = useResource(
+  // PANNE DITE (recette « public », 25 décembre 2026). Avant : le serveur en panne, l'accueil s'affichait comme vide, sans un
+  // mot. Maintenant une phrase le dit, avec « Réessayer » ; l'accueil reste utilisable (les boutons de création marchent).
+  const [panne, setPanne] = useState(false);
+  const { data: projets, reload: rechargerProjets } = useResource(
     useCallback(
       (s: AbortSignal) =>
-        api<ProjectPage>("/v1/projects?limit=30&resume=1", { signal: s }).catch(
-          () => ({ items: [], nextCursor: null }),
+        api<ProjectPage>("/v1/projects?limit=30&resume=1", { signal: s }).then(
+          (r) => {
+            setPanne(false);
+            return r;
+          },
+          () => {
+            if (!s.aborted) setPanne(true);
+            return { items: [], nextCursor: null };
+          },
         ),
       [],
     ),
   );
+  const avisPanne = panne ? (
+    <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-line bg-warn-bg p-4 text-warn">
+      <p className="text-[16px] font-semibold">Je n&apos;arrive pas à charger tes demandes pour l&apos;instant. Rien n&apos;est perdu.</p>
+      <button type="button" onClick={rechargerProjets} className="min-h-11 self-start rounded-xl border border-current px-4 text-[15px] font-bold">
+        Réessayer
+      </button>
+    </div>
+  ) : null;
   const { data: questions } = useResource(
     useCallback(
       (s: AbortSignal) =>
@@ -419,6 +437,7 @@ export function AccueilMaquette() {
         groupe={groupe}
         ouverts={ouverts}
         metiers={metiers}
+        avisPanne={avisPanne}
       />
     );
   return (
@@ -427,6 +446,7 @@ export function AccueilMaquette() {
       <h1 className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em] lg:text-[28px]">
         {prenom ? `Bonjour ${prenom}` : "Bonjour"}
       </h1>
+      {avisPanne}
       <BandeauReprises />
       {/* Greg, 9 décembre 2026 : l'alerte du groupé du jour, une à la fois, fermable. */}
       <VignetteGroupe />
@@ -1240,7 +1260,9 @@ function AccueilTelephone({
   groupe,
   ouverts,
   metiers,
+  avisPanne,
 }: {
+  avisPanne: React.ReactNode;
   prenom: string | null;
   charge: boolean;
   activite: Carte[];
@@ -1258,6 +1280,7 @@ function AccueilTelephone({
   return (
     <div className="flex flex-col gap-5">
       <h1 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.025em]">{prenom ? `Bonjour ${prenom}` : "Bonjour"}</h1>
+      {avisPanne}
       <BandeauReprises />
       <VignetteGroupe />
       {metierFerme ? <CarteMetierBientot communaute={communaute} surChange={setCommunaute} /> : null}

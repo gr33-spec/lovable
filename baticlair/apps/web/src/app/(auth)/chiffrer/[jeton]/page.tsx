@@ -103,6 +103,7 @@ export default function ChiffrerPage() {
   const [depot, setDepot] = useState(false);
   const [nouveauDevis, setNouveauDevis] = useState(false);
   const [survol, setSurvol] = useState(false);
+  const [dejaParti, setDejaParti] = useState(false);
   const [avance, setAvance] = useState<string | null>(null);
   const enCours = useRef(false);
   const choix = useRef<HTMLInputElement>(null);
@@ -147,6 +148,30 @@ export default function ChiffrerPage() {
       );
   }
   useEffect(charger, [chemin]);
+  // Recette du 25 décembre 2026 : un fichier lâché à côté de la zone ne remplace plus jamais la page par le PDF ; lâché
+  // n'importe où sur la page, il est pris comme le devis quand la zone de dépôt est affichée.
+  const deposerIci = useRef<(f: File | null) => void>(() => undefined);
+  useEffect(() => {
+    deposerIci.current = (f) => void choisir(f);
+  });
+  useEffect(() => {
+    const avecFichier = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    const survole = (e: DragEvent) => {
+      if (avecFichier(e)) e.preventDefault();
+    };
+    const lache = (e: DragEvent) => {
+      if (!avecFichier(e)) return;
+      e.preventDefault();
+      setSurvol(false);
+      if (choix.current) deposerIci.current(e.dataTransfer?.files?.[0] ?? null);
+    };
+    window.addEventListener("dragover", survole);
+    window.addEventListener("drop", lache);
+    return () => {
+      window.removeEventListener("dragover", survole);
+      window.removeEventListener("drop", lache);
+    };
+  }, []);
 
   async function envoyer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -271,7 +296,9 @@ export default function ChiffrerPage() {
         corps.append("nom", fichier.name);
       }
       setAvance("Envoi… 100 %");
-      await api(`${chemin}/devis`, { method: "POST", body: corps });
+      const fait = await api<{ deja?: boolean }>(`${chemin}/devis`, { method: "POST", body: corps });
+      // Recette du 25 décembre 2026 : la page dit vrai. Le même fichier renvoyé dans la minute n'est pas reparti.
+      setDejaParti(!!fait?.deja);
       setFichier(null);
       setMot("");
       setNouveauDevis(false);
@@ -359,7 +386,8 @@ export default function ChiffrerPage() {
         chiffres: page.lignes.filter((l) => page.reponse!.prix[l.cle] != null).length,
       }
     : null;
-  const ouverte = !page.close && !page.commande;
+  // Recette du 25 décembre 2026 : la commande est partie chez un autre négoce : la demande est close pour celui-ci.
+  const ouverte = !page.close && !page.commande && !page.attribuee;
   // Le plan B : déplié par le négoce, ou pour modifier une offre déjà saisie.
   const formulaire =
     ((planB && (page.etat === "a_chiffrer" || page.etat === "refuse")) || modifier) &&
@@ -369,7 +397,7 @@ export default function ChiffrerPage() {
   const date = page.demande?.date ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(page.demande.date)).replace(/^1 /, "1er ") : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div data-page-negoce className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <PageTitle>
           {page.but === "commander"
@@ -433,10 +461,6 @@ export default function ChiffrerPage() {
         </Card>
       </section>
 
-      {/* Greg, 13 décembre 2026 : après le devis, « Recevoir les prochaines demandes… » en un geste (avant : « Créer mon
-          compte négoce », l'inscription complète avec SIRET, dépôts et paliers). */}
-      {page.abonnement ? <AbonnementZone jeton={jeton} proposition={page.abonnement} /> : null}
-
       {page.commande ? (
         <Card className="flex flex-col gap-3 p-4" aria-label="Commande">
           <SectionTitle>
@@ -460,7 +484,13 @@ export default function ChiffrerPage() {
         </Card>
       ) : null}
 
-      {page.close && !page.commande && page.etat === "a_chiffrer" && !page.devis ? (
+      {page.attribuee && !page.commande ? (
+        <p role="status" className="rounded-xl bg-ground p-4 text-[15px]">
+          Cette demande est close. Merci pour votre réponse.
+        </p>
+      ) : null}
+
+      {page.close && !page.attribuee && !page.commande && page.etat === "a_chiffrer" && !page.devis ? (
         <p className="rounded-xl bg-ground p-4 text-[15px]">
           Cette demande est close : la date de besoin est passée.
         </p>
@@ -475,6 +505,9 @@ export default function ChiffrerPage() {
             </span>
             <h2 className="text-[22px] font-extrabold leading-tight">Devis envoyé à {page.artisan}</h2>
             <p className="text-[16px] text-muted">{page.artisan} vous recontacte directement.</p>
+            {dejaParti ? (
+              <p role="status" className="text-[14px] text-muted">Ce fichier était déjà envoyé : il n&apos;est pas reparti une seconde fois.</p>
+            ) : null}
             {ouverte ? (
               <button
                 type="button"
@@ -487,6 +520,10 @@ export default function ChiffrerPage() {
           </Card>
         </section>
       ) : null}
+
+      {/* Greg, 13 décembre 2026 : après le devis, « Recevoir les prochaines demandes… » en un geste. Recette du
+          25 décembre 2026 : SOUS « Devis envoyé », qui reste en haut de l'écran sur un petit téléphone (avant : au-dessus). */}
+      {page.abonnement ? <AbonnementZone jeton={jeton} proposition={page.abonnement} /> : null}
 
       {page.precision ? (
         <section aria-label="Votre question">
@@ -530,12 +567,7 @@ export default function ChiffrerPage() {
                 setSurvol(true);
               }}
               onDragLeave={() => setSurvol(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setSurvol(false);
-                void choisir(e.dataTransfer.files?.[0] ?? null);
-              }}
-              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${survol ? "border-accent bg-accent/10" : "border-line bg-ground"}`}
+              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${survol ? "border-accent bg-accent/10" : "border-line bg-ground"}`}
             >
               <input
                 ref={choix}
@@ -558,7 +590,7 @@ export default function ChiffrerPage() {
                   <Upload size={28} aria-hidden />
                   <span className="text-[17px] font-extrabold">Déposer mon devis PDF</span>
                   <span className="text-[14px] text-muted">
-                    <span className="hidden lg:inline">Glissez le fichier ici, ou cliquez pour le choisir. </span>
+                    <span className="souris-seulement">Glissez le fichier ici, ou cliquez pour le choisir. </span>
                     PDF ou photo, 10 Mo au plus.
                   </span>
                 </>
@@ -634,6 +666,13 @@ export default function ChiffrerPage() {
                         void action("precision", { question: texte.trim() });
                       } else
                         void action("refuser", { motif: texte.trim() || null });
+                    }}
+                    onKeyDown={(e) => {
+                      // Recette du 25 décembre 2026 : Échap referme le panneau.
+                      if (e.key !== "Escape") return;
+                      setGeste(null);
+                      setTexte("");
+                      setErreur(null);
                     }}
                     className="flex flex-col gap-2"
                   >

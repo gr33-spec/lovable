@@ -11,7 +11,8 @@ import { api, EVENEMENT_ABONNEMENT_REQUIS, messageErreur, type Abonnement, type 
 import { useResource } from "@/lib/use-resource";
 import { TARIFS } from "../../../../packages/domain/src/groupe/tarifs";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
-import { useFenetreModale } from "@/lib/fenetre-modale";
+import { figerLaPage } from "@/lib/figer-page";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
 /**
  * L'ABONNEMENT ARTISAN (Greg, 24 octobre 2026) côté écran : le bandeau « Essai gratuit : encore 12 jours » (rouge après un
@@ -97,13 +98,8 @@ export function PaywallAbonnement() {
   useFermerAuRetour(!!data, () => setData(null));
   // Au clavier (recette du 25 décembre 2026, D9) : le focus entre, Tab y reste, la page derrière ne défile pas.
   const fenetre = useRef<HTMLDivElement>(null);
-  useFenetreModale(!!data, fenetre);
-  useEffect(() => {
-    if (!data) return;
-    const echap = (e: KeyboardEvent) => e.key === "Escape" && setData(null);
-    window.addEventListener("keydown", echap);
-    return () => window.removeEventListener("keydown", echap);
-  }, [data]);
+  usePiegeAFocus(fenetre, { actif: !!data, onEchap: () => setData(null) });
+  useEffect(() => (data ? figerLaPage() : undefined), [data]);
   if (!data) return null;
   // Au-dessus de tout (z-[100]) : une action refusée peut venir d'un écran plein (« Saisir ma liste », z-50), où le
   // panneau restait caché derrière.
@@ -154,13 +150,8 @@ export function CodeFondateurDuLien() {
   }, []);
   useFermerAuRetour(!!vue, () => setVue(null));
   const fenetre = useRef<HTMLDivElement>(null);
-  useFenetreModale(!!vue, fenetre);
-  useEffect(() => {
-    if (!vue) return;
-    const echap = (e: KeyboardEvent) => e.key === "Escape" && setVue(null);
-    window.addEventListener("keydown", echap);
-    return () => window.removeEventListener("keydown", echap);
-  }, [vue]);
+  usePiegeAFocus(fenetre, { actif: !!vue, onEchap: () => setVue(null) });
+  useEffect(() => (vue ? figerLaPage() : undefined), [vue]);
   if (!vue) return null;
   return (
     <div ref={fenetre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="code-fondateur-titre" className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 outline-none sm:items-center sm:p-6">

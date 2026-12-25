@@ -104,6 +104,13 @@ describe("la demande simple, côté négoce", () => {
     expect(tache.relances).toBe(2);
     const relanceB = lien(mailsVers(ctx, "b@negoce.fr").at(-1)!.text)!;
     expect(relanceB).not.toBe(premierB);
+    // 7 bis : la relance joint le PDF de la demande, comme le premier e-mail, et l'artisan voit la date de la relance.
+    const mailRelance = mailsVers(ctx, "b@negoce.fr").at(-1)!;
+    expect(mailRelance.attachments?.length).toBe(1);
+    expect(mailRelance.attachments![0]!.contentType).toBe("application/pdf");
+    expect(Buffer.from(mailRelance.attachments![0]!.contentBase64, "base64").subarray(0, 5).toString()).toBe("%PDF-");
+    const vue = (await a.agent.get(`/v1/demandes-perso/${demandeId}`).expect(200)).body as { destinataires: { nom: string; statut: string; relanceLe: string | null }[] };
+    for (const x of vue.destinataires) expect(x, x.nom).toMatchObject({ statut: "relance", relanceLe: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
     expect((await publique().get(`/v1/public/chiffrer/${premierB}`).expect(200)).body).toMatchObject({ negoce: "Négoce B", etat: "a_chiffrer", attribuee: false });
     expect((await publique().get(`/v1/public/chiffrer/${relanceB}`).expect(200)).body).toMatchObject({ negoce: "Négoce B" });
     // B dépose son devis par l'ANCIEN lien (transféré au collègue qui chiffre), l'artisan commande chez lui.

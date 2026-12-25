@@ -10,6 +10,7 @@ import { api, ApiError, getActiveCompanyId, type EmailRecu } from "@/lib/api";
 import { EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "./envoi-negoces";
 import { cleEnvoi, ouvrirFichierPro, phraseErreur, tailleLisible, type ConversationVue } from "@/lib/missions";
 import { openFile } from "@/lib/open-document";
+import { useMenuUnique } from "@/lib/menu-unique";
 import { useResource } from "@/lib/use-resource";
 import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, Refus } from "./ux-kit";
 import { libelleChantier } from "@/lib/titres";
@@ -270,6 +271,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const [refus, setRefus] = useState<string | null>(null);
   const [changer, setChanger] = useState(false);
   const [menu, setMenu] = useState(false);
+  const zoneMenu = useRef<HTMLDivElement>(null);
+  useMenuUnique(menu, () => setMenu(false), zoneMenu);
   const [transfert, setTransfert] = useState(false);
   const composeur = useRef<ComposeurPoignee>(null);
   const [toast, setToast] = useState<{ id: number; texte: string; annuler: () => Promise<void> } | null>(null);
@@ -322,8 +325,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
             ) : null}
             <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{e.demande?.negoce ?? e.expediteur}</h1>
           </div>
-          <div className="relative shrink-0">
-            <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+          <div ref={zoneMenu} className="relative shrink-0">
+            <button type="button" aria-haspopup="menu" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
               <MoreHorizontal size={22} aria-hidden="true" />
             </button>
             {menu ? (
@@ -419,6 +422,8 @@ export function MessageDuSite({ id }: { id: string }) {
   const { data: m, error, reload } = useResource(fetcher);
   const [identite, setIdentite] = useState(false);
   const [menu, setMenu] = useState(false);
+  const zoneMenu = useRef<HTMLDivElement>(null);
+  useMenuUnique(menu, () => setMenu(false), zoneMenu);
   const [transfert, setTransfert] = useState(false);
   const composeur = useRef<ComposeurPoignee>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -459,8 +464,8 @@ export function MessageDuSite({ id }: { id: string }) {
             <EtiquetteClient />
             <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{m.nom}</h1>
           </div>
-          <div className="relative shrink-0">
-            <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+          <div ref={zoneMenu} className="relative shrink-0">
+            <button type="button" aria-haspopup="menu" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
               <MoreHorizontal size={22} aria-hidden="true" />
             </button>
             {menu ? (
