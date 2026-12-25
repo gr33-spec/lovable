@@ -29,6 +29,8 @@ export function useMenuUnique(ouvert: boolean, fermer: () => void, ref: RefObjec
       if ((e as CustomEvent<symbol>).detail !== moi) fermeture.current();
     };
     const dehors = (e: Event) => {
+      // La vibration de l'iPhone (`lib/haptique.ts`) clique un interrupteur invisible : ce n'est pas un clic à côté.
+      if (!e.isTrusted) return;
       const cible = e.target as Element;
       if (ref.current?.contains(cible)) return;
       if (e.type === "pointerdown" && cible.closest?.(SE_CLIQUE)) return;

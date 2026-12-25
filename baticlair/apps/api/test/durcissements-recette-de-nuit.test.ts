@@ -23,7 +23,7 @@ describe("le secret des routes internes", () => {
     expect(secretInterneValide("Bearer null", null)).toBe(false);
   });
 
-  it("plus aucune comparaison directe du secret dans le serveur (sauf le fichier d'une autre discussion, à reprendre)", () => {
+  it("plus aucune comparaison directe du secret dans le serveur", () => {
     const fichiers: string[] = [];
     const lire = (dossier: string) => {
       for (const nom of readdirSync(dossier)) {
@@ -34,7 +34,7 @@ describe("le secret des routes internes", () => {
       }
     };
     lire(path.join(__dirname, "../src"));
-    expect(fichiers).toEqual(["src/modules/page-entreprise/http/page-entreprise.controller.ts"]);
+    expect(fichiers).toEqual([]);
   });
 });
 
