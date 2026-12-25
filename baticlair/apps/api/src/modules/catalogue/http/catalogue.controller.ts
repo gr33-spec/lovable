@@ -25,8 +25,8 @@ export class CatalogueController {
   /** « 36 mètres de Lito » : l'article du catalogue le plus probable, ses variantes et ce qu'il reste à demander. */
   @Post("comprendre")
   @HttpCode(200)
-  comprendre(@Body(new ZodPipe(comprendreBody)) body: z.infer<typeof comprendreBody>) {
-    return this.catalogue.comprendre(body.lignes.map((l) => ({ libelle: l.libelle, unite: l.unite ?? null })));
+  comprendre(@Tenant() tenant: TenantContext, @Body(new ZodPipe(comprendreBody)) body: z.infer<typeof comprendreBody>) {
+    return this.catalogue.comprendre(tenant, body.lignes.map((l) => ({ libelle: l.libelle, unite: l.unite ?? null })));
   }
 }
 

@@ -26,34 +26,10 @@ export const EXEMPLE = {
   },
   liste: LISTE_COUVERTURE,
   /**
-   * LA DÉMO EST MULTIMÉTIER (Greg, 24 octobre 2026) : la même remise au propre sur une liste de couverture, de plomberie
-   * et de placo. La couverture reste la liste de la landing (`liste` ci-dessus) ; les deux autres sont inventées aussi.
+   * La démo ne montre que la couverture (Greg, 25 décembre 2026 ; RÈGLE CHANGÉE : avant, trois listes, avec la plomberie et
+   * le placo, qui ne sont pas ouverts).
    */
-  metiers: [
-    { metier: "Couverture", photo: "Ploubazlanec (22) · Couverture ardoise 32×22, 118 m²", liste: LISTE_COUVERTURE },
-    {
-      metier: "Plomberie",
-      photo: "Paimpol (22) · Salle de bain et chauffe-eau",
-      liste: [
-        { designation: "Tube multicouche 16×2", quantite: "100 m" },
-        { designation: "Coude à sertir multicouche 16", quantite: "24 pièces" },
-        { designation: "Tube PVC évacuation Ø100", quantite: "4 longueurs de 4 m" },
-        { designation: "Chauffe-eau électrique 200 L vertical", quantite: "1 pièce" },
-        { designation: "Collier Atlas Ø16", quantite: "60 pièces" },
-      ],
-    },
-    {
-      metier: "Placo",
-      photo: "Lannion (22) · Cloisons 72/48, 96 m²",
-      liste: [
-        { designation: "Plaque BA13 standard 2,50×1,20 m", quantite: "48 plaques" },
-        { designation: "Rail R48 de 3 m", quantite: "30 longueurs" },
-        { designation: "Montant M48 de 3 m", quantite: "70 longueurs" },
-        { designation: "Laine de verre 45 mm en rouleau", quantite: "6 rouleaux" },
-        { designation: "Vis TTPC 25 mm", quantite: "1 500 pièces" },
-      ],
-    },
-  ],
+  photo: "Ploubazlanec (22) · Couverture ardoise 32×22, 118 m²",
   /** Recentrage (Greg, 25 octobre 2026) : la demande perso de la démo, trois négoces fictifs comparés livraison comprise. */
   comparaison: [
     { negoce: "Négoce Exemple A", livre: "3 412 € HT livré", detail: "Toutes les lignes · livraison 45 € · 3 jours", meilleur: true },

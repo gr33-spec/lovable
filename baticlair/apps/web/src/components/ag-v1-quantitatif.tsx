@@ -11,6 +11,7 @@ import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { proposerInstallation } from "@/lib/installation";
 import { api, messageErreur, newActionKey } from "@/lib/api";
+import { lotsVisibles, useMetiersOuverts } from "@/lib/metiers-visibles";
 import { CASE_BESOIN_REEL, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
@@ -92,6 +93,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [precisions, setPrecisions] = useState<Record<string, Record<string, string>>>({});
   const [ouvertPreciser, setOuvertPreciser] = useState<string | null>(null);
+  const ouverts = useMetiersOuverts();
   const [pourquoi, setPourquoi] = useState<string | null>(null);
   const [blocage, setBlocage] = useState<string | null>(null);
   const [etape, setEtape] = useState<"selection" | "confirmer">("selection");
@@ -329,7 +331,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                           Lot de la ligne {l.designation}
                         </label>
                         <select id={`lot-${l.key}`} value={l.lot} onChange={(e) => void changerLot(l, e.target.value)} className="min-h-11 self-start rounded-full border border-line bg-surface px-3 text-[14px] font-semibold">
-                          {LOTS_V1.map((x) => (
+                          {lotsVisibles(LOTS_V1, ouverts, l.lot).map((x) => (
                             <option key={x.id} value={x.id}>
                               Lot : {libelleLot(x.id)}
                             </option>

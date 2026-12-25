@@ -220,7 +220,7 @@ const envSchema = z
      * (« couverture,peinture,zinguerie »). Sans réglage : Couverture et Peinture en production, tout ailleurs. Les
      * autres métiers restent visibles avec le badge « Bientôt ». Ouvrir un métier = changer cette seule variable.
      */
-    METIERS_OUVERTS: z.string().optional(),
+    METIERS_OUVERTS_DEPART: z.string().optional(),
     /**
      * L'ABONNEMENT ARTISAN (Greg, 24 octobre 2026 : 49 € HT par mois ou 348 € HT par an, essai, paywall sur déposer, voir les résultats,
      * commander, recommander) : `on` par défaut ; `off` ouvre tout (aucun paywall, aucune facture).
@@ -486,7 +486,7 @@ export interface AppConfig {
   chantierFictif: boolean;
   /** Production Vercel (`VERCEL_ENV=production`) : ni recette interne ni données « (démo) » chez un artisan. */
   vercelProduction: boolean;
-  /** Les métiers utilisables (`METIERS_OUVERTS`) ; les autres se lisent « Bientôt ». */
+  /** Les métiers utilisables (`METIERS_OUVERTS_DEPART`, la couverture sans réglage) ; les autres se lisent « Bientôt ». */
   metiersOuverts: MetiersOuverts;
   /** L'abonnement artisan (`ABONNEMENT`, `PAIEMENT`). */
   abonnement: {
@@ -669,7 +669,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     connexionsLogiciel: e.CONNEXIONS_LOGICIEL === "on",
     chantierFictif: e.CHANTIER_FICTIF === "on",
     vercelProduction: e.VERCEL_ENV === "production",
-    metiersOuverts: lireMetiersOuverts(e.METIERS_OUVERTS, e.NODE_ENV === "production"),
+    metiersOuverts: lireMetiersOuverts(e.METIERS_OUVERTS_DEPART),
     abonnement: {
       actif: e.ABONNEMENT === "on",
       paiement: e.PAIEMENT,

@@ -16,18 +16,20 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 let ctx: TestContext;
 let service: PageEntrepriseService;
 const DOSSIER = `${process.env.TMPDIR ?? "/tmp"}/mobiiz-pages-test-${process.pid}`;
-const avant = { admins: process.env.GROUPE_ADMINS, dossier: process.env.STOCKAGE_PHOTOS_DOSSIER, missions: process.env.MISSIONS_V1 };
+const avant = { admins: process.env.GROUPE_ADMINS, dossier: process.env.STOCKAGE_PHOTOS_DOSSIER, missions: process.env.MISSIONS_V1, metiers: process.env.METIERS_OUVERTS_DEPART };
 
 beforeAll(async () => {
   process.env.GROUPE_ADMINS = "admin@exemple.fr";
   process.env.STOCKAGE_PHOTOS_DOSSIER = DOSSIER;
   process.env.MISSIONS_V1 = "on";
+  // Tous les métiers ouverts : ces tests changent le métier du compte (au lancement, la couverture seule : `autres-metiers-fermes`).
+  process.env.METIERS_OUVERTS_DEPART = "tous";
   ctx = await createTestApp();
   service = ctx.app.get(PageEntrepriseService);
 });
 afterAll(async () => {
   await ctx.app.close();
-  for (const [k, v] of [["GROUPE_ADMINS", avant.admins], ["STOCKAGE_PHOTOS_DOSSIER", avant.dossier], ["MISSIONS_V1", avant.missions]] as const) {
+  for (const [k, v] of [["GROUPE_ADMINS", avant.admins], ["STOCKAGE_PHOTOS_DOSSIER", avant.dossier], ["MISSIONS_V1", avant.missions], ["METIERS_OUVERTS_DEPART", avant.metiers]] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }

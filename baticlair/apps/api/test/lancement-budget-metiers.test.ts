@@ -12,12 +12,12 @@ import { createTestApp, resetDatabase, type TestContext } from "./support/test-a
  * l'admin, sans redéploiement. Aucun appel IA réel.
  */
 let ctx: TestContext;
-const VARS = ["GROUPE", "GROUPE_ADMINS", "METIERS_OUVERTS"] as const;
+const VARS = ["GROUPE", "GROUPE_ADMINS", "METIERS_OUVERTS_DEPART"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
   process.env.GROUPE = "on";
   process.env.GROUPE_ADMINS = "greg@example.fr";
-  process.env.METIERS_OUVERTS = "couverture";
+  process.env.METIERS_OUVERTS_DEPART = "couverture";
   ctx = await createTestApp();
   await resetDatabase(ctx.prisma);
 });
@@ -59,8 +59,9 @@ describe("budget IA du jour : 20 €, alerte à 80 % puis au dépassement", () =
 
 describe("métiers ouverts : Couverture et Zinguerie, les autres s'ouvrent dans l'admin", { timeout: 120_000 }, () => {
   it("sans réglage, la production n'ouvre que la couverture et sa zinguerie (jamais l'étanchéité) ; l'admin ouvre la peinture d'un clic (au journal) ; la couverture reste ouverte ; un artisan ne peut pas", async () => {
-    expect(lireMetiersOuverts(undefined, true)).toEqual(["couverture", "zinguerie"]);
-    expect(lireMetiersOuverts(undefined, false)).toBe("tous");
+    expect(lireMetiersOuverts(undefined)).toEqual(["couverture", "zinguerie"]);
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : avant, « tous » hors production ; maintenant la même chose partout.
+    expect(lireMetiersOuverts("")).toEqual(["couverture", "zinguerie"]);
     const greg = await couvreurAvecListe(ctx, "greg@example.fr", "Bati Invest", "1 rue des Ardoisiers, 22500 Paimpol", [{ libelle: "Ardoise", quantite: "10", unite: "pièces" }]);
     const artisan = await couvreurAvecListe(ctx, "artisan@example.fr", "Toitures Martin", "8 rue du Port, 22500 Paimpol", [{ libelle: "Ardoise", quantite: "10", unite: "pièces" }]);
     const ouverts = async () => ((await artisan.agent.get("/v1/catalogue").expect(200)).body.metiers as { code: string; ouvert: boolean }[]).filter((m) => m.ouvert).map((m) => m.code).sort();

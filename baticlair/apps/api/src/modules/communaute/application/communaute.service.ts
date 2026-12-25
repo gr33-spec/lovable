@@ -29,9 +29,9 @@ import {
   TRADES,
   zoneDuCodePostal,
   type Ouverture,
-  iaOuvertePour,
-  METIERS_INSCRIPTION_OUVERTS,
+  quantitatifOuvertPour,
 } from "@baticlair/domain";
+import type { MetiersDuCompte } from "../../../platform/reglages/metiers-du-compte.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
@@ -66,6 +66,7 @@ export class CommunauteService {
     private readonly prisma: PrismaService,
     private readonly emails: TransactionalEmailSender,
     private readonly webAppUrl: string,
+    private readonly metiersDuCompte: MetiersDuCompte,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -103,7 +104,7 @@ export class CommunauteService {
       },
       invitation: await this.invitation(companyId),
       // Greg, 11 décembre 2026 : le quantitatif avec l'IA (devis, photo, voix) est-il ouvert ? (La même règle que le serveur.)
-      iaOuverte: iaOuvertePour(metiers, departement, annoncees, METIERS_INSCRIPTION_OUVERTS),
+      iaOuverte: quantitatifOuvertPour(metiers, (await this.metiersDuCompte.pourUneEntreprise(companyId)).trades),
       missions: await this.etatMissions(companyId),
     };
   }

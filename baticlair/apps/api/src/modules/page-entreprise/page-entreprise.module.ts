@@ -1,3 +1,4 @@
+import { MetiersDuCompte } from "../../platform/reglages/metiers-du-compte.js";
 import { Module } from "@nestjs/common";
 import { waitUntil } from "@vercel/functions";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -32,15 +33,16 @@ import { STOCKAGE_PAGES } from "./tokens.js";
     },
     {
       provide: PageEntrepriseService,
-      useFactory: (p: PrismaService, s: StockagePhotos, e: TransactionalEmailSender, c: AppConfig, l: AppLogger, m: ReglageMissions, a: AbonnementService) => {
+      useFactory: (p: PrismaService, s: StockagePhotos, e: TransactionalEmailSender, c: AppConfig, l: AppLogger, m: ReglageMissions, a: AbonnementService, k: MetiersDuCompte) => {
         const page = new PageEntrepriseService(p, s, e, c, l, (travail) => waitUntil(travail), () => m.actif(), undefined, new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine));
         // PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026) : l'abonnement actif publie le site payé depuis « Publier ».
         a.brancherActivation(async (companyId) => {
           await page.publierApresPaiement(companyId);
         });
+        page.brancherMetiersVisibles((companyId) => k.pourUneEntreprise(companyId).then((v) => v.trades));
         return page;
       },
-      inject: [PrismaService, STOCKAGE_PAGES, EMAIL_SENDER, CONFIG, LOGGER, ReglageMissions, AbonnementService],
+      inject: [PrismaService, STOCKAGE_PAGES, EMAIL_SENDER, CONFIG, LOGGER, ReglageMissions, AbonnementService, MetiersDuCompte],
     },
   ],
 })

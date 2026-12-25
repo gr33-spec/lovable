@@ -22,7 +22,6 @@ import {
   libelleLot,
   METIER_DU_LOT_V1,
   LIBELLES_METIERS_CATALOGUE,
-  ouvertsDAbord,
   type MetiersOuverts,
   completerV1,
   aPreciserPlusTardV1,
@@ -301,9 +300,9 @@ export class AchatsGroupesV1Service {
       // font plus un autre achat (Greg, 29 novembre 2026). Seule une caractéristique différente change de référence.
       raisons: RAISONS_NE_CONVIENT_PAS.filter((r) => r.id === "produit"),
       motifs: MOTIFS_V1,
-      // Lot C : seuls les produits d'un métier ouvert se publient ; les filtres disent « Bientôt » pour les autres.
+      // Lot C : seuls les produits d'un métier ouvert se publient ; un métier fermé ne se voit plus (Greg, 25 décembre 2026 ; avant : « Bientôt »).
       produits: PRODUITS_V1.filter((p) => typesActifs.has(p.type) || this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),
-      filtres: ouvertsDAbord([...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: lotsActifs.has(lot) || this.lotOuvert(lot) }))),
+      filtres: [...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: lotsActifs.has(lot) || this.lotOuvert(lot) })).filter((f) => f.ouvert),
     };
   }
 

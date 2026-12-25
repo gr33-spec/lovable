@@ -14,6 +14,7 @@ import { EspaceNegoceService, GroupeModule, GroupeService } from "../groupe/inde
 import { IdentiteService } from "./application/identite.service.js";
 import { IdentiteController } from "./http/identite.controller.js";
 import { PriceRequestsModule, PriceRequestsService } from "../price-requests/index.js";
+import { MetiersDuCompte } from "../../platform/reglages/metiers-du-compte.js";
 import { TenancyModule } from "../tenancy/index.js";
 import { PilotageModule } from "../pilotage/index.js";
 import { DemandePersoService } from "./application/demande-perso.service.js";
@@ -35,8 +36,12 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
   providers: [
     {
       provide: DroitsService,
-      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig) => new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins }),
-      inject: [PrismaService, AbonnementService, CONFIG],
+      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig, m: MetiersDuCompte) => {
+        const d = new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins });
+        d.brancherMetiersVisibles((companyId) => m.pourUneEntreprise(companyId).then((v) => v.trades));
+        return d;
+      },
+      inject: [PrismaService, AbonnementService, CONFIG, MetiersDuCompte],
     },
     {
       provide: DemandePersoService,

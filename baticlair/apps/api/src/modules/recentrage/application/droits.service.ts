@@ -1,4 +1,4 @@
-import { departement as departementConnu, iaOuvertePour, METIERS_INSCRIPTION_OUVERTS, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
+import { METIERS_OUVERTS_AU_LANCEMENT, quantitatifOuvertPour, tradesVisibles, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
@@ -251,17 +251,21 @@ export class DroitsService {
     if (u && !u.emailVerified) throw new DomainError("validation_failed", "Email not verified", { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER });
   }
 
+  /** Les métiers que cette entreprise voit (`MetiersDuCompte`, branché par le module). Sans branchement : la couverture seule. */
+  private metiersVisibles: (companyId: string) => Promise<readonly string[]> = async () => tradesVisibles(METIERS_OUVERTS_AU_LANCEMENT);
+  brancherMetiersVisibles(f: (companyId: string) => Promise<readonly string[]>): void {
+    this.metiersVisibles = f;
+  }
+
   /**
    * Métier pas encore ouvert (Greg, 11 décembre 2026) : le quantitatif avec l'IA (devis, photo, voix) est réservé aux
    * couvreurs au lancement (et aux métiers que l'admin a ouverts dans le département). Refusé AVANT tout appel : rien n'est
    * dépensé. La liste à la main, les négoces et Mon site ne passent jamais par ici.
    */
   async verifierMetier(companyId: string): Promise<void> {
-    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { trades: true, departement: true, address: true } });
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { trades: true } });
     if (!c) return;
-    const departement = departementConnu(c.departement)?.code ?? zoneDuCodePostal(c.address);
-    const annonces = (await this.prisma.annonceOuverture.findMany({ select: { metier: true, departements: true } })).flatMap((a) => a.departements.map((d) => ({ metier: a.metier, departement: d })));
-    if (!iaOuvertePour(c.trades, departement, annonces, METIERS_INSCRIPTION_OUVERTS)) {
+    if (!quantitatifOuvertPour(c.trades, await this.metiersVisibles(companyId))) {
       throw new DomainError("forbidden", "Trade not open yet for AI reading", { reason: "metier_bientot", phrase: PHRASE_IA_METIER_BIENTOT, message: PHRASE_IA_METIER_BIENTOT });
     }
   }

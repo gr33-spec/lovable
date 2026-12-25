@@ -115,6 +115,7 @@ export * from "./catalogue/donnees/couverture-regions.js";
 export * from "./cycle/cycle-de-vie.js";
 export * from "./groupe/geographie.js";
 export * from "./inscription/metiers-ouverts.js";
+export * from "./inscription/metiers-visibles.js";
 export * from "./inscription/essai.js";
 export * from "./inscription/liste-attente.js";
 export * from "./inscription/parrainage.js";

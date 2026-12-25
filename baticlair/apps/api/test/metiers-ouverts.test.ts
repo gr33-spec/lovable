@@ -1,21 +1,21 @@
 /**
  * LOT C (Greg, 15 novembre 2026) : au lancement public, seuls Couverture et Peinture sont utilisables ; les autres métiers
- * restent visibles avec le badge « Bientôt ». Un seul réglage (`METIERS_OUVERTS`) : ouvrir un métier ne touche aucun écran.
+ * restent visibles avec le badge « Bientôt ». Un seul réglage (`METIERS_OUVERTS_DEPART`) : ouvrir un métier ne touche aucun écran.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
-const avant = { metiers: process.env.METIERS_OUVERTS, ag: process.env.ACHATS_GROUPES_V1 };
+const avant = { metiers: process.env.METIERS_OUVERTS_DEPART, ag: process.env.ACHATS_GROUPES_V1 };
 beforeAll(async () => {
-  process.env.METIERS_OUVERTS = "couverture,peinture";
+  process.env.METIERS_OUVERTS_DEPART = "couverture,peinture";
   process.env.ACHATS_GROUPES_V1 = "on";
   ctx = await createTestApp();
   await resetDatabase(ctx.prisma);
 });
 afterAll(async () => {
   await ctx.app.close();
-  for (const [k, v] of [["METIERS_OUVERTS", avant.metiers], ["ACHATS_GROUPES_V1", avant.ag]] as const) {
+  for (const [k, v] of [["METIERS_OUVERTS_DEPART", avant.metiers], ["ACHATS_GROUPES_V1", avant.ag]] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
