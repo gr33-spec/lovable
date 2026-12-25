@@ -455,7 +455,7 @@ export function PageLocale({ fiche, origine, nonce }: { fiche: FichePageLocale; 
               <div className="histoire">
                 <p>{fiche.local.texte}</p>
               </div>
-              <p className="histoire-signature">Mobiiz. Plus on est, moins on paie.</p>
+              <p className="histoire-signature">Mobiiz. Par des artisans, pour les artisans.</p>
             </div>
           </div>
         </section>

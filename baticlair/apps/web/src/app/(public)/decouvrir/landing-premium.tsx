@@ -171,7 +171,7 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
 const OUTILS = [
   { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix", badge: "IA" },
   { cle: "c2", ico: "i-upload", titre: "Demande de\u00a0prix", sous: "Ta liste chez 5\u00a0négoces" },
-  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
+  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Au prix des gros, à\u00a0plusieurs" },
   { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
 ] as const;
 
@@ -198,7 +198,7 @@ function HeroCouteau() {
                 <Icone id={o.ico} />
               </span>
               {"badge" in o && (
-                <span className="mz10-badge" aria-label="avec l'intelligence artificielle">
+                <span className="mz10-badge" role="img" aria-label="Avec l'intelligence artificielle">
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 5.1L15 7l-5.3 1.9L8 14l-1.7-5.1L1 7l5.3-1.9z" /><path d="M13.2 10.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" /></svg>
                   <span aria-hidden="true">{o.badge}</span>
                 </span>
@@ -220,7 +220,7 @@ function HeroCouteau() {
 
 /** Le groupé en trois étapes, chacune avec son vrai écran de l'appli. */
 const ETAPES = [
-  { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
+  { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et le code postal du chantier. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises 30 × 20 Espagne 1er choix au groupé, avec le code postal du chantier." },
   { titre: "Le groupe se forme", texte: "À chaque session, les besoins de ton métier et de ton département partent ensemble. Les négoces chiffrent le volume total.", ecran: "ecran-groupe-fiche", alt: "L'appli Mobiiz : le besoin dans la session du groupé, la date de clôture et le nombre d'artisans inscrits." },
   { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
 ] as const;
@@ -235,6 +235,10 @@ export function LandingPremium() {
   const questions = questionsLanding();
   return (
     <div className="mzp">
+      {/* Au clavier, le premier Tab propose de sauter le menu (25 décembre 2026). */}
+      <a className="mz-saut" href="#heroTitle">
+        Aller au contenu
+      </a>
       <Sprite />
       <EntetePremium />
       <main id="haut">
@@ -255,8 +259,8 @@ export function LandingPremium() {
           </div>
           <div className="wrap mz2-hero-grid">
             <div className="mz2-hero-copy">
-              <span className="mz2-kicker">Plus on est, moins on paie</span>
-              <h1 id="heroTitle">
+              <span className="mz2-kicker">Les achats groupés des artisans</span>
+              <h1 id="heroTitle" tabIndex={-1}>
                 <span className="l1">Groupe tes achats entre artisans.</span> <span>Achète au prix des gros.</span>
               </h1>
               <p className="mz2-lead">Les artisans de ton métier et de ton département mettent leurs besoins en commun. Mobiiz demande un prix aux négoces pour tout le volume, chacun reçoit son offre et décide. Gratuit et anonyme.</p>
@@ -306,7 +310,7 @@ export function LandingPremium() {
           </div>
         </section>
 
-        {/* 3. PLUS ON EST, MOINS ON PAIE */}
+        {/* 3. À PLUSIEURS, LE VOLUME COMPTE */}
         <section className="mz2-collectif-wrap" id="collectif" aria-labelledby="collectiveTitle">
           <div className="wrap">
             <div className="mz2-collectif">
@@ -315,7 +319,7 @@ export function LandingPremium() {
                   <Icone id="i-people" />
                 </span>
                 <div>
-                  <h2 id="collectiveTitle">Plus on est, moins on paie</h2>
+                  <h2 id="collectiveTitle">À plusieurs, le volume compte</h2>
                   <p>Seul, ta commande pèse peu. À plusieurs artisans du même métier et du même département, le volume compte face aux négoces.</p>
                   <Link id="collectifCTA" className="mz2-lien-jaune" href="/commencer">
                     Rejoindre le groupé <Icone id="i-arrow" className="arrow" />
@@ -418,7 +422,7 @@ export function LandingPremium() {
                 <p>Et les négoces y gagnent aussi : ces volumes leur permettent de négocier plus fort auprès de leurs propres fournisseurs, pour potentiellement proposer de meilleures conditions aux artisans.</p>
                 <p>Tout le monde a intérêt à jouer collectif. Et chacun reste libre de ses achats.</p>
               </div>
-              <p className="histoire-signature">Mobiiz. Plus on est, moins on paie.</p>
+              <p className="histoire-signature">Mobiiz. Par des artisans, pour les artisans.</p>
             </div>
           </div>
         </section>
@@ -427,9 +431,9 @@ export function LandingPremium() {
         <section className="final-section" id="commencer" aria-labelledby="finalTitle">
           <div className="wrap">
             <div className="final-card">
-              <span className="label">Par des artisans. Pour les artisans.</span>
+              <span className="label">Ton premier besoin en deux minutes</span>
               <h2 id="finalTitle">
-                Plus on est, <span>moins on paie.</span>
+                Achète à plusieurs, <span>au prix des gros.</span>
               </h2>
               <p>Inscris-toi, ajoute ton premier besoin au groupé de ton département. Ta liste de matériaux et ton site sont là aussi.</p>
               <Link id="finalPrimaryCTA" className="btn btn-yellow" href="/commencer">

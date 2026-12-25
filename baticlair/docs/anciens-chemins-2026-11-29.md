@@ -959,3 +959,11 @@ Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet).
 |---|---|---|
 | « Lire le contenu » avec un motif, sur un e-mail mis de côté | `POST /v1/admin/emails-mis-de-cote/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts` |
 | L'objet d'un e-mail mis de côté dans la liste de l'admin | `misDeCote()`, Admin › E-mails | la liste n'a que `adresse`, `de`, `id`, `probable`, `recuLe` (même test) |
+
+## 25 décembre 2026 : page d'accueil sans slogan, vitesse
+
+Ancien supprimé :
+- « Plus on est, moins on paie » sur la page d'accueil (surtitre, titre des paliers, signature, appel final, carte Achats groupés), dans le titre de la page, l'aperçu de partage (`/marque/partage.png`, texte alternatif compris), la page Côtes-d'Armor et la page d'invitation.
+- Les captures du groupé où l'on lisait « Livré sur chantier / Retrait au dépôt » et « Catalogue de test 22 » (`public/landing/v4/ecran-groupe*`).
+- Le chargement de la police « niveau studio » et de `landing.css` par toutes les pages publiques (`app/(public)/layout.tsx`).
+- Test : e2e « La page d'accueil publique » (l'ordre des titres sans le slogan).
