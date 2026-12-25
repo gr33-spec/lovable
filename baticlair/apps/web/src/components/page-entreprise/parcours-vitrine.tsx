@@ -331,7 +331,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
           {/* Le téléphone seul au centre (Greg, 11 décembre 2026 : « bizarre visuellement ») : les modèles voisins derrière lui,
               les flèches dans les marges ; rien n'est posé sur le site. */}
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 pt-3 pb-4">
-            <ApercuGlissable variante="appareil" actif={choix} index={index} total={modeles.length} onPas={defiler} voisin={(pas) => voisinDuModele(true, pas)}>
+            <ApercuGlissable variante="appareil" actif={choix} index={index} total={modeles.length} voisin={(pas) => voisinDuModele(true, pas)}>
               <div className="flex aspect-[390/844] h-full max-h-full max-w-[calc(100vw-120px)] rounded-[36px] bg-[#111111] p-[5px] shadow-[0_28px_50px_-22px_rgba(17,17,17,0.55),0_0_0_1px_rgba(17,17,17,0.08)]">
                 {apercuSite("h-full w-full rounded-[31px]", true)}
               </div>
@@ -377,7 +377,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
         // Ordinateur : la logique d'avant, l'aperçu à côté qui suit l'étape.
         <div className="flex min-h-0 flex-1 flex-row">
           <div className="flex min-h-0 min-w-0 flex-1 justify-center overflow-hidden">
-            <ApercuGlissable actif={choix} index={index} total={modeles.length} onPas={defiler} voisin={(pas) => voisinDuModele(false, pas)}>
+            <ApercuGlissable actif={choix} index={index} total={modeles.length} voisin={(pas) => voisinDuModele(false, pas)}>
               {apercuSite("h-full w-full", false)}
             </ApercuGlissable>
           </div>

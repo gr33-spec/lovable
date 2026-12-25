@@ -1,0 +1,78 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "ee12ad09b8b588af": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "semelle-filante",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "35"
+       ]
+      },
+      {
+       "cle": "beton",
+       "valeurs": [
+        "pret"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-blocs-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "20x50"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "bancher"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

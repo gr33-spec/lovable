@@ -1,0 +1,160 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "9d59c3ae99dbd460": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "enduit-lissage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "55"
+       ]
+      },
+      {
+       "cle": "passes",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "pate"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "5ff495217e501da6": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "peinture",
+     "ouvrage": "enduit-lissage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "consommation",
+       "valeurs": [
+        "0.5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "c87cb5055b4d04e3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "toile-de-verre",
+     "nom": "Couloir + entrée",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "55"
+       ]
+      },
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "r50"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "impression",
+     "nom": "Couloir + entrée",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "55"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "9"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-murs",
+     "nom": "Couloir + entrée",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "55"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "teinte"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "11"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "10L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Couloir + entrée\nToile de verre 55 m2, rouleaux de 50\nImpression 55 m2, 1 couche, rendement 9 m2/L\nPeinture murs 55 m2, 2 couches, satin teinté, rendement 11 m2/L, pot de 10 L"
+ }
+}

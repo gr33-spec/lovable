@@ -1,0 +1,95 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "d36889da79717ac7": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "lambris",
+     "nom": "plafond salle de bain",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "surface",
+       "valeurs": [
+        "3*2.5"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "73"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-gauche"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "70"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "22194def01aa3063": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "menuiserie",
+     "ouvrage": "lambris",
+     "nom": "plafond salle de bain",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "9"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [
+    2
+   ],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

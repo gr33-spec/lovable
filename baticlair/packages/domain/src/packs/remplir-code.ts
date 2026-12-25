@@ -1,6 +1,6 @@
 import type { ChampDeFiche, FichePacks, OuvrageDePack, OuvrageDit, PackMetier } from "./modele.js";
 import { champsUtiles, ouvrageDuPack } from "./moteur.js";
-import { type Remplissage, convertir, horsBornes, uniteDite } from "./remplir.js";
+import { type Remplissage, convertir, horsBornes, ouvrageNomme, uniteDite } from "./remplir.js";
 import { auPropre, motifDe, sansAccent } from "./texte.js";
 
 /**
@@ -94,7 +94,7 @@ function dansUnMotDe(courant: Vu["def"], autrePack: boolean, propre: string, v: 
 }
 
 /** Les ouvrages nommés dans la phrase, à chaque fois qu'ils le sont, dans l'ordre ; à la même place, le mot le plus long l'emporte. */
-function ouvragesDits(packs: readonly PackMetier[], fiche: FichePacks, propre: string): Vu[] {
+function ouvragesDits(packs: readonly PackMetier[], fiche: FichePacks, propre: string, supports?: Vu[]): Vu[] {
   const tous: Vu[] = [];
   for (const pack of packs) {
     for (const def of pack.ouvrages) {
@@ -108,7 +108,10 @@ function ouvragesDits(packs: readonly PackMetier[], fiche: FichePacks, propre: s
   let courants = (a ? [a] : fiche.ouvrages).flatMap((o) => { const d = ouvrageDuPack(packs, o.pack, o.ouvrage); return d ? [{ def: d, pack: o.pack }] : []; });
   const vus: Vu[] = [];
   for (const v of gardes) {
-    if (SUPPORT.test(propre.slice(0, v.debut))) continue;
+    if (SUPPORT.test(propre.slice(0, v.debut))) {
+      supports?.push(v);
+      continue;
+    }
     if (courants.some((c) => c.def !== v.def && dansUnMotDe(c.def, c.pack !== v.pack.id, propre, v))) continue;
     vus.push(v);
     courants = [{ def: v.def, pack: v.pack.id }];
@@ -171,7 +174,8 @@ function donneesDuMorceau(def: OuvrageDePack, morceau: string, existant: Ouvrage
 
   // Deux passes : un choix lu peut ouvrir une donnée qui ne se pose que dans ce cas.
   for (let passe = 0; passe < 3; passe++) {
-    const champs = champsUtiles(def, vues()).filter((c) => lues[c.cle] === undefined);
+    // Le compte d'un ouvrage se dit avec son nom (« 2 lavabos », « un chauffe-eau ») : sans mots à lui, il prend ceux de l'ouvrage.
+    const champs = champsUtiles(def, vues()).filter((c) => lues[c.cle] === undefined).map((c) => (c.cle === "nombre" && !c.mots ? { ...c, mots: def.mots } : c));
     reste = lireLesChoix(champs, reste, lues);
     reste = lireLesTextes(def, champs, reste, lues);
     reste = lireLesNombres(champs, reste, lues, deja, attendue);
@@ -353,7 +357,7 @@ function lireLesNombres(champs: ChampDeFiche[], texte: string, lues: Record<stri
   for (const mes of consommees) reste = blanc(reste, mes.debut, mes.fin);
   // « une couche », « un tronçon » : 1 ; « aucune descente », « pas de coude » : 0, quand le mot de la donnée suit juste.
   for (const c of nombres.filter((x) => famille(x.unite) === "u" && lues[x.cle] === undefined)) {
-    const mots = (c.mots ?? []).map((m) => sansAccent(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const mots = (c.mots ?? []).map((m) => sansAccent(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "(?:s|x)?[ -]+")).join("|");
     if (!mots) continue;
     if (new RegExp(`(?<![a-z])(?:un|une|un seul|une seule) (?:${mots})(?![a-z])`).test(reste)) lues[c.cle] = ["1"];
     else if (new RegExp(`(?<![a-z])(?:aucun|aucune|pas de|pas d|sans|zero) (?:${mots})s?(?![a-z])`).test(reste)) lues[c.cle] = ["0"];
@@ -382,3 +386,99 @@ function nomme(champs: ChampDeFiche[], avant: string, apres: string, mes?: Mesur
   return plausibles.length === 1 ? plausibles[0]!.c : undefined;
 }
 
+
+const EN_PLUS = /(?<![a-z])(?:ajoute[srz]?|rajoute[srz]?|en plus|aussi|encore|et puis)(?![a-z])/;
+
+/**
+ * LE CODE RELIT LE TABLEAU DE L'IA avant de le poser sur la fiche. Il ne remplace jamais ce qu'elle a compris ; il retire
+ * ce qu'elle ne devait pas écrire et complète ce qu'elle a laissé passer alors que c'était dit en toutes lettres :
+ * - une « ligne » sans quantité, ou qui nomme un ouvrage du catalogue, n'est pas une ligne (l'ouvrage est repris par le code) ;
+ * - un ouvrage nommé seulement comme support (« lambris sous rampants », « vernis sur parquet ») n'est pas à compter ;
+ * - « ajoute aussi 100 m de câble 3G2,5 » quand un autre câble est noté : un ouvrage de plus, pas une correction ;
+ * - une donnée dite avec le mot du pack et oubliée par l'IA (« sur un pan », « blocs-portes ») est ajoutée ;
+ * - un tableau vide : le code lit seul.
+ */
+export function affinerLeRemplissage(packs: readonly PackMetier[], fiche: FichePacks, texte: string, ia: Remplissage): Remplissage {
+  const code = remplirParLeCode(packs, fiche, texte);
+  const propre = auPropre(packs, texte);
+  const supports: Vu[] = [];
+  const vus = ouvragesDits(packs, fiche, propre, supports);
+  const cle = (pack: string, ouvrage: string): string => `${pack}/${ouvrage}`;
+  const dits = new Set(vus.map((v) => cle(v.pack.id, v.def.id)));
+  const seulementSupport = new Set(supports.map((v) => cle(v.pack.id, v.def.id)).filter((k) => !dits.has(k)));
+
+  const aReprendre = new Set<string>();
+  const lignes = (ia.lignes ?? []).filter((l) => {
+    const nommes = ouvragesDits(packs, fiche, auPropre(packs, l.mots ?? ""));
+    for (const v of nommes) aReprendre.add(cle(v.pack.id, v.def.id));
+    return nommes.length === 0 && l.quantite !== null && l.quantite !== undefined && String(l.quantite).trim() !== "";
+  });
+
+  /** Un mot de l'ouvrage n'est dit que comme support (« lambris sous rampants ») et aucun de ses vrais mots n'est dit. */
+  const ditEnSupport = (def: OuvrageDePack): boolean => {
+    const mots = [...new Set([...def.champs.flatMap((c) => c.mots ?? []), ...def.mots.flatMap((m) => sansAccent(m).split(" ").filter((w) => w.length >= 5))])];
+    return mots.some((m) => [...propre.matchAll(motifDe(m, "g"))].some((r) => SUPPORT.test(propre.slice(0, r.index))));
+  };
+  const toutDit = /(?<![a-z])(?:tout|tous|toutes|partout)(?![a-z])/.test(propre);
+  const margesDuCode = code.ouvrages.filter((c) => c.donnees.some((d) => d.cle === "marge")).map((c) => cle(c.pack, c.ouvrage));
+
+  const rangs = new Map<string, number>();
+  const ouvrages: Remplissage["ouvrages"] = [];
+  for (const brut of ia.ouvrages) {
+    const trouve = ouvrageNomme(packs, brut.pack, brut.ouvrage);
+    if (!trouve) {
+      ouvrages.push(brut);
+      continue;
+    }
+    const k = cle(trouve.pack, trouve.def.id);
+    if (typeof brut.n !== "number" && !dits.has(k) && (seulementSupport.has(k) || ditEnSupport(trouve.def))) continue;
+    // Un ouvrage sans aucune donnée, que le texte ne nomme pas, ou qui n'est que le décor d'un autre (« murs en brique :
+    // 8 prises encastrées ») : rien à commander pour lui.
+    if (typeof brut.n !== "number" && brut.donnees.length === 0 && ia.ouvrages.some((x) => x !== brut && x.donnees.length > 0)) {
+      const decor = vus.filter((v) => cle(v.pack.id, v.def.id) === k).every((v) => /^[^.;:\n]{0,40}:/.test(propre.slice(v.debut)) && !/\d/.test(propre.slice(v.debut).split(":")[0]!));
+      if (!dits.has(k) || decor) continue;
+    }
+    const rang = rangs.get(k) ?? 0;
+    rangs.set(k, rang + 1);
+    const o = { ...brut, pack: trouve.pack, ouvrage: trouve.def.id, donnees: [...brut.donnees] };
+    // La marge dite pour un ouvrage (« 10 % en plus pour les recouvrements » du pare-vapeur) ne va pas sur son voisin.
+    if (!toutDit && margesDuCode.length > 0 && !margesDuCode.includes(k)) o.donnees = o.donnees.filter((d) => d.cle !== "marge");
+    const existant = typeof o.n === "number" ? fiche.ouvrages.find((x) => x.n === o.n) : undefined;
+    if (existant && EN_PLUS.test(propre) && dits.has(k)) {
+      const contredit = o.donnees.some((d) => {
+        const c = trouve.def.champs.find((x) => x.cle === d.cle);
+        const avant = existant.donnees[d.cle];
+        return c && c.cle !== "marge" && avant !== undefined && d.valeurs.length === 1 && String(avant) !== d.valeurs[0] && (c.type !== "nombre" || Number(d.valeurs[0]) !== avant);
+      });
+      if (contredit) {
+        o.n = null;
+        // Le nouvel ouvrage ne garde que ce qui est dit pour lui : ce que le code a lu passe devant (« 50+100 » n'est pas sa longueur).
+        const relu = code.ouvrages.filter((c) => cle(c.pack, c.ouvrage) === k)[rang];
+        if (relu && typeof relu.n !== "number") o.donnees = [...relu.donnees, ...o.donnees.filter((d) => !relu.donnees.some((x) => x.cle === d.cle))];
+      }
+    }
+    // Une donnée dite avec le mot du pack, que l'IA n'a pas écrite : le code la complète (jamais une valeur en double).
+    const lu = code.ouvrages.filter((c) => cle(c.pack, c.ouvrage) === k)[rang];
+    const cible = typeof o.n === "number" ? fiche.ouvrages.find((x) => x.n === o.n) : undefined;
+    const court = !texte.includes("\n") && texte.length <= 400;
+    const champDe = (c: string): ChampDeFiche | undefined => trouve.def.champs.find((x) => x.cle === c);
+    if (lu && (lu.n ?? null) === (o.n ?? null)) {
+      for (const d of lu.donnees) if (d.valeurs.length === 1 && (court || champDe(d.cle)?.type === "choix") && !(champDe(d.cle)?.type === "nombre" && horsBornes(champDe(d.cle)!, Number(d.valeurs[0]))) && !o.donnees.some((x) => x.cle === d.cle) && cible?.donnees[d.cle] === undefined) o.donnees.push(d);
+    }
+    ouvrages.push(o);
+  }
+  for (const c of code.ouvrages) {
+    const k = cle(c.pack, c.ouvrage);
+    if (aReprendre.has(k) && !ouvrages.some((o) => cle(o.pack, o.ouvrage) === k)) ouvrages.push(c);
+  }
+  const affine: Remplissage = { ...ia, ouvrages, lignes };
+  const vide = ouvrages.length === 0 && lignes.length === 0 && !(ia.retirer ?? []).length && !(ia.neSaitPas ?? []).length;
+  // Un tableau vide sur une fiche vide : le code lit seul. Sur une fiche déjà remplie, « rien de nouveau » est une réponse.
+  // Sur une fiche déjà remplie, il ne fait qu'ajouter (un ouvrage de plus, une réponse qui manquait) : « rien de nouveau »
+  // est une réponse, et le code seul ne corrige jamais une valeur déjà notée.
+  const ajouteSeulement = code.ouvrages.every((o) => {
+    const noté = typeof o.n === "number" ? fiche.ouvrages.find((x) => x.n === o.n) : undefined;
+    return !noté || o.donnees.every((d) => d.valeurs.length === 1 && (noté.donnees[d.cle] === undefined || String(noté.donnees[d.cle]) === d.valeurs[0]));
+  });
+  return vide && ajouteSeulement ? code : affine;
+}

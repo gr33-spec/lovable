@@ -62,8 +62,8 @@ export class PacksService {
     const direct = document ? null : Packs.lireSansIa(Packs.PACKS, fiche, message);
     if (direct) return this.rendre(Packs.appliquerLeTour(Packs.PACKS, fiche, message, direct), "bouton");
     const parIa = await this.remplirParLIa(tenant, fiche, message, document);
-    if (parIa) return this.rendre(Packs.appliquerLeTour(Packs.PACKS, fiche, message, parIa, document), "ia");
     const texte = document ? `${message}\n${document}` : message;
+    if (parIa) return this.rendre(Packs.appliquerLeTour(Packs.PACKS, fiche, message, Packs.affinerLeRemplissage(Packs.PACKS, fiche, texte, parIa), document), "ia");
     return this.rendre(Packs.appliquerLeTour(Packs.PACKS, fiche, message, Packs.remplirParLeCode(Packs.PACKS, fiche, texte), document), "code");
   }
 

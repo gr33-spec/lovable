@@ -1,0 +1,81 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "af7978c1206b1acd": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "mdf"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "050b941a5ecb0681": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "46"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "mdf"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.44"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "100"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Plinthes MDF blanc hauteur 100 mm : 46 ml\nBarres de 2,44 m"
+ }
+}

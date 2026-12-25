@@ -3423,8 +3423,7 @@ model PageEntreprise {
   modele               String?
   /// Le modèle d'avant le dernier changement de modèle (« Revenir au modèle précédent »).
   modelePrecedent      String?   @map("modele_precedent")
-  /// Le design (passe « sites artisans 2026 », 24 décembre 2026) : « 2026 », ou nul = le design d'origine. Un site d'avant
-  /// garde le sien tant que l'artisan n'a pas choisi le nouveau.
+  /// PLUS LUE (Greg, 24 décembre 2026 : un seul design, celui de 2026, pour tous les sites). Gardée : aucune migration destructive.
   design               String?
   /// L'instantané publié (`InstantanePublie`) : ce que lit le visiteur. Null : jamais publié depuis le 27 novembre 2026.
   publie               Json?

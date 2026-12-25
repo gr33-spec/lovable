@@ -1206,3 +1206,10 @@ html[data-theme="clair"] .mzp .btn-outline:hover{background:#F4EFE6}
 .mz10-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;background:linear-gradient(135deg,#FFE151,#FED206 55%,#F2C200);color:#111;font-size:12px;font-weight:900;letter-spacing:.04em;line-height:1;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 4px 12px rgba(254,210,6,.3)}
 .mz10-badge svg{width:12px;height:12px;fill:#111}
 @media(max-width:900px){.mz10-badge{font-size:10.5px;padding:3px 7px 3px 5px;gap:3px}.mz10-badge svg{width:10px;height:10px}}
+
+/* Accessibilité (25 décembre 2026) : le lien « Aller au contenu » n'apparaît qu'au clavier ; le contour de focus reste visible
+   en mode jour (le jaune seul se perd sur l'ivoire) et sur les champs. */
+.mz-saut{position:absolute;left:12px;top:-80px;z-index:200;padding:12px 18px;border-radius:12px;background:#FED206;color:#111;font-weight:800;text-decoration:none}
+.mz-saut:focus{top:12px;outline:3px solid #111;outline-offset:2px}
+.mzp input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+html[data-theme="clair"] .mzp a:focus-visible,html[data-theme="clair"] .mzp button:focus-visible,html[data-theme="clair"] .mzp summary:focus-visible,html[data-theme="clair"] .mzp input:focus-visible{outline-color:#111}

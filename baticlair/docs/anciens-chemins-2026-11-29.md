@@ -949,6 +949,18 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 | « Quantités inhabituelles : pas encore branché » | Admin, accueil | texte retiré (la surveillance existe) |
 | Réglages de l'ancien modèle dans les parcours (essai 3 chantiers, Solo, chasseurs) | `apps/web/playwright.config.ts` | retirés ; parcours verts sans eux |
 
+## 24 décembre 2026 : un seul design pour les sites (Greg : « le design 2026 est LE design de Mobiiz »)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Passer au design 2026 », « Revenir au design d'origine », le bloc « Design du site » | `page-entreprise/editeur.tsx` (Modèles, Publier) | supprimés ; e2e « un seul design » : aucun bloc ni texte |
+| Le réglage `design` (lecture, écriture, refus « Choisis un des designs proposés », publication) | `page-entreprise.service.ts`, contrôleur, `CHAMPS_PUBLIES`, `designDe`, `DESIGN_2026`, `DESIGN_DES_NOUVELLES_PAGES` | supprimés ; API « UN SEUL DESIGN » : le champ envoyé est ignoré, jamais rendu ; domaine `design-2026` |
+| L'ancien design : les rendus Original (`ModeleAtelier`), Horizon et Héritage | `vue-page.tsx`, `modele-horizon.tsx` et `.css`, `modele-heritage.tsx` et `.css` | fichiers supprimés ; `VuePage` ne rend plus que `Site2026` |
+| Les feuilles de style propres à l'ancien design | `nouveaux-modeles.css`, `finition-vitrines.css` | supprimées ; les 10 modèles comparés avant / après en images (téléphone, 1440, 1920) |
+| Les flèches posées sur l'aperçu des modèles (verre dépoli, marges) | `apercu-glissable.tsx`, `.apercu-fleche` (`globals.css`) | supprimées ; e2e : aucune `.apercu-fleche`, les flèches de la barre sont sous l'aperçu |
+| La colonne `page_entreprise.design` | base | GARDÉE, plus lue (aucune migration destructive) |
+
+
 ## 24 décembre 2026 (soir) : l'aperçu avant l'envoi
 
 Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet). « Le PDF » est le premier onglet et s'ouvre toujours. Test : `e2e/parcours-artisan.spec.ts`.
@@ -959,3 +971,11 @@ Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet).
 |---|---|---|
 | « Lire le contenu » avec un motif, sur un e-mail mis de côté | `POST /v1/admin/emails-mis-de-cote/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts` |
 | L'objet d'un e-mail mis de côté dans la liste de l'admin | `misDeCote()`, Admin › E-mails | la liste n'a que `adresse`, `de`, `id`, `probable`, `recuLe` (même test) |
+
+## 25 décembre 2026 : page d'accueil sans slogan, vitesse
+
+Ancien supprimé :
+- « Plus on est, moins on paie » sur la page d'accueil (surtitre, titre des paliers, signature, appel final, carte Achats groupés), dans le titre de la page, l'aperçu de partage (`/marque/partage.png`, texte alternatif compris), la page Côtes-d'Armor et la page d'invitation.
+- Les captures du groupé où l'on lisait « Livré sur chantier / Retrait au dépôt » et « Catalogue de test 22 » (`public/landing/v4/ecran-groupe*`).
+- Le chargement de la police « niveau studio » et de `landing.css` par toutes les pages publiques (`app/(public)/layout.tsx`).
+- Test : e2e « La page d'accueil publique » (l'ordre des titres sans le slogan).
