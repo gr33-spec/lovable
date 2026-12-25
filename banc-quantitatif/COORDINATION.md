@@ -714,3 +714,4 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T05:35:48Z · session (écriture au clavier) · JE POUSSE : écran « Modifier l'e-mail » clavier ouvert (`send-preview`) et `TEXTE_LIBRE` sur les champs de texte long. Suite locale verte.
 - 2026-12-25T05:36:07Z · session sharp-feynman · JE POUSSE (MULTIMÉTIER : réponses enregistrées du banc des packs, 140 sur 140 ; fichiers des packs seulement, rien de la page d'accueil ni de la passe 2)
 - 2026-12-25T05:48:19Z · session vigilant-hopper (passe 2 du quantitatif) · JE POUSSE (une discussion = un chantier : fiche, pièces ajoutées, versions, guidage du débutant, micro unique, confidentialité ; migration additive `20261224200000_discussion_chantier`). Suites locales vertes.
+- 2026-12-25T10:58:13Z · session (écriture au clavier) · LIBRE (mon travail en ligne dans 35cb38a0, site et API ; le Safari rouge vient de `discussion-chantier`, en cours de correction par la passe 2)
