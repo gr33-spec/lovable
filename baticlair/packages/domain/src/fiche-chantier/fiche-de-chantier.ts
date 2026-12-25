@@ -629,7 +629,11 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
   const donnees: Record<string, EngineAnswer> = { ...fiche.donnees };
   const largeurAvant = valeurCommune(partiesDeLaFiche(donnees), "largeur");
   let partiesTouchees = false;
-  for (const m of mods) {
+  for (const dite of mods) {
+    // Une ligne reprise telle quelle du devis (« line:4 ») n'a pas la même clé une fois la fiche enregistrée : sa quantité ou son
+    // retrait se dit sur la LIGNE, jamais sur cette clé (rejeu du 25 décembre 2026, P13 : « finalement deux Velux », 1 en liste).
+    const deLaLigne = (dite.type === "quantite_article" || dite.type === "retirer_article") && dite.article.startsWith("line:") ? lecture.lignes.find((l) => l.ref === dite.article.slice("line:".length)) : undefined;
+    const m: Modification = !deLaLigne ? dite : dite.type === "quantite_article" ? { type: "mesure", element: deLaLigne.ref, quantite: dite.quantite, unite: dite.unite } : { type: "retirer", element: deLaLigne.ref };
     switch (m.type) {
       case "donnee":
         if (m.cle === PARTIES_OUBLIEES) {
@@ -674,8 +678,16 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         break;
       }
       case "ajouter": {
+        // « gouttière zinc 14 m de chaque côté » dit dans la discussion (rejeu à la vraie IA du 25 décembre 2026, T01 : 14 m au
+        // lieu de 28) : les mêmes reprises que dans une dictée, et les côtés vont aux données (une longueur de chute par côté).
+        const repris = m.texte.split("\n").map(reprisesDites).join("\n");
+        const cotes = /c[oô]t[ée]s/iu.test(repris) ? cotesDeLaGouttiere(repris) : null;
+        if (cotes) {
+          donnees["param:nb_lignes"] = { value: String(cotes.cotes), unit: "u" };
+          if (cotes.premier) donnees["param:premier_cote_gouttiere"] = { value: cotes.premier, unit: "m" };
+        }
         // « deux pans de 10 par 5 », « pan nord 10 m de long, rampant 6 » dits dans la discussion : les parties vont à la fiche.
-        const lu = lireLesParties(ref.trade, m.texte);
+        const lu = lireLesParties(ref.trade, cotes?.texte ?? repris);
         if (lu.parties.length) {
           remplacerLesParties(donnees, lu.parties);
           partiesTouchees = true;

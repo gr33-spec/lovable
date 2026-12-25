@@ -166,3 +166,23 @@ describe("les notes en photo et le guidage (banc à la vraie IA du 25 décembre 
     expect(e.purchase.toQuote).toEqual([]);
   });
 });
+
+describe("rejeu complet à la vraie IA : T01 et P13", () => {
+  it("« gouttière zinc 14 m de chaque côté » ajoutée dans la discussion : 28 m, 8 longueurs de 4 m", () => {
+    const texte = "Couverture ardoise 32x22, deux pans de 14 m de long sur 5 m de rampant, faîtage zinc 14 m que je façonne moi-même, gouttière zinc 14 m de chaque côté que je façonne moi-même";
+    const f = appliquerALaFiche(ref, { lecture: lectureDepuisLignes([]), donnees: {} }, [{ type: "ajouter", texte }]);
+    const e = calc(f, { "param:modele_gouttiere": { value: "1", unit: "u" }, "param:developpe_gouttiere": { value: "25", unit: "cm" } });
+    expect(article(e, /^Gouttière zinc/)!.quantity).toMatch(/^8/);
+    expect(f.donnees["param:nb_lignes"]).toMatchObject({ value: "2" });
+  });
+  it("« finalement deux Velux » sur la ligne du devis : la ligne change, sous n'importe quelle clé", () => {
+    const f: FicheDeChantier = { lecture: lectureDepuisLignes([{ id: "3", designation: "Tuiles plates 17x27", quantity: "55", unit: "m²" }, { id: "4", designation: "Fenêtre de toit Velux GGL SK06", quantity: "1", unit: "U" }]), donnees: {} };
+    const ligne = f.lecture.lignes.find((l) => /Velux/.test(l.designation))!;
+    const apres = appliquerALaFiche(ref, f, [{ type: "quantite_article", article: `line:${ligne.ref}`, quantite: "2", unite: "pièces" }]);
+    expect(apres.lecture.lignes.find((l) => l.ref === ligne.ref)!.quantite).toBe("2");
+    expect(Object.keys(apres.donnees).filter((k) => k.startsWith("quantite:"))).toEqual([]);
+    expect(article(calc(apres), /Velux GGL SK06/)!.quantity).toMatch(/^2/);
+    const sans = appliquerALaFiche(ref, f, [{ type: "retirer_article", article: `line:${ligne.ref}` }]);
+    expect(sans.lecture.lignes.some((l) => l.ref === ligne.ref)).toBe(false);
+  });
+});
