@@ -42,7 +42,7 @@ function plusSimplement(q: QuestionEnAttente): string {
   const choix = (q.options ?? []).map((o) => o.label);
   const question = q.texte.trim().replace(/\s*\?$/, "");
   if (choix.length >= 2 && choix.length <= 4) return `${question} : ${choix.slice(0, -1).join(", ")} ou ${choix[choix.length - 1]} ?${q.aide ? ` ${q.aide}` : ""}`;
-  return `${question} ? ${q.aide ?? "Un chiffre suffit, même à peu près."}`;
+  return `${question} ? ${q.aide ?? (choix.length > 0 ? "Touche celle qui te va." : "Un chiffre suffit, même à peu près.")}`;
 }
 
 /**

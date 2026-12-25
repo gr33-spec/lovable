@@ -11,6 +11,18 @@ import { imageMimeType, looksLikePdf } from "../../documents/index.js";
 /** « Je sais pas », « aucune idée » : l'artisan ne sait pas répondre à la question posée. */
 const NE_SAIT_PAS = /^\s*(?:bah|ben|euh|non|heu)?[\s,]*(?:(?:je|j['’ ]?)\s*(?:ne\s+|n['’])?(?:sais|sait|c)\s*(?:pas|rien|plus)(?:\s+(?:trop|du tout|moi))?|aucune\s+id[ée]e|pas\s+la\s+moindre\s+id[ée]e|j['’ ]?en\s+sais\s+rien|\?+)\s*[.!?]*\s*$/i;
 /** Une relance guidée déjà faite se reconnaît à ses premiers mots (la question posée la première fois n'en est pas une). */
+/** Combien de fois de suite l'artisan a parlé d'autre chose pendant qu'une question attendait (gardé avec la fiche). */
+const REPONSES_A_COTE = "conversation:a-cote";
+function compteACote(answers: unknown): { cle: string; n: number } | null {
+  const brut = (answers as Record<string, unknown> | null)?.[REPONSES_A_COTE];
+  if (typeof brut !== "string") return null;
+  try {
+    const x = JSON.parse(brut) as { cle?: unknown; n?: unknown };
+    return typeof x.cle === "string" && typeof x.n === "number" ? { cle: x.cle, n: x.n } : null;
+  } catch {
+    return null;
+  }
+}
 const EST_UNE_RELANCE = /^(?:J'ai déjà : |Il me manque juste ça : |Plus simplement : )/;
 import { envoisDeVersion, lignesDeVersion } from "../../takeoff/index.js";
 
@@ -290,7 +302,9 @@ export class QuantitatifsService {
   async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}, canal: "voix" | "texte" = "texte") {
     const row = await this.row(tenant, id);
     const avant = await this.avantLeGeste(row);
-    const { origine, ...dit } = (await this.direSansTrace(tenant, row, texte, rendu)) as Awaited<ReturnType<QuantitatifsService["direSansTrace"]>> & { origine?: SourceDePiece };
+    const attendait = await this.questionEnAttente(tenant, row);
+    const { origine, ...brut } = (await this.direSansTrace(tenant, row, texte, rendu)) as Awaited<ReturnType<QuantitatifsService["direSansTrace"]>> & { origine?: SourceDePiece };
+    const dit = origine ? brut : await this.apresTroisReponsesACote(tenant, row, attendait, texte, brut, rendu);
     // Un conflit resté sans réponse (l'artisan a parlé d'autre chose) n'est jamais perdu : sa question revient à la fin.
     const r = origine ? dit : await this.reposerLeConflit(tenant, row, dit, rendu);
     // La phrase et la réponse de Mobiiz rejoignent la discussion ; ce que la phrase a posé dans la fiche garde son canal
@@ -300,6 +314,39 @@ export class QuantitatifsService {
       { de: "mobiiz", canal: "systeme", texte: r.message ?? "" },
     ]);
     return r;
+  }
+
+  /** La première question du moteur encore ouverte (celles laissées de côté exceptées), ou `null`. */
+  private async questionEnAttente(tenant: TenantContext, row: Row): Promise<string | null> {
+    const ready = await this.ready(tenant, row);
+    const laissees = questionsLaissees(ready.takeoff.answers);
+    return ready.purchase.questions.find((x) => x.question && !laissees.includes(x.key))?.key ?? null;
+  }
+
+  /**
+   * TROIS RÉPONSES À CÔTÉ, PAR TOUS LES CHEMINS (Greg, 25 décembre 2026 : « Quand Mobiiz abandonne une question à la troisième
+   * réponse à côté, la ligne concernée reste « à préciser » »). Avant, seules les relances du code étaient comptées : quand
+   * l'IA répondait elle-même (« c'est déjà dans ta liste »), la même question revenait sans fin (banc du 25 décembre, A09).
+   * Compte une phrase qui n'a rien changé à la fiche et laisse la même question ouverte ; une question posée à Mobiiz ou une
+   * phrase qui sert ne compte pas.
+   */
+  private async apresTroisReponsesACote<R extends { message?: string; boutons: string[]; annulable: boolean }>(tenant: TenantContext, row: Row, attendait: string | null, texte: string, r: R, rendu: Rendu): Promise<R> {
+    const { takeoff } = await this.ready(tenant, row);
+    const avant = compteACote(takeoff.answers);
+    const encore = attendait !== null && (await this.questionEnAttente(tenant, row)) === attendait;
+    const demande = /\?|\b(?:pourquoi|comment|c['’]est quoi)\b/i.test(texte);
+    const n = encore && !r.annulable && !("iaIndisponible" in r) && !demande ? (avant?.cle === attendait ? avant.n : 0) + 1 : encore && avant?.cle === attendait && !r.annulable ? avant.n : 0;
+    if (n === (avant?.n ?? 0) && (n === 0 || avant?.cle === attendait)) return r;
+    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, takeoff.id);
+    const donnees = { ...fiche.donnees };
+    delete donnees[REPONSES_A_COTE];
+    const laisser = n >= 3 && !isMandatoryQuestion(attendait!) && !douteEnAttente(fiche);
+    if (n > 0 && !laisser) donnees[REPONSES_A_COTE] = JSON.stringify({ cle: attendait, n });
+    await this.takeoffs.enregistrerLaFiche(tenant, takeoff.id, fiche, { ...fiche, donnees });
+    if (!laisser) return r;
+    const guidee = { ...relanceGuidee({ elements: [], donnees: [] }, { cle: attendait!, texte: "" }, 2), cle: attendait! };
+    const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
+    return { ...r, ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons };
   }
 
   private async direSansTrace(tenant: TenantContext, row: Row, texte: string, rendu: Rendu) {
@@ -463,7 +510,9 @@ export class QuantitatifsService {
     for (let i = aLaSuite.length - 1; i >= 0 && EST_UNE_RELANCE.test(aLaSuite[i]!) && relancesALaSuite([aLaSuite[i]!], question) === 1; i--) deja++;
     const obligatoire = isMandatoryQuestion(d.question.key);
     // « Je ne sais pas » touché sous une relance : la question est laissée tout de suite.
-    const touche = !obligatoire && texte.trim() === "Je ne sais pas" && EST_UNE_RELANCE.test(derniere);
+    // Le modèle d'un article (« Quel modèle de tuile ? ») : « je sais pas » est une vraie réponse (Greg, 25 décembre 2026), la
+    // ligne reste « à préciser avec ton négoce » ; jamais la même question une deuxième fois.
+    const touche = !obligatoire && ((texte.trim() === "Je ne sais pas" && EST_UNE_RELANCE.test(derniere)) || (d.question.key.startsWith("product:") && NE_SAIT_PAS.test(texte)));
     const r = relanceGuidee(vue, question, obligatoire ? Math.min(deja, 1) : touche ? 2 : deja);
     return { ...r, boutons: obligatoire ? r.boutons.filter((b) => b.valeur !== null) : r.boutons, cle: d.key };
   }

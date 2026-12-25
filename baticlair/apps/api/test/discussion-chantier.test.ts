@@ -74,10 +74,10 @@ describe("la discussion d'un chantier, par l'API", () => {
     const e = await chantier(agent, "voix");
     expect(fil(await discussion(agent, e.id))).toEqual([
       `artisan/voix: ${DICTEE}`,
-      "mobiiz/systeme: Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
-      "artisan/texte: Espagne 1er choix",
       "mobiiz/systeme: Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC ?",
       "artisan/texte: Zinc demi-ronde",
+      "mobiiz/systeme: Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
+      "artisan/texte: Espagne 1er choix",
     ]);
     await dire(agent, e.id, "la surface fait 100 m², pas 120", "voix");
     const d = await discussion(agent, e.id);
@@ -147,7 +147,7 @@ describe("la discussion d'un chantier, par l'API", () => {
     const rouvert = (await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body as Ecran;
     expect(rouvert.phase).toBe("questions");
     expect(rouvert.questions.map((q) => q.id)).toEqual((res.body as Ecran).questions.map((q) => q.id));
-    expect(rouvert.questions[0]!.texte).toMatch(/ardoise/i);
+    expect(rouvert.questions[0]!.texte).toMatch(/gouttière/i);
     // La fiche dit aussi ce qui manque encore.
     expect((await fiche(agent, id)).manques.length).toBeGreaterThan(0);
   }, 120_000);

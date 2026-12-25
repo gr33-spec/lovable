@@ -1371,6 +1371,10 @@ function ecranDeLectureBrut(input: {
     const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
     const choix = typeof v === "string" ? fin.choix.find((c) => c.valeur === v.trim() || c.label.toLowerCase() === v.trim().toLowerCase()) : undefined;
     for (const [i, l] of (choix?.lignes ?? []).entries()) {
+      // Dite depuis (une photo, un devis, une phrase : « gouttière zinc demi-ronde, 12 m »), la ligne du guidage s'efface : la
+      // vraie ligne la remplace, jamais deux (banc du 25 décembre 2026, A09).
+      const nom = normalizeText(l.designation).split(/\s+/)[0]!.slice(0, 6);
+      if (input.lecture.lignes.some((x) => normalizeText(x.designation).split(/\s+/).some((m) => m.startsWith(nom)))) continue;
       lignesDites.push({ ref: `guide:${fin.cle.replace(/\s+/g, "-")}:${i + 1}`, dite: true, role: "fourniture_et_pose", designation: l.designation, quantite: null, unite: l.unite, fournitures: [{ nom: l.designation, quantite: null, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] });
     }
   }

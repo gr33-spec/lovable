@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculerLaFiche, ficheDeLaDictee, messageSansPente, QUESTIONS_LAISSEES, relanceGuidee, ROOFING_REFERENTIAL as ref, sansPente, surfaceAuSol, unTour, comprendreEnCode, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
+import { appliquerALaFiche, fusionnerLaPiece, lectureDepuisLignes, vueDeLaFiche, calculerLaFiche, ficheDeLaDictee, messageSansPente, QUESTIONS_LAISSEES, relanceGuidee, ROOFING_REFERENTIAL as ref, sansPente, surfaceAuSol, unTour, comprendreEnCode, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
 
 /**
  * LES DÉCISIONS DE GREG DU 25 DÉCEMBRE 2026 (fin de la passe du quantitatif) : plus aucune pente ; surface au sol → le rampant ;
@@ -145,5 +145,24 @@ describe("1 ter. les m² au sol compris par l'IA ne deviennent jamais la surface
       expect(e.purchase.questions.map((q) => q.text).join(" ")).toMatch(/rampant/i);
       expect(article(e, /^Ardoises/)?.quantity ?? null).toBeNull();
     }
+  });
+});
+
+describe("les notes en photo et le guidage (banc à la vraie IA du 25 décembre 2026, L12 et A09)", () => {
+  it("« 2 descentes zinc Ø80 de 3 m » sans colonne de quantité : une ligne à 2, jamais « c'est quoi ? »", () => {
+    const fiche = ficheDeLaDictee(ref, "Couverture ardoise 32x22, 60 m², à Paimpol");
+    const piece = lectureDepuisLignes([{ id: "p:1", designation: "2 descentes zinc Ø80 de 3 m", quantity: null, unit: null }]);
+    const f = fusionnerLaPiece(ref, fiche, vueDeLaFiche(ref, fiche), piece);
+    expect(f.ajoutees).toMatchObject([{ quantite: "2" }]);
+    const e = calculerLaFiche(ref, appliquerALaFiche(ref, fiche, f.modifications));
+    expect(e.purchase.questions.map((q) => q.text).join(" | ")).not.toMatch(/c'est quoi/);
+    expect(e.purchase.toBuy.find((b) => /^Tubes de descente/.test(b.label))?.quantity).toBe("3 tubes de 2 m");
+  });
+
+  it("les gouttières choisies au guidage s'effacent quand la photo les dit : jamais deux lignes", () => {
+    const fiche = ficheDeLaDictee(ref, "Couverture ardoise 32x22, 60 m², gouttière zinc demi-ronde de 25, 12 m, 2 descentes zinc Ø80 de 3 m");
+    const e = calculerLaFiche(ref, { ...fiche, donnees: { ...fiche.donnees, "mot:gouttieres et descentes": "zinc" } });
+    expect(e.purchase.toBuy.filter((b) => /^Gouttière/.test(b.label))).toHaveLength(1);
+    expect(e.purchase.toQuote).toEqual([]);
   });
 });

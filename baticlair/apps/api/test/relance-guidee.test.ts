@@ -28,10 +28,10 @@ const QUESTION = "Longueur de gouttière ?";
 describe("la relance guidée d'une question en attente", () => {
   it("à côté : ce qui est noté et la question ; « je sais pas » : redite autrement ; la troisième fois : laissée, la suivante arrive", async () => {
     const agent = await artisan();
-    const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "Couverture ardoise 32x22, 90 m², gouttière zinc dév. 25", canal: "voix" })).body as Vue;
+    const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "Couverture ardoise 32x22, 90 m², gouttière zinc demi-ronde dév. 25", canal: "voix" })).body as Vue;
     expect(e.questions[0]).toMatchObject({ id: "engine:param:longueur_gouttiere", texte: QUESTION });
     const un = await dire(agent, e.id, "il fait beau aujourd'hui");
-    expect(un.message).toBe(`J'ai déjà : couverture ardoise 32x22 90 m², gouttière zinc dév 25. Il me manque juste ça : ${QUESTION} Si tu ne sais pas, dis-le, j'avance sans.`);
+    expect(un.message).toBe(`J'ai déjà : couverture ardoise 32x22 90 m², gouttière zinc demi-ronde dév 25. Il me manque juste ça : ${QUESTION} Si tu ne sais pas, dis-le, j'avance sans.`);
     expect(un.message).not.toBe(QUESTION);
     expect(un.boutons).toEqual(["Je ne sais pas"]);
     expect(un.questions).toHaveLength(e.questions.length);
@@ -63,7 +63,7 @@ describe("la relance guidée d'une question en attente", () => {
 
   it("une question abandonnée laisse sa ligne « à préciser », jamais calculée au hasard (Greg, 25 décembre 2026)", async () => {
     const agent = await artisan();
-    const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "Couverture ardoise 32x22, 90 m², gouttière zinc dév. 25", canal: "voix" })).body as Vue;
+    const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "Couverture ardoise 32x22, 90 m², gouttière zinc demi-ronde dév. 25", canal: "voix" })).body as Vue;
     for (const t of ["il fait beau", "mon chien s'appelle Rex", "on verra ça demain"]) await dire(agent, e.id, t);
     let v = (await agent.get(`/v1/quantitatifs/${e.id}?ecran=1`)).body as Vue;
     expect(v.questions.map((q) => q.id)).not.toContain("engine:param:longueur_gouttiere");

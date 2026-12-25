@@ -4520,7 +4520,7 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "questions_max": 7,
+  "questions_max": 8,
   "questions_interdites": [
    "pureau",
    "\\bpente\\b",

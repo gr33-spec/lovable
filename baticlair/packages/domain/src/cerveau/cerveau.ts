@@ -656,7 +656,10 @@ function chantierDeToit(phrase: string, purchase: PurchaseView | null): boolean 
 export function styleDuMessage(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string): string {
   // Une phrase finit sur « . ! ? » suivi d'une majuscule (jamais « dév. 25 »).
   const phrases = (t: string) => t.split(/(?<=[.!?])\s+(?=[\p{Lu}«"(])/u).map((x) => x.trim()).filter(Boolean);
-  let morceaux = phrases(texte);
+  // Mobiiz ne parle jamais de son écran (« L'écran va te les demander une à une », banc du 25 décembre 2026, A09).
+  const dites = phrases(texte);
+  let morceaux = dites.filter((x) => !/\bl['’]écran\b/i.test(x));
+  if (morceaux.length === 0) morceaux = dites.length > 0 ? ["C'est noté."] : [];
   // 0) PAS D'ÉCHO (Greg, 6 décembre 2026 ; RÈGLE CHANGÉE : avant, « Compris : 17 m de large, rampants de 6 m, deux pans. »
   // redisait la phrase de l'artisan) : un « Compris : … » qui ne fait que redire ce qu'il vient de dire part ; on passe à la
   // question suivante. Reste ce qui dit un CHANGEMENT (« pente 45° au lieu de 30° », « j'ajoute les faîtières ») et une

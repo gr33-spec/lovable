@@ -10,7 +10,7 @@
    "dire": "60 mètres carrés"
   },
   {
-   "si": "par quoi|quel (type|genre)|ardoise.*(tuile|zinc)|couverture en|mat[ée]riau|c'est quoi",
+   "si": "par quoi|quel (type|genre)|ardoise.*(tuile|zinc)|couverture en|mat[ée]riau",
    "dire": "c'est un toit en ardoise"
   },
   {
@@ -61,7 +61,7 @@
    "canal": "voix"
   },
   {
-   "dire": "ben c'est de l'ardoise, 60 mètres carrés, à Paimpol",
+   "dire": "j'ai pris mes notes en photo pour la gouttière, je te les envoie",
    "canal": "voix"
   },
   {
