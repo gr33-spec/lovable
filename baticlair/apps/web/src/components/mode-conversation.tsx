@@ -7,6 +7,7 @@ import { getActiveCompanyId } from "@/lib/api";
 import { figerLaPage } from "@/lib/figer-page";
 import { ConversationEnDirect } from "@/components/conversation-en-direct";
 import { ouvrirSessionVoix, type SessionVoix } from "@/lib/voix-realtime";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « une IA conversationnelle, quelque chose de vraiment joli, comme la boule
@@ -554,7 +555,7 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
               void envoyer(ecrit);
             }}
           >
-            <textarea
+            <textarea {...TEXTE_LIBRE}
               autoFocus
               value={ecrit}
               onChange={(e) => setEcrit(e.target.value)}

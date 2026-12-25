@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 interface EtatPacks {
   actif: boolean;
@@ -116,7 +117,7 @@ function Formulaire({ data, reload }: { data: EtatPacks; reload: () => void }) {
       </label>
       <label className="flex flex-col gap-1 text-[15px] font-semibold">
         Comptes de test (une adresse e-mail par ligne)
-        <textarea
+        <textarea {...TEXTE_LIBRE}
           className={`${INPUT} min-h-24`}
           value={comptes}
           onChange={(e) => setComptes(e.target.value)}

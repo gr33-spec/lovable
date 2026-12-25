@@ -7,6 +7,7 @@ import { api, ApiError, newActionKey, type Supplier } from "@/lib/api";
 import { fr } from "@/lib/fr";
 import { PHRASE_ADRESSE_GENERIQUE, PHRASE_EMAIL_COMMERCIAL, estAdresseGenerique } from "../../../../packages/domain/src/groupe/contact-negoce";
 import { cocherSpecialite } from "../../../../packages/domain/src/groupe/specialites";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 const FIELD_ERRORS: Record<string, string> = {
   name: "Indique le nom de la société.",
@@ -139,7 +140,7 @@ export function SupplierForm({
         <label htmlFor={`${id}-notes`} className="text-sm font-bold">
           Notes (facultatif)
         </label>
-        <textarea
+        <textarea {...TEXTE_LIBRE}
           id={`${id}-notes`}
           rows={2}
           placeholder="ex. Tuiles, zinc, livraison le mardi"

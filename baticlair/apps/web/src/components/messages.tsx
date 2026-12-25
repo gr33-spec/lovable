@@ -17,6 +17,7 @@ import { BarreActionsMessage, ComposeurReponse, ElementsMenuFil, FeuilleTransfer
 import { ClasserReponse } from "./classer-reponse";
 import { FilEmails } from "./fil-email";
 import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * « MESSAGES ET RÉPONSES » (Greg, 10 novembre 2026, captures 22, 23, 47, 11, 12, 46) et la cloche (26). L'interface est
@@ -232,7 +233,7 @@ export function Conversation({ id }: { id: string }) {
               <span className="sr-only">Joindre un fichier ({PHRASE_FORMATS})</span>
               <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" disabled={!!pending} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void joindre(f); }} />
             </label>
-            <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={1} maxLength={2000} aria-label="Écrire un message" placeholder={pending === "fichier" ? "Envoi du fichier…" : "Écrire un message…"} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] outline-none placeholder:text-[#7a7466]" />
+            <textarea {...TEXTE_LIBRE} value={texte} onChange={(e) => setTexte(e.target.value)} rows={1} maxLength={2000} aria-label="Écrire un message" placeholder={pending === "fichier" ? "Envoi du fichier…" : "Écrire un message…"} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] outline-none placeholder:text-[#7a7466]" />
             <button type="submit" aria-label="Envoyer le message" disabled={!texte.trim() || !!pending} className="pressable flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40">
               <ArrowUp size={22} strokeWidth={2.6} aria-hidden="true" />
             </button>
