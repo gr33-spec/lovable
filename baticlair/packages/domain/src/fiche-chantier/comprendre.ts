@@ -1,3 +1,4 @@
+import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
 import { nombrePourLeMoteur as num, nombresDits } from "../lecture/nombres-dits.js";
 import { reprisesDites, sujetAnnonce } from "../lecture/reprises-dites.js";
 import type { Referential } from "../referential/model.js";
@@ -22,7 +23,9 @@ import { partiesDuMetier } from "../referential/parties-d-ouvrage.js";
  * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
  */
 export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseBrute: string): Comprehension {
-  const phraseDite = nombresDits(phraseBrute);
+  // Une pente dite ne sert à rien (Greg, 25 décembre 2026) : avalée, le reste de la phrase se comprend seul.
+  if (ref.trade === "roofing" && neDitQueLaPente(phraseBrute)) return { modifications: [], doute: null };
+  const phraseDite = nombresDits(ref.trade === "roofing" ? sansPente(phraseBrute) || phraseBrute : phraseBrute);
   // « -5 ardoises » (grand test du 9 décembre 2026) : le signe moins se perdait et la phrase ajoutait 5 ardoises. Une
   // quantité négative ne veut rien dire : Mobiiz demande ce que l'artisan veut, rien n'est touché.
   if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phraseDite)) {
@@ -206,7 +209,7 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
   if (zone && dZone) mods.push({ type: "donnee", cle: dZone.cle, valeur: /interieur|dans les terres/.test(zone) ? "1" : zone === "entre les deux" ? "2" : "3", unite: "u" });
   // Les autres données nommées par leurs mots (« à pointe », « Ø 100 », « je plie moi-même »).
   for (const d of vue.donnees) {
-    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || d.nom === "pente" || (faconnage && d.nom === "faconnage")) continue;
+    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || (faconnage && d.nom === "faconnage")) continue;
     const lu = donneesEcrites([d.def], propre)[d.nom];
     if (lu !== undefined) {
       const [v, u] = lu.split(" ");

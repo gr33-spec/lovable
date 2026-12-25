@@ -21,11 +21,12 @@ describe("Décisions de Greg du 5 décembre 2026", () => {
     return calc({ ...f, donnees: { ...f.donnees, "param:epaisseur_zinc": { value: "0.65", unit: "mm" }, ...(donnees as FicheDeChantier["donnees"]) } }).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!;
   };
 
-  it("1. bobine sur « Je ne sais pas » : 500 en zone 3, site exposé ou exposition non dite, 650 ailleurs, toujours « À vérifier »", () => {
-    for (const [expo, largeur] of [["1", "650"], ["2", "650"], ["3", "500"], ["4", "500"], [null, "500"]] as const) {
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : « 650 par défaut, 500 en zone 3 » vaut aussi pour « Je ne sais pas » (avant : 500 tant que l'exposition n'était pas dite).
+  it("1. bobine sur « Je ne sais pas » : 650, 500 en zone 3, dit en ⓘ", () => {
+    for (const [expo, largeur] of [["1", "650"], ["2", "650"], ["3", "500"], ["4", "500"], [null, "650"]] as const) {
       const b = bobine({ "param:largeur_bobine": null, [EXPOSITION_KEY]: expo });
       expect(b.label).toMatch(new RegExp(`largeur ${largeur} mm`));
-      expect((b.rules ?? []).map((r) => r.text).join(" ")).toMatch(/Largeur de bobine : \d+ mm, prise faute de réponse.*: à vérifier/);
+      expect((b.hypotheses ?? []).join(" ")).toMatch(new RegExp(`Bacs de ${largeur} mm, par défaut`));
     }
     // Choisie par le couvreur : jamais « à vérifier » pour la bobine.
     const choisie = bobine({ "param:largeur_bobine": { value: "650", unit: "mm" } });

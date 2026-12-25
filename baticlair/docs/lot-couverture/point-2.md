@@ -8,7 +8,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
 | Tuiles et deux fenêtres Velux MK04 | 3 | 0 | 0 | 0 |
-| Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 5 |
+| Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 4 |
 | Une fenêtre de toit seule, sur tuiles plates | 2 | 0 | 0 | 0 |
 
 ## Tuiles et deux fenêtres Velux MK04
@@ -44,7 +44,6 @@ Devis de test :
 **À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
-- Longueur du rampant (de l'égout au faîtage) ? (Jusqu'à 5,5 m / 5,5 à 8 m / Plus de 8 m / Plus de 11 m)
 - Tes m² d'ardoise comprennent déjà l'égout et les coupes ? (Oui / Non)
 - Tes crochets d'ardoise : à agrafe ou à pointe ? (À agrafe / À pointe)
 - Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ? (Espagne 1er choix / Espagne 2e choix / Ardoise NF (type Cupa))
@@ -59,7 +58,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises naturelles Espagne 1er choix 30×22 | 6 946 pièces | 150 m² × 44,1 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
+| Ardoises naturelles Espagne 1er choix 30×22 | 6 946 pièces | 150 m² × 44,1 ardoises/m² (crochet 10 cm), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 12 boîtes de 500 (5 557 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
 | Crochets d'ardoise inox à pointe standard, longueur 10 cm | 3 boîtes de 500 (1 390 pièces) |  | chiffrable |
 | Fenêtre de toit | 1 pièce | 55 × 78 | chiffrable |
@@ -104,7 +103,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises naturelles Espagne 1er choix 30×22 | 9 376 pièces | 200 m² × 44,1 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
+| Ardoises naturelles Espagne 1er choix 30×22 | 9 376 pièces | 200 m² × 44,1 ardoises/m² (crochet 10 cm), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 16 boîtes de 500 (7 501 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
 | Crochets d'ardoise inox à pointe standard, longueur 10 cm | 4 boîtes de 500 (1 876 pièces) |  | chiffrable |
 | Gouttière zinc demi-ronde dév. 33 | 7 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |

@@ -5,7 +5,7 @@ import type { FicheDeChantier, OrigineDeChamp } from "@baticlair/domain";
 import { champDeLaFiche, ficheStructuree, lectureDepuisLignes, modificationDuChamp, phraseALaMain, valeurLisible } from "@baticlair/domain";
 import { DiscussionChantier, messageDuDocument, messagesDesReponses, type FicheEnregistree, type MessageANoter } from "./discussion-chantier.js";
 import { anonymiserLigne, choixDuConflit, DOUTE_EN_ATTENTE, douteDesProposees, douteDuConflit, estUnConflit, etatDeVersion, fusionnerLaPiece, NON_RIEN, OUI_AJOUTE, phraseDeLaFusion, proposeesDeLaPhoto, type DouteDeConflit, type FusionDePiece, type LectureDevis, type SourceDePiece } from "@baticlair/domain";
-import { relanceGuidee, relancesALaSuite, type RelanceGuidee } from "@baticlair/domain";
+import { QUESTIONS_LAISSEES, questionsLaissees, relanceGuidee, relancesALaSuite, sansPente, type RelanceGuidee } from "@baticlair/domain";
 import { imageMimeType, looksLikePdf } from "../../documents/index.js";
 
 /** « Je sais pas », « aucune idée » : l'artisan ne sait pas répondre à la question posée. */
@@ -29,16 +29,6 @@ function conflitsEnFile(donnees: Readonly<Record<string, EngineAnswer>>): DouteD
   }
 }
 
-/** Les questions que la relance guidée a laissées de côté (jamais reposées par la discussion). */
-const QUESTIONS_LAISSEES = "conversation:laissees";
-function questionsLaissees(answers: Readonly<Record<string, EngineAnswer>>): string[] {
-  try {
-    const l = JSON.parse(String(answers[QUESTIONS_LAISSEES] ?? "[]")) as unknown;
-    return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
 const sansDoute = (donnees: Readonly<Record<string, EngineAnswer>>): Record<string, EngineAnswer> => Object.fromEntries(Object.entries(donnees).filter(([k]) => k !== DOUTE_EN_ATTENTE));
 
 /** Ce qu'une photo montre, dit par l'assistant (éteint ou en panne : `null`, la photo est lue comme un document). */
@@ -658,9 +648,9 @@ export class QuantitatifsService {
       if (cause) return { texte, versLeMoteur: false, parLIa: false, iaIndisponible: phraseIaIndisponible(cause), cause };
     }
     const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
-    if (parLIa) return { texte: parLIa, versLeMoteur: true, parLIa: true };
+    if (parLIa) return { texte: sansPente(parLIa) || parLIa, versLeMoteur: true, parLIa: true };
     const propre = dicteeAuPropre(ref, texte);
-    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
+    return { texte: ref.trade === "roofing" ? sansPente(propre.texte) || propre.texte : propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
   }
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {

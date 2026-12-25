@@ -81,9 +81,9 @@ describe("la fusion d'une pièce dans la fiche", () => {
 
   it("une donnée du chantier : posée si rien n'était dit, en conflit si la fiche dit autre chose", () => {
     const f = fiche();
-    const r = fusion(f, piece([]), { "param:longueur_rampant": { value: "8", unit: "m" }, "param:pente": { value: "40", unit: "deg" } });
+    const r = fusion(f, piece([]), { "param:longueur_rampant": { value: "8", unit: "m" }, "param:nb_descentes": { value: "2", unit: "u" } });
     expect(r.conflits.map((c) => [c.cle, c.ancienne, c.nouvelle])).toEqual([["param:longueur_rampant", "10 m", "8 m"]]);
-    expect(r.modifications).toEqual([{ type: "donnee", cle: "param:pente", valeur: "40", unite: expect.any(String) }]);
+    expect(r.modifications).toEqual([{ type: "donnee", cle: "param:nb_descentes", valeur: "2", unite: expect.any(String) }]);
   });
 
   it("la réponse par des mots : le libellé, la valeur, « garde le devis », « comme je t'ai dit »", () => {

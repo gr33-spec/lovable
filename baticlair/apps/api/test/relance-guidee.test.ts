@@ -61,6 +61,22 @@ describe("la relance guidée d'une question en attente", () => {
     expect(fin.message).not.toMatch(/Il me manque juste ça|Plus simplement/);
   });
 
+  it("une question abandonnée laisse sa ligne « à préciser », jamais calculée au hasard (Greg, 25 décembre 2026)", async () => {
+    const agent = await artisan();
+    const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "Couverture ardoise 32x22, 90 m², gouttière zinc dév. 25", canal: "voix" })).body as Vue;
+    for (const t of ["il fait beau", "mon chien s'appelle Rex", "on verra ça demain"]) await dire(agent, e.id, t);
+    let v = (await agent.get(`/v1/quantitatifs/${e.id}?ecran=1`)).body as Vue;
+    expect(v.questions.map((q) => q.id)).not.toContain("engine:param:longueur_gouttiere");
+    for (let i = 0; i < 10 && v.questions.length; i++) v = await dire(agent, e.id, "Je ne sais pas");
+    const fin = await agent.post(`/v1/quantitatifs/${e.id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] });
+    expect(fin.status, JSON.stringify(fin.body).slice(0, 300)).toBe(200);
+    const achats = (fin.body as { ecran: { purchase: { toBuy: { label: string; quantity: string | null; state: string }[]; toQuote: { label: string }[] } } }).ecran.purchase;
+    const gouttiere = achats.toBuy.filter((b) => /goutti/i.test(b.label));
+    expect(gouttiere.length + achats.toQuote.filter((q) => /goutti/i.test(q.label)).length).toBeGreaterThan(0);
+    for (const g of gouttiere) expect(g.quantity, g.label).toBeNull();
+    expect(JSON.stringify(fin.body)).not.toMatch(/\bpente/i);
+  });
+
   it("hors sujet SANS question en attente : le recentrage habituel, aucune relance", async () => {
     const agent = await artisan();
     const e = (await agent.post("/v1/quantitatifs?ecran=1").send({ lignes: [{ libelle: "Chatière de ventilation", quantite: "4", unite: "u" }] })).body as Vue;

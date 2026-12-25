@@ -843,7 +843,9 @@ function computeNeed(
         if (!p || !fact) {
           throw new Stop({
             status: "unknown",
-            reason: `Calcul impossible sans « ${def?.label ?? attr} » de ${p?.shortLabel ?? head}.`,
+            // Un modèle pas choisi (« Je ne sais pas ») : rien d'inventé, la ligne le dit avec les mots du comptoir (Greg, 25
+            // décembre 2026 ; avant : « Calcul impossible sans « Pureau minimal » de tuile. »).
+            reason: p ? `Calcul impossible sans « ${def?.label ?? attr} » de ${p.shortLabel}.` : `À préciser avec ton négoce : le nombre dépend du modèle de ${(work.slots.find((x) => x.key === head)?.label ?? String(head)).toLowerCase()}.`,
             missing: gap({ kind: "product_data", label: def?.label ?? attr, attribute: attr, ...(p ? { productId: p.id } : {}) }),
           });
         }

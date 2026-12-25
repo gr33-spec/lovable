@@ -58,7 +58,7 @@ describe("couverture en ardoises au crochet : chaque composant détaillé", () =
     expect(ardoises.assumptions.map((a) => `${a.key}=${a.value}`)).toEqual([
       // Greg, 21 novembre 2026 : les ouvrages au mètre se lisent au devis ; il n'en écrit aucun : zéro, jamais dit en hypothèse.
       // Le rampant (Greg, 8 décembre 2026) : répondu, plus une hypothèse.
-      "param:pente=45", "param:zone=III", "param:situation=normale", "derived:recouvrement=89", "param:longueur_crochet=10", "param:pureau=10,15", "param:diametre_crochet=standard",
+      "param:zone=III", "param:situation=normale", "param:longueur_crochet=10", "param:pureau=10,15", "param:diametre_crochet=standard",
     ]);
     // Le devis ne précise pas la section : 18×40 par défaut, dit comme hypothèse (modifiable).
     expect(liteaux.label).toBe("Liteaux 18×40");

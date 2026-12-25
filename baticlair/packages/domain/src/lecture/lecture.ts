@@ -1,4 +1,4 @@
-import { estMoyenne } from "../referential/engine.js";
+import { lectureSansPente, parleDePente, reponsesSansPente, sansPente } from "./sans-pente.js";
 import { ouvrageVagueDit, questionsDeFinDuMetier } from "../referential/guidage.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
@@ -303,7 +303,7 @@ const LINE_UNITS: Record<string, string> = { U: "u", M: "m", ML: "m", M2: "m2", 
 
 /** Le produit nommé par la lecture, parmi ceux de l'emplacement : par identifiant, sinon par son nom (court ou complet). */
 function produitDe(ref: Referential, slot: Slot, named: string): { id: string } | undefined {
-  const candidates = ref.products.filter((p) => p.family === slot.family && !estMoyenne(ref, p.id));
+  const candidates = ref.products.filter((p) => p.family === slot.family);
   const wanted = normalizeText(named);
   return candidates.find((p) => p.id === named) ?? candidates.find((p) => normalizeText(p.shortLabel) === wanted || normalizeText(p.label) === wanted) ?? candidates.find((p) => p.aliases.some((a) => normalizeText(a) === wanted));
 }
@@ -317,7 +317,7 @@ function produitDe(ref: Referential, slot: Slot, named: string): { id: string } 
  */
 function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references = false): { id: string } | undefined {
   // Un emplacement qui a déjà son article courant (les liteaux 18×40) garde son hypothèse, dite et modifiable.
-  if (slot.usual && !slot.usual.surLaLigne) return undefined;
+  if (slot.usual) return undefined;
   // La ponctuation ne colle pas au format (« Ardoise 32x22, clous d'ardoise » : le 32x22 était perdu, faux couvreur G2,
   // 4 décembre 2026) ; « 0,65 » garde sa virgule.
   const texte = ` ${normalizeText(nom).replace(/(?<!\d)[,;:()]|[,;:()](?!\d)/g, " ")} `;
@@ -1096,13 +1096,75 @@ export function ecranDeLecture(input: {
    */
   demanderLaCommune?: boolean;
 }): EcranDeLecture {
+  // PLUS AUCUNE PENTE (Greg, 25 décembre 2026), en couverture : ni lue, ni gardée, ni demandée (`sans-pente.ts`).
+  if (input.ref.trade === "roofing") input = { ...input, lecture: lectureSansPente(input.lecture), answers: reponsesSansPente(input.answers ?? {}) };
   input = { ...input, answers: avecLaGeometrieDuToit(input.ref, input.lecture.lignes, input.answers ?? {}) };
   const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return lesCrochetsALaBoite(lesCrochetsDeLArtisan(avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {}), input), input.answers ?? {});
+  return sansPenteAffichee(lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {}), input), input.answers ?? {}), input), input);
+}
+
+/**
+ * Un ANCIEN chantier garde sa version du référentiel (`referential_snapshot`), avec sa pente par défaut : son calcul ne change
+ * pas, mais la pente ne se lit plus nulle part (Greg, 25 décembre 2026) : ni question, ni hypothèse, ni ⓘ, ni précision.
+ */
+function sansPenteAffichee(e: EcranDeLecture, input: EntreeDeLEcran): EcranDeLecture {
+  if (input.ref.trade !== "roofing" || !input.ref.workItems.some((w) => w.params.some((p) => p.key === "pente"))) return e;
+  const p = e.purchase;
+  const tenues = (h: string[] | undefined) => h?.filter((x) => !parleDePente(x));
+  return {
+    ...e,
+    questions: e.questions.filter((q) => !/^param:pente\b/.test(q.key)),
+    purchase: {
+      ...p,
+      questions: p.questions.filter((q) => !/^param:pente\b/.test(q.question?.key ?? "")),
+      assumptions: p.assumptions.filter((a) => !/^param:pente\b/.test(a.key)),
+      toBuy: p.toBuy.map((b) => ({ ...b, ...(b.precision ? { precision: sansPente(b.precision) } : {}), assumptionKeys: b.assumptionKeys.filter((k) => !/^param:pente\b/.test(k)), ...(b.hypotheses ? { hypotheses: tenues(b.hypotheses)! } : {}), ...(b.hypothesesNegoce ? { hypothesesNegoce: tenues(b.hypothesesNegoce)! } : {}) })),
+    },
+  };
+}
+
+/** Les questions que Mobiiz a laissées de côté après trois réponses à côté (clés, en JSON) : jamais reposées dans le fil. */
+export const QUESTIONS_LAISSEES = "conversation:laissees";
+export function questionsLaissees(answers: Readonly<Record<string, unknown>>): string[] {
+  try {
+    const l = JSON.parse(String(answers[QUESTIONS_LAISSEES] ?? "[]")) as unknown;
+    return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * UNE QUESTION ABANDONNÉE NE SE CALCULE PAS AU HASARD (Greg, 25 décembre 2026) : à la troisième réponse à côté, Mobiiz laisse la
+ * question de côté ; les lignes qui en dépendent restent « à préciser », sans quantité, avec la question à régler sur la ligne.
+ * RÈGLE CHANGÉE : avant, elles prenaient la valeur courante du moteur. Une réponse donnée plus tard les calcule.
+ */
+function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): EcranDeLecture {
+  const answers = input.answers ?? {};
+  const cles = questionsLaissees(answers).map((k) => k.replace(/^engine:/, "")).filter((k) => (answers[k] ?? null) === null);
+  if (cles.length === 0) return e;
+  const defs = input.ref.workItems.flatMap((w) => w.params);
+  let touche = false;
+  const toBuy = e.purchase.toBuy.map((b) => {
+    if (b.quantity === null || b.parLArtisan || b.kind === "direct") return b;
+    const siennes = cles.filter((k) => {
+      const nom = scopedParam(k)?.name ?? k.replace(/^param:/, "");
+      return (b.waitsOn ?? []).includes(k) || b.assumptionKeys.some((a) => a === k || a === `param:${nom}`) || (b.rules ?? []).some((r) => new RegExp(`/(?:inconnu|defaut):${nom}$`).test(r.key));
+    });
+    if (siennes.length === 0) return b;
+    touche = true;
+    const { approx: _a, postes: _p, rules: _r, hypotheses: _h, hypotheseVisible: _v, toConfirm: _t, ...reste } = b;
+    const asks = siennes.flatMap((k) => {
+      const def = defs.find((p) => p.key === (scopedParam(k)?.name ?? k.replace(/^param:/, "")));
+      return def ? [{ key: k, text: def.question.replace(/\s*\?$/, ""), unit: def.unit, options: (def.choices ?? []).map((c) => ({ label: c.label, value: c.value })) }] : [];
+    });
+    return { ...reste, quantity: null, order: null, approx: null, state: "to_confirm" as const, waitsOn: [...new Set([...(b.waitsOn ?? []), ...siennes])], ...(asks.length ? { asks: [...(b.asks ?? []).filter((x) => !siennes.includes(x.key)), ...asks] } : {}) };
+  });
+  return touche ? { ...e, purchase: { ...e.purchase, toBuy, canValidate: false } } : e;
 }
 
 type EntreeDeLEcran = Parameters<typeof ecranDeLecture>[0];
@@ -1409,7 +1471,11 @@ function ecranDeLectureBrut(input: {
   const tousLesDefautsDits: { texte: string; cle: string; sur: RegExp }[] = [];
   if (ref.trade === "roofing" && parcours) {
     const repondu = (k: string) => Object.keys(answers).some((a) => a === `param:${k}` || a.startsWith(`param:${k}@`));
-    const zoneDuPlan = Number((avecFaits(dejaDite).find((f) => f.key === "zone")?.value) ?? "2");
+    // La zone que la commune (ou une réponse) donne vraiment ; inconnue : 0, jamais la zone 3 prise par prudence.
+    const faitDeZone = avecFaits(dejaDite).find((f) => f.key === "zone");
+    const zoneRepondue = answers["param:zone"];
+    const zoneDuDevis = plan.inputs.map((i) => i.params.zone).find((z) => z?.origin === "devis")?.value;
+    const zoneConnue = Number((zoneRepondue && typeof zoneRepondue === "object" ? zoneRepondue.value : null) ?? zoneDuDevis ?? (faitDeZone && faitDeZone !== zonePrudente ? faitDeZone.value : "0"));
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
@@ -1443,7 +1509,7 @@ function ecranDeLectureBrut(input: {
       }
       return precis ?? general;
     };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp; muetSi?: (i: (typeof plan.inputs)[number]) => boolean }[] = [
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp; memeInconnu?: true; muetSi?: (i: (typeof plan.inputs)[number]) => boolean }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       // Passe 2 (cas L05, L07, T01, T08, P01, P06 du banc) : quand la gouttière est écrite, son rang d'égout est compté (règle
       // de Greg du 21 novembre 2026) ; la ⓘ ne dit donc plus « Tes m² comprennent l'égout » : le calcul dit le rang ajouté.
@@ -1482,7 +1548,9 @@ function ecranDeLectureBrut(input: {
       // RANG D'ÉGOUT (Greg, 13 décembre 2026) : 2 rangs (doublis + premier rang), ⓘ « Calculé sur 2 rangs », modifiable.
       { cle: "rangs_egout", sur: /^Ardoises/i, ouvrages: /^rang-egout-ardoises$/, valeur: () => "2", texte: () => "Calculé sur 2 rangs" },
       { cle: "teinte_fc", sur: /^Ardoises fibres/i, valeur: () => "2", texte: () => "Teinte noire, par défaut" },
-      { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
+      // La règle de Greg du 9 décembre, rappelée le 25 : 650 par défaut, 500 seulement quand la commune est en zone 3 (avant :
+      // 500 aussi tant que la commune n'était pas dite, la zone 3 « par prudence »).
+      { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, memeInconnu: true, valeur: () => (zoneConnue >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
       // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
@@ -1490,16 +1558,10 @@ function ecranDeLectureBrut(input: {
       // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
       // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
       { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
-      // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
-      // région et un ⓘ ». Greg, 12 décembre 2026 : le pureau est le milieu de la fiche, dit dans sa propre ⓘ (moteur).
-      { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
       // 4 QUESTIONS AU PLUS (Greg, 13 décembre 2026 : « tout ce qui a une valeur par défaut sûre part directement avec une ⓘ
       // modifiable ; on ne pose que ce qui change vraiment la liste »). Avant : la pente, le rampant de l'ardoise et « Agrafe ou
-      // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). La pente : la valeur de la région (45°) ;
-      // le rampant : le cas courant, jusqu'à 5,5 m (il ne règle que le recouvrement) ; les crochets : à agrafe avec 1 à pointe
+      // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). Les crochets : à agrafe avec 1 à pointe
       // pour 5 (la réponse « Je ne sais pas » du 4 décembre). Ce que le devis, la voix ou l'artisan dit l'emporte.
-      { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\bpente\b/i, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
-      { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\brampants?\b/i, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
       { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
       // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : avant (le matin), les arêtiers en bande zinc par défaut → on suit le devis
       // ou la dictée (« arêtier zinc », « arêtier 3 biaises ») ; rien d'écrit : en ardoise à 3 biaises (le cas courant en
@@ -1555,7 +1617,8 @@ function ecranDeLectureBrut(input: {
         const dejaRepondu = d.ouvrages
           ? [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`, `param:${d.cle}@${baseOf(i.workItemId)}`, ...(d.cle === "faconnage" ? ["param:faconnage@pieces-pliees"] : []), ...(def?.groupe ? [`param:${d.cle}@${def.groupe.id}`] : [])].some((k) => k in answers)
           : repondu(d.cle);
-        if (!def || i.params[d.cle] || dejaRepondu) continue;
+        // « Je ne sais pas » à la bobine : la même valeur par défaut, jamais la règle de zone du moteur (qui ignore la commune).
+        if (!def || i.params[d.cle] || (dejaRepondu && !(d.memeInconnu && [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`].every((k) => (answers[k] ?? null) === null)))) continue;
         if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
         if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
         if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
@@ -1623,8 +1686,8 @@ function ecranDeLectureBrut(input: {
     // d'ardoises, couvreur testeur, 28 novembre 2026 : jamais).
     if (q.cle.startsWith("produit_")) {
       const slot = q.cle.slice("produit_".length);
-      // Greg, 12 décembre 2026 : un modèle non reconnu prend la valeur moyenne de sa famille (ⓘ), jamais « Quel produit ? ».
-      if (ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot && s.usual?.surLaLigne))) return null;
+      // Écrit au devis (« Tuiles HP10 »), le modèle ne se confirme pas ; le calcul demande lui-même celui qui manque.
+      if (q.boutons.some((b) => b.valeur === "") && plan.inputs.some((i) => /^couverture-tuiles-emboitement/.test(i.workItemId) && i.products[slot])) return null;
       return ref.workItems.length === 0 || ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot)) ? q : null;
     }
     // Une donnée que la fiche ne connaît pas (une contradiction du devis, « ZWC ou Pratikal ? » ; la matière d'une ligne

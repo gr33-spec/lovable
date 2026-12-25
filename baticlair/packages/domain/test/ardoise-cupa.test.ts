@@ -48,14 +48,12 @@ const littoral = { diametre_crochet: { value: "2.7", unit: "mm", origin: "devis"
 // Pureau donné : il fixe le recouvrement posé (hauteur − 2 × pureau), quelle que soit la pente.
 const pureau = (cm: string) => ({ pureau: { value: cm, unit: "cm", origin: "artisan" as const } });
 
-describe("recouvrement du NF DTU 40.11 (fiche couverture, 2026-11-19)", () => {
-  // RÈGLE CHANGÉE (Greg, 14 décembre 2026, devis D-2026-020 : « le moteur prend TOUJOURS le nombre au m² dans la table, à
-  // partir du format et du crochet ») : le recouvrement du DTU (89 mm) donne la taille du crochet (89 + 3 mm → 10 cm) ; posé
-  // au crochet de 10 cm, l'ardoise recouvre 97 mm (crochet − 3 mm, ligne Cupa R 97) → 44,1 au m² (avant : 42,5, ligne R 89,
-  // qui ignorait le crochet).
-  it("par défaut (45°, région III, rampant ≤ 5,50 m) : recouvrement DTU 89 mm, crochet 10 cm, 44,1 ardoises/m² (table Cupa) → 9 261", () => {
+// RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus aucune pente. Avant, le recouvrement du NF DTU 40.11 (45° supposés, région, rampant) choisissait le crochet ;
+// maintenant 9 cm, 10 cm en zone 3, 11 cm en zone 3 exposée. La table Cupa (format et crochet) donne toujours le nombre au m².
+describe("crochet courant, sans pente (Greg, 25 décembre 2026)", () => {
+  it("par défaut (région III) : crochet 10 cm, 44,1 ardoises/m² (table Cupa) → 9 261", () => {
     const r = computeWorkItem(REFERENTIEL_COMPLET, input());
-    expect(need(r, "ardoises").trace.find((t) => t.label === "Recouvrement")?.value).toBe("89");
+    expect(need(r, "ardoises").trace.some((t) => /pente/i.test(t.label))).toBe(false);
     expect(need(r, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Ardoises au m² (table Cupa Pizarras)", value: "44,1" }));
     // 200 × 44,1 = 8 820 + 5 % = 9 261.
     expect(order(r, "ardoises")).toBe(9261);
@@ -63,18 +61,9 @@ describe("recouvrement du NF DTU 40.11 (fiche couverture, 2026-11-19)", () => {
     expect(pieces(r, "crochets-ardoise")).toBe(7409);
     expect(pieces(r, "crochets-ardoise-pointe")).toBe(1853);
   });
-});
-
-describe("situation exposée (NF DTU 40.11 2020, Cupa, Rathscheck ; fiche couverture, 2026-11-20)", () => {
-  const expose = (zone: string, pente = "45") =>
-    computeWorkItem(REFERENTIEL_COMPLET, input({ zone: { value: zone, unit: "u", origin: "artisan" }, pente: { value: pente, unit: "°", origin: "artisan" }, situation: { value: "2", unit: "u", origin: "devis", evidence: "Commune au bord de mer" } }));
-  it("région III exposée : supplement_expose et coef_expose, la plus forte de R + 10 mm et R × 1,10 (45° : 89 → 99 mm)", () => {
-    expect(need(expose("3"), "ardoises").trace.find((t) => t.label === "Recouvrement")?.value).toBe("99");
-    // 30° : 119 → max(129, 130,9) = 131 mm (au mm supérieur).
-    expect(need(expose("3", "30"), "ardoises").trace.find((t) => t.label === "Recouvrement")?.value).toBe("131");
-  });
-  it("régions I et II exposées : rien n'est ajouté (non confirmé par deux sources)", () => {
-    expect(need(expose("2"), "ardoises").trace.find((t) => t.label === "Recouvrement")?.value).toBe("80");
+  it.each([["1", "1", "9"], ["2", "1", "9"], ["2", "2", "9"], ["3", "1", "10"], ["3", "2", "11"]])("zone %s, situation %s : crochets de %s cm", (zone, situation, cm) => {
+    const r = computeWorkItem(REFERENTIEL_COMPLET, input({ zone: { value: zone, unit: "u", origin: "artisan" }, situation: { value: situation, unit: "u", origin: "artisan" } }));
+    expect(need(r, "crochets-ardoise").label).toMatch(new RegExp(`longueur ${cm} cm`));
   });
 });
 
@@ -114,15 +103,8 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
   // Une ligne précise de la table Cupa : par le pureau (recouvrement posé = hauteur − 2 × pureau).
   const atR = (r: number, diametre = "1", format = "ardoise-30x22", hauteur = 300) =>
     computeWorkItem(REFERENTIEL_COMPLET, input({ ...pureau(String((hauteur - r) / 20)), diametre_crochet: { value: diametre, unit: "mm", origin: "artisan" } }, format));
-  const at = (pente: string, zone: string, diametre = "1", format = "ardoise-30x22") =>
-    computeWorkItem(
-      REFERENTIEL_COMPLET,
-      input({
-        pente: { value: pente, unit: "°", origin: "artisan" },
-        zone: { value: zone, unit: "u", origin: "artisan" },
-        diametre_crochet: { value: diametre, unit: "mm", origin: "artisan" },
-      }, format),
-    );
+  const at = (crochet: string, diametre = "1", format = "ardoise-30x22") =>
+    computeWorkItem(REFERENTIEL_COMPLET, input({ longueur_crochet: { value: crochet, unit: "cm", origin: "artisan" }, diametre_crochet: { value: diametre, unit: "mm", origin: "artisan" } }, format));
 
   it("30×22 à R 100 : 44,8 ardoises/m² lues dans la table, 8 960 + 5 % = 9 408", () => {
     const r = atR(100);
@@ -158,8 +140,8 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     expect(work.points!.ardoises_m2!.rows).toEqual(fromDoc);
   });
 
-  it("format écrit sur le devis, hors plage Cupa (30×22 à 30°, région III : R 119 au DTU → crochet 13 cm, posé 127 mm, maximum 100) : gardé, calculé par la formule, dit « estimation », le 40×22 en conseil", () => {
-    const r = at("30", "3");
+  it("format écrit sur le devis, hors plage Cupa (30×22, crochet 13 cm, posé 127 mm, maximum 100) : gardé, calculé par la formule, dit « estimation », le 40×22 en conseil", () => {
+    const r = at("13");
     const ardoises = need(r, "ardoises");
     // Pas de question bloquante : le devis fait foi sur le format.
     expect(ardoises.status).toBe("calculated");
@@ -178,7 +160,7 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
 
   it("format venu d'une habitude de l'entreprise (le devis ne le précise pas), hors plage : UNE question à boutons, les formats admis (le plus proche d'abord, sans « conseillé »)", () => {
     const r = computeWorkItem(REFERENTIEL_COMPLET, {
-      ...input({ pente: { value: "30", unit: "°", origin: "artisan" }, zone: { value: "3", unit: "u", origin: "artisan" } }),
+      ...input({ longueur_crochet: { value: "13", unit: "cm", origin: "artisan" } }),
       products: {},
       preferences: { products: { ardoise: "ardoise-30x22" } },
     });
@@ -192,16 +174,12 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     // Les crochets attendent la même réponse ; rien n'est inventé entre-temps.
     expect(need(r, "crochets-ardoise")).toMatchObject({ status: "question", question: { key: "product:ardoise" } });
     // L'artisan choisit : plus de question, et son choix est gardé même hors plage.
-    const chosen = computeWorkItem(REFERENTIEL_COMPLET, { ...input({ pente: { value: "30", unit: "°", origin: "artisan" }, zone: { value: "3", unit: "u", origin: "artisan" } }), products: { ardoise: { productId: "ardoise-30x22", origin: "artisan" } } });
+    const chosen = computeWorkItem(REFERENTIEL_COMPLET, { ...input({ longueur_crochet: { value: "13", unit: "cm", origin: "artisan" } }), products: { ardoise: { productId: "ardoise-30x22", origin: "artisan" } } });
     expect(need(chosen, "ardoises").status).toBe("calculated");
   });
 
   it("dans les bornes, aucune question de format (30×22 de 69 à 100 mm)", () => {
-    for (const [pente, zone] of [["45", "1"], ["45", "3"], ["40", "3"], ["50", "2"]] as const) expect(need(at(pente, zone), "ardoises").status).toBe("calculated");
-  });
-
-  it("la région ardoise est marquée « estimation » (zone climatique du département, en attendant le DTU 40.11)", () => {
-    expect(need(at("45", "3"), "ardoises").trace.find((t) => t.label === "Région ardoise")).toMatchObject({ estimation: true });
+    for (const crochet of ["8", "9", "10", "11"]) expect(need(at(crochet), "ardoises").status).toBe("calculated");
   });
 });
 

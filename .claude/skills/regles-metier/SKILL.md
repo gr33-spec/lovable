@@ -52,11 +52,11 @@ accord explicite. Les conflits :
 correctement.** Mobiiz n'est ni un bureau d'études ni un contrôleur des DTU : l'artisan connaît son métier et reste maître
 de ses choix. Les DTU et les fiches fabricants servent à des points de vigilance, jamais à une validation réglementaire.
 
-- Alerte technique : orange discret sur la ligne, non bloquante, « J'ai compris » (ex. pente faible pour le format).
+- PENTE (Greg, 25 décembre 2026, prime sur tout) : jamais demandée, affichée ni supposée. Surface, ou longueur × rampant ;
+  une surface au sol fait demander le rampant.
+- Alerte technique : orange discret sur la ligne, non bloquante, « J'ai compris ».
 - Donnée indispensable manquante : UNE question, seulement ce qu'il faut au calcul, et seulement s'il n'y a aucune valeur
-  par défaut sûre. Jamais imposer une autre valeur (une autre pente). Exemple (correction de Greg, 13 décembre 2026) : une
-  pente sous les tables NE fait PAS demander le pureau : il se déduit du format et du crochet (écrit, sinon la valeur la plus
-  proche des tables), ⓘ modifiable ; l'alerte « Pente faible » reste seule. Gros toits d'ardoise : 4 questions au plus.
+  par défaut sûre. Jamais imposer une autre valeur. Gros toits d'ardoise : 4 questions au plus.
 - Incohérence mathématique : bloque seulement le calcul concerné (unités, doublons, deux surfaces, phrase dite).
 - Oubli probable : en Suggestions, sans fourniture inutile.
 - Choix technique inhabituel : l'artisan confirme (« je garde »).
@@ -95,7 +95,8 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 
 ### Repères terrain
 - Formats les plus posés : 32×22 et 30×20.
-- Crochets courants : 90, 100, 110. Le choix dépend de la pente et du format.
+- Crochets courants : 90, 100, 110. Non dit : 9 cm, 10 en zone 3, 11 en zone 3
+  exposée (Greg, 25 décembre 2026 : plus de pente), ⓘ modifiable.
 
 ### Calcul (interne)
 - Pureau = (longueur de l'ardoise − taille du crochet) ÷ 2 + 2,5 mm.
@@ -126,7 +127,8 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 ## Tuile
 
 ### Ce qu'on demande à l'artisan
-- La référence exacte du modèle, pour prendre le nombre au m² sur la fiche
+- Le modèle (Greg, 25 décembre 2026) : boutons et « Je ne sais pas » ; inconnu, la ligne reste « à préciser avec ton
+  négoce », jamais une tuile moyenne. La référence exacte du modèle, pour prendre le nombre au m² sur la fiche
   fabricant. Si on n'a pas la référence, on lui demande son nombre au m².
 - La perte, pour toutes les tuiles (mécanique, plate, canal…) : « Combien de
   tuiles en plus, ou quel % ? ». On ne fixe pas de % nous-mêmes.

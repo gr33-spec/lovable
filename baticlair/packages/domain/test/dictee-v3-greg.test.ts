@@ -26,9 +26,9 @@ describe("V3 : la vraie dictée de Greg, sans rien demander mot par mot", () => 
     expect(t).toMatch(/toiture de 54 m2/);
   });
 
-  it("deux lignes, la pente en % convertie (30 % = 16,7°), Paimpol une seule fois, en commune", () => {
+  it("deux lignes, la pente dite est avalée (Greg, 25 décembre 2026), Paimpol une seule fois, en commune", () => {
     const f = ficheDeLaDictee(ref, V3);
-    expect(f.donnees["param:pente"]).toEqual({ value: "16.7", unit: "°" });
+    expect(f.donnees["param:pente"]).toBeUndefined();
     expect(f.donnees["chantier:commune"]).toBe("Paimpol (22500)");
     expect(f.lecture.lignes.map((l) => [l.designation, l.quantite, l.unite])).toEqual([
       ["Toiture en ardoise fibrociment", "54", "m²"],
@@ -43,13 +43,9 @@ describe("V3 : la vraie dictée de Greg, sans rien demander mot par mot", () => 
     for (const q of e.purchase.questions) expect(q.question?.options?.length ?? 0, q.text).toBeGreaterThan(1);
   });
 
-  it("par l'IA aussi : une pente donnée en % est convertie, jamais prise pour des degrés", () => {
-    const f = ficheDeLaDictee(ref, V3);
-    const vue = vueDeLaFiche(ref, f);
-    const a = validerModifications(ref, vue, [{ type: "donnee", cle: "param:pente", valeur: "30 %", unite: null }]);
-    const b = validerModifications(ref, vue, [{ type: "donnee", cle: "param:pente", valeur: "30", unite: "%" }]);
-    expect(a.valides[0]).toMatchObject({ valeur: "16.7" });
-    expect(b.valides[0]).toMatchObject({ valeur: "16.7" });
+  it("par l'IA aussi : une pente donnée n'entre plus dans la fiche (Greg, 25 décembre 2026 ; avant : convertie en degrés)", () => {
+    const vue = vueDeLaFiche(ref, ficheDeLaDictee(ref, V3));
+    expect(validerModifications(ref, vue, [{ type: "donnee", cle: "param:pente", valeur: "30 %", unite: null }]).valides).toEqual([]);
   });
 
   it("banc vraie IA V3 : « Il me manque quelques infos pour ta commande, comme le format… » part en entier, jamais « 16,7°., comme »", () => {
@@ -58,6 +54,6 @@ describe("V3 : la vraie dictée de Greg, sans rien demander mot par mot", () => 
     const purchase = calculerLaFiche(ref, fiche).purchase;
     const r = reponseConforme("J'ai noté ta pente de 30 % : elle fait environ 16,7°. Il me manque quelques infos pour ta commande, comme le format et la teinte de l'ardoise ou le profil de la gouttière.", tour, purchase, V3);
     expect(r, r).not.toMatch(/\.,|, comme le format/);
-    expect(r, r).toMatch(/16,7°\.$/);
+    expect(r, r).not.toMatch(/pente|°/i); // plus jamais un mot sur la pente (Greg, 25 décembre 2026)
   });
 });

@@ -96,7 +96,7 @@ for (const [id, a] of Object.entries(tous)) {
   // `note` : celle d'avant (liste et questions mêlées). `justesse` : la liste seule (`surLaListe`).
   let surLaListe = true;
   const oter = (n, t) => ((note -= n), surLaListe && (justesse -= n), defauts.push(`-${n} ${t}`));
-  const durs = { doublons: 0, manuelEcrase: 0, ligneInventee: 0, verifsRatees: 0, repriseDifferente: 0 };
+  const durs = { doublons: 0, manuelEcrase: 0, ligneInventee: 0, verifsRatees: 0, repriseDifferente: 0, pente: 0 };
   const plus = [];
   const oterJuste = (n, t) => ((justesse -= n), plus.push(`-${n} ${t}`));
   if (mesure.erreur || !fin) oter(10, `blocage : ${(mesure.erreur ?? "pas d'écran").slice(0, 160)}`);
@@ -186,6 +186,18 @@ for (const [id, a] of Object.entries(tous)) {
       durs.repriseDifferente++;
       oterJuste(3, reprise.retrouve ? `au retour, la liste a changé (${reprise.lignesAvant} lignes avant, ${reprise.lignesApres} après)` : "au retour, le quantitatif n'est plus sur le chantier");
     }
+    // Greg, 25 décembre 2026 : ZÉRO PENTE. Ce que Mobiiz montre (questions, messages, fiche, liste, ⓘ, PDF) n'en parle jamais ;
+    // ce que l'artisan dit, lui, n'est pas compté. Un modèle inconnu : la ligne reste sans nombre de pièces (`sans_quantite`).
+    const montre = [...(mesure.tours ?? []).filter((t) => t.de === "mobiiz").map((t) => `${t.texte} ${(t.boutons ?? []).join(" ")}`), JSON.stringify(fin.lignes ?? []), JSON.stringify(fin.a_chiffrer ?? []), JSON.stringify(fin.fiche ?? fin.chantier ?? {}), JSON.stringify(fin.hypotheses ?? [])];
+    const dites = montre.flatMap((t) => String(t).match(/.{0,40}(?<![\p{L}])(?<!double )pentes?(?![\p{L}]).{0,30}/giu) ?? []);
+    if (dites.length) {
+      durs.pente = dites.length;
+      oter(3, `pente affichée ou demandée : ${dites[0]}`);
+    }
+    if (a.sans_quantite) for (const l of lignes) if (re(a.sans_quantite).test(l.nom) && /pi[eè]ce/i.test(l.q ?? "")) {
+      oter(3, `quantité inventée : ${l.texte}`);
+      if (l.pret) fausse++;
+    }
     surLaListe = false;
     const posees = mesure.posees ?? [];
     if (posees.length > (a.questions_max ?? 4)) oter(1, `${posees.length} questions (${a.questions_max} au plus)`);
@@ -235,7 +247,7 @@ const bilan = {
   sous8: resultats.filter((r) => pire(r) < 8).map((r) => r.id),
   pasAuBout: resultats.filter((r) => !r.arrive).map((r) => r.id),
   incomplets: resultats.filter((r) => r.nonJoue.length).map((r) => r.id),
-  durs: { fausse: total("fausse"), ligneInventee: total("ligneInventee"), doublons: total("doublons"), manuelEcrase: total("manuelEcrase"), verifsRatees: total("verifsRatees"), repriseDifferente: total("repriseDifferente"), boucles: resultats.filter((r) => r.boucle).length },
+  durs: { fausse: total("fausse"), ligneInventee: total("ligneInventee"), doublons: total("doublons"), manuelEcrase: total("manuelEcrase"), pente: total("pente"), verifsRatees: total("verifsRatees"), repriseDifferente: total("repriseDifferente"), boucles: resultats.filter((r) => r.boucle).length },
 };
 writeFileSync(join(dossier, "notes.json"), JSON.stringify({ ...bilan, resultats }, null, 1));
 for (const r of resultats) {
@@ -244,4 +256,4 @@ for (const r of resultats) {
 }
 console.log(`\nMOYENNE ${moyenne.toFixed(2)} sur ${resultats.length} cas · sous 7 : ${noms(resultats.filter((r) => r.note < 7))} · lignes fausses prêtes : ${bilan.durs.fausse}`);
 console.log(`JUSTESSE ${justesse.toFixed(2)} · GUIDAGE ${guidage.toFixed(2)} · sous 9 : ${bilan.sous9.join(", ") || "aucun"} · sous 8 : ${bilan.sous8.join(", ") || "aucun"} · pas arrivés au bout : ${bilan.pasAuBout.join(", ") || "aucun"}`);
-console.log(`CONTRÔLES DURS · lignes fausses : ${bilan.durs.fausse} · lignes inventées ou pas demandées : ${bilan.durs.ligneInventee} · doublons : ${bilan.durs.doublons} · gestes à la main écrasés : ${bilan.durs.manuelEcrase} · vérifications manquées : ${bilan.durs.verifsRatees} · listes changées au retour : ${bilan.durs.repriseDifferente} · blocages : ${bilan.durs.boucles}${bilan.incomplets.length ? ` · joués en partie (route absente) : ${bilan.incomplets.join(", ")}` : ""}`);
+console.log(`CONTRÔLES DURS · lignes fausses : ${bilan.durs.fausse} · lignes inventées ou pas demandées : ${bilan.durs.ligneInventee} · pente : ${bilan.durs.pente} · doublons : ${bilan.durs.doublons} · gestes à la main écrasés : ${bilan.durs.manuelEcrase} · vérifications manquées : ${bilan.durs.verifsRatees} · listes changées au retour : ${bilan.durs.repriseDifferente} · blocages : ${bilan.durs.boucles}${bilan.incomplets.length ? ` · joués en partie (route absente) : ${bilan.incomplets.join(", ")}` : ""}`);

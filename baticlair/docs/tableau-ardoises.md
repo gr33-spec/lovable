@@ -1,12 +1,12 @@
-# Tableau des ardoises : format, pente et zone → recouvrement, pureau, crochet, ardoises, liteaux
+# Tableau des ardoises : format et zone → crochet, pureau, ardoises, liteaux
 
 Document généré par le code (`packages/domain/test/tableau-ardoises.test.ts`) : c'est exactement ce que Mobiiz applique.
 Règle de Greg du 14 décembre 2026 : le format et le crochet donnent la ligne de la table Cupa (avant, 6 décembre : pureau tiré du DTU, sans regarder le crochet).
 
 ## La règle, en clair
 
-- On ne demande ni le pureau, ni la pente, ni la taille des crochets. La pente vient du devis ou de la voix, sinon de la valeur de la région (Bretagne : 45°) ; la zone vient de la commune.
-- Crochet : celui que l'artisan écrit, dit ou choisit. Sinon : recouvrement du NF DTU 40.11 (annexe B, relu chez Cupa et Rathscheck ; pente, zone, rampant ≤ 5,50 m) + 3 mm, arrondi au centimètre supérieur (Cupa, Frénéhard).
+- On ne demande ni le pureau, ni la taille des crochets. **La pente n'existe plus** (Greg, 25 décembre 2026) : ni demandée, ni affichée, ni supposée.
+- Crochet : celui que l'artisan écrit, dit ou choisit. Sinon le crochet courant : 9 cm, 10 cm en zone 3, 11 cm en zone 3 exposée ou tant que la commune n'est pas dite ; modifiable d'un toucher.
 - Recouvrement posé : la ligne de la table Cupa de ce format dont le crochet est celui-là (le plus grand recouvrement qu'il couvre : 32×22, crochet 9 → 87 mm). Hors table seulement : crochet − 3 mm (formule Cupa).
 - Pureau = (hauteur de l'ardoise − recouvrement posé) ÷ 2.
 - Ardoises au m² et liteaux au m² : la ligne de la table Cupa ; hors table seulement, la formule Cupa 1 ÷ (pureau × (largeur + épaisseur du crochet)) et 1 ÷ pureau.
@@ -16,170 +16,35 @@ Règle de Greg du 14 décembre 2026 : le format et le crochet donnent la ligne d
 
 ## Le tableau (quantités pour 100 m² de toiture)
 
-| Format | Pente | Zone | Recouvrement DTU | Recouvrement posé | Pureau | Crochet | Ardoises au m² | D'où vient le chiffre | Ardoises pour 100 m² | Crochets pour 100 m² (à agrafe + à pointe) | Liteaux pour 100 m² |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 40×25 | 30° | 1 | 97 mm | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
-| 40×25 | 30° | 2 | 107 mm | 107 mm | 14,65 cm | de 11 | 27,19 | formule | 2 856 | 2 857 (2 285 + 572) | 751 ml |
-| 40×25 | 30° | 3 | 119 mm | 127 mm | 13,65 cm | de 13 | 28,8 | table des fabricants | 3 024 | 3 025 (2 420 + 605) | 806 ml |
-| 40×25 | 35° | 1 | 87 mm | 87 mm | 15,65 cm | de 9 | 25,46 | formule | 2 674 | 2 675 (2 140 + 535) | 703 ml |
-| 40×25 | 35° | 2 | 94 mm | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
-| 40×25 | 35° | 3 | 106 mm | 107 mm | 14,65 cm | de 11 | 27,19 | formule | 2 856 | 2 857 (2 285 + 572) | 751 ml |
-| 40×25 | 40° | 1 | 80 mm | 87 mm | 15,65 cm | de 9 | 25,46 | formule | 2 674 | 2 675 (2 140 + 535) | 703 ml |
-| 40×25 | 40° | 2 | 89 mm | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
-| 40×25 | 40° | 3 | 97 mm | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
-| 40×25 | 45° | 1 | 73 mm | 77 mm | 16,15 cm | de 8 | 24,67 | formule | 2 591 | 2 592 (2 073 + 519) | 681 ml |
-| 40×25 | 45° | 2 | 80 mm | 87 mm | 15,65 cm | de 9 | 25,46 | formule | 2 674 | 2 675 (2 140 + 535) | 703 ml |
-| 40×25 | 45° | 3 | 89 mm | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
-| 40×25 | 50° | 1 | 73 mm | 77 mm | 16,15 cm | de 8 | 24,67 | formule | 2 591 | 2 592 (2 073 + 519) | 681 ml |
-| 40×25 | 50° | 2 | 80 mm | 87 mm | 15,65 cm | de 9 | 25,46 | formule | 2 674 | 2 675 (2 140 + 535) | 703 ml |
-| 40×25 | 50° | 3 | 89 mm | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
-| 40×25 | 60° | 1 | 65 mm | 67 mm | 16,65 cm | de 7 | 23,93 | formule | 2 513 | 2 514 (2 011 + 503) | 661 ml |
-| 40×25 | 60° | 2 | 69 mm | 77 mm | 16,15 cm | de 8 | 24,67 | formule | 2 591 | 2 592 (2 073 + 519) | 681 ml |
-| 40×25 | 60° | 3 | 77 mm | 77 mm | 16,15 cm | de 8 | 24,67 | formule | 2 591 | 2 592 (2 073 + 519) | 681 ml |
-| 40×22 | 30° | 1 | 97 mm | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
-| 40×22 | 30° | 2 | 107 mm | 107 mm | 14,65 cm | de 11 | 30,6 | table des fabricants | 3 213 | 3 214 (2 571 + 643) | 751 ml |
-| 40×22 | 30° | 3 | 119 mm | 127 mm | 13,65 cm | de 13 | 32,7 | table des fabricants | 3 434 | 3 435 (2 748 + 687) | 806 ml |
-| 40×22 | 35° | 1 | 87 mm | 87 mm | 15,65 cm | de 9 | 28,91 | formule | 3 036 | 3 037 (2 429 + 608) | 703 ml |
-| 40×22 | 35° | 2 | 94 mm | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
-| 40×22 | 35° | 3 | 106 mm | 107 mm | 14,65 cm | de 11 | 30,6 | table des fabricants | 3 213 | 3 214 (2 571 + 643) | 751 ml |
-| 40×22 | 40° | 1 | 80 mm | 87 mm | 15,65 cm | de 9 | 28,91 | formule | 3 036 | 3 037 (2 429 + 608) | 703 ml |
-| 40×22 | 40° | 2 | 89 mm | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
-| 40×22 | 40° | 3 | 97 mm | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
-| 40×22 | 45° | 1 | 73 mm | 77 mm | 16,15 cm | de 8 | 28,02 | formule | 2 942 | 2 943 (2 354 + 589) | 681 ml |
-| 40×22 | 45° | 2 | 80 mm | 87 mm | 15,65 cm | de 9 | 28,91 | formule | 3 036 | 3 037 (2 429 + 608) | 703 ml |
-| 40×22 | 45° | 3 | 89 mm | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
-| 40×22 | 50° | 1 | 73 mm | 77 mm | 16,15 cm | de 8 | 28,02 | formule | 2 942 | 2 943 (2 354 + 589) | 681 ml |
-| 40×22 | 50° | 2 | 80 mm | 87 mm | 15,65 cm | de 9 | 28,91 | formule | 3 036 | 3 037 (2 429 + 608) | 703 ml |
-| 40×22 | 50° | 3 | 89 mm | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
-| 40×22 | 60° | 1 | 65 mm | 67 mm | 16,65 cm | de 7 | 27,18 | formule | 2 854 | 2 855 (2 284 + 571) | 661 ml |
-| 40×22 | 60° | 2 | 69 mm | 77 mm | 16,15 cm | de 8 | 28,02 | formule | 2 942 | 2 943 (2 354 + 589) | 681 ml |
-| 40×22 | 60° | 3 | 77 mm | 77 mm | 16,15 cm | de 8 | 28,02 | formule | 2 942 | 2 943 (2 354 + 589) | 681 ml |
-| 35×25 | 30° | 1 | 97 mm | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
-| 35×25 | 30° | 2 | 107 mm | 107 mm | 12,15 cm | de 11 | 32,5 | table des fabricants | 3 413 | 3 414 (2 731 + 683) | 905 ml |
-| 35×25 | 30° | 3 | 119 mm | 127 mm | 11,15 cm | de 13 | 35,73 | formule | 3 752 | 3 753 (3 002 + 751) | 987 ml |
-| 35×25 | 35° | 1 | 87 mm | 87 mm | 13,15 cm | de 9 | 30,3 | formule | 3 182 | 3 183 (2 546 + 637) | 837 ml |
-| 35×25 | 35° | 2 | 94 mm | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
-| 35×25 | 35° | 3 | 106 mm | 107 mm | 12,15 cm | de 11 | 32,5 | table des fabricants | 3 413 | 3 414 (2 731 + 683) | 905 ml |
-| 35×25 | 40° | 1 | 80 mm | 87 mm | 13,15 cm | de 9 | 30,3 | formule | 3 182 | 3 183 (2 546 + 637) | 837 ml |
-| 35×25 | 40° | 2 | 89 mm | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
-| 35×25 | 40° | 3 | 97 mm | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
-| 35×25 | 45° | 1 | 73 mm | 77 mm | 13,65 cm | de 8 | 29,19 | formule | 3 065 | 3 065 (2 452 + 613) | 806 ml |
-| 35×25 | 45° | 2 | 80 mm | 87 mm | 13,15 cm | de 9 | 30,3 | formule | 3 182 | 3 183 (2 546 + 637) | 837 ml |
-| 35×25 | 45° | 3 | 89 mm | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
-| 35×25 | 50° | 1 | 73 mm | 77 mm | 13,65 cm | de 8 | 29,19 | formule | 3 065 | 3 065 (2 452 + 613) | 806 ml |
-| 35×25 | 50° | 2 | 80 mm | 87 mm | 13,15 cm | de 9 | 30,3 | formule | 3 182 | 3 183 (2 546 + 637) | 837 ml |
-| 35×25 | 50° | 3 | 89 mm | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
-| 35×25 | 60° | 1 | 65 mm | 67 mm | 14,15 cm | de 7 | 28,16 | formule | 2 957 | 2 958 (2 366 + 592) | 777 ml |
-| 35×25 | 60° | 2 | 69 mm | 77 mm | 13,65 cm | de 8 | 29,19 | formule | 3 065 | 3 065 (2 452 + 613) | 806 ml |
-| 35×25 | 60° | 3 | 77 mm | 77 mm | 13,65 cm | de 8 | 29,19 | formule | 3 065 | 3 065 (2 452 + 613) | 806 ml |
-| 35×22 | 30° | 1 | 97 mm | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
-| 35×22 | 30° | 2 | 107 mm | 107 mm | 12,15 cm | de 11 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
-| 35×22 | 30° | 3 | 119 mm | 127 mm | 11,15 cm | de 13 | 40,58 | formule | 4 262 | 4 263 (3 410 + 853) | 987 ml |
-| 35×22 | 35° | 1 | 87 mm | 87 mm | 13,15 cm | de 9 | 34,41 | formule | 3 614 | 3 615 (2 892 + 723) | 837 ml |
-| 35×22 | 35° | 2 | 94 mm | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
-| 35×22 | 35° | 3 | 106 mm | 107 mm | 12,15 cm | de 11 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
-| 35×22 | 40° | 1 | 80 mm | 87 mm | 13,15 cm | de 9 | 34,41 | formule | 3 614 | 3 615 (2 892 + 723) | 837 ml |
-| 35×22 | 40° | 2 | 89 mm | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
-| 35×22 | 40° | 3 | 97 mm | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
-| 35×22 | 45° | 1 | 73 mm | 77 mm | 13,65 cm | de 8 | 33,15 | formule | 3 481 | 3 482 (2 785 + 697) | 806 ml |
-| 35×22 | 45° | 2 | 80 mm | 87 mm | 13,15 cm | de 9 | 34,41 | formule | 3 614 | 3 615 (2 892 + 723) | 837 ml |
-| 35×22 | 45° | 3 | 89 mm | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
-| 35×22 | 50° | 1 | 73 mm | 77 mm | 13,65 cm | de 8 | 33,15 | formule | 3 481 | 3 482 (2 785 + 697) | 806 ml |
-| 35×22 | 50° | 2 | 80 mm | 87 mm | 13,15 cm | de 9 | 34,41 | formule | 3 614 | 3 615 (2 892 + 723) | 837 ml |
-| 35×22 | 50° | 3 | 89 mm | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
-| 35×22 | 60° | 1 | 65 mm | 67 mm | 14,15 cm | de 7 | 31,98 | formule | 3 358 | 3 359 (2 687 + 672) | 777 ml |
-| 35×22 | 60° | 2 | 69 mm | 77 mm | 13,65 cm | de 8 | 33,15 | formule | 3 481 | 3 482 (2 785 + 697) | 806 ml |
-| 35×22 | 60° | 3 | 77 mm | 77 mm | 13,65 cm | de 8 | 33,15 | formule | 3 481 | 3 482 (2 785 + 697) | 806 ml |
-| 33×23 | 30° | 1 | 97 mm | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
-| 33×23 | 30° | 2 | 107 mm | 107 mm | 11,15 cm | de 11 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 987 ml |
-| 33×23 | 30° | 3 | 119 mm | 127 mm | 10,15 cm | de 13 | 42,65 | formule | 4 479 | 4 480 (3 584 + 896) | 1 084 ml |
-| 33×23 | 35° | 1 | 87 mm | 87 mm | 12,15 cm | de 9 | 35,3 | table des fabricants | 3 707 | 3 708 (2 966 + 742) | 905 ml |
-| 33×23 | 35° | 2 | 94 mm | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
-| 33×23 | 35° | 3 | 106 mm | 107 mm | 11,15 cm | de 11 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 987 ml |
-| 33×23 | 40° | 1 | 80 mm | 87 mm | 12,15 cm | de 9 | 35,3 | table des fabricants | 3 707 | 3 708 (2 966 + 742) | 905 ml |
-| 33×23 | 40° | 2 | 89 mm | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
-| 33×23 | 40° | 3 | 97 mm | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
-| 33×23 | 45° | 1 | 73 mm | 77 mm | 12,65 cm | de 8 | 34,22 | formule | 3 594 | 3 595 (2 876 + 719) | 870 ml |
-| 33×23 | 45° | 2 | 80 mm | 87 mm | 12,15 cm | de 9 | 35,3 | table des fabricants | 3 707 | 3 708 (2 966 + 742) | 905 ml |
-| 33×23 | 45° | 3 | 89 mm | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
-| 33×23 | 50° | 1 | 73 mm | 77 mm | 12,65 cm | de 8 | 34,22 | formule | 3 594 | 3 595 (2 876 + 719) | 870 ml |
-| 33×23 | 50° | 2 | 80 mm | 87 mm | 12,15 cm | de 9 | 35,3 | table des fabricants | 3 707 | 3 708 (2 966 + 742) | 905 ml |
-| 33×23 | 50° | 3 | 89 mm | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
-| 33×23 | 60° | 1 | 65 mm | 67 mm | 13,15 cm | de 7 | 32,92 | formule | 3 457 | 3 458 (2 766 + 692) | 837 ml |
-| 33×23 | 60° | 2 | 69 mm | 77 mm | 12,65 cm | de 8 | 34,22 | formule | 3 594 | 3 595 (2 876 + 719) | 870 ml |
-| 33×23 | 60° | 3 | 77 mm | 77 mm | 12,65 cm | de 8 | 34,22 | formule | 3 594 | 3 595 (2 876 + 719) | 870 ml |
-| 32×22 | 30° | 1 | 97 mm | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 32×22 | 30° | 2 | 107 mm | 103 mm | 10,85 cm | de 11 | 41,3 | table des fabricants | 4 337 | 4 338 (3 470 + 868) | 1 014 ml |
-| 32×22 | 30° | 3 | 119 mm | 127 mm | 9,65 cm | de 13 | 46,89 | formule | 4 924 | 4 925 (3 940 + 985) | 1 140 ml |
-| 32×22 | 35° | 1 | 87 mm | 87 mm | 11,65 cm | de 9 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 944 ml |
-| 32×22 | 35° | 2 | 94 mm | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 32×22 | 35° | 3 | 106 mm | 103 mm | 10,85 cm | de 11 | 41,3 | table des fabricants | 4 337 | 4 338 (3 470 + 868) | 1 014 ml |
-| 32×22 | 40° | 1 | 80 mm | 87 mm | 11,65 cm | de 9 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 944 ml |
-| 32×22 | 40° | 2 | 89 mm | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 32×22 | 40° | 3 | 97 mm | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 32×22 | 45° | 1 | 73 mm | 77 mm | 12,15 cm | de 8 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
-| 32×22 | 45° | 2 | 80 mm | 87 mm | 11,65 cm | de 9 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 944 ml |
-| 32×22 | 45° | 3 | 89 mm | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 32×22 | 50° | 1 | 73 mm | 77 mm | 12,15 cm | de 8 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
-| 32×22 | 50° | 2 | 80 mm | 87 mm | 11,65 cm | de 9 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 944 ml |
-| 32×22 | 50° | 3 | 89 mm | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 32×22 | 60° | 1 | 65 mm | 67 mm | 12,65 cm | de 7 | 35,77 | formule | 3 756 | 3 757 (3 005 + 752) | 870 ml |
-| 32×22 | 60° | 2 | 69 mm | 77 mm | 12,15 cm | de 8 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
-| 32×22 | 60° | 3 | 77 mm | 77 mm | 12,15 cm | de 8 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
-| 30×22 | 30° | 1 | 97 mm | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
-| 30×22 | 30° | 2 | 107 mm | 100 mm | 10 cm | de 11 | 44,8 | table des fabricants | 4 704 | 4 705 (3 764 + 941) | 1 100 ml |
-| 30×22 | 30° | 3 | 119 mm | 127 mm | 8,65 cm | de 13 | 52,31 | formule | 5 493 | 5 494 (4 395 + 1 099) | 1 272 ml |
-| 30×22 | 35° | 1 | 87 mm | 87 mm | 10,65 cm | de 9 | 42,1 | table des fabricants | 4 421 | 4 422 (3 537 + 885) | 1 033 ml |
-| 30×22 | 35° | 2 | 94 mm | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
-| 30×22 | 35° | 3 | 106 mm | 100 mm | 10 cm | de 11 | 44,8 | table des fabricants | 4 704 | 4 705 (3 764 + 941) | 1 100 ml |
-| 30×22 | 40° | 1 | 80 mm | 87 mm | 10,65 cm | de 9 | 42,1 | table des fabricants | 4 421 | 4 422 (3 537 + 885) | 1 033 ml |
-| 30×22 | 40° | 2 | 89 mm | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
-| 30×22 | 40° | 3 | 97 mm | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
-| 30×22 | 45° | 1 | 73 mm | 77 mm | 11,15 cm | de 8 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 30×22 | 45° | 2 | 80 mm | 87 mm | 10,65 cm | de 9 | 42,1 | table des fabricants | 4 421 | 4 422 (3 537 + 885) | 1 033 ml |
-| 30×22 | 45° | 3 | 89 mm | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
-| 30×22 | 50° | 1 | 73 mm | 77 mm | 11,15 cm | de 8 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 30×22 | 50° | 2 | 80 mm | 87 mm | 10,65 cm | de 9 | 42,1 | table des fabricants | 4 421 | 4 422 (3 537 + 885) | 1 033 ml |
-| 30×22 | 50° | 3 | 89 mm | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
-| 30×22 | 60° | 1 | 65 mm | 67 mm | 11,65 cm | de 7 | 38,84 | formule | 4 079 | 4 080 (3 264 + 816) | 944 ml |
-| 30×22 | 60° | 2 | 69 mm | 77 mm | 11,15 cm | de 8 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 30×22 | 60° | 3 | 77 mm | 77 mm | 11,15 cm | de 8 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
-| 30×20 | 30° | 1 | 97 mm | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
-| 30×20 | 30° | 2 | 107 mm | 100 mm | 10 cm | de 11 | 49,2 | table des fabricants | 5 166 | 5 167 (4 133 + 1 034) | 1 100 ml |
-| 30×20 | 30° | 3 | 119 mm | 127 mm | 8,65 cm | de 13 | 57,52 | formule | 6 040 | 6 040 (4 832 + 1 208) | 1 272 ml |
-| 30×20 | 35° | 1 | 87 mm | 87 mm | 10,65 cm | de 9 | 46,2 | table des fabricants | 4 851 | 4 852 (3 881 + 971) | 1 033 ml |
-| 30×20 | 35° | 2 | 94 mm | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
-| 30×20 | 35° | 3 | 106 mm | 100 mm | 10 cm | de 11 | 49,2 | table des fabricants | 5 166 | 5 167 (4 133 + 1 034) | 1 100 ml |
-| 30×20 | 40° | 1 | 80 mm | 87 mm | 10,65 cm | de 9 | 46,2 | table des fabricants | 4 851 | 4 852 (3 881 + 971) | 1 033 ml |
-| 30×20 | 40° | 2 | 89 mm | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
-| 30×20 | 40° | 3 | 97 mm | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
-| 30×20 | 45° | 1 | 73 mm | 77 mm | 11,15 cm | de 8 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 987 ml |
-| 30×20 | 45° | 2 | 80 mm | 87 mm | 10,65 cm | de 9 | 46,2 | table des fabricants | 4 851 | 4 852 (3 881 + 971) | 1 033 ml |
-| 30×20 | 45° | 3 | 89 mm | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
-| 30×20 | 50° | 1 | 73 mm | 77 mm | 11,15 cm | de 8 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 987 ml |
-| 30×20 | 50° | 2 | 80 mm | 87 mm | 10,65 cm | de 9 | 46,2 | table des fabricants | 4 851 | 4 852 (3 881 + 971) | 1 033 ml |
-| 30×20 | 50° | 3 | 89 mm | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
-| 30×20 | 60° | 1 | 65 mm | 67 mm | 11,65 cm | de 7 | 42,2 | table des fabricants | 4 431 | 4 432 (3 545 + 887) | 944 ml |
-| 30×20 | 60° | 2 | 69 mm | 77 mm | 11,15 cm | de 8 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 987 ml |
-| 30×20 | 60° | 3 | 77 mm | 77 mm | 11,15 cm | de 8 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 987 ml |
-| 30×18 | 30° | 1 | 97 mm | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
-| 30×18 | 30° | 2 | 107 mm | 100 mm | 10 cm | de 11 | 54,6 | table des fabricants | 5 733 | 5 734 (4 587 + 1 147) | 1 100 ml |
-| 30×18 | 30° | 3 | 119 mm | 127 mm | 8,65 cm | de 13 | 63,87 | formule | 6 707 | 6 708 (5 366 + 1 342) | 1 272 ml |
-| 30×18 | 35° | 1 | 87 mm | 87 mm | 10,65 cm | de 9 | 51,3 | table des fabricants | 5 387 | 5 388 (4 310 + 1 078) | 1 033 ml |
-| 30×18 | 35° | 2 | 94 mm | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
-| 30×18 | 35° | 3 | 106 mm | 100 mm | 10 cm | de 11 | 54,6 | table des fabricants | 5 733 | 5 734 (4 587 + 1 147) | 1 100 ml |
-| 30×18 | 40° | 1 | 80 mm | 87 mm | 10,65 cm | de 9 | 51,3 | table des fabricants | 5 387 | 5 388 (4 310 + 1 078) | 1 033 ml |
-| 30×18 | 40° | 2 | 89 mm | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
-| 30×18 | 40° | 3 | 97 mm | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
-| 30×18 | 45° | 1 | 73 mm | 77 mm | 11,15 cm | de 8 | 49 | table des fabricants | 5 145 | 5 145 (4 116 + 1 029) | 987 ml |
-| 30×18 | 45° | 2 | 80 mm | 87 mm | 10,65 cm | de 9 | 51,3 | table des fabricants | 5 387 | 5 388 (4 310 + 1 078) | 1 033 ml |
-| 30×18 | 45° | 3 | 89 mm | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
-| 30×18 | 50° | 1 | 73 mm | 77 mm | 11,15 cm | de 8 | 49 | table des fabricants | 5 145 | 5 145 (4 116 + 1 029) | 987 ml |
-| 30×18 | 50° | 2 | 80 mm | 87 mm | 10,65 cm | de 9 | 51,3 | table des fabricants | 5 387 | 5 388 (4 310 + 1 078) | 1 033 ml |
-| 30×18 | 50° | 3 | 89 mm | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
-| 30×18 | 60° | 1 | 65 mm | 67 mm | 11,65 cm | de 7 | 46,9 | table des fabricants | 4 925 | 4 925 (3 940 + 985) | 944 ml |
-| 30×18 | 60° | 2 | 69 mm | 77 mm | 11,15 cm | de 8 | 49 | table des fabricants | 5 145 | 5 145 (4 116 + 1 029) | 987 ml |
-| 30×18 | 60° | 3 | 77 mm | 77 mm | 11,15 cm | de 8 | 49 | table des fabricants | 5 145 | 5 145 (4 116 + 1 029) | 987 ml |
+| Format | Zone | Recouvrement posé | Pureau | Crochet | Ardoises au m² | D'où vient le chiffre | Ardoises pour 100 m² | Crochets pour 100 m² (à agrafe + à pointe) | Liteaux pour 100 m² |
+|---|---|---|---|---|---|---|---|---|---|
+| 40×25 | 1 et 2 | 87 mm | 15,65 cm | de 9 | 25,46 | formule | 2 674 | 2 675 (2 140 + 535) | 703 ml |
+| 40×25 | 3 | 97 mm | 15,15 cm | de 10 | 26,3 | formule | 2 762 | 2 763 (2 210 + 553) | 726 ml |
+| 40×25 | 3 exposée, ou commune inconnue | 107 mm | 14,65 cm | de 11 | 27,19 | formule | 2 856 | 2 857 (2 285 + 572) | 751 ml |
+| 40×22 | 1 et 2 | 87 mm | 15,65 cm | de 9 | 28,91 | formule | 3 036 | 3 037 (2 429 + 608) | 703 ml |
+| 40×22 | 3 | 97 mm | 15,15 cm | de 10 | 29,6 | table des fabricants | 3 108 | 3 109 (2 487 + 622) | 726 ml |
+| 40×22 | 3 exposée, ou commune inconnue | 107 mm | 14,65 cm | de 11 | 30,6 | table des fabricants | 3 213 | 3 214 (2 571 + 643) | 751 ml |
+| 35×25 | 1 et 2 | 87 mm | 13,15 cm | de 9 | 30,3 | formule | 3 182 | 3 183 (2 546 + 637) | 837 ml |
+| 35×25 | 3 | 97 mm | 12,65 cm | de 10 | 31,2 | table des fabricants | 3 276 | 3 277 (2 621 + 656) | 870 ml |
+| 35×25 | 3 exposée, ou commune inconnue | 107 mm | 12,15 cm | de 11 | 32,5 | table des fabricants | 3 413 | 3 414 (2 731 + 683) | 905 ml |
+| 35×22 | 1 et 2 | 87 mm | 13,15 cm | de 9 | 34,41 | formule | 3 614 | 3 615 (2 892 + 723) | 837 ml |
+| 35×22 | 3 | 97 mm | 12,65 cm | de 10 | 35,4 | table des fabricants | 3 717 | 3 718 (2 974 + 744) | 870 ml |
+| 35×22 | 3 exposée, ou commune inconnue | 107 mm | 12,15 cm | de 11 | 36,9 | table des fabricants | 3 875 | 3 875 (3 100 + 775) | 905 ml |
+| 33×23 | 1 et 2 | 87 mm | 12,15 cm | de 9 | 35,3 | table des fabricants | 3 707 | 3 708 (2 966 + 742) | 905 ml |
+| 33×23 | 3 | 97 mm | 11,65 cm | de 10 | 36,8 | table des fabricants | 3 864 | 3 865 (3 092 + 773) | 944 ml |
+| 33×23 | 3 exposée, ou commune inconnue | 107 mm | 11,15 cm | de 11 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 987 ml |
+| 32×22 | 1 et 2 | 87 mm | 11,65 cm | de 9 | 38,4 | table des fabricants | 4 032 | 4 033 (3 226 + 807) | 944 ml |
+| 32×22 | 3 | 97 mm | 11,15 cm | de 10 | 40,2 | table des fabricants | 4 221 | 4 222 (3 377 + 845) | 987 ml |
+| 32×22 | 3 exposée, ou commune inconnue | 103 mm | 10,85 cm | de 11 | 41,3 | table des fabricants | 4 337 | 4 338 (3 470 + 868) | 1 014 ml |
+| 30×22 | 1 et 2 | 87 mm | 10,65 cm | de 9 | 42,1 | table des fabricants | 4 421 | 4 422 (3 537 + 885) | 1 033 ml |
+| 30×22 | 3 | 97 mm | 10,15 cm | de 10 | 44,1 | table des fabricants | 4 631 | 4 632 (3 705 + 927) | 1 084 ml |
+| 30×22 | 3 exposée, ou commune inconnue | 100 mm | 10 cm | de 11 | 44,8 | table des fabricants | 4 704 | 4 705 (3 764 + 941) | 1 100 ml |
+| 30×20 | 1 et 2 | 87 mm | 10,65 cm | de 9 | 46,2 | table des fabricants | 4 851 | 4 852 (3 881 + 971) | 1 033 ml |
+| 30×20 | 3 | 97 mm | 10,15 cm | de 10 | 48,5 | table des fabricants | 5 093 | 5 094 (4 075 + 1 019) | 1 084 ml |
+| 30×20 | 3 exposée, ou commune inconnue | 100 mm | 10 cm | de 11 | 49,2 | table des fabricants | 5 166 | 5 167 (4 133 + 1 034) | 1 100 ml |
+| 30×18 | 1 et 2 | 87 mm | 10,65 cm | de 9 | 51,3 | table des fabricants | 5 387 | 5 388 (4 310 + 1 078) | 1 033 ml |
+| 30×18 | 3 | 97 mm | 10,15 cm | de 10 | 53,8 | table des fabricants | 5 649 | 5 650 (4 520 + 1 130) | 1 084 ml |
+| 30×18 | 3 exposée, ou commune inconnue | 100 mm | 10 cm | de 11 | 54,6 | table des fabricants | 5 733 | 5 734 (4 587 + 1 147) | 1 100 ml |
 
 ## Par format et par crochet (Greg, 14 décembre 2026) : ce que le moteur prend, et d'où
 
