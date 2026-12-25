@@ -28,7 +28,7 @@ export default async function Invitation({ params }: { params: Promise<{ code: s
         </p>
       )}
       <h1 id="t-invitation" className="text-[30px] leading-tight font-extrabold tracking-tight">
-        {valide ? "Un artisan t\u2019invite à découvrir Mobiiz." : "Découvre Mobiiz."}
+        {valide ? "Un artisan t'invite à découvrir Mobiiz." : "Découvre Mobiiz."}
       </h1>
       <p className="text-[17px] leading-relaxed">
         Par des artisans, pour les artisans : prépare ta liste de matériaux, compare tes négoces et achète en groupe avec les artisans de ton

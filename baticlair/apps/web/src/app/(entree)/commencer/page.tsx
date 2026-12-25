@@ -89,7 +89,8 @@ export default function Commencer() {
     /* eslint-disable react-hooks/set-state-in-effect */
     if (garde.departement) setDepartement(garde.departement);
     if (garde.metier && metierInscription(garde.metier)) setMetier(garde.metier);
-    if (e === "metier" || e === "compte") setEtape(e);
+    // Sans le département gardé, on repart vraiment de la carte : sinon, toucher un département passait seul à l'étape d'après.
+    if (garde.departement && (e === "metier" || e === "compte")) setEtape(e);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 

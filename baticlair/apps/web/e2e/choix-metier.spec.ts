@@ -123,7 +123,12 @@ test("double toucher sur « Continuer » de la carte : l'écran du métier reste
   await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Couvreur\b/ })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Continuer" })).toBeDisabled();
+  // Rafraîchir ne fait pas tout recommencer (recette de nuit, 25 décembre 2026) : on reste au métier, toujours pas choisi.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Couvreur\b/ })).toHaveAttribute("aria-pressed", "false");
   // Même un toucher juste après l'arrivée sur l'écran, métier choisi, ne passe pas tant que l'instant de garde court.
+  await page.evaluate(() => sessionStorage.clear());
   await page.goto("/commencer");
   await page.locator('path[data-region="53"]').click();
   await page.locator('g[data-departement="22"]').waitFor();
