@@ -48,6 +48,7 @@ export * from "./trust/short-reason.js";
 export * from "./projects/site-name.js";
 export * from "./projects/titre-parlant.js";
 export * from "./lecture/lecture.js";
+export * from "./lecture/sans-pente.js";
 export { PANS_DITS_KEY } from "./lecture/geometrie-du-toit.js";
 export * from "./lexique/lexique.js";
 export * from "./lexique/sur-les-lignes.js";

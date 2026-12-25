@@ -47,13 +47,14 @@ async function chantier(rampant: string | null) {
 
 // Trois chantiers calculés de bout en bout par l'API : plus de 5 s quand la machine est chargée (chaîne complète).
 describe("la longueur des bacs laissée sans réponse", () => {
-  it("« Je ne sais pas » : rien n'est deviné, les bacs ET les ardoises restent à préciser", async () => {
+  it("« Je ne sais pas » : rien n'est deviné, les bacs restent à préciser ; les ardoises n'en ont pas besoin", async () => {
     const b = await chantier(null);
     const liste = b.ecran.purchase.toBuy.map((x) => [x.label, x.quantity]);
-    // RÈGLE CHANGÉE (check UX, point 9, Greg, 8 décembre 2026 : « une mesure n'est jamais devinée ») : avant, les ardoises
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026 : plus de pente) : les ardoises se comptent sur la surface, le rampant ne les change
+    // plus ; elles sont calculées. Avant (check UX, point 9, Greg, 8 décembre 2026 : « une mesure n'est jamais devinée ») : avant, les ardoises
     // reprenaient un rampant courant de 5,5 m (5 121 ardoises) ; maintenant elles attendent la réponse, comme les bacs.
     expect(liste).not.toContainEqual(["Ardoises naturelles Espagne 1er choix 32×22", "5 121 pièces"]);
-    expect(liste.filter(([label]) => /ardoise/i.test(label ?? "") && !/crochet/i.test(label ?? "")).every(([, q]) => q === null)).toBe(true);
+    expect(liste.find(([label]) => /^Ardoises/.test(label ?? ""))?.[1]).toMatch(/pièces/);
     const bacs = liste.find(([label]) => /joint debout/i.test(label ?? ""))!;
     expect(bacs[1]).toBeNull();
     // La question reste sur la ligne des bacs : elle se règle dans la liste.

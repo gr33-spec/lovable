@@ -121,10 +121,10 @@ describe("fiche d'un besoin calculé : origines séparées, jamais mélangées",
     ]);
   });
 
-  it("une incertitude sans effet (la pente) laisse le besoin ✓, et reste visible dans le calcul", () => {
+  it("sans pente (Greg, 25 décembre 2026), l'écran se compte sur la surface : le besoin est ✓", () => {
     const a = assessNeed(need({ ...ROOF, preferences: { products: { ecran: "soprema-sop-ecran-hpv-r2-150x50" } } }, "ecran"));
     expect(a.state).toBe("verified");
-    expect(a.criteria).toContainEqual(expect.objectContaining({ key: "site_data", status: "no_effect" }));
+    expect(JSON.stringify(a)).not.toMatch(/pente/i);
   });
 
   it("préférence à reconfirmer : une question, jamais un ✓ silencieux", () => {
@@ -146,7 +146,8 @@ describe("fiche d'un besoin calculé : origines séparées, jamais mélangées",
   it("préférence vers un produit retiré du référentiel : écartée", () => {
     const n = need({ ...ROOF, preferences: { products: { ecran: "produit-disparu" } } }, "ecran");
     expect(n.preferenceIgnored).toBe("Produit habituel écarté : il n'est plus au référentiel.");
-    expect(n.status).toBe("question");
+    // L'écran se compte sur la surface ; son produit reste à identifier (avant : la pente se demandait d'abord).
+    expect(n.purchaseUnavailable).toMatch(/Produit à identifier/);
   });
 
   it("la sécurité technique passe avant l'habitude : un pureau hors de la fiche fabricant déclenche la vérification", () => {

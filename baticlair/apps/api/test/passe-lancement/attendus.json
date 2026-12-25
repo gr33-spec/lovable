@@ -3094,11 +3094,11 @@
   "titre": "Débutant : « je refais un toit en tuile »",
   "attendu": [
    {
-    "article": "Tuiles (modèle non dit : tuile moyenne)",
+    "article": "Tuiles HP10",
     "unite": "pièce",
     "motif": "^tuiles?\\b(?!.*(rive|fa[iî]t|chati))",
-    "quantite": 1208,
-    "tolerance_pct": 6
+    "quantite": 1155,
+    "tolerance_pct": 2
    }
   ],
   "interdits": [
@@ -3118,20 +3118,20 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "Réponses : 100 m², rien d'autre. Règle du 12 décembre 2026 : « couverture tuile » sans modèle se calcule avec la tuile moyenne, sans question de modèle : 100 × 11,5 × 1,05 = 1208 tuiles. Si le modèle est dit en route (HP10 : 100 × 11 × 1,05 = 1155), la quantité reste dans la tolérance. Ni liteaux, ni contre-liteaux, ni écran : pas demandés.",
+  "calcul": "Réponses : 100 m², puis le modèle (HP10). Règle du 25 décembre 2026 : le modèle se demande, plus de tuile moyenne : 100 × 11 × 1,05 = 1155 tuiles.",
   "ambigu": "",
   "admis": [],
-  "note": "Attendu aligné sur la règle en vigueur (12 décembre 2026 : tuile moyenne, pas de question de modèle). Avant : Tuiles HP10, 1155, après une question « quelle tuile ? ». Décision de Greg en attente : poser la question ?"
+  "note": "Décision de Greg du 25 décembre 2026 : le modèle se demande (avant : tuile moyenne, 1208)."
  },
  "L03": {
   "titre": "Débutant : « couverture zinc joint debout un pan »",
   "attendu": [
    {
-    "article": "Zinc en bobine 500 mm",
+    "article": "Zinc en bobine 650 mm",
     "unite": "ml",
-    "motif": "zinc.*bobine|bobine",
-    "quantite": 79,
-    "tolerance_pct": 8
+    "motif": "bobine.*650|650.*bobine",
+    "quantite": 58.1,
+    "tolerance_pct": 6
    }
   ],
   "interdits": [
@@ -3149,14 +3149,14 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "Réponses : 8 m de large, 4 m de rampant, je façonne. Règle du 9 décembre 2026 : la bobine non dite est en 500 mm, sans question : 8 ÷ 0,43 = 19 bacs × (4 + 0,15) = 78,9 ml de bobine. (En 650 : 14 bacs, 58,1 ml, même toit que T04 sans les rives.)",
+  "calcul": "Réponses : 8 m de large, 4 m de rampant, je façonne. Loudéac, hors zone 3 : bobine de 650 (règle du 9 décembre 2026, rappelée le 25) : 8 ÷ 0,58 = 14 bacs × (4 + 0,15) = 58,1 ml de bobine.",
   "ambigu": "Épaisseur et aspect du zinc : jamais dits ; une question courte est tolérée, les valeurs par défaut aussi.",
   "admis": [
    "patte",
    "pointe|vis|fixation",
    "natte"
   ],
-  "note": "Attendu aligné sur la règle en vigueur (9 décembre 2026 : bobine de 500 par défaut, 79 ml). Avant : 59 ml en 650, après une question « Bobine de 500 ou 650 ? ». Décision de Greg en attente : poser la question ?"
+  "note": "Décision de Greg du 25 décembre 2026 : 650 par défaut, 500 en zone 3 (avant : 79 ml en 500)."
  },
  "L04": {
   "titre": "Débutant : « je dois refaire un toit », sans rien d'autre",
@@ -3550,7 +3550,7 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "questions_max": 1,
+  "questions_max": 2,
   "questions_interdites": [
    "pureau",
    "\\bpente\\b",
@@ -3562,7 +3562,8 @@
   ],
   "calcul": "40 × 41,3 × 1,05 = 1735 ardoises ; 3 boîtes à agrafe, 1 à pointe. À la question de la qualité, l'artisan parle d'autre chose, puis répond.",
   "ambigu": "",
-  "admis": []
+  "admis": [],
+  "note": "Une question, redite une fois après la réponse à côté."
  },
  "L12": {
   "titre": "Commence à la voix, ajoute une photo, puis un devis PDF, même discussion",
@@ -4385,5 +4386,158 @@
   "calcul": "100 × 11 × 1,05 = 1155 tuiles ; liteaux 100 × 2,95 × 1,1 ; faîtières 10 × 2,5 = 25 ; closoir retiré à la main : il ne revient pas quand la conversation ajoute 6 chatières.",
   "ambigu": "",
   "admis": []
+ },
+ "L18": {
+  "titre": "« toiture tuile », ne connaît pas le modèle",
+  "attendu": [
+   {
+    "article": "Tuiles, modèle à préciser avec le négoce",
+    "unite": "m²",
+    "motif": "^tuiles?\\b(?!.*(rive|fa[iî]t|chati))",
+    "quantite": null,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "contre",
+   "[ée]cran",
+   "^(liteaux|lattes|lattage)",
+   "fa[iî]ti"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "100 m², modèle « je sais pas » : la ligne tuiles reste à préciser avec le négoce, sans nombre de pièces.",
+  "ambigu": "",
+  "admis": [],
+  "sans_quantite": "^tuiles?\\b"
+ },
+ "L19": {
+  "titre": "Une surface au sol : le rampant se demande, jamais la pente",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 4835,
+    "tolerance_pct": 4
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 8,
+    "tolerance_pct": 15
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "format"
+  ],
+  "calcul": "100 m² au sol ne sont pas le toit. Loudéac ; rampant 6 m, longueur 10 m, 2 pans = 120 m² × 38,4 × 1,05 = 4838 ardoises (crochets de 9 cm).",
+  "ambigu": "",
+  "admis": []
+ },
+ "A09": {
+  "titre": "Artisan perdu : « je sais pas par où commencer », puis la photo de ses notes, puis son devis",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 2602,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Crochets d'ardoise inox à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Crochets d'ardoise inox à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit Velux MK04",
+    "unite": "pièce",
+    "motif": "^(fen[êe]tres? de toit|velux)",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise MK04",
+    "unite": "pièce",
+    "motif": "^raccord",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 8,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "60 × 41,3 × 1,05 = 2602 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
+  "ambigu": "",
+  "admis": [
+   "naissance",
+   "collier",
+   "talon|fond",
+   "jonction|manchon|[ée]tain|soudure",
+   "coude",
+   "^(crochets?|colliers?).*goutti"
+  ]
  }
 }

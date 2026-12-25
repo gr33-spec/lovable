@@ -43,8 +43,10 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
     const m2 = l.quantite !== null && /^m(?:²|2)$/i.test((l.unite ?? "").trim()) ? Number(String(l.quantite).replace(",", ".")) : NaN;
     return w && Number.isFinite(m2) && m2 > 0 && w.params.some((p) => p.key === "longueur_rampant") ? [m2] : [];
   });
-  if (surfaces.length !== 1) return answers;
-  const longueur = Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
+  // Un toit dit par sa surface au sol : sa longueur a été donnée (Greg, 25 décembre 2026).
+  const longueurDite = surfaces.length === 0 ? nombre(answers, "param:longueur_toit") : null;
+  if (surfaces.length !== 1 && !longueurDite) return answers;
+  const longueur = longueurDite ?? Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
   // DES PANS DE LONGUEURS DIFFÉRENTES (Greg, 24 décembre 2026 : « le pan nord fait 8 m, pas 10 ») : la gouttière suit chaque
   // égout (8 + 10 = 18 m, une longueur de chute par côté) ; le faîtage ne se tire plus de la moyenne (9 m n'est la longueur
   // d'aucun pan) : il se demande, comme sur un toit qui n'est pas simple.

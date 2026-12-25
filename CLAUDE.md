@@ -1796,3 +1796,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (retours) : depuis la conversation, « Retour » mène à la liste des quantitatifs (avant : l'écran d'où l'on venait) ; le retour du téléphone, depuis l'écran d'après, ramène dans la conversation.
 - Défaut corrigé : un geste sur un quantitatif (discussion, réponse, quantité) ne changeait pas sa date → il le remonte en tête de « Récents » (`noterActivite`, `tracer`).
 - Tests : domaine `titre-parlant`, API `retrouver-son-quantitatif`, e2e `retrouver-son-quantitatif.spec.ts` (@safari).
+
+## Décisions du 25 décembre 2026 : fin de la passe du quantitatif, plus jamais de pente
+
+- RÈGLE CHANGÉE (Greg ; remplace toutes les règles antérieures sur la pente, « 45° en Bretagne » compris) : avant, pente de la région ou 45° par défaut, ⓘ → Mobiiz ne demande, n'affiche et n'invente JAMAIS de pente. Le calcul part de la surface ou des dimensions des pans (longueur × rampant). Une pente dite est ignorée sans un mot de plus (« Pas besoin de ça pour ta liste, on continue. »). Une surface AU SOL n'est pas le toit : Mobiiz demande la longueur du rampant (puis la longueur du toit et le nombre de pans s'ils manquent), jamais la pente. Code : `lecture/sans-pente.ts`, fiche `roofing-2026.12.25-116`. Un ancien chantier garde son calcul, sans plus rien afficher de la pente.
+- RÈGLE CHANGÉE (crochet d'ardoise non dit, choix de Claude Code faute de pente) : avant, tiré de la pente et de la zone → 9 cm, 10 en zone 3, 11 en zone 3 exposée ou commune inconnue, ⓘ modifiable. Écran sous-toiture : toujours + 10 %.
+- RÈGLE CHANGÉE : « Toiture tuile » sans modèle, avant tuile moyenne → « Quel modèle de tuile ? » (boutons et « Je ne sais pas ») ; sans modèle, la ligne reste « à préciser avec ton négoce », sans nombre. Plus de tuile moyenne.
+- Bobine de zinc : 650 par défaut, 500 en zone 3 (règle du 9 décembre ; le cas qui prenait 500 est corrigé).
+- RÈGLE CHANGÉE : une question abandonnée (3e réponse à côté, ou « Je ne sais pas » à la relance) laisse sa ligne « à préciser », jamais calculée avec une valeur prise au hasard.
+- Messages des conversations : gardés aussi longtemps que le quantitatif (confirmé).
+- Banc : contrôle « zéro pente » dans `noter-passe.mjs` ; cas L18, L19, A09. Tests : domaine `passe-fin-25-decembre`. État et notes : `baticlair/docs/passe-quantitatif-etat.md`.

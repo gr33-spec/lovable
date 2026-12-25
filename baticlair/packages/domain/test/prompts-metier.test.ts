@@ -19,7 +19,7 @@ describe("les prompts : un socle commun et un bloc par métier", () => {
 
   it("le prompt des réponses porte le socle, les interdits, les mots du chantier et le cas de Greg", () => {
     expect(INTERPRETATION_SYSTEM).toBe(PROMPT_REPONSES_SYSTEME);
-    expect(INTERPRETATION_PROMPT).toEqual({ id: "interpretation_reponses", version: 3 });
+    expect(INTERPRETATION_PROMPT).toEqual({ id: "interpretation_reponses", version: 4 });
     expect(PROMPT_REPONSES_SYSTEME).toContain(SOCLE_INTERDITS);
     for (const mot of ["dév. 33", "32×22", "joint debout", "façonné", "je pli", "tout fait", "bord de mer", "mat profond"]) expect(PROMPT_REPONSES_SYSTEME, mot).toContain(mot);
     expect(PROMPT_REPONSES_SYSTEME).toContain("« J'achète tout fait, 0,65, 1, chevron, ou je pli, bord de mer »");

@@ -45,14 +45,14 @@ describe("le cerveau : ses outils et les garde-fous du code", () => {
     expect(JSON.parse(finDuTour(tour).donnees["conversation:doute"] as string).cerveau).toBe(true);
   });
 
-  it("une info déjà donnée n'est jamais redemandée : la pente dite, la surface dite ; une question du moteur n'est jamais reposée", () => {
+  it("une info déjà donnée n'est jamais redemandée : le rampant dit, la surface dite ; une question du moteur n'est jamais reposée", () => {
     const { tour, resultats } = jouer(nouveauTour(vide()), [
-      ["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:pente", valeur: "30", unite: "°" }] }],
-      ["poser_question", { question: "Quelle est la pente ?", boutons: ["30°", "45°"], donnee: "param:pente" }],
+      ["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6", unite: "m" }] }],
+      ["poser_question", { question: "Quelle est la longueur du rampant ?", boutons: [], donnee: "param:longueur_rampant" }],
       ["poser_question", { question: "Quelle surface fait ton toit ?", boutons: [] }],
       ["poser_question", { question: "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?", boutons: ["Oui", "Non"] }],
     ]);
-    expect(resultats[1]).toMatch(/REFUSÉ : « Pente du toit » est déjà dit : 30/);
+    expect(resultats[1]).toMatch(/REFUSÉ : « Longueur du rampant » est déjà dit : 6/);
     expect(resultats[2]).toMatch(/REFUSÉ : une surface est déjà donnée/);
     expect(resultats[3]).toMatch(/REFUSÉ : c'est une question du moteur/);
     expect(tour.question).toBeNull();
@@ -74,12 +74,13 @@ describe("le cerveau : ses outils et les garde-fous du code", () => {
     expect(oui.resultats[0]).toMatch(/^FAIT/);
   });
 
-  it("« finalement, la pente est à 45° » : la donnée change, la surface reste ; même liste qu'une fiche à 45° donnée directement", () => {
-    const debut = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:pente", valeur: "30", unite: "°" }] }]]).tour;
-    const apres = jouer(nouveauTour(debut.fiche), [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:pente", valeur: "45", unite: "°" }] }]]);
-    expect(apres.resultats[0]).toMatch(/^FAIT : pente 45° au lieu de 30°/);
-    const direct = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:pente", valeur: "45", unite: "°" }] }]]).tour;
-    expect(liste(apres.tour.fiche)).toEqual(liste(direct.fiche));
+  it("une pente écrite par l'IA est refusée : elle n'existe plus, la liste ne bouge pas ; un rampant corrigé change la donnée", () => {
+    const debut = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6", unite: "m" }] }]]).tour;
+    const pente = jouer(nouveauTour(debut.fiche), [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:pente", valeur: "45", unite: "°" }] }]]);
+    expect(pente.resultats[0]).toMatch(/REFUSÉ/);
+    expect(liste(pente.tour.fiche)).toEqual(liste(debut.fiche));
+    const apres = jouer(nouveauTour(debut.fiche), [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:longueur_rampant", valeur: "7", unite: "m" }] }]]);
+    expect(apres.resultats[0]).toMatch(/^FAIT : .*7 m au lieu de 6 m/);
     expect(apres.tour.fiche.lecture.lignes).toHaveLength(1);
   });
 
