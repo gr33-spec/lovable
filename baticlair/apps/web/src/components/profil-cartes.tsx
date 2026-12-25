@@ -554,7 +554,7 @@ export function EmailsActifs() {
   return (
     <label className="flex min-h-11 items-center gap-3 text-[15px]">
       <input type="checkbox" checked={actifs} disabled={pending} onChange={(e) => void changer(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
-      Recevoir les e-mails du {nom}
+      Recevoir les e-mails de notification de {NOM_APP}
     </label>
   );
 }

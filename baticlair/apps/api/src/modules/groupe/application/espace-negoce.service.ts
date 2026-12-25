@@ -347,11 +347,23 @@ export class EspaceNegoceService {
 
   /**
    * Le lien « Ne plus recevoir ces e-mails » d'une adresse de négoce (Greg, 13 décembre 2026) : le désabonnement de tous
-   * ses départements s'il est inscrit, sinon l'opposition (plus jamais contacté). Aucun compte : rien (lien générique).
+   * ses départements s'il est inscrit, sinon l'opposition (plus jamais contacté).
+   * RÈGLE CHANGÉE (recette « négoce », 25 décembre 2026) : avant, une adresse sans compte négoce (invitée à un groupé par un
+   * artisan, ou sans département connu) n'avait aucun lien, et le pied de l'e-mail menait aux réglages de l'ARTISAN
+   * (`/compte`). Maintenant un compte nu (e-mail et enseigne, jamais inscrit, aucun e-mail envoyé) porte son lien
+   * d'opposition. Une adresse déjà opposée n'a ni compte ni lien (elle n'est plus contactée).
    */
-  async lienStopPourEmail(email: string, maintenant = new Date()): Promise<string | null> {
-    const c = await this.prisma.compteNegoce.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true, inscritLe: true } });
-    if (!c) return null;
+  async lienStopPourEmail(email: string, maintenant = new Date(), enseigne?: string | null): Promise<string | null> {
+    const adresse = email.trim().toLowerCase();
+    let c = await this.prisma.compteNegoce.findUnique({ where: { email: adresse }, select: { id: true, inscritLe: true } });
+    if (!c) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse) || (await estExclu(this.prisma, { email: adresse, siret: null }))) return null;
+      c = await this.prisma.compteNegoce
+        .create({ data: { email: adresse, enseigne: enseigne?.trim().slice(0, 120) || adresse.split("@")[1]! }, select: { id: true, inscritLe: true } })
+        // Deux e-mails au même instant : le compte existe déjà.
+        .catch(() => this.prisma.compteNegoce.findUnique({ where: { email: adresse }, select: { id: true, inscritLe: true } }));
+      if (!c) return null;
+    }
     return c.inscritLe ? this.lienDesabonnement(c.id, null, maintenant) : this.lienOpposition(c.id, maintenant);
   }
 

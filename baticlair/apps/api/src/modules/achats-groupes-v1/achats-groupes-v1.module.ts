@@ -36,7 +36,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.
       provide: SessionsGroupeesService,
       useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, push: PushSender, espace: EspaceNegoceService) => {
-        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), stopNegoce: (email) => espace.lienStopPourEmail(email) });
+        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), stopNegoce: (email, nom) => espace.lienStopPourEmail(email, new Date(), nom), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) });
         // LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : téléphone, appli, et l'e-mail du matin à l'adresse des notifications.
         const lienStop = (companyId: string) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId);
         const adresses = new NotificationsMessagesService(p, e, c.webAppUrl, lienStop, c.emailDomaine);
@@ -64,7 +64,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
           e,
           // La prévisualisation (test.mobiiz.fr) tourne en NODE_ENV=production : la clôture anticipée de test y reste permise
           // (recette en ligne, Greg, 7 novembre 2026) ; la vraie production la refuse toujours.
-          { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: () => metiers.dernier() },
+          { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: () => metiers.dernier(), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) },
           undefined,
           sessions,
         );

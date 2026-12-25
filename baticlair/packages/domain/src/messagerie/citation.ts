@@ -171,6 +171,31 @@ function urlPropre(brut: string): { url: string; reste: string } {
   return { url: u.startsWith("www.") ? `https://${u}` : u, reste };
 }
 
+const hoteNu = (h: string) => h.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+
+/**
+ * LIEN DÉGUISÉ (recette de nuit, 25 décembre 2026, faille n° 6 de l'attaquant) : un lien écrit « mobiiz.fr/connexion »
+ * qui mène à un autre site. Règle : si le libellé ressemble à une adresse web (il contient un nom de domaine) et que
+ * ce domaine n'est pas celui de la vraie cible (ou un de ses parents), on affiche la vraie adresse, jamais le libellé.
+ * Dans le doute (cible illisible), le libellé est tenu pour trompeur.
+ */
+export function libelleTrompeur(libelle: string, url: string): boolean {
+  // Espaces invisibles retirés : « mobiiz\u200B.fr » se lit « mobiiz.fr ».
+  const lu = libelle.normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "").toLowerCase();
+  const domaines = lu.match(/[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu);
+  if (!domaines) return false;
+  // L'hôte de la cible, lu comme le navigateur : ce qui suit « :// », jusqu'au premier « / », « \ », « ? » ou « # », sans
+  // ce qui précède « @ » ni le port.
+  const autorite = /^https?:\/\/([^/\\?#]*)/i.exec(url.trim())?.[1];
+  if (!autorite) return true;
+  const cible = hoteNu(autorite.slice(autorite.lastIndexOf("@") + 1).replace(/:\d*$/, ""));
+  if (!cible) return true;
+  return domaines.some((d) => {
+    const dit = hoteNu(d);
+    return cible !== dit && !cible.endsWith(`.${dit}`);
+  });
+}
+
 /** Un lien trop long se lit court : le domaine et le début du chemin. */
 export function lienLisible(url: string): string {
   const sans = url.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
@@ -201,7 +226,8 @@ export function morceauxDuTexte(texte: string): Morceau[] {
       const debut = m.index;
       if (debut > i) avecGras(texte.slice(i, debut), sortie);
       const { url } = urlPropre(m[2]);
-      sortie.push({ sorte: "lien", texte: libelle && !/^https?:/i.test(libelle) ? libelle : lienLisible(url), url });
+      // Un libellé qui se fait passer pour une autre adresse : la vraie adresse s'affiche (lien déguisé).
+      sortie.push({ sorte: "lien", texte: libelle && !/^https?:/i.test(libelle) && !libelleTrompeur(libelle, url) ? libelle : lienLisible(url), url });
       i = m.index + m[0].length;
     } else {
       if (m.index > i) avecGras(texte.slice(i, m.index), sortie);
@@ -336,6 +362,14 @@ function paires(h: string, ouvrant: RegExp, fermant: (m: RegExpExecArray) => str
   return sortie + h.slice(fait);
 }
 
+/** Les entités HTML d'un texte, lues (« &amp; », « &#46; », « &#x2e; »). */
+function entitesLues(t: string): string {
+  return t
+    .replace(/&#x([0-9a-f]+);/gi, (_t, x: string) => caractere(parseInt(x, 16)))
+    .replace(/&#(\d+);/g, (_t, d: string) => caractere(Number(d)))
+    .replace(/&([a-z]+);/gi, (e, nom: string) => ENTITES[nom.toLowerCase()] ?? e);
+}
+
 /**
  * Le texte d'un e-mail qui n'a que du HTML : une ligne par bloc (Outlook écrit chaque ligne dans une « div »), liens
  * gardés (« libellé<url> »), gras gardé (« *mot* »), et le premier bloc cité (Gmail, Outlook, Apple Mail, Orange…)
@@ -356,6 +390,9 @@ export function texteDuHtml(html: string | null | undefined): string | null {
   h = paires(h, /<a\b[^>]{0,2000}href=["'](https?:\/\/[^"']{1,2000})["'][^>]{0,2000}>/gi, () => "</a>", (m, contenu) => {
     const url = m[1]!;
     const libelle = contenu.replace(/<[^>]{1,2000}>/g, "").trim();
+    // Lien déguisé (libellé « mobiiz.fr », cible ailleurs) : la vraie adresse seule. Le libellé est jugé une fois ses
+    // entités lues (« mobiiz&#46;fr »).
+    if (libelleTrompeur(entitesLues(libelle), url)) return url;
     return !libelle || libelle.replace(/^https?:\/\//, "").replace(/\/$/, "") === url.replace(/^https?:\/\//, "").replace(/\/$/, "") ? url : `${libelle}\u0001${url}\u0002`;
   });
   h = paires(h, /<(b|strong)\b[^>]{0,2000}>/gi, (m) => `</${m[1]!.toLowerCase()}>`, (_m, c) => (c.replace(/<[^>]{1,2000}>/g, "").trim() ? `*${c.trim()}*` : c));

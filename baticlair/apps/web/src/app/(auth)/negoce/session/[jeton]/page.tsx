@@ -13,7 +13,7 @@ interface PageSession {
   departement: { code: string; nom: string };
   ouverte: boolean;
   reponsesAvant: string | null;
-  references: { referenceId: string; libelle: string; quantite: number; unite: string }[];
+  references: { referenceId: string; libelle: string; quantite: number; enClair?: string; unite: string }[];
   livraisons: { nombre: number; retraits: number; communes: string[]; codesPostaux?: { codePostal: string; commune: string | null; chantiers: number }[] };
   informations: string[];
   refuse: boolean;
@@ -132,7 +132,7 @@ export default function PageNegoceSession() {
     <div className="flex flex-col gap-5">
       <PageTitle>Demande de prix groupée</PageTitle>
       <p className="text-[16px]">
-        Bonjour {page.negoce}, voici une commande regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
+        Bonjour {page.negoce}, voici une demande de prix regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
       </p>
       {page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Vous avez indiqué ne pas chiffrer cette demande. Merci de votre réponse.</p> : null}
       {!page.ouverte && !page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Le délai de réponse est passé.</p> : null}
@@ -146,7 +146,7 @@ export default function PageNegoceSession() {
             <li key={r.referenceId} className="flex flex-col p-3">
               <span className="text-[16px] font-bold">{r.libelle}</span>
               <span className="text-[15px] text-muted">
-                {nombre(r.quantite)} · prix demandé {r.unite}
+                {r.enClair ?? nombre(r.quantite)} · prix demandé {r.unite}
               </span>
             </li>
           ))}

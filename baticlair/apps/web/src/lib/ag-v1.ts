@@ -120,7 +120,7 @@ export interface SessionBesoinV1 {
   delaiJoursOuvres?: number;
   mesNegoces?: { nom: string; supplierId: string | null; telephone: string | null; etat: "offre" | "refus" | "attente" | "non_parti" | "a_venir"; libelle: string; horsDelai: boolean; aRelancer: boolean }[];
   /** Ce besoin vient d'une session sans le minimum, reportée ici. */
-  reporteDe?: { id: string; clotureLe: string } | null;
+  reporteDe?: { id: string; clotureLe: string; motif?: "pas_assez" | "sans_negoce" } | null;
 }
 
 export interface BesoinV1 {

@@ -41,7 +41,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
     {
       provide: DemandePersoService,
       useFactory: (p: PrismaService, pr: PriceRequestsService, d: DroitsService, espace: EspaceNegoceService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) => {
-        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, secretSms: c.authSecret, stopNegoce: (email) => espace.lienStopPourEmail(email), abonnerZone: (e, m) => espace.abonnerZone(e, m), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
+        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, secretSms: c.authSecret, stopNegoce: (email, nom) => espace.lienStopPourEmail(email, new Date(), nom), abonnerZone: (e, m) => espace.abonnerZone(e, m), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
         // Lot final, point 6 : les relances préviennent l'artisan comme les achats groupés (notification, puis e-mail).
         const notifs = new NotificationsGroupeService(p, push, e, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine, c.webAppUrl);
         s.brancherPrevenir((companyId, m, courriel) => notifs.prevenir(companyId, m, courriel));

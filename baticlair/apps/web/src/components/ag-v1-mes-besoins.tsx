@@ -1,6 +1,6 @@
 "use client";
 
-import { PHRASE_QUANTITE_INHABITUELLE } from "@baticlair/domain";
+import { lireNombreFr, PHRASE_QUANTITE_INHABITUELLE, verdictQuantiteGroupe } from "@baticlair/domain";
 import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { ChevronRight, Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { SuiviCompact } from "@/components/ag-suivi";
 import { CASE_BESOIN_REEL, nomDArticle, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
 const enUnite = (n: number, b: BesoinV1) => `${nombre(n)} ${n > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}`;
@@ -70,17 +71,25 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
     setVu(total);
     setSaisie(nombre(total));
   }
-  useEffect(() => () => {
-    if (minuteur.current) window.clearTimeout(minuteur.current);
-  }, []);
   const ref = besoin;
+  // La dernière quantité partie au serveur : jamais envoyée deux fois (l'enregistrement normal, puis celui du départ).
+  const envoye = useRef<number | null>(null);
 
   const enregistrer = useCallback(
     async (voulu: number) => {
       if (!p) return;
-      if (!(voulu > 0)) {
+      if (minuteur.current) window.clearTimeout(minuteur.current);
+      minuteur.current = null;
+      if (voulu === 0) {
         setEtat({ ok: false, texte: "Pour ne plus rien grouper, touche « Retirer »." });
         setSaisie(nombre(total));
+        return;
+      }
+      // Le même contrôle que le serveur (25 décembre 2026) : un entier pour ce qui se compte, 2 décimales pour ce qui se
+      // mesure, jamais démesuré. La saisie reste à l'écran avec sa phrase : l'artisan la corrige.
+      const verdict = verdictQuantiteGroupe(voulu, ref.quantite.reference);
+      if (!verdict.ok) {
+        setEtat({ ok: false, texte: verdict.phrase });
         return;
       }
       if (!(voulu > autres)) {
@@ -89,6 +98,7 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
         return;
       }
       if (voulu === total) return;
+      envoye.current = voulu;
       try {
         onChange(await api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: voulu, ...(confirmee === voulu ? { quantiteInhabituelleConfirmee: true } : {}) }, idempotencyKey: newActionKey() }));
         setEtat({ ok: true, texte: `Enregistré : ${enUnite(voulu, ref)}.` });
@@ -116,7 +126,33 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
       (e) => setEtat({ ok: false, texte: messageErreur(e) }),
     );
   };
-  const lu = () => Number(saisie.replace(/\s/g, "").replace(",", "."));
+  // UN SEUL lecteur de nombre (25 décembre 2026) : « 1.000 » et « 1 000 » font 1000, jamais 1 ; illisible : null.
+  const lu = () => lireNombreFr(saisie);
+  /**
+   * « + » PUIS RETOUR DANS LA SECONDE, OU SAISIE PUIS RAFRAÎCHISSEMENT (25 décembre 2026) : ce qui attend part quand même,
+   * quand la ligne quitte l'écran ou que la page se ferme (`pagehide`), par une requête qui survit à la page (`keepalive`).
+   * Avant : le minuteur d'une seconde était annulé sans envoi, l'écran disait 877 et le serveur gardait 777.
+   */
+  const partir = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    partir.current = () => {
+      if (minuteur.current) window.clearTimeout(minuteur.current);
+      minuteur.current = null;
+      const v = lireNombreFr(saisie);
+      if (!p || v === null || v === total || v === envoye.current || !(v > autres)) return;
+      if (!verdictQuantiteGroupe(v, ref.quantite.reference).ok) return;
+      envoye.current = v;
+      void api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: v }, idempotencyKey: newActionKey(), keepalive: true }).catch(() => undefined);
+    };
+  });
+  useEffect(() => {
+    const depart = () => partir.current();
+    window.addEventListener("pagehide", depart);
+    return () => {
+      window.removeEventListener("pagehide", depart);
+      depart();
+    };
+  }, []);
   const plusTard = (v: number) => {
     setSaisie(nombre(v));
     setEtat(null);
@@ -130,7 +166,7 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <button type="button" aria-label={`Enlever ${nombre(pas)}`} onClick={() => plusTard(Math.max(0, lu() - pas))} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-[0_2px_8px_rgba(254,210,6,0.35)] active:bg-accent-hover`}>
+        <button type="button" aria-label={`Enlever ${nombre(pas)}`} onClick={() => plusTard(Math.max(0, (lu() ?? total) - pas))} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-[0_2px_8px_rgba(254,210,6,0.35)] active:bg-accent-hover`}>
           <Minus size={20} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <label className={`flex min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 focus-within:border-accent ${grand ? "flex-col justify-center py-1" : "items-baseline gap-1.5"}`}>
@@ -143,7 +179,11 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
               setSaisie(e.target.value);
               setEtat(null);
             }}
-            onBlur={() => void enregistrer(lu())}
+            onBlur={() => {
+              const v = lu();
+              if (v === null) setEtat({ ok: false, texte: "Écris ta quantité en chiffres." });
+              else void enregistrer(v);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             }}
@@ -151,7 +191,7 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
           />
           <span className={`shrink-0 font-semibold text-muted ${grand ? "text-[13px] leading-tight" : "text-[14px]"}`}>{ref.quantite.reference.pluriel}</span>
         </label>
-        <button type="button" aria-label={`Ajouter ${nombre(pas)}`} onClick={() => plusTard(lu() + pas)} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-[0_2px_8px_rgba(254,210,6,0.35)] active:bg-accent-hover`}>
+        <button type="button" aria-label={`Ajouter ${nombre(pas)}`} onClick={() => plusTard((lu() ?? total) + pas)} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-[0_2px_8px_rgba(254,210,6,0.35)] active:bg-accent-hover`}>
           <Plus size={20} strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
@@ -232,7 +272,8 @@ export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; 
                     <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${Math.min(100, Math.round((inscrits / minimum) * 100))}%` }} />
                   </div>
                   <p className="text-[13px] font-semibold text-muted">
-                    {inscrits >= minimum ? `${inscrits} artisans sur ${minimum} nécessaires · le groupé part` : `${inscrits} artisan${inscrits > 1 ? "s" : ""} sur ${minimum} nécessaires`}
+                    {/* « 3 artisans sur 2 nécessaires » se lisait mal (25 décembre 2026). */}
+                    {inscrits >= minimum ? `${inscrits} artisans inscrits (il en fallait ${minimum}) · le groupé part` : `${inscrits} artisan${inscrits > 1 ? "s" : ""} sur ${minimum} nécessaires`}
                   </p>
                 </div>
               ) : null}
@@ -285,15 +326,8 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
   const [reel, setReel] = useState(false);
   const [pending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const fermer = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    fermer.current?.focus();
-    const touche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFermer();
-    };
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
-  }, [onFermer]);
+  const feuille = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(feuille, { onEchap: onFermer });
   useEffect(() => {
     if (!projet) return;
     const c = new AbortController();
@@ -327,10 +361,10 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
   const autres = (projets?.items ?? []).filter((p) => !ligne.besoins.some((b) => (b.chantiers ?? [{ projectId: b.projectId }]).some((c) => c.projectId === p.id)));
   return (
     <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label="Ajouter depuis un autre chantier" onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[85dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
+      <div ref={feuille} role="dialog" aria-modal="true" aria-label="Ajouter depuis un autre chantier" onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[85dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[18px] font-extrabold">Ajouter depuis un autre chantier</p>
-          <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
+          <button data-focus-initial type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
             <X size={20} aria-hidden="true" />
           </button>
         </div>

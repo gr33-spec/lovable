@@ -35,9 +35,19 @@ export interface TransactionalEmail {
    * `logo` : l'adresse du logo public de son site (`/v1/public/pages/…/logo`), ou null.
    */
   client?: { nom: string; logo: string | null };
+  /**
+   * Un e-mail À UN NÉGOCE (25 décembre 2026) : son pied ne renvoie jamais aux réglages de l'artisan (`/compte`). Sans lien
+   * « Ne plus recevoir ces e-mails » écrit par le service, le pied mène à l'espace négoce.
+   */
+  negoce?: boolean;
+  /**
+   * Un destinataire SANS COMPTE Mobiiz (25 décembre 2026 : le visiteur qui signale un problème, l'expéditeur d'un e-mail à une
+   * adresse inconnue) : il n'a aucun réglage à gérer, le pied ne porte ni « Gérer tes e-mails » ni en-tête List-Unsubscribe.
+   */
+  sansCompte?: boolean;
   /** Vouvoiement du pied (« Gérer vos e-mails ») : un e-mail à un négoce ou à un client. Absent : deviné (`vouvoie`). */
   vous?: boolean;
-  /** En-têtes ajoutés par la mise en page (List-Unsubscribe). */
+  /** En-têtes ajoutés par la mise en page (List-Unsubscribe, List-Unsubscribe-Post). */
   headers?: Record<string, string>;
   /**
    * R7 : l'expéditeur de cet e-mail quand il n'est pas celui de l'application (« Toitures Martin via Mobiiz

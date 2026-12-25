@@ -1,5 +1,6 @@
 import { signalerException } from "../../platform/supervision/exceptions.js";
 import { Module } from "@nestjs/common";
+import { compterNouvelleAdresseDeNegoce } from "../../platform/garde-fous/nouvelles-adresses-negoces.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import { TenancyModule } from "../tenancy/index.js";
 import { SUPPLIER_REPOSITORY, type SupplierRepository } from "./application/supplier.repository.js";
@@ -18,7 +19,7 @@ import { PrismaSupplierRepository } from "./infrastructure/prisma-supplier.repos
     },
     {
       provide: SuppliersService,
-      useFactory: (r: SupplierRepository, p: PrismaService) => new SuppliersService(r, (e) => signalerException(p, e)),
+      useFactory: (r: SupplierRepository, p: PrismaService) => new SuppliersService(r, (e) => signalerException(p, e), (companyId, email) => compterNouvelleAdresseDeNegoce(p, companyId, email)),
       inject: [SUPPLIER_REPOSITORY, PrismaService],
     },
   ],

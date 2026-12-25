@@ -154,6 +154,8 @@ export class ReponsesRecuesService {
       to: vers,
       subject: "Adresse inconnue chez Mobiiz",
       text: "Bonjour,\n\nAdresse inconnue chez Mobiiz, vérifie l'adresse de ton client.\n\nTon message n'a été remis à personne.",
+      // Un expéditeur externe n'a pas de compte : pas de « Gérer tes e-mails » vers `/compte` dans le pied.
+      sansCompte: true,
     };
     if (!this.avisNegoceReel) {
       this.logger.info({ id }, "adresse mobiiz: avis « adresse inconnue » au négoce simulé (site de test, rien n'est envoyé)");

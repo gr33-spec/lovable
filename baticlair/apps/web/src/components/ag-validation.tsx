@@ -9,6 +9,7 @@ import { AlertTriangle, ChevronRight, X } from "lucide-react";
 import { PHRASE_QUANTITE_INHABITUELLE } from "@baticlair/domain";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
 export interface BesoinAValider {
   type: string;
@@ -58,6 +59,10 @@ export function FeuilleValidation<R>({
   const [attente, setAttente] = useState(0);
   const [pending, setPending] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
+  // Le clavier (25 décembre 2026) : Échap ne ferme que cette feuille (avant : aussi la feuille « Ajouter » derrière, et la
+  // saisie était perdue) ; le focus entre dans la feuille et Tab y reste.
+  const feuille = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(feuille, { onEchap: onFermer });
 
   useEffect(() => {
     let annule = false;
@@ -130,11 +135,11 @@ export function FeuilleValidation<R>({
 
   return (
     <div className="voile-fondu fixed top-0 left-0 z-[70] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={(e) => { e.stopPropagation(); onFermer(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Tu t'apprêtes à valider" onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
+      <div ref={feuille} role="dialog" aria-modal="true" aria-label="Tu t'apprêtes à valider" onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="mx-auto h-1.5 w-10 rounded-full bg-line lg:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[22px] leading-tight font-extrabold tracking-[-0.02em]">Tu t&apos;apprêtes à valider</h2>
-          <button type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
+          <button data-focus-initial type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
             <X size={20} aria-hidden="true" />
           </button>
         </div>

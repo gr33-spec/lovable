@@ -1,7 +1,7 @@
 "use client";
 
-import { Download, Share2, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Download, Printer, Share2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getActiveCompanyId } from "@/lib/api";
 import { OPEN_FILE_EVENT, type OpenFileRequest } from "@/lib/open-document";
 import { PdfPages } from "./pdf-pages";
@@ -40,8 +40,43 @@ export function FileViewer() {
   // Le PDF se dessine page par page, en entier (`PdfPages`) ; s'il n'y arrive pas, l'afficheur du téléphone prend le relais.
   const [native, setNative] = useState(false);
   const toNative = useCallback(() => setNative(true), []);
+  // « Imprimer » (recette du 25 décembre 2026) : seulement sur ordinateur (souris) ; sur téléphone, l'impression d'un fichier
+  // ouvert ainsi ne marche pas, on passe par « Partager ». Le fichier est chargé dans un cadre caché, puis l'impression du
+  // navigateur s'ouvre sur lui (jamais sur la page de Mobiiz).
+  const [ordinateur, setOrdinateur] = useState(false);
+  useEffect(() => {
+    // Connu seulement dans le navigateur, une fois monté.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOrdinateur(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ?? false);
+  }, []);
+  const cadre = useRef<HTMLIFrameElement | null>(null);
+  const retirerCadre = () => {
+    cadre.current?.remove();
+    cadre.current = null;
+  };
+  const imprimer = (url: string) => {
+    retirerCadre();
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.tabIndex = -1;
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    f.onload = () => {
+      try {
+        f.contentWindow!.focus();
+        f.contentWindow!.print();
+      } catch {
+        // Le navigateur refuse d'imprimer le cadre : le fichier s'ouvre dans un onglet, d'où il s'imprime.
+        window.open(url, "_blank", "noopener");
+      }
+    };
+    f.src = url;
+    document.body.appendChild(f);
+    cadre.current = f;
+  };
 
   const close = useCallback(() => {
+    cadre.current?.remove();
+    cadre.current = null;
     setRequest(null);
     setError(false);
     setLoaded((current) => {
@@ -152,6 +187,12 @@ export function FileViewer() {
           <button type="button" onClick={() => void share()} className={`${bar} bg-white/15 text-white active:bg-white/25`}>
             <Share2 size={18} aria-hidden="true" />
             Partager
+          </button>
+        ) : null}
+        {loaded && ordinateur && (isImage || loaded.file.type === "application/pdf") ? (
+          <button type="button" onClick={() => imprimer(loaded.objectUrl)} className={`${bar} bg-white/15 text-white active:bg-white/25`}>
+            <Printer size={18} aria-hidden="true" />
+            Imprimer
           </button>
         ) : null}
         {loaded ? (

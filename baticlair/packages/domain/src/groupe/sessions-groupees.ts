@@ -66,6 +66,18 @@ export function quantiteComparee(quantiteProduit: number, code: string): number 
   return u ? Math.round((quantiteProduit / u.diviseur) * 1000) / 1000 : quantiteProduit;
 }
 
+/**
+ * La quantité demandée, EN CLAIR pour le négoce (25 décembre 2026) : « 10 053 ardoises », jamais « 10,053 (le mille) ».
+ * La quantité figée est dans l'unité de comparaison (le mille) : elle est remise dans l'unité du produit. Produit ou
+ * unité inconnus : le nombre seul.
+ */
+export function quantiteDemandeeEnClair(r: { type: string; quantite: number; uniteComparaison: string }): string {
+  const base = Math.round(r.quantite * (uniteComparaison(r.uniteComparaison)?.diviseur ?? 1) * 100) / 100;
+  const nombre = base.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/[\u00a0\u202f]/g, " ");
+  const u = produitV1(r.type)?.unite;
+  return u ? `${nombre} ${base >= 2 ? u.pluriel : u.singulier}` : nombre;
+}
+
 /* ------------------------------------------------------------------------------------------- le catalogue */
 
 export interface ReferenceCatalogue {
@@ -280,6 +292,14 @@ export function familleAtteintMinimum(participations: readonly { companyId: stri
 
 export const phraseReport = (prochaine: Date) =>
   `Pas assez d'artisans cette fois : ton besoin passe automatiquement à la session du ${dateCourte(prochaine)}. Tu peux le retirer ou le modifier à tout moment.`;
+
+/**
+ * Assez d'artisans, mais AUCUN négoce à consulter (25 décembre 2026) : la vérité, et le besoin passe au groupé suivant,
+ * comme quand il manque des artisans. Avant : la session partait « en consultation » chez 0 négoce, et l'écran disait
+ * « Devis attendus d'ici … ».
+ */
+export const PHRASE_AUCUN_NEGOCE = "Aucun négoce à consulter pour cette session.";
+export const phraseReportSansNegoce = (prochaine: Date) => `${PHRASE_AUCUN_NEGOCE.slice(0, -1)} : invite tes négoces, ton besoin passe au groupé du ${dateCourte(prochaine)}.`;
 
 /* ------------------------------------------------------------------------------------- la liste des négoces */
 

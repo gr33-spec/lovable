@@ -12,7 +12,7 @@ import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { CommentCaMarche, useMaintenant } from "@/components/ag-suivi";
-import { reboursCloture } from "@baticlair/domain";
+import { PHRASE_GROUPE_EN_BREF, reboursCloture } from "@baticlair/domain";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { VignetteGroupe } from "@/components/vignette-groupe";
@@ -103,6 +103,8 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
           </button>
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
+        {/* Gratuit et anonyme, dit en clair dès l'onglet (recette du 25 décembre 2026 ; avant : seulement dans « Comment ça marche »). */}
+        <p className="text-[14.5px] leading-snug font-semibold" data-testid="groupe-en-bref">{PHRASE_GROUPE_EN_BREF}</p>
         {familles.length ? <ReboursEnTete cloture={familles.map((f) => f.prochaineCloture).sort()[0]!} phrase={unePhrase ? phraseDe(familles[0]!) : null} /> : null}
       </div>
       <VignetteGroupe />

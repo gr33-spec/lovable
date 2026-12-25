@@ -29,6 +29,8 @@ import {
   offreAuDepot,
   offrePersonnelle,
   phraseReport,
+  phraseReportSansNegoce,
+  quantiteDemandeeEnClair,
   PHRASE_COMMANDE_DECLAREE,
   PHRASE_SANS_OFFRE,
   premiereCloture,
@@ -69,7 +71,15 @@ type OffreRow = Awaited<ReturnType<PrismaService["agOffre"]["findFirstOrThrow"]>
 const CLE_REGLAGES = "ag_sessions_reglages";
 const cleMiseEnAvant = (id: string) => `ag_famille_mise_en_avant:${id}`;
 const BESOIN_ACTIF = ["indicatif", "confirme", "reconfirme"];
-const PDF_MAX = 8 * 1024 * 1024;
+/**
+ * Le devis PDF d'une offre : 10 Mo au plus (RÈGLE CHANGÉE le 25 décembre 2026 : avant 8 Mo, et aucun envoi en morceaux),
+ * comme le devis d'une demande simple. Au-delà de 3 Mo il part en morceaux (Vercel refuse toute requête de plus de 4,5 Mo).
+ */
+export const OFFRE_PDF_MAX_OCTETS = 10 * 1024 * 1024;
+export const OFFRE_MORCEAU_OCTETS = 3 * 1024 * 1024;
+const PDF_MAX = OFFRE_PDF_MAX_OCTETS;
+const MORCEAUX_MAX = Math.ceil(OFFRE_PDF_MAX_OCTETS / OFFRE_MORCEAU_OCTETS);
+const PDF_TROP_LOURD = "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger.";
 const hacher = (jeton: string) => createHash("sha256").update(jeton).digest("hex");
 const conflit = (reason: string, message: string) => new DomainError("conflict", message, { reason, message });
 const jourIso = (d: Date) => d.toISOString().slice(0, 10);
@@ -117,7 +127,7 @@ export class SessionsGroupeesService {
     private readonly prisma: PrismaService,
     private readonly email: TransactionalEmailSender,
     /** `secret` : la clé qui signe les liens des négoces (le lien se refait à l'identique pour la relance, rien n'est gardé en clair). */
-    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean>; stopNegoce?: (email: string) => Promise<string | null> },
+    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean>; stopNegoce?: (email: string, nom?: string) => Promise<string | null>; /** Le lien « Ne plus recevoir ces e-mails » de l'ARTISAN (ses alertes par e-mail ; 25 décembre 2026). */ lienStop?: (companyId: string) => string },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -517,14 +527,15 @@ export class SessionsGroupeesService {
                 : "attente";
       return { nom: i.nom, supplierId: i.supplierId, telephone: i.telephone, etat, libelle: LIBELLES_ETAT_NEGOCE[etat], horsDelai: etat === "attente" && finDelai, aRelancer: etat === "attente" && miDelai && !finDelai && s.statut === "consultation" };
     });
-    const reporteDe = await this.prisma.agSession.findFirst({ where: { reporteeVersId: s.id }, orderBy: { clotureLe: "desc" }, select: { id: true, clotureLe: true } });
+    const reporteDe = await this.prisma.agSession.findFirst({ where: { reporteeVersId: s.id }, orderBy: { clotureLe: "desc" }, select: { id: true, clotureLe: true, artisans: true, minimumArtisans: true } });
     return {
       consultationLe: s.consultationLe?.toISOString() ?? null,
       negocesConsultes: consultations.length,
       offresRecues: consultations.filter((c) => c.offre && !c.offre.ecarteeLe).length,
       delaiJoursOuvres: reglages.delaiNegocesJoursOuvres,
       mesNegoces,
-      reporteDe: reporteDe ? { id: reporteDe.id, clotureLe: reporteDe.clotureLe.toISOString() } : null,
+      // Reportée avec assez d'artisans : c'est qu'il n'y avait aucun négoce à consulter (25 décembre 2026).
+      reporteDe: reporteDe ? { id: reporteDe.id, clotureLe: reporteDe.clotureLe.toISOString(), motif: (reporteDe.artisans ?? 0) >= reporteDe.minimumArtisans ? ("sans_negoce" as const) : ("pas_assez" as const) } : null,
       numero: s.numero,
       famille: s.famille.nom,
       artisans,
@@ -617,7 +628,7 @@ export class SessionsGroupeesService {
       : ["Bonjour,", "", `Pour la commande regroupée ${figee.referenceMobiiz}, l'artisan souhaite finalement être livré${codes ? ` (code postal ${codes})` : ""}.`, "La ligne de livraison de votre offre s'applique de nouveau."];
     if (figee.negoce.email)
       await this.email
-        .send({ to: figee.negoce.email, subject: depot ? `Retrait au dépôt · ${figee.referenceMobiiz}` : `Livraison reprise · ${figee.referenceMobiiz}`, text: [...lignes, "", "Bien cordialement,", "Mobiiz"].join("\n") })
+        .send({ to: figee.negoce.email, subject: depot ? `Retrait au dépôt · ${figee.referenceMobiiz}` : `Livraison reprise · ${figee.referenceMobiiz}`, text: (await this.avecStop(figee.negoce.email, [...lignes, "", "Bien cordialement,", "Mobiiz"])).join("\n"), negoce: true })
         .catch(() => undefined);
     return { depot };
   }
@@ -839,7 +850,15 @@ export class SessionsGroupeesService {
         return { etat: "annulee" as const, companies, session: s };
       }
       const min = familleAtteintMinimum(participations, s.minimumArtisans);
-      if (!min.atteint) {
+      // Les négoces : invités par les participants d'abord (une consultation par négoce), puis l'annuaire du département.
+      const invitations = await tx.agInvitation.findMany({ where: { sessionId }, orderBy: { createdAt: "asc" } });
+      const annuaire = await tx.negoce.findMany({ where: { departement: s.departement, stopLe: null, OR: [{ generaliste: true }, { familles: { has: "couverture" } }] }, orderBy: { createdAt: "asc" }, take: 50 });
+      const liste = negocesAConsulter(invitations.map((i) => ({ companyId: i.companyId, email: i.email, nom: i.nom, telephone: i.telephone })), annuaire.map((x) => ({ email: x.email, nom: x.nom, negoceId: x.id })), reglages.maxNegoces);
+      // AUCUN NÉGOCE À CONSULTER (25 décembre 2026) : assez d'artisans, mais personne à qui envoyer. Avant : la session
+      // partait « en consultation » chez 0 négoce et l'artisan attendait des devis pour rien → le besoin passe au groupé
+      // suivant, comme quand il manque des artisans, et l'artisan lit pourquoi (« invite tes négoces »).
+      const sansNegoce = min.atteint && liste.length === 0;
+      if (!min.atteint || sansNegoce) {
         if (!s.famille.actif) {
           // La famille est en pause : pas de session suivante. Les besoins sont libérés, rien n'est effacé.
           await tx.agSession.update({ where: { id: sessionId }, data: { statut: "annulee", artisans: min.artisans } });
@@ -869,7 +888,7 @@ export class SessionsGroupeesService {
         // Les invitations suivent les besoins (le lien artisan → négoce est gardé).
         const inv = await tx.agInvitation.findMany({ where: { sessionId } });
         if (inv.length) await tx.agInvitation.createMany({ data: inv.map((i) => ({ ...i, sessionId: suivante.id, createdAt: undefined })), skipDuplicates: true });
-        return { etat: "reportee" as const, companies, session: s, suivante };
+        return { etat: "reportee" as const, companies, session: s, suivante, sansNegoce };
       }
       // Minimum atteint : les références figées avec leurs totaux, les groupements partent en consultation.
       const refs: ReferenceFigee[] = achats
@@ -884,10 +903,6 @@ export class SessionsGroupeesService {
       for (const a of achats)
         if (a.besoins.length) await tx.achatGroupeV1.update({ where: { id: a.id }, data: { statut: "consultation", consultationLe: maintenant, volumeTransmis: a.besoins.reduce((t, b) => t + Number(b.quantite), 0) } });
         else await tx.achatGroupeV1.update({ where: { id: a.id }, data: { statut: "annule", annuleLe: maintenant } });
-      // Les négoces : invités par les participants d'abord (une consultation par négoce), puis l'annuaire du département.
-      const invitations = await tx.agInvitation.findMany({ where: { sessionId }, orderBy: { createdAt: "asc" } });
-      const annuaire = await tx.negoce.findMany({ where: { departement: s.departement, stopLe: null, OR: [{ generaliste: true }, { familles: { has: "couverture" } }] }, orderBy: { createdAt: "asc" }, take: 50 });
-      const liste = negocesAConsulter(invitations.map((i) => ({ companyId: i.companyId, email: i.email, nom: i.nom, telephone: i.telephone })), annuaire.map((x) => ({ email: x.email, nom: x.nom, negoceId: x.id })), reglages.maxNegoces);
       const reponsesAvant = ajouterJoursOuvres(maintenant, reglages.delaiNegocesJoursOuvres);
       for (const x of liste) {
         const id = randomUUID();
@@ -904,11 +919,11 @@ export class SessionsGroupeesService {
     const s = resultat.session;
     // Les participants, une fois chacun (jamais un nom ni une quantité d'un autre).
     for (const companyId of resultat.companies) {
-      const besoin = await this.prisma.besoinGroupeV1.findFirst({ where: { companyId, achat: { sessionId: resultat.etat === "reportee" ? resultat.suivante!.id : s.id } }, select: { id: true } });
+      const besoin = await this.prisma.besoinGroupeV1.findFirst({ where: { companyId, achat: { sessionId: resultat.etat === "reportee" ? resultat.suivante!.id : s.id }, statut: { in: BESOIN_ACTIF } }, orderBy: { createdAt: "asc" }, select: { id: true } });
       const href = besoin ? `/achats-groupes/besoins/${besoin.id}` : "/achats-groupes";
       if (resultat.etat === "reportee") {
-        const phrase = phraseReport(resultat.suivante!.clotureLe);
-        await this.alerter(companyId, { titre: "Session reportée", detail: phrase, action: "Voir mon besoin", href, cle: `ags-report:${s.id}` });
+        const phrase = resultat.sansNegoce ? phraseReportSansNegoce(resultat.suivante!.clotureLe) : phraseReport(resultat.suivante!.clotureLe);
+        await this.alerter(companyId, { titre: resultat.sansNegoce ? "Aucun négoce à consulter" : "Session reportée", detail: phrase, action: "Voir mon besoin", href, cle: `ags-report:${s.id}` });
         await this.envoyer(companyId, `Groupé : ton besoin passe à la session du ${dateCourte(resultat.suivante!.clotureLe)}`, ["Bonjour,", "", phrase, "", `Voir mon besoin : ${this.options.webAppUrl}${href}`]);
       } else if (resultat.etat === "consultation") {
         await this.alerter(companyId, { titre: "Session close : les négoces chiffrent", detail: `${s.famille.nom} · résultat attendu le ${dateCourte(resultat.reponsesAvant!)}`, action: "Voir mon besoin", href, cle: `ags-close:${s.id}` });
@@ -929,7 +944,7 @@ export class SessionsGroupeesService {
       const pris = await this.prisma.agConsultation.updateMany({ where: { id: c.id, envoyeLe: null }, data: { envoyeLe: this.now() } });
       if (!pris.count) continue;
       try {
-        await this.email.send({ to: c.email, subject: this.objetConsultation(c.session), text: (await this.avecStop(c.email, this.texteConsultation(c.session, jeton, false))).join("\n"), mustDeliver: true });
+        await this.email.send({ to: c.email, subject: this.objetConsultation(c.session), text: (await this.avecStop(c.email, this.texteConsultation(c.session, jeton, false), c.nom)).join("\n"), negoce: true, mustDeliver: true });
         envois++;
       } catch {
         await this.prisma.agConsultation.update({ where: { id: c.id }, data: { envoyeLe: null } });
@@ -944,8 +959,8 @@ export class SessionsGroupeesService {
   }
 
   /** Le vrai lien « Ne plus recevoir ces e-mails » du négoce (Greg, 13 décembre 2026 ; avant : la page de l'artisan). */
-  private async avecStop(email: string, lignes: string[]): Promise<string[]> {
-    const stop = this.options.stopNegoce ? await this.options.stopNegoce(email).catch(() => null) : null;
+  private async avecStop(email: string, lignes: string[], nom?: string): Promise<string[]> {
+    const stop = this.options.stopNegoce ? await this.options.stopNegoce(email, nom).catch(() => null) : null;
     return stop ? [...lignes, "", `Ne plus recevoir ces e-mails : ${stop}`] : lignes;
   }
 
@@ -954,9 +969,9 @@ export class SessionsGroupeesService {
     return [
       "Bonjour,",
       "",
-      relance ? "Petit rappel : votre prix est attendu pour la demande groupée ci-dessous." : "Voici une commande regroupée de plusieurs artisans du secteur. Merci de nous indiquer votre prix.",
+      relance ? "Petit rappel : votre prix est attendu pour la demande groupée ci-dessous." : "Voici une demande de prix regroupée de plusieurs artisans du secteur. Merci de nous indiquer votre prix.",
       "",
-      ...refs.map((r) => `- ${r.libelle} : ${r.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} (${uniteComparaison(r.uniteComparaison)?.court ?? r.uniteComparaison})`),
+      ...refs.map((r) => `- ${r.libelle} : ${quantiteDemandeeEnClair(r)} (prix demandé ${uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison})`),
       "",
       `Réponse attendue avant le ${s.reponsesAvant ? dateCourte(s.reponsesAvant) : "—"}, par ce lien (formulaire et devis PDF) :`,
       `${this.options.webAppUrl}/negoce/session/${jeton}`,
@@ -979,7 +994,7 @@ export class SessionsGroupeesService {
       const jeton = this.jetonDe(c.id);
       await this.prisma.agConsultation.update({ where: { id: c.id }, data: { relanceLe: this.now() } });
       try {
-        await this.email.send({ to: c.email, subject: `Rappel : ${this.objetConsultation(s)}`, text: (await this.avecStop(c.email, this.texteConsultation(s, jeton, true))).join("\n") });
+        await this.email.send({ to: c.email, subject: `Rappel : ${this.objetConsultation(s)}`, text: (await this.avecStop(c.email, this.texteConsultation(s, jeton, true), c.nom)).join("\n"), negoce: true });
         n++;
       } catch {
         /* La relance est complémentaire : le lien de l'e-mail d'origine reste valable jusqu'à l'échéance. */
@@ -1039,7 +1054,7 @@ export class SessionsGroupeesService {
       departement: { code: s.departement, nom: departementConnu(s.departement)?.nom ?? s.departement },
       ouverte: s.statut === "consultation" && !!s.reponsesAvant && s.reponsesAvant > maintenant && !c.refuseLe,
       reponsesAvant: s.reponsesAvant?.toISOString() ?? null,
-      references: refs.map((r) => ({ referenceId: r.referenceId, libelle: r.libelle, quantite: r.quantite, unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
+      references: refs.map((r) => ({ referenceId: r.referenceId, libelle: r.libelle, quantite: r.quantite, enClair: quantiteDemandeeEnClair(r), unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
       livraisons: { nombre: lieux.livraisons, retraits: lieux.retraits, communes: lieux.communes, codesPostaux: lieux.codesPostaux },
       informations: INFORMATIONS_NEGOCE,
       refuse: !!c.refuseLe,
@@ -1081,9 +1096,34 @@ export class SessionsGroupeesService {
    * validité, total), le devis PDF officiel OBLIGATOIRE et la case « mes saisies correspondent au devis ». Redéposable
    * jusqu'à l'échéance (la dernière remplace la précédente).
    */
-  async deposerOffre(jeton: string, brut: unknown, pdf: { nom: string; type: string; contenu: Buffer } | null) {
+  /** Un morceau du devis PDF (rang 0, 1, 2…), gardé jusqu'au dépôt de l'offre (25 décembre 2026). */
+  async recevoirMorceau(jeton: string, envoi: string, rang: number, octets: Buffer | null) {
     const c = await this.consultationDuJeton(jeton);
     const s = c.session;
+    const maintenant = this.now();
+    if (c.refuseLe) throw conflit("refuse", "Vous avez indiqué ne pas chiffrer cette demande.");
+    if (s.statut !== "consultation" || !s.reponsesAvant || s.reponsesAvant <= maintenant) throw conflit("delai_passe", "Le délai de réponse est passé.");
+    if (!octets || octets.length === 0) throw validationFailed("Chunk required", { reason: "pdf_requis", message: "Le devis PDF officiel est obligatoire." });
+    if (rang < 0 || rang >= MORCEAUX_MAX || octets.length > OFFRE_MORCEAU_OCTETS) throw validationFailed("File too large", { reason: "pdf_trop_lourd", message: PDF_TROP_LOURD });
+    // Le ménage : les morceaux d'un envoi abandonné depuis plus de 24 heures.
+    await this.prisma.agOffreMorceau.deleteMany({ where: { createdAt: { lt: new Date(maintenant.getTime() - 86_400_000) } } });
+    await this.prisma.agOffreMorceau.upsert({ where: { consultationId_envoi_rang: { consultationId: c.id, envoi, rang } }, create: { consultationId: c.id, envoi, rang, contenu: new Uint8Array(octets) }, update: { contenu: new Uint8Array(octets) } });
+    return { fait: true };
+  }
+
+  /**
+   * `envoi` : le devis PDF est arrivé en morceaux (`recevoirMorceau`), recollés ici à l'octet près puis effacés.
+   * Un accusé de réception « Offre bien reçue » part au négoce à chaque dépôt (25 décembre 2026 ; avant : aucun e-mail).
+   */
+  async deposerOffre(jeton: string, brut: unknown, pdfDirect: { nom: string; type: string; contenu: Buffer } | null, envoi: { id: string; morceaux: number; nom: string } | null = null) {
+    const c = await this.consultationDuJeton(jeton);
+    const s = c.session;
+    let pdf = pdfDirect;
+    if (!pdf && envoi) {
+      const lus = await this.prisma.agOffreMorceau.findMany({ where: { consultationId: c.id, envoi: envoi.id }, orderBy: { rang: "asc" }, select: { rang: true, contenu: true } });
+      if (lus.length !== envoi.morceaux || lus.some((m, i) => m.rang !== i)) throw validationFailed("Missing chunk", { reason: "envoi_incomplet", message: "L'envoi a été interrompu. Réessayez dans un instant." });
+      pdf = { nom: envoi.nom, type: "application/pdf", contenu: Buffer.concat(lus.map((m) => Buffer.from(m.contenu))) };
+    }
     if (c.refuseLe) throw conflit("refuse", "Vous avez indiqué ne pas chiffrer cette demande.");
     if (s.statut !== "consultation" || !s.reponsesAvant || s.reponsesAvant <= this.now()) throw conflit("delai_passe", "Le délai de réponse est passé.");
     const lu = offreNegoceSchema.safeParse(brut);
@@ -1093,7 +1133,9 @@ export class SessionsGroupeesService {
     const ids = new Set(refs.map((r) => r.referenceId));
     if (offre.lignes.some((l) => !ids.has(l.referenceId))) throw validationFailed("Unknown reference", { reason: "reference_inconnue" });
     if (!pdf && !c.offre) throw validationFailed("PDF required", { reason: "pdf_requis", message: "Le devis PDF officiel est obligatoire." });
-    if (pdf && (pdf.contenu.length > PDF_MAX || !pdf.contenu.subarray(0, 1024).toString("latin1").includes("%PDF-"))) throw validationFailed("PDF only", { reason: "pdf_invalide", message: "Déposez un devis PDF de 8 Mo au plus." });
+    // La taille se dit à part du format (25 décembre 2026 ; avant : un seul message, « 8 Mo au plus », pour les deux).
+    if (pdf && pdf.contenu.length > PDF_MAX) throw validationFailed("File too large", { reason: "pdf_trop_lourd", message: PDF_TROP_LOURD });
+    if (pdf && !pdf.contenu.subarray(0, 1024).toString("latin1").includes("%PDF-")) throw validationFailed("PDF only", { reason: "pdf_invalide", message: "Format non accepté : déposez votre devis en PDF." });
     const data = {
       siret: offre.siret,
       lignes: offre.lignes as object,
@@ -1111,6 +1153,31 @@ export class SessionsGroupeesService {
       await this.prisma.agOffre.create({ data: { ...data, consultationId: c.id, pdfNom: pdf!.nom.slice(0, 120) || "devis.pdf", pdf: new Uint8Array(pdf!.contenu) } });
       await this.alertesDuSuivi(s.id, "offre").catch(() => undefined);
     }
+    if (envoi) await this.prisma.agOffreMorceau.deleteMany({ where: { consultationId: c.id, envoi: envoi.id } }).catch(() => undefined);
+    // L'accusé de réception : jamais bloquant (l'offre est enregistrée), jamais un prix ni un autre négoce.
+    await this.email
+      .send({
+        to: c.email,
+        subject: `Offre bien reçue · ${this.objetConsultation(s)}`,
+        text: (
+          await this.avecStop(
+            c.email,
+            [
+              "Bonjour,",
+              "",
+              `Votre offre${c.offre ? " mise à jour" : ""} pour la demande de prix groupée (${s.famille.nom.toLowerCase()}) est bien enregistrée, avec votre devis PDF.`,
+              `Vous pouvez la relire et la corriger jusqu'au ${dateCourte(s.reponsesAvant)}, par le même lien :`,
+              `${this.options.webAppUrl}/negoce/session/${jeton}`,
+              "",
+              "Bien cordialement,",
+              "Mobiiz",
+            ],
+            c.nom,
+          )
+        ).join("\n"),
+        negoce: true,
+      })
+      .catch(() => undefined);
     return this.pageNegoce(jeton);
   }
 
@@ -1368,7 +1435,9 @@ export class SessionsGroupeesService {
     const to = c.contactEmail ?? c.memberships[0]?.user.email;
     if (!to) return false;
     try {
-      await this.email.send({ to, subject: objet, text: [...lignes, "", "Mobiiz"].join("\n") });
+      // Une alerte à l'artisan porte sa désinscription en un clic, comme les autres (25 décembre 2026 ; avant : « Gérer tes e-mails »).
+      const stop = this.options.lienStop ? ["", `Ne plus recevoir ces e-mails : ${this.options.lienStop(companyId)}`] : [];
+      await this.email.send({ to, subject: objet, text: [...lignes, "", "Mobiiz", ...stop].join("\n") });
       return true;
     } catch {
       return false;

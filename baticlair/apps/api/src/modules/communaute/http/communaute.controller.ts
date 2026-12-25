@@ -11,6 +11,7 @@ import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/inde
 import { PilotageService } from "../../pilotage/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { CommunauteService, metierConnu } from "../application/communaute.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 /** Le choix explicite : la case cochée par l'artisan, jamais présumée. */
 const inscriptionBody = z.object({ consentement: z.literal(true) });
@@ -110,7 +111,7 @@ export class CommunauteInternalController {
   @Get("rappels")
   async rappels(@Headers("authorization") authorization: string | undefined, @Query("maintenant") maintenantDemande?: string) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     const maintenant = this.config.env === "test" && maintenantDemande && !Number.isNaN(Date.parse(maintenantDemande)) ? new Date(maintenantDemande) : new Date();
     return this.communaute.rappelsGarde(maintenant);
   }

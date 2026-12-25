@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import { compterNouvelleAdresseDeNegoce } from "../../../platform/garde-fous/nouvelles-adresses-negoces.js";
 import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import type { EspaceNegoceService } from "../../groupe/index.js";
 import { estExclu } from "../../privacy/index.js";
@@ -135,9 +136,31 @@ export class DemandePersoService {
      * `secretSms` : le secret du lien direct du SMS « Préviens ton négoce » (HMAC, jamais gardé en clair) ; `stopNegoce` : le
      * lien « Ne plus recevoir ces e-mails » d'un négoce (désabonnement s'il est inscrit, opposition sinon).
      */
-    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string; messages?: NotificationsMessagesService; secretSms?: string; stopNegoce?: (email: string) => Promise<string | null>; abonnerZone?: EspaceNegoceService["abonnerZone"] },
+    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string; messages?: NotificationsMessagesService; secretSms?: string; stopNegoce?: (email: string, nom?: string) => Promise<string | null>; abonnerZone?: EspaceNegoceService["abonnerZone"] },
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /**
+   * UN NOUVEAU LIEN POUR CE DESTINATAIRE, SANS TUER L'ANCIEN (recette « négoce », 25 décembre 2026). RÈGLE CHANGÉE : avant,
+   * chaque envoi, relance ou commande remplaçait l'empreinte du lien, et le lien du premier e-mail (souvent transféré au
+   * collègue qui chiffre) répondait « Ce lien n'est plus valable ». Maintenant l'empreinte de l'ancien lien est gardée
+   * (`anciensJetonsHash`) : il ouvre toujours la même demande, dans son état du jour. Rien n'est gardé en clair.
+   */
+  private async nouveauJeton<T extends object>(recipientId: string, data: T = {} as T): Promise<string> {
+    const jeton = randomBytes(24).toString("base64url");
+    const avant = await this.prisma.priceRequestRecipient.findUnique({ where: { id: recipientId }, select: { tokenHash: true } });
+    await this.prisma.priceRequestRecipient.update({ where: { id: recipientId }, data: { ...data, tokenHash: hacher(jeton), ...(avant?.tokenHash ? { anciensJetonsHash: { push: avant.tokenHash } } : {}) } });
+    return jeton;
+  }
+
+  /**
+   * LE PIED D'UN E-MAIL À UN NÉGOCE (25 décembre 2026) : son vrai lien « Ne plus recevoir ces e-mails » (désabonnement s'il
+   * est inscrit, opposition sinon), jamais la page des réglages de l'artisan. Une panne ici ne retient jamais l'e-mail.
+   */
+  private async piedNegoce(email: string, nom?: string): Promise<string[]> {
+    const stop = this.cfg.stopNegoce ? await this.cfg.stopNegoce(email, nom).catch(() => null) : null;
+    return stop ? ["", `Ne plus recevoir ces e-mails : ${stop}`] : [];
+  }
 
   /* ------------------------------------------------------------------- branchements (business model final, 25 octobre 2026) */
 
@@ -233,6 +256,9 @@ export class DemandePersoService {
       if (cible.id && !existant.negoceId) await this.prisma.supplier.update({ where: { id: existant.id }, data: { negoceId: cible.id } });
       return existant.id;
     }
+    // Une adresse tapée dans la demande est une nouvelle adresse : même plafond du jour que le carnet (recette de nuit,
+    // 25 décembre 2026). Un négoce inscrit et vérifié de l'annuaire ne compte pas.
+    if (!cible.id) await compterNouvelleAdresseDeNegoce(this.prisma, tenant.companyId, cible.email, this.now());
     const cree = await this.prisma.supplier.create({ data: { companyId: tenant.companyId, name: cible.nom, email: cible.email, ...(cible.id ? { negoceId: cible.id } : {}) }, select: { id: true } });
     return cree.id;
   }
@@ -245,8 +271,8 @@ export class DemandePersoService {
   async complement(requestId: string, recipientId: string): Promise<({ bloc: string } | { lien: string; acces?: string | null }) & { stop?: string | null } | null> {
     const r = await this.prisma.priceRequest.findUnique({ where: { id: requestId }, select: { but: true, company: { select: { address: true } }, project: { select: { address: true } } } });
     if (!r) return null;
-    const jeton = randomBytes(24).toString("base64url");
-    const dest = await this.prisma.priceRequestRecipient.update({ where: { id: recipientId }, data: { tokenHash: hacher(jeton) }, select: { supplier: { select: { negoceId: true, name: true, email: true } } } });
+    const jeton = await this.nouveauJeton(recipientId);
+    const dest = await this.prisma.priceRequestRecipient.findUniqueOrThrow({ where: { id: recipientId }, select: { supplier: { select: { negoceId: true, name: true, email: true } } } });
     if (dest.supplier.negoceId) await this.prisma.priceRequestRecipient.update({ where: { id: recipientId }, data: { negoceId: dest.supplier.negoceId } });
     const lien = `${this.cfg.webAppUrl}/chiffrer/${jeton}`;
     // Lot final, point 3 : la demande de la liste porte son lien dans le mail (« Répondre en ligne ») ; la demande perso
@@ -257,7 +283,7 @@ export class DemandePersoService {
     const acces = await this.invitationCompte(dest.supplier, r.company.address, r.project.address).catch(() => null);
     // RGPD et délivrabilité (Greg, 13 décembre 2026) : chaque e-mail au négoce porte son vrai lien « Ne plus recevoir ces
     // e-mails » (avant : la page des réglages de l'ARTISAN).
-    const stop = this.cfg.stopNegoce ? await this.cfg.stopNegoce(dest.supplier.email).catch(() => null) : null;
+    const stop = this.cfg.stopNegoce ? await this.cfg.stopNegoce(dest.supplier.email, dest.supplier.name).catch(() => null) : null;
     if (r.but) return { bloc: blocLienChiffrage({ but: r.but as ButDemande, lien, nomApp: NOM_APP }), stop };
     return { lien, acces: acces?.lien ?? null, stop };
   }
@@ -462,9 +488,10 @@ export class DemandePersoService {
     });
     // Le lien pour confirmer : écrit avant le mail (le mail le porte). La commande, elle, n'est notée qu'UNE FOIS LE MAIL
     // PARTI : jamais « commandé » sans bon de commande réellement envoyé au négoce.
-    const jeton = randomBytes(24).toString("base64url");
-    // Le lien du SMS s'arrête avec la commande, comme l'ancien lien de l'e-mail.
-    await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { tokenHash: hacher(jeton), jetonSmsHash: null } });
+    // RÈGLE CHANGÉE (25 décembre 2026) : avant, l'ancien lien de l'e-mail et celui du SMS s'arrêtaient avec la commande
+    // (« Ce lien n'est plus valable » pour le négoce retenu) ; ils ouvrent maintenant la même page, qui montre sa commande.
+    const jeton = await this.nouveauJeton(r.id);
+    const piedBon = await this.piedNegoce(r.supplier.email, r.supplier.name);
     await this.mailer.send({
       attachments: [{ filename: `bon-de-commande-${numero}.pdf`, contentType: "application/pdf", contentBase64: Buffer.from(pdf).toString("base64") }],
       to: r.supplier.email,
@@ -489,7 +516,9 @@ export class DemandePersoService {
         `Facturation et paiement comme d'habitude, sur le compte du client chez vous. Envoyé avec ${NOM_APP}.`,
       ]
         .filter((l, i, t) => !(l === "" && (i === 0 || t[i - 1] === "")))
+        .concat(piedBon)
         .join("\n"),
+      negoce: true,
       ...repondreA,
       mustDeliver: true,
       envoi: { companyId: tenant.companyId, sorte: "commande", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name },
@@ -536,7 +565,9 @@ export class DemandePersoService {
             c?.name ?? "",
             "",
             `Envoyé avec ${NOM_APP}.`,
+            ...(await this.piedNegoce(r.supplier.email, r.supplier.name)),
           ].join("\n"),
+          negoce: true,
           // La réponse revient par l'adresse Mobiiz de l'artisan quand elle existe ; jamais son e-mail imprimé dans le texte.
           ...(via && r.etiquette ? { from: via.from, replyTo: via.replyTo(r.etiquette) } : secours ? { replyTo: secours } : {}),
           envoi: { companyId: tenant.companyId, sorte: "prevenir", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name },
@@ -563,7 +594,8 @@ export class DemandePersoService {
     // Le lien de l'e-mail, ou celui du SMS « Préviens ton négoce » (Greg, 13 décembre 2026).
     const h = hacher(jeton);
     const r = await this.prisma.priceRequestRecipient.findFirst({
-      where: { OR: [{ tokenHash: h }, { jetonSmsHash: h }] },
+      // … ou un ancien lien de l'e-mail (25 décembre 2026) : il ouvre toujours la même demande.
+      where: { OR: [{ tokenHash: h }, { jetonSmsHash: h }, { anciensJetonsHash: { has: h } }] },
       include: { supplier: { select: { name: true, email: true } }, priceRequest: { include: { company: { select: { id: true, name: true, address: true, phone: true } }, project: { select: { address: true, name: true } } } } },
     });
     if (!r) throw notFound("Link");
@@ -653,12 +685,18 @@ export class DemandePersoService {
     const type = typeDuDevis(fichier.octets);
     if (!type) throw validationFailed("Unsupported file", { reason: "fichier_refuse", message: "Format non accepté : envoyez un PDF ou une photo (JPEG ou PNG)." });
     if (!this.devisDepose) throw new DomainError("conflict", "Deposit unavailable", { reason: "depot_indisponible" });
-    // Le verrou : un second envoi dans la minute (double clic, réseau qui rejoue) ne range rien de plus.
+    // LE VERROU (RÈGLE CHANGÉE le 25 décembre 2026) : un second envoi DU MÊME FICHIER dans la minute (double clic, réseau
+    // qui rejoue) ne range rien de plus. Avant : tout envoi dans la minute, même un autre fichier ; la « version
+    // corrigée » envoyée tout de suite était jetée alors que l'écran disait « Devis envoyé ».
+    const empreinte = createHash("sha256").update(fichier.octets).digest("hex");
     // Greg, 11 décembre 2026 : « En déposant votre devis, vous acceptez les conditions » (sans case) ; la version acceptée
     // est gardée comme pour la saisie des prix (empreinte de l'e-mail seulement), une fois par version majeure.
     if (!(await this.conditionsAJour(r.supplier.email)))
       await this.prisma.acceptationConditionsNegoce.create({ data: { emailHash: createHash("sha256").update(r.supplier.email.trim().toLowerCase()).digest("hex"), version: CONDITIONS_NEGOCE_VERSION, accepteLe: maintenant, source: "depot" } });
-    const pris = await this.prisma.priceRequestRecipient.updateMany({ where: { id: r.id, OR: [{ devisDeposeLe: null }, { devisDeposeLe: { lt: new Date(maintenant.getTime() - 60_000) } }] }, data: { devisDeposeLe: maintenant } });
+    const pris = await this.prisma.priceRequestRecipient.updateMany({
+      where: { id: r.id, OR: [{ devisDeposeLe: null }, { devisDeposeLe: { lt: new Date(maintenant.getTime() - 60_000) } }, { devisEmpreinte: null }, { devisEmpreinte: { not: empreinte } }] },
+      data: { devisDeposeLe: maintenant, devisEmpreinte: empreinte },
+    });
     if (pris.count === 0) return { fait: true, deja: true };
     const extension = type === "application/pdf" ? "pdf" : type === "image/png" ? "png" : "jpg";
     const propre = (t: string) => [...t].filter((c) => c >= " " && c !== "/" && c !== "\\").join("").trim();
@@ -672,8 +710,9 @@ export class DemandePersoService {
     try {
       await this.devisDepose({ companyId: d.company.id, recipientId: r.id, projectId: d.projectId, chantier: d.project.name ?? null, negoce: { nom: r.supplier.name, email: r.supplier.email }, fichier: { nom: `${base}.${extension}`, type, contenu: new Uint8Array(fichier.octets) }, mot: mot?.trim().slice(0, 1000) || null });
     } catch (e) {
-      // Rien de rangé : le verrou se relâche, le négoce peut réessayer (les morceaux restent pour le nouvel essai).
-      await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { devisDeposeLe: null } });
+      // Rien de rangé : le verrou revient à son état d'avant (un premier devis déjà arrivé reste noté), le négoce peut
+      // réessayer (les morceaux restent pour le nouvel essai).
+      await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { devisDeposeLe: r.devisDeposeLe, devisEmpreinte: r.devisEmpreinte } });
       throw e;
     }
     if (envoi) await this.prisma.depotDevisMorceau.deleteMany({ where: { recipientId: r.id, envoi: envoi.id } });
@@ -682,7 +721,8 @@ export class DemandePersoService {
       .send({
         to: r.supplier.email,
         subject: `Devis bien reçu · ${d.company.name}`,
-        text: ["Bonjour,", "", `Votre devis est bien arrivé chez ${d.company.name}${d.project.name ? `, pour la demande « ${d.project.name} »` : ""}.`, `${d.company.name} vous recontacte directement.`, "", "Merci,", NOM_APP].join("\n"),
+        text: ["Bonjour,", "", `Votre devis est bien arrivé chez ${d.company.name}${d.project.name ? `, pour la demande « ${d.project.name} »` : ""}.`, `${d.company.name} vous recontacte directement.`, "", "Merci,", NOM_APP, ...(await this.piedNegoce(r.supplier.email, r.supplier.name))].join("\n"),
+        negoce: true,
       })
       .catch(() => undefined);
     return { fait: true, deja: false, abonnement: await this.propositionAbonnement({ ...r, devisDeposeLe: maintenant }, r.priceRequest).catch(() => null) };
@@ -709,8 +749,12 @@ export class DemandePersoService {
     const maintenant = this.now();
     const ville = (d.project.address ?? "").replace(/^.*\b\d{5}\s*/, "").trim() || null;
     const abonnement = await this.propositionAbonnement(r, d).catch(() => null);
+    // 25 décembre 2026 : la commande est partie chez un autre négoce. La page le dit simplement (« Cette demande est
+    // close »), jamais chez qui ni à quel prix.
+    const attribuee = !r.commandeLe && (await this.prisma.priceRequestRecipient.count({ where: { priceRequestId: r.priceRequestId, commandeLe: { not: null }, id: { not: r.id } } })) > 0;
     return {
       abonnement,
+      attribuee,
       artisan: d.company.name,
       negoce: r.supplier.name,
       but: d.but ?? "chiffrer",
@@ -741,13 +785,16 @@ export class DemandePersoService {
     const texte = question.trim();
     if (texte.length < 3) throw validationFailed("Question required", { reason: "question_requise", message: "Écrivez votre question." });
     await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { precisionQuestion: texte, precisionDemandeeLe: this.now(), precisionReponse: null, precisionRepondueLe: null } });
-    const emailArtisan = await this.emailDe(d.company.id);
+    // Cette alerte porte « Ne plus recevoir ces e-mails » (25 décembre 2026) : elle respecte donc ce réglage (avant : elle
+    // partait même coupée). La question reste dans « À faire » et dans le suivi de la demande.
+    const coupes = await this.prisma.company.findUnique({ where: { id: d.company.id }, select: { emailsCoupesLe: true } });
+    const emailArtisan = coupes?.emailsCoupesLe ? null : await this.emailDe(d.company.id);
     if (emailArtisan)
       await this.mailer
         .send({
           to: emailArtisan,
           subject: `${r.supplier.name} a besoin d'une précision`,
-          text: ["Bonjour,", "", `${r.supplier.name} a besoin d'une précision pour chiffrer ta demande :`, "", `« ${texte} »`, "", "Réponds-lui depuis le suivi de ta demande :", `${this.cfg.webAppUrl}/chantiers/${d.projectId}?onglet=suivi`, "", NOM_APP].join("\n"),
+          text: ["Bonjour,", "", `${r.supplier.name} a besoin d'une précision pour chiffrer ta demande :`, "", `« ${texte} »`, "", "Réponds-lui depuis le suivi de ta demande :", `${this.cfg.webAppUrl}/chantiers/${d.projectId}?onglet=suivi`, "", NOM_APP, ...(this.cfg.lienStop ? ["", `Ne plus recevoir ces e-mails : ${this.cfg.lienStop(d.company.id)}`] : [])].join("\n"),
         })
         .catch(() => undefined);
     return { fait: true };
@@ -769,7 +816,8 @@ export class DemandePersoService {
     await this.mailer.send({
       to: r.supplier.email,
       subject: `Réponse à votre question : ${r.priceRequest.company.name}`,
-      text: ["Bonjour,", "", `Vous demandiez : « ${r.precisionQuestion} »`, "", `Réponse de ${r.priceRequest.company.name} : « ${texte} »`, "", "Vous pouvez reprendre votre chiffrage avec le lien de la demande reçue.", "", NOM_APP].join("\n"),
+      text: ["Bonjour,", "", `Vous demandiez : « ${r.precisionQuestion} »`, "", `Réponse de ${r.priceRequest.company.name} : « ${texte} »`, "", "Vous pouvez reprendre votre chiffrage avec le lien de la demande reçue.", "", NOM_APP, ...(await this.piedNegoce(r.supplier.email, r.supplier.name))].join("\n"),
+      negoce: true,
     });
     return { fait: true };
   }
@@ -946,13 +994,13 @@ export class DemandePersoService {
         maintenant,
       );
       if (dues.negoce) {
-        // Un nouveau lien : l'ancien n'est connu que haché.
-        const jeton = randomBytes(24).toString("base64url");
-        await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { relanceLe: maintenant, tokenHash: hacher(jeton) } });
+        // Un nouveau lien (l'ancien n'est connu que haché, on ne peut pas le réécrire) ; l'ancien reste valable.
+        const jeton = await this.nouveauJeton(r.id, { relanceLe: maintenant });
+        const pied = await this.piedNegoce(r.supplier.email, r.supplier.name);
         const via = await this.expediteurDe(d.companyId).catch(() => null);
         const m = mailRelanceDemande({ entreprise: d.company.name, dateLimite: d.dueDate ?? new Date(dateLimite.getTime() - 86_400_000), lien: `${this.cfg.webAppUrl}/chiffrer/${jeton}`, prenomCommercial: r.supplier.contactName, individuelle: true, sansDate: !d.dueDate });
         await this.mailer
-          .send({ to: r.supplier.email, subject: m.objet, text: m.texte, html: mailEnHtml(m.texte, `${this.cfg.webAppUrl}/chiffrer/${jeton}`), ...(via ? { from: via.from, ...(r.etiquette ? { replyTo: via.replyTo(r.etiquette) } : {}) } : {}), envoi: { companyId: d.companyId, sorte: "relance", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name } })
+          .send({ to: r.supplier.email, subject: m.objet, text: [m.texte, ...pied].join("\n"), negoce: true, html: mailEnHtml(m.texte, `${this.cfg.webAppUrl}/chiffrer/${jeton}`), ...(via ? { from: via.from, ...(r.etiquette ? { replyTo: via.replyTo(r.etiquette) } : {}) } : {}), envoi: { companyId: d.companyId, sorte: "relance", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name } })
           .catch(() => undefined);
         relances++;
       }

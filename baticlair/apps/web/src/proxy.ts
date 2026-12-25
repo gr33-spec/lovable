@@ -11,7 +11,16 @@ import { cspDe, nouveauNonce } from "@/lib/csp";
  */
 const COOKIES_DE_SESSION = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
+/**
+ * LA DÉSINSCRIPTION EN UN CLIC DES MESSAGERIES (RFC 8058 ; recette « public », 25 décembre 2026). Les e-mails portent
+ * `List-Unsubscribe` (le lien du pied) et `List-Unsubscribe-Post` : Gmail, Yahoo ou Mail d'Apple envoient alors un POST à
+ * ce même lien quand la personne touche « Se désabonner ». Ce POST part à l'API (la même route que le bouton de la page) ;
+ * un GET affiche toujours la page, qui ne change rien sans son bouton.
+ */
+const LIENS_UN_CLIC = /^\/(emails\/stop|negoce\/opposition|negoce\/desabonner)\/[^/]+$/;
+
 export function proxy(request: NextRequest) {
+  if (request.method === "POST" && LIENS_UN_CLIC.test(request.nextUrl.pathname)) return NextResponse.rewrite(new URL(`/v1${request.nextUrl.pathname}`, request.url));
   const nonce = nouveauNonce();
   const csp = cspDe(nonce, process.env.NODE_ENV === "development", !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const enTetes = new Headers(request.headers);
@@ -33,5 +42,9 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    // Les liens de désinscription : leur jeton contient un point, la règle du dessus les laisserait passer sans le proxy.
+    "/emails/stop/:jeton",
+    "/negoce/opposition/:jeton",
+    "/negoce/desabonner/:jeton",
   ],
 };

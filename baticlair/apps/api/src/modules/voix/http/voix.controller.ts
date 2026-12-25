@@ -32,16 +32,21 @@ export class VoixController {
   @Post("conversation")
   @HttpCode(200)
   async ouvrir(@Tenant() tenant: TenantContext, @Body(new ZodPipe(offre)) b: z.infer<typeof offre>) {
-    const r = await this.conversation.ouvrir(tenant.companyId, b.sdp);
+    const r = await this.conversation.ouvrir(tenant.companyId, b.sdp, tenant.userId ?? null);
     return "sdp" in r ? { sdp: r.sdp, modele: r.modele } : { raison: r.raison };
   }
 
-  /** Ce que la conversation a consommé (déclaré à chaque réponse), compté dans les plafonds. */
+  /**
+   * Ce que la conversation a consommé (déclaré à chaque réponse), compté dans les plafonds. Seulement pour une conversation
+   * ouverte par le serveur pour ce compte (recette de nuit, 25 décembre 2026) : sinon rien n'est compté, et la réponse le
+   * dit dans « X-Voix » (toujours 204 : l'écran n'attend rien et ne doit pas s'arrêter pour ça).
+   */
   @Throttle({ default: HOURLY(2000) })
   @Post("conversation/usage")
   @HttpCode(204)
-  async usage(@Tenant() tenant: TenantContext, @Body(new ZodPipe(usage)) u: z.infer<typeof usage>) {
-    await this.conversation.noter(tenant.companyId, tenant.userId ?? null, { audioEntree: u.audioEntree ?? 0, audioEntreeCache: u.audioEntreeCache ?? 0, texteEntree: u.texteEntree ?? 0, texteEntreeCache: u.texteEntreeCache ?? 0, audioSortie: u.audioSortie ?? 0, texteSortie: u.texteSortie ?? 0, secondesTranscrites: u.secondesTranscrites ?? 0 });
+  async usage(@Tenant() tenant: TenantContext, @Body(new ZodPipe(usage)) u: z.infer<typeof usage>, @Res({ passthrough: true }) res: Response) {
+    const note = await this.conversation.noter(tenant.companyId, tenant.userId ?? null, { audioEntree: u.audioEntree ?? 0, audioEntreeCache: u.audioEntreeCache ?? 0, texteEntree: u.texteEntree ?? 0, texteEntreeCache: u.texteEntreeCache ?? 0, audioSortie: u.audioSortie ?? 0, texteSortie: u.texteSortie ?? 0, secondesTranscrites: u.secondesTranscrites ?? 0 });
+    if (!note.compte) res.setHeader("X-Voix", note.raison);
   }
 
   @Throttle({ default: HOURLY(300) })

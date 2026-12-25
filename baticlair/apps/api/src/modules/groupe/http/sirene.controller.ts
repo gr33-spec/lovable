@@ -9,6 +9,7 @@ import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { SireneService } from "../application/sirene.service.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 const suggestionsQuery = z.object({ q: z.string().trim().min(3).max(80) });
 
@@ -34,7 +35,7 @@ export class SireneController {
   async importer(@Headers("authorization") authorization: string | undefined) {
     if (!this.config.groupe.enabled) throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     return this.sirene.importer();
   }
 }

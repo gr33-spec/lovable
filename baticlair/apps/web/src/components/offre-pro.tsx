@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { api, messageErreur, type Abonnement, type Periodicite } from "@/lib/api";
+import { useRef, useState } from "react";
+import { api, ApiError, messageErreur, type Abonnement, type Periodicite } from "@/lib/api";
 import { ContenuPro } from "@/components/contenu-pro";
 import { useMissionsActif } from "@/lib/missions";
 import { CONTENU_PRO, ETIQUETTE_PRIX_GARANTI } from "../../../../packages/domain/src/groupe/tarifs";
@@ -36,13 +36,16 @@ export interface CodeApplique {
   phrase: string;
 }
 
-export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offre-pro-titre", bandeauTest = true, codeInitial = null }: { abonnement: Abonnement; retour?: "abonnement" | "mon-site"; titreId?: string; /** Faux là où l'écran dit déjà « Mode test » (Mon abonnement). */ bandeauTest?: boolean; /** Le code du lien magique, déjà vérifié. */ codeInitial?: CodeApplique | null }) {
+export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offre-pro-titre", bandeauTest = true, codeInitial = null, actionCollee = false }: { abonnement: Abonnement; retour?: "abonnement" | "mon-site"; titreId?: string; /** Faux là où l'écran dit déjà « Mode test » (Mon abonnement). */ bandeauTest?: boolean; /** Le code du lien magique, déjà vérifié. */ codeInitial?: CodeApplique | null; /** Dans une fenêtre : « Passer en Pro » reste collé en bas de l'écran tant qu'il n'est pas atteint (petit iPhone, zoom). */ actionCollee?: boolean }) {
   const pro = a.offres.find((o) => o.formule === "pro") ?? null;
   const annuelOuvert = a.annuelDisponible !== false && !!pro?.annuel;
   // « Mensuel » choisi d'office (Greg, 8 décembre 2026 ; avant : « Annuel »), « Annuel · 2 mois offerts » juste à côté.
   const [periodicite, setPeriodicite] = useState<Periodicite>("mensuel");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Un abonnement Stripe encore vivant (paiement refusé, renouvellement en cours) : le serveur refuse d'en vendre un second
+  // et l'écran propose de mettre la carte à jour (recette du 25 décembre 2026, D5).
+  const [carte, setCarte] = useState(false);
   // CODES FONDATEURS (Greg, 10 décembre 2026) : le code appliqué (lien magique, ou tapé après « J'ai un code »).
   const [code, setCode] = useState<CodeApplique | null>(codeInitial);
   const [saisie, setSaisie] = useState<string | null>(null);
@@ -63,7 +66,16 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
       window.location.assign(url);
     } catch (e) {
       setErreur(messageErreur(e));
+      setCarte(e instanceof ApiError && (e.reason === "carte_a_mettre_a_jour" || e.reason === "renouvellement_en_cours"));
       setEnvoi(false);
+    }
+  }
+
+  async function mettreCarteAJour() {
+    try {
+      window.location.assign((await api<{ url: string }>("/v1/abonnement/portail", { method: "POST" })).url);
+    } catch (e) {
+      setErreur(messageErreur(e));
     }
   }
 
@@ -115,9 +127,14 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
   );
 
   const alerte = erreur ? (
-    <p role="alert" className="mt-5 rounded-xl px-4 py-3 text-[15px] font-bold" style={{ background: `${CREME}14`, color: CREME }}>
-      {erreur}
-    </p>
+    <div role="alert" className="relative mt-5 flex flex-col gap-3 rounded-xl px-4 py-3 text-[15px] font-bold" style={{ background: `${CREME}14`, color: CREME }}>
+      <p>{erreur}</p>
+      {carte ? (
+        <button type="button" onClick={() => void mettreCarteAJour()} className="pressable min-h-12 self-start rounded-full px-5 text-[15px] font-extrabold" style={{ background: CREME, color: NOIR }}>
+          Mettre à jour ma carte
+        </button>
+      ) : null}
+    </div>
   ) : null;
 
   const modeTest =
@@ -127,7 +144,20 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
       </p>
     ) : null;
 
-  const cadre = "relative isolate flex flex-col overflow-hidden rounded-[28px] px-6 pt-7 pb-6 sm:px-9 sm:pt-9 sm:pb-8";
+  // Dans une fenêtre (recette du 25 décembre 2026, D9), le cadre coupe sans devenir une zone qui défile (`overflow-clip`) :
+  // le bouton principal peut alors rester collé en bas de la fenêtre, visible sans défiler sur un petit écran ou zoomé.
+  const cadre = `relative isolate flex flex-col ${actionCollee ? "overflow-clip" : "overflow-hidden"} rounded-[28px] px-6 pt-7 pb-6 sm:px-9 sm:pt-9 sm:pb-8`;
+  const collee = actionCollee ? "sticky bottom-0 z-20 -mx-6 mt-3 px-6 pt-3 pb-3 sm:-mx-9 sm:px-9" : "relative mt-6";
+  const fondColle = actionCollee ? { background: NOIR, boxShadow: `0 -1px 0 ${CREME}14` } : undefined;
+  // Mensuel / Annuel au clavier (D11) : les flèches changent le choix, comme pour tout groupe de boutons radio.
+  const radios = useRef<HTMLDivElement>(null);
+  function fleches(e: React.KeyboardEvent) {
+    if (!annuelOuvert || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const suivant: Periodicite = periodicite === "mensuel" ? "annuel" : "mensuel";
+    setPeriodicite(suivant);
+    radios.current?.querySelector<HTMLElement>(`[data-periodicite="${suivant}"]`)?.focus();
+  }
   const fond = { background: NOIR, color: CREME, boxShadow: `inset 0 0 0 1px ${CREME}14` };
   // Une seule lumière, douce, derrière « 100 % » ; rien qui bouge.
   const lueur = <span aria-hidden="true" className="pointer-events-none absolute -top-28 -left-20 -z-10 size-80 rounded-full" style={{ background: `radial-gradient(closest-side, ${JAUNE}2E, ${JAUNE}00)` }} />;
@@ -149,9 +179,11 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
           ) : null}
         </div>
         {alerte}
-        <button type="button" onClick={() => void passer()} disabled={envoi} className="pressable relative mt-6 min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60" style={{ background: JAUNE, color: NOIR, boxShadow: `0 14px 36px ${JAUNE}33` }}>
-          {envoi ? "Un instant…" : "Activer"}
-        </button>
+        <div className={collee} style={fondColle}>
+          <button type="button" onClick={() => void passer()} disabled={envoi} className="pressable relative min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60" style={{ background: JAUNE, color: NOIR, boxShadow: `0 14px 36px ${JAUNE}33` }}>
+            {envoi ? "Un instant…" : "Activer"}
+          </button>
+        </div>
         <p className="relative mt-3 text-center text-[13px]" style={{ color: `${CREME}80` }}>
           Ta carte est demandée, rien n&apos;est prélevé avant la fin des mois offerts. Résiliable à tout moment.
         </p>
@@ -167,7 +199,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
       {enTete}
 
       {pro?.annuel ? (
-        <div role="radiogroup" aria-label="Paiement" className="relative mt-7 grid grid-cols-2 rounded-full p-1" style={{ background: `${CREME}12` }}>
+        <div ref={radios} role="radiogroup" aria-label="Paiement" onKeyDown={fleches} className="relative mt-7 grid grid-cols-2 rounded-full p-1" style={{ background: `${CREME}12` }}>
           <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ background: JAUNE, transform: periodicite === "annuel" && annuelOuvert ? "translateX(100%)" : "none" }} />
           {(["mensuel", "annuel"] as const).map((p) => {
             const choisi = periodicite === p;
@@ -178,6 +210,8 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
                 type="button"
                 role="radio"
                 aria-checked={choisi}
+                data-periodicite={p}
+                tabIndex={choisi || (!annuelOuvert && p === "mensuel") ? 0 : -1}
                 disabled={ferme}
                 onClick={() => setPeriodicite(p)}
                 className="pressable relative z-10 flex min-h-12 flex-col items-center justify-center rounded-full px-2 py-1.5 text-[16px] leading-tight font-extrabold transition-colors duration-200 disabled:opacity-40"
@@ -216,15 +250,17 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
       </div>
 
       {alerte}
-      <button
-        type="button"
-        onClick={() => void passer()}
-        disabled={!pro || envoi}
-        className="pressable relative mt-6 min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60"
-        style={{ background: JAUNE, color: NOIR, boxShadow: `0 14px 36px ${JAUNE}33` }}
-      >
-        {envoi ? "Un instant…" : "Passer en Pro"}
-      </button>
+      <div className={collee} style={fondColle}>
+        <button
+          type="button"
+          onClick={() => void passer()}
+          disabled={!pro || envoi}
+          className="pressable relative min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60"
+          style={{ background: JAUNE, color: NOIR, boxShadow: `0 14px 36px ${JAUNE}33` }}
+        >
+          {envoi ? "Un instant…" : "Passer en Pro"}
+        </button>
+      </div>
       <p className="relative mt-3 text-center text-[13px]" style={{ color: `${CREME}80` }}>
         Sans engagement, résiliable à tout moment.
       </p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { lireNombreFr } from "@baticlair/domain";
 import { FeuilleValidation, type BesoinAValider } from "@/components/ag-validation";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -235,7 +236,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
 
   const verification = !!dateBesoin && choisies.some((c) => !compat[c.ligne.key]);
 
-  const pret = choisies.length > 0 && !!codePostalDuLieu(lieu) && !!dateBesoin && choisies.every((c) => Number(c.quantite.replace(",", ".")) > 0 && (() => {
+  const pret = choisies.length > 0 && !!codePostalDuLieu(lieu) && !!dateBesoin && choisies.every((c) => (lireNombreFr(c.quantite) ?? 0) > 0 && (() => {
     const k = compat[c.ligne.key];
     return !!k && k !== "erreur" && (!!k.compatible || k.ouverture.possible);
   })());
@@ -247,7 +248,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     setAValider(
       choisies.map((c) => {
         const k = compat[c.ligne.key] as CompatibiliteV1;
-        return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: null, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe ?? null, projectId, articleKey: c.ligne.key };
+        return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: (lireNombreFr(c.quantite) ?? 0), unite: c.unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: null, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe ?? null, projectId, articleKey: c.ligne.key };
       }),
     );
   }
@@ -514,10 +515,10 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                 : !pret
                   ? (() => {
                       // L'erreur qui reste nomme la ligne et le champ (lot E).
-                      const f = choisies.find((c) => !(Number(c.quantite.replace(",", ".")) > 0) || compat[c.ligne.key] === "erreur");
+                      const f = choisies.find((c) => !((lireNombreFr(c.quantite) ?? 0) > 0) || compat[c.ligne.key] === "erreur");
                       if (!f) return "Vérifie chaque ligne.";
                       const nom = f.ligne.produit!.nom;
-                      return !(Number(f.quantite.replace(",", ".")) > 0) ? `« ${nom} » : indique la quantité.` : `« ${nom} » : vérification impossible, réessaie.`;
+                      return !((lireNombreFr(f.quantite) ?? 0) > 0) ? `« ${nom} » : indique la quantité.` : `« ${nom} » : vérification impossible, réessaie.`;
                     })()
                 : !etat.verification.complete
                   ? "Complète la vérification ci-dessus : SIRET, e-mail, qualité."

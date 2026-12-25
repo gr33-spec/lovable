@@ -791,6 +791,9 @@ model PriceRequestRecipient {
   /// « Préviens ton négoce » (Greg, 13 décembre 2026) : le lien direct du SMS, à part de celui de l'e-mail (qui change à
   /// chaque relance). Calculé par le serveur (HMAC du secret), jamais gardé en clair ; effacé à la commande.
   jetonSmsHash        String?             @unique @map("jeton_sms_hash")
+  /// Les empreintes des anciens liens de l'e-mail (25 décembre 2026) : un lien remplacé par une relance ou une commande
+  /// continue d'ouvrir la demande (il est souvent transféré au collègue qui chiffre). Jamais un jeton en clair.
+  anciensJetonsHash   String[]            @default([]) @map("anciens_jetons_hash")
   prix                Json?
   livraisonHt         Decimal?            @db.Decimal(14, 2)
   delaiJours          Int?
@@ -821,6 +824,8 @@ model PriceRequestRecipient {
   precisionRepondueLe DateTime?           @map("precision_repondue_le") @db.Timestamptz(3)
   /// Greg, 11 décembre 2026 : le devis PDF (ou la photo) déposé par le négoce sur la page de la demande ; sert aussi de verrou contre le double envoi.
   devisDeposeLe       DateTime?           @map("devis_depose_le") @db.Timestamptz(3)
+  /// L'empreinte (SHA-256) du dernier devis déposé : le verrou anti double clic ne retient que le MÊME fichier.
+  devisEmpreinte      String?             @map("devis_empreinte")
   morceauxDevis       DepotDevisMorceau[]
   /// Le coût réellement livré (Greg, 7 novembre 2026) : livraison unique ou plusieurs, minimum de commande s'il existe,
   /// contrainte de déchargement (facultative). La disponibilité se déduit des lignes chiffrées (jamais redemandée).
@@ -835,6 +840,7 @@ model PriceRequestRecipient {
   supplier     Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   document     Document?          @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
+  @@index([anciensJetonsHash], type: Gin)
   @@unique([priceRequestId, supplierId])
   @@map("price_request_recipient")
 }
@@ -2951,6 +2957,7 @@ model AgConsultation {
 
   session AgSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   offre   AgOffre?
+  morceaux AgOffreMorceau[]
 
   @@unique([sessionId, email])
   @@map("ag_consultation")
@@ -2958,6 +2965,23 @@ model AgConsultation {
 
 /// L'offre d'un négoce : le formulaire (SIRET, prix HT par référence, conditionnements, disponibilités, livraison, validité,
 /// total) et le devis PDF officiel, obligatoire. Rejetée par l'admin en cas de doublon d'établissement (`ecarteeLe`).
+/// Un morceau du devis PDF d'une offre groupée (25 décembre 2026) : Vercel refuse toute requête de plus de 4,5 Mo, le devis
+/// part donc en morceaux de 3 Mo, recollés au dépôt puis effacés (un envoi abandonné est effacé après 24 heures).
+model AgOffreMorceau {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  consultationId String   @map("consultation_id") @db.Uuid
+  envoi          String
+  rang           Int
+  contenu        Bytes
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  consultation AgConsultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@unique([consultationId, envoi, rang])
+  @@index([createdAt])
+  @@map("ag_offre_morceau")
+}
+
 model AgOffre {
   id                         String    @id @default(uuid(7)) @db.Uuid
   consultationId             String    @unique @map("consultation_id") @db.Uuid

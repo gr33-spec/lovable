@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { CODE_SMS, portableE164, telephoneMasque, texteCodeSms, type ObjetCodeSms } from "@baticlair/domain";
+import { CODE_SMS, debutDuJourAParis, portableE164, telephoneMasque, texteCodeSms, type ObjetCodeSms } from "@baticlair/domain";
 import { DomainError, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { SmsSender } from "../../../platform/sms/sms.js";
@@ -11,6 +11,16 @@ import type { TenantContext } from "../../tenancy/index.js";
  * Sans clé Brevo (site de test, local) : aucun SMS ne part, le code est fixe (`SMS_CODE_TEST`, 123456 par défaut) et
  * écrit dans les journaux ; la production sans clé refuse d'envoyer (jamais un code en clair là-bas).
  */
+/**
+ * PLAFOND DU JOUR (recette de nuit, 25 décembre 2026) : un compte demande au plus 5 SMS par jour (jour de Paris), tous
+ * numéros et tous objets confondus. Avant : la seule attente était de 60 secondes pour le MÊME numéro ; en changeant de
+ * numéro à chaque fois, un compte faisait partir des SMS payants, sans fin, vers n'importe quel portable.
+ * Compté seulement quand un vrai SMS part (clé Brevo) ou en production : sans vrai envoi, le code fixe du site de test
+ * ne coûte rien et ne dérange personne.
+ */
+export const SMS_PAR_COMPTE_ET_PAR_JOUR = 5;
+export const PHRASE_TROP_DE_SMS = `Tu as déjà demandé ${SMS_PAR_COMPTE_ET_PAR_JOUR} codes par SMS aujourd'hui. Tu pourras en demander d'autres demain.`;
+
 export class CodeSmsService {
   constructor(
     private readonly prisma: PrismaService,
@@ -44,9 +54,18 @@ export class CodeSmsService {
     const dernier = await this.prisma.codeSms.findFirst({ where: { userId: tenant.userId, objet }, orderBy: { envoyeLe: "desc" }, select: { envoyeLe: true, telephone: true } });
     const attente = dernier && dernier.telephone === telephone ? CODE_SMS.renvoiSecondes - Math.floor((maintenant.getTime() - dernier.envoyeLe.getTime()) / 1000) : 0;
     if (attente > 0) throw new DomainError("too_many_requests", "Too soon", { reason: "renvoi_trop_tot", secondes: attente, telephone: telephoneMasque(telephone), message: `Tu pourras demander un nouveau code dans ${attente} secondes.`, ...(this.codeDeTest() ? { codeDeTest: this.codeDeTest() } : {}) });
+    const plafonne = this.sms.reel || this.options.production;
+    const duJour = { companyId: tenant.companyId, envoyeLe: { gte: debutDuJourAParis(maintenant) } };
+    const trop = () => new DomainError("too_many_requests", "Too many SMS today", { reason: "sms_du_jour", limite: SMS_PAR_COMPTE_ET_PAR_JOUR, message: PHRASE_TROP_DE_SMS });
+    if (plafonne && (await this.prisma.codeSms.count({ where: duJour })) >= SMS_PAR_COMPTE_ET_PAR_JOUR) throw trop();
     const code = this.codeDeTest() ?? String(randomInt(0, 10 ** CODE_SMS.chiffres)).padStart(CODE_SMS.chiffres, "0");
     const id = crypto.randomUUID();
     await this.prisma.codeSms.create({ data: { id, companyId: tenant.companyId, userId: tenant.userId, objet, telephone, codeHash: this.hacher(id, code), envoyeLe: maintenant, expireLe: new Date(maintenant.getTime() + CODE_SMS.validiteMinutes * 60_000) } });
+    // Deux demandes au même instant : relu une fois la ligne écrite ; celle de trop est retirée, aucun SMS ne part.
+    if (plafonne && (await this.prisma.codeSms.count({ where: duJour })) > SMS_PAR_COMPTE_ET_PAR_JOUR) {
+      await this.prisma.codeSms.delete({ where: { id } });
+      throw trop();
+    }
     const parti = await this.sms.envoyer(telephone, texteCodeSms(code, objet, this.options.domaine));
     if (!parti) throw new DomainError("conflict", "SMS failed", { reason: "sms_echec", message: "Le SMS n'a pas pu partir. Réessaie dans une minute." });
     return { telephone: telephoneMasque(telephone), renvoiDansSecondes: CODE_SMS.renvoiSecondes, valideMinutes: CODE_SMS.validiteMinutes, ...(this.codeDeTest() ? { codeDeTest: this.codeDeTest() } : {}) };

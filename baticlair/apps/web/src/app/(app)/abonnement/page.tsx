@@ -3,13 +3,16 @@
 import { BarreAnalyses } from "@/components/barre-analyses";
 import { CalendarDays } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { continuerAbonnement, useAbonnement } from "@/components/abonnement";
+import { continuerAbonnement, direAbonnementChange, useAbonnement } from "@/components/abonnement";
 import { OffrePro } from "@/components/offre-pro";
 import { BackButton, Button, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, type Abonnement, type FactureAbonnement } from "@/lib/api";
+import { EDITEUR } from "@/lib/legal";
 import { useResource } from "@/lib/use-resource";
 
 const date = (iso: string | null) => (iso ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : "");
+/** Le retour du paiement : dix lectures de l'état, une toutes les trois secondes, puis on dit qu'on n'a rien reçu. */
+const ESSAIS_ATTENTE = 10;
 const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError("internal_error", 500));
 
 /**
@@ -19,23 +22,49 @@ const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError("inter
  * prorata.
  */
 export default function AbonnementPage() {
-  const { data, setData, error, reload } = useAbonnement();
-  const [onglet, setOnglet] = useState<"abonnement" | "factures">("abonnement");
-  // Recette du 13 novembre 2026 (B4) : au retour du paiement (`?paiement=ok`), la confirmation du prestataire peut avoir
-  // quelques secondes de retard. On le dit, on relit l'état, et le bouton de paiement ne revient pas pendant ce temps.
+  const { data, setData, error, reload, refresh } = useAbonnement();
+  // L'onglet est dans l'adresse (`?onglet=factures`) : un rafraîchissement sur « Mes factures » y reste.
+  const [onglet, setOngletEtat] = useState<"abonnement" | "factures">(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("onglet") === "factures" ? "factures" : "abonnement"));
+  const setOnglet = (o: "abonnement" | "factures") => {
+    setOngletEtat(o);
+    const u = new URL(window.location.href);
+    if (o === "factures") u.searchParams.set("onglet", "factures");
+    else u.searchParams.delete("onglet");
+    window.history.replaceState(window.history.state, "", u);
+  };
+  // LE RETOUR DU PAIEMENT (`?paiement=ok` ; recette du 13 novembre 2026, B4, puis du 25 décembre 2026, D4) : la confirmation
+  // de la banque peut avoir quelques secondes de retard. Pendant une attente BORNÉE (dix lectures, 30 secondes), on le dit et
+  // rien ne propose de payer ; ensuite, sans confirmation, une phrase claire (avant : l'offre revenait sans un mot, et
+  // l'écran disait « Paiement reçu » même sans paiement). Cette adresse ne prouve aucun paiement : seul le serveur le dit.
   const [attente, setAttente] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("paiement") === "ok" ? 1 : 0));
   const active = data?.acces === "abonne";
   useEffect(() => {
-    if (attente === 0 || active || attente > 10) return;
+    if (attente === 0 || active || attente > ESSAIS_ATTENTE) return;
     const t = setTimeout(() => {
-      reload();
+      refresh();
       setAttente((n) => n + 1);
     }, 3000);
     return () => clearTimeout(t);
-  }, [attente, active, reload]);
-  const enActivation = attente > 0 && attente <= 10 && !active;
+  }, [attente, active, refresh]);
+  // Confirmé : l'adresse redevient celle de l'écran (un rafraîchissement ne rejoue pas l'attente).
+  useEffect(() => {
+    if (!active || attente === 0) return;
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("paiement")) return;
+    u.searchParams.delete("paiement");
+    window.history.replaceState(window.history.state, "", u);
+  }, [active, attente]);
+  // Le bandeau du haut (paiement refusé) suit ce que cet écran vient d'apprendre (D6).
+  const statut = data ? `${data.acces}:${data.statut}:${data.resiliationProgrammee}` : null;
+  useEffect(() => {
+    if (statut) direAbonnementChange();
+  }, [statut]);
+  const enActivation = attente > 0 && attente <= ESSAIS_ATTENTE && !active;
+  const sansConfirmation = attente > ESSAIS_ATTENTE && !active;
   return (
-    <div className="flex flex-col gap-4">
+    // Sur grand écran (D10), tout l'écran suit la colonne des rubriques du compte (`lg:max-w-3xl`) : avant, la carte faisait
+    // 560 px, collée à gauche sous une bande « Mode test » large comme l'écran.
+    <div className="flex flex-col gap-4 lg:max-w-3xl">
       {/* Audit UX (1er novembre 2026) : le retour rond à côté du titre, comme dans les rubriques de Profil. */}
       <div className="flex items-center gap-2">
         <BackButton fallback="/compte" compact />
@@ -46,13 +75,27 @@ export default function AbonnementPage() {
           {data.modeTest}
         </p>
       ) : null}
-      <div role="tablist" aria-label="Abonnement" className="flex gap-2">
+      <div
+        role="tablist"
+        aria-label="Abonnement"
+        className="flex gap-2"
+        onKeyDown={(e) => {
+          // Au clavier, les flèches passent d'un onglet à l'autre.
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const autre = onglet === "abonnement" ? "factures" : "abonnement";
+          setOnglet(autre);
+          e.currentTarget.querySelector<HTMLElement>(`[data-onglet="${autre}"]`)?.focus();
+        }}
+      >
         {(["abonnement", "factures"] as const).map((o) => (
           <button
             key={o}
             type="button"
             role="tab"
+            data-onglet={o}
             aria-selected={onglet === o}
+            tabIndex={onglet === o ? 0 : -1}
             onClick={() => setOnglet(o)}
             className={`min-h-11 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap ${onglet === o ? "bg-accent text-on-accent shadow-card" : "border border-line bg-transparent text-ink"}`}
           >
@@ -63,9 +106,22 @@ export default function AbonnementPage() {
       {error ? <ErrorNotice error={error} onRetry={reload} /> : null}
       {!data && !error ? <Spinner /> : null}
       {data && enActivation && onglet === "abonnement" ? (
-        <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-[16px] font-semibold">
-          Paiement reçu. On active ton abonnement, ça prend quelques secondes. Ne paie pas une seconde fois.
+        <p role="status" data-testid="attente-paiement" className="rounded-xl border border-line bg-surface px-4 py-3 text-[16px] font-semibold">
+          On attend la confirmation de ton paiement, ça prend quelques secondes. Ne paie pas une seconde fois.
         </p>
+      ) : null}
+      {data && sansConfirmation && onglet === "abonnement" ? (
+        <div role="status" data-testid="paiement-sans-confirmation" className="flex flex-col gap-3 rounded-xl border border-line bg-surface px-4 py-4">
+          <p className="text-[16px] font-semibold">On n&apos;a pas encore reçu la confirmation de ta banque. Rien n&apos;est débité deux fois : recharge dans une minute, ou écris-nous.</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Button variant="secondary" onClick={() => setAttente(1)}>
+              Vérifier à nouveau
+            </Button>
+            <a href={`mailto:${EDITEUR.contact}`} className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+              Nous écrire
+            </a>
+          </div>
+        </div>
       ) : null}
       {data && onglet === "abonnement" && !enActivation ? <Etat abonnement={data} onChange={setData} /> : null}
       {onglet === "factures" ? <Factures /> : null}
@@ -81,6 +137,15 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
   const [passer, setPasser] = useState(false);
   const [reparti, setReparti] = useState(false);
   const [reabonner, setReabonner] = useState(false);
+  // Échap referme la confirmation « Oui, résilier » sans rien résilier.
+  useEffect(() => {
+    if (!confirmer) return;
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmer(false);
+    };
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [confirmer]);
   async function run(cle: string, f: () => Promise<Abonnement | void>) {
     setPending(cle);
     setError(null);
@@ -105,7 +170,7 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
   if (a.acces === "bloque" || a.acces === "gratuit") {
     const termine = a.statut === "resilie";
     return (
-      <div className="flex w-full flex-col gap-4 lg:max-w-[560px]">
+      <div className="flex w-full flex-col gap-4">
         {termine ? (
           <CarteAbonnement a={a} etat="termine">
             {!reabonner ? <BoutonJaune onClick={() => setReabonner(true)}>Me réabonner</BoutonJaune> : null}
@@ -116,7 +181,7 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
     );
   }
   return (
-    <div className="flex flex-col gap-4 pb-10 lg:max-w-[560px]">
+    <div className="flex flex-col gap-4 pb-10">
       {error ? <ErrorNotice error={error} /> : null}
       <CarteAbonnement a={a} etat={etat}>
         {etat === "programmee" && a.statut === "actif" ? (

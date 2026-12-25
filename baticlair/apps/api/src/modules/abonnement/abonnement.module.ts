@@ -26,6 +26,8 @@ import { HttpStripeClient } from "./infrastructure/stripe.js";
         const s = new AbonnementService(p, config, email, config.abonnement.stripe ? new HttpStripeClient(config.abonnement.stripe) : null);
         s.brancherCodes(codes);
         s.brancherAlerte((m) => alerter.alert("paiement_refuse", m));
+        // Une même cause ne prévient qu'une fois par heure (règle des erreurs importantes), jamais à chaque essai.
+        s.brancherAlerteWebhook((m) => alerter.alert("server_error", m, { cle: "webhook-stripe-ignore" }));
         s.brancherParrainage(parrainage, (m) => alerter.alert("parrainage", m));
         return s;
       },

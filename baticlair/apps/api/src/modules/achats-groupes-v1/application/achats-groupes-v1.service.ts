@@ -43,6 +43,7 @@ import {
   statutAfficheV1,
   transitionV1,
   volumesV1,
+  verdictQuantiteGroupe,
   SEUIL_ENTREPRISES_VOLUMES,
   zoneDuCodePostal,
   type AffichageV1,
@@ -119,7 +120,7 @@ export class AchatsGroupesV1Service {
     private readonly prisma: PrismaService,
     private readonly ports: PortsAchatsV1,
     private readonly email: TransactionalEmailSender,
-    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables (l'interrupteur de l'admin depuis le 8 décembre 2026). */ metiersOuverts?: MetiersOuverts | (() => MetiersOuverts) },
+    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables (l'interrupteur de l'admin depuis le 8 décembre 2026). */ metiersOuverts?: MetiersOuverts | (() => MetiersOuverts); /** Le lien « Ne plus recevoir ces e-mails » de l'artisan (25 décembre 2026). */ lienStop?: (companyId: string) => string },
     private readonly now: () => Date = () => new Date(),
     /** Les sessions (29 novembre 2026) : seul le catalogue actif de l'admin se groupe (l'ancien parcours libre est supprimé). */
     private readonly sessions: SessionsGroupeesService | null = null,
@@ -161,6 +162,15 @@ export class AchatsGroupesV1Service {
     return { telephone: `0${t.slice(3)}`.replace(/(\d{2})(?=\d)/g, "$1 "), verifie: true };
   }
 
+  /**
+   * QUANTITÉ D'UN GROUPÉ (25 décembre 2026) : un entier d'au moins 1 pour ce qui se compte (ardoises), 2 décimales au plus
+   * pour ce qui se mesure (m, m²), jamais démesurée. Le même contrôle que l'écran (`verdictQuantiteGroupe`), avec sa phrase.
+   */
+  private exigerQuantite(quantite: number, unite: { code: string; singulier: string; pluriel: string }) {
+    const v = verdictQuantiteGroupe(quantite, unite);
+    if (!v.ok) throw validationFailed("Quantity not allowed", { reason: "quantite_refusee", motif: v.raison, message: v.phrase });
+  }
+
   /** Quantité inhabituelle ou non, pour chaque ligne (le quantitatif d'origine relu quand la ligne en vient). */
   private async verdictsQuantites(tenant: TenantContext, besoins: readonly BesoinSaisi[]): Promise<VerdictQuantite[]> {
     const seuilM2 = (await this.sessions?.reglages())?.seuilInhabituelM2 ?? 3000;
@@ -193,6 +203,7 @@ export class AchatsGroupesV1Service {
       sms: { actif: !!this.codeSms?.actif(), telephone: telephoneMasque(c?.phone) },
       lignes: besoins.map((b, i) => {
         const { p, nom } = this.produitValide(b.type, b.attributs);
+        this.exigerQuantite(b.quantite, p.unite);
         return { nom, quantite: b.quantite, unite: b.quantite >= 2 ? p.unite.pluriel : p.unite.singulier, equivalent: equivalentLisible(b.type, b.attributs, b.quantite), lieu: b.lieu, inhabituelle: verdicts[i]!.inhabituelle, rapport: verdicts[i]!.rapport };
       }),
     };
@@ -481,6 +492,7 @@ export class AchatsGroupesV1Service {
       // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « palettes de 480 » était faux) : la quantité se dit dans l'unité de base
       // du produit (ardoises, mètres, m², litres), jamais dans un conditionnement écrit par Mobiiz ; le négoce dit le sien.
       if (b.unite !== p.unite.code) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}.` });
+      this.exigerQuantite(b.quantite, p.unite);
       if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
       return { b, p, cle, nom, quantiteRef: b.quantite };
     });
@@ -695,6 +707,7 @@ export class AchatsGroupesV1Service {
     const seuilM2 = (await this.sessions?.reglages())?.seuilInhabituelM2 ?? 3000;
     let inhabituelle: { nom: string; unite: { pluriel: string } } | null = null;
     const vue = await this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
+      this.exigerQuantite(q.quantite, produitV1(b.achat.type)!.unite);
       // QUANTITÉ INHABITUELLE (Greg, 18 décembre 2026) : la même case qu'à la publication, jamais un refus.
       const v = quantiteInhabituelle({ type: b.achat.type, attributs: b.attributs as Record<string, string>, quantite: q.quantite, seuilM2 });
       if (v.inhabituelle && !q.quantiteInhabituelleConfirmee) throw conflit("quantite_inhabituelle", PHRASE_QUANTITE_INHABITUELLE, { lignes: [0] });
@@ -849,7 +862,9 @@ export class AchatsGroupesV1Service {
     const to = c.contactEmail ?? c.memberships[0]?.user.email;
     if (!to) return false;
     try {
-      await this.email.send({ to, subject: objet, text: [...lignes.filter((l, i, t) => l || t[i - 1]), "", "Mobiiz"].join("\n") });
+      // Une alerte à l'artisan porte sa désinscription en un clic, comme les autres (25 décembre 2026 ; avant : « Gérer tes e-mails »).
+      const stop = this.options.lienStop ? ["", `Ne plus recevoir ces e-mails : ${this.options.lienStop(companyId)}`] : [];
+      await this.email.send({ to, subject: objet, text: [...lignes.filter((l, i, t) => l || t[i - 1]), "", "Mobiiz", ...stop].join("\n") });
       return true;
     } catch {
       return false;
