@@ -13,15 +13,14 @@ import { BarreAppel, initiales, LIBELLES, PiedSite, preparerSite, type VuePagePr
  * LA PASSE « SITES ARTISANS 2026 » (Greg, 24 décembre 2026). UN SEUL SQUELETTE pour les dix modèles : mêmes rubriques,
  * mêmes données, mêmes gestes (barre du haut, carrousel, visionneuse, avant / après, formulaire, barre « Appeler »). Un
  * modèle n'est plus qu'une DIRECTION ARTISTIQUE : ses polices, ses surfaces, la composition de son accueil, la forme de
- * ses cartes (`site-2026.css`, variables par `data-modele`). Changer de modèle ou de design ne touche à aucune donnée.
+ * ses cartes (`site-2026.css`, variables par `data-modele`). Changer de modèle ne touche à aucune donnée.
  *
  * Ce que la passe apporte, pour tous : une vraie mise en page d'écran large (toute la largeur, jusqu'à 1 680 px de
  * contenu), un chantier en vedette et les autres en galerie, un bloc « confiance » (zone, communes des chantiers,
  * assurances et labels déclarés, horaires), des apparitions discrètes au défilement (CSS seul, rien sous « réduire les
  * animations »). Tout est lu du profil et de « Mon site » : aucun champ de plus à remplir.
  *
- * Un site créé AVANT la passe garde le design d'origine (`vue-page.tsx`, `ModeleAtelier`, Horizon, Héritage) tant que
- * l'artisan n'a pas choisi « Passer au design 2026 » dans « Mon site ».
+ * UN SEUL DESIGN (Greg, 24 décembre 2026) : tous les sites, nouveaux et existants, sont rendus ici, sans choix.
  */
 
 /** Les polices d'un modèle : seules ses familles sont déclarées, donc téléchargées (`preload: false`). */

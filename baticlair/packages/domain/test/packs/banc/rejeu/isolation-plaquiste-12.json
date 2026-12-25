@@ -1,0 +1,129 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "8c732307beb88341": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "doublage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "ossature"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "ossature",
+       "valeurs": [
+        "fourrures"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "fb4a53c7ae55c0ff": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "doublage",
+     "nom": "garage",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "ossature"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "13.40"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.50"
+       ]
+      },
+      {
+       "cle": "ossature",
+       "valeurs": [
+        "fourrures"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "isolant",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "epaisseur_plaque",
+       "valeurs": [
+        "ba13"
+       ]
+      },
+      {
+       "cle": "type_plaque",
+       "valeurs": [
+        "standard"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Doublage sur ossature métallique, garage\n- longueur de mur : 13,40 m\n- hauteur : 2,50 m\n- fourrures entraxe 60 cm, 3 pans\n- laine de verre 100 mm derrière\n- plaque BA13 standard"
+ }
+}

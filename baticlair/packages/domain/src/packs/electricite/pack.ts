@@ -273,7 +273,9 @@ const motsDeSection = (texte: string): string[] => [
 const motsDAme = (a: string): string[] => [a, a.replace(/(\d)([gx])/, "$1 $2"), ...SECTIONS.flatMap(([, t]) => [`${a}${t}`, `${a} ${t}`, `${a}${t.replace(",", ".")}`])];
 
 const cableChamps: ChampDeFiche[] = [
-  nb("longueur", "Longueur", "Quelle longueur en tout pour ce câble ou ce fil, en mètres ?", "m", { mots: ["cable", "fil", "longueur", "de long"], min: 1, max: 5000 }),
+  // « 2 couronnes de fil rigide » : il compte en couronnes, on ne lui redemande pas des mètres.
+  nb("couronnes", "Nombre de couronnes", "Combien de couronnes de 100 m ?", "u", { mots: ["couronne", "couronnes de 100", "bobine"], min: 1, max: 50, facultatif: true }),
+  nb("longueur", "Longueur", "Quelle longueur en tout pour ce câble ou ce fil, en mètres ?", "m", { mots: ["cable", "fil", "longueur", "de long"], min: 1, max: 5000, si: (d) => typeof d.couronnes !== "number" }),
   ch("section", "Section", "Quelle section : 1,5, 2,5 ou 6 mm² ?", SECTIONS.map(([v, t]) => [v, `${t} mm²`, ...motsDeSection(t)] as [string, string, ...string[]])),
   ch("conducteurs", "Nombre de conducteurs", "C'est du fil (1 conducteur) ou du câble : 2, 3G, 4G ou 5G ?", [
     ["fil", "Fil (1 conducteur)", "fil", "1 conducteur", "unifilaire", "h07vu", "h07v u", "h07vk", "h07v k"],
@@ -338,12 +340,24 @@ const cable: OuvrageDePack = {
     {
       cle: (d) => `cable-${d.conducteurs ?? "?"}-${d.section ?? "?"}-${d.type ?? "?"}-${estFil(d) ? (d.couleur ?? "?") : ""}`,
       designation: designationCable,
+      si: (d) => typeof d.couronnes !== "number",
       depend: ["longueur"],
       besoin: (v) => v.longueur!,
       detail: (v) => `${fr(v.longueur!)} m dits`,
       unite: "m",
       perte: marge,
       // Tranché par Greg : couronnes de 100 m, arrondies au-dessus, sans chute ajoutée.
+      vente: COURONNE,
+      aPreciser: cableAPreciser,
+    },
+    {
+      cle: (d) => `cable-${d.conducteurs ?? "?"}-${d.section ?? "?"}-${d.type ?? "?"}-${estFil(d) ? (d.couleur ?? "?") : ""}`,
+      designation: designationCable,
+      si: (d) => typeof d.couronnes === "number",
+      depend: ["couronnes"],
+      besoin: (v) => v.couronnes! * COURONNE.contenance,
+      detail: (v) => `${fr(v.couronnes!)} couronne${v.couronnes! > 1 ? "s" : ""} dite${v.couronnes! > 1 ? "s" : ""}`,
+      unite: "m",
       vente: COURONNE,
       aPreciser: cableAPreciser,
     },

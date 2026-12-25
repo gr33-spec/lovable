@@ -1,0 +1,84 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "502d190d2e67433d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "solivage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "7.5"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "4.5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x225"
+       ]
+      },
+      {
+       "cle": "sabots",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "panneaux-osb",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "34"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "22"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "250x67.5"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

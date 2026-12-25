@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { gesteDuSite } from "./navigation";
 
@@ -11,6 +12,8 @@ import { gesteDuSite } from "./navigation";
  * - « Modèles » et « 3 sur 10 » en petit, à gauche du bouton (barre presque deux fois moins haute, 8 décembre 2026) ;
  * - les 10 modèles en pastilles qui défilent au doigt ; le choisi en crème avec un point jaune, les autres en gris foncé ;
  *   le choisi se centre tout seul ; une pastille arrêtée au centre après un glissement devient le modèle choisi ;
+ * - les flèches « Modèle précédent / suivant » de chaque côté de « 3 sur 10 » (Greg, 24 décembre 2026 : posées sur
+ *   l'aperçu, elles recouvraient le texte du site sur iPhone) ; grisées au premier et au dernier modèle ;
  * - un grand bouton jaune « Choisir ce modèle ».
  * Aucun mouvement sous « réduire les animations » (le centrage se fait sans glisser).
  */
@@ -121,6 +124,7 @@ export function BarreModeles({
     }, 160);
   }
 
+  const fleche = "pressable grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-white disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED206]";
   return (
     <section
       ref={barre}
@@ -170,17 +174,25 @@ export function BarreModeles({
       {bas}
       {/* Greg, 8 décembre 2026 : la barre presque deux fois moins haute, pour voir le site ; « Modèles » et « 7 sur 10 » en
           petit à gauche du bouton, qui reste bien visible. */}
-      <div className="flex items-center gap-3">
-        <div className="shrink-0 pl-1 leading-tight">
-          <h2 className="text-[14px] font-extrabold">Modèles</h2>
-          <p aria-live="polite" className="text-[12.5px] font-semibold text-white/75 tabular-nums">
-            {index + 1} sur {total}
-          </p>
+      <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center">
+          <button type="button" aria-label="Modèle précédent" disabled={index === 0} onClick={() => onChoisir(index - 1)} className={fleche}>
+            <ChevronLeft size={22} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+          <div className="min-w-[3.4rem] px-0.5 text-center leading-tight">
+            <h2 className="sr-only">Modèles</h2>
+            <p aria-live="polite" className="text-[13px] font-bold text-white/85 tabular-nums">
+              {index + 1} sur {total}
+            </p>
+          </div>
+          <button type="button" aria-label="Modèle suivant" disabled={index === total - 1} onClick={() => onChoisir(index + 1)} className={fleche}>
+            <ChevronRight size={22} strokeWidth={2.2} aria-hidden="true" />
+          </button>
         </div>
         <button
           type="button"
           onClick={onAction}
-          className="pressable min-h-11 flex-1 rounded-full bg-[#FED206] px-4 text-[16px] font-extrabold text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="pressable min-h-11 min-w-0 flex-1 rounded-full bg-[#FED206] px-2 text-[clamp(14px,4.2vw,16px)] font-extrabold whitespace-nowrap text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {action}
         </button>

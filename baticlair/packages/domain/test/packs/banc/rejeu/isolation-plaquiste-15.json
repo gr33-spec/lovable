@@ -1,0 +1,149 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "494a706739660461": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": []
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "rampants",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "bois"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "145"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "pare-vapeur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "48"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "doublage",
+     "nom": "pignons",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "ossature"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "7"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.40"
+       ]
+      },
+      {
+       "cle": "ossature",
+       "valeurs": [
+        "montants"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "45"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "cloison",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.40"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "1"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

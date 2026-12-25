@@ -1,0 +1,84 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "cf04c609c46f30d2": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "bande-de-rive",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "feuilles"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "0.65"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "noue",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "fait"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

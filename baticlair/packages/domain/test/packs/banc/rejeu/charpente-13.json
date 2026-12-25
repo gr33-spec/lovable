@@ -1,0 +1,100 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "906d4acf01fe1013": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "cad06b3fc81662c3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "pannes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "7"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x200"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "voligeage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "96"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "18"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "150"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "planche-de-rive",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "28"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "4 pannes 75x200 de 7 m\nvoligeage 96 m2, volige de 18, largeur 150, avec 10 % de chute\nplanches de rive 28 m en planches de 4 m"
+ }
+}

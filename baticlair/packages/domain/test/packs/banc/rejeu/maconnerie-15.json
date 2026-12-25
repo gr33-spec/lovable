@@ -1,0 +1,130 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "29f05561e9b95e09": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "semelle-filante",
+     "nom": "Mur de clôture",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "beton",
+       "valeurs": [
+        "gache"
+       ]
+      },
+      {
+       "cle": "dosage",
+       "valeurs": [
+        "350"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "c60aeecc43ef6a62": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-blocs-beton",
+     "nom": "Dessus mur",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "20x50"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "creux"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "989dedb889086dc3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "chainage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "armature",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "blocs_u",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

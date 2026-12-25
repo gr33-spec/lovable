@@ -1,0 +1,170 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "27379b6d69699c43": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "baignoire",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "170"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "75"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "lavabo",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "genre",
+       "valeurs": [
+        "vasque"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "wc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "poser"
+       ]
+      },
+      {
+       "cle": "pipe",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "b5689be5ec599ac3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-multicouche",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "nu"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "couronne",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "tes",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "b0e60f47bf5077e3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

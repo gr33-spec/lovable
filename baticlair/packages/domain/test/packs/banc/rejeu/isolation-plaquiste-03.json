@@ -1,0 +1,64 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "72b2d2b9ae1f47b6": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "doublage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "colle"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "18"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.6"
+       ]
+      },
+      {
+       "cle": "isolant_complexe",
+       "valeurs": [
+        "polystyrene"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "longueur_plaque",
+       "valeurs": [
+        "2.6"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

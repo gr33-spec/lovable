@@ -240,20 +240,6 @@ export type ModeleSiteId = (typeof MODELES_SITE)[number]["id"];
 /** Le modèle donné aux pages créées depuis le 28 novembre 2026 (une page d'avant garde le sien). */
 export const MODELE_DES_NOUVELLES_PAGES: ModeleSiteId = "horizon";
 
-/**
- * LA PASSE « SITES ARTISANS 2026 » (Greg, 24 décembre 2026) : le DESIGN d'un site est un choix à part du modèle.
- * `null` : le design d'origine, celui de tous les sites créés avant la passe, qui ne changent JAMAIS d'aspect sans
- * l'accord de l'artisan. « 2026 » : le nouveau design (écran large, galerie, bloc de confiance), celui des nouvelles
- * pages ; un site d'avant y passe d'un toucher dans « Mon site », et en revient de même. Comme le modèle, le design est
- * un habillage : il lit le même contenu, en changer ne touche à aucune donnée.
- */
-export const DESIGN_2026 = "2026";
-export type DesignSite = typeof DESIGN_2026 | null;
-export const DESIGN_DES_NOUVELLES_PAGES: DesignSite = DESIGN_2026;
-export function designDe(design: unknown): DesignSite {
-  return design === DESIGN_2026 ? DESIGN_2026 : null;
-}
-
 /** Le modèle d'une page : celui choisi s'il existe encore, sinon « Original » (jamais une page sans habillage). */
 export function modeleDe(modele: string | null | undefined): (typeof MODELES_SITE)[number] {
   return MODELES_SITE.find((m) => m.id === modele) ?? MODELES_SITE[0];

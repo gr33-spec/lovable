@@ -1,0 +1,91 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "a78a189a4d712a7a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "herisson",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "film-polyane",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "150"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "treillis-soude",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "panneau",
+       "valeurs": [
+        "3.6x2.4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "cdeea28849520609": {
+   "ouvrages": [],
+   "retirer": [
+    3
+   ],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "6d64b42e880e39c4": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "maconnerie",
+     "ouvrage": "herisson",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "25"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}
