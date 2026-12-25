@@ -729,6 +729,7 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T21:49:55Z · Landing · LIBRE (9ee05e7f en ligne, site et API)
 - 2026-12-25T21:59:08Z · Recette de nuit (session focused-volta) · JE POUSSE dès la vérification GitHub verte de la fusion, environ 40 min. Merci d'attendre « LIBRE ».
 - 2026-12-25T22:27:25Z · Landing · JE POUSSE (test d'isolation : Entre pros 204)
+- 2026-12-25T22:32:42Z · Recette de nuit (session focused-volta) · LIBRE (c9bb1f79 en ligne, site et API ; la passe s'arrête, tous mes fichiers sont rendus)
 
 ## Recette de nuit (focused-volta), 25 décembre 2026 : trouvé dans les fichiers des autres, PAS corrigé
 
