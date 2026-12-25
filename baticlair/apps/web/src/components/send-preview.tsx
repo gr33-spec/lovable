@@ -9,6 +9,7 @@ import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 import { figerLaPage } from "../lib/figer-page";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
@@ -99,6 +100,9 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
     if (brouillon !== null && brouillon !== data?.mail && !(await enregistrer(brouillon))) return;
     onClose();
   }
+  // Le clavier de l'ordinateur reste dans l'aperçu ; Échap annule l'écriture, sinon revient à la liste (25 décembre 2026).
+  const fenetre = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetre, { onEchap: () => (enModification ? demanderAnnulation() : void fermer()) });
   const contenu = useRef<HTMLDivElement>(null);
   // Le contenu de l'onglet choisi s'affiche en haut, jamais sous l'écran.
   useEffect(() => {
@@ -139,6 +143,7 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
   }, []);
   return (
     <div
+      ref={fenetre}
       role="dialog"
       aria-modal="true"
       aria-label="Ce que reçoit le fournisseur" // Greg, 12 décembre 2026 (iPhone : l'écran débordait et glissait de gauche à droite) : la fenêtre ne dépasse jamais la
@@ -241,7 +246,6 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
             onFocus={() => setSaisie(true)}
             onBlur={() => setSaisie(false)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") demanderAnnulation();
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void enregistrer(brouillon);
             }}
             className="min-h-0 w-full grow resize-none overflow-y-auto rounded-xl border border-line bg-surface p-3 text-[16px] leading-snug text-ink outline-none focus-visible:border-accent"

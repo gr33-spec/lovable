@@ -729,14 +729,14 @@ Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichi
 - La page de chiffrage du négoce dit « 5 000 pièces » et « 950 pièces » là où le PDF et l'e-mail disent « 10 boîtes » et « 2 boîtes de 500 » : la même demande a deux unités.
 - « Dispo en groupé » sur la liste : 123 × 32 px sur iPhone, sous les 44 px (`supply-list.tsx`, capture `quantitatif-dispo-en-groupe-iphone.png`).
 - Ligne ouverte de la liste, sur ordinateur : la touche Entrée n'enregistre pas la quantité.
-- Aperçu avant envoi (`send-preview.tsx`) : Échap ne ferme pas, Tab sort de la fenêtre.
+- CORRIGÉ par la recette de nuit une fois `send-preview` rendu : Échap et Tab dans l'aperçu avant envoi.
 
 **Sites des artisans**
-- « Recadrer mon logo » dépasse de l'écran sur iPhone quand l'entreprise a un nom long (`cadrage-logo.tsx`, capture `sites-recadrer-logo-iphone.png`).
+- CORRIGÉ par la recette de nuit une fois les fichiers des sites rendus : « Recadrer mon logo » ne dépasse plus de l'écran quand l'entreprise a un nom long.
 - iPhone Safari : une erreur de page à l'ouverture de `/mon-site` (requête `_rsc`), sans effet visible.
 
 **Page d'accueil publique**
-- Menu replié (téléphone et demi-fenêtre) : Échap ne le ferme pas (capture `landing-menu-demi-fenetre.png`).
+- CORRIGÉ par la recette de nuit une fois la page rendue : Échap ferme le menu replié.
 - Demi-fenêtre : « Questions » du menu s'arrête environ 130 px trop bas. Quelques liens du pied de page font 24 px de haut.
 
 **Confidentialité et registre**

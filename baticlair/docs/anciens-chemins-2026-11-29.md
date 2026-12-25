@@ -995,6 +995,7 @@ Ancien supprimé :
 | « Paiement reçu. On active ton abonnement… » avant toute confirmation | `/abonnement` | texte retiré |
 | Renvoi d'une demande par la messagerie de l'ordinateur (quand Mobiiz envoie les e-mails) | carte d'un négoce, rappel | liens retirés |
 | Bloc « Où en est chaque ligne » et l'appel `/v1/projects/:id/cycle` (404) | `dossier-demande.tsx` | retirés |
+| « Cette page n'est pas encore ouverte » et le lien « Mes groupes » quand le groupé est en panne | Demandes › Groupées, fiche d'un besoin | `recette-nuit.spec.ts` |
 | Slogan dans le message d'invitation partagé | `messageInvitation` | `slogan-jamais-dans-les-emails.test.ts` |
 
 ## 25 décembre 2026 : retrouver son quantitatif en 2 secondes
