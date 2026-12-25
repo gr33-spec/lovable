@@ -35,8 +35,8 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 - [x] 1. Passe 1 des agents testeurs (6 parcours × téléphone et ordinateur).
 - [x] 2. Corrections hors fichiers pris, tests ajoutés.
 - [~] 3. Rejeu : négoce, groupé, habitué, admin, abonnement FAITS ; nouvel artisan et pages publiques / e-mails INTERROMPUS (voir « Atterrissage »).
-- [ ] 4. Suite complète, vérification GitHub verte, mise en ligne sur le site de test.
-- [ ] 5. Compte rendu.
+- [x] 4. Suite complète, vérification GitHub, mise en ligne sur le site de test (c9bb1f79, 25 décembre 2026, 22 h 35 UTC).
+- [x] 5. Compte rendu.
 
 ## Constats et corrections
 
