@@ -54,3 +54,26 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 ## Décisions produit ou prix pour Greg
 
 (aucune à ce stade)
+
+## Reprise du 25 décembre 2026, 05 h 50 UTC
+
+- Les 7 testeurs et le correcteur de sécurité avaient été coupés par la limite d'usage (00 h 40 → 03 h 40 UTC), puis le conteneur a redémarré. Tout est relancé : PostgreSQL, API de recette (4100), site de recette (3100, construit avec `API_URL=http://localhost:4100`, plus de relais sur 4000).
+- Branche distante fusionnée en local (landing sans slogan, sites design 2026, packs). Rien de poussé depuis 7ee77551.
+- Suite complète du serveur à l'état de départ : 227 fichiers, 1 183 tests, tout vert.
+- Rapport de l'attaquant : `scratchpad/recette/attaquant/rapport.md`. Failles :
+  1. (haute) e-mail HTML hostile qui gelait le serveur : CORRIGÉ (commit c3e581be).
+  2. (moyenne) entité `&#x110000;` → erreur 500 : CORRIGÉ (même commit).
+  3. (moyenne) redirection vers un autre site après connexion (`?retour=/%09/…`) : CORRIGÉ dans l'arbre (`lib/safe-return.ts`, test `scripts/retour-apres-connexion.test.mjs`), pas encore commité.
+  4. (moyenne) relais de spam : un compte gratuit non confirmé envoie à n'importe quelle adresse : EN COURS (plafond de nouvelles adresses par jour).
+  5. (moyenne) formule de tableur dans les exports CSV de l'admin : CORRIGÉ dans l'arbre (`platform/csv/csv.ts`), test à ajouter.
+  6. (faible) lien déguisé dans un message : EN COURS.
+  7. (haute) coût de la voix déclaré par le navigateur (un compte pouvait couper l'IA de tous) : EN COURS.
+  - Durcissements en cours : secret des tâches comparé en temps constant, plafond de SMS par compte et par jour, limites sur deux lectures internes.
+  - L'admin pouvait encore lire le texte d'un e-mail BLOQUÉ avec un motif : retiré (règle de Greg : l'admin ne lit jamais), EN COURS.
+- Agents (reprise par SendMessage, mêmes identifiants) : correcteur a9b226919346793bf ; nouveau a353065849367fbb4 ; habitué ad058796515cefe22 ; groupé a724441e7e8a2af34 ; négoce ae78d4b10d93f10e9 ; admin adaac072313949289 ; public a98732477b8a774f5 ; abonnement a88ba45a3dac4d70f. Chacun écrit `scratchpad/recette/<dossier>/rapport.md` au fur et à mesure.
+
+## Décisions pour Greg (relevées jusqu'ici)
+
+- D1 : exiger l'e-mail confirmé avant le premier envoi aux négoces ? (aujourd'hui non ; en attendant, un plafond technique par jour.)
+- D2 : en groupé, un artisan peut inviter sa propre adresse comme « négoce » et, à 2 participants, déduire la quantité de l'autre. Ne rien envoyer aux négoces invités avant 3 participants, ou vérifier les négoces invités ?
+- D3 : session groupée « sans offre complète » : l'artisan ne voit pas les réponses de ses propres négoces. Les montrer quand même ?
