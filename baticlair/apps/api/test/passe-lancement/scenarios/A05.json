@@ -1,0 +1,82 @@
+{
+ "id": "A05",
+ "genre": "dictee",
+ "commune": "Guingamp",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Guingamp",
+   "dire": "Guingamp"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "ardoise 32 22 sur 100 m2 à Guingamp"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^crochets?(?!.*goutti).*agrafe",
+      "quantite": 7
+     },
+     {
+      "motif": "^crochets?(?!.*goutti).*pointe",
+      "quantite": 2
+     }
+    ]
+   }
+  },
+  {
+   "corriger": {
+    "ligne": "^crochets?.*agrafe",
+    "quantite": 9
+   }
+  },
+  {
+   "ajouter": {
+    "libelle": "Baguettes de soudure étain",
+    "quantite": 2,
+    "unite": "pièces"
+   }
+  },
+  {
+   "dire": "mets 3 boîtes de crochets à pointe au lieu de 2"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^crochets?(?!.*goutti).*agrafe",
+      "quantite": 9
+     },
+     {
+      "motif": "^crochets?(?!.*goutti).*pointe",
+      "quantite": 3
+     },
+     {
+      "motif": "baguettes? de soudure",
+      "quantite": 2
+     },
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 4337,
+      "tolerance_pct": 8
+     }
+    ],
+    "sansDoublon": true
+   }
+  }
+ ]
+}

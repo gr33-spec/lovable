@@ -136,8 +136,33 @@ const REPARATION_DE = /^\s*(?:petite?\s+)?(?:r[ée]paration|d[ée]pannage)\s+(?:
 /** « Petite réparation à Pontrieux 18 ardoises… » : le lieu, puis l'article (jamais « Petite réparation 18 ardoises »). */
 const REPARATION_A = /^\s*(?:une?\s+)?(?:petite?\s+)?(?:r[ée]paration|d[ée]pannage)\s+[àa]\s+(\p{L}[\p{L}'’ -]*?)\s*,?\s+(?=\d)/iu;
 
+/**
+ * CE QUE L'ARTISAN RETIRE LUI-MÊME EN PARLANT (passe du 24 décembre 2026, L17, à la voix : « euh du zinc joint debout non pardon
+ * de la tuile hp dix cent mètres carrés avec les liteaux ») : les quelques mots dits juste avant « non pardon », « pardon »,
+ * « c'est pas vrai », « je me trompe », « enfin non » ne comptent plus ; seule la suite reste. Le morceau retiré s'arrête à
+ * la fin de phrase ou à l'hésitation d'avant (« euh », « alors », « bon »), six mots au plus, et jamais un nombre (une mesure se
+ * corrige par « pas 6 mais 8 », `lesCorrectionsDeValeur`). `strict` : seulement « non pardon », « non non », « non en fait »
+ * (le rangement par le code) ; sinon tous les mots de reprise, depuis la virgule d'avant (le contrôle du texte de l'IA).
+ */
+export function sansCeQuiEstRepris(texte: string, strict = true): string {
+  const marqueur = strict
+    ? String.raw`non[\s,]+(?:pardon|non|en\s+fait|plut[oô]t|je\s+veux\s+dire)`
+    : String.raw`(?:non[\s,]+)?(?:pardon|c['’ ]?est\s+pas\s+vrai|je\s+me\s+(?:suis\s+)?tromp\p{L}*|je\s+veux\s+dire)|(?:enfin|euh)[\s,]+non|non[\s,]+(?:non|en\s+fait|plut[oô]t)`;
+  const limite = String.raw`(?<=[.;:!?\n])|\b(?:euh|heu|alors|bon|ben|bah|donc|voil[àa]|attends?)\b`;
+  const re = strict
+    ? new RegExp(String.raw`(?:${limite})((?:[\s]*[^\s.,;:!?\n\d]+){1,6}?)[\s,]+(?:${marqueur})(?![\p{L}])[\s,]*`, "giu")
+    : new RegExp(String.raw`(?:^|(?<=,)|${limite})((?:[\s]*[^\s.,;:!?\n]+){1,8}?)[\s,]+(?:${marqueur})(?![\p{L}])[\s,]*`, "giu");
+  let t = texte;
+  for (let i = 0; i < 4; i++) {
+    const suite = t.replace(re, (tout: string, retire: string) => (/\p{L}{3,}/u.test(retire) ? tout.slice(0, tout.indexOf(retire)) + " " : tout));
+    if (suite === t) break;
+    t = suite;
+  }
+  return t.replace(/[ \t]{2,}/g, " ");
+}
+
 export function reprisesDites(texte: string): string {
-  return lesCotesDeLaGouttiere(lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(texte.replace(REPARATION_A, "chantier à $1, ").replace(REPARATION_DE, "")))))));
+  return lesCotesDeLaGouttiere(lesDeuxCotes(lesAutant(autantSansNom(lesCorrectionsDeValeur(cequiSuitLeRecommencement(sansCeQuiEstRepris(texte).replace(REPARATION_A, "chantier à $1, ").replace(REPARATION_DE, "")))))));
 }
 
 /**

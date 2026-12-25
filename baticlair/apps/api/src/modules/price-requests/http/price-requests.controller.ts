@@ -85,6 +85,9 @@ export function toDto(r: PriceRequestView) {
     articles: r.itemKeys,
     /** Les demandes parties ensemble par le tri par métier ; null = demande seule. */
     lot: r.lot,
+    /** Les versions après l'envoi (24 décembre 2026) : la version de la liste que porte la demande, et la mise à jour qu'elle dit au négoce. */
+    version: r.version ?? null,
+    miseAJour: r.miseAJour ?? null,
     /** §47.5 : « commandé tel quel » ou « modifié », et les écarts avec la liste envoyée. */
     orderFeedback: r.orderFeedback,
     /** Après la commande : la date de livraison souhaitée, combien d'autres négoces ont été consultés, et le choix pris. */

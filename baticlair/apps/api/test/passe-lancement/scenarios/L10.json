@@ -1,0 +1,33 @@
+{
+ "id": "L10",
+ "genre": "dictee",
+ "commune": "Plouha",
+ "reponses": [
+  {
+   "si": "longueur|combien de m[èe]tres|quelle longueur|m[èe]tres de goutti|mesure",
+   "suite": [
+    {
+     "dire": "je sais pas trop faut que je mesure"
+    },
+    {
+     "dire": "à peu près 10 mètres"
+    }
+   ]
+  },
+  {
+   "si": "descente",
+   "dire": "non pas de descente"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Plouha",
+   "dire": "Plouha"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "faut refaire la gouttière zinc demi-ronde de 25 sur la façade à Plouha"
+  }
+ ]
+}

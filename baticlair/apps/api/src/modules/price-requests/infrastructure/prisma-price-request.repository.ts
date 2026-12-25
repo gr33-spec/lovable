@@ -142,6 +142,18 @@ function packet(value: unknown): SupplierPacket | null {
         }
       : {}),
     ...(typeof p.phrase === "string" ? { phrase: p.phrase } : {}),
+    // Les versions après l'envoi (24 décembre 2026) : la version, la liste entière figée, et la mise à jour dite au négoce.
+    ...(typeof p.version === "number" ? { version: p.version } : {}),
+    ...(Array.isArray(p.liste_figee)
+      ? {
+          liste_figee: p.liste_figee
+            .filter((l): l is Record<string, unknown> => !!l && typeof l === "object")
+            .map((l) => ({ cle: typeof l.cle === "string" ? l.cle : "", libelle: typeof l.libelle === "string" ? l.libelle : "", quantite: typeof l.quantite === "string" ? l.quantite : null, unite: typeof l.unite === "string" ? l.unite : null })),
+        }
+      : {}),
+    ...(p.mise_a_jour && typeof p.mise_a_jour === "object" && typeof (p.mise_a_jour as Record<string, unknown>).version === "number"
+      ? { mise_a_jour: { version: (p.mise_a_jour as { version: number }).version, changements: strings((p.mise_a_jour as Record<string, unknown>).changements) } }
+      : {}),
     ...(p.expediteur && typeof p.expediteur === "object"
       ? (() => {
           const e = p.expediteur as Record<string, unknown>;

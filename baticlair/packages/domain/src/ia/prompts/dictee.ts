@@ -18,7 +18,7 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // v8 (Greg, 20 décembre 2026) : un toit dit par sa longueur et sa largeur garde les deux sur la première ligne (« longueur 17 m,
 // largeur 6,10 m ») ; le code en tire la surface (`surfaceParSesCotes`), jamais redemandée.
 // v11 (Greg, 24 décembre 2026) : les deux côtés d'une gouttière restent dits (une longueur de chute par côté).
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 11 } as const;
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 12 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -45,6 +45,9 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- « Le reste », « tout le reste » d'une longueur déjà dite : fais la soustraction et écris le résultat (17 m de long dont 4 m de solin, « le reste en gouttière » → gouttière 13 m). C'est le SEUL calcul permis, avec la surface d'un pan quand la longueur et le rampant sont dits et que tu l'écris en plus des deux (« longueur 17 m, rampant 5,50 m »).",
   "- « Un seul jeu de descente », « une descente » : 1 descente. « Aucun jeu de coude », « pas de coude » : écris « sans coude ». « Je la façonne moi-même », « à façonner » : écris « que je façonne » sur cette pièce.",
   "- Un pan ou deux : écris-le seulement s'il le dit (« un seul pan », « monopente », « deux pans »). Sinon ne dis rien des pans.",
+  "- Des pans dits avec leurs deux côtés (« 2 pans 8 par 6 ») : écris les pans collés à leur mesure, « deux pans de 8 m par 6 m » (chaque pan fait 8 m par 6 m), jamais « deux pans, longueur 8 m, largeur 6 m ».",
+  "- Un support dit avec sa section ou son épaisseur (« sur volige sapin de 18 », « sur liteaux 27×40 ») est une fourniture : une ligne à lui (« Volige sapin 18 mm »). Dit sans rien (« sur volige »), il reste sur la ligne du toit.",
+  "- Les abréviations de chantier s'écrivent en entier : « gout » gouttière, « dév » développé, « DEP » ou « desc » descente, « faît » faîtage.",
   "- Retire ce qui n'est pas le chantier : « dis-moi », « du coup », « donc », « là », les hésitations, les répétitions, une phrase dite deux fois.",
   "Règles absolues :",
   "- N'ajoute AUCUN article, AUCUNE pièce, AUCUNE quantité, AUCUNE dimension, AUCUNE matière qu'il n'a pas dits. Une quantité non dite reste non dite (pas de « 1 » inventé, sauf « un », « une », « un seul »).",
