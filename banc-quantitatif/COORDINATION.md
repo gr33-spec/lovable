@@ -729,3 +729,7 @@ Décision de Greg (24 décembre 2026) : au lancement, Mobiiz reste en couverture
 - 2026-12-25T21:38:08Z · session vigilant-hopper · JE PRENDS (écran « Ta liste est prête », demande de Greg) : `apps/web/src/components/{supply-list,suivi-chantier,project-takeoff,chat-mobiiz,assistant-mobiiz}.tsx`, `app/(app)/chantiers/[id]/page.tsx`, e2e `parcours-artisan` et `assistant-mobiiz`. Rien d'autre.
 - 2026-12-25T21:42:51Z · session sharp-feynman · MULTIMÉTIER EN PAUSE jusqu'après le lancement (Greg, 25 décembre 2026) : je n'attends plus rien et ne branche pas les packs ; ma ligne « J'ATTENDS LE LIBRE » du 25 décembre est annulée. Reprise pas à pas : `baticlair/docs/multimetier-etat.md`, « EN PAUSE ». Il ne reste que la fermeture des autres métiers à pousser.
 - 2026-12-25T22:29:41Z · session sharp-feynman · JE POUSSE (MULTIMÉTIER : autres métiers fermés aux comptes normaux, puis pause). Touche `/commencer`, `/inscription`, une ligne de `profil-cartes`, deux lignes de `project-takeoff`, `takeoff.service`, `quantitatifs.service`. Suites locales vertes.
+- 2026-12-25T21:47:33Z · Landing · JE POUSSE (slogan revenu sur la page d'accueil, test e-mails et négoces ; Entre pros 204 pour un visiteur : page-entreprise.controller, entre-pros.tsx)
+- 2026-12-25T21:49:55Z · Landing · LIBRE (9ee05e7f en ligne, site et API)
+- 2026-12-25T21:59:08Z · Recette de nuit (session focused-volta) · JE POUSSE dès la vérification GitHub verte de la fusion, environ 40 min. Merci d'attendre « LIBRE ».
+- 2026-12-25T22:27:25Z · Landing · JE POUSSE (test d'isolation : Entre pros 204)

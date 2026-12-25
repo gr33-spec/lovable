@@ -308,7 +308,10 @@ describe("Ma page : réglages", () => {
     expect(publique).not.toHaveProperty("missions");
     expect(JSON.stringify(publique)).not.toMatch(/Dispo|Ardoise naturelle|Renfort|cv-jean/);
     // Un visiteur non connecté : jamais le bloc.
-    await anon().get("/v1/pages-entreprises/toits-martin/entre-pros").expect(401);
+    // Un visiteur sans compte : une réponse vide, jamais une erreur dans sa console (25 décembre 2026).
+    const visiteur = await anon().get("/v1/pages-entreprises/toits-martin/entre-pros").expect(204);
+    expect(visiteur.text).toBe("");
+    expect(visiteur.headers["cache-control"]).toBe("private, no-store");
     await anon().get(`/v1/pages-entreprises/entreprise/${a.companyId}`).expect(401);
     // Saboteur (19 novembre 2026) : connectée mais SIRET non vérifié, rien.
     await b.agent.get("/v1/pages-entreprises/toits-martin/entre-pros").expect(404);
