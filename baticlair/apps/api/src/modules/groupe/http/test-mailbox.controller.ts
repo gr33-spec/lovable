@@ -32,7 +32,7 @@ export class TestMailboxController {
   async compteDeTest(@Headers("authorization") authorization: string | undefined, @Body() body: { email?: unknown }) {
     if (this.config.env !== "test" || !(this.email instanceof CapturingEmailSender)) throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test mailbox");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test mailbox");
     const email = String(body.email ?? "").toLowerCase();
     await this.prisma.user.update({ where: { email }, data: { emailVerified: true } });
     const { comptesDeTest } = await this.packs.etat();
@@ -47,7 +47,7 @@ export class TestMailboxController {
   async compteDAvant(@Headers("authorization") authorization: string | undefined, @Body() body: { email?: unknown; trades?: unknown }) {
     if (this.config.env !== "test" || !(this.email instanceof CapturingEmailSender)) throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test mailbox");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test mailbox");
     const trades = Array.isArray(body.trades) ? body.trades.filter((t): t is string => typeof t === "string") : [];
     await this.prisma.company.updateMany({ where: { memberships: { some: { user: { email: String(body.email ?? "").toLowerCase() } } } }, data: { trades } });
     return { trades };
