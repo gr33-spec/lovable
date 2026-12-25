@@ -32,8 +32,8 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 ## Étapes
 
 - [x] 0. Installation, lecture des règles et du verrou.
-- [ ] 1. Passe 1 des agents testeurs (6 parcours × téléphone et ordinateur).
-- [ ] 2. Corrections hors fichiers pris, tests ajoutés.
+- [x] 1. Passe 1 des agents testeurs (6 parcours × téléphone et ordinateur).
+- [x] 2. Corrections hors fichiers pris, tests ajoutés.
 - [ ] 3. Rejeu des parcours qui échouaient.
 - [ ] 4. Suite complète, vérification GitHub verte, mise en ligne sur le site de test.
 - [ ] 5. Compte rendu.
@@ -77,3 +77,22 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 - D1 : exiger l'e-mail confirmé avant le premier envoi aux négoces ? (aujourd'hui non ; en attendant, un plafond technique par jour.)
 - D2 : en groupé, un artisan peut inviter sa propre adresse comme « négoce » et, à 2 participants, déduire la quantité de l'autre. Ne rien envoyer aux négoces invités avant 3 participants, ou vérifier les négoces invités ?
 - D3 : session groupée « sans offre complète » : l'artisan ne voit pas les réponses de ses propres négoces. Les montrer quand même ?
+
+## Reprise du 25 décembre 2026, 10 h 57 UTC
+
+- Les 8 rapports des testeurs sont rendus ; les 8 correcteurs ont fini. Règles changées : CLAUDE.md, « recette de nuit » ; ancien supprimé : `anciens-chemins-2026-11-29.md`.
+- Vitesse : JavaScript d'un écran de l'appli, 9 800 Ko → moins de 1 000 Ko (`sideEffects: false` du paquet domaine).
+- EN COURS : rejeu par les 7 testeurs sur l'instance locale reconstruite ; suite complète sur GitHub, branche de travail `claude/focused-volta-bw38nc` (exécution 51776182028, aucune mise en ligne).
+- ENSUITE : corriger ce que le rejeu et la suite trouvent, fusionner, JE POUSSE, vérifier les deux `/version`, revérifier en ligne `redirectTo` externe et le drapeau Secure, LIBRE, compte rendu.
+
+## Autres décisions pour Greg
+
+- D4 : groupé sans aucun négoce invité : consulter d'office les négoces du carnet des artisans ? (aujourd'hui : reporté, et dit.)
+- D5 : arrondir le total affiché à partir de 3 entreprises ?
+- D6 : refus d'un négoce irréversible ; e-mail de résultat au négoce après un groupé ?
+- D7 : après un premier paiement refusé, 7 jours de Pro ?
+- D8 : analyses offertes : 3 (règle écrite) ou 2 (ce que dit `/v1/droits`) ?
+- D9 : corriger son e-mail après l'inscription ; demande modifiée après l'envoi (« version 2 »).
+- D10 : titre des chantiers visible sur la fiche admin d'un artisan ?
+- D11 : production : exiger l'adresse du client avant paiement et poser `STRIPE_TAX_RATE_ID` ; cocher `charge.refunded`.
+- D12 : « Plus on est, moins on paie » dans l'encart d'invitation de l'appli : garder ?
