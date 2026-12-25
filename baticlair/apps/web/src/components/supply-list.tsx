@@ -1,10 +1,9 @@
 "use client";
 
-import { BoutonMobiiz } from "@/components/mobiiz-flottant";
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import Link from "next/link";
-import { Check, ChevronDown, Eye, Info, ListChecks, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ItemEdit } from "@/components/purchase-list";
@@ -29,6 +28,7 @@ import { COMMENCER_LES_POINTS, noterLesLaissees, pasEncoreEnvoyes } from "@/lib/
  *    fournisseur, le reste chez un autre).
  */
 export function SupplyList({
+  projectId,
   takeoff,
   editable,
   pending,
@@ -72,6 +72,8 @@ export function SupplyList({
   sent?: boolean;
   /** Liste déjà validée (elle peut partir) : dit en haut, et « Envoyer » ouvre directement l'aperçu. */
   validated?: boolean;
+  /** Le chantier : l'avertissement fermé ne revient plus pour lui. */
+  projectId: string;
   takeoff: Takeoff;
   editable: boolean;
   pending: boolean;
@@ -93,8 +95,8 @@ export function SupplyList({
   // §48.5 : cases à cocher seulement après le petit bouton ; par défaut l'écran ne change pas.
   const [selecting, setSelecting] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  // La note « Liste tirée de ton devis » se ferme d'un toucher, pour cette liste, sur l'appareil.
-  const cleNote = `note-devis-fermee:${takeoff.id}`;
+  // UN SEUL AVERTISSEMENT (Greg, 25 décembre 2026) : fermé d'un toucher, il ne revient plus pour ce chantier (sur l'appareil).
+  const cleNote = `note-liste-fermee:${projectId}`;
   const [noteFermee, setNoteFermee] = useState(() => {
     try {
       return typeof window !== "undefined" && localStorage.getItem(cleNote) === "1";
@@ -372,15 +374,15 @@ export function SupplyList({
       ) : null}
       {/* PROPOSITION 01 (Greg, 11 décembre 2026) : les articles tout de suite. Avant : « Ton chantier » en 24 px et « C'est ce
           que reçoit le négoce. » au-dessus de la liste ; le titre reste pour les lecteurs d'écran, l'aide va à « Fournitures ». */}
-      <header className="flex flex-col gap-0.5">
+      <header className="flex flex-col gap-0.5 max-lg:-mt-2">
         <h2 className="sr-only">Ton chantier</h2>
-        {/* Point 31 (27 octobre 2026), allégé (Greg, 12 décembre 2026 : « une petite ligne grise discrète avec ⓘ, qu'on peut
-            fermer ») : la liste préparée depuis un devis le dit en une ligne. Avant : un bandeau jaune. */}
-        {takeoff.documentId && takeoff.status === "draft" && !noteFermee ? (
-          <p role="note" className="mt-1 flex items-center gap-1.5 text-[14px] leading-snug text-muted">
+        {/* UN SEUL AVERTISSEMENT, COURT (Greg, 25 décembre 2026, iPhone). RÈGLE CHANGÉE : avant, « Liste tirée de ton devis :
+            vérifie les quantités » ici ET « Mobiiz peut se tromper : vérifie ta liste avant l'envoi » au-dessus de l'envoi. */}
+        {editable && !sent && !noteFermee ? (
+          <p role="note" className="flex items-center gap-1.5 text-[13px] leading-snug text-muted">
             <Info size={14} aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 flex-1">Liste tirée de ton devis : vérifie les quantités.</span>
-            <button type="button" aria-label="Fermer la note" onClick={fermerNote} className="grid size-11 shrink-0 place-items-center rounded-full active:bg-ground">
+            <span className="min-w-0 flex-1">{takeoff.documentId ? "Vérifie ta liste, tirée de ton devis, avant l'envoi." : "Vérifie ta liste avant l'envoi."}</span>
+            <button type="button" aria-label="Fermer la note" onClick={fermerNote} className="-my-2.5 grid size-11 shrink-0 place-items-center rounded-full active:bg-ground">
               <X size={14} aria-hidden="true" />
             </button>
           </p>
@@ -406,7 +408,7 @@ export function SupplyList({
       {/* Retour du fondateur (2026-10-11) : « je ne vois toujours pas la possibilité d'envoyer une partie du quantitatif à un
           négoce, puis une autre partie à un autre ». Un vrai bouton à côté du titre, visible sans descendre ; en sélection,
           une phrase dit quoi faire et « Tout cocher » / « Tout décocher » règle la liste d'un geste. */}
-      <div className="mb-1 flex min-h-10 items-center justify-between gap-2">
+      <div className="mb-1 flex min-h-10 items-center justify-between gap-2 max-lg:-my-1">
         <span className="flex items-center gap-1">
           {/* Greg, 12 décembre 2026 : « 12 fournitures » et « Envoyer une partie » sur une ligne, sans le bouton « ? ». */}
           <h3 className="text-[15px] font-extrabold">{`${rows.length} fourniture${rows.length > 1 ? "s" : ""}`}</h3>
@@ -425,7 +427,7 @@ export function SupplyList({
               <button
                 type="button"
                 onClick={startSelecting}
-                className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-ink active:bg-ground"
+                className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface bg-clip-padding px-4 text-[14px] font-semibold text-ink active:bg-ground max-lg:border-y-4 max-lg:border-y-transparent"
               >
                 <ListChecks size={16} aria-hidden="true" />
                 Envoyer une partie
@@ -610,11 +612,16 @@ export function SupplyList({
             <div
               role="group"
               aria-label="Envoyer la liste"
-              className={`sticky z-10 -mx-4 ${onMobiiz ? "mt-[76px]" : "mt-2"} flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
+              className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
-              {/* COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : une seule phrase discrète au-dessus de l'envoi, ni alerte
-                  ni case à cocher. */}
-              {!sent ? <p className="w-full text-center text-[14px] leading-snug text-muted">Mobiiz peut se tromper : vérifie ta liste avant l&apos;envoi.</p> : null}
+              {/* PLUS AUCUN BOUTON FLOTTANT (Greg, 25 décembre 2026, iPhone : il cachait « Voir le calcul » et les lignes). RÈGLE
+                  CHANGÉE : avant, « Parler avec Mobiiz » posé au-dessus de la barre, sur la liste → le rond jaune au micro,
+                  premier de la rangée : la conversation à voix haute, la dictée si elle est indisponible. */}
+              {onMobiiz ? (
+                <button type="button" aria-label="Parler avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className="pressable grid size-[52px] shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-card">
+                  <Mic size={26} strokeWidth={2.3} aria-hidden="true" />
+                </button>
+              ) : null}
               {sent ? (
                 <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={() => apresLesRetraits(onSend)}>
                   <Send size={18} aria-hidden="true" />
@@ -623,7 +630,7 @@ export function SupplyList({
               ) : (
                 <Button
                   aria-label="Demander les prix à mes négoces"
-                  className={`min-w-0 flex-[2] rounded-full! min-h-[52px] gap-1.5 px-4 py-1.5 text-center text-[16px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!`}
+                  className={`min-w-0 flex-[2] rounded-full! min-h-[52px] gap-1.5 px-2 py-1.5 text-center text-[16px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!`}
                   pending={pending}
                   onClick={() => {
                     // RIEN NE BLOQUE L'ENVOI (Greg, 13 décembre 2026) : des lignes encore orange ouvrent une petite question,
@@ -646,8 +653,6 @@ export function SupplyList({
                   Aperçu
                 </button>
               ) : null}
-              {/* MOBIIZ, TOUJOURS LÀ (Greg, 22 décembre 2026) : posé au-dessus de la barre d'envoi, qui reste collée en bas. */}
-              {onMobiiz ? <BoutonMobiiz replie onClick={() => apresLesRetraits(onMobiiz)} className="absolute -top-[68px] right-3" /> : null}
               {avertir && points.length > 0 && !sent ? (
                 <div role="alertdialog" aria-label="Point non réglé" className="w-full rounded-2xl border border-line bg-surface p-3 shadow-card">
                   <p className="text-[15px] leading-snug font-bold text-ink">
@@ -1049,6 +1054,8 @@ function Row({
   // Le nom se corrige sur l'article, sinon sur la ligne du devis (une seule) d'où vient la ligne.
   const nameLine = !item && lines.length === 1 ? lines[0] : undefined;
   const opens = editable && !sentTo;
+  const surLaQuantite = opens && Boolean(quantity);
+  const lHypothese = Boolean(hypothese) && !open && (!dot.ok || Boolean(item?.hypotheseVisible));
   // Une ligne orange qui se valide d'un geste (« C'est bon », garder la quantité du devis) ; jamais une question à trancher.
   const quick = row.status === "check" && decision?.primary && decision.primary.action !== "edit" && decision.primary.action !== "answer" && !decision.key.startsWith(AI_ADDITION);
   // RIEN NE BLOQUE L'ENVOI (Greg, 13 décembre 2026) : une ligne « à préciser » (teinte, finition…) se ferme aussi d'un toucher,
@@ -1091,7 +1098,7 @@ function Row({
       <span className="flex min-w-0 grow flex-col">
         {/* Le nom entier : c'est ce que le comptoir lit (jamais coupé, il passe à la ligne). Maquette de Greg (22 novembre
             2026) : le nom en gras, la précision dessous, le point et la quantité à droite. */}
-        <span className="text-[16px] leading-snug font-bold">{label}</span>
+        <span className="text-[16px] leading-snug font-bold max-lg:leading-[1.25]">{label}</span>
         {/* LA LIGNE COMPACTE (Greg, 5 décembre 2026 : « laisse uniquement l'essentiel », « Contre-liteaux 27×40 · 24 m ») : le
             nom, le point et la quantité ; la précision, l'origine (« Calculé », « Dit par toi »), les lignes réunies, l'hypothèse,
             le calcul et le − / + sont dans la ligne ouverte (le crayon). Avant : jusqu'à cinq lignes sous chaque article. */}
@@ -1108,7 +1115,9 @@ function Row({
           largeur fixe (les colonnes s'alignent) ; le trait orange à gauche dit la ligne à préciser, toujours avec un texte. Avant :
           « 2 500 pièces » sur une ligne, en 15 px, avec un point de couleur seul. */}
       {quantity ? (
-        <span className="flex max-w-[45%] shrink-0 flex-col items-end self-center text-right leading-tight">
+        // Téléphone (Greg, 25 décembre 2026 : « au moins 4 fournitures visibles ») : le nom prend toute la largeur, la quantité
+        // passe à droite de « Voir le calcul », sur la même ligne. Avant : une colonne à droite, et des noms sur quatre lignes.
+        <span className={`flex shrink-0 text-right leading-tight ${opens ? "max-lg:min-h-[26px] max-lg:items-baseline max-lg:justify-end max-lg:gap-1.5 max-lg:pl-[7.5rem] lg:max-w-[45%] lg:flex-col lg:items-end lg:self-center" : "max-w-[45%] flex-col items-end self-center"}`}>
           <span className="sr-only">{quantity}</span>
           <span aria-hidden="true" className="text-[19px] font-extrabold tabular-nums">{quantiteEnDeux(quantity).nombre}</span>
           {quantiteEnDeux(quantity).unite ? <span aria-hidden="true" className="text-[13px] font-semibold text-muted">{quantiteEnDeux(quantity).unite}</span> : null}
@@ -1146,7 +1155,7 @@ function Row({
   return (
     <li
       id={`ligne-${row.key}`}
-      className="relative flex scroll-mt-24 flex-col gap-1 overflow-hidden border-b border-line py-2 transition-[background-color] duration-200"
+      className="relative flex scroll-mt-24 flex-col gap-1 overflow-hidden border-b border-line py-1.5 max-lg:py-1 transition-[background-color] duration-200"
     >
       {/* Retour du fondateur (2026-10-11) : la ligne ouverte passe au premier plan, le reste est flouté derrière ; un tap sur le
           flou la referme. */}
@@ -1213,14 +1222,14 @@ function Row({
               }}
               aria-expanded={open}
               aria-label={`${open ? "Fermer" : "Modifier"} : ${label}`}
-              className="-my-1 -ml-1 flex min-h-11 min-w-0 grow items-start gap-2.5 rounded-xl py-1 pl-1 text-left transition-colors duration-100 active:bg-[var(--voile-3)]"
+              className="-my-1 -ml-1 flex min-h-11 min-w-0 grow items-start gap-2.5 rounded-xl py-1 pl-1 text-left max-lg:flex-col max-lg:items-stretch max-lg:justify-center max-lg:gap-0.5 transition-colors duration-100 active:bg-[var(--voile-3)]"
             >
               {body}
             </button>
             {/* LE ⓘ DE CHAQUE LIGNE CALCULÉE (Greg, 24 décembre 2026 : « d'où vient ce chiffre ») : toujours au même endroit,
                 il déroule le même détail que « Voir le calcul ». Avant : seulement le texte et sa flèche, sur certaines lignes. */}
             {aSonCalcul && !open ? (
-              <button type="button" onClick={() => setCalcul((o) => !o)} aria-expanded={calcul} aria-label={`D'où vient ce chiffre : ${label}`} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-[var(--voile-3)]">
+              <button type="button" onClick={() => setCalcul((o) => !o)} aria-expanded={calcul} aria-label={`D'où vient ce chiffre : ${label}`} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-[var(--voile-3)] max-lg:-mx-1">
                 <Info size={19} aria-hidden="true" />
               </button>
             ) : null}
@@ -1247,6 +1256,28 @@ function Row({
             ) : null}
           </div>
         )}
+        {/* VOIR LE CALCUL (Greg, 21 novembre puis 14 décembre 2026) : sous chaque ligne calculée, une flèche discrète déroule le
+            détail en clair ; une valeur par défaut s'y dit et se change d'un toucher (la ligne se recalcule). Fermé par défaut ;
+            jamais sur une ligne écrite à la main. */}
+        {!open && postes.length > 0 && !item?.parLArtisan && item?.quantity ? (
+          <VoirLeCalcul
+            label={label}
+            postes={postes}
+            total={item.quantity}
+            defauts={editable ? (item?.defautsModifiables ?? []) : []}
+            pending={pending}
+            onChoix={(cle, v) => handlers.onAnswer(cle, v)}
+            // Juste sous le nom : il partage la ligne de la quantité (téléphone).
+            surLaQuantite={surLaQuantite}
+            ouvert={calcul}
+            onBasculer={() => setCalcul((o) => !o)}
+          />
+        ) : !open && aSonCalcul && calcul && item?.quantity ? (
+          // Une ligne calculée sans détail à dérouler (réécrite à la main, ou sans poste) : son ⓘ dit quand même d'où vient le chiffre.
+          <div className="pl-0.5" data-voir-le-calcul>
+            <DetailDuCalcul label={label} postes={postes} total={item.quantity} defauts={[]} pending={pending} onChoix={(cle, v) => handlers.onAnswer(cle, v)} parLArtisan={Boolean(item.parLArtisan)} />
+          </div>
+        ) : null}
         {groupeDispo && auGroupe === undefined ? (
           <Link
             href={groupeDispo}
@@ -1259,6 +1290,7 @@ function Row({
             prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}
         {hypothese && !open && (!dot.ok || item?.hypotheseVisible) ? (
           <LigneHypothese
+            aDroite={!dot.ok}
             compacte
             label={label}
             texte={hypothese.texte}
@@ -1270,26 +1302,6 @@ function Row({
               }
             }}
           />
-        ) : null}
-        {/* VOIR LE CALCUL (Greg, 21 novembre puis 14 décembre 2026) : sous chaque ligne calculée, une flèche discrète déroule le
-            détail en clair ; une valeur par défaut s'y dit et se change d'un toucher (la ligne se recalcule). Fermé par défaut ;
-            jamais sur une ligne écrite à la main. */}
-        {!open && postes.length > 0 && !item?.parLArtisan && item?.quantity ? (
-          <VoirLeCalcul
-            label={label}
-            postes={postes}
-            total={item.quantity}
-            defauts={editable ? (item?.defautsModifiables ?? []) : []}
-            pending={pending}
-            onChoix={(cle, v) => handlers.onAnswer(cle, v)}
-            ouvert={calcul}
-            onBasculer={() => setCalcul((o) => !o)}
-          />
-        ) : !open && aSonCalcul && calcul && item?.quantity ? (
-          // Une ligne calculée sans détail à dérouler (réécrite à la main, ou sans poste) : son ⓘ dit quand même d'où vient le chiffre.
-          <div className="pl-0.5" data-voir-le-calcul>
-            <DetailDuCalcul label={label} postes={postes} total={item.quantity} defauts={[]} pending={pending} onChoix={(cle, v) => handlers.onAnswer(cle, v)} parLArtisan={Boolean(item.parLArtisan)} />
-          </div>
         ) : null}
         {hypothese?.cle && modifierHypothese && !open && !dot.ok ? (
           <ModifierHypothese
@@ -1326,7 +1338,8 @@ function Row({
         {/* Maquette de Greg (22 novembre 2026) : la ligne garde le nom, la quantité et le crayon ; dessous, en petit, « Voir le
             calcul » (la flèche) et, sur une ligne à vérifier, « Valider » ou « Préciser ». */}
         {opens && !open && !dot.ok ? (
-          <div className="flex flex-wrap items-center gap-2">
+          // Téléphone : à droite de la valeur par défaut, sur sa ligne (Greg, 25 décembre 2026 : plus de fournitures à l'écran).
+          <div className={`flex flex-wrap items-center gap-2 ${lHypothese && !calcul && !modifierHypothese ? "pointer-events-none max-lg:-mt-[18px] max-lg:justify-end *:pointer-events-auto" : ""}`}>
             {/* Greg, 22 novembre 2026 : une petite flèche discrète déroule le détail du calcul juste en dessous. */}
             {/* Greg, 28 octobre 2026 (point 2) : à droite d'une ligne à vérifier, « Valider » (la garde telle quelle) ou
                 « Préciser » (ouvre la question qui reste). Toucher la ligne ouvre la correction. */}
@@ -1645,7 +1658,9 @@ function VoirLeCalcul({
   onChoix,
   ouvert,
   onBasculer,
+  surLaQuantite,
 }: {
+  surLaQuantite: boolean;
   label: string;
   postes: readonly Poste[];
   total: string;
@@ -1657,13 +1672,13 @@ function VoirLeCalcul({
   onBasculer: () => void;
 }) {
   return (
-    <div className="pl-0.5" data-voir-le-calcul>
+    <div className={`relative pl-0.5 ${surLaQuantite ? "pointer-events-none max-lg:-mt-[29px] *:pointer-events-auto" : ""}`} data-voir-le-calcul>
       <button
         type="button"
         aria-expanded={ouvert}
         aria-label={`${ouvert ? "Masquer" : "Voir"} le calcul : ${label}`}
         onClick={onBasculer}
-        className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-muted"
+        className="-my-2 inline-flex min-h-11 max-lg:-mb-3 items-center gap-1 text-[13px] font-semibold text-muted"
       >
         Voir le calcul
         <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${ouvert ? "rotate-180" : ""}`} />
@@ -1914,16 +1929,16 @@ function ReponseDuCatalogue({ question, actif, texte, onChoisir }: { question: s
  * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : sous l'article, une ligne discrète et élégante, l'icône ⓘ en gris, la phrase
  * de l'hypothèse et « Modifier » (« ⓘ Estimé sur une cheminée de 1 × 1 m · Modifier »). Remplace le badge « À vérifier ».
  */
-function LigneHypothese({ label, texte, modifiable, onModifier, compacte = false }: { label: string; texte: string; modifiable: boolean; onModifier: () => void; compacte?: boolean }) {
+function LigneHypothese({ label, texte, modifiable, onModifier, compacte = false, aDroite = false }: { /** « C'est bon » ou « Préciser » se pose à droite, sur la même ligne (téléphone). */ aDroite?: boolean; label: string; texte: string; modifiable: boolean; onModifier: () => void; compacte?: boolean }) {
   return (
-    <p className="flex min-w-0 items-start gap-1.5 pl-0.5 text-[13px] leading-snug text-muted" data-hypothese>
+    <p className={`flex min-w-0 items-start gap-1.5 pl-0.5 text-[13px] leading-snug text-muted ${aDroite ? "max-lg:pr-24" : ""}`} data-hypothese>
       <Info size={14} aria-hidden="true" className="mt-[2px] shrink-0 text-muted" />
       <span className={`min-w-0 ${compacte ? "line-clamp-1" : ""}`}>
         {texte}
         {modifiable ? (
           <>
             {" · "}
-            <button type="button" onClick={onModifier} aria-label={`Modifier l'hypothèse : ${label}`} className="inline-flex min-h-11 min-w-11 items-center justify-center align-middle font-semibold text-ink underline underline-offset-2">
+            <button type="button" onClick={onModifier} aria-label={`Modifier l'hypothèse : ${label}`} className="relative font-semibold text-ink underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']">
               Modifier
             </button>
           </>

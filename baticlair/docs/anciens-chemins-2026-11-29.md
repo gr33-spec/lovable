@@ -999,3 +999,7 @@ Ancien supprimé :
 - « Aucun modèle choisi : le fournisseur propose et chiffre. » et « Calcul impossible sans « Pureau minimal » de tuile. » → « Modèle à préciser avec ton négoce. »
 - « pente 45° » dans l'animation du devis de la page d'accueil.
 - Tests : domaine `passe-fin-25-decembre.test.ts`.
+
+## 25 décembre 2026 (soir) : écran « Ta liste est prête »
+
+Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant.tsx`) et la place qu'il réservait ; « Étape 1 sur 4 · Liste prête » et ses traits avant l'envoi, sur téléphone ; « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » et « Liste tirée de ton devis : vérifie les quantités. » (un seul avertissement) ; depuis la liste, l'ancienne conversation plein écran à la boule (la conversation en direct, sinon la dictée). Test : e2e « ON VOIT LA LISTE ».

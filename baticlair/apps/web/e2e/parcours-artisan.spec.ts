@@ -2297,7 +2297,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
   await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
   await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
-  await expect(page.getByText(/Mobiiz peut se tromper : vérifie ta liste avant l'envoi/)).toBeVisible();
+  await expect(page.getByRole("note").filter({ hasText: /Vérifie ta liste/ })).toBeVisible();
   await expect(page.getByText(/pour un compte qui n'a rien payé pendant cette période, à 100 €/)).toBeVisible();
   await expect(page.getByText(/Pas de droit de rétractation/)).toBeVisible();
   await expect(page.getByText(/tribunal de commerce de Saint-Brieuc/)).toBeVisible();
@@ -4086,7 +4086,6 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-  await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4592,7 +4591,7 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
 /**
  * LA LISTE COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : « + Ajouter un article » (une case, on tape ou on dicte),
  * glisser à gauche puis « Annuler », − / + et le nombre tapé, toucher le nom ; une seule confirmation, « Tout effacer » ; la
- * phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » au-dessus de l'envoi. Captures dans `LISTE_CAPTURES`.
+ * phrase « Vérifie ta liste… avant l'envoi. » une seule fois. Captures dans `LISTE_CAPTURES`.
  */
 test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +, tout effacer avec confirmation", async ({ page }, info) => {
   // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne, et il a
@@ -4611,7 +4610,7 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
   await passQuestions(page);
   await openList(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(page.getByText("Mobiiz peut se tromper : vérifie ta liste avant l'envoi.")).toBeVisible();
+  await expect(page.getByText("Vérifie ta liste, tirée de ton devis, avant l'envoi.")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await cliche("1-liste");
 
@@ -4753,7 +4752,6 @@ test.describe("format Safari iPhone", () => {
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
     await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).tap();
-    await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
@@ -4895,4 +4893,72 @@ test.describe("iPhone : « Autre », cases des suggestions, fenêtre de toit (Gr
     expect(texte).not.toMatch(/fenêtres?\b(?!\s+de\s+toit)/i);
     expect(texte).toMatch(/fenêtre de toit/i);
   });
+});
+
+/**
+ * ON VOIT LA LISTE (Greg, 25 décembre 2026, iPhone : « on ne voit qu'une seule fourniture sur 9 ») : au moins 4 fournitures sans
+ * faire défiler, aucun bouton flottant, le micro dans la rangée du bas, un seul avertissement qui ne revient pas une fois
+ * fermé, plus de « Étape 1 sur 4 », et la dernière ligne jamais sous la rangée du bas.
+ */
+test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvre, le micro dans la rangée du bas @safari", async ({ page }, info) => {
+  test.setTimeout(180_000);
+  const ordinateur = info.project.name === "ordinateur";
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+  await passQuestions(page);
+  await openList(page);
+  const list = page.getByRole("region", { name: "Liste des fournitures" });
+  const barre = list.getByRole("group", { name: "Envoyer la liste" });
+  // Les points réglés d'un toucher, comme Greg : la liste est prête.
+  await confirmDoubts(page);
+  const rangee = barre.getByRole("button");
+  await expect(rangee).toHaveCount(3);
+  expect(await rangee.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).toEqual(["Parler avec Mobiiz", "Demander les prix à mes négoces", "Aperçu"]);
+  const tailles = ordinateur ? [{ width: 1280, height: 800 }] : [{ width: 390, height: 664 }, { width: 393, height: 852 }, { width: 412, height: 839 }, { width: 320, height: 568 }];
+  for (const t of tailles) {
+    await page.setViewportSize(t);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    const boites = await rangee.evaluateAll((b) => b.map((x) => x.getBoundingClientRect()).map((x) => ({ haut: x.top, bas: x.bottom, large: x.width })));
+    expect(Math.max(...boites.map((b) => b.haut)) - Math.min(...boites.map((b) => b.haut)), `une seule rangée en ${t.width}`).toBeLessThan(12);
+    expect(boites[1]!.large).toBeGreaterThan(Math.max(boites[0]!.large, boites[2]!.large));
+    // Une fourniture est vue quand son nom et sa quantité sont entiers au-dessus de la rangée du bas.
+    const vues = await list.evaluate((l) => {
+      const limite = l.querySelector('[aria-label="Envoyer la liste"]')!.getBoundingClientRect().top;
+      return [...l.querySelectorAll('li[id^="ligne-"]')].filter((x) => (x.querySelector("button") ?? x).getBoundingClientRect().bottom <= limite + 1).length;
+    });
+    console.log(`fournitures vues en ${t.width}×${t.height} : ${vues}`);
+    if (process.env.LISTE_CAPTURES) await page.screenshot({ path: path.join(process.env.LISTE_CAPTURES, `apres-${info.project.name}-${t.width}x${t.height}.png`) });
+    if (t.height > 600) expect(vues, `fournitures vues en ${t.width}×${t.height}`).toBeGreaterThanOrEqual(4);
+    // Rien ne recouvre une ligne : amenée à l'écran, chaque ligne se touche en son milieu.
+    const cachees = await list.evaluate(async (l) => {
+      const rates: string[] = [];
+      for (const x of l.querySelectorAll<HTMLElement>('li[id^="ligne-"]')) {
+        x.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+        for (const b of x.querySelectorAll("button")) {
+          const r = b.getBoundingClientRect();
+          const la = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!la || !x.contains(la)) rates.push(b.getAttribute("aria-label") ?? b.textContent ?? "?");
+        }
+      }
+      return rates;
+    });
+    expect(cachees).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize(tailles[0]!);
+  if (!ordinateur) await expect(page.getByText(/^Étape \d sur \d/)).toHaveCount(0);
+  await expect(page.getByText(/Mobiiz peut se tromper/)).toHaveCount(0);
+  await expect(page.getByRole("note")).toHaveCount(1);
+  await page.getByRole("button", { name: "Fermer la note" }).click();
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await page.reload();
+  await expect(list).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("note")).toHaveCount(0);
+  // Le micro : la même conversation que le gros micro jaune (la dictée si elle est indisponible).
+  await barre.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  await expect(page.getByRole("dialog", { name: /Conversation avec Mobiiz|Assistant Mobiiz/ }).first()).toBeVisible({ timeout: 15_000 });
 });

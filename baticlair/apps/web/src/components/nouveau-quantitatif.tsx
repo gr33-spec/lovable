@@ -732,6 +732,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           occupe={occupe || Boolean(lecture)}
           ecoute={dictee.ecoute}
           probleme={dictee.probleme}
+          onToucherLaCase={dictee.effacerProbleme}
           onDicter={() => {
             champ.avantDictee();
             dictee.demarrer();

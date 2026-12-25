@@ -1437,6 +1437,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             occupe={reflexion || pending || envoiDePiece}
             ecoute={dictee.ecoute}
             probleme={dictee.probleme}
+            onToucherLaCase={dictee.effacerProbleme}
             invite={invite}
             {...(quantitatifId ? { photo: <BoutonPhoto idPhoto={idPhoto} occupe={reflexion || pending || envoiDePiece} /> } : {})}
             avant={

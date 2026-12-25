@@ -526,6 +526,7 @@ export function ProjectTakeoff({
       <>
       {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={dire} /> : null}
       <SupplyList
+        projectId={projectId}
         takeoff={takeoff}
         editable={editable}
         pending={pending}
@@ -544,8 +545,10 @@ export function ProjectTakeoff({
             : editable && !sent && quantitatif && !assistant
             ? () => {
                 // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : Mobiiz ouvre la discussion à voix haute ; « Écrire plutôt » mène à la discussion écrite.
+                // Le même micro que dans la conversation (Greg, 25 décembre 2026) : indisponible, il bascule seul en dictée.
                 deverrouillerLaVoix();
-                setDepuisLeMicro(false);
+                setDicter(false);
+                setDepuisLeMicro(true);
                 setConversation(true);
               }
             : null
@@ -719,6 +722,7 @@ export function ProjectTakeoff({
         onClose={() => {
           setParReprise(false);
           setAssistant(false);
+          setDicter(false);
         }}
         onRetour={parReprise ? versMesQuantitatifs : undefined}
         onSend={send}

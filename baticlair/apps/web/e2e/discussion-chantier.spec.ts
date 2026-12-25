@@ -189,7 +189,6 @@ async function listePrete(page: Page) {
 
 async function ouvrirLaDiscussionEcrite(page: Page) {
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-  await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant).toBeVisible();
   return assistant;

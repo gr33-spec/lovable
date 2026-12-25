@@ -535,6 +535,7 @@ export function AssistantMobiiz({
             occupe={occupe}
             ecoute={dictee.ecoute}
             probleme={dictee.probleme}
+            onToucherLaCase={dictee.effacerProbleme}
             onDicter={() => {
               champDicte.avantDictee();
               dictee.demarrer();

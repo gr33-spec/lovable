@@ -219,7 +219,7 @@ Tests : iPhone Safari, appli installée, Android, ordinateur. Mise en ligne sur 
 - Défauts corrigés grâce au rejeu 3 et 4 : « gouttière 14 m de chaque côté » dite en discussion (14 m au lieu de 28) ; quantité dite sur une ligne reprise du devis perdue à l'enregistrement ; « 2 descentes de 3 m » lu comme des m² et refusé.
 - Reste connu : la surface des Velux n'est pas retirée des ardoises.
 
-# À FAIRE ENSUITE (Greg, 25 décembre 2026, après la fin de la passe) : ÉCRAN « TA LISTE EST PRÊTE »
+# FAIT LE 25 DÉCEMBRE 2026 (Greg, 25 décembre 2026, après la fin de la passe) : ÉCRAN « TA LISTE EST PRÊTE »
 
 Règles : branche de test, aucune dépense, sans agents, au plus court, du rangement (pas de refonte), suite complète une fois, GitHub vert.
 1. Plus aucun bouton flottant sur la liste : rangée du bas = rond jaune micro/ondes (« Parler avec Mobiiz », conversation vocale, bascule en dictée) · « Demander les prix » (le plus large) · « Aperçu ». Rien ne recouvre une ligne.

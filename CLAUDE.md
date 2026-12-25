@@ -1800,3 +1800,10 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : une question abandonnée (3e réponse à côté, ou « Je ne sais pas » à la relance) laisse sa ligne « à préciser », jamais calculée avec une valeur prise au hasard.
 - Messages des conversations : gardés aussi longtemps que le quantitatif (confirmé).
 - Banc : contrôle « zéro pente » dans `noter-passe.mjs` ; cas L18, L19, A09. Tests : domaine `passe-fin-25-decembre`. État et notes : `baticlair/docs/passe-quantitatif-etat.md`.
+
+## Décisions du 25 décembre 2026 (soir) : écran « Ta liste est prête », on voit la liste
+
+- RÈGLE CHANGÉE (Greg, iPhone : « on ne voit qu'une seule fourniture sur 9 ») : avant, « Parler avec Mobiiz » flottait au-dessus de la liste → plus aucun bouton flottant : la rangée du bas, sur une ligne, a le rond jaune au micro (« Parler avec Mobiiz » : la conversation à voix haute, la dictée seule si elle est indisponible), « Demander les prix » (le plus large) et « Aperçu ». Code : `supply-list.tsx` ; `mobiiz-flottant.tsx` supprimé.
+- RÈGLE CHANGÉE : « Étape 1 sur 4 · Liste prête », ses traits et la phrase dessous → retirés du téléphone tant que la demande n'est pas partie (l'encadré « N points à vérifier » reste, sur une ligne) ; l'ordinateur garde sa carte à droite.
+- RÈGLE CHANGÉE : deux avertissements → un seul, au-dessus de la liste : « Vérifie ta liste avant l'envoi. » (« Vérifie ta liste, tirée de ton devis, avant l'envoi. ») ; fermé, il ne revient plus pour ce chantier (sur l'appareil). L'article 5.3 des CGU cite encore l'ancienne phrase : à trancher par Greg.
+- Téléphone : titre du chantier sur une ligne ; la quantité à droite de « Voir le calcul », le nom sur toute la largeur ; « C'est bon » / « Préciser » à droite de la valeur par défaut. Au moins 4 fournitures visibles (390 × 664, Safari). Micro bloqué : l'aide s'efface quand on touche la case pour écrire. Test : e2e « ON VOIT LA LISTE » (@safari).

@@ -267,6 +267,7 @@ export function BarreSaisie({
   occupe,
   ecoute,
   probleme,
+  onToucherLaCase,
   onDicter,
   onArreter,
   avant,
@@ -288,6 +289,8 @@ export function BarreSaisie({
   occupe: boolean;
   ecoute: boolean;
   probleme: string | null;
+  /** La case touchée pour écrire : l'aide du micro bloqué s'efface (Greg, 25 décembre 2026 : clavier ouvert, elle cachait la case). */
+  onToucherLaCase?: () => void;
   onDicter: () => void;
   onArreter: () => void;
   /** « Annuler » de la dictée en bulle (quantitatif, 22 novembre 2026) ; ailleurs, pas d'« Annuler » (le carré rouge arrête). */
@@ -379,6 +382,7 @@ export function BarreSaisie({
             value={valeur}
             enterKeyHint="send"
             onChange={(e) => onChange(e.target.value)}
+            onPointerDown={onToucherLaCase}
             onKeyDown={(e) => {
               // Ordinateur : Entrée envoie, Maj + Entrée va à la ligne. Téléphone : la touche « Envoyer » du clavier.
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

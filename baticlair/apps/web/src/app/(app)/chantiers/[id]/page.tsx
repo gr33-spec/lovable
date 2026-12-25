@@ -192,17 +192,17 @@ function Header({
   const item = "flex min-h-13 w-full items-center text-left text-[16px] font-semibold";
   return (
     // En-tête d'une conversation : retour, nom du chantier, menu ; le client et l'adresse en petit dessous.
-    <header className="flex flex-col gap-1">
+    <header className="flex flex-col gap-1 max-lg:-mt-2">
       <div className="flex items-center gap-2">
         <BackButton fallback="/chantiers?vue=suivi" compact />
         {/* Le nom lu dans le devis ; un tap rouvre le devis (§50.4). Il se renomme par « Modifier le chantier ». */}
-        <h1 className="flex min-w-0 grow text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
+        <h1 className="flex min-w-0 grow text-[18px] leading-tight font-extrabold tracking-[-0.02em] lg:text-[22px]">
           {quote ? (
-            <button type="button" onClick={() => void openDocument(quote.id, quote.name, quote.name)} aria-label={`Ouvrir le devis : ${project.name}`} className="line-clamp-2 min-h-11 min-w-0 text-left break-words">
+            <button type="button" onClick={() => void openDocument(quote.id, quote.name, quote.name)} aria-label={`Ouvrir le devis : ${project.name}`} className="min-h-11 min-w-0 truncate text-left lg:line-clamp-2 lg:break-words lg:whitespace-normal">
               {titreCourt(project.name, 48)}
             </button>
           ) : (
-            <span className="line-clamp-2 flex min-h-11 min-w-0 items-center break-words">{titreCourt(project.name, 48)}</span>
+            <span className="min-h-11 min-w-0 truncate leading-[44px] lg:line-clamp-2 lg:leading-tight lg:break-words lg:whitespace-normal">{titreCourt(project.name, 48)}</span>
           )}
         </h1>
         <button
@@ -259,11 +259,11 @@ function Header({
         </ul>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
-      <div className="flex flex-wrap items-center gap-x-3 pl-13 text-[14px] text-muted">
+      <div className="flex items-center gap-x-3 text-[14px] text-muted empty:hidden lg:flex-wrap lg:pl-13">
         {done ? <Badge tone="ok">{fr.status.archived}</Badge> : null}
-        {project.clientName ? <span>{project.clientName}</span> : null}
+        {project.clientName ? <span className="max-lg:max-w-[45%] max-lg:truncate">{project.clientName}</span> : null}
         {mapsUrl ? (
-          <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 min-w-0 items-center gap-1 font-semibold text-accent-text">
+          <a href={mapsUrl} target="_blank" rel="noreferrer" className="-my-2.5 inline-flex min-h-11 min-w-0 items-center gap-1 font-semibold text-accent-text lg:my-0">
             <MapPin size={14} aria-hidden="true" className="shrink-0" />
             <span className="truncate">{project.address}</span>
           </a>
