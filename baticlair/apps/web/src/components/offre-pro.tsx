@@ -279,7 +279,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
           <label className="sr-only" htmlFor={`${titreId}-code`}>
             Ton code
           </label>
-          <input id={`${titreId}-code`} value={saisie} onChange={(e) => setSaisie(e.target.value)} autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={20} placeholder="MBZ-…" className="min-h-12 min-w-0 flex-1 rounded-full px-4 text-[17px] font-bold tracking-wide uppercase" style={{ background: `${CREME}14`, color: CREME, boxShadow: `inset 0 0 0 1.5px ${CREME}33` }} />
+          <input id={`${titreId}-code`} value={saisie} onChange={(e) => setSaisie(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setSaisie(null)} autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={20} placeholder="MBZ-…" className="min-h-12 min-w-0 flex-1 rounded-full px-4 text-[17px] font-bold tracking-wide uppercase" style={{ background: `${CREME}14`, color: CREME, boxShadow: `inset 0 0 0 1.5px ${CREME}33` }} />
           <button type="submit" disabled={verif || !saisie.trim()} className="pressable min-h-12 shrink-0 rounded-full px-5 text-[16px] font-extrabold disabled:opacity-50" style={{ background: CREME, color: NOIR }}>
             {verif ? "…" : "Valider"}
           </button>

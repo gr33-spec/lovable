@@ -154,7 +154,7 @@ export function CodeFondateurDuLien() {
   useEffect(() => (vue ? figerLaPage() : undefined), [vue]);
   if (!vue) return null;
   return (
-    <div ref={fenetre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="code-fondateur-titre" className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 outline-none sm:items-center sm:p-6">
+    <div ref={fenetre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="code-fondateur-titre" onClick={(e) => e.target === e.currentTarget && setVue(null)} className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 outline-none sm:items-center sm:p-6">
       <div className="relative my-auto w-full max-w-md">
         <button type="button" onClick={() => setVue(null)} aria-label="Fermer" className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full text-[#FBF8F3]/70">
           <X size={22} aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { EspaceNegoceService } from "../groupe/index.js";
 import { ReglageMetiers } from "../../platform/reglages/reglage-metiers.js";
 import { Module } from "@nestjs/common";
+import { GeoApiCommunes, TableCommunes, type AnnuaireCommunes } from "../../platform/communes/communes.js";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
@@ -48,6 +49,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     {
       provide: AchatsGroupesV1Service,
       useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers, codeSms: CodeSmsService) => {
+        const annuaire: AnnuaireCommunes = c.env === "production" || c.env === "staging" ? new GeoApiCommunes() : new TableCommunes();
         const ag = new AchatsGroupesV1Service(
           p,
           {
@@ -60,6 +62,8 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
             },
             // Greg, 21 novembre 2026 (prix) : l'offre d'un achat groupé et sa commande vont à l'observatoire, sans nom.
             observatoire,
+            // Un code postal écrit seul est complété par sa commune (25 décembre 2026) ; la table fixe hors production.
+            communes: (cp) => annuaire.parCodePostal(cp),
           },
           e,
           // La prévisualisation (test.mobiiz.fr) tourne en NODE_ENV=production : la clôture anticipée de test y reste permise

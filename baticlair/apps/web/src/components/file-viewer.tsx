@@ -61,10 +61,18 @@ export function FileViewer() {
     f.setAttribute("aria-hidden", "true");
     f.tabIndex = -1;
     f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    // Après l'impression, le clavier revient au bouton « Imprimer » (sinon Échap restait dans le cadre caché).
+    const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const rendre = () => {
+      window.focus();
+      if (avant?.isConnected) avant.focus({ preventScroll: true });
+    };
     f.onload = () => {
       try {
+        f.contentWindow!.addEventListener("afterprint", rendre);
         f.contentWindow!.focus();
         f.contentWindow!.print();
+        rendre();
       } catch {
         // Le navigateur refuse d'imprimer le cadre : le fichier s'ouvre dans un onglet, d'où il s'imprime.
         window.open(url, "_blank", "noopener");

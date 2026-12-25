@@ -34,7 +34,7 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 - [x] 0. Installation, lecture des règles et du verrou.
 - [x] 1. Passe 1 des agents testeurs (6 parcours × téléphone et ordinateur).
 - [x] 2. Corrections hors fichiers pris, tests ajoutés.
-- [ ] 3. Rejeu des parcours qui échouaient.
+- [~] 3. Rejeu : négoce, groupé, habitué, admin, abonnement FAITS ; nouvel artisan et pages publiques / e-mails INTERROMPUS (voir « Atterrissage »).
 - [ ] 4. Suite complète, vérification GitHub verte, mise en ligne sur le site de test.
 - [ ] 5. Compte rendu.
 
@@ -96,3 +96,27 @@ Une nouvelle session lit ce fichier et continue sans refaire ce qui est validé.
 - D10 : titre des chantiers visible sur la fiche admin d'un artisan ?
 - D11 : production : exiger l'adresse du client avant paiement et poser `STRIPE_TAX_RATE_ID` ; cocher `charge.refunded`.
 - D12 : « Plus on est, moins on paie » dans l'encart d'invitation de l'appli : garder ?
+
+## Atterrissage du 25 décembre 2026, 21 h UTC (Greg : « on finit et on s'arrête »)
+
+**C'est la section à lire en premier pour reprendre.** Les sections « Constats » et « Reprise » plus haut sont l'historique : tout ce qui y est dit « en cours » ou « pas encore commité » est fini et commité.
+
+Fait et validé (ne pas refaire)
+- Testé une première fois : six parcours, téléphone et ordinateur ; rejoué après corrections : négoce (7 appareils), groupé (6), habitué (10), admin (10), abonnement (12).
+- Dernières corrections : article ajoutable au groupé suivant après une offre reçue ; « + » puis F5 garde la quantité ; la raison s'affiche sous la case ; un code postal seul est complété par sa commune (une livraison, pas deux) ; devis négoce trop lourd ou vide expliqué ; menus « ··· » en un clic ; n° de TVA refusé expliqué ; l'admin ne voit plus le nom des pièces jointes bloquées ; relance écrite au nom de l'entreprise.
+- Coût IA : 0,00 €.
+
+Reste à tester
+- Nouvel artisan : rejeu de l'inscription au premier envoi, et le micro, sur tous les navigateurs (première passe faite, défauts corrigés, pas rejoués).
+- Pages publiques et e-mails : rejeu de la désinscription en un clic et des e-mails en clair et en sombre.
+- Les parcours du groupé (`playwright.ag-v1.config.ts`) ne tournent sur GitHub que sur Safari. « sessions-groupees » a été rejoué sur ordinateur ; les autres pas rejoués sur iPhone SE, Android et ordinateur. Proposé : un appareil par part dans `ci.yml` (pas fait, demande de ne rien lancer de plus).
+- Un vrai iPhone, un vrai Android et un vrai PC Windows : jamais essayés (moteurs de navigateur seulement). Le code SMS réel non plus.
+
+Défauts connus, laissés
+- Phrase de la dictée sur Firefox ; carte de `/commencer` (Corse, Île-de-France serrées) ; « Valider la liste » reste affiché après l'envoi d'une liste modifiée ; `invoice.paid` d'un autre abonnement ; « Payer » affiché sur un paiement simulé déjà fait.
+- Notes pour les autres discussions, avec captures : `banc-quantitatif/COORDINATION.md`.
+
+Autres points à trancher par Greg (en plus de D1 à D12)
+- D13 : CGU « un négoce retenu, son prix » contre « réponses de ses négoces habituels et meilleure offre du groupe ».
+- D14 : réglage admin « accès Pro » du groupé (le groupé est annoncé gratuit) : le retirer ?
+- D15 : plafond de 5 SMS par compte et par jour, « demande de prix regroupée » côté négoce (avant : « commande regroupée ») : à confirmer.

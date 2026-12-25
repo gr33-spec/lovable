@@ -5,7 +5,9 @@ import {
   PHRASE_GROUPE_EN_BREF,
   etapesExplication,
   fautesDeReference,
+  lieuxUnifies,
   lireNombreFr,
+  offrePersonnelle,
   nombreEnClair,
   phraseReportSansNegoce,
   quantiteDemandeeEnClair,
@@ -40,7 +42,7 @@ describe("le contrôle de la quantité", () => {
     expect(verdictQuantiteGroupe(2500, ardoise).ok).toBe(true);
     expect(verdictQuantiteGroupe(0.0001, ardoise)).toMatchObject({ ok: false, raison: "nulle", phrase: "Il faut au moins 1 ardoise." });
     expect(verdictQuantiteGroupe(0, ardoise).ok).toBe(false);
-    expect(verdictQuantiteGroupe(12.5, ardoise)).toMatchObject({ ok: false, raison: "entier", phrase: "Écris un nombre entier de ardoises, sans virgule." });
+    expect(verdictQuantiteGroupe(12.5, ardoise)).toMatchObject({ ok: false, raison: "entier", phrase: "Écris un nombre entier d'ardoises, sans virgule." });
   });
   it("ce qui se mesure : positif, 2 décimales au plus", () => {
     expect(verdictQuantiteGroupe(12.5, metre).ok).toBe(true);
@@ -104,5 +106,33 @@ describe("le catalogue du groupé", () => {
   it("une référence sans aucune caractéristique est refusée ; avec son format, elle passe", () => {
     expect(fautesDeReference({ type: "ardoise", attributs: {}, uniteComparaison: "mille", libelle: "Ardoise" }).join(" ")).toMatch(/Choisis au moins une caractéristique/);
     expect(fautesDeReference({ type: "ardoise", attributs: { format: "32x22" }, uniteComparaison: "mille", libelle: "Ardoise 32 × 22" })).toEqual([]);
+  });
+});
+
+describe("deux écritures du même lieu (rejeu du 25 décembre 2026)", () => {
+  const ligne = { referenceId: "r32", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock" as const, delaiJours: null };
+  const livraison = { fraisParLivraisonHt: null, fraisParCodePostal: { "29000": 60, "22500": 40 }, francoAPartirDeHt: null, retraitPossible: true, conditions: "" };
+  const besoin = (lieu: string) => ({ referenceId: "r32", libelle: "Ardoise", quantiteComparee: 500, uniteComparaison: "piece", reception: "livraison", lieu });
+  it("l'élision : « d'ardoises », « de rouleaux »", () => {
+    expect(verdictQuantiteGroupe(12.5, { code: "piece", singulier: "ardoise", pluriel: "ardoises" }).phrase).toBe("Écris un nombre entier d'ardoises, sans virgule.");
+    expect(verdictQuantiteGroupe(1.5, { code: "rouleau", singulier: "rouleau", pluriel: "rouleaux" }).phrase).toBe("Écris un nombre entier de rouleaux, sans virgule.");
+  });
+  it("« Quimper (29000) » et « 29000 » : un seul lieu, celui qui dit la commune", () => {
+    const u = lieuxUnifies(["Quimper (29000)", "29000", " quimper (29000) "]);
+    expect(u("29000")).toBe("Quimper (29000)");
+    expect(u("Quimper (29000)")).toBe("Quimper (29000)");
+  });
+  it("deux communes du même code : on ne devine pas, le code seul reste à part", () => {
+    const u = lieuxUnifies(["Paimpol (22500)", "Kerfot (22500)", "22500"]);
+    expect(u("22500")).toBe("22500");
+    expect(lieuxUnifies(["22500"])("22500")).toBe("22500");
+  });
+  it("l'offre : une seule livraison pour les deux écritures, facturée une fois ; deux vrais lieux restent deux livraisons", () => {
+    const o = offrePersonnelle({ lignes: [ligne], livraison }, [besoin("Quimper (29000)"), besoin("29000")])!;
+    expect(o.livraisons).toEqual([{ lieu: "Quimper (29000)", fraisHt: 60 }]);
+    expect(o.livraisonHt).toBe(60);
+    const deux = offrePersonnelle({ lignes: [ligne], livraison }, [besoin("Quimper (29000)"), besoin("Paimpol (22500)")])!;
+    expect(deux.livraisons).toHaveLength(2);
+    expect(deux.livraisonHt).toBe(100);
   });
 });

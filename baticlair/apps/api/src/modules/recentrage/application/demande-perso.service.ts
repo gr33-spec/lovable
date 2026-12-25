@@ -754,6 +754,10 @@ export class DemandePersoService {
     // 25 décembre 2026 : la commande est partie chez un autre négoce. La page le dit simplement (« Cette demande est
     // close »), jamais chez qui ni à quel prix.
     const attribuee = !r.commandeLe && (await this.prisma.priceRequestRecipient.count({ where: { priceRequestId: r.priceRequestId, commandeLe: { not: null }, id: { not: r.id } } })) > 0;
+    // Recette du 25 décembre 2026 (rejeu) : après le dépôt, le négoce relit le NOM du fichier qu'il a envoyé (le dernier).
+    const dernierDevis = r.devisDeposeLe
+      ? await this.prisma.emailRecuFichier.findFirst({ where: { email: { recipientId: r.id } }, orderBy: { email: { recuLe: "desc" } }, select: { nom: true } }).catch(() => null)
+      : null;
     return {
       abonnement,
       attribuee,
@@ -773,7 +777,7 @@ export class DemandePersoService {
       precision: r.precisionQuestion ? { question: r.precisionQuestion, reponse: r.precisionReponse, repondueLe: r.precisionRepondueLe } : null,
       demande: this.resumeDemande(d, r.sentAt),
       // Le devis du négoce est arrivé (déposé sur cette page, ou joint à sa réponse par e-mail).
-      devis: r.devisDeposeLe || r.documentId ? { le: (r.devisDeposeLe ?? r.updatedAt).toISOString(), depose: !!r.devisDeposeLe } : null,
+      devis: r.devisDeposeLe || r.documentId ? { le: (r.devisDeposeLe ?? r.updatedAt).toISOString(), depose: !!r.devisDeposeLe, nom: dernierDevis?.nom ?? null } : null,
       conditions: { version: CONDITIONS_NEGOCE_VERSION, aAccepter: !(await this.conditionsAJour(r.supplier.email)) },
     };
   }

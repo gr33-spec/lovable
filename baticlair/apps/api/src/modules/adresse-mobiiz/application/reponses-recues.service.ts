@@ -1,6 +1,6 @@
 import { adresseNue, etiquetteDansObjet, lireAdresseMobiiz, nomExpediteur, objetAvecRepere, texteDuHtml as texteDuHtmlDuDomaine } from "@baticlair/domain";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
-import { alertePropositionNegoce, extraitDuMessage } from "@baticlair/domain";
+import { alertePropositionNegoce, extraitDuMessage, raisonPourAdmin } from "@baticlair/domain";
 import { verdictDuRecu } from "../../../platform/email/contact-entrant.js";
 import type { JournalEntrants } from "../../../platform/email/journal-entrants.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
@@ -280,7 +280,7 @@ export class ReponsesRecuesService {
       include: { fichiers: { select: { id: true, nom: true, type: true } } },
     });
     if (verdict.suspect) {
-      this.logger.warn({ adresse: cible.adresse, raisons: verdict.raisons }, "adresse mobiiz: e-mail suspect mis en indésirables");
+      this.logger.warn({ adresse: cible.adresse, raisons: verdict.raisons.map(raisonPourAdmin) }, "adresse mobiiz: e-mail suspect mis en indésirables");
       return { traite: true, id: email.id, rattache: false, indesirable: true };
     }
     let rattache = false;

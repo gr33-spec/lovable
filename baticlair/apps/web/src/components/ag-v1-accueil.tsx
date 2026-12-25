@@ -28,9 +28,15 @@ export const lienAchat = (a: AchatV1) => `/achats-groupes?ajouter=1&type=${encod
 /** Au-delà de 15 articles au catalogue, une recherche (Greg, 5 décembre 2026) ; en dessous, la liste suffit. */
 export const RECHERCHE_DES = 15;
 
-/** Mon besoin pour cette référence du catalogue (même produit, mêmes caractéristiques), s'il existe. */
+/**
+ * Mon besoin pour cette référence du catalogue (même produit, mêmes caractéristiques) DANS LE GROUPÉ ENCORE OUVERT, s'il
+ * existe. RÈGLE CHANGÉE (recette du 25 décembre 2026) : avant, un besoin d'une session finie (négoces consultés, offre
+ * reçue) disait encore « Déjà ajouté » et empêchait d'ajouter l'article au groupé suivant → seul un besoin de la session
+ * ouverte compte ; l'ancien reste visible, avec son état, dans « Mes besoins en cours ».
+ */
 export function monBesoinPour(r: { type: string; attributs: Record<string, string> }, besoins: readonly BesoinV1[]): BesoinV1 | null {
-  return besoins.find((b) => b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
+  const ouvert = (b: BesoinV1) => b.etat !== "retire" && (!b.session || b.session.statut === "ouverte");
+  return besoins.find((b) => ouvert(b) && b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
 }
 
 

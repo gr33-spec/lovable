@@ -77,7 +77,7 @@ describe("la quantité d'un groupé", () => {
     const cas: [number, string, string][] = [
       [0.0001, "nulle", "Il faut au moins 1 ardoise."],
       [0, "nulle", "Il faut au moins 1 ardoise."],
-      [12.5, "entier", "Écris un nombre entier de ardoises, sans virgule."],
+      [12.5, "entier", "Écris un nombre entier d'ardoises, sans virgule."],
       [1e9, "trop_grande", "Quantité trop grande : vérifie le nombre."],
     ];
     for (const [quantite, motif, message] of cas) {
@@ -170,5 +170,26 @@ describe("la session part chez les négoces", () => {
     const jeton = /\/negoce\/session\/([A-Za-z0-9_-]+)/.exec(mail.text)![1]!;
     const page = (await request(ctx.app.getHttpServer()).get(`/v1/negoce-session/${jeton}`).expect(200)).body;
     expect(page.references[0]).toMatchObject({ quantite: 10.053, enClair: "10 053 ardoises" });
+  });
+});
+
+describe("le lieu d'un chantier s'écrit toujours de la même façon (rejeu du 25 décembre 2026)", () => {
+  it("un code postal seul est complété quand il n'a qu'une commune ; avec plusieurs, il reprend l'écriture déjà donnée, sinon reste tel quel", async () => {
+    const g = await admin();
+    await catalogue(g);
+    const a = await entreprise("a@lieu.test", "Toitures A");
+    // Une seule commune pour 29200 dans l'annuaire : « Brest (29200) », à l'aperçu comme à la publication.
+    const apercu = await a.agent.post("/v1/ag/validation/apercu").send({ besoins: [ARDOISE({ lieu: "29200" })] }).expect(200);
+    expect(apercu.body.lignes[0].lieu).toBe("Brest (29200)");
+    const b1 = (await confirmer(a.agent, [ARDOISE({ lieu: "29200" })]).expect(201)).body.besoins[0];
+    expect(b1.lieu).toBe("Brest (29200)");
+    // Deux communes pour 22500 (Paimpol, Kerfot), rien de connu : on ne devine pas.
+    const b2 = (await confirmer(a.agent, [LITEAU({ lieu: "22500" })]).expect(201)).body.besoins[0];
+    expect(b2.lieu).toBe("22500");
+    // L'artisan a déjà écrit « Kerfot (22500) » : le code seul d'un autre chantier est le même lieu.
+    const b = await entreprise("b@lieu.test", "Toitures B");
+    await confirmer(b.agent, [ARDOISE({ lieu: "Kerfot (22500)" })]).expect(201);
+    const b3 = (await confirmer(b.agent, [LITEAU({ lieu: "22500" })]).expect(201)).body.besoins[0];
+    expect(b3.lieu).toBe("Kerfot (22500)");
   });
 });

@@ -728,6 +728,7 @@ Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichi
 **Quantitatif**
 - La page de chiffrage du négoce dit « 5 000 pièces » et « 950 pièces » là où le PDF et l'e-mail disent « 10 boîtes » et « 2 boîtes de 500 » : la même demande a deux unités.
 - « Dispo en groupé » sur la liste : 123 × 32 px sur iPhone, sous les 44 px (`supply-list.tsx`, capture `quantitatif-dispo-en-groupe-iphone.png`).
+- Carte de Demandes sur iPhone : la date est coupée (« 2 lignes · Aujou… », capture `quantitatif-date-coupee-demandes-iphone.png`).
 - Ligne ouverte de la liste, sur ordinateur : la touche Entrée n'enregistre pas la quantité.
 - CORRIGÉ par la recette de nuit une fois `send-preview` rendu : Échap et Tab dans l'aperçu avant envoi.
 

@@ -129,6 +129,7 @@ describe("e-mails mis de côté : jamais lus par l'admin, réattribués sans êt
     await webhook("toitures-martin@mobiiz.fr").expect(200);
     const enBase = await ctx.prisma.emailEntrant.findFirstOrThrow({ where: { suspect: true } });
     expect(enBase.objet).toBe("Re: votre demande");
+    await ctx.prisma.emailEntrant.update({ where: { id: enBase.id }, data: { raisons: ["Pièce jointe dangereuse : devis confidentiel.exe"] } });
     const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as Record<string, unknown>[];
     expect(bloques).toHaveLength(1);
     // Ce que l'admin garde : qui, à qui, quand, pourquoi (et les contrôles de l'expéditeur). Rien d'autre.

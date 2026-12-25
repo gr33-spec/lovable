@@ -72,6 +72,8 @@ export interface PortsAchatsV1 {
   lignesDeListe(tenant: TenantContext, projectId: string): Promise<{ nom: string; lignes: { key: string; designation: string; quantite: number | null; unite: string; aRegler: boolean }[] }>;
   /** L'observatoire des prix (Greg, 21 novembre 2026) : l'offre (prix proposé) puis la commande (prix commandé), sans nom. */
   observatoire?: { enregistrer(e: { type: "groupe"; sourceId: string; departement: string | null; statut: "propose" | "commande"; lignes: { designation: string; unite: string; quantite: number | null; prixHt: number }[] }): Promise<number> };
+  /** L'annuaire des communes (25 décembre 2026) : un code postal écrit seul est complété quand il n'a qu'une commune. */
+  communes?(codePostal: string): Promise<{ nom: string; codePostal: string }[]>;
 }
 
 export interface BesoinSaisi {
@@ -199,12 +201,14 @@ export class AchatsGroupesV1Service {
     this.exigerActif();
     const verdicts = await this.verdictsQuantites(tenant, besoins);
     const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { phone: true } });
+    // Le lieu tel qu'il sera gardé : « Brest (29200) » pour « 29200 ».
+    const lieux = await Promise.all(besoins.map((b) => this.lieuComplet(tenant.companyId, b.lieu)));
     return {
       sms: { actif: !!this.codeSms?.actif(), telephone: telephoneMasque(c?.phone) },
       lignes: besoins.map((b, i) => {
         const { p, nom } = this.produitValide(b.type, b.attributs);
         this.exigerQuantite(b.quantite, p.unite);
-        return { nom, quantite: b.quantite, unite: b.quantite >= 2 ? p.unite.pluriel : p.unite.singulier, equivalent: equivalentLisible(b.type, b.attributs, b.quantite), lieu: b.lieu, inhabituelle: verdicts[i]!.inhabituelle, rapport: verdicts[i]!.rapport };
+        return { nom, quantite: b.quantite, unite: b.quantite >= 2 ? p.unite.pluriel : p.unite.singulier, equivalent: equivalentLisible(b.type, b.attributs, b.quantite), lieu: lieux[i]!, inhabituelle: verdicts[i]!.inhabituelle, rapport: verdicts[i]!.rapport };
       }),
     };
   }
@@ -279,6 +283,22 @@ export class AchatsGroupesV1Service {
       habilitation,
       complete: siretVerifie && emailVerifie && !jetable && !!habilitation,
     };
+  }
+
+  /**
+   * LE LIEU D'UN CHANTIER, TOUJOURS ÉCRIT DE LA MÊME FAÇON (recette du 25 décembre 2026 : « Quimper (29000) » et « 29000 »
+   * passaient pour deux livraisons). Un code postal seul est complété : la seule commune de ce code dans l'annuaire, sinon
+   * la seule écriture complète de ce code déjà donnée par l'entreprise. Plusieurs communes possibles : rien n'est deviné,
+   * l'écran la demande (« Commune du chantier »). Annuaire muet : le lieu reste tel qu'écrit, rien n'est bloqué.
+   */
+  private async lieuComplet(companyId: string, brut: string): Promise<string> {
+    const lieu = brut.trim();
+    if (!/^\d{5}$/.test(lieu)) return lieu;
+    const communes = (await this.ports.communes?.(lieu).catch(() => [])) ?? [];
+    if (communes.length === 1) return `${communes[0]!.nom} (${lieu})`;
+    const deja = await this.prisma.besoinGroupeV1.findMany({ where: { companyId, lieu: { endsWith: `(${lieu})` } }, orderBy: { createdAt: "desc" }, take: 20, select: { lieu: true } });
+    const ecritures = [...new Set(deja.map((b) => b.lieu.trim()).filter((l) => /^.+ \(\d{5}\)$/.test(l)))];
+    return ecritures.length === 1 ? ecritures[0]! : lieu;
   }
 
   /**
@@ -496,6 +516,8 @@ export class AchatsGroupesV1Service {
       if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
       return { b, p, cle, nom, quantiteRef: b.quantite };
     });
+    // Un code postal écrit seul devient « Commune (code) » : deux écritures du même lieu ne font pas deux livraisons.
+    for (const x of prepares) x.b.lieu = await this.lieuComplet(tenant.companyId, x.b.lieu);
     // QUANTITÉS INHABITUELLES (Greg, 18 décembre 2026) : jamais un refus ; une case à cocher, puis Greg est prévenu.
     const verdicts = await this.verdictsQuantites(tenant, prepares.map((x) => x.b));
     const aConfirmer = verdicts.map((v, i) => (v.inhabituelle && !prepares[i]!.b.quantiteInhabituelleConfirmee ? i : -1)).filter((i) => i >= 0);

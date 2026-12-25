@@ -26,6 +26,7 @@ import {
   nomDeReference,
   offreNegoceSchema,
   codePostalDe,
+  lieuxUnifies,
   offreAuDepot,
   offrePersonnelle,
   phraseReport,
@@ -1073,7 +1074,11 @@ export class SessionsGroupeesService {
     const retraits = new Set<string>();
     for (const b of besoins) {
       if (b.reception === "retrait") retraits.add(b.companyId);
-      else livres.set(`${b.companyId}|${b.lieu.trim().toLowerCase()}`, b.lieu);
+      else {
+        // « Quimper (29000) » et « 29000 » du même artisan : une seule livraison (25 décembre 2026).
+        const lieu = lieuxUnifies(besoins.filter((x) => x.companyId === b.companyId && x.reception !== "retrait").map((x) => x.lieu))(b.lieu);
+        livres.set(`${b.companyId}|${lieu.toLowerCase()}`, lieu);
+      }
     }
     const commune = (lieu: string) =>
       // Ne jamais reprendre le texte libre du chantier dans le formulaire du négoce : seulement un nom de commune reconnu.

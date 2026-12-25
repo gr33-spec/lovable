@@ -1,4 +1,4 @@
-import { adresseNueEntrante, SEUIL_VOLUME_HEURE, volumeAnormal, type VerdictEntrant } from "@baticlair/domain";
+import { adresseNueEntrante, raisonPourAdmin, SEUIL_VOLUME_HEURE, volumeAnormal, type VerdictEntrant } from "@baticlair/domain";
 import type { Alerter } from "../alerts/alerter.js";
 import type { PrismaService } from "../database/prisma.service.js";
 import type { AppLogger } from "../logging/logger.js";
@@ -51,6 +51,6 @@ export class JournalEntrants {
    */
   async suspects(take = 200) {
     const liste = await this.prisma.emailEntrant.findMany({ where: { suspect: true }, orderBy: { recuLe: "desc" }, take });
-    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, raisons: m.raisons, spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString() }));
+    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, raisons: m.raisons.map(raisonPourAdmin), spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString() }));
   }
 }

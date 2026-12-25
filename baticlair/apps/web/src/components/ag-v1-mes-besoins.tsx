@@ -146,10 +146,19 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
     };
   });
   useEffect(() => {
+    // F5 dans la seconde (Chrome) : `pagehide` seul ne suffisait pas. La requête part dès que la page se cache ou se
+    // décharge (`visibilitychange`, `beforeunload`, `pagehide`) ; une seule fois (`envoye`).
     const depart = () => partir.current();
+    const cache = () => {
+      if (document.visibilityState === "hidden") depart();
+    };
     window.addEventListener("pagehide", depart);
+    window.addEventListener("beforeunload", depart);
+    document.addEventListener("visibilitychange", cache);
     return () => {
       window.removeEventListener("pagehide", depart);
+      window.removeEventListener("beforeunload", depart);
+      document.removeEventListener("visibilitychange", cache);
       depart();
     };
   }, []);

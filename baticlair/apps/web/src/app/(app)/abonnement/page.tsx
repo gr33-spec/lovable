@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { continuerAbonnement, direAbonnementChange, useAbonnement } from "@/components/abonnement";
 import { OffrePro } from "@/components/offre-pro";
 import { BackButton, Button, Card, ErrorNotice, Spinner } from "@/components/ui";
-import { api, ApiError, type Abonnement, type FactureAbonnement } from "@/lib/api";
+import { api, ApiError, messageErreur, type Abonnement, type FactureAbonnement } from "@/lib/api";
 import { EDITEUR } from "@/lib/legal";
 import { useResource } from "@/lib/use-resource";
 
@@ -134,6 +134,22 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [tva, setTva] = useState(a.tvaIntra ?? "");
+  // Le refus d'un n° de TVA se dit sous son champ, avec la phrase du serveur (avant : « Un champ n'est pas correctement rempli » en haut).
+  const [tvaRefus, setTvaRefus] = useState<string | null>(null);
+  const [tvaFaite, setTvaFaite] = useState(false);
+  async function enregistrerTva() {
+    setPending("tva");
+    setTvaRefus(null);
+    setTvaFaite(false);
+    try {
+      onChange(await api<Abonnement>("/v1/abonnement/tva", { method: "PUT", body: { tvaIntra: tva.trim() || null } }));
+      setTvaFaite(true);
+    } catch (e) {
+      setTvaRefus(messageErreur(e));
+    } finally {
+      setPending(null);
+    }
+  }
   const [passer, setPasser] = useState(false);
   const [reparti, setReparti] = useState(false);
   const [reabonner, setReabonner] = useState(false);
@@ -260,15 +276,44 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
           )}
         </div>
       ) : null}
-      <Card className="flex flex-col gap-3 p-5">
-        <label htmlFor="tva" className="text-[15px] font-semibold">
-          N° de TVA intracommunautaire (facultatif)
-        </label>
-        <input id="tva" value={tva} onChange={(e) => setTva(e.target.value)} placeholder="FR12345678901" autoComplete="off" className="min-h-12 rounded-xl border border-line bg-surface px-4 text-[16px]" />
-        <p className="text-[14px] text-muted">Écrit sur tes prochaines factures.</p>
-        <Button variant="secondary" onClick={() => void run("tva", () => api<Abonnement>("/v1/abonnement/tva", { method: "PUT", body: { tvaIntra: tva.trim() || null } }))} pending={pending === "tva"} className="self-start">
-          Enregistrer
-        </Button>
+      <Card className="p-5">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void enregistrerTva();
+          }}
+        >
+          <label htmlFor="tva" className="text-[15px] font-semibold">
+            N° de TVA intracommunautaire (facultatif)
+          </label>
+          <input
+            id="tva"
+            value={tva}
+            onChange={(e) => {
+              setTva(e.target.value);
+              setTvaRefus(null);
+              setTvaFaite(false);
+            }}
+            placeholder="FR12345678901"
+            autoComplete="off"
+            aria-invalid={!!tvaRefus}
+            aria-describedby="tva-aide"
+            className="min-h-12 rounded-xl border border-line bg-surface px-4 text-[16px]"
+          />
+          {tvaRefus ? (
+            <p id="tva-aide" role="alert" className="text-[15px] font-semibold text-danger">
+              {tvaRefus}
+            </p>
+          ) : (
+            <p id="tva-aide" role="status" className="text-[14px] text-muted">
+              {tvaFaite ? "Enregistré. " : ""}Écrit sur tes prochaines factures.
+            </p>
+          )}
+          <Button type="submit" variant="secondary" pending={pending === "tva"} className="self-start">
+            Enregistrer
+          </Button>
+        </form>
       </Card>
     </div>
   );

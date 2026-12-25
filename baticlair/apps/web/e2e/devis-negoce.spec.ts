@@ -160,8 +160,16 @@ test("PAGE DU NÉGOCE, LE PDF D'ABORD : résumé, « Voir la demande (PDF) », d
   await capture(n, "1-page", info.project.name);
   expect(await n.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(n.viewportSize()!.width);
 
-  // Un fichier qui n'est ni un PDF ni une photo : refusé, en clair.
+  // Échap sur « J'ai besoin d'une précision » : le panneau se ferme, le focus revient au bouton (rejeu du 25 décembre 2026).
+  await n.getByRole("button", { name: "J'ai besoin d'une précision" }).click();
+  await n.getByLabel("Votre question").press("Escape");
+  await expect(n.getByLabel("Votre question")).toHaveCount(0);
+  await expect(n.getByRole("button", { name: "J'ai besoin d'une précision" })).toBeFocused();
+  // Un fichier vide : dit tout de suite, rien ne part.
   const choisir = depot.locator('input[type="file"]');
+  await choisir.setInputFiles({ name: "vide.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+  await expect(depot.getByRole("alert")).toHaveText("Ce fichier est vide. Choisissez-en un autre.");
+  // Un fichier qui n'est ni un PDF ni une photo : refusé, en clair.
   await choisir.setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: Buffer.from("ceci n'est pas un pdf") });
   await depot.getByRole("button", { name: "Envoyer mon devis" }).click();
   await expect(depot.getByRole("alert")).toHaveText("Format non accepté : envoyez un PDF ou une photo (JPEG ou PNG).");
@@ -173,7 +181,18 @@ test("PAGE DU NÉGOCE, LE PDF D'ABORD : résumé, « Voir la demande (PDF) », d
   await depot.getByRole("button", { name: "Envoyer mon devis" }).dblclick();
   await expect(n.getByRole("heading", { name: "Devis envoyé à BATI invest" })).toBeVisible();
   await expect(n.getByText("BATI invest vous recontacte directement.")).toBeVisible();
+  // REJEU DU 25 DÉCEMBRE 2026 : la confirmation est À L'ÉCRAN (avant : au-dessus, sur un petit écran) et a le focus ;
+  // elle dit le fichier et la date.
+  const envoye = n.getByRole("heading", { name: "Devis envoyé à BATI invest" });
+  await expect(envoye).toBeInViewport({ ratio: 1 });
+  await expect(envoye).toBeFocused();
+  await expect(n.getByTestId("devis-envoye-detail")).toHaveText(/^Devis 2026-118\.pdf · envoyé le \d{1,2}(er)? \S+ \d{4} à \d{2}:\d{2}$/);
   await capture(n, "3-devis-envoye", info.project.name);
+  // « Envoyer une version corrigée » se quitte par « Annuler » : le devis envoyé reste affiché.
+  await n.getByRole("button", { name: "Envoyer une version corrigée" }).click();
+  await expect(envoye).toHaveCount(0);
+  await n.getByRole("region", { name: "Votre devis" }).getByRole("button", { name: "Annuler" }).click();
+  await expect(envoye).toBeVisible();
   // L'e-mail de confirmation au négoce (boîte de test, jamais un vrai e-mail).
   const confirmations = await page.evaluate(async (to) => (await (await fetch(`/v1/internal/test/emails?to=${encodeURIComponent(to)}`, { headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).json()).emails as { subject: string; text: string }[], tuilerie!.email);
   expect(confirmations.filter((m) => m.subject === "Devis bien reçu · BATI invest")).toHaveLength(1);
@@ -334,3 +353,11 @@ test("PHOTO D'IPHONE EN HEIC (Greg, 12 décembre 2026 : « ne refuse pas les pho
   await expect(zone.getByText(/^Devis Tuilerie de l'Ouest \d{2}-\d{2}-\d{4}\.jpg$/)).toBeVisible();
 });
 
+
+test("ESPACE NÉGOCE, CONNEXION (rejeu du 25 décembre 2026) : une adresse mal écrite se dit clairement, jamais « Ça n'a pas marché »", async ({ page }) => {
+  await page.goto("/negoce/connexion");
+  await page.getByLabel("E-mail").fill("comptoir@negoce");
+  await page.getByRole("button", { name: "Recevoir mon lien" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "adresse" })).toHaveText("Cette adresse e-mail n'est pas valide. Vérifiez-la (exemple : nom@entreprise.fr).");
+  await expect(page.getByText("Ça n'a pas marché")).toHaveCount(0);
+});

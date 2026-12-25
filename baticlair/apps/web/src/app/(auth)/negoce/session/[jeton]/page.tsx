@@ -35,6 +35,7 @@ const PDF_MAX = 10 * 1024 * 1024;
 const MORCEAU = 3 * 1024 * 1024;
 const TROP_LOURD = "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger.";
 const PAS_UN_PDF = "Format non accepté : déposez votre devis en PDF.";
+const VIDE = "Ce fichier est vide. Choisissez-en un autre.";
 const idEnvoi = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}-envoi`);
 const dateHeure = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
@@ -72,11 +73,18 @@ export default function PageNegoceSession() {
   const [pending, setPending] = useState(false);
   const [avance, setAvance] = useState<string | null>(null);
   const champPdf = useRef<HTMLInputElement>(null);
+  // Rejeu du 25 décembre 2026 : le refus du dernier fichier choisi reste dit à « Envoyer mon offre », sans aucune requête
+  // (avant : le message s'effaçait et le serveur répondait « Le devis PDF officiel est obligatoire »).
+  const [refusPdf, setRefusPdf] = useState<string | null>(null);
 
   /** Le fichier choisi ou lâché : vérifié ICI, avant tout envoi (recette du 25 décembre 2026). */
   function choisirPdf(f: File | null) {
-    if (!f) return setPdf(null);
-    const refus = f.type !== "application/pdf" && !/\.pdf$/i.test(f.name) ? PAS_UN_PDF : f.size > PDF_MAX ? TROP_LOURD : null;
+    if (!f) {
+      setRefusPdf(null);
+      return setPdf(null);
+    }
+    const refus = f.type !== "application/pdf" && !/\.pdf$/i.test(f.name) ? PAS_UN_PDF : f.size === 0 ? VIDE : f.size > PDF_MAX ? TROP_LOURD : null;
+    setRefusPdf(refus);
     if (refus) {
       setPdf(null);
       if (champPdf.current) champPdf.current.value = "";
@@ -136,6 +144,7 @@ export default function PageNegoceSession() {
 
   async function envoyer() {
     if (!page) return;
+    if (refusPdf && !pdf) return setMsg({ ok: false, texte: refusPdf });
     setPending(true);
     setMsg(null);
     const offre = {

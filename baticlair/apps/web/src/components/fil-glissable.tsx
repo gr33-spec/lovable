@@ -200,7 +200,7 @@ export function Fil({ cle, libelle, nonLu, lisible = true, indesirable = false, 
         <div className="min-w-0 flex-1">{children}</div>
         {/* Ordinateur : au survol (ou au clavier), Supprimer / Archiver / Lu. */}
         {!selection ? (
-          <div data-hors-geste className="pointer-events-none absolute top-1/2 right-12 hidden -translate-y-1/2 gap-1 rounded-full bg-surface p-1 opacity-0 shadow-card transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 lg:flex">
+          <div data-hors-geste className="pointer-events-none absolute top-1/2 right-12 hidden -translate-y-1/2 gap-1 rounded-full bg-surface p-1 opacity-0 shadow-card transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 lg:flex pointer-fine:flex">
             <IconeAction titre={`${corbeille ? "Restaurer" : "Supprimer"} : ${libelle}`} onClick={supprimerOuRestaurer}>
               {corbeille ? <Undo2 size={18} /> : <Trash2 size={18} />}
             </IconeAction>

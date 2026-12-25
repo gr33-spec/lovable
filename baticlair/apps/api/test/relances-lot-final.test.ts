@@ -61,7 +61,7 @@ describe("les relances du lot final", { timeout: 60_000 }, () => {
     // Greg, 12 novembre 2026 : le rappel d'une demande individuelle est cordial, redit la date choisie comme un souhait,
     // invite d'abord à répondre à l'e-mail, et ne porte pas la signature des achats groupés.
     expect(negoce.subject).toBe("Toitures A : votre proposition tarifaire");
-    expect(negoce.text).toContain(`une réponse avant le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(due).replace(/^1 /, "1er ")} lui rendrait service.`);
+    expect(negoce.text).toContain(`une réponse avant le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(due).replace(/^1 /, "1er ")} nous rendrait service.`);
     expect(negoce.text).not.toMatch(/closes|achètent ensemble/);
     expect(negoce.html).toContain(">Déposer mon devis</a>");
     // Greg, 12 décembre 2026 : le lien est un bouton, jamais une adresse en texte brut.

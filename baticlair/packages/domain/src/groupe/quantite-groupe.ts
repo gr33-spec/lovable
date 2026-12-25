@@ -36,6 +36,9 @@ export function lireNombreFr(saisie: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** L'élision : « d'ardoises », « de rouleaux ». */
+const deOuD = (mot: string) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(mot) ? `d'${mot}` : `de ${mot}`);
+
 export type RefusQuantite = "vide" | "nulle" | "entier" | "decimales" | "trop_grande";
 /** Un seul type, sans union : `raison` et `phrase` sont vides quand la quantité est bonne. */
 export interface VerdictQuantiteGroupe {
@@ -55,7 +58,7 @@ export function verdictQuantiteGroupe(quantite: number | null, unite: { code: st
   if (quantite > QUANTITE_MAX_GROUPE) return refus("trop_grande", "Quantité trop grande : vérifie le nombre.");
   if (uniteSeCompte(unite.code)) {
     if (quantite < 1) return refus("nulle", `Il faut au moins 1 ${unite.singulier}.`);
-    if (!Number.isInteger(quantite)) return refus("entier", `Écris un nombre entier de ${unite.pluriel}, sans virgule.`);
+    if (!Number.isInteger(quantite)) return refus("entier", `Écris un nombre entier ${deOuD(unite.pluriel)}, sans virgule.`);
     return BON;
   }
   if (!(quantite > 0)) return refus("nulle", `Écris une quantité de plus de 0 ${unite.singulier}.`);

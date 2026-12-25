@@ -90,6 +90,8 @@ describe("la demande simple, côté négoce", () => {
     expect(recus.flatMap((r) => r.fichiers.map((f) => f.nom)).sort()).toEqual(["Devis 118 corrigé.pdf", "Devis 118.pdf"]);
     // Deux accusés (un par fichier réellement arrivé), pas trois.
     expect(mailsVers(ctx, "b@negoce.fr").filter((m) => m.subject.startsWith("Devis bien reçu"))).toHaveLength(2);
+    // Rejeu du 25 décembre 2026 : la page redit au négoce le fichier envoyé (le dernier) et sa date.
+    expect((await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.devis).toMatchObject({ depose: true, nom: "Devis 118 corrigé.pdf", le: expect.any(String) });
     // Et le même fichier corrigé rejoué par le réseau : toujours une seule fois.
     expect((await deposer(pdf("corrigé"), "Devis 118 corrigé.pdf")).body).toEqual({ fait: true, deja: true });
     expect(await ctx.prisma.emailRecuArtisan.count({ where: { companyId: a.companyId } })).toBe(2);

@@ -90,7 +90,7 @@ export interface PageChiffrage {
   /** Greg, 11 décembre 2026 : le résumé du chantier en haut de la page. */
   demande?: { description: string[]; date: string; telephone: string | null; pdf: boolean };
   /** Le devis du négoce est arrivé (déposé sur la page, ou joint à sa réponse par e-mail). */
-  devis?: { le: string; depose: boolean } | null;
+  devis?: { le: string; depose: boolean; nom?: string | null } | null;
 }
 
 export interface MesPrix {

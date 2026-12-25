@@ -482,6 +482,30 @@ export function fraisLivraisonPour(l: Pick<LivraisonLue, "fraisParLivraisonHt" |
 /** La phrase de la demande au négoce sur le retrait (Greg, 12 décembre 2026). */
 export const PHRASE_RETRAIT_FACTURE = "Si l'artisan vient chercher sa commande au dépôt, la livraison est retirée de sa facture.";
 
+/**
+ * DEUX ÉCRITURES DU MÊME LIEU (recette du 25 décembre 2026) : « Quimper (29000) » et « 29000 » sont le même chantier, pas
+ * deux livraisons. Un code postal écrit seul prend l'écriture complète du même code quand il n'y en a QU'UNE dans la
+ * liste ; avec deux communes du même code (« Paimpol (22500) », « Kerfot (22500) »), il reste à part : on ne devine pas.
+ * La règle de prix ne change pas (une livraison par lieu). Rend, pour chaque lieu tel qu'écrit, le lieu à retenir.
+ */
+export function lieuxUnifies(lieux: readonly (string | null | undefined)[]): (lieu: string | null | undefined) => string {
+  const nommes = new Map<string, Map<string, string>>();
+  for (const brut of lieux) {
+    const lieu = (brut ?? "").trim();
+    const cp = codePostalDe(lieu);
+    if (!cp || lieu === cp) continue;
+    const m = nommes.get(cp) ?? new Map<string, string>();
+    if (!m.has(lieu.toLowerCase())) m.set(lieu.toLowerCase(), lieu);
+    nommes.set(cp, m);
+  }
+  return (brut) => {
+    const lieu = (brut ?? "").trim();
+    if (!/^\d{5}$/.test(lieu)) return lieu;
+    const m = nommes.get(lieu);
+    return m && m.size === 1 ? [...m.values()][0]! : lieu;
+  };
+}
+
 /** Une livraison de l'offre d'un artisan : un lieu (le sien, jamais montré à un autre), ses frais (0 = franco). */
 export interface LivraisonOffrePerso {
   lieu: string;
@@ -539,9 +563,10 @@ export function offrePersonnelle(
   const marchandise = arrondi2(lignes.reduce((s, l) => s + l.totalHt, 0));
   // Une livraison par lieu (même lieu écrit deux fois = une livraison) ; le franco se juge sur ce que porte CHAQUE livraison.
   const lieux = new Map<string, { lieu: string; marchandise: number }>();
+  const unifie = lieuxUnifies(besoins.filter((b) => b.reception === "livraison").map((b) => b.lieu));
   for (const b of besoins) {
     if (b.reception !== "livraison") continue;
-    const lieu = (b.lieu ?? "").trim();
+    const lieu = unifie(b.lieu);
     const cle = lieu.toLowerCase();
     const x = lieux.get(cle) ?? { lieu, marchandise: 0 };
     x.marchandise += (prixDe.get(b.referenceId) ?? 0) * b.quantiteComparee;

@@ -72,7 +72,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   const lieuOk = !!codePostalDuLieu(lieu);
   const photo = photoArticle(reference.type, reference.attributs);
   const nom = nomDArticle(reference.libelle);
-  const manque = !complet ? "Choisis les caractéristiques." : !verdict.ok ? (saisie.trim() ? verdict.phrase : "Écris ta quantité.") : !lieuOk ? "Indique le code postal du chantier." : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
+  const manque = !complet ? "Choisis les caractéristiques." : !verdict.ok ? (saisie.trim() ? "Corrige la quantité." : "Écris ta quantité.") : !lieuOk ? "Indique le code postal du chantier." : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
 
   async function ajouter() {
     if (manque || pending) return;
@@ -141,6 +141,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
                   }
                 }}
                 aria-invalid={!!saisie.trim() && !verdict.ok}
+                aria-describedby={saisie.trim() && !verdict.ok ? "ag-rapide-quantite-erreur" : undefined}
                 placeholder="0" className="min-h-12 w-full min-w-0 bg-transparent text-[20px] font-extrabold tabular-nums outline-none" />
               <span className="shrink-0 text-[14px] font-semibold text-muted">{unite.pluriel}</span>
             </span>
@@ -148,6 +149,12 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
               <Plus size={20} aria-hidden="true" />
             </button>
           </div>
+          {/* « 0 » ou « 0,0001 » : la raison se lit sous la case, pas seulement un bouton grisé (25 décembre 2026). */}
+          {saisie.trim() && !verdict.ok ? (
+            <p id="ag-rapide-quantite-erreur" role="alert" className="text-[14px] font-semibold text-danger">
+              {verdict.phrase}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-2">
