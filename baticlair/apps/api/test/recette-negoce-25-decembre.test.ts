@@ -295,6 +295,18 @@ describe("la demande groupée, côté négoce", () => {
     expect(Buffer.from((await ctx.prisma.agOffre.findFirstOrThrow()).pdf).length).toBe(gros.length);
   });
 
+  it("REVENIR SUR UN REFUS dans un groupé (Greg, 26 décembre 2026) : possible jusqu'au délai, plus après", async () => {
+    const { session, jeton } = await consultation();
+    await publique().post(`/v1/negoce-session/${jeton}/refus`).expect((r) => expect(r.status).toBeLessThan(300));
+    expect((await publique().get(`/v1/negoce-session/${jeton}`).expect(200)).body).toMatchObject({ refuse: true, repriseOuverte: true });
+    expect((await publique().post(`/v1/negoce-session/${jeton}/reprendre`).expect(200)).body).toMatchObject({ refuse: false, ouverte: true });
+    await publique().post(`/v1/negoce-session/${jeton}/refus`);
+    await ctx.prisma.agSession.update({ where: { id: session.id }, data: { reponsesAvant: new Date("2020-01-01T00:00:00.000Z") } });
+    const tard = await publique().post(`/v1/negoce-session/${jeton}/reprendre`);
+    expect(tard.status).toBe(409);
+    expect(tard.body.error.details.reason).toBe("delai_passe");
+  });
+
   it("6. « Offre bien reçue » : un accusé à chaque dépôt, avec le vrai lien stop ; après le délai, l'offre se relit sur la page", async () => {
     const { g, session, ref, jeton } = await consultation();
     const avantDepot = ctx.emails.sent.length;
@@ -314,7 +326,7 @@ describe("la demande groupée, côté négoce", () => {
     await g.post(`/v1/admin/ag/sessions/${session.id}/fin-du-delai`).expect(200);
     const page = (await publique().get(`/v1/negoce-session/${jeton}`).expect(200)).body;
     expect(page).toMatchObject({ ouverte: false, refuse: false, offre: { deposeLe: expect.any(String), pdfNom: "devis.pdf", lignes: [{ prixUnitaireHt: 880 }] } });
-    // Et plus aucun dépôt ne passe (le refus, lui, reste définitif : décision produit).
+    // Et plus aucun dépôt ne passe (un refus se reprend jusqu'au délai, 26 décembre 2026).
     const tard = await publique().post(`/v1/negoce-session/${jeton}`).field("offre", JSON.stringify(offre(ref.id, 700)));
     expect(tard.status).toBe(409);
     expect(tard.body.error.details).toMatchObject({ reason: "delai_passe" });
