@@ -1878,3 +1878,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Corrigé en route, pour tous les modèles : « Envoyer ma demande » s'écrivait en blanc sur jaune dans Impact (texte illisible) ; la barre « Appeler » du téléphone prend le fond du modèle dans Impact et les quatre refaits (avant : ivoire sous un site sombre).
 - Test : `apps/web/scripts/modeles-distincts.test.mjs` (aucun modèle n'a la même police de titres et le même fond qu'un autre). Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md` (26 décembre 2026).
 
+
+- Ancien système d'abonnement (Solo, Pro 79 €, codes d'activation, module `billing`) : à retirer entièrement (code, écrans, tests, textes ; colonnes gardées en base), APRÈS la passe 2 du quantitatif, qui tient les mêmes fichiers. Noté dans `banc-quantitatif/COORDINATION.md`.
+
+## Décisions du 24 décembre 2026 (nuit) : e-mails bloqués, jamais lus par l'admin
+
+- L'effacement à 30 jours des e-mails déjà remis à un artisan : gardé (oui de Greg).
+- RÈGLE CHANGÉE (Greg) : avant, l'admin voyait l'objet et le nom des pièces d'un e-mail bloqué comme suspect et pouvait ouvrir son contenu avec un motif → il ne voit que l'expéditeur, l'adresse visée, la date et la raison du blocage (« Pièce jointe dangereuse », jamais le nom de la pièce) ; jamais l'objet, le contenu ni les pièces jointes ; « Lire le contenu » est retiré. Il « Débloque » (l'e-mail part dans les Reçus de l'artisan) ou « Supprime » sans l'ouvrir, au journal (`email:debloque`, `email:supprime`). Un e-mail bloqué sur contact@ n'a pas d'artisan : seulement « Supprimer ». Lien journal → copie de l'artisan : colonne additive `email_entrant.email_recu_id` (migration `20261226120000_email_entrant_recu`).
+- NOUVEAU chez l'artisan : le dossier « Bloqués » (les e-mails bloqués par Mobiiz ; « Indésirables » garde ceux qu'il a signalés lui-même). Un bloqué ouvert montre d'abord « Cet e-mail semble dangereux. Ne l'ouvre que si tu connais l'expéditeur. », sa raison, « Débloquer », « Supprimer » et « Afficher quand même » ; le contenu ne s'affiche qu'à la demande ; ses liens ne sont pas cliquables ; ses pièces ne s'ouvrent qu'après le déblocage (400 `bloque` côté serveur), les pièces dangereuses n'ont jamais été gardées. S'il le débloque, il quitte aussi la liste de l'admin.
+- NOUVEAU : les e-mails bloqués sont effacés 30 jours après leur arrivée (chez l'artisan tant qu'ils sont encore bloqués, et chez l'admin) ; un e-mail débloqué est un message normal.
+- Confidentialité (24/12/2026) et registre RGPD (ligne 36) : passages précis seulement. Tests : API `emails-mis-de-cote.test.ts`, parcours `e2e/admin-emails.spec.ts` (aucun contenu jamais affiché chez l'admin, le dossier « Bloqués » de l'artisan).

@@ -965,6 +965,10 @@ export interface EmailRecu {
   rangeParMobiiz?: boolean;
   /** « Aucune, c'est un simple message ». */
   simpleMessage?: boolean;
+  /** Bloqué par Mobiiz comme suspect (Greg, 24 décembre 2026) : dossier « Bloqués », sa raison, pièces fermées. */
+  bloque?: boolean;
+  raison?: string;
+  piecesBloquees?: string[];
 }
 
 /** R7 : une demande partie, à laquelle rattacher un e-mail reçu (`GET /v1/recus/demandes`). */

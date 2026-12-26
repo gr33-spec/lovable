@@ -112,7 +112,7 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await page.goto("/messages");
   await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
   // Greg, 8 décembre 2026 : le nombre de non-lus à côté de Reçus, et une recherche simple.
-  await expect(page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus\s*\(?1\)?$/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
+  await expect(page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus\s*\(?1\)?$/, "Envoyés", "Bloqués", "Indésirables", "Archives", "Corbeille"]);
   const recherche = page.getByRole("searchbox", { name: "Chercher un chantier, un négoce, un mot" });
   await recherche.fill("zzzz");
   await expect(page.getByText("Aucun message ne correspond à « zzzz »")).toBeVisible();
@@ -338,7 +338,7 @@ test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Co
   await emailRecu(page, adresse, "Promo du mois", { from: "Pub <promo@pub.example>", attachmentsBase64: [] });
   await page.goto("/messages");
   const dossiers = page.getByRole("group", { name: "Dossiers" });
-  await expect(dossiers.getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
+  await expect(dossiers.getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Bloqués", "Indésirables", "Archives", "Corbeille"]);
   const pub = page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ });
   await expect(pub).toBeVisible();
   const clePub = (await page.locator("[data-fil^='negoce:']").first().getAttribute("data-fil"))!;

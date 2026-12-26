@@ -1078,3 +1078,11 @@ Gardé : les quatre noms, leurs identifiants et leur place dans la liste ; aucun
 
 Test : `apps/web/scripts/modeles-distincts.test.mjs`.
 
+
+## 24 décembre 2026 (nuit) : e-mails bloqués
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Lire le contenu » avec un motif, sur un e-mail bloqué | `POST /v1/admin/emails-mis-de-cote/bloques/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts`, `e2e/admin-emails.spec.ts` |
+| L'objet et le nom des pièces d'un e-mail bloqué dans la liste de l'admin | `JournalEntrants.suspects` | la liste n'a que `adresse`, `de`, `id`, `raisons` (sans nom de pièce), `recuLe`, contrôles, `chezArtisan` |
+| Les bloqués mêlés aux indésirables de l'artisan | Messages › Indésirables | dossier « Bloqués » à part (`e2e/admin-emails.spec.ts`) |

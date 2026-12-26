@@ -12,16 +12,18 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
  * E-MAILS MIS DE CÔTÉ (adresse Mobiiz mal tapée). RÈGLE CHANGÉE (Greg, 24 décembre 2026) : avant, l'admin ouvrait le contenu
  * avec un motif → il ne voit que l'expéditeur, l'adresse visée et la date (jamais l'objet, le contenu ni les pièces
  * jointes), et réattribue l'e-mail à l'artisan probable sans l'ouvrir (au journal) ; le négoce reçoit un avis « adresse
- * inconnue » ; effacés après 30 jours. Les e-mails BLOQUÉS (indésirables) gardent leur règle du 19 décembre (motif).
+ * inconnue » ; effacés après 30 jours. Les e-mails BLOQUÉS (suspects) suivent la même règle (Greg, 24 décembre 2026) : jamais
+ * lus par l'admin, débloqués ou supprimés sans être ouverts, dossier « Bloqués » chez l'artisan, effacés après 30 jours.
  */
 let ctx: TestContext;
 const SECRET = "whsec_" + Buffer.from("secret-de-test-motif").toString("base64");
 const CLES = ["GROUPE", "RESEND_WEBHOOK_SECRET", "EMAIL_DOMAINE", "GROUPE_ADMINS", "CONTACT_RENVOI_VERS"] as const;
 const avant = Object.fromEntries(CLES.map((k) => [k, process.env[k]]));
 let auth = { spf: "pass", dkim: "pass", dmarc: "pass" };
+let pieces: { filename: string; contentType: string; contentBase64: string }[] = [];
 const lecteur: LecteurEmailRecu = {
   lire(): Promise<EmailRecu | null> {
-    return Promise.resolve({ from: "Négoce Dupont <ventes@dupont.example>", to: [], subject: "Re: votre demande", date: "2026-12-19T09:00:00.000Z", text: "Bonjour, voici notre devis confidentiel.", html: null, attachments: [], tropLourdes: [], authentification: auth });
+    return Promise.resolve({ from: "Négoce Dupont <ventes@dupont.example>", to: [], subject: "Re: votre demande", date: "2026-12-19T09:00:00.000Z", text: "Bonjour, voici notre devis confidentiel.", html: null, attachments: pieces, tropLourdes: [], authentification: auth });
   },
 };
 function signe(corps: string) {
@@ -52,6 +54,7 @@ beforeEach(async () => {
   await resetDatabase(ctx.prisma);
   ctx.emails.clear();
   auth = { spf: "pass", dkim: "pass", dmarc: "pass" };
+  pieces = [];
 });
 
 describe("e-mails mis de côté : jamais lus par l'admin, réattribués sans être ouverts", () => {
@@ -116,36 +119,96 @@ describe("e-mails mis de côté : jamais lus par l'admin, réattribués sans êt
     expect(artisanProbable("ab@mobiiz.fr", [{ adresse: "aa", company: { name: "A" } }, { adresse: "bb", company: { name: "B" } }])).toBeNull();
   });
 
-  /**
-   * RÈGLE CHANGÉE (recette de nuit, 25 décembre 2026) : avant, l'admin lisait l'objet d'un e-mail bloqué dans la liste, et
-   * son texte et ses pièces jointes avec un motif → plus jamais : l'expéditeur, l'adresse visée, la date, la raison.
-   * L'ancien disparaît : la route de lecture répond 404.
-   */
-  it("un e-mail bloqué (indésirable) : l'admin ne lit ni l'objet, ni le contenu, ni les pièces jointes ; l'ancienne route n'existe plus", async () => {
+  it("BLOQUÉS : l'admin voit expéditeur, adresse, date et raison, jamais l'objet ni le contenu ; il débloque sans ouvrir", async () => {
+    const { agent: admin } = await signUpWithCompany(ctx.app, "greg@example.fr", "BATI INVEST");
+    await doubleAuthentification(ctx, admin, "greg@example.fr");
+    const { agent: artisan } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
+    auth = { spf: "fail", dkim: "fail", dmarc: "fail" };
+    await webhook("toitures-martin@mobiiz.fr").expect(200);
+    const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as Record<string, unknown>[];
+    expect(bloques).toHaveLength(1);
+    expect(Object.keys(bloques[0]!).sort()).toEqual(["adresse", "chezArtisan", "de", "dkim", "dmarc", "id", "raisons", "recuLe", "spf"]);
+    expect(bloques[0]!.chezArtisan).toBe(true);
+    expect(JSON.stringify(bloques)).not.toContain("confidentiel");
+    expect(JSON.stringify(bloques)).not.toContain("Re: votre demande");
+    const id = bloques[0]!.id as string;
+    // Ancien supprimé : la lecture avec un motif.
+    expect((await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${id}/lire`).send({ motif: "Vérifier un e-mail bloqué" })).status).toBe(404);
+
+    // Chez l'artisan : dans « Bloqués », avec sa raison ; ses pièces ne s'ouvrent pas.
+    const chezLui = (await artisan.get("/v1/recus/indesirables").expect(200)).body.items as { id: string; bloque: boolean; raison: string }[];
+    expect(chezLui).toHaveLength(1);
+    expect(chezLui[0]).toMatchObject({ bloque: true });
+    expect((await artisan.get("/v1/recus")).body.items).toHaveLength(0);
+
+    const r = await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${id}/debloquer`).expect(200);
+    expect(JSON.stringify(r.body)).not.toContain("confidentiel");
+    expect((await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items).toHaveLength(0);
+    expect((await artisan.get("/v1/recus").expect(200)).body.items).toHaveLength(1);
+    expect((await ctx.prisma.journalAdmin.findFirstOrThrow({ where: { action: "email:debloque" } })).cible).toBe(id);
+    expect(await ctx.prisma.journalAdmin.count({ where: { action: "email:lu" } })).toBe(0);
+  });
+
+  it("BLOQUÉS : l'admin supprime sans ouvrir ; l'artisan, lui, ne télécharge jamais une pièce d'un e-mail bloqué", async () => {
+    const { agent: admin } = await signUpWithCompany(ctx.app, "greg@example.fr", "BATI INVEST");
+    await doubleAuthentification(ctx, admin, "greg@example.fr");
+    const { agent: artisan } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
+    auth = { spf: "fail", dkim: "fail", dmarc: "fail" };
+    pieces = [{ filename: "devis.pdf", contentType: "application/pdf", contentBase64: Buffer.from("%PDF-1.4 devis").toString("base64") }];
+    await webhook("toitures-martin@mobiiz.fr").expect(200);
+    const recu = (await artisan.get("/v1/recus/indesirables").expect(200)).body.items[0] as { id: string };
+    const vue = (await artisan.get(`/v1/recus/${recu.id}`).expect(200)).body as { bloque: boolean; raison: string; fichiers: { id: string }[] };
+    expect(vue.bloque).toBe(true);
+    expect(vue.raison.length).toBeGreaterThan(3);
+    expect(vue.fichiers).toHaveLength(1);
+    expect((await artisan.get(`/v1/recus/${recu.id}/fichiers/${vue.fichiers[0]!.id}`)).status).toBe(400);
+
+    const id = ((await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items[0] as { id: string }).id;
+    await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${id}/supprimer`).expect(200);
+    expect((await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items).toHaveLength(0);
+    expect((await artisan.get("/v1/recus/indesirables").expect(200)).body.items).toHaveLength(0);
+    expect(await ctx.prisma.journalAdmin.count({ where: { action: "email:supprime" } })).toBe(1);
+  });
+
+  it("BLOQUÉS : la raison d'une pièce dangereuse, sans le nom de la pièce", async () => {
     const { agent: admin } = await signUpWithCompany(ctx.app, "greg@example.fr", "BATI INVEST");
     await doubleAuthentification(ctx, admin, "greg@example.fr");
     await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
+    pieces = [{ filename: "Facture.pdf.exe", contentType: "application/x-msdownload", contentBase64: Buffer.from("MZ binaire").toString("base64") }];
+    await webhook("toitures-martin@mobiiz.fr").expect(200);
+    const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as { raisons: string[] }[];
+    expect(bloques).toHaveLength(1);
+    expect(bloques[0]!.raisons).toContain("Pièce jointe dangereuse (1)");
+    expect(JSON.stringify(bloques)).not.toContain("Facture.pdf.exe");
+  });
+
+  it("BLOQUÉS : l'artisan débloque lui-même ; le bloqué quitte aussi la liste de l'admin", async () => {
+    const { agent: admin } = await signUpWithCompany(ctx.app, "greg@example.fr", "BATI INVEST");
+    await doubleAuthentification(ctx, admin, "greg@example.fr");
+    const { agent: artisan } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
     auth = { spf: "fail", dkim: "fail", dmarc: "fail" };
     await webhook("toitures-martin@mobiiz.fr").expect(200);
-    const enBase = await ctx.prisma.emailEntrant.findFirstOrThrow({ where: { suspect: true } });
-    expect(enBase.objet).toBe("Re: votre demande");
-    await ctx.prisma.emailEntrant.update({ where: { id: enBase.id }, data: { raisons: ["Pièce jointe dangereuse : devis confidentiel.exe"] } });
-    const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as Record<string, unknown>[];
-    expect(bloques).toHaveLength(1);
-    // Ce que l'admin garde : qui, à qui, quand, pourquoi (et les contrôles de l'expéditeur). Rien d'autre.
-    expect(Object.keys(bloques[0]!).sort()).toEqual(["adresse", "de", "dkim", "dmarc", "id", "raisons", "recuLe", "spf"]);
-    expect((bloques[0]!.raisons as string[]).length).toBeGreaterThan(0);
-    const sorti = JSON.stringify(bloques);
-    expect(sorti).not.toContain("confidentiel");
-    expect(sorti).not.toContain("votre demande");
-    // L'ancienne route de lecture : 404, avec ou sans motif, et rien au journal.
-    for (const corps of [{}, { motif: "Vérifier un e-mail bloqué" }]) {
-      const r = await admin.post(`/v1/admin/emails-mis-de-cote/bloques/${bloques[0]!.id}/lire`).send(corps);
-      expect(r.status).toBe(404);
-      expect(JSON.stringify(r.body)).not.toContain("confidentiel");
-    }
-    expect((await admin.get(`/v1/admin/emails-mis-de-cote/bloques/${bloques[0]!.id}/lire`)).status).toBe(404);
-    expect(await ctx.prisma.journalAdmin.count({ where: { action: "email:lu" } })).toBe(0);
+    const recu = (await artisan.get("/v1/recus/indesirables").expect(200)).body.items[0] as { id: string };
+    await artisan.post(`/v1/recus/${recu.id}/indesirable`).send({ indesirable: false }).expect(200);
+    expect((await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items).toHaveLength(0);
+  });
+
+  it("BLOQUÉS : effacés 30 jours après leur arrivée (chez l'artisan et chez l'admin) ; un e-mail débloqué reste", async () => {
+    const { agent: artisan } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
+    void artisan;
+    const companyId = (await ctx.prisma.company.findFirstOrThrow({ where: { name: "Toitures Martin" } })).id;
+    const vieux = new Date("2026-11-01T10:00:00Z");
+    await ctx.prisma.emailRecuArtisan.createMany({
+      data: [
+        { companyId, adresse: "toitures-martin", de: "x@n.example", objet: "a", recuLe: vieux, indesirable: true, indesirablePar: "mobiiz" },
+        { companyId, adresse: "toitures-martin", de: "y@n.example", objet: "b", recuLe: vieux, indesirable: false },
+      ],
+    });
+    await ctx.prisma.emailEntrant.create({ data: { adresse: "toitures-martin@mobiiz.fr", de: "x@n.example", objet: "a", suspect: true, recuLe: vieux } });
+    const bilan = await purgerSelonLeRegistre(ctx.prisma, new Date("2026-12-24T03:00:00Z"));
+    expect(bilan.bloques).toBe(2);
+    expect((await ctx.prisma.emailRecuArtisan.findMany()).map((e) => e.objet)).toEqual(["b"]);
+    expect(await ctx.prisma.emailEntrant.count({ where: { suspect: true } })).toBe(0);
   });
 
   it("un artisan n'ouvre jamais la liste et ne réattribue rien", async () => {

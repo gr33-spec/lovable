@@ -3871,6 +3871,8 @@ model EmailEntrant {
   dkim           String?
   dmarc          String?
   emailId        String?  @map("email_id")
+  /// La copie rangée chez l'artisan (Greg, 24 décembre 2026) : débloquée ou supprimée par l'admin sans être ouverte.
+  emailRecuId    String?  @map("email_recu_id") @db.Uuid
   recuLe         DateTime @default(now()) @map("recu_le") @db.Timestamptz(3)
 
   @@index([adresse, recuLe])

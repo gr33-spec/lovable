@@ -14,7 +14,7 @@ import { useMenuUnique } from "@/lib/menu-unique";
 import { useResource } from "@/lib/use-resource";
 import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, Refus } from "./ux-kit";
 import { libelleChantier } from "@/lib/titres";
-import { BarreActionsMessage, ComposeurReponse, ElementsMenuFil, FeuilleTransfert, type ComposeurPoignee } from "./actions-message";
+import { BarreActionsMessage, ComposeurReponse, ElementsMenuFil, FeuilleTransfert, useGestesMessage, type ComposeurPoignee } from "./actions-message";
 import { ClasserReponse } from "./classer-reponse";
 import { FilEmails } from "./fil-email";
 import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
@@ -274,6 +274,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const zoneMenu = useRef<HTMLDivElement>(null);
   useMenuUnique(menu, () => setMenu(false), zoneMenu);
   const [transfert, setTransfert] = useState(false);
+  // Un e-mail bloqué ne s'affiche qu'à la demande de l'artisan (Greg, 24 décembre 2026).
+  const [montrerBloque, setMontrerBloque] = useState(false);
   const composeur = useRef<ComposeurPoignee>(null);
   const [toast, setToast] = useState<{ id: number; texte: string; annuler: () => Promise<void> } | null>(null);
   useEffect(() => {
@@ -281,7 +283,7 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
     const t = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(t);
   }, [toast]);
-  const titre = panneau ? null : <EcranTitre titre={e?.indesirable ? "Indésirable" : "Message du négoce"} retour="/messages" />;
+  const titre = panneau ? null : <EcranTitre titre={e?.bloque ? "Bloqué" : e?.indesirable ? "Indésirable" : "Message du négoce"} retour="/messages" />;
   if (!e) {
     return (
       <>
@@ -291,6 +293,7 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
     );
   }
   const ranger = async (indesirable: boolean) => {
+    setMontrerBloque(false);
     try {
       setData(await api<EmailRecu>(`/v1/recus/${encodeURIComponent(e.id)}/indesirable`, { method: "POST", body: { indesirable } }));
     } catch (err) {
@@ -355,22 +358,26 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
       <BarreActionsMessage cle={cle} peutRepondre={peutRepondre} peutTransferer={!e.indesirable} onRepondre={() => composeur.current?.ouvrir()} onTransferer={() => setTransfert(true)} />
       {refus ? <Refus>{refus}</Refus> : null}
       {aRelier || changer ? <ClasserReponse email={e} titre={e.demande ? "Cette réponse va avec quelle autre demande ?" : undefined} onClasse={classe} onFermer={changer ? () => setChanger(false) : undefined} /> : null}
-      {e.indesirable ? (
-        <Encart titre="Ce message est dans les indésirables">Mobiiz l&apos;a mis de côté, ou tu l&apos;as signalé. Ses liens ne sont pas cliquables et ses pièces dangereuses n&apos;ont pas été gardées.</Encart>
+      {e.bloque ? (
+        <AvertissementBloque e={e} onDebloquer={() => void ranger(false)} afficher={montrerBloque} onAfficher={() => setMontrerBloque(true)} />
+      ) : e.indesirable ? (
+        <Encart titre="Ce message est dans les indésirables">Tu l&apos;as signalé. Ses liens ne sont pas cliquables.</Encart>
       ) : null}
-      <FilEmails
+      {e.bloque && !montrerBloque ? null : <FilEmails
         liens={!e.indesirable}
         messages={messages.map((m) => ({ cle: `${m.sens}-${m.id}`, id: m.id, sens: m.sens, nom: m.libelle, detail: m.sens === "envoye" ? m.libelle : null, texte: m.texte, le: m.le, fichiers: m.fichiers }))}
         ouvrirFichier={(m, f) => {
+          // Une pièce d'un e-mail bloqué ne s'ouvre jamais directement : « Débloquer » d'abord (Greg, 24 décembre 2026).
+          if (e.bloque) return setRefus("Cet e-mail est bloqué : débloque-le d'abord pour ouvrir ses pièces jointes.");
           if (m.sens === "recu" && f.id) openFile({ url: `/v1/recus/${encodeURIComponent(m.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom });
         }}
-      />
+      />}
       {e.tropLourdes.length ? <Encart titre="Pièces trop lourdes, non gardées">{e.tropLourdes.join(", ")}. Demande au négoce de te les renvoyer plus légères.</Encart> : null}
       {e.demande && peutRepondre ? (
         <ComposeurReponse ref={composeur} a={e.demande.negoce} url={`/v1/recus/${encodeURIComponent(dernierRecu)}/repondre`} note="Elle part de ton adresse Mobiiz ; sa réponse reviendra ici, dans ce chantier." onParti={rechargerFil} />
       ) : null}
       {e.demande ? <LienContour href={`/chantiers/${e.demande.projectId}#fournisseurs`}>Voir la demande</LienContour> : null}
-      {e.indesirable ? <BoutonContour onClick={() => void ranger(false)}>Ce n&apos;est pas un indésirable</BoutonContour> : null}
+      {e.indesirable && !e.bloque ? <BoutonContour onClick={() => void ranger(false)}>Ce n&apos;est pas un indésirable</BoutonContour> : null}
       {transfert ? <FeuilleTransfert url={`/v1/recus/${encodeURIComponent(dernierRecu)}/transferer`} objet={sansPrefixeMobiiz(e.objet).trim().replace(/^(re|tr|fwd?)\s*:\s*/i, "")} fermer={() => setTransfert(false)} /> : null}
       {toast ? (
         <div key={toast.id} role="status" className="fixed inset-x-4 bottom-[calc(var(--nav-height)+var(--nav-gap)+12px)] z-[70] mx-auto flex max-w-[30rem] items-center gap-3 rounded-[20px] bg-ink px-4 py-2 text-ground shadow-card lg:right-8 lg:bottom-6 lg:left-auto lg:mx-0">
@@ -556,6 +563,27 @@ function ConfirmerAvantDeRepondre({ onFait }: { onFait: () => void }) {
       <button type="submit" form={FORMULAIRE_IDENTITE} disabled={pending} className="pressable inline-flex min-h-12 items-center justify-center self-start rounded-full bg-accent px-6 text-[15px] font-extrabold text-on-accent disabled:opacity-60">
         Confirmer et envoyer
       </button>
+    </section>
+  );
+}
+
+/**
+ * UN E-MAIL BLOQUÉ (Greg, 24 décembre 2026) : l'avertissement d'abord, sa raison, puis « Débloquer » ou « Supprimer ». Le
+ * contenu ne s'affiche que sur « Afficher quand même » ; ses liens ne sont pas cliquables, ses pièces ne s'ouvrent pas.
+ */
+function AvertissementBloque({ e, onDebloquer, afficher, onAfficher }: { e: EmailRecu; onDebloquer: () => void; afficher: boolean; onAfficher: () => void }) {
+  const { faire } = useGestesMessage(`negoce:${e.id}`);
+  return (
+    <section role="alert" aria-label="E-mail bloqué" className="flex flex-col gap-3 rounded-[20px] border-2 border-danger bg-danger-bg p-4">
+      <p className="text-[17px] font-extrabold text-danger">Cet e-mail semble dangereux. Ne l&apos;ouvre que si tu connais l&apos;expéditeur.</p>
+      <p className="text-[15px]">Raison : {e.raison ?? "mis de côté par Mobiiz"}</p>
+      {e.piecesBloquees?.length ? <p className="text-[14px]">Pièces dangereuses retirées : {e.piecesBloquees.join(", ")}. Elles n&apos;ont pas été gardées.</p> : null}
+      <p className="text-[14px] text-muted">Ses pièces jointes ne s&apos;ouvrent qu&apos;une fois l&apos;e-mail débloqué. Il est effacé au bout de 30 jours.</p>
+      <div className="flex flex-wrap gap-2">
+        <BoutonContour onClick={onDebloquer}>Débloquer</BoutonContour>
+        <BoutonContour onClick={() => void faire("supprimer")}>Supprimer</BoutonContour>
+        {afficher ? null : <BoutonContour onClick={onAfficher}>Afficher quand même</BoutonContour>}
+      </div>
     </section>
   );
 }
