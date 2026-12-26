@@ -19,8 +19,9 @@
  * abonnements tiennent aux quotas d'analyses et de scans, pas au nombre de négoces. Au-delà, c'est une limite dite d'une
  * phrase neutre (`PHRASE_NEGOCES_PAR_DEMANDE`), jamais un paywall. Le « un seul négoce en gratuit » du 25 octobre n'existe
  * plus ; les anciens modes restent, avec la même règle.
+ *
+ * Fichier SANS IMPORT : le site le lit directement (les 3 analyses offertes, `ANALYSES_OFFERTES`, viennent de l'appelant).
  */
-import { ANALYSES_OFFERTES } from "./tarifs.js";
 
 /** Le nombre de négoces d'une demande, pour tout le monde. */
 export const NEGOCES_PAR_DEMANDE = 5;
@@ -78,10 +79,10 @@ export interface Droits {
   historiqueMois: number | null;
 }
 
-export function droitsDe(e: EtatArtisan, o: { analysesOffertes?: number } = {}): Droits {
+export function droitsDe(e: EtatArtisan, o: { analysesOffertes: number }): Droits {
   const raison: RaisonPayant | null = e.abonne ? "abonne" : e.essai ? "essai" : e.zoneOfferte ? "zone_offerte" : null;
   if (raison) return { formule: "payant", raison, analysesOffertes: null, negocesParDemande: NEGOCES_PAR_DEMANDE_PAYANT, historiqueMois: null };
-  return { formule: "gratuit", raison: null, analysesOffertes: o.analysesOffertes ?? ANALYSES_OFFERTES, negocesParDemande: NEGOCES_PAR_DEMANDE_GRATUIT, historiqueMois: MOIS_PRIX_GRATUIT };
+  return { formule: "gratuit", raison: null, analysesOffertes: o.analysesOffertes, negocesParDemande: NEGOCES_PAR_DEMANDE_GRATUIT, historiqueMois: MOIS_PRIX_GRATUIT };
 }
 
 /** Au sixième négoce, une limite pour tous, jamais un paywall. Les achats groupés n'ont plus aucun droit à vérifier : gratuits. */
