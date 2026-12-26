@@ -178,7 +178,7 @@ describe("e-mails mis de côté : jamais lus par l'admin, réattribués sans êt
     await webhook("toitures-martin@mobiiz.fr").expect(200);
     const bloques = (await admin.get("/v1/admin/emails-mis-de-cote/bloques").expect(200)).body.items as { raisons: string[] }[];
     expect(bloques).toHaveLength(1);
-    expect(bloques[0]!.raisons).toContain("Pièce jointe dangereuse");
+    expect(bloques[0]!.raisons).toContain("Pièce jointe dangereuse (1)");
     expect(JSON.stringify(bloques)).not.toContain("Facture.pdf.exe");
   });
 
