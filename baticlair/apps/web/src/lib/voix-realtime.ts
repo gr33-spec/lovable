@@ -354,7 +354,7 @@ export class SessionVoix {
     this.commencerLecture();
     this.transport.envoyer({
       type: "response.create",
-      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Ta réponse est EXACTEMENT le texte ci-dessous, du premier au dernier mot, dit d'un ton naturel et d'un bon rythme, en français. Rien avant (ni « d'accord », ni « voici le texte »), rien après, aucun mot changé. À dire MOT POUR MOT : « ${texte} »` },
+      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Ta réponse est EXACTEMENT le texte ci-dessous, du premier au dernier mot, dit d'un ton naturel et d'un bon rythme, en français. Rien avant (aucun accord, aucune annonce du texte), rien après, aucun mot changé. À dire MOT POUR MOT : « ${texte} »` },
     });
   }
 
