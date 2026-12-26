@@ -1000,7 +1000,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // La fiche chantier (Greg, 29 novembre 2026) : une correction (« finalement la pente est à 45° », « je me suis trompé,
     // 7 m pas 5 m ») est une consigne aussi : elle change la fiche, jamais la réponse d'une autre question.
     const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi|finalement|en fait|je me suis tromp|non,? c'est|garde|la pente|le rampant)\b/i.test(texte) || (messages[messages.length - 1]?.boutons?.length ?? 0) > 0 || attendReponse;
-    if (texte && onDire && !reflexion && !pending && (restantes.length === 0 || consigne)) {
+    // UNE QUESTION N'EST JAMAIS UNE RÉPONSE (vraie conversation du 26 décembre 2026 : « Noté : Pourquoi tu as mis autant de
+    // pointes ? ») : Mobiiz y répond, puis repose la sienne.
+    const interroge = /^(?:(?:mais|et|dis|euh|attends),?\s+)?(?:pourquoi|comment|combien|c['’]est quoi|qu['’]est[- ]ce|à quoi|ça veut dire quoi|est[- ]ce que)(?!\p{L})/iu.test(texte);
+    if (texte && onDire && !reflexion && !pending && (restantes.length === 0 || consigne || interroge)) {
       if (dit === undefined) dictee.arreter();
       champ.setSaisie("");
       setAutre(false);

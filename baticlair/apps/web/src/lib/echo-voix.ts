@@ -39,7 +39,7 @@ export function estUnEcho(texte: string, lecture: string, pendantLaLecture: bool
  */
 export function uneVraieInterruption(texte: string): boolean {
   const m = mots(texte);
-  return m.length >= 2 || (m.length === 1 && /^(?:oui|ouais|non|nan|ok|stop|attends?|pause|parfait|nickel|garde|rien|toutes?|continue|annule)$/.test(m[0]!));
+  return m.length >= 2 || (m.length === 1 && /^(?:oui|ouais|non|nan|ok|stop|attends?|attendez|arretez?|pause|parfait|nickel|garde|rien|toutes?|continue|annule)$/.test(m[0]!));
 }
 
 /**
@@ -66,11 +66,11 @@ export function sansEcho(texte: string, lecture: string): string {
 /** « Attends », « stop », « deux secondes » : il veut juste que Mobiiz se taise. */
 export function justeUnArret(texte: string): boolean {
   const m = mots(texte);
-  return m.length > 0 && m.every((x) => /^(?:attends?|stop|stoppe|pause|arrete|chut|tais|toi|deux|une|seconde?s|minute|ok|euh|oh|he|mobiiz)$/.test(x)) && m.some((x) => /^(?:attends?|stop|stoppe|pause|arrete|chut|tais)$/.test(x));
+  return m.length > 0 && m.every((x) => /^(?:attends?|attendez|stop|stoppe|pause|arretez?|chut|tais|toi|deux|une|seconde?s|minute|ok|euh|oh|he|mobiiz)$/.test(x)) && m.some((x) => /^(?:attends?|attendez|stop|stoppe|pause|arretez?|chut|tais)$/.test(x));
 }
 
 /**
  * L'artisan parle par-dessus Mobiiz : son micro dépasse le souffle, et nettement l'écho attendu (la voix de Mobiiz sur les 700
  * dernières millisecondes ; un haut-parleur de téléphone revient bien en dessous de la moitié).
  */
-export const parleParDessus = (micro: number, mobiiz: number): boolean => micro > 0.03 && micro > mobiiz * 0.6;
+export const parleParDessus = (micro: number, mobiiz: number): boolean => micro > 0.03 && micro > mobiiz * 0.42;

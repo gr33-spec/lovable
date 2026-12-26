@@ -231,7 +231,7 @@ export class SessionVoix {
       const micro = this.transport.force("artisan") ?? 0;
       if (parleParDessus(micro, Math.max(...sien.map((x) => x.fort)))) this.forts.push(t);
       while (this.forts[0] !== undefined && t - this.forts[0] > 450) this.forts.shift();
-      if (!this.parole && this.forts.length >= 3) this.parole = { debut: t };
+      if (!this.parole && this.forts.length >= 2) this.parole = { debut: t };
       if (this.parole && (this.forts.length === 0 || t - this.parole.debut > 1_600)) {
         this.finDeParole();
         vide = t;
@@ -354,7 +354,7 @@ export class SessionVoix {
     this.commencerLecture();
     this.transport.envoyer({
       type: "response.create",
-      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Lis ce texte à voix haute, en français, d'un ton naturel et chaleureux, MOT POUR MOT, sans rien ajouter ni avant ni après : « ${texte} »` },
+      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Ta réponse est EXACTEMENT le texte ci-dessous, du premier au dernier mot, dit d'un ton naturel et d'un bon rythme, en français. Rien avant (ni « d'accord », ni « voici le texte »), rien après, aucun mot changé. À dire MOT POUR MOT : « ${texte} »` },
     });
   }
 

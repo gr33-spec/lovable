@@ -34,10 +34,11 @@ test("l'écho collé derrière ses mots est retiré, ses mots restent (vraie con
 test("il parle par-dessus Mobiiz quand son micro dépasse nettement l'écho", () => {
   assert.equal(parleParDessus(0.06, 0.2), false); // l'écho d'un haut-parleur
   assert.equal(parleParDessus(0.004, 0), false); // le souffle
-  assert.equal(parleParDessus(0.18, 0.2), true); // sa voix
+  assert.equal(parleParDessus(0.12, 0.4), false); // un écho fort, sans filtre
+  assert.equal(parleParDessus(0.18, 0.4), true); // sa voix
   assert.equal(parleParDessus(0.08, 0), true);
 });
 test("« attends », « stop » : Mobiiz se tait, sans rien répondre", () => {
-  for (const t of ["Attends, attends, stop.", "Stop !", "Attends deux secondes"]) assert.equal(justeUnArret(t), true, t);
+  for (const t of ["Attends, attends, stop.", "Stop !", "Attendez, attendez.", "Attends deux secondes"]) assert.equal(justeUnArret(t), true, t);
   for (const t of ["Non.", "Stop, mets du PVC", "Deux", "Oui"]) assert.equal(justeUnArret(t), false, t);
 });
