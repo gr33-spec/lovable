@@ -572,7 +572,9 @@ function supportDitAvecSaSection(ref: Referential, segment: string): string[] {
 }
 
 /** « 2 descentes…, un jambon par descente » (banc T05 à la vraie IA) : autant de fois qu'il y a de descentes, jamais un seul. */
-function parDescente(texte: string): string {
+function parDescente(brut: string): string {
+  // « 2 jambons » seuls, une descente au chantier (banc T05) : compris par le chantier, sans question.
+  const texte = /descentes?(?!\p{L})/iu.test(brut) ? brut.replace(/(^|[\n,]\s*)((?:(?:les|des|une?|deux|trois|quatre|\d{1,2})\s+)?jambons?(?:\s+(?:en\s+)?zinc)?)(?=\s*(?:$|[\n,]))/giu, "$1$2 pour descente") : brut;
   const n = /(?:^|[\s,])(\d{1,2}|deux|trois|quatre|cinq|six)\s+descentes?(?!\p{L})/iu.exec(texte)?.[1]?.toLowerCase();
   const nb = n ? (({ deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 }) as Record<string, number>)[n] ?? Number(n) : 0;
   if (nb < 2) return texte;

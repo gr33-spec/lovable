@@ -87,6 +87,9 @@ describe("les mots du métier, d'abord grâce au chantier", () => {
     const t05 = jouer("Gouttière havraise zinc dév. 25, 18 m\n2 descentes zinc diamètre 80, 5 m\nUn jambon par descente\nDauphins en fonte");
     expect(t05.questions).toEqual([]);
     expect(t05.e.purchase.toBuy.filter((b) => /cuvette|jambon|dauphin/i.test(b.label)).map((b) => b.quantity)).toEqual(["2 pièces", "2 pièces"]);
+    const deux = jouer("Gouttière havraise zinc dév. 25, 18 m\n2 descentes zinc diamètre 80, 5 m\n2 jambons\nDauphins en fonte");
+    expect(deux.questions).toEqual([]);
+    expect(deux.e.purchase.toBuy.find((b) => /cuvette|jambon/i.test(b.label))?.quantity).toBe("2 pièces");
     const t09 = jouer("au total la toiture les deux pans ça fait 120 m² en ardoise 30x20 et la petite terrasse en zinc joint debout elle fait 3 mètres de rampant par 4 mètres de largeur en bobine de 650 je façonne");
     expect(t09.liste.find((l) => /^Bobine/.test(l))).toMatch(/largeur 650 mm · 23 ml$/);
     expect(jouer("Tour de cheminée en zinc, le toit est en ardoise déjà en place\nJe façonne tout").liste).toEqual([expect.stringMatching(/^Feuilles zinc .* · 1 pièce$/)]);
