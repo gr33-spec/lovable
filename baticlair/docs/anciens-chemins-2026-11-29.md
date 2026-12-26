@@ -1127,3 +1127,13 @@ Tests : API `abonnement`, `abonnement-webhook-recette`, `email-confirme-avant-en
 - Les consignes lues à voix haute (« redemande à l'artisan ce qu'il veut », « demande à l'artisan de répéter »).
 - Le rond au micro de la liste, qui lançait la voix d'office.
 - Tout son capté pendant que Mobiiz parle, qui le coupait et partait comme une réponse.
+
+## 26 décembre 2026 : le moteur calcule (zinc des rives, coudes, pointes)
+
+Ancien supprimé :
+- « Développé de la bande zinc ? » (rive, bande, faîtage, porte-solin) : plus jamais posée ; 33 cm de la base, modifiable sur la ligne. Une question du modèle sur le développé n'est gardée que si la ligne écrit elle-même deux valeurs.
+- « Combien de coudes par descente ? » : plus posée ; 2 par défaut (ⓘ). La question du modèle « jeux de coudes avec dévoiement ? » est écartée de même.
+- « Combien de boîtes de pointes ? » et la ligne « À chiffrer : Pointes associées » : les pointes de liteaux sont calculées.
+- Le premier bouton du développé (10 cm) pris par le banc conversationnel hors du parcours de l'appli.
+- Les repères de ligne du devis (« [1:025] ») lus comme des valeurs écrites.
+Preuve : banc conversationnel, test « jamais une question sur une quantité que le moteur calcule » (toutes les conversations, code et IA).

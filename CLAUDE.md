@@ -1948,3 +1948,11 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - NOUVEAU : dès qu'un devis est arrivé, le suivi propose « Choisir chez qui commander » (onglet Offres, « Commander » sur chaque devis) et « Déjà commandé ailleurs ou abandonné : c'est réglé » (`POST /v1/projects/:id/suivi/regle`, toutes les demandes du chantier réglées, rien n'est envoyé). Le rappel des 7 jours reste.
 - RÈGLE CHANGÉE : avant, une liste entièrement partie par « Envoyer une partie » gardait « Demander les prix » → la barre dit « Voir les réponses des négoces » (onglet Offres).
 - Ancien supprimé : « Dis « Livré » quand c'est arrivé » (aucun bouton « Livré » n'existait). Tests : API `next-actions`, e2e « range leurs devis », « tout parti par parties ».
+
+## Décisions du 26 décembre 2026 : le moteur calcule (zinc des rives, coudes, pointes)
+
+- RÈGLE CHANGÉE (Greg : « le moteur calcule, l'IA ne fait que remplir ») : avant, le développé d'une bande zinc se demandait hors du parcours de l'appli (le banc conversationnel prenait 10 cm, 1 feuille pour 10 m de rives) et valait 33 cm dans l'appli (2 feuilles) → 33 cm dans la base (`DEVELOPPE_PARAM.default`, source Rheinzink et Edilians, bande 333 en 2 m), le même partout ; 10 m de rives = 5 pièces de 2 m, 3 par feuille de 1 m = 2 feuilles. Plus jamais demandé ; modifiable sur la ligne.
+- RÈGLE CHANGÉE : avant, « Combien de coudes par descente ? » à chaque descente → 2 par défaut (un dévoiement), ⓘ modifiable ; seule une descente dite (« 3 coudes par descente ») le change.
+- RÈGLE CHANGÉE : avant, « Pointes associées » donnait « Combien de boîtes de pointes ? », puis « À chiffrer » → les pointes de liteaux de la couverture, calculées par la table des fixations (une par croisement liteau / chevron).
+- Règle générale : aucune question sur une quantité que le moteur sait calculer ou qui a sa valeur standard dans la base. Test permanent dans le banc conversationnel ; sur les 179 lectures réelles, 42 questions en moins.
+- Fiche couverture `roofing-2026.12.26-120`.
