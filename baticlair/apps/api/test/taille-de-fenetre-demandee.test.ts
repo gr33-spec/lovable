@@ -30,7 +30,7 @@ describe("la taille d'une fenêtre de toit, demandée une fois", () => {
     expect(cree.status).toBe(201);
     const id = (cree.body as { id: string }).id;
     const lire = async () => (await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body as Ecran;
-    expect((await lire()).questions.filter((q) => /taille_fenetre/.test(q.id)).map((q) => q.id)).toEqual([CLE]);
+    expect((await lire()).questions.filter((q) => /taille_fenetre/.test(q.id)).map((q) => [q.id, q.texte])).toEqual([[CLE, "2 Velux : quelle taille ?"]]);
     const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: CLE, valeur }] });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
     const apres = await lire();

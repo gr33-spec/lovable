@@ -68,3 +68,6 @@ export function tailleDeFenetreDite(texte: string): TailleDeFenetre | null {
   }
   return null;
 }
+
+/** La taille se dit par son code ou ses deux dimensions, sans toucher « Autre » : le lecteur donné à SA question. */
+export const lecteurDeTaille = (cle: string) => (/^(?:engine:)?param:taille_fenetre(?:@|$)/.test(cle) ? tailleDeFenetreDite : undefined);

@@ -53,14 +53,14 @@ export interface FenetresDuToit {
   /** La ⓘ de chaque toit : « 2 Velux MK04 : −1,53 m² ». */
   dits: { toit: string; texte: string; cle: string }[];
   /** Les tailles que rien ne dit, à demander une fois. */
-  aDemander: string[];
+  aDemander: { cle: string; texte: string }[];
 }
 
 /** Pose la surface à retirer sur la couverture (et la volige) ; demande la taille qui manque ; rend la ⓘ de la ligne du toit. */
 export function lesFenetresDuToit(plan: QuotePlan, lignes: readonly { id: string; designation: string }[], answers: Answers): FenetresDuToit {
   const surfaceDe = (i: WorkItemInput) => nombre(brut(answers[scopedKey("surface", i.workItemId)] ?? answers["param:surface"]) || i.params.surface?.value);
   const toits = plan.inputs.filter((i) => TOITS.includes(baseOf(i.workItemId)) && surfaceDe(i) > 0);
-  const aDemander: string[] = [];
+  const aDemander: FenetresDuToit["aDemander"] = [];
   if (toits.length === 0) return { dits: [], aDemander };
   const vues = new Map<WorkItemInput, { m2: number; dites: string[]; inconnues: string[]; cle: string }>();
   for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === FENETRE)) {
@@ -85,7 +85,7 @@ export function lesFenetresDuToit(plan: QuotePlan, lignes: readonly { id: string
       continue;
     }
     const passee = cle in answers || `param:${CLE}` in answers;
-    if (!passee) aDemander.push(cle);
+    if (!passee) aDemander.push({ cle, texte: `${n > 1 ? `${n} ${nom}` : nom.charAt(0).toUpperCase() + nom.slice(1)} : quelle taille ?` });
     vue.inconnues.push(`${n} ${nom} sans taille : rien n'est retiré`);
     vue.cle = cle;
   }

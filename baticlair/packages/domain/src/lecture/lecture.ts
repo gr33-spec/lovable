@@ -1481,7 +1481,7 @@ function ecranDeLectureBrut(input: {
     for (const l of plan.lines) if (l.status === "planned" && l.workItemId === workItemId) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), d]);
   };
   // LES FENÊTRES DE TOIT (Greg, 26 décembre 2026) : leur surface se retire du toit ; la ⓘ des ardoises (ou des tuiles) le dit.
-  const taillesADemander: string[] = [];
+  const taillesADemander: { cle: string; texte: string }[] = [];
   if (ref.trade === "roofing") {
     const fenetres = lesFenetresDuToit(plan, lignes.map((l) => ({ id: l.id, designation: l.ligne.designation })), answers);
     if (parcours) taillesADemander.push(...fenetres.aDemander);
@@ -1861,7 +1861,12 @@ function ecranDeLectureBrut(input: {
   const fallback: Question[] = [...engine.questions, ...strict.questions.filter((q) => !engine.questions.some((x) => x.key === q.key))].filter(ouverteMaintenant);
   // La taille d'une fenêtre de toit que rien ne dit (Greg, 26 décembre 2026) : elle retire sa surface du toit.
   const defTaille = ref.workItems.flatMap((w) => w.params).find((p) => p.key === "taille_fenetre" && p.choices);
-  if (defTaille) for (const key of taillesADemander) if (!fallback.some((q) => scopedParam(q.key)?.name === "taille_fenetre" && q.key === key)) fallback.push({ key, kind: "param", text: "Quelle taille ?", unit: defTaille.unit, options: defTaille.choices!, ...(defTaille.hint ? { hint: defTaille.hint } : {}), ...(defTaille.autre ? { autre: defTaille.autre } : {}) });
+  if (defTaille) for (const { cle: key, texte } of taillesADemander) {
+    const deja = fallback.findIndex((q) => q.key === key);
+    const q: Question = { key, kind: "param", text: texte, unit: defTaille.unit, options: defTaille.choices!, ...(defTaille.hint ? { hint: defTaille.hint } : {}), ...(defTaille.autre ? { autre: defTaille.autre } : {}) };
+    if (deja >= 0) fallback[deja] = q;
+    else fallback.push(q);
+  }
   for (const n of [...engine.needs, ...(engine.unknowns ?? [])]) {
     // Une estimation (des feuilles d'après un développé supposé) ne demande rien : elle s'ajuste (fondateur, 2026-10-10 :
     // « on s'en fout du développé, l'utilisateur veut juste un nombre de feuilles »). Et « développé ? » ne s'écrit plus
@@ -1996,6 +2001,8 @@ function ecranDeLectureBrut(input: {
     // bacs) : la question prend celle de SON ouvrage, ses boutons, et le nom de la pièce.
     if (!piece || !ouvrage || !propre || !ref.workItems.some((w) => w.params.some((p) => p.key === piece.name && p.question === q.text))) return q;
     const nom = plan.inputs.find((i) => i.workItemId === piece.workItemId)?.label?.split(", ")[0] ?? lotLabel(ouvrage.label);
+    // La phrase de la fiche dit déjà la pièce (« Fenêtre de toit : quelle taille ? ») : son nom ne se redit pas.
+    if (nom && propre.question.toLowerCase().startsWith(`${nom.toLowerCase()} : `)) return q;
     return { ...q, text: nom ? questionDePiece(nom, `param:${piece.name}`, propre.question) : propre.question, ...(propre.choices ? { options: propre.choices } : {}) };
   };
   for (const a of live) a.question = aSonNom(a.question);

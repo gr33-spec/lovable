@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { interpreterReponsesNumerotees } from "../src/assistant/reponses-libres-numerotees.js";
 import { calculerLaFiche, dicteeAuPropre, ficheDeLaDictee, ROOFING_REFERENTIAL as ref, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
-import { tailleDeFenetreDite } from "../src/referential/tailles-de-fenetre.js";
+import { lecteurDeTaille, tailleDeFenetreDite } from "../src/referential/tailles-de-fenetre.js";
 
 /**
  * VELUX, CROCHET (Greg, 26 décembre 2026) : la surface des fenêtres de toit se retire de tout ce qui se compte au m² ; taille
@@ -50,6 +50,8 @@ describe("la surface des fenêtres se retire du toit", () => {
     const avant = chantier(`${TOIT}, deux velux`);
     expect(avant.cles.filter((k) => /taille_fenetre/.test(k ?? ""))).toEqual([cle]);
     const q = avant.p.questions.find((x) => x.question?.key === cle)!.question!;
+    expect(q.text).toBe("2 Velux : quelle taille ?");
+    expect(chantier(`${TOIT}, une fenêtre de toit`).p.questions.find((x) => x.question?.key === cle)!.question!.text).toBe("Fenêtre de toit : quelle taille ?");
     expect(q.options!.map((o) => o.label)).toEqual(["MK04 (78 × 98)", "MK06 (78 × 118)", "SK06 (114 × 118)", "CK02 (55 × 78)", "CK04 (55 × 98)"]);
     const apres = chantier(`${TOIT}, deux velux`, { [cle]: { value: "78118", unit: "u" } });
     expect(apres.cles).not.toContain(cle);
@@ -83,7 +85,7 @@ describe("la surface des fenêtres se retire du toit", () => {
   });
 
   it("dite ou tapée dans la discussion sans toucher « Autre » : comprise", () => {
-    const q = { numero: 1, cle: "param:taille_fenetre@fenetre-de-toit", texte: "Velux : quelle taille ?", options: [{ label: "MK04 (78 × 98)", value: "7898" }, { label: "SK06 (114 × 118)", value: "114118" }], unite: "u" };
+    const q = { numero: 1, cle: "param:taille_fenetre@fenetre-de-toit", texte: "Velux : quelle taille ?", options: [{ label: "MK04 (78 × 98)", value: "7898" }, { label: "SK06 (114 × 118)", value: "114118" }], unite: "u", lire: lecteurDeTaille("param:taille_fenetre@fenetre-de-toit") };
     const dit = (t: string) => interpreterReponsesNumerotees([q], t)[0]!;
     for (const t of ["MK04", "78 par 98", "c'est du 78x98"]) expect(dit(t), t).toMatchObject({ statut: "compris", valeur: "7898" });
     expect(dit("1,14 m par 1,18 m")).toMatchObject({ statut: "compris", valeur: "114118" });

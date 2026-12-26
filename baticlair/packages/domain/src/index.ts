@@ -48,7 +48,7 @@ export * from "./trust/short-reason.js";
 export * from "./projects/site-name.js";
 export * from "./projects/titre-parlant.js";
 export * from "./lecture/lecture.js";
-export { tailleDeFenetreDite } from "./referential/tailles-de-fenetre.js";
+export { lecteurDeTaille, tailleDeFenetreDite } from "./referential/tailles-de-fenetre.js";
 export * from "./lecture/sans-pente.js";
 export { PANS_DITS_KEY } from "./lecture/geometrie-du-toit.js";
 export * from "./lexique/lexique.js";

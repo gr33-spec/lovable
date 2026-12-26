@@ -11,10 +11,6 @@
  * choix est reposé. Le serveur revalide chaque réponse au calcul (`reponses.N`) : ce module ne sauvegarde rien.
  */
 
-import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
-
-const TAILLE_DE_FENETRE = /^(?:engine:)?param:taille_fenetre(?:@|$)/;
-
 export interface QuestionNumerotee {
   numero: number;
   cle: string;
@@ -25,6 +21,8 @@ export interface QuestionNumerotee {
   unite: string | null;
   /** Ce qui peut s'écrire hors des boutons : une valeur chiffrée, un nom (modèle, teinte), une réponse écrite. */
   libre?: "number" | "text" | "written" | undefined;
+  /** Comment CETTE donnée se dit hors des boutons (une taille en deux dimensions), donné par la fiche ; ce module n'importe rien. */
+  lire?: ((dit: string) => { valeur: string | null; mots: string } | null) | undefined;
   /** Une valeur chiffrée sans boutons. */
   numerique?: boolean;
   /**
@@ -288,7 +286,7 @@ function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): Repo
   if (NE_SAIT_PAS.test(t)) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: "Tu ne sais pas encore : la ligne restera à vérifier dans ta liste." };
   // La taille d'une fenêtre de toit se dit par son code ou ses deux dimensions (« MK08 », « 114 par 118 »), sans toucher
   // « Autre » (Greg, 26 décembre 2026).
-  const taille = TAILLE_DE_FENETRE.test(q.cle) ? tailleDeFenetreDite(morceau) : null;
+  const taille = q.lire?.(morceau);
   if (taille) {
     const bouton = q.options.find((o) => o.value === taille.valeur);
     return bouton ? { ...base, statut: "compris", valeur: bouton.value, libelle: bouton.label, libreEcrite: false, raison: null } : { ...base, statut: "compris", valeur: taille.mots, libelle: taille.mots, libreEcrite: true, raison: null };
