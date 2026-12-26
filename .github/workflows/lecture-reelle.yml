@@ -65,6 +65,11 @@ on:
         description: "Packs : faire recopier les documents par l'IA"
         type: boolean
         default: false
+      # La fluidité de l'animation « Résonance » sous Safari simulé ; aucune IA, aucune dépense.
+      resonance:
+        description: "Mesure de l'animation Résonance sous Safari (sans IA)"
+        type: boolean
+        default: false
       # Deux vraies conversations à voix haute (Greg, 26 décembre 2026), contre le site de TEST ; comptes jetables créés sur place.
       voix:
         description: "Deux vraies conversations à voix haute (site de test)"
@@ -79,6 +84,36 @@ defaults:
     working-directory: baticlair
 
 jobs:
+  resonance:
+    name: Résonance sous Safari (mesure, sans IA)
+    if: ${{ inputs.resonance }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps webkit
+        working-directory: baticlair/apps/web
+      - working-directory: baticlair/apps/web
+        run: node scripts/perf/resonance-safari.mjs webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resonance
+          path: baticlair/apps/web/resonance-*.png
+          retention-days: 3
+          if-no-files-found: ignore
+
   voix:
     name: Deux vraies conversations à voix haute (site de test)
     if: ${{ inputs.voix }}
@@ -304,7 +339,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs && !inputs.voix }}
+    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs && !inputs.voix && !inputs.resonance }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

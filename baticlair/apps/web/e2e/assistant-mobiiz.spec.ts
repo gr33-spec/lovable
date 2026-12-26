@@ -1019,10 +1019,13 @@ for (const theme of ["sombre", "clair"] as const)
     await recevoir("input_audio_buffer.speech_stopped");
     await etat("think", "Un instant…");
     // L'artisan coupe la parole à Mobiiz : l'écoute, jamais un retour au repos pendant qu'il parle.
-    await recevoir("output_audio_buffer.started", "input_audio_buffer.speech_started", "output_audio_buffer.cleared", "response.done");
+    const derniereDemande = () => page.evaluate(() => (window as unknown as { demandes: string[] }).demandes.at(-1));
+    await recevoir("output_audio_buffer.started");
+    await expect.poll(derniereDemande).toBe("mobiiz");
+    await recevoir("input_audio_buffer.speech_started", "output_audio_buffer.cleared", "response.done");
     await expect(onde).toHaveAttribute("data-state", "listen");
     // L'intensité demandée est celle de la voix qui parle : Mobiiz, puis l'artisan ; rien au repos ni pendant la réflexion.
-    expect(await page.evaluate(() => (window as unknown as { demandes: string[] }).demandes.slice(-2))).toEqual(["mobiiz", "artisan"]);
+    await expect.poll(derniereDemande).toBe("artisan");
     // Plus la voix est forte, plus l'onde est ample.
     const hauteur = async (force: number) => {
       await page.evaluate((f) => void ((window as unknown as { force: number }).force = f), force);
