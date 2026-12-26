@@ -2302,7 +2302,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "CGU" }).click();
   await expect(page.getByRole("heading", { name: "Conditions générales d'utilisation et de vente" })).toBeVisible();
   // Paquet 2 de l'audit (Greg, 19 décembre 2026) : les CGU du modèle actuel ; plus rien de l'ancien (49 €, commande commune).
-  await expect(page.getByText("Version du 26/12/2026.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Version du 27/12/2026.", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
   await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
   await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
@@ -2358,7 +2358,7 @@ test("« Nos conditions ont changé » (Greg, 19 décembre 2026) : un compte qui
   await page.goto("/");
   const ecran = page.getByRole("dialog", { name: "Nos conditions ont changé" });
   await expect(ecran).toBeVisible();
-  await expect(ecran.getByText("Version du 26/12/2026.")).toBeVisible();
+  await expect(ecran.getByText("Version du 27/12/2026.")).toBeVisible();
   await expect(ecran.getByRole("listitem")).toHaveCount(3);
   await expect(ecran.getByText(/garanti tant que ton abonnement reste actif/)).toBeVisible();
   await expect(ecran.getByRole("link", { name: "Lire les conditions" })).toHaveAttribute("href", "/cgu");
