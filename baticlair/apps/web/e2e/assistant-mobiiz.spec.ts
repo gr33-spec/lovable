@@ -1,3 +1,4 @@
+import { parlerDepuisLaListe } from "./modifier-ma-liste";
 import path from "node:path";
 import { continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { expect, test, type Page } from "@playwright/test";
@@ -65,7 +66,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   const tel = info.project.name === "telephone";
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant).toBeVisible();
   // L'aide d'une fois.
@@ -123,7 +124,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   // Fermer : la liste est là, à jour ; on rouvre, rien n'est reposé.
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(assistant).toHaveCount(0);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   // La liste a changé depuis l'ouverture : l'état du moment s'ajoute une fois au fil, jamais une ouverture par réouverture.
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).first()).toBeVisible();
   expect(await page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
@@ -137,7 +138,7 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   test.setTimeout(120_000);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const a = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await a.getByLabel("Ton message").click();
   // Le clavier natif rétrécit la zone visible : 375 × 330 (comme `clavier.spec.ts`).
@@ -174,7 +175,7 @@ test("Après la photo d'une liste (Greg, 12 décembre 2026, nuit) : la liste s'o
   await page.reload();
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByText(/^Ta liste est prête : \d+ lignes?\. Dis-moi ce que tu veux changer\.$/)).toBeVisible();
   await expect(assistant.getByText(/Il me manque/)).toHaveCount(0);
@@ -208,7 +209,7 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   });
   const { projetId, id } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : le micro de la liste bascule seul en dictée, sans second toucher.
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 6 sacs de mortier");
@@ -285,14 +286,14 @@ test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026)
   await page.goto(`/chantiers/${projetId}`);
   // Une écoute ouverte, puis l'assistant fermé sans l'arrêter (l'artisan change d'écran).
   await page.evaluate(() => localStorage.setItem("fausse-dictee", "reste-ouverte"));
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toBeVisible();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(assistant).toHaveCount(0);
   // Rouvert : le micro marche, et une coupure de Safari au démarrage repart seule.
   await page.evaluate(() => localStorage.setItem("fausse-dictee", "coupe-une-fois"));
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
   await expect(assistant.getByRole("alert")).toHaveCount(0);
@@ -306,7 +307,7 @@ test("Navigateur sans dictée : le micro le dit, rien ne casse", async ({ page }
   });
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByRole("alert")).toHaveText("La dictée n'est pas disponible sur ce navigateur. Utilise le micro de ton clavier, ou écris ta réponse.");
 });
@@ -315,7 +316,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   test.setTimeout(120_000);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByText(/^Ta liste est prête/)).toHaveCount(1);
   // Une réponse écrite, puis trois réouvertures (rechargement compris) : le fil est gardé, l'ouverture n'est pas répétée.
@@ -325,7 +326,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   for (let i = 0; i < 3; i++) {
     await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
     if (i === 1) await page.reload();
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    await parlerDepuisLaListe(page);
     assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
     await expect(assistant.getByText("retire les vis", { exact: true })).toBeVisible();
   }
@@ -333,7 +334,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   expect(await assistant.getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
   const avant = await assistant.getByText(/^Ta liste est prête/).count();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/)).toHaveCount(avant);
   // Le bouton de fermeture fait 44 px au doigt.
   const fermer = (await page.getByRole("button", { name: "Fermer l'assistant" }).boundingBox())!;
@@ -481,7 +482,7 @@ test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais 
     // Jamais tout seul : sur la liste, aucune écoute avant le toucher.
     const { actif, demarrages: avant } = await etat();
     expect(actif).toBe(false);
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    await parlerDepuisLaListe(page);
     const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
     // Le vrai nombre de lignes de la liste rouverte.
     await expect(assistant.getByText(new RegExp(`^Ta liste est prête : ${nbLignes} ligne`)).last()).toBeVisible();
@@ -592,7 +593,7 @@ test("Le micro de la liste, sans conversation en direct : la dictée part seule,
   await voixSimulee(page, ["c'est pas 32x22 c'est 30x20"]);
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByLabel("Ton message")).toHaveValue("c'est pas 32x22 c'est 30x20", { timeout: 20_000 });
   await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
@@ -813,7 +814,7 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   });
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await expect(panneau).toBeVisible();
   // Compact : la liste reste visible au-dessus du panneau.
@@ -847,8 +848,6 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   await panneau.getByRole("button", { name: "Mettre la conversation en pause" }).click();
   expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(false);
   await panneau.getByRole("button", { name: "Reprendre la conversation" }).click();
-  // Mobiiz ne parle plus (sinon le micro reste coupé, règle du 26 décembre 2026).
-  await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.stopped" }));
   await expect.poll(() => page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(true);
   // Couper la voix d'un geste (Greg, 26 décembre 2026) : Mobiiz répond par écrit, il écoute toujours ; un geste la rend.
   await panneau.getByRole("button", { name: "Couper la voix de Mobiiz" }).click();
@@ -886,7 +885,7 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
   });
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
   const sorties = () =>
@@ -957,7 +956,7 @@ test.describe("le micro jaune de la discussion écrite, sans conversation à voi
     });
     const { projetId } = await compteEtListe(page);
     await page.goto(`/chantiers/${projetId}`);
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    await parlerDepuisLaListe(page);
     const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
     // La discussion écrite revient d'elle-même et dicte ; l'ancienne conversation (« Écrire plutôt ») ne s'ouvre pas.
     await expect(assistant.getByRole("textbox")).toHaveValue("ajoute 3 sacs de mortier", { timeout: 20_000 });
@@ -994,7 +993,7 @@ for (const theme of ["sombre", "clair"] as const)
     }, theme);
     const { projetId } = await compteEtListe(page);
     await page.goto(`/chantiers/${projetId}`);
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    await parlerDepuisLaListe(page);
     const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
     const onde = panneau.locator("[data-resonance]");
     const recevoir = (...types: string[]) => page.evaluate((types) => types.forEach((type) => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type, response: { output: [] } })), types);
@@ -1015,13 +1014,13 @@ for (const theme of ["sombre", "clair"] as const)
     await etat("speak", "Je te réponds");
     await recevoir("output_audio_buffer.stopped");
     await etat("idle", "À l'écoute");
-    // L'artisan parle (le micro s'est rouvert), puis se tait.
+    // L'artisan parle (Mobiiz s'est tu), puis se tait.
     await page.waitForTimeout(500);
     await recevoir("input_audio_buffer.speech_started");
     await etat("listen", "Je t'écoute");
     await recevoir("input_audio_buffer.speech_stopped");
     await etat("think", "Un instant…");
-    // Un toucher sur l'onde coupe Mobiiz (règle du 26 décembre 2026 : le micro est coupé pendant qu'il parle) ; puis l'artisan parle.
+    // Un toucher sur l'onde coupe Mobiiz ; puis l'artisan parle.
     const derniereDemande = () => page.evaluate(() => (window as unknown as { demandes: string[] }).demandes.at(-1));
     await recevoir("output_audio_buffer.started");
     await expect.poll(derniereDemande).toBe("mobiiz");
@@ -1092,7 +1091,7 @@ test("Résonance reste fluide pendant une réponse, même sur un petit télépho
   });
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   await expect(page.locator("[data-resonance]")).toBeVisible();
   await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.started" }));
   const cdp = browserName === "chromium" ? await page.context().newCDPSession(page) : null;

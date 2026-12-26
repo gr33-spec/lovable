@@ -4,7 +4,7 @@ import { ETIQUETTE_GROUPE_BIENTOT } from "@baticlair/domain";
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import Link from "next/link";
-import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Info, ListChecks, MessageSquareText, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ItemEdit } from "@/components/purchase-list";
@@ -620,11 +620,12 @@ export function SupplyList({
               className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
               {/* PLUS AUCUN BOUTON FLOTTANT (Greg, 25 décembre 2026, iPhone : il cachait « Voir le calcul » et les lignes). RÈGLE
-                  CHANGÉE : avant, « Parler avec Mobiiz » posé au-dessus de la barre, sur la liste → le rond jaune au micro,
-                  premier de la rangée : la conversation à voix haute, la dictée si elle est indisponible. */}
+                  CHANGÉE (26 décembre 2026) : avant, un rond au micro qui lançait la voix d'office → « Modifier », premier de la
+                  rangée, qui laisse choisir : écrire ou parler (`ChoixEcrireParler`). */}
               {onMobiiz ? (
-                <button type="button" aria-label="Parler avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className="pressable grid size-[52px] shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-card">
-                  <Mic size={26} strokeWidth={2.3} aria-hidden="true" />
+                <button type="button" aria-label="Modifier ma liste avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className="pressable flex min-h-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-accent px-2.5 text-[14px] font-semibold text-on-accent shadow-card">
+                  <MessageSquareText size={18} strokeWidth={2.3} aria-hidden="true" />
+                  Modifier
                 </button>
               ) : null}
               {sent ? (
@@ -1138,7 +1139,7 @@ function Row({
   // §48.5 : en mode sélection, la ligne entière coche sa case ; rien d'autre ne s'ouvre.
   if (selectMode) {
     return (
-      <li id={`ligne-${row.key}`} className={`rounded-xl border border-[#99844C4D] px-3 py-2 ${selectMode.checked ? "bg-accent/5" : "bg-surface"} ${selectMode.disabled ? "opacity-60" : ""}`}>
+      <li id={`ligne-${row.key}`} className={`rounded-xl border-2 bg-surface px-3 py-2 ${selectMode.checked ? "border-[#FED206]" : "border-transparent"} ${selectMode.disabled ? "opacity-60" : ""}`}>
         <label className={`flex min-h-11 items-start gap-2.5 ${selectMode.disabled ? "" : "cursor-pointer"}`}>
           <input
             type="checkbox"

@@ -29,5 +29,14 @@ export function estUnEcho(texte: string, lecture: string, pendantLaLecture: bool
   if (dits.length === 0) return true;
   const lus = new Set(mots(lecture));
   const part = dits.filter((x) => lus.has(x)).length / dits.length;
-  return pendantLaLecture ? part >= 0.7 : dits.length >= 5 && part >= 0.9;
+  return pendantLaLecture ? part >= 0.5 : dits.length >= 5 && part >= 0.9;
+}
+
+/**
+ * Par-dessus la voix de Mobiiz, un seul mot ne compte que s'il répond ou l'arrête (« oui », « stop ») : un bruit ou un bout d'écho
+ * mal transcrit fait souvent un mot isolé, jamais une phrase.
+ */
+export function uneVraieInterruption(texte: string): boolean {
+  const m = mots(texte);
+  return m.length >= 2 || (m.length === 1 && /^(?:oui|ouais|non|nan|ok|stop|attends?|pause|parfait|nickel|garde|rien|toutes?|continue|annule)$/.test(m[0]!));
 }

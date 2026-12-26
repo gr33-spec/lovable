@@ -1,3 +1,4 @@
+import { parlerDepuisLaListe } from "./modifier-ma-liste";
 import fs from "node:fs";
 import path from "node:path";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
@@ -3860,14 +3861,11 @@ test.describe("la conversation à voix haute pendant les questions", () => {
         },
         { id, transcript },
       );
-    // Pendant que Mobiiz parle, le micro est coupé ; dès qu'il s'est tu, il se rouvre. Un toucher sur l'onde le coupe.
+    // On peut l'interrompre à la voix (Greg, 26 décembre 2026) : le micro reste ouvert pendant qu'il parle. Un toucher sur l'onde le coupe aussi.
     const micro = () => page.evaluate(() => (window as unknown as { microVoix: boolean }).microVoix);
     const recevoir = (type: string) => page.evaluate((type) => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type }), type);
     await recevoir("output_audio_buffer.started");
-    expect(await micro()).toBe(false);
-    await recevoir("output_audio_buffer.stopped");
-    await expect.poll(micro).toBe(true);
-    await recevoir("output_audio_buffer.started");
+    expect(await micro()).not.toBe(false);
     // L'onde ne monte pas quand le texte s'allonge.
     const onde = conv.locator("[data-resonance]");
     const haut = (await onde.boundingBox())!.y;
@@ -3876,7 +3874,7 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     });
     expect(Math.abs((await onde.boundingBox())!.y - haut)).toBeLessThan(2);
     await conv.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
-    expect(await micro()).toBe(true);
+    expect(await micro()).not.toBe(false);
     expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
     await expect(conv.getByText("This banging punished.")).toHaveCount(0);
     expect(await entendre("coupe", "Attends deux secondes")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
@@ -4203,7 +4201,7 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de récapitulatif, la liste s'ouvre directement ; la correction se
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4889,7 +4887,8 @@ test.describe("format Safari iPhone", () => {
     // Après l'assistant de la liste (une phrase qui recalcule) : de nouveau le haut.
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).tap();
+    await page.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).tap();
+    await page.getByRole("button", { name: "Écrire", exact: true }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
@@ -5053,7 +5052,7 @@ test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvr
   await confirmDoubts(page);
   const rangee = barre.getByRole("button");
   await expect(rangee).toHaveCount(3);
-  expect(await rangee.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).toEqual(["Parler avec Mobiiz", "Demander les prix à mes négoces", "Aperçu"]);
+  expect(await rangee.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).toEqual(["Modifier ma liste avec Mobiiz", "Demander les prix à mes négoces", "Aperçu"]);
   const tailles = ordinateur ? [{ width: 1280, height: 800 }] : [{ width: 390, height: 664 }, { width: 393, height: 852 }, { width: 412, height: 839 }, { width: 320, height: 568 }];
   for (const t of tailles) {
     await page.setViewportSize(t);
@@ -5096,7 +5095,20 @@ test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvr
   await page.reload();
   await expect(list).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("note")).toHaveCount(0);
-  // Le micro : la même conversation que le gros micro jaune (la dictée si elle est indisponible).
-  await barre.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  // ÉCRIRE OU PARLER, IL CHOISIT (Greg, 26 décembre 2026) : rien ne s'écoute avant ; « Écrire » met le curseur dans la case.
+  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
+  const choix = page.getByRole("dialog", { name: "Modifier ma liste" });
+  await expect(choix.getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("choix-ecrire-parler.png") });
+  await page.keyboard.press("Escape");
+  await expect(choix).toHaveCount(0);
+  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
+  await choix.getByRole("button", { name: "Écrire" }).click();
+  const ecrit = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await expect(ecrit.getByRole("textbox")).toBeFocused();
+  await ecrit.getByRole("button", { name: "Fermer l'assistant" }).click();
+  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
+  await choix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect(page.getByRole("dialog", { name: /Conversation avec Mobiiz|Assistant Mobiiz/ }).first()).toBeVisible({ timeout: 15_000 });
 });

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { estUnEcho, pasDuFrancais } from "@/lib/echo-voix";
+import { estUnEcho, pasDuFrancais, uneVraieInterruption } from "@/lib/echo-voix";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -145,9 +145,10 @@ export class SessionVoix {
   }
 
   /**
-   * MOBIIZ NE SE RÉPOND JAMAIS (Greg, 26 décembre 2026, iPhone : il relisait ses valeurs en boucle). RÈGLE CHANGÉE : avant, le
-   * micro restait ouvert pendant qu'il parlait → il est coupé, et l'on touche l'onde pour l'interrompre. Ce qui a été capté juste
-   * avant est encore jugé sur sa transcription : son écho ou un bruit est oublié, une vraie phrase le coupe et passe.
+   * MOBIIZ NE SE RÉPOND JAMAIS (Greg, 26 décembre 2026, iPhone : il relisait ses valeurs en boucle). RÈGLE CHANGÉE : avant, tout
+   * son capté pendant qu'il parlait coupait sa voix et comptait comme une réponse → le micro reste ouvert (Greg : « comme avec
+   * ChatGPT ou Claude, on doit pouvoir l'interrompre à la voix »), mais rien ne part tout seul : ce qui est capté est jugé sur sa
+   * transcription ; son écho ou un bruit est oublié, une vraie phrase le coupe et passe.
    */
   private enLecture = false;
   private finLecture: number | null = null;
@@ -157,16 +158,11 @@ export class SessionVoix {
     this.finLecture = null;
     if (this.enLecture) return;
     this.enLecture = true;
-    this.micro();
     this.tours();
-    // Jamais un micro qui reste coupé si la fin de sa voix n'est pas annoncée.
+    // Jamais une écoute qui reste filtrée si la fin de sa voix n'est pas annoncée.
     this.secours = window.setTimeout(() => this.rouvrir(), 40_000);
   }
   private secours: number | null = null;
-  /** LE MICRO EST COUPÉ PENDANT QUE MOBIIZ PARLE (Greg, 26 décembre 2026 : « il faut surtout pas » qu'il s'entende). */
-  private micro() {
-    this.transport.micro(!this.pause && !this.enLecture);
-  }
   private rouvrir() {
     if (this.finLecture) window.clearTimeout(this.finLecture);
     if (this.secours) window.clearTimeout(this.secours);
@@ -175,10 +171,9 @@ export class SessionVoix {
     if (!this.enLecture) return;
     this.enLecture = false;
     if (this.ferme) return;
-    this.micro();
     this.tours();
   }
-  /** Couper Mobiiz d'un toucher sur l'onde : il se tait, le micro s'ouvre aussitôt. */
+  /** Couper Mobiiz d'un toucher sur l'onde (à la voix, une vraie phrase suffit : `entendu`). */
   couper() {
     if (!this.enLecture || this.ferme) return;
     this.transport.envoyer({ type: "response.cancel" });
@@ -204,7 +199,7 @@ export class SessionVoix {
     const c = this.captees.get(id) ?? { enLecture: false, aLancer: false };
     this.captees.delete(id);
     const echo = estUnEcho(t, this.derniereLecture, c.enLecture);
-    const bruit = !echo && pasDuFrancais(t);
+    const bruit = !echo && (pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)));
     if (echo || bruit) {
       if (echo || c.enLecture) this.echo = true;
       else this.malEntendu = true;
@@ -321,7 +316,7 @@ export class SessionVoix {
 
   mettreEnPause(oui: boolean) {
     this.pause = oui;
-    this.micro();
+    this.transport.micro(!oui);
     if (oui) this.transport.envoyer({ type: "response.cancel" });
     this.emettre({ type: "etat", etat: oui ? "coupee" : "ecoute" });
   }

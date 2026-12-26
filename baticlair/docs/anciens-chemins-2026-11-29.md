@@ -1125,3 +1125,5 @@ Tests : API `abonnement`, `abonnement-webhook-recette`, `email-confirme-avant-en
 - « Je n'ai pas trouvé de chantier dans ce que tu as dit… » et chaque morceau de description jugé seul.
 - La carte des valeurs relue en entier après chaque phrase.
 - Les consignes lues à voix haute (« redemande à l'artisan ce qu'il veut », « demande à l'artisan de répéter »).
+- Le rond au micro de la liste, qui lançait la voix d'office.
+- Tout son capté pendant que Mobiiz parle, qui le coupait et partait comme une réponse.

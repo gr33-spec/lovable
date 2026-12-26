@@ -38,6 +38,7 @@ const REPONSES = [
 ];
 const SUITES = ["Finalement, mets huit mètres de gouttière en plus.", "Pourquoi tu as mis autant de pointes ?", "D'accord, c'est parfait, merci."];
 const JNSP = "Je ne sais pas.";
+const COUPER = "Attends, attends, stop.";
 
 const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
@@ -105,6 +106,16 @@ await contexte.addInitScript((iphone) => {
     constructor(...a) {
       super(...a);
       this.addEventListener("track", (e) => window.__enregistrer?.(e.streams[0]));
+      // L'ÉCHO DU TÉLÉPHONE (essais de Greg, 26 décembre 2026 : « j'ai le sentiment qu'il s'entend parler ») : la voix de Mobiiz
+      // revient dans le micro, plus faible et en retard, comme par le haut-parleur d'un iPhone posé.
+      this.addEventListener("track", async (e) => {
+        await flux();
+        const retard = ctx.createDelay(1);
+        retard.delayTime.value = 0.12;
+        const volume = ctx.createGain();
+        volume.gain.value = 0.3;
+        ctx.createMediaStreamSource(e.streams[0]).connect(retard).connect(volume).connect(sortie);
+      });
       window.__pcs.push(this);
     }
   };
@@ -151,7 +162,7 @@ if (!cree.json?.projetId) {
 async function jouer() {
   // Les phrases de l'artisan, dites par la voix du serveur (mp3), avant d'ouvrir la conversation.
   const sons = {};
-  for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP])) {
+  for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP, COUPER])) {
     sons[t] = await page.evaluate(async (texte) => {
       const r = await fetch("/v1/voix", { method: "POST", headers: { "content-type": "application/json", "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" }, body: JSON.stringify({ texte }) });
       if (r.status !== 200 && r.status !== 201) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
@@ -194,6 +205,15 @@ async function jouer() {
   let suite = 0;
   const deja = {};
   while (s() < DUREE_S) {
+    // On l'interrompt à la voix, une fois, en pleine phrase (Greg : « comme avec ChatGPT ou Claude »).
+    if (fil.length === 4) {
+      for (let i = 0; i < 80 && (await etat()).trim() !== "Je te réponds"; i++) await page.waitForTimeout(150);
+      const t0 = Date.now();
+      await page.evaluate((b) => window.__parler(b), sons[COUPER]);
+      const finPhrase = Date.now();
+      while (Date.now() - finPhrase < 6_000 && (await etat()).trim() === "Je te réponds") await page.waitForTimeout(100);
+      dire(`[${s()} s] INTERRUPTION : phrase dite en ${finPhrase - t0} ms, Mobiiz ${(await etat()).trim() === "Je te réponds" ? "PARLE TOUJOURS" : `s'est tu ${Date.now() - finPhrase} ms après`}`);
+    }
     const mobiiz = await attendre(dit);
     dit = mobiiz;
     fil.push({ s: s(), de: "mobiiz", texte: mobiiz });
@@ -215,11 +235,14 @@ async function jouer() {
   const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null));
   if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
   const onde = await page.evaluate(() => window.__onde);
+  const entendu = await panneau.locator("li.self-end").allInnerTexts().catch(() => []);
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);
   await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
   // L'onde suit-elle la voix ? Au plus haut, elle doit dépasser nettement la respiration (87 pendant une réponse sans niveau).
   const haut = (e) => { const h = onde.filter((x) => x[1] === e).map((x) => x[2]).sort((a, b) => a - b); return h[Math.floor(h.length * 0.9)] ?? 0; };
+  // Tout ce que l'écran a noté comme dit par l'artisan : son écho n'y est jamais.
+  dire(`Entendu à l'écran : ${JSON.stringify(entendu)}`);
   dire(`Onde (90 % des images sous) : écoute ${haut("listen")}, réponse ${haut("speak")}, repos ${haut("idle")}`);
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
   const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil, videoDepuis, sonDepuis: son?.debut, onde };
