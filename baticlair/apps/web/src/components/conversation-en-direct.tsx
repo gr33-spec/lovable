@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Pause, Play, Send, X } from "lucide-react";
+import { Camera, Pause, Play, Send, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { phraseDesConstats } from "@baticlair/domain";
 import { api } from "@/lib/api";
@@ -53,6 +53,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
   const [fil, setFil] = useState<Ligne[]>([]);
   const [ecrit, setEcrit] = useState("");
   const [photo, setPhoto] = useState(false);
+  const [muette, setMuette] = useState(session.muette);
   const dernierResultat = useRef("");
   const annonceDite = useRef<string | null>(null);
   const finFil = useRef<HTMLDivElement>(null);
@@ -142,14 +143,29 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
   return (
     <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex max-h-[52dvh] flex-col rounded-t-[28px] bg-[#111111] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:max-h-none lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-        <span aria-hidden="true" className={`orbe h-10 w-10 shrink-0 rounded-full transition-transform duration-300 ${etat === "parle" ? "scale-110" : etat === "artisan-parle" ? "scale-125" : etat === "reflechit" ? "animate-pulse" : ""}`} />
+        <span aria-hidden="true" style={{ width: 40, height: 40 }} className={`orbe shrink-0 rounded-full transition-transform duration-300 ${etat === "parle" ? "scale-110" : etat === "artisan-parle" ? "scale-125" : etat === "reflechit" ? "animate-pulse" : ""}`}>
+          <span className="orbe-coeur" />
+        </span>
         <p aria-live="polite" className="min-w-0 flex-1 text-[15px] font-bold tracking-wide text-[#FED206]">
           {ETATS[etat] ?? "Je t'écoute"}
         </p>
-        <button type="button" onClick={() => session.mettreEnPause(!enPause)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-white/10 px-4 text-[15px] font-semibold" aria-label={enPause ? "Reprendre la conversation" : "Mettre la conversation en pause"}>
+        <button type="button" onClick={() => session.mettreEnPause(!enPause)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-[#2c2c2c] text-white px-3 text-[15px] font-semibold" aria-label={enPause ? "Reprendre la conversation" : "Mettre la conversation en pause"}>
           {enPause ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />} {enPause ? "Reprendre" : "Pause"}
         </button>
-        <button type="button" onClick={fermer} className="pressable grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Fermer la conversation">
+        {/* Couper la voix d'un geste (Greg, 26 décembre 2026) : Mobiiz répond par écrit, il écoute toujours. */}
+        <button
+          type="button"
+          aria-pressed={muette}
+          aria-label={muette ? "Rendre la voix de Mobiiz" : "Couper la voix de Mobiiz"}
+          onClick={() => {
+            session.couperLaVoix(!muette);
+            setMuette(!muette);
+          }}
+          className={`pressable grid h-11 w-11 shrink-0 place-items-center rounded-full ${muette ? "bg-[#FED206] text-[#111111]" : "bg-[#2c2c2c] text-white"}`}
+        >
+          {muette ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
+        </button>
+        <button type="button" onClick={fermer} className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#2c2c2c] text-white" aria-label="Fermer la conversation">
           <X size={20} aria-hidden="true" />
         </button>
       </div>
@@ -170,7 +186,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
           envoyer();
         }}
       >
-        <label className="pressable grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10" aria-label="Montrer une photo à Mobiiz">
+        <label className="pressable grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#2c2c2c] text-white" aria-label="Montrer une photo à Mobiiz">
           {photo ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Camera size={20} aria-hidden="true" />}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => void montrer(e.target.files?.[0])} disabled={photo} />
         </label>

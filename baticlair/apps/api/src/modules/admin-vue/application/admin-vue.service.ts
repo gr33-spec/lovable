@@ -10,7 +10,9 @@ import type { PrismaService } from "../../../platform/database/prisma.service.js
 const JOUR = 86_400_000;
 const debutDuMois = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 const moisAvant = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
-const PAYANT = ["actif", "echec"];
+/** Abonné : actif, ou en attente d'un renouvellement refusé. Un premier paiement refusé n'est pas un abonné (26 décembre 2026). */
+const PAYANT = [{ statut: "actif" }, { statut: "echec", periodeFin: { not: null } }];
+const estPayant = (a: { statut: string; periodeFin: Date | null }) => a.statut === "actif" || (a.statut === "echec" && !!a.periodeFin);
 
 /** Le département lu dans l'adresse (code postal), sinon rien : jamais deviné. */
 export function departementDe(adresse: string | null | undefined): string | null {
@@ -185,7 +187,7 @@ export class AdminVueService {
     const [inscrits, inscritsAvant, payants, payantsAvant, revenus, revenusAvant, inscSemaine, inscSemaineAvant, negoces, negocesAvant, signalements, echecs, erreurs, aVerifier] = await Promise.all([
       p.company.count({ where: this.vrais }),
       p.company.count({ where: { ...this.vrais, createdAt: { lt: mois } } }),
-      p.abonnement.count({ where: { statut: { in: PAYANT } } }),
+      p.abonnement.count({ where: { OR: PAYANT } }),
       // Les abonnés d'avant ce mois : ceux qui ont payé une facture le mois dernier.
       p.factureAbonnement.findMany({ where: { emiseLe: { gte: moisDernier, lt: mois }, companyId: { not: null } }, distinct: ["companyId"], select: { companyId: true } }).then((x) => x.length),
       p.factureAbonnement.aggregate({ where: { emiseLe: { gte: mois } }, _sum: { montantHtCentimes: true } }).then((x) => (x._sum.montantHtCentimes ?? 0) / 100),
@@ -261,14 +263,14 @@ export class AdminVueService {
       where: { ...this.vrais, ...(jours ? { createdAt: { gte: new Date(this.now().getTime() - jours * JOUR) } } : f.inscrit === "plus" ? { createdAt: { lt: new Date(this.now().getTime() - 90 * JOUR) } } : {}) },
       orderBy: { createdAt: "desc" },
       take: 2000,
-      select: { id: true, name: true, trades: true, address: true, siret: true, phone: true, contactEmail: true, departement: true, createdAt: true, siretVerifieLe: true, suspenduLe: true, abonnement: { select: { statut: true, formule: true, periodicite: true, codePromo: true } }, memberships: { select: { user: { select: { email: true } } } } },
+      select: { id: true, name: true, trades: true, address: true, siret: true, phone: true, contactEmail: true, departement: true, createdAt: true, siretVerifieLe: true, suspenduLe: true, abonnement: { select: { statut: true, periodeFin: true, formule: true, periodicite: true, codePromo: true } }, memberships: { select: { user: { select: { email: true } } } } },
     });
     const connexions = await this.dernieresConnexions(lignes.map((l) => l.id));
     const q = (f.q ?? "").trim().toLowerCase();
     const chiffres = q.replace(/\D/g, "");
     const items = lignes
       .map((c) => {
-        const payant = !!c.abonnement && PAYANT.includes(c.abonnement.statut);
+        const payant = !!c.abonnement && estPayant(c.abonnement);
         const emails = [...new Set([c.contactEmail, ...c.memberships.map((m) => m.user.email)].filter((e): e is string => !!e).map((e) => e.toLowerCase()))];
         return {
           id: c.id,
@@ -377,7 +379,7 @@ export class AdminVueService {
       this.prisma.alerteCourte.findMany({ where: { companyId: id }, orderBy: { createdAt: "desc" }, take: 30, select: { titre: true, createdAt: true } }),
       this.prisma.journalAdmin.findMany({ where: { cible: id, action: { startsWith: "support:" } }, orderBy: { createdAt: "desc" }, take: 30, select: { action: true, email: true, createdAt: true } }),
     ]);
-    const payant = !!c.abonnement && PAYANT.includes(c.abonnement.statut);
+    const payant = !!c.abonnement && estPayant(c.abonnement);
     const principal = c.memberships[0]?.user ?? null;
     const messages = [...emails.map((e) => ({ canal: "email" as const, objet: e.objet, le: e.envoyeLe.toISOString() })), ...cloche.map((a) => ({ canal: "cloche" as const, objet: a.titre, le: a.createdAt.toISOString() }))].sort((x, y) => y.le.localeCompare(x.le)).slice(0, 40);
     const remontees = [
@@ -448,7 +450,7 @@ export class AdminVueService {
       this.prisma.project.count({ where: { createdAt: { gte: debutDuMois(maintenant) } } }),
       this.prisma.priceRequest.count({ where: { createdAt: { gte: debutDuMois(maintenant) } } }),
       this.prisma.besoinGroupeV1.count({ where: { createdAt: { gte: debutDuMois(maintenant) } } }),
-      this.prisma.abonnement.groupBy({ by: ["formule"], where: { statut: { in: PAYANT } }, _count: { _all: true } }),
+      this.prisma.abonnement.groupBy({ by: ["formule"], where: { OR: PAYANT }, _count: { _all: true } }),
     ]);
     const recues = negoces.reduce((s, n) => s + n.demandesRecues, 0);
     const repondues = negoces.reduce((s, n) => s + (n.tauxReponse === null ? 0 : Math.round((n.tauxReponse * n.demandesRecues) / 100)), 0);

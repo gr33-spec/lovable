@@ -30,7 +30,7 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
         return new ConversationVoixService(
           p, v, Number(c.aiCost.usdToEur),
           { ...(cle ? { cle } : {}), plafondEur: nombre(process.env.VOIX_PLAFOND_EUR, 10), gratuitEur: nombre(process.env.VOIX_GRATUIT_EUR, CONVERSATION_GRATUIT_EUR_DEFAUT), modele: process.env.VOIX_REALTIME_MODELE?.trim() || MODELE_CONVERSATION_DEFAUT, voix: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT },
-          (companyId) => d.etatPlafond(companyId),
+          async (companyId) => ((await d.sansPlafond(companyId)) ? "sans" : d.etatPlafond(companyId)),
         );
       },
       inject: [PrismaService, CONFIG, VeilleBudgetIa, DroitsService],

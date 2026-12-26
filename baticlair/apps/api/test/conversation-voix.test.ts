@@ -8,7 +8,7 @@ import { CONSIGNES_CONVERSATION, ConversationVoixService, DUREE_MAX_CONVERSATION
  */
 type Ligne = { costMicroUsd: bigint; task: string; companyId: string; userId: string | null; createdAt: Date };
 
-function monter(o: { cle?: string; dejaUsd?: number; dejaCompteUsd?: number; abonne?: { atteint: boolean } | null; budgetOk?: boolean; panne?: boolean } = {}) {
+function monter(o: { cle?: string; dejaUsd?: number; dejaCompteUsd?: number; abonne?: { atteint: boolean } | "sans" | null; budgetOk?: boolean; panne?: boolean } = {}) {
   const horloge = { le: new Date("2026-12-25T09:00:00Z") };
   // Une petite table en mémoire : les lignes créées se relisent (ouvertures et usages), comme en base.
   const lignes: Ligne[] = [];
@@ -75,6 +75,11 @@ describe("la conversation en direct", () => {
       expect(await s.ouvrir("c1", "v=0 offre")).toEqual({ ok: false, raison });
       expect(appels).toHaveLength(0);
     }
+  });
+
+  it("un compte d'admin sans plafond n'est jamais pris pour un compte gratuit (26 décembre 2026)", async () => {
+    const { s } = monter({ abonne: "sans", dejaCompteUsd: 3 });
+    expect((await s.ouvrir("c1", "v=0 offre")).ok).toBe(true);
   });
 
   it("une panne d'OpenAI : la raison, et l'écran reprend la conversation d'avant", async () => {

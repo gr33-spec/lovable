@@ -53,7 +53,7 @@ describe("dictée de Greg : ardoise fibres-ciment losangée 40×40, 55 m²", () 
   it("un mot inconnu (« Rives à Noé ») : UNE question courte à boutons ; sa réponse s'applique", () => {
     const k = cleDuMotInconnu("Rives à Noé de chaque côte avec entière");
     const q = e.purchase.questions.find((d) => d.key === k);
-    expect(q?.question?.options?.map((o) => o.label)).toEqual(["Garder tel quel", "Retirer"]);
+    expect(q?.question?.options?.map((o) => o.label)).toEqual(["Oui, avec mes mots", "Non, pas dans la liste"]);
     expect(q!.question!.text.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length).toBeLessThanOrEqual(8);
     const retire = ecran({ [k]: "retirer" });
     expect([...retire.purchase.toBuy, ...retire.purchase.toQuote].some((b) => /Noé/.test(b.label))).toBe(false);

@@ -75,6 +75,6 @@ describe("la liste des fournitures, une couleur par ligne", () => {
     const sansDoute = readQuote(TEST.slice(0, 4).concat([{ ref: "5", designation: "Chatière de ventilation", quantity: "4", unit: "u" }]), {});
     expect(rows(sansDoute).every((r) => r.status !== "supplier" || r.quoteKey)).toBe(true);
     expect(tout.screen.groups.map((g) => g.kind)).not.toContain("consommables");
-    expect(rows(tout).map((r) => label(tout, r))).not.toContain("Pointes annelées 2,5 × 28 mm");
+    expect(rows(tout).map((r) => label(tout, r))).not.toContain("Pointes annelées 2,5 × 28 mm pour pattes de joint debout");
   });
 });

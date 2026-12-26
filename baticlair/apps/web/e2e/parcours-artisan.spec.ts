@@ -2303,7 +2303,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "CGU" }).click();
   await expect(page.getByRole("heading", { name: "Conditions générales d'utilisation et de vente" })).toBeVisible();
   // Paquet 2 de l'audit (Greg, 19 décembre 2026) : les CGU du modèle actuel ; plus rien de l'ancien (49 €, commande commune).
-  await expect(page.getByText("Version du 26/12/2026.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Version du 27/12/2026.", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
   await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
   await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
@@ -2346,7 +2346,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   // Le compte créé (case cochée) garde la date et la version des CGU.
   await signUp(page);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { accepteLe: string | null; version: string | null });
-  expect(cgu.version).toBe("2026-12-26");
+  expect(cgu.version).toBe("2026-12-27");
   expect(cgu.accepteLe).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 });
 
@@ -2359,14 +2359,14 @@ test("« Nos conditions ont changé » (Greg, 19 décembre 2026) : un compte qui
   await page.goto("/");
   const ecran = page.getByRole("dialog", { name: "Nos conditions ont changé" });
   await expect(ecran).toBeVisible();
-  await expect(ecran.getByText("Version du 26/12/2026.")).toBeVisible();
+  await expect(ecran.getByText("Version du 27/12/2026.")).toBeVisible();
   await expect(ecran.getByRole("listitem")).toHaveCount(3);
   await expect(ecran.getByText(/garanti tant que ton abonnement reste actif/)).toBeVisible();
   await expect(ecran.getByRole("link", { name: "Lire les conditions" })).toHaveAttribute("href", "/cgu");
   await ecran.getByRole("button", { name: "J'accepte" }).click();
   await expect(ecran).toHaveCount(0);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { version: string | null });
-  expect(cgu.version).toBe("2026-12-26");
+  expect(cgu.version).toBe("2026-12-27");
   // Une fois acceptée, elle ne revient plus.
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Nos conditions ont changé" })).toHaveCount(0);
@@ -3343,18 +3343,20 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
   await expect(carte.getByText(new RegExp(`^\\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}$`))).toBeVisible();
 });
 
-test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite", async ({ page }) => {
+test("Abonnement : un premier paiement refusé n'ouvre pas Pro et propose « Réessayer le paiement »", async ({ page }) => {
   await signUp(page);
   await menuArtisan(page, "Mon abonnement");
   await page.getByRole("radiogroup", { name: "Paiement" }).getByRole("radio", { name: "Mensuel" }).click();
   await page.getByRole("button", { name: "Passer en Pro" }).click();
   await page.getByRole("button", { name: "Échec du paiement" }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
-  await expect(page.getByTestId("pastille-abonnement")).toHaveText("Paiement refusé");
-  await expect(page.getByTestId("carte-abonnement").getByRole("button", { name: "Mettre à jour ma carte" })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 26 décembre 2026) : avant, 7 jours de Pro après un premier paiement refusé.
+  await expect(page.getByText("Ton paiement n'est pas passé. Rien n'a été prélevé et Pro n'est pas ouvert.")).toBeVisible();
+  await expect(page.getByTestId("carte-abonnement")).toHaveCount(0);
   await capture(page, "abonnement-refuse");
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: /^Ton paiement n'est pas passé\. Mets à jour ta carte avant le \d{2}\/\d{2} pour garder l'accès\./ })).toBeVisible();
+  await page.getByRole("button", { name: "Réessayer le paiement" }).click();
+  await page.getByRole("button", { name: "Payer" }).click();
+  await expect(page.getByTestId("pastille-abonnement")).toHaveText("Actif");
 });
 
 test("Apprentissage (24 octobre 2026) : la même correction sur 2 chantiers s'applique d'elle-même, « Ajusté selon tes habitudes », annulable d'un clic", async ({ page }) => {
@@ -4519,6 +4521,26 @@ test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (
     await apercu.getByRole("button", { name: "Revenir à mon chantier" }).click();
     await expect(apercu).toHaveCount(0);
   }
+});
+
+test("le test réel de Greg (26 décembre 2026) : sa terrasse zinc, les pattes « déjà comptées », jamais « c'est quoi ? », les bandes porte-solin et les bonnes pointes dans la liste", async ({ page }) => {
+  test.setTimeout(150_000);
+  await quantitatifALaVoix(page, "couverture zinc joint debout longueur 17 m rampant 5 m, les pattes, volige 18x200, les pointes, 6 m de bandes porte-solin zinc, habillage de rive gauche");
+  await expect(page.getByText(/^Les pattes de joint debout sont déjà comptées/).first()).toBeVisible();
+  const posees = await repondreAuxQuestions(page, async (q) => {
+    expect(q).not.toMatch(/c'est quoi/i);
+    if (/Commune/.test(q)) {
+      await ecrireDansLaDiscussion(page, "Paimpol");
+      return true;
+    }
+    return /en quelle matière/.test(q) ? "Zinc" : null;
+  });
+  expect(posees.filter((q) => /Habillage de rive : en quelle matière/.test(q))).toHaveLength(1);
+  await calculerEtVoirMaListe(page);
+  const liste = page.locator("main");
+  await expect(liste.getByText("Pointes 50 mm pour voliges 18 mm").first()).toBeVisible();
+  await expect(liste.getByText(/bande porte-solin/).first()).toBeVisible();
+  await expect(liste.getByText(/^Faîtières/)).toHaveCount(0);
 });
 
 test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {

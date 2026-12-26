@@ -1,5 +1,16 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.26-118 — Pointes d'après le bois, sortie de toit, mots du métier (2026-12-26)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Pointes de liteaux | 2,8 × 60 (liteau de 18) ou 3,1 × 70, une par croisement et une par bout de liteau | table des fixations : liteau 18 → 50 mm, liteau 27 → 70 mm ; une par croisement avec un chevron (60 cm par défaut, ⓘ modifiable) | Greg, 26 décembre 2026 |
+| Pointes de contre-liteaux, de voliges | aucune | contre-liteau 27 → 70 mm, une tous les 30 cm (§25.5) ; volige 18 → 50 mm, deux par volige à chaque chevron | Greg, 26 décembre 2026 ; §25.5 |
+| Bois sans règle (volige de 22) | — | « longueur à préciser avec ton négoce », jamais inventée | Greg, 26 décembre 2026 |
+| Pointes 2,5 × 28 mm du joint debout | « Pointes annelées 2,5 × 28 mm » | « … pour pattes de joint debout » (elles fixent les pattes, pas la volige) | fiche VMZINC |
+| Platine, embase, chapeau, collerette de sortie de toit | sans diamètre chez le négoce | diamètre dans le nom (« Ø 125 ») | test réel de Greg |
+| Coudes, colliers, tubes dits sans matière ni diamètre | sans matière ni diamètre | matière de la gouttière, Ø 80 ou 100 d'après son développé, ⓘ modifiable | test réel de Greg |
+
 ## roofing-2026.12.26-117 — Fenêtres de toit retirées, crochet expliqué (2026-12-26)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

@@ -28,23 +28,23 @@ describe("sortie de toit : embase ou platine, chapeau, collerette pour la fumée
       ["Chapeau de sortie de toit", "1 pièce", undefined],
     ]);
     const rows = v.screen.groups.flatMap((g) => g.rows).filter((r) => v.toBuy.some((b) => b.key === r.itemKey && /embase|chapeau/i.test(b.label)));
-    for (const r of rows) expect(r).toMatchObject({ status: "check", reason: "Diamètre à préciser" });
+    for (const r of rows) expect(r).toMatchObject({ status: "check", reason: "Diamètre, usage à préciser" });
   });
 
   it("ardoise, Ø 150, conduit de fumée : embase plomb, chapeau et collerette, le diamètre en précision", () => {
     const v = readQuote([ardoise, sortie("Sortie de toit Poujoulat")], { "param:diametre_sortie": mm("150"), "param:usage_sortie": u("1") });
     expect(pieces(v)).toEqual([
-      ["Embase plomb de sortie de toit", "1 pièce", "Ø 150, pour ardoise ou tuile"],
-      ["Chapeau de sortie de toit", "1 pièce", "Ø 150"],
-      ["Collerette d'étanchéité", "1 pièce", "Ø 150, solin du conduit de fumée"],
+      ["Embase plomb de sortie de toit Ø 150", "1 pièce", "Ø 150, pour ardoise ou tuile"],
+      ["Chapeau de sortie de toit Ø 150", "1 pièce", undefined],
+      ["Collerette d'étanchéité Ø 150", "1 pièce", "Ø 150, solin du conduit de fumée"],
     ]);
   });
 
   it("ventilation : pas de collerette", () => {
     const v = readQuote([ardoise, sortie("Sortie de toit Poujoulat", "2")], { "param:diametre_sortie": mm("125"), "param:usage_sortie": u("2") });
     expect(pieces(v)).toEqual([
-      ["Embase plomb de sortie de toit", "2 pièces", "Ø 125, pour ardoise ou tuile"],
-      ["Chapeau de sortie de toit", "2 pièces", "Ø 125"],
+      ["Embase plomb de sortie de toit Ø 125", "2 pièces", "Ø 125, pour ardoise ou tuile"],
+      ["Chapeau de sortie de toit Ø 125", "2 pièces", undefined],
     ]);
   });
 
@@ -52,8 +52,8 @@ describe("sortie de toit : embase ou platine, chapeau, collerette pour la fumée
     const v = readQuote([zinc, sortie("Sortie de toit VMC", "2")], ZINC);
     expect(v.questions.filter((d) => /sortie/.test(d.key))).toEqual([]);
     expect(pieces(v)).toEqual([
-      ["Platine zinc de sortie de toit", "2 pièces", "VMC, soudée sur la couverture zinc"],
-      ["Chapeau de sortie de toit", "2 pièces", "VMC"],
+      ["Platine zinc de sortie de toit VMC", "2 pièces", "VMC, soudée sur la couverture zinc"],
+      ["Chapeau de sortie de toit VMC", "2 pièces", undefined],
     ]);
   });
 
@@ -64,7 +64,9 @@ describe("sortie de toit : embase ou platine, chapeau, collerette pour la fumée
   ])("« %s » : le diamètre et l'usage sont lus, aucune question", (d, diam) => {
     const v = readQuote([ardoise, sortie(d)]);
     expect(v.questions.filter((q) => /sortie/.test(q.key))).toEqual([]);
-    expect(pieces(v).map((p) => p[2])).toEqual([`${diam}, pour ardoise ou tuile`, diam, `${diam}, solin du conduit de fumée`]);
+    // Le diamètre est dans le nom, donc au négoce (Greg, 26 décembre 2026 ; avant : dans la précision seulement, perdu au PDF).
+    expect(pieces(v).every((p) => p[0]!.endsWith(diam))).toBe(true);
+    expect(pieces(v)).toHaveLength(3);
   });
 
   it("sans couverture au devis : la question « sur quelle couverture ? »", () => {

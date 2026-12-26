@@ -9,7 +9,7 @@ import { ENDPOINTS_TURNSTILE } from "../../../platform/http/turnstile.js";
 import { PREVIEW_ORIGIN_JOKER, type AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
-import { resetPasswordEmail, verificationEmail } from "./emails.js";
+import { changementDemandeEmail, nouvelleAdresseEmail, resetPasswordEmail, verificationEmail } from "./emails.js";
 import { NOM_APP } from "@baticlair/domain";
 import { Logger } from "@nestjs/common";
 
@@ -36,6 +36,16 @@ export const CLE_INSCRIPTIONS_FERMEES = "inscriptions:fermees";
  * autres sessions restent coupées). Le jeton est lu AVANT d'être consommé (avant : l'utilisateur ; après : la session).
  */
 const ATTENTE_RESET = new Map<string, string>();
+
+/** Le contenu d'un lien de confirmation (déjà signé ou vérifié par Better Auth) : `updateTo` quand il change l'adresse. */
+function contenuDuLien(url: string | undefined): { email?: string; updateTo?: string } {
+  try {
+    const jeton = new URL(url ?? "").searchParams.get("token") ?? "";
+    return JSON.parse(Buffer.from(jeton.split(".")[1] ?? "", "base64url").toString("utf8")) as { email?: string; updateTo?: string };
+  } catch {
+    return {};
+  }
+}
 
 export function createAuth(config: AppConfig, prisma: PrismaService, email: TransactionalEmailSender, apres?: ApresConfirmationEmail) {
   const { google, microsoft } = config.oauth;
@@ -121,15 +131,27 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
         await email.send(resetPasswordEmail(user.email, user.name, url));
       },
     },
+    // CORRIGER SON E-MAIL (Greg, 26 décembre 2026) : la nouvelle adresse reçoit un lien ; l'ancienne reste active tant qu'il
+    // n'est pas ouvert. Une adresse déjà prise reçoit la même réponse, sans e-mail (on ne révèle pas les comptes).
+    user: { changeEmail: { enabled: true } },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60 * 24,
       sendVerificationEmail: async ({ user, url }) => {
-        await email.send(verificationEmail(user.email, user.name, url));
+        if (!contenuDuLien(url).updateTo) return void (await email.send(verificationEmail(user.email, user.name, url)));
+        await email.send(nouvelleAdresseEmail(user.email, user.name, url));
+        // L'adresse actuelle, si elle est confirmée, est prévenue : une session volée ne change pas l'adresse en silence.
+        const actuel = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, emailVerified: true } });
+        if (actuel?.emailVerified && actuel.email !== user.email) await email.send(changementDemandeEmail(actuel.email, user.name)).catch(() => undefined);
       },
       // « Confirme ton e-mail pour envoyer » (Greg, 26 décembre 2026) : ce qui attendait part tout seul.
-      afterEmailVerification: async (user) => {
+      afterEmailVerification: async (user, request) => {
+        // L'adresse de contact qui recopiait l'ancienne adresse suit la nouvelle ; une autre adresse de contact ne bouge pas.
+        // L'hébergeur compile avec un type Request sans `url` (mise en ligne refusée le 26 décembre 2026) : on la nomme ici.
+        const ancienne = contenuDuLien((request as unknown as { url?: string } | undefined)?.url);
+        if (ancienne.updateTo && ancienne.email)
+          await prisma.company.updateMany({ where: { contactEmail: { equals: ancienne.email, mode: "insensitive" }, memberships: { some: { userId: user.id, role: "owner" } } }, data: { contactEmail: user.email } }).catch(() => undefined);
         await apres?.jouer(user.id);
       },
     },
@@ -155,6 +177,7 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
         "/request-password-reset": { window: 3600, max: 3 },
         "/forget-password": { window: 3600, max: 3 },
         "/send-verification-email": { window: 3600, max: 3 },
+        "/change-email": { window: 3600, max: 5 },
         // Lot B (Greg, 15 novembre 2026) : le changement de mot de passe depuis le compte, cinq essais par heure.
         "/change-password": { window: 3600, max: 5 },
       },

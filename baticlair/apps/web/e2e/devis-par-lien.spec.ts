@@ -139,6 +139,8 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
     { name: "Ardoisier Vert", email: `v-${tag}@negoce.example`, specialites: ["couverture"] },
     { name: "Zingueur Bleu", email: `b-${tag}@negoce.example`, specialites: ["zinguerie"] },
     { name: "Zingueur Cyan", email: `c-${tag}@negoce.example`, specialites: ["zinguerie"] },
+    // Il ne répondra jamais : lui seul fait poser « Prévenir les négoces qui n'ont pas répondu ? » (Greg, 26 décembre 2026).
+    { name: "Zingueur Muet", email: `m-${tag}@negoce.example`, specialites: ["zinguerie"] },
   ];
   const ids: string[] = [];
   for (const f of fiches) ids.push((await apiJson<{ id: string }>(page, "POST", "/v1/suppliers", f)).body.id);
@@ -166,7 +168,7 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
 
   await page.goto(`/chantiers/${projectId}`);
   // Chaque demande a son bloc ; plus de « À qui j'envoie la liste ? » alors que tout est parti.
-  const zinc = page.getByRole("region", { name: /^Demande \d sur 2 · 2 lignes · Zingueur Bleu, Zingueur Cyan$/ });
+  const zinc = page.getByRole("region", { name: /^Demande \d sur 2 · 2 lignes · Zingueur Bleu, Zingueur Cyan, Zingueur Muet$/ });
   await expect(zinc).toBeVisible();
   await expect(page.getByRole("region", { name: /^Demande \d sur 2 · 1 ligne · Ardoisier Vert$/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toHaveCount(0);
@@ -194,17 +196,22 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
   // Greg, 16 novembre 2026 : le négoce retenu lit la date de livraison souhaitée, mot pour mot.
   expect(bon!.text).toMatch(/C'est OK pour moi, livraison souhaitée le \d{1,2}(er)? \S+ \d{4}, on s'appelle pour caler les détails\./);
   await expect(zinc.getByRole("status", { name: "Commandé" })).toContainText("Livraison souhaitée le");
-  // Juste après : « Prévenir les autres négoces consultés ? ». Rien n'est parti avant la réponse.
-  const autres = async () => (await apiJson<{ emails: { subject: string; text: string }[] }>(page, "GET", `/v1/internal/test/emails?to=${encodeURIComponent(fiches[1]!.email)}`, undefined, SECRET)).body.emails.filter((m) => /suite à ma demande de prix/.test(m.subject));
-  const question = zinc.getByRole("group", { name: "Prévenir les autres négoces consultés ?" });
+  // Juste après : « Prévenir les négoces qui n'ont pas répondu ? », seulement s'il en reste un silencieux.
+  const suite = async (i: number) => (await apiJson<{ emails: { subject: string; text: string }[] }>(page, "GET", `/v1/internal/test/emails?to=${encodeURIComponent(fiches[i]!.email)}`, undefined, SECRET)).body.emails.filter((m) => /suite à ma demande de prix/.test(m.subject));
+  // Bleu a fait une offre : il est prévenu dès la commande, sans que l'artisan ait rien à faire.
+  const avis = await suite(1);
+  expect(avis).toHaveLength(1);
+  expect(avis[0]!.text).toContain("Votre offre n'a pas été retenue pour cette demande.");
+  expect(avis[0]!.text + avis[0]!.subject).not.toMatch(/Cyan|70,00|10,00|€/);
+  const question = zinc.getByRole("group", { name: "Prévenir les négoces qui n'ont pas répondu ?" });
   await expect(question).toBeVisible();
-  expect(await autres()).toHaveLength(0);
+  expect(await suite(3)).toHaveLength(0);
   await question.getByRole("button", { name: "Oui", exact: true }).click();
-  await expect(zinc.getByText("Les autres négoces consultés sont prévenus.")).toBeVisible();
+  await expect(zinc.getByText("Les négoces qui n'avaient pas répondu sont prévenus.")).toBeVisible();
   await expect(question).toHaveCount(0);
-  const poli = await autres();
+  const poli = await suite(3);
   expect(poli).toHaveLength(1);
-  expect(poli[0]!.text).toContain("Merci pour votre offre, elle n'a pas été retenue cette fois. Je vous recontacte pour mes prochains chantiers.");
+  expect(poli[0]!.text).toContain("ma demande de prix est close");
   // Jamais le prix ni le nom du négoce retenu ; le retenu, lui, ne reçoit pas ce message, ni l'ardoisier d'une autre demande.
   expect(poli[0]!.text + poli[0]!.subject).not.toMatch(/Cyan|70,00|10,00|€/);
   for (const f of [fiches[0]!, fiches[2]!]) expect((await apiJson<{ emails: { subject: string }[] }>(page, "GET", `/v1/internal/test/emails?to=${encodeURIComponent(f.email)}`, undefined, SECRET)).body.emails.filter((m) => /suite à ma demande de prix/.test(m.subject))).toHaveLength(0);
@@ -286,7 +293,7 @@ test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l
  * GREG, 19 NOVEMBRE 2026 : sur la fiche d'une demande, la barre du bas reste visible (on n'est jamais coincé) et ne cache
  * rien ; dans l'onglet « Offres », chaque offre a « Commander », qui ouvre la MÊME confirmation que « Voir le devis reçu »
  * (négoce, total, date de livraison souhaitée, « Confirmer la commande » / « Annuler »), puis le parcours habituel :
- * bon de commande au négoce, et « Prévenir les autres négoces consultés ? ».
+ * bon de commande au négoce, et « Prévenir les négoces qui n'ont pas répondu ? ».
  */
 test("onglet Offres : « Commander » sur chaque offre, la confirmation habituelle, puis le bon de commande ; la barre du bas reste sur la fiche", async ({ page }) => {
   test.setTimeout(120_000);
@@ -330,7 +337,8 @@ test("onglet Offres : « Commander » sur chaque offre, la confirmation habituel
   await confirmation.getByLabel("Date de livraison souhaitée").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
   await confirmation.getByRole("button", { name: "Confirmer la commande" }).click();
   await expect(page.getByRole("status", { name: "Commandé" })).toContainText("Commandé chez Négoce Cyan.");
-  await expect(page.getByRole("group", { name: "Prévenir les autres négoces consultés ?" })).toBeVisible();
+  // Les deux ont répondu : l'avis part tout seul, plus rien à demander.
+  await expect(page.getByRole("group", { name: "Prévenir les négoces qui n'ont pas répondu ?" })).toHaveCount(0);
   // Une commande par demande : plus de « Commander » dans les offres.
   await page.getByRole("tab", { name: "Offres" }).click();
   await expect(offres.getByLabel("Offre de Négoce Cyan")).toBeVisible();

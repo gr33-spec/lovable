@@ -177,9 +177,10 @@ export function etatAbonnement(dates: DatesEssai, paiement: EtatPaiement, mainte
     resiliationProgrammee: (paiement.statut === "actif" || paiement.statut === "echec") && !!paiement.resiliationDemandeeLe, accesJusquau: null };
   const periodeEnCours = !!paiement.periodeFin && paiement.periodeFin > maintenant;
   if ((paiement.statut === "actif" || paiement.statut === "resilie") && periodeEnCours) return { ...base, acces: "abonne" };
-  // Un paiement refusé, ou un renouvellement qui n'est pas arrivé : la grâce, puis le paywall.
+  // Un RENOUVELLEMENT refusé ou pas encore arrivé : la grâce, puis le paywall. Un PREMIER paiement refusé (aucune période
+  // jamais payée) n'ouvre rien (RÈGLE CHANGÉE, Greg, 26 décembre 2026 ; avant : 7 jours de Pro).
   let graceFinLe: Date | null = null;
-  if (paiement.statut === "echec") graceFinLe = plusJours(paiement.echecLe ?? paiement.periodeFin ?? maintenant, r.joursGrace);
+  if (paiement.statut === "echec" && paiement.periodeFin) graceFinLe = plusJours(paiement.echecLe ?? paiement.periodeFin, r.joursGrace);
   else if (paiement.statut === "actif" && paiement.periodeFin && !paiement.resiliationDemandeeLe) graceFinLe = plusJours(paiement.periodeFin, r.joursGrace);
   if (graceFinLe && graceFinLe > maintenant) return { ...base, acces: "grace", graceFinLe, joursGrace: joursAvant(graceFinLe, maintenant), paiementRefuse: paiement.statut === "echec" };
   if (essaiFinLe === null || essaiFinLe > maintenant) return { ...base, acces: "essai", joursEssai: essaiFinLe ? joursAvant(essaiFinLe, maintenant) : null };
@@ -296,6 +297,10 @@ export function bandeauGrace(etat: EtatAbonnement): string | null {
   if (etat.acces !== "grace" || !etat.graceFinLe || !etat.paiementRefuse) return null;
   return `Ton paiement n'est pas passé. Mets à jour ta carte avant le ${dateCourte(etat.graceFinLe)} pour garder l'accès.`;
 }
+
+/** Le premier paiement n'est pas passé, mot pour mot (écran et e-mail). */
+export const PHRASE_PREMIER_PAIEMENT_REFUSE = "Ton paiement n'est pas passé. Rien n'a été prélevé et Pro n'est pas ouvert.";
+export const BOUTON_REESSAYER_PAIEMENT = "Réessayer le paiement";
 
 /** Le bandeau du paiement simulé, mot pour mot. */
 export const BANDEAU_MODE_TEST = "Mode test : aucun paiement réel";

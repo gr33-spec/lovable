@@ -106,8 +106,12 @@ export class ConversationVoixService {
     private readonly veille: Pick<VeilleBudgetIa, "autorise" | "oublier">,
     private readonly usdToEur: number,
     private readonly env: { cle?: string; plafondEur: number; gratuitEur: number; modele: string; voix: string },
-    /** Le plafond du mois d'un abonné (`DroitsService.etatPlafond`) : null = pas d'abonné plafonné (compte gratuit). */
-    private readonly plafondAbonne: (companyId: string) => Promise<{ atteint: boolean } | null>,
+    /**
+     * Le plafond du mois du compte (`DroitsService`) : celui de l'abonné (toute son IA, voix comprise), « sans » pour un compte
+     * d'admin hors production, null pour un compte gratuit (`gratuitEur` par mois). RÈGLE CHANGÉE (26 décembre 2026) : avant,
+     * un compte d'admin sans plafond était pris pour un compte gratuit et perdait la voix au bout de 0,50 €.
+     */
+    private readonly plafondAbonne: (companyId: string) => Promise<{ atteint: boolean } | "sans" | null>,
     private readonly lire: LireJson = fetch as unknown as LireJson,
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -130,7 +134,7 @@ export class ConversationVoixService {
     const mois = debutDuMoisAParis(this.now());
     if ((await this.depense(mois)) + COUT_PROBABLE_EUR > this.env.plafondEur) return { ok: false, raison: "plafond" };
     const abonne = await this.plafondAbonne(companyId).catch(() => null);
-    if (abonne?.atteint) return { ok: false, raison: "plafond" };
+    if (abonne && abonne !== "sans" && abonne.atteint) return { ok: false, raison: "plafond" };
     if (!abonne && (await this.depense(mois, companyId)) >= this.env.gratuitEur) return { ok: false, raison: "plafond" };
     if (!(await this.veille.autorise(TACHE_CONVERSATION))) return { ok: false, raison: "plafond" };
     try {

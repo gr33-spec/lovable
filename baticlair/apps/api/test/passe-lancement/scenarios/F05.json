@@ -1,0 +1,17 @@
+{
+ "id": "F05",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "volige 22x200 50 m2 et les pointes"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

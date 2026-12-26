@@ -42,6 +42,7 @@ import {
   type ReponseNegocePerso,
   CONDITIONS_NEGOCE_VERSION,
   conditionsNegoceAJour,
+  PHRASE_OFFRE_NON_RETENUE,
 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -103,8 +104,11 @@ export const QUESTION_SUIVI = "Où en es-tu avec cette demande ?";
 const JOURS_AVANT_SUIVI = 7;
 /** Un jour de calendrier (une date sans heure, gardée en UTC) : « 3 décembre ». */
 const jourFrUtc = (d: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d).replace(/^1 /, "1er ");
-/** Les autres négoces consultés : la demande leur est réellement partie, ils n'ont pas décliné, et ce n'est pas le retenu. */
+/** Les négoces consultés, hors le retenu et ceux qui ont décliné. */
 const autresConsultes = <T extends { commandeLe: Date | null; sentAt: Date | null; refuseLe: Date | null }>(rs: readonly T[]): T[] => rs.filter((r) => !r.commandeLe && r.sentAt && !r.refuseLe);
+const aFaitUneOffre = (r: { reponduLe: Date | null; status: string }) => Boolean(r.reponduLe) || r.status === "received";
+/** Ceux qui n'ont pas répondu : l'artisan choisit de leur dire que la demande est close. */
+const sansReponse = <T extends { commandeLe: Date | null; sentAt: Date | null; refuseLe: Date | null; reponduLe: Date | null; status: string }>(rs: readonly T[]): T[] => autresConsultes(rs).filter((r) => !aFaitUneOffre(r));
 const jourFr = (d: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(d).replace(/^1 /, "1er ");
 
 export type NegoceChoisi = { supplierId: string } | { negoceId: string } | { nom: string; email: string };
@@ -363,7 +367,7 @@ export class DemandePersoService {
             commandeLe: commande.commandeLe,
             livraisonSouhaitee: commande.livraisonSouhaitee ? commande.livraisonSouhaitee.toISOString().slice(0, 10) : null,
             // « Prévenir les autres négoces consultés ? » : combien ils sont, et le choix une fois pris.
-            autres: { nombre: autresConsultes(d.recipients).length, choix: (d.autresNegocesChoix as "oui" | "non" | null) ?? null },
+            autres: { nombre: sansReponse(d.recipients).length, choix: (d.autresNegocesChoix as "oui" | "non" | null) ?? null },
           }
         : null,
     };
@@ -532,51 +536,49 @@ export class DemandePersoService {
     ]);
     // L'observatoire (Greg, 21 novembre 2026) : les prix de cette réponse deviennent des prix commandés. Jamais bloquant.
     await this.obs?.commande("perso", r.id).catch(() => undefined);
+    // L'AVIS « NON RETENU » (Greg, 26 décembre 2026 ; avant : seulement si l'artisan répondait « Oui ») : chaque autre négoce
+    // qui a fait une offre le reçoit tout seul, une fois ; une demande n'a qu'une commande.
+    await this.ecrireAuxAutres(tenant, d, autresConsultes(d.recipients).filter((x) => x.id !== r.id && aFaitUneOffre(x)), PHRASE_OFFRE_NON_RETENUE);
     return this.vue(tenant, requestId);
   }
 
   /**
-   * « PRÉVENIR LES AUTRES NÉGOCES CONSULTÉS ? » (Greg, 16 novembre 2026), juste après la commande. « Oui » : un e-mail poli
-   * part à chacun des autres négoces à qui la demande a été envoyée (« Merci pour votre offre, elle n'a pas été retenue
-   * cette fois. Je vous recontacte pour mes prochains chantiers. »). JAMAIS le prix ni le nom du négoce retenu. « Non » :
-   * rien ne part. Le choix est noté une seule fois : rappuyer ne renvoie rien.
+   * « PRÉVENIR LES NÉGOCES QUI N'ONT PAS RÉPONDU ? », juste après la commande. RÈGLE CHANGÉE (Greg, 26 décembre 2026) : avant
+   * (16 novembre), la question valait pour tous les autres négoces ; ceux qui ont fait une offre reçoivent maintenant leur
+   * avis tout seuls. « Oui » : les autres lisent que la demande est close. Le choix se note une seule fois.
    */
   async prevenirAutres(tenant: TenantContext, requestId: string, prevenir: boolean) {
     assertCanWrite(tenant);
     const d = await this.demandeDe(tenant, requestId);
-    const retenu = d.recipients.find((r) => r.commandeLe);
-    if (!retenu) throw new DomainError("conflict", "No order yet", { reason: "sans_commande", message: "Cette demande n'a pas encore de commande." });
+    if (!d.recipients.some((r) => r.commandeLe)) throw new DomainError("conflict", "No order yet", { reason: "sans_commande", message: "Cette demande n'a pas encore de commande." });
     // Le choix se prend une fois (verrou en base : deux appuis ne font jamais deux envois).
     const pris = await this.prisma.priceRequest.updateMany({ where: { id: d.id, autresNegocesChoix: null }, data: { autresNegocesChoix: prevenir ? "oui" : "non", autresNegocesLe: this.now() } });
     if (pris.count === 0 || !prevenir) return this.vue(tenant, requestId);
+    await this.ecrireAuxAutres(tenant, d, sansReponse(d.recipients), "Merci, ma demande de prix est close : ce n'est plus la peine de la chiffrer.");
+    return this.vue(tenant, requestId);
+  }
+
+  /** Un mot court aux négoces non retenus : jamais le prix ni le nom du négoce retenu, ni les autres consultés. */
+  private async ecrireAuxAutres(tenant: TenantContext, d: Awaited<ReturnType<DemandePersoService["demandeDe"]>>, destinataires: typeof d.recipients, phrase: string): Promise<void> {
+    if (!destinataires.length) return;
     const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true } });
     const via = await this.expediteurDe(tenant.companyId).catch(() => null);
     const secours = await this.emailDe(tenant.companyId);
-    for (const r of autresConsultes(d.recipients)) {
-      const aRepondu = Boolean(r.reponduLe) || r.status === "received";
-      await this.mailer
-        .send({
+    for (const r of destinataires) {
+      try {
+        await this.mailer.send({
           to: r.supplier.email,
           subject: `${c?.name ?? "Votre client"} : suite à ma demande de prix`,
-          text: [
-            "Bonjour,",
-            "",
-            aRepondu ? "Merci pour votre offre, elle n'a pas été retenue cette fois. Je vous recontacte pour mes prochains chantiers." : "Merci, ma demande de prix est close : ce n'est plus la peine de la chiffrer. Je vous recontacte pour mes prochains chantiers.",
-            "",
-            "Cordialement,",
-            c?.name ?? "",
-            "",
-            `Envoyé avec ${NOM_APP}.`,
-            ...(await this.piedNegoce(r.supplier.email, r.supplier.name)),
-          ].join("\n"),
+          text: ["Bonjour,", "", phrase, "", "Cordialement,", c?.name ?? "", "", `Envoyé avec ${NOM_APP}.`, ...(await this.piedNegoce(r.supplier.email, r.supplier.name))].join("\n"),
           negoce: true,
           // La réponse revient par l'adresse Mobiiz de l'artisan quand elle existe ; jamais son e-mail imprimé dans le texte.
           ...(via && r.etiquette ? { from: via.from, replyTo: via.replyTo(r.etiquette) } : secours ? { replyTo: secours } : {}),
           envoi: { companyId: tenant.companyId, sorte: "prevenir", projectId: d.projectId, recipientId: r.id, destinataire: r.supplier.name },
-        })
-        .catch(() => undefined);
+        });
+      } catch {
+        // La commande est déjà partie : un avis qui échoue ne la remet jamais en cause.
+      }
     }
-    return this.vue(tenant, requestId);
   }
 
   /** L'artisan dit « Livrée ». */
@@ -682,6 +684,7 @@ export class DemandePersoService {
     const maintenant = this.now();
     if (d.closLe && maintenant >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
     if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
+    if (await this.attribueeAilleurs(r)) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
     if (!fichier || fichier.octets.length === 0) throw validationFailed("File required", { reason: "fichier_requis", message: "Choisissez votre devis (PDF ou photo)." });
     if (fichier.octets.length > DEVIS_MAX_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe." });
     const type = typeDuDevis(fichier.octets);
@@ -753,7 +756,7 @@ export class DemandePersoService {
     const abonnement = await this.propositionAbonnement(r, d).catch(() => null);
     // 25 décembre 2026 : la commande est partie chez un autre négoce. La page le dit simplement (« Cette demande est
     // close »), jamais chez qui ni à quel prix.
-    const attribuee = !r.commandeLe && (await this.prisma.priceRequestRecipient.count({ where: { priceRequestId: r.priceRequestId, commandeLe: { not: null }, id: { not: r.id } } })) > 0;
+    const attribuee = await this.attribueeAilleurs(r);
     // Recette du 25 décembre 2026 (rejeu) : après le dépôt, le négoce relit le NOM du fichier qu'il a envoyé (le dernier).
     const dernierDevis = r.devisDeposeLe
       ? await this.prisma.emailRecuFichier.findFirst({ where: { email: { recipientId: r.id } }, orderBy: { email: { recuLe: "desc" } }, select: { nom: true } }).catch(() => null)
@@ -865,6 +868,7 @@ export class DemandePersoService {
     const maintenant = this.now();
     if (d.closLe && maintenant >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
     if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
+    if (await this.attribueeAilleurs(r)) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
     if (!validiteAcceptee(body.validiteJours)) throw validationFailed("Validity of at least 7 days", { reason: "validite_trop_courte", min: VALIDITE_MIN_JOURS });
     const cles = new Set(this.lignes(d.lines).map((l) => l.cle));
     const prix = Object.fromEntries(Object.entries(body.prix).filter(([k, v]) => cles.has(k) && Number.isFinite(v) && v >= 0));
@@ -943,6 +947,20 @@ export class DemandePersoService {
     // part dans la demande de prix et s'affiche après la réponse ; plus d'e-mail « créez votre accès » à part.
     const invitation = await this.inviter({ id: negoce.id, email: negoce.email, siret: negoce.siret, nom: negoce.nom, compteId: negoce.compteId }, { sansEmail: true });
     return { phrase: PHRASE_COMPTE_APRES_REPONSE, lien: /^https?:\/\//.test(invitation) ? invitation : `${this.cfg.webAppUrl}/negoce/rejoindre/${invitation}` };
+  }
+
+  /** La commande est partie chez un autre négoce : la demande est close pour celui-ci. */
+  private async attribueeAilleurs(r: { id: string; priceRequestId: string; commandeLe: Date | null }): Promise<boolean> {
+    return !r.commandeLe && (await this.prisma.priceRequestRecipient.count({ where: { priceRequestId: r.priceRequestId, commandeLe: { not: null }, id: { not: r.id } } })) > 0;
+  }
+
+  /** « Revenir sur mon refus » (Greg, 26 décembre 2026) : tant que la demande n'est pas close, le négoce peut de nouveau répondre. */
+  async reprendre(jeton: string) {
+    const r = await this.parJeton(jeton);
+    const close = r.priceRequest.closLe && this.now() >= r.priceRequest.closLe;
+    if (close || r.commandeLe || (await this.attribueeAilleurs(r))) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    if (r.refuseLe) await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { refuseLe: null, refusMotif: null, status: r.reponduLe || r.devisDeposeLe || r.documentId ? "received" : "sent" } });
+    return { fait: true };
   }
 
   /** « Je ne peux pas chiffrer » : le motif (facultatif) va à l'artisan ; plus de relance. */

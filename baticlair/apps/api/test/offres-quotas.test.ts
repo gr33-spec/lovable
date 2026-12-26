@@ -141,7 +141,7 @@ describe("les formules et leurs garde-fous", () => {
     const a = await compte("a@toitures.fr");
     const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: "a@toitures.fr" } });
     const abo = { actif: true, etat: async () => ({ acces: "essai" }) } as never;
-    const strict = new DroitsService(ctx.prisma, abo, { zonesActives: null, seuilZoneActive: 20, lecturesGratuites: 2, lecturesIaGratuitTotal: 3, emailVerifieExige: true });
+    const strict = new DroitsService(ctx.prisma, abo, { zonesActives: null, seuilZoneActive: 20, lecturesIaGratuitTotal: 3, emailVerifieExige: true });
     await ctx.prisma.user.update({ where: { id: user.id }, data: { emailVerified: false } });
     await expect(strict.verifierEmail(user.id)).rejects.toMatchObject({ details: { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER } });
     expect(await strict.assistantPermis(a.companyId, user.id)).toBe(false);

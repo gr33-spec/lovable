@@ -142,7 +142,7 @@ function viewDto(view: ArtisanView) {
   };
 }
 
-export function takeoffDto({ takeoff, validation, view, roles, purchase, excluded, habits, choixPieces, dicibles, aiSuggestions, withoutSupply, suggestions, brief, siteNotes, fiche, ajustements, courants }: ReviewedTakeoff) {
+export function takeoffDto({ takeoff, validation, view, roles, purchase, excluded, habits, choixPieces, dicibles, aiSuggestions, withoutSupply, suggestions, dejaComptes, brief, siteNotes, fiche, ajustements, courants }: ReviewedTakeoff) {
   const byId = new Map(validation.lines.map((v) => [v.lineId, v]));
   return {
     id: takeoff.id,
@@ -189,6 +189,7 @@ export function takeoffDto({ takeoff, validation, view, roles, purchase, exclude
     devisLu: takeoff.source === "pdf" && !takeoff.lines.some((l) => l.origin === "liste"),
     /** Étape « Suggestions » : les cases à proposer avant les questions (brouillon seulement) ; vide : pas d'étape. */
     suggestions: takeoff.status === "draft" ? (suggestions ?? []) : [],
+    dejaComptes: dejaComptes ?? [],
     lotsConfirmes: typeof takeoff.answers[LOTS_KEY] === "string" ? (takeoff.answers[LOTS_KEY] as string).split(",").filter(Boolean) : null,
     // Lecture lot par lot (décision du fondateur, 24 octobre 2026) : un lot dont la lecture a échoué, dit en une phrase.
     lotsNonLus: (takeoff.lecture?.lotsNonLus ?? []).map((l) => phraseLotNonLu(l.libelle, l.ferme === true)),

@@ -128,7 +128,7 @@ describe("le catalogue réglé dans l'admin, sans code", () => {
     const cat = (await g.get("/v1/admin/ag/sessions/catalogue").expect(200)).body;
     expect(cat.familles.map((f: { nom: string; actif: boolean }) => [f.nom, f.actif])).toEqual([["Ardoise", true], ["Bois de couverture", true]]);
     expect(cat.familles[0].apercu).toMatchObject({ nom: "Ardoise", rythme: "Tous les 15 jours", minimum: 3, references: [{ libelle: "Ardoise naturelle · 32 × 22 · Espagne · 1er choix", unite: "au mille" }] });
-    expect(cat.reglages).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000, pauseFetes: { active: true, du: "12-24", au: "01-01" } });
+    expect(cat.reglages).toEqual({ delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000, pauseFetes: { active: true, du: "12-24", au: "01-01" } });
     expect(cat.produits.find((p: { type: string }) => p.type === "volige")).toBeTruthy();
     const a = await entreprise("a@toitures.fr", "Toitures A");
     // Une tuile : pas au catalogue des sessions du 22 (même si les achats groupés la connaissent).
@@ -263,6 +263,12 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     // A avait invité Trégor : son offre, en comparaison (le tarif s'applique aussi seul, dit le négoce).
     expect(va.session.offre.comparatives).toMatchObject([{ nom: "Matériaux du Trégor", applicableIndividuellement: true, offre: { totalHt: 4610 } }]);
     const vb = (await b.agent.get(`/v1/ag/besoins/${bb.id}`).expect(200)).body;
+    // L'AVIS « NON RETENU » (Greg, 26 décembre 2026) : à Trégor seulement, sans prix, ni autre négoce, ni participant, ni slogan.
+    const avisNon = ctx.emails.sent.filter((m) => m.text.includes("Votre offre n'a pas été retenue pour cette demande."));
+    expect(avisNon).toHaveLength(1);
+    expect(avisNon[0]!.to).toBe(tregor.email ?? avisNon[0]!.to);
+    expect(avisNon[0]!.to).not.toBe("devis@breizh-negoce.test");
+    expect(avisNon[0]!.text).not.toMatch(/€|Breizh|Toitures|moins on paie/);
     // B est livré : 1 800 € + 50 € ; il n'avait invité que Breizh, le gagnant : pas de doublon.
     expect(vb.session.offre.offre).toMatchObject({ lignes: [{ quantite: 2, totalHt: 1800 }], livraisonHt: 50, totalHt: 1850 });
     expect(vb.session.offre.comparatives).toEqual([]);
@@ -593,7 +599,7 @@ describe("le calendrier en ligne (Greg, 19 décembre 2026)", () => {
     // L'été : 18 h à Paris, soit 16 h UTC (avant : 17 h UTC, 19 h à Paris).
     expect((await ctx.prisma.agSession.findUniqueOrThrow({ where: { id: ete.id } })).clotureLe.toISOString()).toBe("2027-07-15T16:00:00.000Z");
     // La pause se règle dans l'admin.
-    const r = (await g.put("/v1/admin/ag/sessions/reglages").send({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, pauseFetes: { active: true, du: "12-20", au: "01-03" } }).expect(200)).body;
+    const r = (await g.put("/v1/admin/ag/sessions/reglages").send({ delaiNegocesJoursOuvres: 3, maxNegoces: 8, pauseFetes: { active: true, du: "12-20", au: "01-03" } }).expect(200)).body;
     expect(r.pauseFetes ?? (await g.get("/v1/admin/ag/sessions/catalogue").expect(200)).body.reglages.pauseFetes).toEqual({ active: true, du: "12-20", au: "01-03" });
   });
 });

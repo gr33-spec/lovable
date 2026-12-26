@@ -1,3 +1,4 @@
+import { ReglageFixations } from "../../platform/reglages/reglage-fixations.js";
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { LecteurSousBudget, ListeurSousBudget } from "./infrastructure/lecteur-sous-budget.js";
 import { signalerException } from "../../platform/supervision/exceptions.js";
@@ -87,6 +88,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
         listeur: ListeReader | null,
         habitudes: HabitudesService,
         reprise: FileReprise,
+        fixationsAdmin: ReglageFixations,
       ) =>
         new TakeoffService(
           repo,
@@ -105,6 +107,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
             ...(lecteur ? { lecteur } : {}),
             ...(listeur ? { listeur } : {}),
             habitudes,
+            fixations: () => fixationsAdmin.poser(),
             companyName: async (tenant) => (await prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true } }))?.name ?? null,
             onStats: (stats) => logger.info({ reading: stats }, "takeoff: lecture du devis"),
             // §48 : « je te préviens quand c'est prêt » : une notification sur chaque appareil abonné de la personne qui
@@ -247,7 +250,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
             },
           },
         ),
-      inject: [TAKEOFF_REPOSITORY, DOCUMENT_REPOSITORY, AnalysisMeter, AiUsageRecorder, DocumentAiInput, CorrectionJournal, CompanyMemory, LOGGER, CONFIG, PrismaService, ALERTER, PUSH_SENDER, FICHE_RELECTEUR, LECTURE_READER, LISTE_READER, HabitudesService, FILE_REPRISE],
+      inject: [TAKEOFF_REPOSITORY, DOCUMENT_REPOSITORY, AnalysisMeter, AiUsageRecorder, DocumentAiInput, CorrectionJournal, CompanyMemory, LOGGER, CONFIG, PrismaService, ALERTER, PUSH_SENDER, FICHE_RELECTEUR, LECTURE_READER, LISTE_READER, HabitudesService, FILE_REPRISE, ReglageFixations],
     },
   ],
   exports: [TakeoffService],

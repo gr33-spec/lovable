@@ -17,7 +17,7 @@ interface Reference { id: string; libelle: string; type: string; attributs: Reco
 interface Apercu { nom: string; prochaineCloture: string; rythme: string; minimum: number; references: { id: string; libelle: string; unite: string }[] }
 interface Famille { id: string; metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number; actif: boolean; misEnAvant?: boolean; prochaineCloture: string | null; references: Reference[]; apercu: Apercu }
 interface Produit { type: string; libelle: string; unite: string; caracteristiques: { attribut: string; libelle: string; options: { valeur: string; libelle: string }[] }[]; comparaisons: { code: string; libelle: string }[] }
-interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number; seuilInhabituelM2?: number; pauseFetes?: { active: boolean; du: string; au: string } }
+interface Reglages { delaiNegocesJoursOuvres: number; maxNegoces: number; seuilInhabituelM2?: number; pauseFetes?: { active: boolean; du: string; au: string } }
 interface Catalogue { familles: Famille[]; produits: Produit[]; unites: { code: string; libelle: string }[]; rythmes: readonly { jours: number; libelle: string }[]; reglages: Reglages }
 interface SessionLigne { id: string; numero: number; famille: string; departement: string; clotureLe: string; statut: string; libelle: string; artisans: number; minimum: number; negoces: number; offres: number; reponsesAvant: string | null }
 interface Analyse { complete: boolean; fiable: boolean; manques: string[]; alertes: string[]; coutGlobalHt: number | null; detailHt: number | null }
@@ -705,7 +705,7 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
   const [r, setR] = useState(reglages);
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
-  const change = r.acces !== reglages.acces || r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces || r.seuilInhabituelM2 !== reglages.seuilInhabituelM2 || JSON.stringify(r.pauseFetes) !== JSON.stringify(reglages.pauseFetes);
+  const change = r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces || r.seuilInhabituelM2 !== reglages.seuilInhabituelM2 || JSON.stringify(r.pauseFetes) !== JSON.stringify(reglages.pauseFetes);
   async function enregistrer() {
     setMsg(null);
     setPending(true);
@@ -721,15 +721,6 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
   }
   return (
     <div role="tabpanel" id="panneau-reglages" aria-label="Réglages" className="flex flex-col gap-4 lg:max-w-xl">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-[16px] font-extrabold">Accès des artisans</legend>
-        <label className="flex min-h-11 items-center gap-2 text-[16px]">
-          <input type="radio" name="acces" checked={r.acces === "gratuit"} onChange={() => setR({ ...r, acces: "gratuit" })} /> Gratuit pour tous : participer et voir le négoce retenu
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-[16px]">
-          <input type="radio" name="acces" checked={r.acces === "pro"} onChange={() => setR({ ...r, acces: "pro" })} /> Le nom et les coordonnées du négoce retenu réservés à Pro (le prix reste visible)
-        </label>
-      </fieldset>
       <label className="flex flex-col gap-1 text-[15px] font-semibold">
         Délai de réponse des négoces (jours ouvrés, relance automatique à mi-délai)
         <input className={INPUT} inputMode="numeric" value={r.delaiNegocesJoursOuvres} onChange={(e) => setR({ ...r, delaiNegocesJoursOuvres: Number(e.target.value.replace(/\D/g, "")) || 1 })} />

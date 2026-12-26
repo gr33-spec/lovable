@@ -1,4 +1,5 @@
 import type { Referential } from "../referential/model.js";
+import { CLE_DEMANDE_PERDUE, texteDuChoix } from "../lecture/rien-ne-se-perd.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { vueDeLaFiche, type DouteDeFiche, type EcranDeLaFiche, type FicheDeChantier, type Modification } from "./fiche-de-chantier.js";
 
@@ -10,10 +11,11 @@ import { vueDeLaFiche, type DouteDeFiche, type EcranDeLaFiche, type FicheDeChant
  *  3. aucun article n'est en double ;
  *  4. (retiré le 13 décembre 2026 : une pente faible avertit, elle ne bloque plus) ;
  *  5. une couverture n'a qu'une surface.
+ *  6. rien de ce qu'il a demandé ne manque (Greg, 26 décembre 2026 : « bandes porte-solin » dites, absentes du PDF).
  * Chaque défaut revient aux questions : une question à boutons, dont chaque bouton vaut des modifications de la fiche.
  */
 export interface ProblemeDeControle {
-  code: "texte_brut" | "unite" | "doublon" | "deux_surfaces";
+  code: "texte_brut" | "unite" | "doublon" | "deux_surfaces" | "demande_perdue";
   texte: string;
   doute: DouteDeFiche;
 }
@@ -131,6 +133,17 @@ export function controleFinal(
           ...es.map((garde) => ({ label: `Seulement ${enM2(garde.quantite!)}`, modifications: es.filter((e) => e !== garde).map((e): Modification => ({ type: "retirer", element: e.id })) })),
         ].slice(0, 4),
       },
+    });
+  }
+  // 6. Un article demandé (voix, texte, photo, devis) qui n'est ni dans la liste, ni en question : dit avant l'envoi. Un envoi
+  // d'une partie ne porte que sur ce que l'artisan a choisi.
+  for (const d of selection ? [] : (ecran.purchase.demandesPerdues ?? [])) {
+    if (["garder", "ajouter"].includes(texteDuChoix(fiche.donnees[`${CLE_DEMANDE_PERDUE}${d.ref}`]) ?? "")) continue;
+    const choix = (valeur: string): Modification[] => [{ type: "donnee", cle: `${CLE_DEMANDE_PERDUE}${d.ref}`, valeur, unite: null }];
+    problemes.push({
+      code: "demande_perdue",
+      texte: `Tu as demandé « ${d.mots} » : ce n'est pas dans ta liste.`,
+      doute: { question: `Tu as demandé « ${d.mots} » : ce n'est pas dans ta liste. Je l'ajoute ?`, boutons: [{ label: "Oui, ajoute-le", modifications: choix("ajouter") }, { label: "Non, pas dans la liste", modifications: choix("garder") }] },
     });
   }
   return problemes;

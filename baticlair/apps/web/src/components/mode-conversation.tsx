@@ -6,7 +6,7 @@ import { useDictee } from "@/lib/dictee";
 import { getActiveCompanyId } from "@/lib/api";
 import { figerLaPage } from "@/lib/figer-page";
 import { ConversationEnDirect } from "@/components/conversation-en-direct";
-import { ouvrirSessionVoix, type SessionVoix } from "@/lib/voix-realtime";
+import { direLeRepli, ouvrirSessionVoix, type SessionVoix } from "@/lib/voix-realtime";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
@@ -654,17 +654,18 @@ export function ModeConversation(props: PropsConversation) {
   const [session, setSession] = useState<SessionVoix | null>(null);
   useEffect(() => {
     let fini = false;
-    // La conversation d'avant tout de suite si l'essai traîne (réseau lent) : jamais un écran vide plus de 6 s.
-    const t = window.setTimeout(() => !fini && setMode((m) => (m === "essai" ? "classique" : m)), 6000);
+    // L'attente est bornée par l'ouverture elle-même (`DELAI_OUVERTURE_MS`, sans compter la demande d'autorisation du micro).
     void ouvrirSessionVoix(lecteur).then((s) => {
-      if (fini) return;
-      window.clearTimeout(t);
+      // L'écran s'est fermé pendant l'ouverture : personne n'est là, la conversation ne reste pas ouverte.
+      if (fini) return s?.detacher();
+      // En direct, le son muet en boucle ne sert plus : la page est en « play-and-record » (voir `modeDuSon`).
+      if (s) sonMuet?.pause();
+      else sonMediaAllume();
       setSession(s);
       setMode((m) => (m === "essai" ? (s ? "direct" : "classique") : m));
     });
     return () => {
       fini = true;
-      window.clearTimeout(t);
     };
   }, []);
   const { repli } = props;
@@ -672,6 +673,8 @@ export function ModeConversation(props: PropsConversation) {
   useEffect(() => {
     if (mode !== "classique" || !repli || replie.current) return;
     replie.current = true;
+    sonMediaEteint();
+    direLeRepli();
     repli();
   }, [mode, repli]);
   if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} listeADroite={props.listeADroite ?? false} />;
@@ -680,7 +683,10 @@ export function ModeConversation(props: PropsConversation) {
   return (
     <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className="fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-3 rounded-t-[28px] bg-[#111111] px-5 py-6 text-white lg:inset-x-auto lg:right-4 lg:bottom-4 lg:rounded-[28px]">
       <span className="orbe h-8 w-8 rounded-full" aria-hidden="true" />
-      <p className="text-[16px] font-semibold">Je me connecte…</p>
+      <p className="text-[16px] font-semibold">Je me connecte… Autorise le micro si ton téléphone le demande.</p>
+      <button type="button" onClick={props.onFermer} aria-label="Fermer la conversation" className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10">
+        <X size={20} aria-hidden="true" />
+      </button>
     </div>
   );
 }

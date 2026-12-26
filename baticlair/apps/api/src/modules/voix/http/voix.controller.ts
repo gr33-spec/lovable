@@ -13,6 +13,8 @@ const offre = z.object({ sdp: z.string().min(20).max(40_000).startsWith("v=") })
 const n = z.number().min(0).max(5_000_000).default(0);
 const usage = z.object({ audioEntree: n, audioEntreeCache: n, texteEntree: n, texteEntreeCache: n, audioSortie: n, texteSortie: n, secondesTranscrites: z.number().min(0).max(7200).default(0) });
 
+const echec = z.object({ etape: z.enum(["webrtc", "micro_refuse", "micro", "coupee", "plafond", "panne", "reseau", "canal", "trop_long"]), detail: z.string().max(200).default("") });
+
 /** La voix naturelle de Mobiiz (`VoixService`) : un mp3, ou 204 quand l'écran doit reprendre la voix du téléphone. */
 @Controller("v1/voix")
 @UseGuards(TenantGuard)
@@ -34,6 +36,17 @@ export class VoixController {
   async ouvrir(@Tenant() tenant: TenantContext, @Body(new ZodPipe(offre)) b: z.infer<typeof offre>) {
     const r = await this.conversation.ouvrir(tenant.companyId, b.sdp, tenant.userId ?? null);
     return "sdp" in r ? { sdp: r.sdp, modele: r.modele } : { raison: r.raison };
+  }
+
+  /**
+   * Pourquoi la conversation ne s'est pas ouverte sur ce téléphone (26 décembre 2026 : l'échec du micro de Safari n'avait
+   * laissé aucune trace). Écrit dans les journaux seulement : l'étape, le message du navigateur, jamais ce qui est dit.
+   */
+  @Throttle({ default: HOURLY(60) })
+  @Post("conversation/echec")
+  @HttpCode(204)
+  echec(@Tenant() tenant: TenantContext, @Body(new ZodPipe(echec)) e: z.infer<typeof echec>) {
+    console.warn(`conversation voix pas ouverte (${e.etape}) pour ${tenant.companyId} : ${(e.detail ?? "").replace(/[\r\n]+/g, " ")}`);
   }
 
   /**

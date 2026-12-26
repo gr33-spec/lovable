@@ -375,7 +375,7 @@ export default function ChiffrerPage() {
   }
 
   async function action(
-    quoi: "refuser" | "confirmer" | "precision",
+    quoi: "refuser" | "reprendre" | "confirmer" | "precision",
     corps?: Record<string, string | null>,
   ) {
     setPending(true);
@@ -585,11 +585,17 @@ export default function ChiffrerPage() {
       ) : null}
 
       {page.etat === "refuse" && !devisParti ? (
-        <p data-confirmation="refus" tabIndex={-1} className="rounded-xl bg-ground p-4 text-[15px] outline-none">
-          Vous avez indiqué ne pas chiffrer cette demande
-          {page.refusMotif ? ` (« ${page.refusMotif} »)` : ""}. Vous pouvez
-          encore envoyer votre devis ci-dessous.
-        </p>
+        <div data-confirmation="refus" tabIndex={-1} className="flex flex-col gap-2 rounded-xl bg-ground p-4 text-[15px] outline-none">
+          <p>
+            Vous avez indiqué ne pas chiffrer cette demande
+            {page.refusMotif ? ` (« ${page.refusMotif} »)` : ""}.{ouverte ? " Vous pouvez changer d'avis tant qu'elle n'est pas close, ou envoyer votre devis ci-dessous." : ""}
+          </p>
+          {ouverte ? (
+            <Button variant="secondary" className="self-start" disabled={pending} onClick={() => void action("reprendre")}>
+              Revenir sur mon refus
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       {/* L'ACTION PRINCIPALE : déposer son devis PDF (ou une photo). */}

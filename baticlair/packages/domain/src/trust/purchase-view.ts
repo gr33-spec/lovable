@@ -113,6 +113,8 @@ export interface PurchaseGroup {
 }
 
 export interface PurchaseView {
+  /** Ce que l'artisan a demandé et que la liste ne montre pas (26 décembre 2026) : signalé avant l'envoi, jamais perdu en silence. */
+  demandesPerdues?: { ref: string; mots: string }[];
   /** « Couverture en ardoises au crochet : 200 m² », « 6 jouées de lucarnes »… */
   understood: string[];
   toBuy: PurchaseItem[];
@@ -465,7 +467,9 @@ function phraseEstimation(label: string, group: readonly OwnedNeed[]): string {
 
 /**
  * Greg, 12 décembre 2026 : la ⓘ des feuilles rappelle à l'artisan ce qu'il façonnera (« Pour ce que tu façonnes : solin
- * zinc, habillage bandeau, sortie de toit Ø 125 »). Jamais chez le négoce (`hypothesesNegoce` ne la porte pas).
+ * zinc, habillage bandeau, sortie de toit Ø 125 »). RÈGLE CHANGÉE (test réel de Greg, 26 décembre 2026 : ses bandes porte-solin
+ * introuvables dans le PDF, fondues dans « 2 feuilles de zinc ») : avant, jamais chez le négoce → la ligne du PDF dit aussi les
+ * pièces (« pour bandes porte-solin, habillage de rive »), jamais qu'il les façonne.
  */
 function phraseDesPiecesFaconnees(group: readonly OwnedNeed[]): string | null {
   // Seulement les pièces dites une à une (bandes, habillages, solins) et la sortie façonnée : les autres feuilles (faîtage,
@@ -624,7 +628,7 @@ function aggregate(
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
       ...(group.some((n) => n.hypothese) || estimee(group) || defautsDeLaLigne(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group), ...(phraseDesPiecesFaconnees(group) ? [phraseDesPiecesFaconnees(group)!] : [])] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])), ...(defautsDeLaLigne(group) ? [defautsDeLaLigne(group)!.texte] : [])])] } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseVisible) ? { hypotheseVisible: true as const } : {}),
-      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? ["quantité estimée"] : [])])] } : {}),
+      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? [[phraseDesPiecesFaconnees(group)?.replace(/^Pour ce que tu façonnes : /, "pour "), "quantité estimée"].filter(Boolean).join(", ")] : [])])] } : {}),
       // FEUILLES DE ZINC (Greg, 11 décembre 2026) : plus d'étape « C'est bon » (« Estimation d'après le développé : ajuste
       // selon ton façonnage. Valeur par défaut à confirmer : … ») ; la ligne dit « estimation » et une ⓘ en français simple.
       ...(estimee(group) ? { hypotheseVisible: true as const } : {}),

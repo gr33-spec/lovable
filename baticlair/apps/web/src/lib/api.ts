@@ -419,6 +419,8 @@ export interface Takeoff {
   /** Étape « Suggestions » : les cases à proposer avant les questions ; vide ou absent : pas d'étape. */
   /** Rangées par catégorie (Couverture, Zinguerie, Fixations, Ventilation…), Greg, 22 novembre 2026. */
   suggestions?: { key: string; label: string; categorie?: string; quantite?: string }[];
+  /** « Les pattes de joint debout sont déjà comptées : … » : dit dans la discussion. */
+  dejaComptes?: { cle: string; texte: string }[];
   metiersAjoutables?: { metier: string; libelle: string }[];
   /** Lecture lot par lot : « Je n'ai pas pu lire la partie …, ajoute-la à la main ou renvoie-la. » (un lot en échec). */
   lotsNonLus?: string[];
@@ -887,6 +889,8 @@ export interface Abonnement {
   periodeFin: string | null;
   resiliationProgrammee: boolean;
   statut: "aucun" | "actif" | "echec" | "resilie";
+  /** Le premier paiement n'est pas passé (26 décembre 2026) : Pro n'est pas ouvert, « Réessayer le paiement ». */
+  premierPaiementRefuse?: { phrase: string; bouton: string } | null;
   tvaIntra: string | null;
   bandeau: string | null;
   bandeauRouge: boolean;

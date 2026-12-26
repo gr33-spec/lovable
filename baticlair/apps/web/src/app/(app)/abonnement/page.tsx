@@ -152,7 +152,7 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
   }
   const [passer, setPasser] = useState(false);
   const [reparti, setReparti] = useState(false);
-  const [reabonner, setReabonner] = useState(false);
+  const [reabonner, setReabonner] = useState(!!a.premierPaiementRefuse);
   // Échap referme la confirmation « Oui, résilier » sans rien résilier.
   useEffect(() => {
     if (!confirmer) return;

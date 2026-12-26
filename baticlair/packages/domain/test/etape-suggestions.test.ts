@@ -111,7 +111,6 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       // Adhésif d'écran (Greg, 14 décembre 2026 ; fiches Edilians ADHEO COVEO et Ubbink 820315) : seulement avec un écran.
       "couverture-tuiles-emboitement/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       // Pointes de liteaux (skill du fondateur ; une par croisement liteau / chevron, recherche fixations du 20/11/2026).
-      "couverture-tuiles-emboitement/pointe : Pointes pour liteaux",
       // Rives (skill du fondateur : « rive absente du devis : d'abord en Suggestion »).
       "couverture-tuiles-emboitement/fixation : Fixation des tuiles (crochets)",
     "couverture-tuiles-emboitement/chatiere : Chatières (ventilation de la toiture)",
@@ -123,7 +122,6 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "couverture-ardoises-crochet/ecran : Écran sous-toiture",
       "couverture-ardoises-crochet/adhesif_ecran : Adhésif pour l'écran sous-toiture",
       "couverture-ardoises-crochet/faitiere : Faîtage en faîtières",
-      "couverture-ardoises-crochet/pointe : Pointes pour liteaux",
       "couverture-ardoises-crochet/clou : Clous d'ardoise (égout, rives, faîtage)",
       // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « rien de ce que l'artisan n'a pas dit n'entre dans la liste ») : les clous et
       // les crochets de l'ardoise fibres-ciment reviennent en case, déjà calculés (le 12 décembre : d'office).
@@ -172,11 +170,11 @@ describe("dauphins cochés (skill du fondateur : « Dauphin, cuvette, jonctions 
 });
 
 describe("pointes de liteaux cochées (skill du fondateur ; recherche fixations du 20/11/2026)", () => {
-  it("ardoise : pointes 2,8 × 60 en boîtes de 1 kg, une par croisement avec un chevron plus une par bout de liteau", () => {
-    const e = ecran({ [SUGGESTIONS_KEY]: "couverture-ardoises-crochet/pointe" });
-    const p = e.purchase.toBuy.find((b) => /Pointes galva 2,8 × 60/.test(b.label));
+  it("ardoise : pointes de 50 pour des liteaux de 18, en boîtes de 1 kg, une par croisement avec un chevron (un ancien chantier garde sa case)", () => {
+    const e = ecran({ [SUGGESTIONS_KEY]: "couverture-ardoises-crochet/liteau,couverture-ardoises-crochet/pointe" });
+    const p = e.purchase.toBuy.find((b) => /^Pointes 50 mm pour liteaux 18/.test(b.label));
     expect(p?.quantity).toMatch(/boîtes? de 1 kg/);
-    expect(p?.precision ?? "").toMatch(/croisement avec un chevron/);
+    expect((p?.hypotheses ?? []).join(" ")).toMatch(/une à chaque croisement, chevrons tous les 60 cm, par défaut/);
   });
 });
 

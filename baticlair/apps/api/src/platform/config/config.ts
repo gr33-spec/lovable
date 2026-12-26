@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NOM_APP, lireMetiersOuverts, lireTableNombres, lireZonesActives, type MetiersOuverts } from "@baticlair/domain";
+import { ANALYSES_OFFERTES, NOM_APP, lireMetiersOuverts, lireTableNombres, lireZonesActives, type MetiersOuverts } from "@baticlair/domain";
 
 /**
  * Configuration validée au démarrage : l'application refuse de démarrer si
@@ -312,8 +312,6 @@ const envSchema = z
     PRIX_REPERES: z.string().optional(),
     /** Les familles dont les gros articles se regroupent (« couverture,charpente,second_oeuvre »). */
     FAMILLES_GROUPABLES: z.string().default("couverture,zinguerie,etancheite,charpente,second_oeuvre"),
-    /** Gratuit : lectures de devis par mois. */
-    LECTURES_GRATUITES_MOIS: z.coerce.number().int().min(0).default(2),
     /** Sous ce nombre d'artisans actifs dans une zone, le payant y est offert. */
     SEUIL_ZONE_ACTIVE: z.coerce.number().int().min(1).default(10),
     /**
@@ -335,8 +333,10 @@ const envSchema = z
     EXCLUSION_MOIS: z.coerce.number().int().min(0).max(24).default(3),
     /** Lot 4 (6 novembre 2026) : la reconfirmation avant clôture écarte une liste non reconfirmée ; « on » partout sauf les tests (où chaque test l'allume). */
     RECONFIRMATION_GROUPE: z.enum(["on", "off"]).optional(),
-    /** Les analyses offertes en tout à un compte gratuit, scans de liste compris (3 depuis le 15 novembre 2026 ; avant : 1). */
-    LECTURES_IA_GRATUIT_TOTAL: z.coerce.number().int().min(0).max(1000).default(3),
+    /** Les analyses offertes en tout à un compte gratuit, scans de liste compris (3, la valeur du
+     * domaine). En ligne (Vercel), toujours 3 : la variable ne sert qu'aux tests et aux bancs (RÈGLE CHANGÉE, Greg,
+     * 26 décembre 2026 ; avant, elle montait à 60 sur le site de test). */
+    LECTURES_IA_GRATUIT_TOTAL: z.coerce.number().int().min(0).max(1000).default(ANALYSES_OFFERTES),
     /** Le seuil de la suggestion « mets-les en achat groupé » par famille (« couverture=300,charpente=100 »). */
     SEUIL_SUGGESTION: z.string().optional(),
     /** Le délai de livraison avant la date de besoin. */
@@ -497,7 +497,7 @@ export interface AppConfig {
     /** `null` = tous les départements ; sinon la liste des départements ouverts. */
     departements: string[] | null;
     /** Recentrage (25 octobre 2026) : seuils et réglages des regroupements, du gratuit et du payant. */
-    recentrage: { seuilLigneHt: number; seuilAnonymat: number; seuilVolumeMin: Record<string, number> | null; prixReperes: Record<string, number>; familles: string[]; lecturesGratuites: number; seuilZoneActive: number };
+    recentrage: { seuilLigneHt: number; seuilAnonymat: number; seuilVolumeMin: Record<string, number> | null; prixReperes: Record<string, number>; familles: string[]; seuilZoneActive: number };
     /** Le regroupement négocié par un humain (business model final, 25 octobre 2026). */
     negocie: { delaiReponseJours: number; alertesJour: number; commissionLancement: number | null; commissionLancementPremiers: number; budgetIaJourEur: number; validationAdmin: boolean; delaiValidationAdminHeures: number; delaiCommandeJours: number; exclusionMois: number; reconfirmation: boolean; lecturesIaGratuitTotal: number; seuilSuggestion: Record<string, number> | null; commissionDefaut: number; delaiLivraisonJours: number; naf: string[] | null; rechercheEntreprises: "on" | "off" | "fake" };
     sirene: { departements: string[]; naf: string[] };
@@ -686,7 +686,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
         seuilVolumeMin: e.SEUIL_VOLUME_MIN ? lireTableNombres(e.SEUIL_VOLUME_MIN) : null,
         prixReperes: lireTableNombres(e.PRIX_REPERES),
         familles: e.FAMILLES_GROUPABLES.split(",").map((x) => x.trim()).filter(Boolean),
-        lecturesGratuites: e.LECTURES_GRATUITES_MOIS,
         seuilZoneActive: e.SEUIL_ZONE_ACTIVE,
       },
       negocie: {
@@ -702,7 +701,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
         delaiCommandeJours: e.DELAI_COMMANDE_JOURS,
         exclusionMois: e.EXCLUSION_MOIS,
         reconfirmation: e.RECONFIRMATION_GROUPE ? e.RECONFIRMATION_GROUPE === "on" : e.NODE_ENV !== "test",
-        lecturesIaGratuitTotal: e.LECTURES_IA_GRATUIT_TOTAL,
+        lecturesIaGratuitTotal: source.VERCEL_ENV ? ANALYSES_OFFERTES : e.LECTURES_IA_GRATUIT_TOTAL,
         seuilSuggestion: e.SEUIL_SUGGESTION ? lireTableNombres(e.SEUIL_SUGGESTION) : null,
         naf: e.NAF_MATERIAUX ? e.NAF_MATERIAUX.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean) : null,
         rechercheEntreprises: e.RECHERCHE_ENTREPRISES ?? (e.NODE_ENV === "test" ? "fake" : "on"),

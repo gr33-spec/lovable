@@ -120,6 +120,8 @@ export interface ReadingOptions {
   habitudes?: Pick<HabitudesService, "apprendre" | "ajustements" | "annuler"> & Partial<Pick<HabitudesService, "noterReponse" | "reponsesValidees">>;
   /** Compte autorisé à voir les calculs des règles en brouillon (marqués « provisoire »), pour les valider. */
   isValidator?: (tenant: TenantContext) => Promise<boolean>;
+  /** Pose dans le moteur la table des pointes réglée dans l'admin, avant chaque calcul. */
+  fixations?: () => Promise<void>;
   /** Adresse du chantier (code postal → zone climatique), sans rien demander à l'artisan. */
   projectAddress?: (tenant: TenantContext, projectId: string) => Promise<string | null>;
   /** Infos chantier facultatives : la note de l'artisan (texte libre, commentaires de croquis), lue à chaque calcul. */
@@ -427,6 +429,8 @@ export interface ReviewedTakeoff {
   withoutSupply?: { lineId: string; label: string; measure: string | null }[];
   /** Étape « Suggestions » : les oublis probables à proposer en cases (fiche du métier), tant que l'artisan n'a pas répondu. */
   suggestions?: { key: string; label: string; categorie?: string; quantite?: string }[];
+  /** Ce que l'artisan a dit et que le calcul compte déjà (« Les pattes de joint debout sont déjà comptées : … »). */
+  dejaComptes?: { cle: string; texte: string }[];
   /** La note de l'artisan sur le chantier (§44), pour le bref de l'écran et de l'envoi (§50.7). */
   siteNotes?: string | null;
   /** §48.4 : ce que l'IA juge utile mais que le devis ne demande pas : bloc « Suggestions », décoché, hors de la liste. */
@@ -1905,6 +1909,8 @@ export class TakeoffService {
    * d'après l'adresse du chantier : le même pour l'écran et pour le cerveau de Mobiiz (Greg, 30 novembre 2026).
    */
   async faitsDuLieu(tenant: TenantContext, projectId: string): Promise<SiteFact[]> {
+    // Avant chaque calcul : la table des pointes réglée dans l'admin (Greg, 26 décembre 2026).
+    await this.reading.fixations?.();
     const address = (await this.reading.projectAddress?.(tenant, projectId)) ?? null;
     // Zone PAR COMMUNE (décision du fondateur, 2026-11-19 : distance à la côte et altitude, carte des régions de la fiche
     // couverture) ; à défaut, la table par département. Ardoise et tuile peuvent différer (Méditerranée) : la plus forte.
@@ -2059,6 +2065,7 @@ export class TakeoffService {
       aiSuggestions: [],
       withoutSupply: e.sansFourniture,
       suggestions: e.suggestions,
+      dejaComptes: e.dejaComptes ?? [],
       siteNotes: notes,
     };
   }
