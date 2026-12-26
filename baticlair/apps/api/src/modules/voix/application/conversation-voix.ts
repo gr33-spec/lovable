@@ -146,8 +146,14 @@ export class ConversationVoixService {
             model: this.env.modele,
             instructions: CONSIGNES_CONVERSATION,
             audio: {
-              input: { transcription: { model: "gpt-4o-mini-transcribe", language: "fr" }, turn_detection: { type: "semantic_vad", eagerness: "low", interrupt_response: true, create_response: true } },
-              output: { voice: this.env.voix },
+              input: {
+                // Le téléphone est posé, haut-parleur allumé : le bruit et l'écho sont filtrés, et la transcription sait à quoi s'attendre
+                // (Greg, 26 décembre 2026 : « This banging punished. » écrit à sa place).
+                noise_reduction: { type: "far_field" },
+                transcription: { model: "gpt-4o-mini-transcribe", language: "fr", prompt: "Un artisan couvreur français parle de son chantier." },
+                turn_detection: { type: "semantic_vad", eagerness: "low", interrupt_response: true, create_response: true } },
+              // Un peu plus vite que la normale (Greg, 26 décembre 2026 : « il faut aller vite »).
+              output: { voice: this.env.voix, speed: 1.1 },
             },
             tools: [OUTIL_AGIR],
             // TOUT CE QUE DIT L'ARTISAN PASSE PAR LE MOTEUR (vraies conversations du 26 décembre 2026 : avec « auto », la voix répondait

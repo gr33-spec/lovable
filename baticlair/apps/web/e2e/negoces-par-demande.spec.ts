@@ -147,6 +147,9 @@ test("Envoyer une partie (test réel de Greg, 5 décembre 2026) : le panneau res
   await list.getByRole("button", { name: "Tout décocher" }).click();
   await expect(bar.getByText("Coche les lignes à envoyer")).toBeVisible();
   await ligne.check();
+  // CE QUI EST COCHÉ SE LIT (capture iPhone de Greg, 26 décembre 2026 : noir sur brun foncé) : même carte claire, cochée ou non.
+  const carte = (coche: boolean) => list.locator("li").filter({ has: page.getByRole("checkbox", { checked: coche }) }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await carte(true)).toBe(await carte(false));
   await expect(bar.getByText("1 ligne cochée")).toBeVisible();
   await bar.getByRole("button", { name: "5 négoces" }).click();
   await expect(bar.getByText("Jusqu'à 5 négoces par demande.")).toBeVisible();

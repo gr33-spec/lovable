@@ -18,8 +18,21 @@ const NOMBRE = String.raw`(\d+(?:[.,]\d+)?)`;
 const UNITE_LIN = String.raw`(?:m[eè]tres?(?:\s+lin[ée]aires?)?|ml|m)(?![²2\p{L}])(?!\s+carr)`;
 const LONGUEUR = new RegExp(String.raw`${NOMBRE}\s*${UNITE_LIN}`, "giu");
 
+/**
+ * « J'ai un chantier en membrane… ah non, je me suis planté, c'est un chantier en ardoise » (essai vocal de Greg, 26 décembre
+ * 2026) : un AUTRE chantier, avec sa couverture, est annoncé juste après la reprise ; ce qui précède ne compte plus. Une simple
+ * correction (« je me suis trompé, c'est du PVC », « le toit fait 60 m² ») n'efface rien.
+ */
+function apresLeChangementDeChantier(t: string): string {
+  const re = /(?<!\p{L})(?:je\s+me\s+suis\s+(?:tromp|plant|gour)[ée]e?|je\s+me\s+trompe|c['’]?est\s+pas\s+[çc]a|(?:ah|euh)[\s,]+non|non[\s,]+(?:non|pardon|en\s+fait)|finalement)(?!\p{L})(?=[^\d]{0,60}?(?<!\p{L})(?:chantier|toit|toiture|couverture)\s+(?:en|d['’]|de\s+l['’]|de)\s*(?:ardoises?|tuiles?|zinc|bac|membrane|epdm|joint\s+debout|fibro\p{L}*|cuivre)(?!\p{L}))[\s,.:;!]*/giu;
+  let fin = -1;
+  for (const m of t.matchAll(re)) fin = m.index! + m[0].length;
+  return fin >= 0 ? t.slice(fin) : t;
+}
+
 /** Ce qui précède « on recommence » ne compte plus. */
-function cequiSuitLeRecommencement(t: string): string {
+export function cequiSuitLeRecommencement(texte: string): string {
+  const t = apresLeChangementDeChantier(texte);
   const re = /(?:je\s+me\s+suis\s+(?:tromp[ée]e?|plant[ée]e?|gour[ée]e?)\s+de\s+chantier|on\s+recommence|on\s+reprend\s+(?:tout|depuis\s+le\s+d[ée]but|à\s+z[ée]ro)|j'?efface\s+tout|oublie\s+(?:tout|ce\s+que\s+(?:je\s+)?(?:t'?ai|j'?ai)\s+dit))\b[\s,.:;!]*/giu;
   let fin = -1;
   for (const m of t.matchAll(re)) fin = m.index! + m[0].length;

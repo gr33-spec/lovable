@@ -1,6 +1,6 @@
 import { articleDuMetier, articlesAPart, estUnAccessoireDuMetier, estUnMotDuMetier, motsMalEntendus, pieceOuDejaCompte } from "./mots-du-metier.js";
 import { nombreEcrit, nombreEnUnMot, nombreLu, nombresDits } from "./nombres-dits.js";
-import { reprisesDites } from "./reprises-dites.js";
+import { cequiSuitLeRecommencement, reprisesDites } from "./reprises-dites.js";
 import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "./toit-dit.js";
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
@@ -69,7 +69,7 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   // Un format dit « 30 par 20 », « 32 22 » ou « 32 x 22 » s'écrit comme au comptoir : « 30x20 » (jamais une longueur dite).
   // « 54 mètres carrés », « 12 mètres linéaires » (la dictée de l'iPhone l'écrit en toutes lettres) : l'unité du comptoir,
   // avant toute correction (« carrés » n'est jamais un mot du métier mal entendu ; Greg, 29 novembre 2026).
-  const unites = nombresDits(motsMalEntendus(ref.trade, brut))
+  const unites = nombresDits(motsMalEntendus(ref.trade, cequiSuitLeRecommencement(brut) || brut))
     .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:m[eè]tres?\s+carr[ée]s?|m\s*carr[ée]s?|m2)(?![\p{L}\d])/giu, "$1 m²")
     .replace(/\b(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml")
     // Les erreurs d'écoute du couvreur que le son seul ne rattrape pas (grand test du 9 décembre 2026, dictée de Greg ;
@@ -934,6 +934,27 @@ export function dicteeVaAuMoteur(ref: Referential, texte: string): boolean {
         ouvrageDeDestination(ref, l.designation) !== null ||
         // « un jambon sur le chéneau » : un mot d'atelier du lexique que son poste rend sûr (« applique ») a sa place.
         mentionsDuPoste(l.designation).some((m) => m.debut === 0 && m.statut === "applique")),
+  );
+}
+
+/**
+ * UN CHANTIER EST DIT (essai vocal de Greg, 26 décembre 2026 : tout son chantier donné, puis « je n'ai pas trouvé de chantier »).
+ * À la voix, un ouvrage du métier et une mesure suffisent : la description part à l'IA de la conversation, même quand le code
+ * seul ne sait pas ranger la phrase.
+ */
+export function unChantierEstDit(ref: Referential, texte: string): boolean {
+  const dit = nombresDits(texte);
+  return uneMesureEstDite(texte) && dit.split(/[,.;:\n]|\bet\b/u).some((m) => ouvrageNomme(ref, m) !== null);
+}
+/** Une mesure ou un compte est dit, en chiffres ou en lettres ; jamais un format (« 32x22 »), un modèle (« HP10 ») ni des pans. */
+export function uneMesureEstDite(texte: string): boolean {
+  if (/(?:diz|douz|quinz|vingt|trent|quarant|cinquant|soixant|cent)aine/iu.test(texte)) return true;
+  const t = nombresDits(texte).replace(/(?<!\p{L})(?:un|une)(?!\p{L})/giu, " ").replace(/\d+\s*[x×/]\s*\d+(?!\s*m)/giu, " ");
+  const compte = String.raw`(?:\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)`;
+  return (
+    /\d\s*(?:m(?![\p{L}])|m²|m2|ml(?!\p{L})|m[eè]tres?|carr[ée]s?|kg|bo[iî]tes?)/iu.test(t) ||
+    /(?:fait|font|environ|surface(?:\s+de)?|peu\s+pr[eè]s)\s+\d/iu.test(t) ||
+    new RegExp(String.raw`(?<![\p{L}\d])${compte}\s+(?!pans?(?!\p{L}))\p{L}{3,}s(?!\p{L})`, "iu").test(t)
   );
 }
 

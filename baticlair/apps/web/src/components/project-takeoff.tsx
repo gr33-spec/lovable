@@ -20,7 +20,9 @@ import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/lib/quantitatifs-en-cours";
 import { AssistantMobiiz } from "@/components/assistant-mobiiz";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, direAVoixHaute, ModeConversation } from "@/components/mode-conversation";
+import { flushSync } from "react-dom";
 import { sessionVoixOuverte } from "@/lib/voix-realtime";
+import { ChoixEcrireParler } from "@/components/choix-ecrire-parler";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -106,6 +108,7 @@ export function ProjectTakeoff({
   // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
   // la conversation sur un autre écran.
   const [conversation, setConversation] = useState(false);
+  const [choix, setChoix] = useState(false);
   // LE MICRO JAUNE DE LA DISCUSSION ÉCRITE (24 décembre 2026) : touché avant que le serveur ait dit si la conversation à voix
   // haute existe, il l'ouvrait quand même ; sans elle, on tombait sur l'ancienne conversation plein écran. Maintenant, comme
   // aux questions et au départ d'un quantitatif : la discussion écrite revient et la dictée part (`repli`).
@@ -413,10 +416,10 @@ export function ProjectTakeoff({
   if (editable && quantitatif && typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1") {
     window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
     // La conversation en direct (un panneau compact, la liste visible au-dessus) continue sur la liste ; la conversation
-    // d'avant (plein écran) ne s'y rouvre pas : une phrase dite, puis « Parler avec Mobiiz ».
+    // d'avant (plein écran) ne s'y rouvre pas : une phrase dite, puis « Modifier ».
     if (!sent && sessionVoixOuverte()) {
       if (!conversation) setConversation(true);
-    } else if (!sent) void direAVoixHaute("Voilà ta liste. Si tu veux changer quelque chose, touche Parler avec Mobiiz.");
+    } else if (!sent) void direAVoixHaute("Voilà ta liste. Si tu veux changer quelque chose, touche Modifier.");
   }
   // Toutes les actions passent par la porte : réponses, corrections, validation.
   const qid = encodeURIComponent(quantitatif!.id);
@@ -547,14 +550,8 @@ export function ProjectTakeoff({
             ? // LA DISCUSSION RESTE APRÈS L'ENVOI (Greg, 24 décembre 2026) : elle rouvre le fil du chantier, à l'écrit.
               () => setAssistant(true)
             : editable && !sent && quantitatif && !assistant
-            ? () => {
-                // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : Mobiiz ouvre la discussion à voix haute ; « Écrire plutôt » mène à la discussion écrite.
-                // Le même micro que dans la conversation (Greg, 25 décembre 2026) : indisponible, il bascule seul en dictée.
-                deverrouillerLaVoix();
-                setDicter(false);
-                setDepuisLeMicro(true);
-                setConversation(true);
-              }
+            ? // ÉCRIRE OU PARLER, IL CHOISIT (Greg, 26 décembre 2026). RÈGLE CHANGÉE : avant (23 décembre), la voix partait d'office.
+              () => setChoix(true)
             : null
         }
         error={actionError}
@@ -690,7 +687,22 @@ export function ProjectTakeoff({
   };
   // LA VOIX RESTE APRÈS L'ENVOI (24 décembre 2026) : le serveur garde la discussion ouverte une fois la demande partie ; la
   // conversation à voix haute aussi. RÈGLE CHANGÉE : avant, elle vivait dans l'écran de la liste, avant l'envoi seulement.
-  const conversationAVoixHaute = conversation && editable && quantitatif ? (
+  const parlerDepuisLaListe = () => {
+    setChoix(false);
+    // Le même micro que dans la conversation (Greg, 25 décembre 2026) : indisponible, il bascule seul en dictée.
+    deverrouillerLaVoix();
+    setDicter(false);
+    setDepuisLeMicro(true);
+    setConversation(true);
+  };
+  const ecrireDepuisLaListe = () => {
+    setChoix(false);
+    setDicter(false);
+    // Affiché tout de suite, dans le toucher : l'iPhone n'ouvre le clavier qu'à cette condition.
+    flushSync(() => setAssistant(true));
+    document.querySelector<HTMLTextAreaElement>("[data-barre-assistant] textarea")?.focus();
+  };
+  const conversationAVoixHaute = choix && editable && quantitatif && !assistant ? <ChoixEcrireParler onEcrire={ecrireDepuisLaListe} onParler={parlerDepuisLaListe} onFermer={() => setChoix(false)} /> : conversation && editable && quantitatif ? (
         <ModeConversation
           attente="fin-dite"
           {...(depuisLeMicro

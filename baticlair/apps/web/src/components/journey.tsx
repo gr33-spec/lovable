@@ -885,8 +885,16 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const calculVu = useRef(false);
   // LA CARTE DES VALEURS SE DIT AUSSI (vraie conversation du 26 décembre 2026) : à la voix, Mobiiz disait « Qu'est-ce que tu veux
   // changer ? » pendant que l'écran attendait « 1 côté, tous les 50 cm : je garde ? ».
-  const phraseDeLaCarte = carteEnAttente ? `Je pars sur ces valeurs : ${aConfirmer.filter((q) => !retired.has(q.key)).map((q) => ligneHabitude(q).replace(" : ", ", ")).join(" ; ")}. Je garde ?` : null;
+  const phraseDeLaCarte = carteEnAttente ? phraseDesValeurs(aConfirmer.filter((q) => !retired.has(q.key)).map(ligneHabitude), aDesHabitudes) : null;
   const carteVue = useRef<string | null>(null);
+  // UNE CARTE SE LIT UNE FOIS (essai de Greg, 26 décembre 2026 : « il radotait »). RÈGLE CHANGÉE : avant, toutes les valeurs
+  // relues après chaque phrase → ensuite, seulement « C'est bon pour ces valeurs ? » ; et après un « oui » : « C'est noté. » et la suite.
+  const carteDite = useRef<string | null>(null);
+  const carteADire = () => {
+    if (carteVue.current === carteDite.current) return "C'est bon pour ces valeurs ?";
+    carteDite.current = carteVue.current;
+    return carteVue.current;
+  };
   useEffect(() => {
     occupeVu.current = pending || reflexion || verification;
     suggestionsVues.current = aSuggerer && !courante && !carteEnAttente ? aSuggerer : null;
@@ -905,7 +913,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const dit = messagesVus.current.slice(avant).filter((m) => m.de === "mobiiz").map((m) => m.texte);
     const q = questionVue.current;
     // La question encore ouverte se redit, sauf si Mobiiz vient d'en poser une (jamais « C'est noté » suivi de rien).
-    const suite = carteVue.current ? carteVue.current : q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
+    const suite = carteVue.current ? carteADire() : q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
     return [...dit, suite].filter(Boolean).join(" ") || sinon;
   };
 
@@ -1169,6 +1177,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const [relances, setRelances] = useState(0);
   const enCalcul = toutRepondu && !aSuggerer && !courante && !error;
   // Ce qui arrive plus tard (une question du serveur, le calcul) se dit dès que Mobiiz écoute.
+  // À l'ouverture de la conversation, la carte est dite en entier : elle ne se relit plus ensuite.
+  useEffect(() => {
+    if (conversation) carteDite.current = carteVue.current;
+  }, [conversation]);
   const annonceVocale = phraseDeLaCarte
     ? { cle: "valeurs", texte: phraseDeLaCarte }
     : courante
@@ -1212,10 +1224,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     }
     const avant = messagesVus.current.length;
     const avantQuestion = questionVue.current?.key ?? null;
-    if (carteEnAttente && texte.trim().split(/\s+/).length <= 7 && /^(?:oui|ouais|ok|d['’]accord|c['’]est bon|je garde|garde|on garde|parfait|nickel|vas[- ]y|je (?:ne )?sais pas)(?!\p{L})/iu.test(texte.trim())) {
+    if (carteEnAttente && texte.trim().split(/\s+/).length <= 16 && !/\d|(?<!\p{L})(?:mais|sauf|plut[oô]t|chang\p{L}*|modifi\p{L}*|pas|non|ajout\p{L}*|enl[eè]v\p{L}*|met(?:s|tre)?)(?!\p{L})/iu.test(texte.replace(/je (?:ne )?sais pas|pas de (?:souci|probl[eè]me)/giu, "")) && /^(?:oui|ouais|ok|d['’]accord|c['’]est bon|je garde|garde|on garde|parfait|nickel|vas[- ]y|je (?:ne )?sais pas)(?!\p{L})/iu.test(texte.trim())) {
       confirmerHabitudes();
-      return await apresLeServeur(avant + 2, avantQuestion, "C'est noté.");
+      const suite = await apresLeServeur(avant + 2, avantQuestion, "");
+      return `C'est noté. ${suite}`.trim();
     }
+    if (carteEnAttente && /^(?:non|nan|pas (?:tout|bon)|je (?:veux )?(?:change|modifie)r?)[\s.!,]*$/iu.test(texte.trim())) return "Tu changes quoi ?";
     await envoyer(texte);
     return await apresLeServeur(avant, avantQuestion, "C'est noté.");
   };
@@ -1423,7 +1437,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         </section>
         {conversation ? (
           <ModeConversation
-            ouverture={phraseDeLaCarte ? `On y va. ${(takeoff.dejaComptes ?? []).map((d) => `${d.texte} `).join("")}${phraseDeLaCarte}` : courante ? `On y va. ${(takeoff.dejaComptes ?? []).map((d) => `${d.texte} `).join("")}${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
+            ouverture={phraseDeLaCarte ? `On y va. ${phraseDeLaCarte}` : courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
             annonce={annonceVocale}
             listeADroite
             // LE MICRO JAUNE BASCULE TOUT SEUL EN DICTÉE (Greg, 24 décembre 2026) : la conversation à voix haute n'a pas pu
@@ -1504,7 +1518,18 @@ const AUCUNE_SUGGESTION = "aucune";
 /** LES SUGGESTIONS EN DISCUSSION (Greg, 24 décembre 2026 : « Est-ce que tu veux que je te suggère quelque chose, ou tu es sûr
  * d'avoir ton chantier en intégralité ? ») : d'abord la question, puis, s'il veut, les oublis courants nommés, et il répond
  * comme il parle (« oui, l'écran sous-toiture et les contre-lattes »). */
-export const PHRASE_PROPOSER_SUGGESTIONS = "Ton chantier est complet, ou tu veux que je te suggère des oublis ?";
+/**
+ * LES VALEURS EN UNE PHRASE COURTE (Greg, 26 décembre 2026 : « Comme d'habitude, tu veux telle et telle chose ? Si oui, dis-moi
+ * c'est bon, sinon dis-moi ce que tu veux modifier. On n'a pas de temps à perdre »). Trois au plus à voix haute ; la carte à
+ * l'écran les montre toutes. Avant : toutes lues, « Je pars sur ces valeurs : … ; … ; …. Je garde ? ».
+ */
+function phraseDesValeurs(lignes: readonly string[], habitudes: boolean): string {
+  const dites = lignes.slice(0, 3).map((l) => l.replace(" : ", " "));
+  const reste = lignes.length - dites.length;
+  return `${habitudes ? "Comme d'habitude" : "Je prends"} : ${dites.join(", ")}${reste > 0 ? `, et ${reste === 1 ? "une autre" : `${reste} autres`} à l'écran` : ""}. C'est bon, ou tu changes quoi ?`;
+}
+
+export const PHRASE_PROPOSER_SUGGESTIONS = "Je te cite les oublis possibles, ou je calcule ?";
 export function phraseSuggestions(cases: readonly { label: string }[]): string {
   const noms = cases.slice(0, 6).map((c) => c.label.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase());
   const liste = noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}` : noms[0];
@@ -1528,6 +1553,7 @@ export function suggestionsDites(texte: string, cases: readonly { label: string;
 /** Il veut des suggestions (« oui », « vas-y », « suggère »), il n'en veut pas (« c'est complet »), ou il en nomme déjà. */
 export function etapeSuggestions(texte: string, cases: readonly { label: string; value: string }[], listees: boolean): { choix: string | null; phrase: string | null; lister: boolean } {
   const t = sansAccents(texte);
+  if (/\b(calcule|calculer|rien|c est bon)\b/.test(t) && !suggestionsDites(texte, cases)) return { choix: AUCUNE_SUGGESTION, phrase: null, lister: false };
   if (!listees && /\b(oui|vas y|suggere|propose|dis moi|ouais|d accord|ok|go|montre)\b/.test(t) && !/\b(complet|pas besoin)\b/.test(t)) {
     const nommees = suggestionsDites(texte, cases);
     if (nommees && nommees !== AUCUNE_SUGGESTION && !/^\s*(oui|ouais|vas y|ok|d accord)\W*$/.test(t)) return { choix: nommees, phrase: null, lister: false };
