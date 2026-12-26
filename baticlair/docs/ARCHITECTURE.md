@@ -53,7 +53,6 @@ index.ts       seule porte d'entrée du module pour les autres
 | `suppliers`, `price-requests`, `offers` | Carnet de fournisseurs, demandes de prix (copie figée de la liste, PDF joint, e-mail), devis fournisseurs reçus et lus, comparaison. |
 | `learning` | Mémoire de l'entreprise (habitudes, consommables), journal des corrections, règles « à vérifier » confirmées. |
 | `ai-usage` | Chaque appel IA journalisé (`ai_execution`), budget mensuel, compteur d'analyses par mois (paliers). |
-| `billing` | Essai, formules, activation par code, demande de formule ; `PAYWALL` l'allume. |
 | `partners` | Clés API de partenaires (hachées), quota mensuel. |
 | `privacy` | Export et suppression du compte, CGU acceptées, purge des comptes inactifs (3 ans). |
 | `demo` | Chantier et fournisseurs fictifs pour tester seul (`@demo.baticlair.fr`). |
@@ -98,7 +97,7 @@ Toutes exigent une session et un `x-company-id` sauf celles marquées « public 
 | Quantitatif | `GET /v1/projects/:id/takeoff`, `POST /v1/takeoffs/:id/{answers,decisions,lines,validate,reopen}`, `PATCH/DELETE /v1/takeoff-lines/:id`, `POST …/confirm`, `POST /v1/quantitatifs`, `…/reponses` | Questions, liste, validation. |
 | Fournisseurs | `/v1/suppliers`, `/v1/projects/:id/price-requests` (+ `preview`), `/v1/price-requests/:id/*` (recipients, analysis, order, comparison, classification, PDF), `/v1/price-request-recipients/:id/{send,quote,analysis}`, `PATCH /v1/offer-lines/:id`, `/v1/price-requests/settings` | Demandes de prix, devis reçus, comparaison, commande. |
 | Mémoire | `DELETE /v1/memoire`, `GET /v1/corrections/export.csv` | |
-| Formules, partenaires, démo | `/v1/billing`, `/v1/billing/{activate,request}`, `/v1/partner-keys`, `/v1/ai-usage`, `/v1/demo/project`, `/v1/demo/recipients/:id/quote`, `POST /v1/client-errors` | |
+| Partenaires, démo | `/v1/partner-keys`, `/v1/ai-usage`, `/v1/demo/project`, `/v1/demo/recipients/:id/quote`, `POST /v1/client-errors` | |
 | Groupé, artisan | `GET /v1/groupe`, `POST /v1/groupe/siret`, `GET /v1/groupe/lots`, `GET /v1/groupe/offres`, `GET /v1/groupe/economies`, `GET/POST /v1/projects/:id/groupe`, `POST /v1/groupe/besoins/:id/signer`, `DELETE /v1/groupe/besoins/:id`, `POST /v1/groupe/offres/:id/{probleme,reference}`, `POST /v1/groupe/bons/:id/{livraison,desistement}`, `GET/POST /v1/groupe/negoces`, `PATCH/DELETE …/:id`, `GET …/message`, `GET …/suggestions?q=`, `POST …/boucle` (« Mets ton négoce dans la boucle », 23 octobre) | Toutes 404 quand `GROUPE=off` ; « ouvert » exige le SIRET vérifié et un département ouvert. |
 | Groupé, négoce (public) | `GET/POST /v1/reponse/:jeton`, `GET …/contrat.pdf`, `POST /v1/negoces/lien/apercu`, `POST /v1/negoces/lien`, `POST /v1/webhooks/resend` | Page de dépôt sans compte (jeton haché), liens « pas concerné » / « stop » signés (180 jours), réponse par e-mail (signature Svix). |
 | Groupé, admin | `GET /v1/admin/groupe`, `GET …/lots/:id`, `POST …/lots/:id/{forcer,clore,annuler,negoce}`, `POST …/factures/:id/payee`, `GET …/factures.csv` | `GROUPE_ADMINS` (sinon `REFERENTIAL_VALIDATORS`). |
@@ -137,7 +136,7 @@ Routes de l'achat groupé par métier (27 octobre 2026, 2e message) : `GET /v1/a
 | Documents | `DOCUMENT_MAX_BYTES` (10 Mo), `DOCUMENT_MAX_PAGES` (60) | |
 | E-mail | `EMAIL_PROVIDER` (resend | console | capture | disabled), `RESEND_API_KEY`, `EMAIL_DOMAINE`, `EMAIL_EXPEDITEUR` (ou `EMAIL_FROM`), `EMAILS_AUTORISES` et `EMAIL_REDIRECTION` (liste blanche de la prévisualisation, `docs/groupe/EMAILS.md`), `REPONSES_DOMAINE`, `RESEND_WEBHOOK_SECRET` | `REPONSES_DOMAINE` donne l'adresse `lot-<n°>@…` en `Reply-To` ; le webhook reçoit `email.received`. |
 | Alertes | `ALERT_EMAIL`, `ALERT_WEBHOOK_URL` | Erreurs serveur et dépassements de budget IA. |
-| Formules | `PAYWALL`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES`, `REFERENTIAL_VALIDATORS` | |
+| Référentiel | `REFERENTIAL_VALIDATORS` | |
 | Tâches | `CRON_SECRET` | Vercel l'envoie en `Bearer`. |
 | Groupé | `GROUPE` (on/off), `GROUPE_DEPARTEMENTS` (`22,29` ou `*`), `GROUPE_ADMINS`, `SIRET_VERIFICATION` (insee | forme, `forme` refusé en production), `INSEE_API_KEY`, `SIRENE_DEPARTEMENTS`, `SIRENE_NAF`, `FACTURE_EMETTEUR_{NOM,FORME,SIRET,ADRESSE,TVA}`, `FACTURE_TVA_POURCENT` | Détail et valeurs de production dans `docs/groupe/MISE-EN-PROD.md`. |
 

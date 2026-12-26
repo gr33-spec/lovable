@@ -54,7 +54,6 @@ const sansConversation = (d: Record<string, EngineAnswer>) => Object.fromEntries
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { normalizeText, valeurDuReferentiel } from "@baticlair/domain";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
-import type { BillingService } from "../../billing/index.js";
 import type { DocumentsService } from "../../documents/index.js";
 import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
@@ -124,7 +123,6 @@ export class QuantitatifsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
-    private readonly billing: BillingService,
     private readonly documents: DocumentsService,
     private readonly takeoffs: TakeoffService,
     /** La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) ; absente : le lecteur en code seul. */
@@ -1319,8 +1317,7 @@ export class QuantitatifsService {
       if (!project) throw notFound("Project");
       return project.id;
     }
-    // Un quantitatif sans chantier en crée un : la formule limite les nouveaux chantiers, comme dans l'app.
-    await this.billing.assertCanCreateProject(tenant);
+    // Un quantitatif sans chantier en crée un.
     // Point 7 (28 octobre 2026) : « Liste du 28 octobre », jamais « Devis du 2026-10-28 ».
     const project = await this.projects.create(tenant, { name: ctx.reference?.trim() || nomDeListe(new Date()), address: ctx.adresse ?? null });
     return project.id;

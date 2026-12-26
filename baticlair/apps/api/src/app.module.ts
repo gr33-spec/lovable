@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AbonnementModule } from "./modules/abonnement/index.js";
 import { AiUsageModule } from "./modules/ai-usage/index.js";
-import { BillingModule } from "./modules/billing/index.js";
 import { DemoModule } from "./modules/demo/index.js";
 import { AccesDemoModule } from "./modules/acces-demo/acces-demo.module.js";
 import { InterpretationModule } from "./modules/interpretation/interpretation.module.js";
@@ -66,7 +65,6 @@ import { PacksMetierModule } from "./modules/packs-metier/packs-metier.module.js
     DemoModule,
     AccesDemoModule,
     InterpretationModule,
-    BillingModule,
     AbonnementModule,
     HealthModule,
     AudienceModule,

@@ -1035,3 +1035,13 @@ Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant
   les phrases de remplacement du matin là où elles doublaient le slogan (surtitre, titre des paliers, signature, appel final,
   carte Achats groupés, titre de la page, alt de l'image de partage).
 - Ancien supprimé : le refus 401 du bloc « Entre pros » pour un visiteur sans compte (désormais 204).
+
+## 26 décembre 2026 : l'ancien abonnement par nombre de chantiers
+
+- Module `apps/api/src/modules/billing` et routes `GET /v1/billing`, `POST /v1/billing/request`, `POST /v1/billing/activate` : 404.
+- Formules Essai gratuit, Solo (39 €, 10 chantiers) et Pro (79 €, 30 chantiers) : `platform/config/plans.ts`.
+- Codes d'activation, demande de formule, limite de chantiers (`assertCanCreateProject`, `plan_limit_reached`), appelée à la création d'un chantier et par le quantitatif.
+- Réglages `PAYWALL`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES` : une valeur oubliée dans Vercel n'a plus aucun effet.
+- Site : types `BillingPlan`, `BillingStatus`, trois messages d'erreur. Export des données personnelles : le champ `plan`.
+- Tests de l'ancien système (`billing.test.ts`, `paywall-en-pause.test.ts`), remplacés par `ancien-abonnement-supprime.test.ts`.
+- Gardé : les colonnes et les migrations en base, l'adresse `/formules` (mène à « Mon abonnement »).

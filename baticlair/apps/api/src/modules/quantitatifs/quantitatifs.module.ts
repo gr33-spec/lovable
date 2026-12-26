@@ -3,7 +3,6 @@ import { Module } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import { CatalogueModule } from "../catalogue/index.js";
-import { BillingModule, BillingService } from "../billing/index.js";
 import { DocumentsModule, DocumentsService } from "../documents/index.js";
 import { ProjectsModule, ProjectsService } from "../projects/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
@@ -14,16 +13,15 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
 
 /** La porte d'entrée unique /v1/quantitatifs (§38), au-dessus des modules existants. */
 @Module({
-  imports: [TenancyModule, AiUsageModule, ProjectsModule, BillingModule, DocumentsModule, TakeoffModule, CatalogueModule, InterpretationModule],
+  imports: [TenancyModule, AiUsageModule, ProjectsModule, DocumentsModule, TakeoffModule, CatalogueModule, InterpretationModule],
   controllers: [QuantitatifsController, InfosChantierController, ListeExistanteController, DocumentDansLaListeController],
   providers: [
     {
       provide: QuantitatifsService,
-      useFactory: (prisma: PrismaService, projects: ProjectsService, billing: BillingService, documents: DocumentsService, takeoffs: TakeoffService, comprehension: ComprehensionService, cerveau: CerveauService, modules: ModuleRef) =>
+      useFactory: (prisma: PrismaService, projects: ProjectsService, documents: DocumentsService, takeoffs: TakeoffService, comprehension: ComprehensionService, cerveau: CerveauService, modules: ModuleRef) =>
         new QuantitatifsService(
           prisma,
           projects,
-          billing,
           documents,
           takeoffs,
           comprehension,
@@ -39,7 +37,7 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
             return r.ia ? { nature: r.nature, vus: r.lignes.map((l) => l.libelle) } : null;
           },
         ),
-      inject: [PrismaService, ProjectsService, BillingService, DocumentsService, TakeoffService, ComprehensionService, CerveauService, ModuleRef],
+      inject: [PrismaService, ProjectsService, DocumentsService, TakeoffService, ComprehensionService, CerveauService, ModuleRef],
     },
   ],
 })

@@ -317,7 +317,6 @@ test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des 
 test("Audit UX (1er novembre 2026) : sur un iPhone SE, « Sélectionner » ne chevauche plus les filtres ; « Télécharger » du PDF est lisible ; le menu du bas en 12 px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await inscrire(page);
-  // Deux listes : l'offre gratuite des e2e (paywall allumé) en permet trois.
   const { projetId } = await liste(page, "Liste A");
   await liste(page, "Liste B");
   await page.goto("/chantiers?vue=suivi");

@@ -19,7 +19,7 @@ export class AccountData {
     const companies = [];
     for (const m of memberships) {
       const companyId = m.companyId;
-      const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId }, select: { name: true, plan: true, trades: true, address: true, siret: true, siretVerifieLe: true, phone: true, contactEmail: true, emailsCoupesLe: true, createdAt: true } });
+      const company = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId }, select: { name: true, trades: true, address: true, siret: true, siretVerifieLe: true, phone: true, contactEmail: true, emailsCoupesLe: true, createdAt: true } });
       companies.push({
         ...company,
         role: m.role,

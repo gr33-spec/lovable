@@ -136,10 +136,11 @@ model Company {
   /// Palier d'abonnement : nombre d'analyses de documents incluses par mois.
   /// Nul = pas de plafond (période d'essai, tant que les paliers ne sont pas fixés).
   monthlyAnalysisLimit          Int?
-  /// Formule (catalogue dans la config : trial, solo, pro…). « trial » à l'inscription.
+  /// PLUS LUES NI ÉCRITES (26 décembre 2026) : l'ancien abonnement par nombre de chantiers est retiré ; les quatre
+  /// colonnes `plan`, `planActivatedAt`, `requestedPlan`, `requestedPlanAt` restent en base (aucune migration destructive).
+  /// La formule d'une entreprise est dans la table `abonnement`.
   plan                          String    @default("trial")
   planActivatedAt               DateTime?
-  /// Formule demandée depuis l'écran des formules (en attendant le paiement en ligne).
   requestedPlan                 String?
   requestedPlanAt               DateTime?
   /// Métiers de l'entreprise (profils de lecture, PD-033). Vide = « autre métier ».

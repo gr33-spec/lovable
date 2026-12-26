@@ -10,7 +10,6 @@ import type { ProjectCursor } from "../application/project.repository.js";
 import { ListesService } from "../application/listes.service.js";
 import { ProjectsService } from "../application/projects.service.js";
 import type { Project } from "../domain/project.js";
-import { BillingService } from "../../billing/index.js";
 
 const createBody = z.object({
   name: z.string(),
@@ -83,7 +82,6 @@ function toDto(p: Project) {
 export class ProjectsController {
   constructor(
     @Inject(ProjectsService) private readonly projects: ProjectsService,
-    @Inject(BillingService) private readonly billing: BillingService,
     @Inject(ListesService) private readonly listes: ListesService,
   ) {}
 
@@ -91,8 +89,6 @@ export class ProjectsController {
   @HttpCode(201)
   @Idempotent()
   async create(@Tenant() tenant: TenantContext, @Body(new ZodPipe(createBody)) body: z.infer<typeof createBody>) {
-    // La formule limite les nouveaux chantiers ; jamais un chantier déjà commencé.
-    await this.billing.assertCanCreateProject(tenant);
     return toDto(await this.projects.create(tenant, { name: body.name, clientName: body.clientName, address: body.address, trade: body.trade }));
   }
 

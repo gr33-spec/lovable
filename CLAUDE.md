@@ -1706,7 +1706,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Tests de l'ancien modèle : la configuration des parcours ne pose plus `BILLING_PLANS` (essai à 3 chantiers, Solo 39 €, Pro 79 €), `PLAN_ACTIVATION_CODES`, `PAYWALL` ni `CHASSEURS` (personne ne les lit plus pour un vrai écran). Le long parcours « la liste comme une liste de courses » a 3 minutes (avant : 90 s, dépassées sur ordinateur).
 - RÈGLE CHANGÉE (toucher) : en plus des liens sans classe, les liens soulignés (`underline` : « Voir Pro », « Ajouter un négoce », « Aide et contact »…) et « Créer un compte » de la connexion (`zone-toucher`) répondent sur 44 px de haut, sans rien déplacer.
 - CLAUDE.md : « État réel du code » dit vrai (`ASSISTANT_IA` allumé par défaut depuis le 7 décembre 2026).
-- Reste, hors de cette discussion : l'ancien module `billing` (Solo, Pro 79 €, codes d'activation, limite de chantiers jamais appliquée) est encore branché, et son appel vit aussi dans le service du quantitatif (fichier de la discussion « Quantitatif ») : à retirer ensemble.
+- Ancien module `billing` (Solo, Pro 79 €, codes d'activation) : retiré le 26 décembre 2026.
 
 ## Décisions du 24 décembre 2026 : passe « sites artisans 2026 »
 
@@ -1744,7 +1744,6 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - NOUVEAU : les e-mails mis de côté sont effacés 30 jours après leur arrivée, chaque nuit (`DUREES.misDeCoteJours`), réattribués ou non (la copie vit chez l'artisan).
 - Les e-mails BLOQUÉS (suspects) gardent leur règle du 19 décembre : contenu ouvert seulement avec un motif, au journal.
 - Confidentialité (version du 24/12/2026) et registre RGPD (ligne 36) mis à jour. Tests : API `emails-mis-de-cote.test.ts` (remplace `emails-mis-de-cote-motif.test.ts`), `adresse-mobiiz.test.ts`.
-- Ancien système d'abonnement (Solo, Pro 79 €, codes d'activation, module `billing`) : à retirer entièrement (code, écrans, tests, textes ; colonnes gardées en base), APRÈS la passe 2 du quantitatif, qui tient les mêmes fichiers. Noté dans `banc-quantitatif/COORDINATION.md`.
 
 ## Décisions du 24 décembre 2026 (nuit) : multimétier, les packs cachés
 
@@ -1837,3 +1836,8 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Décidé par Greg pour la suite : aucune marge de chute par défaut (quantités nettes et rappel, sauf si l'artisan la dit) ; à l'ouverture d'un métier, son pack REMPLACE l'ancien moteur de ce métier.
 - EN PAUSE jusqu'après le lancement : brancher les packs dans la discussion, l'envoi, les habitudes et le groupé, puis le rejeu à la vraie IA. Reprise : `baticlair/docs/multimetier-etat.md`.
 - Tests : domaine `metiers-fermes`, `ouverture-metiers` ; API `autres-metiers-fermes`, `multimetier-metier-lu` ; e2e `choix-metier`, `onboarding`.
+
+## Décisions du 26 décembre 2026 : l'ancien abonnement retiré (fin du paquet 5)
+
+- RÈGLE CHANGÉE (Greg) : avant, l'ancien abonnement par nombre de chantiers (Essai gratuit, Solo 39 €, Pro 79 €, codes d'activation) restait branché, sans rien bloquer → il n'existe plus : module `billing`, routes `/v1/billing`, réglages `PAYWALL`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES`, limite de chantiers (appelée par les chantiers et par le quantitatif), textes et tests. Aucune migration : les colonnes `plan`, `planActivatedAt`, `requestedPlan`, `requestedPlanAt` de `company` restent, plus lues (ni dans l'export des données personnelles, où `plan` disait « trial » même à un abonné Pro). `/formules` mène toujours à « Mon abonnement ». Tarifs, Stripe et droits d'analyse : rien de touché.
+- Test permanent : `apps/api/test/ancien-abonnement-supprime.test.ts` (routes en 404, anciens réglages sans effet, 13 chantiers d'affilée, aucune trace dans le code).
