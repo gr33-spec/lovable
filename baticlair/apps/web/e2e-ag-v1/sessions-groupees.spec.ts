@@ -497,7 +497,9 @@ test("moins de 3 artisans : envoyer sa part seul ; aucune offre complète : la r
   await capture(a.page, "pas-assez-envoyer-seul");
   await a.page.getByRole("button", { name: "Envoyer ma part à mes négoces" }).click();
   await expect(a.page).toHaveURL(/\/chantiers\/[0-9a-f-]+/);
-  await expect(a.page.getByText(/Ardoise/).first()).toBeVisible();
+  // L'étape « Suggestions » d'une nouvelle liste : rien de coché, puis la liste avec sa part.
+  await a.page.getByRole("dialog", { name: "Questions de Mobiiz" }).getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(a.page.getByRole("region", { name: "Liste des fournitures" }).getByText(/Ardoise/).first()).toBeVisible();
 
   // Deux autres artisans rejoignent la session suivante ; le négoce de Denis répond sans chiffrer la livraison.
   for (const prenom of ["Elsa", "Farid"]) {
