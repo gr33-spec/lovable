@@ -45,6 +45,15 @@ describe("la surface des fenêtres se retire du toit", () => {
     }
   });
 
+  it("« avec un Velux MK04 et 10 m de gouttière » : trois ouvrages, chacun le sien, et les accessoires du Velux proposés", () => {
+    for (const t of ["60 m² d'ardoise 32x22 à Paimpol avec un velux MK04 et 10 m de gouttière zinc", "60 m² d'ardoise 32x22 à Paimpol avec un velux MK04\n10 m de gouttière zinc"]) {
+      const c = chantier(t, { "suggestions:choisies": null });
+      expect(c.noms.filter((n) => /^Velux MK04/.test(n)), t).toHaveLength(1);
+      expect(c.noms.some((n) => /^Goutti[èe]re/.test(n)) || c.cles.some((k) => /gouttiere/.test(k ?? "")), t).toBe(true);
+      expect(c.ligne(/^Ardoises/)!.hypotheses, t).toContain("1 Velux MK04 : −0,76 m²");
+    }
+  });
+
   it("taille inconnue : une question à boutons, une seule fois ; la réponse va sur la fenêtre, son raccord et le toit", () => {
     const cle = "param:taille_fenetre@fenetre-de-toit";
     const avant = chantier(`${TOIT}, deux velux`);

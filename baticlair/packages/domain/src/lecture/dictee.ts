@@ -580,7 +580,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     .replace(DIAMETRE_DIT, "$1$2 Ø$3")
     // « 80 m² d'ardoise avec quatre Velux SK06 » (Greg, 26 décembre 2026) : les fenêtres de toit sont un article à part, à leur
     // ligne ; avant, elles restaient dans le nom de l'ardoise et leur surface n'était pas retirée.
-    .replace(/[ \t]*,?[ \t]*\bavec[ \t]+(?=(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d{1,2})[ \t]+(?:v[ée]lux|fen[êe]tres?[ \t]+de[ \t]+toit|ch[âa]ssis[ \t]+de[ \t]+toit|vasistas)(?![\p{L}\d]))/giu, "\n")
+    .replace(/[ \t]*,?[ \t]*\bavec[ \t]+(?=(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d{1,2})[ \t]+(?:v[ée]lux|fen[êe]tres?[ \t]+de[ \t]+toit|ch[âa]ssis[ \t]+de[ \t]+toit|vasistas)(?![\p{L}\d]))/giu, /\n[^\n]*\p{L}/u.test(texteDit.trim()) ? "\n" : ", ")
+    // Dit sans pause (« un Velux MK04 10 m de gouttière ») : la taille finit la fenêtre, la mesure ouvre l'article suivant.
+    .replace(/(\b(?:v[ée]lux|fen[êe]tres?[ \t]+de[ \t]+toit)\b(?:[ \t]+\p{L}{2,})*[ \t]+(?:[BCFMPSU]K[ \t]?\d{2}|\d{2,3}[ \t]*(?:x|×|par|sur)[ \t]*\d{2,3}))[ \t]+(?=\d+(?:[.,]\d+)?[ \t]*(?:m|ml|m²|m2|m[eè]tres?)(?![\p{L}\d]))/giu, "$1, ")
     // « Jambon zinc pour la descente : 2 », « …, 2 » : une ligne qui finit par un nombre seul (sans unité) et n'en a pas en tête
     // prend ce nombre comme quantité, en tête (rejeux J1 du 12 décembre 2026 : la remise au propre par l'IA l'écrit en fin).
     .split("\n")
