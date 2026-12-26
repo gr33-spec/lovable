@@ -145,9 +145,9 @@ export class SessionVoix {
   }
 
   /**
-   * MOBIIZ NE SE RÉPOND JAMAIS (Greg, 26 décembre 2026, iPhone : il relisait ses valeurs en boucle). RÈGLE CHANGÉE : avant, tout
-   * son capté pendant qu'il parlait coupait sa voix et comptait comme une réponse → pendant qu'il parle, rien ne part tout seul ;
-   * ce qui est capté est jugé sur sa transcription : son écho ou un bruit est oublié, une vraie phrase le coupe et passe.
+   * MOBIIZ NE SE RÉPOND JAMAIS (Greg, 26 décembre 2026, iPhone : il relisait ses valeurs en boucle). RÈGLE CHANGÉE : avant, le
+   * micro restait ouvert pendant qu'il parlait → il est coupé, et l'on touche l'onde pour l'interrompre. Ce qui a été capté juste
+   * avant est encore jugé sur sa transcription : son écho ou un bruit est oublié, une vraie phrase le coupe et passe.
    */
   private enLecture = false;
   private finLecture: number | null = null;
@@ -157,16 +157,40 @@ export class SessionVoix {
     this.finLecture = null;
     if (this.enLecture) return;
     this.enLecture = true;
+    this.micro();
     this.tours();
+    // Jamais un micro qui reste coupé si la fin de sa voix n'est pas annoncée.
+    this.secours = window.setTimeout(() => this.rouvrir(), 40_000);
+  }
+  private secours: number | null = null;
+  /** LE MICRO EST COUPÉ PENDANT QUE MOBIIZ PARLE (Greg, 26 décembre 2026 : « il faut surtout pas » qu'il s'entende). */
+  private micro() {
+    this.transport.micro(!this.pause && !this.enLecture);
+  }
+  private rouvrir() {
+    if (this.finLecture) window.clearTimeout(this.finLecture);
+    if (this.secours) window.clearTimeout(this.secours);
+    this.finLecture = null;
+    this.secours = null;
+    if (!this.enLecture) return;
+    this.enLecture = false;
+    if (this.ferme) return;
+    this.micro();
+    this.tours();
+  }
+  /** Couper Mobiiz d'un toucher sur l'onde : il se tait, le micro s'ouvre aussitôt. */
+  couper() {
+    if (!this.enLecture || this.ferme) return;
+    this.transport.envoyer({ type: "response.cancel" });
+    this.transport.envoyer({ type: "output_audio_buffer.clear" });
+    this.sonne = false;
+    this.rouvrir();
+    this.auRepos();
   }
   private terminerLecture() {
     if (!this.enLecture || this.finLecture) return;
     // Le haut-parleur résonne encore un instant dans le micro.
-    this.finLecture = window.setTimeout(() => {
-      this.finLecture = null;
-      this.enLecture = false;
-      if (!this.ferme) this.tours();
-    }, 500);
+    this.finLecture = window.setTimeout(() => this.rouvrir(), 400);
   }
   private tours() {
     const libre = !this.enLecture;
@@ -297,7 +321,7 @@ export class SessionVoix {
 
   mettreEnPause(oui: boolean) {
     this.pause = oui;
-    this.transport.micro(!oui);
+    this.micro();
     if (oui) this.transport.envoyer({ type: "response.cancel" });
     this.emettre({ type: "etat", etat: oui ? "coupee" : "ecoute" });
   }
@@ -368,6 +392,8 @@ export class SessionVoix {
       this.sonne = false;
       this.terminerLecture();
       this.auRepos();
+    } else if (type === "error") {
+      if (!this.sonne) this.terminerLecture();
     } else if (type === "response.function_call_arguments.done") {
       this.appeler(String(e.call_id ?? ""), String(e.name ?? ""), String(e.arguments ?? "{}"));
     } else if (type === "response.done") {

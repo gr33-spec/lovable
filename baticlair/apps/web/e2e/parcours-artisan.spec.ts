@@ -3737,7 +3737,9 @@ async function conversationEnDirectSimulee(page: Page) {
       surEvenement: (f: (e: Record<string, unknown>) => void) => {
         w.recevoirVoix = f;
       },
-      micro: () => undefined,
+      micro: (o: boolean) => {
+        (window as unknown as { microVoix: boolean }).microVoix = o;
+      },
       fermer: () => undefined,
     });
   });
@@ -3802,7 +3804,7 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     expect(await direEnDirect(page, "appel-1", "j'achète tout fait")).toMatch(/Noté : Je commande façonné/);
     // JAMAIS BLOQUÉ (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : après chaque réponse,
     // Mobiiz dit la question suivante, même celle qui revient du serveur, jusqu'aux oublis ou au calcul.
-    const FIN = /Ton chantier est complet, ou tu veux que je te suggère des oublis \?|Je calcule ta liste/;
+    const FIN = /Je te cite les oublis possibles, ou je calcule \?|Je calcule ta liste/;
     for (let i = 2; i <= 12 && !FIN.test((await ditsEnDirect(page)).join(" | ")); i++) {
       const suite = await direEnDirect(page, `appel-${i}`, "je ne sais pas");
       // Chaque réponse a sa suite : jamais un « C'est noté » seul suivi de rien.
@@ -3832,9 +3834,9 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toBeVisible({ timeout: 30_000 });
     const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
     if (!(await conv.isVisible())) await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 30_000 }).toMatch(/Je pars sur ces valeurs : .+ Je garde \?/);
+    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 30_000 }).toMatch(/(Je prends|Comme d'habitude) : .+ C'est bon, ou tu changes quoi \?/);
     // MOBIIZ NE SE RÉPOND PAS (Greg, 26 décembre 2026) : sa propre phrase reprise par le micro ne fait rien, et il se tait.
-    const lue = (await ditsEnDirect(page)).find((t) => /Je garde \?/.test(t))!;
+    const lue = (await ditsEnDirect(page)).find((t) => /tu changes quoi \?/.test(t))!;
     const avant = (await ditsEnDirect(page)).length;
     await page.evaluate((lue) => {
       const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
@@ -3858,6 +3860,23 @@ test.describe("la conversation à voix haute pendant les questions", () => {
         },
         { id, transcript },
       );
+    // Pendant que Mobiiz parle, le micro est coupé ; dès qu'il s'est tu, il se rouvre. Un toucher sur l'onde le coupe.
+    const micro = () => page.evaluate(() => (window as unknown as { microVoix: boolean }).microVoix);
+    const recevoir = (type: string) => page.evaluate((type) => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type }), type);
+    await recevoir("output_audio_buffer.started");
+    expect(await micro()).toBe(false);
+    await recevoir("output_audio_buffer.stopped");
+    await expect.poll(micro).toBe(true);
+    await recevoir("output_audio_buffer.started");
+    // L'onde ne monte pas quand le texte s'allonge.
+    const onde = conv.locator("[data-resonance]");
+    const haut = (await onde.boundingBox())!.y;
+    await page.evaluate(() => {
+      for (let i = 0; i < 6; i++) (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "response.output_audio_transcript.done", transcript: "Une phrase de Mobiiz assez longue pour prendre deux lignes à l'écran du téléphone." });
+    });
+    expect(Math.abs((await onde.boundingBox())!.y - haut)).toBeLessThan(2);
+    await conv.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
+    expect(await micro()).toBe(true);
     expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
     await expect(conv.getByText("This banging punished.")).toHaveCount(0);
     expect(await entendre("coupe", "Attends deux secondes")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
@@ -3865,7 +3884,7 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
     const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");
     expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);
-    expect(suite).not.toMatch(/Je garde|Je pars sur/);
+    expect(suite).not.toMatch(/Je prends|d'habitude|pour ces valeurs/);
     await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toHaveCount(0);
   });
 

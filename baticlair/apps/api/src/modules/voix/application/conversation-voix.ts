@@ -152,7 +152,8 @@ export class ConversationVoixService {
                 noise_reduction: { type: "far_field" },
                 transcription: { model: "gpt-4o-mini-transcribe", language: "fr", prompt: "Un artisan couvreur français parle de son chantier." },
                 turn_detection: { type: "semantic_vad", eagerness: "low", interrupt_response: true, create_response: true } },
-              output: { voice: this.env.voix },
+              // Un peu plus vite que la normale (Greg, 26 décembre 2026 : « il faut aller vite »).
+              output: { voice: this.env.voix, speed: 1.1 },
             },
             tools: [OUTIL_AGIR],
             // TOUT CE QUE DIT L'ARTISAN PASSE PAR LE MOTEUR (vraies conversations du 26 décembre 2026 : avec « auto », la voix répondait
