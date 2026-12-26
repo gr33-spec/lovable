@@ -237,3 +237,10 @@ Tests : iPhone Safari, appli installée, Android, ordinateur. En ligne sur le te
 - « Autre taille » écrite (« 80 x 120 », « MK08 ») : lue par le code au serveur, sans IA (test API `taille-de-fenetre-demandee`).
 - Rejeux de contrôle après les dernières retouches : V03, V04, L12, A09 (run 51916197937, 0,2676 $) puis V01, V02, T02 (run 51918250879) : 10 / 10, aucune ligne fausse. Coût détaillé dans le compte rendu de chaque run ; total de la mission sous 1 €.
 - « avec un Velux MK04 et 10 m de gouttière » (dictée sans l'IA) : trois articles, avant la fenêtre restait dans le nom de l'ardoise.
+
+# Test réel de Greg (26 décembre 2026) : voix, mots du métier, pointes, rien ne se perd
+
+- Banc : 16 cas de plus (G01 à G09, F01 à F07) ; G01 est sa session, rejouée d'après le texte remis au propre (la dictée brute n'est pas gardée en base).
+- Rejeux à la vraie IA : run 51940922928 (16 cas, 9,88, 0,0548 $) ; 51941406221 (81 cas, 9,84, 0,862 $) ; 51942955444 (46 cas, 9,87 ; les 16 nouveaux à 10, 0,3385 $).
+- Trouvé par ces rejeux et corrigé : « 0,65 » dit puis redemandé, « Noquets 10 », « chevrons tous les 45 cm » pris pour un article, dauphins collés au jambon, « un jambon par descente », « bobine 650 », pans de l'ardoise appliqués à la terrasse, matière jamais dite ajoutée par l'IA, « …, le toit est déjà en place » qui effaçait la ligne.
+- Vraies conversations à voix haute : `apps/web/scripts/conversation-reelle.mjs`, workflow « Vraie lecture », entrée `voix_comptes` (comptes jetables du site de test).

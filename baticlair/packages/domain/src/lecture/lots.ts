@@ -96,6 +96,7 @@ export function ecranParLots(input: Entree & { refDe: (metier: string) => Refere
     questions: unique(tous.flatMap((e) => e.questions), (q) => q.key),
     lignes: tous.flatMap((e) => e.lignes).sort((a, b) => rang(a.ligne.ref) - rang(b.ligne.ref)),
     sansFourniture: tous.flatMap((e) => e.sansFourniture),
+    dejaComptes: tous.flatMap((e) => e.dejaComptes ?? []),
     suggestions: unique(tous.flatMap((e) => e.suggestions), (x) => x.key),
     lots: parLot.map(({ lot, ref }) => ({ metier: lot.metier, libelle: lot.libelle, trade: ref.trade })),
   };

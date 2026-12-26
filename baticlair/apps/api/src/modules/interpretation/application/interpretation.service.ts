@@ -39,7 +39,7 @@ export interface BudgetInterpretation {
   /** Peut-on encore appeler ? (appels et coût cumulés sous les plafonds, crédit non signalé épuisé.) */
   autorise(): Promise<boolean>;
   /** Enregistre l'appel (réussi ou non) avec sa consommation réelle. */
-  enregistrer(e: { companyId: string; userId: string | null; attempt: ReadAttempt<unknown> | null; provider: string }): Promise<void>;
+  enregistrer(e: { companyId: string; userId: string | null; attempt: ReadAttempt<unknown> | null; provider: string; /** Une autre tâche que celle du service (la dictée remise au propre). */ tache?: { nom: string; prompt: { id: string; version: number } } }): Promise<void>;
 }
 
 export class InterpretationService {

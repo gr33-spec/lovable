@@ -1499,21 +1499,21 @@
     "raison": "Égout et coupes à préciser"
    },
    {
-    "designation": "Embase plomb de sortie de toit",
+    "designation": "Embase plomb de sortie de toit Ø 125",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Chapeau de sortie de toit",
+    "designation": "Chapeau de sortie de toit Ø 125",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Collerette d'étanchéité",
+    "designation": "Collerette d'étanchéité Ø 125",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
@@ -1679,21 +1679,21 @@
     "raison": "Égout et coupes à préciser"
    },
    {
-    "designation": "Embase plomb de sortie de toit",
+    "designation": "Embase plomb de sortie de toit Ø 180",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Chapeau de sortie de toit",
+    "designation": "Chapeau de sortie de toit Ø 180",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Collerette d'étanchéité",
+    "designation": "Collerette d'étanchéité Ø 180",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
@@ -3093,14 +3093,14 @@
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "check",
-    "raison": "Diamètre à préciser"
+    "raison": "Diamètre, usage à préciser"
    },
    {
     "designation": "Chapeau de sortie de toit",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "check",
-    "raison": "Diamètre à préciser"
+    "raison": "Diamètre, usage à préciser"
    }
   ],
   "questions": [
@@ -3326,21 +3326,21 @@
     "raison": "Égout et coupes à préciser"
    },
    {
-    "designation": "Embase plomb de sortie de toit",
+    "designation": "Embase plomb de sortie de toit Ø 150",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Chapeau de sortie de toit",
+    "designation": "Chapeau de sortie de toit Ø 150",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Collerette d'étanchéité",
+    "designation": "Collerette d'étanchéité Ø 150",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "ok",
@@ -3882,14 +3882,14 @@
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "check",
-    "raison": "Diamètre à préciser"
+    "raison": "Diamètre, usage à préciser"
    },
    {
     "designation": "Chapeau de sortie de toit",
     "quantite": "1 pièce",
     "unite": "pièce",
     "etat": "check",
-    "raison": "Diamètre à préciser"
+    "raison": "Diamètre, usage à préciser"
    }
   ],
   "questions": [
@@ -4725,14 +4725,14 @@
     "raison": null
    },
    {
-    "designation": "Platine zinc de sortie de toit",
+    "designation": "Platine zinc de sortie de toit VMC",
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
-    "designation": "Chapeau de sortie de toit",
+    "designation": "Chapeau de sortie de toit VMC",
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -5105,14 +5105,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Diamètre à préciser"
+    "raison": "Diamètre, usage à préciser"
    },
    {
     "designation": "Chapeau de sortie de toit",
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Diamètre à préciser"
+    "raison": "Diamètre, usage à préciser"
    }
   ],
   "questions": [

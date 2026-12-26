@@ -109,10 +109,10 @@ describe("suggestions qui manquaient (Greg, 14 décembre 2026) : cases déjà ca
     expect(r.cases.some((c) => /^Naissances/.test(c))).toBe(false);
   });
   it("une liste de liteaux seuls : « Pointes pour liteaux », comptées ; cochée, la ligne s'ajoute", () => {
-    expect(suggA("liteaux 18x38 200 ml").cases).toEqual(["Pointes pour liteaux (2 boîtes de 1 kg)"]);
+    expect(suggA("liteaux 18x38 200 ml").cases).toEqual(["Pointes pour liteaux (1 boîte de 1 kg)"]);
     expect(suggA("200 ml de liteaux 27x40").cases).toEqual(["Pointes pour liteaux (2 boîtes de 1 kg)"]);
-    const r = suggA("liteaux 18x38 200 ml", { "suggestions:choisies": "liteaux-seuls/pointe" });
-    expect(r.liste).toContain("Pointes galva annelées 2,8 × 60 pour liteaux, boîte de 1 kg · 2 boîtes de 1 kg");
+    const r = suggA("liteaux 18x38 200 ml", { "suggestions:choisies": "bois/pointes-liteau" });
+    expect(r.liste).toContain("Pointes 50 mm pour liteaux 18×38 · 1 boîte de 1 kg");
     expect(r.cases).toEqual([]);
   });
   it("un écran : « Adhésif pour l'écran sous-toiture », en rouleaux de 25 m ; des liteaux : « Pointes pour liteaux »", () => {

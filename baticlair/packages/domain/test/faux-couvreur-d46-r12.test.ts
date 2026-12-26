@@ -26,7 +26,7 @@ const PHRASE = { modifications: [{ type: "mots", element: "ligne 2", mots: "Ardo
 describe("faux couvreur D46, passage 12", () => {
   it("« pointes et clous pour la couverture ardoise » coche les quatre cases, jamais une ligne « Clous pour la couverture ardoise »", { timeout: 60000 }, () => {
     const t = jouer(nouveauTour(devis()), [PHRASE]);
-    expect(String(t.fiche.donnees[SUGGESTIONS_DITES]).split(",").sort()).toEqual(["couverture-ardoises-crochet/clou", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran", "couverture-ardoises-crochet/pointe"]);
+    expect(String(t.fiche.donnees[SUGGESTIONS_DITES]).split(",").sort()).toEqual(["bois/pointes-liteau", "couverture-ardoises-crochet/clou", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran"]);
     expect(t.fiche.lecture.lignes.some((l) => l.dite)).toBe(false);
     const e = calc(t.fiche);
     const noms = e.purchase.toBuy.map((b) => b.label);
@@ -34,7 +34,7 @@ describe("faux couvreur D46, passage 12", () => {
     expect(noms.some((n) => /^Contre-liteaux/.test(n))).toBe(true);
     expect(noms.some((n) => /^Écran/.test(n))).toBe(true);
     // La carte « Suggestions » ne propose plus ce qui a été dit.
-    expect((e.suggestions ?? []).map((s) => s.key)).not.toContain("couverture-ardoises-crochet/pointe");
+    expect((e.suggestions ?? []).map((s) => s.key)).not.toContain("bois/pointes-liteau");
   });
 
   it("« clous d'ardoise » dit sans quantité coche la case (ses questions suivent), jamais une ligne rangée sur la couverture", { timeout: 60000 }, () => {

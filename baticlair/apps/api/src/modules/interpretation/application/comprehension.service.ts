@@ -1,7 +1,9 @@
 import {
   COMPREHENSION_PROMPT,
   PROMPT_DICTEE,
+  avecLEpaisseurDite,
   dicteePropreValide,
+  sansMatiereAjoutee,
   PRICE_TABLES,
   comprehensionDuModele,
   comprendreEnCode,
@@ -16,6 +18,8 @@ import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { BudgetInterpretation } from "./interpretation.service.js";
 
 export const TACHE_COMPREHENSION = "comprehension_fiche";
+/** La dictée remise au propre, comptée à part (Greg, 26 décembre 2026) ; avant, noyée dans la compréhension des phrases. */
+export const TACHE_DICTEE = "dictee_au_propre";
 export const ETIQUETTE_COMPREHENSION = `${COMPREHENSION_PROMPT.id}-v${COMPREHENSION_PROMPT.version}`;
 
 /** Le port : traduire une phrase de l'artisan en modifications de la fiche chantier (l'IA, ou son double de test). */
@@ -81,8 +85,8 @@ export class ComprehensionService {
     } catch {
       microUsd = null;
     }
-    if (this.budget) await this.budget.enregistrer({ ...qui, attempt: r, provider: this.comprehenseur.provider }).catch(() => undefined);
-    const propre = r?.status === "success" && r.output ? r.output.texte.trim() : "";
+    if (this.budget) await this.budget.enregistrer({ ...qui, attempt: r, provider: this.comprehenseur.provider, tache: { nom: TACHE_DICTEE, prompt: PROMPT_DICTEE } }).catch(() => undefined);
+    const propre = r?.status === "success" && r.output ? sansMatiereAjoutee(texte, avecLEpaisseurDite(texte, r.output.texte.trim())) : "";
     const valide = propre.length > 0 && dicteePropreValide(texte, propre);
     this.journal({ provider: this.comprehenseur.provider, model: r?.model ?? "?", status: valide ? "dictee_au_propre" : `dictee_refusee:${r?.status ?? "error"}`, microUsd, modifications: 0, refusees: valide ? 0 : 1 });
     return valide ? propre : null;

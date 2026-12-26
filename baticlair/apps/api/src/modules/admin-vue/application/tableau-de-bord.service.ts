@@ -417,8 +417,9 @@ const TACHES_IA: Record<string, string> = {
   interpretation_reponses: "Compréhension des réponses",
   admin_question: "« Pose ta question » de l'admin",
   comprehension_fiche: "Compréhension d'une phrase de l'artisan",
+  dictee_au_propre: "Dictée remise au propre",
   offer_extraction: "Lecture des offres d'achat groupé",
-  voix: "Voix de Mobiiz",
+  voix: "Voix de Mobiiz (phrases lues)",
   voix_conversation: "Conversation à voix haute",
   // Une ligne à 0 € par conversation ouverte (elle autorise les déclarations d'usage, recette de nuit du 25 décembre 2026).
   voix_ouverture: "Conversation à voix haute : ouvertures",

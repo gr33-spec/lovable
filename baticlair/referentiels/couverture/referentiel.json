@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.26-117",
+  "version": "roofing-2026.12.26-118",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -7498,7 +7498,7 @@
       "id": "pointe-annelee-2-5x28",
       "family": "clip_fixing",
       "label": "Pointe annelée 2,5 × 28 mm pour patte sur volige 18 mm",
-      "shortLabel": "Pointes annelées 2,5 × 28 mm",
+      "shortLabel": "Pointes annelées 2,5 × 28 mm pour pattes de joint debout",
       "aliases": [],
       "generic": true,
       "attributes": {},
@@ -8704,12 +8704,6 @@
             "text": "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).",
             "source": "recherche-fixations-2026-11-20",
             "productId": "pointes-liteau-31x70"
-          },
-          "suggested": {
-            "label": "Pointes pour liteaux",
-            "onlyWith": [
-              "liteau"
-            ]
           }
         },
         {
@@ -10597,12 +10591,6 @@
             "text": "Une pointe par croisement liteau / chevron (NF DTU 40.11).",
             "source": "recherche-fixations-2026-11-20",
             "productId": "pointes-liteau-28x60"
-          },
-          "suggested": {
-            "label": "Pointes pour liteaux",
-            "onlyWith": [
-              "liteau"
-            ]
           }
         },
         {
@@ -22147,6 +22135,7 @@
           "slot": "embase",
           "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0)))",
           "formula": "nb_sorties",
+          "designation": "Embase plomb de sortie de toit {diametre_sortie}",
           "unit": "u",
           "core": true,
           "exclusions": "Une embase par sortie, au diamètre du conduit.",
@@ -22167,6 +22156,7 @@
           "slot": "platine",
           "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0))",
           "formula": "nb_sorties",
+          "designation": "Platine zinc de sortie de toit {diametre_sortie}",
           "unit": "u",
           "core": true,
           "exclusions": "Une platine zinc soudée par sortie, au diamètre du conduit.",
@@ -22187,6 +22177,7 @@
           "slot": "chapeau",
           "when": "si(sortie_faconnee > 0, 0, si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1))",
           "formula": "nb_sorties",
+          "designation": "Chapeau de sortie de toit {diametre_sortie}",
           "unit": "u",
           "core": true,
           "exclusions": "Un chapeau par sortie.",
@@ -22207,6 +22198,7 @@
           "slot": "douille",
           "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           "formula": "nb_sorties",
+          "designation": "Tuile à douille {diametre_sortie}",
           "unit": "u",
           "core": true,
           "exclusions": "Une tuile à douille par sortie de ventilation, au modèle de la tuile posée.",
@@ -22228,6 +22220,7 @@
           "slot": "lanterne",
           "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           "formula": "nb_sorties",
+          "designation": "Lanterne de sortie de toit {diametre_sortie}",
           "unit": "u",
           "core": true,
           "exclusions": "Une lanterne par tuile à douille.",
@@ -22249,6 +22242,7 @@
           "slot": "collerette",
           "when": "si(sortie_faconnee > 0, 0, si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0))",
           "formula": "nb_sorties",
+          "designation": "Collerette d'étanchéité {diametre_sortie}",
           "unit": "u",
           "core": true,
           "exclusions": "Une collerette par conduit de fumée ; aucune pour une ventilation.",
@@ -23063,6 +23057,20 @@
           ],
           "textLabels": [
             "bobine"
+          ],
+          "textValues": [
+            {
+              "value": "500",
+              "keywords": [
+                "bobine 500"
+              ]
+            },
+            {
+              "value": "650",
+              "keywords": [
+                "bobine 650"
+              ]
+            }
           ],
           "textRange": {
             "min": "400",

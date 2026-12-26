@@ -721,6 +721,11 @@ const LARGEUR_BOBINE_PARAM: ParamDef = {
   ],
   // Seulement « bobine » : « largeur de 13 m » au devis est celle du toit (D-2026-018), jamais la bobine.
   textLabels: ["bobine"],
+  // « … en bobine 650 » (banc T09 à la vraie IA, 26 décembre 2026 : le « de » perdu, puis une bobine de 500).
+  textValues: [
+    { value: "500", keywords: ["bobine 500"] },
+    { value: "650", keywords: ["bobine 650"] },
+  ],
   textRange: { min: "400", max: "700" },
   bareNumber: true,
   default: { formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1, aVerifier: true, note: "prise faute de réponse (650 ; 500 en zone 3)" },
@@ -1932,7 +1937,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.26-117",
+  version: "roofing-2026.12.26-118",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3051,7 +3056,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     generic("patte-coulissante-joint-debout", "seam_clip_sliding", "Patte coulissante pour joint debout (largeur de bobine du chantier)", "Pattes coulissantes joint debout"),
     generic("patte-fixe-joint-debout", "seam_clip_fixed", "Patte fixe pour joint debout (largeur de bobine du chantier)", "Pattes fixes joint debout"),
     // §36.2 : « 18 mm → pointe annelée 2,5×28 » (volige 18 mm, §7).
-    generic("pointe-annelee-2-5x28", "clip_fixing", "Pointe annelée 2,5 × 28 mm pour patte sur volige 18 mm", "Pointes annelées 2,5 × 28 mm"),
+    generic("pointe-annelee-2-5x28", "clip_fixing", "Pointe annelée 2,5 × 28 mm pour patte sur volige 18 mm", "Pointes annelées 2,5 × 28 mm pour pattes de joint debout"),
     // §25.6 : « Mastic PU / silicone neutre : 1 cartouche par 8 ml de joint (solins, couvertines, pénétrations) ».
     generic("cartouche-silicone-zinc", "sealant", "Cartouche de silicone neutre (ou mastic PU) compatible zinc", "Cartouches de silicone zinc", {
       sellingUnits: [{ id: "cartouche", label: { one: "cartouche", many: "cartouches" }, contains: packaging("8", "m", F, FOUNDER_DOC, "« 1 cartouche par 8 ml de joint » (§25.6)."), primary: true }],
@@ -3180,7 +3185,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
         { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
-        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).", source: RECH_FIXATIONS, productId: "pointes-liteau-31x70" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
+        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).", source: RECH_FIXATIONS, productId: "pointes-liteau-31x70" } },
         // A-INTEGRER §1 : les chatières se comptent d'après le modèle et la surface, jamais demandées ; proposées en Suggestion.
         { key: "fixation", family: "tile_clip", label: "Crochets de fixation des tuiles", usual: { text: "Crochet de fixation de tuile (boîtes de 400).", source: RECH_FIXATIONS, productId: "crochet-fixation-tuile" }, suggested: { label: "Fixation des tuiles (crochets)", onlyOnMeasuredWork: true } },
         { key: "chatiere", family: "vent_tile", label: "Chatières", keywords: ["chatiere"], usual: { text: "Chatière du modèle de tuile posé.", source: RECH_ACCESSOIRES_TUILES, productId: "chatiere-standard" }, suggested: { label: "Chatières (ventilation de la toiture)", onlyOnMeasuredWork: true } },
@@ -3600,7 +3605,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN, suggested: { label: "Écran sous-toiture" } },
         { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
         { key: "faitiere", family: "ridge_tile", label: "Faîtières", usual: { text: "Faîtière courante (40 à 42 cm) : le modèle suit l'ardoise posée.", source: F, productId: "faitiere-standard" }, suggested: { label: "Faîtage en faîtières", unlessWorks: ["faitage", "faitage-zinc"] } },
-        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
+        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" } },
         // A-INTEGRER §3 (Greg, 22 novembre 2026) : clous d'ardoise naturelle en Suggestion ; cochée, 2 clous par ardoise au
         // doublis et au 1er rang d'égout, aux rives et au dernier rang sous le faîtage (NF DTU 40.11 P1-1 2020 §5.1.3).
         // Greg, 23 novembre 2026 : en galva par défaut (avant : cuivre). Un clou APPARENT doit être inox ou cuivre (NF DTU 40.11
@@ -5182,6 +5187,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Ardoise, ou conduit de fumée sur tuile : l'embase plomb. Ventilation sur tuile : la tuile à douille (plus bas).
           when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0)))",
           formula: "nb_sorties",
+          designation: "Embase plomb de sortie de toit {diametre_sortie}",
           unit: "u",
           core: true,
           exclusions: "Une embase par sortie, au diamètre du conduit.",
@@ -5196,6 +5202,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "platine",
           when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0))",
           formula: "nb_sorties",
+          designation: "Platine zinc de sortie de toit {diametre_sortie}",
           unit: "u",
           core: true,
           exclusions: "Une platine zinc soudée par sortie, au diamètre du conduit.",
@@ -5210,6 +5217,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "chapeau",
           when: "si(sortie_faconnee > 0, 0, si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1))",
           formula: "nb_sorties",
+          designation: "Chapeau de sortie de toit {diametre_sortie}",
           unit: "u",
           core: true,
           exclusions: "Un chapeau par sortie.",
@@ -5224,6 +5232,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "douille",
           when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           formula: "nb_sorties",
+          designation: "Tuile à douille {diametre_sortie}",
           unit: "u",
           core: true,
           exclusions: "Une tuile à douille par sortie de ventilation, au modèle de la tuile posée.",
@@ -5238,6 +5247,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "lanterne",
           when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           formula: "nb_sorties",
+          designation: "Lanterne de sortie de toit {diametre_sortie}",
           unit: "u",
           core: true,
           exclusions: "Une lanterne par tuile à douille.",
@@ -5253,6 +5263,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Seulement pour un conduit de fumée ; une sortie VMC n'en a pas.
           when: "si(sortie_faconnee > 0, 0, si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0))",
           formula: "nb_sorties",
+          designation: "Collerette d'étanchéité {diametre_sortie}",
           unit: "u",
           core: true,
           exclusions: "Une collerette par conduit de fumée ; aucune pour une ventilation.",

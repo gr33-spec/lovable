@@ -1,5 +1,6 @@
 import { pointElectrique } from "./electricite.js";
 import type { ParamDef, Referential, Slot, WorkItemType } from "../referential/model.js";
+import { motsDuMetier } from "../referential/mots.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js";
@@ -445,6 +446,12 @@ function lesCoudesDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]
   const deLaDescente = (f: LectureFourniture) => !!f.ouvrage && baseOuvrage(f.ouvrage) === "descente";
   const ouvrageDe = (l: LectureLigne) => l.fournitures.find(deLaDescente)?.ouvrage ?? lignes.flatMap((x) => x.fournitures).find(deLaDescente)?.ouvrage;
   if (!lignes.some((l) => ouvrageDe(l))) return [...lignes];
+  // « Descente avec un jeu de coudes », puis « 3 coudes » (test réel de Greg, 26 décembre 2026) : les coudes ont leur ligne et
+  // leur compte ; le « jeu » dit avant n'en ajoute pas, et rien n'est redemandé.
+  if (lignes.some((l) => l.dite && /^(?:\w+ )?coudes?\b/.test(motsDeLaFiche(l.designation)) && Number(String(l.quantite ?? "").replace(",", ".")) > 0)) {
+    const jeu = (t: string) => t.replace(/\s*,?\s*(?:avec\s+)?(?:un|des|\d+)?\s*jeux?\s+de\s+coudes?/giu, "").trim();
+    lignes = lignes.map((l) => (l.dite && /\bjeux? de coudes?\b/.test(motsDeLaFiche(l.designation)) && jeu(l.designation) ? { ...l, designation: jeu(l.designation), fournitures: l.fournitures.filter((f) => !(deLaDescente(f) && f.emplacement === "coude") && !/^\s*(?:jeux?\s+de\s+)?coudes?\b/i.test(f.nom ?? "")).map((f) => ({ ...f, nom: jeu(f.nom ?? "") || f.nom })) } : l));
+  }
   const coudes = (t: string) => /\bcoudes?\b|\bdevoiements?\b/.test(motsDeLaFiche(t)) && !/\bgouttiere\b/.test(motsDeLaFiche(t));
   // Le nombre de descentes du devis (la ligne de tubes, ou « 2 descentes »), pour lire « 6 coudes » par descente.
   const nbDescentes = (() => {
@@ -805,6 +812,8 @@ const motsDeFamille = (ref: Referential, code: string) => (ref.families.find((f)
  * aucun (jamais deviner).
  */
 export function ouvrageNomme(ref: Referential, texte: string, lu?: string | null, dim?: "m2" | "m" | "u"): WorkItemType | null {
+  // « Pattes de gouttière », « planche de rive » (26 décembre 2026) : une pièce à part, jamais la gouttière ni la rive qu'elle nomme.
+  if (!lu && motsDuMetier(ref.trade)?.articles.some((a) => a.pieceAPart && a.mots.test(normalizeText(texte).replace(/[^a-z0-9]+/g, " ").trim()))) return null;
   // « Velux 78x98 sur ardoise » : ce qui suit « sur » dit le support, pas l'ouvrage (couvreur testeur, 28 novembre 2026) ;
   // quand le début nomme à lui seul un ouvrage, c'est lui.
   const avantSur = /^(.+?)\s+sur\s+(?!tasseaux?\b|chevrons?\b|liteaux?\b|voliges?\b)/iu.exec(texte)?.[1];

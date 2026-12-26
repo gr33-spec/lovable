@@ -1,3 +1,4 @@
+import { AvisVoix } from "@/components/avis-voix";
 import { RetoursHaptiques } from "@/components/retours-haptiques";
 import { RevelerApresToucher } from "@/components/reveler-apres-toucher";
 import { ChampVisible } from "@/components/champ-visible";
@@ -77,6 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-dvh antialiased">
         <RetoursHaptiques />
+        <AvisVoix />
         <RevelerApresToucher />
         {children}
         <EnregistrementServiceWorker />

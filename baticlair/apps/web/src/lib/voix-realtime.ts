@@ -23,6 +23,8 @@ export interface Transport {
   surEvenement(f: (e: Record<string, unknown>) => void): void;
   /** Coupe ou rend le micro (pause), sans le refermer. */
   micro(ouvert: boolean): void;
+  /** Coupe ou rend la voix de Mobiiz (l'écoute continue) ; absent dans un double de test. */
+  son?(ouvert: boolean): void;
   fermer(): void;
 }
 
@@ -120,6 +122,18 @@ export class SessionVoix {
     this.emettre({ type: "etat", etat: oui ? "coupee" : "ecoute" });
   }
 
+  /**
+   * COUPER LA VOIX D'UN GESTE (Greg, 26 décembre 2026) : Mobiiz se tait tout de suite et répond par écrit dans le fil ; il
+   * écoute toujours. Le modèle ne fabrique plus de son (rien de dépensé pour une voix qu'on n'entend pas).
+   */
+  muette = false;
+  couperLaVoix(oui: boolean) {
+    this.muette = oui;
+    this.transport.son?.(!oui);
+    if (oui) this.transport.envoyer({ type: "output_audio_buffer.clear" });
+    this.transport.envoyer({ type: "session.update", session: { type: "realtime", output_modalities: [oui ? "text" : "audio"] } });
+  }
+
   /** Occupé : un outil tourne (la liste se calcule). */
   get occupe(): boolean {
     return this.enAttente > 0;
@@ -198,26 +212,74 @@ function envoyerUsage(u: Usage) {
 /** Le micro, ouvert une fois et gardé deux minutes après la fin d'une conversation (pas de nouvelle demande d'accès). */
 let micro: MediaStream | null = null;
 let relache: number | null = null;
+/**
+ * LE SON DE LA PAGE SUR IPHONE (test réel de Greg, 26 décembre 2026 : le gros micro ne donnait que la dictée, jamais la
+ * conversation). Cause : au toucher, la page passait en « playback » (la voix même en silencieux, 23 décembre), et Safari refuse
+ * alors le micro à `getUserMedia` (WebKit, `MediaDevices::getUserMedia` : InvalidStateError « AudioSession category is not
+ * compatible with audio capture ») ; l'ouverture échouait sans rien dire, avant même d'appeler le serveur. Désormais la page
+ * passe en « play-and-record » AVANT de demander le micro : on parle, on entend, sonnerie coupée ou non.
+ */
+export function modeDuSon(type: "play-and-record" | "playback" | "auto") {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = type;
+  } catch {
+    // navigateur sans réglage du son : rien à faire
+  }
+}
 async function leMicro(): Promise<MediaStream> {
   if (relache) window.clearTimeout(relache);
   relache = null;
+  modeDuSon("play-and-record");
   if (micro && micro.getAudioTracks().some((t) => t.readyState === "live")) return micro;
   micro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   return micro;
 }
 function relacherLeMicro() {
   if (relache) window.clearTimeout(relache);
-  relache = window.setTimeout(() => {
-    micro?.getTracks().forEach((t) => t.stop());
-    micro = null;
-    relache = null;
-  }, 120_000);
+  relache = window.setTimeout(rendreLeMicro, 120_000);
+}
+/** Le micro rendu tout de suite : la dictée du téléphone en a besoin (Safari n'en prête qu'un à la fois). */
+export function rendreLeMicro() {
+  if (relache) window.clearTimeout(relache);
+  relache = null;
+  if (!micro || sessionVoixOuverte()) return;
+  micro.getTracks().forEach((t) => t.stop());
+  micro = null;
+}
+
+/** Pourquoi la conversation ne s'est pas ouverte : écrit dans les journaux du serveur (jamais plus un échec muet). */
+export type EtapeEchec = "webrtc" | "micro_refuse" | "micro" | "coupee" | "plafond" | "panne" | "reseau" | "canal" | "trop_long";
+class EchecVoix extends Error {
+  constructor(
+    readonly etape: EtapeEchec,
+    readonly detail = "",
+  ) {
+    super(etape);
+  }
+}
+function signalerEchec(etape: EtapeEchec, detail: string) {
+  void api("/v1/voix/conversation/echec", { method: "POST", body: { etape, detail: detail.slice(0, 200) } }).catch(() => undefined);
+}
+
+/** « Conversation vocale indisponible, je passe en dictée » : dit une seule fois par visite (`AvisVoix`, dans l'appli). */
+export const AVIS_REPLI = "Conversation vocale indisponible, je passe en dictée.";
+export const EVENEMENT_REPLI = "mobiiz:voix-indisponible";
+let avisDonne = false;
+export function direLeRepli() {
+  if (avisDonne || typeof window === "undefined") return;
+  avisDonne = true;
+  window.dispatchEvent(new Event(EVENEMENT_REPLI));
 }
 
 /** Le transport WebRTC : le micro part chez OpenAI, sa voix revient dans le lecteur débloqué au toucher. */
-async function transportWebRtc(lecteur: HTMLAudioElement | null): Promise<Transport | null> {
-  if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
-  const flux = await leMicro();
+async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () => void): Promise<Transport> {
+  if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) throw new EchecVoix("webrtc");
+  const flux = await leMicro().catch((e: unknown) => {
+    const nom = (e as { name?: string })?.name ?? "";
+    throw new EchecVoix(nom === "NotAllowedError" ? "micro_refuse" : "micro", `${nom} ${(e as Error)?.message ?? ""}`.trim());
+  });
+  microPret();
   const pc = new RTCPeerConnection();
   const piste = flux.getAudioTracks()[0]!;
   piste.enabled = true;
@@ -229,14 +291,14 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null): Promise<Transp
     void sortie.play().catch(() => undefined);
   };
   const canal = pc.createDataChannel("oai-events");
-  const offre = await pc.createOffer();
-  await pc.setLocalDescription(offre);
-  const r = await api<{ sdp?: string; raison?: string }>("/v1/voix/conversation", { method: "POST", body: { sdp: offre.sdp } }).catch(() => null);
-  if (!r?.sdp) {
+  const rater = (etape: EtapeEchec, detail = ""): never => {
     pc.close();
-    relacherLeMicro();
-    return null;
-  }
+    throw new EchecVoix(etape, detail);
+  };
+  await pc.setLocalDescription(await pc.createOffer());
+  const r = await api<{ sdp?: string; raison?: string }>("/v1/voix/conversation", { method: "POST", body: { sdp: pc.localDescription?.sdp } }).catch(() => null);
+  if (!r) return rater("reseau");
+  if (!r.sdp) return rater(r.raison === "coupee" || r.raison === "plafond" ? r.raison : "panne");
   await pc.setRemoteDescription({ type: "answer", sdp: r.sdp });
   const attente: Record<string, unknown>[] = [];
   const recevoirs: ((e: Record<string, unknown>) => void)[] = [];
@@ -247,11 +309,7 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null): Promise<Transp
       ok();
     };
   }).catch(() => undefined);
-  if (canal.readyState !== "open") {
-    pc.close();
-    relacherLeMicro();
-    return null;
-  }
+  if (canal.readyState !== "open") return rater("canal", pc.iceConnectionState);
   canal.onmessage = (m) => {
     try {
       const e = JSON.parse(String(m.data)) as Record<string, unknown>;
@@ -269,6 +327,9 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null): Promise<Transp
     micro: (ouvert) => {
       piste.enabled = ouvert;
     },
+    son: (ouvert) => {
+      sortie.muted = !ouvert;
+    },
     fermer: () => {
       try {
         canal.close();
@@ -277,7 +338,9 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null): Promise<Transp
       }
       pc.close();
       sortie.srcObject = null;
+      sortie.muted = false;
       relacherLeMicro();
+      modeDuSon("auto");
     },
   };
 }
@@ -298,27 +361,57 @@ export function conversationDisponible(): Promise<boolean> {
 let actuelle: SessionVoix | null = null;
 let enCours: Promise<SessionVoix | null> | null = null;
 
-/** Un double du transport pour les tests (`window.__transportVoix`), sinon WebRTC. */
+/**
+ * Ouvre la conversation (un double du transport pour les tests, `window.__transportVoix`, sinon WebRTC) ; `null` si elle ne
+ * s'ouvre pas. Le temps que l'artisan met à toucher « Autoriser » ne compte pas ; ensuite, `DELAI_OUVERTURE_MS` au plus. RÈGLE
+ * CHANGÉE (26 décembre 2026) : avant, l'écran passait en dictée au bout de 6 s, demande d'autorisation comprise, et la
+ * conversation s'ouvrait quand même derrière, sans personne.
+ */
+export const DELAI_OUVERTURE_MS = 15_000;
 export async function ouvrirSessionVoix(lecteur: HTMLAudioElement | null): Promise<SessionVoix | null> {
   if (actuelle && !actuelle.ferme) return actuelle;
   if (enCours) return enCours;
   enCours = (async () => {
+    let abandon = false;
+    let minuteur: number | undefined;
     try {
       const double = (window as unknown as { __transportVoix?: () => Transport | null }).__transportVoix;
       // Pas de conversation en direct sur ce serveur (pas de clé) : on ne demande même pas le micro.
-      if (!double && !(await conversationDisponible())) return null;
-      const t = double ? double() : await transportWebRtc(lecteur);
+      // Réseau lent : au bout de six secondes sans réponse, la dictée prend la suite (jamais un écran qui attend).
+      if (!double && !(await Promise.race([conversationDisponible(), new Promise<false>((ok) => window.setTimeout(() => ok(false), 6_000))]))) return null;
+      let t: Transport | null;
+      if (double) t = double();
+      else {
+        const tropLong = new Promise<never>((_, non) => {
+          abandon = false;
+          departDuDelai = () => {
+            minuteur = window.setTimeout(() => {
+              abandon = true;
+              non(new EchecVoix("trop_long"));
+            }, DELAI_OUVERTURE_MS);
+          };
+        });
+        const ouverture = transportWebRtc(lecteur, () => departDuDelai());
+        // Ouverte trop tard (la dictée a déjà pris la suite) : refermée aussitôt, jamais une conversation sans personne.
+        void ouverture.then((x) => abandon && x.fermer()).catch(() => undefined);
+        t = await Promise.race([ouverture, tropLong]);
+      }
       if (!t) return null;
       actuelle = new SessionVoix(t);
       return actuelle;
-    } catch {
+    } catch (e) {
+      const echec = e instanceof EchecVoix ? e : new EchecVoix("panne", (e as Error)?.message ?? "");
+      signalerEchec(echec.etape, echec.detail);
+      rendreLeMicro();
       return null;
     } finally {
+      window.clearTimeout(minuteur);
       enCours = null;
     }
   })();
   return enCours;
 }
+let departDuDelai: () => void = () => undefined;
 
 export function sessionVoixOuverte(): SessionVoix | null {
   return actuelle && !actuelle.ferme ? actuelle : null;

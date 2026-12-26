@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { rendreLeMicro } from "./voix-realtime";
 
 /**
  * LA DICTÉE (assistant Mobiiz, Greg, 31 octobre 2026, point 4) : la reconnaissance vocale du navigateur (Web Speech API),
@@ -165,6 +166,7 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
     }
     try {
       // Une écoute restée ouverte ailleurs dans la page (un autre écran) est fermée d'abord : Safari n'en garde qu'une.
+      rendreLeMicro();
       effacerMinuteurs();
       if (ecouteActive) liberer(ecouteActive);
       liberer(rec.current);

@@ -10,6 +10,15 @@ partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libr
 
 - L'encadré « J'ai compris » de la liste (écran, bouton, libellé des décisions).
 
+## 26 décembre 2026 : test réel de Greg (voix, mots du métier, pointes)
+
+- « « X » : c'est quoi ? » et ses boutons « Garder tel quel » / « Retirer » (jamais plus pour un mot du métier ; un mot inconnu : « je l'ajoute ? », « Oui, avec mes mots » / « Non, pas dans la liste »).
+- « Retirer » gardé comme habitude de l'entreprise : le mot disparaissait des chantiers suivants sans un mot.
+- Les pointes « pour une liste de liteaux seuls » (`avecLesPointesDesLiteauxSeuls`), leur longueur écrite dans le code et les cases « Pointes pour liteaux » de la fiche couverture : une seule table, `referential/fixations-du-bois.ts`, réglable dans l'admin. Une case déjà cochée sur un ancien chantier reste lue.
+- Faîtières de tuile pour un faîtage sur un toit en zinc.
+- La lecture « média » (`audioSession = "playback"`) pendant la prise du micro : Safari refusait le micro.
+- Le passage muet en dictée quand la conversation vocale échoue.
+
 ## Ancien supprimé (prouvé par un test)
 
 | Ancien chemin | Où | Ce qu'il contredisait | Ce qui est fait | Test |

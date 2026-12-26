@@ -54,7 +54,19 @@ const COUVERTURE = /\b(?:couverture|toiture|toit|ardoises?|tuiles?|zinc|joint\s+
 /** Le petit reste d'une phrase dont on a retiré la mesure (« Le … et la … fait »), qui ne dit plus rien. */
 const vide = (seg: string) => !/\p{L}{3,}/u.test(seg.replace(/\b(?:le|la|les|du|de|des|et|fait|font|mesure|j['’]ai|il|y|a|un|une|en|haut|bas|à|droite|gauche|alors|donc|puis|là|chantier|long|longueur|mètres?|de\s+long)\b/giu, ""));
 
-export function toitDitCommeAUnCollegue(texte: string): string {
+/**
+ * « Habillage de rive sur la partie faîtage », « bande de rive » (test réel de Greg, 26 décembre 2026 : « Habillage » seul, puis
+ * 51 faîtières de tuile sur un toit en zinc) : le bord nommé DANS une pièce dit où elle va, ce n'est pas un faîtage ni une rive de
+ * plus. Ces mots sont mis à l'abri (un signe invisible) le temps de lire les bords du toit.
+ */
+const PIECE_DE_BORD = /\b(?:habillages?|bandes?|planches?|bandeaux?|pattes?|crochets?|talons?|fonds?|naissances?|angles?|équerres?|equerres?|closoirs?|étriers?|supports?)\b(?:(?!\s+(?:et|avec|puis)\s)[^,;.\n])*/giu;
+const ABRI = "\u2060";
+export function toitDitCommeAUnCollegue(dit: string): string {
+  const abrite = dit.replace(PIECE_DE_BORD, (p) => p.replace(/(fa|ri|gout)(?=[iî]tage|ves?\b|ti[eè]re)/giu, `$1${ABRI}`));
+  return bordsDuToitDit(abrite).replaceAll(ABRI, "");
+}
+
+function bordsDuToitDit(texte: string): string {
   const rampant = trouver(texte, RAMPANT);
   if (!rampant || rampant.valeur <= 0) return texte;
   const longueur = trouver(texte.replace(rampant.brut, " "), LONGUEUR);

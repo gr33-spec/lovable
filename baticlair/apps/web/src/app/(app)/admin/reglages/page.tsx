@@ -85,6 +85,7 @@ function Reglages() {
       <ReglageMetiers />
       <ReglagePacks />
       <ReglageMissions />
+      <ReglageFixations />
       <ReglageBudgetIaJour />
       <ReglagePlafonds />
     </>
@@ -418,6 +419,82 @@ function ReglagePlafonds() {
         </form>
       )}
       {message && !valeurs ? <p role="alert" className="text-[15px] font-semibold text-danger">{message.texte}</p> : null}
+    </Card>
+  );
+}
+
+/**
+ * LA TABLE DES POINTES (Greg, 26 décembre 2026) : la pièce de bois, son épaisseur, la longueur de la pointe, le nombre au kilo.
+ * Une épaisseur absente donne « longueur à préciser avec ton négoce », jamais une longueur inventée.
+ */
+type LigneFixation = { piece: string; epaisseur: string; longueur: string; parKg: string };
+function ReglageFixations() {
+  const charger = useCallback((signal: AbortSignal) => api<{ table: { piece: string; epaisseur: number; longueur: number; parKg: number }[]; source: "admin" | "defaut" }>("/v1/admin/vue/reglages/fixations", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [saisie, setSaisie] = useState<LigneFixation[] | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const enTexte = (t: { piece: string; epaisseur: number; longueur: number; parKg: number }[]): LigneFixation[] => t.map((x) => ({ piece: x.piece, epaisseur: String(x.epaisseur), longueur: String(x.longueur), parKg: String(x.parKg) }));
+  const lignes = saisie ?? (data ? enTexte(data.table) : []);
+  const changer = (i: number, x: Partial<LigneFixation>) => {
+    setMessage(null);
+    setSaisie(lignes.map((l, k) => (k === i ? { ...l, ...x } : l)));
+  };
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault();
+    if (occupe || !saisie) return;
+    const table = saisie.map((l) => ({ piece: l.piece, epaisseur: Number(l.epaisseur.replace(",", ".")), longueur: Number(l.longueur.replace(",", ".")), parKg: Number(l.parKg.replace(",", ".")) }));
+    if (!window.confirm("Changer la table des pointes ? Les listes se recalculent avec ces longueurs.")) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await api("/v1/admin/vue/reglages/fixations", { method: "POST", body: { table } });
+      setMessage({ ok: true, texte: "Enregistré : les pointes suivent cette table." });
+      setSaisie(null);
+      reload();
+    } catch (x) {
+      setMessage({ ok: false, texte: `Rien n'est changé : ${messageErreur(x)}` });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>Pointes et fixations</SectionTitle>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : !data ? <Spinner /> : (
+        <form onSubmit={(e) => void enregistrer(e)} className="flex flex-col gap-3">
+          <p className="text-[15px] text-muted">La pointe suit l&apos;épaisseur de la pièce à fixer. Une épaisseur qui n&apos;est pas dans la table donne « longueur à préciser avec ton négoce ».</p>
+          <ul className="flex flex-col gap-3">
+            {lignes.map((l, i) => (
+              <li key={i} className="grid grid-cols-2 gap-2 border-b border-line pb-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto] sm:items-end">
+                <label className="flex flex-col gap-1 text-[14px] font-semibold">
+                  Pièce
+                  <select value={l.piece} onChange={(e) => changer(i, { piece: e.target.value })} className={INPUT}>
+                    <option value="liteau">Liteau</option>
+                    <option value="contre-liteau">Contre-liteau</option>
+                    <option value="volige">Volige</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-[14px] font-semibold">
+                  Épaisseur (mm)
+                  <input inputMode="decimal" required value={l.epaisseur} onChange={(e) => changer(i, { epaisseur: e.target.value })} className={INPUT} />
+                </label>
+                <label className="flex flex-col gap-1 text-[14px] font-semibold">
+                  Pointe (mm)
+                  <input inputMode="decimal" required value={l.longueur} onChange={(e) => changer(i, { longueur: e.target.value })} className={INPUT} />
+                </label>
+                <label className="flex flex-col gap-1 text-[14px] font-semibold">
+                  Pointes au kilo
+                  <input inputMode="decimal" required value={l.parKg} onChange={(e) => changer(i, { parKg: e.target.value })} className={INPUT} />
+                </label>
+                <Button type="button" variant="secondary" onClick={() => { setMessage(null); setSaisie(lignes.filter((_, k) => k !== i)); }}>Enlever</Button>
+              </li>
+            ))}
+          </ul>
+          <Button type="button" variant="secondary" onClick={() => { setMessage(null); setSaisie([...lignes, { piece: "liteau", epaisseur: "", longueur: "", parKg: "" }]); }}>Ajouter une règle</Button>
+          <BarreEnregistrer type="submit" change={saisie !== null} pending={occupe} message={message}>Enregistrer les pointes</BarreEnregistrer>
+        </form>
+      )}
     </Card>
   );
 }

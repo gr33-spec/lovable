@@ -4,7 +4,7 @@ import { ArrowUp, Camera, Mic } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
-import { conversationDisponible } from "@/lib/voix-realtime";
+import { conversationDisponible, direLeRepli } from "@/lib/voix-realtime";
 import { AideMicroBloque, COULEURS_CHAT, EcouteEnCours } from "./chat-mobiiz";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
@@ -137,8 +137,9 @@ export function BarreConversation({
   const dernier = useRef(onParlerFini);
   useEffect(() => {
     if (dernier.current === onParlerFini) return;
+    // Un échec n'éteint pas la conversation (Greg, 26 décembre 2026 : la dictée, seulement en vrai secours) : elle se
+    // réessaie au prochain toucher. RÈGLE CHANGÉE : avant, un seul échec laissait la dictée pour toute la visite.
     dernier.current = onParlerFini;
-    vocale.current = false;
     dicter();
   }, [onParlerFini, dicter]);
 
@@ -250,7 +251,11 @@ export function BarreConversation({
             <ArrowUp size={26} strokeWidth={2.6} aria-hidden="true" />
           </button>
         ) : (
-          <button type="button" aria-label="Parler avec Mobiiz" disabled={occupe} onClick={() => (parler && vocale.current ? parler() : dicter())} className="pressable grid size-14 shrink-0 place-items-center rounded-full text-[#111111] disabled:opacity-40" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+          <button type="button" aria-label="Parler avec Mobiiz" disabled={occupe} onClick={() => {
+            if (parler && vocale.current) return parler();
+            if (parler) direLeRepli();
+            dicter();
+          }} className="pressable grid size-14 shrink-0 place-items-center rounded-full text-[#111111] disabled:opacity-40" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
             <Mic size={28} strokeWidth={2.3} aria-hidden="true" />
           </button>
         )}

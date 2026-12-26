@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUp, Check, ChevronDown, Eye, Mic, Pause, Play, Plus, Sp
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "./logo";
 import { aideMicro, PHRASES_DICTEE } from "@/lib/dictee";
-import { conversationDisponible } from "@/lib/voix-realtime";
+import { conversationDisponible, direLeRepli } from "@/lib/voix-realtime";
 import { useTheme } from "@/lib/theme";
 import { figerLaPage } from "../lib/figer-page";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
@@ -414,8 +414,9 @@ export function BarreSaisie({
               const toucher = e.detail > 0;
               if (!e.isTrusted || (toucher && Date.now() - appuiMicro.current > 1500)) return;
               appuiMicro.current = 0;
-              if (onConversation && vocale.current) onConversation();
-              else onDicter();
+              if (onConversation && vocale.current) return onConversation();
+              if (onConversation) direLeRepli();
+              onDicter();
             }}
             className={onConversation ? "pressable flex size-14 shrink-0 items-center justify-center rounded-full text-[#111111] disabled:opacity-40" : "pressable flex size-11 shrink-0 items-center justify-center rounded-full bg-[#111111]/[0.07] text-[#111111]"}
             style={onConversation ? { backgroundColor: COULEURS_CHAT.jaune } : undefined}

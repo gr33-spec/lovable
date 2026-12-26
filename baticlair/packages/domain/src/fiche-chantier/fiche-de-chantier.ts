@@ -8,10 +8,11 @@ import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
-import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
+import { dejaLaAPart, ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
+import { articlesAPart, pieceOuDejaCompte } from "../lecture/mots-du-metier.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
 import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
 import { partiesDuMetier, type PartiesDeMetier } from "../referential/parties-d-ouvrage.js";
@@ -128,8 +129,28 @@ export interface DonneeDeFiche {
 
 const n = (t: string) => normalizeText(t);
 
+/**
+ * « …, chevrons tous les 45 cm » (banc F01 à la vraie IA, 26 décembre 2026 : « « Chevrons tous les 45… » : je l'ajoute ? ») :
+ * l'écartement des chevrons est une donnée du chantier (il compte les pointes), jamais un article à commander.
+ */
+function entraxeDesChevrons(texte: string): { texte: string; donnees: Record<string, EngineAnswer> } {
+  const re = /(?:(?<=^|\n)|,\s*(?:et\s+)?|\s(?:avec|et)\s+)(?:les?\s+|des\s+)?(?:(?:entraxe\s+(?:des?\s+)?)?(?:chevrons?|fermettes?)|entraxe)\s*,?\s+(?:tous\s+les|espac[ée]e?s?\s+(?:de|tous\s+les)|[àa]|de)?\s*(\d+(?:[.,]\d+)?)\s*(cm|centim[eè]tres?|m|m[eè]tres?)?(?=\s*(?:$|[,\n.]|\set\s))/iu;
+  const m = re.exec(texte);
+  if (!m) return { texte, donnees: {} };
+  const dit = Number(m[1]!.replace(",", "."));
+  const cm = /^m/i.test(m[2] ?? "") || dit < 3 ? dit * 100 : dit;
+  if (cm < 20 || cm > 150) return { texte, donnees: {} };
+  return { texte: texte.replace(m[0], "").replace(/^\s*\n|\n\s*(?=\n)/g, ""), donnees: { "param:entraxe_supports": { value: String(Math.round(cm * 10) / 10), unit: "cm" } } };
+}
+
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
-export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChantier {
+export function ficheDeLaDictee(ref: Referential, dictee: string): FicheDeChantier {
+  const chevrons = entraxeDesChevrons(dejaLaAPart(dictee));
+  const f = ficheDitePar(ref, chevrons.texte);
+  return Object.keys(chevrons.donnees).length ? { ...f, donnees: { ...f.donnees, ...chevrons.donnees } } : f;
+}
+
+function ficheDitePar(ref: Referential, ditBrut: string): FicheDeChantier {
   // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage, à droite une rive, en bas une gouttière » (Greg, 23 décembre
   // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).
@@ -176,6 +197,8 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
     .map((l) => l.replace(/^(?:petite?s?\s+|grosse?s?\s+)?(?:r[ée]paration|r[ée]fection|r[ée]novation|reprise|travaux|entretien|d[ée]pannage)s?\s*[,:]\s*(?=\d|\p{L})/iu, ""));
   const physiques = leMemeArticleRedit(ref, sansTitre.flatMap((l) => deuxArticlesSansQuantite(ref, l)).flatMap((l) => articleAvecSaSection(ref, l)));
   if (physiques.length >= 2) {
+    // « …, les pointes et 6 m de bandes porte-solin » : chaque article du métier a sa ligne (Greg, 26 décembre 2026).
+    physiques.splice(0, physiques.length, ...physiques.flatMap((l) => articlesAPart(ref.trade, l)));
     const donnees: Record<string, EngineAnswer> = {};
     let ligneDesPans: string | null = null;
     const lignes = physiques.map((l) => {
@@ -184,12 +207,15 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
       Object.assign(donnees, dite.donnees);
       return dite.texte;
     });
-    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l))).join("\n"));
+    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l)), (l) => pieceOuDejaCompte(ref.trade, l)).join("\n"));
     return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, ligneDesPans, donnees), ...desCotes } });
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
-  return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees: { ...donnees, ...desCotes } });
+  const lecture = lectureDeLaDictee(ref, texte);
+  // Deux toits dits d'un souffle (banc T09 à la vraie IA) : « les deux pans » de l'ardoise, jamais ceux de la terrasse.
+  const desPans = lecture.lignes.find((l) => /\b(?:deux|2|trois|3|quatre|4)\s+pans\b/i.test(l.designation))?.designation ?? null;
+  return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, desPans, donnees), ...desCotes } });
 }
 
 /**
@@ -263,7 +289,7 @@ export function deuxArticlesSansQuantite(ref: Referential, ligne: string): strin
  * dite en entier ne s'ajoute pas ; une mention plus complète remplace la plus courte. Une ligne qui ne partage ni son nom
  * ni son complément (« Écran sous-toiture », « Faîtage zinc ») reste la sienne.
  */
-export function lesMentionsAbsorbees(lignes: readonly string[]): string[] {
+export function lesMentionsAbsorbees(lignes: readonly string[], aPart: (ligne: string) => boolean = () => false): string[] {
   const cle = (w: string) => n(w).replace(/^(?:d|l)['’]/, "").replace(/(?:s|x)$/, "");
   const mots = (t: string) => t.split(/[^\p{L}\d'’]+/u).filter((w) => w.length >= 2).map(cle).filter((w) => !/^(?:de|du|des|la|le|les|en|et|un|une|a|au|aux|pour|avec|sur)$/.test(w));
   const mesuree = (t: string) => {
@@ -280,7 +306,8 @@ export function lesMentionsAbsorbees(lignes: readonly string[]): string[] {
   const out = lignes.map((l) => ({ texte: l, fragments: [] as string[] }));
   const absorbees = new Set<number>();
   lignes.forEach((l, i) => {
-    if (mesuree(l)) return;
+    // « Pattes de gouttière », « habillage de rive » (26 décembre 2026) : un article à lui, jamais des mots de la gouttière.
+    if (mesuree(l) || aPart(l)) return;
     const siens = tete(l);
     if (siens.length === 0) return;
     const cible = out.findIndex((o, j) => j !== i && !absorbees.has(j) && mesuree(o.texte) && mots(o.texte).some((w) => siens.includes(w)));

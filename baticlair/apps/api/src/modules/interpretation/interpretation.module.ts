@@ -58,18 +58,18 @@ export function budgetInterpretation(
       // Greg, 8 décembre 2026 : le jour de Paris ; alerte à 80 %, puis au dépassement ; au-delà, le code seul jusqu'à minuit.
       return jour.autorise(tache.nom);
     },
-    async enregistrer({ companyId, userId, attempt, provider }) {
+    async enregistrer({ companyId, userId, attempt, provider, tache: autre }) {
       jour.oublier();
       const statut = !attempt ? "provider_error" : attempt.status === "success" ? "success" : attempt.status === "timeout" ? "timeout" : attempt.status === "invalid_output" ? "invalid_output" : attempt.status === "refused" ? "refused" : "provider_error";
       await recorder.record({
         companyId,
         userId,
-        task: tache.nom,
+        task: autre?.nom ?? tache.nom,
         route: "text",
         provider,
         model: attempt?.model ?? tache.modele,
-        promptId: tache.prompt.id,
-        promptVersion: tache.prompt.version,
+        promptId: (autre?.prompt ?? tache.prompt).id,
+        promptVersion: (autre?.prompt ?? tache.prompt).version,
         attempt: 1,
         usage: attempt?.usage ?? { inputTokens: 0, outputTokens: 0 },
         status: statut,
