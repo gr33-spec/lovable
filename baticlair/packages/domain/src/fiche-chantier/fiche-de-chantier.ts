@@ -9,6 +9,7 @@ import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUG
 import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
+import { tailleDeFenetreDite } from "../lecture/fenetres-de-toit.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
@@ -497,6 +498,11 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       const cle = m.cle.startsWith("param:") && (m.cle === d.cle || scopedParam(m.cle)?.name === d.nom) ? m.cle : d.cle;
       const valeur = m.valeur.trim();
       if (!valeur) return null;
+      // « Autre taille » d'une fenêtre de toit (« 80 par 120 », « MK08 ») : le code, sinon les dimensions dites.
+      if (d.nom === "taille_fenetre") {
+        const t = tailleDeFenetreDite(valeur);
+        return t ? { type: "donnee", cle, valeur: t.valeur ?? t.mots, unite: t.valeur ? d.unite : null } : null;
+      }
       if (d.choix.length > 0) {
         // Une qualité qui se nomme garde ses mots dès qu'ils ne sont pas un bouton (« Espagne 2e choix » n'est pas « Espagne »).
         const parMots = d.libre ? undefined : (d.def.textValues ?? []).flatMap((t) => (t.keywords.some((k) => ` ${n(valeur)} `.includes(` ${n(k)} `)) ? [{ value: t.value, label: "" }] : []))[0];

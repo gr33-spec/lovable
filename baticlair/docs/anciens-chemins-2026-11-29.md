@@ -1045,3 +1045,7 @@ Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant
 - Site : types `BillingPlan`, `BillingStatus`, trois messages d'erreur. Export des données personnelles : le champ `plan`.
 - Tests de l'ancien système (`billing.test.ts`, `paywall-en-pause.test.ts`), remplacés par `ancien-abonnement-supprime.test.ts`.
 - Gardé : les colonnes et les migrations en base, l'adresse `/formules` (mène à « Mon abonnement »).
+
+## 26 décembre 2026 : fenêtres de toit, crochet, CGU
+
+Ancien supprimé : le calcul des ardoises, tuiles, liteaux, écran et crochets sur la surface entière du toit quand il a des fenêtres (« Les Velux ne sont pas déduits ») ; la taille d'une fenêtre laissée inconnue sans la demander ; le crochet pris par défaut sans dire pourquoi ; la phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » citée à l'article 5.3 des CGU. Preuve : `packages/domain/test/fenetres-retirees-du-toit.test.ts`, parcours des pages légales (`e2e/parcours-artisan.spec.ts`).

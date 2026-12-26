@@ -71,7 +71,7 @@
   "attendu": [
    {
     "article": "Ardoises 30×20",
-    "quantite": 3617,
+    "quantite": 3379,
     "tolerance_pct": 8,
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*30\\s?[x×/ ]\\s?20"
@@ -121,8 +121,8 @@
    "raccord",
    "qualit"
   ],
-  "calcul": "70 × 49,2 × 1,05 = 3617 ardoises. Six Velux après correction, un raccord EDL chacun = 6.",
-  "ambigu": "Six Velux 78×98 font 4,6 m² de trou : certains déduisent, la plupart non (ça couvre les coupes). Pas déduit ici."
+  "calcul": "(70 − 6 Velux MK04, 4,59 m²) × 49,2 × 1,05 = 3379 ardoises. Six Velux après correction, un raccord EDL chacun = 6.",
+  "ambigu": "La surface des Velux se retire (Greg, 26 décembre 2026) ; avant, pas déduite."
  },
  "T03": {
   "titre": "Gouttière et descentes, « c'est pas 10 c'est 12 » pendant les questions",
@@ -2053,7 +2053,7 @@
   "attendu": [
    {
     "article": "Tuiles plates 17×27",
-    "quantite": 3627,
+    "quantite": 3449,
     "tolerance_pct": 8,
     "unite": "pièce",
     "motif": "^tuiles? plates?"
@@ -2089,7 +2089,7 @@
    "rampant",
    "raccord"
   ],
-  "calcul": "55 × 62,8 (milieu de la fiche 59,5 à 66,1) × 1,05 = 3627 ; deux Velux après correction, un raccord pour tuiles plates chacun.",
+  "calcul": "(55 − 2 Velux SK06, 2,69 m²) × 62,8 × 1,05 = 3449 ; deux Velux après correction, un raccord pour tuiles plates chacun.",
   "ambigu": "Le raccord écrit pour un Velux suit la correction : deux."
  },
  "P14": {
@@ -3572,8 +3572,8 @@
     "article": "Ardoises 32×22",
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
-    "quantite": 2602,
-    "tolerance_pct": 8
+    "quantite": 2535,
+    "tolerance_pct": 2
    },
    {
     "article": "Crochets d'ardoise inox à agrafe",
@@ -3633,8 +3633,8 @@
    "surface",
    "format"
   ],
-  "calcul": "60 × 41,3 × 1,05 = 2602 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
-  "ambigu": "Dépend de la route des pièces jointes (lot A2). Les Velux ne sont pas déduits de la surface (comme T02).",
+  "calcul": "(60 − 2 Velux MK04, 1,53 m²) × 41,3 × 1,05 = 2535 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
+  "ambigu": "Dépend de la route des pièces jointes (lot A2). Les Velux du devis se retirent de la surface dite à la voix (Greg, 26 décembre 2026).",
   "admis": [
    "naissance",
    "collier",
@@ -4470,8 +4470,8 @@
     "article": "Ardoises 32×22",
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
-    "quantite": 2602,
-    "tolerance_pct": 8
+    "quantite": 2535,
+    "tolerance_pct": 2
    },
    {
     "article": "Crochets d'ardoise inox à agrafe",
@@ -4529,7 +4529,7 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "60 × 41,3 × 1,05 = 2602 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
+  "calcul": "(60 − 2 Velux MK04, 1,53 m²) × 41,3 × 1,05 = 2535 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
   "ambigu": "",
   "admis": [
    "naissance",
@@ -4539,5 +4539,293 @@
    "coude",
    "^(crochets?|colliers?).*goutti"
   ]
+ },
+ "V01": {
+  "titre": "Velux au code connu : quatre SK06 retirés du toit",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3236,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 6,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit SK06",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux|GG).*SK06",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise",
+    "unite": "pièce",
+    "motif": "raccord.*SK06",
+    "quantite": 4,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "raccord",
+   "taille.*(fen|velux)"
+  ],
+  "calcul": "(80 − 4 × 1,345 = 74,62 m²) × 41,3 × 1,05 = 3236",
+  "ambigu": ""
+ },
+ "V02": {
+  "titre": "Fenêtres dites par leurs dimensions : trois de 114 par 118, sur tuiles",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles?.*HP\\s?10",
+    "quantite": 993,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Fenêtre de toit ",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux|GG)",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise",
+    "unite": "pièce",
+    "motif": "raccord.*SK06",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "raccord",
+   "taille.*(fen|velux)"
+  ],
+  "calcul": "(90 − 3 × 1,345 = 85,96 m²) × 11 × 1,05 = 993",
+  "ambigu": ""
+ },
+ "V03": {
+  "titre": "Taille inconnue : demandée une fois, l'artisan répond 114 × 118",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3295,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 6,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit SK06",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux|GG).*SK06",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise",
+    "unite": "pièce",
+    "motif": "raccord.*SK06",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "raccord"
+  ],
+  "calcul": "(80 − 3 × 1,345 = 75,96 m²) × 41,3 × 1,05 = 3295",
+  "ambigu": ""
+ },
+ "V04": {
+  "titre": "Taille inconnue, « Je ne sais pas » : rien n'est retiré, jamais reposée",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 3470,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 6,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit ",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux|GG)",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise",
+    "unite": "pièce",
+    "motif": "raccord.*",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "raccord"
+  ],
+  "calcul": "80 × 41,3 × 1,05 = 3470 : sans taille, rien n'est retiré, la ⓘ le dit",
+  "ambigu": ""
+ },
+ "V05": {
+  "titre": "Devis complet : écran, liteaux et ardoises sans la surface des trois Velux MK06",
+  "attendu": [
+   {
+    "article": "Écran sous-toiture",
+    "unite": "rouleau de 75 m²",
+    "motif": "^[ée]cran",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Liteaux",
+    "unite": "ml",
+    "motif": "^liteaux",
+    "quantite": 986,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 4217,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 7,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit MK06",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux|GG).*MK06",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord ardoise",
+    "unite": "pièce",
+    "motif": "raccord.*MK06",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim",
+   "recouvrement",
+   "surface",
+   "raccord",
+   "taille.*(fen|velux)"
+  ],
+  "calcul": "(100 − 3 × 0,92 = 97,24 m²) × 41,3 × 1,05 = 4217 ardoises ; liteaux 97,24 ÷ 0,1085 × 1,10",
+  "ambigu": ""
  }
 }

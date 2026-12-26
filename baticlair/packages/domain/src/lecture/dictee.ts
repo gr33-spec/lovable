@@ -578,6 +578,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     .replace(/(\b(?:descentes?|tuyaux?|tubes?|naissances?|coudes?|dauphins?)\b[^\n,;.]*?)[\s,]+(?:de\s+|en\s+)?diam[eè]tre\s+(?:de\s+)?(\d{2,3})(?:\s*mm)?(?![\d\p{L}])/giu, "$1 Ø$2")
     .replace(/(\bdescentes?\b[^\n;.]*?)[\s,]+(?:de\s+|sur\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|m[eè]tres?)\s+de\s+haut(?:eur)?(?![\p{L}])/giu, "$1 hauteur $2 m")
     .replace(DIAMETRE_DIT, "$1$2 Ø$3")
+    // « 80 m² d'ardoise avec quatre Velux SK06 » (Greg, 26 décembre 2026) : les fenêtres de toit sont un article à part, à leur
+    // ligne ; avant, elles restaient dans le nom de l'ardoise et leur surface n'était pas retirée.
+    .replace(/[ \t]*,?[ \t]*\bavec[ \t]+(?=(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d{1,2})[ \t]+(?:v[ée]lux|fen[êe]tres?[ \t]+de[ \t]+toit|ch[âa]ssis[ \t]+de[ \t]+toit|vasistas)(?![\p{L}\d]))/giu, "\n")
     // « Jambon zinc pour la descente : 2 », « …, 2 » : une ligne qui finit par un nombre seul (sans unité) et n'en a pas en tête
     // prend ce nombre comme quantité, en tête (rejeux J1 du 12 décembre 2026 : la remise au propre par l'IA l'écrit en fin).
     .split("\n")

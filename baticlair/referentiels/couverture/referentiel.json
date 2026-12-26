@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.25-116",
+  "version": "roofing-2026.12.26-117",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -8356,6 +8356,28 @@
           ]
         },
         {
+          "key": "surface_fenetres",
+          "label": "Surface des fenêtres de toit",
+          "unit": "m2",
+          "kind": "site_data",
+          "question": "Surface des fenêtres de toit ?",
+          "neverAsk": true,
+          "ownOnly": true,
+          "silentDefault": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "aucune fenêtre de toit à retirer"
+          }
+        },
+        {
           "key": "surface_au_sol",
           "label": "Surface au sol",
           "unit": "m2",
@@ -8879,11 +8901,27 @@
           "note": "Zone 3 : bord de mer (§36.6, §15)."
         }
       },
+      "derived": [
+        {
+          "key": "surface_couverte",
+          "label": "Surface couverte (fenêtres de toit retirées)",
+          "unit": "m2",
+          "formula": "surface - surface_fenetres",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        }
+      ],
       "needs": [
         {
           "id": "tuiles",
           "slot": "tuile",
-          "formula": "surface / (tuile.largeur_utile * pureau)",
+          "formula": "surface_couverte / (tuile.largeur_utile * pureau)",
           "unit": "u",
           "core": true,
           "hypothese": "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_max)} à {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_min)} au m²). Ajuste selon ton pureau.",
@@ -8902,9 +8940,9 @@
         {
           "id": "liteaux",
           "slot": "liteau",
-          "formula": "surface / pureau",
+          "formula": "surface_couverte / pureau",
           "unit": "ml",
-          "precision": "lattage {surface|m2}, une file tous les {pureau|cm}",
+          "precision": "lattage {surface_couverte|m2}, une file tous les {pureau|cm}",
           "core": true,
           "hypothese": "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / tuile.pureau_max} à {~ regle.un_m2 / tuile.pureau_min} ml au m²). Ajuste selon ton pureau.",
           "hypotheseCle": "pureau",
@@ -8921,7 +8959,7 @@
         {
           "id": "pointes-liteaux",
           "slot": "pointe",
-          "formula": "surface / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
+          "formula": "surface_couverte / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
           "unit": "u",
           "core": false,
           "precision": "une pointe par croisement avec un chevron, plus une par bout de liteau",
@@ -8937,7 +8975,7 @@
         {
           "id": "chatieres",
           "slot": "chatiere",
-          "formula": "2 * arrondi_sup(surface * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))",
+          "formula": "2 * arrondi_sup(surface_couverte * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))",
           "unit": "u",
           "core": false,
           "precision": "ventilation de la sous-face : surface × section à atteindre ÷ section d'une chatière, en nombre pair",
@@ -8953,12 +8991,12 @@
         {
           "id": "fixation-tuiles",
           "slot": "fixation",
-          "formula": "arrondi_sup((surface / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5)))) + surface / longueur_rampant / tuile.largeur_utile + longueur_rives / pureau",
+          "formula": "arrondi_sup((surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5)))) + surface / longueur_rampant / tuile.largeur_utile + longueur_rives / pureau",
           "postes": [
             {
               "id": "courante",
-              "libelle": "Partie courante : {= arrondi_sup(surface / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile)} tuiles, fixées selon le vent et l'écran",
-              "formule": "arrondi_sup((surface / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5))))"
+              "libelle": "Partie courante : {= arrondi_sup(surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile)} tuiles, fixées selon le vent et l'écran",
+              "formule": "arrondi_sup((surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5))))"
             },
             {
               "id": "egout",
@@ -8987,9 +9025,9 @@
           "id": "contre-liteaux",
           "slot": "contre_liteau",
           "designation": "Contre-liteaux 27×40",
-          "formula": "surface / entraxe_supports",
+          "formula": "surface_couverte / entraxe_supports",
           "unit": "ml",
-          "precision": "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
+          "precision": "contre-lattage {surface_couverte|m2}, une file tous les {entraxe_supports|cm}",
           "core": true,
           "exclusions": "Une file par chevron ou fermette ; suppose un entraxe régulier sur toute la surface.",
           "source": "baticlair-geometrie-couverture",
@@ -9004,7 +9042,7 @@
         {
           "id": "ecran",
           "slot": "ecran",
-          "formula": "surface * regle.coef_ecran",
+          "formula": "surface_couverte * regle.coef_ecran",
           "unit": "m2",
           "core": true,
           "exclusions": "Hors recouvrements en bout de rouleau (10 cm au droit d'un support), relevés et chutes.",
@@ -9020,7 +9058,7 @@
         {
           "id": "adhesif-ecran",
           "slot": "adhesif_ecran",
-          "formula": "surface * regle.coef_ecran / regle.largeur_le_ecran",
+          "formula": "surface_couverte * regle.coef_ecran / regle.largeur_le_ecran",
           "unit": "ml",
           "core": false,
           "precision": "une bande par jonction de lés de 1,5 m",
@@ -9138,6 +9176,28 @@
               "value": "200"
             }
           ]
+        },
+        {
+          "key": "surface_fenetres",
+          "label": "Surface des fenêtres de toit",
+          "unit": "m2",
+          "kind": "site_data",
+          "question": "Surface des fenêtres de toit ?",
+          "neverAsk": true,
+          "ownOnly": true,
+          "silentDefault": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "aucune fenêtre de toit à retirer"
+          }
         },
         {
           "key": "surface_au_sol",
@@ -9388,11 +9448,27 @@
           "note": "« bardelis S 2,7/ml » (§35.3)."
         }
       },
+      "derived": [
+        {
+          "key": "surface_couverte",
+          "label": "Surface couverte (fenêtres de toit retirées)",
+          "unit": "m2",
+          "formula": "surface - surface_fenetres",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        }
+      ],
       "needs": [
         {
           "id": "tuiles-canal-courants",
           "slot": "courant",
-          "formula": "surface * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
+          "formula": "surface_couverte * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
           "unit": "u",
           "core": true,
           "exclusions": "Les courants seuls (autant que de couverts) ; hors faîtières, bardelis de rive et tuiles d'égout (comptés à part).",
@@ -9408,7 +9484,7 @@
         {
           "id": "tuiles-canal-couverts",
           "slot": "couvert",
-          "formula": "surface * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
+          "formula": "surface_couverte * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
           "unit": "u",
           "core": true,
           "exclusions": "Les couverts seuls (autant que de courants) ; hors faîtières, bardelis de rive et tuiles d'égout (comptés à part).",
@@ -9424,7 +9500,7 @@
         {
           "id": "liteaux-canal",
           "slot": "liteau",
-          "formula": "surface * si(recouvrement_canal >= regle.r170, tuile.lit_r170, si(recouvrement_canal >= regle.r160, tuile.lit_r160, si(recouvrement_canal >= regle.r150, tuile.lit_r150, tuile.lit_r140)))",
+          "formula": "surface_couverte * si(recouvrement_canal >= regle.r170, tuile.lit_r170, si(recouvrement_canal >= regle.r160, tuile.lit_r160, si(recouvrement_canal >= regle.r150, tuile.lit_r150, tuile.lit_r140)))",
           "unit": "ml",
           "core": false,
           "exclusions": "Pose sur liteaux seulement (la tuile canal se pose aussi sur plaques support) ; hors liteau d'égout doublé.",
@@ -9601,6 +9677,28 @@
               "value": "200"
             }
           ]
+        },
+        {
+          "key": "surface_fenetres",
+          "label": "Surface des fenêtres de toit",
+          "unit": "m2",
+          "kind": "site_data",
+          "question": "Surface des fenêtres de toit ?",
+          "neverAsk": true,
+          "ownOnly": true,
+          "silentDefault": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "aucune fenêtre de toit à retirer"
+          }
         },
         {
           "key": "surface_au_sol",
@@ -12400,6 +12498,20 @@
       },
       "derived": [
         {
+          "key": "surface_couverte",
+          "label": "Surface couverte (fenêtres de toit retirées)",
+          "unit": "m2",
+          "formula": "surface - surface_fenetres",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        {
           "key": "recouvrement_pose",
           "label": "Recouvrement posé",
           "unit": "mm",
@@ -12418,7 +12530,7 @@
         {
           "id": "ardoises",
           "slot": "ardoise",
-          "formula": "(surface + si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
+          "formula": "(surface_couverte + si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
           "unit": "u",
           "core": true,
           "exclusions": "Surface, plus les ouvrages au mètre écrits au devis (arêtier, noue, un rang au faîtage et à l'égout), puis la perte. Hors rives.",
@@ -12426,8 +12538,8 @@
           "postes": [
             {
               "id": "surface",
-              "libelle": "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})",
-              "formule": "surface * points.ardoises_m2",
+              "libelle": "Surface {surface_couverte|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})",
+              "formule": "surface_couverte * points.ardoises_m2",
               "cle": "surface"
             },
             {
@@ -12462,7 +12574,7 @@
             }
           ],
           "designation": "Ardoises naturelles {qualite_ardoise} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
-          "precision": "{surface|m2} × {points.ardoises_m2|u/m2#} ardoises/m² (crochet {longueur_crochet|cm}), arêtiers, noues, faîtage et égout du devis compris, + {marge} de marge",
+          "precision": "{surface_couverte|m2} × {points.ardoises_m2|u/m2#} ardoises/m² (crochet {longueur_crochet|cm}), arêtiers, noues, faîtage et égout du devis compris, + {marge} de marge",
           "precisionRequires": [
             "qualite_ardoise"
           ],
@@ -12553,9 +12665,9 @@
         {
           "id": "liteaux-ardoise",
           "slot": "liteau",
-          "formula": "surface / pureau",
+          "formula": "surface_couverte / pureau",
           "unit": "ml",
-          "precision": "lattage {surface|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
+          "precision": "lattage {surface_couverte|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
           "core": true,
           "exclusions": "Une file par rang ; hors doublis à l'égout et liteaux de faîtage.",
           "source": "baticlair-geometrie-ardoise",
@@ -12570,7 +12682,7 @@
         {
           "id": "pointes-liteaux",
           "slot": "pointe",
-          "formula": "surface / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
+          "formula": "surface_couverte / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
           "unit": "u",
           "core": false,
           "precision": "une pointe par croisement avec un chevron, plus une par bout de liteau",
@@ -12622,9 +12734,9 @@
           "id": "contre-liteaux-ardoise",
           "slot": "contre_liteau",
           "designation": "Contre-liteaux 27×40",
-          "formula": "surface / entraxe_supports",
+          "formula": "surface_couverte / entraxe_supports",
           "unit": "ml",
-          "precision": "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
+          "precision": "contre-lattage {surface_couverte|m2}, une file tous les {entraxe_supports|cm}",
           "core": true,
           "exclusions": "Une file par chevron ; suppose un entraxe régulier.",
           "source": "baticlair-geometrie-couverture",
@@ -12655,7 +12767,7 @@
         {
           "id": "ecran-ardoise",
           "slot": "ecran",
-          "formula": "surface * regle.coef_ecran",
+          "formula": "surface_couverte * regle.coef_ecran",
           "unit": "m2",
           "core": true,
           "exclusions": "Hors recouvrements en bout de rouleau, relevés et chutes.",
@@ -12671,7 +12783,7 @@
         {
           "id": "adhesif-ecran",
           "slot": "adhesif_ecran",
-          "formula": "surface * regle.coef_ecran / regle.largeur_le_ecran",
+          "formula": "surface_couverte * regle.coef_ecran / regle.largeur_le_ecran",
           "unit": "ml",
           "core": false,
           "precision": "une bande par jonction de lés de 1,5 m",
@@ -12751,6 +12863,28 @@
               "value": "200"
             }
           ]
+        },
+        {
+          "key": "surface_fenetres",
+          "label": "Surface des fenêtres de toit",
+          "unit": "m2",
+          "kind": "site_data",
+          "question": "Surface des fenêtres de toit ?",
+          "neverAsk": true,
+          "ownOnly": true,
+          "silentDefault": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "aucune fenêtre de toit à retirer"
+          }
         },
         {
           "key": "surface_au_sol",
@@ -13098,11 +13232,27 @@
           "note": "« antivents = 1,05 × ardoises » (§4)."
         }
       },
+      "derived": [
+        {
+          "key": "surface_couverte",
+          "label": "Surface couverte (fenêtres de toit retirées)",
+          "unit": "m2",
+          "formula": "surface - surface_fenetres",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        }
+      ],
       "needs": [
         {
           "id": "ardoises",
           "slot": "ardoise",
-          "formula": "surface * ardoise.ardoises_par_m2",
+          "formula": "surface_couverte * ardoise.ardoises_par_m2",
           "unit": "u",
           "core": true,
           "exclusions": "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
@@ -13155,9 +13305,9 @@
         {
           "id": "liteaux-ardoise",
           "slot": "liteau",
-          "formula": "surface * ardoise.liteaux_par_m2",
+          "formula": "surface_couverte * ardoise.liteaux_par_m2",
           "unit": "ml",
-          "precision": "lattage {surface|m2}",
+          "precision": "lattage {surface_couverte|m2}",
           "core": true,
           "exclusions": "Une file par rang (§4) ; hors doublis à l'égout et liteaux de faîtage.",
           "source": "fondateur-referentiel-2026-10-03",
@@ -13172,9 +13322,9 @@
         {
           "id": "contre-liteaux-ardoise",
           "slot": "contre_liteau",
-          "formula": "surface / entraxe_supports",
+          "formula": "surface_couverte / entraxe_supports",
           "unit": "ml",
-          "precision": "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
+          "precision": "contre-lattage {surface_couverte|m2}, une file tous les {entraxe_supports|cm}",
           "core": true,
           "exclusions": "Une file par chevron ; suppose un entraxe régulier.",
           "source": "baticlair-geometrie-couverture",
@@ -13189,7 +13339,7 @@
         {
           "id": "ecran-ardoise",
           "slot": "ecran",
-          "formula": "surface * regle.coef_ecran",
+          "formula": "surface_couverte * regle.coef_ecran",
           "unit": "m2",
           "core": true,
           "exclusions": "Hors recouvrements en bout de rouleau, relevés et chutes.",
@@ -13205,7 +13355,7 @@
         {
           "id": "adhesif-ecran",
           "slot": "adhesif_ecran",
-          "formula": "surface * regle.coef_ecran / regle.largeur_le_ecran",
+          "formula": "surface_couverte * regle.coef_ecran / regle.largeur_le_ecran",
           "unit": "ml",
           "core": false,
           "precision": "une bande par jonction de lés de 1,5 m",
@@ -16419,6 +16569,9 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Fenêtre de toit : quelle taille ?",
+          "hint": "Sa surface se retire du toit. Le code (MK04) ou la taille en cm.",
+          "toujoursDemandee": true,
+          "autre": "Autre taille",
           "default": {
             "value": "0",
             "source": "fondateur-referentiel-2026-10-03",
@@ -16431,6 +16584,28 @@
             "version": 1,
             "note": "le raccord suit la taille de la fenêtre de toit commandée"
           },
+          "choices": [
+            {
+              "label": "MK04 (78 × 98)",
+              "value": "7898"
+            },
+            {
+              "label": "MK06 (78 × 118)",
+              "value": "78118"
+            },
+            {
+              "label": "SK06 (114 × 118)",
+              "value": "114118"
+            },
+            {
+              "label": "CK02 (55 × 78)",
+              "value": "5578"
+            },
+            {
+              "label": "CK04 (55 × 98)",
+              "value": "5598"
+            }
+          ],
           "textValues": [
             {
               "value": "4798",
@@ -16440,6 +16615,7 @@
                 "47*98",
                 "47 × 98",
                 "47×98",
+                "47 par 98",
                 "bk04"
               ]
             },
@@ -16451,6 +16627,7 @@
                 "55*70",
                 "55 × 70",
                 "55×70",
+                "55 par 70",
                 "ck01"
               ]
             },
@@ -16462,6 +16639,7 @@
                 "55*78",
                 "55 × 78",
                 "55×78",
+                "55 par 78",
                 "ck02",
                 "ggl c02",
                 "ggl-c02",
@@ -16529,6 +16707,7 @@
                 "55*98",
                 "55 × 98",
                 "55×98",
+                "55 par 98",
                 "ck04",
                 "ggl c04",
                 "ggl-c04",
@@ -16596,6 +16775,7 @@
                 "55*118",
                 "55 × 118",
                 "55×118",
+                "55 par 118",
                 "ck06"
               ]
             },
@@ -16607,6 +16787,7 @@
                 "66*98",
                 "66 × 98",
                 "66×98",
+                "66 par 98",
                 "fk04"
               ]
             },
@@ -16618,6 +16799,7 @@
                 "66*118",
                 "66 × 118",
                 "66×118",
+                "66 par 118",
                 "fk06"
               ]
             },
@@ -16629,6 +16811,7 @@
                 "66*140",
                 "66 × 140",
                 "66×140",
+                "66 par 140",
                 "fk08"
               ]
             },
@@ -16640,6 +16823,7 @@
                 "78*62",
                 "78 × 62",
                 "78×62",
+                "78 par 62",
                 "mk27"
               ]
             },
@@ -16651,6 +16835,7 @@
                 "78*98",
                 "78 × 98",
                 "78×98",
+                "78 par 98",
                 "mk04",
                 "ggl m04",
                 "ggl-m04",
@@ -16718,6 +16903,7 @@
                 "78*118",
                 "78 × 118",
                 "78×118",
+                "78 par 118",
                 "mk06",
                 "ggl m06",
                 "ggl-m06",
@@ -16785,6 +16971,7 @@
                 "78*140",
                 "78 × 140",
                 "78×140",
+                "78 par 140",
                 "mk08",
                 "ggl m08",
                 "ggl-m08",
@@ -16852,6 +17039,7 @@
                 "78*160",
                 "78 × 160",
                 "78×160",
+                "78 par 160",
                 "mk10"
               ]
             },
@@ -16863,6 +17051,7 @@
                 "78*180",
                 "78 × 180",
                 "78×180",
+                "78 par 180",
                 "mk12"
               ]
             },
@@ -16874,6 +17063,7 @@
                 "94*55",
                 "94 × 55",
                 "94×55",
+                "94 par 55",
                 "pk25"
               ]
             },
@@ -16885,6 +17075,7 @@
                 "94*98",
                 "94 × 98",
                 "94×98",
+                "94 par 98",
                 "pk04"
               ]
             },
@@ -16896,6 +17087,7 @@
                 "94*118",
                 "94 × 118",
                 "94×118",
+                "94 par 118",
                 "pk06"
               ]
             },
@@ -16907,6 +17099,7 @@
                 "94*140",
                 "94 × 140",
                 "94×140",
+                "94 par 140",
                 "pk08"
               ]
             },
@@ -16918,6 +17111,7 @@
                 "94*160",
                 "94 × 160",
                 "94×160",
+                "94 par 160",
                 "pk10",
                 "ggl p10",
                 "ggl-p10",
@@ -16985,6 +17179,7 @@
                 "114*70",
                 "114 × 70",
                 "114×70",
+                "114 par 70",
                 "sk01"
               ]
             },
@@ -16996,6 +17191,7 @@
                 "114*118",
                 "114 × 118",
                 "114×118",
+                "114 par 118",
                 "sk06",
                 "ggl s06",
                 "ggl-s06",
@@ -17063,6 +17259,7 @@
                 "114*140",
                 "114 × 140",
                 "114×140",
+                "114 par 140",
                 "sk08",
                 "ggl s08",
                 "ggl-s08",
@@ -17130,6 +17327,7 @@
                 "114*160",
                 "114 × 160",
                 "114×160",
+                "114 par 160",
                 "sk10"
               ]
             },
@@ -17141,6 +17339,7 @@
                 "134*98",
                 "134 × 98",
                 "134×98",
+                "134 par 98",
                 "uk04",
                 "ggl u04",
                 "ggl-u04",
@@ -17208,6 +17407,7 @@
                 "134*140",
                 "134 × 140",
                 "134×140",
+                "134 par 140",
                 "uk08",
                 "ggl u08",
                 "ggl-u08",
@@ -17275,6 +17475,7 @@
                 "134*160",
                 "134 × 160",
                 "134×160",
+                "134 par 160",
                 "uk10"
               ]
             }
@@ -28321,6 +28522,28 @@
               "value": "200"
             }
           ]
+        },
+        {
+          "key": "surface_fenetres",
+          "label": "Surface des fenêtres de toit",
+          "unit": "m2",
+          "kind": "site_data",
+          "question": "Surface des fenêtres de toit ?",
+          "neverAsk": true,
+          "ownOnly": true,
+          "silentDefault": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "aucune fenêtre de toit à retirer"
+          }
         }
       ],
       "slots": [
@@ -28342,11 +28565,27 @@
         }
       ],
       "constants": {},
+      "derived": [
+        {
+          "key": "surface_couverte",
+          "label": "Surface couverte (fenêtres de toit retirées)",
+          "unit": "m2",
+          "formula": "surface - surface_fenetres",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        }
+      ],
       "needs": [
         {
           "id": "voliges",
           "slot": "volige",
-          "formula": "surface",
+          "formula": "surface_couverte",
           "unit": "m2",
           "core": true,
           "exclusions": "Surface du devis ; la perte de 5 % (§7, « m² rampant × 1,05 ») s'ajoute.",

@@ -228,3 +228,8 @@ Règles : branche de test, aucune dépense, sans agents, au plus court, du range
 4. Titre et sous-titre sur une ligne ; au moins 4 fournitures visibles sur un iPhone standard ; tout accessible au défilement.
 5. Garder : ⓘ, crayon, « Voir le calcul », « Dispo en groupé », « Envoyer une partie », « Demander les prix », « Aperçu ».
 Tests : iPhone Safari, appli installée, Android, ordinateur. En ligne sur le test, capture avant / après.
+
+# Dernières décisions : crochet, Velux, CGU (Greg, 26 décembre 2026)
+
+- Fait : surface des fenêtres de toit retirée de tout ce qui se compte au m² (`lecture/fenetres-de-toit.ts`), taille demandée une fois, ⓘ ; ⓘ du crochet par défaut ; CGU 5.3, version du 26/12/2026.
+- Banc : cinq cas de plus (V01 code connu, V02 dimensions dites, V03 taille demandée, V04 « Je ne sais pas », V05 devis complet) ; attendus de L12, A09, T02, P13 recalculés à la main (Velux retirés).

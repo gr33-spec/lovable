@@ -439,8 +439,9 @@
    "mots": [
     "liteau"
    ],
-   "quantite": 309,
-   "unite": "ml"
+   "quantite": 298,
+   "unite": "ml",
+   "note": "2 SK06 et 1 CK02 (3,12 m²) retirés : 91,88 m² (Greg, 26 décembre 2026 ; avant 309)"
   },
   {
    "article": "Tuiles HP 10",
@@ -450,8 +451,9 @@
     "!faiti",
     "!douille"
    ],
-   "quantite": 1098,
-   "unite": "n"
+   "quantite": 1062,
+   "unite": "n",
+   "note": "3,12 m² × 11 × 1,05 = 36 tuiles de moins (Greg, 26 décembre 2026 ; avant 1098)"
   },
   {
    "article": "Tuiles de rive gauches",

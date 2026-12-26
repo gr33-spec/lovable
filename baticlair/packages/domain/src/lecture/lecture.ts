@@ -23,6 +23,7 @@ import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
 import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, ouvrageNomme, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { avecLesTaillesRepondues, lesFenetresDuToit } from "./fenetres-de-toit.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
@@ -1098,6 +1099,8 @@ export function ecranDeLecture(input: {
 }): EcranDeLecture {
   // PLUS AUCUNE PENTE (Greg, 25 décembre 2026), en couverture : ni lue, ni gardée, ni demandée (`sans-pente.ts`).
   if (input.ref.trade === "roofing") input = { ...input, lecture: lectureSansPente(input.lecture), answers: reponsesSansPente(input.answers ?? {}) };
+  // La taille d'une fenêtre de toit répondue s'écrit sur sa ligne (Greg, 26 décembre 2026).
+  if (input.ref.trade === "roofing") input = { ...input, ...avecLesTaillesRepondues(input.lecture, input.answers ?? {}, input.ids) };
   input = { ...input, answers: avecLaGeometrieDuToit(input.ref, input.lecture.lignes, input.answers ?? {}) };
   const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
@@ -1473,11 +1476,31 @@ function ecranDeLectureBrut(input: {
   lesCotesDeGouttiereDuDevis(plan, lecture, answers);
   const defautsDits = new Map<string, { texte: string; cle: string; sur: RegExp }[]>();
   const tousLesDefautsDits: { texte: string; cle: string; sur: RegExp }[] = [];
+  const direSur = (workItemId: string, d: { texte: string; cle: string; sur: RegExp }) => {
+    tousLesDefautsDits.push(d);
+    for (const l of plan.lines) if (l.status === "planned" && l.workItemId === workItemId) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), d]);
+  };
+  // LES FENÊTRES DE TOIT (Greg, 26 décembre 2026) : leur surface se retire du toit ; la ⓘ des ardoises (ou des tuiles) le dit.
+  const taillesADemander: string[] = [];
+  if (ref.trade === "roofing") {
+    const fenetres = lesFenetresDuToit(plan, lignes.map((l) => ({ id: l.id, designation: l.ligne.designation })), answers);
+    if (parcours) taillesADemander.push(...fenetres.aDemander);
+    for (const f of fenetres.dits) direSur(f.toit, { texte: f.texte, cle: f.cle, sur: /^(?:Ardoises (?!pour)|Tuiles (?!de rive))/i });
+  }
   if (ref.trade === "roofing" && parcours) {
     const repondu = (k: string) => Object.keys(answers).some((a) => a === `param:${k}` || a.startsWith(`param:${k}@`));
     // La zone que la commune (ou une réponse) donne vraiment ; inconnue : 0, jamais la zone 3 prise par prudence.
     const faitDeZone = avecFaits(dejaDite).find((f) => f.key === "zone");
     const zoneRepondue = answers["param:zone"];
+    // CROCHET D'ARDOISE NON DIT (règle validée par Greg, 26 décembre 2026) : 9 cm, 10 en zone 3, 11 en zone 3 exposée ou commune
+    // inconnue ; la ⓘ dit la taille et sa raison, « Modifier » la change d'un toucher.
+    for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "couverture-ardoises-crochet" && !x.params.longueur_crochet)) {
+      if (answers["param:longueur_crochet"] || answers[scopedKey("longueur_crochet", i.workItemId)] || input.preferences?.params?.longueur_crochet) continue;
+      const lu = (k: string) => { const a = answers[`param:${k}`]; return Number((a && typeof a === "object" ? a.value : a) ?? i.params[k]?.value ?? "0"); };
+      const taille = lu("zone") >= 3 ? (lu("situation") >= 2 ? "11" : "10") : "9";
+      const raison = taille === "9" ? "la taille courante hors zone 3" : i.params.zone?.evidence === zonePrudente.evidence ? "la plus prudente tant que la commune n'est pas dite" : taille === "11" ? "zone 3, site exposé" : "zone 3";
+      direSur(i.workItemId, { texte: `Crochets de ${taille} cm, par défaut : ${raison}`, cle: "param:longueur_crochet", sur: /^Crochets d'ardoise/i });
+    }
     const zoneDuDevis = plan.inputs.map((i) => i.params.zone).find((z) => z?.origin === "devis")?.value;
     const zoneConnue = Number((zoneRepondue && typeof zoneRepondue === "object" ? zoneRepondue.value : null) ?? zoneDuDevis ?? (faitDeZone && faitDeZone !== zonePrudente ? faitDeZone.value : "0"));
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
@@ -1836,6 +1859,9 @@ function ecranDeLectureBrut(input: {
     return !!dit && typeof dit !== "string" && dit.value === def.askOnlyAfter.value;
   };
   const fallback: Question[] = [...engine.questions, ...strict.questions.filter((q) => !engine.questions.some((x) => x.key === q.key))].filter(ouverteMaintenant);
+  // La taille d'une fenêtre de toit que rien ne dit (Greg, 26 décembre 2026) : elle retire sa surface du toit.
+  const defTaille = ref.workItems.flatMap((w) => w.params).find((p) => p.key === "taille_fenetre" && p.choices);
+  if (defTaille) for (const key of taillesADemander) if (!fallback.some((q) => scopedParam(q.key)?.name === "taille_fenetre" && q.key === key)) fallback.push({ key, kind: "param", text: defTaille.question, unit: defTaille.unit, options: defTaille.choices!, ...(defTaille.hint ? { hint: defTaille.hint } : {}), ...(defTaille.autre ? { autre: defTaille.autre } : {}) });
   for (const n of [...engine.needs, ...(engine.unknowns ?? [])]) {
     // Une estimation (des feuilles d'après un développé supposé) ne demande rien : elle s'ajuste (fondateur, 2026-10-10 :
     // « on s'en fout du développé, l'utilisateur veut juste un nombre de feuilles »). Et « développé ? » ne s'écrit plus
