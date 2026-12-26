@@ -1,0 +1,56 @@
+{
+  "id": "menuiserie-11",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "document",
+  "titre": "Fenêtres PVC en réno, puis la photo du carnet avec deux dimensions",
+  "tours": [
+    {
+      "dit": "j'ai un chantier de fenêtres pvc à poser en réno"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Fenêtres PVC OB 2 vantaux 120 x 135 : 3\nFenêtres PVC OB 1 vantail 60 x 95 : 2\nDouble vitrage partout"
+    }
+  ],
+  "reponses": {
+    "fenetre.matiere": "PVC",
+    "fenetre.ouverture": "Oscillo-battante",
+    "fenetre.largeur": "120 cm",
+    "fenetre.hauteur": "135 cm",
+    "fenetre.nombre": "3",
+    "fenetre.vantaux": "2",
+    "fenetre#2.matiere": "PVC",
+    "fenetre#2.ouverture": "Oscillo-battante",
+    "fenetre#2.largeur": "60 cm",
+    "fenetre#2.hauteur": "95 cm",
+    "fenetre#2.nombre": "2",
+    "fenetre#2.vantaux": "1"
+  },
+  "attendu": [
+    {
+      "designation": "Fenêtre PVC oscillo-battante, 2 vantaux, 120 × 135 cm (largeur × hauteur), double vitrage, pose en rénovation",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Fenêtre PVC oscillo-battante, 1 vantail, 60 × 95 cm (largeur × hauteur), double vitrage, pose en rénovation",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "fenetre.matiere",
+    "fenetre.ouverture",
+    "fenetre.largeur",
+    "fenetre.hauteur",
+    "fenetre.nombre",
+    "fenetre.vantaux",
+    "fenetre#2.matiere",
+    "fenetre#2.ouverture",
+    "fenetre#2.largeur",
+    "fenetre#2.hauteur",
+    "fenetre#2.nombre",
+    "fenetre#2.vantaux"
+  ],
+  "questionsMax": 1
+}

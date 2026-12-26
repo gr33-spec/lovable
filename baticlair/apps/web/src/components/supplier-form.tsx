@@ -1,12 +1,14 @@
 "use client";
 
-import { LIBELLES_SPECIALITES, SPECIALITES } from "../../../../packages/domain/src/groupe/specialites";
+import { LIBELLES_SPECIALITES } from "../../../../packages/domain/src/groupe/specialites";
 import { useId, useRef, useState } from "react";
 import { Button, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, newActionKey, type Supplier } from "@/lib/api";
 import { fr } from "@/lib/fr";
 import { PHRASE_ADRESSE_GENERIQUE, PHRASE_EMAIL_COMMERCIAL, estAdresseGenerique } from "../../../../packages/domain/src/groupe/contact-negoce";
 import { cocherSpecialite } from "../../../../packages/domain/src/groupe/specialites";
+import { specialitesVisibles, useMetiersOuverts } from "@/lib/metiers-visibles";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 const FIELD_ERRORS: Record<string, string> = {
   name: "Indique le nom de la société.",
@@ -45,6 +47,7 @@ export function SupplierForm({
   });
   // Greg, 1er novembre 2026 : les spécialités du négoce, déclarées par l'artisan, corrigeables à tout moment.
   const [specialites, setSpecialites] = useState<string[]>(supplier?.specialites ?? []);
+  const ouverts = useMetiersOuverts();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   // Une clé par formulaire : double appui = un seul fournisseur.
@@ -118,7 +121,7 @@ export function SupplierForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-bold">Ses spécialités</legend>
         <div className="flex flex-wrap gap-2">
-          {SPECIALITES.map((sp) => {
+          {specialitesVisibles(ouverts, [...(supplier?.specialites ?? []), ...specialites]).map((sp) => {
             const choisie = specialites.includes(sp);
             return (
               <button
@@ -139,7 +142,7 @@ export function SupplierForm({
         <label htmlFor={`${id}-notes`} className="text-sm font-bold">
           Notes (facultatif)
         </label>
-        <textarea
+        <textarea {...TEXTE_LIBRE}
           id={`${id}-notes`}
           rows={2}
           placeholder="ex. Tuiles, zinc, livraison le mardi"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Card, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * L'ENVOI À SES NÉGOCES EN TROIS TEMPS (Greg, lot final, points 1 et 4) : la première fois seulement, « Avant d'envoyer »
@@ -237,6 +238,8 @@ interface Apercu {
   mail: string;
   texteLibre: string;
   tutoie: boolean;
+  /** L'artisan a réécrit l'e-mail de ce chantier dans l'aperçu (Greg, 24 décembre 2026) : c'est ce texte-là qui se modifie. */
+  mailModifie: boolean;
 }
 
 /** « Voici ce que ton négoce va recevoir » : l'objet et le mail mot pour mot ; seul le texte libre se modifie. */
@@ -259,10 +262,12 @@ export function EtapeApercu({
   const [erreur, setErreur] = useState<ApiError | null>(null);
   const [modifier, setModifier] = useState(false);
   const [brouillon, setBrouillon] = useState("");
+  const chemin = `/v1/projects/${encodeURIComponent(projectId)}/price-requests`;
+  const enErreur = (e: unknown) => setErreur(e instanceof ApiError ? e : new ApiError("internal_error", 500));
 
   useEffect(() => {
     const c = new AbortController();
-    api<Apercu>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests/preview`, {
+    api<Apercu>(`${chemin}/preview`, {
       method: "POST",
       body: { supplierId, message, ...(tutoie === null ? {} : { tutoie }) },
       signal: c.signal,
@@ -276,7 +281,7 @@ export function EtapeApercu({
       },
     );
     return () => c.abort();
-  }, [projectId, supplierId, message, tutoie]);
+  }, [chemin, supplierId, message, tutoie]);
 
   if (erreur) return <ErrorNotice error={erreur} />;
   if (!apercu) return <p className="text-[15px] text-muted">Je prépare l&apos;aperçu…</p>;
@@ -295,20 +300,23 @@ export function EtapeApercu({
           <label htmlFor="message-libre" className="text-[14px] font-semibold">
             Ton message
           </label>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             id="message-libre"
-            rows={5}
+            rows={apercu.mailModifie ? 12 : 5}
             value={brouillon}
             onChange={(e) => setBrouillon(e.target.value)}
             className="rounded-2xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent"
           />
-          <p className="text-[13px] text-muted">La liste, la date de réponse et le lien ne bougent pas. Ton message est gardé pour tes prochaines demandes.</p>
+          <p className="text-[13px] text-muted">
+            {apercu.mailModifie ? "Garde « (votre lien personnel) » : chaque négoce y reçoit son lien pour déposer son devis." : "La liste, la date de réponse et le lien ne bougent pas. Ton message est gardé pour tes prochaines demandes."}
+          </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => {
-                onMessage(brouillon.trim() || null);
                 setModifier(false);
+                if (apercu.mailModifie) void api<Apercu>(`${chemin}/mail`, { method: "PUT", body: { texte: brouillon } }).then(setApercu, enErreur);
+                else onMessage(brouillon.trim() || null);
               }}
               className="pressable inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-[14px] font-bold"
             >
@@ -328,20 +336,22 @@ export function EtapeApercu({
           <button
             type="button"
             onClick={() => {
-              setBrouillon(apercu.texteLibre);
+              setBrouillon(apercu.mailModifie ? apercu.mail : apercu.texteLibre);
               setModifier(true);
             }}
             className="pressable inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-[14px] font-bold"
           >
             Modifier le message
           </button>
-          <button
-            type="button"
-            onClick={() => onTutoie(!apercu.tutoie)}
-            className="pressable inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-[14px] font-bold"
-          >
-            {apercu.tutoie ? "Le vouvoyer" : "Le tutoyer"}
-          </button>
+          {apercu.mailModifie ? null : (
+            <button
+              type="button"
+              onClick={() => onTutoie(!apercu.tutoie)}
+              className="pressable inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-[14px] font-bold"
+            >
+              {apercu.tutoie ? "Le vouvoyer" : "Le tutoyer"}
+            </button>
+          )}
         </div>
       )}
     </div>

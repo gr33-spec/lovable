@@ -2,6 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ficheDeCalcul, METIER_NAMES, referentielDeFiche, REFERENTIALS, ROOFING_REFERENTIAL } from "@baticlair/domain";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * UN MÉTIER = UN TIROIR (§22, lot du §44) : la porte /v1/quantitatifs choisit le référentiel selon le métier (champ
  * « metier », sinon le métier de l'entreprise). Un métier sans tiroir reçoit une erreur claire, jamais les règles du

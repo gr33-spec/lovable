@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { formule, jour, jourEtHeure, metier, PUCE } from "@/components/admin-vue";
@@ -59,14 +59,47 @@ export default function AdminArtisansPage() {
   );
 }
 
+/** Combien d'artisans s'affichent d'un coup, et combien « Voir plus » en ajoute. */
+const PAR_PAGE = 50;
+
+/**
+ * LA RECHERCHE, LES FILTRES ET LE TRI VIVENT DANS L'ADRESSE (recette de nuit, 25 décembre 2026, défaut 3) : `?q=&formule=
+ * &dep=&inscrit=&tri=&voir=`. Avant : dans la mémoire de l'écran seulement, donc perdus au bouton « précédent », au
+ * rafraîchissement et dans un lien copié. L'adresse est remplacée (jamais empilée) : « précédent » ramène d'où l'on vient.
+ */
 function Liste() {
   const params = useSearchParams();
-  const [q, setQ] = useState("");
-  const [filtre, setFiltre] = useState(params.get("formule") ?? "");
-  const [departement, setDepartement] = useState("");
-  const [inscrit, setInscrit] = useState("");
-  const [tri, setTri] = useState("");
+  const router = useRouter();
+  const chemin = usePathname();
+  const q = params.get("q") ?? "";
+  const filtre = params.get("formule") ?? "";
+  const departement = params.get("dep") ?? "";
+  const inscrit = params.get("inscrit") ?? "";
+  const tri = params.get("tri") ?? "";
   const recents = params.get("recents") === "1";
+  const voir = Math.max(PAR_PAGE, Number(params.get("voir")) || PAR_PAGE);
+  const ecrire = useCallback(
+    (changes: Record<string, string>) => {
+      const p = new URLSearchParams(params.toString());
+      for (const [cle, valeur] of Object.entries(changes)) {
+        if (valeur) p.set(cle, valeur);
+        else p.delete(cle);
+      }
+      // Un filtre qui change ramène au début de la liste.
+      if (!("voir" in changes)) p.delete("voir");
+      const suite = p.toString();
+      if (suite !== params.toString()) router.replace(suite ? `${chemin}?${suite}` : chemin, { scroll: false });
+    },
+    [params, router, chemin],
+  );
+  // Ce qui se tape reste dans l'écran (aucun à-coup), puis part dans l'adresse un instant après la dernière touche.
+  const [saisie, setSaisie] = useState(q);
+  const [saisieDep, setSaisieDep] = useState(departement);
+  useEffect(() => {
+    if (saisie.trim() === q && saisieDep.trim() === departement) return;
+    const t = setTimeout(() => ecrire({ q: saisie.trim(), dep: saisieDep.trim() }), 300);
+    return () => clearTimeout(t);
+  }, [saisie, saisieDep, q, departement, ecrire]);
   const charger = useCallback(
     (signal: AbortSignal) => {
       const p = new URLSearchParams();
@@ -83,10 +116,10 @@ function Liste() {
   const { data, error, reload } = useResource(charger);
   return (
     <>
-      <input type="search" aria-label="Rechercher un artisan" placeholder="Nom, e-mail, téléphone, SIRET, ville" value={q} onChange={(e) => setQ(e.target.value)} className={INPUT} />
+      <input type="search" aria-label="Rechercher un artisan" placeholder="Nom, e-mail, téléphone, SIRET, ville" value={saisie} onChange={(e) => setSaisie(e.target.value)} className={`${INPUT} max-w-[40rem]`} />
       <div role="group" aria-label="Filtrer par formule" className="flex flex-wrap gap-2">
         {FILTRES.map((f) => (
-          <button key={f.id} type="button" aria-pressed={filtre === f.id} onClick={() => setFiltre(f.id)} className={PUCE(filtre === f.id)}>
+          <button key={f.id} type="button" aria-pressed={filtre === f.id} onClick={() => ecrire({ formule: f.id })} className={PUCE(filtre === f.id)}>
             {f.texte}
           </button>
         ))}
@@ -95,18 +128,18 @@ function Liste() {
         <label htmlFor="filtre-departement" className="text-[15px] font-semibold">
           Département
         </label>
-        <input id="filtre-departement" inputMode="numeric" maxLength={3} placeholder="22" value={departement} onChange={(e) => setDepartement(e.target.value)} className={`${INPUT} w-24`} />
+        <input id="filtre-departement" inputMode="numeric" maxLength={3} placeholder="22" value={saisieDep} onChange={(e) => setSaisieDep(e.target.value)} className={`${INPUT} w-24`} />
       </div>
       <div role="group" aria-label="Filtrer par date d'inscription" className="flex flex-wrap gap-2">
         {INSCRITS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={inscrit === f.id} onClick={() => setInscrit(f.id)} className={PUCE(inscrit === f.id)}>
+          <button key={f.id} type="button" aria-pressed={inscrit === f.id} onClick={() => ecrire({ inscrit: f.id })} className={PUCE(inscrit === f.id)}>
             {f.texte}
           </button>
         ))}
       </div>
       <div role="group" aria-label="Trier" className="flex flex-wrap gap-2">
         {TRIS.map((t) => (
-          <button key={t.id} type="button" aria-pressed={tri === t.id} onClick={() => setTri(t.id)} className={PUCE(tri === t.id)}>
+          <button key={t.id} type="button" aria-pressed={tri === t.id} onClick={() => ecrire({ tri: t.id })} className={PUCE(tri === t.id)}>
             {t.texte}
           </button>
         ))}
@@ -118,12 +151,13 @@ function Liste() {
         <>
           <p role="status" className="text-[15px] text-muted">
             {data.total} artisan{data.total > 1 ? "s" : ""}
+            {data.items.length > voir ? ` · ${voir} affichés` : ""}
           </p>
           {data.items.length === 0 ? (
             <Card className="p-5 text-[16px]">Aucun artisan ne correspond.</Card>
           ) : (
             <ul aria-label="Artisans" className="flex flex-col gap-2">
-              {data.items.map((a) => (
+              {data.items.slice(0, voir).map((a) => (
                 <li key={a.id}>
                   <Link href={`/admin/artisans/${a.id}`} className="pressable flex flex-col gap-1 rounded-[20px] bg-surface p-4 shadow-card">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -148,6 +182,13 @@ function Liste() {
               ))}
             </ul>
           )}
+          {/* PAR 50 (défaut 12) : le serveur rend la liste filtrée (500 au plus), l'écran la montre par tranches. */}
+          {data.items.length > voir ? (
+            <button type="button" onClick={() => ecrire({ voir: String(voir + PAR_PAGE) })} className="min-h-11 self-start rounded-full border border-line bg-surface px-5 text-[15px] font-bold">
+              Voir plus ({data.items.length - voir} restant{data.items.length - voir > 1 ? "s" : ""})
+            </button>
+          ) : null}
+          {data.total > data.items.length ? <p className="text-[14px] text-muted">Seuls les {data.items.length} premiers sont chargés : affine ta recherche pour voir les autres.</p> : null}
         </>
       ) : null}
     </>

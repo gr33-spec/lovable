@@ -63,6 +63,8 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     // L'adresse Mobiiz se fabrique toujours au premier besoin.
     expect(await ctx.prisma.adresseMobiiz.count({ where: { companyId } })).toBe(0);
     const me = (await agent.get("/v1/me").expect(200)).body;
+    // Il a choisi son mot de passe : « Compte et sécurité » ne lui propose pas d'en « choisir un » (recette du 25 décembre 2026).
+    expect(me.user.motDePasseChoisi).toBe(true);
     expect(me.companies[0].name).toBe("Mon entreprise");
     // Mon site : le nom, et une adresse tirée du nom (plus jamais « entreprise-… »).
     const page = (await agent.get("/v1/ma-page").expect(200)).body;
@@ -110,7 +112,9 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     const lien = new URL(/https?:\/\/\S+/.exec(mails[0]!.text)![0]);
     const jeton = new URL((await visiteur.get(`${lien.pathname}${lien.search}`)).headers.location!).searchParams.get("token")!;
     await visiteur.post("/v1/auth/reset-password").set("origin", WEB_ORIGIN).send({ token: jeton, newPassword: "mon-mot-de-passe-solide" }).expect(200);
-    expect((await visiteur.get("/v1/me").expect(200)).body.user.email).toBe("sans-mdp@toitures.fr");
+    const apres = (await visiteur.get("/v1/me").expect(200)).body;
+    expect(apres.user.email).toBe("sans-mdp@toitures.fr");
+    expect(apres.user.motDePasseChoisi).toBe(true);
     expect((await ctx.prisma.user.findUniqueOrThrow({ where: { email: "sans-mdp@toitures.fr" } })).motDePasseChoisi).toBe(true);
   });
 
@@ -150,9 +154,12 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     expect(a).toEqual(b);
   });
 
-  it("un autre métier entre quand même : son métier est noté", async () => {
-    const { companyId } = await essai("elec@exemple.fr", "electrical", "29");
-    expect((await ctx.prisma.company.findUniqueOrThrow({ where: { id: companyId } })).trades).toEqual(["electrical"]);
+  it("RÈGLE CHANGÉE (Greg, 25 décembre 2026) : un métier pas encore ouvert n'entre plus (avant : il entrait, noté sur la liste d'attente)", async () => {
+    const agent = await signUp(ctx.app, "elec@exemple.fr");
+    const r = await agent.post("/v1/companies").send({ name: "Élec", trades: ["electrical"], departement: "29", telephone: "06 12 34 56 78", parcours: "essai" });
+    expect(r.status).toBe(403);
+    expect(r.body.error.details.reason).toBe("metier_bientot");
+    expect(await ctx.prisma.company.count()).toBe(0);
   });
 
   it("rien ne part chez un négoce ni ne se commande tant que l'entreprise n'est pas confirmée ; les comptes d'avant passent comme avant", async () => {
@@ -214,8 +221,10 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
 
   it("l'admin voit le décompte des inscrits par métier et par département", async () => {
     await essai("a@toitures.fr", "roofing", "22");
-    await essai("b@exemple.fr", "electrical", "22");
-    await essai("c@exemple.fr", "electrical", "56");
+    const b = await essai("b@exemple.fr", "roofing", "22");
+    const c = await essai("c@exemple.fr", "roofing", "56");
+    // Deux comptes d'avant, d'un métier fermé depuis.
+    await ctx.prisma.company.updateMany({ where: { id: { in: [b.companyId, c.companyId] } }, data: { trades: ["electrical"] } });
     const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest");
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
     const r = (await greg.agent.get("/v1/admin/liste-attente").expect(200)).body.inscritsParMetier;

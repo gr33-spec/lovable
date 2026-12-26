@@ -323,7 +323,8 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
       className="cadrage-logo m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#0F0F10] p-0 text-white backdrop:bg-black/70 sm:m-auto sm:h-[min(92dvh,820px)] sm:max-w-2xl sm:rounded-[28px]"
       style={ecranVisible ? { width: ecranVisible.l, height: ecranVisible.h, left: window.visualViewport?.offsetLeft ?? 0, top: window.visualViewport?.offsetTop ?? 0, position: "fixed" } : undefined}
     >
-      <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+      {/* Une seule colonne, jamais plus large que l'écran : un nom d'entreprise long poussait les boutons dehors (25 décembre 2026). */}
+      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
         <div className="flex items-center justify-between gap-3 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2">
           <div className="min-w-0">
             <h2 className="text-[18px] font-extrabold">Recadrer mon logo</h2>
@@ -371,7 +372,7 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
           <p className="mb-1.5 text-[13px] font-bold text-white/75">Dans la barre de ton site</p>
           <div className="flex min-h-14 min-w-0 items-center gap-3 overflow-hidden rounded-xl bg-white px-3 text-[#14110F]">
             <canvas ref={barre} role="img" aria-label="Aperçu du logo recadré" className="h-10 w-auto max-w-[112px] shrink-0 object-contain sm:max-w-[140px]" />
-            <span className="truncate text-[15px] font-extrabold">{nom}</span>
+            <span className="min-w-0 truncate text-[15px] font-extrabold">{nom}</span>
           </div>
           {erreur ? <p role="alert" className="mt-2 text-[14px] font-bold text-[#FF8A80]">{erreur}</p> : null}
         </div>

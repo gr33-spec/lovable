@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   StreamableFile,
@@ -27,6 +28,10 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { assembleQuote, chunkedFields, UploadParts } from "../../documents/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
+import { emailConfirmeExige } from "../../../platform/cycle/apres-confirmation-email.js";
+import { EmailConfirmeGuard } from "../../../platform/http/email-confirme.guard.js";
+import { CurrentUser, type AuthenticatedUser } from "../../identity/index.js";
+import { EnvoisEnAttente } from "../application/envois-en-attente.js";
 import { PriceRequestsService, type PriceRequestView } from "../application/price-requests.service.js";
 import { packetDocument, type ZonePdf } from "../application/supplier-packet.js";
 
@@ -56,6 +61,7 @@ const createBody = z.object({
 const addBody = z.object({ supplierIds });
 const repartitionBody = createBody.pick({ supplierIds: true, articles: true });
 const previewBody = createBody.omit({ supplierIds: true }).extend({ destinataire: z.string().trim().max(200).nullish(), supplierId: z.string().max(60).nullish() });
+const mailBody = z.object({ texte: z.string().max(5000).nullable() });
 const statusBody = z.object({
   status: z.enum(["to_send", "sent", "declined"]),
 });
@@ -83,6 +89,9 @@ export function toDto(r: PriceRequestView) {
     articles: r.itemKeys,
     /** Les demandes parties ensemble par le tri par métier ; null = demande seule. */
     lot: r.lot,
+    /** Les versions après l'envoi (24 décembre 2026) : la version de la liste que porte la demande, et la mise à jour qu'elle dit au négoce. */
+    version: r.version ?? null,
+    miseAJour: r.miseAJour ?? null,
     /** §47.5 : « commandé tel quel » ou « modifié », et les écarts avec la liste envoyée. */
     orderFeedback: r.orderFeedback,
     /** Après la commande : la date de livraison souhaitée, combien d'autres négoces ont été consultés, et le choix pris. */
@@ -133,6 +142,7 @@ export class PriceRequestsController {
   constructor(
     @Inject(PriceRequestsService)
     private readonly requests: PriceRequestsService,
+    @Inject(EnvoisEnAttente) private readonly attente: EnvoisEnAttente,
     @Inject(UploadParts) private readonly uploads: UploadParts,
   ) {}
 
@@ -165,8 +175,33 @@ export class PriceRequestsController {
   @Post("price-request-recipients/:id/send")
   @UseGuards(IdentiteConfirmeeGuard)
   @HttpCode(200)
-  async send(@Tenant() tenant: TenantContext, @Param("id") id: string) {
+  async send(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthenticatedUser, @Param("id") id: string) {
+    // « Confirme ton e-mail pour envoyer » (Greg, 26 décembre 2026) : la demande attend, puis part toute seule.
+    if (!user.emailVerified && emailConfirmeExige()) throw await this.attente.mettre(tenant, id, user.email);
     return toDto(await this.requests.send(tenant, id));
+  }
+
+  /** Ce qui attend la confirmation de l'e-mail (l'écran le relit tant que l'artisan n'a pas ouvert son lien). */
+  @Get("envois-en-attente")
+  enAttente(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthenticatedUser) {
+    return this.attente.etat(tenant, user.emailVerified);
+  }
+
+  /** « Renvoyer le lien ». */
+  @Throttle({ default: HOURLY(5) })
+  @Post("envois-en-attente/lien")
+  @HttpCode(200)
+  async renvoyerLeLien(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthenticatedUser) {
+    return user.emailVerified ? { envoye: false } : this.attente.renvoyerLeLien(tenant, user.email);
+  }
+
+  /** Le filet de l'écran : l'adresse est confirmée mais une demande attend encore (panne pendant la confirmation). */
+  @Throttle({ default: HOURLY(60) })
+  @Post("envois-en-attente/partir")
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
+  @HttpCode(200)
+  partir(@Tenant() tenant: TenantContext) {
+    return this.attente.partir(tenant);
   }
 
   /** Apparence (1er novembre 2026) : l'aperçu en direct des réglages du PDF ; `modele` et `couleur` pour essayer avant d'enregistrer. */
@@ -214,6 +249,12 @@ export class PriceRequestsController {
   @HttpCode(200)
   async preview(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(previewBody)) body: z.infer<typeof previewBody>) {
     return this.requests.preview(tenant, projectId, { message: body.message ?? null, dueDate: body.dueDate ?? null, destinataire: body.destinataire ?? null, supplierId: body.supplierId ?? null, tutoie: body.tutoie ?? null });
+  }
+
+  /** L'e-mail réécrit par l'artisan pour ce chantier (null : le texte de Mobiiz). Rend le nouvel aperçu ; rien ne part. */
+  @Put("projects/:projectId/price-requests/mail")
+  async modifierMail(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(mailBody)) body: z.infer<typeof mailBody>) {
+    return this.requests.modifierMail(tenant, projectId, body.texte);
   }
 
   /** Qui reçoit quoi, avant l'envoi : les lignes triées par métier de chaque négoce choisi. Rien n'est créé. */

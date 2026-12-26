@@ -1,0 +1,51 @@
+{
+ "id": "L03",
+ "genre": "dictee",
+ "commune": "Loudéac",
+ "reponses": [
+  {
+   "si": "bobine|largeur de (la )?bande|650|500",
+   "valeur": "650",
+   "dire": "en 650"
+  },
+  {
+   "si": "rampant",
+   "valeur": "4",
+   "dire": "4 mètres de rampant"
+  },
+  {
+   "si": "surface|m²|m2",
+   "dire": "8 mètres de large par 4 de rampant"
+  },
+  {
+   "si": "largeur|longueur|long\\b|dimension|mesure",
+   "valeur": "8",
+   "dire": "8 mètres de large"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "1",
+   "dire": "je façonne moi-même"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,65",
+   "dire": "0,65"
+  },
+  {
+   "si": "aspect|naturel|pr[ée]patin",
+   "dire": "naturel"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Loudéac",
+   "dire": "Loudéac"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "couverture zinc joint debout un pan"
+  }
+ ]
+}

@@ -57,10 +57,20 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
   const annonceDite = useRef<string | null>(null);
   const finFil = useRef<HTMLDivElement>(null);
 
+  // TOUJOURS LE CHEMIN DU MOMENT (24 décembre 2026 : « je ne sais pas » dit à la 2e question tournait en « Je n'ai pas
+  // compris… »). Cause : le chemin de l'écran était branché une fois, à l'ouverture ; dès la deuxième réponse, la conversation
+  // parlait encore à la première question. Maintenant la session appelle le dernier `onDire` (et le dernier `onFermer`) de
+  // l'écran, quel qu'il soit : questions, liste, nouveau quantitatif. Avant : chaque écran devait s'en protéger lui-même.
+  const dernierDire = useRef(onDire);
+  const derniereFermeture = useRef(onFermer);
+  useEffect(() => {
+    dernierDire.current = onDire;
+    derniereFermeture.current = onFermer;
+  });
   // L'écran branche son chemin, puis Mobiiz dit la phrase d'ouverture de cet écran.
   useEffect(() => {
     session.brancher(async (texte) => {
-      const r = (await onDire(texte)) ?? "C'est noté.";
+      const r = (await dernierDire.current(texte)) ?? "C'est noté.";
       dernierResultat.current = r;
       return r;
     }, ouverture);
@@ -104,7 +114,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
 
   const fermer = () => {
     session.fermer();
-    onFermer();
+    derniereFermeture.current();
   };
   const envoyer = () => {
     if (!ecrit.trim()) return;
@@ -130,7 +140,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
 
   const enPause = session.pause;
   return (
-    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex max-h-[52dvh] flex-col rounded-t-[28px] bg-[#111111] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[380px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:max-h-none lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex max-h-[52dvh] flex-col rounded-t-[28px] bg-[#111111] text-white shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:max-h-none lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <span aria-hidden="true" className={`orbe h-10 w-10 shrink-0 rounded-full transition-transform duration-300 ${etat === "parle" ? "scale-110" : etat === "artisan-parle" ? "scale-125" : etat === "reflechit" ? "animate-pulse" : ""}`} />
         <p aria-live="polite" className="min-w-0 flex-1 text-[15px] font-bold tracking-wide text-[#FED206]">

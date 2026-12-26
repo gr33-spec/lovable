@@ -185,7 +185,7 @@ describe("isolation entre entreprises, toutes les routes", () => {
     await ctx.prisma.lotLigneV1.create({ data: { projectId: ids.project, articleKey: "art-v1-a", companyId, lot: "zinguerie" } });
     // Les alertes du groupé (9 décembre 2026) : la vignette de A ; B ne la ferme jamais (404).
     const familleA = await ctx.prisma.agFamille.create({ data: { metier: "roofing", nom: "Ardoise de A", departements: ["22"] } });
-    const sessionA = await ctx.prisma.agSession.create({ data: { familleId: familleA.id, departement: "22", clotureLe: new Date(Date.now() + 10 * 86_400_000), minimumArtisans: 2 } });
+    const sessionA = await ctx.prisma.agSession.create({ data: { familleId: familleA.id, departement: "22", clotureLe: new Date(Date.now() + 10 * 86_400_000), minimumArtisans: 3 } });
     ids.alerteGroupe = (await ctx.prisma.alerteGroupe.create({ data: { companyId, type: "ouverture", sessionId: sessionA.id, cle: "ouverture:a", titre: "Groupé ouvert dans le 22", texte: "Ardoise de A", href: "/achats-groupes", prevueLe: new Date(), envoyeeLe: new Date(), canaux: { appli: true } } })).id;
     // Missions (10 novembre 2026) : une annonce SUSPENDUE de A (donc privée), sa réponse à la mission d'un tiers, sa
     // conversation avec ce tiers, un document de son dossier, une alerte de sa cloche.
@@ -356,6 +356,7 @@ describe("isolation entre entreprises, toutes les routes", () => {
       ["patch", `/v1/suppliers/${ids.supplier}`, { notes: "Volé" }],
       ["post", `/v1/projects/${ids.project}/price-requests`, { supplierIds: [bSupplier] }],
       ["post", `/v1/projects/${ids.project}/price-requests/preview`, {}],
+      ["put", `/v1/projects/${ids.project}/price-requests/mail`, { texte: "Volé" }],
       ["post", `/v1/price-requests/${ids.priceRequest}/recipients`, { supplierIds: [bSupplier] }],
       ["patch", `/v1/price-requests/${ids.priceRequest}/classification`, { classified: true, retainedSupplierIds: [ids.supplier] }],
       ["patch", `/v1/price-request-recipients/${ids.recipient}`, { status: "declined" }],
@@ -364,7 +365,10 @@ describe("isolation entre entreprises, toutes les routes", () => {
       ["post", `/v1/price-request-recipients/${ids.recipient}/quote`, "file"],
       ["patch", `/v1/offer-lines/${ids.offerLine}`, { requestLine: null }],
       ["post", `/v1/quantitatifs/${ids.quantitatif}/reponses`, { reponses: [{ question: "engine:param:faconnage", valeur: "1" }] }],
-      ["post", `/v1/quantitatifs/${ids.quantitatif}/corrections`, { action: "modifier", cle: "param:pente", valeur: "40" }],
+      ["post", `/v1/quantitatifs/${ids.quantitatif}/corrections`, { action: "modifier", cle: "param:longueur_crochet", valeur: "9" }],
+      // La fiche chantier (Greg, 24 décembre 2026) : un champ modifié à la main, et une phrase dite.
+      ["patch", `/v1/quantitatifs/${ids.quantitatif}/fiche`, { cle: "param:longueur_crochet", valeur: "9" }],
+      ["post", `/v1/quantitatifs/${ids.quantitatif}/dire`, { texte: "ajoute 10 sacs de colle", canal: "voix" }],
       ["put", `/v1/projects/${ids.project}/infos`, { texte: "Volé" }],
       ["post", `/v1/projects/${ids.project}/infos/croquis`, "file"],
     ];
@@ -415,8 +419,10 @@ describe("isolation entre entreprises, toutes les routes", () => {
     // Ce qui répond sans session : la santé du service, le compteur et l'argument des tarifs de la page publique (un nombre, rien d'une
     // entreprise), et les demandes d'accès elles-mêmes (inscription, connexion…).
     // Les conditions négoce et la déconnexion de l'espace négoce se lisent sans compte (23 octobre 2026) : aucune donnée.
+    // Les métiers que l'inscription propose (25 décembre 2026) : des identifiants, aucune donnée.
     // `/version` (Greg, 22 novembre 2026) : le commit en ligne et l'environnement, rien d'autre.
-    expect(open.filter((o) => !/ \/(v1\/)?version |\/v1\/health|\/v1\/public\/(compteur|tarif|visite|demo|sitemap-sites)|\/api\/auth|\/v1\/auth|\/v1\/negoce\/(conditions|deconnexion)/.test(o))).toEqual([]);
+    // « Entre pros » d'un site (25 décembre 2026) : sans session, 204 et un corps vide, jamais une donnée.
+    expect(open.filter((o) => !/ \/(v1\/)?version |GET \/v1\/pages-entreprises\/:adresse\/entre-pros → 204|\/v1\/health|\/v1\/public\/(compteur|tarif|visite|demo|sitemap-sites|metiers)|\/api\/auth|\/v1\/auth|\/v1\/negoce\/(conditions|deconnexion)/.test(o))).toEqual([]);
   });
 });
 

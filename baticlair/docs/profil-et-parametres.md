@@ -12,7 +12,6 @@ Les deux maquettes de Greg font foi : le sommaire « Profil et paramètres » et
 | Identité auprès des négoces (prénom, portable, SIRET) | `CarteIdentite` | `/v1/company/identite` | fonctionnel |
 | Modèle et couleur du PDF (« Ma demande de prix ») | `CarteReglagesPdf` | `GET/PATCH /v1/price-requests/settings` | fonctionnel, enregistré à chaque appui, **sans aperçu** |
 | Clair / Sombre | `CarteApparence` | stockage de l'appareil (`mobiiz-theme`) | fonctionnel |
-| Ancienne formule par chantiers | `PlanSummary` | `/v1/billing` | fonctionnel (seulement si l'ancien paywall est allumé) |
 | Entreprise active (plusieurs entreprises), « Modifier » | page | session | fonctionnel ; « Modifier » ne faisait que descendre dans la page (**doublon** de la carte des coordonnées) |
 | Mes prix | `LienMesPrix` | `/mes-prix` | fonctionnel |
 | SIRET pour l'achat groupé | `CarteSiretAchatGroupe` | `/v1/groupe`, `/v1/groupe/siret` | fonctionnel |

@@ -34,7 +34,6 @@ const errorMessages: Record<string, string> = {
   ai_unavailable: "Cette fonction n'est pas encore activée sur ton compte.",
   analysis_failed: "Ce devis n'a pas pu être lu. Réessaie dans un instant.",
   email_not_sent: "Le mail n'est pas parti chez le fournisseur. Rien n'est envoyé : réessaie dans un instant.",
-  plan_limit_reached: "Cette action dépasse ce que permet ta formule.",
   abonnement_requis: "Cette fonction fait partie de l'abonnement Pro.",
   onboarding_required: "Indique d'abord le nom de ton entreprise.",
   company_selection_required: "Choisis l'entreprise avec laquelle travailler.",
@@ -52,6 +51,15 @@ const errorMessages: Record<string, string> = {
   TOKEN_EXPIRED: "Ce lien a expiré. Demandes-en un nouveau.",
   EMAIL_ALREADY_VERIFIED: "Ton adresse e-mail est déjà confirmée.",
 };
+
+/**
+ * « Mon entreprise » : le champ fautif et pourquoi (recette « nouvel artisan », 25 décembre 2026 ; avant : « Un champ n'est
+ * pas correctement rempli », sans dire lequel). Affiché sous le champ, avant l'envoi et quand le serveur le refuse.
+ */
+export const FAUTES_ENTREPRISE = {
+  siret: "Le SIRET doit faire 14 chiffres.",
+  email: "L'adresse e-mail n'est pas valable.",
+} as const;
 
 /** Motifs précis d'un document refusé. */
 const unreadableReasons: Record<string, string> = {
@@ -98,6 +106,7 @@ const reasonMessages: Record<string, string> = {
   ne_livre_pas: "Ce négoce ne livre pas ta zone : choisis-en un autre.",
   pas_de_garantie: "Cette grille garantie n'est plus ouverte.",
   reglages_invalides: "Ces réglages ne vont pas : deux jours de clôture différents entre 1 et 28, heures entre 0 et 23, réponse en 1 à 40 jours ouvrés.",
+  metier_bientot: "Ce métier arrive bientôt sur Mobiiz.",
   nothing_read: "Je n'ai rien lu dans ce devis. Réessaie, ou redépose le PDF.",
   empty_list: "La liste est vide : rien ne part au fournisseur.",
   faconnage_required: "Dis-moi d'abord, pour chaque pièce de zinc, si tu la façonnes ou si tu la commandes façonnée.",
@@ -126,8 +135,6 @@ const reasonMessages: Record<string, string> = {
   too_many_photos: "10 photos au maximum pour un devis.",
   unknown_request_line: "Cette ligne n'existe pas dans la liste demandée.",
   quote_already_attached: "Ce PDF est déjà rangé chez un autre fournisseur de ce chantier.",
-  invalid_activation_code: "Ce code n'est pas valable.",
-  unknown_plan: "Cette formule n'existe pas.",
 };
 
 /** « 2805.3 » → « 2 805,30 € ». */

@@ -192,30 +192,20 @@ test("Mes listes : le nom, la recherche, les filtres, la carte ; supprimer un br
   const brouillon = await liste(page, "Liste de test à jeter");
   await page.goto("/chantiers?vue=suivi");
   await expect(page.getByRole("heading", { name: "Mes demandes", level: 1 })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Rechercher un chantier");
-  await expect(page.getByRole("group", { name: "Filtrer" }).getByRole("button")).toHaveText(["Toutes", "À terminer", "Envoyées", "Réponses reçues", "Terminées"]);
-  await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
-  // Les brouillons vivent repliés, « À terminer (N) » (Greg, 22 novembre 2026) : on les déplie. RÈGLE CHANGÉE (retour de Greg
-  // du 6 décembre 2026) : « À terminer » vient EN PREMIER, juste sous les filtres, avant les demandes envoyées.
-  const brouillons = page.getByText(/^\d+\+? listes? à terminer$/);
-  const filtres = (await page.getByRole("group", { name: "Filtrer" }).boundingBox())!;
-  const haut = (await brouillons.boundingBox())!;
-  expect(haut.y).toBeGreaterThan(filtres.y);
-  expect(haut.y - (filtres.y + filtres.height)).toBeLessThan(120);
-  await brouillons.click();
+  await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Nom, commune, client, matériau");
+  await expect(page.getByRole("group", { name: "Filtrer" }).getByRole("button")).toHaveText(["Tous", "En cours", "Envoyés"]);
+  await expect(page.getByRole("button", { name: "Tous", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : une seule liste, la dernière modifiée en haut ; plus de bandeau replié.
+  await expect(page.getByText(/listes? à terminer/)).toHaveCount(0);
   const carte = page.getByRole("link", { name: /^Liste de test à jeter/ });
-  // Le bandeau dit ce que c'est (Greg, 9 décembre 2026) ; chaque liste a son bouton « Reprendre ».
-  await expect(page.getByText("Commencées, pas encore envoyées à tes négoces")).toBeVisible();
-  await expect(carte).toContainText("Reprendre");
   await expect(carte).toContainText("1 ligne");
-  await expect(carte).toContainText("Saisie");
-  await expect(carte).toContainText(/Modifiée le/);
+  await expect(carte).toContainText("En cours");
+  await expect(carte).toContainText(/Aujourd'hui \d{2}:\d{2}/);
   // Recherche.
   await page.getByRole("searchbox").fill("jeter");
   await expect(carte).toBeVisible();
   await expect(page.getByRole("link", { name: /^Liste gardée/ })).toHaveCount(0);
   await page.getByRole("searchbox").fill("");
-  await brouillons.click();
   await expect(page.getByRole("link", { name: /^Liste gardée/ })).toBeVisible();
 
   // Annuler : rien ne part.
@@ -289,8 +279,6 @@ test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des 
     await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
     {
       await page.goto(url);
-      // Les brouillons de « Mes demandes » sont repliés en bas (Greg, 22 novembre 2026) : on les déplie.
-      if (url !== "/") await page.getByText(/^\d+\+? listes? à terminer$/).click();
       await expect(page.locator("main").getByText(texte, { exact: true }).first()).toBeVisible();
       const ratios = await page.evaluate((cible) => {
         const toile = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
@@ -329,17 +317,16 @@ test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des 
 test("Audit UX (1er novembre 2026) : sur un iPhone SE, « Sélectionner » ne chevauche plus les filtres ; « Télécharger » du PDF est lisible ; le menu du bas en 12 px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await inscrire(page);
-  // Deux listes : l'offre gratuite des e2e (paywall allumé) en permet trois.
   const { projetId } = await liste(page, "Liste A");
   await liste(page, "Liste B");
   await page.goto("/chantiers?vue=suivi");
   const selectionner = page.getByRole("button", { name: "Sélectionner" });
   await expect(selectionner).toBeVisible();
   const s = (await selectionner.boundingBox())!;
-  // Cinq filtres : la rangée défile au doigt ; seuls ceux visibles dans la rangée peuvent chevaucher « Sélectionner ».
+  // Trois étiquettes : la rangée défile au doigt ; seuls ceux visibles dans la rangée peuvent chevaucher « Sélectionner ».
   const rangee = (await page.getByRole("group", { name: "Filtrer" }).boundingBox())!;
-  for (const nom of ["Toutes", "À terminer", "Envoyées", "Réponses reçues", "Terminées"]) {
-    const brut = (await page.getByRole("group", { name: "Filtrer" }).getByRole("button", { name: nom }).boundingBox())!;
+  for (const nom of ["Tous", "En cours", "Envoyés"]) {
+    const brut = (await page.getByRole("group", { name: "Filtrer" }).getByRole("button", { name: nom, exact: true }).boundingBox())!;
     const gauche = Math.max(brut.x, rangee.x);
     const droite = Math.min(brut.x + brut.width, rangee.x + rangee.width);
     if (droite <= gauche) continue;

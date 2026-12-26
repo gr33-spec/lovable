@@ -158,7 +158,7 @@ describe("la vue d'ensemble de l'admin", { timeout: 120_000 }, () => {
     expect(sites.liste[0]!.sousTitre).toMatch(/^mobiiz\.fr\/e\/toitures-a · publié le /);
 
     const famille = await ctx.prisma.agFamille.create({ data: { metier: "couverture", nom: "Ardoise" } });
-    await ctx.prisma.agSession.create({ data: { familleId: famille.id, departement: "22", clotureLe: new Date(), statut: "analyse", minimumArtisans: 2 } });
+    await ctx.prisma.agSession.create({ data: { familleId: famille.id, departement: "22", clotureLe: new Date(), statut: "analyse", minimumArtisans: 3 } });
     await ctx.prisma.erreurArtisan.create({ data: { companyId: a.companyId, sorte: "ecran", page: "/chantiers", message: "x", cle: "k" } });
     const acc = (await g.agent.get("/v1/admin/vue/accueil").expect(200)).body as { problemes: { type: string; nombre: number; lien: string }[] };
     expect(acc.problemes).toEqual(

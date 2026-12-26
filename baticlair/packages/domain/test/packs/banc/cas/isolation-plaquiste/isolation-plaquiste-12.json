@@ -1,0 +1,54 @@
+{
+  "id": "isolation-plaquiste-12",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "document",
+  "titre": "Doublage sur fourrures : le devis contredit la longueur dite",
+  "tours": [
+    {
+      "dit": "Doublage sur ossature dans un garage, 12 m de mur, hauteur 2,50 m, sur fourrures, entraxe 60 cm, 3 pans."
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Doublage sur ossature métallique, garage\n- longueur de mur : 13,40 m\n- hauteur : 2,50 m\n- fourrures entraxe 60 cm, 3 pans\n- laine de verre 100 mm derrière\n- plaque BA13 standard"
+    }
+  ],
+  "reponses": {
+    "doublage.pose": "Sur ossature",
+    "doublage.longueur": "13,40 m",
+    "doublage.hauteur": "2,50 m",
+    "doublage.ossature": "Fourrures et lisses",
+    "doublage.entraxe": "60 cm",
+    "doublage.pans": "3"
+  },
+  "tranche": {
+    "doublage.longueur": "13,40 m"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "12 plaques"
+    },
+    {
+      "designation": "Lisse métallique pour fourrures (haut et bas)",
+      "texte": "9 barres de 3 m"
+    },
+    {
+      "designation": "Fourrure métallique verticale, pour une hauteur de 2,50 m",
+      "texte": "26 pièces"
+    },
+    {
+      "designation": "Isolant en laine derrière doublage, épaisseur 100 mm",
+      "texte": "34 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "doublage.pose",
+    "doublage.hauteur",
+    "doublage.ossature",
+    "doublage.entraxe",
+    "doublage.pans"
+  ],
+  "questionsMax": 0
+}

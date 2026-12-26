@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { confirmerEmail } from "./confirmer-email";
+import { compteDAvant, confirmerEmail } from "./confirmer-email";
 
 /**
  * CHANTIER 05 (Greg, 28 novembre 2026) : LISTE D'ATTENTE PAR MÉTIER ET DÉPARTEMENT, ET INVITATIONS, de bout en bout :
@@ -111,27 +111,27 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   await page.getByRole("link", { name: "Commencer" }).click();
   await expect(page).toHaveURL(new RegExp(`/commencer\\?invitation=${parrain.code}$`));
 
-  // 2. Il s'inscrit : la carte, « Plaquiste » (Greg, 11 décembre 2026 : métier pas encore ouvert → « Mobiiz démarre avec
-  //    les couvreurs » et la liste d'attente de son métier d'office ; avant, une case « Préviens-moi » à cocher).
+  // 2. Il s'inscrit. RÈGLE CHANGÉE (Greg, 25 décembre 2026) : un métier fermé ne se choisit plus ; ce parcours garde un
+  //    compte D'AVANT (plaquiste en base, déjà sur la liste d'attente) : il ne perd rien.
   await page.locator(`path[data-region="${dep.region}"]`).click();
   await page.locator(`g[data-departement="${dep.code}"]`).waitFor();
   await page.locator(`g[data-departement="${dep.code}"]`).click();
   await page.getByRole("button", { name: "Continuer" }).click();
-  await page.getByRole("button", { name: "Plaquiste", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.");
+  await expect(page.getByText("Plaquiste")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Couvreur\b/ }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   const email = `placo-${unique()}@example.fr`;
   await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(email);
   await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
   await page.getByLabel("Ton portable").fill("06 12 34 56 78");
-  await expect(page.getByTestId("liste-attente-d-office")).toContainText("Tu es inscrit sur la liste d'attente des plaquistes");
-  await expect(page.getByRole("checkbox", { name: /Préviens-moi/ })).toHaveCount(0);
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie ton e-mail." })).toBeVisible();
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+  await compteDAvant(page, email, ["drywall"]);
+  expect((await appel(page, "POST", "/v1/communaute/liste-attente", { consentement: true })).status).toBeLessThan(300);
 
   // 3. L'accueil : la carte « Mobiiz démarre avec les couvreurs », il est sur la liste de son métier ; jamais vide.
   await page.goto("/");

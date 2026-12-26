@@ -1,7 +1,9 @@
 "use client";
 
+import { MINIMUM_ARTISANS_PLANCHER } from "@baticlair/domain";
 import { Check, FileText } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { BarreEnregistrer } from "@/components/admin-menu";
 import { Button, Card, INPUT, Skeleton } from "@/components/ui";
@@ -40,22 +42,65 @@ const ONGLET = (actif: boolean) => `pressable flex min-h-12 items-center justify
  * l'artisan, les sessions (négoces consultés, offres comparées par le code, validation et transmission) et les réglages.
  * Une modification ne touche jamais une session en cours : elle vaut pour la suivante.
  */
+const ONGLETS = [
+  ["catalogue", "Catalogue"],
+  ["sessions", "Sessions"],
+  ["reglages", "Réglages"],
+] as const;
+type Onglet = (typeof ONGLETS)[number][0];
+
+/**
+ * L'ONGLET ET LA SESSION OUVERTE VIVENT DANS L'ADRESSE (recette de nuit, 25 décembre 2026, défaut 6) : `?onglet=sessions
+ * &session=<id>`. Avant : dans la mémoire de l'écran, donc perdus au rafraîchissement, impossibles à ouvrir dans un nouvel
+ * onglet ou à donner en lien. Un onglet est une étape de l'historique (« précédent » y revient) ; une session qu'on déplie
+ * remplace l'adresse sans l'empiler.
+ */
+function useAdresse() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const chemin = usePathname();
+  const ecrire = useCallback(
+    (changes: Record<string, string | null>, empiler = false) => {
+      const p = new URLSearchParams(params.toString());
+      for (const [cle, valeur] of Object.entries(changes)) {
+        if (valeur) p.set(cle, valeur);
+        else p.delete(cle);
+      }
+      const suite = p.toString();
+      const adresse = suite ? `${chemin}?${suite}` : chemin;
+      if (empiler) router.push(adresse, { scroll: false });
+      else router.replace(adresse, { scroll: false });
+    },
+    [params, router, chemin],
+  );
+  return { params, ecrire };
+}
+
 export function AdminSessionsGroupees() {
-  const [onglet, setOnglet] = useState<"catalogue" | "sessions" | "reglages">("catalogue");
+  const { params, ecrire } = useAdresse();
+  const demande = params.get("onglet");
+  const onglet: Onglet = ONGLETS.some(([id]) => id === demande) ? (demande as Onglet) : "catalogue";
+  const choisir = (id: Onglet) => {
+    if (id !== onglet) ecrire({ onglet: id === "catalogue" ? null : id, session: null }, true);
+  };
+  /** Les flèches du clavier passent d'un onglet à l'autre (et Début / Fin), comme le veut une liste d'onglets. */
+  const auClavier = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = ONGLETS.findIndex(([id]) => id === onglet);
+    const vers = e.key === "ArrowRight" ? (i + 1) % ONGLETS.length : e.key === "ArrowLeft" ? (i - 1 + ONGLETS.length) % ONGLETS.length : e.key === "Home" ? 0 : e.key === "End" ? ONGLETS.length - 1 : -1;
+    if (vers < 0) return;
+    e.preventDefault();
+    const id = ONGLETS[vers]![0];
+    choisir(id);
+    e.currentTarget.querySelector<HTMLElement>(`#onglet-${id}`)?.focus();
+  };
   const { data, error, reload } = useResource(useCallback((s: AbortSignal) => api<Catalogue>("/v1/admin/ag/sessions/catalogue", { signal: s }), []));
   if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
   if (!data) return <Skeleton card="h-40" label="Chargement…" />;
   return (
     <div className="flex flex-col gap-5">
-      <div role="tablist" aria-label="Achats groupés" className="flex flex-wrap gap-2">
-        {(
-          [
-            ["catalogue", "Catalogue"],
-            ["sessions", "Sessions"],
-            ["reglages", "Réglages"],
-          ] as const
-        ).map(([id, libelle]) => (
-          <button key={id} type="button" role="tab" aria-selected={onglet === id} className={ONGLET(onglet === id)} onClick={() => setOnglet(id)}>
+      <div role="tablist" aria-label="Achats groupés" aria-orientation="horizontal" className="flex flex-wrap gap-2" onKeyDown={auClavier}>
+        {ONGLETS.map(([id, libelle]) => (
+          <button key={id} id={`onglet-${id}`} type="button" role="tab" aria-selected={onglet === id} aria-controls={`panneau-${id}`} tabIndex={onglet === id ? 0 : -1} className={ONGLET(onglet === id)} onClick={() => choisir(id)}>
             {onglet === id ? <Check size={16} aria-hidden="true" /> : null}
             {libelle}
           </button>
@@ -73,7 +118,7 @@ function OngletCatalogue({ data, reload }: { data: Catalogue; reload: () => void
   const [metier, setMetier] = useState(metiers[0] ?? "roofing");
   const familles = data.familles.filter((f) => f.metier === metier);
   return (
-    <div role="tabpanel" aria-label="Catalogue" className="flex flex-col gap-4">
+    <div role="tabpanel" id="panneau-catalogue" aria-label="Catalogue" className="flex flex-col gap-4">
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-2xl border border-line bg-surface p-4">
           <h2 className="text-[17px] font-extrabold">Matériaux visibles par les artisans</h2>
@@ -119,7 +164,7 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
   const [pending, setPending] = useState(false);
   const codes = [...new Set(departements.toUpperCase().split(/[,\s]+/).filter(Boolean))];
   const parametres = { nom: nom.trim(), departements: codes, rythmeJours: rythme, minimumArtisans: Number(minimum) };
-  const champsValides = nom.trim().length >= 2 && codes.length > 0 && codes.length <= 30 && Number.isInteger(parametres.minimumArtisans) && parametres.minimumArtisans > 0 && parametres.minimumArtisans <= 50;
+  const champsValides = nom.trim().length >= 2 && codes.length > 0 && codes.length <= 30 && Number.isInteger(parametres.minimumArtisans) && parametres.minimumArtisans >= MINIMUM_ARTISANS_PLANCHER && parametres.minimumArtisans <= 50;
   const referencesActives = f.references.filter((reference) => reference.actif).length;
   const change = parametres.nom !== f.nom || codes.join(",") !== f.departements.join(",") || rythme !== f.rythmeJours || parametres.minimumArtisans !== f.minimumArtisans;
   const [msgEnregistre, setMsgEnregistre] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -165,7 +210,7 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[15px] font-semibold">
-          Minimum d&apos;artisans par session
+          Minimum d&apos;artisans par session (3 au moins)
           <input className={INPUT} inputMode="numeric" value={minimum} onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))} />
         </label>
       </div>
@@ -395,12 +440,12 @@ function NouvelleFamille({ metier, rythmes, reload }: { metier: string; rythmes:
   const [nom, setNom] = useState("");
   const [departements, setDepartements] = useState("22");
   const [rythme, setRythme] = useState(15);
-  const [minimum, setMinimum] = useState("2");
+  const [minimum, setMinimum] = useState(String(MINIMUM_ARTISANS_PLANCHER));
   const [msg, setMsg] = useState<string | null>(null);
   async function creer() {
     setMsg(null);
     try {
-      await api("/v1/admin/ag/sessions/familles", { method: "POST", body: { metier, nom, departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Number(minimum) || 1 } });
+      await api("/v1/admin/ag/sessions/familles", { method: "POST", body: { metier, nom, departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Math.max(MINIMUM_ARTISANS_PLANCHER, Number(minimum) || 0) } });
       setOuvert(false);
       setNom("");
       reload();
@@ -437,7 +482,7 @@ function NouvelleFamille({ metier, rythmes, reload }: { metier: string; rythmes:
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[15px] font-semibold">
-          Minimum d&apos;artisans
+          Minimum d&apos;artisans (3 au moins)
           <input className={INPUT} inputMode="numeric" value={minimum} onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))} />
         </label>
       </div>
@@ -459,14 +504,16 @@ function NouvelleFamille({ metier, rythmes, reload }: { metier: string; rythmes:
 
 function OngletSessions() {
   const { data, error, reload } = useResource(useCallback((s: AbortSignal) => api<{ sessions: SessionLigne[]; statistiques: { sessions: number; transmises: number; offres: number; besoinsAvecOffre: number; commandesDeclarees: number } }>("/v1/admin/ag/sessions", { signal: s }), []));
-  const [ouverte, setOuverte] = useState<string | null>(null);
+  const { params, ecrire } = useAdresse();
+  const ouverte = params.get("session");
+  const setOuverte = (id: string | null) => ecrire({ session: id });
   if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
   if (!data) return <Skeleton card="h-40" label="Chargement…" />;
   const st = data.statistiques;
   const aExaminer = data.sessions.filter((s) => s.statut === "analyse");
   const sessions = [...aExaminer, ...data.sessions.filter((s) => s.statut !== "analyse")];
   return (
-    <div role="tabpanel" aria-label="Sessions" className="flex flex-col gap-4">
+    <div role="tabpanel" id="panneau-sessions" aria-label="Sessions" className="flex flex-col gap-4">
       <p className="text-[15px] text-muted">
         {st.sessions} session{st.sessions > 1 ? "s" : ""} close{st.sessions > 1 ? "s" : ""} · {st.transmises} transmise{st.transmises > 1 ? "s" : ""} · {st.offres} offre{st.offres > 1 ? "s" : ""} de négoces · {st.besoinsAvecOffre} offre{st.besoinsAvecOffre > 1 ? "s" : ""} reçue{st.besoinsAvecOffre > 1 ? "s" : ""} par les artisans · {st.commandesDeclarees} « J&apos;ai commandé »
       </p>
@@ -592,7 +639,7 @@ function DetailSession({ id, onChange }: { id: string; onChange: () => void }) {
           <Button variant="secondary" pending={pending} disabled={!!data.relanceFaiteLe} onClick={() => window.confirm("Relancer maintenant les négoces qui n'ont pas encore répondu (essai) ? Une seule relance par session.") && faire(`${id}/relance`)}>
             {data.relanceFaiteLe ? `Négoces relancés le ${date(data.relanceFaiteLe)}` : "Relancer les négoces maintenant (essai)"}
           </Button>
-          <Button variant="secondary" pending={pending} onClick={() => faire(`${id}/fin-du-delai`)}>
+          <Button variant="secondary" pending={pending} onClick={() => window.confirm("Finir maintenant le délai de réponse des négoces (essai) ? Ceux qui n'ont pas répondu ne pourront plus chiffrer cette session.") && faire(`${id}/fin-du-delai`)}>
             Fin du délai maintenant (essai)
           </Button>
         </div>
@@ -673,7 +720,7 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
     }
   }
   return (
-    <div role="tabpanel" aria-label="Réglages" className="flex flex-col gap-4 lg:max-w-xl">
+    <div role="tabpanel" id="panneau-reglages" aria-label="Réglages" className="flex flex-col gap-4 lg:max-w-xl">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-[16px] font-extrabold">Accès des artisans</legend>
         <label className="flex min-h-11 items-center gap-2 text-[16px]">

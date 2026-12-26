@@ -231,8 +231,11 @@ export function newActionKey(): string {
 // ---------------------------------------------------------------------------
 
 export interface Me {
-  user: { id: string; email: string; name: string; emailVerified: boolean };
+  /** `motDePasseChoisi` : faux seulement pour un compte de l'ancien parcours « essai », qui n'en a jamais choisi. */
+  user: { id: string; email: string; name: string; emailVerified: boolean; motDePasseChoisi?: boolean };
   companies: { id: string; name: string; role: "owner" | "admin" | "member" | "viewer"; trades: string[]; prenom?: string | null }[];
+  /** Les métiers que ce compte voit et peut choisir (Greg, 25 décembre 2026) ; absent : la couverture seule. */
+  metiersOuverts?: string[];
 }
 
 export type ProjectStatus = "active" | "archived";
@@ -264,6 +267,9 @@ export interface Project {
 
 /** Le résumé d'une liste : ce que montre sa carte et ce que le serveur permet (suppression définitive). */
 export interface ResumeListe {
+  /** « Réfection ardoise 32×22 · 2 pans » ; null quand l'artisan a choisi son nom (Greg, 24 décembre 2026). */
+  titre?: string | null;
+  commune?: string | null;
   lignes: number;
   origine: "Devis" | "Photo ou document" | "Saisie" | null;
   statut: string;
@@ -571,6 +577,8 @@ export interface PacketDocument {
 export interface QuotePreview {
   subject: string;
   mail: string;
+  /** L'artisan a réécrit l'e-mail de ce chantier. */
+  mailModifie: boolean;
   document: PacketDocument;
   hasLogo: boolean;
 }
@@ -847,26 +855,6 @@ export interface NextAction {
   label: string;
   detail: string | null;
   target: "devis" | "materiaux" | "fournisseurs" | "comparer";
-}
-
-/** Formule et utilisation, en nombre de chantiers. */
-export interface BillingPlan {
-  key: string;
-  label: string;
-  projectLimit: number | null;
-  period: "trial" | "month";
-  priceEurMonth: number | null;
-}
-
-export interface BillingStatus {
-  plan: BillingPlan;
-  usage: { projects: number; limit: number | null; remaining: number | null };
-  limitReached: boolean;
-  offers: BillingPlan[];
-  requestedPlan: string | null;
-  activationEnabled: boolean;
-  /** Paywall allumé ; éteint, Compte et Formules disent « Gratuit pour l'artisan ». */
-  payant?: boolean;
 }
 
 /** L'abonnement artisan (24 octobre 2026) : `GET /v1/abonnement`. */

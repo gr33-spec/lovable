@@ -16,7 +16,6 @@ import {
   FAMILLE_DU_METIER_CATALOGUE,
   catalogueEnEnrichissement,
   metierOuvert,
-  ouvertsDAbord,
   type MetiersOuverts,
   LIBELLES_METIERS_CATALOGUE,
   METIERS_CATALOGUE,
@@ -143,9 +142,12 @@ export class CatalogueService {
 
   constructor(
     private readonly prisma: PrismaService,
-    /** Lot C (15 novembre 2026) : les métiers utilisables ; les autres restent visibles, « Bientôt ». */
-    /** Les métiers ouverts : une valeur fixe, ou l'interrupteur de l'admin (`ReglageMetiers`, Greg, 8 décembre 2026). */
-    private readonly ouverts: MetiersOuverts | (() => Promise<MetiersOuverts>) = "tous",
+    /**
+     * Les métiers que CE compte voit (`MetiersDuCompte`). RÈGLE CHANGÉE (Greg, 25 décembre 2026) : avant, les métiers
+     * fermés restaient visibles avec « Bientôt » ; maintenant, ni dans le sélecteur, ni dans la recherche, ni dans ce que
+     * l'assistant propose. Rien n'est supprimé de la base.
+     */
+    private readonly ouverts: MetiersOuverts | ((companyId: string) => Promise<MetiersOuverts>) = "tous",
   ) {}
 
   /**
@@ -219,11 +221,17 @@ export class CatalogueService {
   /** Les métiers du sélecteur : ceux du profil d'abord (« Métier : Couverture ▾ »), puis les autres. */
   private async metiers(tenant: TenantContext) {
     const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { trades: true } });
-    return this.metiersDe(c?.trades ?? [], await this.ouvertsMaintenant());
+    return this.metiersDe(c?.trades ?? [], await this.ouvertsPour(tenant));
   }
 
-  private async ouvertsMaintenant(): Promise<MetiersOuverts> {
-    return typeof this.ouverts === "function" ? this.ouverts() : this.ouverts;
+  private async ouvertsPour(tenant: Pick<TenantContext, "companyId">): Promise<MetiersOuverts> {
+    return typeof this.ouverts === "function" ? this.ouverts(tenant.companyId) : this.ouverts;
+  }
+
+  /** Un article se montre s'il se range dans un catalogue ouvert (un article partagé reste chez le couvreur). */
+  private visible(a: Ligne, ouverts: MetiersOuverts): boolean {
+    if (ouverts === "tous" || !estMetier(a.metier)) return true;
+    return metierOuvert(rayonDuMetierCatalogue(a.metier), ouverts) || cheminsDeLArticle({ ...a, metier: a.metier }).some((c) => metierOuvert(c.catalogue, ouverts));
   }
 
   /** La région du §26.2 de l'entreprise (code postal de son adresse), pour proposer d'abord ses matériaux. */
@@ -235,8 +243,7 @@ export class CatalogueService {
   private metiersDe(trades: string[], ouverts: MetiersOuverts) {
     const miens = metiersCatalogueDuCompte(trades);
     const ordre = [...miens, ...METIERS_DU_SELECTEUR.filter((m) => !miens.includes(m))];
-    // Les métiers ouverts d'abord : un métier « Bientôt » reste visible, jamais devant un métier utilisable.
-    return ouvertsDAbord(ordre.map((m) => ({ code: m, libelle: LIBELLES_CATALOGUES[m] ?? LIBELLES_METIERS_CATALOGUE[m], mien: miens.includes(m), familleAchat: FAMILLE_DU_METIER_CATALOGUE[m], enEnrichissement: catalogueEnEnrichissement(m), ouvert: metierOuvert(m, ouverts) })));
+    return ordre.filter((m) => metierOuvert(m, ouverts)).map((m) => ({ code: m, libelle: LIBELLES_CATALOGUES[m] ?? LIBELLES_METIERS_CATALOGUE[m], mien: miens.includes(m), familleAchat: FAMILLE_DU_METIER_CATALOGUE[m], enEnrichissement: catalogueEnEnrichissement(m), ouvert: true }));
   }
 
   /**
@@ -244,8 +251,9 @@ export class CatalogueService {
    * est rapprochée du catalogue (celui de la base, modifications de l'admin comprises), sans appel IA. `null` : rien ne
    * correspond, la ligne reste telle qu'écrite.
    */
-  async comprendre(lignes: readonly { libelle: string; unite: string | null }[]): Promise<{ articles: (ArticleCompris | null)[] }> {
-    const tous: ArticleCatalogue[] = (await this.articles(null)).map((a) => {
+  async comprendre(tenant: Pick<TenantContext, "companyId">, lignes: readonly { libelle: string; unite: string | null }[]): Promise<{ articles: (ArticleCompris | null)[] }> {
+    const ouverts = await this.ouvertsPour(tenant);
+    const tous: ArticleCatalogue[] = (await this.articles(null)).filter((a) => this.visible(a, ouverts)).map((a) => {
       const f = FICHES.get(a.cle);
       return { cle: a.cle, metier: a.metier as MetierCatalogue, famille: a.famille, produit: a.produit, variante: a.variante, designation: a.designation, unite: a.unite, synonymes: a.synonymes, ...(f?.marque ? { marque: f.marque } : {}), ...(f?.statut ? { statut: f.statut } : {}) };
     });
@@ -294,12 +302,13 @@ export class CatalogueService {
   /** L'écran : le métier choisi (sinon le premier du profil), son arbre, ou les résultats d'une recherche (tous métiers). */
   async lire(tenant: TenantContext, metierDemande: string | undefined, q: string | undefined) {
     const metiers = await this.metiers(tenant);
-    // Un métier « Bientôt » ne s'ouvre pas, même demandé par son adresse : on revient au premier métier utilisable.
+    // Un métier fermé ne s'ouvre pas, même demandé par son adresse : on revient au premier métier utilisable.
+    const ouverts = await this.ouvertsPour(tenant);
     const voulu = metierDemande && estMetier(metierDemande) ? rayonDuMetierCatalogue(metierDemande) : null;
-    const metier = voulu && metierOuvert(voulu, await this.ouvertsMaintenant()) ? voulu : (metiers[0]?.code ?? "couverture");
+    const metier = voulu && metierOuvert(voulu, ouverts) ? voulu : (metiers[0]?.code ?? "couverture");
     const recherche = (q ?? "").trim();
     if (recherche) {
-      const tous = await this.articles(null);
+      const tous = (await this.articles(null)).filter((a) => this.visible(a, ouverts));
       // La recherche cherche d'abord dans le métier choisi, puis dans les autres.
       // Le moteur métier (Greg, 31 octobre 2026) : dimensions, références exactes, précisions gardées (« H14 rouge »).
       // Région par région (Greg, 31 octobre 2026, soir ; §26.2) : à score égal, les matériaux de la région d'abord.
@@ -320,14 +329,14 @@ export class CatalogueService {
         const k = `${aPlat(t.article.designation)}|${aPlat(t.article.unite)}`;
         const deja = dits.get(k);
         if (deja) {
-          if (estMetier(t.article.metier)) deja.autres.add(LIBELLES_CATALOGUES[t.article.metier] ?? t.article.metier);
+          if (estMetier(t.article.metier) && metierOuvert(rayonDuMetierCatalogue(t.article.metier), ouverts)) deja.autres.add(LIBELLES_CATALOGUES[t.article.metier] ?? t.article.metier);
           return false;
         }
         dits.set(k, { autres: new Set() });
         return true;
       });
       const resultats = uniques.slice(0, 30).map((t) => {
-        const r = this.rangement(t.article);
+        const r = this.rangement(t.article, ouverts);
         const autres = dits.get(`${aPlat(t.article.designation)}|${aPlat(t.article.unite)}`)!.autres;
         return { ...vue(t.article), precisions: t.precisions, ...r, autresCatalogues: [...new Set([...r.autresCatalogues, ...autres])].filter((c) => c !== r.chemin?.catalogue) };
       });
@@ -349,8 +358,8 @@ export class CatalogueService {
   }
 
   /** Où un article se lit (son catalogue d'abord, puis ceux qui le partagent) et ce que son format précise déjà. */
-  private rangement(a: Ligne) {
-    const chemins = estMetier(a.metier) ? cheminsDeLArticle({ ...a, metier: a.metier }) : [];
+  private rangement(a: Ligne, ouverts: MetiersOuverts) {
+    const chemins = (estMetier(a.metier) ? cheminsDeLArticle({ ...a, metier: a.metier }) : []).filter((c) => metierOuvert(c.catalogue, ouverts));
     const c = chemins[0] ?? null;
     return {
       chemin: c ? { catalogue: c.libelleCatalogue, rayon: c.rayon, famille: c.famille, produit: c.produit } : null,

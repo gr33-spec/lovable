@@ -1,0 +1,89 @@
+{
+ "id": "A04",
+ "genre": "devis",
+ "commune": "Tréguier",
+ "pdf": "../pieces/devis-ardoise.pdf",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise",
+   "suite": [
+    {
+     "valeur": "ardoise-32x22",
+     "dire": "32 22"
+    },
+    {
+     "valeur": "ardoise-33x23",
+     "dire": "33 23"
+    }
+   ]
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur|descentes?.*(combien|quelle).*(haut|m[èe]tre|long)|longueur.*descente",
+   "valeur": "3",
+   "dire": "3 mètres"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+     },
+     {
+      "motif": "^(liteaux|lattes|lattage)"
+     },
+     {
+      "motif": "^goutti[eè]re.*zinc",
+      "quantite": 3
+     }
+    ]
+   }
+  },
+  {
+   "dire": "enlève les liteaux"
+  },
+  {
+   "dire": "passe en 33×23"
+  },
+  {
+   "dire": "ajoute 2 descentes de 80 de 3 mètres"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*33\\s?[x×/ ]\\s?23",
+      "quantite": 2420,
+      "tolerance_pct": 8
+     },
+     {
+      "motif": "^goutti[eè]re.*zinc",
+      "quantite": 3
+     }
+    ],
+    "absents": [
+     "^(liteaux|lattes|lattage)",
+     "32\\s?[x×/ ]\\s?22"
+    ],
+    "sansDoublon": true
+   }
+  }
+ ]
+}

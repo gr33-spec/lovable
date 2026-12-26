@@ -6,6 +6,8 @@ import { AdresseAlerte } from "../alerts/adresse-alerte.js";
 import { ReglageAssistantIa } from "../reglages/reglage-assistant-ia.js";
 import { VeilleBudgetIa } from "../reglages/veille-budget-ia.js";
 import { ReglageMetiers } from "../reglages/reglage-metiers.js";
+import { ReglagePacks } from "../reglages/reglage-packs.js";
+import { MetiersDuCompte } from "../reglages/metiers-du-compte.js";
 import { ReglageMissions } from "../reglages/reglage-missions.js";
 import { RegistreParrainage } from "../reglages/registre-parrainage.js";
 import { ReglagePlafondsIa } from "../reglages/reglage-plafonds-ia.js";
@@ -88,6 +90,10 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
     { provide: VeilleBudgetIa, useFactory: (p: PrismaService, c: AppConfig, a: Alerter, r: ReglagePlafondsIa) => new VeilleBudgetIa(p, a, () => r.budgetJour(), Number(c.aiCost.usdToEur)), inject: [PrismaService, CONFIG, ALERTER, ReglagePlafondsIa] },
     // Les métiers ouverts (Greg, 8 décembre 2026) : Couverture seule par défaut en production, les autres ouverts dans l'admin.
     { provide: ReglageMetiers, useFactory: (p: PrismaService, c: AppConfig) => new ReglageMetiers(p, c.metiersOuverts), inject: [PrismaService, CONFIG] },
+    // Les packs métier (Greg, 24 décembre 2026) : l'interrupteur et les comptes de test ; puis la seule réponse à « quels
+    // métiers ce compte voit-il ? » (Greg, 25 décembre 2026).
+    { provide: ReglagePacks, useFactory: (p: PrismaService, c: AppConfig) => new ReglagePacks(p, { actif: c.packsMetiers.actif, comptesDeTest: c.packsMetiers.comptesDeTest }), inject: [PrismaService, CONFIG] },
+    { provide: MetiersDuCompte, useFactory: (p: PrismaService, m: ReglageMetiers, k: ReglagePacks) => new MetiersDuCompte(p, m, k), inject: [PrismaService, ReglageMetiers, ReglagePacks] },
     // Les plafonds cachés des abonnés (Greg, 15 novembre 2026), réglés dans l'admin.
     { provide: ReglagePlafondsIa, useFactory: (p: PrismaService, c: AppConfig) => new ReglagePlafondsIa(p, c.groupe.negocie.budgetIaJourEur), inject: [PrismaService, CONFIG] },
     // Le parrainage (Greg, 29 novembre 2026) : le réglage de l'admin et le registre des paiements des filleuls.
@@ -96,6 +102,6 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
     { provide: JournalEntrants, useFactory: (p: PrismaService, a: Alerter, l: AppLogger) => new JournalEntrants(p, a, l), inject: [PrismaService, ALERTER, LOGGER] },
     { provide: AdresseAlerte, useFactory: (p: PrismaService, c: AppConfig, e: TransactionalEmailSender) => new AdresseAlerte(p, c, e), inject: [PrismaService, CONFIG, EMAIL_SENDER] },
   ],
-  exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglageAssistantIa, VeilleBudgetIa, ReglageMetiers, ReglagePlafondsIa, RegistreParrainage, JournalEntrants],
+  exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglageAssistantIa, VeilleBudgetIa, ReglageMetiers, ReglagePacks, MetiersDuCompte, ReglagePlafondsIa, RegistreParrainage, JournalEntrants],
 })
 export class EmailModule {}

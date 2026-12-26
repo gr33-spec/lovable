@@ -4,12 +4,13 @@ import { DomainError, notFound, validationFailed } from "../../../platform/error
 import type { ExceptionSignalee } from "../../../platform/supervision/exceptions.js";
 import type { DocumentsService } from "../../documents/index.js";
 import type { SupplierRepository } from "../../suppliers/index.js";
-import type { ReviewedTakeoff } from "../../takeoff/index.js";
+import { envoisDeVersion, lignesDeVersion, type ReviewedTakeoff } from "../../takeoff/index.js";
+import { etatDeVersion, phrasesDesChangements } from "@baticlair/domain";
 import type { RequestedLine } from "./price-request-email.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { priceRequestEmail, requestedQuantityText, supplierLineLabel } from "./price-request-email.js";
 import type { PriceRequestRecord, PriceRequestRepository, RecipientStatus } from "./price-request.repository.js";
-import { LIEN_ACCES_APERCU, LIEN_APERCU, mailEnHtml, texteLibreParDefaut, packetDocument, packetMail, packetPdf, packetSubject, type PacketDocument, type PacketSender, type PacketSupply, type SketchFile, type SupplierPacket, type ZonePdf } from "./supplier-packet.js";
+import { LIEN_ACCES_APERCU, LIEN_APERCU, mailEnHtml, texteLibreParDefaut, modeleDuMail, packetDocument, packetMail, packetPdf, packetSubject, type PacketDocument, type PacketSender, type PacketSupply, type SketchFile, type SupplierPacket, type ZonePdf } from "./supplier-packet.js";
 
 /** §47.5 : une commande passée chez le fournisseur retenu, telle qu'elle part au journal. */
 export interface SupplierOrder {
@@ -22,6 +23,9 @@ export interface SupplierOrder {
 export interface PriceRequestView extends PriceRequestRecord {
   /** E-mail prêt à envoyer, par destinataire : le texte des trois blocs (§43.5). */
   emails: Map<string, { subject: string; body: string }>;
+  /** Les versions après l'envoi (24 décembre 2026) : la version de la liste, et la mise à jour dite au négoce (nulle sinon). */
+  version?: number | null;
+  miseAJour?: { version: number; changements: string[] } | null;
 }
 
 /** La date du jour, AAAA-MM-JJ, en heure de Paris. */
@@ -410,7 +414,7 @@ export class PriceRequestsService {
     tenant: TenantContext,
     projectId: string,
     input: { message: string | null; dueDate: Date | null; destinataire?: string | null; supplierId?: string | null; tutoie?: boolean | null },
-  ): Promise<{ subject: string; mail: string; texteLibre: string; tutoie: boolean; document: PacketDocument; hasLogo: boolean }> {
+  ): Promise<{ subject: string; mail: string; texteLibre: string; tutoie: boolean; mailModifie: boolean; document: PacketDocument; hasLogo: boolean }> {
     // §50.7 : l'aperçu s'ouvre aussi sur une liste en cours (lignes orange comprises) ; rien ne part d'ici.
     // Greg, 12 novembre 2026 : l'aperçu dit la même date que la demande, c'est-à-dire aucune si l'artisan n'en a pas choisi.
     const { packet, logo } = await this.order(tenant, projectId, { ...input, apercu: true });
@@ -421,9 +425,18 @@ export class PriceRequestsService {
       mail: this.mailApercu(packet, fournisseur?.contactName ?? null),
       texteLibre: packet.message?.trim() || texteLibreParDefaut(packet),
       tutoie: !!packet.tutoie,
+      mailModifie: !!packet.mail,
       document: packetDocument(packet, { destinataire: input.destinataire ?? fournisseur?.name ?? null, reponse: (await this.optionsPdf(tenant, packet, null)).reponse }),
       hasLogo: !!logo,
     };
+  }
+
+  /** « Modifier l'e-mail » dans l'aperçu (Greg, 24 décembre 2026) : gardé pour ce chantier ; vide, le texte de Mobiiz revient. */
+  async modifierMail(tenant: TenantContext, projectId: string, texte: string | null) {
+    assertCanWrite(tenant);
+    const { packet } = await this.order(tenant, projectId, { message: null, dueDate: null, apercu: true });
+    await this.requests.saveMail(tenant, projectId, texte?.trim() ? modeleDuMail(packet, texte) : null);
+    return this.preview(tenant, projectId, { message: null, dueDate: null });
   }
 
   /** Ce qui part chez le fournisseur : les lignes de la demande et le document (§45), depuis la liste validée. */
@@ -501,7 +514,7 @@ export class PriceRequestsService {
     if (lines.length === 0) throw validationFailed("Nothing to order", { reason: "no_material" });
     // §43 : les trois blocs, figés avec la demande (le mail et le PDF en sont deux rendus).
     const sender = await this.requests.sender(tenant, projectId);
-    const packet = buildPacket(
+    const construit = buildPacket(
       reviewed,
       {
         companyName: sender?.companyName ?? "",
@@ -525,7 +538,8 @@ export class PriceRequestsService {
       grouped,
       await this.requests.itemSketches(tenant, projectId),
     );
-    return { takeoff, lines, packet, logo: sender?.logo ?? null };
+    const packet: SupplierPacket = sender?.mailNegoce ? { ...construit, mail: sender.mailNegoce } : construit;
+    return { takeoff, lines, packet, logo: sender?.logo ?? null, liste: lignesDeVersion(full) };
   }
 
   /**
@@ -583,8 +597,20 @@ export class PriceRequestsService {
       throw validationFailed("Due date in the past", { reason: "date_passee", phrase: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas.", message: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas." });
     if (input.message?.trim() || input.tutoie !== undefined) await this.requests.saveModele(tenant, { message: input.message?.trim() || undefined, tutoie: input.tutoie ?? undefined });
     input = { ...input, dueDate };
-    const { takeoff, lines, packet } = await this.order(tenant, projectId, input);
+    const { takeoff, lines, packet, liste } = await this.order(tenant, projectId, input);
     await this.controleAvantEnvoi(tenant, takeoff.id, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
+    // LES VERSIONS APRÈS L'ENVOI (Greg, 24 décembre 2026 : « un ajout crée une nouvelle version de la liste, clairement
+    // signalée, sans casser la demande déjà envoyée ») : la demande porte sa version et la liste entière du moment. Si la
+    // liste s'écarte de celle déjà envoyée, c'est une MISE À JOUR : une nouvelle demande, qui le dit et liste ce qui change
+    // (pour une sélection : ce qui change parmi ses lignes). La demande d'avant n'est jamais touchée.
+    const etat = etatDeVersion(envoisDeVersion((await this.requests.listByProject(tenant, projectId)).map((r) => ({ takeoffId: r.takeoffId, packet: r.packet, recipients: r.recipients.map((x) => ({ status: x.status, sentAt: x.sentAt, supplierId: x.supplier.id })) })), takeoff.id), liste);
+    packet.version = etat.numero;
+    packet.liste_figee = liste;
+    if (etat.modifieeDepuisEnvoi) {
+      const choisis = input.articles && input.articles.length > 0 ? new Set(input.articles) : null;
+      const changements = etat.changements.filter((c) => !choisis || choisis.has(c.cle));
+      if (changements.length > 0) packet.mise_a_jour = { version: etat.numero, changements: phrasesDesChangements(changements) };
+    }
     const supplierIds = await this.checkSuppliers(tenant, input.supplierIds);
     const created = await this.requests.create(tenant, {
       projectId,
@@ -837,7 +863,7 @@ export class PriceRequestsService {
         }),
       );
     }
-    return { ...request, emails };
+    return { ...request, emails, version: request.packet?.version ?? null, miseAJour: request.packet?.mise_a_jour ?? null };
   }
 }
 

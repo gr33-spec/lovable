@@ -84,7 +84,18 @@ export interface OffrePersoV1 {
   tvaHt: number;
   totalTtc: number;
 }
+/** La réponse d'un de ses négoces, même partielle (Greg, 26 décembre 2026). */
+export interface ReponseNegoceV1 {
+  nom: string;
+  applicableIndividuellement: boolean;
+  validiteJusquau: string;
+  offre: OffrePersoV1 | null;
+  partielle?: boolean;
+  manques?: string[];
+}
 export interface SessionBesoinV1 {
+  /** Sans offre complète : ce que ses propres négoces ont répondu. */
+  reponsesNegoces?: ReponseNegoceV1[];
   numero: number;
   famille: string;
   clotureLe: string;
@@ -104,7 +115,7 @@ export interface SessionBesoinV1 {
     negoce: { nom: string; email: string; telephone: string | null; siret: string; ville?: string };
     livraison: { conditions: string; retraitPossible: boolean; francoAPartirDeHt: number | null };
     offre: OffrePersoV1;
-    comparatives: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; offre: OffrePersoV1 }[];
+    comparatives: ReponseNegoceV1[];
   };
   masque: boolean;
   commandeDeclaree: string | null;
@@ -118,9 +129,9 @@ export interface SessionBesoinV1 {
   negocesConsultes?: number;
   offresRecues?: number;
   delaiJoursOuvres?: number;
-  mesNegoces?: { nom: string; supplierId: string | null; telephone: string | null; etat: "offre" | "refus" | "attente" | "non_parti" | "a_venir"; libelle: string; horsDelai: boolean; aRelancer: boolean }[];
+  mesNegoces?: { nom: string; supplierId: string | null; telephone: string | null; etat: "offre" | "refus" | "attente" | "non_parti" | "non_consulte" | "a_venir"; libelle: string; horsDelai: boolean; aRelancer: boolean }[];
   /** Ce besoin vient d'une session sans le minimum, reportée ici. */
-  reporteDe?: { id: string; clotureLe: string } | null;
+  reporteDe?: { id: string; clotureLe: string; motif?: "pas_assez" | "sans_negoce" } | null;
 }
 
 export interface BesoinV1 {

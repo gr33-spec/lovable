@@ -1,13 +1,13 @@
 /**
- * L'INSCRIPTION PAR MÉTIER (Greg, 19 novembre 2026 ; RÈGLE CHANGÉE : avant, tous les métiers s'inscrivaient) : Mobiiz se
- * lance d'abord pour les couvreurs. À l'inscription, « Couvreur » est ouvert ; tous les autres métiers sont « Bientôt
- * disponible » : l'artisan laisse seulement son e-mail pour être prévenu à l'ouverture, il n'entre pas dans l'application.
- * Les comptes déjà créés ne sont pas touchés. Code pur, sans import (le site l'importe directement).
+ * L'INSCRIPTION PAR MÉTIER, les mots et les métiers du lancement (Greg, 19 novembre 2026). RÈGLE CHANGÉE (25 décembre 2026) :
+ * avant, tous les métiers s'affichaient ; maintenant seuls les ouverts (`metiers-visibles.ts` décide, compte par compte).
+ * Code pur, sans import (le site l'importe directement).
  */
 
-/** Les métiers ouverts à l'inscription (identifiants de `TRADES`). */
+/** Les métiers ouverts à l'inscription dès le lancement (identifiants de `TRADES`). */
 export const METIERS_INSCRIPTION_OUVERTS: readonly string[] = ["roofing"];
 
 export const metierInscriptionOuvert = (id: string): boolean => METIERS_INSCRIPTION_OUVERTS.includes(id);
 
-export const BADGE_BIENTOT_DISPONIBLE = "Bientôt disponible";
+/** Tout ce que lit un artisan dont le métier n'est pas encore ouvert (Greg, 25 décembre 2026). */
+export const PHRASE_METIER_BIENTOT = "Ce métier arrive bientôt sur Mobiiz.";

@@ -4,6 +4,7 @@ import {
   computeAiCost,
   fusionnerInterpretations,
   interpreterReponsesNumerotees,
+  lecteurDeTaille,
   questionsPourIa,
   validerInterpretation,
   type InterpretationWire,
@@ -55,7 +56,7 @@ export class InterpretationService {
   }
 
   async interpreter(questions: readonly QuestionNumerotee[], texte: string, qui: { companyId: string; userId: string | null } | null = null): Promise<ResultatInterpretation> {
-    const code = interpreterReponsesNumerotees(questions, texte);
+    const code = interpreterReponsesNumerotees(questions.map((q) => ({ ...q, lire: lecteurDeTaille(q.cle) })), texte);
     const restantes = questionsPourIa(questions, code, texte);
     if (!this.interpreteur || restantes.length === 0) return { ia: false, reponses: code };
     // Le plafond d'abord : au-delà, aucun appel (le code seul répond).

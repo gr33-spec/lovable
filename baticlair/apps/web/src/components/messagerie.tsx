@@ -253,6 +253,12 @@ export function Messagerie() {
       setDossier("recus");
       setFiltre("arelier");
     }
+    // Le fil de l'adresse : ouvert à droite sur ordinateur ; sur téléphone, son propre écran.
+    const fil = filDeLAdresse();
+    if (fil) {
+      if (window.matchMedia("(min-width: 1024px)").matches) setOuvert(fil);
+      else window.location.replace(ecranDuFil(fil));
+    }
     setPret(true);
     // Revenu d'un message ouvert sur son écran (supprimé, archivé…) : le même « Supprimé · Annuler » que dans la liste.
     const t = lireToastEnAttente();
@@ -269,12 +275,30 @@ export function Messagerie() {
     if (pret) garderEtat({ dossier, ouverts, defilement: lireEtat()?.defilement ?? 0 });
   }, [dossier, ouverts, pret]);
   useDefilementRetrouve(dossier === "envoyes" ? !!envoyes.data : dossier === "indesirables" || dossier === "bloques" ? !!indesirables.data : !!vue.data);
+  // « Précédent » et « Suivant » du navigateur : le fil affiché suit l'adresse.
+  useEffect(() => {
+    const suivre = () => setOuvert(filDeLAdresse());
+    window.addEventListener("popstate", suivre);
+    return () => window.removeEventListener("popstate", suivre);
+  }, []);
+  /** Le fil se referme (autre dossier, supprimé, archivé) : l'adresse redevient celle de la liste. */
+  const fermerLeFil = () => {
+    setOuvert(null);
+    if (!filDeLAdresse()) return;
+    if (filDansLHistorique()) window.history.back();
+    else window.history.replaceState(window.history.state, "", "/messages");
+  };
   const avantDePartir = () => garderEtat({ dossier, ouverts, defilement: window.scrollY });
   /** Sur ordinateur, le message s'ouvre à droite ; sur téléphone, le lien mène à son écran. */
   const ouvrir = (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => {
+    // Ctrl, Cmd, Maj ou le clic du milieu : le navigateur ouvre le fil dans un nouvel onglet, comme tout lien.
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
     if (ordi) {
       ev.preventDefault();
       setOuvert(o);
+      // Un premier fil ajoute un pas à l'historique (« Précédent » revient à la liste) ; d'un fil à l'autre, on le remplace.
+      if (filDansLHistorique()) window.history.replaceState(window.history.state, "", adresseDuFil(o));
+      else window.history.pushState({ ...(window.history.state as object | null), fil: true }, "", adresseDuFil(o));
       const lu = new Set(lusIci).add(`${o.sorte}:${o.id}`);
       const c = o.sorte === "negoce" ? vue.data?.chantiers.find((x) => x.negoces.some((n) => n.href === `/messages/negoce/${o.id}`)) : undefined;
       if (c && c.negoces.every((n) => !n.nonLu || !n.href || lu.has(`negoce:${n.href.split("/").pop()}`))) lu.add(`chantier:${c.projectId}`);
@@ -283,7 +307,7 @@ export function Messagerie() {
   };
   const choisirDossier = (d: Dossier) => {
     setDossier(d);
-    setOuvert(null);
+    fermerLeFil();
     setSelection(null);
     // Le dossier choisi est relu : un message arrivé ou parti entre-temps s'y voit (et le compte des non-lus suit).
     if (d === "recus" || d === "archives" || d === "corbeille") vue.reload();
@@ -309,7 +333,7 @@ export function Messagerie() {
       setFils(r.fils);
       if (g === "lu" || g === "nonlu" || g === "indesirable") vue.reload();
       if (g === "indesirable") indesirables.reload();
-      if ((g === "supprimer" || g === "archiver" || g === "indesirable") && cleOuvert && cles.includes(cleOuvert)) setOuvert(null);
+      if ((g === "supprimer" || g === "archiver" || g === "indesirable") && cleOuvert && cles.includes(cleOuvert)) fermerLeFil();
       if (g === "supprimer" || g === "archiver") vibrer();
       if (silencieux) return;
       const supp = r.resultats.filter((x) => x.resultat === "supprime").map((x) => x.cle);
@@ -416,7 +440,7 @@ export function Messagerie() {
           <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
           {/* Sur téléphone, les cinq dossiers défilent sur une ligne (Greg, 11 décembre 2026). */}
           <div className="contents xl:hidden">
-            <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} />
+            <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} aLaLigneSurOrdinateur />
           </div>
           {selection ? (
             <div role="toolbar" aria-label="Sélection" className={`sticky top-2 z-20 flex items-center gap-2 px-2 py-1 ${CARTE}`}>
@@ -545,12 +569,30 @@ function useDefilementRetrouve(charge: boolean) {
   }, [charge]);
 }
 
+/**
+ * LE FIL OUVERT VIT DANS L'ADRESSE (recette du 25 décembre 2026, ordinateur) : « /messages?fil=negoce:<id> ». Rafraîchir
+ * garde le fil ouvert, « Précédent » revient à la liste sans quitter Messages, l'adresse copiée rouvre le même fil.
+ */
+const SORTES_FIL = ["negoce", "envoye", "mission", "site"] as const;
+function filDeLAdresse(): Ouvert {
+  const v = new URLSearchParams(window.location.search).get("fil");
+  const m = v ? /^([a-z]+):([^/?#:]+)$/.exec(v) : null;
+  return m && (SORTES_FIL as readonly string[]).includes(m[1]!) ? { sorte: m[1] as (typeof SORTES_FIL)[number], id: m[2]! } : null;
+}
+const adresseDuFil = (o: NonNullable<Ouvert>) => `/messages?fil=${o.sorte}:${encodeURIComponent(o.id)}`;
+/** L'écran du même fil sur téléphone. */
+const ecranDuFil = (o: NonNullable<Ouvert>) => (o.sorte === "mission" ? `/messages/${o.id}` : `/messages/${o.sorte}/${o.id}`);
+const filDansLHistorique = () => !!(window.history.state as { fil?: boolean } | null)?.fil;
+
 const ouvertDe = (href: string): NonNullable<Ouvert> | null => {
   const m = /^\/messages\/(negoce|envoye|site)\/([^/?#]+)$/.exec(href) ?? /^\/messages\/([^/?#]+)$/.exec(href);
   if (!m) return null;
   return m.length === 3 ? { sorte: m[1] as "negoce" | "envoye" | "site", id: m[2]! } : { sorte: "mission", id: m[1]! };
 };
 
+
+/** L'aperçu d'une ligne ne montre pas les astérisques du gras d'un e-mail (« Bonjour *Jean* » se lit « Bonjour Jean »). */
+const sansGras = (t: string) => t.replace(/\*([^*\s](?:[^*]*[^*\s])?)\*/g, "$1");
 
 type Ouvrir = (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void;
 
@@ -677,7 +719,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                               {n.pdf ? <span className="shrink-0 rounded-md bg-(--voile-2) px-1.5 text-[12px] font-bold">PDF</span> : null}
                               {n.etat === "commande" ? <span className="shrink-0 rounded-md bg-accent px-1.5 text-[12px] font-bold text-on-accent">Commandé</span> : null}
                             </span>
-                            <span className={`text-[14px] break-words ${n.etat === "attente" ? "text-muted italic" : "text-muted"}`}>{n.etat === "attente" ? "En attente" : coupeAuMot(n.extrait, 90)}</span>
+                            <span className={`text-[14px] break-words ${n.etat === "attente" ? "text-muted italic" : "text-muted"}`}>{n.etat === "attente" ? "En attente" : coupeAuMot(sansGras(n.extrait), 90)}</span>
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-2">
                             {n.etat !== "attente" ? <span className="text-[13px] text-muted tabular-nums">{dateDuFil(n.le, maintenant)}</span> : null}
@@ -743,7 +785,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                     {i.sorte === "site" ? <EtiquetteClient /> : null}
                     <span className={`line-clamp-2 text-[14px] break-words ${nl ? "font-semibold text-ink" : "text-muted"}`}>
                       {i.sorte === "mission" ? `${i.titre} · ` : emailNonRelie && i.sujet ? `${i.sujet} · ` : ""}
-                      {coupeAuMot(i.extrait, 90)}
+                      {coupeAuMot(sansGras(i.extrait), 90)}
                     </span>
                   </span>
                 </Link>
@@ -821,7 +863,7 @@ function Indesirables({ res, items, q, ouvrir, actif, sansIntro = false, bloques
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="min-w-0 truncate text-[16px] font-extrabold">{m.expediteur}</span>
-                    <span className="text-[14px] break-words text-muted">{coupeAuMot(m.objet || m.extrait, 70)}</span>
+                    <span className="text-[14px] break-words text-muted">{coupeAuMot(sansGras(m.objet || m.extrait), 70)}</span>
                     <span className="text-[13px] font-bold text-warn">{m.raison}</span>
                   </span>
                   <span className="shrink-0 text-[13px] text-muted">{dateDuFil(m.le, maintenant)}</span>

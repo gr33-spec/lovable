@@ -90,6 +90,8 @@ export interface Sender {
   trade?: string | null;
   modeleMessage?: string | null;
   tutoie?: boolean;
+  /** L'e-mail réécrit par l'artisan pour ce chantier (aperçu, 24 décembre 2026) ; null : le texte de Mobiiz. */
+  mailNegoce?: string | null;
   project: { id: string; name: string; address: string | null; siteNotes: string | null };
   /** Coordonnées du compte (§45.2, §45.3) ; e-mail de l'artisan à défaut d'un e-mail d'entreprise. */
   company: { address: string | null; siret: string | null; phone: string | null; email: string | null; emailReponse?: string | null };
@@ -109,6 +111,8 @@ export interface PriceRequestRepository {
   /** La dernière demande réellement préparée (son document figé), pour l'aperçu des réglages du PDF ; null s'il n'y en a pas. */
   derniereDemande(tenant: TenantContext): Promise<{ projectId: string; packet: SupplierPacket } | null>;
   /** Lot final, point 4 : le message modifié et le tutoiement, gardés comme modèle personnel. */
+  /** Garde (ou retire, avec null) l'e-mail réécrit par l'artisan pour ce chantier. */
+  saveMail(tenant: TenantContext, projectId: string, mail: string | null): Promise<void>;
   saveModele(tenant: TenantContext, m: { message?: string | undefined; tutoie?: boolean | undefined }): Promise<void>;
   /** Les croquis rattachés à un article de la liste (clé de l'article), avec la précision de l'artisan. */
   itemSketches(tenant: TenantContext, projectId: string): Promise<{ id: string; nom: string; itemKey: string; note: string | null }[]>;

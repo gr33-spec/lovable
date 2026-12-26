@@ -198,7 +198,7 @@ function HeroCouteau() {
                 <Icone id={o.ico} />
               </span>
               {"badge" in o && (
-                <span className="mz10-badge" aria-label="avec l'intelligence artificielle">
+                <span className="mz10-badge" role="img" aria-label="Avec l'intelligence artificielle">
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 5.1L15 7l-5.3 1.9L8 14l-1.7-5.1L1 7l5.3-1.9z" /><path d="M13.2 10.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" /></svg>
                   <span aria-hidden="true">{o.badge}</span>
                 </span>
@@ -220,7 +220,7 @@ function HeroCouteau() {
 
 /** Le groupé en trois étapes, chacune avec son vrai écran de l'appli. */
 const ETAPES = [
-  { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
+  { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et le code postal du chantier. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises 30 × 20 Espagne 1er choix au groupé, avec le code postal du chantier." },
   { titre: "Le groupe se forme", texte: "À chaque session, les besoins de ton métier et de ton département partent ensemble. Les négoces chiffrent le volume total.", ecran: "ecran-groupe-fiche", alt: "L'appli Mobiiz : le besoin dans la session du groupé, la date de clôture et le nombre d'artisans inscrits." },
   { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
 ] as const;
@@ -235,6 +235,10 @@ export function LandingPremium() {
   const questions = questionsLanding();
   return (
     <div className="mzp">
+      {/* Au clavier, le premier Tab propose de sauter le menu (25 décembre 2026). */}
+      <a className="mz-saut" href="#heroTitle">
+        Aller au contenu
+      </a>
       <Sprite />
       <EntetePremium />
       <main id="haut">
@@ -256,7 +260,7 @@ export function LandingPremium() {
           <div className="wrap mz2-hero-grid">
             <div className="mz2-hero-copy">
               <span className="mz2-kicker">Plus on est, moins on paie</span>
-              <h1 id="heroTitle">
+              <h1 id="heroTitle" tabIndex={-1}>
                 <span className="l1">Groupe tes achats entre artisans.</span> <span>Achète au prix des gros.</span>
               </h1>
               <p className="mz2-lead">Les artisans de ton métier et de ton département mettent leurs besoins en commun. Mobiiz demande un prix aux négoces pour tout le volume, chacun reçoit son offre et décide. Gratuit et anonyme.</p>

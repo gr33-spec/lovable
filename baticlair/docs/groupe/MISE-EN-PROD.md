@@ -56,7 +56,7 @@ Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décem
   - Pro Max masqué ;
   - (fait, 8 décembre 2026) le modèle d'IA de lecture des devis : Sonnet 5.5, effort moyen, comme sur le test ; c'est
     la valeur par défaut du code (jamais Opus par défaut) : rien à poser ;
-  - le budget IA par jour (`BUDGET_IA_JOUR`) et les métiers ouverts (`METIERS_OUVERTS`) : tranchés par Greg le 8 décembre 2026, NE RIEN POSER (20 € par jour, et Couverture avec sa Zinguerie, sont les valeurs du code ; l'Étanchéité, jamais testée au banc, reste fermée (Greg, 9 décembre 2026) ; les autres métiers s'ouvrent dans Admin › Réglages › Métiers ouverts) ;
+  - le budget IA par jour (`BUDGET_IA_JOUR`) et les métiers ouverts (`METIERS_OUVERTS_DEPART`) : tranchés par Greg le 8 décembre 2026, NE RIEN POSER (20 € par jour, et Couverture avec sa Zinguerie, sont les valeurs du code ; l'Étanchéité, jamais testée au banc, reste fermée (Greg, 9 décembre 2026) ; les autres métiers s'ouvrent dans Admin › Réglages › Métiers ouverts) ;
   - (fait, 7 décembre 2026) l'assistant IA du quantitatif est ALLUMÉ PAR DÉFAUT, en production comme sur le test :
     rien à poser ; un interrupteur d'urgence l'éteint dans Admin › Réglages (panne IA, coûts) ;
   - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
@@ -224,6 +224,9 @@ relus par Greg, l'avocat les relit après le lancement (section 3). Seules les c
 - `charge.refunded` : **obligatoire**, le registre des parrainages note les remboursements (sans lui, un filleul
   remboursé compterait encore comme payé).
 
+**Avant d'ouvrir le paiement** (26 décembre 2026) : `STRIPE_TAX_RATE_ID` (TVA 20 %, `txr_…` du compte live) est posé, et un
+paiement d'essai montre que l'adresse de facturation est demandée et que la facture porte la TVA.
+
 Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison live). **Claude Code** vérifie qu'un
 événement de test est reçu en 200 (un 403 = mauvais secret). Détail : `docs/groupe/STRIPE.md`, étape 8.
 
@@ -334,7 +337,7 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
 | `BREVO_API_KEY` | clé Brevo (SMS transactionnels), posée par Greg | Le code SMS de chaque publication dans un groupé (18 décembre 2026). SANS elle, la production refuse d'envoyer un code : plus aucune publication possible. Avant : vérifier l'expéditeur « Mobiiz » chez Brevo et faire un essai sur le portable de Greg. Jamais `CODE_SMS_GROUPE` ni `SMS_CODE_TEST` en production (ignorés : la production exige toujours le code). |
 | `ACHATS_GROUPES_V1` | plus lu (30 novembre 2026) | Le groupé par sessions est toujours allumé ; les anciens groupés sont supprimés (`docs/anciens-chemins-2026-11-29.md`). Rien à poser. |
-| `METIERS_OUVERTS` | ne pas poser : absent = Couverture et Zinguerie, Étanchéité fermée (Greg, 8 et 9 décembre 2026) | Valeur de départ ; ensuite Admin › Réglages › Métiers ouverts, sans redéploiement |
+| `METIERS_OUVERTS_DEPART` | ne pas poser : absent = Couverture et Zinguerie, Étanchéité fermée (Greg, 8 et 9 décembre 2026) | Valeur de départ ; ensuite Admin › Réglages › Métiers ouverts, sans redéploiement |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
 | `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |
 | `BUDGET_IA_JOUR` | ne pas poser : 20 € par défaut (Greg, 8 décembre 2026) | Alerte e-mail à 80 % puis au dépassement ; au-delà, l'IA coupée jusqu'à minuit (Paris), le code seul répond |
@@ -368,7 +371,7 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
 | `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | 60 | absent (3) |
 | `BUDGET_IA_JOUR` | 10 € | 20 € (valeur du code, rien à poser) |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | Sonnet 5.5, effort moyen : valeur par défaut du code depuis le 8 décembre 2026, rien à poser (les deux variables du test peuvent rester ou partir) |
-| `METIERS_OUVERTS` | `tous` | Couverture et Zinguerie (valeur du code, rien à poser) ; Étanchéité fermée ; les autres dans Admin › Réglages |
+| `METIERS_OUVERTS_DEPART` | rien (l'ancienne `METIERS_OUVERTS` n'est plus lue : à retirer de Vercel) | Couverture et Zinguerie (valeur du code, rien à poser) ; Étanchéité fermée ; les autres dans Admin › Réglages |
 | `SIRETS_DE_TEST` | posé (SIRET partagé des comptes de test) | jamais (refusé au démarrage) |
 | `PAIEMENT` et prix Stripe (`STRIPE_PRIX_*`) | Stripe en mode test, prix de test | `stripe`, prix de production (étape 9) |
 | E-mails | détournés vers Greg (sauf e-mails de compte) | envoyés aux vrais destinataires |

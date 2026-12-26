@@ -136,10 +136,11 @@ model Company {
   /// Palier d'abonnement : nombre d'analyses de documents incluses par mois.
   /// Nul = pas de plafond (période d'essai, tant que les paliers ne sont pas fixés).
   monthlyAnalysisLimit          Int?
-  /// Formule (catalogue dans la config : trial, solo, pro…). « trial » à l'inscription.
+  /// PLUS LUES NI ÉCRITES (26 décembre 2026) : l'ancien abonnement par nombre de chantiers est retiré ; les quatre
+  /// colonnes `plan`, `planActivatedAt`, `requestedPlan`, `requestedPlanAt` restent en base (aucune migration destructive).
+  /// La formule d'une entreprise est dans la table `abonnement`.
   plan                          String    @default("trial")
   planActivatedAt               DateTime?
-  /// Formule demandée depuis l'écran des formules (en attendant le paiement en ligne).
   requestedPlan                 String?
   requestedPlanAt               DateTime?
   /// Métiers de l'entreprise (profils de lecture, PD-033). Vide = « autre métier ».
@@ -209,6 +210,7 @@ model Company {
   aiExecutions              AiExecution[]
   takeoffs                  Takeoff[]
   toursCerveau              TourCerveau[]
+  messagesDiscussion        MessageDiscussion[]
   aiAnalyses                AiAnalysis[]
   suppliers                 Supplier[]
   priceRequests             PriceRequest[]
@@ -315,6 +317,10 @@ model Project {
   address        String?
   /// Infos chantier facultatives : la note de l'artisan (texte libre, commentaires de croquis). Lue à chaque calcul.
   siteNotes      String?
+  /// L'e-mail au négoce réécrit par l'artisan dans l'aperçu (Greg, 24 décembre 2026) ; null : le texte de Mobiiz.
+  mailNegoce     String?       @map("mail_negoce")
+  /// Le titre parlant fait par le code (Greg, 24 décembre 2026) ; null : pas encore calculé ; vide : nom choisi par l'artisan.
+  titreAuto      String?       @map("titre_auto")
   /// Métier du chantier, choisi à la création quand le devis ne le dit pas (« roofing », « tiling »…) ; null = celui de l'entreprise.
   trade          String?
   /// « achat-groupe » : liste créée par le chemin « Besoin groupé » (Greg, 19 novembre 2026). Elle vit dans Demandes ›
@@ -626,6 +632,9 @@ model Takeoff {
   lecture            Json?
   /// Appel IA n° 2 (quantitatif en un passage, §41) : ajouts et doutes proposés, repères résolus ; null = pas d'appel.
   completion         Json?
+  /// D'où vient chaque donnée de la fiche chantier (Greg, 24 décembre 2026) : clé de la donnée → { source, date } ;
+  /// source = voix | texte | photo | devis | main. Nul : un quantitatif d'avant (l'origine se déduit).
+  origines           Json?
   /// Parcours (§48) : le calcul part après les questions de comptoir. Début et fin du calcul (moteur + appel IA n° 2) ;
   /// les deux nuls = l'artisan n'a pas encore répondu aux questions.
   calculStartedAt    DateTime?
@@ -789,6 +798,9 @@ model PriceRequestRecipient {
   /// « Préviens ton négoce » (Greg, 13 décembre 2026) : le lien direct du SMS, à part de celui de l'e-mail (qui change à
   /// chaque relance). Calculé par le serveur (HMAC du secret), jamais gardé en clair ; effacé à la commande.
   jetonSmsHash        String?             @unique @map("jeton_sms_hash")
+  /// Les empreintes des anciens liens de l'e-mail (25 décembre 2026) : un lien remplacé par une relance ou une commande
+  /// continue d'ouvrir la demande (il est souvent transféré au collègue qui chiffre). Jamais un jeton en clair.
+  anciensJetonsHash   String[]            @default([]) @map("anciens_jetons_hash")
   prix                Json?
   livraisonHt         Decimal?            @db.Decimal(14, 2)
   delaiJours          Int?
@@ -819,6 +831,11 @@ model PriceRequestRecipient {
   precisionRepondueLe DateTime?           @map("precision_repondue_le") @db.Timestamptz(3)
   /// Greg, 11 décembre 2026 : le devis PDF (ou la photo) déposé par le négoce sur la page de la demande ; sert aussi de verrou contre le double envoi.
   devisDeposeLe       DateTime?           @map("devis_depose_le") @db.Timestamptz(3)
+  /// L'empreinte (SHA-256) du dernier devis déposé : le verrou anti double clic ne retient que le MÊME fichier.
+  devisEmpreinte      String?             @map("devis_empreinte")
+  /// « Confirme ton e-mail pour envoyer » (Greg, 26 décembre 2026) : l'artisan a touché « Envoyer » sans avoir confirmé son
+  /// adresse. La demande part toute seule dès qu'il la confirme.
+  attendEmailLe       DateTime?           @map("attend_email_le") @db.Timestamptz(3)
   morceauxDevis       DepotDevisMorceau[]
   /// Le coût réellement livré (Greg, 7 novembre 2026) : livraison unique ou plusieurs, minimum de commande s'il existe,
   /// contrainte de déchargement (facultative). La disponibilité se déduit des lignes chiffrées (jamais redemandée).
@@ -833,6 +850,7 @@ model PriceRequestRecipient {
   supplier     Supplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   document     Document?          @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
+  @@index([anciensJetonsHash], type: Gin)
   @@unique([priceRequestId, supplierId])
   @@map("price_request_recipient")
 }
@@ -1005,11 +1023,41 @@ model Quantitatif {
   reference  String?
   createdAt  DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  company  Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project  Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages MessageDiscussion[]
 
   @@index([companyId, createdAt])
   @@map("quantitatif")
+}
+
+/// LA DISCUSSION D'UN CHANTIER (Greg, 24 décembre 2026 : « une discussion = un chantier = une fiche chantier = un
+/// quantitatif ») : chaque message de l'artisan et de Mobiiz, pour rouvrir la discussion telle qu'elle a été laissée.
+/// Vit aussi longtemps que le quantitatif et part avec lui (registre RGPD, ligne 39).
+model MessageDiscussion {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  quantitatifId String   @map("quantitatif_id") @db.Uuid
+  /// L'ordre des messages (deux messages écrits dans la même milliseconde gardent leur ordre).
+  rang          Int      @default(autoincrement())
+  /// artisan | mobiiz
+  auteur        String
+  /// voix | texte | photo | devis | main | systeme
+  canal         String
+  texte         String
+  /// La pièce jointe : son nom et son type seulement, jamais le fichier.
+  pieceNom      String?  @map("piece_nom")
+  pieceType     String?  @map("piece_type")
+  /// Repère d'un message qui se remplace (la réponse à une question, renvoyée ou changée) ; nul : un message de plus.
+  cle           String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  quantitatif Quantitatif @relation(fields: [quantitatifId], references: [id], onDelete: Cascade)
+
+  @@index([quantitatifId, rang])
+  @@index([companyId])
+  @@map("message_discussion")
 }
 
 /// Version figée par chantier (plan v3 §3) : le référentiel tel qu'il était quand le quantitatif a été créé, pour
@@ -2839,7 +2887,7 @@ model AgFamille {
   nom             String
   departements    String[]  @default([])
   rythmeJours     Int       @default(15) @map("rythme_jours")
-  minimumArtisans Int       @default(2) @map("minimum_artisans")
+  minimumArtisans Int       @default(3) @map("minimum_artisans")
   actif           Boolean   @default(false)
   /// La première clôture du calendrier (posée à l'activation) : les suivantes tombent tous les `rythmeJours`.
   ancre           DateTime? @db.Timestamptz(3)
@@ -2949,6 +2997,7 @@ model AgConsultation {
 
   session AgSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   offre   AgOffre?
+  morceaux AgOffreMorceau[]
 
   @@unique([sessionId, email])
   @@map("ag_consultation")
@@ -2956,6 +3005,23 @@ model AgConsultation {
 
 /// L'offre d'un négoce : le formulaire (SIRET, prix HT par référence, conditionnements, disponibilités, livraison, validité,
 /// total) et le devis PDF officiel, obligatoire. Rejetée par l'admin en cas de doublon d'établissement (`ecarteeLe`).
+/// Un morceau du devis PDF d'une offre groupée (25 décembre 2026) : Vercel refuse toute requête de plus de 4,5 Mo, le devis
+/// part donc en morceaux de 3 Mo, recollés au dépôt puis effacés (un envoi abandonné est effacé après 24 heures).
+model AgOffreMorceau {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  consultationId String   @map("consultation_id") @db.Uuid
+  envoi          String
+  rang           Int
+  contenu        Bytes
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  consultation AgConsultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@unique([consultationId, envoi, rang])
+  @@index([createdAt])
+  @@map("ag_offre_morceau")
+}
+
 model AgOffre {
   id                         String    @id @default(uuid(7)) @db.Uuid
   consultationId             String    @unique @map("consultation_id") @db.Uuid
@@ -3421,8 +3487,7 @@ model PageEntreprise {
   modele               String?
   /// Le modèle d'avant le dernier changement de modèle (« Revenir au modèle précédent »).
   modelePrecedent      String?   @map("modele_precedent")
-  /// Le design (passe « sites artisans 2026 », 24 décembre 2026) : « 2026 », ou nul = le design d'origine. Un site d'avant
-  /// garde le sien tant que l'artisan n'a pas choisi le nouveau.
+  /// PLUS LUE (Greg, 24 décembre 2026 : un seul design, celui de 2026, pour tous les sites). Gardée : aucune migration destructive.
   design               String?
   /// L'instantané publié (`InstantanePublie`) : ce que lit le visiteur. Null : jamais publié depuis le 27 novembre 2026.
   publie               Json?

@@ -27,7 +27,7 @@ export interface SiteBrief {
   /** Les faits du bloc 1 qui ne sont pas dans la phrase du mail (nombre de descentes, §45.2 / §45.3). */
   complements: string[];
   /** Les mesures confirmées (faits seulement), pour le bref du négoce (`brefDuNegoce`). */
-  mesures?: { surface?: number; rampant?: number; largeur?: number; pans?: number; pente?: number; materiau?: string; voligeage?: boolean };
+  mesures?: { surface?: number; rampant?: number; largeur?: number; pans?: number; materiau?: string; voligeage?: boolean };
 }
 
 type Answer = string | { value: string; unit: string } | null;
@@ -233,8 +233,6 @@ export function siteBrief(input: {
   const mainLine = main ? input.lines.find((l) => l.id === main.ref) : undefined;
   const forme = FORMES.find(([re]) => re.test(texts))?.[1];
   if (mainLine?.quantity) faits.push(`${mainLine.quantity.replace(".", ",")} ${unitText((mainLine.unit ?? "").replace("²", "2"))}${forme ? ` en ${forme}` : ""}`.trim());
-  const pente = fact("pente");
-  if (pente) faits.push(`pente ${fr(pente.value)}°`);
   const rampant = fact("longueur_rampant");
   if (rampant) faits.push(`rampant ${fr(rampant.value)} m`);
   const largeur = derivedFact("largeur_pan");
@@ -268,7 +266,6 @@ export function siteBrief(input: {
     ...(rampant ? { rampant: rampant.value.toNumber() } : {}),
     ...(largeur ? { largeur: largeur.value.toNumber() } : {}),
     ...(pans && pans.value.greaterThan(0) ? { pans: pans.value.toNumber() } : {}),
-    ...(pente ? { pente: pente.value.toNumber() } : {}),
     ...(materiauPropre(material) ? { materiau: ep && !materiauPropre(material)!.replace(/\s/g, "").includes(ep.replace(/\s/g, "")) ? `${materiauPropre(material)} ${ep}` : materiauPropre(material)! } : ep ? { materiau: `épaisseur ${ep}` } : {}),
     ...(sheathing ? { voligeage: true } : {}),
   };
@@ -318,7 +315,6 @@ export function brefDuNegoce(brief: SiteBrief): string | null {
     if (surface) morceaux.push(`${nb(surface)} m²`);
     if (m.rampant) morceaux.push(`rampant ${nb(m.rampant)} m`);
   }
-  if (m.pente) morceaux.push(`pente ${nb(m.pente)}°`);
   if (m.materiau) morceaux.push(m.materiau);
   if (m.voligeage) morceaux.push("pose sur voligeage");
   morceaux.push(...brief.complements);

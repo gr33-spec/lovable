@@ -41,9 +41,57 @@ describe("le slogan n'apparaît dans aucun e-mail ni sur une page négoce", () =
     expect(fautifs(modeles)).toEqual([]);
   });
 
-  it("les pages vues par un négoce (réponse, espace négoce, session groupée, conditions) n'en écrivent aucune", () => {
-    const a = (n: string) => path.join(racine, "apps/web/src/app/(auth)", n);
-    expect(fautifs(["chiffrer", "negoce", "negoces", "conditions-negoce"].flatMap((d) => fichiers(a(d))))).toEqual([]);
+  it("le message d'invitation que l'artisan partage (il part aussi par e-mail) n'en écrit aucune", async () => {
+    const { messageInvitation } = await import("@baticlair/domain");
+    expect(messageInvitation("https://test.mobiiz.fr/invitation/abcdefghij")).not.toMatch(INTERDIT);
+  });
+
+  it("les pages vues par un négoce (accès négoce, réponse, espace négoce, session groupée, conditions) et tout ce qu'elles importent n'en écrivent aucune", () => {
+    const a = (n: string) => path.join(racine, "apps/web/src/app", n);
+    const pages = ["(auth)/chiffrer", "(auth)/negoce", "(auth)/negoces", "(auth)/conditions-negoce", "(public)/negoce"].flatMap((d) => fichiers(a(d)));
+    // Suit les imports « @/… » et relatifs, de proche en proche : un composant partagé qui afficherait le slogan échoue aussi.
+    const web = path.join(racine, "apps/web/src");
+    const vus = new Set<string>();
+    const resoudre = (de: string, spec: string): string | null => {
+      const base = spec.startsWith("@/") ? path.join(web, spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(de), spec) : null;
+      if (!base) return null;
+      for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) {
+        try {
+          if (statSync(c).isFile() && /\.(ts|tsx)$/.test(c)) return c;
+        } catch {
+          /* suivant */
+        }
+      }
+      return null;
+    };
+    const pile = [...pages];
+    while (pile.length) {
+      const f = pile.pop()!;
+      if (vus.has(f)) continue;
+      vus.add(f);
+      for (const m of readFileSync(f, "utf8").matchAll(/from\s+["']([^"']+)["']/g)) {
+        const r = resoudre(f, m[1] ?? "");
+        if (r && !vus.has(r)) pile.push(r);
+      }
+    }
+    expect(vus.size).toBeGreaterThan(pages.length);
+    // Une constante exportée qui porte le slogan (la signature de l'appli) est permise dans un module partagé,
+    // tant qu'aucun fichier vu par un négoce ne s'en sert.
+    const codes = [...vus].map((f) => ({ f, code: sansCommentaires(readFileSync(f, "utf8")) }));
+    // Une simple réexportation (« export { … } from ») ne l'affiche pas.
+    const sertA = (nom: string, sauf: string) =>
+      codes.some(({ f, code }) => f !== sauf && new RegExp(`\\b${nom}\\b`).test(code.replace(/export\s*\{[^}]*\}\s*from[^\n]*/g, "")));
+    const vrais = codes.flatMap(({ f, code }) =>
+      code
+        .split("\n")
+        .filter((l) => INTERDIT.test(l))
+        .filter((l) => {
+          const exp = /^export const (\w+)/.exec(l.trim());
+          return !exp || sertA(exp[1] ?? "", f);
+        })
+        .map((l) => `${path.relative(racine, f)} : ${l.trim().slice(0, 140)}`),
+    );
+    expect(vrais).toEqual([]);
   });
 
   it("le pied d'un e-mail (négoce, artisan, client) est neutre, « Mentions légales » d'un seul tenant", () => {

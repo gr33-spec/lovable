@@ -137,14 +137,15 @@ test("trois choix (Déposer mon devis, Photo ou voix, Je saisis ma liste), le fi
     await r.continue();
   });
   await ecran.getByRole("button", { name: "Envoyer le message" }).tap();
-  await expect(ecran.getByRole("button", { name: "Ma liste · 1 article" })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : « Ma liste, N articles » → « Mon chantier · N lignes » (la fiche et la liste).
+  await expect(ecran.getByRole("button", { name: "Mon chantier · 1 ligne" })).toBeVisible();
   await expect(ecran.getByRole("textbox", { name: "Ton message" })).toHaveValue("");
   suite();
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
-  const maListe = page.getByRole("button", { name: /^Ma liste · \d+ articles?/ });
+  const maListe = page.getByRole("button", { name: /^Mon chantier · \d+ lignes?/ });
   await expect(maListe).toBeVisible({ timeout: 20_000 });
   await maListe.tap();
-  await expect(page.getByRole("dialog", { name: "Ma liste" }).getByRole("listitem").first()).toContainText("Ardoises naturelles 32×22");
+  await expect(page.getByRole("dialog", { name: "Mon chantier" }).getByRole("list", { name: "Lignes de ma liste" }).getByRole("listitem").first()).toContainText("Ardoises naturelles 32×22");
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { reference: "Le Goff", adresse: "3 rue du Port, 22500 Paimpol", lignes: Array.from({ length: 8 }, (_, i) => ({ libelle: `Chatière de ventilation ${i + 1}`, quantite: "4", unite: "u" })) });
   expect(q.status).toBe(201);
   let courant = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.body.id}`)).body;

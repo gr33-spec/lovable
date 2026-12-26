@@ -7,9 +7,12 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
  */
 let ctx: TestContext;
 beforeAll(async () => {
+  // Tous les métiers ouverts (au lancement, la couverture seule : `autres-metiers-fermes`).
+  process.env.METIERS_OUVERTS_DEPART = "tous";
   ctx = await createTestApp();
 });
 afterAll(async () => {
+  delete process.env.METIERS_OUVERTS_DEPART;
   await ctx.app.close();
 });
 beforeEach(async () => {

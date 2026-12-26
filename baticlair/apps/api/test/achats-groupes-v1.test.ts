@@ -13,7 +13,7 @@ import { SIRET_ARTISAN } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUp, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
-const VARS = ["GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "MODE_REGROUPEMENT", "ACHATS_GROUPES_V1", "GROUPE_ADMINS"] as const;
+const VARS = ["SIRETS_DE_TEST", "GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "MODE_REGROUPEMENT", "ACHATS_GROUPES_V1", "GROUPE_ADMINS"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 const restaurer = () => {
   for (const [k, v] of Object.entries(avant)) {
@@ -24,6 +24,7 @@ const restaurer = () => {
 beforeAll(async () => {
   delete process.env.MODE_REGROUPEMENT;
   process.env.GROUPE = "on";
+  process.env.SIRETS_DE_TEST = SIRET_ARTISAN;
   process.env.ZONES_ACTIVES = "22";
   process.env.CRON_SECRET = "secret-de-la-tache";
   process.env.EMAIL_DOMAINE = "mobiiz.test";
@@ -210,13 +211,14 @@ describe("isolation entre entreprises", () => {
     expect(aDeux.depuisPublication).toEqual({ entreprises: 1, quantite: null });
     for (const e of agents.slice(2)) await confirmer(e.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
     const vu = (await agents[1]!.agent.get("/v1/ag/achats").expect(200)).body.achats[0];
+    // Le total est arrondi (26 décembre 2026) : 12 480 → « environ 12 000 », pour ne jamais lire la part du dernier venu.
     // Sessions : jamais « À reconfirmer » (pas de reconfirmation).
-    expect(vu.volumes).toMatchObject({ principale: expect.stringMatching(/^12\s?480 ardoises de besoins confirmés par 5 entreprises$/u), sous: null });
+    expect(vu.volumes).toMatchObject({ principale: expect.stringMatching(/^environ 12\s?000 ardoises de besoins confirmés par 5 entreprises$/u), sous: null });
     expect(JSON.stringify(vu)).not.toMatch(/"quantite"|companyId|"lieu"|Toitures|"noms"/);
-    expect(vu.resume).toMatchObject({ entreprises: 5, volume: expect.stringMatching(/^12\s?480 ardoises$/u), regroupement: false });
+    expect(vu.resume).toMatchObject({ entreprises: 5, volume: expect.stringMatching(/^environ 12\s?000 ardoises$/u), regroupement: false });
     // Lot H : « +… depuis ta publication » pour le créateur, et une alerte courte, réelle, sans nom, une seule par tranche.
     const mien = (await agents[0]!.agent.get(`/v1/ag/besoins/${premier.id}`).expect(200)).body;
-    expect(mien.depuisPublication).toEqual({ entreprises: 4, quantite: expect.stringMatching(/^\+7\s?680 ardoises$/u) });
+    expect(mien.depuisPublication).toEqual({ entreprises: 4, quantite: expect.stringMatching(/^\+ environ 7\s?700 ardoises$/u) });
     // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : « Une entreprise vient de rejoindre ton besoin » n'existe plus ; les alertes du
     // groupé (« le groupé part », « un couvreur s'ajoute ») la remplacent, une par jour au plus. Ancien supprimé.
     expect(await ctx.prisma.alerteCourte.count({ where: { cle: { startsWith: "ag-rejoint:" } } })).toBe(0);
@@ -364,7 +366,7 @@ describe("catalogue seulement : l'ancien groupé libre n'existe plus", () => {
     const lignes = async () => (await a.agent.get(`/v1/ag/projects/${projectId}/lignes`).expect(200)).body.lignes;
     expect(await lignes()).toEqual([]);
     const famille = async (nom: string, metier: string, type: string, attributs: Record<string, string>, uniteComparaison: string) => {
-      const { id } = (await g.post("/v1/admin/ag/sessions/familles").send({ metier, nom, departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+      const { id } = (await g.post("/v1/admin/ag/sessions/familles").send({ metier, nom, departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
       await g.post(`/v1/admin/ag/sessions/familles/${id}/references`).send({ type, attributs, uniteComparaison }).expect(201);
       await g.patch(`/v1/admin/ag/sessions/familles/${id}`).send({ actif: true }).expect(200);
       return id;

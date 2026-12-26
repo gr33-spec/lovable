@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
-import type { Response } from "express";
+import type { Request, Response } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 import { memoryStorage } from "multer";
 import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
@@ -9,13 +10,15 @@ import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { forbidden } from "../../../platform/errors/domain-error.js";
 import { exigerDeuxFacteurs } from "../../../platform/http/deux-facteurs.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 import { exigerTurnstile } from "../../../platform/http/turnstile.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { qrSvg } from "../../../platform/qr/qr.js";
 import { currentRequestContext } from "../../../platform/logging/request-context.js";
-import { CONFIG } from "../../../platform/tokens.js";
+import { AUTH, CONFIG } from "../../../platform/tokens.js";
+import type { Auth } from "../../identity/index.js";
 import { Public } from "../../identity/index.js";
-import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
+import { COMPANY_HEADER, Tenant, TenancyService, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { MOTIFS_SIGNALEMENT_PAGE, PageEntrepriseService } from "../application/page-entreprise.service.js";
 import { PHOTO_MAX_OCTETS } from "../application/photos.js";
 import { StockageLocal } from "../infrastructure/stockage-photos.js";
@@ -27,7 +30,6 @@ const corpsReglages = z.object({
   couleur: z.string().max(20).nullable().optional(),
   couleurBoutons: z.string().max(20).nullable().optional(),
   modele: z.string().max(30).nullable().optional(),
-  design: z.string().max(10).nullable().optional(),
   photoDefaut: z.string().max(40).nullable().optional(),
   prestations: z.array(z.object({ titre: z.string().max(200), texte: z.string().max(600).nullish() })).max(12).optional(),
   titrePersonnalise: texte(90),
@@ -107,7 +109,6 @@ export class MaPageController {
       ...(b.couleur !== undefined ? { couleur: b.couleur } : {}),
       ...(b.couleurBoutons !== undefined ? { couleurBoutons: b.couleurBoutons } : {}),
       ...(b.modele !== undefined ? { modele: b.modele } : {}),
-      ...(b.design !== undefined ? { design: b.design } : {}),
       ...(b.photoDefaut !== undefined ? { photoDefaut: b.photoDefaut } : {}),
       ...(b.prestations !== undefined ? { prestations: b.prestations.map((x) => ({ titre: x.titre, texte: x.texte ?? "" })) } : {}),
       ...(b.accroche !== undefined ? { accroche: b.accroche } : {}),
@@ -314,9 +315,31 @@ export class PagesEntreprisesProsController {
     return this.pages.siteDeLEntreprise(t, companyId);
   }
 
+}
+
+/**
+ * Le bloc « Entre pros » d'un site (25 décembre 2026) : la page publique le demande pour chaque visiteur. Avant, un visiteur
+ * sans compte recevait un refus (401), écrit en rouge dans la console de son navigateur. Maintenant : sans session, une
+ * réponse vide (204), rien à afficher ; avec une session, les mêmes contrôles qu'avant (entreprise, SIRET vérifié, Mission).
+ */
+@Controller("v1/pages-entreprises")
+export class PagesEntreprisesEntreProsController {
+  constructor(
+    @Inject(PageEntrepriseService) private readonly pages: PageEntrepriseService,
+    @Inject(AUTH) private readonly auth: Auth,
+    @Inject(TenancyService) private readonly tenancy: TenancyService,
+  ) {}
+
+  @Public()
   @Get(":adresse/entre-pros")
-  entrePros(@Tenant() t: TenantContext, @Param("adresse") adresse: string, @Res({ passthrough: true }) res: Response) {
+  async entrePros(@Req() req: Request, @Param("adresse") adresse: string, @Res({ passthrough: true }) res: Response) {
     res.setHeader("Cache-Control", "private, no-store");
+    const session = await this.auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    if (!session) {
+      res.status(204);
+      return undefined;
+    }
+    const t = await this.tenancy.resolveTenant(session.user.id, req.header(COMPANY_HEADER) || undefined);
     return this.pages.entrePros(t, adresse);
   }
 }
@@ -333,8 +356,7 @@ export class PagesEntreprisesTacheController {
   @Throttle({ default: HOURLY(30) })
   @Get("menage")
   async menage(@Headers("authorization") authorization: string | undefined, @Query("maintenant") demande?: string) {
-    const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, this.config.cronSecret)) throw forbidden("Scheduled task only");
     const maintenant = this.config.env === "test" && demande && !Number.isNaN(Date.parse(demande)) ? new Date(demande) : new Date();
     return this.pages.menage(maintenant);
   }

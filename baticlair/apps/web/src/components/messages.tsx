@@ -10,6 +10,7 @@ import { api, ApiError, getActiveCompanyId, type EmailRecu } from "@/lib/api";
 import { EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "./envoi-negoces";
 import { cleEnvoi, ouvrirFichierPro, phraseErreur, tailleLisible, type ConversationVue } from "@/lib/missions";
 import { openFile } from "@/lib/open-document";
+import { useMenuUnique } from "@/lib/menu-unique";
 import { useResource } from "@/lib/use-resource";
 import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, Refus } from "./ux-kit";
 import { libelleChantier } from "@/lib/titres";
@@ -17,6 +18,7 @@ import { BarreActionsMessage, ComposeurReponse, ElementsMenuFil, FeuilleTransfer
 import { ClasserReponse } from "./classer-reponse";
 import { FilEmails } from "./fil-email";
 import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * « MESSAGES ET RÉPONSES » (Greg, 10 novembre 2026, captures 22, 23, 47, 11, 12, 46) et la cloche (26). L'interface est
@@ -232,7 +234,7 @@ export function Conversation({ id }: { id: string }) {
               <span className="sr-only">Joindre un fichier ({PHRASE_FORMATS})</span>
               <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" disabled={!!pending} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void joindre(f); }} />
             </label>
-            <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={1} maxLength={2000} aria-label="Écrire un message" placeholder={pending === "fichier" ? "Envoi du fichier…" : "Écrire un message…"} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] outline-none placeholder:text-[#7a7466]" />
+            <textarea {...TEXTE_LIBRE} value={texte} onChange={(e) => setTexte(e.target.value)} rows={1} maxLength={2000} aria-label="Écrire un message" placeholder={pending === "fichier" ? "Envoi du fichier…" : "Écrire un message…"} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] outline-none placeholder:text-[#7a7466]" />
             <button type="submit" aria-label="Envoyer le message" disabled={!texte.trim() || !!pending} className="pressable flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40">
               <ArrowUp size={22} strokeWidth={2.6} aria-hidden="true" />
             </button>
@@ -269,6 +271,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const [refus, setRefus] = useState<string | null>(null);
   const [changer, setChanger] = useState(false);
   const [menu, setMenu] = useState(false);
+  const zoneMenu = useRef<HTMLDivElement>(null);
+  useMenuUnique(menu, () => setMenu(false), zoneMenu);
   const [transfert, setTransfert] = useState(false);
   // Un e-mail bloqué ne s'affiche qu'à la demande de l'artisan (Greg, 24 décembre 2026).
   const [montrerBloque, setMontrerBloque] = useState(false);
@@ -324,8 +328,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
             ) : null}
             <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{e.demande?.negoce ?? e.expediteur}</h1>
           </div>
-          <div className="relative shrink-0">
-            <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+          <div ref={zoneMenu} className="relative shrink-0">
+            <button type="button" aria-haspopup="menu" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
               <MoreHorizontal size={22} aria-hidden="true" />
             </button>
             {menu ? (
@@ -425,6 +429,8 @@ export function MessageDuSite({ id }: { id: string }) {
   const { data: m, error, reload } = useResource(fetcher);
   const [identite, setIdentite] = useState(false);
   const [menu, setMenu] = useState(false);
+  const zoneMenu = useRef<HTMLDivElement>(null);
+  useMenuUnique(menu, () => setMenu(false), zoneMenu);
   const [transfert, setTransfert] = useState(false);
   const composeur = useRef<ComposeurPoignee>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -465,8 +471,8 @@ export function MessageDuSite({ id }: { id: string }) {
             <EtiquetteClient />
             <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{m.nom}</h1>
           </div>
-          <div className="relative shrink-0">
-            <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+          <div ref={zoneMenu} className="relative shrink-0">
+            <button type="button" aria-haspopup="menu" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
               <MoreHorizontal size={22} aria-hidden="true" />
             </button>
             {menu ? (

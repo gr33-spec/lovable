@@ -9,6 +9,7 @@ import { BackButton, Button, Card, ErrorNotice, SectionTitle, Spinner } from "@/
 import { api, messageErreur } from "@/lib/api";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 interface Code {
   id: string;
@@ -238,7 +239,7 @@ function EnvoyerCode({ code, messageInitial }: { code: Code; messageInitial: str
       </p>
       <label className="flex flex-col gap-1.5 text-[15px] font-bold">
         Ton message (tu peux le modifier)
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={6} className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] leading-relaxed font-normal" />
+        <textarea {...TEXTE_LIBRE} value={message} onChange={(e) => setMessage(e.target.value)} rows={6} className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] leading-relaxed font-normal" />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <a href={sms} className="pressable flex min-h-13 items-center justify-center gap-2 rounded-full bg-accent px-4 text-[16px] font-extrabold text-on-accent">

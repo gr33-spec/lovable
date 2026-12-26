@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liensDesactives, objetExterne, pieceDangereuse, verdictEntrant, volumeAnormal } from "../src/index.js";
+import { liensDesactives, objetExterne, pieceDangereuse, raisonPourAdmin, verdictEntrant, volumeAnormal } from "../src/index.js";
 
 /**
  * LES E-MAILS ENTRANTS, BLINDÉS (Greg, 22 novembre 2026, après un spam d'arnaque renvoyé habillé du logo Mobiiz) :
@@ -69,4 +69,12 @@ describe("un message externe n'est jamais habillé en Mobiiz", () => {
     expect(volumeAnormal(29)).toBe(false);
     expect(volumeAnormal(30)).toBe(true);
   });
+});
+
+it("la raison lue par l'admin ne dit ni le nom des pièces, ni celui du client ou du négoce", () => {
+  const v = verdictEntrant({ de: "x@negoce.fr", authentification: ok, pieces: [{ nom: "devis Le Goff.exe", type: "application/octet-stream" }, { nom: "page.html", type: "text/html" }], domaineApp: "mobiiz.fr" });
+  expect(v.raisons[0]).toContain("devis Le Goff.exe");
+  expect(v.raisons.map(raisonPourAdmin)).toEqual(["Pièce jointe dangereuse (2)"]);
+  expect(raisonPourAdmin("Expéditeur différent du client de la demande (Mme Le Goff)")).toBe("Expéditeur différent du client de la demande");
+  expect(raisonPourAdmin("Expéditeur non authentifié (SPF et DKIM refusés)")).toBe("Expéditeur non authentifié (SPF et DKIM refusés)");
 });

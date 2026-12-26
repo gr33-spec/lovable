@@ -5,21 +5,21 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 /**
  * LA ZINGUERIE FAIT PARTIE DE LA COUVERTURE (Greg, 9 décembre 2026 : « gouttières, descentes, entourage de cheminée,
  * abergements… ouverte au lancement avec la Couverture ; vérifie qu'un couvreur peut faire un quantitatif qui mélange
- * ardoise et zinguerie sans changer de métier »). Réglage du lancement (`METIERS_OUVERTS=couverture`) : la zinguerie est
+ * ardoise et zinguerie sans changer de métier »). Réglage du lancement (`METIERS_OUVERTS_DEPART=couverture`) : la zinguerie est
  * ouverte avec la couverture, l'étanchéité reste fermée, et UN quantitatif de couvreur calcule ardoises et zinguerie
  * ensemble, sans changer de métier.
  */
 let ctx: TestContext;
-const avant = process.env.METIERS_OUVERTS;
+const avant = process.env.METIERS_OUVERTS_DEPART;
 beforeAll(async () => {
-  process.env.METIERS_OUVERTS = "couverture";
+  process.env.METIERS_OUVERTS_DEPART = "couverture";
   ctx = await createTestApp();
   await resetDatabase(ctx.prisma);
 });
 afterAll(async () => {
   await ctx.app.close();
-  if (avant === undefined) delete process.env.METIERS_OUVERTS;
-  else process.env.METIERS_OUVERTS = avant;
+  if (avant === undefined) delete process.env.METIERS_OUVERTS_DEPART;
+  else process.env.METIERS_OUVERTS_DEPART = avant;
 });
 
 type Q = { id: string; texte: string; boutons?: { label: string; valeur: string }[] };
@@ -31,7 +31,8 @@ describe("couverture et zinguerie, un seul métier", () => {
     expect((await agent.get("/v1/health").expect(200)).body.features.metiersOuverts).toEqual(["couverture", "zinguerie"]);
     const metiers = (await agent.get("/v1/catalogue").expect(200)).body.metiers as { code: string; ouvert: boolean }[];
     expect(metiers.find((m) => m.code === "zinguerie")?.ouvert).toBe(true);
-    expect(metiers.find((m) => m.code === "etancheite")?.ouvert).toBe(false);
+    // Un métier fermé ne se voit plus (Greg, 25 décembre 2026 ; avant : visible, « Bientôt »).
+    expect(metiers.find((m) => m.code === "etancheite")).toBeUndefined();
 
     const dictee = "60 m² d'ardoise 32x22, 12 m de gouttière zinc demi-ronde de 33, 2 descentes de 3 m en zinc, un abergement de cheminée en zinc, le chantier est à Paimpol";
     const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee, reference: "Ardoise et zinguerie" });

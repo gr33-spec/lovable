@@ -25,6 +25,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Construire à côté sans toucher au site qui tourne (`NEXT_DIST_DIR=.next-essai pnpm -s build`) ; sans réglage : `.next`.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   async rewrites() {
     return [
       { source: "/v1/:path*", destination: `${API_URL}/v1/:path*` },

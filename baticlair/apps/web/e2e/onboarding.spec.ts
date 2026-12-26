@@ -3,7 +3,7 @@ import { confirmerEmail } from "./confirmer-email";
 
 /**
  * LE NOUVEL ONBOARDING « ESSAIE D'ABORD » (Greg, 19 novembre 2026) : « Commencer » → la carte de France (région, zoom,
- * département, retour possible) → le métier (« Couvreur » d'abord ; un métier pas encore ouvert entre avec le message « Mobiiz démarre avec les couvreurs » et la liste d'attente)
+ * département, retour possible) → le métier (« Couvreur » d'abord ; les métiers ouverts seulement)
  * → e-mail et portable, rien d'autre → l'e-mail à vérifier → le nouveau quantitatif. Le SIRET n'est demandé qu'au moment
  * d'envoyer, l'entreprise trouvée se confirme, et rien ne part chez un négoce avant.
  */
@@ -33,7 +33,7 @@ async function choisirDepartement(page: Page, region: string, departement: strin
 }
 
 /** Tout le parcours jusqu'à l'écran « Vérifie ton e-mail » ; rend l'e-mail et le corps envoyé pour l'entreprise. */
-async function onboarding(page: Page, { metier = "Couvreur", region = "53", departement = "22" } = {}) {
+async function onboarding(page: Page, { region = "53", departement = "22" } = {}) {
   // Le petit tour de la première connexion (Greg, 7 décembre 2026) : passé d'office, sauf dans le test qui le regarde.
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
@@ -46,7 +46,7 @@ async function onboarding(page: Page, { metier = "Couvreur", region = "53", depa
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
   // Aucun métier choisi d'office (Greg, 11 décembre 2026) : on le touche toujours.
-  await page.getByRole("button", metier === "Couvreur" ? { name: /^Couvreur\b/ } : { name: metier, exact: true }).click();
+  await page.getByRole("button", { name: /^Couvreur\b/ }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
   // Nom de l'entreprise, e-mail, mot de passe et portable, rien d'autre (Greg, 8 décembre 2026 ; les CGU à cocher restent).
@@ -118,17 +118,25 @@ test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le
   expect(jauge.body.jauge).toMatchObject({ utilisees: 0, restantes: 3 });
 });
 
-test("un métier pas encore ouvert entre quand même, avec le message « Mobiiz démarre avec les couvreurs »", async ({ page }) => {
-  await page.goto("/commencer");
+// RÈGLE CHANGÉE (Greg, 25 décembre 2026) : avant, un métier pas encore ouvert entrait quand même.
+test("seule la couverture se choisit ; « Mon métier n'est pas là » : l'e-mail est gardé, sans compte ; retour sans perte", async ({ page }) => {
+  await page.goto("/commencer?metier=electrical");
   await choisirDepartement(page, "53", "29");
   await page.getByRole("button", { name: "Continuer" }).click();
-  await page.getByRole("button", { name: "Électricien", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.");
+  await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
+  await expect(page.locator("section[aria-labelledby=t-metier] button[aria-pressed]")).toHaveCount(1);
+  await expect(page.getByText(/Électricien|Plombier|autres métiers/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Mon métier n’est pas là" }).click();
+  await expect(page.getByRole("status")).toHaveText("Ce métier arrive bientôt sur Mobiiz.");
+  await page.getByLabel("Ton e-mail, pour être prévenu").fill(`electricien-${unique()}@example.fr`);
+  await page.getByRole("button", { name: "Préviens-moi" }).click();
+  await expect(page.getByRole("status")).toHaveText("C’est noté, merci !");
+  await page.getByRole("button", { name: /^Couvreur\b/ }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
   // Retour : le métier et le département restent.
   await page.getByRole("button", { name: "Retour" }).click();
-  await expect(page.getByRole("button", { name: "Électricien", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Couvreur\b/ })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("e-mail et portable : un portable fixe est refusé, sur sa ligne", async ({ page }) => {
@@ -149,7 +157,7 @@ test("e-mail et portable : un portable fixe est refusé, sur sa ligne", async ({
 
 test("le SIRET : rien ne part avant ; l'entreprise trouvée se confirme ; le département se choisit s'il diffère", async ({ page }) => {
   test.setTimeout(90_000);
-  const { email } = await onboarding(page, { metier: "Électricien", region: "53", departement: "22" });
+  const { email } = await onboarding(page, { region: "53", departement: "22" });
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   // Rien ne part chez un négoce tant que l'entreprise n'est pas confirmée (le serveur le refuse, avec sa phrase).
@@ -329,8 +337,8 @@ test("« Continuer avec Google » (Greg, 19 décembre 2026) : seulement quand la
   await sans.goto("/connexion");
   await expect(sans.getByLabel("Mot de passe")).toBeVisible();
   await expect(sans.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(0);
-  // Un autre appareil (cache du navigateur à part).
-  const ctx = await browser.newContext({ ...(test.info().project.use as object) });
+  // Un autre appareil (cache du navigateur à part), sans service worker : il répondrait à la place de la santé simulée.
+  const ctx = await browser.newContext({ ...(test.info().project.use as object), serviceWorkers: "block" });
   const page = await ctx.newPage();
   // Clé posée (santé simulée) : le bouton, puis le départ chez Google (simulé : retour d'un compte inconnu).
   await page.route("**/v1/health", (r) => r.fulfill({ json: { status: "ok", features: { email: true, google: true, missions: false } } }));

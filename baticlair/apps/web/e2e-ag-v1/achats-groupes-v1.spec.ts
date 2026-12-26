@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
-import { confirmerEmail } from "../e2e/confirmer-email";
+import { confirmerEmail, voirTousLesMetiers } from "../e2e/confirmer-email";
 import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
@@ -123,7 +123,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(articles.getByText(/^Groupé du \d+ \S+ · (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
   // COMPRENDRE ET SUIVRE (Greg, 15 décembre 2026) : le compte à rebours et le rythme en tête ; « Comment ça marche » en 4
   // étapes par le ⓘ (ANCIEN SUPPRIMÉ : le repli « Comment ça marche ? » en bas de la liste).
-  await expect(page.getByTestId("rebours-groupe")).toContainText(/Les négoces sont consultés dès \d+ artisans, sinon ton besoin passe à la session suivante\./);
+  await expect(page.getByTestId("rebours-groupe")).toContainText("Il faut au moins 3 artisans différents pour une demande groupée ; sinon, tu peux envoyer ta part seule à tes négoces.");
   await expect(page.getByText("Tu mets ta quantité. Personne ne voit ton nom, ni ta quantité.")).toHaveCount(0);
   await page.getByRole("button", { name: "Comment ça marche ?" }).click();
   await expect(page.getByRole("dialog", { name: "Comment ça marche ?" }).getByText(/jours? ouvrés?/)).toBeVisible();
@@ -380,7 +380,8 @@ test("retirer un besoin : « Garder mon besoin » d'abord, puis « Confirmer le 
 
 test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux besoins confirmés", async ({ page }) => {
   test.setTimeout(180_000);
-  await inscrire(page);
+  // Le lot Électricité : un compte de test (Greg, 25 décembre 2026, les autres métiers sont fermés aux comptes normaux).
+  await voirTousLesMetiers(page, (await inscrire(page)).email);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
     lignes: [
       { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" },

@@ -124,6 +124,8 @@ export interface TakeoffRepository {
   setFiche(tenant: TenantContext, id: string, fiche: FicheChantier): Promise<void>;
   /** Le calcul part (questions répondues) ou se termine. Le départ n'est pris qu'une fois (double appui). */
   startCalcul(tenant: TenantContext, id: string, at: Date, staleBefore: Date): Promise<boolean>;
+  /** Un geste sur la liste : le chantier remonte en tête de « Récents » (Greg, 24 décembre 2026). */
+  noterActivite(tenant: TenantContext, projectId: string): Promise<void>;
   finishCalcul(tenant: TenantContext, id: string, at: Date): Promise<void>;
   /** Enregistre le rôle de la quantité de ces lignes (niveau 1 : mesure ou à commander). */
   setRoles(tenant: TenantContext, roles: ReadonlyMap<string, LineRole>): Promise<void>;

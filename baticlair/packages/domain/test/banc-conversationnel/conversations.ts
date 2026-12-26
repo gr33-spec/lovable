@@ -42,7 +42,7 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C01",
     titre: "La dictée de Greg du 29 novembre : pente 30°, puis « finalement, la pente est à 45° »",
     entree: { voix: "je dois environ 50 m² d'ardoise 32x22 la pente est à 30° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux châtia" },
-    tours: [{ dit: "finalement la pente est à 45°", ia: { modifications: [donnee("pente", "45", "°")], doute: null }, compris: "Compris : pente 45° au lieu de 30°." }],
+    tours: [{ dit: "finalement la pente est à 45°", ia: { modifications: [donnee("pente", "45", "°")], doute: null }, compris: "Pas besoin de ça pour ta liste, on continue." }],
     direct: { entree: { voix: "je dois environ 50 m² d'ardoise 32x22 la pente est à 45° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux chatières" } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces",
@@ -55,14 +55,14 @@ export const CONVERSATIONS: Conversation[] = [
   },
   {
     id: "C02",
-    titre: "Pente trop faible pour le 32×22, puis la vraie pente",
+    titre: "Une pente dite, puis une autre : elles ne changent plus rien (Greg, 25 décembre 2026)",
     entree: { voix: "60 m² d'ardoise 32 22 avec une pente de 20°" },
-    tours: [{ dit: "non la pente c'est 35 degrés", ia: { modifications: [donnee("pente", "35", "°")], doute: null }, compris: "Compris : pente 35° au lieu de 20°." }],
+    tours: [{ dit: "non la pente c'est 35 degrés", ia: { modifications: [donnee("pente", "35", "°")], doute: null }, compris: "Pas besoin de ça pour ta liste, on continue." }],
     direct: { entree: { voix: "60 m² d'ardoise 32x22 avec une pente de 35°" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 602 pièces",
-      "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 2 boîtes de 500",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 533 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -75,7 +75,7 @@ export const CONVERSATIONS: Conversation[] = [
     ],
     direct: { entree: { voix: "80 m² d'ardoise 30x20, 12 mètres de faîtage en zinc, un Velux 78x98" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 30×20 = 4 137 pièces",
+      "Ardoises naturelles Espagne 1er choix 30×20 = 4 099 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
@@ -131,7 +131,7 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { voix: "60 m² de tuiles, une gouttière de 33 sur 18 mètres avec crochet sur chevrons, deux descentes de 5 mètres" } },
     attendu: [
       // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 626).
-      "Tuiles = 725 pièces",
+      "Tuiles HP10 = 693 pièces",
       "Gouttière dév. 33 = 5 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 18 m ÷ 0,5 + 1 = 37 (avant 40 cm en zone 3 : 46).
       "Crochets de gouttière sur chevron dév. 33 = 37 pièces",
@@ -144,7 +144,7 @@ export const CONVERSATIONS: Conversation[] = [
     entree: { devis: [{ designation: "Fourniture et pose ardoises naturelles 32x22", quantite: "100", unite: "m²" }, { designation: "Faîtage en zinc", quantite: "10", unite: "ml" }, { designation: "Chatières", quantite: "2", unite: "u" }] },
     tours: [
       { dit: "enlève les chatières", ia: { modifications: [{ type: "retirer", element: "3" }], doute: null }, compris: "Compris : je retire « Chatières »." },
-      { dit: "et la pente est à 40°", ia: { modifications: [donnee("pente", "40", "°")], doute: null }, compris: "Compris : pente 40° au lieu de 45°." },
+      { dit: "et la pente est à 40°", ia: { modifications: [donnee("pente", "40", "°")], doute: null }, compris: "Pas besoin de ça pour ta liste, on continue." },
     ],
     direct: { entree: { devis: [{ designation: "Fourniture et pose ardoises naturelles 32x22", quantite: "100", unite: "m²" }, { designation: "Faîtage en zinc", quantite: "10", unite: "ml" }] }, donnees: { "param:pente": { value: "40", unit: "°" } } },
     attendu: [
@@ -190,9 +190,9 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "le chantier est à l'intérieur des terres", ia: { modifications: [donnee("zone", "1", "u")], doute: null }, compris: "Compris : chantier à l'intérieur des terres (et non en bord de mer (ou en montagne))." }],
     direct: { entree: { voix: "50 m² d'ardoise 32x22 pente 30°" }, donnees: { "param:zone": { value: "1", unit: "u" } } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
-      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 016 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 9 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 9 cm = 1 boîte de 500",
     ],
   },
   {
@@ -210,12 +210,12 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C12",
     titre: "Deux corrections dans la même phrase",
     entree: { voix: "60 m² d'ardoise 32x22, 10 mètres de gouttière de 25" },
-    tours: [{ dit: "enlève la gouttière et la pente est à 35°", ia: { modifications: [{ type: "retirer", element: "voix:2" }, donnee("pente", "35", "°")], doute: null }, compris: "Compris : je retire « Gouttière de 25 », pente 35° au lieu de 45°." }],
+    tours: [{ dit: "enlève la gouttière et la pente est à 35°", ia: { modifications: [{ type: "retirer", element: "voix:2" }, donnee("pente", "35", "°")], doute: null }, compris: "Compris : je retire « Gouttière de 25 »." }],
     direct: { entree: { voix: "60 m² d'ardoise 32x22 pente 35°" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 602 pièces",
-      "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 5 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 2 boîtes de 500",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 533 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
     ],
   },
   {
@@ -306,12 +306,12 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C19",
     titre: "« une couverture ardoise 32x22, environ 54 m2 » : la mesure dite après la virgule est celle de la couverture",
     entree: { voix: "une couverture ardoise 32x22, environ 54 m2" },
-    tours: [{ dit: "la pente est à 35°", ia: { modifications: [donnee("pente", "35", "°")], doute: null }, compris: "Compris : pente 35° au lieu de 45°." }],
+    tours: [{ dit: "la pente est à 35°", ia: { modifications: [donnee("pente", "35", "°")], doute: null }, compris: "Pas besoin de ça pour ta liste, on continue." }],
     direct: { entree: { voix: "54 m² d'ardoise 32x22, pente 35°" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 32×22 = 2 342 pièces",
-      "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 1 boîte de 500",
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 280 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
     ],
   },
   {
@@ -458,7 +458,7 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { voix: "toiture en tuiles mécaniques de 90 m² avec 10 m de faîtage" } },
     attendu: [
       // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 938).
-      "Tuiles = 1 087 pièces",
+      "Tuiles HP10 = 1 040 pièces",
       "Faîtières = 30 pièces",
     ],
   },

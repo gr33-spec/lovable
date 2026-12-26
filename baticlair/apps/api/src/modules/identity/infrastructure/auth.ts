@@ -4,6 +4,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
 import { captcha } from "better-auth/plugins";
+import type { ApresConfirmationEmail } from "../../../platform/cycle/apres-confirmation-email.js";
 import { ENDPOINTS_TURNSTILE } from "../../../platform/http/turnstile.js";
 import { PREVIEW_ORIGIN_JOKER, type AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -36,7 +37,7 @@ export const CLE_INSCRIPTIONS_FERMEES = "inscriptions:fermees";
  */
 const ATTENTE_RESET = new Map<string, string>();
 
-export function createAuth(config: AppConfig, prisma: PrismaService, email: TransactionalEmailSender) {
+export function createAuth(config: AppConfig, prisma: PrismaService, email: TransactionalEmailSender, apres?: ApresConfirmationEmail) {
   const { google, microsoft } = config.oauth;
   return betterAuth({
     hooks: {
@@ -126,6 +127,10 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
       expiresIn: 60 * 60 * 24,
       sendVerificationEmail: async ({ user, url }) => {
         await email.send(verificationEmail(user.email, user.name, url));
+      },
+      // « Confirme ton e-mail pour envoyer » (Greg, 26 décembre 2026) : ce qui attendait part tout seul.
+      afterEmailVerification: async (user) => {
+        await apres?.jouer(user.id);
       },
     },
     // NON CONNECTÉ tant que les identifiants OAuth ne sont pas fournis.

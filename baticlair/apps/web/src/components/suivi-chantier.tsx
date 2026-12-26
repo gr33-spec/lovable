@@ -52,11 +52,14 @@ export function SuiviChantier({ projectId }: { projectId: string }) {
   // « Étape 1 sur 4 · Liste prête » ; les points à vérifier deviennent un bandeau avec « Commencer ». Avant : une grande carte
   // (ronds, noms, phrase) qui prenait tout le premier écran. L'ordinateur garde la carte, dans sa colonne de droite.
   const courante = data.etape >= 0 ? data.etapes[data.etape] : undefined;
+  // ON VOIT LA LISTE (Greg, 25 décembre 2026, iPhone). RÈGLE CHANGÉE : avant, « Étape 1 sur 4 · Liste prête », ses traits et la
+  // phrase au-dessus de la liste, sur téléphone → plus rien tant que la demande n'est pas partie, sauf les points à vérifier.
+  const avantEnvoi = Boolean(data.etapes[0]?.fait) && !data.etapes[1]?.fait;
   const commencer = () => window.dispatchEvent(new CustomEvent(COMMENCER_LES_POINTS));
   const pointsTexte = data.aVerifier ? `${data.aVerifier} point${data.aVerifier > 1 ? "s" : ""} à vérifier` : null;
   return (
-    <section aria-label="Suivi du chantier" className="flex flex-col gap-2 lg:gap-3 lg:rounded-xl lg:bg-surface lg:p-4 lg:shadow-card">
-      <ol aria-label="Étapes" className={`grid gap-1 ${data.etapes.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
+    <section aria-label="Suivi du chantier" className={`flex flex-col gap-2 ${avantEnvoi && !pointsTexte ? "max-lg:sr-only" : ""} lg:gap-3 lg:rounded-xl lg:bg-surface lg:p-4 lg:shadow-card`}>
+      <ol aria-label="Étapes" className={`${avantEnvoi ? "max-lg:sr-only" : ""} grid gap-1 ${data.etapes.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
         {data.etapes.map((e, i) => (
           <li key={e.nom} aria-current={i === data.etape ? "step" : undefined} className="flex flex-col items-center gap-1 text-center">
             <span aria-hidden="true" className={`h-1 w-full rounded-full lg:hidden ${e.fait || i === data.etape ? "bg-accent" : "bg-line"}`} />
@@ -71,16 +74,13 @@ export function SuiviChantier({ projectId }: { projectId: string }) {
           </li>
         ))}
       </ol>
-      {courante ? <p aria-hidden="true" className="text-[14px] leading-snug text-muted lg:hidden">{`Étape ${data.etape + 1} sur ${data.etapes.length} · ${courante.nom}`}</p> : null}
+      {courante && !avantEnvoi ? <p aria-hidden="true" className="text-[14px] leading-snug text-muted lg:hidden">{`Étape ${data.etape + 1} sur ${data.etapes.length} · ${courante.nom}`}</p> : null}
       <p className={`text-[16px] leading-snug font-semibold ${pointsTexte ? "max-lg:sr-only" : ""}`}>{data.phrase}</p>
       {data.aFaire ? <p className={`text-[14px] leading-snug text-muted ${pointsTexte ? "max-lg:sr-only" : ""}`}>{data.aFaire}</p> : null}
       {pointsTexte ? (
-        <div className="flex items-center gap-3 rounded-[20px] border-2 border-accent bg-surface p-3 lg:hidden">
-          <p className="flex min-w-0 grow flex-col leading-snug">
-            <span className="text-[17px] font-extrabold">{pointsTexte}</span>
-            <span className="text-[14px] text-muted">avant d&apos;envoyer ta liste</span>
-          </p>
-          <button type="button" onClick={commencer} className="pressable inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent">
+        <div className="flex items-center gap-3 rounded-[20px] border-2 border-accent bg-surface py-1 pr-1 pl-4 lg:hidden">
+          <p className="min-w-0 grow text-[16px] leading-snug font-extrabold">{pointsTexte}</p>
+          <button type="button" onClick={commencer} className="pressable inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent">
             Commencer
           </button>
         </div>

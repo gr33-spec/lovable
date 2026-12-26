@@ -20,15 +20,16 @@ import { CarteInstallation } from "@/components/installation";
 import { VignetteGroupe } from "@/components/vignette-groupe";
 import { CarteMonSite } from "@/components/carte-mon-site";
 import { CarteMetierBientot, CommunauteAccueil, EncartAttente, LigneInviter, useCommunaute, useIaOuverte } from "@/components/communaute-accueil";
-import { type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
+import { type DonneesQuantitatifEnCours } from "@/lib/quantitatifs-en-cours";
 import { metierInscriptionOuvert } from "../../../../packages/domain/src/inscription/metiers-ouverts";
 import { BandeauReprises } from "@/components/reprises";
 import { useGroupeActif } from "@/components/app-nav";
 import { lienAchat } from "@/components/ag-v1-accueil";
 import { dateAbregee, nomDArticle, type AchatV1, type BesoinV1 } from "@/lib/ag-v1";
-import { api, type NextAction, type ProjectPage } from "@/lib/api";
+import { api, type NextAction, type Project, type ProjectPage } from "@/lib/api";
 import type { Brouillon } from "@/lib/brouillon";
-import { CarteQuantitatifEnCours, quantitatifsEnCours } from "@/components/carte-quantitatif-en-cours";
+import { CarteReprendre, dernierEnCours } from "@/components/carte-reprendre";
+import { quantitatifsEnCours } from "@/lib/quantitatifs-en-cours";
 import { dicteeDisponible } from "@/lib/dictee";
 import { photoDuQuantitatif, PHOTO_GROUPES, type PhotoAccueil } from "@/lib/photos-accueil";
 import { useSession } from "@/lib/session";
@@ -327,15 +328,33 @@ export function AccueilMaquette() {
       [],
     ),
   );
-  const { data: projets } = useResource(
+  // PANNE DITE (recette « public », 25 décembre 2026). Avant : le serveur en panne, l'accueil s'affichait comme vide, sans un
+  // mot. Maintenant une phrase le dit, avec « Réessayer » ; l'accueil reste utilisable (les boutons de création marchent).
+  const [panne, setPanne] = useState(false);
+  const { data: projets, reload: rechargerProjets } = useResource(
     useCallback(
       (s: AbortSignal) =>
-        api<ProjectPage>("/v1/projects?limit=30&resume=1", { signal: s }).catch(
-          () => ({ items: [], nextCursor: null }),
+        api<ProjectPage>("/v1/projects?limit=30&resume=1", { signal: s }).then(
+          (r) => {
+            setPanne(false);
+            return r;
+          },
+          () => {
+            if (!s.aborted) setPanne(true);
+            return { items: [], nextCursor: null };
+          },
         ),
       [],
     ),
   );
+  const avisPanne = panne ? (
+    <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-line bg-warn-bg p-4 text-warn">
+      <p className="text-[16px] font-semibold">Je n&apos;arrive pas à charger tes demandes pour l&apos;instant. Rien n&apos;est perdu.</p>
+      <button type="button" onClick={rechargerProjets} className="min-h-11 self-start rounded-xl border border-current px-4 text-[15px] font-bold">
+        Réessayer
+      </button>
+    </div>
+  ) : null;
   const { data: questions } = useResource(
     useCallback(
       (s: AbortSignal) =>
@@ -383,6 +402,14 @@ export function AccueilMaquette() {
     projets !== null &&
     besoins !== null;
   const parProjet = new Map(projets?.items.map((p) => [p.id, p]) ?? []);
+  // « REPRENDRE » (Greg, 24 décembre 2026) : le dernier quantitatif en cours a sa carte en haut ; il n'est pas redit en
+  // dessous (une demande de prix ou un achat groupé commencés sur ce chantier gardent leur propre carte).
+  const reprise = charge ? dernierEnCours(projets.items) : null;
+  const questionsDe = (id: string) => {
+    const b = brouillons ? quantitatifsEnCours(brouillons.items).find((x) => projetDeUrl(x.url) === id) : undefined;
+    const n = (b?.donnees as Partial<DonneesQuantitatifEnCours> | null | undefined)?.restantes ?? 0;
+    return n > 0 ? `${n} question${n > 1 ? "s" : ""} restante${n > 1 ? "s" : ""}` : null;
+  };
   const activite = charge
     ? monActivite([
         // Un quantitatif en cours a sa grande carte sous « Nouveau quantitatif » : jamais deux fois.
@@ -399,7 +426,7 @@ export function AccueilMaquette() {
         ),
         ...cartesDesQuestions(questions?.items ?? []),
         ...cartesDesBesoins(besoins),
-      ])
+      ]).filter((c) => !(reprise && c.type === "Quantitatif" && c.dossier === reprise.id))
     : [];
 
   if (!large)
@@ -408,7 +435,9 @@ export function AccueilMaquette() {
         prenom={prenom}
         charge={charge}
         activite={activite}
-        enCours={(brouillons ? quantitatifsEnCours(brouillons.items) : []).map((b) => {
+        reprise={reprise}
+        questionsRestantes={reprise ? questionsDe(reprise.id) : null}
+        enCours={(brouillons ? quantitatifsEnCours(brouillons.items) : []).filter((b) => !reprise || projetDeUrl(b.url) !== reprise.id).map((b) => {
           const id = projetDeUrl(b.url);
           const nom = id ? parProjet.get(id)?.name : undefined;
           const restantes = (b.donnees as Partial<DonneesQuantitatifEnCours> | null)?.restantes ?? 0;
@@ -419,6 +448,7 @@ export function AccueilMaquette() {
         groupe={groupe}
         ouverts={ouverts}
         metiers={metiers}
+        avisPanne={avisPanne}
       />
     );
   return (
@@ -427,6 +457,7 @@ export function AccueilMaquette() {
       <h1 className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em] lg:text-[28px]">
         {prenom ? `Bonjour ${prenom}` : "Bonjour"}
       </h1>
+      {avisPanne}
       <BandeauReprises />
       {/* Greg, 9 décembre 2026 : l'alerte du groupé du jour, une à la fois, fermable. */}
       <VignetteGroupe />
@@ -439,17 +470,9 @@ export function AccueilMaquette() {
             analyses={!!features.ai && ia}
             ia={ia}
           />
-          {/* Greg, 6 décembre 2026 : un quantitatif pas terminé, juste sous « Nouveau quantitatif ». */}
-          {brouillons ? (
-            <CarteQuantitatifEnCours
-              brouillons={brouillons.items}
-              nomDuChantier={(url) => {
-                const id = projetDeUrl(url);
-                const nom = id ? parProjet.get(id)?.name : undefined;
-                return nom ? titreCourt(nom) : null;
-              }}
-            />
-          ) : null}
+          {/* RÈGLE CHANGÉE (Greg, 24 décembre 2026) : avant, « Quantitatif en cours » (seulement pendant les questions) →
+              « Reprendre : Réfection ardoise · il y a 10 min », tant que rien n'est parti chez un négoce. */}
+          <CarteReprendre projet={reprise} info={reprise ? questionsDe(reprise.id) : null} />
           {/* L'accompagnement vient SOUS la grande carte : « Nouveau quantitatif » se voit sans défiler, même sur un petit iPhone. */}
           {charge ? (
             <Accompagnement
@@ -1234,16 +1257,22 @@ function AccueilTelephone({
   prenom,
   charge,
   activite,
+  reprise,
+  questionsRestantes,
   enCours,
   nouveau,
   listes,
   groupe,
   ouverts,
   metiers,
+  avisPanne,
 }: {
+  avisPanne: React.ReactNode;
   prenom: string | null;
   charge: boolean;
   activite: Carte[];
+  reprise: Project | null;
+  questionsRestantes: string | null;
   enCours: { href: string; titre: string; info: string }[];
   nouveau: boolean;
   listes: number;
@@ -1258,6 +1287,7 @@ function AccueilTelephone({
   return (
     <div className="flex flex-col gap-5">
       <h1 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.025em]">{prenom ? `Bonjour ${prenom}` : "Bonjour"}</h1>
+      {avisPanne}
       <BandeauReprises />
       <VignetteGroupe />
       {metierFerme ? <CarteMetierBientot communaute={communaute} surChange={setCommunaute} /> : null}
@@ -1267,7 +1297,10 @@ function AccueilTelephone({
         // Un métier pas encore ouvert garde sa liste à la main (Greg, 11 décembre 2026, complément).
         <CartePremierQuantitatif />
       ) : (
-        <ZoneATraiter cartes={activite} enCours={enCours} />
+        <>
+          <CarteReprendre projet={reprise} info={questionsRestantes} />
+          {reprise && enCours.length === 0 && !activite.some(aTraiter) ? null : <ZoneATraiter cartes={activite} enCours={enCours} />}
+        </>
       )}
       {groupe ? <ZoneGroupesTelephone ouverts={ouverts} metiers={metiers} /> : null}
       <CarteMonSite telephone />

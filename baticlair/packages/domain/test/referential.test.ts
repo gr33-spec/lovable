@@ -133,10 +133,10 @@ describe("référentiel couverture", () => {
     const mixed: Referential = structuredClone(REFERENTIEL_COMPLET);
     // Un conditionnement rangé comme caractéristique fabricant, une caractéristique rangée comme condition de pose.
     mixed.products[0]!.attributes.largeur_utile = { ...mixed.products[0]!.attributes.largeur_utile!, kind: "packaging" };
-    mixed.workItems[0]!.constants.seuil_pente_ecran = { ...mixed.workItems[0]!.constants.seuil_pente_ecran!, kind: "manufacturer_spec" };
+    mixed.workItems[0]!.constants.coef_ecran = { ...mixed.workItems[0]!.constants.coef_ecran!, kind: "manufacturer_spec" };
     const errors = checkReferential(mixed);
     expect(errors.some((e) => e.includes("largeur_utile") && e.includes("nature « packaging » rangée comme « manufacturer_spec »"))).toBe(true);
-    expect(errors.some((e) => e.includes("seuil_pente_ecran") && e.includes("condition de pose"))).toBe(true);
+    expect(errors.some((e) => e.includes("coef_ecran") && e.includes("condition de pose"))).toBe(true);
     // Le pureau retenu est une donnée du chantier, pas une caractéristique de la tuile.
     expect(REFERENTIEL_COMPLET.workItems[0]!.params.find((p) => p.key === "pureau")?.kind).toBe("site_data");
   });
@@ -146,12 +146,13 @@ describe("référentiel couverture", () => {
     expect(tuiles.products.map((p) => p.slot)).toEqual(["tuile"]);
     expect(tuiles.params).toEqual([
       { key: "surface", label: "Surface de toiture", kind: "site_data" },
+      { key: "surface_fenetres", label: "Surface des fenêtres de toit", kind: "site_data" },
       { key: "pureau", label: "Pureau", kind: "site_data" },
     ]);
     expect(tuiles.manufacturerSpecs.map((s) => s.key).sort()).toEqual(["largeur_utile", "pureau_max", "pureau_min"]);
     const ecran = requiredInputs(REFERENTIEL_COMPLET, "couverture-tuiles-emboitement", "ecran");
-    expect(ecran.params.map((p) => p.key)).toEqual(["surface", "pente"]);
-    expect(ecran.installationConditions.sort()).toEqual(["coef_ecran_faible_pente", "coef_ecran_forte_pente", "seuil_pente_ecran"]);
+    expect(ecran.params.map((p) => p.key)).toEqual(["surface", "surface_fenetres"]);
+    expect(ecran.installationConditions.sort()).toEqual(["coef_ecran"]);
   });
 
   it("refuse une donnée incohérente plutôt que de la corriger", () => {
@@ -195,7 +196,7 @@ describe("moteur : ouvrage → besoins → achat", () => {
     expect(need(r, "liteaux")).toMatchObject({ quantity: { value: "349.85", unit: "ml" }, origin: "explicit", purchase: { order: { count: "350", unit: { many: "ml" } }, approx: [{ count: "7" }] } });
     // 120 m² ÷ 0,60 m = 200 ml ; absent du devis mais cœur de l'ouvrage (le support n'est jamais oublié) : déduit.
     expect(need(r, "contre-liteaux")).toMatchObject({ quantity: { value: "200", unit: "ml" }, origin: "deduced" });
-    // Pente 45 % > 30 % : surface + 10 % (fiche couverture, 2026-11-19) → 120 × 1,10 = 132 m² → 2 rouleaux de 75 m².
+    // Surface + 10 %, toujours (fiche couverture, 2026-11-19) → 120 × 1,10 = 132 m² → 2 rouleaux de 75 m².
     expect(need(r, "ecran")).toMatchObject({ quantity: { value: "132", unit: "m2" }, purchase: { order: { count: "2", unit: { many: "rouleaux" } } } });
 
     // « Voir le calcul » : chaque nombre a son origine.
@@ -206,21 +207,12 @@ describe("moteur : ouvrage → besoins → achat", () => {
     expect(need(r, "tuiles").exclusions).toMatch(/Hors tuiles de rive/);
   });
 
-  it("écran : à 30 % de pente pile, surface + 20 % (lés recouverts de 20 cm, « ≤ 30 % », cas limite)", () => {
+  it("écran : surface + 10 %, quelle que soit une ancienne pente répondue (Greg, 25 décembre 2026 ; avant + 20 % sous 30 %)", () => {
     const r = computeWorkItem(ref, { ...CASE, params: { ...CASE.params, pente: { value: "30", unit: "%", origin: "artisan" } } });
-    // 120 × 1,20 = 144 m² (fiche couverture ; avant 120 × 1,5 ÷ 1,3 = 138,46) → 2 rouleaux de 75 m².
-    expect(need(r, "ecran")).toMatchObject({ quantity: { value: "144" }, purchase: { order: { count: "2" } } });
+    expect(need(r, "ecran")).toMatchObject({ quantity: { value: "132" }, purchase: { order: { count: "2" } } });
   });
 
-  it("une donnée inconnue n'est demandée que si elle change la commande (calcul sur toutes ses valeurs possibles)", () => {
-    const { pente: _p, ...sansPente } = CASE.params;
-    // 120 m² : 2 rouleaux quelle que soit la pente → pas de question, fourchette du besoin dite.
-    const r = computeWorkItem(ref, { ...CASE, params: sansPente });
-    expect(need(r, "ecran")).toMatchObject({ status: "calculated", quantityRange: { min: "132", max: "144" }, purchase: { order: { count: "2" } } });
-    expect(need(r, "ecran").quantity).toBeUndefined();
-    // 65 m² : 71,5 m² (pente > 30 %) = 1 rouleau, mais 78 m² (≤ 30 %) = 2 rouleaux → la pente compte, on la demande.
-    const small = computeWorkItem(ref, { ...CASE, params: { ...sansPente, surface: { value: "65", unit: "m2", origin: "devis" } } });
-    expect(need(small, "ecran")).toMatchObject({ status: "question", question: { key: "param:pente", impact: "De 1 à 2 rouleaux selon la réponse." } });
+  it("une donnée inconnue sans borne se demande", () => {
     // Sans aucune borne connue (entraxe), la commande peut tout valoir : question.
     const { entraxe_supports: _e, ...sansEntraxe } = CASE.params;
     expect(need(computeWorkItem(ref, { ...CASE, params: sansEntraxe }), "contre-liteaux").status).toBe("question");

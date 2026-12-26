@@ -1220,215 +1220,6 @@
   }
 }
 
-/* ------------------------------------------------------------------------------------------------ Ligne
- * Le plus épuré : blanc, tout centré, la photo en panoramique, des filets fins, aucune surface de couleur. */
-.pe26[data-modele="ligne"] {
-  --f-titre: var(--font-manrope), system-ui, sans-serif;
-  --f-texte: var(--font-inter), system-ui, sans-serif;
-  --fond: #ffffff;
-  --fond-2: #f6f6f4;
-  --encre: #0c0c0c;
-  --doux: #55554f;
-  --trait: rgb(12 12 12 / 0.16);
-  --conf-fond: var(--fond);
-  --conf-encre: var(--encre);
-  --conf-doux: var(--doux);
-  --conf-trait: var(--trait);
-  --conf-accent: var(--accent);
-  --r: 6px;
-  --r-btn: 999px;
-  --t-poids: 600;
-  --t-ls: -0.045em;
-}
-.pe26[data-modele="ligne"] .s-confiance {
-  border-block: 1px solid var(--trait);
-}
-.pe26[data-modele="ligne"] .s-hero {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
-  min-height: 0;
-}
-.pe26[data-modele="ligne"] .s-hero-texte {
-  grid-column: 1;
-  grid-row: 1;
-  display: grid;
-  justify-items: center;
-  padding: clamp(40px, 8cqi, 104px) var(--gouttiere) clamp(28px, 5cqi, 56px);
-  text-align: center;
-}
-.pe26[data-modele="ligne"] .s-actions {
-  justify-content: center;
-}
-.pe26[data-modele="ligne"] .s-hero-photo {
-  grid-column: 1;
-  grid-row: 2;
-  width: min(var(--max), 100% - 2 * var(--gouttiere));
-  min-height: 0;
-  margin-inline: auto;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--r);
-}
-.pe26[data-modele="ligne"] .s-preuves {
-  grid-column: 1;
-  grid-row: 3;
-  justify-content: center;
-  border-top: 0;
-  padding-block: 26px;
-}
-@container pe (min-width: 700px) {
-  .pe26[data-modele="ligne"] .s-hero-photo {
-    aspect-ratio: 21 / 9;
-  }
-}
-
-/* ------------------------------------------------------------------------------------------------ Trame
- * Le plan de l'architecte : papier quadrillé, encre marine, la photo comme une planche encadrée. */
-.pe26[data-modele="trame"] {
-  --f-titre: var(--font-archivo), system-ui, sans-serif;
-  --f-texte: var(--font-inter), system-ui, sans-serif;
-  --fond: #f5f7fa;
-  --fond-2: #e9edf3;
-  --surface: #ffffff;
-  --encre: #0f1b2d;
-  --doux: #43506a;
-  --trait: rgb(15 27 45 / 0.2);
-  --r: 2px;
-  --r-btn: 0px;
-  --t-poids: 600;
-  --t-ls: -0.03em;
-}
-.pe26[data-modele="trame"] .s-hero {
-  background:
-    linear-gradient(var(--fond), transparent 26%),
-    repeating-linear-gradient(to right, rgb(15 27 45 / 0.07) 0 1px, transparent 1px 56px),
-    repeating-linear-gradient(to bottom, rgb(15 27 45 / 0.07) 0 1px, transparent 1px 56px),
-    var(--fond);
-}
-.pe26[data-modele="trame"].pe-avec-photo .s-hero-photo {
-  margin: 16px var(--gouttiere) 0;
-  padding: 8px;
-  border: 1px solid var(--encre);
-  background: var(--surface);
-}
-.pe26[data-modele="trame"] .s-presta-icone {
-  border: 1px solid var(--encre);
-  background: none;
-  color: var(--encre);
-}
-@container pe (min-width: 1000px) {
-  .pe26[data-modele="trame"].pe-avec-photo .s-hero-photo {
-    margin: 56px var(--gouttiere) 56px 0;
-    padding: 12px;
-  }
-}
-
-/* ------------------------------------------------------------------------------------------------ Relief
- * Tout en volumes : la photo en bandeau, le texte dans un panneau qui la chevauche, des cartes qui se soulèvent. */
-.pe26[data-modele="relief"] {
-  --f-titre: var(--font-manrope), system-ui, sans-serif;
-  --f-texte: var(--font-dm-sans), system-ui, sans-serif;
-  --fond: #f4f5f7;
-  --fond-2: #e8eaee;
-  --surface: #ffffff;
-  --encre: #15181d;
-  --doux: #4a5160;
-  --r: 22px;
-  --r-btn: 14px;
-  --h1: clamp(36px, 7.4cqi, 84px);
-  --ombre: 0 1px 2px rgb(21 24 29 / 0.06), 0 22px 48px -24px rgb(21 24 29 / 0.3);
-}
-.pe26[data-modele="relief"] .s-hero {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
-  min-height: 0;
-  padding-bottom: clamp(28px, 5cqi, 64px);
-}
-.pe26[data-modele="relief"] .s-hero-photo {
-  grid-column: 1;
-  grid-row: 1;
-  min-height: 0;
-  aspect-ratio: 4 / 3;
-}
-.pe26[data-modele="relief"] .s-hero-texte {
-  grid-column: 1;
-  grid-row: 2;
-  position: relative;
-  z-index: 1;
-  width: min(1080px, 100% - 2 * var(--gouttiere) + 16px);
-  margin: -56px auto 0 calc(var(--gouttiere) - 8px);
-  padding: clamp(24px, 5cqi, 64px);
-  border-radius: var(--r);
-  background: var(--surface);
-  box-shadow: var(--ombre);
-}
-.pe26[data-modele="relief"].pe-sans-photo .s-hero-texte {
-  margin-top: 28px;
-}
-.pe26[data-modele="relief"] .s-preuves {
-  grid-column: 1;
-  grid-row: 3;
-  border-top: 0;
-  padding-bottom: 0;
-}
-.pe26[data-modele="relief"] .s-prestas {
-  gap: 14px;
-}
-.pe26[data-modele="relief"] .s-prestas li,
-.pe26[data-modele="relief"] .s-prestas li:last-child,
-.pe26[data-modele="relief"] .s-prestas li:nth-last-child(2):nth-child(odd) {
-  padding: 22px;
-  border: 0;
-  border-radius: var(--r);
-  background: var(--surface);
-  box-shadow: var(--ombre);
-}
-.pe26[data-modele="relief"] .s-contact-form {
-  box-shadow: var(--ombre);
-}
-@container pe (min-width: 1000px) {
-  .pe26[data-modele="relief"] .s-hero-photo {
-    aspect-ratio: 21 / 8;
-  }
-  .pe26[data-modele="relief"] .s-hero-texte {
-    margin-top: -120px;
-    margin-left: var(--gouttiere);
-  }
-}
-
-/* ------------------------------------------------------------------------------------------------ Perspective
- * Éditorial : Fraunces en grand, la photo en hauteur, beaucoup d'air. */
-.pe26[data-modele="perspective"] {
-  --f-titre: var(--font-fraunces), Georgia, serif;
-  --f-texte: var(--font-inter), system-ui, sans-serif;
-  --fond: #f7f5f8;
-  --fond-2: #ece8ef;
-  --surface: #ffffff;
-  --encre: #23172b;
-  --doux: #54495c;
-  --trait: rgb(35 23 43 / 0.18);
-  --r: 0px;
-  --r-btn: 4px;
-  --t-poids: 400;
-  --t-ls: -0.035em;
-  --t-lh: 1;
-  --h1: clamp(42px, 10cqi, 128px);
-}
-.pe26[data-modele="perspective"].pe-avec-photo .s-hero-photo {
-  margin: 20px var(--gouttiere) 0;
-  border-radius: var(--r);
-}
-@container pe (min-width: 1000px) {
-  .pe26[data-modele="perspective"].pe-avec-photo .s-hero {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  }
-  .pe26[data-modele="perspective"].pe-avec-photo .s-hero-photo {
-    align-self: center;
-    margin: 56px var(--gouttiere) 56px 0;
-    min-height: 0;
-    aspect-ratio: 4 / 5;
-  }
-}
-
 /* ================================================================================================
  * FINITIONS COMMUNES (après la première revue à l'écran, 390 / 1440 / 1920 px).
  * ================================================================================================ */
@@ -1463,7 +1254,7 @@
   min-height: 56px;
   border: 0;
   background: var(--jaune);
-  color: var(--sur-jaune);
+  color: var(--sur-jaune) !important;
   opacity: 1;
 }
 .pe26 .pe-form .pe-btn-plein:hover {
@@ -1562,7 +1353,7 @@
 .pe26 .pe-erreur {
   color: #b42318;
 }
-.pe26[data-modele="impact"] .pe-erreur {
+.pe26:is([data-modele="impact"], [data-modele="trame"]) .pe-erreur {
   color: #ffb4a8;
 }
 .pe26 .pe-merci-coche {
@@ -1573,4 +1364,725 @@
   border: 1px solid var(--trait);
   background: var(--surface);
   color: var(--encre);
+}
+
+/* ================================================================================================
+ * LES QUATRE MODÈLES REFAITS (Greg, 26 décembre 2026 : « 10 modèles vraiment différents »).
+ * Ligne, Trame, Relief et Perspective ressemblaient trop aux autres. Chacun a maintenant UNE idée, visible au premier
+ * coup d'œil, et sa police à lui. Même socle, mêmes rubriques, mêmes données : seuls changent la mise en page, la
+ * typographie, les couleurs et le traitement des photos. Placés en fin de fichier : ils passent après les finitions.
+ * ================================================================================================ */
+
+/* ------------------------------------------------------------------------------------------------ Ligne
+ * Pour l'artisan haut de gamme qui laisse parler ses photos. Noir sur blanc, TOUT sur un axe central, des lettres
+ * fines (Jost), des filets d'un pixel, aucune surface de couleur. La photo d'accueil traverse l'écran d'un bord à l'autre. */
+.pe26[data-modele="ligne"] {
+  --f-titre: var(--font-jost), "Century Gothic", system-ui, sans-serif;
+  --f-texte: var(--font-jost), "Century Gothic", system-ui, sans-serif;
+  --fond: #ffffff;
+  --fond-2: #ffffff;
+  --surface: #ffffff;
+  --encre: #0a0a0a;
+  --doux: #4a4a4a;
+  --trait: rgb(10 10 10 / 0.2);
+  --accent: var(--encre);
+  --icone-fond: transparent;
+  --conf-fond: var(--fond);
+  --conf-encre: var(--encre);
+  --conf-doux: var(--doux);
+  --conf-trait: var(--trait);
+  --conf-accent: var(--encre);
+  --r: 0px;
+  --r-btn: 0px;
+  --t-poids: 300;
+  --t-ls: -0.022em;
+  --t-lh: 1.04;
+  --h1: clamp(40px, 8.4cqi, 108px);
+  --h2: clamp(30px, 5.2cqi, 64px);
+  font-size: 18px;
+}
+.pe26[data-modele="ligne"] .pe-marque-nom {
+  font-weight: 400;
+}
+.pe26[data-modele="ligne"] h3,
+.pe.pe26[data-modele="ligne"] .pe-chantier-titre,
+.pe26[data-modele="ligne"] .s-labels li {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.pe26[data-modele="ligne"] .pe-btn {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.pe26[data-modele="ligne"] .s-btn-contour {
+  border-width: 1px;
+}
+/* L'accueil : le texte au centre, puis la photo en panoramique, bord à bord, entre deux filets. */
+.pe26[data-modele="ligne"] .s-hero {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  min-height: 0;
+}
+.pe26[data-modele="ligne"] .s-hero-texte {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  justify-items: center;
+  padding: clamp(36px, 5cqi, 72px) var(--gouttiere) clamp(28px, 3.4cqi, 44px);
+  text-align: center;
+}
+.pe26[data-modele="ligne"] .s-hero-nom {
+  letter-spacing: 0.04em;
+}
+.pe26[data-modele="ligne"] .s-actions {
+  justify-content: center;
+}
+.pe26[data-modele="ligne"] .s-hero-photo {
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border-block: 1px solid var(--encre);
+}
+.pe26[data-modele="ligne"] .s-preuves {
+  grid-column: 1;
+  grid-row: 3;
+  justify-content: center;
+  border-top: 0;
+  border-bottom: 1px solid var(--trait);
+  padding-block: 24px;
+  font-weight: 400;
+}
+/* Chaque rubrique s'ouvre par son titre centré et un court filet. */
+.pe26[data-modele="ligne"] main h2 {
+  text-align: center;
+}
+.pe26[data-modele="ligne"] main h2::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 1px;
+  margin: clamp(18px, 2.4cqi, 28px) auto 0;
+  background: currentColor;
+}
+.pe26[data-modele="ligne"] .s-sous-titre {
+  margin-inline: auto;
+  text-align: center;
+}
+.pe26[data-modele="ligne"] .s-prestations .s-cadre {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pe26[data-modele="ligne"] .s-prestations .s-tete {
+  position: static;
+}
+/* Les prestations : une liste de mots, sans pictogramme. */
+.pe26[data-modele="ligne"] .s-presta-icone {
+  display: none;
+}
+.pe26[data-modele="ligne"] .s-prestas {
+  column-gap: 0;
+}
+.pe26[data-modele="ligne"] .s-prestas li,
+.pe26[data-modele="ligne"] .s-prestas li:last-child,
+.pe26[data-modele="ligne"] .s-prestas li:nth-last-child(2):nth-child(odd) {
+  display: block;
+  padding: 28px clamp(12px, 3cqi, 40px);
+  border: 0;
+  border-top: 1px solid var(--trait);
+  text-align: center;
+}
+.pe26[data-modele="ligne"] .s-prestas h3 {
+  font-size: 22px;
+}
+.pe26[data-modele="ligne"] .s-prestas p {
+  margin-top: 8px;
+}
+.pe26[data-modele="ligne"] .s-realisations,
+.pe26[data-modele="ligne"] .s-contact {
+  border-top: 1px solid var(--trait);
+}
+.pe26[data-modele="ligne"] .pe-section-tete {
+  flex-direction: column;
+  align-items: center;
+}
+.pe.pe26[data-modele="ligne"] .pe-chantier-legende {
+  justify-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.pe.pe26[data-modele="ligne"] .pe-chantier-meta {
+  justify-content: center;
+}
+.pe.pe26[data-modele="ligne"] .pe-aa-vedette-texte {
+  justify-items: center;
+  text-align: center;
+}
+.pe.pe26[data-modele="ligne"] .pe-aa-vedette-descriptif {
+  margin-inline: auto;
+}
+.pe.pe26[data-modele="ligne"] .pe-aa-vedette-photos {
+  justify-self: center;
+}
+/* « À propos » avec une photo : le récit se lit à gauche, son titre aussi. */
+.pe26[data-modele="ligne"] .s-apropos-photo h2 {
+  text-align: left;
+}
+.pe26[data-modele="ligne"] .s-apropos-photo h2::after {
+  margin-left: 0;
+}
+.pe26[data-modele="ligne"] .s-apropos-photo .s-apropos-tete {
+  justify-content: flex-start;
+}
+.pe26[data-modele="ligne"] .s-contact-gauche .pe-adresse {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.pe26[data-modele="ligne"] .s-confiance {
+  border-top: 1px solid var(--trait);
+}
+.pe26[data-modele="ligne"] .s-confiance .s-cadre {
+  display: block;
+}
+.pe26[data-modele="ligne"] .s-confiance h2 {
+  max-width: none;
+}
+.pe26[data-modele="ligne"] .s-confiance-grille {
+  margin-top: clamp(28px, 4cqi, 56px);
+}
+.pe26[data-modele="ligne"] .s-confiance-bloc {
+  text-align: center;
+}
+.pe26[data-modele="ligne"] .s-confiance-bloc h3,
+.pe26[data-modele="ligne"] .s-communes,
+.pe26[data-modele="ligne"] .s-labels li {
+  justify-content: center;
+}
+.pe26[data-modele="ligne"] .s-communes li {
+  border-radius: 0;
+}
+.pe26[data-modele="ligne"] .s-apropos {
+  border-top: 1px solid var(--trait);
+}
+.pe26[data-modele="ligne"] .s-apropos-tete {
+  justify-content: center;
+}
+.pe26[data-modele="ligne"] .s-apropos-grille:not(.s-apropos-photo) {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+.pe26[data-modele="ligne"] .s-apropos-grille:not(.s-apropos-photo) .s-apropos-texte {
+  display: block;
+}
+.pe26[data-modele="ligne"] .s-apropos-grille:not(.s-apropos-photo) p {
+  margin-inline: auto;
+}
+.pe26[data-modele="ligne"] .s-apropos-grille:not(.s-apropos-photo) p + p {
+  margin-top: 1.1em;
+}
+/* Le contact : sur l'axe, le formulaire en simples lignes à remplir. */
+.pe26[data-modele="ligne"] .s-contact-grille {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.pe26[data-modele="ligne"] .s-contact-gauche {
+  position: static;
+  justify-items: center;
+  text-align: center;
+}
+.pe26[data-modele="ligne"] .s-contact-form {
+  width: min(720px, 100%);
+  padding: 0;
+  border: 0;
+}
+.pe26[data-modele="ligne"] .pe-form :is(input, textarea) {
+  padding-inline: 0;
+  border: 0;
+  border-bottom: 1px solid var(--encre);
+  background: transparent;
+}
+.pe26[data-modele="ligne"] .pe-form :is(input, textarea):focus {
+  outline: 0;
+  border-bottom-width: 3px;
+  box-shadow: none;
+}
+@container pe (min-width: 700px) {
+  .pe26[data-modele="ligne"] .s-hero-photo {
+    aspect-ratio: 21 / 9;
+    max-height: 72svh;
+  }
+  .pe26[data-modele="ligne"] .s-prestas li {
+    border-left: 1px solid var(--trait);
+  }
+  .pe26[data-modele="ligne"] .s-prestas li:nth-child(odd) {
+    border-left: 0;
+  }
+}
+@container pe (min-width: 1000px) {
+  .pe26[data-modele="ligne"] .s-prestas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pe26[data-modele="ligne"] .s-prestas li:nth-child(odd) {
+    border-left: 1px solid var(--trait);
+  }
+  .pe26[data-modele="ligne"] .s-prestas li:nth-child(3n + 1) {
+    border-left: 0;
+  }
+  .pe26[data-modele="ligne"] .s-confiance-grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pe26[data-modele="ligne"] .s-confiance-grille[data-colonnes="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pe26[data-modele="ligne"] .s-confiance-grille[data-colonnes="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pe26[data-modele="ligne"] .s-confiance-grille[data-colonnes="3"] > :first-child {
+    grid-row: auto;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ Trame
+ * Pour l'entreprise technique (charpente, étanchéité, toitures complexes) : le site est un PLAN. La teinte de l'artisan
+ * devient le bleu du plan, quadrillé de traits clairs sur toute la page ; les lettres (Space Grotesk) sont celles d'un
+ * cartouche, la photo est calée par quatre repères d'angle, la zone et les garanties sont le cartouche, sur papier clair. */
+.pe26[data-modele="trame"] {
+  --f-titre: var(--font-space-grotesk), system-ui, sans-serif;
+  --f-texte: var(--font-inter), system-ui, sans-serif;
+  /* Un soupçon de bleu de plan dans la teinte : même en anthracite, le fond ne vire jamais au noir d'Impact. */
+  --fond: color-mix(in srgb, var(--pe-teinte) 86%, #173a70);
+  --fond-2: color-mix(in srgb, var(--fond) 84%, #000);
+  --surface: color-mix(in srgb, var(--fond) 86%, #000);
+  --encre: #f4f7fb;
+  --doux: rgb(244 247 251 / 0.82);
+  --trait: rgb(244 247 251 / 0.32);
+  --accent: #ffffff;
+  --icone-fond: transparent;
+  --conf-fond: #f1f4f8;
+  --conf-encre: color-mix(in srgb, var(--pe-teinte) 78%, #000);
+  --conf-doux: color-mix(in srgb, var(--pe-teinte) 62%, #222);
+  --conf-trait: color-mix(in srgb, var(--pe-teinte) 38%, transparent);
+  --conf-accent: var(--pe-teinte);
+  --r: 0px;
+  --r-btn: 0px;
+  --t-poids: 500;
+  --t-ls: -0.035em;
+  --t-lh: 1.02;
+  --h1: clamp(38px, 8.6cqi, 108px);
+  --quadrillage: rgb(244 247 251 / 0.14);
+  /* Une seule case de 48 px, répétée : bien plus léger à dessiner qu'un dégradé sur toute la hauteur de la page. */
+  background:
+    linear-gradient(to right, var(--quadrillage) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--quadrillage) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--fond);
+}
+.pe26[data-modele="trame"] ::selection {
+  background: #fff;
+  color: var(--conf-encre);
+}
+.pe26[data-modele="trame"] .s-hero {
+  background: none;
+  overflow: visible;
+}
+.pe26[data-modele="trame"] .s-h1-b {
+  color: inherit;
+}
+.pe26[data-modele="trame"] :is(.s-realisations, .s-contact) {
+  background: rgb(0 0 0 / 0.2);
+}
+/* La photo : posée sur le plan, calée par ses quatre repères. */
+.pe26[data-modele="trame"].pe-avec-photo .s-hero-photo {
+  margin: 22px var(--gouttiere) 10px;
+  overflow: visible;
+  background: none;
+}
+.pe26[data-modele="trame"].pe-avec-photo .s-hero-photo picture {
+  overflow: hidden;
+}
+.pe26[data-modele="trame"].pe-avec-photo .s-hero-photo::before {
+  --m: linear-gradient(#fff, #fff);
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -11px;
+  background:
+    var(--m) top left / 26px 1px, var(--m) top left / 1px 26px,
+    var(--m) top right / 26px 1px, var(--m) top right / 1px 26px,
+    var(--m) bottom left / 26px 1px, var(--m) bottom left / 1px 26px,
+    var(--m) bottom right / 26px 1px, var(--m) bottom right / 1px 26px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.pe26[data-modele="trame"] .s-presta-icone {
+  border: 1px solid var(--trait);
+  color: #fff;
+}
+.pe.pe26[data-modele="trame"] .pe-chantier > picture,
+.pe.pe26[data-modele="trame"] .pe-chantier > .pe-chantier-cadre,
+.pe26[data-modele="trame"] .pe-vedette-photo,
+.pe26[data-modele="trame"] .s-apropos-image {
+  padding: 7px;
+  border: 1px solid var(--trait);
+  background: none;
+}
+.pe26[data-modele="trame"] .s-contact-form {
+  background: var(--surface);
+}
+.pe26[data-modele="trame"] .s-communes li {
+  border-radius: 0;
+}
+@container pe (min-width: 1000px) {
+  /* Sur ordinateur, la photo à gauche, comme une planche ; le texte et le bandeau de garanties à droite. */
+  .pe26[data-modele="trame"].pe-avec-photo .s-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pe26[data-modele="trame"].pe-avec-photo .s-hero-photo {
+    grid-column: 1;
+    margin: 64px 0 64px var(--gouttiere);
+  }
+  .pe26[data-modele="trame"].pe-avec-photo :is(.s-hero-texte, .s-preuves) {
+    grid-column: 2;
+  }
+  .pe26[data-modele="trame"].pe-avec-photo .s-hero-texte {
+    padding: 72px var(--gouttiere) 72px clamp(48px, 6cqi, 104px);
+  }
+  .pe26[data-modele="trame"].pe-avec-photo .s-preuves {
+    padding-left: clamp(48px, 6cqi, 104px);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ Relief
+ * Pour la jeune entreprise moderne, soignée et rassurante. Tout est rangé en grandes TUILES arrondies posées sur un fond
+ * teinté de la couleur de l'artisan : la photo, le texte, les garanties (la tuile de couleur), chaque prestation. Des
+ * lettres rondes et franches (Outfit). Aucune ombre, aucun filet : ce sont les tuiles qui rangent. */
+.pe26[data-modele="relief"] {
+  --f-titre: var(--font-outfit), system-ui, sans-serif;
+  --f-texte: var(--font-dm-sans), system-ui, sans-serif;
+  --fond: color-mix(in srgb, var(--pe-teinte) 14%, #fff);
+  --fond-2: color-mix(in srgb, var(--pe-teinte) 14%, #fff);
+  --surface: #ffffff;
+  --encre: #12151a;
+  --doux: #464d59;
+  --trait: color-mix(in srgb, var(--pe-teinte) 22%, transparent);
+  --conf-fond: transparent;
+  --conf-encre: var(--encre);
+  --conf-doux: var(--doux);
+  --conf-trait: transparent;
+  --conf-accent: var(--accent);
+  --r: 28px;
+  --r-btn: 16px;
+  --t-poids: 600;
+  --t-ls: -0.035em;
+  --t-lh: 1.03;
+  --h1: clamp(36px, 7.4cqi, 88px);
+  --tuile: 12px;
+}
+.pe26[data-modele="relief"] .s-hero {
+  gap: var(--tuile);
+  width: min(var(--max), 100% - 2 * var(--tuile));
+  margin: var(--tuile) auto 0;
+  background: none;
+  overflow: visible;
+}
+.pe26[data-modele="relief"] .s-hero-photo {
+  border-radius: var(--r);
+}
+.pe26[data-modele="relief"] .s-hero-texte {
+  padding: clamp(24px, 5cqi, 64px);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.pe26[data-modele="relief"] .s-preuves {
+  padding: 22px clamp(24px, 5cqi, 64px);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--pe-teinte);
+  color: #fff;
+}
+.pe26[data-modele="relief"] .s-preuves svg {
+  color: #fff;
+}
+.pe26[data-modele="relief"] .s-prestations .s-cadre {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pe26[data-modele="relief"] .s-prestations .s-tete {
+  position: static;
+}
+.pe26[data-modele="relief"] .s-prestas {
+  gap: var(--tuile);
+}
+.pe26[data-modele="relief"] .s-prestas li,
+.pe26[data-modele="relief"] .s-prestas li:last-child,
+.pe26[data-modele="relief"] .s-prestas li:nth-last-child(2):nth-child(odd) {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 10px;
+  align-content: start;
+  padding: 26px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.pe26[data-modele="relief"] .s-presta-icone {
+  grid-row: auto;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--pe-teinte);
+  color: #fff;
+}
+.pe26[data-modele="relief"] .s-prestas p {
+  grid-column: 1;
+}
+.pe26[data-modele="relief"] h3 {
+  letter-spacing: -0.015em;
+}
+.pe26[data-modele="relief"] .s-section {
+  padding-block: clamp(48px, 7cqi, 112px);
+}
+/* Des tuiles jusqu'au bout : le chantier en vedette et « À propos » ont la leur. */
+.pe.pe26[data-modele="relief"] :is(.pe-aa-vedette, .pe-vedette),
+.pe26[data-modele="relief"] .s-apropos-grille {
+  padding: clamp(12px, 2cqi, 24px);
+  border-radius: calc(var(--r) + 8px);
+  background: var(--surface);
+}
+.pe.pe26[data-modele="relief"] .pe-aa-vedette-texte,
+.pe26[data-modele="relief"] .s-apropos-texte {
+  padding: clamp(10px, 2cqi, 24px);
+}
+.pe26[data-modele="relief"] .s-confiance-grille {
+  gap: var(--tuile);
+  align-items: start;
+}
+.pe26[data-modele="relief"] .s-confiance-bloc {
+  padding: 26px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.pe26[data-modele="relief"] .s-communes li {
+  border-color: var(--trait);
+  background: var(--fond);
+}
+/* Le contact : une tuile de couleur pour appeler, une tuile blanche pour écrire. */
+.pe26[data-modele="relief"] .s-contact-grille {
+  gap: var(--tuile);
+}
+.pe26[data-modele="relief"] .s-contact-gauche {
+  --encre: #ffffff;
+  --doux: rgb(255 255 255 / 0.86);
+  --trait: rgb(255 255 255 / 0.34);
+  align-content: start;
+  padding: clamp(24px, 4cqi, 48px);
+  border-radius: var(--r);
+  background: var(--pe-teinte);
+  color: #fff;
+}
+.pe26[data-modele="relief"] .s-contact-gauche :is(h2, .s-contact-intro) {
+  color: #fff;
+}
+.pe26[data-modele="relief"] .s-contact-gauche .pe-reseau {
+  --encre: #12151a;
+}
+.pe26[data-modele="relief"] .s-contact-gauche :focus-visible {
+  outline-color: #fff;
+  box-shadow: none;
+}
+.pe26[data-modele="relief"] .s-contact-form {
+  border: 0;
+  border-radius: var(--r);
+}
+@container pe (min-width: 700px) {
+  .pe26[data-modele="relief"] .s-prestas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container pe (min-width: 1000px) {
+  .pe26[data-modele="relief"] {
+    --tuile: 16px;
+  }
+  .pe26[data-modele="relief"] .s-hero {
+    width: min(var(--max), 100% - 2 * var(--gouttiere));
+  }
+  .pe26[data-modele="relief"].pe-avec-photo .s-hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .pe26[data-modele="relief"] .s-hero-texte {
+    align-self: stretch;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+  }
+  .pe26[data-modele="relief"] .s-prestas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pe26[data-modele="relief"] .s-confiance .s-cadre {
+    display: block;
+  }
+  .pe26[data-modele="relief"] .s-confiance h2 {
+    max-width: none;
+  }
+  .pe26[data-modele="relief"] .s-confiance-grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: clamp(28px, 4cqi, 56px);
+  }
+  .pe26[data-modele="relief"] .s-confiance-grille[data-colonnes="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pe26[data-modele="relief"] .s-confiance-grille[data-colonnes="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pe26[data-modele="relief"] .s-confiance-grille[data-colonnes="3"] > :first-child {
+    grid-row: auto;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ Perspective
+ * Pour l'artisan de proximité, connu dans son secteur : le site reprend son ENSEIGNE. Un grand bandeau à sa couleur,
+ * son métier écrit dessus en lettres à empattements carrés (Bitter), comme sur une devanture ou un camion ; la photo
+ * dépasse du bandeau ; chaque rubrique s'ouvre sous une barre épaisse. */
+.pe26[data-modele="perspective"] {
+  --f-titre: var(--font-bitter), Rockwell, Georgia, serif;
+  --f-texte: var(--font-inter), system-ui, sans-serif;
+  --fond: #ffffff;
+  --fond-2: color-mix(in srgb, var(--pe-teinte) 7%, #fff);
+  --surface: #ffffff;
+  --encre: #16181b;
+  --doux: #454a52;
+  --trait: rgb(22 24 27 / 0.2);
+  --r: 6px;
+  --r-btn: 6px;
+  --t-poids: 700;
+  --t-ls: -0.022em;
+  --t-lh: 1.05;
+  --h1: clamp(36px, 8.2cqi, 100px);
+  --h2: clamp(30px, 5cqi, 58px);
+}
+.pe26[data-modele="perspective"] .s-hero {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  min-height: 0;
+  overflow: visible;
+}
+.pe26[data-modele="perspective"] .s-hero-texte {
+  grid-column: 1;
+  grid-row: 1;
+  background: var(--pe-teinte);
+  color: #fff;
+}
+.pe26[data-modele="perspective"].pe-avec-photo .s-hero-texte {
+  padding-bottom: clamp(104px, 26cqi, 150px);
+}
+.pe26[data-modele="perspective"] .s-hero-texte :is(.s-hero-nom, .s-hero-accroche) {
+  color: rgb(255 255 255 / 0.9);
+}
+.pe26[data-modele="perspective"] .s-h1-b {
+  color: inherit;
+}
+.pe26[data-modele="perspective"] .s-hero-texte :focus-visible {
+  outline-color: #fff;
+  box-shadow: none;
+}
+.pe26[data-modele="perspective"] .s-hero-photo {
+  grid-column: 1;
+  grid-row: 2;
+  z-index: 1;
+  min-height: 0;
+  margin: clamp(-110px, -20cqi, -72px) var(--gouttiere) 0;
+  aspect-ratio: 16 / 11;
+  border-radius: var(--r);
+  box-shadow: 0 0 0 6px var(--fond);
+}
+.pe26[data-modele="perspective"] .s-preuves {
+  grid-column: 1;
+  grid-row: 3;
+  border-top: 0;
+  padding-block: 22px;
+}
+/* Chaque rubrique sous sa barre épaisse. */
+.pe26[data-modele="perspective"] :is(.s-prestations, .s-realisations, .s-apropos) > .s-cadre {
+  padding-top: clamp(22px, 3cqi, 36px);
+  border-top: 6px solid var(--pe-teinte);
+}
+.pe26[data-modele="perspective"] .s-presta-icone {
+  border-radius: var(--r);
+  background: var(--pe-teinte);
+  color: #fff;
+}
+.pe26[data-modele="perspective"] .s-communes li {
+  border-radius: var(--r);
+}
+.pe26[data-modele="perspective"] .s-prestations .s-cadre {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pe26[data-modele="perspective"] .s-prestations .s-tete {
+  position: static;
+}
+/* Le contact referme le site comme l'accueil l'ouvre : sur la couleur de l'enseigne. */
+.pe26[data-modele="perspective"] .s-contact {
+  background: var(--pe-teinte);
+}
+.pe26[data-modele="perspective"] .s-contact-gauche {
+  --encre: #ffffff;
+  --doux: rgb(255 255 255 / 0.88);
+  --trait: rgb(255 255 255 / 0.36);
+  color: #fff;
+}
+.pe26[data-modele="perspective"] .s-contact-gauche :is(h2, .s-contact-intro) {
+  color: #fff;
+}
+.pe26[data-modele="perspective"] .s-contact-gauche .pe-reseau {
+  --encre: #16181b;
+}
+.pe26[data-modele="perspective"] .s-contact-gauche :focus-visible {
+  outline-color: #fff;
+  box-shadow: none;
+}
+.pe26[data-modele="perspective"] .s-contact-form {
+  border: 0;
+}
+@container pe (min-width: 1000px) {
+  .pe26[data-modele="perspective"].pe-avec-photo .s-hero {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-rows: auto minmax(112px, auto);
+  }
+  .pe26[data-modele="perspective"] .s-hero-texte {
+    grid-column: 1 / -1;
+    padding: clamp(72px, 7cqi, 120px) var(--gouttiere);
+  }
+  .pe26[data-modele="perspective"].pe-avec-photo .s-hero-texte {
+    padding: clamp(72px, 7cqi, 120px) 46% clamp(72px, 7cqi, 120px) var(--gouttiere);
+  }
+  .pe26[data-modele="perspective"] .s-hero-photo {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: stretch;
+    margin: 72px var(--gouttiere) 0 0;
+    aspect-ratio: auto;
+    box-shadow: 0 0 0 8px var(--fond);
+  }
+  .pe26[data-modele="perspective"] .s-preuves {
+    grid-row: 2;
+    align-self: center;
+  }
+  .pe26[data-modele="perspective"] .s-prestas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pe26[data-modele="perspective"] .s-prestas li:nth-last-child(-n + 3) {
+    border-bottom: 1px solid var(--trait);
+  }
+}
+
+/* La barre « Appeler » du téléphone : sur le fond du modèle (jamais une bande ivoire sous un site sombre). */
+.pe26:is([data-modele="impact"], [data-modele="ligne"], [data-modele="trame"], [data-modele="relief"], [data-modele="perspective"]) .pe-barre-appel {
+  background: color-mix(in srgb, var(--fond) 94%, transparent);
+}
+/* « Site créé avec Mobiiz » : lisible aussi sur le fond teinté de Relief. */
+.pe.pe26[data-modele="relief"] footer.pe-pied-compact .pe-mobiiz {
+  color: var(--doux);
+  opacity: 1;
 }

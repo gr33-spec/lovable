@@ -191,7 +191,7 @@ export function takeoffDto({ takeoff, validation, view, roles, purchase, exclude
     suggestions: takeoff.status === "draft" ? (suggestions ?? []) : [],
     lotsConfirmes: typeof takeoff.answers[LOTS_KEY] === "string" ? (takeoff.answers[LOTS_KEY] as string).split(",").filter(Boolean) : null,
     // Lecture lot par lot (décision du fondateur, 24 octobre 2026) : un lot dont la lecture a échoué, dit en une phrase.
-    lotsNonLus: (takeoff.lecture?.lotsNonLus ?? []).map((l) => phraseLotNonLu(l.libelle)),
+    lotsNonLus: (takeoff.lecture?.lotsNonLus ?? []).map((l) => phraseLotNonLu(l.libelle, l.ferme === true)),
     metiersAjoutables: REFERENTIALS.filter((r) => r.trade !== "general").map((r) => ({ metier: r.trade, libelle: libelleDuMetier(r.trade) })),
     // §51 : la fiche de chantier, chaque donnée avec son origine (lue, déduite, ta réponse, manquante).
     fiche: (fiche?.donnees ?? []).map((d) => ({ cle: d.cle, libelle: d.libelle, valeur: d.valeur, origine: d.origine, regle: d.regle ?? null, preuve: d.preuve ?? null })),

@@ -1,4 +1,4 @@
-import { MENTION_RATIOS, priceLeak, NEW_PROJECT_NAME, brefComplet, brefMorceauComplet, sansFaconnage } from "@baticlair/domain";
+import { MENTION_RATIOS, priceLeak, NEW_PROJECT_NAME, brefComplet, brefMorceauComplet, sansFaconnage, mentionDeMiseAJour, type LigneDeVersion } from "@baticlair/domain";
 import { NOM_APP, CONDITIONS_PDF, hexCouleurPdf, MODELE_PDF_DEFAUT, PHRASE_REPONSE_PDF, quantiteEtUnite, TITRE_PDF, type ModelePdf } from "@baticlair/domain";
 // Le test du prix (§42.2, §43.5) vit dans le domaine, à côté du bref (§50.7) qui s'en sert aussi.
 export { priceLeak };
@@ -67,6 +67,11 @@ export interface SupplierPacket {
   reference?: string;
   /** Le mot de l'artisan, s'il en a écrit un, en paragraphe du mail. */
   message?: string | null;
+  /**
+   * L'e-mail réécrit par l'artisan dans l'aperçu (Greg, 24 décembre 2026), pour ce chantier ; il remplace tout le texte.
+   * Gardé avec ses repères (`modeleDuMail`) : le nombre d'articles, la livraison et le lien restent justes à l'envoi.
+   */
+  mail?: string | null;
   /** Réponse souhaitée avant le… (date en toutes lettres). */
   echeance?: string | null;
   /** Lot final, point 3 : le prénom de l'artisan (signature « Jean, Toitures Martin »). */
@@ -81,6 +86,14 @@ export interface SupplierPacket {
   adresse_chantier?: string | null;
   /** Assistant, point 11 : « Livraison sur chantier le 12 novembre », « Retrait au dépôt »… si l'artisan le dit. */
   livraison?: string | null;
+  /**
+   * LES VERSIONS APRÈS L'ENVOI (Greg, 24 décembre 2026) : la version de la liste que porte cette demande (1 au premier envoi)
+   * et la liste ENTIÈRE figée à ce moment, pour dire plus tard ce qui a changé depuis.
+   */
+  version?: number;
+  liste_figee?: LigneDeVersion[];
+  /** Une demande qui met à jour une liste déjà envoyée : sa version et ce qui change, dit en tête du mail et du PDF. */
+  mise_a_jour?: { version: number; changements: string[] };
 }
 
 /** Le fichier d'un croquis, lu au moment de rendre le PDF (jamais gardé dans la demande figée). */
@@ -105,7 +118,19 @@ export const chantierLabel = (name: string) => (name.trim() === NEW_PROJECT_NAME
 export function packetSubject(p: SupplierPacket): string {
   // Lot final, point 3 (Greg) : « Entreprise Dupont : demande de prix couverture, Paimpol ».
   const quoi = ["demande de prix", p.famille?.trim().toLowerCase()].filter(Boolean).join(" ");
-  return `${p.entreprise.trim() || "Demande de prix"}${p.entreprise.trim() ? ` : ${quoi}` : ""}${p.commune ? `, ${p.commune}` : ""}`;
+  const objet = `${p.entreprise.trim() || "Demande de prix"}${p.entreprise.trim() ? ` : ${quoi}` : ""}${p.commune ? `, ${p.commune}` : ""}`;
+  // Greg, 24 décembre 2026 : une liste modifiée après son envoi repart en « Mise à jour (version 2) », dit dès l'objet.
+  return p.mise_a_jour ? `${mentionDeMiseAJour(p.mise_a_jour.version)} · ${objet}` : objet;
+}
+
+/** Le titre du bloc « ce qui change » d'une mise à jour, en tête du PDF. */
+export const titreDeMiseAJour = (version: number): string => `${mentionDeMiseAJour(version)} : ce qui change`;
+
+/** Le paragraphe du mail d'une mise à jour : elle remplace la liste déjà envoyée, et ce qui change, ligne par ligne. */
+function paragrapheDeMiseAJour(p: SupplierPacket): string[] {
+  if (!p.mise_a_jour) return [];
+  const tu = !!p.tutoie;
+  return [`${mentionDeMiseAJour(p.mise_a_jour.version)} : cette liste remplace celle que je ${tu ? "t'ai" : "vous ai"} déjà envoyée. Ce qui change :\n${p.mise_a_jour.changements.map((c) => `- ${c}`).join("\n")}`];
 }
 
 /**
@@ -149,10 +174,13 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
   // « un chantier de couverture ardoise à Ploubazlanec » : le chantier tel que le bref le nomme, sans ses mesures ; sinon
   // le métier et la commune.
   const nomme = /\bpour (un chantier[^:.]*)/.exec(p.phrase ?? "")?.[1]?.trim();
+  // L'artisan a réécrit l'e-mail dans l'aperçu : c'est le sien qui part, avec le vrai lien du négoce.
+  if (p.mail?.trim()) return mailDeLArtisan(p, p.mail, o.lien ?? null);
   const chantier = (nomme ? sansFaconnage(nomme) : null) || `un chantier${metier ? ` de ${metier}` : ""}${p.commune ? ` à ${p.commune}` : ""}`;
   const voici = `Voici une demande de prix pour ${chantier} (liste en pièce jointe, ${n} article${n > 1 ? "s" : ""}).`;
   return [
     "Bonjour,",
+    ...paragrapheDeMiseAJour(p),
     // Le texte que l'artisan a écrit lui-même dans l'aperçu remplace la phrase d'ouverture ; sinon la phrase neutre.
     ...(p.message?.trim() ? [p.message.trim(), `La liste est en pièce jointe (${n} article${n > 1 ? "s" : ""}).`] : [voici]),
     phraseLivraison(p.commune),
@@ -160,10 +188,45 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
     // Le lien est seul sur sa ligne, sans point derrière : un point collé à une adresse la casse dans certaines messageries.
     // RÈGLE CHANGÉE (Greg, 11 décembre 2026 : « presque tous font leur devis dans leur logiciel ») : le devis PDF d'abord,
     // comme la page du lien ; avant, « chiffrez en ligne en 2 minutes ».
-    `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis PDF en pièce jointe${o.lien ? `, ou ${tu ? "dépose-le" : "déposez-le"} sur cette page (sans compte) :\n${o.lien}` : "."}`,
+    phraseReponse(tu, o.lien ?? null),
     ...(tel ? [`Une question ? ${tel}.`] : []),
     `Merci d'avance,\n${packetSignature(p)}`,
   ].join("\n");
+}
+
+const phraseReponse = (tu: boolean, lien: string | null) =>
+  `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis PDF en pièce jointe${lien ? `, ou ${tu ? "dépose-le" : "déposez-le"} sur cette page (sans compte) :\n${lien}` : "."}`;
+
+const compteArticles = (p: SupplierPacket) => {
+  const n = enVoie(p).length;
+  return `${n} article${n > 1 ? "s" : ""}`;
+};
+
+/**
+ * L'E-MAIL MODIFIÉ PAR L'ARTISAN (Greg, 24 décembre 2026 : « la possibilité de modifier le mail à cet endroit »). Le texte tel
+ * qu'il l'a écrit, où trois passages que l'app connaît deviennent des repères : le nombre d'articles, la phrase de livraison
+ * et le lien. Une liste changée après coup, ou une demande partie en plusieurs lots, ne dit donc jamais un faux nombre.
+ */
+export function modeleDuMail(p: SupplierPacket, texte: string): string {
+  return texte
+    .replace(/\r\n?/g, "\n")
+    .replace(`(liste en pièce jointe, ${compteArticles(p)})`, "(liste en pièce jointe, {articles})")
+    .replace(`en pièce jointe (${compteArticles(p)})`, "en pièce jointe ({articles})")
+    .replace(phraseLivraison(p.commune), "{livraison}")
+    // Le lien est seul sur sa ligne : c'est là qu'il devient le bouton « Déposer mon devis » ; une seule fois.
+    .split(LIEN_APERCU)
+    .map((t, i) => (i === 0 ? t.replace(/[ \t]+$/, "") : t.replace(/^[ \t]*\.?[ \t]*/, "")))
+    .reduce((debut, suite, i) => (i === 1 ? `${debut}${debut && !debut.endsWith("\n") ? "\n" : ""}{lien}${suite && !suite.startsWith("\n") ? "\n" : ""}${suite}` : `${debut}${suite}`))
+    .trim();
+}
+
+function mailDeLArtisan(p: SupplierPacket, modele: string, lien: string | null): string {
+  let t = modele.trim().replace("{articles}", () => compteArticles(p)).replace("{livraison}", () => phraseLivraison(p.commune));
+  if (p.echeance && !t.includes(p.echeance)) t += `\nSi possible, réponse souhaitée avant le ${p.echeance}.`;
+  // Sans le lien, le négoce ne pourrait plus déposer son devis : effacé par l'artisan, il revient à la fin.
+  if (lien) t = t.includes("{lien}") ? t.replace("{lien}", () => lien) : `${t}\n\n${phraseReponse(!!p.tutoie, lien)}`;
+  else t = t.replace(/, ou d[ée]pose[zr]?-le sur cette page \(sans compte\) :\n\{lien\}/, ".").replace("{lien}", "");
+  return t;
 }
 
 /** Mise en forme HTML (texte et HTML, pour la délivrabilité). */
@@ -273,6 +336,8 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
   const coordonnees = [s?.adresse, s?.siret ? `SIRET ${s.siret}` : null, s?.telephone?.trim() || null].filter((x): x is string => !!x);
   const blocs: PacketDocument["blocs"] = [];
   let n = 0;
+  // Une mise à jour le dit EN TÊTE, avec ce qui change (Greg, 24 décembre 2026) ; la liste entière suit, comme toujours.
+  if (p.mise_a_jour) blocs.push({ numero: 0, titre: titreDeMiseAJour(p.mise_a_jour.version), kind: "list", lignes: p.mise_a_jour.changements.length ? p.mise_a_jour.changements : ["La liste ci-dessous remplace la précédente."] });
   // Deux lignes de description, pas plus : le bref de l'écran, coupé en phrases.
   // Faux couvreur G2 (4 décembre 2026, juge : la commune dite trois fois) : l'en-tête et « Livraison sur chantier à … » la
   // donnent déjà ; « Chantier à <commune>. » ne se redit pas dans le bref (« , bord de mer » reste, seul).
@@ -537,6 +602,18 @@ export async function packetPdf(p: SupplierPacket, sketches: readonly SketchFile
   const entetes = modele === "essentiel" ? ["Désignation", "Quantité", "Unité"] : numerote ? ["N°", "Désignation", precisionCol, "Quantité", "Unité"] : ["Désignation", precisionCol, "Quantité", "Unité"];
   let numero = 0;
   for (const b of d.blocs) {
+    if (b.kind === "list" && b.numero === 0 && b.titre !== BREF) {
+      // La mise à jour : dans tous les modèles, en clair, avant tout le reste.
+      room(40);
+      write(b.titre, bold, 11, { gap: 4 });
+      for (const l of b.lignes) {
+        room(14);
+        page.drawText("•", { x: margin + 2, y: y - 10, size: 10, font: regular, color: MUTED });
+        write(l, regular, 10, { indent: 14 });
+      }
+      y -= 12;
+      continue;
+    }
     if (b.kind === "list" && b.numero === 0) {
       if (modele === "essentiel") continue; // Essentiel : la liste seule.
       if (numerote) {

@@ -4,12 +4,14 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, PageTitle } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { NOM, nom, NOM_APP } from "@/lib/nom";
+import { NOM_APP } from "@/lib/nom";
 
 /**
  * « Ne plus jamais être contacté » (RGPD, 24 octobre 2026) : le lien de chaque e-mail d'invitation. Rien ne change au
  * chargement ; le bouton efface le compte du négoce et le met sur la liste d'exclusion (aucun artisan ne pourra plus le
  * faire contacter).
+ * Recette du 25 décembre 2026 (rejeu) : ce lien est aussi au pied d'une simple demande de prix ; la page ne parle donc
+ * plus de « Groupé » (avant : titre « Groupé » et « vous faire inviter au groupé »).
  */
 export default function OppositionPage() {
   const { jeton } = useParams<{ jeton: string }>();
@@ -35,7 +37,7 @@ export default function OppositionPage() {
   }
   return (
     <>
-      <PageTitle>{NOM}</PageTitle>
+      <PageTitle>Ne plus être contacté</PageTitle>
       {erreur ? (
         <p role="status" className="rounded-xl bg-warn-bg p-4 font-semibold text-warn">
           Ce lien n&apos;est plus valable.
@@ -49,7 +51,7 @@ export default function OppositionPage() {
         <>
           <p className="text-[16px] leading-relaxed">
             Ne plus jamais être contacté{page.enseigne ? ` (${page.enseigne})` : ""} ? Votre accès et vos coordonnées sont effacés, et aucun artisan ne pourra plus
-            vous faire inviter au {nom}.
+            vous envoyer de demande par {NOM_APP}.
           </p>
           <Button pending={pending} onClick={confirmer}>
             Ne plus jamais être contacté

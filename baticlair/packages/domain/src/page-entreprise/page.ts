@@ -191,8 +191,6 @@ export interface ContenuPage {
   couleurBoutons: string | null;
   /** Le modèle de site choisi (`MODELES_SITE`), sinon null : le premier. Un habillage, jamais le contenu. */
   modele?: string | null;
-  /** Le design (`designDe`) : « 2026 » pour la passe 2026, absent ou null pour le design d'origine. Un habillage. */
-  design?: string | null;
   logo: string | null;
   couverture: PhotoPublique | null;
   /**
@@ -495,8 +493,6 @@ export const CHAMPS_PUBLIES = [
   "reseaux",
   // La zone en choix simples (7 décembre 2026) : absente d'un instantané plus ancien (l'ancien texte vaut alors).
   "zoneMode", "zoneVille", "zoneCodePostal", "zoneRayonKm", "zoneDepartements",
-  // Le design (passe 2026, 24 décembre 2026) : absent d'un instantané plus ancien (le design d'origine reste en ligne).
-  "design",
 ] as const;
 export type ChampPublie = (typeof CHAMPS_PUBLIES)[number];
 

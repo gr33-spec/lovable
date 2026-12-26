@@ -6,6 +6,13 @@ import { parseRefUnit, sameDim, isAngleUnit, percentSlopeToDegrees } from "./uni
 
 /** Place des caractéristiques du devis dans une désignation calculée (« Gouttière {devis} dév. 33 »). */
 export const DEVIS_MARK = "\u241F";
+/**
+ * Ce que l'artisan dit de son façonnage à la fin du nom d'une pièce (« Rive zinc je commande plié », « que j'achète toutes
+ * faites », « je les prends toutes faites », « déjà façonnée ») : le calcul l'a lu, le négoce ne le lit jamais (§45 : ni
+ * « commande », ni une phrase de l'artisan dans une désignation ; passe 2, cas T14 du banc). Avant : seuls « je façonne » et
+ * « je plie » tombaient. Un mot de comptoir (« prépliée », « préfaçonnée ») reste.
+ */
+const FACONNAGE_DIT = /,?\s+(?:(?:que\s+)?(?:je|j['’])\s*(?:(?:les|le|la)\s+|l['’]\s*)?(?:(?:vais|veux)\s+(?:(?:les|le|la)\s+|l['’]\s*)?)?(?:fa[cç]onn|pli|command|ach[eè]t|prend|fai)\p{L}*|(?:d[ée]j[aà]\s+)(?:fa[cç]onn|pli)[ée]e?s?|tou(?:t|te|tes|s)\s+fai(?:t|te|tes|ts))(?![\p{L}]).*$/iu;
 export const withoutDevisMark = (label: string): string => label.replace(DEVIS_MARK, "").replace(/\s{2,}/g, " ").trim();
 
 /**
@@ -836,7 +843,9 @@ function computeNeed(
         if (!p || !fact) {
           throw new Stop({
             status: "unknown",
-            reason: `Calcul impossible sans « ${def?.label ?? attr} » de ${p?.shortLabel ?? head}.`,
+            // Un modèle pas choisi (« Je ne sais pas ») : rien d'inventé, la ligne le dit avec les mots du comptoir (Greg, 25
+            // décembre 2026 ; avant : « Calcul impossible sans « Pureau minimal » de tuile. »).
+            reason: p ? `Calcul impossible sans « ${def?.label ?? attr} » de ${p.shortLabel}.` : `À préciser avec ton négoce : le nombre dépend du modèle de ${(work.slots.find((x) => x.key === head)?.label ?? String(head)).toLowerCase()}.`,
             missing: gap({ kind: "product_data", label: def?.label ?? attr, attribute: attr, ...(p ? { productId: p.id } : {}) }),
           });
         }
@@ -1304,7 +1313,7 @@ function computeNeed(
           // la même, sans majuscule, au milieu d'une phrase (« pour habillage de rive… »). Sans pièce écrite : le nom de l'ouvrage.
           if (name === "piece" || name === "piece_min") {
             // Marchandise seule : « Fourniture de bandes de rive… » → « bandes de rive… ».
-            const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").replace(/,?\s+je\s+(?:fa[cç]onne|plie)\b.*$/i, "").trim();
+            const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").replace(FACONNAGE_DIT, "").trim();
             return name === "piece" ? piece.charAt(0).toUpperCase() + piece.slice(1) : piece.charAt(0).toLowerCase() + piece.slice(1);
           }
           // Une donnée lue dans les mots d'un devis écrit (`luDansLesMots`) garde les mots du devis ; la désignation la dit

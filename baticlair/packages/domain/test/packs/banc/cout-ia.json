@@ -1,0 +1,45 @@
+{
+  "plafondEur": 5,
+  "tauxUsdEur": 0.92,
+  "modele": "claude-haiku-5-5",
+  "passages": [
+    {
+      "run": "51689040999",
+      "quoi": "zinguerie seule, premier essai",
+      "usd": 0.0215,
+      "appels": 29
+    },
+    {
+      "run": "51689470158",
+      "quoi": "140 cas, consigne v2",
+      "usd": 0.1581,
+      "appels": 303
+    },
+    {
+      "run": "51690599035",
+      "quoi": "140 cas, consigne v3",
+      "usd": 0.1651,
+      "appels": 302
+    },
+    {
+      "run": "51692437596",
+      "quoi": "140 cas, relecture par le code",
+      "usd": 0.1668,
+      "appels": 305
+    },
+    {
+      "run": "51693520155",
+      "quoi": "140 cas",
+      "usd": 0.1589,
+      "appels": 300
+    },
+    {
+      "run": "51694320885",
+      "quoi": "140 cas, passage retenu : 140 sur 140",
+      "usd": 0.1593,
+      "appels": 300
+    }
+  ],
+  "totalUsd": 0.8297,
+  "totalEur": 0.76
+}

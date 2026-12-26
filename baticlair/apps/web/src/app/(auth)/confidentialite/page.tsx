@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "24/12/2026";
+const VERSION = "26/12/2026";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -65,6 +65,12 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     duree: "Sans limite : ce ne sont plus des données personnelles",
   },
   {
+    finalite: "Le code par SMS qui valide ta participation à un achat groupé",
+    donnees: "Le portable de ton entreprise, le code (gardé sous forme chiffrée, jamais en clair), l'heure d'envoi, le nombre d'essais, la date de validation du numéro. Le SMS est envoyé par notre prestataire Brevo, qui reçoit ton numéro et le texte du message (le code et ce qu'il valide), rien d'autre de ton compte",
+    base: "Intérêt légitime (vérifier que la quantité vient bien de toi, empêcher les faux comptes)",
+    duree: "Codes : 30 jours, puis effacés. Numéro validé : tant que le compte existe",
+  },
+  {
     finalite: "Les comptes des négoces inscrits",
     donnees: "Enseigne, e-mail, téléphone, SIRET, dépôts, conditions de livraison, acceptation des conditions",
     base: "Contrat (les conditions négoces)",
@@ -114,6 +120,13 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     duree: "Chez Mobiiz : le temps de la réponse. Chez Anthropic : une durée limitée, fixée par son contrat. Le nombre d'appels et leur coût : tant que le compte existe, sans le nom de l'utilisateur après 1 an",
   },
   {
+    // Greg, 24 décembre 2026 : la conversation à voix haute passe par OpenAI (API Realtime). On dit ce qui part, sans promesse de plus.
+    finalite: "La conversation à voix haute avec Mobiiz (le micro jaune)",
+    donnees: "Quand tu parles à Mobiiz, ta voix part en direct chez notre prestataire OpenAI (États-Unis), qui l'écoute, la transcrit et te répond à voix haute. Il reçoit aussi ce qu'il lui faut pour te répondre : ta liste en cours, la question posée, ce qu'une photo montre. Ne dis pas le nom, l'adresse ni le téléphone d'un client. Mobiiz n'enregistre pas ta voix : seuls restent ce qui entre dans ta liste et la durée de la conversation. Si tu préfères, écris : rien ne part alors chez OpenAI",
+    base: "Contrat (les CGU) ; le micro ne s'ouvre que quand tu touches le bouton",
+    duree: "Chez Mobiiz : ta voix n'est pas gardée. Chez OpenAI : 30 jours au plus, pour repérer les abus, selon les conditions de son API ; rien ne sert à entraîner ses modèles. La durée et le coût de la conversation : tant que le compte existe",
+  },
+  {
     // Greg, 15 novembre 2026 : 12 mois, puis suppression automatique.
     finalite: "Les problèmes que tu signales",
     donnees: "Ton message, la page, ton e-mail, ton navigateur, la capture d'écran jointe",
@@ -152,10 +165,11 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
 const SOUS_TRAITANTS: readonly { nom: string; role: string; pays: string; garantie: string }[] = [
   { nom: "Vercel Inc.", role: "Hébergement du site et de l'application", pays: "Serveurs à Francfort (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: HEBERGEUR_BASE.nom, role: "Base de données", pays: "Serveurs à Francfort (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types" },
-  { nom: "OpenAI", role: "La voix de Mobiiz dans la conversation à voix haute : seules les phrases que dit Mobiiz y sont envoyées pour être lues, jamais ce que tu dis", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles" },
+  { nom: "OpenAI", role: "La conversation à voix haute avec Mobiiz : ta voix pendant la conversation, sa transcription, ce que l'écran en dit à Mobiiz (ta liste, la question en cours, ce qu'une photo montre) et les phrases que dit Mobiiz", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles ; gardé 30 jours au plus par OpenAI pour repérer les abus" },
   { nom: "Anthropic", role: "Lecture des listes et des devis (texte anonymisé) ; réponses de l'assistant à tes messages et à tes photos (envoyés tels quels) ; réponses aux questions de l'équipe sur l'activité du service, à partir de chiffres d'ensemble (le nom d'un négoce qui ne répond pas aux demandes peut y figurer)", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles" },
   { nom: "Stripe", role: "Paiement de l'abonnement (carte bancaire, prélèvements, portail client)", pays: "Irlande (UE) ; société mère aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "Resend", role: "Envoi des e-mails, et réception des e-mails écrits à contact@mobiiz.fr", pays: "Serveurs en Irlande (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
+  { nom: "Brevo", role: "Envoi des SMS : le code qui valide ta participation à un achat groupé (ton numéro de portable et le texte du message)", pays: "France (UE)", garantie: "Contrat de sous-traitance (RGPD)" },
   { nom: "Cloudflare (Turnstile)", role: "Vérification anti-robots à l'inscription et sur les pages négoce, quand elle est activée (adresse IP et signaux du navigateur, sans cookie publicitaire)", pays: "UE et États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "API Sirene de l'INSEE", role: "Vérification du SIRET (le numéro seul)", pays: "France", garantie: "Service public, aucun transfert" },
   { nom: "API Adresse de l'État", role: "Distance de livraison (adresses du chantier et du dépôt)", pays: "France", garantie: "Service public, aucun transfert" },

@@ -1,0 +1,48 @@
+{
+  "id": "peinture-02",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "presse",
+  "titre": "Plafond et murs dans la même phrase, fautes de dictée",
+  "tours": [
+    {
+      "dit": "peinture plafon 32 m2 mat blanc 2 couches rendement 8 m2 par litre en seau de 10, et peinture des murs 96 m2 en velour teinté deux couches rendement 12 m2 au litre"
+    }
+  ],
+  "reponses": {
+    "peinture-plafond.surface": "32 m²",
+    "peinture-plafond.couches": "2",
+    "peinture-plafond.rendement": "8 m²",
+    "peinture-plafond.finition": "Mat",
+    "peinture-plafond.teinte": "Blanc",
+    "peinture-murs.surface": "96 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "12 m²",
+    "peinture-murs.finition": "Velours",
+    "peinture-murs.teinte": "Teinté"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture plafond, mat, blanc",
+      "texte": "1 seau de 10 L"
+    },
+    {
+      "designation": "Peinture murs intérieurs, velours, teinté",
+      "texte": "16 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-plafond.surface",
+    "peinture-plafond.couches",
+    "peinture-plafond.rendement",
+    "peinture-plafond.finition",
+    "peinture-plafond.teinte",
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte"
+  ],
+  "questionsMax": 0
+}

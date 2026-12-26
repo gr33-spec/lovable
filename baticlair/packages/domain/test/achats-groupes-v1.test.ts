@@ -91,11 +91,11 @@ describe("volumes", () => {
     const beaucoup = Array.from({ length: 12 }, (_, i) => ({ companyId: `c${i}`, statut: "confirme" as const, quantite: 3440 }));
     const aff = { unite: { singulier: "palette", pluriel: "palettes", feminin: true }, parUnite: 480 };
     const p = phrasesVolumesV1(volumesV1([...beaucoup, { companyId: "z", statut: "indicatif", quantite: 16320 }], { statut: "ouvert" }), { statut: "ouvert" }, aff);
-    expect(p.principale).toBe("86 palettes de besoins confirmés par 12 entreprises");
+    expect(p.principale).toBe("environ 86 palettes de besoins confirmés par 12 entreprises");
     expect(p.sous).toBe("À reconfirmer avant consultation");
     expect(p.indicatif).toBe("34 palettes supplémentaires encore indicatives");
     const rec = beaucoup.map((b) => ({ ...b, statut: "reconfirme" as const }));
-    expect(phrasesVolumesV1(volumesV1(rec, { statut: "consultation" }), { statut: "consultation" }, aff).principale).toBe("86 palettes confirmées pour la consultation");
+    expect(phrasesVolumesV1(volumesV1(rec, { statut: "consultation" }), { statut: "consultation" }, aff).principale).toBe("environ 86 palettes confirmées pour la consultation");
   });
 });
 

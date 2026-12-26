@@ -949,12 +949,126 @@ Ancien supprimé : l'écran « Dis-moi ton chantier » et ses six boutons (« Pa
 | « Quantités inhabituelles : pas encore branché » | Admin, accueil | texte retiré (la surveillance existe) |
 | Réglages de l'ancien modèle dans les parcours (essai 3 chantiers, Solo, chasseurs) | `apps/web/playwright.config.ts` | retirés ; parcours verts sans eux |
 
+## 24 décembre 2026 : un seul design pour les sites (Greg : « le design 2026 est LE design de Mobiiz »)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Passer au design 2026 », « Revenir au design d'origine », le bloc « Design du site » | `page-entreprise/editeur.tsx` (Modèles, Publier) | supprimés ; e2e « un seul design » : aucun bloc ni texte |
+| Le réglage `design` (lecture, écriture, refus « Choisis un des designs proposés », publication) | `page-entreprise.service.ts`, contrôleur, `CHAMPS_PUBLIES`, `designDe`, `DESIGN_2026`, `DESIGN_DES_NOUVELLES_PAGES` | supprimés ; API « UN SEUL DESIGN » : le champ envoyé est ignoré, jamais rendu ; domaine `design-2026` |
+| L'ancien design : les rendus Original (`ModeleAtelier`), Horizon et Héritage | `vue-page.tsx`, `modele-horizon.tsx` et `.css`, `modele-heritage.tsx` et `.css` | fichiers supprimés ; `VuePage` ne rend plus que `Site2026` |
+| Les feuilles de style propres à l'ancien design | `nouveaux-modeles.css`, `finition-vitrines.css` | supprimées ; les 10 modèles comparés avant / après en images (téléphone, 1440, 1920) |
+| Les flèches posées sur l'aperçu des modèles (verre dépoli, marges) | `apercu-glissable.tsx`, `.apercu-fleche` (`globals.css`) | supprimées ; e2e : aucune `.apercu-fleche`, les flèches de la barre sont sous l'aperçu |
+| La colonne `page_entreprise.design` | base | GARDÉE, plus lue (aucune migration destructive) |
+
+
+## 24 décembre 2026 (soir) : l'aperçu avant l'envoi
+
+- Supprimé : la modification de l'e-mail dans la carte de l'aperçu et son gros bouton « Enregistrer mon e-mail » ; remplacés par l'écran d'écriture (dans `send-preview.tsx`). Test : e2e « §50.7 : en bas, deux boutons figés » (clavier simulé).
+
+Ancien supprimé : l'ouverture de l'aperçu sur « L'e-mail » (premier onglet). « Le PDF » est le premier onglet et s'ouvre toujours. Test : `e2e/parcours-artisan.spec.ts`.
+
 ## 24 décembre 2026 (soir) : e-mails mis de côté
 
 | Ancien | Où | Preuve |
 |---|---|---|
 | « Lire le contenu » avec un motif, sur un e-mail mis de côté | `POST /v1/admin/emails-mis-de-cote/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts` |
 | L'objet d'un e-mail mis de côté dans la liste de l'admin | `misDeCote()`, Admin › E-mails | la liste n'a que `adresse`, `de`, `id`, `probable`, `recuLe` (même test) |
+
+## 25 décembre 2026 : page d'accueil sans slogan, vitesse
+
+Ancien supprimé :
+- « Plus on est, moins on paie » sur la page d'accueil (surtitre, titre des paliers, signature, appel final, carte Achats groupés), dans le titre de la page, l'aperçu de partage (`/marque/partage.png`, texte alternatif compris), la page Côtes-d'Armor et la page d'invitation.
+- Les captures du groupé où l'on lisait « Livré sur chantier / Retrait au dépôt » et « Catalogue de test 22 » (`public/landing/v4/ecran-groupe*`).
+- Le chargement de la police « niveau studio » et de `landing.css` par toutes les pages publiques (`app/(public)/layout.tsx`).
+- Test : e2e « La page d'accueil publique » (l'ordre des titres sans le slogan).
+
+## 25 décembre 2026 : recette de nuit
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Lire un e-mail bloqué avec un motif ; son objet dans la liste | `POST /v1/admin/emails-mis-de-cote/bloques/:id/lire`, Admin › E-mails | 404 ; `emails-mis-de-cote.test.ts` |
+| Lien de demande mort après une relance ou une commande | `demande-perso.service.ts` | `recette-negoce-25-decembre.test.ts` |
+| « Un dépôt par minute, quel que soit le fichier » | `demande-perso.service.ts` | même test |
+| Pied « Gérer vos e-mails » vers le compte de l'artisan, dans les e-mails aux négoces | `mise-en-page.ts` | même test |
+| « Déposez un devis PDF de 8 Mo au plus » | consultation d'un groupé | même test |
+| Groupé « en consultation » chez aucun négoce ; « Voici une commande regroupée » ; « 10,053 (le mille) » | sessions groupées | `groupe-recette-25-decembre.test.ts` |
+| « Paiement reçu. On active ton abonnement… » avant toute confirmation | `/abonnement` | texte retiré |
+| Renvoi d'une demande par la messagerie de l'ordinateur (quand Mobiiz envoie les e-mails) | carte d'un négoce, rappel | liens retirés |
+| Bloc « Où en est chaque ligne » et l'appel `/v1/projects/:id/cycle` (404) | `dossier-demande.tsx` | retirés |
+| « Cette page n'est pas encore ouverte » et le lien « Mes groupes » quand le groupé est en panne | Demandes › Groupées, fiche d'un besoin | `recette-nuit.spec.ts` |
+| Slogan dans le message d'invitation partagé | `messageInvitation` | `slogan-jamais-dans-les-emails.test.ts` |
+
+## 25 décembre 2026 : retrouver son quantitatif en 2 secondes
+
+Ancien supprimé :
+- Demandes : les filtres « Toutes », « À terminer », « Envoyées », « Réponses reçues », « Terminées » et le bandeau replié « N listes à terminer » (`mes-demandes-negoces.tsx`) ; « Sélectionner » n'est plus à côté des filtres mais sous la liste. Les anciennes adresses `?statut=…` mènent à la bonne étiquette.
+- La carte « Quantitatif en cours » de l'accueil (`carte-quantitatif-en-cours.tsx`), remplacée par « Reprendre : … » (`carte-reprendre.tsx`).
+- Sur la carte d'une liste : « Modifiée le … », l'origine (« Saisie », « Devis ») et les états « Brouillon », « À vérifier », « Prête », « Demande envoyée ».
+- Le retour de la conversation vers l'écran d'où l'on venait.
+- Tests : e2e `retrouver-son-quantitatif.spec.ts`, `accueil-mes-listes.spec.ts`.
+
+## 25 décembre 2026 : plus jamais de pente
+
+- La donnée « pente » de la fiche couverture, sa valeur par région (45° en Bretagne), sa question, ses boutons (30° / 35° / 45°), sa ⓘ, et le recouvrement tiré du DTU par la pente.
+- La tuile moyenne (« Valeur moyenne, modèle non reconnu ») et sa source ; « J'ai identifié : Tuiles HP10. C'est bien ce modèle ? » quand le modèle est écrit.
+- Les fourchettes du rampant (« Jusqu'à 5,5 m »…) : une vraie longueur en mètres.
+- « Aucun modèle choisi : le fournisseur propose et chiffre. » et « Calcul impossible sans « Pureau minimal » de tuile. » → « Modèle à préciser avec ton négoce. »
+- « pente 45° » dans l'animation du devis de la page d'accueil.
+- Tests : domaine `passe-fin-25-decembre.test.ts`.
+
+## 25 décembre 2026 (soir) : écran « Ta liste est prête »
+
+Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant.tsx`) et la place qu'il réservait ; « Étape 1 sur 4 · Liste prête » et ses traits avant l'envoi, sur téléphone ; « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » et « Liste tirée de ton devis : vérifie les quantités. » (un seul avertissement) ; depuis la liste, l'ancienne conversation plein écran à la boule (la conversation en direct, sinon la dictée). Test : e2e « ON VOIT LA LISTE ».
+
+## 25 décembre 2026 : les autres métiers fermés aux comptes normaux
+
+- Inscription : la liste des 25 métiers, « Ou un autre métier », « Voir les N autres », « Mobiiz démarre avec les couvreurs… » et l'inscription d'office à la liste d'attente (`/commencer`, `/inscription`, `/bienvenue`). La phrase reste sur l'accueil des comptes d'AVANT, qui gardent leur métier.
+- Catalogue, groupé, « Mes négoces », profil : les métiers « Bientôt » (`BADGE_BIENTOT`, `BADGE_BIENTOT_DISPONIBLE`, `ouvertsDAbord`) ; ils ne s'affichent plus.
+- `iaOuvertePour` (domaine), remplacé par `quantitatifOuvertPour`.
+- Le calcul d'un métier fermé par l'ancien moteur, par devis, dictée, liste saisie ou `POST /v1/quantitatifs { metier }`.
+- La variable `METIERS_OUVERTS`, remplacée par `METIERS_OUVERTS_DEPART`.
+- Tests : domaine `metiers-fermes` ; API `autres-metiers-fermes`, `multimetier-metier-lu` ; e2e `choix-metier.spec.ts`, `onboarding.spec.ts`, `couvreurs-bretagne.spec.ts`.
+
+## 25 décembre 2026 (soir) : le slogan revient, sauf e-mails et négoces
+
+- Ancien supprimé : le test « jamais « Plus on est, moins on paie » » sur la page d'accueil (remplacé par « le garde ») ;
+  les phrases de remplacement du matin là où elles doublaient le slogan (surtitre, titre des paliers, signature, appel final,
+  carte Achats groupés, titre de la page, alt de l'image de partage).
+- Ancien supprimé : le refus 401 du bloc « Entre pros » pour un visiteur sans compte (désormais 204).
+
+## 26 décembre 2026 : l'ancien abonnement par nombre de chantiers
+
+- Module `apps/api/src/modules/billing` et routes `GET /v1/billing`, `POST /v1/billing/request`, `POST /v1/billing/activate` : 404.
+- Formules Essai gratuit, Solo (39 €, 10 chantiers) et Pro (79 €, 30 chantiers) : `platform/config/plans.ts`.
+- Codes d'activation, demande de formule, limite de chantiers (`assertCanCreateProject`, `plan_limit_reached`), appelée à la création d'un chantier et par le quantitatif.
+- Réglages `PAYWALL`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES` : une valeur oubliée dans Vercel n'a plus aucun effet.
+- Site : types `BillingPlan`, `BillingStatus`, trois messages d'erreur. Export des données personnelles : le champ `plan`.
+- Tests de l'ancien système (`billing.test.ts`, `paywall-en-pause.test.ts`), remplacés par `ancien-abonnement-supprime.test.ts`.
+- Gardé : les colonnes et les migrations en base, l'adresse `/formules` (mène à « Mon abonnement »).
+
+## 26 décembre 2026 : fenêtres de toit, crochet, CGU
+
+Ancien supprimé : le calcul des ardoises, tuiles, liteaux, écran et crochets sur la surface entière du toit quand il a des fenêtres (« Les Velux ne sont pas déduits ») ; la taille d'une fenêtre laissée inconnue sans la demander ; le crochet pris par défaut sans dire pourquoi ; la phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » citée à l'article 5.3 des CGU. Preuve : `packages/domain/test/fenetres-retirees-du-toit.test.ts`, parcours des pages légales (`e2e/parcours-artisan.spec.ts`).
+## 26 décembre 2026 : décisions sur les points en attente
+
+- L'envoi aux négoces avec un e-mail non confirmé (demande, renvoi, négoce ajouté, commande, réponse) : refusé par le serveur.
+- Le minimum de 2 artisans : défaut, réglage de l'admin (3 au moins), familles et sessions ouvertes (migration `20261226080000_email_confirme_et_groupe_a_trois`), textes « 2 artisans ».
+- Le comptage par compte : deux comptes de la même personne ou entreprise ne font plus deux artisans.
+- « Envoyer seul à mes négoces » qui ouvrait une page vide pour un besoin sans chantier → « Envoyer ma part à mes négoces » crée la liste.
+- Le volume exact montré aux artisans ; le nom des chantiers sur la fiche d'un artisan dans l'admin.
+- « Aucune offre complète » sans rien d'autre : les réponses de ses négoces s'affichent.
+
+## 26 décembre 2026 : 10 modèles vraiment différents (sites d'artisans)
+
+Ancien supprimé (styles seulement, `apps/web/src/components/page-entreprise/site-2026.css`) :
+
+- l'ancien habillage de Ligne (Manrope, photo panoramique à bord arrondi), de Trame (papier quadrillé clair, encre marine, Archivo), de Relief (panneau blanc à ombre qui chevauchait la photo, cartes à ombre, Manrope) et de Perspective (Fraunces, photo en hauteur) ;
+- leurs anciennes descriptions dans le choix du modèle (`MODELES_SITE`, domaine).
+
+Gardé : les quatre noms, leurs identifiants et leur place dans la liste ; aucune donnée touchée.
+
+Test : `apps/web/scripts/modeles-distincts.test.mjs`.
+
 
 ## 24 décembre 2026 (nuit) : e-mails bloqués
 

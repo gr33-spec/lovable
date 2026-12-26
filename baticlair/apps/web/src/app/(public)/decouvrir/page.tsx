@@ -13,7 +13,7 @@ import { LandingPremium, questionsLanding } from "./landing-premium";
  */
 export const dynamic = "force-dynamic";
 
-// La landing (Greg, 12 décembre 2026) : d'abord les achats groupés, « Plus on est, moins on paie ».
+// La landing (Greg, 12 décembre 2026) : d'abord les achats groupés. « Plus on est, moins on paie » (remis par Greg le 25 décembre 2026).
 // Référencement (Greg, 28 novembre 2026) : une seule adresse pour la landing, « / » (aussi servie sous /decouvrir).
 const DESCRIPTION = `${NOM_APP} regroupe les achats des artisans d'un même métier et d'un même département : les négoces chiffrent le volume de tous, chacun reçoit son offre et décide. Aussi : ta liste de matériaux envoyée à tes négoces, et ton site pro.`;
 const base = metadonneesPubliques(`${NOM_APP} · Plus on est, moins on paie. Les achats groupés des artisans`, DESCRIPTION);

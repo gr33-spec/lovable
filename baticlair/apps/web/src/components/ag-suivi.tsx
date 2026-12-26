@@ -3,10 +3,12 @@
 // ACHATS GROUPÉS : COMPRENDRE ET SUIVRE (Greg, 15 décembre 2026). Le compte à rebours, le suivi façon colis, l'état de
 // chaque négoce invité, le cas « pas assez d'artisans », et « Comment ça marche » en 4 étapes. Toutes les valeurs (dates,
 // délai, minimum, nombres) viennent du serveur ; les phrases viennent du domaine (`groupe/suivi-groupe.ts`).
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Info, Inbox, PackageCheck, Phone, Send, ShoppingCart, Timer, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Check, EyeOff, Info, PackageCheck, Phone, Send, ShoppingCart, Timer, X } from "lucide-react";
 import {
+  PHRASE_AUCUN_NEGOCE,
   PHRASE_PAS_ASSEZ,
   dateEtHeure,
   etapesExplication,
@@ -17,6 +19,9 @@ import {
   suiviSession,
 } from "@baticlair/domain";
 import type { BesoinV1, SessionBesoinV1 } from "@/lib/ag-v1";
+import { api, messageErreur } from "@/lib/api";
+import { figerLaPage } from "@/lib/figer-page";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
 /** L'heure qui avance (toutes les 30 secondes) : le compte à rebours bouge tout seul. */
 export function useMaintenant(): Date {
@@ -187,30 +192,53 @@ export function PasAssez({ besoin, session }: { besoin: BesoinV1; session: Sessi
     const t = window.setTimeout(() => setVu(Boolean(cle && lire(cle))), 0);
     return () => window.clearTimeout(t);
   }, [cle]);
+  const router = useRouter();
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
   if (!session.reporteDe || vu || session.statut !== "ouverte") return null;
+  const envoyerSeul = async () => {
+    if (besoin.projectId) return router.push(`/chantiers/${besoin.projectId}`);
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const q = besoin.quantite;
+      // Des ardoises se comptent en pièces dans une liste : « 4 800 ardoises » n'y est pas une unité.
+      const unite = q.reference.code === "piece" ? "pièces" : q.reference.pluriel;
+      const liste = await api<{ projetId: string }>("/v1/quantitatifs", { method: "POST", body: { lignes: [{ libelle: besoin.nom, quantite: q.valeur, unite }] }, idempotencyKey: `seul-${besoin.id}-${session.reporteDe!.id}` });
+      router.push(`/chantiers/${liste.projetId}`);
+    } catch (e) {
+      setErreur(messageErreur(e));
+      setEnvoi(false);
+    }
+  };
   const garder = () => {
     ecrire(cle, "1");
     setVu(true);
   };
+  // AUCUN NÉGOCE À CONSULTER (25 décembre 2026) : il y avait assez d'artisans, mais personne à qui envoyer la demande.
+  const sansNegoce = session.reporteDe.motif === "sans_negoce";
+  const titre = sansNegoce ? PHRASE_AUCUN_NEGOCE : PHRASE_PAS_ASSEZ;
   return (
-    <section aria-label={PHRASE_PAS_ASSEZ} className="flex flex-col gap-2 rounded-[22px] border border-accent/45 bg-surface p-4 shadow-card">
-      <p className="text-[16px] font-extrabold">{PHRASE_PAS_ASSEZ}</p>
+    <section aria-label={titre} className="flex flex-col gap-2 rounded-[22px] border border-accent/45 bg-surface p-4 shadow-card">
+      <p className="text-[16px] font-extrabold">{titre}</p>
       <p className="text-[14px] text-muted">
-        Il fallait {session.minimum} artisans. Ton besoin n&apos;est pas perdu : il est gardé pour le groupé du {dateEtHeure(new Date(session.clotureLe))}.
+        {sansNegoce ? "Invite tes négoces plus bas." : `Il fallait ${session.minimum} artisans différents : pas de demande groupée. Tu peux envoyer ta part seule, comme une demande normale à tes négoces (sans la meilleure offre du groupe).`} Ton besoin n&apos;est pas perdu : il est gardé pour le groupé du {dateEtHeure(new Date(session.clotureLe))}.
       </p>
       <div className="flex flex-col gap-2">
         <button type="button" onClick={garder} className="pressable min-h-12 rounded-full bg-accent px-4 text-[15px] font-extrabold text-on-accent">
           Garder pour le prochain groupé ({new Date(session.clotureLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })})
         </button>
-        <Link href={besoin.projectId ? `/chantiers/${besoin.projectId}` : "/chantiers/nouveau"} className="pressable flex min-h-12 items-center justify-center rounded-full bg-ground px-4 text-[15px] font-extrabold">
-          Envoyer seul à mes négoces
-        </Link>
+        {/* Un besoin ajouté sans chantier : sa ligne devient une liste, prête à envoyer (avant : une page vide). */}
+        <button type="button" disabled={envoi} onClick={() => void envoyerSeul()} className="pressable min-h-12 rounded-full bg-ground px-4 text-[15px] font-extrabold disabled:opacity-60">
+          {envoi ? "Un instant…" : "Envoyer ma part à mes négoces"}
+        </button>
+        {erreur ? <p role="alert" className="text-[14px] font-semibold text-danger">{erreur}</p> : null}
       </div>
     </section>
   );
 }
 
-const ICONES = [ShoppingCart, Send, Inbox, PackageCheck];
+const ICONES = [ShoppingCart, EyeOff, Send, PackageCheck];
 const CLE_VU = "ag-comment-ca-marche-vu";
 
 /** Les 4 étapes, une phrase chacune (le même texte partout : plein écran, ⓘ, aide). */
@@ -237,7 +265,11 @@ export function EtapesCommentCaMarche({ minimum, delaiJoursOuvres }: { minimum: 
   );
 }
 
-/** Plein écran à la première ouverture de « Groupés » (« J'ai compris »), puis par le ⓘ. */
+/**
+ * Plein écran à la première ouverture de « Groupés » (« J'ai compris »), puis par le ⓘ. Recette du 25 décembre 2026 : Échap
+ * ferme, le focus entre dans la fenêtre et Tab y reste, la page derrière est figée ; « J'ai compris » reste visible sans
+ * défiler, même sur un petit iPhone (les étapes défilent au-dessus de lui).
+ */
 export function CommentCaMarche({ minimum, delaiJoursOuvres }: { minimum: number; delaiJoursOuvres: number }) {
   const [ouvert, setOuvert] = useState(false);
   useEffect(() => {
@@ -246,26 +278,31 @@ export function CommentCaMarche({ minimum, delaiJoursOuvres }: { minimum: number
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
-  const fermer = () => {
+  const fermer = useCallback(() => {
     ecrire(CLE_VU, new Date().toISOString());
     setOuvert(false);
-  };
+  }, []);
+  const fenetre = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetre, { actif: ouvert, onEchap: fermer });
+  useEffect(() => (ouvert ? figerLaPage() : undefined), [ouvert]);
   return (
     <>
-      <button type="button" onClick={() => setOuvert(true)} aria-label="Comment ça marche ?" className="pressable grid size-11 place-items-center rounded-full bg-ground">
+      <button type="button" onClick={() => setOuvert(true)} aria-label="Comment ça marche ?" className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-ground">
         <Info size={20} aria-hidden="true" />
       </button>
       {ouvert ? (
-        <div role="dialog" aria-modal="true" aria-label="Comment ça marche ?" className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-ground px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6">
-            <div className="flex items-center justify-between">
+        <div ref={fenetre} role="dialog" aria-modal="true" aria-label="Comment ça marche ?" className="fixed top-0 left-0 z-[80] flex h-[100dvh] w-full flex-col bg-ground px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-4">
+            <div className="flex shrink-0 items-center justify-between">
               <h2 className="text-[24px] font-extrabold tracking-[-0.01em]">Comment ça marche ?</h2>
-              <button type="button" onClick={fermer} aria-label="Fermer" className="pressable grid size-11 place-items-center rounded-full bg-surface">
+              <button type="button" onClick={fermer} aria-label="Fermer" className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-surface">
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <EtapesCommentCaMarche minimum={minimum} delaiJoursOuvres={delaiJoursOuvres} />
-            <button type="button" onClick={fermer} className="pressable mt-auto min-h-12 rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent">
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <EtapesCommentCaMarche minimum={minimum} delaiJoursOuvres={delaiJoursOuvres} />
+            </div>
+            <button data-focus-initial type="button" onClick={fermer} className="pressable min-h-12 shrink-0 rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent">
               J&apos;ai compris
             </button>
           </div>

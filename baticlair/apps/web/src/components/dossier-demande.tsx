@@ -12,6 +12,7 @@ import {
 import { openDocument, openFile } from "@/lib/open-document";
 import { euros, type DemandePerso } from "@/lib/recentrage";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * LE DOSSIER D'UNE DEMANDE (Greg, 6 novembre 2026, prompt maître point 18 : Suivi / Offres / Documents ; avant, Résumé /
@@ -139,9 +140,6 @@ const RIEN_ENVOYE =
 /** Où en est chaque négoce (Suivi) : sa réponse, son intention, sa question à laquelle l'artisan répond d'ici. */
 export function SuiviDemande({ projectId }: { projectId: string }) {
   const { data, reload } = useDossier(projectId);
-  const { data: cycle } = useResource(
-    useCallback((signal: AbortSignal) => api<{ lignes: LigneCycle[] }>(`/v1/projects/${encodeURIComponent(projectId)}/cycle`, { signal }).catch(() => null), [projectId]),
-  );
   if (!data) return null;
   const lignes: LigneNegoce[] = [
     ...data.demandes.flatMap((d) =>
@@ -168,9 +166,8 @@ export function SuiviDemande({ projectId }: { projectId: string }) {
   // des négoces de la demande, avec leurs boutons ; ici ne restent que les négoces qui ont quelque chose à dire (une question
   // à laquelle répondre, un refus, des conditions de livraison). Avant : chaque négoce deux fois.
   const aDire = lignes.filter((l) => l.precision || l.refusMotif || (l.conditions && (l.conditions.livraisons === "plusieurs" || l.conditions.minimumCommandeHt != null || l.conditions.dechargement)));
-  const etats = cycle?.lignes ?? [];
   // Avant le premier envoi, rien (comme avant) : le suivi n'a de sens qu'une fois la demande partie.
-  if (lignes.length === 0 || (aDire.length === 0 && etats.length === 0)) return null;
+  if (lignes.length === 0 || aDire.length === 0) return null;
   return (
     <section aria-label="Suivi de la demande" className="flex flex-col gap-3">
       {aDire.length ? (
@@ -180,29 +177,8 @@ export function SuiviDemande({ projectId }: { projectId: string }) {
         ))}
       </ul>
       ) : null}
-      {etats.length > 0 ? (
-        <details className="rounded-xl bg-surface p-4 shadow-card">
-          <summary className="cursor-pointer text-[15px] font-bold">Où en est chaque ligne ({etats.length})</summary>
-          <ul aria-label="État des lignes" className="mt-2 flex flex-col gap-1.5">
-            {etats.map((e) => (
-              <li key={e.key} className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
-                <span className="min-w-0">{e.designation}</span>
-                <Badge tone={e.etat.startsWith("commandee") ? "ok" : e.etat === "libre" ? "neutral" : "warn"}>{e.groupe && e.etat === "dans_un_groupe" ? `${e.libelle} · ${e.groupe.titre}` : e.libelle}</Badge>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
     </section>
   );
-}
-
-interface LigneCycle {
-  key: string;
-  designation: string;
-  etat: string;
-  libelle: string;
-  groupe: { titre: string; avantCloture: boolean } | null;
 }
 
 interface LigneNegoce {
@@ -272,7 +248,7 @@ function LigneSuiviNegoce({ l, onRepondu }: { l: LigneNegoce; onRepondu: () => v
               <label htmlFor={`precision-${l.cle}`} className="text-[14px] font-semibold">
                 Ta réponse
               </label>
-              <textarea id={`precision-${l.cle}`} value={reponse} onChange={(e) => setReponse(e.target.value)} rows={2} maxLength={1000} className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent" />
+              <textarea {...TEXTE_LIBRE} id={`precision-${l.cle}`} value={reponse} onChange={(e) => setReponse(e.target.value)} rows={2} maxLength={1000} className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent" />
               {erreur ? (
                 <p role="alert" className="text-[14px] font-semibold text-danger">
                   {erreur}

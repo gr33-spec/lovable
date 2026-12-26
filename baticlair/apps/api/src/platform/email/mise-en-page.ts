@@ -24,7 +24,26 @@ export const lienMentions = (webAppUrl: string) => `${webAppUrl}/mentions-legale
 export const PHRASE_REPONSES = `Une réponse à cet e-mail peut être reçue par ${NOM_APP} pour être transmise à son destinataire, comme le décrit notre politique de confidentialité.`;
 
 const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const liens = (t: string) => t.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" class="m-lien" style="color:#0E0E0E">${u}</a>`);
+/**
+ * LES LONGS LIENS PASSENT À LA LIGNE (recette « public », 25 décembre 2026). Avant : l'adresse écrite sur une seule ligne
+ * (confirmation d'e-mail, mot de passe, lien de connexion du négoce, demande groupée) dépassait de la carte sur téléphone et
+ * l'e-mail défilait de côté. Le lien affiché se coupe où il faut ; l'adresse cliquée ne change pas.
+ */
+const COUPE_LIEN = "word-break:break-all;overflow-wrap:anywhere";
+const liens = (t: string) => t.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" class="m-lien" style="color:#0E0E0E;${COUPE_LIEN}">${u}</a>`);
+/** La carte du corps : un mot ou un lien trop long (dans un corps HTML écrit par un service aussi) ne l'élargit jamais. */
+const STYLE_CARTE = "background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E;overflow-wrap:anywhere;word-wrap:break-word";
+
+/**
+ * LES EN-TÊTES DE DÉSINSCRIPTION. `List-Unsubscribe` : le lien du pied. `List-Unsubscribe-Post` (RFC 8058, demandé par
+ * Gmail et Yahoo pour le bouton « Se désabonner » en un clic) : seulement quand le lien est un vrai lien de désinscription
+ * écrit par le service ; le site transmet alors le POST de la messagerie à l'API (`apps/web/src/proxy.ts`). Jamais sur un
+ * simple lien vers des réglages (il ne désinscrit pas d'un clic).
+ */
+function enTetesStop(stop: { url: string; propre: boolean } | null): Record<string, string> {
+  if (!stop) return {};
+  return stop.propre ? { "List-Unsubscribe": `<${stop.url}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : { "List-Unsubscribe": `<${stop.url}>` };
+}
 
 /**
  * CLAIR ET SOMBRE (Greg, 8 décembre 2026 : « bien sur iPhone et dans Gmail, en clair comme en sombre »). Avant, le logo
@@ -53,17 +72,25 @@ const STYLE_SOMBRE = [
  * e-mail parti au nom de l'artisan (demande, commande, réponse, relance, transfert : toujours vers un négoce ou un client),
  * sinon le texte lui-même (« vous », « votre » et jamais « tu », « ton », « tes »). L'artisan, lui, est tutoyé.
  */
-export function vouvoie(email: Pick<TransactionalEmail, "text" | "vous" | "envoi">): boolean {
+export function vouvoie(email: Pick<TransactionalEmail, "text" | "vous" | "envoi" | "negoce">): boolean {
   if (email.vous !== undefined) return email.vous;
+  if (email.negoce) return true;
   if (email.envoi) return true;
   const t = email.text.replace(LIGNE_STOP, "");
   return /\b(vous|votre|vos)\b/i.test(t) && !/\b(tu|ton|tes|toi|t'as)\b/i.test(t);
 }
 
-/** Le lien de désabonnement de l'e-mail : celui qu'il écrit, sinon la page de ses réglages. */
-export function lienDesabonnement(email: Pick<TransactionalEmail, "text">, webAppUrl: string): { url: string; propre: boolean } {
+/**
+ * Le lien de désabonnement de l'e-mail : celui qu'il écrit, sinon la page de ses réglages. RÈGLE CHANGÉE (recette « public »,
+ * 25 décembre 2026) : un destinataire SANS COMPTE (`sansCompte` : visiteur qui signale un problème, expéditeur d'un e-mail à
+ * une adresse inconnue) n'a pas de réglages : aucun lien (null) ; avant, « Gérer tes e-mails » le menait à `/compte`, une
+ * connexion d'artisan qu'il n'a pas.
+ */
+export function lienDesabonnement(email: Pick<TransactionalEmail, "text" | "negoce" | "sansCompte">, webAppUrl: string): { url: string; propre: boolean } | null {
   const m = LIGNE_STOP.exec(email.text);
-  return m ? { url: m[1]!, propre: true } : { url: `${webAppUrl}/compte`, propre: false };
+  if (!m && email.sansCompte) return null;
+  // Un négoce n'a pas de compte artisan : jamais `/compte` (25 décembre 2026), son espace négoce à la place.
+  return m ? { url: m[1]!, propre: true } : { url: `${webAppUrl}${email.negoce ? "/negoce/connexion" : "/compte"}`, propre: false };
 }
 
 /** L'e-mail tel qu'il part : HTML avec logo et pied, texte avec le pied légal, en-tête List-Unsubscribe. */
@@ -72,28 +99,28 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
   if (email.externe) return { ...email, html: htmlExterne(email.text), headers: {} };
   if (email.client) return miseEnPageClient(email, email.client, webAppUrl);
   const stop = lienDesabonnement(email, webAppUrl);
-  const texteSansStop = stop.propre ? email.text.replace(LIGNE_STOP, "").trimEnd() : email.text.trimEnd();
+  const texteSansStop = stop?.propre ? email.text.replace(LIGNE_STOP, "").trimEnd() : email.text.trimEnd();
   const corps =
     email.html ??
     texteSansStop
       .split(/\n{2,}/)
       .map((p) => `<p style="margin:0 0 14px">${liens(echapper(p)).replace(/\n/g, "<br>")}</p>`)
       .join("");
-  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : vouvoie(email) ? "Gérer vos e-mails" : "Gérer tes e-mails";
+  const motStop = stop?.propre ? "Ne plus recevoir ces e-mails" : vouvoie(email) ? "Gérer vos e-mails" : "Gérer tes e-mails";
   const html = [
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
     `<body class="m-fond" style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
     `<div class="m-fond" style="max-width:560px;margin:0 auto;padding:24px 16px;background:#F4F4F2">`,
     `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="122" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
-    `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
+    `<div class="m-carte" style="${STYLE_CARTE}">${corps}</div>`,
     `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
     `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555;white-space:nowrap">Mentions légales</a></p>`,
     `<p style="margin:0 0 8px">${echapper(PHRASE_REPONSES)}</p>`,
-    `<p style="margin:0"><a href="${stop.url}" style="color:#555555">${motStop}</a></p>`,
+    stop ? `<p style="margin:0"><a href="${stop.url}" style="color:#555555">${motStop}</a></p>` : "",
     `</div></div></body></html>`,
   ].join("");
-  const text = `${texteSansStop}\n\n--\n${PIED_LEGAL} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
-  return { ...email, text, html, headers: { "List-Unsubscribe": `<${stop.url}>` } };
+  const text = `${texteSansStop}\n\n--\n${PIED_LEGAL} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}${stop ? `\n${motStop} : ${stop.url}` : ""}`;
+  return { ...email, text, html, headers: enTetesStop(stop) };
 }
 
 /**
@@ -103,14 +130,14 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
  */
 function miseEnPageClient(email: TransactionalEmail, client: { nom: string; logo: string | null }, webAppUrl: string): TransactionalEmail & { headers: Record<string, string> } {
   const stop = lienDesabonnement(email, webAppUrl);
-  const texteSansStop = stop.propre ? email.text.replace(LIGNE_STOP, "").trimEnd() : email.text.trimEnd();
+  const texteSansStop = stop?.propre ? email.text.replace(LIGNE_STOP, "").trimEnd() : email.text.trimEnd();
   const corps =
     email.html ??
     texteSansStop
       .split(/\n{2,}/)
       .map((p) => `<p style="margin:0 0 14px">${liens(echapper(p)).replace(/\n/g, "<br>")}</p>`)
       .join("");
-  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : "Gérer vos e-mails";
+  const motStop = stop?.propre ? "Ne plus recevoir ces e-mails" : "Gérer vos e-mails";
   const logo = client.logo ? (/^https?:\/\//.test(client.logo) ? client.logo : `${webAppUrl}${client.logo}`) : null;
   const html = [
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
@@ -119,15 +146,15 @@ function miseEnPageClient(email: TransactionalEmail, client: { nom: string; logo
     `<div class="m-signature" style="padding:0 0 16px;font-size:18px;font-weight:800;color:#0E0E0E">`,
     logo ? `<img src="${echapper(logo)}" alt="" height="44" style="height:44px;width:auto;max-width:180px;display:block;border:0;margin:0 0 8px;border-radius:8px;background:#FFFFFF">` : "",
     `${echapper(client.nom)}</div>`,
-    `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
+    `<div class="m-carte" style="${STYLE_CARTE}">${corps}</div>`,
     `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#777777">`,
     `<p style="margin:0 0 6px">Envoyé via ${NOM_APP} · <a href="${lienMentions(webAppUrl)}" style="color:#777777;white-space:nowrap">Mentions légales</a></p>`,
     `<p style="margin:0 0 6px">${echapper(PHRASE_REPONSES)}</p>`,
-    `<p style="margin:0"><a href="${stop.url}" style="color:#777777">${motStop}</a></p>`,
+    stop ? `<p style="margin:0"><a href="${stop.url}" style="color:#777777">${motStop}</a></p>` : "",
     `</div></div></body></html>`,
   ].join("");
-  const text = `${texteSansStop}\n\n--\nEnvoyé via ${NOM_APP} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
-  return { ...email, text, html, headers: { "List-Unsubscribe": `<${stop.url}>` } };
+  const text = `${texteSansStop}\n\n--\nEnvoyé via ${NOM_APP} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}${stop ? `\n${motStop} : ${stop.url}` : ""}`;
+  return { ...email, text, html, headers: enTetesStop(stop) };
 }
 
 /**

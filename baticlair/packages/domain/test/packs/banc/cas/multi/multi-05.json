@@ -1,0 +1,65 @@
+{
+  "id": "multi-05",
+  "metiers": [
+    "menuiserie",
+    "peinture"
+  ],
+  "persona": "multi",
+  "titre": "Tour après tour : blocs-portes, puis plinthes MDF avec chute, puis la laque des portes et des plinthes",
+  "tours": [
+    {
+      "dit": "J'ai 5 blocs-portes à poser, des 83, poussant gauche, cloison de 72 mm."
+    },
+    {
+      "dit": "Ah et j'ai aussi les plinthes, 42 m en MDF, barres de 2,40 m, avec 10 % de chute."
+    },
+    {
+      "dit": "Et faut peindre tout ça : peinture des portes et des plinthes, 14 m², 2 couches de laque satin blanche, rendement 12 m² au litre, en pots de 2,5 L."
+    }
+  ],
+  "reponses": {
+    "bloc-porte.type": "Bloc-porte complet",
+    "bloc-porte.largeur": "83 cm",
+    "bloc-porte.sens": "Poussant gauche",
+    "bloc-porte.cloison": "72",
+    "bloc-porte.nombre": "5",
+    "plinthes.longueur": "42 m",
+    "plinthes.matiere": "MDF",
+    "plinthes.barre": "2,40 m",
+    "peinture-boiseries.surface": "14 m2",
+    "peinture-boiseries.couches": "2",
+    "peinture-boiseries.rendement": "12",
+    "peinture-boiseries.finition": "Satin",
+    "peinture-boiseries.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc-porte intérieur, largeur de vantail 83 cm, poussant gauche, huisserie pour cloison de 72 mm",
+      "texte": "5 pièces"
+    },
+    {
+      "designation": "Plinthe MDF",
+      "texte": "20 barres de 2,4 m"
+    },
+    {
+      "designation": "Peinture laque pour boiseries, satin, blanc",
+      "texte": "1 pot de 2,5 L"
+    }
+  ],
+  "jamaisDemander": [
+    "bloc-porte.type",
+    "bloc-porte.largeur",
+    "bloc-porte.sens",
+    "bloc-porte.cloison",
+    "bloc-porte.nombre",
+    "plinthes.longueur",
+    "plinthes.matiere",
+    "plinthes.barre",
+    "peinture-boiseries.surface",
+    "peinture-boiseries.couches",
+    "peinture-boiseries.rendement",
+    "peinture-boiseries.finition",
+    "peinture-boiseries.teinte"
+  ],
+  "questionsMax": 0
+}

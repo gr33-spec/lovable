@@ -16,18 +16,20 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 let ctx: TestContext;
 let service: PageEntrepriseService;
 const DOSSIER = `${process.env.TMPDIR ?? "/tmp"}/mobiiz-pages-test-${process.pid}`;
-const avant = { admins: process.env.GROUPE_ADMINS, dossier: process.env.STOCKAGE_PHOTOS_DOSSIER, missions: process.env.MISSIONS_V1 };
+const avant = { admins: process.env.GROUPE_ADMINS, dossier: process.env.STOCKAGE_PHOTOS_DOSSIER, missions: process.env.MISSIONS_V1, metiers: process.env.METIERS_OUVERTS_DEPART };
 
 beforeAll(async () => {
   process.env.GROUPE_ADMINS = "admin@exemple.fr";
   process.env.STOCKAGE_PHOTOS_DOSSIER = DOSSIER;
   process.env.MISSIONS_V1 = "on";
+  // Tous les métiers ouverts : ces tests changent le métier du compte (au lancement, la couverture seule : `autres-metiers-fermes`).
+  process.env.METIERS_OUVERTS_DEPART = "tous";
   ctx = await createTestApp();
   service = ctx.app.get(PageEntrepriseService);
 });
 afterAll(async () => {
   await ctx.app.close();
-  for (const [k, v] of [["GROUPE_ADMINS", avant.admins], ["STOCKAGE_PHOTOS_DOSSIER", avant.dossier], ["MISSIONS_V1", avant.missions]] as const) {
+  for (const [k, v] of [["GROUPE_ADMINS", avant.admins], ["STOCKAGE_PHOTOS_DOSSIER", avant.dossier], ["MISSIONS_V1", avant.missions], ["METIERS_OUVERTS_DEPART", avant.metiers]] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
@@ -168,42 +170,27 @@ describe("Ma page : réglages", () => {
     }
   });
 
-  it("DESIGN 2026 (Greg, 24 décembre 2026) : une nouvelle page naît en design 2026 ; un site déjà en ligne garde son design tant que l'artisan n'a pas choisi ET publié ; l'aller-retour ne perd rien ; un design inconnu est refusé", async () => {
+  it("UN SEUL DESIGN (Greg, 24 décembre 2026) : plus aucun choix de design ; l'ancien réglage est ignoré, jamais rendu, et ne crée rien « à publier »", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);
-    await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc", couleur: "#1d3557", horaires: "8 h à 18 h", certifications: ["RGE"] }).expect(200);
+    await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc" }).expect(200);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
     const lire = async () => (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
-    // Une page neuve : design 2026 d'office, dans l'éditeur comme en ligne.
-    expect((await a.agent.get("/v1/ma-page").expect(200)).body.reglages.design).toBe("2026");
-    await a.agent.post("/v1/ma-page/publication").expect(201);
-    expect((await lire()).design).toBe("2026");
-    expect((await a.agent.patch("/v1/ma-page").send({ design: "2027" })).status).toBe(400);
-    expect((await a.agent.patch("/v1/ma-page").send({ design: "" })).status).toBe(400);
-    // Un site d'avant la passe : aucun design noté, ni au brouillon ni dans ce qui est en ligne.
-    await a.agent.patch("/v1/ma-page").send({ design: null }).expect(200);
-    await a.agent.post("/v1/ma-page/publication").expect(201);
-    const origine = await lire();
-    expect(origine.design).toBeNull();
-    const reglagesOrigine = (await a.agent.get("/v1/ma-page").expect(200)).body.reglages;
-    expect(reglagesOrigine.design).toBeNull();
-    // L'artisan essaie le design 2026 : c'est un brouillon, le visiteur voit toujours le design d'origine.
-    const essai = (await a.agent.patch("/v1/ma-page").send({ design: "2026" }).expect(200)).body;
-    expect(essai.reglages).toEqual({ ...reglagesOrigine, design: "2026" });
-    expect(essai.publication.changementsAPublier).toBe(true);
-    expect((await lire()).design).toBeNull();
-    // Publié : seul le design change, aucune donnée ne bouge.
-    await a.agent.post("/v1/ma-page/publication").expect(201);
-    const en2026 = await lire();
-    expect(en2026).toEqual({ ...origine, design: "2026", majLe: en2026.majLe });
-    // Retour au design d'origine : tout est là, à l'identique.
-    await a.agent.patch("/v1/ma-page").send({ design: null }).expect(200);
-    await a.agent.post("/v1/ma-page/publication").expect(201);
-    const retour = await lire();
-    expect(retour).toEqual({ ...origine, majLe: retour.majLe });
-    // Changer de modèle ne touche jamais au design, et l'inverse.
-    const autre = (await a.agent.patch("/v1/ma-page").send({ modele: "heritage" }).expect(200)).body;
-    expect(autre.reglages.design).toBeNull();
-    expect((await a.agent.patch("/v1/ma-page").send({ design: "2026" }).expect(200)).body.reglages.modele).toBe("heritage");
+    const avant = await lire();
+    expect(avant).not.toHaveProperty("design");
+    expect((await a.agent.get("/v1/ma-page").expect(200)).body.reglages).not.toHaveProperty("design");
+    // Un ancien écran qui enverrait encore le réglage : ignoré, rien ne change, rien à publier.
+    for (const design of ["2026", null, "2027"]) {
+      const r = (await a.agent.patch("/v1/ma-page").send({ design }).expect(200)).body;
+      expect(r.reglages).not.toHaveProperty("design");
+      expect(r.publication.changementsAPublier).toBe(false);
+    }
+    // Une page d'avant (la colonne vide ou « 2026 », un instantané publié qui porte encore un design) : même site, rien à publier.
+    for (const design of [null, "2026"]) {
+      await ctx.prisma.pageEntreprise.updateMany({ where: { adresse: "toits-martin" }, data: { design } });
+      expect(await lire()).toEqual({ ...avant, majLe: expect.anything() });
+      expect((await a.agent.get("/v1/ma-page").expect(200)).body.publication.changementsAPublier).toBe(false);
+    }
   });
 
   it("PHOTO PAR DÉFAUT : celle du métier, qui suit le métier ; la galerie la remplace ; crédit en pied de page ; la photo de l'artisan passe devant", async () => {
@@ -321,7 +308,10 @@ describe("Ma page : réglages", () => {
     expect(publique).not.toHaveProperty("missions");
     expect(JSON.stringify(publique)).not.toMatch(/Dispo|Ardoise naturelle|Renfort|cv-jean/);
     // Un visiteur non connecté : jamais le bloc.
-    await anon().get("/v1/pages-entreprises/toits-martin/entre-pros").expect(401);
+    // Un visiteur sans compte : une réponse vide, jamais une erreur dans sa console (25 décembre 2026).
+    const visiteur = await anon().get("/v1/pages-entreprises/toits-martin/entre-pros").expect(204);
+    expect(visiteur.text).toBe("");
+    expect(visiteur.headers["cache-control"]).toBe("private, no-store");
     await anon().get(`/v1/pages-entreprises/entreprise/${a.companyId}`).expect(401);
     // Saboteur (19 novembre 2026) : connectée mais SIRET non vérifié, rien.
     await b.agent.get("/v1/pages-entreprises/toits-martin/entre-pros").expect(404);

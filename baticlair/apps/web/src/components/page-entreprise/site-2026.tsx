@@ -6,22 +6,21 @@ import { Photo } from "./photo";
 import { AdresseEntreprise, ContactPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { ReseauxSite } from "./reseaux-site";
-import { archivo, cormorant, dmSans, fraunces, inter, manrope } from "./polices-modeles";
+import { archivo, bitter, cormorant, dmSans, fraunces, inter, jost, manrope, outfit, spaceGrotesk } from "./polices-modeles";
 import { BarreAppel, initiales, LIBELLES, PiedSite, preparerSite, type VuePageProps } from "./vue-page";
 
 /**
  * LA PASSE « SITES ARTISANS 2026 » (Greg, 24 décembre 2026). UN SEUL SQUELETTE pour les dix modèles : mêmes rubriques,
  * mêmes données, mêmes gestes (barre du haut, carrousel, visionneuse, avant / après, formulaire, barre « Appeler »). Un
  * modèle n'est plus qu'une DIRECTION ARTISTIQUE : ses polices, ses surfaces, la composition de son accueil, la forme de
- * ses cartes (`site-2026.css`, variables par `data-modele`). Changer de modèle ou de design ne touche à aucune donnée.
+ * ses cartes (`site-2026.css`, variables par `data-modele`). Changer de modèle ne touche à aucune donnée.
  *
  * Ce que la passe apporte, pour tous : une vraie mise en page d'écran large (toute la largeur, jusqu'à 1 680 px de
  * contenu), un chantier en vedette et les autres en galerie, un bloc « confiance » (zone, communes des chantiers,
  * assurances et labels déclarés, horaires), des apparitions discrètes au défilement (CSS seul, rien sous « réduire les
  * animations »). Tout est lu du profil et de « Mon site » : aucun champ de plus à remplir.
  *
- * Un site créé AVANT la passe garde le design d'origine (`vue-page.tsx`, `ModeleAtelier`, Horizon, Héritage) tant que
- * l'artisan n'a pas choisi « Passer au design 2026 » dans « Mon site ».
+ * UN SEUL DESIGN (Greg, 24 décembre 2026) : tous les sites, nouveaux et existants, sont rendus ici, sans choix.
  */
 
 /** Les polices d'un modèle : seules ses familles sont déclarées, donc téléchargées (`preload: false`). */
@@ -32,10 +31,10 @@ const POLICES: Record<string, string> = {
   ancrage: `${archivo.variable} ${inter.variable}`,
   impact: `${archivo.variable} ${inter.variable}`,
   matiere: `${fraunces.variable} ${dmSans.variable}`,
-  ligne: `${manrope.variable} ${inter.variable}`,
-  trame: `${archivo.variable} ${inter.variable}`,
-  relief: `${manrope.variable} ${dmSans.variable}`,
-  perspective: `${fraunces.variable} ${inter.variable}`,
+  ligne: jost.variable,
+  trame: `${spaceGrotesk.variable} ${inter.variable}`,
+  relief: `${outfit.variable} ${dmSans.variable}`,
+  perspective: `${bitter.variable} ${inter.variable}`,
 };
 
 export function Site2026({ contenu: c, apercu = false, annee = new Date().getFullYear() }: VuePageProps) {

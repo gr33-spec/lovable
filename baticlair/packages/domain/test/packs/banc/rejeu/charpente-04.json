@@ -1,0 +1,92 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "f7d5726bdd6d86bb": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "ossature-bois",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "9.20"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "45x145"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "2.70"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "sabliere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "18.40"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "panneaux-osb",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "28"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "250x125"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

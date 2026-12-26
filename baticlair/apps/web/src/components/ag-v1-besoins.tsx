@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
 import { reveler } from "@/components/reveler-apres-toucher";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
-import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
+import { MINIMUM_ARTISANS_DEFAUT } from "@baticlair/domain";
+import { InviterNegoces, OffreDeLaSession, ReponsesDeMesNegoces } from "@/components/ag-sessions";
 import { QuantiteEnLigne } from "@/components/ag-v1-mes-besoins";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
@@ -380,6 +381,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       {b.session ? <PasAssez besoin={b} session={b.session} /> : null}
       {b.session && b.etat !== "retire" ? <SuiviComplet besoin={b} session={b.session} /> : null}
 
+      {b.session?.reponsesNegoces?.length ? <ReponsesDeMesNegoces reponses={b.session.reponsesNegoces} /> : null}
       {b.session ? <OffreDeLaSession b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
 
       <div className={`${CARTE} flex flex-col divide-y divide-line`}>
@@ -389,7 +391,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           </Repli>
         ) : null}
         <Repli titre="Comment ça marche ?">
-          <EtapesCommentCaMarche minimum={b.session?.minimum ?? 2} delaiJoursOuvres={b.session?.delaiJoursOuvres ?? 3} />
+          <EtapesCommentCaMarche minimum={b.session?.minimum ?? MINIMUM_ARTISANS_DEFAUT} delaiJoursOuvres={b.session?.delaiJoursOuvres ?? 3} />
         </Repli>
         <Repli titre="Historique" id="historique">
           <ol aria-label="Historique" className="flex flex-col gap-1 text-[14px]">

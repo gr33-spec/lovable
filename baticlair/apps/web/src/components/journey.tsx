@@ -1,11 +1,14 @@
 "use client";
 
 import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, PHRASES_REFLEXION, Puce, Reflexion, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
-import { BoutonMaListe, FeuilleMaListe, PanneauMaListe } from "./liste-en-direct";
-import { useBack } from "@/lib/history";
+import { BoutonMonChantier, FeuilleMonChantier, PanneauMonChantier } from "./mon-chantier";
+import { BoutonPhoto, ChampDePiece, FilDuChantier, NoteDuFil, PieceJointe, useEnvoiDePiece } from "./fil-du-chantier";
+import { avantLeFil, useDiscussionDuChantier, type MessageDuChantier, type QuantitatifDit } from "@/lib/discussion-chantier";
+import { useVersMesQuantitatifs } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
+import { lecteurDeTaille } from "../../../../packages/domain/src/referential/tailles-de-fenetre";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { horsPerimetreALaSuite, perimetreDuMessage, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
@@ -16,8 +19,7 @@ import { Button, ErrorNotice } from "@/components/ui";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import type { ApiError, Takeoff } from "@/lib/api";
 import { NOM_APP } from "@/lib/nom";
-import { origineDeLaLigne } from "@/lib/origine-ligne";
-import { PREFIXE_QUANTITATIF_EN_COURS, type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
+import { PREFIXE_QUANTITATIF_EN_COURS, type DonneesQuantitatifEnCours } from "@/lib/quantitatifs-en-cours";
 import { figerLaPage } from "../lib/figer-page";
 
 /*
@@ -583,7 +585,7 @@ function BulleDeReponses({ reponses, onReprendre }: { reponses: { texte: string;
 /** Ce que garde le brouillon d'une discussion de questions. */
 type BrouillonQuestions = DonneesQuantitatifEnCours & { messages: MessageQuestions[]; given: Record<string, Given>; retired: string[]; habitudesOk: boolean };
 
-type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** La carte des habitudes validée : ses lignes, chacune se rouvre d'un toucher. */ carte?: { cle: string; texte: string }[]; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[]; /** Mobiiz a demandé quelque chose : il attend la réponse avant la question suivante. */ attend?: boolean };
+type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** La carte des habitudes validée : ses lignes, chacune se rouvre d'un toucher. */ carte?: { cle: string; texte: string }[]; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[]; /** Mobiiz a demandé quelque chose : il attend la réponse avant la question suivante. */ attend?: boolean; /** Une photo ou un devis ajouté à la discussion (Greg, 24 décembre 2026). */ piece?: { nom: string; type: string }; /** Un geste à la main dans « Mon chantier » : une note au milieu du fil. */ note?: boolean };
 
 /** Les morceaux d'une réponse écrite (même découpe que le moteur) : pour savoir s'il reste du texte que le code n'a pas rangé. */
 const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m) => m.trim()).filter(Boolean).length;
@@ -597,9 +599,10 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * serveur et son IA pour ce qui reste) ; Mobiiz confirme en UNE ligne et ne pose que ce qui manque. Quand tout est
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
-export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId }: { projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
-  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
-  const retourDuChat = useBack("/demandes");
+export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId, quantitatifId, onMaj }: { projectId?: string; /** Le quantitatif : son fil et sa fiche se relisent du serveur (Greg, 24 décembre 2026). */ quantitatifId?: string; /** Un geste à la main dans « Mon chantier », une pièce ajoutée : le quantitatif recalculé. */ onMaj?: (q: QuantitatifDit) => void; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : depuis la conversation, « Retour » mène à la liste des quantitatifs (avant, le
+  // 8 décembre : l'écran d'où l'on venait). Le retour du téléphone, depuis cette liste, ramène dans la conversation.
+  const retourDuChat = useVersMesQuantitatifs();
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   const toit = chantierDeToit(takeoff);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
@@ -663,14 +666,15 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const [autre, setAutre] = useState(false);
   // « Ma liste · 5 articles » (Greg, 16 novembre 2026) : la liste se construit sous les yeux de l'artisan ; le bandeau
   // l'ouvre à tout moment, chaque article avec son origine.
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : « Mon chantier » = la fiche et la liste, modifiables d'un geste (avant : « Ma liste », en lecture).
   const [listeOuverte, setListeOuverte] = useState(false);
-  const articles = takeoff.purchase.toBuy;
-  const enDirect = articles.map((a) => ({ cle: a.key, nom: a.label, quantite: a.quantity, note: origineDeLaLigne(a), aRegler: a.state === "to_confirm" }));
+  const lignesDeListe = takeoff.purchase.toBuy.length + takeoff.purchase.toQuote.length;
   const champ = useChampDicte();
   // LA DICTÉE DANS LA CASE (Greg, 27 novembre 2026, essai sur iPhone : « on répond aux questions en un toucher ») :
   // RÈGLE CHANGÉE : la dictée en bulle du 22 novembre (onde, chrono, envoi à l'arrêt) est retirée des questions ; le texte
   // s'écrit dans la case pendant qu'on parle, et rien ne part avant « Envoyer ». L'onde vit au départ d'un quantitatif.
   const dictee = useDictee(champ.surVoix);
+  const microTouche = useRef(false);
   const numeroMessage = useRef(0);
   // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que la question de Mobiiz (ses boutons, en tête du
   // fil) attend sa réponse, aucune question de l'écran ne se pose et rien ne se calcule. Avant : « Surface du toit ? »
@@ -751,6 +755,39 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     return () => cancelAnimationFrame(id);
   }, [suggestionsVisibles, fil]);
   const zone = useZoneVisible(enBas);
+  // LE FIL D'AVANT (Greg, 24 décembre 2026 : « une conversation par chantier, que je retrouve comme je l'ai laissée ») : ce
+  // que le serveur garde (la première description, le devis, chaque phrase et sa réponse, chaque geste à la main) se lit
+  // au-dessus du fil de l'écran, sans redire ce que l'écran montre déjà. Calculé une fois, quand les deux sont lus.
+  const discussion = useDiscussionDuChantier(quantitatifId);
+  const [avant, setAvant] = useState<MessageDuChantier[] | null>(null);
+  if (avant === null && discussion.messages && brouillonLu) setAvant(avantLeFil(discussion.messages, messages));
+  useEffect(() => {
+    if (avant?.length) fil.current?.scrollTo({ top: fil.current.scrollHeight });
+  }, [avant, fil]);
+  // UNE PHOTO OU UN DEVIS EN COURS DE ROUTE (lot A2) : même barre, même fil ; la pièce complète la même fiche.
+  const piece = useEnvoiDePiece({ quantitatifId, ajouter: (x) => setMessages((m) => [...m, x]), onMaj });
+  const { idPhoto, enCours: envoiDePiece } = piece;
+  /** « À préciser » touché dans « Mon chantier » : la question arrive dans la conversation, la barre prend la main. */
+  const manqueDemande = useRef(false);
+  const demander = (m: { cle: string; libelle: string }) => {
+    setListeOuverte(false);
+    const cle = (k: string) => k.replace(/^engine:/, "");
+    if (!(courante && cle(courante.key) === cle(m.cle) && !enAttente && !attendReponse)) {
+      manqueDemande.current = true;
+      setMessages((x) => [...x, { de: "mobiiz", texte: m.libelle, attend: true }]);
+    }
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("[data-barre-questions] textarea")?.focus());
+  };
+  const chantier = {
+    quantitatifId: quantitatifId ?? null,
+    takeoff,
+    modifiable: Boolean(quantitatifId && onMaj) && !pending,
+    onModifie: (q: QuantitatifDit) => {
+      onMaj?.(q);
+      if (q.message) setMessages((m) => [...m, { de: "mobiiz", texte: q.message!, note: true }]);
+    },
+    onManque: demander,
+  };
 
   // Un refus du serveur nomme la réponse fautive (`reponses.N`) : sa question revient dans le fil, avec la phrase.
   const [sent, setSent] = useState<readonly string[]>([]);
@@ -892,6 +929,14 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
 
   const envoyer = async (dit?: string) => {
     const texte = (dit ?? champ.saisie).trim();
+    // La réponse à une donnée « À préciser » demandée depuis « Mon chantier » part à la fiche, telle quelle.
+    if (manqueDemande.current && texte && !reflexion && !pending && onDire) {
+      manqueDemande.current = false;
+      if (dit === undefined) dictee.arreter();
+      champ.setSaisie("");
+      await parler(texte);
+      return;
+    }
     // « AUTRE » RÉPOND À LA QUESTION AFFICHÉE (Greg, 19 décembre 2026, iPhone : « Autre », « 120 », et la même question
     // revenait). Avant : le texte repartait dans la lecture générale (toutes les questions, ou la fiche chantier) et pouvait
     // ne rien ranger. Maintenant, après « Autre », ce qui est écrit EST la réponse de la question en cours : elle se ferme,
@@ -955,7 +1000,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setAutre(false);
     const id = `m${(numeroMessage.current += 1)}`;
     setMessages((m) => [...m, { de: "moi", texte, id }]);
-    const posees = restantes.map((q, i) => ({ numero: i + 1, cle: q.key, texte: q.simple.texte, options: q.simple.options, unite: q.unit, libre: q.options.length === 0 && !q.free ? (q.numeric || (q.unit && q.unit !== "u") ? ("number" as const) : ("written" as const)) : q.free, numerique: q.numeric }));
+    const posees = restantes.map((q, i) => ({ numero: i + 1, cle: q.key, texte: q.simple.texte, options: q.simple.options, unite: q.unit, libre: q.options.length === 0 && !q.free ? (q.numeric || (q.unit && q.unit !== "u") ? ("number" as const) : ("written" as const)) : q.free, numerique: q.numeric, lire: lecteurDeTaille(q.key) }));
     // Greg, 17 novembre 2026 : « Je veux les 6 comprises ». Ce qui est DÉJÀ CONNU (l'habitude dite dans le fil : « Comme
     // d'habitude : 0,65 mm ») et ce que ce devis ne demande pas (la pose des crochets) : jamais posé, mais confirmé, ou
     // changé, si l'artisan le dit. Les données et leurs boutons viennent du serveur (la fiche du métier).
@@ -1137,6 +1182,36 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   }, [enCalcul, pending, relances]);
   const invite = courante ? (autre ? "Écris ta réponse…" : courante.options.length === 0 ? `Écris ta réponse${courante.unit && courante.unit !== "u" ? ` (${courante.unit === "m2" ? "m²" : courante.unit})` : ""}…` : "Réponds, ou dis ce que tu veux changer…") : "Dis ce que tu veux changer…";
 
+  // LA CONVERSATION EN DIRECT GARDE LE CHEMIN BRANCHÉ À SON OUVERTURE (une seule session à voix haute pour toute la visite).
+  // Avant, dès la deuxième réponse dite, elle répondait encore à la PREMIÈRE question (« je ne sais pas » au rampant :
+  // « Je n'ai pas compris « je ne sais pas » », en boucle, bloqué). Le chemin branché passe donc par celui du dernier rendu.
+  const direALaVoix = async (texte: string): Promise<string | null> => {
+    // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
+    // sinon les cases dont l'artisan dit le nom.
+    const cases = suggestionsVues.current;
+    if (cases && !questionVue.current && onReponses) {
+      const e = etapeSuggestions(texte, cases, suggestionsListees.current);
+      suggestionsListees.current = e.lister;
+      if (e.choix) {
+        onReponses([{ question: CLE_SUGGESTIONS, valeur: e.choix }]);
+        return await apresLeServeur(messagesVus.current.length, null, e.choix === AUCUNE_SUGGESTION ? "Parfait, je calcule ta liste." : "C'est noté, je calcule ta liste.");
+      }
+      if (!e.phrase?.startsWith("Souvent") && texte.split(/\s+/).length > 2 && /\p{L}{4,}/u.test(texte)) {
+        const avant = messagesVus.current.length;
+        await envoyer(texte);
+        return `${await apresLeServeur(avant, null, "C'est noté.")} Autre chose dans les oublis, ou on calcule ?`.replace(PHRASE_PROPOSER_SUGGESTIONS, "").trim();
+      }
+      return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
+    }
+    const avant = messagesVus.current.length;
+    const avantQuestion = questionVue.current?.key ?? null;
+    await envoyer(texte);
+    return await apresLeServeur(avant, avantQuestion, "C'est noté.");
+  };
+  const dernierDire = useRef(direALaVoix);
+  useEffect(() => {
+    dernierDire.current = direALaVoix;
+  });
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat
@@ -1149,14 +1224,16 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               {restantes.length === 1 ? "Dernière question" : `Encore ${restantes.length} questions`}
             </span>
           ) : null}
-          <BoutonMaListe nombre={articles.length} onOuvrir={() => setListeOuverte(true)} />
+          <BoutonMonChantier court nombre={lignesDeListe} onOuvrir={() => setListeOuverte(true)} />
           </>
         }
       />
-      {listeOuverte ? <FeuilleMaListe articles={enDirect} onFermer={() => setListeOuverte(false)} /> : null}
+      {listeOuverte ? <FeuilleMonChantier {...chantier} onFermer={() => setListeOuverte(false)} /> : null}
+      <ChampDePiece id={idPhoto} occupe={reflexion || pending || envoiDePiece} onFichier={(f) => void piece.joindre(f)} />
       <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
+          {avant?.length ? <FilDuChantier messages={avant} /> : null}
           {messages.map((m, i) =>
             // PLUSIEURS RÉPONSES À LA SUITE, UNE SEULE BULLE (Greg, 6 décembre 2026) : « Agrafe · zinc havraise · 11 cm ». Chaque
             // morceau se rouvre d'un toucher. La bulle est dessinée à la première réponse du groupe.
@@ -1185,6 +1262,13 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                   </ul>
                 </Bulle>
               </div>
+            ) : m.note ? (
+              <NoteDuFil key={i}>{m.texte}</NoteDuFil>
+            ) : m.piece ? (
+              <Bulle key={i} de="moi">
+                <PieceJointe piece={piece.avecApercu(m.piece)} />
+                {m.texte}
+              </Bulle>
             ) : m.de === "mobiiz" ? (
               <div key={i} className="flex flex-col gap-2">
                 <Bulle de="mobiiz" label="Message de MOBIIZ">
@@ -1202,7 +1286,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               </Bulle>
             ),
           )}
-          {reflexion || verification ? (
+          {reflexion || verification || envoiDePiece ? (
             <Reflexion phrases={verification ? PHRASES_REFLEXION.verification : PHRASES_REFLEXION.reponse} />
           ) : carteEnAttente && !doute ? (
             <>
@@ -1325,29 +1409,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             ouverture={courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
             annonce={annonceVocale}
             listeADroite
-            onDire={async (texte) => {
-              // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
-              // sinon les cases dont l'artisan dit le nom.
-              const cases = suggestionsVues.current;
-              if (cases && !questionVue.current && onReponses) {
-                const e = etapeSuggestions(texte, cases, suggestionsListees.current);
-                suggestionsListees.current = e.lister;
-                if (e.choix) {
-                  onReponses([{ question: CLE_SUGGESTIONS, valeur: e.choix }]);
-                  return await apresLeServeur(messagesVus.current.length, null, e.choix === AUCUNE_SUGGESTION ? "Parfait, je calcule ta liste." : "C'est noté, je calcule ta liste.");
-                }
-                if (!e.phrase?.startsWith("Souvent") && texte.split(/\s+/).length > 2 && /\p{L}{4,}/u.test(texte)) {
-                  const avant = messagesVus.current.length;
-                  await envoyer(texte);
-                  return `${await apresLeServeur(avant, null, "C'est noté.")} Autre chose dans les oublis, ou on calcule ?`.replace(PHRASE_PROPOSER_SUGGESTIONS, "").trim();
-                }
-                return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
-              }
-              const avant = messagesVus.current.length;
-              const avantQuestion = questionVue.current?.key ?? null;
-              await envoyer(texte);
-              return await apresLeServeur(avant, avantQuestion, "C'est noté.");
+            // LE MICRO JAUNE BASCULE TOUT SEUL EN DICTÉE (Greg, 24 décembre 2026) : la conversation à voix haute n'a pas pu
+            // s'ouvrir ; la dictée ne part que si l'artisan vient de toucher le micro ici, jamais toute seule.
+            repli={() => {
+              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+              setConversation(false);
+              if (!microTouche.current) return;
+              microTouche.current = false;
+              champ.avantDictee();
+              dictee.demarrer();
             }}
+            onDire={(texte) => dernierDire.current(texte)}
             onFermer={() => {
               window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
               setConversation(false);
@@ -1363,10 +1435,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             valeur={champ.saisie}
             onChange={champ.setSaisie}
             onEnvoyer={() => void envoyer()}
-            occupe={reflexion || pending}
+            occupe={reflexion || pending || envoiDePiece}
             ecoute={dictee.ecoute}
             probleme={dictee.probleme}
+            onToucherLaCase={dictee.effacerProbleme}
             invite={invite}
+            {...(quantitatifId ? { photo: <BoutonPhoto idPhoto={idPhoto} occupe={reflexion || pending || envoiDePiece} /> } : {})}
             avant={
               <>
                 {courante ? (
@@ -1393,12 +1467,13 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             onConversation={() => {
               dictee.annuler();
               deverrouillerLaVoix();
+              microTouche.current = true;
               setConversation(true);
             }}
           />
         </div>
       </div>
-      <PanneauMaListe articles={enDirect} />
+      <PanneauMonChantier {...chantier} />
       </div>
     </div>
   );
@@ -1583,8 +1658,9 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
  * serveur), sans limite de nombre (skill du fondateur) ; aucune proposition : pas d'étape.
  */
 export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string; quantite?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
-  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
-  const retourDuChat = useBack("/demandes");
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : depuis la conversation, « Retour » mène à la liste des quantitatifs (avant, le
+  // 8 décembre : l'écran d'où l'on venait). Le retour du téléphone, depuis cette liste, ramène dans la conversation.
+  const retourDuChat = useVersMesQuantitatifs();
   // La page derrière ne bouge pas pendant les suggestions (Greg, 14 décembre 2026, iPhone).
   useEffect(() => figerLaPage(), []);
   return (
@@ -1675,7 +1751,7 @@ export function LotsCard({ takeoff, pending, error, onConfirm }: { takeoff: Take
 }
 
 /** L'étape des questions : sans aucune question à poser, le calcul part tout seul (rien à valider pour rien). */
-export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId }: { /** Le chantier : la discussion se garde en brouillon (« Quantitatif en cours » sur l'accueil). */ projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null>; ouverture?: { message: string | null; boutons: string[] } }) {
+export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId, quantitatifId, onMaj }: { quantitatifId?: string; onMaj?: (q: QuantitatifDit) => void; /** Le chantier : la discussion se garde en brouillon (« Quantitatif en cours » sur l'accueil). */ projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null>; ouverture?: { message: string | null; boutons: string[] } }) {
   // Décidé à l'ouverture : une discussion commencée reste ouverte quand ses réponses, enregistrées, ne laissent plus de
   // question (« Calculer ma liste » y est proposé, jamais lancé tout seul). Elle n'est jamais démontée en route : ses
   // réponses écrites et ses « Je ne sais pas » vivent en elle jusqu'au calcul.
@@ -1696,5 +1772,5 @@ export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, o
     if (aSuggerer && onReponses) return <SuggestionsCard options={aSuggerer} devisLu={takeoff.devisLu !== false} pending={pending} error={error} onContinuer={(valeur) => onReponses([{ question: CLE_SUGGESTIONS, valeur }])} />;
     return error ? <ErrorNotice error={error} /> : <CalculScreen />;
   }
-  return <QuestionsScreen takeoff={takeoff} pending={pending} error={error} onSubmit={onSubmit} {...(onReponses ? { onReponses } : {})} {...(onDire ? { onDire } : {})} {...(ouverture ? { ouverture } : {})} {...(projectId ? { projectId } : {})} />;
+  return <QuestionsScreen takeoff={takeoff} pending={pending} error={error} onSubmit={onSubmit} {...(onReponses ? { onReponses } : {})} {...(onDire ? { onDire } : {})} {...(ouverture ? { ouverture } : {})} {...(projectId ? { projectId } : {})} {...(quantitatifId ? { quantitatifId } : {})} {...(onMaj ? { onMaj } : {})} />;
 }

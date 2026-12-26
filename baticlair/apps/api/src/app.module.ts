@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AbonnementModule } from "./modules/abonnement/index.js";
 import { AiUsageModule } from "./modules/ai-usage/index.js";
-import { BillingModule } from "./modules/billing/index.js";
 import { DemoModule } from "./modules/demo/index.js";
 import { AccesDemoModule } from "./modules/acces-demo/acces-demo.module.js";
 import { InterpretationModule } from "./modules/interpretation/interpretation.module.js";
@@ -43,6 +42,7 @@ import { PagesRegionalesModule } from "./modules/pages-regionales/pages-regional
 import { CommunauteModule } from "./modules/communaute/communaute.module.js";
 import { AudienceModule } from "./modules/audience/audience.module.js";
 import { VoixModule } from "./modules/voix/voix.module.js";
+import { PacksMetierModule } from "./modules/packs-metier/packs-metier.module.js";
 
 @Module({
   imports: [
@@ -65,11 +65,11 @@ import { VoixModule } from "./modules/voix/voix.module.js";
     DemoModule,
     AccesDemoModule,
     InterpretationModule,
-    BillingModule,
     AbonnementModule,
     HealthModule,
     AudienceModule,
     VoixModule,
+    PacksMetierModule,
     PrivacyModule,
     QuantitatifsModule,
     PartnersModule,

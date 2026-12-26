@@ -25,7 +25,7 @@ import { NEW_PROJECT_NAME } from "@/lib/project-name";
 import { useSession } from "@/lib/session";
 import { attachFile } from "@/lib/upload";
 import { BarreConversation } from "./barre-conversation";
-import { BoutonMaListe, FeuilleMaListe, PanneauMaListe, type ArticleEnDirect } from "./liste-en-direct";
+import { BoutonMonChantier, FeuilleMonChantier, PanneauMonChantier, type ArticleEnDirect } from "./mon-chantier";
 import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "./chat-mobiiz";
 
 /**
@@ -579,8 +579,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           }}
         />
       ) : null}
-      <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} apres={simple && !liste ? <BoutonMaListe nombre={enDirect.length} onOuvrir={() => setListeOuverte(true)} /> : undefined} />
-      {listeOuverte ? <FeuilleMaListe articles={enDirect} onFermer={() => setListeOuverte(false)} /> : null}
+      <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} apres={simple && !liste ? <BoutonMonChantier nombre={enDirect.length} onOuvrir={() => setListeOuverte(true)} /> : undefined} />
+      {listeOuverte ? <FeuilleMonChantier articles={enDirect} onFermer={() => setListeOuverte(false)} /> : null}
       <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         {accueil ? (
@@ -732,6 +732,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           occupe={occupe || Boolean(lecture)}
           ecoute={dictee.ecoute}
           probleme={dictee.probleme}
+          onToucherLaCase={dictee.effacerProbleme}
           onDicter={() => {
             champ.avantDictee();
             dictee.demarrer();
@@ -766,7 +767,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         />
         )}
       </div>
-      {simple ? <PanneauMaListe articles={enDirect} /> : null}
+      {simple ? <PanneauMonChantier articles={enDirect} modifiable={false} /> : null}
       </div>
       {feuille ? <FeuilleAjouter liste={liste !== null} ids={ids} onListe={liste ? () => router.push(versListe(liste.projetId)) : undefined} onFermer={() => setFeuille(false)} /> : null}
       {aConfirmer ? (

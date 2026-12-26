@@ -1,5 +1,6 @@
 "use client";
 
+import { envoyerATous } from "@/lib/envoi-en-attente";
 import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -26,6 +27,9 @@ import { TON, phraseRelanceArtisan } from "../../../../packages/domain/src/group
 import { euros, type DemandePerso, type OffrePerso } from "@/lib/recentrage";
 import { dateHeureCourte, premiereLigneDuMessage } from "../../../../packages/domain/src/groupe/reponse-negoce";
 import { figerLaPage } from "../lib/figer-page";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
+import { useMenuUnique } from "@/lib/menu-unique";
 
 
 function toError(e: unknown): ApiError {
@@ -37,6 +41,94 @@ function mailtoHref(r: PriceRequestRecipient): string {
   if (!r.email) return `mailto:${r.supplier.email}`;
   const body = r.email.body.replace(/\r?\n/g, "\r\n");
   return `mailto:${r.supplier.email}?subject=${encodeURIComponent(r.email.subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/**
+ * « RENVOYER LA DEMANDE » (recette du 25 décembre 2026, ordinateur : le lien ouvrait la messagerie de l'ordinateur, qui n'existe
+ * souvent pas ; rien ne se passait). Quand Mobiiz envoie les e-mails : une confirmation (« Renvoyer la demande à X ? »), puis
+ * le MÊME e-mail avec son PDF repart de Mobiiz (la demande repasse « à envoyer », puis l'envoi habituel : il est noté dans
+ * « Envoyés ») et un retour clair. Sans service d'envoi : le lien vers sa messagerie reste, avec « Copier l'adresse ».
+ */
+function Renvoyer({ recipient: r, deliversEmail, libelle, ouvert = false, onChange, onFerme }: { recipient: PriceRequestRecipient; deliversEmail: boolean; libelle: string; ouvert?: boolean; onChange: (req: PriceRequest) => void; onFerme?: () => void }) {
+  const [confirme, setConfirme] = useState(ouvert);
+  const [envoi, setEnvoi] = useState(false);
+  const [fait, setFait] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<ApiError | null>(null);
+  const nom = r.supplier.name;
+  const chemin = `/v1/price-request-recipients/${r.id}`;
+  async function renvoyer() {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      await api<PriceRequest>(chemin, { method: "PATCH", body: { status: "to_send" } });
+      try {
+        onChange(await api<PriceRequest>(`${chemin}/send`, { method: "POST" }));
+      } catch (e) {
+        // L'e-mail n'est pas reparti : la demande reste « envoyée », comme avant le geste.
+        onChange(await api<PriceRequest>(chemin, { method: "PATCH", body: { status: "sent" } }));
+        throw e;
+      }
+      setConfirme(false);
+      setFait(`Demande renvoyée à ${nom}. Elle est dans « Envoyés ».`);
+    } catch (e) {
+      setErreur(toError(e));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  async function copier() {
+    try {
+      await navigator.clipboard.writeText(r.supplier.email);
+      setFait(`Adresse de ${nom} copiée.`);
+    } catch {
+      setFait(`L'adresse de ${nom} : ${r.supplier.email}`);
+    }
+  }
+  const bouton = "pressable inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-surface px-5 text-[15px] font-bold";
+  if (fait)
+    return (
+      <p role="status" className="basis-full text-[15px] font-semibold text-ok">
+        {fait}
+      </p>
+    );
+  if (!deliversEmail)
+    return (
+      <div role="group" aria-label={`Renvoyer la demande à ${nom}`} className="flex basis-full flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          <a href={mailtoHref(r)} className={bouton}>
+            {libelle}
+          </a>
+          <button type="button" onClick={() => void copier()} className={bouton}>
+            Copier l&apos;adresse
+          </button>
+        </div>
+        <p className="text-[14px] text-muted">Le premier bouton ouvre ta messagerie avec l&apos;e-mail déjà rempli. Rien ne s&apos;ouvre ? Copie l&apos;adresse et écris-lui depuis ta boîte.</p>
+      </div>
+    );
+  if (!confirme)
+    return (
+      <button type="button" onClick={() => setConfirme(true)} className={bouton}>
+        {libelle}
+      </button>
+    );
+  return (
+    <div role="group" aria-label={`Renvoyer la demande à ${nom}`} className="flex basis-full flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+      <p className="text-[15px] font-semibold">Renvoyer la demande à {nom} ?</p>
+      <p className="text-[14px] text-muted">
+        Le même e-mail repart de Mobiiz à {r.supplier.email}, avec la demande en PDF.
+      </p>
+      {erreur ? <ErrorNotice error={erreur} /> : null}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" disabled={envoi} onClick={() => (setConfirme(false), setErreur(null), onFerme?.())}>
+          Annuler
+        </Button>
+        <Button variant="accent" pending={envoi} onClick={() => void renvoyer()}>
+          Renvoyer
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 /** L'exemplaire PDF de la demande de devis au nom d'un destinataire, prêt à joindre. */
@@ -213,11 +305,15 @@ function SuiviDemande({
   // Point 7 (Greg, 28 octobre 2026) : un négoce qui a répondu par le lien (prix ligne par ligne ou Excel) se compare
   // automatiquement, livraison comprise ; les autres devis s'ouvrent, sans lecture.
   const parLien = Boolean(focus?.recipients.some((r) => r.status === "received" && !r.document));
+  // Recette du 25 décembre 2026 : un négoce relancé se dit sur sa ligne (« Relancé le 12 déc. »).
+  const enAttente = Boolean(focus?.recipients.some((r) => r.status === "sent"));
   const fetchChiffrages = useCallback(
-    (signal: AbortSignal) => (requestId && parLien ? api<DemandePerso>(`/v1/demandes-perso/${requestId}`, { signal }).then((d) => d.offres) : Promise.resolve([] as OffrePerso[])),
-    [requestId, parLien],
+    (signal: AbortSignal) => (requestId && (parLien || enAttente) ? api<DemandePerso>(`/v1/demandes-perso/${requestId}`, { signal }) : Promise.resolve(null)),
+    [requestId, parLien, enAttente],
   );
-  const chiffrages = useResource(fetchChiffrages).data ?? [];
+  const demandePerso = useResource(fetchChiffrages).data ?? null;
+  const chiffrages: OffrePerso[] = parLien ? (demandePerso?.offres ?? []) : [];
+  const relanceDe = (recipientId: string) => demandePerso?.destinataires.find((x) => x.id === recipientId)?.relanceLe ?? null;
   // Point 8 (Greg, 28 octobre 2026) : un seul bouton principal par étape ; le reste dans le menu « ··· » du chantier.
   const [feuille, setFeuille] = useState(false);
   // « Commander » depuis l'onglet Offres (Greg, 19 novembre 2026) : `?commander=<destinataire>` ouvre la MÊME confirmation
@@ -458,9 +554,7 @@ function SuiviDemande({
                       Appeler {r.supplier.contactName?.trim() || r.supplier.name}
                     </a>
                   ) : null}
-                  <a href={mailtoHref(r)} className="pressable inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-surface px-5 text-[15px] font-bold">
-                    Renvoyer la demande
-                  </a>
+                  <Renvoyer recipient={r} deliversEmail={deliversEmail} libelle="Renvoyer la demande" onChange={replace} />
                 </div>
               </div>
             ))
@@ -485,10 +579,7 @@ function SuiviDemande({
           {request.recipients
             .filter((r) => r.status === "sent")
             .map((r) => (
-              <a key={r.id} href={mailtoHref(r)} onClick={() => setRenvoi(false)} className="inline-flex min-h-12 items-center justify-between rounded-xl border border-line px-3 text-[15px] font-semibold">
-                Renvoyer à {r.supplier.name}
-                <Mail size={18} aria-hidden="true" />
-              </a>
+              <Renvoyer key={r.id} recipient={r} deliversEmail={deliversEmail} libelle={`Renvoyer à ${r.supplier.name}`} onChange={replace} />
             ))}
           <button type="button" onClick={() => setRenvoi(false)} className="min-h-11 self-start text-[15px] font-semibold text-muted underline">
             Fermer
@@ -503,6 +594,7 @@ function SuiviDemande({
             <RecipientCard
               recipient={r}
               offer={offerOf(r.id)}
+              relanceLe={relanceDe(r.id)}
               request={request}
               archived={archived}
               deliversEmail={deliversEmail}
@@ -674,10 +766,15 @@ function DevisRecus({
       avant();
     };
   }, []);
+  // Au clavier (recette du 25 décembre 2026) : Tab reste dans la fenêtre affichée ; Échap ferme la confirmation, puis les devis.
+  const fenetreCommande = useRef<HTMLDivElement>(null);
+  const fenetreDevis = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetreCommande, { actif: !!choisi, onEchap: () => (envoi ? undefined : annuler()) });
+  usePiegeAFocus(fenetreDevis, { actif: !choisi, onEchap: onFermer });
   if (choisi) {
     const o = offreDe(choisi.id);
     return (
-      <div role="dialog" aria-modal="true" aria-label="Confirmer la commande" className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
+      <div ref={fenetreCommande} role="dialog" aria-modal="true" aria-label="Confirmer la commande" className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
         <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
           <h2 className="font-display text-[20px] font-extrabold">Confirmer la commande</h2>
           <button type="button" onClick={annuler} aria-label={initial ? "Annuler la commande" : "Revenir aux devis"} className="inline-flex size-11 items-center justify-center rounded-xl">
@@ -742,7 +839,7 @@ function DevisRecus({
     );
   }
   return (
-    <div role="dialog" aria-modal="true" aria-label="Devis reçus" className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
+    <div ref={fenetreDevis} role="dialog" aria-modal="true" aria-label="Devis reçus" className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
       <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
         <h2 className="font-display text-[20px] font-extrabold">{repondus.length > 1 ? "Devis reçus" : "Devis reçu"}</h2>
         <button type="button" onClick={onFermer} aria-label="Revenir au chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
@@ -1035,19 +1132,21 @@ function NewRequest({
       const tri = await api<Repartition>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests/repartition`, { method: "POST", body: { supplierIds: [...selected] } });
       const groupes: { supplierIds: string[]; articles?: string[] }[] = tri.toutPourTous || tri.groupes.length === 0 ? [{ supplierIds: [...selected] }] : tri.groupes;
       const creees: PriceRequest[] = [];
+      let enAttente = false;
       // Les demandes d'un envoi trié portent le même lot : l'écran les suit ensemble (offres, « Comparer », « Commander »).
       const lot = groupes.some((g) => g.articles) ? key.current : null;
       for (const [i, g] of groupes.entries()) {
-        let request = await api<PriceRequest>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests`, {
+        const request = await api<PriceRequest>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests`, {
           method: "POST",
           body: { supplierIds: g.supplierIds, ...(g.articles ? { articles: g.articles } : {}), ...(lot ? { lot } : {}), message: messageLibre ?? (message || null), dueDate: dueDate || null, ...(tutoie === null ? {} : { tutoie }) },
           idempotencyKey: i === 0 ? key.current : `${key.current}-${i}`,
         });
-        if (deliversEmail) for (const r of request.recipients) request = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
-        creees.push(request);
+        const envoi = deliversEmail ? await envoyerATous(request) : { demande: request, enAttente: false };
+        if (envoi.enAttente) enAttente = true;
+        creees.push(envoi.demande);
       }
       // Un envoi aux seuls négoces de démonstration (chantier fictif) n'est pas une « première action utile ».
-      if (deliversEmail && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) {
+      if (deliversEmail && !enAttente && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) {
         onSent();
         onPrevenir?.(creees.map((c) => c.id));
       }
@@ -1074,7 +1173,7 @@ function NewRequest({
           <label htmlFor={`${id}-message`} className="font-bold">
             Message
           </label>
-          <textarea
+          <textarea {...TEXTE_LIBRE}
             id={`${id}-message`}
             rows={3}
             value={message}
@@ -1230,13 +1329,14 @@ function AddRecipients({ request, open, onClose, onChange }: { request: PriceReq
 type CardState = { label: string; tone: "ok" | "warn" | "neutral"; info: string };
 
 /** Où en est le fournisseur, en deux mots, et une seule information utile. */
-function cardState(r: PriceRequestRecipient): CardState {
+function cardState(r: PriceRequestRecipient, relanceLe: string | null = null): CardState {
   switch (r.status) {
     case "to_send":
       return { label: "À envoyer", tone: "warn", info: r.supplier.email };
     case "sent":
       // Le parcours du négoce : sa question d'abord (« Je vais répondre » est supprimé, Greg, 11 décembre 2026).
       if (r.negoce?.precision && !r.negoce.precision.reponse) return { label: "Question", tone: "warn", info: "Il a besoin d'une précision : réponds-lui dans le Suivi." };
+      if (relanceLe) return { label: "En attente", tone: "neutral", info: `Relancé le ${new Date(relanceLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })}` };
       return { label: "En attente", tone: "neutral", info: r.sentAt ? `Demande envoyée le ${dateHeureCourte(new Date(r.sentAt))}` : "Demande envoyée" };
     case "received":
       // Point 7 (28 octobre 2026) : plus de « Prêt à comparer » : le devis s'ouvre tel quel.
@@ -1246,7 +1346,7 @@ function cardState(r: PriceRequestRecipient): CardState {
   }
 }
 
-type Panel = "email" | "lines" | "upload" | null;
+type Panel = "email" | "lines" | "upload" | "renvoi" | null;
 
 /**
  * Un fournisseur : son nom, où il en est, et au plus une action utile à
@@ -1255,6 +1355,7 @@ type Panel = "email" | "lines" | "upload" | null;
 function RecipientCard({
   recipient: r,
   offer,
+  relanceLe = null,
   request,
   archived,
   deliversEmail,
@@ -1265,6 +1366,7 @@ function RecipientCard({
 }: {
   recipient: PriceRequestRecipient;
   offer: Offer | null;
+  relanceLe?: string | null;
   request: PriceRequest;
   archived: boolean;
   deliversEmail: boolean;
@@ -1275,14 +1377,19 @@ function RecipientCard({
 }) {
   const [pending, setPending] = useState(false);
   const [menu, setMenu] = useState(false);
+  // Un seul menu « ··· » ouvert à la fois ; Échap et un clic à côté le ferment (recette du 25 décembre 2026).
+  const zoneMenu = useRef<HTMLDivElement>(null);
+  useMenuUnique(menu, () => setMenu(false), zoneMenu);
   const [panel, setPanel] = useState<Panel>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const state = cardState(r);
+  const state = cardState(r, relanceLe);
   const demo = isDemoSupplier(r.supplier.email);
   const send = () =>
     run(async () => {
-      onChange(await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" }));
+      const envoi = await envoyerATous({ ...request, recipients: [r] });
+      if (envoi.enAttente) return;
+      onChange(envoi.demande);
       setNotice("Envoyé, avec la demande de devis en PDF.");
       if (!demo) onSent();
     });
@@ -1359,7 +1466,7 @@ function RecipientCard({
       items.push({ label: "Déjà envoyé", onSelect: () => void setStatus("sent") });
     }
     if (r.status === "sent") {
-      items.push({ label: "Renvoyer l'e-mail", onSelect: () => window.open(mailtoHref(r), "_self") });
+      items.push({ label: "Renvoyer l'e-mail", onSelect: () => toggle("renvoi") });
       if (!demo) items.push({ label: "Test : simuler un devis fictif", onSelect: () => void simulate() });
       items.push({ label: "N'a pas répondu", onSelect: () => void setStatus("declined") });
     }
@@ -1371,6 +1478,7 @@ function RecipientCard({
 
   return (
     <Card className="flex flex-col gap-2.5 p-4">
+      <div ref={zoneMenu} className="flex flex-col gap-2.5">
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 grow flex-col">
           <span className="text-[17px] leading-snug font-extrabold">{r.supplier.name}</span>
@@ -1382,6 +1490,7 @@ function RecipientCard({
             type="button"
             onClick={() => setMenu(!menu)}
             aria-expanded={menu}
+            aria-haspopup="menu"
             aria-label={`Plus d'actions : ${r.supplier.name}`}
             className="-mt-1.5 -mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-muted"
           >
@@ -1401,7 +1510,9 @@ function RecipientCard({
           ))}
         </ul>
       ) : null}
+      </div>
 
+      {panel === "renvoi" && r.status === "sent" ? <Renvoyer key="renvoi" recipient={r} deliversEmail={deliversEmail} libelle="Renvoyer l'e-mail" ouvert onChange={onChange} onFerme={() => setPanel(null)} /> : null}
       {error ? <ErrorNotice error={error} /> : null}
       {notice ? (
         <p role="status" className="text-sm font-semibold text-ok">
@@ -1546,8 +1657,11 @@ function SendSheet({
       previous();
     };
   }, []);
+  // Au clavier (recette du 25 décembre 2026) : le focus entre dans la fenêtre, Tab y reste, Échap la ferme.
+  const fenetre = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetre, { onEchap: onClose });
   return (
-    <div role="dialog" aria-modal="true" aria-label={titre} className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
+    <div ref={fenetre} role="dialog" aria-modal="true" aria-label={titre} className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
       <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
         <h2 className="font-display text-[20px] font-extrabold">{titre}</h2>
         <button type="button" onClick={onClose} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">

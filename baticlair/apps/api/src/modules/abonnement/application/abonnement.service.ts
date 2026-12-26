@@ -123,6 +123,12 @@ export class AbonnementService {
     this.alerte = f;
   }
 
+  /** Un événement Stripe ignoré parce qu'il ne se rattache à rien (25 décembre 2026) : une alerte, regroupée par l'alerteur. */
+  private alerteWebhook: (message: string) => void = () => undefined;
+  brancherAlerteWebhook(f: (message: string) => void): void {
+    this.alerteWebhook = f;
+  }
+
   /**
    * LE REGISTRE DU PARRAINAGE (Greg, 29 novembre 2026) : chaque paiement Stripe confirmé (facture « F ») et chaque
    * remboursement d'un filleul y est noté, APRÈS la facture et à côté d'elle : une panne du registre ne touche jamais
@@ -393,9 +399,16 @@ export class AbonnementService {
    * période finie laissent payer. Le passage de Pro à Pro Max garde son propre chemin, au prorata.
    */
   private async refuserSiDejaAbonne(companyId: string, maintenant = this.now()): Promise<void> {
-    const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { statut: true, periodeFin: true } });
+    const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { statut: true, periodeFin: true, fournisseur: true, stripeSubscriptionId: true } });
     if (a?.statut === "actif" && a.periodeFin && a.periodeFin.getTime() > maintenant.getTime())
       throw validationFailed("Already subscribed", { reason: "deja_abonne", phrase: `Tu es déjà abonné jusqu'au ${dateFr(a.periodeFin)}. Rien n'a été prélevé.` });
+    // Recette du 25 décembre 2026 (D5) : un abonnement Stripe encore vivant (paiement refusé, ou renouvellement en cours)
+    // ne se double jamais d'un second : on régularise le premier (« Mettre à jour ma carte », le portail). Un premier
+    // paiement refusé sans abonnement Stripe connu, et le paiement simulé, repassent par la page de paiement comme avant.
+    if (a?.fournisseur === "stripe" && a.stripeSubscriptionId && this.config.abonnement.paiement === "stripe") {
+      if (a.statut === "echec") throw validationFailed("Payment to fix", { reason: "carte_a_mettre_a_jour", phrase: "Ton dernier paiement n'est pas passé. Mets à jour ta carte : ton abonnement reprend, sans en payer un second." });
+      if (a.statut === "actif") throw validationFailed("Renewal pending", { reason: "renouvellement_en_cours", phrase: "Ton renouvellement est en cours. Rien n'est à payer ici : si ta carte a changé, mets-la à jour." });
+    }
   }
 
   /**
@@ -529,7 +542,7 @@ export class AbonnementService {
   async majTva(tenant: TenantContext, tva: string | null) {
     assertCanWrite(tenant);
     const propre = tva ? tva.replace(/\s+/g, "").toUpperCase() : null;
-    if (propre && !/^[A-Z]{2}[A-Z0-9]{8,12}$/.test(propre)) throw validationFailed("Invalid VAT number", { reason: "tva_invalide" });
+    if (propre && !/^[A-Z]{2}[A-Z0-9]{8,12}$/.test(propre)) throw validationFailed("Invalid VAT number", { reason: "tva_invalide", phrase: "Ce n° de TVA n'est pas reconnu. Écris-le comme sur tes factures, par exemple FR12345678901." });
     await this.prisma.abonnement.upsert({
       where: { companyId: tenant.companyId },
       create: { companyId: tenant.companyId, fournisseur: this.config.abonnement.paiement, tvaIntra: propre },
@@ -572,14 +585,20 @@ export class AbonnementService {
     // après une résiliation reprend le tarif de son nouveau paiement (la garantie ne vaut que sans interruption).
     if (e.tarif && (e.type === "actif" || e.type === "renouvele")) data.tarif = formule === "pro" ? e.tarif : null;
     if (e.stripe?.customerId) data.stripeCustomerId = e.stripe.customerId;
-    if (e.stripe?.subscriptionId) data.stripeSubscriptionId = e.stripe.subscriptionId;
+    // L'abonnement Stripe enregistré ne change qu'avec un abonnement qui commence (« actif »), ou quand celui d'avant
+    // est clos ou absent : un événement d'un autre abonnement ne l'écrase jamais (recette du 25 décembre 2026, D3).
+    const vivant = avant?.statut === "actif" || avant?.statut === "echec";
+    if (e.stripe?.subscriptionId && (e.type === "actif" || !avant?.stripeSubscriptionId || !vivant)) data.stripeSubscriptionId = e.stripe.subscriptionId;
     await this.prisma.$transaction(async (tx) => {
       await tx.evenementAbonnement.create({ data: { companyId, type: e.type, source: e.source, refExterne: e.ref, donnees: { periodeFin: e.periodeFin?.toISOString() ?? null, formule, periodicite } } });
       await tx.abonnement.upsert({ where: { companyId }, create: { ...data, companyId, fournisseur }, update: { ...data, fournisseur } });
       if (e.facture && (e.type === "actif" || e.type === "renouvele" || e.type === "passage_promax")) await this.emettreFacture(tx, companyId, { ...e, formule, periodicite }, maintenant, fournisseur === "stripe" ? "F" : "TEST");
     });
     // Recette du 13 novembre 2026 (G5) : un échec ou une résiliation déjà connus ne renvoient pas le même e-mail.
-    const dejaDit = (e.type === "resiliation_demandee" && avant?.resiliationDemandeeLe != null) || (e.type === "echec" && avant?.statut === "echec");
+    // Recette du 25 décembre 2026 (D7) : UN e-mail « Ton abonnement est actif » par abonnement. Stripe dit deux fois qu'il
+    // commence (le Checkout, puis sa première facture), et un événement peut être doublé : déjà actif et en cours, on se tait.
+    const dejaActif = e.type === "actif" && avant?.statut === "actif" && !!avant.periodeFin && avant.periodeFin.getTime() > maintenant.getTime() && !avant.resiliationDemandeeLe;
+    const dejaDit = dejaActif || (e.type === "resiliation_demandee" && avant?.resiliationDemandeeLe != null) || (e.type === "echec" && avant?.statut === "echec");
     if (!dejaDit) await this.prevenir(companyId, e, maintenant).catch(() => undefined);
     // Un abonnement qui devient actif : le site payé depuis « Publier » se met en ligne tout seul.
     if ((e.type === "actif" || e.type === "renouvele") && this.activation) await this.activation(companyId).catch(() => undefined);
@@ -658,7 +677,7 @@ export class AbonnementService {
     const date = (v: unknown) => (typeof v === "number" ? new Date(v * 1000) : undefined);
     const meta = (x: unknown) => str((x as { metadata?: Record<string, unknown> } | null)?.metadata?.companyId);
     const parClient = async (customer: string | null) => (customer ? (await this.prisma.abonnement.findUnique({ where: { stripeCustomerId: customer }, select: { companyId: true } }))?.companyId ?? null : null);
-    const stripe = { customerId: str(o.customer), subscriptionId: str(o.subscription) ?? (evt.type.startsWith("customer.subscription") ? str(o.id) : null) };
+    const stripe = { customerId: str(o.customer), subscriptionId: str(o.subscription) ?? str((o.parent as { subscription_details?: { subscription?: unknown } } | undefined)?.subscription_details?.subscription) ?? (evt.type.startsWith("customer.subscription") ? str(o.id) : null) };
     // La formule : le prix de la ligne (facture, abonnement), sinon la métadonnée posée au Checkout.
     const prixDe = (x: unknown) => {
       const l = x as { price?: { id?: unknown }; pricing?: { price_details?: { price?: unknown } } } | undefined;
@@ -668,10 +687,37 @@ export class AbonnementService {
       const f = this.stripe?.formuleDuPrix(priceId) ?? (o.metadata as { formule?: unknown } | undefined)?.formule;
       return estFormule(f) ? f : undefined;
     };
+    /**
+     * L'ABONNEMENT DE L'ÉVÉNEMENT EST-IL CELUI DE L'ENTREPRISE ? (recette du 25 décembre 2026, D3). « autre » : l'entreprise a
+     * un abonnement vivant et l'événement parle d'un autre (il ne le résilie ni ne le met en échec) ; « clos » : c'est le
+     * même, déjà résilié (un événement arrivé en retard ne le rouvre pas : seul un nouveau paiement le fait).
+     */
+    const rapport = async (companyId: string): Promise<"ok" | "autre" | "clos"> => {
+      const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { statut: true, stripeSubscriptionId: true } });
+      if (!a?.stripeSubscriptionId || !stripe.subscriptionId) return "ok";
+      if (a.stripeSubscriptionId !== stripe.subscriptionId) return a.statut === "actif" || a.statut === "echec" ? "autre" : "ok";
+      return a.statut === "resilie" ? "clos" : "ok";
+    };
+    const ignorer = async (raison: string, alerter = false): Promise<{ traite: false }> => {
+      // Journalisé sans entreprise (elle est inconnue, ou ce n'est pas son abonnement) ; répondu 200 : Stripe ne réessaie pas.
+      await this.prisma.evenementAbonnement.create({ data: { companyId: null, type: "webhook_ignore", source: "stripe", donnees: { evenement: evt.id, sorte: evt.type, raison } } }).catch(() => undefined);
+      if (alerter) this.alerteWebhook(`un événement de paiement Stripe (${evt.type}) a été ignoré : ${raison}. Rien n'a été changé. À vérifier dans Stripe.`);
+      return { traite: false };
+    };
     switch (evt.type) {
       case "checkout.session.completed": {
         const companyId = str(o.client_reference_id) ?? meta(o);
         if (!companyId) return { traite: false };
+        // Recette du 25 décembre 2026 (D2) : une entreprise inconnue (ou supprimée), ou un client Stripe déjà rattaché à une
+        // autre entreprise, donnait une erreur 500, que Stripe rejouait pendant des jours. Ignoré, journalisé, une alerte.
+        const connue = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(companyId) && !!(await this.prisma.company.findUnique({ where: { id: companyId }, select: { id: true } }));
+        if (!connue) return ignorer("entreprise inconnue", true);
+        const autre = await parClient(stripe.customerId);
+        if (autre && autre !== companyId) return ignorer("client Stripe déjà rattaché à une autre entreprise", true);
+        if (stripe.subscriptionId) {
+          const pris = await this.prisma.abonnement.findUnique({ where: { stripeSubscriptionId: stripe.subscriptionId }, select: { companyId: true } });
+          if (pris && pris.companyId !== companyId) return ignorer("abonnement Stripe déjà rattaché à une autre entreprise", true);
+        }
         // Le paiement lui-même arrive par invoice.paid (la facture) ; ici le lien client / abonnement et l'accès.
         const md = o.metadata as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | undefined;
         const f = md?.formule;
@@ -714,12 +760,18 @@ export class AbonnementService {
       case "invoice.payment_failed": {
         const companyId = await parClient(stripe.customerId);
         if (!companyId) return { traite: false };
+        // La facture d'un autre abonnement, ou d'un abonnement déjà résilié : ni échec ni grâce pour celui de l'entreprise.
+        const lien = await rapport(companyId);
+        if (lien !== "ok") return ignorer(lien === "autre" ? "paiement refusé d'un autre abonnement" : "paiement refusé d'un abonnement déjà résilié");
         await this.appliquer(companyId, { type: "echec", source: "stripe", ref: evt.id, stripe });
         return { traite: true };
       }
       case "customer.subscription.updated": {
         const companyId = (await parClient(stripe.customerId)) ?? meta(o);
         if (!companyId) return { traite: false };
+        // Un autre abonnement du même client, ou une mise à jour arrivée après la résiliation : rien ne bouge.
+        const lien = await rapport(companyId);
+        if (lien !== "ok") return ignorer(lien === "autre" ? "mise à jour d'un autre abonnement" : "mise à jour arrivée après la résiliation");
         const item = ((o.items as { data?: { current_period_end?: number }[] } | undefined)?.data ?? [])[0];
         const fin = date(o.current_period_end) ?? date(item?.current_period_end);
         const formule = formuleDe(prixDe(item));
@@ -745,6 +797,8 @@ export class AbonnementService {
       case "customer.subscription.deleted": {
         const companyId = (await parClient(stripe.customerId)) ?? meta(o);
         if (!companyId) return { traite: false };
+        // La fin d'un AUTRE abonnement du même client ne résilie jamais celui de l'entreprise.
+        if ((await rapport(companyId)) === "autre") return ignorer("fin d'un autre abonnement");
         await this.appliquer(companyId, { type: "resilie", source: "stripe", ref: evt.id, stripe });
         return { traite: true };
       }

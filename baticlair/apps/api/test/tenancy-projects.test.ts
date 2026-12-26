@@ -32,8 +32,10 @@ describe("onboarding et entreprise", () => {
   });
 
   it("enregistre les métiers choisis et permet de les changer", async () => {
+    // Des métiers ouverts dans le département (au lancement, la couverture seule : `autres-metiers-fermes`).
+    for (const metier of ["painting", "drywall", "tiling"]) await ctx.prisma.annonceOuverture.create({ data: { metier, departements: ["22"], auteur: "admin@example.fr", total: 0 } });
     const agent = await signUp(ctx.app, "a@example.fr");
-    const created = await agent.post("/v1/companies").send({ name: "Déco Martin", trades: ["painting", "drywall", "painting", "inconnu"] });
+    const created = await agent.post("/v1/companies").send({ name: "Déco Martin", trades: ["painting", "drywall", "painting", "inconnu"], departement: "22" });
     expect(created.body.trades).toEqual(["painting", "drywall"]);
 
     const doc = await agent

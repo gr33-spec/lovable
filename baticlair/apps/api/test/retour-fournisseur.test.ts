@@ -100,7 +100,9 @@ describe("§47.5 — retour fournisseur", () => {
     // L'export mensuel compte les corrections venues d'un bon de commande à part, avec leur poids.
     const month = new Date().toISOString().slice(0, 7);
     const csv = (await agent.get(`/v1/corrections/export.csv?mois=${month}`).expect(200)).text;
-    expect(csv.split("\n")[0]).toBe("mois;metier;regle;version_referentiel;corrections;dont_bons_de_commande;poids;a_preciser;ecart_moyen_pct");
+    // La marque UTF-8 en tête (Excel lit alors les accents), puis l'en-tête.
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv.slice(1).split("\n")[0]).toBe("mois;metier;regle;version_referentiel;corrections;dont_bons_de_commande;poids;a_preciser;ecart_moyen_pct");
     expect(csv).toMatch(/;1;1;3;0;-?\d/);
   });
 

@@ -14,6 +14,8 @@ let ctx: TestContext;
 const VARS = ["GROUPE", "ZONES_ACTIVES", "GROUPE_ADMINS", "CRON_SECRET", "SEUIL_VOLUME_MIN", "EMAIL_DOMAINE", "MODE_REGROUPEMENT", "COMMISSION_DEFAUT", "FAMILLES_GROUPABLES"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
+  // Les catalogues de tous les métiers (au lancement, la couverture seule : `autres-metiers-fermes`).
+  process.env.METIERS_OUVERTS_DEPART = "tous";
   delete process.env.MODE_REGROUPEMENT;
   delete process.env.COMMISSION_DEFAUT;
   delete process.env.FAMILLES_GROUPABLES; // le défaut : il comprend la zinguerie et l'étanchéité
@@ -26,6 +28,7 @@ beforeAll(async () => {
   ctx = await createTestApp();
 });
 afterAll(async () => {
+  delete process.env.METIERS_OUVERTS_DEPART;
   await ctx.app.close();
   for (const [k, v] of Object.entries(avant)) {
     if (v === undefined) delete process.env[k];

@@ -22,7 +22,8 @@ export const lignesDuTexte = (numberedText: string): number => numberedText.spli
 export const lectureParLots = (metiers: readonly string[], numberedText: string): boolean => metiers.length > 1 && lignesDuTexte(numberedText) > LIGNES_LECTURE_PAR_LOTS;
 
 /** La phrase de l'écran pour un lot non lu (le fondateur, mot pour mot). */
-export const phraseLotNonLu = (libelle: string): string => `Je n'ai pas pu lire la partie ${libelle.toLocaleLowerCase("fr")}, ajoute-la à la main ou renvoie-la.`;
+export const phraseLotNonLu = (libelle: string, ferme = false): string =>
+  ferme ? `${libelle} : ce métier arrive bientôt sur Mobiiz. Ces lignes ne sont pas dans ta liste.` : `Je n'ai pas pu lire la partie ${libelle.toLocaleLowerCase("fr")}, ajoute-la à la main ou renvoie-la.`;
 
 /**
  * La consigne d'un appel de lot, ajoutée au devis (le prompt de lecture ne change pas). Le lot principal rend aussi les

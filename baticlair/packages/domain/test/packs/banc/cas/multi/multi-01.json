@@ -1,0 +1,97 @@
+{
+  "id": "multi-01",
+  "metiers": [
+    "isolation-plaquiste",
+    "plomberie",
+    "electricite",
+    "peinture"
+  ],
+  "persona": "multi",
+  "titre": "Salle de bain dictée d'un coup : cloison hydro, receveur, WC suspendu, PER, prises, peinture",
+  "tours": [
+    {
+      "dit": "Rénovation de salle de bain : une cloison placo de 3,20 m de long sur 2,50 m de haut en 72/48 hydro, montants tous les 60, un seul pan. Dedans un receveur de douche 90 par 120, un WC suspendu et 15 m de PER de 16 gainé bleu. En élec, 4 prises de courant encastrées dans le placo. Et la peinture des murs, 22 m², 2 couches, satin blanc, rendement 10 m² au litre."
+    }
+  ],
+  "reponses": {
+    "cloison.longueur": "3,20 m",
+    "cloison.hauteur": "2,50 m",
+    "cloison.largeur": "48 mm",
+    "cloison.entraxe": "60",
+    "cloison.pans": "1",
+    "receveur.nombre": "1",
+    "receveur.longueur": "120",
+    "receveur.largeur": "90",
+    "wc.nombre": "1",
+    "wc.type": "Suspendu",
+    "tube-per.diametre": "Ø 16",
+    "tube-per.longueur": "15 m",
+    "prise.nombre": "4",
+    "prise.pose": "Encastré en cloison sèche",
+    "peinture-murs.surface": "22 m2",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "10",
+    "peinture-murs.finition": "Satin",
+    "peinture-murs.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13 hydrofuge, 1,20 × 2,50 m",
+      "texte": "6 plaques"
+    },
+    {
+      "designation": "Rail métallique de 48 mm",
+      "texte": "3 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 48 mm, pour une hauteur de 2,50 m",
+      "texte": "7 pièces"
+    },
+    {
+      "designation": "Receveur de douche 120 × 90 cm",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "WC suspendu (bâti-support, cuvette, plaque de commande)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Tube PER Ø 16 gainé bleu",
+      "texte": "15 m"
+    },
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Peinture murs intérieurs, satin, blanc",
+      "texte": "5 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "cloison.longueur",
+    "cloison.hauteur",
+    "cloison.largeur",
+    "cloison.entraxe",
+    "cloison.pans",
+    "receveur.nombre",
+    "receveur.longueur",
+    "receveur.largeur",
+    "wc.nombre",
+    "wc.type",
+    "tube-per.diametre",
+    "tube-per.longueur",
+    "prise.nombre",
+    "prise.pose",
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte"
+  ],
+  "questionsMax": 1
+}

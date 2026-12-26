@@ -16,3 +16,15 @@ export async function confirmerEmail(page: Page, email: string, secret = "Bearer
   await onglet.goto(lien);
   await onglet.close();
 }
+
+/** Les autres métiers sont fermés aux comptes normaux (Greg, 25 décembre 2026) : ce compte devient un compte de test. */
+export async function voirTousLesMetiers(page: Page, email: string, secret = "Bearer e2e-secret-de-la-tache"): Promise<void> {
+  const r = await page.request.post("/v1/internal/test/compte-de-test", { headers: { authorization: secret }, data: { email } });
+  if (!r.ok()) throw new Error(`compte de test refusé : ${r.status()}`);
+}
+
+/** Un compte créé avant la fermeture des autres métiers (Greg, 25 décembre 2026) : ses métiers sont posés en base. */
+export async function compteDAvant(page: Page, email: string, trades: string[], secret = "Bearer e2e-secret-de-la-tache"): Promise<void> {
+  const r = await page.request.post("/v1/internal/test/compte-d-avant", { headers: { authorization: secret }, data: { email, trades } });
+  if (!r.ok()) throw new Error(`compte d'avant refusé : ${r.status()}`);
+}

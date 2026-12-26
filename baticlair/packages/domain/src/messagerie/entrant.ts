@@ -153,6 +153,17 @@ export function verdictEntrant(m: { de: string; authentification: Authentificati
 }
 
 /**
+ * CE QUE L'ADMIN LIT D'UNE RAISON (recette de nuit, 25 décembre 2026 ; Greg : « l'admin ne lit jamais les messages privés ») :
+ * avant, le nom des pièces jointes, et celui du client ou du négoce de la demande → leur nombre seulement, sans nom.
+ * L'artisan, lui, garde la raison entière.
+ */
+export function raisonPourAdmin(raison: string): string {
+  const pieces = /^Pièce jointe dangereuse : (.*)$/s.exec(raison);
+  if (pieces) return `Pièce jointe dangereuse (${pieces[1]!.split(", ").length})`;
+  return raison.replace(/^(Expéditeur différent du (?:client|négoce) de la demande) \(.*\)$/s, "$1");
+}
+
+/**
  * Les liens d'un message externe, rendus NON CLIQUABLES (comme un filtre de messagerie) : « https://site.fr/x » devient
  * « hxxps://site[.]fr/x » ; une adresse « www.site.fr » devient « www[.]site[.]fr ». Le texte reste lisible.
  */

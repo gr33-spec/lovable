@@ -1,3 +1,4 @@
+import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
 import { nombrePourLeMoteur as num, nombresDits } from "../lecture/nombres-dits.js";
 import { reprisesDites, sujetAnnonce } from "../lecture/reprises-dites.js";
 import type { Referential } from "../referential/model.js";
@@ -7,6 +8,8 @@ import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { ligneVisee } from "../assistant/assistant.js";
 import { toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Modification, type VueDeFiche } from "./fiche-de-chantier.js";
+import { lireLaModificationDePartie } from "./parties.js";
+import { partiesDuMetier } from "../referential/parties-d-ouvrage.js";
 
 /**
  * LE LECTEUR EN CODE (Greg, 29 novembre 2026) : sans IA (coupée, en panne, au-delà du budget) ou pour relire ce qu'elle
@@ -20,12 +23,17 @@ import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Mod
  * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
  */
 export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseBrute: string): Comprehension {
-  const phraseDite = nombresDits(phraseBrute);
+  // Une pente dite ne sert à rien (Greg, 25 décembre 2026) : avalée, le reste de la phrase se comprend seul.
+  if (ref.trade === "roofing" && neDitQueLaPente(phraseBrute)) return { modifications: [], doute: null };
+  const phraseDite = nombresDits(ref.trade === "roofing" ? sansPente(phraseBrute) || phraseBrute : phraseBrute);
   // « -5 ardoises » (grand test du 9 décembre 2026) : le signe moins se perdait et la phrase ajoutait 5 ardoises. Une
   // quantité négative ne veut rien dire : Mobiiz demande ce que l'artisan veut, rien n'est touché.
   if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phraseDite)) {
     return { modifications: [], doute: { question: "Une quantité ne peut pas être négative. Tu veux en retirer, ou dire la bonne quantité (par exemple « mets 300 ardoises ») ?", boutons: [] } };
   }
+  // « le pan nord fait 8 m, pas 10 », « les pans font 8 m, pas 10 » (Greg, 24 décembre 2026) : une partie de l'ouvrage corrigée.
+  const partie = partieCorrigee(ref, vue, phraseDite);
+  if (partie) return { modifications: partie, doute: null };
   // « c'est pas 6 m, c'est 8 m », « de chaque côté » (Greg, 20 décembre 2026) : réécrits avant le rangement.
   // « attends, on va plutôt parler de l'entourage de cheminée » : un élément à ajouter (Greg, 20 décembre 2026).
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage… » (Greg, 23 décembre 2026) : la surface et le rampant sont
@@ -58,6 +66,48 @@ export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phraseBrute:
 }
 
 const n = (t: string) => normalizeText(t);
+
+/**
+ * UNE PARTIE DE L'OUVRAGE CORRIGÉE, LUE PAR LE CODE (Greg, 24 décembre 2026 ; cas A03 : « le pan nord fait 8 mètres de long, pas
+ * 10 » ne changeait rien). Avec les mots du métier (`partiesDuMetier` : « pan », « rampant ») : la partie nommée, toutes
+ * (« tous les pans », « chaque pan »), ou aucune de nommée (« les pans font 8 m ») ; la dimension (la longueur, la largeur du
+ * métier, ou la surface d'UNE partie) ; la valeur. « pas 10 » désigne les parties qui valaient 10. Le code qui relit
+ * (`lireLaModificationDePartie`, `douteDesParties`) trouve la partie, ou pose la question. Une surface dite pour toutes
+ * (« les deux pans font 140 m² ») est la mesure de l'ouvrage, jamais lue ici.
+ */
+function partieCorrigee(ref: Referential, vue: VueDeFiche, phrase: string): Modification[] | null {
+  const decl = partiesDuMetier(ref.trade);
+  if (!decl) return null;
+  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const largeurs = [...new Set([decl.libelles.largeur.toLowerCase(), ...(decl.synonymes?.largeur ?? [])])].filter((x) => !x.includes("_")).map(esc).join("|");
+  const VERBE = String.raw`(?:fait|font|mesurent?|est|sont|c['’]est|passe|passent)`;
+  const re = new RegExp(
+    String.raw`(?<![\p{L}\d])(?:(tous\s+les|toutes\s+les|chaque|les|mes)\s+(?:(?:deux|2|trois|3|quatre|4)\s+)?)?(${esc(decl.pluriel)}|${esc(decl.mot)})(?![\p{L}])(?:\s+(?!${VERBE}(?![\p{L}]))((?:c[ôo]t[ée]\s+|sur\s+)?[\p{L}\d]+))?\s*,?\s*(?:il\s+|ils\s+|ça\s+|ca\s+)?${VERBE}\s+(?:de\s+|à\s+|a\s+|plut[oô]t\s+|en\s+fait\s+)*(\d+(?:[.,]\d+)?)\s*(m²|m2|m[eè]tres?\s+carr[ée]s?|m[eè]tres?|ml|m)?(?![\p{L}\d])(?:\s+de\s+(\p{L}+))?(\s+chacun)?`,
+    "iu",
+  );
+  const m = re.exec(phrase);
+  if (!m) return null;
+  const [, quantite, mot, nom, valeur, unite, precision, chacun] = m;
+  const avant = phrase.slice(0, m.index);
+  const enM2 = /^m(?:²|2)|carr/i.test(unite ?? "");
+  const largeurDite = new RegExp(String.raw`^(?:${largeurs})$`, "i").test(n(precision ?? "")) || new RegExp(String.raw`(?:^|[^\p{L}])(?:${largeurs})\s+(?:du|des|de|d['’]un)\s*$`, "iu").test(avant);
+  const dimension = enM2 ? "surface" : largeurDite ? decl.libelles.largeur.toLowerCase() : "longueur";
+  const toutes = /^(?:tous|toutes|chaque)/i.test(quantite ?? "") || !!chacun;
+  const pluriel = n(mot!) === n(decl.pluriel) && n(decl.pluriel) !== n(decl.mot);
+  // « les deux pans font 140 m² » : la surface de tout l'ouvrage, pas celle d'une partie.
+  if (enM2 && !nom && !toutes && (pluriel || quantite)) return null;
+  let cibles: string[] = [nom ? nom.toLowerCase() : toutes ? "tous" : "?"];
+  // « pas 10 » : sans nom, les parties qui valaient 10 sont celles qu'il corrige.
+  const ancienne = /(?:\bpas|au lieu de|et non(?:\s+pas)?|plus)\s+(\d+(?:[.,]\d+)?)/iu.exec(phrase.slice(m.index + m[0].length))?.[1];
+  const connues = vue.parties ?? [];
+  if (!nom && !toutes && ancienne && connues.length > 1 && dimension !== "surface") {
+    const d = dimension === "longueur" ? "longueur" : "largeur";
+    const visees = connues.filter((p) => p[d] !== null && Number(p[d]) === Number(num(ancienne)));
+    if (visees.length > 0 && visees.length < connues.length) cibles = visees.map((p) => p.id.slice(1));
+  }
+  const mods: Modification[] = cibles.map((partie) => ({ type: "donnee", cle: dimension, valeur: num(valeur!), unite: enM2 ? "m2" : "m", partie }));
+  return mods.every((x) => lireLaModificationDePartie(ref, vue, x).genre !== "refus") ? mods : null;
+}
 
 /**
  * CE QUI ANNONCE UNE CORRECTION, SANS LA DIRE (Greg, 21 décembre 2026 : « finalement, dans le devis je me suis trompé, c'est
@@ -159,7 +209,7 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
   if (zone && dZone) mods.push({ type: "donnee", cle: dZone.cle, valeur: /interieur|dans les terres/.test(zone) ? "1" : zone === "entre les deux" ? "2" : "3", unite: "u" });
   // Les autres données nommées par leurs mots (« à pointe », « Ø 100 », « je plie moi-même »).
   for (const d of vue.donnees) {
-    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || d.nom === "pente" || (faconnage && d.nom === "faconnage")) continue;
+    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || (faconnage && d.nom === "faconnage")) continue;
     const lu = donneesEcrites([d.def], propre)[d.nom];
     if (lu !== undefined) {
       const [v, u] = lu.split(" ");

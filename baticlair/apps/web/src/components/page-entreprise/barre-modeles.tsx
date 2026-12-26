@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { gesteDuSite } from "./navigation";
 
@@ -11,6 +12,8 @@ import { gesteDuSite } from "./navigation";
  * - « Modèles » et « 3 sur 10 » en petit, à gauche du bouton (barre presque deux fois moins haute, 8 décembre 2026) ;
  * - les 10 modèles en pastilles qui défilent au doigt ; le choisi en crème avec un point jaune, les autres en gris foncé ;
  *   le choisi se centre tout seul ; une pastille arrêtée au centre après un glissement devient le modèle choisi ;
+ * - les flèches « Modèle précédent / suivant » de chaque côté de « 3 sur 10 » (Greg, 24 décembre 2026 : posées sur
+ *   l'aperçu, elles recouvraient le texte du site sur iPhone) ; grisées au premier et au dernier modèle ;
  * - un grand bouton jaune « Choisir ce modèle ».
  * Aucun mouvement sous « réduire les animations » (le centrage se fait sans glisser).
  */
@@ -55,6 +58,14 @@ export function BarreModeles({
   const piste = useRef<HTMLDivElement>(null);
   const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
   const auto = useRef(false);
+  const finAuto = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Le centrage automatique n'est jamais pris pour un glissement du doigt (25 décembre 2026) : une seule échéance, repoussée
+  // tant que ça défile. Avant, la fin d'un premier centrage libérait le suivant, et des choix rapprochés revenaient en arrière.
+  const centrageEnCours = (ms: number) => {
+    auto.current = true;
+    if (finAuto.current !== null) clearTimeout(finAuto.current);
+    finAuto.current = setTimeout(() => { auto.current = false; }, ms);
+  };
   const total = modeles.length;
 
   // Le choisi se centre tout seul (sans glisser sous « réduire les animations », ni au premier affichage) ; et encore quand
@@ -64,9 +75,9 @@ export function BarreModeles({
     const p = piste.current;
     const b = p?.querySelectorAll<HTMLElement>('[role="radio"]')[indexRef.current];
     if (!p || !b || !p.clientWidth) return;
-    auto.current = true;
+    if (attente.current !== null) clearTimeout(attente.current);
+    centrageEnCours(doux ? 450 : 50);
     p.scrollTo({ left: b.offsetLeft - (p.clientWidth - b.offsetWidth) / 2, behavior: doux ? "smooth" : "instant" });
-    setTimeout(() => { auto.current = false; }, doux ? 450 : 50);
   };
   const premier = useRef(true);
   useLayoutEffect(() => {
@@ -98,11 +109,12 @@ export function BarreModeles({
 
   useEffect(() => () => {
     if (attente.current !== null) clearTimeout(attente.current);
+    if (finAuto.current !== null) clearTimeout(finAuto.current);
   }, []);
 
   // Après un glissement du doigt : la pastille arrêtée au centre devient le modèle choisi.
   function apresDefilement() {
-    if (auto.current) return;
+    if (auto.current) return centrageEnCours(300);
     if (attente.current !== null) clearTimeout(attente.current);
     attente.current = setTimeout(() => {
       const p = piste.current;
@@ -121,6 +133,7 @@ export function BarreModeles({
     }, 160);
   }
 
+  const fleche = "pressable grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-white disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED206]";
   return (
     <section
       ref={barre}
@@ -136,6 +149,8 @@ export function BarreModeles({
         role="radiogroup"
         aria-label={nomGroupe}
         onScroll={apresDefilement}
+        onTouchMove={() => { auto.current = false; }}
+        onWheel={() => { auto.current = false; }}
         onKeyDown={(event) => {
           const pas = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 } as Partial<Record<string, number>>)[event.key];
           const suivant = event.key === "Home" ? 0 : event.key === "End" ? total - 1 : pas === undefined ? undefined : Math.max(0, Math.min(total - 1, index + pas));
@@ -170,17 +185,25 @@ export function BarreModeles({
       {bas}
       {/* Greg, 8 décembre 2026 : la barre presque deux fois moins haute, pour voir le site ; « Modèles » et « 7 sur 10 » en
           petit à gauche du bouton, qui reste bien visible. */}
-      <div className="flex items-center gap-3">
-        <div className="shrink-0 pl-1 leading-tight">
-          <h2 className="text-[14px] font-extrabold">Modèles</h2>
-          <p aria-live="polite" className="text-[12.5px] font-semibold text-white/75 tabular-nums">
-            {index + 1} sur {total}
-          </p>
+      <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center">
+          <button type="button" aria-label="Modèle précédent" disabled={index === 0} onClick={() => onChoisir(index - 1)} className={fleche}>
+            <ChevronLeft size={22} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+          <div className="min-w-[3.4rem] px-0.5 text-center leading-tight">
+            <h2 className="sr-only">Modèles</h2>
+            <p aria-live="polite" className="text-[13px] font-bold text-white/85 tabular-nums">
+              {index + 1} sur {total}
+            </p>
+          </div>
+          <button type="button" aria-label="Modèle suivant" disabled={index === total - 1} onClick={() => onChoisir(index + 1)} className={fleche}>
+            <ChevronRight size={22} strokeWidth={2.2} aria-hidden="true" />
+          </button>
         </div>
         <button
           type="button"
           onClick={onAction}
-          className="pressable min-h-11 flex-1 rounded-full bg-[#FED206] px-4 text-[16px] font-extrabold text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="pressable min-h-11 min-w-0 flex-1 rounded-full bg-[#FED206] px-2 text-[clamp(14px,4.2vw,16px)] font-extrabold whitespace-nowrap text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {action}
         </button>

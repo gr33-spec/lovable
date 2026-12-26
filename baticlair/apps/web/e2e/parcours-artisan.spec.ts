@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
 import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
+import { voirTousLesMetiers } from "./confirmer-email";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
 /** Le titre de la landing (Greg, 12 décembre 2026 : les achats groupés d'abord). */
@@ -284,9 +285,7 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await page.getByRole("button", { name: "Retour" }).click();
   await expect(page).not.toHaveURL(/\/chantiers\/nouveau/);
   await page.goto("/chantiers?vue=suivi");
-  // Les brouillons sont repliés en tête de « Mes demandes », « À terminer (N) » (Greg, 22 novembre puis 6 décembre 2026).
-  await page.getByText(/^\d+\+? listes? à terminer$/).click();
-  await expect(page.getByRole("link", { name: /Toiture Dupont/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Toiture Dupont/ })).toBeVisible();
 });
 
 test("un client appelle : on retrouve son chantier, et Retour garde la recherche", async ({ page }) => {
@@ -322,17 +321,17 @@ test("marquer terminé retire le chantier des « En cours » sans le perdre", as
   await page.getByRole("menuitem", { name: "Marquer terminé" }).click();
   await expect(page.getByText("Terminé", { exact: true })).toBeVisible();
 
-  // « Mes demandes » (Greg, 1er novembre 2026) : Toutes / À préparer / Envoyées / Réponses reçues / Terminées.
+  // Trois étiquettes (Greg, 24 décembre 2026) : Tous / En cours / Envoyés ; un ancien lien mène à « En cours ».
   await page.goto("/chantiers?statut=a-preparer");
   await expect(page.getByRole("heading", { name: "Mes demandes" })).toBeVisible();
-  await expect(page.getByText("Rien à terminer")).toBeVisible();
-  await page.getByRole("button", { name: "Terminées" }).click();
+  await expect(page.getByText("Aucun quantitatif en cours")).toBeVisible();
+  await page.getByRole("button", { name: "Tous", exact: true }).click();
   await expect(page.getByRole("link", { name: /Bardage Lefèvre/ })).toBeVisible();
-  // Filtre « À préparer » choisi, puis recherche : la recherche voit tout (PD-022).
-  await page.getByRole("button", { name: "À terminer" }).click();
+  // Étiquette « En cours » choisie, puis recherche : la recherche voit tout (PD-022).
+  await page.getByRole("button", { name: "En cours", exact: true }).click();
   await page.getByRole("searchbox").fill("lefevre");
   await expect(page.getByRole("link", { name: /Bardage Lefèvre/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tous", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("« Mes listes » (Greg, 1er novembre 2026) : le « … » de chaque carte, jamais un geste caché ; « Marquer terminée » puis « Remettre en cours »", async ({ page }) => {
@@ -351,13 +350,13 @@ test("« Mes listes » (Greg, 1er novembre 2026) : le « … » de chaque carte,
   await actions.getByRole("menuitem", { name: "Marquer terminée" }).click();
   await expect(bris).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^Zinguerie Morvan/ })).toBeVisible();
-  await page.getByRole("button", { name: "Terminées" }).click();
+  await page.getByRole("button", { name: "Tous", exact: true }).click();
   await expect(bris).toBeVisible();
   await expect(bris).toContainText("Terminée");
   await page.getByRole("button", { name: "Actions : Toiture Le Bris" }).click();
   await page.getByRole("menuitem", { name: "Remettre en cours" }).click();
-  await expect(bris).toHaveCount(0);
-  await page.getByRole("button", { name: "À terminer" }).click();
+  await expect(bris).toContainText("En cours");
+  await page.getByRole("button", { name: "En cours", exact: true }).click();
   await expect(bris).toBeVisible();
   // Un simple appui ouvre toujours la liste.
   await bris.click();
@@ -367,12 +366,12 @@ test("« Mes listes » (Greg, 1er novembre 2026) : le « … » de chaque carte,
 test("déconnexion puis reconnexion ramène à la page demandée", async ({ page }) => {
   const email = await signUp(page);
   await page.goto("/compte/entreprise");
-  // §52 (mission du fondateur, 2026-10-19) : « Métiers couverts », l'état de chaque métier. FRICTIONS : la liste est
-  // repliée derrière « Voir les N métiers ».
-  await page.getByText(/^Voir les \d+ métiers$/).click();
+  // §52 (mission du fondateur, 2026-10-19) : « Métiers couverts », l'état de chaque métier, replié. RÈGLE CHANGÉE (Greg,
+  // 25 décembre 2026) : seuls les métiers ouverts y sont (avant : « Voir les 25 métiers »).
+  await page.getByText(/^Voir (le métier|les \d+ métiers)$/).click();
   const metiers = page.getByRole("list", { name: "Métiers couverts" });
   await expect(metiers.getByRole("listitem").filter({ hasText: "Couverture" }).first()).toContainText("Relu par un artisan");
-  await expect(metiers.getByRole("listitem").filter({ hasText: "Électricité" }).first()).toContainText("En validation");
+  await expect(metiers.getByRole("listitem").filter({ hasText: "Électricité" })).toHaveCount(0);
   // Profil et paramètres (1er novembre 2026) : « Se déconnecter » est dans « Informations personnelles ».
   await page.goto("/compte/informations");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -549,7 +548,9 @@ test("2026-10-12 : sur téléphone, la barre du menu reste figée en bas de chaq
 });
 
 test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et compte sont derrière l'initiale", async ({ page }) => {
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
+  // L'écran relit son compte (ses métiers visibles viennent de changer).
+  await page.reload();
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   // Achat groupé (Greg, 27 octobre 2026) : Accueil, Achats groupés, le « + » jaune au centre, Mes listes, Profil.
   // Ordinateur (Greg, 31 octobre 2026, soir : « on a de la place ») : « Mes négoces » en plus, dans la colonne.
@@ -580,6 +581,8 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
 });
 
 test("un couvreur dépose son devis client (lecture sans IA)", { tag: "@safari" }, async ({ page }) => {
+  // Trois dépôts de suite, dont un de 7 Mo : 23 s d'ordinaire sur le Safari de GitHub, 30 s ne suffisaient pas toujours (24 décembre 2026).
+  test.setTimeout(75_000);
   await signUp(page);
   await createProject(page, "Toiture Leroy", "M. Leroy", "8 rue du Moulin, Vannes");
 
@@ -785,8 +788,9 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await createProject(page, "Chantier 2", "", "");
   // « Client non renseigné » n'existe plus : un chantier sans client ni adresse n'a rien sous son nom.
   await page.goto("/chantiers?vue=suivi");
-  await page.getByText(/^\d+\+? listes? à terminer$/).click();
-  await expect(page.getByText("Chantier 2")).toBeVisible();
+  // Il est dans la liste ET dans « Reprendre » (Greg, 25 décembre 2026).
+  await expect(page.getByRole("link", { name: /^Reprendre : Chantier 2/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Chantier 2/ })).toBeVisible();
   await expect(page.getByText("Client non renseigné")).toHaveCount(0);
   await createProject(page, "Chantier 3", "", "");
   await page.goto("/chantiers/nouveau?mode=assistant");
@@ -840,7 +844,7 @@ test("RGPD : l'artisan télécharge ses données, puis supprime son compte (en t
 });
 
 test("plusieurs logements : un devis d'électricien pièce par pièce donne la liste à commander", async ({ page }) => {
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   await createProject(page, "Résidence Les Pins", "SCI Les Pins", "4 allée des Pins, Vannes");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-electricien-logements.pdf"));
   await passQuestions(page);
@@ -855,7 +859,7 @@ test("plusieurs logements : un devis d'électricien pièce par pièce donne la l
 });
 
 test("§52 : la carte « Parties du devis » : retirer un lot, en ajouter un, « C'est bon », une section par lot gardé", async ({ page }) => {
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   await createProject(page, "Immeuble Les Tilleuls", "SCI Les Tilleuls", "8 rue des Tilleuls, Vannes");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-multi-lots.pdf"));
   // Directive du fondateur (2026-10-13) : après la lecture, « Parties du devis : Électricité · VMC · Sanitaire ».
@@ -1148,9 +1152,21 @@ test("§49.8 : sur chaque ligne, un ✓ pour valider sans l'ouvrir, et un crayon
   await expect(ouverte).toHaveCount(0);
 });
 
-test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fournisseur) et l'envoi", async ({ page }) => {
+test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fournisseur) et l'envoi @safari", async ({ page }) => {
   // Retour du fondateur (2026-10-10) : « deux boutons flottants d'actions en bas (figé), un pour l'envoi et l'autre pour
   // prévisualiser le PDF et le mail envoyé ».
+  // Le clavier, simulé (Greg, 25 décembre 2026, iPhone : « Modifier l'e-mail » illisible clavier ouvert) : il rétrécit la
+  // zone visible (`visualViewport`) comme Safari.
+  await page.addInitScript(() => {
+    const vv = new EventTarget() as EventTarget & { height: number; width: number; offsetTop: number; offsetLeft: number; scale: number; pageTop: number; pageLeft: number };
+    Object.assign(vv, { height: window.innerHeight, width: window.innerWidth, offsetTop: 0, offsetLeft: 0, scale: 1, pageTop: 0, pageLeft: 0 });
+    Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+    (window as unknown as { clavier: (h: number) => void }).clavier = (h) => {
+      vv.height = h;
+      vv.dispatchEvent(new Event("resize"));
+      vv.dispatchEvent(new Event("scroll"));
+    };
+  });
   await signUp(page);
   await createProject(page, "Toiture Kerjean", "M. Kerjean", "5 rue du Port, Douarnenez");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
@@ -1164,15 +1180,94 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   // L'aperçu : l'objet et le mail mot pour mot, et le PDF joint qui s'ouvre dans BatiClair. Rien ne part.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  // Greg, 12 décembre 2026 : deux onglets sous le titre, « L'e-mail » d'abord, puis « Le PDF » ; le contenu change sur place,
+  // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : « Le PDF » s'ouvre toujours en premier (avant : « L'e-mail »).
+  await expect(apercu.getByRole("tab").first()).toHaveText("Le PDF");
+  await expect(apercu.getByRole("tab", { name: "Le PDF" })).toHaveAttribute("aria-selected", "true");
+  await expect(apercu.getByRole("tabpanel", { name: "Le PDF" }).getByRole("img", { name: "Page 1" })).toBeInViewport({ timeout: 20_000 });
+  // Greg, 12 décembre 2026 : deux onglets sous le titre, « Le PDF » et « L'e-mail » ; le contenu change sur place,
   // à l'écran (avant : « Voir l'e-mail envoyé » l'ouvrait sous le PDF, hors de l'écran). Plus de « Voir l'e-mail » ni de « Voir le PDF ».
   await expect(apercu.getByRole("button", { name: /^(Voir l'e-mail envoyé|Masquer l'e-mail|Voir le PDF)$/ })).toHaveCount(0);
   const ongletMail = apercu.getByRole("tab", { name: "L'e-mail" });
+  await ongletMail.click();
   await expect(ongletMail).toHaveAttribute("aria-selected", "true");
   await expect(apercu.getByText("Objet :")).toBeInViewport();
   // Lot final, point 3 : l'objet est « Entreprise : demande de prix [famille], [commune] ».
   await expect(apercu.getByText(/: demande de prix/).first()).toBeVisible();
   await captureUx(page, "apercu-1-email");
+  // « Modifier l'e-mail » (Greg, 24 décembre 2026) : tout le texte, gardé pour ce chantier ; la croix (Annuler) ne garde rien.
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026, iPhone) : pendant l'écriture, plus d'onglets ni de gros bouton jaune en bas :
+  // « Enregistrer » est un petit bouton en haut, à côté de la croix ; le texte prend tout l'écran jusqu'au clavier.
+  const champ = apercu.getByLabel("Texte du message au négoce");
+  await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
+  await expect(apercu.getByRole("tab")).toHaveCount(0);
+  await expect(apercu.getByRole("button", { name: "Enregistrer mon e-mail" })).toHaveCount(0);
+  // Jamais pris pour un formulaire de connexion : pas de remplissage, la correction reste.
+  await expect(champ).toHaveAttribute("autocomplete", "off");
+  await expect(champ).toHaveAttribute("spellcheck", "true");
+  await champ.fill("perdu");
+  await expect(apercu.getByRole("button", { name: "Demander les prix à mes négoces" })).toHaveCount(0);
+  // Un changement ne se perd pas d'un toucher : la croix demande d'abord.
+  await apercu.getByRole("button", { name: "Annuler la modification" }).click();
+  await apercu.getByRole("button", { name: "Continuer" }).click();
+  await expect(champ).toHaveValue("perdu");
+  // Un enregistrement en panne se dit, le texte reste, et la croix répond toujours.
+  // (Dans la page : sur le moteur de Safari, une requête qui passe par le service worker échappe à `page.route`.)
+  await page.evaluate(() => {
+    const w = window as unknown as { vraiFetch?: typeof fetch };
+    w.vraiFetch = window.fetch;
+    window.fetch = (...args) => (String(args[0] instanceof Request ? args[0].url : args[0]).includes("/price-requests/mail") ? Promise.reject(new TypeError("Load failed")) : w.vraiFetch!.apply(window, args));
+  });
+  await apercu.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(apercu.getByRole("alert")).toBeVisible();
+  await expect(champ).toHaveValue("perdu");
+  await page.evaluate(() => {
+    window.fetch = (window as unknown as { vraiFetch: typeof fetch }).vraiFetch;
+  });
+  await apercu.getByRole("button", { name: "Annuler la modification" }).click();
+  await apercu.getByRole("button", { name: "Abandonner" }).click();
+  await expect(champ).toHaveCount(0);
+  await expect(apercu.getByText("perdu")).toHaveCount(0);
+  await apercu.getByRole("button", { name: "Modifier l'e-mail" }).click();
+  await captureUx(page, "apercu-3a-email-modification-avant-clavier");
+  // Clavier ouvert : le champ va du haut jusqu'au clavier, « Enregistrer » reste à l'écran.
+  await champ.click();
+  const ecran = await page.evaluate(() => window.innerHeight);
+  const visible = Math.round(ecran * 0.55);
+  await page.evaluate((h) => (window as unknown as { clavier: (h: number) => void }).clavier(h), visible);
+  await expect.poll(async () => Math.round((await apercu.boundingBox())!.height)).toBe(visible);
+  const zone = (await champ.boundingBox())!;
+  expect(zone.y + zone.height).toBeLessThanOrEqual(visible);
+  expect(zone.height).toBeGreaterThan(visible * 0.6);
+  // Derrière le clavier : le fond de l'écran d'écriture, jamais la liste.
+  expect(await page.evaluate((y) => document.elementFromPoint(100, y)?.closest("[role=dialog]")?.getAttribute("aria-label"), visible + 40)).toBe("Ce que reçoit le fournisseur");
+  const enregistrer = apercu.getByRole("button", { name: "Enregistrer", exact: true });
+  expect((await enregistrer.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  await champ.fill((await champ.inputValue()).replace("Bonjour,", "Bonjour Paul,\nJe passe jeudi matin au dépôt."));
+  // Le curseur reste visible : le champ défile tout seul jusqu'à lui (texte plus long que l'écran).
+  await champ.press("Control+End");
+  await champ.pressSequentially("\nÀ jeudi.");
+  // (à la marge intérieure près : 12 px)
+  expect(await champ.evaluate((t: HTMLTextAreaElement) => t.scrollTop + t.clientHeight >= t.scrollHeight - 16)).toBe(true);
+  await captureUx(page, "apercu-3b-email-modification-clavier-ouvert");
+  await enregistrer.click();
+  await page.evaluate((h) => (window as unknown as { clavier: (h: number) => void }).clavier(h), ecran);
+  await expect(champ).toHaveCount(0);
+  await expect(apercu.getByText(/Je passe jeudi matin au dépôt\./)).toBeVisible();
+  await expect(apercu.getByText(/\(votre lien personnel\)/)).toBeVisible();
+  // Rouvert, l'aperçu montre encore le PDF d'abord, et l'e-mail modifié est toujours là.
+  // Au clavier de l'ordinateur : Tab reste dans l'aperçu, Échap revient à la liste (recette de nuit, 25 décembre 2026).
+  for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest("[role=dialog]")?.getAttribute("aria-label"))).toBe("Ce que reçoit le fournisseur");
+  await page.keyboard.press("Escape");
+  await expect(apercu).toHaveCount(0);
+  await actions.getByRole("button", { name: "Aperçu" }).click();
+  await apercu.getByRole("button", { name: "Revenir à ma liste" }).click();
+  await actions.getByRole("button", { name: "Aperçu" }).click();
+  await expect(apercu.getByRole("tab", { name: "Le PDF" })).toHaveAttribute("aria-selected", "true");
+  await ongletMail.click();
+  await expect(apercu.getByText(/Je passe jeudi matin au dépôt\./)).toBeVisible();
+  await apercu.getByRole("button", { name: "Remettre le texte de Mobiiz" }).click();
+  await expect(apercu.getByText(/Je passe jeudi matin/)).toHaveCount(0);
   await apercu.getByRole("tab", { name: "Le PDF" }).click();
   await expect(apercu.getByText("Objet :")).toHaveCount(0);
   await expect(apercu.getByRole("tabpanel", { name: "Le PDF" }).getByRole("img", { name: "Page 1" })).toBeInViewport({ timeout: 20_000 });
@@ -1228,8 +1323,6 @@ test("§50.7 : les deux boutons du bas sont là même s'il reste des lignes oran
   // L'aperçu, lui, s'ouvre tout de suite : le mail et le PDF tels qu'ils partiraient.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  await expect(apercu.getByText("Objet :")).toBeVisible();
-  await apercu.getByRole("tab", { name: "Le PDF" }).click();
   await apercu.getByRole("button", { name: "Ouvrir en plein écran" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });
   await expect(pdf.getByRole("link", { name: "Télécharger" })).toBeVisible();
@@ -2209,11 +2302,11 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "CGU" }).click();
   await expect(page.getByRole("heading", { name: "Conditions générales d'utilisation et de vente" })).toBeVisible();
   // Paquet 2 de l'audit (Greg, 19 décembre 2026) : les CGU du modèle actuel ; plus rien de l'ancien (49 €, commande commune).
-  await expect(page.getByText("Version du 19/12/2026.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Version du 26/12/2026.", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
   await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
   await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
-  await expect(page.getByText(/Mobiiz peut se tromper : vérifie ta liste avant l'envoi/)).toBeVisible();
+  await expect(page.getByText(/Mobiiz peut se tromper\..*« Vérifie ta liste avant l'envoi\. »/)).toBeVisible();
   await expect(page.getByText(/pour un compte qui n'a rien payé pendant cette période, à 100 €/)).toBeVisible();
   await expect(page.getByText(/Pas de droit de rétractation/)).toBeVisible();
   await expect(page.getByText(/tribunal de commerce de Saint-Brieuc/)).toBeVisible();
@@ -2233,6 +2326,12 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   // En tableau (24 octobre 2026) : chaque traitement, sa base légale, sa durée ; chaque sous-traitant, son pays, sa garantie.
   await expect(page.getByRole("table", { name: /base légale/ })).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Neon, LLC (groupe Databricks, Inc.)" })).toBeVisible();
+  // LA VOIX PART CHEZ OPENAI, ET LA PAGE LE DIT (Greg, 24 décembre 2026). RÈGLE CHANGÉE : avant, « seules les phrases que dit
+  // Mobiiz y sont envoyées […], jamais ce que tu dis », ce qui n'était plus vrai depuis la conversation en direct.
+  await expect(page.getByRole("rowheader", { name: "La conversation à voix haute avec Mobiiz (le micro jaune)" })).toBeVisible();
+  await expect(page.getByText("ta voix part en direct chez notre prestataire OpenAI", { exact: false })).toBeVisible();
+  await expect(page.getByText("jamais ce que tu dis", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "OpenAI", exact: true }) })).toContainText("ta voix pendant la conversation");
   await expect(page.getByText(/Ne plus recevoir ces e-mails/)).toBeVisible();
   await expect(page.getByText(/Resend/).first()).toBeVisible();
   await expect(page.getByText(/API Sirene de l'INSEE/)).toBeVisible();
@@ -2246,7 +2345,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   // Le compte créé (case cochée) garde la date et la version des CGU.
   await signUp(page);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { accepteLe: string | null; version: string | null });
-  expect(cgu.version).toBe("2026-12-19");
+  expect(cgu.version).toBe("2026-12-26");
   expect(cgu.accepteLe).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 });
 
@@ -2259,14 +2358,14 @@ test("« Nos conditions ont changé » (Greg, 19 décembre 2026) : un compte qui
   await page.goto("/");
   const ecran = page.getByRole("dialog", { name: "Nos conditions ont changé" });
   await expect(ecran).toBeVisible();
-  await expect(ecran.getByText("Version du 19/12/2026.")).toBeVisible();
+  await expect(ecran.getByText("Version du 26/12/2026.")).toBeVisible();
   await expect(ecran.getByRole("listitem")).toHaveCount(3);
   await expect(ecran.getByText(/garanti tant que ton abonnement reste actif/)).toBeVisible();
   await expect(ecran.getByRole("link", { name: "Lire les conditions" })).toHaveAttribute("href", "/cgu");
   await ecran.getByRole("button", { name: "J'accepte" }).click();
   await expect(ecran).toHaveCount(0);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { version: string | null });
-  expect(cgu.version).toBe("2026-12-19");
+  expect(cgu.version).toBe("2026-12-26");
   // Une fois acceptée, elle ne revient plus.
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Nos conditions ont changé" })).toHaveCount(0);
@@ -3381,7 +3480,7 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
 
 test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat groupé, sans sa logique ; une suggestion, un matériau absent, la désignation libre, quantité et unité, retour sans perte, bouton dynamique, puis l'éditeur ; aucun crédit, aucun achat groupé, aucun négoce", async ({ page }) => {
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await signUp(page);
+  await voirTousLesMetiers(page, await signUp(page));
   const jaugeAvant = (await apiJson<{ quotas?: unknown; jauge?: unknown }>(page, "GET", "/v1/ai-usage/jauge")).body;
   await page.goto("/chantiers/nouveau?mode=manuel");
   const ecran = page.getByRole("dialog", { name: "Saisir ma liste" });
@@ -3604,7 +3703,11 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
   const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
   const moi = discussion.getByRole("button", { name: /^(Corriger mon message|Modifier ma réponse) : / });
   const avant = await moi.count();
-  await discussion.getByRole("button", { name: "Dicter" }).click();
+  // UN SEUL MICRO (Greg, 24 décembre 2026) : le gros micro jaune ; la conversation à voix haute n'est pas disponible ici
+  // (pas de clé), il dicte donc tout seul. RÈGLE CHANGÉE : avant, un micro gris « Dicter » à côté du rond aux ondes.
+  await expect(discussion.getByRole("button", { name: "Dicter" })).toHaveCount(0);
+  await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
   // Ni onde ni chrono ici : le texte arrive dans la case, à la vue.
   await expect(discussion.getByRole("group", { name: "Dictée en cours" })).toHaveCount(0);
   await expect(discussion.getByRole("textbox")).toHaveValue("j'achète tout fait");
@@ -3617,85 +3720,164 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
   await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
 });
 
-test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : la question dite à voix haute, la réponse comprise, la suite dite", async ({ page }) => {
+// La conversation à voix haute « disponible » pour un parcours : le serveur le dit (`/v1/voix/etat`) et un double du transport
+// temps réel joue OpenAI (`window.__transportVoix`) : ce que Mobiiz lui envoie se lit dans `envoyesVoix`, et `recevoirVoix`
+// fait « entendre » une phrase. Le cache de l'appli (service worker) passerait devant la fausse réponse : coupé ici.
+async function conversationEnDirectSimulee(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { ditParMobiiz: string[] };
-    w.ditParMobiiz = [];
-    Object.defineProperty(window, "speechSynthesis", {
-      value: {
-        speak(u: { text: string; onend?: () => void }) {
-          if (u.text.trim()) w.ditParMobiiz.push(u.text);
-          setTimeout(() => u.onend?.(), 30);
-        },
-        cancel() {},
-        getVoices: () => [],
+    const w = window as unknown as { envoyesVoix: Record<string, unknown>[]; recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
+    w.envoyesVoix = [];
+    w.__transportVoix = () => ({
+      envoyer: (e: Record<string, unknown>) => w.envoyesVoix.push(e),
+      surEvenement: (f: (e: Record<string, unknown>) => void) => {
+        w.recevoirVoix = f;
       },
-      configurable: true,
+      micro: () => undefined,
+      fermer: () => undefined,
     });
-    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class {
-      text: string;
-      lang = "";
-      rate = 1;
-      volume = 1;
-      voice: unknown = null;
-      onend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      constructor(t: string) {
-        this.text = t;
-      }
-    };
   });
-  // Une écoute = une réponse (comme le micro du téléphone, relancé après chaque phrase de Mobiiz).
-  await page.addInitScript((morceaux: string[]) => {
-    let n = 0;
-    class FausseDictee {
-      lang = "";
-      interimResults = false;
-      continuous = false;
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: ((e: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      onstart: (() => void) | null = null;
-      start() {
-        const t = morceaux[n++] ?? "";
-        setTimeout(() => this.onstart?.(), 10);
-        if (t) setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 80);
-      }
-      stop() {
-        setTimeout(() => this.onend?.(), 20);
-      }
-      abort() {
-        this.onend?.();
-      }
+  await page.route("**/v1/voix/etat", async (r) => {
+    const response = await r.fetch();
+    await r.fulfill({ response, status: 200, json: { conversation: true } });
+  });
+}
+type EnvoiVoix = { type: string; response?: { instructions?: string }; item?: { type?: string; call_id?: string; output?: string } };
+/** Ce que Mobiiz a fait dire à la voix : ses phrases (« Dis à l'artisan… ») et les résultats de l'outil `agir`, dans l'ordre. */
+const ditsEnDirect = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { envoyesVoix: EnvoiVoix[] }).envoyesVoix
+      .map((e) => e.response?.instructions?.match(/« ([\s\S]+) »$/)?.[1] ?? (e.item?.type === "function_call_output" ? (JSON.parse(e.item.output ?? "{}") as { resultat?: string }).resultat ?? "" : ""))
+      .filter((t) => t.trim()),
+  );
+/** L'artisan dit une phrase : le modèle l'entend et appelle l'outil `agir` ; rend le résultat reparti au modèle. */
+async function direEnDirect(page: Page, appel: string, texte: string): Promise<string> {
+  await page.evaluate(
+    ({ appel, texte }) => {
+      const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+      w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+      w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: texte });
+      w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: appel, name: "agir", arguments: JSON.stringify({ texte }) });
+    },
+    { appel, texte },
+  );
+  const sortie = () =>
+    page.evaluate((appel) => (window as unknown as { envoyesVoix: EnvoiVoix[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output" && e.item.call_id === appel)?.item?.output ?? "", appel);
+  await expect.poll(sortie, { timeout: 60_000 }).not.toBe("");
+  return (JSON.parse(await sortie()) as { resultat: string }).resultat;
+}
+
+test.describe("la conversation à voix haute pendant les questions", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : la question dite à voix haute, la réponse comprise, la suite dite", async ({ page }) => {
+    test.setTimeout(180_000);
+    // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : le gros micro jaune ouvre la conversation EN DIRECT quand elle est disponible
+    // (ici, un double du transport) ; sans elle, il dicte (parcours d'à côté). Avant : le rond aux ondes ouvrait toujours la
+    // conversation, celle du téléphone (synthèse et dictée du navigateur) quand le direct n'était pas là.
+    await conversationEnDirectSimulee(page);
+    await signUp(page);
+    await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
+    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+    const questions = zoneDesQuestions(page);
+    await expect(questions).toBeVisible({ timeout: 60_000 });
+    await passerLesSuggestions(page);
+    await passerLaCarteDesHabitudes(page);
+    const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+    await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    await expect(conv).toBeVisible();
+    await expect(conv.getByLabel("Écrire à Mobiiz")).toBeVisible();
+    // Aucune dictée ne part à côté : la conversation a le micro.
+    await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0);
+    // La première chose dite : la question en cours, avec ses choix.
+    await expect.poll(async () => (await ditsEnDirect(page))[0] ?? "").toMatch(/^On y va\. .+\?/);
+    // « j'achète tout fait » : compris comme au clavier, et Mobiiz le dit.
+    expect(await direEnDirect(page, "appel-1", "j'achète tout fait")).toMatch(/Noté : Je commande façonné/);
+    // JAMAIS BLOQUÉ (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : après chaque réponse,
+    // Mobiiz dit la question suivante, même celle qui revient du serveur, jusqu'aux oublis ou au calcul.
+    const FIN = /Ton chantier est complet, ou tu veux que je te suggère des oublis \?|Je calcule ta liste/;
+    for (let i = 2; i <= 12 && !FIN.test((await ditsEnDirect(page)).join(" | ")); i++) {
+      const suite = await direEnDirect(page, `appel-${i}`, "je ne sais pas");
+      // Chaque réponse a sa suite : jamais un « C'est noté » seul suivi de rien.
+      expect(suite, `la suite de la réponse ${i}`).toMatch(/\?|calcule/);
     }
-    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
-    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
-  }, ["j'achète tout fait", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "rien"]);
+    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 60_000 }).toMatch(FIN);
+    const dits = await ditsEnDirect(page);
+    if (process.env.MONTRE_DITS) console.log(dits.join("\n"));
+    expect(dits.filter((t) => /\?|calcule/.test(t)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("à l'étape des questions, un seul micro : le gros micro jaune (Greg, 24 décembre 2026) ; il ouvre la conversation à voix haute quand elle est disponible", async ({ page }) => {
+    await conversationEnDirectSimulee(page);
+    await fausseDicteeContinue(page, ["j'achète tout fait"]);
+    await signUp(page);
+    await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
+    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+    await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
+    await passerLesSuggestions(page);
+    await passerLaCarteDesHabitudes(page);
+    const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+    await unSeulMicroJaune(page);
+    await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+    // La conversation à voix haute s'ouvre ; rien n'est dicté dans la case.
+    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    await expect(conv.getByLabel("Écrire à Mobiiz")).toBeVisible();
+    await expect.poll(async () => (await ditsEnDirect(page))[0] ?? "").toMatch(/^On y va\. /);
+    await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0);
+    await expect(discussion.getByRole("textbox", { name: "Ton message" })).toHaveValue("");
+    expect(await dicteeEntendue(page)).toBeFalsy();
+    // Fermée : le micro jaune est de nouveau là, seul.
+    await conv.getByRole("button", { name: "Fermer la conversation" }).click();
+    await expect(conv).toHaveCount(0);
+    await unSeulMicroJaune(page);
+  });
+});
+
+/**
+ * La barre des questions n'a qu'UN bouton de micro : le gros micro jaune « Parler avec Mobiiz » (56 px, jaune Mobiiz), à la
+ * place de l'envoi tant que la case est vide. Plus de micro gris « Dicter » ni de rond noir aux ondes à côté.
+ */
+async function unSeulMicroJaune(page: Page) {
+  const barre = page.locator("[data-barre-questions]");
+  const micro = barre.getByRole("button", { name: "Parler avec Mobiiz" });
+  await expect(micro).toHaveCount(1);
+  await expect(barre.getByRole("button", { name: "Dicter" })).toHaveCount(0);
+  await expect(barre.getByRole("button", { name: /dict|micro|parler/i })).toHaveCount(1);
+  await expect(barre.getByRole("button", { name: "Envoyer le message" })).toHaveCount(0);
+  // Deux boutons en tout dans la barre vide : le « + » et le micro ; une seule icône de micro, aucune icône d'ondes.
+  await expect(barre.locator("form svg.lucide-mic")).toHaveCount(1);
+  await expect(barre.locator("form svg.lucide-audio-lines")).toHaveCount(0);
+  const boite = (await micro.boundingBox())!;
+  expect(Math.round(boite.width)).toBe(56);
+  expect(Math.round(boite.height)).toBe(56);
+  expect(await micro.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe("rgb(254, 210, 6)");
+}
+
+test("à l'étape des questions, un seul micro : le gros micro jaune (Greg, 24 décembre 2026) ; sans conversation à voix haute, il dicte dans la case", async ({ page }) => {
+  // RÈGLE CHANGÉE : avant, deux boutons côte à côte (un micro gris « Dicter », un rond noir aux ondes « Parler avec Mobiiz »).
+  await fausseDicteeContinue(page, ["j'achète tout fait"]);
   await signUp(page);
   await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
+  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
   await passerLaCarteDesHabitudes(page);
   const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  // COMME CHATGPT OU CLAUDE (Greg, 23 décembre 2026) : le rond aux ondes de la barre ouvre la discussion à voix haute.
-  await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-  const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-  await expect(conv).toBeVisible();
-  // La première chose dite : la question en cours, avec ses choix.
-  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz))[0] ?? "").toMatch(/^On y va\. .+\?/);
-  // « j'achète tout fait » : compris comme au clavier, et Mobiiz le dit.
-  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz)).join(" | "), { timeout: 15_000 }).toMatch(/Noté : Je commande façonné/);
-  // JAMAIS BLOQUÉ (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : après chaque réponse,
-  // Mobiiz dit la question suivante, même celle qui revient du serveur, jusqu'aux oublis ou au calcul.
-  await expect
-    .poll(async () => (await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz)).join(" | "), { timeout: 60_000 })
-    .toMatch(/Ton chantier est complet, ou tu veux que je te suggère des oublis \?|Je calcule ta liste/);
-  const dits = await page.evaluate(() => (window as unknown as { ditParMobiiz: string[] }).ditParMobiiz);
-  // Chaque réponse a sa suite : jamais un « C'est noté » seul suivi de rien.
-  if (process.env.MONTRE_DITS) console.log(dits.join("\n"));
-  expect(dits.filter((t) => /\?|calcule/.test(t)).length).toBeGreaterThanOrEqual(2);
+  await unSeulMicroJaune(page);
+  // Pas de conversation à voix haute sur ce serveur (pas de clé) : un toucher dicte, au même endroit, sans rien demander.
+  await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toBeVisible();
+  await expect(discussion.getByRole("textbox")).toHaveValue("j'achète tout fait");
+  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
+  await discussion.getByRole("button", { name: "Arrêter la dictée" }).click();
+  // La case pleine : le micro laisse la place à « Envoyer », toujours un seul bouton à droite ; rien n'est parti.
+  await expect(discussion.getByRole("button", { name: "Envoyer le message" })).toBeVisible();
+  await expect(discussion.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(0);
+  await expect(discussion.getByRole("button", { name: "Dicter" })).toHaveCount(0);
+  await discussion.getByRole("button", { name: "Envoyer le message" }).click();
+  await expect(zoneDesQuestions(page).getByText(/^Noté : Je commande façonné/)).toBeVisible();
+  // La case vidée par l'envoi : le micro jaune revient.
+  await unSeulMicroJaune(page);
 });
 
 test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {
@@ -3893,7 +4075,8 @@ test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de p
   await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 30_000 });
   // Le crochet déduit, dit par une ⓘ sur les ardoises. RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le nombre au m² vient
   // de la table Cupa par format et crochet ; hors table, « Crochets de N cm, valeur la plus proche des tables ».
-  await expect(liste.getByText(/Crochets de \d+ cm, valeur la plus proche des tables/).first()).toBeAttached();
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de pente, donc plus de « hors table » ; la pente dite est ignorée, jamais écrite.
+  await expect(liste.getByText(/pente|valeur la plus proche des tables/i)).toHaveCount(0);
   // Jamais des crochets en m², jamais de décimales dans un seuil.
   await expect(page.getByText(/24[.,]23/)).toHaveCount(0);
   await expect(liste.getByText(/^Crochets d'ardoise[^\n]*m²/)).toHaveCount(0);
@@ -3912,7 +4095,6 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-  await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).click();
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4211,12 +4393,11 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
   // Le brouillon part au serveur ; l'artisan revient à l'accueil.
   await page.waitForTimeout(1_000);
   await page.goto("/");
-  // Sur téléphone (accueil allégé, Greg, 11 décembre 2026) : le quantitatif en cours est dans « À traiter ».
-  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
-  const carte = page.getByRole("region", { name: tel ? "À traiter" : "Quantitatif en cours" });
+  // « Reprendre : … · à l'instant · N questions restantes » (Greg, 24 décembre 2026), téléphone et ordinateur.
+  const carte = page.getByRole("link", { name: /^Reprendre : Réfection ardoise 32×22/ });
   await expect(carte).toBeVisible({ timeout: 15_000 });
-  await expect(carte.getByText(/Chantier .*·|question.* restante|prêt à calculer/).first()).toBeVisible();
-  await carte.getByRole("link", { name: /Reprendre/ }).first().click();
+  await expect(carte).toContainText(/(?:à l'instant|il y a \d+ min) · \d+ questions? restantes?/);
+  await carte.click();
   await expect(questions).toBeVisible({ timeout: 30_000 });
   await expect(questions.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
 });
@@ -4315,7 +4496,6 @@ test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (
     await page.setViewportSize({ width: largeur, height: hauteur });
     await page.getByRole("group", { name: "Envoyer la liste" }).getByRole("button", { name: "Aperçu" }).click();
     const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-    await expect(apercu.getByText("Objet :")).toBeVisible();
     for (const onglet of ["L'e-mail", "Le PDF"]) {
       await apercu.getByRole("tab", { name: onglet }).click();
       if (onglet === "Le PDF") await expect(apercu.getByRole("img").first()).toBeVisible({ timeout: 15_000 });
@@ -4358,7 +4538,7 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
         // B2 : le micro de la discussion, l'onde qui suit la voix au-dessus de la case.
         premiere = false;
         const barre = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-        await barre.getByRole("button", { name: "Dicter" }).click();
+        await barre.getByRole("button", { name: "Parler avec Mobiiz" }).click();
         await expect(barre.locator("[data-onde-discussion]")).toBeVisible();
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(sortie, "zgreg-b2-onde-discussion.png") });
@@ -4420,7 +4600,7 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
 /**
  * LA LISTE COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : « + Ajouter un article » (une case, on tape ou on dicte),
  * glisser à gauche puis « Annuler », − / + et le nombre tapé, toucher le nom ; une seule confirmation, « Tout effacer » ; la
- * phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » au-dessus de l'envoi. Captures dans `LISTE_CAPTURES`.
+ * phrase « Vérifie ta liste… avant l'envoi. » une seule fois. Captures dans `LISTE_CAPTURES`.
  */
 test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +, tout effacer avec confirmation", async ({ page }, info) => {
   // Long parcours (ajouter, glisser, annuler, − / +, tout effacer) : plus de 30 s quand toute la suite tourne, et il a
@@ -4439,7 +4619,7 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
   await passQuestions(page);
   await openList(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(page.getByText("Mobiiz peut se tromper : vérifie ta liste avant l'envoi.")).toBeVisible();
+  await expect(page.getByText("Vérifie ta liste, tirée de ton devis, avant l'envoi.")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await cliche("1-liste");
 
@@ -4581,7 +4761,6 @@ test.describe("format Safari iPhone", () => {
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
     await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).tap();
-    await page.getByRole("dialog", { name: "Conversation avec Mobiiz" }).getByRole("button", { name: "Écrire plutôt" }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
@@ -4723,4 +4902,72 @@ test.describe("iPhone : « Autre », cases des suggestions, fenêtre de toit (Gr
     expect(texte).not.toMatch(/fenêtres?\b(?!\s+de\s+toit)/i);
     expect(texte).toMatch(/fenêtre de toit/i);
   });
+});
+
+/**
+ * ON VOIT LA LISTE (Greg, 25 décembre 2026, iPhone : « on ne voit qu'une seule fourniture sur 9 ») : au moins 4 fournitures sans
+ * faire défiler, aucun bouton flottant, le micro dans la rangée du bas, un seul avertissement qui ne revient pas une fois
+ * fermé, plus de « Étape 1 sur 4 », et la dernière ligne jamais sous la rangée du bas.
+ */
+test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvre, le micro dans la rangée du bas @safari", async ({ page }, info) => {
+  test.setTimeout(180_000);
+  const ordinateur = info.project.name === "ordinateur";
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+  await passQuestions(page);
+  await openList(page);
+  const list = page.getByRole("region", { name: "Liste des fournitures" });
+  const barre = list.getByRole("group", { name: "Envoyer la liste" });
+  // Les points réglés d'un toucher, comme Greg : la liste est prête.
+  await confirmDoubts(page);
+  const rangee = barre.getByRole("button");
+  await expect(rangee).toHaveCount(3);
+  expect(await rangee.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).toEqual(["Parler avec Mobiiz", "Demander les prix à mes négoces", "Aperçu"]);
+  const tailles = ordinateur ? [{ width: 1280, height: 800 }] : [{ width: 390, height: 664 }, { width: 393, height: 852 }, { width: 412, height: 839 }, { width: 320, height: 568 }];
+  for (const t of tailles) {
+    await page.setViewportSize(t);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    const boites = await rangee.evaluateAll((b) => b.map((x) => x.getBoundingClientRect()).map((x) => ({ haut: x.top, bas: x.bottom, large: x.width })));
+    expect(Math.max(...boites.map((b) => b.haut)) - Math.min(...boites.map((b) => b.haut)), `une seule rangée en ${t.width}`).toBeLessThan(12);
+    expect(boites[1]!.large).toBeGreaterThan(Math.max(boites[0]!.large, boites[2]!.large));
+    // Une fourniture est vue quand son nom et sa quantité sont entiers au-dessus de la rangée du bas.
+    const vues = await list.evaluate((l) => {
+      const limite = l.querySelector('[aria-label="Envoyer la liste"]')!.getBoundingClientRect().top;
+      return [...l.querySelectorAll('li[id^="ligne-"]')].filter((x) => (x.querySelector("button") ?? x).getBoundingClientRect().bottom <= limite + 1).length;
+    });
+    console.log(`fournitures vues en ${t.width}×${t.height} : ${vues}`);
+    if (process.env.LISTE_CAPTURES) await page.screenshot({ path: path.join(process.env.LISTE_CAPTURES, `apres-${info.project.name}-${t.width}x${t.height}.png`) });
+    if (t.height > 600) expect(vues, `fournitures vues en ${t.width}×${t.height}`).toBeGreaterThanOrEqual(4);
+    // Rien ne recouvre une ligne : amenée à l'écran, chaque ligne se touche en son milieu.
+    const cachees = await list.evaluate(async (l) => {
+      const rates: string[] = [];
+      for (const x of l.querySelectorAll<HTMLElement>('li[id^="ligne-"]')) {
+        x.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+        for (const b of x.querySelectorAll("button")) {
+          const r = b.getBoundingClientRect();
+          const la = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!la || !x.contains(la)) rates.push(b.getAttribute("aria-label") ?? b.textContent ?? "?");
+        }
+      }
+      return rates;
+    });
+    expect(cachees).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize(tailles[0]!);
+  if (!ordinateur) await expect(page.getByText(/^Étape \d sur \d/)).toHaveCount(0);
+  await expect(page.getByText(/Mobiiz peut se tromper/)).toHaveCount(0);
+  await expect(page.getByRole("note")).toHaveCount(1);
+  await page.getByRole("button", { name: "Fermer la note" }).click();
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await page.reload();
+  await expect(list).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("note")).toHaveCount(0);
+  // Le micro : la même conversation que le gros micro jaune (la dictée si elle est indisponible).
+  await barre.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  await expect(page.getByRole("dialog", { name: /Conversation avec Mobiiz|Assistant Mobiiz/ }).first()).toBeVisible({ timeout: 15_000 });
 });

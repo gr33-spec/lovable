@@ -41,7 +41,7 @@ describe("fiches fabricants : un même devis, une même liste", () => {
     expect(e.purchase.questions.map((q) => q.key).join(" ")).not.toMatch(/rampant/);
     const tuiles = e.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
     expect(JSON.stringify(tuiles)).not.toMatch(/rampant Jusqu|m m\b/);
-    expect(tuiles.hypotheses).toContain("Pente 45° par défaut");
+    expect(JSON.stringify(tuiles)).not.toMatch(/pente/i); // RÈGLE CHANGÉE (Greg, 25 décembre 2026)
   });
   it("une fourchette de la fiche : le milieu, dit sur la ligne, sauf si le pureau est dit ; le rampant n'y change rien", () => {
     const { e } = liste(brut);
@@ -61,13 +61,12 @@ describe("fiches fabricants : un même devis, une même liste", () => {
     expect(t2.quantity).toBe("1 271 pièces");
     expect((t2.hypotheses ?? []).join(" ")).not.toMatch(/Moyenne/);
   });
-  it("un modèle de tuile non reconnu : la valeur moyenne de la famille, avec son ⓘ, jamais « Quel produit ? »", () => {
+  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus de tuile moyenne, le modèle se demande.
+  it("un modèle de tuile non reconnu : le modèle se demande, aucune quantité inventée", () => {
     const inconnu = brut.replace(/ type HP10| HP10|HP10 /g, "").replace(/"tuile_hp10": ?"1"/g, '"zz": "0"');
     const { e, lignes } = liste(inconnu);
-    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles(?:, [^·]+)?$/.test(b.label))!;
-    expect(tuiles.quantity).toBe("1 449 pièces");
-    expect(tuiles.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu ; Moyenne des fiches (de 10,8 à 12,2 au m²). Ajuste selon ton pureau.");
-    expect(e.purchase.questions.map((q) => q.text).join(" ")).not.toMatch(/Quel produit/);
+    expect(e.purchase.toBuy.filter((b) => /^Tuiles\b(?! de rive)/.test(b.label)).every((b) => b.quantity === null)).toBe(true);
+    expect(e.purchase.questions.map((q) => q.text).join(" ")).toMatch(/Quel modèle de tuile/);
     expect(lignes).toEqual(liste(inconnu, true).lignes);
   });
   it("chaque tuile de la table cite une fiche datée", () => {

@@ -4,6 +4,7 @@
   "private": true,
   "description": "Noyau métier pur (sans framework ni prestataire) : argent, quantités, unités, offres fournisseurs, moteur de comparaison.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

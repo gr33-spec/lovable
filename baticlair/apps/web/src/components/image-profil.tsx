@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IMAGE_PROFIL_COTE, PHRASE_FORMATS_IMAGE_PROFIL } from "../../../../packages/domain/src/missions/image-profil";
 import { api, getActiveCompanyId } from "@/lib/api";
+import { useDepotImage } from "@/lib/depot-image";
 import { phraseErreur, type EntrepriseVue } from "@/lib/missions";
 import { BoutonContour, BoutonJaune, CARTE, Refus } from "./ux-kit";
 
@@ -113,6 +114,9 @@ export function ImageProfilEditeur({ entreprise, onChange }: { entreprise: Entre
     img.src = url;
   }
 
+  // Glisser-déposer (ordinateur) : l'image lâchée sur la carte passe par `choisir`, comme celle du bouton.
+  const depot = useDepotImage(choisir, pending === null);
+
   async function enregistrer() {
     if (!image || pending) return;
     setPending("envoi");
@@ -157,7 +161,7 @@ export function ImageProfilEditeur({ entreprise, onChange }: { entreprise: Entre
   );
 
   return (
-    <section aria-label="Logo ou photo de l'entreprise" className={`flex flex-col gap-3 p-4 ${CARTE}`}>
+    <section aria-label="Logo ou photo de l'entreprise" className={`flex flex-col gap-3 p-4 ${CARTE} ${depot.survol ? "outline-2 outline-dashed outline-[#130901]" : ""}`} data-testid="zone-image-profil" {...depot.zone}>
       <div className="flex items-center gap-3">
         <AvatarEntreprise entreprise={entreprise} jaune taille="grand" />
         <div className="flex min-w-0 flex-col gap-0.5">

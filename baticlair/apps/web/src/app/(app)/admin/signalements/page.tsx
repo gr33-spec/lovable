@@ -8,6 +8,7 @@ import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, INPUT, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 type Statut = "nouveau" | "en_cours" | "corrige";
 interface Signalement {
@@ -195,7 +196,7 @@ function Ligne({ s, onFait }: { s: Signalement; onFait: () => void }) {
       <label htmlFor={`resume-${s.id}`} className="text-[15px] font-semibold">
         Résumé du réparateur (ce qui se passe, pourquoi, la correction proposée)
       </label>
-      <textarea id={`resume-${s.id}`} value={resume} onChange={(e) => setResume(e.target.value)} rows={4} maxLength={5000} className={`${INPUT} py-3`} />
+      <textarea {...TEXTE_LIBRE} id={`resume-${s.id}`} value={resume} onChange={(e) => setResume(e.target.value)} rows={4} maxLength={5000} className={`${INPUT} py-3`} />
       <select aria-label="Gravité" value={gravite} onChange={(e) => setGravite(e.target.value as typeof gravite)} className={`${INPUT} self-start`}>
         <option value="">Gravité à estimer</option>
         <option value="bloquant">Bloquant</option>
@@ -240,7 +241,7 @@ function Ligne({ s, onFait }: { s: Signalement; onFait: () => void }) {
           <label htmlFor={`prevenir-${s.id}`} className="text-[15px] font-semibold">
             Message à {s.artisan ? s.artisan.entreprise : "l'utilisateur"} (cloche et e-mail)
           </label>
-          <textarea id={`prevenir-${s.id}`} value={prevenir} onChange={(e) => setPrevenir(e.target.value)} rows={6} maxLength={2000} className={`${INPUT} py-3`} />
+          <textarea {...TEXTE_LIBRE} id={`prevenir-${s.id}`} value={prevenir} onChange={(e) => setPrevenir(e.target.value)} rows={6} maxLength={2000} className={`${INPUT} py-3`} />
           <div className="flex flex-wrap gap-2">
             <Button pending={envoi === "prevenir"} disabled={envoi !== null || prevenir.trim().length < 5} onClick={() => void suivre("prevenir", { statut: "corrige", prevenir: prevenir.trim() })}>
               Envoyer

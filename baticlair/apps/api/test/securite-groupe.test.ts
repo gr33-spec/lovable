@@ -56,7 +56,7 @@ async function entreprise(email: string, nom: string, telephone = "06 12 34 56 7
 async function catalogue() {
   const g = await signUp(ctx.app, "greg@mobiiz.test", "Greg");
   await doubleAuthentification(ctx, g, "greg@mobiiz.test");
-  const f = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+  const f = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
   await g.post(`/v1/admin/ag/sessions/familles/${f.id}/references`).send({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" }).expect(201);
   await g.patch(`/v1/admin/ag/sessions/familles/${f.id}`).send({ actif: true }).expect(200);
   return g;

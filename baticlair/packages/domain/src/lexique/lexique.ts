@@ -13,6 +13,7 @@
  * descente »), sans bouton ; SANS aucun indice, une question courte à boutons. Un indice négatif du poste (« sandwich »,
  * « porc », « WC »…) écarte le terme. Une fiche « a_reviser » est seulement repérée (« revue ») : elle n'active rien.
  */
+import { sansCeQuiEstRepris } from "../lecture/reprises-dites.js";
 import { LEXIQUES_SOURCES, RAPPROCHEMENT_SOURCE } from "./sources.generated.js";
 
 export type ModeDeForme = "lexical" | "contextuel" | "confirmation";
@@ -179,7 +180,10 @@ export function blocLexiquePourLaDictee(): string {
  */
 export function termesPerdus(brut: string, propre: string): string[] {
   const ids = (t: string) => new Set(mentionsDuTexte(t).map((m) => m.id));
-  const avant = ids(brut);
+  // Un terme que l'artisan retire lui-même en parlant (« du zinc joint debout non pardon de la tuile », passe du 24 décembre
+  // 2026, L17) n'est pas perdu : avant, le texte au propre de l'IA (sans le zinc) était refusé, et la dictée brute partait à
+  // l'assistant, qui demandait « Liteaux : quelle longueur, en mètres ? ».
+  const avant = ids(sansCeQuiEstRepris(brut, false));
   const apres = new Set(mentionsDuTexte(propre).map((m) => m.id));
   const formesDans = (id: string, t: string) => {
     const e = entreesDuLexique().find((x) => x.id === id);

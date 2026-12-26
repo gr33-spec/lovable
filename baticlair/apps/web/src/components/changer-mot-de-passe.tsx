@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { Button, Card, INPUT } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { useSession } from "@/lib/session";
 
 const MIN = 10;
 
@@ -91,6 +92,8 @@ export function ChangerMotDePasse() {
   const { data: comptes } = useResource(
     useCallback((s: AbortSignal) => api<{ providerId?: string; provider?: string }[]>("/v1/auth/list-accounts", { signal: s }).catch(() => null), []),
   );
+  const { me } = useSession();
+  const sansMotDePasseChoisi = me.user.motDePasseChoisi === false;
   const [ouvert, setOuvert] = useState(false);
   const [actuel, setActuel] = useState("");
   const [nouveau, setNouveau] = useState("");
@@ -154,15 +157,21 @@ export function ChangerMotDePasse() {
           >
             Modifier mon mot de passe
           </Button>
-          {/* Greg, 19 novembre 2026 : un compte créé par la carte n'a pas de mot de passe connu (Greg, 7 décembre 2026 : le lien de connexion est retiré). Pour
-              en choisir un : un lien par e-mail, le même chemin sûr que « Mot de passe oublié » (anti-robot compris). */}
-          <Link
-            href="/mot-de-passe-oublie?choisir=1"
-            className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-accent-text underline underline-offset-4"
-          >
-            Choisir un mot de passe
-          </Link>
-          <p className="text-[13px] text-muted">Pas encore de mot de passe ? On t&apos;envoie un lien pour le choisir.</p>
+          {/* Greg, 19 novembre 2026 : un compte créé par la carte de l'ancien parcours n'a pas de mot de passe connu. Pour
+              en choisir un : un lien par e-mail, le même chemin sûr que « Mot de passe oublié » (anti-robot compris).
+              RÈGLE CHANGÉE (recette « nouvel artisan », 25 décembre 2026) : avant, ce lien et sa phrase s'affichaient à tout
+              le monde, même à qui venait de choisir son mot de passe ; maintenant, seulement à qui n'en a pas choisi. */}
+          {sansMotDePasseChoisi ? (
+            <>
+              <Link
+                href="/mot-de-passe-oublie?choisir=1"
+                className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-accent-text underline underline-offset-4"
+              >
+                Choisir un mot de passe
+              </Link>
+              <p className="text-[13px] text-muted">Pas encore de mot de passe ? On t&apos;envoie un lien pour le choisir.</p>
+            </>
+          ) : null}
         </>
       ) : (
         <form onSubmit={(e) => void envoyer(e)} noValidate className="flex flex-col gap-3" aria-label="Modifier mon mot de passe">

@@ -12,7 +12,7 @@ import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { CommentCaMarche, useMaintenant } from "@/components/ag-suivi";
-import { reboursCloture } from "@baticlair/domain";
+import { PHRASE_GROUPE_EN_BREF, phraseMinimumGroupe, reboursCloture } from "@baticlair/domain";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { VignetteGroupe } from "@/components/vignette-groupe";
@@ -28,9 +28,15 @@ export const lienAchat = (a: AchatV1) => `/achats-groupes?ajouter=1&type=${encod
 /** Au-delà de 15 articles au catalogue, une recherche (Greg, 5 décembre 2026) ; en dessous, la liste suffit. */
 export const RECHERCHE_DES = 15;
 
-/** Mon besoin pour cette référence du catalogue (même produit, mêmes caractéristiques), s'il existe. */
+/**
+ * Mon besoin pour cette référence du catalogue (même produit, mêmes caractéristiques) DANS LE GROUPÉ ENCORE OUVERT, s'il
+ * existe. RÈGLE CHANGÉE (recette du 25 décembre 2026) : avant, un besoin d'une session finie (négoces consultés, offre
+ * reçue) disait encore « Déjà ajouté » et empêchait d'ajouter l'article au groupé suivant → seul un besoin de la session
+ * ouverte compte ; l'ancien reste visible, avec son état, dans « Mes besoins en cours ».
+ */
 export function monBesoinPour(r: { type: string; attributs: Record<string, string> }, besoins: readonly BesoinV1[]): BesoinV1 | null {
-  return besoins.find((b) => b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
+  const ouvert = (b: BesoinV1) => b.etat !== "retire" && (!b.session || b.session.statut === "ouverte");
+  return besoins.find((b) => ouvert(b) && b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
 }
 
 
@@ -75,7 +81,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   const avecRecherche = references.length >= RECHERCHE_DES;
   // Une phrase pour toutes les familles quand elles ont le même rythme et le même minimum ; sinon, une par famille.
   const unePhrase = familles.length > 0 && familles.every((f) => f.rythme === familles[0]!.rythme && f.minimum === familles[0]!.minimum);
-  const phraseDe = (f: SessionFamille) => `${f.rythme}. Les négoces sont consultés dès ${f.minimum} artisans, sinon ton besoin passe à la session suivante.`;
+  const phraseDe = (f: SessionFamille) => `${f.rythme}. ${phraseMinimumGroupe(f.minimum)}`;
   const lieuConnu = mesBesoins.find((b) => b.etat !== "retire")?.lieu ?? null;
   // Venu d'un lien vers un article (« Rejoindre » de l'accueil, une ancienne adresse) : l'écran « Combien ? » s'ouvre sur lui.
   const [lienLu, setLienLu] = useState(false);
@@ -103,6 +109,8 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
           </button>
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
+        {/* Gratuit et anonyme, dit en clair dès l'onglet (recette du 25 décembre 2026 ; avant : seulement dans « Comment ça marche »). */}
+        <p className="text-[14.5px] leading-snug font-semibold" data-testid="groupe-en-bref">{PHRASE_GROUPE_EN_BREF}</p>
         {familles.length ? <ReboursEnTete cloture={familles.map((f) => f.prochaineCloture).sort()[0]!} phrase={unePhrase ? phraseDe(familles[0]!) : null} /> : null}
       </div>
       <VignetteGroupe />

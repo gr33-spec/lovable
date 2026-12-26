@@ -1,3 +1,4 @@
+import { EmailConfirmeGuard } from "../../../platform/http/email-confirme.guard.js";
 import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -28,6 +29,7 @@ import { DroitsService } from "../application/droits.service.js";
 import { HypothesesService } from "../application/hypotheses.service.js";
 import { PilotageService } from "../../pilotage/index.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 /** En test seulement : « maintenant » se règle par la requête (relances, validité, clôture). */
 function instant(config: AppConfig, demande?: string): Date {
@@ -111,7 +113,7 @@ export class RecentrageController {
 
   @Throttle({ default: HOURLY(120) })
   @Post("projects/:projectId/demandes-perso")
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   envoyer(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(envoiBody)) body: z.infer<typeof envoiBody>) {
     return this.demandes.envoyer(tenant, projectId, {
       but: body.but,
@@ -134,7 +136,7 @@ export class RecentrageController {
   }
 
   @Post("demandes-perso/:id/commander")
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   @HttpCode(200)
   commander(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(commanderBody)) body: z.infer<typeof commanderBody>) {
     return this.demandes.commander(tenant, id, body.recipientId, { livraisonSouhaitee: body.livraisonSouhaitee ?? null });
@@ -304,7 +306,7 @@ export class RecentrageNegoceController {
   async zoneDeTest(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(zoneTestBody)) body: z.infer<typeof zoneTestBody>) {
     if (this.config.env !== "test") throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test only");
     await this.droits.fixerSeuilFranchi(body.zone, body.franchiLe ? new Date(body.franchiLe) : null);
     return { fait: true };
   }
@@ -316,7 +318,7 @@ export class RecentrageNegoceController {
   async finEssaiDeTest(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(finEssaiBody)) body: z.infer<typeof finEssaiBody>) {
     if (this.config.env !== "test") throw notFound("Route");
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Test only");
     return { fait: await this.droits.finirEssaiDe(body.email) };
   }
 
@@ -325,7 +327,7 @@ export class RecentrageNegoceController {
   @Get("internal/demandes-perso")
   tache(@Headers("authorization") authorization: string | undefined, @Query("maintenant") m?: string) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     return this.demandes.tache(instant(this.config, m));
   }
 }

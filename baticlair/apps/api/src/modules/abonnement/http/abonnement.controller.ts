@@ -14,6 +14,7 @@ import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { AbonnementService } from "../application/abonnement.service.js";
 import { signatureStripeValide } from "../infrastructure/stripe.js";
+import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 const simulationBody = z.object({ issue: z.enum(["payer", "echec"]) });
 /** La formule choisie ; sans corps (anciens écrans), Pro. */
@@ -161,7 +162,7 @@ export class AbonnementPublicController {
   @Get("internal/abonnement")
   async tache(@Headers("authorization") authorization: string | undefined, @Query("maintenant") m?: string) {
     const secret = this.config.cronSecret;
-    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    if (!secretInterneValide(authorization, secret)) throw forbidden("Scheduled task only");
     return this.abonnement.tache(instant(this.config, m));
   }
 }

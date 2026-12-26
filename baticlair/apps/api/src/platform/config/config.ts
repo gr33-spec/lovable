@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { NOM_APP, lireMetiersOuverts, lireTableNombres, lireZonesActives, type MetiersOuverts } from "@baticlair/domain";
-import { parseActivationCodes, parsePlans, type Plan } from "./plans.js";
 
 /**
  * Configuration validée au démarrage : l'application refuse de démarrer si
@@ -155,15 +154,6 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     MICROSOFT_CLIENT_ID: z.string().min(1).optional(),
     MICROSOFT_CLIENT_SECRET: z.string().min(1).optional(),
-    /** Catalogue des formules en JSON (voir modules/billing/application/plans.ts) ; défaut dans le code. */
-    BILLING_PLANS: z.string().min(2).optional(),
-    /** Codes d'activation manuelle d'une formule, pour les tests : « CODE:solo,AUTRE:pro ». Vide = désactivé. */
-    PLAN_ACTIVATION_CODES: z.string().optional(),
-    /**
-     * Le paywall (limite de chantiers des formules) : EN PAUSE par défaut (fondateur, 2026-10-11 : « fais en sorte que je
-     * puisse utiliser pour l'instant, on mettra le paywall actif plus tard ») ; `on` le rallume.
-     */
-    PAYWALL: z.enum(["on", "off"]).default("off"),
     /**
      * L'ACCÈS DÉMO (Greg, 7 novembre 2026, option 1, test.mobiiz.fr seulement) : « Découvrir l'application » ouvre un
      * espace fictif sans inscription. Coupé par défaut ; `on` l'allume ; refusé en production.
@@ -183,6 +173,16 @@ const envSchema = z
      * public. Coupé par défaut : routes en 404 et onglet absent ; allumé seulement sur la prévisualisation (test.mobiiz.fr).
      */
     MISSIONS_V1: z.enum(["on", "off"]).default("off"),
+    /**
+     * LES PACKS MÉTIER (décision de Greg, 24 décembre 2026) : au lancement, Mobiiz reste en couverture ; les autres métiers
+     * sont préparés et CACHÉS. `PACKS_METIERS=on` ne les montre qu'aux comptes de test (`COMPTES_TEST_METIERS`, e-mails
+     * séparés par des virgules, e-mail vérifié exigé). Coupé par défaut : routes en 404, rien à l'écran. Réglable dans
+     * l'admin sans redéploiement (`ReglagePacks`).
+     */
+    PACKS_METIERS: z.enum(["on", "off"]).default("off"),
+    COMPTES_TEST_METIERS: z.string().optional(),
+    /** Le modèle qui remplit la fiche des packs (il ne calcule rien : le plus économique suffit). */
+    AI_PACKS_MODEL: z.string().min(1).default("claude-haiku-5-5"),
     ALERTES_GROUPE: z.enum(["on", "off"]).default("on"),
     /**
      * MA PAGE MOBIIZ (Greg, 16 novembre 2026) : où vont les photos des pages publiques. `blob` : Vercel Blob (CDN,
@@ -210,7 +210,7 @@ const envSchema = z
      * (« couverture,peinture,zinguerie »). Sans réglage : Couverture et Peinture en production, tout ailleurs. Les
      * autres métiers restent visibles avec le badge « Bientôt ». Ouvrir un métier = changer cette seule variable.
      */
-    METIERS_OUVERTS: z.string().optional(),
+    METIERS_OUVERTS_DEPART: z.string().optional(),
     /**
      * L'ABONNEMENT ARTISAN (Greg, 24 octobre 2026 : 49 € HT par mois ou 348 € HT par an, essai, paywall sur déposer, voir les résultats,
      * commander, recommander) : `on` par défaut ; `off` ouvre tout (aucun paywall, aucune facture).
@@ -452,7 +452,6 @@ export interface AppConfig {
   aiCost: { usdToEur: string; monthlyBudgetEur: string; analysisMaxEur: string };
   /** E-mails (en minuscules) des validateurs du référentiel. */
   referentialValidators: string[];
-  billing: { plans: Plan[]; activationCodes: Record<string, string>; enforced: boolean };
   /** L'accès démo « Découvrir l'application » (visiteur fictif, sans inscription). */
   accesDemo: boolean;
   /** Le point d'entrée PUBLIC de la démonstration (coupé par défaut ; il faut aussi `accesDemo`). */
@@ -465,6 +464,8 @@ export interface AppConfig {
    */
   alertesGroupe: boolean;
   missionsV1: boolean;
+  /** Les packs métier cachés : l'interrupteur par défaut et les comptes de test par défaut (`ReglagePacks` passe devant). */
+  packsMetiers: { actif: boolean; comptesDeTest: string[]; modele: string };
   /** Ma page Mobiiz : le stockage des photos (jamais la base). */
   pagesEntreprises: { stockage: "blob" | "local" | "off"; blobToken: string | null; dossierLocal: string };
   /** Rubriques sorties de l'interface du MVP, réactivables (`MEMOIRE_VISIBLE`, `CONNEXIONS_LOGICIEL`). */
@@ -474,7 +475,7 @@ export interface AppConfig {
   chantierFictif: boolean;
   /** Production Vercel (`VERCEL_ENV=production`) : ni recette interne ni données « (démo) » chez un artisan. */
   vercelProduction: boolean;
-  /** Les métiers utilisables (`METIERS_OUVERTS`) ; les autres se lisent « Bientôt ». */
+  /** Les métiers utilisables (`METIERS_OUVERTS_DEPART`, la couverture sans réglage) ; les autres se lisent « Bientôt ». */
   metiersOuverts: MetiersOuverts;
   /** L'abonnement artisan (`ABONNEMENT`, `PAIEMENT`). */
   abonnement: {
@@ -564,12 +565,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   }
   const e = parsed.data;
   const apiKey = e.BATICLAIR_ANTHROPIC_KEY ?? e.ANTHROPIC_API_KEY;
-  let plans: Plan[];
-  try {
-    plans = parsePlans(e.BILLING_PLANS);
-  } catch (err) {
-    throw new ConfigError([`BILLING_PLANS : ${err instanceof Error ? err.message : String(err)}`]);
-  }
   const isDeployed = e.NODE_ENV === "production" || e.NODE_ENV === "staging";
   const problemes: string[] = [];
   // En production, Stripe sans ses prix est une erreur de démarrage. En prévisualisation (site de test), des prix encore
@@ -638,15 +633,12 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       .split(",")
       .map((x) => x.trim().toLowerCase())
       .filter((x) => x.length > 0),
-    // RÈGLE CHANGÉE (Greg, 14 novembre 2026, recette B2 et B3) : l'ancienne limite de chantiers (essai 3, Solo 10, Pro 30)
-    // ne s'applique plus jamais, même avec `PAYWALL=on` : elle bloquait un abonné Pro au 4e chantier et montrait d'anciens
-    // prix. Les listes sont sans limite pour tous (page Tarifs) ; seules les formules Gratuit, Pro et Pro Max comptent.
-    billing: { plans, activationCodes: parseActivationCodes(e.PLAN_ACTIVATION_CODES), enforced: false },
     accesDemo: e.ACCES_DEMO === "on",
     demoPublique: e.ACCES_DEMO === "on" && e.DEMO_PUBLIQUE === "on",
     achatsGroupesV1: true,
     alertesGroupe: e.ALERTES_GROUPE !== "off",
     missionsV1: e.MISSIONS_V1 === "on",
+    packsMetiers: { actif: e.PACKS_METIERS === "on", comptesDeTest: (e.COMPTES_TEST_METIERS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean), modele: e.AI_PACKS_MODEL },
     pagesEntreprises: {
       stockage: e.STOCKAGE_PHOTOS ?? (e.BLOB_READ_WRITE_TOKEN ? "blob" : e.NODE_ENV === "production" ? "off" : "local"),
       blobToken: e.BLOB_READ_WRITE_TOKEN ?? null,
@@ -656,7 +648,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     connexionsLogiciel: e.CONNEXIONS_LOGICIEL === "on",
     chantierFictif: e.CHANTIER_FICTIF === "on",
     vercelProduction: e.VERCEL_ENV === "production",
-    metiersOuverts: lireMetiersOuverts(e.METIERS_OUVERTS, e.NODE_ENV === "production"),
+    metiersOuverts: lireMetiersOuverts(e.METIERS_OUVERTS_DEPART),
     abonnement: {
       actif: e.ABONNEMENT === "on",
       paiement: e.PAIEMENT,

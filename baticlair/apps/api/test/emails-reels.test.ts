@@ -114,6 +114,31 @@ describe("la mise en page", () => {
   });
 });
 
+describe("recette « public » du 25 décembre 2026 : longs liens, désinscription en un clic, destinataire sans compte", () => {
+  const long = `https://test.mobiiz.fr/negoce/session/${"a".repeat(180)}`;
+  it("un long lien se coupe à l'affichage (il ne fait plus défiler l'e-mail de côté) ; l'adresse cliquée ne change pas", () => {
+    const m = miseEnPage({ to: "n@negoce.test", subject: "Votre lien de connexion", text: `Bonjour,\n\n${long}\n\nMobiiz` }, WEB_ORIGIN);
+    expect(m.html).toContain(`<a href="${long}"`);
+    expect(m.html).toMatch(new RegExp(`<a href="${long}"[^>]*word-break:break-all`));
+    expect(m.html).toMatch(/class="m-carte"[^>]*overflow-wrap:anywhere/);
+  });
+  it("« List-Unsubscribe-Post » (un clic) seulement quand l'e-mail porte un vrai lien de désinscription", () => {
+    const avec = miseEnPage({ to: "a@b.fr", subject: "Groupé", text: `Bonjour\n\nNe plus recevoir ces e-mails : ${WEB_ORIGIN}/emails/stop/abc.def` }, WEB_ORIGIN);
+    expect(avec.headers).toEqual({ "List-Unsubscribe": `<${WEB_ORIGIN}/emails/stop/abc.def>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
+    const sans = miseEnPage({ to: "a@b.fr", subject: "Ton compte", text: "Bonjour" }, WEB_ORIGIN);
+    expect(sans.headers["List-Unsubscribe"]).toBe(`<${WEB_ORIGIN}/compte>`);
+    expect(sans.headers["List-Unsubscribe-Post"]).toBeUndefined();
+  });
+  it("un destinataire sans compte ne lit jamais « Gérer tes e-mails » : ni lien vers /compte, ni en-tête", () => {
+    const m = miseEnPage({ to: "visiteur@exemple.test", subject: "Merci, on a bien reçu ton signalement", text: "Bonjour,\n\nMerci.", sansCompte: true }, WEB_ORIGIN);
+    expect(lienDesabonnement({ text: "Bonjour", sansCompte: true }, WEB_ORIGIN)).toBeNull();
+    expect(m.headers).toEqual({});
+    expect(`${m.text}${m.html}`).not.toMatch(/Gérer (tes|vos) e-mails/);
+    expect(`${m.text}${m.html}`).not.toContain(`${WEB_ORIGIN}/compte`);
+    expect(m.html).toContain(PIED_LEGAL.replace(/'/g, "&#39;"));
+  });
+});
+
 describe("chaque e-mail d'un cycle, tel qu'il part", () => {
   let ctx: TestContext;
   const avant = { MODE_REGROUPEMENT: process.env.MODE_REGROUPEMENT, GROUPE: process.env.GROUPE, CRON_SECRET: process.env.CRON_SECRET };
@@ -155,6 +180,6 @@ describe("chaque e-mail d'un cycle, tel qu'il part", () => {
     // La notification à l'artisan porte son propre lien, jamais seulement les réglages.
     const notifications = ctx.emails.sent.filter((e) => /Tu as un nouveau message d'un négoce/.test(e.subject));
     expect(notifications.length, sujets.join(" | ")).toBe(1);
-    for (const e of notifications) expect(lienDesabonnement(e, WEB_ORIGIN).propre, e.subject).toBe(true);
+    for (const e of notifications) expect(lienDesabonnement(e, WEB_ORIGIN)?.propre, e.subject).toBe(true);
   });
 });

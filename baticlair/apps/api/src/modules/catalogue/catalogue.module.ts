@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { ReglageMetiers } from "../../platform/reglages/reglage-metiers.js";
+import { MetiersDuCompte } from "../../platform/reglages/metiers-du-compte.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import { TenancyModule } from "../tenancy/index.js";
 import { CatalogueService } from "./application/catalogue.service.js";
@@ -9,7 +9,7 @@ import { AdminCatalogueController, CatalogueController } from "./http/catalogue.
 @Module({
   imports: [TenancyModule],
   controllers: [CatalogueController, AdminCatalogueController],
-  providers: [{ provide: CatalogueService, useFactory: (p: PrismaService, r: ReglageMetiers) => new CatalogueService(p, () => r.ouverts()), inject: [PrismaService, ReglageMetiers] }],
+  providers: [{ provide: CatalogueService, useFactory: (p: PrismaService, r: MetiersDuCompte) => new CatalogueService(p, (companyId) => r.pourUneEntreprise(companyId).then((v) => v.catalogue)), inject: [PrismaService, MetiersDuCompte] }],
   exports: [CatalogueService],
 })
 export class CatalogueModule {}

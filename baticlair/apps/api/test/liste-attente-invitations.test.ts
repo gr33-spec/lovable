@@ -39,7 +39,9 @@ const publicAgent = () => request(ctx.app.getHttpServer());
 /** Un artisan avec son compte et son entreprise (métier, département de la carte). */
 async function artisan(email: string, metier: string, departement: string) {
   const agent = await signUp(ctx.app, email);
-  const c = (await agent.post("/v1/companies").send({ name: `Entreprise ${email}`, trades: [metier], departement }).expect(201)).body as { id: string };
+  const c = (await agent.post("/v1/companies").send({ name: `Entreprise ${email}`, trades: ["roofing"], departement }).expect(201)).body as { id: string };
+  // Un métier fermé ne s'inscrit plus (Greg, 25 décembre 2026) : un compte d'avant, qui garde le sien.
+  await ctx.prisma.company.update({ where: { id: c.id }, data: { trades: [metier] } });
   return { agent, companyId: c.id };
 }
 

@@ -268,7 +268,7 @@ export function SceneDevis() {
             </div>
             <div className="mz8-f-bref">
               <small>Le chantier en bref</small>
-              Couverture en ardoises, 80 m², rampant 5,5 m, pente 45°.
+              Couverture en ardoises, 80 m², rampant 5,5 m.
             </div>
             <div className="mz8-f-h">
               <b>1. Fournitures à chiffrer</b>

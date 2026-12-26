@@ -7,6 +7,7 @@ import { LifeBuoy } from "lucide-react";
 import { Button, INPUT } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { capturerEcran, reduireImage } from "@/lib/capture-ecran";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 
 /**
  * « SIGNALER UN PROBLÈME » (Greg, 13 novembre 2026) : un bouton sur chaque écran de l'application (dans « Mon menu ») et
@@ -57,7 +58,22 @@ export function SignalerProbleme({ connecte, className = "", sansBouton = false,
   useEffect(() => {
     if (!ouvert) return;
     const clavier = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOuvert(false);
+      // Recette du 25 décembre 2026 : Échap ferme ET rend le focus au bouton ; Tab reste dans la fenêtre.
+      if (e.key === "Escape") {
+        setOuvert(false);
+        declencheur.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (e.key !== "Tab" || !boite.current) return;
+      const cibles = Array.from(boite.current.querySelectorAll<HTMLElement>("button, [href], input, textarea, select, [tabindex]:not([tabindex='-1'])")).filter((c) => !c.hasAttribute("disabled"));
+      const premier = cibles[0];
+      const dernier = cibles[cibles.length - 1];
+      if (!premier || !dernier) return;
+      const actif = document.activeElement;
+      const vers = !boite.current.contains(actif) ? premier : e.shiftKey && actif === premier ? dernier : !e.shiftKey && actif === dernier ? premier : null;
+      if (!vers) return;
+      e.preventDefault();
+      vers.focus();
     };
     document.addEventListener("keydown", clavier);
     boite.current?.querySelector<HTMLElement>("textarea")?.focus();
@@ -105,7 +121,7 @@ export function SignalerProbleme({ connecte, className = "", sansBouton = false,
                 <label htmlFor="signalement-message" className="text-[16px] font-semibold">
                   Que se passe-t-il ?
                 </label>
-                <textarea id="signalement-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={3000} placeholder="Ex. le bouton Envoyer ne répond pas." className={`${INPUT} py-3`} />
+                <textarea {...TEXTE_LIBRE} id="signalement-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={3000} placeholder="Ex. le bouton Envoyer ne répond pas." className={`${INPUT} py-3`} />
                 {connecte ? null : (
                   <>
                     <label htmlFor="signalement-email" className="text-[16px] font-semibold">

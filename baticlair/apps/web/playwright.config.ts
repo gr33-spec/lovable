@@ -27,6 +27,8 @@ export const apiEnv = {
   // Le code SMS du groupé (18 décembre 2026) : coupé pour les parcours d'avant ; le parcours de la feuille l'allume par sa
   // route de test (`/v1/internal/test/code-sms`). Aucun SMS ne part jamais (pas de clé Brevo), code fixe 123456.
   CODE_SMS_GROUPE: "off",
+  // L'e-mail confirmé avant l'envoi (26 décembre 2026) : coupé pour les parcours d'avant ; allumé dans `playwright.ag-v1.config.ts`.
+  EMAIL_CONFIRME_ENVOI: "off",
   // BatiClair Groupé, étape 8 : le webhook Resend entrant et l'adresse de réponse des lots, la facture de commission.
   RESEND_WEBHOOK_SECRET: "whsec_ZTJlLXNlY3JldC1kdS13ZWJob29rLTAwMDA=",
   // R7 : les adresses Mobiiz des artisans (`toitures-martin@mobiiz.test`), reçues par le même webhook.
@@ -64,6 +66,9 @@ export const apiEnv = {
     .join(","),
   PRIX_REPERES: "ardoise:pieces=1.2,liteau:m=0.5",
   SEUIL_VOLUME_MIN: "couverture=3000",
+  // Les packs métier, cachés (24 décembre 2026) : ouverts ici pour les seuls comptes de test de `essai-metiers-intrus.spec.ts`.
+  PACKS_METIERS: "on",
+  COMPTES_TEST_METIERS: "essai-metiers-telephone@example.fr,essai-metiers-ordinateur@example.fr,essai-metiers-safari@example.fr",
 };
 
 /**

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { OffrePro, type CodeApplique } from "@/components/offre-pro";
 import { codeFondateurGarde, oublierCodeFondateur } from "@/lib/code-fondateur";
@@ -10,6 +11,8 @@ import { api, EVENEMENT_ABONNEMENT_REQUIS, messageErreur, type Abonnement, type 
 import { useResource } from "@/lib/use-resource";
 import { TARIFS } from "../../../../packages/domain/src/groupe/tarifs";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { figerLaPage } from "@/lib/figer-page";
+import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
 /**
  * L'ABONNEMENT ARTISAN (Greg, 24 octobre 2026) côté écran : le bandeau « Essai gratuit : encore 12 jours » (rouge après un
@@ -21,6 +24,15 @@ export function useAbonnement() {
   return useResource(charger);
 }
 
+/**
+ * L'abonnement vient de changer sur un écran (payé, résilié, repris) : ceux qui l'affichent ailleurs le relisent (le bandeau
+ * rouge du haut). Recette du 25 décembre 2026, D6.
+ */
+export const EVENEMENT_ABONNEMENT_CHANGE = "mobiiz:abonnement-change";
+export function direAbonnementChange(): void {
+  window.dispatchEvent(new Event(EVENEMENT_ABONNEMENT_CHANGE));
+}
+
 /** « Je continue » : la page de paiement (simulée, ou Stripe Checkout) de la formule choisie. */
 export async function continuerAbonnement(formule: Formule = "pro", periodicite: Periodicite = "mensuel"): Promise<void> {
   const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule, periodicite } });
@@ -29,7 +41,28 @@ export async function continuerAbonnement(formule: Formule = "pro", periodicite:
 
 /** Le bandeau en haut de chaque écran de l'app : l'essai qui court, ou la grâce après un paiement refusé. */
 export function BandeauAbonnement({ seulementRouge = false }: { seulementRouge?: boolean }) {
-  const { data } = useAbonnement();
+  const { data, refresh } = useAbonnement();
+  // Recette du 25 décembre 2026 (D6) : le bandeau rouge « Ton paiement n'est pas passé » restait après un paiement réussi,
+  // jusqu'à un rechargement. L'état est relu à chaque changement d'écran, quand l'abonnement change sur un écran, et au
+  // retour dans l'onglet (la carte mise à jour chez Stripe).
+  const chemin = usePathname();
+  const cheminLu = useRef(chemin);
+  useEffect(() => {
+    if (cheminLu.current === chemin) return;
+    cheminLu.current = chemin;
+    refresh();
+  }, [chemin, refresh]);
+  useEffect(() => {
+    const relire = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener(EVENEMENT_ABONNEMENT_CHANGE, relire);
+    document.addEventListener("visibilitychange", relire);
+    return () => {
+      window.removeEventListener(EVENEMENT_ABONNEMENT_CHANGE, relire);
+      document.removeEventListener("visibilitychange", relire);
+    };
+  }, [refresh]);
   if (!data?.actif || !data.bandeau) return null;
   // Achat groupé (Greg, 27 octobre 2026) : le bandeau de l'essai seulement dans Profil ; ailleurs, la pastille « 35 j ».
   // Le paiement refusé (rouge) reste sur chaque écran.
@@ -63,18 +96,16 @@ export function PaywallAbonnement() {
     return () => window.removeEventListener(EVENEMENT_ABONNEMENT_REQUIS, ouvrir);
   }, []);
   useFermerAuRetour(!!data, () => setData(null));
-  useEffect(() => {
-    if (!data) return;
-    const echap = (e: KeyboardEvent) => e.key === "Escape" && setData(null);
-    window.addEventListener("keydown", echap);
-    return () => window.removeEventListener("keydown", echap);
-  }, [data]);
+  // Au clavier (recette du 25 décembre 2026, D9) : le focus entre, Tab y reste, la page derrière ne défile pas.
+  const fenetre = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetre, { actif: !!data, onEchap: () => setData(null) });
+  useEffect(() => (data ? figerLaPage() : undefined), [data]);
   if (!data) return null;
   // Au-dessus de tout (z-[100]) : une action refusée peut venir d'un écran plein (« Saisir ma liste », z-50), où le
   // panneau restait caché derrière.
   const abonne = data.acces === "abonne" || data.acces === "grace";
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="paywall-titre" className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto bg-black/60 p-3 sm:items-center sm:p-6">
+    <div ref={fenetre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="paywall-titre" onClick={(e) => (e.target === e.currentTarget ? setData(null) : undefined)} className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 outline-none sm:items-center sm:p-6">
       <div className="relative my-auto w-full max-w-md">
         <button type="button" onClick={() => setData(null)} aria-label="Fermer" className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full text-[#FBF8F3]/70">
           <X size={22} aria-hidden="true" />
@@ -89,7 +120,7 @@ export function PaywallAbonnement() {
             </button>
           </div>
         ) : (
-          <OffrePro abonnement={data} titreId="paywall-titre" />
+          <OffrePro abonnement={data} titreId="paywall-titre" actionCollee />
         )}
       </div>
     </div>
@@ -118,15 +149,18 @@ export function CodeFondateurDuLien() {
     })();
   }, []);
   useFermerAuRetour(!!vue, () => setVue(null));
+  const fenetre = useRef<HTMLDivElement>(null);
+  usePiegeAFocus(fenetre, { actif: !!vue, onEchap: () => setVue(null) });
+  useEffect(() => (vue ? figerLaPage() : undefined), [vue]);
   if (!vue) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="code-fondateur-titre" className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto bg-black/60 p-3 sm:items-center sm:p-6">
+    <div ref={fenetre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="code-fondateur-titre" onClick={(e) => e.target === e.currentTarget && setVue(null)} className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 outline-none sm:items-center sm:p-6">
       <div className="relative my-auto w-full max-w-md">
         <button type="button" onClick={() => setVue(null)} aria-label="Fermer" className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full text-[#FBF8F3]/70">
           <X size={22} aria-hidden="true" />
         </button>
         {vue.code ? (
-          <OffrePro abonnement={vue.abonnement} titreId="code-fondateur-titre" codeInitial={vue.code} />
+          <OffrePro abonnement={vue.abonnement} titreId="code-fondateur-titre" codeInitial={vue.code} actionCollee />
         ) : (
           <div className="flex flex-col gap-4 rounded-[28px] bg-[#111111] px-6 pt-7 pb-6 text-[#FBF8F3]">
             <h2 id="code-fondateur-titre" className="pr-10 text-[22px] leading-tight font-extrabold">

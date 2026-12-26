@@ -1,5 +1,26 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.26-117 — Fenêtres de toit retirées, crochet expliqué (2026-12-26)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Ardoises, tuiles, liteaux, contre-liteaux, écran, crochets, voliges, chatières (tout ce qui se compte au m²) | surface du toit entière | surface du toit moins celle des fenêtres de toit (largeur × hauteur de la fiche VELUX ou dimensions dites) ; ⓘ « 2 Velux MK04 : −1,53 m² » | Greg, 26 décembre 2026 |
+| Taille d'une fenêtre de toit que rien ne dit | jamais demandée | demandée une fois (MK04, MK06, SK06, CK02, CK04, « Autre taille », « Je ne sais pas ») ; sans réponse, rien n'est retiré et la ⓘ le dit | Greg, 26 décembre 2026 |
+| Faîtage, égout, rives, gouttière | longueurs du toit | inchangées | |
+| Crochet d'ardoise non dit | 9, 10 ou 11 cm, sans explication | même règle, validée ; ⓘ avec la taille et sa raison, modifiable d'un toucher | Greg, 26 décembre 2026 |
+
+## roofing-2026.12.25-116 — Plus jamais de pente (2026-12-25)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Pente du toit | donnée de la fiche, 45° par défaut (Bretagne) | supprimée : ni demandée, ni affichée, ni supposée | Greg, 25 décembre 2026 |
+| Surface au sol | prise pour le toit | rampant demandé, puis longueur et nombre de pans s'ils manquent : longueur × rampant × pans | Greg, 25 décembre 2026 |
+| Crochet d'ardoise non dit | recouvrement du DTU selon la pente et la zone, + 3 mm | 9 cm ; 10 en zone 3 ; 11 en zone 3 exposée ou commune inconnue ; ⓘ modifiable | conséquence, choix de développement |
+| Écran sous-toiture | + 10 % ou plus selon la pente | + 10 % | conséquence |
+| Tuile sans modèle | tuile moyenne, 11,5 au m² | « Quel modèle de tuile ? » ; sans réponse, à préciser avec le négoce, sans nombre | Greg, 25 décembre 2026 |
+| Rampant | fourchettes (« Jusqu'à 5,5 m ») | une longueur en mètres ; plus demandé pour l'ardoise | conséquence |
+| Bobine de zinc | 500 dans un cas | 650, 500 en zone 3 | Greg, 9 et 25 décembre 2026 |
+
 ## roofing-2026.12.04-95 — Faux couvreur D46 (2026-12-04)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

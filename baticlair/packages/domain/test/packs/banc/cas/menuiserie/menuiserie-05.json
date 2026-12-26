@@ -1,0 +1,29 @@
+{
+  "id": "menuiserie-05",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "perdu",
+  "titre": "Des fenêtres à changer, hauteur inconnue",
+  "tours": [
+    {
+      "dit": "j'ai des fenêtres à changer chez un client"
+    }
+  ],
+  "reponses": {
+    "fenetre.matiere": "PVC",
+    "fenetre.ouverture": "Oscillo-battante",
+    "fenetre.vantaux": "deux",
+    "fenetre.largeur": "100 cm",
+    "fenetre.hauteur": "?",
+    "fenetre.nombre": "quatre"
+  },
+  "attendu": [
+    {
+      "designation": "Fenêtre PVC oscillo-battante, 2 vantaux, largeur 100 cm, hauteur à préciser",
+      "texte": "4 pièces"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 6
+}

@@ -1,4 +1,4 @@
-import { adresseNueEntrante, SEUIL_VOLUME_HEURE, volumeAnormal, type VerdictEntrant } from "@baticlair/domain";
+import { adresseNueEntrante, raisonPourAdmin, SEUIL_VOLUME_HEURE, volumeAnormal, type VerdictEntrant } from "@baticlair/domain";
 import type { Alerter } from "../alerts/alerter.js";
 import type { PrismaService } from "../database/prisma.service.js";
 import type { AppLogger } from "../logging/logger.js";
@@ -59,7 +59,7 @@ export class JournalEntrants {
   async suspects(take = 200) {
     const liste = await this.prisma.emailEntrant.findMany({ where: { suspect: true }, orderBy: { recuLe: "desc" }, take, select: { id: true, adresse: true, de: true, raisons: true, spf: true, dkim: true, dmarc: true, recuLe: true, emailRecuId: true } });
     // Le nom d'une pièce jointe est du contenu : l'admin lit « Pièce jointe dangereuse », jamais son nom.
-    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, raisons: m.raisons.map((r) => (r.startsWith("Pièce jointe dangereuse") ? "Pièce jointe dangereuse" : r)), spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString(), chezArtisan: !!m.emailRecuId }));
+    return liste.map((m) => ({ id: m.id, adresse: m.adresse, de: m.de, raisons: m.raisons.map(raisonPourAdmin), spf: m.spf, dkim: m.dkim, dmarc: m.dmarc, recuLe: m.recuLe.toISOString(), chezArtisan: !!m.emailRecuId }));
   }
 
   /** Débloquer sans ouvrir : la copie de l'artisan sort de « Bloqués » vers ses Reçus ; la ligne quitte la liste. */

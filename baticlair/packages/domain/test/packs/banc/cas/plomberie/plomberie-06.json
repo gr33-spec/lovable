@@ -1,0 +1,26 @@
+{
+  "id": "plomberie-06",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "perdu",
+  "titre": "Du cuivre à poser, longueur inconnue",
+  "tours": [
+    {
+      "dit": "j'ai du tuyau de cuivre à poser"
+    }
+  ],
+  "reponses": {
+    "tube-cuivre.diametre": "16",
+    "tube-cuivre.longueur": "?",
+    "tube-cuivre.presentation": "Barres de 4 m"
+  },
+  "attendu": [
+    {
+      "designation": "Tube cuivre écroui Ø 16 (diamètre extérieur)",
+      "texte": null
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 3
+}

@@ -7,8 +7,8 @@ const CACHE_MS = 15_000;
 /**
  * LES MÉTIERS OUVERTS, RÉGLÉS DANS L'ADMIN (Greg, 8 décembre 2026 : « Couverture seule au lancement ; les autres restent
  * dans le code, fermés, et s'ouvrent depuis l'admin »). Le choix de l'admin vit en base (`parametre_groupe`) et s'applique
- * sans redéploiement (quinze secondes au plus, le temps du cache). Tant que l'admin n'a rien choisi, `METIERS_OUVERTS`
- * fait foi (production sans réglage : Couverture seule). Jamais une application sans métier : la couverture et sa zinguerie restent ouvertes.
+ * sans redéploiement (quinze secondes au plus, le temps du cache). Tant que l'admin n'a rien choisi, `METIERS_OUVERTS_DEPART`
+ * fait foi (sans réglage : Couverture et Zinguerie). Jamais une application sans métier : la couverture et sa zinguerie restent ouvertes.
  */
 export class ReglageMetiers {
   private cache: { le: number; ouverts: MetiersOuverts } | null = null;

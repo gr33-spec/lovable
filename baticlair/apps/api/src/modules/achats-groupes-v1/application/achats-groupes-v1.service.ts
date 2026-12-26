@@ -22,7 +22,6 @@ import {
   libelleLot,
   METIER_DU_LOT_V1,
   LIBELLES_METIERS_CATALOGUE,
-  ouvertsDAbord,
   type MetiersOuverts,
   completerV1,
   aPreciserPlusTardV1,
@@ -39,10 +38,12 @@ import {
   PRODUITS_V1,
   quantiteAvecConversion,
   quantiteLisible,
+  volumeArrondi,
   RAISONS_NE_CONVIENT_PAS,
   statutAfficheV1,
   transitionV1,
   volumesV1,
+  verdictQuantiteGroupe,
   SEUIL_ENTREPRISES_VOLUMES,
   zoneDuCodePostal,
   type AffichageV1,
@@ -61,6 +62,7 @@ import type { TransactionalEmailSender } from "../../../platform/email/email.por
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
+import { lireLesArtisansReels } from "./artisans-distincts.js";
 import type { SessionsGroupeesService } from "./sessions-groupees.service.js";
 import type { CodeSmsService } from "./code-sms.service.js";
 
@@ -71,6 +73,8 @@ export interface PortsAchatsV1 {
   lignesDeListe(tenant: TenantContext, projectId: string): Promise<{ nom: string; lignes: { key: string; designation: string; quantite: number | null; unite: string; aRegler: boolean }[] }>;
   /** L'observatoire des prix (Greg, 21 novembre 2026) : l'offre (prix proposé) puis la commande (prix commandé), sans nom. */
   observatoire?: { enregistrer(e: { type: "groupe"; sourceId: string; departement: string | null; statut: "propose" | "commande"; lignes: { designation: string; unite: string; quantite: number | null; prixHt: number }[] }): Promise<number> };
+  /** L'annuaire des communes (25 décembre 2026) : un code postal écrit seul est complété quand il n'a qu'une commune. */
+  communes?(codePostal: string): Promise<{ nom: string; codePostal: string }[]>;
 }
 
 export interface BesoinSaisi {
@@ -119,7 +123,7 @@ export class AchatsGroupesV1Service {
     private readonly prisma: PrismaService,
     private readonly ports: PortsAchatsV1,
     private readonly email: TransactionalEmailSender,
-    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables (l'interrupteur de l'admin depuis le 8 décembre 2026). */ metiersOuverts?: MetiersOuverts | (() => MetiersOuverts) },
+    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables (l'interrupteur de l'admin depuis le 8 décembre 2026). */ metiersOuverts?: MetiersOuverts | (() => MetiersOuverts); /** Le lien « Ne plus recevoir ces e-mails » de l'artisan (25 décembre 2026). */ lienStop?: (companyId: string) => string },
     private readonly now: () => Date = () => new Date(),
     /** Les sessions (29 novembre 2026) : seul le catalogue actif de l'admin se groupe (l'ancien parcours libre est supprimé). */
     private readonly sessions: SessionsGroupeesService | null = null,
@@ -161,6 +165,15 @@ export class AchatsGroupesV1Service {
     return { telephone: `0${t.slice(3)}`.replace(/(\d{2})(?=\d)/g, "$1 "), verifie: true };
   }
 
+  /**
+   * QUANTITÉ D'UN GROUPÉ (25 décembre 2026) : un entier d'au moins 1 pour ce qui se compte (ardoises), 2 décimales au plus
+   * pour ce qui se mesure (m, m²), jamais démesurée. Le même contrôle que l'écran (`verdictQuantiteGroupe`), avec sa phrase.
+   */
+  private exigerQuantite(quantite: number, unite: { code: string; singulier: string; pluriel: string }) {
+    const v = verdictQuantiteGroupe(quantite, unite);
+    if (!v.ok) throw validationFailed("Quantity not allowed", { reason: "quantite_refusee", motif: v.raison, message: v.phrase });
+  }
+
   /** Quantité inhabituelle ou non, pour chaque ligne (le quantitatif d'origine relu quand la ligne en vient). */
   private async verdictsQuantites(tenant: TenantContext, besoins: readonly BesoinSaisi[]): Promise<VerdictQuantite[]> {
     const seuilM2 = (await this.sessions?.reglages())?.seuilInhabituelM2 ?? 3000;
@@ -189,11 +202,14 @@ export class AchatsGroupesV1Service {
     this.exigerActif();
     const verdicts = await this.verdictsQuantites(tenant, besoins);
     const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { phone: true } });
+    // Le lieu tel qu'il sera gardé : « Brest (29200) » pour « 29200 ».
+    const lieux = await Promise.all(besoins.map((b) => this.lieuComplet(tenant.companyId, b.lieu)));
     return {
       sms: { actif: !!this.codeSms?.actif(), telephone: telephoneMasque(c?.phone) },
       lignes: besoins.map((b, i) => {
         const { p, nom } = this.produitValide(b.type, b.attributs);
-        return { nom, quantite: b.quantite, unite: b.quantite >= 2 ? p.unite.pluriel : p.unite.singulier, equivalent: equivalentLisible(b.type, b.attributs, b.quantite), lieu: b.lieu, inhabituelle: verdicts[i]!.inhabituelle, rapport: verdicts[i]!.rapport };
+        this.exigerQuantite(b.quantite, p.unite);
+        return { nom, quantite: b.quantite, unite: b.quantite >= 2 ? p.unite.pluriel : p.unite.singulier, equivalent: equivalentLisible(b.type, b.attributs, b.quantite), lieu: lieux[i]!, inhabituelle: verdicts[i]!.inhabituelle, rapport: verdicts[i]!.rapport };
       }),
     };
   }
@@ -271,6 +287,22 @@ export class AchatsGroupesV1Service {
   }
 
   /**
+   * LE LIEU D'UN CHANTIER, TOUJOURS ÉCRIT DE LA MÊME FAÇON (recette du 25 décembre 2026 : « Quimper (29000) » et « 29000 »
+   * passaient pour deux livraisons). Un code postal seul est complété : la seule commune de ce code dans l'annuaire, sinon
+   * la seule écriture complète de ce code déjà donnée par l'entreprise. Plusieurs communes possibles : rien n'est deviné,
+   * l'écran la demande (« Commune du chantier »). Annuaire muet : le lieu reste tel qu'écrit, rien n'est bloqué.
+   */
+  private async lieuComplet(companyId: string, brut: string): Promise<string> {
+    const lieu = brut.trim();
+    if (!/^\d{5}$/.test(lieu)) return lieu;
+    const communes = (await this.ports.communes?.(lieu).catch(() => [])) ?? [];
+    if (communes.length === 1) return `${communes[0]!.nom} (${lieu})`;
+    const deja = await this.prisma.besoinGroupeV1.findMany({ where: { companyId, lieu: { endsWith: `(${lieu})` } }, orderBy: { createdAt: "desc" }, take: 20, select: { lieu: true } });
+    const ecritures = [...new Set(deja.map((b) => b.lieu.trim()).filter((l) => /^.+ \(\d{5}\)$/.test(l)))];
+    return ecritures.length === 1 ? ecritures[0]! : lieu;
+  }
+
+  /**
    * Le lieu du chantier déjà connu, pour préremplir le code postal (Greg, 12 décembre 2026) : celui du dernier besoin de
    * l'entreprise qui en porte un, sinon le code postal de son adresse. Jamais celui d'une autre entreprise.
    */
@@ -301,9 +333,9 @@ export class AchatsGroupesV1Service {
       // font plus un autre achat (Greg, 29 novembre 2026). Seule une caractéristique différente change de référence.
       raisons: RAISONS_NE_CONVIENT_PAS.filter((r) => r.id === "produit"),
       motifs: MOTIFS_V1,
-      // Lot C : seuls les produits d'un métier ouvert se publient ; les filtres disent « Bientôt » pour les autres.
+      // Lot C : seuls les produits d'un métier ouvert se publient ; un métier fermé ne se voit plus (Greg, 25 décembre 2026 ; avant : « Bientôt »).
       produits: PRODUITS_V1.filter((p) => typesActifs.has(p.type) || this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),
-      filtres: ouvertsDAbord([...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: lotsActifs.has(lot) || this.lotOuvert(lot) }))),
+      filtres: [...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: lotsActifs.has(lot) || this.lotOuvert(lot) })).filter((f) => f.ouvert),
     };
   }
 
@@ -344,7 +376,11 @@ export class AchatsGroupesV1Service {
     const besoins = await db.besoinGroupeV1.findMany({ where: { achatId: a.id }, select: { companyId: true, statut: true, quantite: true, createdAt: true, updatedAt: true } });
     // ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026) : jamais un nom d'entreprise entre artisans ; ni le nom ni l'entreprise
     // ne sont même lus ici.
-    const v = volumesV1(besoins.map((b) => ({ companyId: b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: a.statut as EtatAchatV1 });
+    // Une même personne ou entreprise ne compte qu'une fois, ici aussi : le volume ne se montre qu'à 3 artisans différents.
+    const reels = await lireLesArtisansReels(db, besoins.map((b) => b.companyId));
+    const exact = volumesV1(besoins.map((b) => ({ companyId: reels.get(b.companyId) ?? b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: a.statut as EtatAchatV1 });
+    // Le total montré est arrondi : relu après chaque arrivée, un total exact donnerait la quantité du dernier venu.
+    const v = { ...exact, confirmes: volumeArrondi(exact.confirmes), reconfirmes: volumeArrondi(exact.reconfirmes), indicatifs: volumeArrondi(exact.indicatifs) };
     const p = produitV1(a.type)!;
     return {
       id: a.id,
@@ -365,7 +401,7 @@ export class AchatsGroupesV1Service {
       resume: {
         entreprises: v.entreprises,
         // Sous 3 entreprises : aucun volume (« En cours de regroupement »).
-        volume: v.visibles && v.confirmes > 0 ? quantiteLisible(v.confirmes, p.unite) : null,
+        volume: v.visibles && v.confirmes > 0 ? `environ ${quantiteLisible(v.confirmes, p.unite)}` : null,
         regroupement: v.entreprises > 0 && !v.visibles,
         // La dernière évolution RÉELLE : le dernier besoin ajouté, modifié ou retiré ; jamais une date fabriquée.
         derniereEvolution: besoins.length ? new Date(Math.max(...besoins.map((b) => b.updatedAt.getTime()))).toISOString() : null,
@@ -380,11 +416,13 @@ export class AchatsGroupesV1Service {
   private async depuisMaPublication(b: { id: string; achatId: string; companyId: string; createdAt: Date }, p: ProduitV1) {
     const autres = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, companyId: { not: b.companyId }, createdAt: { gt: b.createdAt }, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true, quantite: true } });
     const total = Math.round(autres.reduce((t, x) => t + Number(x.quantite), 0) * 1000) / 1000;
-    const entreprises = new Set(autres.map((x) => x.companyId)).size;
+    const total3 = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true }, distinct: ["companyId"] });
+    const reels = await lireLesArtisansReels(this.prisma, [b.companyId, ...total3.map((x) => x.companyId)]);
+    const moi = reels.get(b.companyId);
+    const entreprises = new Set(autres.map((x) => reels.get(x.companyId)).filter((x) => x !== moi)).size;
     // Jamais la quantité d'UNE entreprise : le total ajouté ne se dit qu'à partir de deux nouvelles entreprises, dans un
     // achat qui en compte au moins trois.
-    const total3 = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true }, distinct: ["companyId"] });
-    return { entreprises, quantite: total > 0 && entreprises >= 2 && total3.length >= SEUIL_ENTREPRISES_VOLUMES ? `+${quantiteLisible(total, p.unite)}` : null };
+    return { entreprises, quantite: total > 0 && entreprises >= 2 && new Set(reels.values()).size >= SEUIL_ENTREPRISES_VOLUMES ? `+ environ ${quantiteLisible(volumeArrondi(total), p.unite)}` : null };
   }
 
   /** Les achats ouverts du département de l'entreprise (accueil, filtres par lot). */
@@ -481,9 +519,12 @@ export class AchatsGroupesV1Service {
       // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « palettes de 480 » était faux) : la quantité se dit dans l'unité de base
       // du produit (ardoises, mètres, m², litres), jamais dans un conditionnement écrit par Mobiiz ; le négoce dit le sien.
       if (b.unite !== p.unite.code) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}.` });
+      this.exigerQuantite(b.quantite, p.unite);
       if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
       return { b, p, cle, nom, quantiteRef: b.quantite };
     });
+    // Un code postal écrit seul devient « Commune (code) » : deux écritures du même lieu ne font pas deux livraisons.
+    for (const x of prepares) x.b.lieu = await this.lieuComplet(tenant.companyId, x.b.lieu);
     // QUANTITÉS INHABITUELLES (Greg, 18 décembre 2026) : jamais un refus ; une case à cocher, puis Greg est prévenu.
     const verdicts = await this.verdictsQuantites(tenant, prepares.map((x) => x.b));
     const aConfirmer = verdicts.map((v, i) => (v.inhabituelle && !prepares[i]!.b.quantiteInhabituelleConfirmee ? i : -1)).filter((i) => i >= 0);
@@ -695,6 +736,7 @@ export class AchatsGroupesV1Service {
     const seuilM2 = (await this.sessions?.reglages())?.seuilInhabituelM2 ?? 3000;
     let inhabituelle: { nom: string; unite: { pluriel: string } } | null = null;
     const vue = await this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
+      this.exigerQuantite(q.quantite, produitV1(b.achat.type)!.unite);
       // QUANTITÉ INHABITUELLE (Greg, 18 décembre 2026) : la même case qu'à la publication, jamais un refus.
       const v = quantiteInhabituelle({ type: b.achat.type, attributs: b.attributs as Record<string, string>, quantite: q.quantite, seuilM2 });
       if (v.inhabituelle && !q.quantiteInhabituelleConfirmee) throw conflit("quantite_inhabituelle", PHRASE_QUANTITE_INHABITUELLE, { lignes: [0] });
@@ -849,7 +891,9 @@ export class AchatsGroupesV1Service {
     const to = c.contactEmail ?? c.memberships[0]?.user.email;
     if (!to) return false;
     try {
-      await this.email.send({ to, subject: objet, text: [...lignes.filter((l, i, t) => l || t[i - 1]), "", "Mobiiz"].join("\n") });
+      // Une alerte à l'artisan porte sa désinscription en un clic, comme les autres (25 décembre 2026 ; avant : « Gérer tes e-mails »).
+      const stop = this.options.lienStop ? ["", `Ne plus recevoir ces e-mails : ${this.options.lienStop(companyId)}`] : [];
+      await this.email.send({ to, subject: objet, text: [...lignes.filter((l, i, t) => l || t[i - 1]), "", "Mobiiz", ...stop].join("\n") });
       return true;
     } catch {
       return false;

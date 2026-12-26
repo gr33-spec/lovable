@@ -1,0 +1,21 @@
+{
+ "id": "V01",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "à Paimpol, toiture ardoise naturelle 32 22 premier choix espagne, 80 mètres carrés, avec quatre velux SK06"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

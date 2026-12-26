@@ -253,8 +253,11 @@ test("AVANT / APRÈS dans les 10 modèles : la vedette garde le style du modèle
     const cadre = v.locator(".pe-aa-vedette .pe-aa");
     await expect(cadre).toHaveCount(1);
     const rayon = await cadre.evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
-    if (["heritage", "ancrage", "trame"].includes(modele)) expect(rayon).toBe("2px");
-    if (modele === "perspective") expect(rayon).toBe("0px");
+    if (["heritage", "ancrage"].includes(modele)) expect(rayon).toBe("2px");
+    // Les quatre modèles refaits (26 décembre 2026) : angles vifs pour Ligne et Trame, 6 px pour Perspective, 28 px pour Relief.
+    if (["ligne", "trame"].includes(modele)) expect(rayon).toBe("0px");
+    if (modele === "perspective") expect(rayon).toBe("6px");
+    if (modele === "relief") expect(rayon).toBe("28px");
     expect(await v.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     if (DOSSIER) {
       await v.evaluate(() => document.querySelector(".pe-aa-vedette")?.scrollIntoView({ block: "center" }));

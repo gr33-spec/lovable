@@ -1,0 +1,110 @@
+{
+  "id": "multi-02",
+  "metiers": [
+    "maconnerie",
+    "charpente",
+    "zinguerie"
+  ],
+  "persona": "multi",
+  "titre": "Extension dictée d'un coup : semelle, mur en parpaings, chevrons, gouttière et descente zinc",
+  "tours": [
+    {
+      "dit": "Extension de 20 m² : semelle filante de 18 m de long, 50 cm de large, 30 cm de haut, béton en toupie. Mur en parpaings creux de 20, 45 m², en 20 x 50. Pour le toit un seul versant, chevrons en 63 x 75 tous les 50 cm sur 6 m de long, chevrons de 4 m. Et la gouttière zinc demi-ronde de 25, 6 m, un tronçon, une naissance, pas d'angle, avec une descente zinc de 80, 3 m de haut, sans dauphin."
+    }
+  ],
+  "reponses": {
+    "semelle-filante.longueur": "18 m",
+    "semelle-filante.largeur": "50 cm",
+    "semelle-filante.hauteur": "30 cm",
+    "semelle-filante.beton": "Livré en toupie",
+    "mur-blocs-beton.surface": "45 m2",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)",
+    "chevronnage.longueur": "6 m",
+    "chevronnage.versants": "1",
+    "chevronnage.entraxe": "50",
+    "chevronnage.longueur_piece": "4 m",
+    "chevronnage.section": "63 × 75 mm",
+    "gouttiere.longueur": "6 m",
+    "gouttiere.matiere": "Zinc",
+    "gouttiere.forme": "Demi-ronde",
+    "gouttiere.developpe": "25",
+    "gouttiere.troncons": "1",
+    "gouttiere.naissances": "1",
+    "gouttiere.angles": "0",
+    "descente.nombre": "1",
+    "descente.hauteur": "3 m",
+    "descente.matiere": "Zinc",
+    "descente.diametre": "Ø 80",
+    "descente.dauphin": "Non"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour semelles de fondation",
+      "texte": "3 m³"
+    },
+    {
+      "designation": "Bloc béton creux, épaisseur 20 cm, face 20 × 50 cm",
+      "texte": "450 blocs"
+    },
+    {
+      "designation": "Chevron bois 63 × 75 mm, longueur 4 m",
+      "texte": "13 pièces"
+    },
+    {
+      "designation": "Gouttière demi-ronde zinc, développé 25",
+      "texte": "2 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière demi-ronde zinc, développé 25",
+      "texte": "13 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière demi-ronde zinc, développé 25",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière demi-ronde zinc, développé 25",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Tuyau de descente zinc Ø 80",
+      "texte": "2 longueurs de 2 m"
+    },
+    {
+      "designation": "Coudes zinc Ø 80",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Colliers de descente zinc Ø 80",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "semelle-filante.longueur",
+    "semelle-filante.largeur",
+    "semelle-filante.hauteur",
+    "semelle-filante.beton",
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format",
+    "chevronnage.longueur",
+    "chevronnage.versants",
+    "chevronnage.entraxe",
+    "chevronnage.longueur_piece",
+    "chevronnage.section",
+    "gouttiere.longueur",
+    "gouttiere.matiere",
+    "gouttiere.forme",
+    "gouttiere.developpe",
+    "gouttiere.troncons",
+    "gouttiere.naissances",
+    "gouttiere.angles",
+    "descente.nombre",
+    "descente.hauteur",
+    "descente.matiere",
+    "descente.diametre",
+    "descente.dauphin"
+  ],
+  "questionsMax": 0
+}

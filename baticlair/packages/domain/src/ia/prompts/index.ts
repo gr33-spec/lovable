@@ -22,7 +22,7 @@ const blocEcrit = (b: BlocMetier) =>
  * LE PROMPT DE L'ÉTAPE D (lire les réponses) : le socle, la tâche, puis TOUS les blocs métier. Un seul texte pour tous les
  * appels : il est identique d'un appel à l'autre, donc mis en cache chez le fournisseur.
  */
-export const PROMPT_REPONSES = { id: "interpretation_reponses", version: 3 } as const;
+export const PROMPT_REPONSES = { id: "interpretation_reponses", version: 4 } as const;
 export const PROMPT_REPONSES_SYSTEME = [
   SOCLE_ARTISAN,
   "Il vient de répondre, en une seule fois, à une ou plusieurs questions sur sa liste. Ta seule tâche : rattacher chaque morceau de sa réponse à la question qu'il concerne.",

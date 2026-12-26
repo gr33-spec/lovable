@@ -1,4 +1,5 @@
-import { estMoyenne } from "../referential/engine.js";
+import { lectureSansPente, parleDePente, reponsesSansPente, sansPente } from "./sans-pente.js";
+import { ouvrageVagueDit, questionsDeFinDuMetier } from "../referential/guidage.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
 import { Decimal } from "../shared/decimal.js";
@@ -21,7 +22,8 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, ouvrageNomme, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { avecLesTaillesRepondues, lesFenetresDuToit } from "./fenetres-de-toit.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
@@ -112,7 +114,7 @@ export interface LectureDevis {
   contexte: Record<string, string> | null;
   notes: string[];
   /** Lecture lot par lot (24 octobre 2026) : les lots dont la lecture a échoué, dits à l'artisan (`phraseLotNonLu`). */
-  lotsNonLus?: { metier: string; libelle: string }[];
+  lotsNonLus?: { metier: string; libelle: string; /** Un métier pas encore ouvert (Greg, 25 décembre 2026) : pas une panne. */ ferme?: true }[];
   /**
    * Lecture par tranches : les repères que le CODE a écartés exprès (un titre vide, une suite recollée à sa ligne). Tout
    * autre repère d'une tranche absent des lignes rendues est une ligne oubliée par le modèle (§49.1).
@@ -207,7 +209,7 @@ export function parseLecture(raw: unknown): LectureDevis | null {
       const nonLus = list(o.lotsNonLus).flatMap((x) => {
         const l = x && typeof x === "object" ? (x as Record<string, unknown>) : {};
         const metier = str(l.metier, 40);
-        return metier ? [{ metier, libelle: str(l.libelle, 80) ?? metier }] : [];
+        return metier ? [{ metier, libelle: str(l.libelle, 80) ?? metier, ...(l.ferme === true ? { ferme: true as const } : {}) }] : [];
       });
       return nonLus.length > 0 ? { lotsNonLus: nonLus } : {};
     })(),
@@ -302,7 +304,7 @@ const LINE_UNITS: Record<string, string> = { U: "u", M: "m", ML: "m", M2: "m2", 
 
 /** Le produit nommé par la lecture, parmi ceux de l'emplacement : par identifiant, sinon par son nom (court ou complet). */
 function produitDe(ref: Referential, slot: Slot, named: string): { id: string } | undefined {
-  const candidates = ref.products.filter((p) => p.family === slot.family && !estMoyenne(ref, p.id));
+  const candidates = ref.products.filter((p) => p.family === slot.family);
   const wanted = normalizeText(named);
   return candidates.find((p) => p.id === named) ?? candidates.find((p) => normalizeText(p.shortLabel) === wanted || normalizeText(p.label) === wanted) ?? candidates.find((p) => p.aliases.some((a) => normalizeText(a) === wanted));
 }
@@ -316,7 +318,7 @@ function produitDe(ref: Referential, slot: Slot, named: string): { id: string } 
  */
 function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references = false): { id: string } | undefined {
   // Un emplacement qui a déjà son article courant (les liteaux 18×40) garde son hypothèse, dite et modifiable.
-  if (slot.usual && !slot.usual.surLaLigne) return undefined;
+  if (slot.usual) return undefined;
   // La ponctuation ne colle pas au format (« Ardoise 32x22, clous d'ardoise » : le 32x22 était perdu, faux couvreur G2,
   // 4 décembre 2026) ; « 0,65 » garde sa virgule.
   const texte = ` ${normalizeText(nom).replace(/(?<!\d)[,;:()]|[,;:()](?!\d)/g, " ")} `;
@@ -1095,13 +1097,77 @@ export function ecranDeLecture(input: {
    */
   demanderLaCommune?: boolean;
 }): EcranDeLecture {
+  // PLUS AUCUNE PENTE (Greg, 25 décembre 2026), en couverture : ni lue, ni gardée, ni demandée (`sans-pente.ts`).
+  if (input.ref.trade === "roofing") input = { ...input, lecture: lectureSansPente(input.lecture), answers: reponsesSansPente(input.answers ?? {}) };
+  // La taille d'une fenêtre de toit répondue s'écrit sur sa ligne (Greg, 26 décembre 2026).
+  if (input.ref.trade === "roofing") input = { ...input, ...avecLesTaillesRepondues(input.lecture, input.answers ?? {}, input.ids) };
   input = { ...input, answers: avecLaGeometrieDuToit(input.ref, input.lecture.lignes, input.answers ?? {}) };
   const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return lesCrochetsALaBoite(lesCrochetsDeLArtisan(avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {}), input), input.answers ?? {});
+  return sansPenteAffichee(lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {}), input), input.answers ?? {}), input), input);
+}
+
+/**
+ * Un ANCIEN chantier garde sa version du référentiel (`referential_snapshot`), avec sa pente par défaut : son calcul ne change
+ * pas, mais la pente ne se lit plus nulle part (Greg, 25 décembre 2026) : ni question, ni hypothèse, ni ⓘ, ni précision.
+ */
+function sansPenteAffichee(e: EcranDeLecture, input: EntreeDeLEcran): EcranDeLecture {
+  if (input.ref.trade !== "roofing" || !input.ref.workItems.some((w) => w.params.some((p) => p.key === "pente"))) return e;
+  const p = e.purchase;
+  const tenues = (h: string[] | undefined) => h?.filter((x) => !parleDePente(x));
+  return {
+    ...e,
+    questions: e.questions.filter((q) => !/^param:pente\b/.test(q.key)),
+    purchase: {
+      ...p,
+      questions: p.questions.filter((q) => !/^param:pente\b/.test(q.question?.key ?? "")),
+      assumptions: p.assumptions.filter((a) => !/^param:pente\b/.test(a.key)),
+      toBuy: p.toBuy.map((b) => ({ ...b, ...(b.precision ? { precision: sansPente(b.precision) } : {}), assumptionKeys: b.assumptionKeys.filter((k) => !/^param:pente\b/.test(k)), ...(b.hypotheses ? { hypotheses: tenues(b.hypotheses)! } : {}), ...(b.hypothesesNegoce ? { hypothesesNegoce: tenues(b.hypothesesNegoce)! } : {}) })),
+    },
+  };
+}
+
+/** Les questions que Mobiiz a laissées de côté après trois réponses à côté (clés, en JSON) : jamais reposées dans le fil. */
+export const QUESTIONS_LAISSEES = "conversation:laissees";
+export function questionsLaissees(answers: Readonly<Record<string, unknown>>): string[] {
+  try {
+    const l = JSON.parse(String(answers[QUESTIONS_LAISSEES] ?? "[]")) as unknown;
+    return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * UNE QUESTION ABANDONNÉE NE SE CALCULE PAS AU HASARD (Greg, 25 décembre 2026) : à la troisième réponse à côté, Mobiiz laisse la
+ * question de côté ; les lignes qui en dépendent restent « à préciser », sans quantité, avec la question à régler sur la ligne.
+ * RÈGLE CHANGÉE : avant, elles prenaient la valeur courante du moteur. Une réponse donnée plus tard les calcule.
+ */
+function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): EcranDeLecture {
+  const answers = input.answers ?? {};
+  const cles = questionsLaissees(answers).map((k) => k.replace(/^engine:/, "")).filter((k) => (answers[k] ?? null) === null);
+  if (cles.length === 0) return e;
+  const defs = input.ref.workItems.flatMap((w) => w.params);
+  let touche = false;
+  const toBuy = e.purchase.toBuy.map((b) => {
+    if (b.quantity === null || b.parLArtisan || b.kind === "direct") return b;
+    const siennes = cles.filter((k) => {
+      const nom = scopedParam(k)?.name ?? k.replace(/^param:/, "");
+      return (b.waitsOn ?? []).includes(k) || b.assumptionKeys.some((a) => a === k || a === `param:${nom}`) || (b.rules ?? []).some((r) => new RegExp(`/(?:inconnu|defaut):${nom}$`).test(r.key));
+    });
+    if (siennes.length === 0) return b;
+    touche = true;
+    const { approx: _a, postes: _p, rules: _r, hypotheses: _h, hypotheseVisible: _v, toConfirm: _t, ...reste } = b;
+    const asks = siennes.flatMap((k) => {
+      const def = defs.find((p) => p.key === (scopedParam(k)?.name ?? k.replace(/^param:/, "")));
+      return def ? [{ key: k, text: def.question.replace(/\s*\?$/, ""), unit: def.unit, options: (def.choices ?? []).map((c) => ({ label: c.label, value: c.value })) }] : [];
+    });
+    return { ...reste, quantity: null, order: null, approx: null, state: "to_confirm" as const, waitsOn: [...new Set([...(b.waitsOn ?? []), ...siennes])], ...(asks.length ? { asks: [...(b.asks ?? []).filter((x) => !siennes.includes(x.key)), ...asks] } : {}) };
+  });
+  return touche ? { ...e, purchase: { ...e.purchase, toBuy, canValidate: false } } : e;
 }
 
 type EntreeDeLEcran = Parameters<typeof ecranDeLecture>[0];
@@ -1282,7 +1348,8 @@ function ecranDeLectureBrut(input: {
   const motDit = (l: LectureLigne) => {
     if (!l.dite || l.alaMain) return undefined;
     const k = cleDuMotInconnu(l.designation);
-    const brut = input.answers?.[k] ?? input.preferences?.params?.[k];
+    // Un ouvrage dit sans sa matière (« toit ») se demande à chaque chantier : jamais l'habitude de l'entreprise.
+    const brut = input.answers?.[k] ?? (ouvrageVagueDit(ref.trade, l.designation) ? undefined : input.preferences?.params?.[k]);
     const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
     return typeof v === "string" && v.trim() ? v.trim() : undefined;
   };
@@ -1291,8 +1358,29 @@ function ecranDeLectureBrut(input: {
     if (!v) return [l];
     if (v === "retirer") return [];
     if (v === "garder") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    // L'ouvrage choisi à la question du métier (« Ton toit, tu le refais en quoi ? ») est lu comme s'il avait été dit.
+    if (ouvrageVagueDit(ref.trade, l.designation)) {
+      // Comme une ligne dite : un ouvrage mesuré dit sans sa mesure prend son unité (le moteur demande alors la mesure).
+      const mesure = ouvrageNomme(ref, v)?.params.find((x) => x.fromLineQuantity && /^(?:m|m2)$/.test(x.unit));
+      const unite = l.unite ?? (mesure ? (mesure.unit === "m2" ? "m²" : "ml") : null);
+      return [{ ...l, designation: v, unite, fournitures: [{ nom: v, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    }
     return [{ ...l, designation: v, fournitures: [] }];
   });
+  // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : « Zinc » ou « PVC » à « Les gouttières et descentes ? » vaut ses
+  // lignes dites (données du métier), à la suite ; « Rien à prévoir » n'ajoute rien.
+  for (const fin of questionsDeFinDuMetier(ref.trade)) {
+    const brut = input.answers?.[`${MOT_INCONNU_KEY}${fin.cle}`];
+    const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
+    const choix = typeof v === "string" ? fin.choix.find((c) => c.valeur === v.trim() || c.label.toLowerCase() === v.trim().toLowerCase()) : undefined;
+    for (const [i, l] of (choix?.lignes ?? []).entries()) {
+      // Dite depuis (une photo, un devis, une phrase : « gouttière zinc demi-ronde, 12 m »), la ligne du guidage s'efface : la
+      // vraie ligne la remplace, jamais deux (banc du 25 décembre 2026, A09).
+      const nom = normalizeText(l.designation).split(/\s+/)[0]!.slice(0, 6);
+      if (input.lecture.lignes.some((x) => normalizeText(x.designation).split(/\s+/).some((m) => m.startsWith(nom)))) continue;
+      lignesDites.push({ ref: `guide:${fin.cle.replace(/\s+/g, "-")}:${i + 1}`, dite: true, role: "fourniture_et_pose", designation: l.designation, quantite: null, unite: l.unite, fournitures: [{ nom: l.designation, quantite: null, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] });
+    }
+  }
   const lectureDite = lignesDites.length === input.lecture.lignes.length && lignesDites.every((l, i) => l === input.lecture.lignes[i]) ? input.lecture : { ...input.lecture, lignes: lignesDites };
   const aLaMain = lectureDite.lignes.filter((l) => l.alaMain);
   const lue = aLaMain.length ? { ...lectureDite, lignes: lectureDite.lignes.filter((l) => !l.alaMain) } : lectureDite;
@@ -1388,9 +1476,33 @@ function ecranDeLectureBrut(input: {
   lesCotesDeGouttiereDuDevis(plan, lecture, answers);
   const defautsDits = new Map<string, { texte: string; cle: string; sur: RegExp }[]>();
   const tousLesDefautsDits: { texte: string; cle: string; sur: RegExp }[] = [];
+  const direSur = (workItemId: string, d: { texte: string; cle: string; sur: RegExp }) => {
+    tousLesDefautsDits.push(d);
+    for (const l of plan.lines) if (l.status === "planned" && l.workItemId === workItemId) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), d]);
+  };
+  // LES FENÊTRES DE TOIT (Greg, 26 décembre 2026) : leur surface se retire du toit ; la ⓘ des ardoises (ou des tuiles) le dit.
+  const taillesADemander: { cle: string; texte: string }[] = [];
+  if (ref.trade === "roofing") {
+    const fenetres = lesFenetresDuToit(plan, lignes.map((l) => ({ id: l.id, designation: l.ligne.designation })), answers);
+    if (parcours) taillesADemander.push(...fenetres.aDemander);
+    for (const f of fenetres.dits) direSur(f.toit, { texte: f.texte, cle: f.cle, sur: /^(?:Ardoises (?!pour)|Tuiles (?!de rive))/i });
+  }
   if (ref.trade === "roofing" && parcours) {
     const repondu = (k: string) => Object.keys(answers).some((a) => a === `param:${k}` || a.startsWith(`param:${k}@`));
-    const zoneDuPlan = Number((avecFaits(dejaDite).find((f) => f.key === "zone")?.value) ?? "2");
+    // La zone que la commune (ou une réponse) donne vraiment ; inconnue : 0, jamais la zone 3 prise par prudence.
+    const faitDeZone = avecFaits(dejaDite).find((f) => f.key === "zone");
+    const zoneRepondue = answers["param:zone"];
+    // CROCHET D'ARDOISE NON DIT (règle validée par Greg, 26 décembre 2026) : 9 cm, 10 en zone 3, 11 en zone 3 exposée ou commune
+    // inconnue ; la ⓘ dit la taille et sa raison, « Modifier » la change d'un toucher.
+    for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "couverture-ardoises-crochet" && !x.params.longueur_crochet)) {
+      if (answers["param:longueur_crochet"] || answers[scopedKey("longueur_crochet", i.workItemId)] || input.preferences?.params?.longueur_crochet) continue;
+      const lu = (k: string) => { const a = answers[`param:${k}`]; return Number((a && typeof a === "object" ? a.value : a) ?? i.params[k]?.value ?? "0"); };
+      const taille = lu("zone") >= 3 ? (lu("situation") >= 2 ? "11" : "10") : "9";
+      const raison = taille === "9" ? "la taille courante hors zone 3" : i.params.zone?.evidence === zonePrudente.evidence ? "la plus prudente tant que la commune n'est pas dite" : taille === "11" ? "zone 3, site exposé" : "zone 3";
+      direSur(i.workItemId, { texte: `Crochets de ${taille} cm, par défaut : ${raison}`, cle: "param:longueur_crochet", sur: /^Crochets d'ardoise/i });
+    }
+    const zoneDuDevis = plan.inputs.map((i) => i.params.zone).find((z) => z?.origin === "devis")?.value;
+    const zoneConnue = Number((zoneRepondue && typeof zoneRepondue === "object" ? zoneRepondue.value : null) ?? zoneDuDevis ?? (faitDeZone && faitDeZone !== zonePrudente ? faitDeZone.value : "0"));
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
@@ -1424,9 +1536,11 @@ function ecranDeLectureBrut(input: {
       }
       return precis ?? general;
     };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp }[] = [
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp; memeInconnu?: true; muetSi?: (i: (typeof plan.inputs)[number]) => boolean }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
-      { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
+      // Passe 2 (cas L05, L07, T01, T08, P01, P06 du banc) : quand la gouttière est écrite, son rang d'égout est compté (règle
+      // de Greg du 21 novembre 2026) ; la ⓘ ne dit donc plus « Tes m² comprennent l'égout » : le calcul dit le rang ajouté.
+      { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut", muetSi: (i) => Number(i.params.longueur_gouttiere?.value ?? "0") > 0 },
       { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
       // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1, V3) : « gouttière dév. 25 → descente Ø 80 par défaut (ⓘ) », « développé 25
       // par défaut avec ⓘ », « teinte noire par défaut ». Avant : trois questions. Ce qui est dit ou écrit l'emporte.
@@ -1461,7 +1575,9 @@ function ecranDeLectureBrut(input: {
       // RANG D'ÉGOUT (Greg, 13 décembre 2026) : 2 rangs (doublis + premier rang), ⓘ « Calculé sur 2 rangs », modifiable.
       { cle: "rangs_egout", sur: /^Ardoises/i, ouvrages: /^rang-egout-ardoises$/, valeur: () => "2", texte: () => "Calculé sur 2 rangs" },
       { cle: "teinte_fc", sur: /^Ardoises fibres/i, valeur: () => "2", texte: () => "Teinte noire, par défaut" },
-      { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
+      // La règle de Greg du 9 décembre, rappelée le 25 : 650 par défaut, 500 seulement quand la commune est en zone 3 (avant :
+      // 500 aussi tant que la commune n'était pas dite, la zone 3 « par prudence »).
+      { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, memeInconnu: true, valeur: () => (zoneConnue >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
       // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
@@ -1469,16 +1585,10 @@ function ecranDeLectureBrut(input: {
       // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
       // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
       { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
-      // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
-      // région et un ⓘ ». Greg, 12 décembre 2026 : le pureau est le milieu de la fiche, dit dans sa propre ⓘ (moteur).
-      { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
       // 4 QUESTIONS AU PLUS (Greg, 13 décembre 2026 : « tout ce qui a une valeur par défaut sûre part directement avec une ⓘ
       // modifiable ; on ne pose que ce qui change vraiment la liste »). Avant : la pente, le rampant de l'ardoise et « Agrafe ou
-      // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). La pente : la valeur de la région (45°) ;
-      // le rampant : le cas courant, jusqu'à 5,5 m (il ne règle que le recouvrement) ; les crochets : à agrafe avec 1 à pointe
+      // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). Les crochets : à agrafe avec 1 à pointe
       // pour 5 (la réponse « Je ne sais pas » du 4 décembre). Ce que le devis, la voix ou l'artisan dit l'emporte.
-      { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\bpente\b/i, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
-      { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\brampants?\b/i, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
       { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
       // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : avant (le matin), les arêtiers en bande zinc par défaut → on suit le devis
       // ou la dictée (« arêtier zinc », « arêtier 3 biaises ») ; rien d'écrit : en ardoise à 3 biaises (le cas courant en
@@ -1505,7 +1615,17 @@ function ecranDeLectureBrut(input: {
     for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "gouttiere")) {
       const rep = answers["param:nb_lignes"];
       const n = Number((rep && typeof rep === "object" ? rep.value : rep) ?? i.params.nb_lignes?.value ?? "1");
-      if (!(n > 1)) continue;
+      if (!(n > 1)) {
+        // Passe 2 (cas L07 du banc : 12 m → 4 longueurs, ⓘ « arrondies au-dessus », qui fait 3) : un seul côté dont le
+        // compte tombe juste prend une longueur de plus (règle de Greg du 4 décembre 2026) ; la ⓘ le dit, comme le calcul.
+        const barre = Number(ref.workItems.find((w) => w.id === "gouttiere")?.constants?.longueur_barre_gouttiere?.value ?? "0");
+        const longueur = Number(i.params.longueur_gouttiere?.value ?? "0");
+        if (!(barre > 0 && longueur > 0) || Number(i.params.premier_cote_gouttiere?.value ?? "0") > 0 || Math.abs(longueur / barre - Math.round(longueur / barre)) >= 0.001) continue;
+        const pile = { texte: "Le compte tombe juste : une longueur de plus", cle: "param:longueur_gouttiere", sur: /^Gouttière/i };
+        tousLesDefautsDits.push(pile);
+        for (const r of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => x.ref)) defautsDits.set(r, [...(defautsDits.get(r) ?? []), pile]);
+        continue;
+      }
       const d = { texte: "Une longueur de chute par côté, modifiable", cle: "param:nb_lignes", sur: /^Gouttière/i };
       tousLesDefautsDits.push(d);
       for (const r of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => x.ref)) defautsDits.set(r, [...(defautsDits.get(r) ?? []), d]);
@@ -1524,7 +1644,8 @@ function ecranDeLectureBrut(input: {
         const dejaRepondu = d.ouvrages
           ? [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`, `param:${d.cle}@${baseOf(i.workItemId)}`, ...(d.cle === "faconnage" ? ["param:faconnage@pieces-pliees"] : []), ...(def?.groupe ? [`param:${d.cle}@${def.groupe.id}`] : [])].some((k) => k in answers)
           : repondu(d.cle);
-        if (!def || i.params[d.cle] || dejaRepondu) continue;
+        // « Je ne sais pas » à la bobine : la même valeur par défaut, jamais la règle de zone du moteur (qui ignore la commune).
+        if (!def || i.params[d.cle] || (dejaRepondu && !(d.memeInconnu && [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`].every((k) => (answers[k] ?? null) === null)))) continue;
         if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
         if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
         if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
@@ -1536,6 +1657,7 @@ function ecranDeLectureBrut(input: {
         const texte = d.texte(v);
         i.params[d.cle] = { value: v, unit: def.unit, origin: "artisan", evidence: texte };
         if (i.askInstead?.includes(d.cle)) i.askInstead = i.askInstead.filter((k) => k !== d.cle);
+        if (d.muetSi?.(i)) continue;
         tousLesDefautsDits.push({ texte, cle: `param:${d.cle}`, sur: d.sur });
         for (const l of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId)) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), { texte, cle: `param:${d.cle}`, sur: d.sur }]);
       }
@@ -1591,8 +1713,8 @@ function ecranDeLectureBrut(input: {
     // d'ardoises, couvreur testeur, 28 novembre 2026 : jamais).
     if (q.cle.startsWith("produit_")) {
       const slot = q.cle.slice("produit_".length);
-      // Greg, 12 décembre 2026 : un modèle non reconnu prend la valeur moyenne de sa famille (ⓘ), jamais « Quel produit ? ».
-      if (ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot && s.usual?.surLaLigne))) return null;
+      // Écrit au devis (« Tuiles HP10 »), le modèle ne se confirme pas ; le calcul demande lui-même celui qui manque.
+      if (q.boutons.some((b) => b.valeur === "") && plan.inputs.some((i) => /^couverture-tuiles-emboitement/.test(i.workItemId) && i.products[slot])) return null;
       return ref.workItems.length === 0 || ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot)) ? q : null;
     }
     // Une donnée que la fiche ne connaît pas (une contradiction du devis, « ZWC ou Pratikal ? » ; la matière d'une ligne
@@ -1737,6 +1859,14 @@ function ecranDeLectureBrut(input: {
     return !!dit && typeof dit !== "string" && dit.value === def.askOnlyAfter.value;
   };
   const fallback: Question[] = [...engine.questions, ...strict.questions.filter((q) => !engine.questions.some((x) => x.key === q.key))].filter(ouverteMaintenant);
+  // La taille d'une fenêtre de toit que rien ne dit (Greg, 26 décembre 2026) : elle retire sa surface du toit.
+  const defTaille = ref.workItems.flatMap((w) => w.params).find((p) => p.key === "taille_fenetre" && p.choices);
+  if (defTaille) for (const { cle: key, texte } of taillesADemander) {
+    const deja = fallback.findIndex((q) => q.key === key);
+    const q: Question = { key, kind: "param", text: texte, unit: defTaille.unit, options: defTaille.choices!, ...(defTaille.hint ? { hint: defTaille.hint } : {}), ...(defTaille.autre ? { autre: defTaille.autre } : {}) };
+    if (deja >= 0) fallback[deja] = q;
+    else fallback.push(q);
+  }
   for (const n of [...engine.needs, ...(engine.unknowns ?? [])]) {
     // Une estimation (des feuilles d'après un développé supposé) ne demande rien : elle s'ajuste (fondateur, 2026-10-10 :
     // « on s'en fout du développé, l'utilisateur veut juste un nombre de feuilles »). Et « développé ? » ne s'écrit plus
@@ -1871,6 +2001,8 @@ function ecranDeLectureBrut(input: {
     // bacs) : la question prend celle de SON ouvrage, ses boutons, et le nom de la pièce.
     if (!piece || !ouvrage || !propre || !ref.workItems.some((w) => w.params.some((p) => p.key === piece.name && p.question === q.text))) return q;
     const nom = plan.inputs.find((i) => i.workItemId === piece.workItemId)?.label?.split(", ")[0] ?? lotLabel(ouvrage.label);
+    // La phrase de la fiche dit déjà la pièce (« Fenêtre de toit : quelle taille ? ») : son nom ne se redit pas.
+    if (nom && propre.question.toLowerCase().startsWith(`${nom.toLowerCase()} : `)) return q;
     return { ...q, text: nom ? questionDePiece(nom, `param:${piece.name}`, propre.question) : propre.question, ...(propre.choices ? { options: propre.choices } : {}) };
   };
   for (const a of live) a.question = aSonNom(a.question);
@@ -2036,7 +2168,9 @@ function ecranDeLectureBrut(input: {
     ...e,
     toBuy: e.toBuy.map((b) => {
       const dits = [...(b.lineIds.length ? b.lineIds.flatMap((id) => defautsDits.get(id) ?? []) : tousLesDefautsDits), ...(zoneDite && b.lineIds.some((id) => ouvragesExposes.has(id)) ? [zoneDite] : [])].filter((d, n, tous) => d.sur.test(b.label) && tous.findIndex((x) => x.texte === d.texte) === n);
-      if (dits.length === 0) return b;
+      // Passe 2 (cas T26 du banc : « Ardoises 30x20 · 18 pièces » portait « Tes m² comprennent l'égout ; pente 45° ; rampant… ») :
+      // un nombre que l'artisan a dit n'est le fruit d'aucun calcul ; il ne porte aucune valeur par défaut d'un calcul.
+      if (dits.length === 0 || (b.kind === "direct" && b.needIds.length === 0)) return b;
       return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }), defautsModifiables: [...(b.defautsModifiables ?? []), ...dits.flatMap((d) => { const choix = choixDuDefaut(d.cle); return choix.length ? [{ texte: d.texte, cle: d.cle, choix }] : []; })] };
     }),
   });
@@ -2135,14 +2269,33 @@ function ecranDeLectureBrut(input: {
   // Ni une ligne dont un article a bien été lu et attend seulement une réponse (recette en ligne du 19 novembre 2026).
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
-  const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  // « Je dois refaire un toit » (Greg, 24 décembre 2026) : un ouvrage dit sans sa matière n'est PAS une ligne de la liste ; il
+  // n'est que la question du métier (« Ton toit, tu le refais en quoi ? »), jusqu'à la réponse.
+  const enGuidage = (l: (typeof lignes)[number]) => !!l.ligne.dite && !l.ligne.alaMain && !!ouvrageVagueDit(ref.trade, l.ligne.designation);
+  const aChiffrer = oubliees.filter((l) => !enGuidage(l));
+  const complet = aChiffrer.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...aChiffrer.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
   // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
     // Ni une ligne déjà réglée : par la réponse de ce chantier, par celle de l'entreprise (mémoire), ou gardée telle quelle.
-    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && !input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)])
-    .map((l) => ({ key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] }));
+    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && (!input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)] || !!ouvrageVagueDit(ref.trade, l.ligne.designation)))
+    .map((l) => {
+      // L'OUVRAGE DIT SANS SA MATIÈRE (passe du 24 décembre 2026, L04 : « je dois refaire un toit ») : la question du métier
+      // et ses boutons (données du métier, `referential/guidage.ts`), jamais « « Toit » : c'est quoi ? ».
+      const vague = ouvrageVagueDit(ref.trade, l.ligne.designation);
+      if (vague) return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: vague.question, options: vague.choix.map((c) => ({ label: c.label, value: c.valeur })) };
+      return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] };
+    });
   doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
+  // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : à l'artisan GUIDÉ seulement (son ouvrage vague a reçu sa réponse),
+  // une seule fois (sa réponse est gardée), en DERNIER (aucune autre question n'attend), quand l'ouvrage a sa mesure et que
+  // rien de ce qu'elle propose n'est dit. Jamais à celui qui a dicté son chantier.
+  const guide = input.lecture.lignes.some((l) => l.dite && !l.alaMain && !!ouvrageVagueDit(ref.trade, l.designation) && !!answers[cleDuMotInconnu(l.designation)]);
+  if (guide && doutesOrthographe.length === 0 && !complet.questions.some((q) => q.question) && complet.toBuy.some((b) => b.quantity !== null && b.quantity !== undefined)) {
+    const dit = sansAccent(lectureDite.lignes.map((l) => l.designation).join(" \n ").toLowerCase());
+    const fin = questionsDeFinDuMetier(ref.trade).find((f) => answers[`${MOT_INCONNU_KEY}${f.cle}`] === undefined && !f.dejaDit.some((m) => new RegExp(`(?:^|[^a-z])${m}`).test(dit)));
+    if (fin) doutesOrthographe.push({ key: `${MOT_INCONNU_KEY}${fin.cle}`, kind: "choose" as const, text: fin.question, options: fin.choix.map((c) => ({ label: c.label, value: c.valeur })) });
+  }
   const dites = new Set(oubliees.map((l) => l.id));
   const sansFourniture = lignes.filter((l) => !l.fourniture && !dites.has(l.id)).map((l) => ({ lineId: l.id, label: l.designation.trim(), measure: mesureDe(l) || null }));
   // Les doutes d'orthographe (Greg, 22 novembre 2026) sont des questions de la liste aussi : le serveur, l'écran et l'envoi

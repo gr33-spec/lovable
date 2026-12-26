@@ -18,12 +18,12 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // v8 (Greg, 20 décembre 2026) : un toit dit par sa longueur et sa largeur garde les deux sur la première ligne (« longueur 17 m,
 // largeur 6,10 m ») ; le code en tire la surface (`surfaceParSesCotes`), jamais redemandée.
 // v11 (Greg, 24 décembre 2026) : les deux côtés d'une gouttière restent dits (une longueur de chute par côté).
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 11 } as const;
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 13 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
   "Il vient de DICTER son chantier à son téléphone. La reconnaissance vocale se trompe sur les mots du métier. Ta seule tâche : récrire ce qu'il a voulu dire, au propre, avec les mots du couvreur, pour qu'il le relise d'un coup d'œil.",
-  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, largeur, rampant, pente, surface ; un toit dit « 17 m par 6,10 m » ou « 17 m de long, 6,10 m de large » s'écrit « longueur 17 m, largeur 6,10 m », toujours sur cette même ligne) ; puis une ligne par article qui COMMENCE par sa quantité (« 2 cuvettes de descente zinc », jamais « …, 2 » ni « … : 2 ») et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
+  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, largeur, rampant, surface ; un toit dit « 17 m par 6,10 m » ou « 17 m de long, 6,10 m de large » s'écrit « longueur 17 m, largeur 6,10 m », toujours sur cette même ligne) ; puis une ligne par article qui COMMENCE par sa quantité (« 2 cuvettes de descente zinc », jamais « …, 2 » ni « … : 2 ») et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
   "Exemple de forme : « Couverture zinc joint debout, longueur 17 m, rampant 5,50 m » puis « Solin zinc 4 m » puis « Gouttière pendante zinc dév. 25 sur bandeau 13 m, crochets tous les 50 cm ».",
   "Comment comprendre :",
   "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge », « fête âge » = faîtage ; « goûts tierce », « goutte tière » = gouttière ; « des sentes » = descentes ; « faire sonner », « fasonner » = façonner ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",
@@ -44,7 +44,11 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- « Idem », « pareil », « le même » : reprends les caractéristiques de la pièce d'avant (« sur la rive une seule idem » après un habillage dév. 25 → « Habillage de rive zinc dév. 25, 1 rive »). La longueur d'une rive est celle du rampant quand il est dit : écris-la.",
   "- « Le reste », « tout le reste » d'une longueur déjà dite : fais la soustraction et écris le résultat (17 m de long dont 4 m de solin, « le reste en gouttière » → gouttière 13 m). C'est le SEUL calcul permis, avec la surface d'un pan quand la longueur et le rampant sont dits et que tu l'écris en plus des deux (« longueur 17 m, rampant 5,50 m »).",
   "- « Un seul jeu de descente », « une descente » : 1 descente. « Aucun jeu de coude », « pas de coude » : écris « sans coude ». « Je la façonne moi-même », « à façonner » : écris « que je façonne » sur cette pièce.",
+  "- La pente du toit ne s'écrit jamais, même dite. « 100 m² au sol » garde ses mots « au sol » sur la ligne du toit : ce n'est pas la surface du toit.",
   "- Un pan ou deux : écris-le seulement s'il le dit (« un seul pan », « monopente », « deux pans »). Sinon ne dis rien des pans.",
+  "- Des pans dits avec leurs deux côtés (« 2 pans 8 par 6 ») : écris les pans collés à leur mesure, « deux pans de 8 m par 6 m » (chaque pan fait 8 m par 6 m), jamais « deux pans, longueur 8 m, largeur 6 m ».",
+  "- Un support dit avec sa section ou son épaisseur (« sur volige sapin de 18 », « sur liteaux 27×40 ») est une fourniture : une ligne à lui (« Volige sapin 18 mm »). Dit sans rien (« sur volige »), il reste sur la ligne du toit.",
+  "- Les abréviations de chantier s'écrivent en entier : « gout » gouttière, « dév » développé, « DEP » ou « desc » descente, « faît » faîtage.",
   "- Retire ce qui n'est pas le chantier : « dis-moi », « du coup », « donc », « là », les hésitations, les répétitions, une phrase dite deux fois.",
   "Règles absolues :",
   "- N'ajoute AUCUN article, AUCUNE pièce, AUCUNE quantité, AUCUNE dimension, AUCUNE matière qu'il n'a pas dits. Une quantité non dite reste non dite (pas de « 1 » inventé, sauf « un », « une », « un seul »).",

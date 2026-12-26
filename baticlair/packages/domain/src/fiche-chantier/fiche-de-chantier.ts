@@ -6,14 +6,18 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
-import { surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
+import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
+import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
+import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
-import { Decimal } from "../shared/decimal.js";
-import { percentSlopeToDegrees } from "../referential/units.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
 import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
+import { partiesDuMetier, type PartiesDeMetier } from "../referential/parties-d-ouvrage.js";
+import { sansAbreviations } from "../referential/abreviations.js";
+import { ceQuiSuitLesParties, lireLesParties } from "../lecture/parties-dites.js";
+import { cleDePartieLue, douteDesParties, elementDesParties, lireLaModificationDePartie, mesureContraire, oublierLesParties, PARTIES_OUBLIEES, partiesDeduites, partiesDeLaFiche, remplacerLesParties, surfaceDesParties, valeurCommune, type PartieDeFiche, type PartieDite } from "./parties.js";
 
 /**
  * LA FICHE CHANTIER, SEULE SOURCE DE VÉRITÉ (Greg, 29 novembre 2026, après son test à la voix : « pente 30° », puis
@@ -36,7 +40,18 @@ export interface FicheDeChantier {
 
 export type Modification =
   /** Une donnée du chantier ou d'un ouvrage (clé du moteur ou nom court : « pente », « param:longueur_rampant »). */
-  | { type: "donnee"; cle: string; valeur: string; unite?: string | null }
+  | {
+      type: "donnee";
+      cle: string;
+      valeur: string;
+      unite?: string | null;
+      /**
+       * La donnée est celle d'UNE PARTIE de l'ouvrage (Greg, 24 décembre 2026 : « le pan nord fait 8 m, pas 10 ») : son nom ou
+       * son numéro, « toutes », ou « ? » quand l'artisan n'en nomme aucune ; `cle` dit alors la dimension (« longueur »,
+       * « rampant », « surface », « nom »). Relue par le code (`lireLaModificationDePartie`), elle revient à sa clé stable.
+       */
+      partie?: string | null;
+    }
   /** La mesure d'un élément (sa surface, sa longueur, son nombre). */
   | { type: "mesure"; element: string; quantite: string; unite: string | null }
   /** Les mots d'un élément (un autre format, une autre qualité dite dans ses mots). */
@@ -82,6 +97,12 @@ export interface VueDeFiche {
   donnees: DonneeDeFiche[];
   /** `element` : l'élément que l'article reprend tel quel (une ligne dite ou écrite sans calcul), quand il y en a un. */
   articles: { cle: string; libelle: string; quantite: string | null; unite: string | null; element?: string; besoins?: string[] }[];
+  /** Les parties de l'ouvrage que la fiche tient (les pans d'un toit), quand le métier en déclare et qu'il y en a. */
+  parties?: PartieDeFiche[];
+  /** Sans partie dite : celles que la fiche laisse déduire (N parties égales), écrites seulement quand l'artisan en corrige une. */
+  partiesDeduites?: PartieDite[];
+  /** Les mots du métier pour ses parties (« pan », « Rampant »), quand la vue en montre. */
+  motsDesParties?: PartiesDeMetier;
 }
 
 /** Ce que la vue lit d'un écran calculé : la liste, et le plan quand il est là (sinon les ouvrages des éléments). */
@@ -112,7 +133,23 @@ export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChant
   // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage, à droite une rive, en bas une gouttière » (Greg, 23 décembre
   // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).
-  const ditAvecCotes = toitDitCommeAUnCollegue(nombresDits(ditBrut).split("\n").map(reprisesDites).join("\n"));
+  // « deux pans de 10 par 6 », « un pan de 8 par 5 et un de 10 par 5 », « pan nord 10 m de long, rampant 6 » (Greg, 24 décembre
+  // 2026) : les parties de l'ouvrage dites par le métier vont à la fiche ; le texte repart dans la forme déjà rangée.
+  // « gout zinc 16 dév 25, 2 DEP » (Greg, 24 décembre 2026) : les abréviations du métier d'abord, en mots du comptoir.
+  const parties = lireLesParties(ref.trade, nombresDits(sansAbreviations(ref.trade, ditBrut)).split("\n").map(reprisesDites).join("\n"));
+  const fiche = ficheDuTexte(ref, parties.texte);
+  if (parties.parties.length === 0) return fiche;
+  const donnees = { ...fiche.donnees };
+  // Les bords que la dictée tire du toit (faîtage, rives, gouttière sans longueur dite) suivront les pans corrigés.
+  const bords = bordsTiresDuToit(parties.texte, toitDitCommeAUnCollegue(parties.texte), fiche.lecture.lignes);
+  if (bords) donnees[BORDS_DU_TOIT] = bords;
+  remplacerLesParties(donnees, parties.parties);
+  return accorderAuxParties(ref, { lecture: fiche.lecture, donnees });
+}
+
+/** La fiche du texte dicté, ses parties déjà lues (`ficheDeLaDictee`). */
+function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
+  const ditAvecCotes = toitDitCommeAUnCollegue(dit0);
   // Les côtés d'une gouttière (« 12 m de chaque côté ») vont aux données du chantier : une longueur de chute par côté.
   const cotes = cotesDeLaGouttiere(ditAvecCotes);
   const dit = cotes?.texte ?? ditAvecCotes;
@@ -308,7 +345,6 @@ export function calculerLaFiche(ref: Referential, fiche: FicheDeChantier, extra:
 
 /** Les params du chantier entier, dits dans une phrase, retirés des mots (ils ne sont jamais un article ni une précision). */
 const CHANTIER_DIT: readonly { nom: string; re: RegExp; unite: string }[] = [
-  { nom: "pente", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:une|la)\s+)?pente\s+(?:du\s+toit\s+)?(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,3}(?:[.,]\d+)?)\s*(°|degr[ée]s?|%|pour\s*cents?)?(?!\s*[\d%])/iu, unite: "°" },
   { nom: "longueur_rampant", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:un|le)\s+)?rampant\s+(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,2}(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)?(?![\p{L}\d²])/iu, unite: "m" },
 ];
 
@@ -318,24 +354,31 @@ function noterLesPans(ref: Referential, donnees: Record<string, EngineAnswer>, v
   if (connus.has("nb_pans") && donnees["param:nb_pans"] === undefined) donnees["param:nb_pans"] = { value: valeur === "1" ? "1" : "2", unit: "u" };
   // Le vrai nombre dit (« quatre pans ») : la géométrie du toit ne compte jamais un toit à croupes comme deux pans.
   donnees[PANS_DITS_KEY] = { value: valeur, unit: "u" };
+  if (connus.has("pans_du_toit")) donnees["param:pans_du_toit"] = { value: valeur, unit: "u" };
   if (connus.has("monopente")) donnees["param:monopente"] = { value: valeur === "1" ? "1" : "0", unit: "u" };
 }
 
 /** Les données du chantier dites dans une phrase (« pente 30° », « rampant de 6 m »), et le texte sans elles. */
 export function donneesDuChantierDites(ref: Referential, texte: string): { texte: string; donnees: Record<string, EngineAnswer> } {
   const donnees: Record<string, EngineAnswer> = {};
-  let reste = texte;
+  // Une pente dite est avalée en silence (Greg, 25 décembre 2026) : ni donnée, ni ligne.
+  let reste = ref.trade === "roofing" ? sansPente(texte) : texte;
+  // LA SURFACE AU SOL (Greg, 25 décembre 2026) : elle n'est pas celle du toit ; gardée à part, Mobiiz demande le rampant.
+  if (ref.trade === "roofing") {
+    const sol = surfaceAuSol(reste);
+    if (sol) {
+      donnees["param:surface_au_sol"] = { value: sol.m2, unit: "m2" };
+      reste = sol.reste;
+    }
+  }
   const connus = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
   for (const c of CHANTIER_DIT) {
     if (!connus.has(c.nom)) continue;
     const m = c.re.exec(reste);
     if (!m) continue;
-    // « pente à 30 % » (vraie dictée de Greg, 11 décembre 2026) : un pourcentage, jamais des degrés : 30 % = 16,7°.
-    const pourcent = c.nom === "pente" && /^(?:%|pour)/i.test(m[2] ?? "");
-    if (!pourcent && c.nom === "pente" && Number(num(m[1]!)) > 90) continue;
-    donnees[`param:${c.nom}`] = { value: pourcent ? percentSlopeToDegrees(new Decimal(num(m[1]!))).toString() : num(m[1]!), unit: c.unite };
-    // Une virgule à la place : ce qui suivait n'est jamais recollé à l'article d'avant (« 50 m² d'ardoise 32x22 la pente est à
-    // 30° j'ai une gouttière » : la gouttière n'est pas une précision de l'ardoise).
+    donnees[`param:${c.nom}`] = { value: num(m[1]!), unit: c.unite };
+    // Une virgule à la place : ce qui suivait n'est jamais recollé à l'article d'avant (« 50 m² d'ardoise 32x22 rampant de
+    // 6 m j'ai une gouttière » : la gouttière n'est pas une précision de l'ardoise).
     reste = (reste.slice(0, m.index) + ", " + reste.slice(m.index + m[0].length)).replace(/\s+,/g, ",").replace(/,\s*,/g, ",").replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
   }
   // « 2 pans », « les deux pans », « un seul pan » dits SEULS (Greg, 22 décembre 2026, chantier de Paimpol) : une donnée du
@@ -365,6 +408,8 @@ export function vueDeLaFiche(ref: Referential, fiche: FicheDeChantier, ecran: Ec
     if (w && !params.has(k)) params.set(k, { def: w.params.find((p) => p.key === k)!, w });
   }
   const questions = ecran.purchase.questions.flatMap((q) => (q.question ? [q.question] : []));
+  // La longueur du toit et ses pans ne servent qu'à une surface dite au sol : sans elle, la fiche ne les montre pas.
+  if (fiche.donnees["param:surface_au_sol"] === undefined) for (const k of ["longueur_toit", "pans_du_toit"]) params.delete(k);
   const donnees: DonneeDeFiche[] = [...params.values()].map(({ def }) => {
     const scopee = questions.find((q) => scopedParam(q.key)?.name === def.key)?.key ?? Object.keys(fiche.donnees).find((k) => scopedParam(k)?.name === def.key);
     const cle = fiche.donnees[`param:${def.key}`] !== undefined || !scopee ? `param:${def.key}` : scopee;
@@ -386,7 +431,23 @@ export function vueDeLaFiche(ref: Referential, fiche: FicheDeChantier, ecran: Ec
     const commande = "order" in b ? (b as PurchaseItem).order : null;
     return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, unite: commande?.unit ?? null, ...(direct ? { element: direct } : {}), ...("needIds" in b && b.needIds.length ? { besoins: [...b.needIds] } : {}) };
   });
-  return { elements, donnees, articles };
+  return { elements, donnees, articles, ...partiesDeLaVue(ref, fiche, elements, donnees) };
+}
+
+/** Les parties de la fiche pour la vue : celles qui sont dites, sinon celles que le nombre dit, la mesure et la largeur laissent déduire. */
+function partiesDeLaVue(ref: Referential, fiche: FicheDeChantier, elements: VueDeFiche["elements"], donnees: readonly DonneeDeFiche[]): Pick<VueDeFiche, "parties" | "partiesDeduites" | "motsDesParties"> {
+  const decl = partiesDuMetier(ref.trade);
+  if (!decl) return {};
+  const parties = partiesDeLaFiche(fiche.donnees);
+  if (parties.length) return { parties, motsDesParties: decl };
+  const nb = (v: EngineAnswer | undefined) => (v && typeof v !== "string" ? Number(v.value) : NaN);
+  const dite = (nom: string | undefined) => (nom ? donnees.find((d) => d.nom === nom && d.origine === "dite")?.brute : null) ?? null;
+  const nombre = [nb(decl.nombreDit ? fiche.donnees[decl.nombreDit] : undefined), Number(dite(decl.donneeDuNombre) ?? NaN)].find((x) => Number.isFinite(x) && x > 0) ?? null;
+  const e = elementDesParties(ref, decl, elements);
+  const mesure = e?.quantite ? Number(e.quantite.replace(",", ".")) : NaN;
+  const largeur = Number(dite(decl.donneeDeLaLargeur) ?? NaN);
+  const deduites = partiesDeduites(nombre, Number.isFinite(mesure) && mesure > 0 ? mesure : null, Number.isFinite(largeur) && largeur > 0 ? largeur : null);
+  return deduites ? { partiesDeduites: deduites, motsDesParties: decl } : {};
 }
 
 /** L'ouvrage qu'une ligne nomme (lu par le modèle sur un devis, rangé par le code sur une dictée). */
@@ -399,7 +460,21 @@ function ouvrageDeLigne(ref: Referential, l: LectureLigne): WorkItemType | null 
 export function validerModifications(ref: Referential, vue: VueDeFiche, mods: readonly Modification[]): { valides: Modification[]; refusees: Modification[] } {
   const valides: Modification[] = [];
   const refusees: Modification[] = [];
+  // Une mesure dite pour tout l'ouvrage qui contredit la somme de ses parties n'est jamais appliquée en silence : c'est une
+  // question (`douteDesParties`), posée par qui conduit le tour.
+  const contraire = mesureContraire(ref, vue, mods)?.mesure;
   for (const m of mods) {
+    if (m === contraire) {
+      refusees.push(m);
+      continue;
+    }
+    // Une donnée d'une partie (le pan nord, tous les pans) : relue à part, elle revient à ses clés stables.
+    const partie = lireLaModificationDePartie(ref, vue, m);
+    if (partie.genre !== "autre") {
+      if (partie.genre === "valides") valides.push(...partie.modifications);
+      else refusees.push(m);
+      continue;
+    }
     const v = validerUne(ref, vue, m);
     if (v) valides.push(v);
     else refusees.push(m);
@@ -421,12 +496,13 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       const d = vue.donnees.find((x) => x.cle === m.cle || x.nom === m.cle || `param:${x.nom}` === m.cle || scopedParam(m.cle)?.name === x.nom);
       if (!d) return null;
       const cle = m.cle.startsWith("param:") && (m.cle === d.cle || scopedParam(m.cle)?.name === d.nom) ? m.cle : d.cle;
-      let valeur = m.valeur.trim();
+      const valeur = m.valeur.trim();
       if (!valeur) return null;
-      // « pente à 30 % » (vraie dictée de Greg, 11 décembre 2026) : une pente dite en pourcentage se convertit en degrés
-      // (30 % = 16,7°), jamais prise pour 30°.
-      const enPourcent = /^(\d+(?:[.,]\d+)?)\s*%$/.exec(valeur) ?? (m.unite && /^%|pour/i.test(m.unite.trim()) && /^\d+(?:[.,]\d+)?$/.test(valeur) ? [valeur, valeur] : null);
-      if (d.nom === "pente" && enPourcent) valeur = percentSlopeToDegrees(new Decimal(num(enPourcent[1]!))).toString();
+      // « Autre taille » d'une fenêtre de toit (« 80 par 120 », « MK08 ») : le code, sinon les dimensions dites.
+      if (d.nom === "taille_fenetre") {
+        const t = tailleDeFenetreDite(valeur);
+        return t ? { type: "donnee", cle, valeur: t.valeur ?? t.mots, unite: t.valeur ? d.unite : null } : null;
+      }
       if (d.choix.length > 0) {
         // Une qualité qui se nomme garde ses mots dès qu'ils ne sont pas un bouton (« Espagne 2e choix » n'est pas « Espagne »).
         const parMots = d.libre ? undefined : (d.def.textValues ?? []).flatMap((t) => (t.keywords.some((k) => ` ${n(valeur)} `.includes(` ${n(k)} `)) ? [{ value: t.value, label: "" }] : []))[0];
@@ -439,8 +515,6 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       if (/^\d+(?:[.,]\d+)?$/.test(valeur)) {
         const x = Number(num(valeur));
         if (!Number.isFinite(x) || x <= 0) return null;
-        // Une pente se dit en degrés, de 5 à 90 (jamais un %).
-        if (d.nom === "pente" && (x < 5 || x > 90)) return null;
         return { type: "donnee", cle, valeur: num(valeur), unite: d.unite };
       }
       return d.libre && valeur.length <= 80 ? { type: "donnee", cle, valeur, unite: null } : null;
@@ -559,9 +633,24 @@ function cocherLesSuggestionsDites(ref: Referential, fiche: FicheDeChantier, tex
 export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods: readonly Modification[]): FicheDeChantier {
   let lecture: LectureDevis = { ...fiche.lecture, lignes: fiche.lecture.lignes.map((l) => ({ ...l, fournitures: l.fournitures.map((f) => ({ ...f })) })) };
   const donnees: Record<string, EngineAnswer> = { ...fiche.donnees };
-  for (const m of mods) {
+  const largeurAvant = valeurCommune(partiesDeLaFiche(donnees), "largeur");
+  let partiesTouchees = false;
+  for (const dite of mods) {
+    // Une ligne reprise telle quelle du devis (« line:4 ») n'a pas la même clé une fois la fiche enregistrée : sa quantité ou son
+    // retrait se dit sur la LIGNE, jamais sur cette clé (rejeu du 25 décembre 2026, P13 : « finalement deux Velux », 1 en liste).
+    const deLaLigne = (dite.type === "quantite_article" || dite.type === "retirer_article") && dite.article.startsWith("line:") ? lecture.lignes.find((l) => l.ref === dite.article.slice("line:".length)) : undefined;
+    const m: Modification = !deLaLigne ? dite : dite.type === "quantite_article" ? { type: "mesure", element: deLaLigne.ref, quantite: dite.quantite, unite: dite.unite } : { type: "retirer", element: deLaLigne.ref };
     switch (m.type) {
       case "donnee":
+        if (m.cle === PARTIES_OUBLIEES) {
+          oublierLesParties(donnees);
+          break;
+        }
+        if (cleDePartieLue(m.cle)) {
+          poserLaDonneeDePartie(donnees, m.cle, m.valeur, m.unite ?? null);
+          partiesTouchees = true;
+          break;
+        }
         donnees[m.cle] = m.unite ? { value: m.valeur, unit: m.unite } : m.valeur;
         // Greg, 12 décembre 2026 : « un seul pan → aucun faîtage ». Un pan DIT se note aussi comme tel (`monopente`).
         if (scopedParam(m.cle)?.name === "nb_pans" || m.cle === "param:nb_pans") noterLesPans(ref, donnees, m.valeur);
@@ -595,7 +684,21 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         break;
       }
       case "ajouter": {
-        const { texte: sansDonnees, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
+        // « gouttière zinc 14 m de chaque côté » dit dans la discussion (rejeu à la vraie IA du 25 décembre 2026, T01 : 14 m au
+        // lieu de 28) : les mêmes reprises que dans une dictée, et les côtés vont aux données (une longueur de chute par côté).
+        const repris = m.texte.split("\n").map(reprisesDites).join("\n");
+        const cotes = /c[oô]t[ée]s/iu.test(repris) ? cotesDeLaGouttiere(repris) : null;
+        if (cotes) {
+          donnees["param:nb_lignes"] = { value: String(cotes.cotes), unit: "u" };
+          if (cotes.premier) donnees["param:premier_cote_gouttiere"] = { value: cotes.premier, unit: "m" };
+        }
+        // « deux pans de 10 par 5 », « pan nord 10 m de long, rampant 6 » dits dans la discussion : les parties vont à la fiche.
+        const lu = lireLesParties(ref.trade, cotes?.texte ?? repris);
+        if (lu.parties.length) {
+          remplacerLesParties(donnees, lu.parties);
+          partiesTouchees = true;
+        }
+        const { texte: sansDonnees, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, lu.texte).texte);
         Object.assign(donnees, dites);
         // « un pan », « deux pans » dits avec le chantier : notés (jamais redemandés).
         const pans = /\b(?:un\s+seul\s+pan|un\s+pan|1\s+(?:seul\s+)?pan|monopente|mono[\s-]pente)\b/i.test(sansDonnees) ? "1" : /\b(?:deux|2)\s+pans\b/i.test(sansDonnees) ? "2" : null;
@@ -641,7 +744,9 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
           role: "fourniture_et_pose",
           designation: m.mots,
           quantite: m.quantite,
-          unite: m.unite,
+          // « couverture ardoise 32x22 », sa mesure pas encore dite : elle se compte en m² (avant : « c'est quoi ? », alors que
+          // l'ouvrage est connu et que seule sa mesure manque ; 25 décembre 2026).
+          unite: m.unite ?? (!m.quantite && /^couvertures?\b|^toitures?\b/i.test(m.mots) && ouvrageNomme(ref, m.mots)?.params.some((p) => p.key === "surface") ? "m²" : null),
           fournitures: [elementSurLaFiche(ref, m.mots)],
         };
         lecture = { ...lecture, lignes: [...lecture.lignes, ligne] };
@@ -667,7 +772,52 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
   }
   // Une fiche qui change rouvre l'étape « Suggestions » seulement si rien n'y avait été répondu : la réponse reste.
   void SUGGESTIONS_KEY;
-  return { lecture, donnees };
+  return partiesTouchees ? accorderAuxParties(ref, { lecture, donnees }, largeurAvant) : { lecture, donnees };
+}
+
+/** Une donnée d'une partie posée à sa clé : la longueur ou la largeur dite fait oublier la surface dite, et l'inverse. */
+function poserLaDonneeDePartie(donnees: Record<string, EngineAnswer>, cle: string, valeur: string, unite: string | null): void {
+  const { dimension, id } = cleDePartieLue(cle)!;
+  donnees[cle] = unite ? { value: valeur, unit: unite } : valeur;
+  const autre = (d: string) => `param:partie_${d}@${id}`;
+  if (dimension === "surface") delete donnees[autre("longueur")];
+  if ((dimension === "longueur" || dimension === "largeur") && donnees[autre("longueur")] !== undefined && donnees[autre("largeur")] !== undefined) delete donnees[autre("surface")];
+}
+
+/**
+ * LA FICHE ACCORDÉE À SES PARTIES (Greg, 24 décembre 2026 : « le pan nord fait 8 m, pas 10 », et la liste suit) : quand chaque
+ * partie a sa surface, la mesure de l'ouvrage EST leur somme (elle la remplace, jamais en plus) ; le nombre de parties et la
+ * largeur commune vont aux données du moteur que le métier déclare. Des parties incomplètes ne changent rien à la mesure.
+ */
+export function accorderAuxParties(ref: Referential, ficheDite: FicheDeChantier, largeurAvant: string | null = null): FicheDeChantier {
+  let fiche = ficheDite;
+  const decl = partiesDuMetier(ref.trade);
+  const parties = partiesDeLaFiche(fiche.donnees);
+  if (!decl || parties.length === 0) return fiche;
+  const donnees = { ...fiche.donnees };
+  // Le nombre de parties : seulement à partir de deux (un seul pan nommé ne dit pas que le toit n'en a qu'un).
+  if (parties.length >= 2 && decl.donneeDuNombre) {
+    const dit = decl.nombreDit ? donnees[decl.nombreDit] : undefined;
+    if (!dit || typeof dit === "string" || dit.value !== String(parties.length)) {
+      delete donnees[`param:${decl.donneeDuNombre}`];
+      noterLesPans(ref, donnees, String(parties.length));
+    }
+  }
+  if (decl.donneeDeLaLargeur) {
+    const commune = valeurCommune(parties, "largeur");
+    const cle = `param:${decl.donneeDeLaLargeur}`;
+    const actuelle = donnees[cle];
+    if (commune) donnees[cle] = { value: commune, unit: "m" };
+    else if (largeurAvant && actuelle && typeof actuelle !== "string" && Number(actuelle.value) === Number(largeurAvant) && parties.every((p) => p.largeur)) delete donnees[cle];
+  }
+  const somme = surfaceDesParties(parties);
+  // Ce que le métier a tiré des parties à la dictée (faîtage, rives, gouttière) suit la correction.
+  const lecture0 = fiche.lecture;
+  const suites = ceQuiSuitLesParties(ref.trade, donnees, parties).filter((x) => lecture0.lignes.some((l) => l.ref === x.element && l.quantite !== null && Number(l.quantite.replace(",", ".")) !== Number(x.quantite)));
+  if (suites.length) fiche = appliquerALaFiche(ref, { lecture: fiche.lecture, donnees }, suites.map((x) => ({ type: "mesure" as const, element: x.element, quantite: x.quantite, unite: null })));
+  const element = elementDesParties(ref, decl, fiche.lecture.lignes.map((l) => ({ id: l.ref, quantite: l.quantite, unite: l.unite, ouvrage: ouvrageDeLigne(ref, l)?.id ?? null })));
+  if (somme === null || !element || (element.quantite !== null && Math.abs(Number(element.quantite.replace(",", ".")) - somme) < 0.005)) return { lecture: fiche.lecture, donnees };
+  return appliquerALaFiche(ref, { lecture: fiche.lecture, donnees }, [{ type: "mesure", element: element.id, quantite: String(somme), unite: "m²" }]);
 }
 
 /** Ce que Mobiiz a compris, en une phrase, écrite par le code d'après les modifications validées (jamais le texte du modèle). */
@@ -689,6 +839,9 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       ajoutDit = true;
       return [`j'ajoute ${renommesNeufs.map((x) => `« ${x} »`).join(", ")}`];
     }
+    // Une partie corrigée (« pan nord : longueur 8 m au lieu de 10 m ») : seulement ce qui change, les parties égales dites ensemble.
+    if (m.type === "donnee" && m.cle === PARTIES_OUBLIEES) return [];
+    if (m.type === "donnee" && cleDePartieLue(m.cle)) return partieDite(m);
     // Greg, 23 décembre 2026 (« deux pans, toit à un seul pan Non ») : le « un seul pan : non » qui suit « deux pans » ne se redit pas.
     if (m.type === "donnee" && /(?:^|:)monopente(?:@|$)/.test(m.cle) && mods.some((x) => x.type === "donnee" && /(?:^|:)nb_pans(?:@|$)/.test(x.cle))) return [];
     // Faux couvreur G1-r9 : une surface dite en même temps que la mesure de la couverture, à la même valeur, ne se redit pas.
@@ -696,6 +849,30 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
     return [morceau(m)];
   });
   return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
+
+  function partieDite(m: Extract<Modification, { type: "donnee" }>): string[] {
+    const decl = vue.motsDesParties;
+    const { dimension, id } = cleDePartieLue(m.cle)!;
+    if (!decl || dimension === "nom") return [];
+    const rang = Number(id.slice(1)) - 1;
+    const avantDe = (i: string): string | null => {
+      const p = vue.parties?.find((x) => x.id === i);
+      if (p) return dimension === "surface" ? (p.surface === null ? null : String(p.surface)) : p[dimension as "longueur" | "largeur"];
+      const d = vue.partiesDeduites?.[Number(i.slice(1)) - 1]?.[dimension as "longueur" | "largeur" | "surface"];
+      return d ? String(d) : null;
+    };
+    const avant = avantDe(id);
+    if (avant !== null && Number(avant) === Number(m.valeur)) return [];
+    // Les mêmes parties corrigées pareil (« les pans font 8 m, pas 10 ») : dites une fois, ensemble.
+    const memes = mods.filter((x) => x.type === "donnee" && cleDePartieLue(x.cle)?.dimension === dimension && x.valeur === m.valeur && avantDe(cleDePartieLue(x.cle)!.id) === avant);
+    if (memes.length > 1 && memes[0] !== m) return [];
+    const nomDit = mods.find((x) => x.type === "donnee" && x.cle === `param:partie_nom@${id}`);
+    const nom = (nomDit?.type === "donnee" ? nomDit.valeur : null) ?? vue.parties?.find((x) => x.id === id)?.nom ?? null;
+    const qui = memes.length > 1 ? `les ${decl.pluriel}` : `${decl.mot} ${nom ?? rang + 1}`;
+    const u = dimension === "surface" ? "m²" : "m";
+    const fr = (x: string) => String(Math.round(Number(x) * 100) / 100).replace(".", ",");
+    return [`${qui} : ${decl.libelles[dimension as "longueur" | "largeur" | "surface"].toLowerCase()} ${fr(m.valeur)} ${u}${avant !== null ? ` au lieu de ${fr(avant)} ${u}` : ""}`];
+  }
 
   function morceau(m: Modification): string {
     switch (m.type) {
@@ -804,6 +981,8 @@ export function lesSurfacesOubliees(vue: VueDeFiche, phraseBrute: string, faites
   if (/\b(?:ajoute|rajoute|ajouter|rajouter|en plus|de plus|enl[eè]ve|retire|supprime|moins)\b/i.test(phraseDite)) return [];
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage… » (Greg, 23 décembre 2026) : la surface et les bords se tirent
   // du rampant et de la longueur, comme dans une dictée (`toitDitCommeAUnCollegue`).
+  // Des m² au sol ne sont jamais ceux du toit (Greg, 25 décembre 2026).
+  if (surfaceAuSol(phraseDite)) return [];
   const toit = toitDitCommeAUnCollegue(phraseDite);
   const tete = toit === phraseDite ? null : /([\d,]+) m².*?(rampant [\d,]+ m)/u.exec(toit.split("\n")[0]!);
   const phrase = tete ? `toiture ${tete[1]} m² ; ${tete[2]}` : phraseDite;
@@ -875,19 +1054,42 @@ function lesBordsDuToit(vue: VueDeFiche, toit: string, faites: readonly Modifica
  * UN TOUR DE CONVERSATION : ce que la phrase veut dire (de l'IA ou du code), relu par le code, appliqué à la fiche ; un
  * bouton touché d'un doute en attente vaut ses modifications. Rend la nouvelle fiche et la phrase de Mobiiz.
  */
+/**
+ * « 100 m² AU SOL » N'EST PAS LA SURFACE DU TOIT (Greg, 25 décembre 2026) : si la compréhension (le modèle) écrit ces m² comme la
+ * mesure du toit, le code en fait la donnée « surface au sol » ; le moteur demande alors le rampant, jamais la pente.
+ */
+export function leSolNEstPasLeToit(ref: Referential, mods: readonly Modification[], phrase: string): Modification[] {
+  const sol = ref.trade === "roofing" ? surfaceAuSol(phrase) : null;
+  if (!sol) return [...mods];
+  const cest = (q: string | null | undefined, unite: string | null | undefined) => Number((q ?? "").replace(/\s/g, "").replace(",", ".")) === Number(sol.m2) && /^m(?:²|2)$/.test(unite ?? "");
+  let dite = mods.some((m) => (m.type === "donnee" && /surface_au_sol/.test(m.cle)) || (m.type === "ajouter" && surfaceAuSol(m.texte) !== null));
+  const donnee: Modification = { type: "donnee", cle: "param:surface_au_sol", valeur: sol.m2, unite: "m²" };
+  return mods.flatMap((m): Modification[] => {
+    const nouvelle = dite ? [] : [donnee];
+    if (m.type === "mesure" && cest(m.quantite, m.unite)) return ((dite = true), nouvelle);
+    if (m.type === "element" && cest(m.quantite, m.unite)) return ((dite = true), [{ ...m, quantite: null, unite: null }, ...nouvelle]);
+    if (m.type === "ajouter" && !dite && new RegExp(`(?<![\\d,.])${sol.m2.replace(".", "[.,]")}\\s*m(?:²|2)`).test(m.texte)) return ((dite = true), [{ ...m, texte: m.texte.replace(new RegExp(`(${sol.m2.replace(".", "[.,]")}\\s*m(?:²|2))`), "$1 au sol") }]);
+    return [m];
+  });
+}
+
 export function unTour(ref: Referential, fiche: FicheDeChantier, phrase: string, comprendre: (vue: VueDeFiche) => Comprehension, vueDonnee?: VueDeFiche): { fiche: FicheDeChantier; modifications: Modification[]; refusees: Modification[]; doute: DouteDeFiche | null; message: string } {
   const vue = vueDonnee ?? vueDeLaFiche(ref, fiche);
   const bouton = boutonChoisi(douteEnAttente(fiche), phrase);
-  const c: Comprehension = bouton ? { modifications: bouton.modifications, doute: null } : comprendre(vue);
+  const compris: Comprehension = bouton ? { modifications: bouton.modifications, doute: null } : comprendre(vue);
   // Une surface dite que la compréhension a laissée passer (Greg, 23 décembre 2026) : le code la note.
-  const oubliees = bouton || c.doute ? [] : lesSurfacesOubliees(vue, phrase, c.modifications);
-  const { valides, refusees } = validerModifications(ref, vue, [...c.modifications, ...oubliees]);
+  const oubliees0 = bouton || compris.doute ? [] : lesSurfacesOubliees(vue, phrase, compris.modifications);
+  // Une partie visée sans qu'on sache laquelle, ou une surface qui contredit la somme des parties : UNE question, rien n'est touché.
+  const douteParties = bouton || compris.doute ? null : douteDesParties(ref, vue, [...compris.modifications, ...oubliees0]);
+  const c: Comprehension = douteParties ? { modifications: [], doute: douteParties } : compris;
+  const oubliees = douteParties ? [] : oubliees0;
+  const { valides, refusees } = validerModifications(ref, vue, leSolNEstPasLeToit(ref, [...c.modifications, ...oubliees], phrase));
   const suite = appliquerALaFiche(ref, fiche, valides);
   const donnees = { ...suite.donnees };
   if (c.doute) donnees[DOUTE_EN_ATTENTE] = JSON.stringify(c.doute);
   else delete donnees[DOUTE_EN_ATTENTE];
-  const compris = phraseDeCompris(vue, valides);
-  const message = [compris, c.doute?.question ?? ""].filter(Boolean).join(" ") || "Je n'ai rien changé : dis-le-moi autrement.";
+  const comprisDit = phraseDeCompris(vue, valides);
+  const message = [comprisDit, c.doute?.question ?? ""].filter(Boolean).join(" ") || (ref.trade === "roofing" && neDitQueLaPente(phrase) ? "Pas besoin de ça pour ta liste, on continue." : "Je n'ai rien changé : dis-le-moi autrement.");
   return { fiche: { ...suite, donnees }, modifications: valides, refusees, doute: c.doute, message };
 }
 
@@ -909,7 +1111,7 @@ function enMots(d: DonneeDeFiche, v: string): string {
   return d.choix.find((c) => c.value === v)?.label.replace(/^À /, "à ") ?? d.def.display?.[v] ?? v.replace(".", ",");
 }
 
-const nomCourt = (libelle: string) => libelle.replace(/^Pente du toit$/, "pente").replace(/^Longueur du rampant$/, "rampant");
+const nomCourt = (libelle: string) => libelle.replace(/^Longueur du rampant$/, "rampant");
 
 /** Le bouton d'un doute que la phrase désigne : son libellé, ou son début (« en plus » pour « En plus (70 m² en tout) »). */
 export function boutonChoisi(doute: DouteDeFiche | null, phrase: string): DouteDeFiche["boutons"][number] | undefined {

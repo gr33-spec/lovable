@@ -1,0 +1,195 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "db80c3898a2fca9f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "doublage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "colle"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "isolant_complexe",
+       "valeurs": [
+        "polystyrene"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-rj45",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "impression",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-murs",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "velours"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "b985fd56cc8cd1b1": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "doublage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "pose",
+       "valeurs": [
+        "ossature"
+       ]
+      },
+      {
+       "cle": "ossature",
+       "valeurs": [
+        "fourrures"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "isolant",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "isolant_complexe",
+       "valeurs": [
+        "laine"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

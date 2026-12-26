@@ -77,7 +77,8 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     expect(res.body.version_referentiel).toMatch(/^roofing-/);
     expect(res.body.compris).toEqual(["Couverture en ardoises au crochet : 200 m²", "Gouttière : 24 ml"]);
 
-    // 200 m² en 30×22, 45° par défaut, région ardoise III, Brest = département littoral → crochet inox 2,7 mm :
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : plus aucune pente. Brest, zone 3, site exposé : crochet courant de 11 cm.
+    // 200 m² en 30×22, Brest = département littoral → crochet inox 2,7 mm. Avant :
     // NF DTU 40.11 (fiche couverture) : 89 mm, + 10 mm en situation exposée (Brest, commune au bord de mer) = 99 mm ;
     // formule Cupa (§34) 200 / (0,1005 × 0,2227) = 8 936,7 + 5 % = 9 383 ardoises
     // (avant, ancien tableau : 95 mm, formule Cupa, 9 200).
@@ -106,18 +107,13 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     ]);
 
     // §39 : une phrase, chaque hypothèse modifiable porte sa clé.
-    expect(ardoises.explication.phrase).toBe(
-      "9 523 pièces = surface de toiture 200 m² · pente du toit 45° · région ardoise III (estimation) · longueur du rampant 5,5 m · situation du chantier exposée · recouvrement 99 mm · marge crochet 3 mm · taille des crochets 11 cm · recouvrement du crochet (table Cupa Pizarras) 100 mm · pureau 10 cm · crochets Ø 2,7 mm · ardoises au m² (table Cupa Pizarras) 44,8 /m² · longueur de gouttière 24 m · marge recommandée 5 % · qualité de l'ardoise Espagne 1er choix",
-    );
+    expect(ardoises.explication.phrase).toMatch(/^9 523 pièces = surface de toiture 200 m² .*taille des crochets 11 cm .*44,8/);
+    expect(JSON.stringify(res.body)).not.toMatch(/pente/i);
     // Règle changée (Greg, 21 novembre 2026) : la phrase dit la longueur de gouttière, qui fait le rang d'égout (avant : absente).
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "longueur de gouttière 24 m", confiance: "devis" }));
     expect(ardoises.explication.phrase).not.toMatch(/zone climatique/);
-    expect(ardoises.explication.morceaux).toContainEqual({ texte: "région ardoise III (estimation)", cle: "param:zone", valeur: "3", confiance: "estimation" });
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "crochets Ø 2,7 mm", cle: "param:diametre_crochet", valeur: "2,7" }));
-    expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "pente du toit 45°", cle: "param:pente", valeur: "45", unite: "°" }));
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "surface de toiture 200 m²", confiance: "devis" }));
-    // RÈGLE CHANGÉE (13 décembre 2026) : la pente de l'ardoise (45° en Bretagne) est une valeur par défaut, modifiable sur
-    // la ligne (morceau `param:pente` ci-dessus), plus une hypothèse à confirmer.
 
     // Aucune IA appelée, aucune analyse décomptée ; un chantier créé avec la référence.
     expect(await ctx.prisma.aiExecution.count()).toBe(0);
@@ -150,53 +146,36 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
   });
 
   // Plusieurs recalculs enchaînés : plus long que les 5 s par défaut sur un exécuteur de CI chargé.
-  it("corrige la pente d'un tap : seules les lignes qui en dépendent changent", { timeout: 20_000 }, async () => {
+  it("corrige la taille des crochets d'un tap : seules les lignes qui en dépendent changent ; la pente n'existe plus", { timeout: 20_000 }, async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const before = (await agent.post("/v1/quantitatifs").send(RAPPIDOS)).body;
-    const res = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "40" });
+    const nom = "Ardoises naturelles Espagne 1er choix 30×22";
+    const modifier = (cle: string, valeur: string) => agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle, valeur });
+    // Greg, 25 décembre 2026 : la pente n'est plus une donnée du calcul, elle ne se corrige pas.
+    expect((await modifier("param:pente", "40")).status).toBe(400);
+    const res = await modifier("param:longueur_crochet", "9");
     expect(res.status).toBe(201);
-    const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
-    expect(ardoises.quantite).not.toBe(9200);
-    expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:pente", valeur: "40", confiance: "artisan" }));
-    expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22").id).toBe(ligne(before, "Ardoises naturelles Espagne 1er choix 30×22").id);
-    // La gouttière ne dépend pas de la pente.
+    // Crochet de 9 cm : 30×22 posé à 87 mm (table Cupa), 42,1 au m² : (8 420 + 109,09) × 1,05 = 8 956.
+    expect(ligne(res.body, nom).quantite).toBe(8956);
+    expect(ligne(res.body, nom).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_crochet", valeur: "9", confiance: "artisan" }));
+    expect(ligne(res.body, nom).id).toBe(ligne(before, nom).id);
+    // La gouttière ne dépend pas des crochets d'ardoise.
     const gouttiere = (b: { lignes: Ligne[] }) => b.lignes.find((l) => l.libelle.toLowerCase().includes("gouttière"));
     expect(gouttiere(res.body)?.quantite).toBe(gouttiere(before)?.quantite);
-    // 30° en région III, Brest exposée : recouvrement 131 mm (NF DTU 40.11 : 119 + 10 %), au-delà du maximum Cupa du 30×22 (100 mm). Le devis fait foi
-    // sur le format : calcul par la formule, ligne marquée « estimation » ; ni question, ni autre format « conseillé » (Greg,
-    // 28 novembre 2026 : avant, une hypothèse à boutons « 30×22 (devis) / 40×22 (conseillé) », posée comme une question).
-    const steep = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "30" });
-    const estimated = ligne(steep.body, "Ardoises naturelles Espagne 1er choix 30×22");
-    expect(estimated.quantite).toBeGreaterThan(9498);
-    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : 131 mm → crochet 14 cm, posé 137 mm, hors table (formule Cupa).
-    expect(estimated.estimation).toBe("Recouvrement posé 137 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).");
-    expect(estimated.explication.morceaux).toContainEqual({ texte: "estimation : recouvrement posé 137 mm hors table Cupa Pizarras (au-delà du maximum de 100 mm pour ce format).", confiance: "estimation" });
-    expect(steep.body.questions.some((q: { texte: string }) => /non admis|Quel format/.test(q.texte))).toBe(false);
-    expect(steep.body.hypotheses.find((h: { cle: string }) => h.cle === "product:ardoise")).toBeUndefined();
-    // L'artisan change le format lui-même (la flèche de la ligne) : le format change, plus d'estimation.
+    // Une valeur choisie reste modifiable : retour à 11 cm, retour aux 9 523 ardoises.
+    const back = await modifier("param:longueur_crochet", "11");
+    expect(ligne(back.body, nom).quantite).toBe(9523);
+    // L'artisan change le format lui-même (la flèche de la ligne).
     const switched = await agent.post(`/v1/quantitatifs/${before.id}/reponses`).send({ reponses: [{ question: "product:ardoise", valeur: "ardoise-40x22" }] });
     expect(ligne(switched.body, "Ardoises naturelles Espagne 1er choix 40×22").estimation).toBeUndefined();
-    await agent.post(`/v1/quantitatifs/${before.id}/reponses`).send({ reponses: [{ question: "product:ardoise", valeur: "ardoise-30x22" }] });
-    // 40° en région III, Brest exposée : 97 mm (NF DTU 40.11, ligne 80 %) + 10 % = 107 mm, hors table Cupa : la formule.
-    // Règle changée (Greg, 21 novembre 2026) : le rang d'égout de la gouttière (24 m ÷ 0,22 = 109,09 ardoises) s'ajoute avant la perte :
-    // pureau 9,65 cm, 200 / (0,0965 × 0,2227) = 9 306,42 ; (9 306,42 + 109,09) × 1,05 = 9 886,28 → 9 887 ; avant 9 772 → 9 887.
-    const table = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "40" });
-    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : 107 mm → crochet 11 cm → 30×22 posé à 100 mm (table), 44,8 au m² : 9 523, comme à 45° (avant 9 887).
-    expect(ligne(table.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9523);
-    expect(ligne(table.body, "Ardoises naturelles Espagne 1er choix 30×22").explication.phrase).toMatch(/recouvrement 107 mm .*taille des crochets 11 cm .*ardoises au m² \(table Cupa Pizarras\) 44,8/);
-    // Une valeur choisie reste modifiable : retour à 45°, retour aux 9 498 ardoises (avant la règle du 21 novembre 2026 : 9 383).
-    const back = await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:pente", valeur: "45" });
-    expect(ligne(back.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9523);
-    // Les crochets suivent toujours les ardoises corrigées.
-    // La longueur du crochet suit le recouvrement (Cupa : R + 1 cm) : la désignation change avec la pente.
-    // À agrafe (boîtes de 500) plus un crochet à pointe sur cinq (en pièces) : au moins un crochet par ardoise.
+    // À agrafe (boîtes de 500) plus un crochet à pointe sur cinq : au moins un crochet par ardoise.
     const crochetsDe = (b: typeof res.body) =>
       (b.lignes as Ligne[])
         .filter((l) => l.libelle.startsWith("Crochets d'ardoise"))
         .reduce((n, l) => n + (l.quantite ?? 0) * (l.unite === "boîtes de 500" ? 500 : 1), 0);
-    for (const b of [res.body, table.body, back.body]) expect(crochetsDe(b)).toBeGreaterThanOrEqual(ligne(b, "Ardoises naturelles Espagne 1er choix 30×22").quantite!);
+    for (const b of [res.body, back.body]) expect(crochetsDe(b)).toBeGreaterThanOrEqual(ligne(b, nom).quantite!);
     // Une valeur qui n'existe pas n'est pas modifiable.
-    expect((await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:inconnu", valeur: "3" })).status).toBe(400);
+    expect((await modifier("param:inconnu", "3")).status).toBe(400);
   });
 
   it("ajoute une ligne libre", async () => {
@@ -264,7 +243,7 @@ describe("POST /v1/quantitatifs en PDF", () => {
     expect((await agent.get(`/v1/quantitatifs/${res.body.id}`)).body).toEqual(res.body);
   });
 
-  it("la pente lue par l'IA dans l'en-tête (prompt A, contexte) entre dans le calcul : plus d'hypothèse 45°", async () => {
+  it("la pente écrite dans l'en-tête du devis est ignorée : ni question, ni ⓘ, ni calcul (Greg, 25 décembre 2026)", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const rows: FixtureRow[] = [["ARD-3022", "Ardoises naturelles Espagne 30x22 au crochet", "200 m²", "85,00", "17 000,00"]];
     const pdf = await makePdf(["devis"], rows, "Total HT 17 000,00", "DEVIS N° 2026-119 – Toitures Martin  ·  Pente 35° · rampant 5,50 m");
@@ -283,15 +262,12 @@ describe("POST /v1/quantitatifs en PDF", () => {
     await expositionDuQuantitatif(agent, res.body.id, "4");
     await egoutCompris(agent, res.body.id);
     const repondu = await crochetsAAgrafe<{ lignes: Ligne[]; hypotheses: { cle: string }[]; questions: { id: string }[] }>(agent, res.body.id);
-    // Les crochets se partagent (Greg, 22 novembre 2026), sur les 10 306 ardoises de ce devis : à agrafe ⌈10 306 × 0,8⌉ = 8 245
-    // → 8 245 ÷ 500 = 16,5 → 17 boîtes ; à pointe ⌈10 306 × 0,2⌉ = 2 062 → 2 062 → 2 100 crochets à la pièce, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 3 boîtes de 700).
-    expect(ligne(repondu, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 12 cm").quantite).toBe(17);
-    expect(ligne(repondu, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 12 cm").quantite).toBe(5);
     const ardoises = ligne(repondu, "Ardoises naturelles Espagne 1er choix 30×22");
-    // À 35° le recouvrement passe de 95 à 105 mm (région III, §34) : plus d'ardoises qu'à 45°, sans question posée.
-    expect(ardoises.quantite).toBeGreaterThan(9200);
-    expect(ardoises.explication.morceaux).toContainEqual({ texte: "pente du toit 35°", cle: "param:pente", valeur: "35", unite: "°", confiance: "devis" });
-    expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_rampant", valeur: "5,50", unite: "m", confiance: "devis" }));
+    // Brest, site exposé : crochet courant de 11 cm, 44,8 au m² (table Cupa) : 8 960 × 1,05 = 9 408 ; la même liste sans pente écrite.
+    expect(ardoises.quantite).toBe(9408);
+    expect(ligne(repondu, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm").quantite).toBe(16);
+    expect(ligne(repondu, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm").quantite).toBe(4);
+    expect(JSON.stringify([repondu.lignes, repondu.hypotheses, repondu.questions])).not.toMatch(/pente/i);
     for (const b of [res.body, repondu]) {
       expect(b.hypotheses).not.toContainEqual(expect.objectContaining({ cle: "param:pente" }));
       expect(b.questions).not.toContainEqual(expect.objectContaining({ cle: "param:pente" }));
@@ -435,17 +411,14 @@ describe("le chat de l'appli passe par la porte", () => {
     expect(validated.body).toMatchObject({ valide: true, ecran: { status: "validated" } });
   });
 
-  it("une réponse peut régler directement une valeur du calcul (« param:pente »), avec son unité", async () => {
+  it("une réponse peut régler directement une valeur du calcul (« param:longueur_crochet »), avec son unité", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const q = (await agent.post("/v1/quantitatifs").send(RAPPIDOS)).body;
-    const res = await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:pente", valeur: "40", unite: "°" }] });
+    const res = await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:longueur_crochet", valeur: "9", unite: "cm" }] });
     expect(res.status).toBe(201);
-    // 40° : ligne 80 % du NF DTU 40.11 (38,66°), recouvrement 97 mm (fiche couverture ; avant 100 mm, 9 408).
-    // Règle changée (Greg, 21 novembre 2026) : le rang d'égout de la gouttière (24 m ÷ 0,22 = 109,09 ardoises) s'ajoute avant la perte :
-    // (9 306,42 + 109,09) × 1,05 = 9 886,28 → 9 887 ; avant 9 772 → 9 887.
-    // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : le recouvrement du DTU choisit le crochet, la table Cupa donne le nombre au m² pour ce crochet : 40°, crochet 11 cm, 44,8 au m² → 9 523 (avant 9 887).
-    expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9523);
-    expect((await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:pente", valeur: "beaucoup", unite: "°" }] })).status).toBe(400);
+    // Crochet de 9 cm : 42,1 au m² (table Cupa), plus le rang d'égout, 5 % : 8 956 ardoises.
+    expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(8956);
+    expect((await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "param:longueur_crochet", valeur: "beaucoup", unite: "cm" }] })).status).toBe(400);
     expect((await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: "DROP TABLE", valeur: "1" }] })).status).toBe(400);
   });
 
@@ -481,7 +454,7 @@ describe("§ 41.4 : chaque ligne du quantitatif se réécrit d'un tap", () => {
     expect(after.explication.phrase).toMatch(/^9 000 pièces = quantité fixée par vous/);
     expect(after.explication.morceaux[0]).toEqual({ texte: "quantité fixée par vous", confiance: "artisan" });
     // Le calcul reste visible derrière, et les crochets suivent toujours le calcul, pas la quantité réécrite.
-    expect(after.explication.morceaux.some((m: { texte: string }) => m.texte.startsWith("pente du toit"))).toBe(true);
+    expect(after.explication.morceaux.some((m: { texte: string }) => m.texte.startsWith("taille des crochets"))).toBe(true);
     expect((await agent.get(`/v1/quantitatifs/${q.id}`)).body.lignes.find((l: { id: string }) => l.id === "product:Ardoises naturelles Espagne 1er choix 30×22")).toMatchObject({ libelle: "Ardoises Cupa 30×22 naturelles", quantite: 9000 });
     // Une ligne qui n'existe pas, ou une quantité qui n'en est pas une : refusées.
     expect((await agent.post(`/v1/quantitatifs/${q.id}/corrections`).send({ action: "renommer", id: "product:Rien", libelle: "x" })).status).toBe(404);
