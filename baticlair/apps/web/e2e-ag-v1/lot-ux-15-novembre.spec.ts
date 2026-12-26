@@ -158,7 +158,7 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   const carte = demandes.getByRole("link", { name: /Achat groupé, Ardoise naturelle|Ardoise naturelle/ }).first();
   if ((page.viewportSize()?.width ?? 1280) >= 1024) {
     await expect(carte).toContainText("Achat groupé");
-    await expect(carte).toContainText(/(\d+ entreprises · [\d\s]+ ardoises au total|groupé en cours)/);
+    await expect(carte).toContainText(/(\d+ entreprises · (environ )?[\d\s]+ ardoises au total|groupé en cours)/);
   }
   await expect(demandes).not.toContainText("Toitures");
   await carte.click();
