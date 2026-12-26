@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 // MOBIIZ NE S'ENTEND PAS LUI-MÊME (capture iPhone de Greg, 26 décembre 2026).
-const { estUnEcho, pasDuFrancais, sansEcho, uneVraieInterruption } = await import("../src/lib/echo-voix.ts");
+const { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption } = await import("../src/lib/echo-voix.ts");
 const LUE = "Je pars sur ces valeurs : Ardoise, Espagne 1er choix ; Lignes de gouttière, 1 côté ; Espacement des crochets, Tous les 50 cm ; Longueur des tubes, 2 m. Je garde ?";
 
 test("le faux anglais n'est jamais l'artisan", () => {
@@ -29,4 +29,15 @@ test("l'écho collé derrière ses mots est retiré, ses mots restent (vraie con
   assert.equal(sansEcho(t, lue), "D'accord, parfait. Merci.");
   const dit = "Mets 12 m de gouttière. Et deux descentes de 3 mètres.";
   assert.equal(sansEcho(dit, "Combien de descentes ? Deux, ou trois."), dit);
+});
+
+test("il parle par-dessus Mobiiz quand son micro dépasse nettement l'écho", () => {
+  assert.equal(parleParDessus(0.06, 0.2), false); // l'écho d'un haut-parleur
+  assert.equal(parleParDessus(0.004, 0), false); // le souffle
+  assert.equal(parleParDessus(0.18, 0.2), true); // sa voix
+  assert.equal(parleParDessus(0.08, 0), true);
+});
+test("« attends », « stop » : Mobiiz se tait, sans rien répondre", () => {
+  for (const t of ["Attends, attends, stop.", "Stop !", "Attends deux secondes"]) assert.equal(justeUnArret(t), true, t);
+  for (const t of ["Non.", "Stop, mets du PVC", "Deux", "Oui"]) assert.equal(justeUnArret(t), false, t);
 });

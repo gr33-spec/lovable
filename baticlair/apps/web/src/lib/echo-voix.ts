@@ -62,3 +62,15 @@ export function sansEcho(texte: string, lecture: string): string {
   if (premier === dernier) return texte;
   return phrases.filter((_, i) => i < premier || i > dernier).join("").trim();
 }
+
+/** « Attends », « stop », « deux secondes » : il veut juste que Mobiiz se taise. */
+export function justeUnArret(texte: string): boolean {
+  const m = mots(texte);
+  return m.length > 0 && m.every((x) => /^(?:attends?|stop|stoppe|pause|arrete|chut|tais|toi|deux|une|seconde?s|minute|ok|euh|oh|he|mobiiz)$/.test(x)) && m.some((x) => /^(?:attends?|stop|stoppe|pause|arrete|chut|tais)$/.test(x));
+}
+
+/**
+ * L'artisan parle par-dessus Mobiiz : son micro dépasse le souffle, et nettement l'écho attendu (la voix de Mobiiz sur les 700
+ * dernières millisecondes ; un haut-parleur de téléphone revient bien en dessous de la moitié).
+ */
+export const parleParDessus = (micro: number, mobiiz: number): boolean => micro > 0.03 && micro > mobiiz * 0.6;

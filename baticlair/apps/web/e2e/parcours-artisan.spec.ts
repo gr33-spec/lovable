@@ -3877,7 +3877,10 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     expect(await micro()).not.toBe(false);
     expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
     await expect(conv.getByText("This banging punished.")).toHaveCount(0);
-    expect(await entendre("coupe", "Attends deux secondes")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
+    const arret = await entendre("arret", "Attends deux secondes");
+    expect(arret).toContain("output_audio_buffer.clear");
+    expect(arret).not.toContain("response.create");
+    expect(await entendre("coupe", "Non, mets plutôt du PVC")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
     await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "conversation.item.input_audio_transcription.failed", item_id: "coupe" }));
     // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
     const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");

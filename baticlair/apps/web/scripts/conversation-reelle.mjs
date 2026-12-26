@@ -44,7 +44,7 @@ const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
   args: ["--autoplay-policy=no-user-gesture-required"],
 });
-const contexte = await navigateur.newContext(profil === "iphone" ? { ...devices["iPhone 13"], locale: "fr-FR", recordVideo: { dir: dossier, size: devices["iPhone 13"].viewport } } : { viewport: { width: 1440, height: 900 }, locale: "fr-FR", recordVideo: { dir: dossier, size: { width: 1440, height: 900 } } });
+const contexte = await navigateur.newContext(profil === "iphone" ? { ...devices["iPhone 13"], locale: "fr-FR", serviceWorkers: "block", recordVideo: { dir: dossier, size: devices["iPhone 13"].viewport } } : { viewport: { width: 1440, height: 900 }, locale: "fr-FR", serviceWorkers: "block", recordVideo: { dir: dossier, size: { width: 1440, height: 900 } } });
 await contexte.addInitScript((iphone) => {
   // La règle de Safari : le micro est refusé quand la page est réglée sur « playback » (la panne du 26 décembre 2026).
   const son = { type: "auto" };
@@ -140,6 +140,17 @@ await contexte.addInitScript((iphone) => {
     return r;
   };
 }, profil === "iphone");
+// Les écrans d'un site construit ici (`SITE_LOCAL`), à l'adresse du site de test : le serveur (`/v1`) reste le vrai.
+if (process.env.SITE_LOCAL)
+  await contexte.route(
+    (u) => u.origin === new URL(BASE).origin && !u.pathname.startsWith("/v1/"),
+    async (r) => {
+      const u = new URL(r.request().url());
+      const rep = await fetch(`${process.env.SITE_LOCAL}${u.pathname}${u.search}`, { headers: { accept: r.request().headers().accept ?? "*/*", ...(r.request().headers().rsc ? { rsc: "1" } : {}) }, redirect: "manual" });
+      const entetes = Object.fromEntries([...rep.headers].filter(([k]) => !/^(content-encoding|content-length|transfer-encoding)$/.test(k)));
+      await r.fulfill({ status: rep.status, headers: entetes, body: Buffer.from(await rep.arrayBuffer()) });
+    },
+  );
 const page = await contexte.newPage();
 const videoDepuis = Date.now();
 const conso = [];

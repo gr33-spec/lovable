@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { estUnEcho, pasDuFrancais, sansEcho, uneVraieInterruption } from "@/lib/echo-voix";
+import { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption } from "@/lib/echo-voix";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -29,6 +29,8 @@ export interface Transport {
   son?(ouvert: boolean): void;
   /** L'intensité réelle de la voix en cours (0 à 1), lue sur la connexion ; `null` : pas de mesure. */
   niveau?(de: "artisan" | "mobiiz"): number | null;
+  /** Le volume brut (0 à 1), pour savoir qui parle ; absent ou `null` : pas de mesure. */
+  force?(de: "artisan" | "mobiiz"): number | null;
   fermer(): void;
 }
 
@@ -159,6 +161,7 @@ export class SessionVoix {
     if (this.enLecture) return;
     this.enLecture = true;
     this.tours();
+    this.surveiller();
     // Jamais une écoute qui reste filtrée si la fin de sa voix n'est pas annoncée.
     this.secours = window.setTimeout(() => this.rouvrir(), 40_000);
   }
@@ -170,7 +173,12 @@ export class SessionVoix {
     this.secours = null;
     if (!this.enLecture) return;
     this.enLecture = false;
+    if (this.surveillance) window.clearInterval(this.surveillance);
+    this.surveillance = null;
     if (this.ferme) return;
+    // Il est en train de parler : le début de sa phrase est gardé ; sinon, le reste d'écho est jeté.
+    if (this.parole) this.finDeParole();
+    else this.transport.envoyer({ type: "input_audio_buffer.clear" });
     this.tours();
   }
   /** Couper Mobiiz d'un toucher sur l'onde (à la voix, une vraie phrase suffit : `entendu`). */
@@ -188,8 +196,55 @@ export class SessionVoix {
     this.finLecture = window.setTimeout(() => this.rouvrir(), 400);
   }
   private tours() {
-    const libre = !this.enLecture;
-    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection: { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "low", interrupt_response: libre, create_response: libre } } } } });
+    // PENDANT SA RÉPONSE, LE SERVICE N'ÉCOUTE PLUS LUI-MÊME (vraies conversations du 26 décembre 2026, écho simulé) : même avec
+    // `interrupt_response: false`, il vidait la voix de Mobiiz au premier son capté, le sien compris : des phrases coupées net.
+    const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "low", interrupt_response: true, create_response: true };
+    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection } } } });
+  }
+
+  /**
+   * L'INTERRUPTION, DÉCIDÉE ICI (Greg : « comme avec ChatGPT ou Claude, on doit pouvoir l'interrompre à la voix ») : l'artisan
+   * parle quand son micro est nettement plus fort que l'écho de Mobiiz, pendant un quart de seconde ; ce qu'il dit part alors
+   * à la transcription, et `entendu` juge les mots. Sans mesure de volume (vieux navigateur), un toucher sur l'onde le coupe.
+   */
+  private surveillance: number | null = null;
+  private parole: { debut: number } | null = null;
+  private forts: number[] = [];
+  private surveiller() {
+    if (this.surveillance) window.clearInterval(this.surveillance);
+    const sien: { quand: number; fort: number }[] = [];
+    let vide = Date.now();
+    this.parole = null;
+    this.forts = [];
+    this.surveillance = window.setInterval(() => {
+      if (this.pause || !this.transport.force) return;
+      const t = Date.now();
+      sien.push({ quand: t, fort: this.transport.force("mobiiz") ?? 0 });
+      while (sien[0] && t - sien[0].quand > 700) sien.shift();
+      const micro = this.transport.force("artisan") ?? 0;
+      if (parleParDessus(micro, Math.max(...sien.map((x) => x.fort)))) this.forts.push(t);
+      while (this.forts[0] !== undefined && t - this.forts[0] > 450) this.forts.shift();
+      if (!this.parole && this.forts.length >= 3) this.parole = { debut: t };
+      if (this.parole && (this.forts.length === 0 || t - this.parole.debut > 1_600)) {
+        this.finDeParole();
+        vide = t;
+      } else if (!this.parole && this.forts.length === 0 && t - vide > 700) {
+        // Que de l'écho ou du silence : jeté, il ne se mêlera pas à sa phrase.
+        this.transport.envoyer({ type: "input_audio_buffer.clear" });
+        vide = t;
+      }
+    }, 80);
+  }
+  private finDeParole() {
+    this.parole = null;
+    this.committes += 1;
+    this.transport.envoyer({ type: "input_audio_buffer.commit" });
+  }
+  private committes = 0;
+  /** Il parle encore, maintenant : on attend la fin de sa phrase. */
+  private parleEncore() {
+    const dernier = this.forts[this.forts.length - 1];
+    return this.parleDepuis > 0 || (dernier !== undefined && Date.now() - dernier < 300);
   }
   /** Les phrases commencées pendant que Mobiiz parlait, et celles que la session n'enverra pas d'elle-même. */
   private commenceeEnLecture = false;
@@ -208,12 +263,30 @@ export class SessionVoix {
       this.oublierDit(id);
       return;
     }
-    this.noterDit(id, t);
     this.emettre({ type: "artisan", texte: t });
-    if (!c.aLancer) return;
-    // Une vraie phrase par-dessus sa voix : il se tait et répond.
+    if (!c.aLancer) return this.noterDit(id, t);
+    // Une vraie phrase par-dessus sa voix : il se tait.
+    this.transport.envoyer({ type: "response.cancel" });
     this.transport.envoyer({ type: "output_audio_buffer.clear" });
     this.sonne = false;
+    const encore = this.parleEncore();
+    this.rouvrir();
+    // « Attends », « stop » : il écoute, il n'y a rien à répondre.
+    if (justeUnArret(t)) {
+      this.oublierDit(id);
+      return this.auRepos();
+    }
+    this.noterDit(id, t);
+    if (encore) {
+      // La suite de sa phrase est prise par l'écoute normale, qui répondra à l'ensemble ; s'il s'arrête là, on répond.
+      window.setTimeout(() => {
+        if (!this.ferme && !this.parleDepuis && this.dits.some((d) => d.id === id)) this.repondre();
+      }, 1_500);
+      return;
+    }
+    this.repondre();
+  }
+  private repondre() {
     this.prepare();
     this.transport.envoyer({ type: "response.create" });
   }
@@ -342,6 +415,7 @@ export class SessionVoix {
   fermer() {
     if (this.ferme) return;
     this.ferme = true;
+    if (this.surveillance) window.clearInterval(this.surveillance);
     this.transport.fermer();
     if (actuelle === this) actuelle = null;
   }
@@ -365,7 +439,9 @@ export class SessionVoix {
       this.entendu(String(e.item_id ?? ""), String(e.transcript ?? "").trim());
     } else if (type === "input_audio_buffer.committed") {
       const id = String(e.item_id ?? "");
-      this.captees.set(id, { enLecture: this.enLecture || this.commenceeEnLecture, aLancer: this.enLecture });
+      const aLancer = this.enLecture || this.committes > 0;
+      if (this.committes > 0) this.committes -= 1;
+      this.captees.set(id, { enLecture: aLancer || this.commenceeEnLecture, aLancer });
       this.noterDit(id, null);
     } else if (type === "conversation.item.input_audio_transcription.failed") {
       this.transcritUneFois = false;
@@ -520,6 +596,11 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
     artisan: lecteurDeNiveau(() => emetteur.getStats(), "media-source"),
     mobiiz: lecteurDeNiveau(async () => (await pc.getReceivers()[0]?.getStats()) ?? new Map(), "inbound-rtp"),
   };
+  const brut = (x: number | null) => x;
+  const forces = {
+    artisan: lecteurDeNiveau(() => emetteur.getStats(), "media-source", brut),
+    mobiiz: lecteurDeNiveau(async () => (await pc.getReceivers()[0]?.getStats()) ?? new Map(), "inbound-rtp", brut),
+  };
   const sortie = lecteur ?? new Audio();
   sortie.autoplay = true;
   pc.ontrack = (ev) => {
@@ -567,6 +648,7 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
       sortie.muted = !ouvert;
     },
     niveau: (de) => niveaux[de](),
+    force: (de) => forces[de](),
     fermer: () => {
       try {
         canal.close();
