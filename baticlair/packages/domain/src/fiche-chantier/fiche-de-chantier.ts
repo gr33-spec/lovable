@@ -9,7 +9,7 @@ import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUG
 import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
-import { tailleDeFenetreDite } from "../lecture/fenetres-de-toit.js";
+import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";

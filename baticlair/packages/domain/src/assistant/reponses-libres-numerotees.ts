@@ -11,6 +11,10 @@
  * choix est reposé. Le serveur revalide chaque réponse au calcul (`reponses.N`) : ce module ne sauvegarde rien.
  */
 
+import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
+
+const TAILLE_DE_FENETRE = /^(?:engine:)?param:taille_fenetre(?:@|$)/;
+
 export interface QuestionNumerotee {
   numero: number;
   cle: string;
@@ -282,6 +286,13 @@ function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): Repo
   if (!morceau || !morceau.trim()) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: null };
   const t = norm(morceau);
   if (NE_SAIT_PAS.test(t)) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: "Tu ne sais pas encore : la ligne restera à vérifier dans ta liste." };
+  // La taille d'une fenêtre de toit se dit par son code ou ses deux dimensions (« MK08 », « 114 par 118 »), sans toucher
+  // « Autre » (Greg, 26 décembre 2026).
+  const taille = TAILLE_DE_FENETRE.test(q.cle) ? tailleDeFenetreDite(morceau) : null;
+  if (taille) {
+    const bouton = q.options.find((o) => o.value === taille.valeur);
+    return bouton ? { ...base, statut: "compris", valeur: bouton.value, libelle: bouton.label, libreEcrite: false, raison: null } : { ...base, statut: "compris", valeur: taille.mots, libelle: taille.mots, libreEcrite: true, raison: null };
+  }
   // « 1 de 3 m » à « Combien de descentes ? » (Greg, 13 décembre 2026, iPhone : « Noté : 3 », puis la question reposée) : le
   // compte est le nombre qui vient avant « de », la longueur après est celle de l'ouvrage (`mesureApresLeCompte`).
   const compte = (!q.unite || q.unite === "u") && mesureApresLeCompte(morceau);

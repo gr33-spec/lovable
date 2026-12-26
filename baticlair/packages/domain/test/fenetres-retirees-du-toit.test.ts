@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { interpreterReponsesNumerotees } from "../src/assistant/reponses-libres-numerotees.js";
 import { calculerLaFiche, dicteeAuPropre, ficheDeLaDictee, ROOFING_REFERENTIAL as ref, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
-import { tailleDeFenetreDite } from "../src/lecture/fenetres-de-toit.js";
+import { tailleDeFenetreDite } from "../src/referential/tailles-de-fenetre.js";
 
 /**
  * VELUX, CROCHET (Greg, 26 décembre 2026) : la surface des fenêtres de toit se retire de tout ce qui se compte au m² ; taille
@@ -79,6 +80,17 @@ describe("la surface des fenêtres se retire du toit", () => {
     const t = "à Paimpol, toit ardoise 32x22, deux pans de 12 m par 6 m de rampant, faîtage terre cuite, gouttière zinc";
     const long = (x: ReturnType<typeof chantier>) => [/^Fa[îi]ti/, /^Gouttière/].map((r) => x.ligne(r)?.quantity);
     expect(long(chantier(`${t}, deux velux SK06`))).toEqual(long(chantier(t)));
+  });
+
+  it("dite ou tapée dans la discussion sans toucher « Autre » : comprise", () => {
+    const q = { numero: 1, cle: "param:taille_fenetre@fenetre-de-toit", texte: "Velux : quelle taille ?", options: [{ label: "MK04 (78 × 98)", value: "7898" }, { label: "SK06 (114 × 118)", value: "114118" }], unite: "u" };
+    const dit = (t: string) => interpreterReponsesNumerotees([q], t)[0]!;
+    for (const t of ["MK04", "78 par 98", "c'est du 78x98"]) expect(dit(t), t).toMatchObject({ statut: "compris", valeur: "7898" });
+    expect(dit("1,14 m par 1,18 m")).toMatchObject({ statut: "compris", valeur: "114118" });
+    expect(dit("MK08")).toMatchObject({ statut: "compris", valeur: "MK08 (78 × 140)" });
+    expect(dit("80 x 120")).toMatchObject({ statut: "compris", valeur: "80 × 120" });
+    expect(dit("je ne sais pas").statut).toBe("sans_reponse");
+    expect(dit("grande").statut).toBe("ambigu");
   });
 
   it("les tailles se lisent comme elles se disent", () => {
