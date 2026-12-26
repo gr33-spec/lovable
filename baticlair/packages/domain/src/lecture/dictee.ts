@@ -571,6 +571,18 @@ function supportDitAvecSaSection(ref: Referential, segment: string): string[] {
   return [`${tete}${reste}`.trim(), support.charAt(0).toUpperCase() + support.slice(1)];
 }
 
+/** « 2 descentes…, un jambon par descente » (banc T05 à la vraie IA) : autant de fois qu'il y a de descentes, jamais un seul. */
+function parDescente(texte: string): string {
+  const n = /(?:^|[\s,])(\d{1,2}|deux|trois|quatre|cinq|six)\s+descentes?(?!\p{L})/iu.exec(texte)?.[1]?.toLowerCase();
+  const nb = n ? (({ deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 }) as Record<string, number>)[n] ?? Number(n) : 0;
+  if (nb < 2) return texte;
+  return texte.replace(/(^|[\n,]\s*)(une?|\d{1,2})\s+((?!coudes?|colliers?)\p{L}+(?:\s+(?:en\s+)?(?:zinc|fonte|pvc|alu))?)\s+(?:par|(?:sur|pour|à)\s+chaque)\s+descente(?!\p{L})/giu, (_, avant: string, q: string, mot: string) => `${avant}${nb * (/^une?$/i.test(q) ? 1 : Number(q))} ${mot.replace(/^\p{L}+/u, (m) => m.replace(/s?$/, "s"))} pour descente`);
+}
+/** « Tour de cheminée en zinc, le toit est en ardoise déjà en place » (banc T29) : seul ce qui est déjà là ne se commande pas. */
+export function dejaLaAPart(texte: string): string {
+  return texte.replace(/,\s*((?:le|la|l['’]|les)\s*(?:toit|toiture|couverture|ardoises?|tuiles?)[^,\n]*(?:en\s+place|existante?s?|conserv[ée]e?s?))(?=\s*(?:$|[,\n.]))/giu, "\n$1");
+}
+
 /** « zinc joint debout 60 m², je façonne, 0,65 » : l'épaisseur dite seule est celle du zinc, sur sa ligne (jamais redemandée). */
 function epaisseurDuZincDite(texte: string): string {
   const seule = /(?:^|[,;\n])\s*(?:(?:en|[ée]paisseur)\s+)?(0[.,](?:[678][05]?))(?:\s*mm)?\s*(?=$|[,;\n]|\.(?:\s|$))/iu;
@@ -580,7 +592,7 @@ function epaisseurDuZincDite(texte: string): string {
 }
 
 export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): LectureDevis {
-  const texteDit = epaisseurDuZincDite(dicteeBrute).split("\n").flatMap((l) => articlesAPart(ref.trade, l)).join(/\n[^\n]*\p{L}/u.test(dicteeBrute.trim()) ? "\n" : ", ");
+  const texteDit = parDescente(epaisseurDuZincDite(dicteeBrute)).split("\n").flatMap((l) => articlesAPart(ref.trade, l)).join(/\n[^\n]*\p{L}/u.test(dicteeBrute.trim()) ? "\n" : ", ");
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
   const dit = sansBruitsDeDictee(texteDit)
     .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")

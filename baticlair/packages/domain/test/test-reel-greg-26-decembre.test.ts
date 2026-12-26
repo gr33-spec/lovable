@@ -83,6 +83,14 @@ describe("les mots du métier, d'abord grâce au chantier", () => {
     expect(sansMatiereAjoutee("zinc joint debout, habillage de rive à gauche et à droite", "Couverture zinc joint debout\nHabillage de rive zinc 0,65 mm, à gauche et à droite")).toBe("Couverture zinc joint debout\nHabillage de rive, à gauche et à droite");
     expect(sansMatiereAjoutee("les habillages de rive en zinc", "Habillages de rive zinc")).toBe("Habillages de rive zinc");
   });
+  it("banc à la vraie IA, troisième passage : un jambon par descente, les pans du bon toit, le toit déjà en place", () => {
+    const t05 = jouer("Gouttière havraise zinc dév. 25, 18 m\n2 descentes zinc diamètre 80, 5 m\nUn jambon par descente\nDauphins en fonte");
+    expect(t05.questions).toEqual([]);
+    expect(t05.e.purchase.toBuy.filter((b) => /cuvette|jambon|dauphin/i.test(b.label)).map((b) => b.quantity)).toEqual(["2 pièces", "2 pièces"]);
+    const t09 = jouer("au total la toiture les deux pans ça fait 120 m² en ardoise 30x20 et la petite terrasse en zinc joint debout elle fait 3 mètres de rampant par 4 mètres de largeur en bobine de 650 je façonne");
+    expect(t09.liste.find((l) => /^Bobine/.test(l))).toMatch(/largeur 650 mm · 23 ml$/);
+    expect(jouer("Tour de cheminée en zinc, le toit est en ardoise déjà en place\nJe façonne tout").liste).toEqual([expect.stringMatching(/^Feuilles zinc .* · 1 pièce$/)]);
+  });
   it("PVC ou alu : la ligne part avec sa longueur, jamais une gouttière ni une question de zinc", () => {
     expect(jouer("Couverture ardoise 32x22 Espagne 1er choix 60 m²\nHabillage PVC de rive 12 m").liste).toContain("Habillage PVC de rive · 12 ml");
     const { liste, questions } = jouer(GREG, { ...REPONSES, "mot:matiere habillage": "PVC" });

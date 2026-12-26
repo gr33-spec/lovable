@@ -8,7 +8,7 @@ import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
-import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
+import { dejaLaAPart, ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
@@ -145,7 +145,7 @@ function entraxeDesChevrons(texte: string): { texte: string; donnees: Record<str
 
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
 export function ficheDeLaDictee(ref: Referential, dictee: string): FicheDeChantier {
-  const chevrons = entraxeDesChevrons(dictee);
+  const chevrons = entraxeDesChevrons(dejaLaAPart(dictee));
   const f = ficheDitePar(ref, chevrons.texte);
   return Object.keys(chevrons.donnees).length ? { ...f, donnees: { ...f.donnees, ...chevrons.donnees } } : f;
 }
@@ -212,7 +212,10 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
-  return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees: { ...donnees, ...desCotes } });
+  const lecture = lectureDeLaDictee(ref, texte);
+  // Deux toits dits d'un souffle (banc T09 à la vraie IA) : « les deux pans » de l'ardoise, jamais ceux de la terrasse.
+  const desPans = lecture.lignes.find((l) => /\b(?:deux|2|trois|3|quatre|4)\s+pans\b/i.test(l.designation))?.designation ?? null;
+  return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, desPans, donnees), ...desCotes } });
 }
 
 /**
