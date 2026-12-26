@@ -148,7 +148,8 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
       // « Confirme ton e-mail pour envoyer » (Greg, 26 décembre 2026) : ce qui attendait part tout seul.
       afterEmailVerification: async (user, request) => {
         // L'adresse de contact qui recopiait l'ancienne adresse suit la nouvelle ; une autre adresse de contact ne bouge pas.
-        const ancienne = contenuDuLien(request?.url);
+        // L'hébergeur compile avec un type Request sans `url` (mise en ligne refusée le 26 décembre 2026) : on la nomme ici.
+        const ancienne = contenuDuLien((request as unknown as { url?: string } | undefined)?.url);
         if (ancienne.updateTo && ancienne.email)
           await prisma.company.updateMany({ where: { contactEmail: { equals: ancienne.email, mode: "insensitive" }, memberships: { some: { userId: user.id, role: "owner" } } }, data: { contactEmail: user.email } }).catch(() => undefined);
         await apres?.jouer(user.id);
