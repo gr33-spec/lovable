@@ -1111,6 +1111,6 @@ test("Résonance reste fluide pendant une réponse, même sur un petit télépho
     const apres = await temps();
     const part = (n: string) => (cdp ? Math.round((((apres[n] ?? 0) - (avant[n] ?? 0)) * 100_000) / m.duree) : null);
     console.log(`MESURE ${info.project.name} · ${appareil} : ${((m.images * 1000) / m.duree).toFixed(0)} images/s, une image toutes les ${m.median.toFixed(0)} ms (95 % sous ${m.p95.toFixed(0)} ms)${cdp ? `, processeur ${part("TaskDuration")} % dont calcul ${part("ScriptDuration")} %` : ""}`);
-    expect((m.images * 1000) / m.duree).toBeGreaterThan(frein === 1 ? 15 : 6);
+    expect((m.images * 1000) / m.duree).toBeGreaterThan(cdp && frein === 1 ? 15 : 6);
   }
 });

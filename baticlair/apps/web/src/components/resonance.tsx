@@ -65,13 +65,15 @@ export function Resonance({ etat, niveau, theme, className = "" }: { etat: EtatR
           <feGaussianBlur stdDeviation="10" />
         </filter>
       </defs>
+      {/* L'opacité est sur le TRAIT, plus sur l'élément : même image, mais Safari ne fabrique plus un calque par filament (deux
+          fois plus rapide, `scripts/perf/resonance-safari.mjs`). */}
       <g fill="none" strokeLinecap="round">
-        <path data-core="true" d={COEUR} stroke="var(--gold-mid)" strokeWidth="10" opacity=".3" filter={`url(#${id}-lueur)`} />
-        <path data-core="true" d={COEUR} stroke={`url(#${id}-coeur)`} strokeWidth="6" strokeLinejoin="round" opacity=".55" filter={`url(#${id}-halo)`} />
+        <path data-core="true" d={COEUR} stroke="var(--gold-mid)" strokeWidth="10" strokeOpacity=".3" filter={`url(#${id}-lueur)`} />
+        <path data-core="true" d={COEUR} stroke={`url(#${id}-coeur)`} strokeWidth="6" strokeLinejoin="round" strokeOpacity=".55" filter={`url(#${id}-halo)`} />
         {TRACES.map((f) => (
-          <path key={f.k} data-k={f.k.toFixed(5)} d={f.d} stroke={`url(#${id}-fil)`} strokeWidth={f.epaisseur} strokeLinejoin="round" opacity={f.opacite} vectorEffect="non-scaling-stroke" />
+          <path key={f.k} data-k={f.k.toFixed(5)} d={f.d} stroke={`url(#${id}-fil)`} strokeWidth={f.epaisseur} strokeLinejoin="round" strokeOpacity={f.opacite} vectorEffect="non-scaling-stroke" />
         ))}
-        <path data-core="true" d={COEUR} stroke={`url(#${id}-coeur)`} strokeWidth="1.65" strokeLinejoin="round" opacity=".92" />
+        <path data-core="true" d={COEUR} stroke={`url(#${id}-coeur)`} strokeWidth="1.65" strokeLinejoin="round" strokeOpacity=".92" />
       </g>
     </svg>
   );
