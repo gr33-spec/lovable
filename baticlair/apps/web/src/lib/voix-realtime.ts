@@ -202,11 +202,14 @@ export class SessionVoix {
     const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "low", interrupt_response: true, create_response: true };
     this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection, transcription: this.transcription() } } } });
   }
-  /** La transcription sait ce qu'on vient de lui demander : « Demi-ronde » n'est plus écrit « Demeure » (essais du 26 décembre 2026). */
+  /**
+   * JAMAIS UNE RÉPONSE SOUFFLÉE (vraies conversations du 26 décembre 2026) : avec la question et ses choix pour indice, un reste de
+   * bruit devenait « Espagne 1er choix », noté sans que personne l'ait dit. Pour une réponse, aucun indice ; un mot mal entendu se
+   * fait redire (`reponseMalEntendue`). Le contexte ne sert qu'à un chantier raconté.
+   */
   private transcription() {
-    // Pendant sa réponse, aucun indice : la transcription recopierait sa phrase (« Je vais calculer ») au lieu de « stop ».
-    const demande = this.enLecture ? "" : this.derniereLecture.slice(-300).trim();
-    return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
+    const raconte = !this.enLecture && this.attente === "fin-dite";
+    return { model: "gpt-4o-transcribe", language: "fr", prompt: raconte ? CONTEXTE_TRANSCRIPTION : "" };
   }
 
   /**
@@ -276,11 +279,13 @@ export class SessionVoix {
     const c = this.captees.get(id) ?? { enLecture: false, aLancer: false };
     this.captees.delete(id);
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
-    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|on vient de lui demander/i.test(t);
+    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
     const bruit = !echo && !coupe && (pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)));
-    if ((echo && !coupe) || bruit) {
-      if (echo || c.enLecture) this.echo = true;
+    // « Stop » fini de dire après l'avoir coupé : il écoute déjà, il n'y a rien à répondre.
+    const dejaTu = !c.aLancer && justeUnArret(t);
+    if ((echo && !coupe) || bruit || dejaTu) {
+      if (echo || c.enLecture || dejaTu) this.echo = true;
       else this.malEntendu = true;
       if (id) this.transport.envoyer({ type: "conversation.item.delete", item_id: id });
       this.oublierDit(id);
