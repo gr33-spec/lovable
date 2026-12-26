@@ -58,6 +58,9 @@ async function artisan(browser: Browser, prenom: string, adresse = zone().adress
   await page.getByRole("button", { name: "C'est compris" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: adresse, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+  // Le groupé s'ouvre département par département (Greg, 26 décembre 2026) : le département du parcours est ouvert.
+  const dep = /\b(\d{2})\d{3}\b/.exec(adresse)?.[1];
+  if (dep) expect((await page.request.post("/v1/internal/test/ouverture-groupe", { data: { departement: dep, ouvert: true }, headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).status()).toBe(200);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   if (!confirme) return { ctx, page, email };
   await confirmerEmail(page, email);

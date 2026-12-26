@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Logo } from "@/components/logo";
 import { api } from "@/lib/api";
+import { useOuvertureGroupe } from "@/lib/ag-v1";
+import { etatGroupeCourt } from "@baticlair/domain";
 import { useSession } from "@/lib/session";
 import { figerLaPage } from "../lib/figer-page";
 
@@ -24,7 +26,8 @@ const dejaVuIci = (userId: string) => {
 
 /**
  * LES ÉCRANS DE L'ONBOARDING (Greg, 7 décembre 2026, maquettes validées « MOBIIZ · Onboarding · 4 écrans validés ») :
- * Quantitatif, Achats groupés, Mission, Site web, dans cet ordre. Textes repris mot pour mot des maquettes, en vrai texte ;
+ * RÈGLE CHANGÉE (Greg, 26 décembre 2026 : « le quantitatif en premier, le site en bonus, le groupé en dernier ») : Quantitatif,
+ * Site web, Mission, Achats groupés (avant : Quantitatif, Achats groupés, Mission, Site web) ; le groupé dit son état. Textes repris mot pour mot des maquettes, en vrai texte ;
  * seule l'illustration est une image (découpée dans la maquette, WebP, une version téléphone et une version ordinateur).
  * Mission n'existe que si Mission est ouverte (interrupteur de l'admin) : sinon trois écrans, et les points suivent.
  */
@@ -49,13 +52,13 @@ const ECRANS: readonly Ecran[] = [
     pc: { largeurs: [720, 1100, 1450], ratio: 1450 / 1270 },
   },
   {
-    cle: "groupes",
-    titre: "Achats groupés,",
-    accent: "plus on est, moins on paie.",
-    texte: "Plusieurs artisans regroupent leurs besoins. Mobiiz additionne les volumes pour négocier ensemble de meilleures conditions d'achat.",
-    exemple: false,
-    mobile: { largeurs: [480, 800, 941], ratio: 941 / 850 },
-    pc: { largeurs: [720, 865], ratio: 865 / 685 },
+    cle: "site",
+    titre: "Ton site web,",
+    accent: "à ton image.",
+    texte: "Mobiiz crée ton site vitrine professionnel. Présente ton entreprise, tes réalisations et permets à tes clients de te contacter.",
+    exemple: true,
+    mobile: { largeurs: [480, 800, 1112], ratio: 1112 / 1656 },
+    pc: { largeurs: [720, 1100, 1505], ratio: 1505 / 1001 },
   },
   {
     cle: "mission",
@@ -67,13 +70,13 @@ const ECRANS: readonly Ecran[] = [
     pc: { largeurs: [720, 935], ratio: 935 / 730 },
   },
   {
-    cle: "site",
-    titre: "Ton site web,",
-    accent: "à ton image.",
-    texte: "Mobiiz crée ton site vitrine professionnel. Présente ton entreprise, tes réalisations et permets à tes clients de te contacter.",
-    exemple: true,
-    mobile: { largeurs: [480, 800, 1112], ratio: 1112 / 1656 },
-    pc: { largeurs: [720, 1100, 1505], ratio: 1505 / 1001 },
+    cle: "groupes",
+    titre: "Achats groupés,",
+    accent: "plus on est, moins on paie.",
+    texte: "Plusieurs artisans regroupent leurs besoins. Mobiiz additionne les volumes pour négocier ensemble de meilleures conditions d'achat.",
+    exemple: false,
+    mobile: { largeurs: [480, 800, 941], ratio: 941 / 850 },
+    pc: { largeurs: [720, 865], ratio: 865 / 685 },
   },
 ];
 export const ecransDuGuide = (missions: boolean) => ECRANS.filter((e) => missions || e.cle !== "mission");
@@ -135,6 +138,9 @@ export function GuidePremierLancement() {
 function Onboarding({ fermer, missions }: { fermer: () => void; missions: boolean }) {
   const ecrans = ecransDuGuide(missions);
   const total = ecrans.length;
+  // L'état du groupé dans le département de l'artisan (Greg, 26 décembre 2026) : jamais un groupé actif là où il est fermé.
+  const ouverture = useOuvertureGroupe();
+  const etatGroupe = ouverture?.departement ? etatGroupeCourt(ouverture.ouvert) : null;
   // L'écran final (« Par quoi tu veux commencer ? ») est la dernière page de la piste ; il n'a pas de point.
   const pages = total + 1;
   const [page, setPage] = useState(0);
@@ -229,6 +235,12 @@ function Onboarding({ fermer, missions }: { fermer: () => void; missions: boolea
                 <span className="block text-[#FED206]">{e.accent}</span>
               </h2>
               <p className="mt-[clamp(10px,1.8dvh,24px)] max-w-[36ch] text-[clamp(15px,2.15dvh,19px)] leading-[1.45] text-white/85 lg:max-w-[44ch] lg:text-[clamp(17px,1.4vw,22px)] lg:leading-[1.5]">{e.texte}</p>
+              {e.cle === "groupes" && etatGroupe ? (
+                <p className="mt-3 inline-flex items-center rounded-full border border-white/25 px-3 py-1 text-[14px] font-semibold text-white/90" data-etat-groupe>
+                  {etatGroupe}
+                  {ouverture && !ouverture.ouvert && ouverture.ouverts.length ? ` · ouvert : ${ouverture.ouverts.map((o) => o.nom).join(", ")}` : ""}
+                </p>
+              ) : null}
               <div className="hidden w-full lg:mt-[clamp(28px,6dvh,72px)] lg:block">
                 <Commandes page={i} total={total} aller={aller} />
               </div>
@@ -275,13 +287,16 @@ function Onboarding({ fermer, missions }: { fermer: () => void; missions: boolea
                 </span>
                 <ArrowRight size={20} aria-hidden="true" className="shrink-0" />
               </button>
-              <button type="button" onClick={() => commencer("/achats-groupes")} className="pressable flex min-h-14 w-full items-center gap-3 rounded-[20px] border border-white/20 px-5 text-left text-[16px] font-bold">
-                <Users size={22} aria-hidden="true" className="shrink-0 text-[#FED206]" />
-                Voir les achats groupés
-              </button>
               <button type="button" onClick={() => commencer("/mon-site")} className="pressable flex min-h-14 w-full items-center gap-3 rounded-[20px] border border-white/20 px-5 text-left text-[16px] font-bold">
                 <Globe size={22} aria-hidden="true" className="shrink-0 text-[#FED206]" />
                 Créer mon site
+              </button>
+              <button type="button" onClick={() => commencer("/achats-groupes")} className="pressable flex min-h-14 w-full items-center gap-3 rounded-[20px] border border-white/20 px-5 text-left text-[16px] font-bold">
+                <Users size={22} aria-hidden="true" className="shrink-0 text-[#FED206]" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span>Voir les achats groupés</span>
+                  {etatGroupe ? <span className="text-[13px] font-semibold text-white/65">{etatGroupe}</span> : null}
+                </span>
               </button>
               <button type="button" onClick={() => commencer(null)} className="inline-flex min-h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold text-white/70 hover:text-white">
                 Passer

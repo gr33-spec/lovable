@@ -319,6 +319,8 @@ describe("isolation entre entreprises, toutes les routes", () => {
         // Sessions d'achats groupés (29 novembre 2026) : l'admin seul (B : 403) ; le lien d'un négoce, inconnu de B (404).
         [/\/admin\/ag\/sessions\/(familles|references|offres|besoins|entreprises)$/, companyId],
         [/\/admin\/ag\/sessions$/, companyId],
+        // Le groupé par département (Greg, 26 décembre 2026) : l'admin seul (B : 403), quel que soit le département.
+        [/\/admin\/ag\/departements$/, "22"],
         [/\/negoce-session$/, "jeton-inconnu-de-b-trente-caracteres"],
       ];
       const hit = byPrefix.find(([re]) => re.test(prefix));

@@ -181,6 +181,8 @@ describe("le lieu d'un chantier s'écrit toujours de la même façon (rejeu du 2
     const g = await admin();
     await catalogue(g);
     const a = await entreprise("a@lieu.test", "Toitures A");
+    // Le chantier de Brest : le Finistère ouvert au groupé (Greg, 26 décembre 2026 : département par département).
+    await ctx.prisma.ouvertureGroupeDepartement.create({ data: { code: "29", ouvert: true } });
     // Une seule commune pour 29200 dans l'annuaire : « Brest (29200) », à l'aperçu comme à la publication.
     const apercu = await a.agent.post("/v1/ag/validation/apercu").send({ besoins: [ARDOISE({ lieu: "29200" })] }).expect(200);
     expect(apercu.body.lignes[0].lieu).toBe("Brest (29200)");

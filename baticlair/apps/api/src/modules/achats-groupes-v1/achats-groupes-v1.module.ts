@@ -24,6 +24,8 @@ import { AchatsGroupesV1Service } from "./application/achats-groupes-v1.service.
 import { SessionsGroupeesService } from "./application/sessions-groupees.service.js";
 import { AchatsGroupesV1Controller, AchatsGroupesV1TacheController } from "./http/achats-groupes-v1.controller.js";
 import { SessionsAdminController, SessionsArtisanController, SessionsNegoceController, CatalogueDeTestController } from "./http/sessions-groupees.controller.js";
+import { OuvertureGroupeService } from "./application/ouverture-groupe.service.js";
+import { OuvertureGroupeAdminController, OuvertureGroupeArtisanController, OuvertureGroupeTestController } from "./http/ouverture-groupe.controller.js";
 
 /**
  * ACHATS GROUPÉS (Greg, 7 novembre 2026, puis sessions le 29 novembre) : le seul achat groupé de Mobiiz depuis le
@@ -31,8 +33,15 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
  */
 @Module({
   imports: [TenancyModule, TakeoffModule, GroupeModule, PilotageModule, RecentrageModule],
-  controllers: [AchatsGroupesV1Controller, AchatsGroupesV1TacheController, SessionsArtisanController, SessionsAdminController, SessionsNegoceController, CatalogueDeTestController],
+  controllers: [AchatsGroupesV1Controller, AchatsGroupesV1TacheController, SessionsArtisanController, SessionsAdminController, SessionsNegoceController, CatalogueDeTestController, OuvertureGroupeArtisanController, OuvertureGroupeAdminController, OuvertureGroupeTestController],
   providers: [
+    {
+      // LE GROUPÉ S'OUVRE DÉPARTEMENT PAR DÉPARTEMENT (Greg, 26 décembre 2026) : e-mails et alerte simulés sur le site de test.
+      provide: OuvertureGroupeService,
+      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, alerter: Alerter, l: AppLogger) =>
+        new OuvertureGroupeService(p, e, { emailsReels: c.vercelProduction || c.emailProvider !== "resend", alerter: (m, cle) => alerter.alert("groupe_ouverture", m, { cle }), journal: (m) => l.info(m), webAppUrl: c.webAppUrl, lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) }),
+      inject: [PrismaService, EMAIL_SENDER, CONFIG, ALERTER, LOGGER],
+    },
     {
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.
       provide: SessionsGroupeesService,
@@ -48,7 +57,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     },
     {
       provide: AchatsGroupesV1Service,
-      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers, codeSms: CodeSmsService) => {
+      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers, codeSms: CodeSmsService, ouverture: OuvertureGroupeService) => {
         const annuaire: AnnuaireCommunes = c.env === "production" || c.env === "staging" ? new GeoApiCommunes() : new TableCommunes();
         const ag = new AchatsGroupesV1Service(
           p,
@@ -76,9 +85,11 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
         ag.brancherAlerte((m) => alerter.alert("article_propose", m));
         // SÉCURITÉ DU GROUPÉ (Greg, 18 décembre 2026) : le code SMS de chaque publication, et la surveillance de Greg.
         ag.brancherSecurite(codeSms, (m) => alerter.alert("groupe_surveillance", m, { cle: m }));
+        // Le groupé s'ouvre département par département (Greg, 26 décembre 2026).
+        ag.brancherOuverture(ouverture);
         return ag;
       },
-      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER, ReglageMetiers, CodeSmsService],
+      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER, ReglageMetiers, CodeSmsService, OuvertureGroupeService],
     },
     {
       // Brevo quand la clé est posée (au lancement, par Greg) ; sinon rien ne part, le code va au journal.
@@ -91,6 +102,6 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
       inject: [PrismaService, CONFIG, LOGGER],
     },
   ],
-  exports: [AchatsGroupesV1Service, SessionsGroupeesService, CodeSmsService],
+  exports: [AchatsGroupesV1Service, SessionsGroupeesService, CodeSmsService, OuvertureGroupeService],
 })
 export class AchatsGroupesV1Module {}

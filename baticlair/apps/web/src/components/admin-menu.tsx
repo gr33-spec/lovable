@@ -55,6 +55,7 @@ export const THEMES_ADMIN: Theme[] = [
     href: "/admin/sessions-groupees",
     pages: [
       { href: "/admin/sessions-groupees", titre: "Achats groupés", court: "Catalogue et sessions", phrase: "Les matériaux proposés en achat groupé, par métier et par département, et le suivi des sessions." },
+      { href: "/admin/departements-groupe", titre: "Achats groupés par département", court: "Départements", phrase: "Où le groupé est ouvert : les couvreurs inscrits et en attente par département, Ouvrir ou Fermer, le seuil d'alerte." },
       { href: "/admin/articles", titre: "Articles les plus fréquents", court: "Articles fréquents", phrase: "Les articles qui reviennent le plus dans les listes des artisans, pour choisir le prochain à grouper." },
     ],
   },

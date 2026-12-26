@@ -1,6 +1,9 @@
 import {
   emailJetable,
   equivalentLisible,
+  PHRASE_GROUPE_FERME,
+  departementDeLArtisan,
+  departementDuLieu,
   PHRASE_EMAIL_JETABLE,
   PHRASE_QUANTITE_INHABITUELLE,
   quantiteInhabituelle,
@@ -45,7 +48,6 @@ import {
   volumesV1,
   verdictQuantiteGroupe,
   SEUIL_ENTREPRISES_VOLUMES,
-  zoneDuCodePostal,
   type AffichageV1,
   type EtatAchatV1,
   type EtatBesoinV1,
@@ -65,6 +67,7 @@ import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { lireLesArtisansReels } from "./artisans-distincts.js";
 import type { SessionsGroupeesService } from "./sessions-groupees.service.js";
 import type { CodeSmsService } from "./code-sms.service.js";
+import type { OuvertureGroupeService } from "./ouverture-groupe.service.js";
 
 /** Ce dont le service a besoin hors de son module : les lignes d'une liste (clé, désignation, quantité, unité). */
 export interface PortsAchatsV1 {
@@ -141,6 +144,16 @@ export class AchatsGroupesV1Service {
   brancherSecurite(codeSms: CodeSmsService, alerte: (message: string) => void): void {
     this.codeSms = codeSms;
     this.alerteSurveillance = alerte;
+  }
+
+  /** Le groupé s'ouvre département par département (Greg, 26 décembre 2026) ; sans lui (tests anciens), tout est ouvert. */
+  private ouverture?: OuvertureGroupeService;
+  brancherOuverture(o: OuvertureGroupeService): void {
+    this.ouverture = o;
+  }
+
+  private async zoneOuverte(code: string | null | undefined): Promise<boolean> {
+    return this.ouverture ? this.ouverture.estOuvert(code) : true;
   }
 
   /** Le code SMS de validation d'une publication. */
@@ -254,9 +267,9 @@ export class AchatsGroupesV1Service {
 
   private async zone(companyId: string): Promise<{ code: string; nom: string } | null> {
     const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { address: true, departement: true } });
-    // Le département choisi par l'artisan (carte de l'inscription, ou son choix après le SIRET) d'abord ; sinon le code
-    // postal de l'adresse, comme avant (les comptes d'avant n'ont pas de département choisi).
-    const code = departementConnu(c?.departement)?.code ?? zoneDuCodePostal(c?.address);
+    // RÈGLE CHANGÉE (Greg, 26 décembre 2026 : « le département d'un artisan = celui de l'adresse de son entreprise ») :
+    // le code postal de l'adresse d'abord ; sans lui, le département choisi à l'inscription. Avant : le choisi d'abord.
+    const code = c ? departementDeLArtisan(c) : null;
     if (!code) return null;
     return { code, nom: departementConnu(code)?.nom ?? code };
   }
@@ -327,6 +340,8 @@ export class AchatsGroupesV1Service {
       // Greg, 29 novembre 2026 : le groupé se fait TOUJOURS par sessions (plus de date de besoin à choisir, nulle part).
       sessions: true,
       verification: await this.verification(tenant),
+      // Ouvert ou « bientôt » dans ce département (Greg, 26 décembre 2026).
+      ouverture: this.ouverture ? await this.ouverture.etatPourArtisan(tenant.companyId) : null,
       lieuConnu: await this.lieuConnu(tenant.companyId),
       habilitations: HABILITATIONS_V1,
       // Sessions : un seul regroupement par référence, département et session ; une autre date ou une autre réception ne
@@ -430,6 +445,9 @@ export class AchatsGroupesV1Service {
     this.exigerActif();
     const zone = await this.zone(tenant.companyId);
     if (!zone) return { zone: null, achats: [], sessions: [] };
+    // Département fermé (Greg, 26 décembre 2026) : rien ne laisse croire à un groupé actif ; seuls les besoins déjà publiés
+    // de cet artisan restent visibles (une fermeture ne retire rien).
+    const ouvert = await this.zoneOuverte(zone.code);
     // Greg, 29 novembre 2026 : seuls les regroupements des SESSIONS se rejoignent ; un ancien achat libre n'est plus proposé.
     const visibles = await this.prisma.achatGroupeV1.findMany({
       where: {
@@ -437,7 +455,7 @@ export class AchatsGroupesV1Service {
         ...(lot && estLotV1(lot) ? { lot: { in: lotsComprisV1(lot) } } : {}),
         // Un groupe en pause reste accessible à ses participants. Le catalogue décide des nouvelles inscriptions.
         OR: [
-          { reference: { actif: true, famille: { actif: true, departements: { has: zone.code } } } },
+          ...(ouvert ? [{ reference: { actif: true, famille: { actif: true, departements: { has: zone.code } } } }] : []),
           { besoins: { some: { companyId: tenant.companyId } } },
         ],
       },
@@ -451,7 +469,7 @@ export class AchatsGroupesV1Service {
       : [];
     const monBesoin = new Map<string, string>();
     for (const m of miens) if (m.achatId && !monBesoin.has(m.achatId)) monBesoin.set(m.achatId, m.id);
-    return { zone, achats: await Promise.all(visibles.map(async (a) => ({ ...(await this.vuePublique(this.prisma, a)), monBesoinId: monBesoin.get(a.id) ?? null }))), sessions: this.sessions ? await this.sessions.catalogueArtisan(zone.code) : [] };
+    return { zone, achats: await Promise.all(visibles.map(async (a) => ({ ...(await this.vuePublique(this.prisma, a)), monBesoinId: monBesoin.get(a.id) ?? null }))), sessions: this.sessions && ouvert ? await this.sessions.catalogueArtisan(zone.code) : [] };
   }
 
   /* ------------------------------------------------------------------------- la compatibilité */
@@ -510,6 +528,12 @@ export class AchatsGroupesV1Service {
     if (!verif.complete) throw new DomainError("forbidden", "Company verification required", { reason: "verification_requise", verification: verif, ...(verif.emailJetable ? { message: PHRASE_EMAIL_JETABLE } : {}) });
     const zone = await this.zone(tenant.companyId);
     if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue" });
+    // Une demande groupée ne part que d'un département ouvert, pour un chantier dans un département ouvert (Greg, 26 décembre 2026).
+    if (!(await this.zoneOuverte(zone.code))) throw new DomainError("forbidden", "Group purchases not open here", { reason: "groupe_ferme", message: PHRASE_GROUPE_FERME });
+    for (const b of input.besoins) {
+      const dep = departementDuLieu(b.lieu);
+      if (dep && !(await this.zoneOuverte(dep))) throw new DomainError("forbidden", "Group purchases not open at this place", { reason: "groupe_ferme", message: PHRASE_GROUPE_FERME });
+    }
     // Idempotence : la même confirmation renvoyée (double appui, réseau) rend les besoins déjà créés, sans doublon.
     const deja = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, cleIdempotence: { startsWith: `${input.cleIdempotence}:` } } });
     if (deja.length) return { besoins: await Promise.all(deja.map((b) => this.vueBesoin(tenant, b.id))) };
@@ -806,10 +830,14 @@ export class AchatsGroupesV1Service {
     // de la référence est « À préciser » : elle ne se coche qu'après « Préciser » (le choix d'une référence du catalogue).
     // Tout le reste n'apparaît pas : il reste dans le quantitatif, pour les négoces. Rien n'est écrit en dur.
     const zone = await this.zone(tenant.companyId);
-    const catalogue = this.sessions && zone ? await this.sessions.catalogueActif(zone.code) : { familles: [], references: [] };
+    // Département fermé (Greg, 26 décembre 2026) : les lignes que le catalogue d'un département ouvert grouperait disent
+    // « Groupé bientôt dans ton département » (discret, rien à toucher) ; rien n'est proposé à rejoindre.
+    const bientot = !!zone && !(await this.zoneOuverte(zone.code));
+    const catalogueDe = bientot ? ((await this.ouverture?.departementsOuverts()) ?? [])[0] ?? null : zone?.code ?? null;
+    const catalogue = this.sessions && catalogueDe ? await this.sessions.catalogueActif(catalogueDe) : { familles: [], references: [] };
     const maintenant = this.now();
     const referencesActives = catalogue.references.map((r) => r.id);
-    const achats = zone && referencesActives.length ? await this.prisma.achatGroupeV1.findMany({
+    const achats = zone && !bientot && referencesActives.length ? await this.prisma.achatGroupeV1.findMany({
       where: { departement: zone.code, statut: "ouvert", ouvertJusquau: { gt: maintenant }, referenceId: { in: referencesActives }, session: { statut: "ouverte", clotureLe: { gt: maintenant } } },
       select: { referenceId: true },
     }) : [];
@@ -837,12 +865,12 @@ export class AchatsGroupesV1Service {
       const aChoisir = !ref && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "a_preciser" as const, texte: "À préciser", pourquoi: "Précise l'article : choisis la référence du prochain achat groupé.", selectionnable: false } : {};
       // Une ligne déjà envoyée aux négoces peut aussi rejoindre le groupé (RÈGLE CHANGÉE, 7 décembre 2026).
       const libre = !f.commandeeSeule && !f.groupe;
-      const opportunite = !libre ? null : aRegler.mention || aChoisir.mention || c.mention === "a_preciser"
+      const opportunite = !libre ? null : bientot ? "bientot" : aRegler.mention || aChoisir.mention || c.mention === "a_preciser"
         ? "preciser"
         : ref && c.selectionnable ? (groupesOuverts.has(ref.id) ? "rejoindre" : "proposer") : null;
       sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, opportunite, auGroupe: f.groupe ? { cloture: clotureDe.get(l.key) ?? null } : null, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
     }
-    return { projectId, nom, familles: catalogue.familles, lignes: sorties };
+    return { projectId, nom, familles: bientot ? [] : catalogue.familles, lignes: bientot ? sorties.filter((l) => l.opportunite === "bientot").map((l) => ({ ...l, selectionnable: false, references: [] })) : sorties, ...(bientot ? { bientot: true } : {}) };
   }
 
   /** « Lot : Couverture ▾ » : la correction d'UNE ligne, sans déplacer les autres. */
@@ -868,7 +896,9 @@ export class AchatsGroupesV1Service {
   async rappels() {
     if (!this.options.actif) return { alertes: 0, sessions: null };
     const sessions = this.sessions ? await this.sessions.traiter() : null;
-    return { alertes: 0, sessions };
+    // Le seuil d'ouverture d'un département (Greg, 26 décembre 2026) : prévenir, jamais ouvrir.
+    const seuils = this.ouverture ? await this.ouverture.verifierSeuils().catch(() => []) : [];
+    return { alertes: 0, sessions, seuils };
   }
 
 

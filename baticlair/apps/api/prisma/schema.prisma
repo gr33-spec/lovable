@@ -218,6 +218,7 @@ model Company {
   desistementsAchatGroupe   DesistementAchatGroupe[]
   alertesAchatGroupe        AlerteAchatGroupe[]
   besoinsGroupeV1           BesoinGroupeV1[]
+  attentesGroupe            AttenteGroupe[]
   invitationsSessionAg      AgInvitation[]
   lignesRapprochement       LigneRapprochement[]
   propositionsRapprochement PropositionRapprochement[]
@@ -4123,4 +4124,30 @@ model CodeSms {
 
   @@index([userId, objet, envoyeLe])
   @@map("code_sms")
+}
+
+/// LE GROUPÉ S'OUVRE DÉPARTEMENT PAR DÉPARTEMENT (Greg, 26 décembre 2026) : la décision de l'admin pour un département
+/// (ouvert ou fermé), et la date de l'alerte « seuil atteint » (une seule fois). Sans ligne : la liste de départ (22).
+model OuvertureGroupeDepartement {
+  code          String    @id
+  ouvert        Boolean
+  changeLe      DateTime  @default(now()) @map("change_le") @db.Timestamptz(3)
+  alerteSeuilLe DateTime? @map("alerte_seuil_le") @db.Timestamptz(3)
+
+  @@map("ouverture_groupe_departement")
+}
+
+/// « Me prévenir à l'ouverture » : un artisan d'un département fermé attend l'ouverture du groupé ; prévenu une fois.
+/// Effacée avec l'entreprise (registre RGPD ligne 37).
+model AttenteGroupe {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  departement String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  prevenuLe   DateTime? @map("prevenu_le") @db.Timestamptz(3)
+
+  @@unique([companyId, departement])
+  @@index([departement])
+  @@map("attente_groupe")
 }

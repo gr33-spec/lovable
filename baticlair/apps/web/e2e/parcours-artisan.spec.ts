@@ -6,7 +6,8 @@ import { voirTousLesMetiers } from "./confirmer-email";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
 /** Le titre de la landing (Greg, 12 décembre 2026 : les achats groupés d'abord). */
-const HERO_LANDING = "Groupe tes achats entre artisans. Achète au prix des gros.";
+// RÈGLE CHANGÉE (Greg, 26 décembre 2026) : le quantitatif en tête (avant : « Groupe tes achats entre artisans… »).
+const HERO_LANDING = "Ton quantitatif, simple et rapide.";
 
 test.beforeEach(async ({ page }) => {
   await confirmerAnalyseDoffice(page);
@@ -2403,7 +2404,7 @@ test("Aide « ? » : sur chaque écran, trois lignes au plus, tutoiement, un tap
   await expect(liste.getByRole("button", { name: "Aide" })).toHaveCount(0);
 });
 
-test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes validées) : Quantitatif, Achats groupés, Site web (Mission coupée), « Passer » sur chaque écran, « Par quoi tu veux commencer ? », une seule fois, « Revoir le guide »", async ({ page }) => {
+test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes validées ; ordre du 26 décembre 2026) : Quantitatif, Site web, Achats groupés (Mission coupée), « Passer » sur chaque écran, « Par quoi tu veux commencer ? », une seule fois, « Revoir le guide »", async ({ page }) => {
   await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
   await signUp(page);
   const tour = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
@@ -2428,16 +2429,17 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
   // On fait glisser : l'écran suivant arrive, le point suit.
   const piste = tour.getByLabel("Découvrir Mobiiz");
   await piste.evaluate((el) => el.scrollTo({ left: el.clientWidth, behavior: "auto" }));
-  await expect(tour.getByRole("heading", { name: "Achats groupés, plus on est, moins on paie." })).toBeInViewport();
+  // RÈGLE CHANGÉE (Greg, 26 décembre 2026) : le site en deuxième, le groupé en dernier, avec son état.
+  await expect(tour.getByRole("heading", { name: "Ton site web, à ton image." })).toBeInViewport();
   await expect(tour.getByRole("button", { name: "Écran 2 sur 3" }).first()).toHaveAttribute("aria-current", "step");
   await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
-  // « Suivant » : le site web, puis l'écran final.
+  // « Suivant » : le groupé, puis l'écran final.
   await tour.getByRole("button", { name: "Suivant" }).click();
-  await expect(tour.getByRole("heading", { name: "Ton site web, à ton image." })).toBeInViewport();
+  await expect(tour.getByRole("heading", { name: "Achats groupés, plus on est, moins on paie." })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await tour.getByRole("button", { name: "Suivant" }).click();
   await expect(tour.getByRole("heading", { name: "Par quoi tu veux commencer ?" })).toBeInViewport();
-  for (const n of ["Faire mon premier quantitatif", "Voir les achats groupés", "Créer mon site"]) await expect(tour.getByRole("button", { name: new RegExp(`^${n}`) })).toBeInViewport();
+  for (const n of ["Faire mon premier quantitatif", "Créer mon site", "Voir les achats groupés"]) await expect(tour.getByRole("button", { name: new RegExp(`^${n}`) })).toBeInViewport();
   await expect(tour.getByText("Conseillé")).toBeInViewport();
   // « Faire mon premier quantitatif » ouvre le quantitatif ; la fin est mémorisée.
   await tour.getByRole("button", { name: /^Faire mon premier quantitatif/ }).click();
@@ -2472,15 +2474,16 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.getByRole("button", { name: "Passer en mode nuit" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "sombre");
   const ordre = await Promise.all(
-    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Plus de volume/, "Tu te poses des questions ?"].map(
+    ["Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Missions entre artisans", "Tout arrive au même endroit.", /^Plus de volume/, "Tu te poses des questions ?"].map(
       async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
   expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
-  // L'accroche : deux vrais écrans du groupé, chargés, avec leur texte de remplacement.
+  // L'accroche : la vraie capture de la liste, chargée, avec son texte de remplacement ; le groupé dit où il est ouvert.
   const hero = page.locator(".mz10-tel img");
-  await expect(hero).toHaveAttribute("alt", /onglet Groupés/);
-  await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-groupe-\d+\.webp$/);
+  await expect(hero).toHaveAttribute("alt", /liste de matériaux/);
+  await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-liste-\d+\.webp$/);
+  await expect(page.locator("#fonctionnement [data-etat-groupe]")).toHaveText("Ouvert dans les Côtes-d'Armor, bientôt ailleurs");
   // Chaque image a son texte de remplacement ; trois étapes du groupé ; trois modèles de site réels.
   for (const img of await page.locator("main img:not([aria-hidden=true])").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
   await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
@@ -2488,7 +2491,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   // Plus de pastilles sous le bouton (Greg, 12 décembre 2026 : doublons des cartes du haut).
   await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" })).toHaveCount(0);
   const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
-  await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
+  await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Liste", "Site", "Achats groupés", "Prix", "Questions"] : []);
   // LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, les
   // lignes du devis passent par Mobiiz et se posent une à une dans la demande de prix, qui part chez trois négoces.
   const anim4 = page.locator(".mz4-liste-anim");

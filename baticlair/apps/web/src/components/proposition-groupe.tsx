@@ -14,7 +14,7 @@ import { useResource } from "@/lib/use-resource";
 export interface LigneDuGroupe {
   key: string;
   mention: string;
-  opportunite?: "rejoindre" | "proposer" | "preciser" | null;
+  opportunite?: "rejoindre" | "proposer" | "preciser" | "bientot" | null;
   produit?: { type: string; nom: string } | null;
   /** La ligne est déjà au groupé : la clôture de sa session (ISO), ou null. */
   auGroupe?: { cloture: string | null } | null;
@@ -58,6 +58,14 @@ export function lignesAProposer(g: GroupeDeLaListe | null): LigneDuGroupe[] {
  */
 export function lignesAuGroupe(g: GroupeDeLaListe | null): Map<string, string | null> {
   return new Map((g?.lignes ?? []).filter((l) => l.mention === "deja_groupe").map((l) => [l.key, l.auGroupe?.cloture ?? null]));
+}
+
+/**
+ * Département pas encore ouvert au groupé (Greg, 26 décembre 2026) : les lignes que le groupé prendrait disent seulement
+ * « Groupé bientôt dans ton département » (discret, rien à toucher) ; jamais « Dispo en groupé ».
+ */
+export function lignesBientot(g: GroupeDeLaListe | null): Set<string> {
+  return new Set((g?.lignes ?? []).filter((l) => l.opportunite === "bientot").map((l) => l.key));
 }
 
 /** Les clés « à préciser » du catalogue actif : seules elles portent « Précise pour l'ajouter au groupé ». */
