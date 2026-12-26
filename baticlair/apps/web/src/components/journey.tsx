@@ -1234,6 +1234,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           {avant?.length ? <FilDuChantier messages={avant} /> : null}
+          {/* « Les pattes de joint debout sont déjà comptées : … » (Greg, 26 décembre 2026) : dit, jamais demandé. */}
+          {(takeoff.dejaComptes ?? []).map((d) => (
+            <Bulle key={d.cle} de="mobiiz" label="Message de MOBIIZ">
+              <TexteMobiiz>{d.texte}</TexteMobiiz>
+            </Bulle>
+          ))}
           {messages.map((m, i) =>
             // PLUSIEURS RÉPONSES À LA SUITE, UNE SEULE BULLE (Greg, 6 décembre 2026) : « Agrafe · zinc havraise · 11 cm ». Chaque
             // morceau se rouvre d'un toucher. La bulle est dessinée à la première réponse du groupe.
@@ -1406,7 +1412,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         </section>
         {conversation ? (
           <ModeConversation
-            ouverture={courante ? `On y va. ${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
+            ouverture={courante ? `On y va. ${(takeoff.dejaComptes ?? []).map((d) => `${d.texte} `).join("")}${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
             annonce={annonceVocale}
             listeADroite
             // LE MICRO JAUNE BASCULE TOUT SEUL EN DICTÉE (Greg, 24 décembre 2026) : la conversation à voix haute n'a pas pu

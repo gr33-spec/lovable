@@ -194,6 +194,14 @@ for (const [id, a] of Object.entries(tous)) {
       durs.pente = dites.length;
       oter(3, `pente affichée ou demandée : ${dites[0]}`);
     }
+    // Greg, 26 décembre 2026 : ZÉRO « C'EST QUOI ? » pour un mot du métier ; une pointe tient dans le bois (deux fois l'épaisseur
+    // de la pièce au moins, à 10 % près) ; rien de demandé ne se perd (« demande_perdue » au contrôle final).
+    const quoi = montre.flatMap((t) => String(t).match(/.{0,40}c['’]est quoi/giu) ?? []);
+    if (quoi.length) oter(3, `« c'est quoi ? » : ${quoi[0]}`);
+    for (const l of lignes) {
+      const m = /^pointes?\s+(\d+)\s*mm\s+pour\s+(?:contre-)?(?:liteaux?|voliges?)\s+(\d+)/i.exec(l.nom);
+      if (m && Number(m[1]) < 1.8 * Number(m[2])) oter(3, `pointe trop courte : ${l.texte}`);
+    }
     if (a.sans_quantite) for (const l of lignes) if (re(a.sans_quantite).test(l.nom) && /pi[eè]ce/i.test(l.q ?? "")) {
       oter(3, `quantité inventée : ${l.texte}`);
       if (l.pret) fausse++;

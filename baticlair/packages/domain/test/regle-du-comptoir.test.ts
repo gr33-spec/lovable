@@ -153,7 +153,7 @@ describe("la règle du comptoir (§47.8)", () => {
       "Crochets de gouttière bandeau dév. 33",
       "Naissances zinc demi-ronde dév. 33 Ø80",
       "Talons de gouttière zinc demi-ronde dév. 33", // la fiche complète (tous les articles) : deux talons par ligne droite (§15) ; pour un artisan, proposés à l'étape « Suggestions »
-      "Pointes annelées 2,5 × 28 mm",
+      "Pointes annelées 2,5 × 28 mm pour pattes de joint debout",
     ]);
     for (const b of v.toBuy) expect(supplierTest(b.label, b.order?.unit ?? null)).toBeNull();
   });

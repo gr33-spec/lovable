@@ -1,5 +1,5 @@
 import { ReglageMetiers } from "../../../platform/reglages/reglage-metiers.js";
-import { METIERS_CATALOGUE } from "@baticlair/domain";
+import { fixationsValides, METIERS_CATALOGUE, PIECES_DE_BOIS } from "@baticlair/domain";
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { z } from "zod";
@@ -8,11 +8,12 @@ import { ReglageAssistantIa } from "../../../platform/reglages/reglage-assistant
 import { ReglageMissions } from "../../../platform/reglages/reglage-missions.js";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { CONFIG } from "../../../platform/tokens.js";
+import { ReglageFixations } from "../../../platform/reglages/reglage-fixations.js";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { RegistreParrainage } from "../../../platform/reglages/registre-parrainage.js";
 import { validerReglageParrainage } from "@baticlair/domain";
 import { AbonnementService, CodesFondateursService } from "../../abonnement/index.js";
-import { DomainError, notFound } from "../../../platform/errors/domain-error.js";
+import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
@@ -33,6 +34,7 @@ const filtresNegoces = z.object({ q: court, verifie: z.enum(["oui", "non"]).opti
 const questionBody = z.object({ question: z.string().trim().min(2).max(400) });
 const missionsBody = z.object({ actif: z.boolean() });
 const metiersBody = z.object({ ouverts: z.union([z.literal("tous"), z.array(z.enum(METIERS_CATALOGUE)).min(1)]) });
+const fixationsBody = z.object({ table: z.array(z.object({ piece: z.enum(PIECES_DE_BOIS), epaisseur: z.number(), longueur: z.number(), parKg: z.number() })).max(60) });
 /** Les plafonds cachés, en euros par mois d'abonnement : de 0 (tout refuser) à 500 €, au centime. */
 const euros = z.number().min(0).max(500).multipleOf(0.01);
 /** Le budget IA du jour : de 0 (aucune IA) à 500 € par jour, au centime. */
@@ -59,6 +61,7 @@ export class AdminVueController {
     @Inject(ReglageAssistantIa) private readonly assistantIa: ReglageAssistantIa,
     @Inject(ReglageMetiers) private readonly metiersOuverts: ReglageMetiers,
     @Inject(ReglagePlafondsIa) private readonly plafonds: ReglagePlafondsIa,
+    @Inject(ReglageFixations) private readonly fixations: ReglageFixations,
     @Inject(RegistreParrainage) private readonly parrainage: RegistreParrainage,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
     @Inject(TableauDeBordService) private readonly tableau: TableauDeBordService,
@@ -334,6 +337,24 @@ export class AdminVueController {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "plafonds_ia_regles", `Pro ${b.pro} €, Pro Max ${b.promax} €`);
     return this.plafonds.regler(b);
+  }
+
+  /** La table des pointes du bois (Greg, 26 décembre 2026) : la pièce, son épaisseur, la longueur, le nombre au kilo. */
+  @Get("reglages/fixations")
+  async etatFixations(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    return this.fixations.etat();
+  }
+
+  @Throttle({ default: HOURLY(30) })
+  @Post("reglages/fixations")
+  @HttpCode(200)
+  async reglerFixations(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(fixationsBody)) b: z.infer<typeof fixationsBody>) {
+    await this.pilotage.exiger(user);
+    const table = fixationsValides(b.table);
+    if (!table) throw validationFailed("Une pointe doit être plus longue que la pièce, et chaque pièce n'a qu'une règle par épaisseur.", { reason: "table_invalide" });
+    await this.pilotage.journal(user, "fixations_reglees", table.map((f) => `${f.piece} ${f.epaisseur} mm : ${f.longueur} mm`).join(", ").slice(0, 400));
+    return this.fixations.regler(table);
   }
 
   /** Le budget IA du jour, toutes dépenses confondues (audit du 18 décembre 2026) : 20 € par défaut, alerte à 80 %. */

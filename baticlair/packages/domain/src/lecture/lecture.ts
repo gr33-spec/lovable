@@ -25,6 +25,10 @@ import { fournituresElectriques, pointElectrique, type ArticleElectrique } from 
 import { motsJamaisDemandes, lectureParLeCode, lesFeuillesDites, ouvrageNomme, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { avecLesTaillesRepondues, lesFenetresDuToit } from "./fenetres-de-toit.js";
 import { avecLaGeometrieDuToit } from "./geometrie-du-toit.js";
+import { articleDuMetier, estUnMotDuMetier, lesMotsDuMetier, motAmbigu, phraseDejaCompte } from "./mots-du-metier.js";
+import { avecLesDemandesPerdues, CLE_DEMANDE_PERDUE, texteDuChoix } from "./rien-ne-se-perd.js";
+import { lesAccessoiresDeDescente } from "./accessoires-de-descente.js";
+import { lesPointesDuBois } from "./pointes-du-bois.js";
 import { sansAccent } from "./sans-accent.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
@@ -734,6 +738,8 @@ export interface EcranDeLecture {
    * `quantite` : ce que la case ajouterait, déjà calculé (« 9 longueurs de 2 m », Greg, 11 décembre 2026).
    */
   suggestions: { key: string; label: string; categorie: string; quantite?: string }[];
+  /** Ce que l'artisan a dit et que le calcul compte déjà (« Les pattes de joint debout sont déjà comptées : 247 fixes… »). */
+  dejaComptes?: { cle: string; texte: string }[];
 }
 
 /** La validation d'une ligne issue de la lecture : rien à relire, le modèle a lu le devis entier. */
@@ -1107,7 +1113,7 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return sansPenteAffichee(lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {}), input), input.answers ?? {}), input), input);
+  return avecLesDemandesPerdues(sansPenteAffichee(lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input), input), input.ref.trade);
 }
 
 /**
@@ -1269,46 +1275,6 @@ function lesDauphinsRetires(plan: QuotePlan, lecture: LectureDevis, answers: Ans
 }
 
 /**
- * POINTES POUR UNE LISTE DE LITEAUX SEULS (Greg, 14 décembre 2026) : des liteaux dits en mètres, sans couverture au chantier,
- * proposent « Pointes pour liteaux » en case décochée, déjà comptée ; cochée, la ligne s'ajoute. Même règle que la fiche
- * couverture : une pointe par croisement avec un chevron (entraxe courant 60 cm) et une par bout de liteau de 4 m
- * (NF DTU 40.11 §4.2.1.4, DTU 40.21, Koramic) ; pointes galva annelées au kilo (Alsafix, ArcelorMittal) : 2,8 × 60 (≈ 335 au
- * kg) sous un liteau de 18, 3,1 × 70 (≈ 230 au kg) sinon.
- */
-export const CLE_POINTES_LITEAUX_SEULS = "liteaux-seuls/pointe";
-function avecLesPointesDesLiteauxSeuls(e: EcranDeLecture, lecture: LectureDevis, answers: Answers): EcranDeLecture {
-  const toBuy = e.purchase.toBuy;
-  if (toBuy.some((b) => /^pointes?\b/i.test(b.label)) || e.suggestions.some((x) => /pointes/i.test(x.label))) return e;
-  const seuls = lecture.lignes.filter((l) => /^liteaux?\b/.test(normalizeText(l.designation)) && l.fournitures.every((f) => !f.ouvrage) && /^(?:ml|m)$/.test(normalizeText(l.unite ?? "")) && Number(String(l.quantite ?? "").replace(",", ".")) > 0);
-  if (seuls.length === 0) return e;
-  const ml = seuls.reduce((s, l) => s + Number(String(l.quantite).replace(",", ".")), 0);
-  const fin = seuls.every((l) => /\b18\s*[x×]/.test(normalizeText(l.designation)));
-  const parKg = fin ? 335 : 230;
-  const pointes = Math.ceil(ml * (1 / 0.6 + 1 / 4));
-  const boites = Math.ceil(pointes / parKg);
-  const quantite = `${boites} ${boites === 1 ? "boîte de 1 kg" : "boîtes de 1 kg"}`;
-  const choisie = suggestionsDeLaFiche(answers).has(CLE_POINTES_LITEAUX_SEULS);
-  if (!choisie) {
-    if (answers[SUGGESTIONS_KEY] !== undefined) return e;
-    return { ...e, suggestions: [...e.suggestions, { key: CLE_POINTES_LITEAUX_SEULS, label: "Pointes pour liteaux", categorie: "Fixations", quantite }] };
-  }
-  const item: PurchaseItem = {
-    key: `need:${CLE_POINTES_LITEAUX_SEULS}`,
-    label: fin ? "Pointes galva annelées 2,8 × 60 pour liteaux, boîte de 1 kg" : "Pointes galva annelées 3,1 × 70 pour liteaux, boîte de 1 kg",
-    quantity: quantite,
-    order: { count: String(boites), unit: boites === 1 ? "boîte de 1 kg" : "boîtes de 1 kg" },
-    approx: null,
-    kind: "computed",
-    needIds: [],
-    lineIds: [],
-    state: "ready",
-    assumptionKeys: [],
-    hypotheses: [`${pointes} pointes pour ${String(ml).replace(".", ",")} m de liteaux : une par chevron (entraxe 60 cm), une par bout de liteau de 4 m ; ≈ ${parKg} au kg`],
-  };
-  return { ...e, purchase: { ...e.purchase, toBuy: [...toBuy, item] } };
-}
-
-/**
  * LES TROIS ÉCRANS À PARTIR DE LA LECTURE : le calcul (ratios et conversions, §51.3), puis la liste dans l'ordre du devis,
  * chaque fourniture sous le nom que le modèle lui donne, orange quand elle attend une réponse ou une précision du
  * fournisseur ; les questions sont celles du modèle, et seulement elles (§51.2, §51.5).
@@ -1349,13 +1315,20 @@ function ecranDeLectureBrut(input: {
     if (!l.dite || l.alaMain) return undefined;
     const k = cleDuMotInconnu(l.designation);
     // Un ouvrage dit sans sa matière (« toit ») se demande à chaque chantier : jamais l'habitude de l'entreprise.
-    const brut = input.answers?.[k] ?? (ouvrageVagueDit(ref.trade, l.designation) ? undefined : input.preferences?.params?.[k]);
-    const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
+    // RÈGLE CHANGÉE (test réel de Greg, 26 décembre 2026) : une réponse sur un MOT DU MÉTIER (« pattes », « habillage ») vaut pour
+    // ce chantier seulement, et « enlever » n'est jamais une habitude : avant, « Retirer » touché une fois faisait disparaître
+    // les pattes de tous les chantiers suivants sans rien dire.
+    const texteDe = (x: unknown) => (x && typeof x === "object" && "value" in x ? (x as { value: unknown }).value : x);
+    const duChantier = texteDe(input.answers?.[k]);
+    const habitude = ouvrageVagueDit(ref.trade, l.designation) || estUnMotDuMetier(ref.trade, l.designation) ? undefined : texteDe(input.preferences?.params?.[k]);
+    const v = duChantier ?? (habitude === "retirer" ? undefined : habitude);
     return typeof v === "string" && v.trim() ? v.trim() : undefined;
   };
-  const lignesDites = input.lecture.lignes.flatMap((l): LectureLigne[] => {
+  const selonLaReponse = (l: LectureLigne, tour = 0): LectureLigne[] => {
+    // « Tu as demandé « X », je ne le retrouve pas » → « Ajoute-le » (26 décembre 2026) : la ligne part avec ses mots.
+    if (texteDuChoix(input.answers?.[`${CLE_DEMANDE_PERDUE}${l.ref}`]) === "ajouter") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
     const v = motDit(l);
-    if (!v) return [l];
+    if (!v || tour > 2) return [l];
     if (v === "retirer") return [];
     if (v === "garder") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
     // L'ouvrage choisi à la question du métier (« Ton toit, tu le refais en quoi ? ») est lu comme s'il avait été dit.
@@ -1365,8 +1338,21 @@ function ecranDeLectureBrut(input: {
       const unite = l.unite ?? (mesure ? (mesure.unit === "m2" ? "m²" : "ml") : null);
       return [{ ...l, designation: v, unite, fournitures: [{ nom: v, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
     }
-    return [{ ...l, designation: v, fournitures: [] }];
-  });
+    // « Combien de noquets ? » : « 12 » est la quantité de l'article, qui garde ses mots.
+    const article = articleDuMetier(ref.trade, l.designation);
+    const compte = article ? /^(\d+(?:[.,]\d+)?)\s*(?:u|ml?|m²|m2|m[eè]tres?|pi[eè]ces?)?$/iu.exec(v) : null;
+    if (article && compte) {
+      const quantite = compte[1]!.replace(",", ".");
+      return [{ ...l, quantite, unite: article.unite, fournitures: [{ nom: l.designation, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    }
+    // Un bouton (« Crochets de gouttière ») remplace les mots ; ces nouveaux mots peuvent avoir leur propre réponse.
+    const neuve: LectureLigne = { ...l, designation: v, fournitures: [{ nom: v, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] };
+    return selonLaReponse(neuve, tour + 1);
+  };
+  const lignesRepondues = input.lecture.lignes.flatMap((l) => selonLaReponse(l));
+  // LES MOTS DU MÉTIER, D'ABORD GRÂCE AU CHANTIER (test réel de Greg, 26 décembre 2026, `mots-du-metier.ts`).
+  const parLesMots = lesMotsDuMetier(ref, lignesRepondues, (input.answers ?? {}) as Readonly<Record<string, EngineAnswer>>, cleDuMotInconnu);
+  const lignesDites = parLesMots.lignes;
   // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : « Zinc » ou « PVC » à « Les gouttières et descentes ? » vaut ses
   // lignes dites (données du métier), à la suite ; « Rien à prévoir » n'ajoute rien.
   for (const fin of questionsDeFinDuMetier(ref.trade)) {
@@ -2200,7 +2186,7 @@ function ecranDeLectureBrut(input: {
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : la commune ne se demande plus dans la discussion (elle ne servait qu'à la
   // zone du DTU, prise à défaut avec une ⓘ) ; elle se demande à l'envoi, pour la livraison (« Commune du chantier ? »).
   const communeDansLaDiscussion = false as boolean;
-  const final =
+  let final =
     communeDansLaDiscussion && input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
       ? {
           ...sansCommuneAvecExposition,
@@ -2268,6 +2254,12 @@ function ecranDeLectureBrut(input: {
   const mesureDe = (l: (typeof lignes)[number]) => [l.quantity?.trim(), l.unit?.trim()].filter(Boolean).join(" ");
   // Ni une ligne dont un article a bien été lu et attend seulement une réponse (recette en ligne du 19 novembre 2026).
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
+  // Un article que l'artisan a compté lui-même (« 200 pattes ») remplace le calcul : sa quantité est finale.
+  const comptesDits = parLesMots.dejaComptes.filter((d) => d.dit);
+  if (comptesDits.length) final = { ...final, toBuy: final.toBuy.filter((b) => !comptesDits.some((d) => d.regle.articles.some((a) => a.nom.test(normalizeText(b.label))) && !b.lineIds.some((id) => lignes.some((l) => l.id === id && l.ligne.ref === d.dit!.ref)))) };
+  const dejaComptes = parLesMots.dejaComptes.filter((d) => !d.dit).map((d) => ({ cle: d.regle.ouvrage, texte: phraseDejaCompte(d, final.toBuy) }));
+  // Sur leurs lignes aussi : l'artisan voit où sont ses pattes, et les change là (− / +).
+  for (const d of parLesMots.dejaComptes.filter((x) => !x.dit)) final = { ...final, toBuy: final.toBuy.map((b) => (d.regle.articles.some((a) => a.nom.test(normalizeText(b.label))) ? { ...b, hypotheses: ["Tu les as demandées : elles sont comptées ici", ...(b.hypotheses ?? [])], hypotheseVisible: true as const } : b)) };
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
   // « Je dois refaire un toit » (Greg, 24 décembre 2026) : un ouvrage dit sans sa matière n'est PAS une ligne de la liste ; il
   // n'est que la question du métier (« Ton toit, tu le refais en quoi ? »), jusqu'à la réponse.
@@ -2278,14 +2270,24 @@ function ecranDeLectureBrut(input: {
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
     // Ni une ligne déjà réglée : par la réponse de ce chantier, par celle de l'entreprise (mémoire), ou gardée telle quelle.
-    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && (!input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)] || !!ouvrageVagueDit(ref.trade, l.ligne.designation)))
+    .filter((l) => l.ligne.dite && !l.ligne.alaMain && !answers[cleDuMotInconnu(l.ligne.designation)] && (!input.preferences?.params?.[cleDuMotInconnu(l.ligne.designation)] || input.preferences.params[cleDuMotInconnu(l.ligne.designation)] === "retirer" || estUnMotDuMetier(ref.trade, l.ligne.designation) || !!ouvrageVagueDit(ref.trade, l.ligne.designation)))
     .map((l) => {
       // L'OUVRAGE DIT SANS SA MATIÈRE (passe du 24 décembre 2026, L04 : « je dois refaire un toit ») : la question du métier
       // et ses boutons (données du métier, `referential/guidage.ts`), jamais « « Toit » : c'est quoi ? ».
       const vague = ouvrageVagueDit(ref.trade, l.ligne.designation);
       if (vague) return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: vague.question, options: vague.choix.map((c) => ({ label: c.label, value: c.valeur })) };
-      return { key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] };
+// JAMAIS « C'EST QUOI ? » POUR UN MOT DU MÉTIER (test réel de Greg, 26 décembre 2026) : un mot à plusieurs sens a ses boutons
+      // (« Tu parles de quelles pattes ? ») ; un article connu dit sans sa quantité a sa question (« Combien de noquets ? »).
+      const key = cleDuMotInconnu(l.ligne.designation);
+      const ambigu = motAmbigu(ref.trade, l.ligne.designation);
+      if (ambigu) return { key, kind: "choose" as const, text: ambigu.question, options: ambigu.choix.map((c) => ({ label: c.label, value: c.valeur })) };
+      const article = l.ligne.quantite === null ? articleDuMetier(ref.trade, l.ligne.designation) : null;
+      if (article) return { key, kind: "param" as const, text: article.question, unit: article.unite === "ml" ? "m" : article.unite === "m²" ? "m2" : "u" };
+      // Un mot vraiment inconnu : les boutons disent ce qu'ils font de l'ARTICLE. RÈGLE CHANGÉE : avant, « « X » : c'est quoi ? »,
+      // « Garder tel quel » / « Retirer » (la question, ou l'article ?).
+      return { key, kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : je l'ajoute ?`, options: [{ label: "Oui, avec mes mots", value: "garder" }, { label: "Non, pas dans la liste", value: "retirer" }] };
     });
+  doutesOrthographe.push(...parLesMots.questions);
   doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
   // LA QUESTION DE FIN DE GUIDAGE (Greg, 24 décembre 2026) : à l'artisan GUIDÉ seulement (son ouvrage vague a reçu sa réponse),
   // une seule fois (sa réponse est gardée), en DERNIER (aucune autre question n'attend), quand l'ouvrage a sa mesure et que
@@ -2348,7 +2350,7 @@ function ecranDeLectureBrut(input: {
     return p !== null && p.commune && communesRepondues.has(p.base);
   };
   const finale = avecLexique.questions.some(deuxFois) ? { ...avecLexique, questions: avecLexique.questions.filter((d) => !deuxFois(d)) } : avecLexique;
-  return { plan, validation, roles, view, purchase: finale, questions: questions.filter((q) => !deuxFois({ question: q })), lignes, sansFourniture, suggestions };
+  return { plan, validation, roles, view, purchase: finale, questions: questions.filter((q) => !deuxFois({ question: q })), lignes, sansFourniture, suggestions, ...(dejaComptes.length ? { dejaComptes } : {}) };
 }
 
 /**

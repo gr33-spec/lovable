@@ -1,0 +1,21 @@
+{
+ "id": "G03",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "toiture ardoise 32 22 espagne premier choix 60 m2, crochets à agrafe, habillage de rive PVC 12 mètres"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -10,6 +10,7 @@ import { ReglagePacks } from "../reglages/reglage-packs.js";
 import { MetiersDuCompte } from "../reglages/metiers-du-compte.js";
 import { ReglageMissions } from "../reglages/reglage-missions.js";
 import { RegistreParrainage } from "../reglages/registre-parrainage.js";
+import { ReglageFixations } from "../reglages/reglage-fixations.js";
 import { ReglagePlafondsIa } from "../reglages/reglage-plafonds-ia.js";
 import { ChannelAlerter } from "../alerts/alerter.js";
 import { PrismaService } from "../database/prisma.service.js";
@@ -96,12 +97,14 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
     { provide: MetiersDuCompte, useFactory: (p: PrismaService, m: ReglageMetiers, k: ReglagePacks) => new MetiersDuCompte(p, m, k), inject: [PrismaService, ReglageMetiers, ReglagePacks] },
     // Les plafonds cachés des abonnés (Greg, 15 novembre 2026), réglés dans l'admin.
     { provide: ReglagePlafondsIa, useFactory: (p: PrismaService, c: AppConfig) => new ReglagePlafondsIa(p, c.groupe.negocie.budgetIaJourEur), inject: [PrismaService, CONFIG] },
+    // La table des pointes (Greg, 26 décembre 2026), réglée dans l'admin.
+    { provide: ReglageFixations, useFactory: (p: PrismaService) => new ReglageFixations(p), inject: [PrismaService] },
     // Le parrainage (Greg, 29 novembre 2026) : le réglage de l'admin et le registre des paiements des filleuls.
     { provide: RegistreParrainage, useFactory: (p: PrismaService) => new RegistreParrainage(p), inject: [PrismaService] },
     // Le journal des e-mails entrants (Greg, 22 novembre 2026) : verdicts, liste de l'admin, volume anormal.
     { provide: JournalEntrants, useFactory: (p: PrismaService, a: Alerter, l: AppLogger) => new JournalEntrants(p, a, l), inject: [PrismaService, ALERTER, LOGGER] },
     { provide: AdresseAlerte, useFactory: (p: PrismaService, c: AppConfig, e: TransactionalEmailSender) => new AdresseAlerte(p, c, e), inject: [PrismaService, CONFIG, EMAIL_SENDER] },
   ],
-  exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglageAssistantIa, VeilleBudgetIa, ReglageMetiers, ReglagePacks, MetiersDuCompte, ReglagePlafondsIa, RegistreParrainage, JournalEntrants],
+  exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglageAssistantIa, VeilleBudgetIa, ReglageMetiers, ReglagePacks, MetiersDuCompte, ReglagePlafondsIa, ReglageFixations, RegistreParrainage, JournalEntrants],
 })
 export class EmailModule {}

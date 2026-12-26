@@ -4827,5 +4827,817 @@
   ],
   "calcul": "(100 − 3 × 0,92 = 97,24 m²) × 41,3 × 1,05 = 4217 ardoises ; liteaux 97,24 ÷ 0,1085 × 1,10",
   "ambigu": ""
+ },
+ "G01": {
+  "titre": "Session réelle de Greg du 26 décembre : terrasse zinc joint debout, pattes, habillages, bandes porte-solin",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "unite": "ml",
+    "motif": "^bobine zinc.*650",
+    "quantite": 155,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes coulissantes",
+    "unite": "pièce",
+    "motif": "^pattes? coulissantes?",
+    "quantite": 323,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes fixes",
+    "unite": "pièce",
+    "motif": "^pattes? fixes?",
+    "quantite": 187,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Gouttière zinc dév. 25",
+    "unite": "longueur",
+    "motif": "^goutti",
+    "quantite": 5,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets de gouttière",
+    "unite": "pièce",
+    "motif": "^crochets?.*goutti",
+    "quantite": 35,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Voliges 18×200",
+    "unite": "m²",
+    "motif": "^volige",
+    "quantite": 90,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Platine Ø 125",
+    "unite": "pièce",
+    "motif": "platine.*125",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Chapeau Ø 125",
+    "unite": "pièce",
+    "motif": "chapeau.*125",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles de zinc (porte-solin, habillages)",
+    "unite": "feuille",
+    "motif": "^feuilles? zinc",
+    "quantite": 5,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Coudes zinc Ø80",
+    "unite": "pièce",
+    "motif": "^coudes?.*zinc.*80",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Colliers zinc Ø80",
+    "unite": "pièce",
+    "motif": "^colliers?.*zinc.*80",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes zinc Ø80",
+    "unite": "tube de 2 m",
+    "motif": "^tubes?.*zinc.*80",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Pointes des pattes",
+    "unite": "pièce",
+    "motif": "^pointes? annel.*pattes",
+    "quantite": 1020,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pointes 50 pour volige",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 50 mm.*volige",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "fa[iî]ti[eè]re",
+   "^pattes?$",
+   "^habillage"
+  ],
+  "admis": [],
+  "questions_max": 6,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G02": {
+  "titre": "Joint debout : « les pattes » et « les habillages de rive » dits à l'oral",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "unite": "ml",
+    "motif": "^bobine zinc.*650",
+    "quantite": 93,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes coulissantes",
+    "unite": "pièce",
+    "motif": "^pattes? coulissantes?",
+    "quantite": 190,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes fixes",
+    "unite": "pièce",
+    "motif": "^pattes? fixes?",
+    "quantite": 110,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Feuilles de zinc (habillages)",
+    "unite": "feuille",
+    "motif": "^feuilles? zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "^pattes?$",
+   "fa[iî]ti[eè]re"
+  ],
+  "admis": [
+   "^tu fa",
+   "natte"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G03": {
+  "titre": "Habillages de rive en PVC sur un toit d'ardoises",
+  "attendu": [
+   {
+    "article": "Ardoises",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32",
+    "quantite": 2602,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Habillage PVC",
+    "unite": "ml",
+    "motif": "habillage.*pvc|pvc.*habillage",
+    "quantite": 12,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "^goutti",
+   "^feuilles"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G04": {
+  "titre": "Pattes de gouttière, jamais une gouttière de plus",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "unite": "longueur",
+    "motif": "^goutti",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets de gouttière",
+    "unite": "pièce",
+    "motif": "^crochets?.*goutti",
+    "quantite": 24,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Pattes de gouttière",
+    "unite": "pièce",
+    "motif": "^pattes?.*goutti",
+    "quantite": 6,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "^goutti.*pattes"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G05": {
+  "titre": "Noquets, moignons, crapaudines, besace : chacun sa ligne",
+  "attendu": [
+   {
+    "article": "Noquets",
+    "unite": "pièce",
+    "motif": "^noquets?",
+    "quantite": 12,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Moignons",
+    "unite": "pièce",
+    "motif": "^moignons?",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crapaudines",
+    "unite": "pièce",
+    "motif": "^crapaudines?",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Besace",
+    "unite": "pièce",
+    "motif": "^besace",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Gouttière",
+    "unite": "longueur",
+    "motif": "^goutti",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G06": {
+  "titre": "Fautes de dictée du métier : nokets, crapodine, closoire",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "unite": "ml",
+    "motif": "^bobine zinc.*650",
+    "quantite": 75,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes coulissantes",
+    "unite": "pièce",
+    "motif": "^pattes? coulissantes?",
+    "quantite": 152,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes fixes",
+    "unite": "pièce",
+    "motif": "^pattes? fixes?",
+    "quantite": 88,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Noquets",
+    "unite": "pièce",
+    "motif": "^noquets?",
+    "quantite": 10,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crapaudine",
+    "unite": "pièce",
+    "motif": "^crapaudine",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Closoir",
+    "unite": "ml",
+    "motif": "^closoir",
+    "quantite": 8,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "^nokets?",
+   "crapodine"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G07": {
+  "titre": "Bandes porte-solin, solin, abergement : trois pièces à façonner",
+  "attendu": [
+   {
+    "article": "Ardoises",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*30",
+    "quantite": 2325,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles de zinc (porte-solin, solin, abergement)",
+    "unite": "feuille",
+    "motif": "^feuilles? zinc",
+    "quantite": null,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [
+   "solin",
+   "mortier"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G08": {
+  "titre": "« 300 pattes » : la quantité de l'artisan remplace le calcul",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "unite": "ml",
+    "motif": "^bobine zinc.*650",
+    "quantite": 111,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes",
+    "unite": "pièce",
+    "motif": "^pattes?",
+    "quantite": 300,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "pattes? (fixes|coulissantes)"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "G09": {
+  "titre": "Habillages sans matière : une seule question",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "unite": "ml",
+    "motif": "^bobine zinc.*650",
+    "quantite": 155,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes coulissantes",
+    "unite": "pièce",
+    "motif": "^pattes? coulissantes?",
+    "quantite": 323,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes fixes",
+    "unite": "pièce",
+    "motif": "^pattes? fixes?",
+    "quantite": 187,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Habillage PVC",
+    "unite": "ml",
+    "motif": "habillage.*pvc|pvc.*habillage",
+    "quantite": 10,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "^goutti",
+   "^feuilles"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F01": {
+  "titre": "Liteaux de 18, chevrons tous les 45",
+  "attendu": [
+   {
+    "article": "Ardoises",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32",
+    "quantite": 2602,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Crochets à agrafe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 5,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe",
+    "unite": "boîte de 500",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Liteaux 18×38",
+    "unite": "ml",
+    "motif": "^liteaux?.*18",
+    "quantite": 609,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Pointes 50 pour liteau",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 50 mm.*liteau",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F02": {
+  "titre": "Liteaux et contre-liteaux de 27, entraxe non dit",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles?.*HP ?10",
+    "quantite": 1155,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Liteaux 27×40",
+    "unite": "ml",
+    "motif": "^liteaux?.*27",
+    "quantite": 325,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Contre-liteaux 27×40",
+    "unite": "ml",
+    "motif": "^contre.?liteaux?.*27",
+    "quantite": 175,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Pointes 70 pour  liteau",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 70 mm.* liteau",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Pointes 70 pour contre.?liteau",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 70 mm.*contre.?liteau",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F03": {
+  "titre": "Volige de 18 seule avec ses pointes",
+  "attendu": [
+   {
+    "article": "Voliges 18×200",
+    "unite": "m²",
+    "motif": "^volige.*18",
+    "quantite": 42,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pointes 50 pour volige",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 50 mm.*volige",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F04": {
+  "titre": "Liteaux seuls de 27 au mètre",
+  "attendu": [
+   {
+    "article": "Liteaux 27×40",
+    "unite": "ml",
+    "motif": "^liteaux?.*27",
+    "quantite": 300,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Pointes 70 pour liteau",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 70 mm.*liteau",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F05": {
+  "titre": "Volige de 22 : pas de règle, jamais une longueur inventée",
+  "attendu": [
+   {
+    "article": "Voliges 22×200",
+    "unite": "m²",
+    "motif": "^volige.*22",
+    "quantite": 53,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pointes, longueur à préciser",
+    "unite": "pièce",
+    "motif": "^pointes pour volige.*22.*préciser",
+    "quantite": 842,
+    "tolerance_pct": 3
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi",
+   "^pointes \\d+ mm"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F06": {
+  "titre": "Joint debout sur volige : pointes et bandes porte-solin",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "unite": "ml",
+    "motif": "^bobine zinc.*650",
+    "quantite": 93,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes coulissantes",
+    "unite": "pièce",
+    "motif": "^pattes? coulissantes?",
+    "quantite": 190,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pattes fixes",
+    "unite": "pièce",
+    "motif": "^pattes? fixes?",
+    "quantite": 110,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Voliges 18×200",
+    "unite": "m²",
+    "motif": "^volige.*18",
+    "quantite": 53,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Feuilles de zinc (porte-solin)",
+    "unite": "feuille",
+    "motif": "^feuilles? zinc",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Pointes des pattes",
+    "unite": "pièce",
+    "motif": "^pointes? annel.*pattes",
+    "quantite": 600,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pointes 50 pour volige",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 50 mm.*volige",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
+ },
+ "F07": {
+  "titre": "Devis : liteaux, pointes et bandes porte-solin écrits",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "unite": "pièce",
+    "motif": "^tuiles?.*HP ?10",
+    "quantite": 924,
+    "tolerance_pct": 1
+   },
+   {
+    "article": "Liteaux 27×40",
+    "unite": "ml",
+    "motif": "^liteaux?.*27",
+    "quantite": 260,
+    "tolerance_pct": 2
+   },
+   {
+    "article": "Écran",
+    "unite": "rouleau",
+    "motif": "^[ée]cran",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles de zinc (porte-solin)",
+    "unite": "feuille",
+    "motif": "^feuilles? zinc",
+    "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Pointes 70 pour liteau",
+    "unite": "boîte de 1 kg",
+    "motif": "^pointes? 70 mm.*liteau",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "c'est quoi"
+  ],
+  "admis": [
+   "contre.?liteau"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "c.est quoi",
+   "coudes par descente"
+  ]
  }
 }

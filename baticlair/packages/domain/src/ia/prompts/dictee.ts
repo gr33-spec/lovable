@@ -18,7 +18,8 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // v8 (Greg, 20 décembre 2026) : un toit dit par sa longueur et sa largeur garde les deux sur la première ligne (« longueur 17 m,
 // largeur 6,10 m ») ; le code en tire la surface (`surfaceParSesCotes`), jamais redemandée.
 // v11 (Greg, 24 décembre 2026) : les deux côtés d'une gouttière restent dits (une longueur de chute par côté).
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 13 } as const;
+// v14 (Greg, 26 décembre 2026, son test réel) : un article nommé en passant (« les pattes », « les pointes ») garde sa ligne.
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 14 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -35,6 +36,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- Un article sous-entendu se réécrit en entier : « trois boîtes de crochets à agrafe et une boîte à pointe » → « 3 boîtes de crochets à agrafe » et « 1 boîte de crochets à pointe » (jamais « boîte de pointes »).",
   "- « De chaque côté », « des deux côtés », « à droite » dits d'une rive ou d'une gouttière se gardent sur sa ligne.",
   "- Les crochets, clous, crampons et ardoises dits SANS quantité restent sans quantité : le code les compte d'après les ardoises.",
+  "- Un article NOMMÉ, même en passant et sans quantité (« les pattes », « les pointes », « un habillage de rive », « des noquets »), a toujours SA ligne, avec ses mots : jamais oublié, jamais fondu dans une autre ligne. « Nokets » = noquets ; « crapodine » = crapaudine ; « closoire » = closoir.",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
   "- Ce que l'artisan dit de son FAÇONNAGE (« je façonne », « je plie », « je commande façonné », « tout fait ») se garde, mot pour mot, à la fin de la ligne de l'ouvrage visé (« Couverture zinc joint debout, 102 m², je façonne les bacs ») ; dit pour tout le chantier, sur une ligne à part (« Je façonne »). Jamais retiré : sinon la question est reposée.",
@@ -65,6 +67,10 @@ const nombres = (t: string): number[] =>
   [...t.replace(/\b(\d{2})\s*[x×]\s*(\d{2})\b/g, "$1 $2").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", "."))).filter((n) => Number.isFinite(n));
 const NOMBRES_DITS: Record<string, number> = { un: 1, une: 1, seul: 1, seule: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, demi: 0.5 };
 
+/** Les petits articles qu'une remise au propre pourrait oublier (les autres sont gardés par le lexique, `termesPerdus`). */
+const ARTICLES_NOMMES = [/\bpointes?\b(?! fixe)/i, /\bpattes?\b/i, /porte[- ]?solins?/i, /\bhabillages?\b/i, /\bvoliges?\b/i, /\bliteaux?\b/i, /\bcolliers?\b/i, /\bcoudes?\b/i];
+const REPRISE = /\b(?:pas|sans|aucune?|non|pardon|finalement|plut[oô]t|trompe|enl[eè]ve|retire|laisse)\b/i;
+
 /**
  * Le garde-fou du code : le texte propre ne porte que des nombres DITS (écrits en chiffres ou en lettres), ou la différence,
  * la somme ou le produit de deux nombres dits (« le reste », la surface d'un pan). Sinon il est refusé et le code seul
@@ -76,6 +82,8 @@ export function dicteePropreValide(brut: string, propre: string): boolean {
   if (t.length < 3 || t.length > 2400) return false;
   if (/\?\s*$/m.test(t)) return false;
   if (termesPerdus(brut, t).length > 0) return false;
+  // Un article nommé ne se perd jamais (Greg, 26 décembre 2026) ; un artisan qui se reprend (« finalement pas de… ») en retire un.
+  if (!REPRISE.test(brut) && ARTICLES_NOMMES.some((a) => a.test(brut) && !a.test(t))) return false;
   // Le façonnage dit ne se perd jamais (Greg, 13 décembre 2026 : « je façonne » dit, puis redemandé).
   const fac = (x: string) => /\b(?:fa[cç]onn|pli(?:e|es|er)?\b|tout fait|toutes? faites?)/i.test(x);
   if (fac(brut) && !fac(t)) return false;

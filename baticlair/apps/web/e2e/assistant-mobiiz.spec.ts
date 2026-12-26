@@ -701,6 +701,94 @@ test.describe("la conversation en direct depuis « Photo ou voix »", () => {
 });
 
 /**
+ * LE MICRO DE SAFARI (test réel de Greg, 26 décembre 2026) : le gros micro jaune ne donnait que la dictée. Safari refuse le
+ * micro tant que la page est en « playback » (`navigator.audioSession`) ; les parcours passaient, parce qu'un double du transport
+ * remplaçait tout le vrai chemin. Ici, le VRAI chemin, avec la règle de Safari : l'ouverture doit atteindre le serveur ; puis,
+ * si le serveur ne peut vraiment pas, la dictée part et le dit, une seule fois. Sans la correction, la première attente échoue.
+ */
+test.describe("la conversation à voix haute avec la règle du micro de Safari", () => {
+  test.use({ serviceWorkers: "block" });
+  test("le micro ouvre vraiment la conversation ; en cas de vraie panne, la dictée le dit une seule fois", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => {
+      const son = { type: "auto" };
+      Object.defineProperty(navigator, "audioSession", { value: son, configurable: true });
+      const flux = async () => {
+        if (son.type !== "auto" && son.type !== "play-and-record") throw new DOMException("AudioSession category is not compatible with audio capture.", "InvalidStateError");
+        const c = new AudioContext();
+        return c.createMediaStreamDestination().stream;
+      };
+      if (!navigator.mediaDevices) Object.defineProperty(navigator, "mediaDevices", { value: {}, configurable: true });
+      Object.defineProperty(navigator.mediaDevices, "getUserMedia", { value: flux, configurable: true });
+      class Pc {
+        localDescription: { sdp: string } | null = null;
+        iceConnectionState = "new";
+        ontrack = null;
+        addTrack() {}
+        createDataChannel() {
+          return { readyState: "connecting", close() {} };
+        }
+        async createOffer() {
+          return { type: "offer", sdp: "v=0\r\no=- offre de test du telephone" };
+        }
+        async setLocalDescription(d: { sdp: string }) {
+          this.localDescription = d;
+        }
+        async setRemoteDescription() {}
+        close() {}
+      }
+      Object.defineProperty(window, "RTCPeerConnection", { value: Pc, configurable: true, writable: true });
+      class Dictee {
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        start() {
+          (window as unknown as { dictees: number }).dictees = ((window as unknown as { dictees?: number }).dictees ?? 0) + 1;
+          window.setTimeout(() => this.onstart?.(), 20);
+        }
+        stop() {
+          this.onend?.();
+        }
+        abort() {}
+      }
+      (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = Dictee;
+      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = Dictee;
+    });
+    await page.route("**/v1/voix/etat", async (r) => {
+      const response = await r.fetch();
+      await r.fulfill({ response, status: 200, json: { conversation: true } });
+    });
+    const offres: string[] = [];
+    const echecs: string[] = [];
+    await page.route("**/v1/voix/conversation", async (r) => {
+      offres.push((r.request().postDataJSON() as { sdp: string }).sdp);
+      await r.fulfill({ status: 200, json: { raison: "panne" } });
+    });
+    await page.route("**/v1/voix/conversation/echec", async (r) => {
+      echecs.push((r.request().postDataJSON() as { etape: string }).etape);
+      await r.fulfill({ status: 204 });
+    });
+    await compteEtListe(page);
+    await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+    await page.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+    // Le micro s'est ouvert et l'ouverture est arrivée au serveur (la panne de Greg : jamais).
+    await expect.poll(() => offres.length).toBe(1);
+    expect(offres[0]).toMatch(/^v=0/);
+    // Vraie panne : la dictée prend la suite, l'artisan le sait, et la raison est écrite au serveur.
+    const avis = page.getByText("Conversation vocale indisponible, je passe en dictée.");
+    await expect(avis).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { dictees?: number }).dictees ?? 0)).toBeGreaterThan(0);
+    expect(echecs).toEqual(["panne"]);
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(avis).toHaveCount(0, { timeout: 12_000 });
+    // Au toucher suivant, la conversation se réessaie (un échec ne l'éteint pas) ; l'avis ne se redit pas.
+    await page.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+    await expect.poll(() => offres.length).toBe(2);
+    await expect.poll(() => echecs.length).toBe(2);
+    await expect(avis).toHaveCount(0);
+  });
+});
+
+/**
  * LA CONVERSATION EN DIRECT (Greg, 24 décembre 2026 : « un compagnon de travail, une seule conversation »). Un double du
  * transport temps réel joue OpenAI : il « entend » une phrase et appelle l'outil `agir` ; Mobiiz passe par le chemin de la
  * liste (fiche chantier, moteur), la liste change en direct DERRIÈRE un panneau compact, puis le résultat repart au modèle.
@@ -760,6 +848,11 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(false);
   await panneau.getByRole("button", { name: "Reprendre la conversation" }).click();
   expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(true);
+  // Couper la voix d'un geste (Greg, 26 décembre 2026) : Mobiiz répond par écrit, il écoute toujours ; un geste la rend.
+  await panneau.getByRole("button", { name: "Couper la voix de Mobiiz" }).click();
+  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toContain('"output_modalities":["text"]');
+  await panneau.getByRole("button", { name: "Rendre la voix de Mobiiz" }).click();
+  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toContain('"output_modalities":["audio"]');
   await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
   await expect(panneau).toHaveCount(0);
 });

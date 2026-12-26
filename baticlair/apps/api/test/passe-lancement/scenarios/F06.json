@@ -1,0 +1,17 @@
+{
+ "id": "F06",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "zinc joint debout 50 m2 rampant 5 m, je façonne, 0,65, volige 18x200, les pointes, et 6 m de bandes porte-solin"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

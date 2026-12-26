@@ -1,0 +1,17 @@
+{
+ "id": "G08",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "joint debout zinc 60 m2 rampant 6 m, je façonne, 0,65, et 300 pattes"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

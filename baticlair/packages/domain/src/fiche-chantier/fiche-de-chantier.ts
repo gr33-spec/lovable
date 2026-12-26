@@ -12,6 +12,7 @@ import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite
 import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
+import { articlesAPart, pieceOuDejaCompte } from "../lecture/mots-du-metier.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
 import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
 import { partiesDuMetier, type PartiesDeMetier } from "../referential/parties-d-ouvrage.js";
@@ -176,6 +177,8 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
     .map((l) => l.replace(/^(?:petite?s?\s+|grosse?s?\s+)?(?:r[ée]paration|r[ée]fection|r[ée]novation|reprise|travaux|entretien|d[ée]pannage)s?\s*[,:]\s*(?=\d|\p{L})/iu, ""));
   const physiques = leMemeArticleRedit(ref, sansTitre.flatMap((l) => deuxArticlesSansQuantite(ref, l)).flatMap((l) => articleAvecSaSection(ref, l)));
   if (physiques.length >= 2) {
+    // « …, les pointes et 6 m de bandes porte-solin » : chaque article du métier a sa ligne (Greg, 26 décembre 2026).
+    physiques.splice(0, physiques.length, ...physiques.flatMap((l) => articlesAPart(ref.trade, l)));
     const donnees: Record<string, EngineAnswer> = {};
     let ligneDesPans: string | null = null;
     const lignes = physiques.map((l) => {
@@ -184,7 +187,7 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
       Object.assign(donnees, dite.donnees);
       return dite.texte;
     });
-    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l))).join("\n"));
+    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l)), (l) => pieceOuDejaCompte(ref.trade, l)).join("\n"));
     return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, ligneDesPans, donnees), ...desCotes } });
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
@@ -263,7 +266,7 @@ export function deuxArticlesSansQuantite(ref: Referential, ligne: string): strin
  * dite en entier ne s'ajoute pas ; une mention plus complète remplace la plus courte. Une ligne qui ne partage ni son nom
  * ni son complément (« Écran sous-toiture », « Faîtage zinc ») reste la sienne.
  */
-export function lesMentionsAbsorbees(lignes: readonly string[]): string[] {
+export function lesMentionsAbsorbees(lignes: readonly string[], aPart: (ligne: string) => boolean = () => false): string[] {
   const cle = (w: string) => n(w).replace(/^(?:d|l)['’]/, "").replace(/(?:s|x)$/, "");
   const mots = (t: string) => t.split(/[^\p{L}\d'’]+/u).filter((w) => w.length >= 2).map(cle).filter((w) => !/^(?:de|du|des|la|le|les|en|et|un|une|a|au|aux|pour|avec|sur)$/.test(w));
   const mesuree = (t: string) => {
@@ -280,7 +283,8 @@ export function lesMentionsAbsorbees(lignes: readonly string[]): string[] {
   const out = lignes.map((l) => ({ texte: l, fragments: [] as string[] }));
   const absorbees = new Set<number>();
   lignes.forEach((l, i) => {
-    if (mesuree(l)) return;
+    // « Pattes de gouttière », « habillage de rive » (26 décembre 2026) : un article à lui, jamais des mots de la gouttière.
+    if (mesuree(l) || aPart(l)) return;
     const siens = tete(l);
     if (siens.length === 0) return;
     const cible = out.findIndex((o, j) => j !== i && !absorbees.has(j) && mesuree(o.texte) && mots(o.texte).some((w) => siens.includes(w)));
