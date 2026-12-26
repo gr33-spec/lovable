@@ -1233,9 +1233,11 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       const suite = await apresLeServeur(avant + 2, avantQuestion, "");
       return `C'est noté. ${suite}`.trim();
     }
-    // UN MOT MAL ENTENDU SE FAIT REDIRE, une fois par question (jamais « Noté : Demeure » pour « Demi-ronde »).
+    // UN MOT MAL ENTENDU SE FAIT REDIRE, il n'est jamais noté (jamais « Noté : Demeure » pour « Demi-ronde »).
     const posee = questionVue.current;
-    if (posee && !carteEnAttente && !autre && redemandee.current !== posee.key && reponseMalEntendue(texte, { numero: 1, cle: posee.key, texte: posee.simple.texte, options: posee.simple.options, unite: posee.unit ?? null, libre: "text" })) {
+    if (posee && !carteEnAttente && !autre && reponseMalEntendue(texte, { numero: 1, cle: posee.key, texte: posee.simple.texte, options: posee.simple.options, unite: posee.unit ?? null, libre: "text" })) {
+      // Deux fois de suite : les boutons sont à l'écran, un toucher suffit.
+      if (redemandee.current === posee.key) return "Je n'entends pas bien. Touche ta réponse à l'écran.";
       redemandee.current = posee.key;
       return `Je n'ai pas bien entendu. ${questionParlee(posee)}`;
     }

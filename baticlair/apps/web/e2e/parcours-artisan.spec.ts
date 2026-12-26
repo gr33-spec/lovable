@@ -3885,9 +3885,9 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     // Le service n'écoute pas de lui-même pendant qu'il parle.
     const reglages = await page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: { type: string }[] }).envoyesVoix.filter((e) => e.type === "session.update")));
     expect(reglages).toContain('"turn_detection":null');
-    // Jamais la question ni ses choix soufflés à la transcription : un bruit deviendrait une réponse que personne n'a dite.
-    expect(reglages).toContain('"prompt":""');
-    expect(reglages).not.toMatch(/"prompt":"[^"]*(?:changes quoi|demander)/);
+    // Pendant sa voix et juste après une coupure, aucun indice : un bruit deviendrait une réponse que personne n'a dite.
+    expect(reglages).not.toMatch(/"turn_detection":null[^}]*On vient de lui demander/);
+    expect(reglages.split('"type":"session.update"').at(-1)).toContain('"prompt":""');
     // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
     const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");
     expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);

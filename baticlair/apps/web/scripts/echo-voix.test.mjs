@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 // MOBIIZ NE S'ENTEND PAS LUI-MÊME (capture iPhone de Greg, 26 décembre 2026).
-const { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper } = await import("../src/lib/echo-voix.ts");
+const { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } = await import("../src/lib/echo-voix.ts");
 const LUE = "Je pars sur ces valeurs : Ardoise, Espagne 1er choix ; Lignes de gouttière, 1 côté ; Espacement des crochets, Tous les 50 cm ; Longueur des tubes, 2 m. Je garde ?";
 
 test("le faux anglais n'est jamais l'artisan", () => {
@@ -51,4 +51,12 @@ test("répondre avec les mots de la question n'est pas un écho ; sa phrase, dan
 test("« stop » mal transcrit autour le coupe quand même", () => {
   for (const t of ["Then you stop", "Tends à stop.", "Attends deux secondes"]) assert.equal(veutLeCouper(t, "Pliage des pièces zinc ?"), true, t);
   assert.equal(veutLeCouper("This banging punished.", "Pliage ?"), false);
+});
+
+test("une réponse doit tenir dans la voix captée : jamais un choix recopié sur un bruit", () => {
+  assert.equal(voixTropCourte("Espagne 1er choix.", 160), true);
+  assert.equal(voixTropCourte("Espagne, premier choix.", 1100), false);
+  assert.equal(voixTropCourte("En zinc.", 320), false);
+  assert.equal(voixTropCourte("Demi-ronde.", 480), false);
+  assert.equal(voixTropCourte("Je façonne tout moi-même.", 1000), false);
 });

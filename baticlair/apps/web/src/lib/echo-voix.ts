@@ -98,3 +98,6 @@ export function veutLeCouper(texte: string, lecture: string): boolean {
   const m = mots(texte);
   return m.length <= 6 && m.some((x) => /^(?:stop|stoppe|attends?|attendez|arretez?|chut|pause)$/.test(x) && !lus.has(x));
 }
+
+/** Trop de mots pour si peu de voix : la transcription a recopié son indice sur un bruit (« Espagne 1er choix » sur une fin de « stop »). */
+export const voixTropCourte = (texte: string, voixMs: number): boolean => mots(texte).join("").length * 32 > voixMs + 200;
