@@ -138,6 +138,9 @@ export function SupplyList({
   const pretesApres = selection ? pasEncoreEnvoyes(takeoff, selection.sent, envoyee).pretes : [];
   const [envoiApres, setEnvoiApres] = useState<"" | "envoi" | "fait">("");
   const nonEnvoyes = points.length + pretesApres.length;
+  // TOUT EST PARTI PAR PARTIES (Greg, 26 décembre 2026, iPhone : chaque ligne « Envoyé · Calipro », et toujours « Demander les
+  // prix » en gros) : la barre ne propose plus de redemander, elle mène aux réponses des négoces (onglet Offres).
+  const toutParti = !sent && Boolean(selection?.parts.length) && points.length === 0 && rows.length > 0 && rows.every((r) => selection!.sent.has(articleOf(r) ?? ""));
   // « Tout est bon, envoyer » (Greg, 13 décembre 2026) : chaque ligne orange gardée telle quelle d'un geste : la confirmation
   // de sa décision, ou « Au choix du fournisseur » pour ce qui reste à préciser (teinte, finition).
   const gardeDe = (r: ScreenRow): (() => Promise<void>) | null => {
@@ -628,7 +631,15 @@ export function SupplyList({
                   Modifier
                 </button>
               ) : null}
-              {sent ? (
+              {toutParti ? (
+                <Link
+                  href={`/chantiers/${encodeURIComponent(projectId)}?onglet=offres`}
+                  scroll={false}
+                  className="pressable inline-flex min-h-[52px] min-w-0 flex-[2] items-center justify-center gap-1.5 rounded-full bg-accent px-3 text-center text-[16px] leading-tight font-bold text-on-accent shadow-card"
+                >
+                  Voir les réponses des négoces
+                </Link>
+              ) : sent ? (
                 <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={() => apresLesRetraits(onSend)}>
                   <Send size={18} aria-hidden="true" />
                   Voir la demande envoyée

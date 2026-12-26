@@ -1,7 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useCallback, useContext, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ProgressTickContext } from "@/components/project-progress";
 import { COMMENCER_LES_POINTS } from "@/lib/points-a-verifier";
 import { api } from "@/lib/api";
@@ -24,7 +25,9 @@ interface Suivi {
  */
 export function SuiviChantier({ projectId }: { projectId: string }) {
   const fetchSuivi = useCallback((signal: AbortSignal) => api<Suivi>(`/v1/projects/${encodeURIComponent(projectId)}/suivi`, { signal }), [projectId]);
-  const { data, reload } = useResource(fetchSuivi);
+  const { data, setData, reload } = useResource(fetchSuivi);
+  const router = useRouter();
+  const [reglant, setReglant] = useState(false);
   const tick = useContext(ProgressTickContext);
   const premier = useRef(true);
   useEffect(() => {
@@ -77,6 +80,34 @@ export function SuiviChantier({ projectId }: { projectId: string }) {
       {courante && !avantEnvoi ? <p aria-hidden="true" className="text-[14px] leading-snug text-muted lg:hidden">{`Étape ${data.etape + 1} sur ${data.etapes.length} · ${courante.nom}`}</p> : null}
       <p className={`text-[16px] leading-snug font-semibold ${pointsTexte ? "max-lg:sr-only" : ""}`}>{data.phrase}</p>
       {data.aFaire ? <p className={`text-[14px] leading-snug text-muted ${pointsTexte ? "max-lg:sr-only" : ""}`}>{data.aFaire}</p> : null}
+      {/* LE CHANTIER SE TERMINE (Greg, 26 décembre 2026, iPhone : « 2 devis reçus sur 2 », resté à l'étape 3 sur 4, sans
+          rien pour avancer). Devis reçus : « Choisir chez qui commander » ouvre l'onglet Offres (« Commander » sur chaque devis) ;
+          commandé par téléphone ou abandonné, « C'est réglé » termine le chantier d'un toucher (avant : 7 jours plus tard). */}
+      {data.etape === 2 ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            onClick={() => router.push(`/chantiers/${encodeURIComponent(projectId)}?onglet=offres`, { scroll: false })}
+            className="pressable inline-flex min-h-11 items-center justify-center rounded-full border-2 border-ink px-5 text-[16px] font-extrabold text-ink"
+          >
+            Choisir chez qui commander
+          </button>
+          <button
+            type="button"
+            disabled={reglant}
+            onClick={() => {
+              setReglant(true);
+              void api<Suivi>(`/v1/projects/${encodeURIComponent(projectId)}/suivi/regle`, { method: "POST" })
+                .then((s) => setData(s))
+                .catch(() => reload())
+                .finally(() => setReglant(false));
+            }}
+            className="pressable inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4"
+          >
+            {reglant ? "Un instant…" : "Déjà commandé ailleurs ou abandonné : c'est réglé"}
+          </button>
+        </div>
+      ) : null}
       {pointsTexte ? (
         <div className="flex items-center gap-3 rounded-[20px] border-2 border-accent bg-surface py-1 pr-1 pl-4 lg:hidden">
           <p className="min-w-0 grow text-[16px] leading-snug font-extrabold">{pointsTexte}</p>
