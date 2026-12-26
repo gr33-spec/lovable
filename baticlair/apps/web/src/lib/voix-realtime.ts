@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { niveauDeVoix } from "@/lib/resonance";
 
 /**
  * LA CONVERSATION À VOIX HAUTE, COMME CHATGPT (Greg, 24 décembre 2026 : « un compagnon de travail », « l'autorisation du
@@ -25,6 +26,8 @@ export interface Transport {
   micro(ouvert: boolean): void;
   /** Coupe ou rend la voix de Mobiiz (l'écoute continue) ; absent dans un double de test. */
   son?(ouvert: boolean): void;
+  /** L'intensité réelle de la voix en cours (0 à 1), lue sur la connexion ; `null` : pas de mesure. */
+  niveau?(de: "artisan" | "mobiiz"): number | null;
   fermer(): void;
 }
 
@@ -67,7 +70,27 @@ export class SessionVoix {
     this.ecouteurs.add(f);
     return () => this.ecouteurs.delete(f);
   }
+  /** Où en est la conversation (l'animation « Résonance » la suit). */
+  private etat: "ecoute" | "artisan-parle" | "reflechit" | "parle" | "coupee" = "ecoute";
+  /** Mobiiz est en train d'être entendu : la réponse est finie d'écrire bien avant que sa voix se taise. */
+  private sonne = false;
+  /**
+   * L'intensité de la voix qui parle en ce moment, pour l'animation (Greg, 26 décembre 2026) : celle de l'artisan quand il
+   * parle, celle de Mobiiz quand il répond, sinon `null`. Lue sur la connexion déjà ouverte : ni second micro, ni AudioContext.
+   */
+  niveau(): number | null {
+    if (this.ferme || this.pause) return null;
+    if (this.etat === "artisan-parle") return this.transport.niveau?.("artisan") ?? null;
+    if (this.etat === "parle") return this.transport.niveau?.("mobiiz") ?? null;
+    return null;
+  }
+  /** Plus rien en cours : l'artisan parle encore, la voix de Mobiiz s'entend encore, un calcul tourne… l'état le dit. */
+  private auRepos() {
+    if (this.pause || this.parleDepuis || this.sonne) return;
+    this.emettre({ type: "etat", etat: this.enAttente ? "reflechit" : "ecoute" });
+  }
   private emettre(e: EvenementVoix) {
+    if (e.type === "etat") this.etat = e.etat;
     this.ecouteurs.forEach((f) => f(e));
   }
 
@@ -93,7 +116,13 @@ export class SessionVoix {
   /** Mobiiz dit cette phrase maintenant (ouverture, question arrivée plus tard), avec sa voix. */
   dire(phrase: string) {
     if (this.ferme) return;
-    this.transport.envoyer({ type: "response.create", response: { instructions: `Dis à l'artisan, naturellement et sans rien ajouter de chiffré : « ${phrase} »` } });
+    this.prepare();
+    this.transport.envoyer({ type: "response.create", response: { tool_choice: "none", instructions: `Dis à l'artisan, naturellement et sans rien ajouter de chiffré : « ${phrase} »` } });
+  }
+
+  /** Mobiiz prépare sa réponse (sauf si l'artisan parle, ou si sa voix s'entend déjà). */
+  private prepare() {
+    if (!this.pause && !this.parleDepuis && !this.sonne) this.emettre({ type: "etat", etat: "reflechit" });
   }
 
   /** Ce que l'artisan écrit au clavier : le même fil, la même suite. */
@@ -101,6 +130,7 @@ export class SessionVoix {
     const t = texte.trim();
     if (!t || this.ferme) return;
     this.emettre({ type: "artisan", texte: t });
+    this.prepare();
     this.transport.envoyer({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: t }] } });
     this.transport.envoyer({ type: "response.create" });
   }
@@ -108,7 +138,9 @@ export class SessionVoix {
   /** Ce que Mobiiz voit sur une photo : proposé, l'artisan confirme avant tout ajout. */
   photo(description: string) {
     this.transport.envoyer({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: `[Photo] ${description}` }] } });
-    this.transport.envoyer({ type: "response.create" });
+    this.prepare();
+    // Il propose ce qu'il voit ; rien ne part au chantier avant l'accord de l'artisan.
+    this.transport.envoyer({ type: "response.create", response: { tool_choice: "none" } });
   }
 
   private texteSysteme(t: string) {
@@ -165,10 +197,12 @@ export class SessionVoix {
       const t = String(e.transcript ?? e.text ?? this.morceau).trim();
       this.morceau = "";
       if (t) this.emettre({ type: "mobiiz", texte: t, fini: true });
-    } else if (type === "output_audio_buffer.started" || type === "response.output_audio.delta") {
-      this.emettre({ type: "etat", etat: "parle" });
+    } else if (type === "output_audio_buffer.started") {
+      this.sonne = true;
+      if (!this.pause) this.emettre({ type: "etat", etat: "parle" });
     } else if (type === "output_audio_buffer.stopped" || type === "output_audio_buffer.cleared") {
-      if (!this.enAttente && !this.pause) this.emettre({ type: "etat", etat: "ecoute" });
+      this.sonne = false;
+      this.auRepos();
     } else if (type === "response.function_call_arguments.done") {
       this.appeler(String(e.call_id ?? ""), String(e.name ?? ""), String(e.arguments ?? "{}"));
     } else if (type === "response.done") {
@@ -177,7 +211,8 @@ export class SessionVoix {
       this.secondes = 0;
       if (Object.values(u).some((x) => x > 0) || secondes > 0) this.noterUsage({ ...u, secondesTranscrites: secondes });
       const sortie = (((e as { response?: { output?: { type?: string }[] } }).response?.output ?? []) as { type?: string }[]).some((o) => o.type === "function_call");
-      if (!sortie && !this.enAttente && !this.pause) this.emettre({ type: "etat", etat: "ecoute" });
+      // La réponse est écrite, sa voix s'entend encore : l'état reste « il répond » jusqu'à son dernier mot.
+      if (!sortie) this.auRepos();
     }
   }
   private morceau = "";
@@ -186,7 +221,7 @@ export class SessionVoix {
   /** L'outil `agir` : un appel à la fois, dans l'ordre (jamais deux changements qui se croisent sur le chantier). */
   private appeler(callId: string, nom: string, args: string) {
     this.enAttente += 1;
-    this.emettre({ type: "etat", etat: "reflechit" });
+    this.prepare();
     this.file = this.file.then(async () => {
       let sortie: string;
       try {
@@ -200,7 +235,12 @@ export class SessionVoix {
       this.enAttente -= 1;
       if (this.ferme) return;
       this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie }) } });
-      this.transport.envoyer({ type: "response.create" });
+      // JAMAIS « C'EST AJOUTÉ » SI ÇA NE L'EST PAS (vraie conversation du 26 décembre 2026 : « 8 mètres de gouttière ajoutés », alors
+      // que le serveur avait refusé) : Mobiiz redit le résultat, il ne le raconte pas à sa façon.
+      this.transport.envoyer({
+        type: "response.create",
+        response: { tool_choice: "none", instructions: `Dis à l'artisan, en français, en le tutoyant, ce que Mobiiz vient de répondre, fidèlement et en une ou deux phrases. N'annonce AUCUN ajout, retrait ni changement que ce texte ne dit pas ; s'il dit que ce n'est pas fait, dis-le. S'il finit par une question, pose-la. Le texte : « ${sortie} »` },
+      });
     });
   }
 }
@@ -283,7 +323,30 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
   const pc = new RTCPeerConnection();
   const piste = flux.getAudioTracks()[0]!;
   piste.enabled = true;
-  pc.addTrack(piste, flux);
+  const emetteur = pc.addTrack(piste, flux);
+  // LE NIVEAU DES VOIX (Greg, 26 décembre 2026) : la connexion le mesure déjà. Celui de l'artisan se demande (`getStats`) et sert
+  // au tour suivant ; trop vieux ou absent, il n'y en a pas.
+  let mesure: { niveau: number | null; quand: number } = { niveau: null, quand: 0 };
+  let demande = false;
+  const niveauArtisan = () => {
+    if (!demande) {
+      demande = true;
+      void emetteur
+        .getStats()
+        .then((r) => {
+          let niveau: number | null = null;
+          r.forEach((x: { type?: string; audioLevel?: number }) => {
+            if (x.type === "media-source" && typeof x.audioLevel === "number") niveau = x.audioLevel;
+          });
+          mesure = { niveau, quand: Date.now() };
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          demande = false;
+        });
+    }
+    return Date.now() - mesure.quand < 400 ? mesure.niveau : null;
+  };
   const sortie = lecteur ?? new Audio();
   sortie.autoplay = true;
   pc.ontrack = (ev) => {
@@ -330,6 +393,7 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
     son: (ouvert) => {
       sortie.muted = !ouvert;
     },
+    niveau: (de) => niveauDeVoix(de === "artisan" ? niveauArtisan() : pc.getReceivers()[0]?.getSynchronizationSources?.()[0]?.audioLevel),
     fermer: () => {
       try {
         canal.close();

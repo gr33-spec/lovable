@@ -597,7 +597,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             </ul>
           </div>
         ) : null}
-        <div ref={fil} className={`${accueil ? "hidden" : "flex"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4`}>
+        <div ref={fil} data-fil-voix="" className={`${accueil ? "hidden" : "flex"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4`}>
           {liste ? (
             <button type="button" onClick={() => router.push(versListe(liste.projetId))} className="pressable flex min-h-11 items-center gap-2 self-end rounded-full border-2 px-4 text-[15px] font-bold" style={{ borderColor: COULEURS_CHAT.jaune }}>
               <ClipboardList size={18} aria-hidden="true" style={{ color: "var(--chat-jaune-texte)" }} /> Ma liste · {liste.n}

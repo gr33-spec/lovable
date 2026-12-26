@@ -3812,6 +3812,31 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     expect(dits.filter((t) => /\?|calcule/.test(t)).length).toBeGreaterThanOrEqual(2);
   });
 
+  // Vraie conversation du 26 décembre 2026 (site de test) : la carte « … je garde ? » attendait à l'écran sans être dite.
+  test("la carte des valeurs se dit à voix haute, « oui, c'est bon » la valide, et la question suivante arrive", async ({ page }) => {
+    test.setTimeout(150_000);
+    await conversationEnDirectSimulee(page);
+    await signUp(page);
+    const projetId = await page.evaluate(async () => {
+      const r = await fetch("/v1/quantitatifs", {
+        method: "POST",
+        headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID(), "x-company-id": localStorage.getItem("baticlair.companyId")! },
+        body: JSON.stringify({ propre: true, dictee: "Couverture ardoise 32×22, 60 m²\nFaîtage zinc 10 m\nGouttière zinc dév. 25, 12 m\n1 descente zinc 3 m" }),
+      });
+      return ((await r.json()) as { projetId: string }).projetId;
+    });
+    await page.goto(`/chantiers/${projetId}`);
+    const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+    await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toBeVisible({ timeout: 30_000 });
+    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    if (!(await conv.isVisible())) await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 30_000 }).toMatch(/Je pars sur ces valeurs : .+ Je garde \?/);
+    const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.");
+    expect(suite).toMatch(/\?|calcule/);
+    expect(suite).not.toMatch(/Je garde \?/);
+    await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toHaveCount(0);
+  });
+
   test("à l'étape des questions, un seul micro : le gros micro jaune (Greg, 24 décembre 2026) ; il ouvre la conversation à voix haute quand elle est disponible", async ({ page }) => {
     await conversationEnDirectSimulee(page);
     await fausseDicteeContinue(page, ["j'achète tout fait"]);

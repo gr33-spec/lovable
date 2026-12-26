@@ -8,6 +8,8 @@ import { figerLaPage } from "@/lib/figer-page";
 import { ConversationEnDirect } from "@/components/conversation-en-direct";
 import { direLeRepli, ouvrirSessionVoix, type SessionVoix } from "@/lib/voix-realtime";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
+import { useTheme } from "@/lib/theme";
+import { Resonance } from "@/components/resonance";
 
 /**
  * LE MODE CONVERSATION (Greg, 21 décembre 2026 : « une IA conversationnelle, quelque chose de vraiment joli, comme la boule
@@ -248,7 +250,6 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
   const debut = useRef("");
   const demande = useRef(false);
   const dernierMot = useRef(0);
-  const energie = useRef(0);
   const ferme = useRef(false);
   const envoi = useRef(false);
   const relances = useRef(0);
@@ -261,7 +262,6 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
       dit.current = t;
       relances.current = 0;
       dernierMot.current = Date.now();
-      energie.current = 1;
       setEntendu([debut.current, demande.current ? laSuite(t) : t].filter(Boolean).join(" "));
     }, []),
     { continu: true },
@@ -489,19 +489,6 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
     dictee.reprendre();
   };
 
-  // La boule suit la voix : chaque mot reconnu la gonfle, elle retombe doucement.
-  const [niveau, setNiveau] = useState(0);
-  useEffect(() => {
-    let image = 0;
-    const tomber = () => {
-      energie.current = energie.current > 0.01 ? energie.current * 0.92 : 0;
-      setNiveau(energie.current);
-      image = requestAnimationFrame(tomber);
-    };
-    image = requestAnimationFrame(tomber);
-    return () => cancelAnimationFrame(image);
-  }, []);
-
   const statut = etat === "parle" ? "Mobiiz parle" : etat === "ecoute" ? "Je t'écoute" : etat === "pause" ? "En pause" : "Je réfléchis…";
   return (
     <div role="dialog" aria-modal="true" aria-label="Conversation avec Mobiiz" className="fixed top-0 left-0 z-[70] flex h-[100dvh] w-full flex-col items-center bg-[#0B0B0C] text-white">
@@ -512,14 +499,8 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
         </button>
       </div>
       <div className="flex min-h-0 w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3">
-        {etat === "reflechit" ? (
-          <LogoQuiTourne />
-        ) : (
-          <div aria-hidden="true" className={`orbe orbe-${etat}`} style={{ ["--niveau" as string]: String(niveau) }}>
-            <span className="orbe-coeur" />
-            <span className="orbe-halo" />
-          </div>
-        )}
+        {/* La voix du téléphone ne donne aucun niveau : l'animation respire, elle ne fait jamais semblant de parler. */}
+        <Resonance etat={etat === "parle" ? "speak" : etat === "ecoute" ? "listen" : etat === "reflechit" ? "think" : "idle"} theme="sombre" />
         <p role="status" className="text-[15px] font-bold uppercase tracking-[0.12em] text-[#FED206]">
           {statut}
         </p>
@@ -621,27 +602,6 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
 /** La conversation reste ouverte d'un écran à l'autre (les questions, puis la liste) le temps de l'onglet. */
 export const CONVERSATION_OUVERTE = "mobiiz-conversation";
 
-/**
- * LE LOGO QUI TOURNE (Greg, 23 décembre 2026 : « quand je fais une modification à la voix, une animation ultra moderne, le logo
- * Mobiiz qui tourne en 3D, les deux petits bonhommes, pas le mot ») : pendant que Mobiiz met la liste à jour. L'épaisseur vient
- * de couches posées les unes derrière les autres ; immobile sous « réduire les animations ».
- */
-export function LogoQuiTourne({ className = "" }: { className?: string }) {
-  const couches = [-6, -4, -2, 0, 2, 4, 6];
-  return (
-    <div aria-hidden="true" className={`logo-3d ${className}`}>
-      <span className="logo-3d-halo" />
-      <span className="logo-3d-corps">
-        {couches.map((z) => (
-          <span key={z} className={`logo-3d-couche ${Math.abs(z) < 6 ? "dos" : ""}`} style={{ transform: `translateZ(${z}px)` }} />
-        ))}
-      </span>
-      <span className="logo-3d-sol" />
-    </div>
-  );
-}
-
-
 type PropsConversation = { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean };
 
 /**
@@ -650,6 +610,7 @@ type PropsConversation = { ouverture: string; onDire: (texte: string) => Promise
  * liste) ; si elle ne s'ouvre pas (pas de clé, budget, pas de WebRTC, panne), la conversation d'avant, sans rien perdre.
  */
 export function ModeConversation(props: PropsConversation) {
+  const clair = useTheme() === "clair";
   const [mode, setMode] = useState<"essai" | "direct" | "classique">("essai");
   const [session, setSession] = useState<SessionVoix | null>(null);
   useEffect(() => {
@@ -681,12 +642,16 @@ export function ModeConversation(props: PropsConversation) {
   if (mode === "classique" && repli) return null;
   if (mode === "classique") return <ModeConversationClassique {...props} />;
   return (
-    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className="fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-3 rounded-t-[28px] bg-[#111111] px-5 py-6 text-white lg:inset-x-auto lg:right-4 lg:bottom-4 lg:rounded-[28px]">
-      <span className="orbe h-8 w-8 rounded-full" aria-hidden="true" />
-      <p className="text-[16px] font-semibold">Je me connecte… Autorise le micro si ton téléphone le demande.</p>
-      <button type="button" onClick={props.onFermer} aria-label="Fermer la conversation" className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10">
-        <X size={20} aria-hidden="true" />
-      </button>
+    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex flex-col rounded-t-[28px] px-3 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] lg:inset-x-auto lg:right-4 lg:bottom-4 lg:w-[400px] lg:rounded-[28px] ${clair ? "border border-[#111111]/10 bg-white text-[#111111]" : "bg-[#111111] text-white"}`}>
+      <div className="flex justify-center">
+        <Resonance etat="idle" theme={clair ? "clair" : "sombre"} />
+      </div>
+      <div className="flex items-center gap-3 px-2">
+        <p className="min-w-0 flex-1 text-[16px] font-semibold">Je me connecte… Autorise le micro si ton téléphone le demande.</p>
+        <button type="button" onClick={props.onFermer} aria-label="Fermer la conversation" className={`pressable grid h-11 w-11 shrink-0 place-items-center rounded-full ${clair ? "bg-[#F1EDE6]" : "bg-[#2c2c2c]"}`}>
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

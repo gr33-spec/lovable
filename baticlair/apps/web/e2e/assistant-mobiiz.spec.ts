@@ -964,3 +964,153 @@ test.describe("le micro jaune de la discussion écrite, sans conversation à voi
     repondre();
   });
 });
+
+/**
+ * « RÉSONANCE » (Greg, 26 décembre 2026) : l'animation suit les vrais événements de la conversation, prend l'intensité de la
+ * voix en cours, tient dans le panneau (jamais sur les boutons), suit le thème, et disparaît avec la conversation.
+ */
+for (const theme of ["sombre", "clair"] as const)
+  test(`Résonance, thème ${theme} : repos, écoute, réflexion, réponse au bon moment, dans le panneau, et plus rien à la sortie @safari`, async ({ page }, info) => {
+    test.setTimeout(120_000);
+    await page.addInitScript((theme) => {
+      localStorage.setItem("mobiiz-theme", theme);
+      const w = window as unknown as { recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown; demandes: string[]; force: number };
+      w.demandes = [];
+      w.force = 0.6;
+      w.__transportVoix = () => ({
+        envoyer: () => undefined,
+        surEvenement: (f: (e: Record<string, unknown>) => void) => {
+          w.recevoirVoix = f;
+        },
+        micro: () => undefined,
+        niveau: (de: string) => {
+          if (w.demandes[w.demandes.length - 1] !== de) w.demandes.push(de);
+          return w.force;
+        },
+        fermer: () => undefined,
+      });
+    }, theme);
+    const { projetId } = await compteEtListe(page);
+    await page.goto(`/chantiers/${projetId}`);
+    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    const onde = panneau.locator("[data-resonance]");
+    const recevoir = (...types: string[]) => page.evaluate((types) => types.forEach((type) => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type, response: { output: [] } })), types);
+    const etat = async (e: string, texte: string) => {
+      await expect(onde).toHaveAttribute("data-state", e, { timeout: 1_000 });
+      await expect(panneau.getByText(texte, { exact: true })).toBeVisible();
+      if (process.env.CAPTURES_RESONANCE) {
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: path.join(process.env.CAPTURES_RESONANCE, `${process.env.APPAREIL ?? info.project.name}-${theme}-${e}.png`) });
+      }
+    };
+    // Ouverte : Mobiiz prépare sa première phrase.
+    await etat("think", "Un instant…");
+    await expect(onde).toHaveAttribute("data-theme-resonance", theme);
+    await expect(onde.locator("[data-k]")).toHaveCount(35);
+    // Il répond ; la réponse est « finie » pour le serveur bien avant que sa voix se taise : l'animation reste sur la réponse.
+    await recevoir("output_audio_buffer.started", "response.done");
+    await etat("speak", "Je te réponds");
+    await recevoir("output_audio_buffer.stopped");
+    await etat("idle", "À l'écoute");
+    // L'artisan parle, puis se tait.
+    await recevoir("input_audio_buffer.speech_started");
+    await etat("listen", "Je t'écoute");
+    await recevoir("input_audio_buffer.speech_stopped");
+    await etat("think", "Un instant…");
+    // L'artisan coupe la parole à Mobiiz : l'écoute, jamais un retour au repos pendant qu'il parle.
+    const derniereDemande = () => page.evaluate(() => (window as unknown as { demandes: string[] }).demandes.at(-1));
+    await recevoir("output_audio_buffer.started");
+    await expect.poll(derniereDemande).toBe("mobiiz");
+    await recevoir("input_audio_buffer.speech_started", "output_audio_buffer.cleared", "response.done");
+    await expect(onde).toHaveAttribute("data-state", "listen");
+    // L'intensité demandée est celle de la voix qui parle : Mobiiz, puis l'artisan ; rien au repos ni pendant la réflexion.
+    await expect.poll(derniereDemande).toBe("artisan");
+    // Plus la voix est forte, plus l'onde est ample.
+    const hauteur = async (force: number) => {
+      await page.evaluate((f) => void ((window as unknown as { force: number }).force = f), force);
+      await page.waitForTimeout(700);
+      let somme = 0;
+      for (let i = 0; i < 8; i++) {
+        somme += await onde.locator("[data-k]").evaluateAll((l) => {
+          const ys = l.flatMap((n) => (n.getAttribute("d") ?? "").split("L").map((x) => Number(x.trim().split(" ")[1])));
+          return Math.max(...ys) - Math.min(...ys);
+        });
+        await page.waitForTimeout(90);
+      }
+      return somme / 8;
+    };
+    expect(await hauteur(0.9)).toBeGreaterThan((await hauteur(0)) * 1.3);
+    // Dans le panneau : au-dessus du fil et de la saisie, jamais sur un bouton, aucun débordement.
+    const o = (await onde.boundingBox())!;
+    const p = (await panneau.boundingBox())!;
+    const largeur = page.viewportSize()!.width;
+    expect(o.x).toBeGreaterThanOrEqual(0);
+    expect(o.x + o.width).toBeLessThanOrEqual(largeur + 0.5);
+    expect(o.width / o.height).toBeCloseTo(720 / 280, 1);
+    expect(o.y).toBeGreaterThanOrEqual(p.y);
+    for (const b of await panneau.getByRole("button").all()) {
+      const r = (await b.boundingBox())!;
+      expect(r.y + r.height <= o.y + 1 || r.y >= o.y + o.height - 1).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (page.viewportSize()!.width < 1024) expect(p.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.55);
+    // La page laisse sa place au panneau : aucun bouton de la liste dessous (ordinateur) ; tout en bas, le dernier est au-dessus.
+    if (largeur >= 1024) {
+      for (const b of await page.locator("main button:not([role=dialog] button)").all()) {
+        const r = await b.boundingBox();
+        if (r) expect(r.x + r.width).toBeLessThanOrEqual(p.x + 1);
+      }
+    } else {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(async () => (await page.getByRole("button", { name: /Demander les prix/ }).last().boundingBox())!.y, { timeout: 3_000 }).toBeLessThan(p.y);
+    }
+    // La sortie : tout disparaît, plus aucune mesure de voix demandée.
+    await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
+    await expect(page.locator("[data-resonance]")).toHaveCount(0);
+    await page.evaluate(() => void ((window as unknown as { demandes: string[] }).demandes = []));
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as { demandes: string[] }).demandes)).toEqual([]);
+  });
+
+/**
+ * LA FLUIDITÉ (Greg, 26 décembre 2026) : pendant une réponse à pleine voix, sur un appareil normal, puis (Chromium) un téléphone
+ * moyen et un téléphone d'entrée de gamme simulés (processeur 4 et 6 fois plus lent). Les mesures sortent dans le journal
+ * (`MESURE`) ; le test ne refuse qu'une vraie lenteur, le navigateur des tests dessinant sans carte graphique.
+ */
+test("Résonance reste fluide pendant une réponse, même sur un petit téléphone @safari", async ({ page, browserName }, info) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
+    w.__transportVoix = () => ({ envoyer: () => undefined, surEvenement: (f: (e: Record<string, unknown>) => void) => void (w.recevoirVoix = f), micro: () => undefined, niveau: () => 0.5 + 0.5 * Math.sin(performance.now() / 180), fermer: () => undefined });
+  });
+  const { projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await expect(page.locator("[data-resonance]")).toBeVisible();
+  await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.started" }));
+  const cdp = browserName === "chromium" ? await page.context().newCDPSession(page) : null;
+  await cdp?.send("Performance.enable");
+  const temps = async () => (cdp ? Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value])) : {}) as Record<string, number>;
+  for (const [appareil, frein] of (cdp ? [["normal", 1], ["moyen", 4], ["entrée de gamme", 6]] : [["normal", 1]]) as [string, number][]) {
+    await cdp?.send("Emulation.setCPUThrottlingRate", { rate: frein });
+    await page.waitForTimeout(500);
+    const avant = await temps();
+    const m = await page.evaluate(async () => {
+      const fil = document.querySelector("[data-resonance] [data-k]")!;
+      const dates: number[] = [];
+      const suivi = new MutationObserver(() => dates.push(performance.now()));
+      suivi.observe(fil, { attributes: true, attributeFilter: ["d"] });
+      const debut = performance.now();
+      await new Promise((ok) => setTimeout(ok, 4_000));
+      suivi.disconnect();
+      const duree = performance.now() - debut;
+      const ecarts = dates.slice(1).map((d, i) => d - dates[i]!).sort((a, b) => a - b);
+      return { duree, images: dates.length, median: ecarts[Math.floor(ecarts.length / 2)] ?? 0, p95: ecarts[Math.floor(ecarts.length * 0.95)] ?? 0 };
+    });
+    const apres = await temps();
+    const part = (n: string) => (cdp ? Math.round((((apres[n] ?? 0) - (avant[n] ?? 0)) * 100_000) / m.duree) : null);
+    console.log(`MESURE ${info.project.name} · ${appareil} : ${((m.images * 1000) / m.duree).toFixed(0)} images/s, une image toutes les ${m.median.toFixed(0)} ms (95 % sous ${m.p95.toFixed(0)} ms)${cdp ? `, processeur ${part("TaskDuration")} % dont calcul ${part("ScriptDuration")} %` : ""}`);
+    expect((m.images * 1000) / m.duree).toBeGreaterThan(cdp && frein === 1 ? 15 : 6);
+  }
+});
