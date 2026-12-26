@@ -55,6 +55,13 @@ describe("accueil : prochaine action de chaque chantier", () => {
     expect((await agent.post(`/v1/price-requests/${request.id}/analysis`).expect(409)).body.error.details.reason).toBe("lecture_devis_negoce_retiree");
     await agent.patch(`/v1/price-request-recipients/${request.recipients[2].id}`).send({ status: "declined" }).expect(200);
     expect(await demo()).toMatchObject({ kind: "view_offer", label: "Voir les devis reçus", detail: "2 devis reçus" });
+    // LE CHANTIER SE TERMINE (Greg, 26 décembre 2026) : devis reçus = étape 3 sur 4 ; « C'est réglé » mène à la 4e, sans commande.
+    expect((await agent.get(`/v1/projects/${projectId}/suivi`).expect(200)).body).toMatchObject({ etape: 2 });
+    const intrus = await signUpWithCompany(ctx.app, "b@example.fr", "Autre");
+    await intrus.agent.post(`/v1/projects/${projectId}/suivi/regle`).expect(404);
+    expect((await agent.get(`/v1/projects/${projectId}/suivi`).expect(200)).body).toMatchObject({ etape: 2 });
+    expect((await agent.post(`/v1/projects/${projectId}/suivi/regle`).expect(200)).body).toMatchObject({ etape: 3, phrase: "Chantier terminé.", aFaire: null });
+    await ctx.prisma.priceRequest.updateMany({ where: { projectId }, data: { regleLe: null } });
 
     await agent.patch(`/v1/price-requests/${request.id}/classification`).send({ classified: true, retainedSupplierIds: [suppliers[0]!.id] }).expect(200);
     expect(await demo()).toBeUndefined();

@@ -427,6 +427,42 @@ test("après l'envoi, ce qui n'est pas parti se voit (Greg, 13 décembre 2026) :
   }
 });
 
+test("tout parti par parties (Greg, 26 décembre 2026, iPhone) : la barre ne redemande plus les prix, elle mène aux réponses", async ({ page }) => {
+  test.setTimeout(150_000);
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
+  await page.goto("/inscription?metier=roofing");
+  await page.getByLabel("Prénom et nom").fill("Alex Martin");
+  await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
+  await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+  await page.getByLabel("E-mail professionnel").fill(`parti-${unique()}@example.fr`);
+  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByRole("button", { name: "C'est compris" }).click();
+  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible({ timeout: 20_000 });
+  expect((await apiJson(page, "POST", "/v1/suppliers", { name: `Négoce ${unique()}`, email: `ventes-${unique()}@negoce.example` })).status).toBe(201);
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
+    adresse: "12 rue de Siam, 29200 Brest",
+    lignes: [
+      { libelle: "Crochet ardoise inox 90 mm", quantite: "1250", unite: "pièces" },
+      { libelle: "Pointes inox 2,7 x 30", quantite: "2", unite: "kg" },
+    ],
+  });
+  expect(q.status).toBe(201);
+  await continuerSansSuggestionParApi(page, q.body.id);
+  await page.goto(`/chantiers/${q.body.projetId}`);
+  await page.getByRole("button", { name: "Envoyer une partie" }).click();
+  await page.getByRole("region", { name: "Envoyer la sélection" }).getByRole("button", { name: "Envoyer", exact: true }).click();
+  const voir = page.getByRole("link", { name: "Voir les réponses des négoces" });
+  await expect(voir).toBeVisible();
+  await expect(page.getByRole("button", { name: "Demander les prix à mes négoces" })).toHaveCount(0);
+  await voir.click();
+  await expect(page).toHaveURL(/onglet=offres/);
+});
+
 test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais tout seul, libéré à chaque arrêt, retouché il repart ; le vrai nombre de lignes", async ({ page }) => {
   test.setTimeout(180_000);
   // Comme Safari : une seule écoute à la fois ; mode « muette » : start() ne rend RIEN (ni début, ni fin, ni erreur), le cas

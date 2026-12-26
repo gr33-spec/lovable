@@ -2,7 +2,7 @@ import { suiviDuChantier, type Suivi } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { notFound } from "../../../platform/errors/domain-error.js";
 import { isUuid } from "../../../platform/validation/ids.js";
-import type { TenantContext } from "../../tenancy/index.js";
+import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -37,7 +37,7 @@ export class SuiviService {
     // L'envoi seul : chaque négoce à qui la demande est partie, et les devis reçus (déposés ou lus).
     const demandesSeul = await this.prisma.priceRequest.findMany({
       where: { projectId, companyId: tenant.companyId },
-      select: { classifiedAt: true, retainedSupplierIds: true, orderFeedback: true, recipients: { select: { status: true, documentId: true } } },
+      select: { classifiedAt: true, retainedSupplierIds: true, orderFeedback: true, regleLe: true, recipients: { select: { status: true, documentId: true } } },
     });
     const envoyes = demandesSeul.flatMap((d) => d.recipients).filter((x) => x.status === "sent" || x.status === "received" || x.documentId);
     const recus = envoyes.filter((x) => x.documentId || x.status === "received");
@@ -46,7 +46,22 @@ export class SuiviService {
       : [];
     const totaux = offres.map((o) => Number((o.totalHT ?? "").replace(",", "."))).filter((n) => Number.isFinite(n) && n > 0);
     const commande = demandesSeul.some((d) => d.orderFeedback !== null || (d.classifiedAt !== null && d.retainedSupplierIds.length > 0));
+    const regle = demandesSeul.length > 0 && demandesSeul.every((d) => d.regleLe !== null);
     const meilleur = totaux.length ? `${euros(Math.min(...totaux))} HT` : null;
-    return suiviDuChantier({ liste, questions, lignesARegler, demandes: envoyes.length, devis: recus.length, commande, meilleur });
+    return suiviDuChantier({ liste, questions, lignesARegler, demandes: envoyes.length, devis: recus.length, commande, regle, meilleur });
+  }
+
+  /**
+   * « C'EST RÉGLÉ » DEPUIS LE CHANTIER (Greg, 26 décembre 2026) : dès qu'un devis est arrivé, l'artisan qui a commandé par
+   * téléphone, ou qui abandonne, termine le chantier d'un toucher (avant : seulement 7 jours après, par le rappel de suivi).
+   * Toutes les demandes du chantier passent « réglées » ; rien n'est envoyé à personne.
+   */
+  async regler(tenant: TenantContext, projectId: string): Promise<Suivi> {
+    assertCanWrite(tenant);
+    if (!isUuid(projectId)) throw notFound("Project");
+    const project = await this.prisma.project.findFirst({ where: { id: projectId, companyId: tenant.companyId }, select: { id: true } });
+    if (!project) throw notFound("Project");
+    await this.prisma.priceRequest.updateMany({ where: { projectId, companyId: tenant.companyId, regleLe: null }, data: { regleLe: new Date() } });
+    return this.suivi(tenant, projectId);
   }
 }

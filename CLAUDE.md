@@ -1920,3 +1920,11 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (ordre) : accueil, guide, landing et page Côtes-d'Armor montrent le quantitatif, puis le site, puis le groupé avec son état (« Ouvert dans ton département » / « Bientôt dans ton département » ; public : « ouvert dans les Côtes-d'Armor, bientôt ailleurs »). Avant : la landing ouvrait sur le groupé. Le slogan reste où il était (jamais dans un e-mail ni chez un négoce).
 - Règles du groupé inchangées : 3 artisans distincts au moins par session, anonymes, prix confidentiels, la meilleure offre seulement, sessions tous les 15 jours, gratuit.
 - Tests : API `ouverture-groupe-departement` (22, 56, seuil, ouverture, fermeture), e2e `groupe-par-departement.spec.ts` (captures). Ancien supprimé : `docs/anciens-chemins-2026-11-29.md`.
+
+## Décisions du 26 décembre 2026 : un chantier se termine
+
+- Test de Greg sur iPhone : tous les devis reçus (« 2 devis reçus sur 2 demandes »), le chantier restait « Étape 3 sur 4 », avec « Demander les prix » en gros. Cause : seule une commande passée dans Mobiiz menait à la 4e étape, « C'est réglé » n'existait que 7 jours après (rappel de suivi), et une liste envoyée par parties gardait le bouton d'envoi.
+- RÈGLE CHANGÉE : avant, seule une commande dans Mobiiz terminait le chantier → « C'est réglé » aussi (commandé par téléphone ou abandonné) : 4e étape, « Chantier terminé. » (`regle`, `suiviDuChantier`).
+- NOUVEAU : dès qu'un devis est arrivé, le suivi propose « Choisir chez qui commander » (onglet Offres, « Commander » sur chaque devis) et « Déjà commandé ailleurs ou abandonné : c'est réglé » (`POST /v1/projects/:id/suivi/regle`, toutes les demandes du chantier réglées, rien n'est envoyé). Le rappel des 7 jours reste.
+- RÈGLE CHANGÉE : avant, une liste entièrement partie par « Envoyer une partie » gardait « Demander les prix » → la barre dit « Voir les réponses des négoces » (onglet Offres).
+- Ancien supprimé : « Dis « Livré » quand c'est arrivé » (aucun bouton « Livré » n'existait). Tests : API `next-actions`, e2e « range leurs devis », « tout parti par parties ».

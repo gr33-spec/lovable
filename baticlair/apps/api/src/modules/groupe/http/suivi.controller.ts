@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, UseGuards } from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from "@nestjs/common";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { SuiviService } from "../application/suivi.service.js";
 
@@ -11,5 +11,11 @@ export class SuiviController {
   @Get("projects/:projectId/suivi")
   get(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string) {
     return this.suivi.suivi(tenant, projectId);
+  }
+
+  @Post("projects/:projectId/suivi/regle")
+  @HttpCode(200)
+  regler(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string) {
+    return this.suivi.regler(tenant, projectId);
   }
 }

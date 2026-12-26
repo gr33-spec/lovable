@@ -4323,6 +4323,9 @@ test("un couvreur demande les prix à ses fournisseurs et range leurs devis", as
 
   // L'action de l'étape : « Voir les devis reçus », puis « Commander » et sa confirmation (Greg, 14 novembre 2026).
   await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText("2 devis reçus sur 2 demandes.");
+  // Greg, 26 décembre 2026 : de quoi terminer le chantier (commander ici, ou « c'est réglé » s'il a commandé ailleurs).
+  await expect(page.getByRole("region", { name: "Suivi du chantier" }).getByRole("button", { name: "Choisir chez qui commander" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Suivi du chantier" }).getByRole("button", { name: /c'est réglé$/ })).toBeVisible();
   await page.getByRole("button", { name: "Voir les devis reçus" }).click();
   const feuille = page.getByRole("dialog", { name: "Devis reçus" });
   await expect(feuille.getByLabel(/^Devis de /)).toHaveCount(2);

@@ -25,6 +25,8 @@ interface EtatDuChantier {
   devis: number;
   /** Une offre retenue, un bon de commande ou « commandé » déclaré. */
   commande: boolean;
+  /** « C'est réglé » sans commande dans Mobiiz (commandé par téléphone, ou abandonné) : le chantier est terminé. */
+  regle?: boolean;
   /** Le meilleur prix reçu (total HT de l'envoi seul, ou unitaire du groupe), pour la phrase ; null sinon. */
   meilleur?: string | null;
 }
@@ -42,7 +44,9 @@ export interface Suivi {
 }
 
 export function suiviDuChantier(e: EtatDuChantier): Suivi {
-  const etape = e.commande ? 3 : e.devis > 0 ? 2 : e.demandes > 0 ? 1 : e.liste ? 0 : -1;
+  // LE CHANTIER SE TERMINE (Greg, 26 décembre 2026, iPhone : tous les devis reçus, resté « Étape 3 sur 4 »). RÈGLE CHANGÉE :
+  // avant, seule une commande passée dans Mobiiz menait à la 4e étape → « C'est réglé » (commandé par téléphone ou abandonné) aussi.
+  const etape = e.commande || e.regle ? 3 : e.devis > 0 ? 2 : e.demandes > 0 ? 1 : e.liste ? 0 : -1;
   const etapes = ETAPES_SUIVI.map((nom, i) => ({ nom, fait: i <= etape }));
   if (etape === -1 && e.questions) return { etape, etapes, phrase: "Ta liste se prépare.", aFaire: "Réponds aux questions : ta liste se calcule toute seule." };
   if (etape === -1) return { etape, etapes, phrase: "Ta liste se prépare.", aFaire: "Donne ta liste de matériaux : une photo, un PDF ou une capture." };
@@ -56,7 +60,8 @@ export function suiviDuChantier(e: EtatDuChantier): Suivi {
     const meilleur = e.meilleur ? ` Meilleur prix : ${e.meilleur}.` : "";
     return { etape, etapes, phrase: `${pluriel(e.devis, "devis reçu", "devis reçus")} sur ${pluriel(e.demandes, "demande", "demandes")}.${meilleur}`, aFaire: "Ouvre les devis et choisis chez qui commander." };
   }
-  return { etape, etapes, phrase: "C'est commandé.", aFaire: "Dis « Livré » quand c'est arrivé." };
+  if (!e.commande) return { etape, etapes, phrase: "Chantier terminé.", aFaire: null };
+  return { etape, etapes, phrase: "C'est commandé.", aFaire: null };
 }
 
 // ——— Le mail d'information au négoce ———
