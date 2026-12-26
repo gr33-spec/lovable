@@ -42,8 +42,9 @@ export const FORMULAIRE_IDENTITE = "identite-avant-envoi";
  *
  * LA VALIDATION DU SIRET (nouvel onboarding, Greg, 19 novembre 2026) : à quatorze chiffres, l'entreprise trouvée s'affiche
  * (nom, adresse, activité) avec « C'est bien mon entreprise » (qui enregistre) et « Ce n'est pas la mienne » (qui vide le
- * numéro). Rien ne part chez un négoce avant. Puis, si le département de l'entreprise n'est pas celui choisi sur la carte,
- * l'artisan dit lequel garder (il sert aux achats groupés). Pour un compte d'avant sans fiche trouvée, rien ne change.
+ * numéro). Rien ne part chez un négoce avant. RÈGLE CHANGÉE (Greg, 26 décembre 2026) : le département de l'artisan est celui
+ * de l'adresse de son entreprise ; s'il diffère de celui de la carte, il est gardé sans question (avant : « Lequel on garde
+ * pour tes achats groupés ? »).
  */
 export function EtapeIdentite({ identite, onFait, onPending }: { identite: Identite; onFait: (i: Identite) => void; onPending: (p: boolean) => void }) {
   const [siret, setSiret] = useState(identite.siret ?? "");
@@ -53,8 +54,6 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
     null,
   );
   const [erreur, setErreur] = useState<string | null>(null);
-  const [enregistree, setEnregistree] = useState<Identite | null>(null);
-  const [garder, setGarder] = useState<string | null>(null);
   const chiffres = siret.replace(/\s/g, "");
 
   // Quatorze chiffres : l'annuaire des entreprises dit le nom, l'adresse et l'activité, et préremplit le prénom du dirigeant.
@@ -83,20 +82,6 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
     e.preventDefault();
     setErreur(null);
     const parLeBouton = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-confirmer") === "oui";
-    // Le choix du département, après l'enregistrement : celui gardé est envoyé, puis on continue.
-    if (enregistree) {
-      const dep = garder ?? enregistree.departement?.code ?? null;
-      onPending(true);
-      try {
-        if (dep && dep !== enregistree.departement?.code) await api("/v1/company/departement", { method: "PATCH", body: { departement: dep } });
-        onFait({ ...enregistree, departement: dep === enregistree.departementEntreprise?.code ? enregistree.departementEntreprise : enregistree.departement });
-      } catch (x) {
-        setErreur(messageErreur(x));
-      } finally {
-        onPending(false);
-      }
-      return;
-    }
     if (montrerFiche && !parLeBouton) {
       setErreur(`Dis-nous si c'est bien ton entreprise : « ${annuaire?.entreprise ? "C'est bien mon entreprise" : "C'est bien mon numéro"} » ou « Ce n'est pas la mienne ».`);
       return;
@@ -107,8 +92,8 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
       const choisi = i.departement?.code;
       const entreprise = i.departementEntreprise?.code;
       if (choisi && entreprise && choisi !== entreprise) {
-        setEnregistree(i);
-        setGarder(choisi);
+        await api("/v1/company/departement", { method: "PATCH", body: { departement: entreprise } });
+        onFait({ ...i, departement: i.departementEntreprise ?? i.departement });
       } else onFait(i);
     } catch (x) {
       setErreur(
@@ -128,41 +113,6 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
     setTrouve(null);
     setErreur(null);
     requestAnimationFrame(() => document.getElementById("identite-siret")?.focus());
-  }
-
-  if (enregistree?.departement && enregistree.departementEntreprise) {
-    const options = [enregistree.departement, enregistree.departementEntreprise];
-    return (
-      <form id={FORMULAIRE_IDENTITE} onSubmit={(e) => void enregistrer(e)} className="flex flex-col gap-4" noValidate>
-        <p className="text-[16px] font-semibold">
-          Ton entreprise est enregistrée en {enregistree.departementEntreprise.nom} ({enregistree.departementEntreprise.code}), tu avais choisi{" "}
-          {enregistree.departement.nom} ({enregistree.departement.code}). Lequel on garde pour tes achats groupés ?
-        </p>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">Le département gardé</legend>
-          {options.map((d, k) => (
-            <label key={d.code} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${garder === d.code ? "border-ink" : "border-line"}`}>
-              <input
-                type="radio"
-                name="departement-garde"
-                value={d.code}
-                checked={garder === d.code}
-                onChange={() => setGarder(d.code)}
-                className="size-5 accent-accent"
-              />
-              <span className="text-[16px]">
-                {d.nom} ({d.code}) <span className="text-muted">· {k === 0 ? "choisi sur la carte" : "celui de mon entreprise"}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        {erreur ? (
-          <p role="alert" className="text-[14px] font-semibold text-danger">
-            {erreur}
-          </p>
-        ) : null}
-      </form>
-    );
   }
 
   return (

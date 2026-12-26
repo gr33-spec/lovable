@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SitesDefilants } from "@/components/landing-sections";
 import { PAGES_LEGALES } from "@/lib/legal";
 import { CONTOUR_FRANCE, TRACES_DEPARTEMENTS } from "@/lib/regions/carte-france";
 import type { FichePageLocale, Photo } from "@/lib/regions/fiche";
@@ -242,6 +243,7 @@ export function PageLocale({ fiche, origine, nonce }: { fiche: FichePageLocale; 
       <EnteteLocale
         ancres={[
           { href: "#fonctionnement", label: "Comment ça marche" },
+          { href: "#site", label: "Site" },
           { href: "#collectif", label: "Achats groupés" },
           { href: "#toiture", label: fiche.emblematique.surtitre },
           { href: "#histoire", label: "La petite histoire" },
@@ -324,6 +326,18 @@ export function PageLocale({ fiche, origine, nonce }: { fiche: FichePageLocale; 
           </div>
         </section>
 
+        {/* Le même ordre que la page d'accueil (Greg, 26 décembre 2026) : le quantitatif, le site, puis le groupé. Textes de la
+            landing, déjà validés. */}
+        <section className="mz4-section mz4-site-section" id="site" aria-labelledby="siteTitle">
+          <div className="wrap mz4-site-grille">
+            <div className="mz4-tete">
+              <h2 id="siteTitle">Un vrai site pour ton entreprise, fait depuis ton téléphone.</h2>
+              <p>Tes chantiers en photos, tes prestations, ta zone d&apos;intervention. Choisis un modèle, mets tes couleurs. Les demandes de devis de tes clients arrivent dans Mobiiz.</p>
+            </div>
+            <SitesDefilants />
+          </div>
+        </section>
+
         <section className="mz2-collectif-wrap" id="collectif" aria-labelledby="collectiveTitle">
           <div className="wrap">
             <div className="mz2-collectif mzr-collectif">
@@ -334,6 +348,7 @@ export function PageLocale({ fiche, origine, nonce }: { fiche: FichePageLocale; 
                   </svg>
                 </span>
                 <div>
+                  <span className="mz4-bientot" data-etat-groupe>Ouvert dans les Côtes-d&apos;Armor, bientôt ailleurs</span>
                   <h2 id="collectiveTitle">{fiche.collectif.titre}</h2>
                   <p>{fiche.collectif.texte}</p>
                   <LienCommencer id="collectifCTA" className="mz2-lien-jaune" {...commun}>

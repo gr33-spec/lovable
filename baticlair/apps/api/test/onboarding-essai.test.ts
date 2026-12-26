@@ -199,13 +199,14 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     expect(r.status).not.toBe(403);
   });
 
-  it("le département : celui de la carte sert de zone ; l'artisan peut prendre celui de son entreprise", async () => {
+  it("le département : RÈGLE CHANGÉE (Greg, 26 décembre 2026), celui de l'adresse de l'entreprise sert de zone ; la carte, sans adresse", async () => {
     const { agent, companyId } = await essai("yann@toitures.fr", "roofing", "29");
+    expect((await agent.get("/v1/ag/etat").expect(200)).body.zone).toEqual({ code: "29", nom: "Finistère" });
     await ctx.prisma.company.update({ where: { id: companyId }, data: { address: "3 rue des Ajoncs, 22300 Lannion" } });
     const id = (await agent.get("/v1/company/identite").expect(200)).body;
     expect(id.departement).toEqual({ code: "29", nom: "Finistère" });
     expect(id.departementEntreprise).toEqual({ code: "22", nom: "Côtes-d'Armor" });
-    expect((await agent.get("/v1/ag/etat").expect(200)).body.zone).toEqual({ code: "29", nom: "Finistère" });
+    expect((await agent.get("/v1/ag/etat").expect(200)).body.zone).toEqual({ code: "22", nom: "Côtes-d'Armor" });
     await agent.patch("/v1/company/departement").send({ departement: "22" }).expect(200);
     expect((await agent.get("/v1/ag/etat").expect(200)).body.zone).toEqual({ code: "22", nom: "Côtes-d'Armor" });
     await agent.patch("/v1/company/departement").send({ departement: "99" }).expect(400);

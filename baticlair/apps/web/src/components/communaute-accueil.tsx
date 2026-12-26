@@ -41,14 +41,15 @@ const ecrire = (cle: string, valeur: string) => {
 };
 const sansAbonnement = () => () => {};
 
-export function CommunauteAccueil({ metierFerme = false }: { metierFerme?: boolean }) {
+export function CommunauteAccueil({ metierFerme = false, sansAttente = false }: { metierFerme?: boolean; sansAttente?: boolean }) {
   const charger = useCallback((s: AbortSignal) => api<Communaute>("/v1/communaute", { signal: s }).catch(() => null), []);
   const { data, setData } = useResource(charger);
   if (!data) return null;
   return (
     <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6">
       {/* Un métier pas encore ouvert : sa liste d'attente est dite en haut de l'accueil (`CarteMetierBientot`). */}
-      {!data.attente.ouvert && !metierFerme ? <EncartAttente etat={data} surChange={setData} fermable /> : null}
+      {/* Un couvreur d'un département où le groupé n'est pas ouvert : « Me prévenir à l'ouverture » est dans Groupés (Greg, 26 décembre 2026). */}
+      {!data.attente.ouvert && !metierFerme && !sansAttente ? <EncartAttente etat={data} surChange={setData} fermable /> : null}
       <EncartInviter invitation={data.invitation} fermable />
     </div>
   );

@@ -431,7 +431,7 @@ test("page publique, missions ouvertes : la landing dit toujours « Bientôt dis
   await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toHaveCount(0);
 });
 
-test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Achats groupés, Mission, Site web), « Passer »", async ({ page }, info) => {
+test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Site web, Mission, Achats groupés), « Passer »", async ({ page }, info) => {
   // Ici, le guide se regarde : les autres parcours le passent d'office.
   await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
   await page.goto("/inscription?metier=roofing");
@@ -444,12 +444,13 @@ test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Achats groupés
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
   const guide = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
-  // Mission ouverte : quatre écrans, dans l'ordre des maquettes (Greg, 7 décembre 2026), Mission en troisième.
+  // Mission ouverte : quatre écrans. RÈGLE CHANGÉE (Greg, 26 décembre 2026) : le quantitatif, le site, Mission, puis le
+  // groupé en dernier (avant : Quantitatif, Achats groupés, Mission, Site web).
   const ecrans: [string, RegExp][] = [
     ["Ton quantitatif, simple et rapide.", /^Importe ton devis/],
-    ["Achats groupés, plus on est, moins on paie.", /^Plusieurs artisans regroupent leurs besoins/],
-    ["Mission, trouve un renfort ou propose ton aide.", /^Tu cherches un coup de main/],
     ["Ton site web, à ton image.", /^Mobiiz crée ton site vitrine professionnel/],
+    ["Mission, trouve un renfort ou propose ton aide.", /^Tu cherches un coup de main/],
+    ["Achats groupés, plus on est, moins on paie.", /^Plusieurs artisans regroupent leurs besoins/],
   ];
   await expect(guide.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
   for (const [i, [titre, texte]] of ecrans.entries()) {

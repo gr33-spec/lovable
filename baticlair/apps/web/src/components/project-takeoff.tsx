@@ -24,7 +24,7 @@ import { sessionVoixOuverte } from "@/lib/voix-realtime";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
-import { lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, nomsDesLignes, useGroupeDeLaListe, type GroupeDeLaListe } from "@/components/proposition-groupe";
+import { lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, lignesBientot, nomsDesLignes, useGroupeDeLaListe, type GroupeDeLaListe } from "@/components/proposition-groupe";
 import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
@@ -539,6 +539,7 @@ export function ProjectTakeoff({
         onSend={() => void demanderLesPrix()}
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
+        groupeBientot={archived ? undefined : lignesBientot(groupe)}
         auGroupe={lignesAuGroupe(groupe)}
         groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
         onMobiiz={

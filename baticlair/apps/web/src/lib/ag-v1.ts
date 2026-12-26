@@ -26,8 +26,18 @@ export interface ProduitV1 {
   conditionnements: { unite: UniteV1; parDefaut: number | null }[];
   caracteristiques: { attribut: string; libelle: string; options: OptionV1[]; importance?: "obligatoire" | "recommandee" }[];
 }
+/** Le groupé dans le département de l'artisan (Greg, 26 décembre 2026) : ouvert, ou « bientôt ». */
+export interface OuvertureGroupe {
+  departement: string | null;
+  nom: string | null;
+  ouvert: boolean;
+  ouverts: { code: string; nom: string }[];
+  attente: boolean;
+  phrase?: { titre: string; texte: string; pourLInstant: string };
+}
 export interface EtatV1 {
   actif: true;
+  ouverture?: OuvertureGroupe | null;
   zone: { code: string; nom: string } | null;
   /** Le département a ses sessions (29 novembre 2026) : la clôture est celle de la session, pas une date choisie. */
   sessions?: boolean;
@@ -299,4 +309,10 @@ export function useAgV1(): { etat: EtatV1 | null | undefined; recharger: () => v
   const { data, error, reload, setData } = useResource<{ etat: EtatV1 | null }>(fetcher);
   // Une panne de l'API : `null` (l'écran le dit et propose de réessayer).
   return { etat: error ? null : data === null ? undefined : data.etat, recharger: reload, setEtat: (e) => setData({ etat: e }) };
+}
+
+/** Le groupé dans le département de l'artisan (accueil, guide) ; null tant qu'on ne sait pas, ou si l'API ne répond pas. */
+export function useOuvertureGroupe(actif = true): OuvertureGroupe | null {
+  const fetcher = useCallback((signal: AbortSignal) => (actif ? api<OuvertureGroupe>("/v1/ag/ouverture", { signal }).catch(() => null) : Promise.resolve(null)), [actif]);
+  return useResource<OuvertureGroupe | null>(fetcher).data ?? null;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ETIQUETTE_GROUPE_BIENTOT } from "@baticlair/domain";
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import Link from "next/link";
@@ -47,7 +48,10 @@ export function SupplyList({
   groupePreciser,
   auGroupe,
   groupeDispo,
+  groupeBientot,
 }: {
+  /** Département pas encore ouvert au groupé (Greg, 26 décembre 2026) : « Groupé bientôt dans ton département », discret. */
+  groupeBientot?: ReadonlySet<string>;
   /** Les lignes que le groupé du département peut prendre (Greg, 12 décembre 2026) : une étiquette « Dispo en groupé » sur
    *  la ligne, un toucher l'ajoute (clé de la ligne → lien). Avant : une grande carte en haut de la liste. */
   groupeDispo?: ReadonlyMap<string, string>;
@@ -273,6 +277,7 @@ export function SupplyList({
             pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
             {...(r.itemKey && auGroupe?.has(r.itemKey) ? { auGroupe: auGroupe.get(r.itemKey) ?? null } : {})}
             {...(r.itemKey && !selecting && groupeDispo?.has(r.itemKey) ? { groupeDispo: groupeDispo.get(r.itemKey)! } : {})}
+            {...(r.itemKey && !selecting && groupeBientot?.has(r.itemKey) ? { groupeBientot: true } : {})}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
             {...(selecting
               ? {
@@ -874,6 +879,7 @@ function Row({
   sentTo,
   auGroupe,
   groupeDispo,
+  groupeBientot = false,
   ouvrir = false,
   onFerme,
   error = null,
@@ -895,6 +901,8 @@ function Row({
   auGroupe?: string | null;
   /** Le lien qui ajoute la ligne au groupé : étiquette « Dispo en groupé ». */
   groupeDispo?: string;
+  /** Département pas encore ouvert : « Groupé bientôt dans ton département », discret et sans geste. */
+  groupeBientot?: boolean;
   /** §48.5 : mode sélection, une case à cocher à la place du point ; toucher la ligne la coche. */
   selectMode?: { checked: boolean; disabled: boolean; onToggle: () => void; /** Ce que la case fait (« Proposer au groupé »), « Envoyer à part » sinon. */ label?: string; /** Pourquoi la case est grisée. */ note?: string };
   /** §48.5 : déjà envoyée à part (« Envoyé · fournisseur »), toujours visible dans la liste. */
@@ -1285,6 +1293,10 @@ function Row({
           >
             Dispo en groupé
           </Link>
+        ) : groupeBientot && auGroupe === undefined ? (
+          <span className="ml-1 inline-flex min-h-7 self-start items-center rounded-full border border-line px-2.5 text-[12.5px] font-medium text-muted" data-groupe-bientot>
+            {ETIQUETTE_GROUPE_BIENTOT}
+          </span>
         ) : null}
         {/* Check UX, point 6 (Greg, 8 décembre 2026) : une règle marquée visible (agrafe et pointe) se lit aussi sur une ligne
             prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}

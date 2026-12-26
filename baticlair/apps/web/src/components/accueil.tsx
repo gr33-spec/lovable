@@ -25,7 +25,8 @@ import { metierInscriptionOuvert } from "../../../../packages/domain/src/inscrip
 import { BandeauReprises } from "@/components/reprises";
 import { useGroupeActif } from "@/components/app-nav";
 import { lienAchat } from "@/components/ag-v1-accueil";
-import { dateAbregee, nomDArticle, type AchatV1, type BesoinV1 } from "@/lib/ag-v1";
+import { dateAbregee, nomDArticle, useOuvertureGroupe, type AchatV1, type BesoinV1, type OuvertureGroupe } from "@/lib/ag-v1";
+import { etatGroupeCourt } from "@baticlair/domain";
 import { api, type NextAction, type Project, type ProjectPage } from "@/lib/api";
 import type { Brouillon } from "@/lib/brouillon";
 import { CarteReprendre, dernierEnCours } from "@/components/carte-reprendre";
@@ -306,6 +307,10 @@ export function AccueilMaquette() {
   const prenom = prenomAffiche(company?.prenom ?? me.companies[0]?.prenom, me.user.name);
   const metiers = company?.trades ?? me.companies[0]?.trades ?? [];
   const groupe = useGroupeActif();
+  // Le groupé ouvert, ou « bientôt », dans le département de l'artisan (Greg, 26 décembre 2026).
+  const ouverture = useOuvertureGroupe(groupe);
+  // Sans département connu (pas d'adresse), rien ne se dit « bientôt » : l'écran demande d'abord l'adresse.
+  const groupeBientot = !!ouverture?.departement && !ouverture.ouvert;
   const large = useEcranLarge();
   const metierFerme = metiers.length > 0 && !metiers.some(metierInscriptionOuvert);
   // Devis, photo et voix : réservés aux couvreurs au lancement (Greg, 11 décembre 2026) ; la main reste.
@@ -446,6 +451,7 @@ export function AccueilMaquette() {
         nouveau={charge && projets.items.length === 0 && quantitatifsEnCours(brouillons.items).length === 0 && !activite.some(aTraiter)}
         listes={projets?.items.length ?? 0}
         groupe={groupe}
+        ouverture={ouverture}
         ouverts={ouverts}
         metiers={metiers}
         avisPanne={avisPanne}
@@ -490,13 +496,20 @@ export function AccueilMaquette() {
         ) : null}
         {/* Greg, 9 décembre 2026 : « Mets Mobiiz sur ton écran d'accueil », sous « Mon activité », discrète et fermable. */}
         <CarteInstallation />
-        {groupe ? <ZoneGroupes ouverts={ouverts} metiers={metiers} /> : null}
       </div>
 
-      {/* Greg, 29 novembre 2026 : la carte « Mon site », discrète, qui suit l'avancement du site. */}
+      {/* RÈGLE CHANGÉE (Greg, 26 décembre 2026) : le quantitatif d'abord, le site ensuite, le groupé en dernier avec son état
+          (avant : le groupé avant le site). */}
       <CarteMonSite />
+      {groupe ? (
+        groupeBientot ? (
+          <ZoneGroupeBientot ouverture={ouverture!} />
+        ) : (
+          <ZoneGroupes ouverts={ouverts} metiers={metiers} etat={ouverture ? etatGroupeCourt(true) : null} />
+        )
+      ) : null}
       {/* Chantier 05 : liste d'attente et invitation, discrètes, sous les actions prioritaires. */}
-      <CommunauteAccueil metierFerme={metierFerme} />
+      <CommunauteAccueil metierFerme={metierFerme} sansAttente={groupeBientot} />
     </div>
   );
 }
@@ -648,21 +661,27 @@ function EnTeteZone({
   href,
   lien,
   label,
+  etat,
 }: {
   id: string;
   titre: string;
   href?: string;
   lien?: string;
   label?: string;
+  /** L'état du groupé dans le département (Greg, 26 décembre 2026) : « Ouvert dans ton département ». */
+  etat?: string | null;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2
-        id={id}
-        className="text-[20px] leading-tight font-extrabold tracking-[-0.02em]"
-      >
-        {titre}
-      </h2>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2
+          id={id}
+          className="text-[20px] leading-tight font-extrabold tracking-[-0.02em]"
+        >
+          {titre}
+        </h2>
+        {etat ? <p className="text-[13px] font-semibold text-muted" data-etat-groupe>{etat}</p> : null}
+      </div>
       {href ? (
         <Link
           href={href}
@@ -808,7 +827,9 @@ export function prochainGroupe(sessions: readonly SessionAccueil[] | undefined):
 function ZoneGroupes({
   ouverts,
   metiers,
+  etat = null,
 }: {
+  etat?: string | null;
   ouverts: {
     zone: { code: string; nom: string } | null;
     achats: AchatV1[];
@@ -847,7 +868,7 @@ function ZoneGroupes({
         aria-labelledby="zone-groupes"
         className="accueil-apparait flex flex-col gap-3"
       >
-        <EnTeteZone id="zone-groupes" titre="Achats groupés" />
+        <EnTeteZone id="zone-groupes" titre="Achats groupés" etat={etat} />
         <div className="flex items-center gap-4 rounded-[20px] bg-surface p-4 shadow-card">
           <Photo
             photo={PHOTO_GROUPES}
@@ -878,7 +899,7 @@ function ZoneGroupes({
         aria-labelledby="zone-groupes"
         className="accueil-apparait flex flex-col gap-3"
       >
-        <EnTeteZone id="zone-groupes" titre="Achats groupés" />
+        <EnTeteZone id="zone-groupes" titre="Achats groupés" etat={etat} />
         <div className="flex items-center gap-4 rounded-[20px] bg-surface p-4 shadow-card">
           <Photo
             photo={PHOTO_GROUPES}
@@ -917,6 +938,7 @@ function ZoneGroupes({
         href="/achats-groupes"
         lien="Voir tout"
         label="Voir tous les achats groupés"
+        etat={etat}
       />
       {/* Toute la carte mène à l'onglet Groupés ; « Rejoindre » mène au regroupement lui-même. */}
       <div className="relative overflow-hidden rounded-[20px] bg-surface shadow-card">
@@ -1003,6 +1025,25 @@ function ZoneGroupes({
  * croix qui le ferme pour de bon (sur cet appareil). Il apparaît à un compte sans aucune liste ; une fois commencé, il reste
  * jusqu'à la fermeture ou la dernière coche.
  */
+/**
+ * Le groupé dans un département pas encore ouvert (Greg, 26 décembre 2026) : en dernier, discret, son état seulement ;
+ * « Me prévenir à l'ouverture » et l'invitation sont dans l'onglet Groupés. Rien qui laisse croire à un groupé actif.
+ */
+function ZoneGroupeBientot({ ouverture }: { ouverture: OuvertureGroupe }) {
+  return (
+    <section aria-labelledby="zone-groupes" className="accueil-apparait flex flex-col gap-2.5" data-testid="groupe-accueil-bientot">
+      <EnTeteZone id="zone-groupes" titre="Achats groupés" etat={etatGroupeCourt(false)} />
+      <Link href="/achats-groupes" className="pressable flex items-center gap-3 rounded-[20px] bg-surface p-4 shadow-card">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-[15px] leading-snug">{ouverture.phrase?.texte}</span>
+          <span className="text-[14px] leading-snug font-semibold text-muted">{ouverture.phrase?.pourLInstant}</span>
+        </span>
+        <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
+      </Link>
+    </section>
+  );
+}
+
 function Accompagnement({
   listes,
   demandes,
@@ -1192,7 +1233,7 @@ function CartePremierQuantitatif() {
 }
 
 /** « Groupés près de toi », compact : un groupé ouvert de son métier, sinon le prochain article du catalogue de son métier. */
-function ZoneGroupesTelephone({ ouverts, metiers }: { ouverts: { zone: { code: string; nom: string } | null; achats: AchatV1[]; sessions?: SessionAccueil[] } | null; metiers: string[] }) {
+function ZoneGroupesTelephone({ ouverts, metiers, etat = null }: { ouverts: { zone: { code: string; nom: string } | null; achats: AchatV1[]; sessions?: SessionAccueil[] } | null; metiers: string[]; etat?: string | null }) {
   const mesLots = new Set(metiers.flatMap((t) => LOTS_DU_METIER[t] ?? []));
   const duMetier = (ouverts?.achats ?? []).filter((a) => mesLots.size === 0 || mesLots.has(a.lot));
   const achat = duMetier.find((a) => !a.monBesoinId) ?? duMetier[0] ?? null;
@@ -1215,7 +1256,7 @@ function ZoneGroupesTelephone({ ouverts, metiers }: { ouverts: { zone: { code: s
   const action = achat && !achat.monBesoinId ? "Rejoindre" : "Voir";
   return (
     <section aria-labelledby="zone-groupes" className="accueil-apparait flex flex-col gap-2.5">
-      <EnTeteZone id="zone-groupes" titre="Groupés près de toi" href="/achats-groupes" lien="Voir tout" label="Voir tous les achats groupés" />
+      <EnTeteZone id="zone-groupes" titre="Groupés près de toi" href="/achats-groupes" lien="Voir tout" label="Voir tous les achats groupés" etat={etat} />
       <div className="rounded-[22px] bg-surface p-4 shadow-card" data-testid="groupe-accueil">
         <div className="flex gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -1263,10 +1304,12 @@ function AccueilTelephone({
   nouveau,
   listes,
   groupe,
+  ouverture,
   ouverts,
   metiers,
   avisPanne,
 }: {
+  ouverture: OuvertureGroupe | null;
   avisPanne: React.ReactNode;
   prenom: string | null;
   charge: boolean;
@@ -1302,12 +1345,13 @@ function AccueilTelephone({
           {reprise && enCours.length === 0 && !activite.some(aTraiter) ? null : <ZoneATraiter cartes={activite} enCours={enCours} />}
         </>
       )}
-      {groupe ? <ZoneGroupesTelephone ouverts={ouverts} metiers={metiers} /> : null}
+      {/* Le site avant le groupé, qui dit son état (Greg, 26 décembre 2026). */}
       <CarteMonSite telephone />
+      {groupe ? ouverture?.departement && !ouverture.ouvert ? <ZoneGroupeBientot ouverture={ouverture} /> : <ZoneGroupesTelephone ouverts={ouverts} metiers={metiers} etat={ouverture ? etatGroupeCourt(true) : null} /> : null}
       {/* L'installation au bon moment : après une première liste (Greg, 11 décembre 2026). */}
       {listes > 0 ? <CarteInstallation /> : null}
       {/* Un couvreur hors des départements ouverts garde la question de la liste d'attente. */}
-      {communaute && !metierFerme && !communaute.attente.ouvert ? <EncartAttente etat={communaute} surChange={setCommunaute} fermable /> : null}
+      {communaute && !metierFerme && !communaute.attente.ouvert && !(ouverture?.departement && !ouverture.ouvert) ? <EncartAttente etat={communaute} surChange={setCommunaute} fermable /> : null}
       <LigneInviter />
     </div>
   );

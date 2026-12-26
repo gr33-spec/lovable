@@ -1077,3 +1077,16 @@ Test : `apps/web/scripts/modeles-distincts.test.mjs`.
 | « Lire le contenu » avec un motif, sur un e-mail bloqué | `POST /v1/admin/emails-mis-de-cote/bloques/:id/lire`, Admin › E-mails | route retirée (404) ; `emails-mis-de-cote.test.ts`, `e2e/admin-emails.spec.ts` |
 | L'objet et le nom des pièces d'un e-mail bloqué dans la liste de l'admin | `JournalEntrants.suspects` | la liste n'a que `adresse`, `de`, `id`, `raisons` (sans nom de pièce), `recuLe`, contrôles, `chezArtisan` |
 | Les bloqués mêlés aux indésirables de l'artisan | Messages › Indésirables | dossier « Bloqués » à part (`e2e/admin-emails.spec.ts`) |
+
+
+## 26 décembre 2026 : le groupé département par département, le quantitatif en premier
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Le groupé ouvert dans tout département qui a un catalogue actif | `AchatsGroupesV1Service.confirmer`, `achatsOuverts`, `lignesDuQuantitatif` | 403 `groupe_ferme` hors d'un département ouvert ; `ouverture-groupe-departement.test.ts` |
+| « Dispo en groupé » dans un département fermé | `supply-list.tsx` | « Groupé bientôt dans ton département », discret et sans lien (`opportunite: "bientot"`) |
+| « Lequel on garde pour tes achats groupés ? » (département de la carte ou de l'entreprise) | `envoi-negoces.tsx` | retiré : le département est celui de l'adresse de l'entreprise ; `e2e/onboarding.spec.ts` vérifie qu'il n'apparaît plus |
+| La zone du groupé par le département choisi d'abord | `AchatsGroupesV1Service.zone` | l'adresse de l'entreprise d'abord (`departementDeLArtisan`) ; `onboarding-essai.test.ts`, `pages-regionales.test.ts` |
+| La landing qui ouvrait sur le groupé (« Groupe tes achats entre artisans. ») | `landing-premium.tsx`, menu, titre | « Ton quantitatif, simple et rapide. », puis la liste, le site, le groupé « ouvert dans les Côtes-d'Armor, bientôt ailleurs » ; `parcours-artisan.spec.ts` |
+| Le guide Quantitatif, Achats groupés, Mission, Site | `guide-premier-lancement.tsx` | Quantitatif, Site, Mission, Achats groupés (avec son état) |
+| Le groupé avant « Mon site » sur l'accueil ; « Liste d'attente » du métier pour un couvreur d'un département fermé | `accueil.tsx`, `communaute-accueil.tsx` | site puis groupé avec son état ; « Me prévenir à l'ouverture » dans Groupés (`e2e/groupe-par-departement.spec.ts`) |

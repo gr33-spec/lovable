@@ -68,6 +68,7 @@ export { BANC_C01_LECTURE } from "./lecture/exemples/banc-c01.js";
 export { exportPourLecture } from "./lecture/export.js";
 export * from "./lecture/electricite.js";
 export * from "./groupe/groupe.js";
+export * from "./groupe/ouverture-groupe.js";
 export * from "./groupe/demande.js";
 export * from "./groupe/notifications.js";
 export * from "./groupe/nom.js";

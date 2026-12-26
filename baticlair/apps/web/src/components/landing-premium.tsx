@@ -43,9 +43,9 @@ function BoutonJourNuit() {
 }
 
 const ANCRES = [
-  { href: "#fonctionnement", label: "Achats groupés" },
   { href: "#liste", label: "Liste" },
   { href: "#site", label: "Site" },
+  { href: "#fonctionnement", label: "Achats groupés" },
   { href: "/tarifs", label: "Prix" },
   { href: "#questions", label: "Questions" },
 ] as const;

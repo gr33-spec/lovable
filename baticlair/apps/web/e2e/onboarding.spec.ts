@@ -182,13 +182,13 @@ test("le SIRET : rien ne part avant ; l'entreprise trouvée se confirme ; le dé
   await carte.getByRole("button", { name: "Enregistrer" }).click();
   await expect(carte.getByText(/Dis-nous si c'est bien ton entreprise/)).toBeVisible();
   await carte.locator('[aria-label="L\'entreprise trouvée"]').getByRole("button", { name: /^C'est bien mon (entreprise|numéro)$/ }).click();
-  // Le département : celui de la carte ou celui de l'entreprise.
-  await expect(carte.getByText(/Lequel on garde pour tes achats groupés/)).toBeVisible();
-  await carte.getByLabel(/Finistère \(29\)/).check();
-  await carte.getByRole("button", { name: "Enregistrer" }).click();
+  // RÈGLE CHANGÉE (Greg, 26 décembre 2026) : le département est celui de l'entreprise, sans question (ancien choix supprimé).
   await expect(carte.getByText(/^Yann, /)).toBeVisible();
+  await expect(carte.getByText(/Lequel on garde pour tes achats groupés/)).toHaveCount(0);
   const identite = await appel(page, "GET", "/v1/company/identite");
-  expect(identite.body).toMatchObject({ aConfirmer: false, complete: true, departement: { code: "29" } });
+  expect(identite.body).toMatchObject({ aConfirmer: false, complete: true });
+  const corps = identite.body as { departement: { code: string }; departementEntreprise: { code: string } };
+  expect(corps.departement.code).toBe(corps.departementEntreprise.code);
   // Confirmée : la même route ne parle plus d'identité.
   const apres = await appel(page, "POST", "/v1/projects/00000000-0000-7000-8000-000000000000/demandes-perso", {});
   expect(apres.status).not.toBe(403);
