@@ -171,7 +171,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
   const enPause = session.pause;
   const bouton = clair ? "bg-[#F1EDE6] text-[#111111]" : "bg-[#2c2c2c] text-white";
   return (
-    <div ref={panneau} role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex max-h-[52dvh] flex-col rounded-t-[28px] ${clair ? "border-t border-[#111111]/10 bg-white text-[#111111]" : "bg-[#111111] text-white"} shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:max-h-none lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div ref={panneau} role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex h-[46dvh] min-h-[310px] flex-col rounded-t-[28px] ${clair ? "border-t border-[#111111]/10 bg-white text-[#111111]" : "bg-[#111111] text-white"} shadow-[0_-8px_30px_rgba(0,0,0,0.35)] ${listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px] lg:mx-auto lg:max-w-2xl" : "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:h-auto lg:w-[400px] lg:rounded-none"}`} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <p aria-live="polite" className={`min-w-0 flex-1 text-[15px] font-bold tracking-wide ${clair ? "text-[#111111]" : "text-[#FED206]"}`}>
           {ETATS[etat].texte}
@@ -196,9 +196,11 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <div className="flex shrink-0 justify-center px-3 pb-1">
+      {/* L'ONDE NE BOUGE PAS DE PLACE (Greg, 26 décembre 2026 : « elle monte au milieu de l'écran ») : le panneau grandissait avec le
+          texte ; sa hauteur est fixe, seul le texte défile. Un toucher sur l'onde coupe Mobiiz. */}
+      <button type="button" disabled={etat !== "parle"} onClick={() => session.couper()} aria-label="Couper Mobiiz et parler" className="mx-auto block w-full max-w-[300px] shrink-0 px-3 pb-1 lg:max-w-none">
         <Resonance etat={ETATS[etat].onde} niveau={() => session.niveau()} theme={clair ? "clair" : "sombre"} />
-      </div>
+      </button>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2" aria-label="Fil de la conversation">
         <ul className="flex flex-col gap-2">
           {fil.map((l, i) => (

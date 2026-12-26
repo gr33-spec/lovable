@@ -1,3 +1,4 @@
+import { parlerDepuisLaListe } from "./modifier-ma-liste";
 import fs from "node:fs";
 import path from "node:path";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
@@ -3737,7 +3738,9 @@ async function conversationEnDirectSimulee(page: Page) {
       surEvenement: (f: (e: Record<string, unknown>) => void) => {
         w.recevoirVoix = f;
       },
-      micro: () => undefined,
+      micro: (o: boolean) => {
+        (window as unknown as { microVoix: boolean }).microVoix = o;
+      },
       fermer: () => undefined,
     });
   });
@@ -3755,15 +3758,17 @@ const ditsEnDirect = (page: Page) =>
       .filter((t) => t.trim()),
   );
 /** L'artisan dit une phrase : le modèle l'entend et appelle l'outil `agir` ; rend le résultat reparti au modèle. */
-async function direEnDirect(page: Page, appel: string, texte: string): Promise<string> {
+async function direEnDirect(page: Page, appel: string, texte: string, reformule = texte): Promise<string> {
   await page.evaluate(
-    ({ appel, texte }) => {
+    ({ appel, texte, reformule }) => {
       const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
       w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
-      w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: texte });
-      w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: appel, name: "agir", arguments: JSON.stringify({ texte }) });
+      w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: `dit-${appel}` });
+      // Le modèle appelle l'outil AVANT que la transcription n'arrive, avec ses mots à lui (`reformule`) : ceux de l'artisan comptent.
+      w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: appel, name: "agir", arguments: JSON.stringify({ texte: reformule }) });
+      window.setTimeout(() => w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: `dit-${appel}`, transcript: texte }), 200);
     },
-    { appel, texte },
+    { appel, texte, reformule },
   );
   const sortie = () =>
     page.evaluate((appel) => (window as unknown as { envoyesVoix: EnvoiVoix[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output" && e.item.call_id === appel)?.item?.output ?? "", appel);
@@ -3800,7 +3805,7 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     expect(await direEnDirect(page, "appel-1", "j'achète tout fait")).toMatch(/Noté : Je commande façonné/);
     // JAMAIS BLOQUÉ (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : après chaque réponse,
     // Mobiiz dit la question suivante, même celle qui revient du serveur, jusqu'aux oublis ou au calcul.
-    const FIN = /Ton chantier est complet, ou tu veux que je te suggère des oublis \?|Je calcule ta liste/;
+    const FIN = /Je te cite les oublis possibles, ou je calcule \?|Je calcule ta liste/;
     for (let i = 2; i <= 12 && !FIN.test((await ditsEnDirect(page)).join(" | ")); i++) {
       const suite = await direEnDirect(page, `appel-${i}`, "je ne sais pas");
       // Chaque réponse a sa suite : jamais un « C'est noté » seul suivi de rien.
@@ -3830,11 +3835,83 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toBeVisible({ timeout: 30_000 });
     const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
     if (!(await conv.isVisible())) await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 30_000 }).toMatch(/Je pars sur ces valeurs : .+ Je garde \?/);
-    const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.");
-    expect(suite).toMatch(/\?|calcule/);
-    expect(suite).not.toMatch(/Je garde \?/);
+    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 30_000 }).toMatch(/(Je prends|Comme d'habitude) : .+ C'est bon, ou tu changes quoi \?/);
+    // MOBIIZ NE SE RÉPOND PAS (Greg, 26 décembre 2026) : sa propre phrase reprise par le micro ne fait rien, et il se tait.
+    const lue = (await ditsEnDirect(page)).find((t) => /tu changes quoi \?/.test(t))!;
+    const avant = (await ditsEnDirect(page)).length;
+    await page.evaluate((lue) => {
+      const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+      w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: "echo" });
+      w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: "echo", transcript: lue });
+      w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: "echo", name: "agir", arguments: JSON.stringify({ texte: lue }) });
+    }, lue);
+    await page.waitForTimeout(1_500);
+    expect((await ditsEnDirect(page)).length).toBe(avant);
+    // La capture de Greg : du faux anglais entendu pendant qu'il parle n'est ni écrit, ni envoyé. Une vraie phrase le coupe.
+    const entendre = (id: string, transcript: string) =>
+      page.evaluate(
+        ({ id, transcript }) => {
+          const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void; envoyesVoix: { type: string }[] };
+          const debut = w.envoyesVoix.length;
+          w.recevoirVoix({ type: "output_audio_buffer.started" });
+          w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+          w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: id });
+          w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript });
+          return w.envoyesVoix.slice(debut).map((e) => e.type);
+        },
+        { id, transcript },
+      );
+    // On peut l'interrompre à la voix (Greg, 26 décembre 2026) : le micro reste ouvert pendant qu'il parle. Un toucher sur l'onde le coupe aussi.
+    const micro = () => page.evaluate(() => (window as unknown as { microVoix: boolean }).microVoix);
+    const recevoir = (type: string) => page.evaluate((type) => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type }), type);
+    await recevoir("output_audio_buffer.started");
+    expect(await micro()).not.toBe(false);
+    // L'onde ne monte pas quand le texte s'allonge.
+    const onde = conv.locator("[data-resonance]");
+    const haut = (await onde.boundingBox())!.y;
+    await page.evaluate(() => {
+      for (let i = 0; i < 6; i++) (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "response.output_audio_transcript.done", transcript: "Une phrase de Mobiiz assez longue pour prendre deux lignes à l'écran du téléphone." });
+    });
+    expect(Math.abs((await onde.boundingBox())!.y - haut)).toBeLessThan(2);
+    await conv.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
+    expect(await micro()).not.toBe(false);
+    expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
+    await expect(conv.getByText("This banging punished.")).toHaveCount(0);
+    expect(await entendre("coupe", "Attends deux secondes")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
+    await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "conversation.item.input_audio_transcription.failed", item_id: "coupe" }));
+    // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
+    const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");
+    expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);
+    expect(suite).not.toMatch(/Je prends|d'habitude|pour ces valeurs/);
     await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toHaveCount(0);
+  });
+
+  test("un chantier dit en plusieurs fois, « je me suis planté », un autre chantier (essai de Greg, 26 décembre 2026) : rien ne se perd, un seul chantier s'ouvre", { tag: "@safari" }, async ({ page }) => {
+    test.setTimeout(150_000);
+    await conversationEnDirectSimulee(page);
+    await signUp(page);
+    await page.goto("/chantiers/nouveau");
+    await page.getByRole("link", { name: /^Photo ou voix/ }).click();
+    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    await expect(conv).toBeVisible();
+    const vague = "Il décrit un chantier.";
+    expect(await direEnDirect(page, "a1", "Bonjour, alors j'ai un chantier en membrane.", vague)).toBe("D'accord. Quelle surface, ou quelles longueurs ?");
+    expect(await direEnDirect(page, "a2", "Ah non, je me suis planté.", vague)).toMatch(/on repart de zéro/);
+    expect(await direEnDirect(page, "a3", "C'est un chantier en ardoise 32x22 à Paimpol.", vague)).toMatch(/Quelle surface/);
+    const creees: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && /\/v1\/quantitatifs\?ecran=1$/.test(r.url())) creees.push(r.postData() ?? "");
+    });
+    expect(await direEnDirect(page, "a4", "Il y a 60 m², avec 12 m de gouttière zinc.", vague)).toBe("C'est noté, j'ouvre ton chantier.");
+    // Dit pendant que le chantier s'ouvre : la phrase attend l'écran suivant, jamais un second chantier.
+    const pendant = await direEnDirect(page, "a5", "Et 10 m de faîtage zinc.", vague);
+    expect(pendant).not.toMatch(/j'ouvre ton chantier|mets du temps/);
+    await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/);
+    expect(creees).toHaveLength(1);
+    expect(creees[0]).toMatch(/ardoise/i);
+    expect(creees[0]).toMatch(/60 m²/);
+    expect(creees[0]).not.toMatch(/membrane|planté/i);
   });
 
   test("à l'étape des questions, un seul micro : le gros micro jaune (Greg, 24 décembre 2026) ; il ouvre la conversation à voix haute quand elle est disponible", async ({ page }) => {
@@ -4124,7 +4201,7 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de récapitulatif, la liste s'ouvre directement ; la correction se
   // dit à Mobiiz, depuis la barre d'envoi.
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
@@ -4813,7 +4890,8 @@ test.describe("format Safari iPhone", () => {
     // Après l'assistant de la liste (une phrase qui recalcule) : de nouveau le haut.
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     expect(await y()).toBeGreaterThan(300);
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).tap();
+    await page.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).tap();
+    await page.getByRole("button", { name: "Écrire", exact: true }).tap();
     await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
     await expect.poll(y, { timeout: 5_000 }).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
@@ -4977,7 +5055,7 @@ test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvr
   await confirmDoubts(page);
   const rangee = barre.getByRole("button");
   await expect(rangee).toHaveCount(3);
-  expect(await rangee.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).toEqual(["Parler avec Mobiiz", "Demander les prix à mes négoces", "Aperçu"]);
+  expect(await rangee.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).toEqual(["Modifier ma liste avec Mobiiz", "Demander les prix à mes négoces", "Aperçu"]);
   const tailles = ordinateur ? [{ width: 1280, height: 800 }] : [{ width: 390, height: 664 }, { width: 393, height: 852 }, { width: 412, height: 839 }, { width: 320, height: 568 }];
   for (const t of tailles) {
     await page.setViewportSize(t);
@@ -5020,7 +5098,20 @@ test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvr
   await page.reload();
   await expect(list).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("note")).toHaveCount(0);
-  // Le micro : la même conversation que le gros micro jaune (la dictée si elle est indisponible).
-  await barre.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  // ÉCRIRE OU PARLER, IL CHOISIT (Greg, 26 décembre 2026) : rien ne s'écoute avant ; « Écrire » met le curseur dans la case.
+  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
+  const choix = page.getByRole("dialog", { name: "Modifier ma liste" });
+  await expect(choix.getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("choix-ecrire-parler.png") });
+  await page.keyboard.press("Escape");
+  await expect(choix).toHaveCount(0);
+  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
+  await choix.getByRole("button", { name: "Écrire" }).click();
+  const ecrit = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await expect(ecrit.getByRole("textbox")).toBeFocused();
+  await ecrit.getByRole("button", { name: "Fermer l'assistant" }).click();
+  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
+  await choix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await expect(page.getByRole("dialog", { name: /Conversation avec Mobiiz|Assistant Mobiiz/ }).first()).toBeVisible({ timeout: 15_000 });
 });

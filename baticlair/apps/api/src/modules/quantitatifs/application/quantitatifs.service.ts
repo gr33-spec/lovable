@@ -1,4 +1,7 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, metierFerme, PHRASE_METIER_BIENTOT, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, metierFerme, PHRASE_METIER_BIENTOT, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur,
+  cequiSuitLeRecommencement,
+  unChantierEstDit,
+  reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { appliquerALaFiche, lesSurfacesOubliees, validerModifications, calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier, OrigineDeChamp } from "@baticlair/domain";
@@ -692,7 +695,9 @@ export class QuantitatifsService {
    * code (aucun nombre qui ne soit dit) ; `parLIa` dit à l'écran que le texte part tel quel au moteur. Éteinte, hors budget,
    * sans droit ou refusée : le code seul, comme avant.
    */
-  async dicteeAuPropre(tenant: TenantContext, texte: string) {
+  async dicteeAuPropre(tenant: TenantContext, dit: string) {
+    // Un autre chantier annoncé en cours de route : ce qui précède ne part pas (Greg, 26 décembre 2026).
+    const texte = cequiSuitLeRecommencement(dit) || dit;
     const ref = referentialFor(await this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
     // Greg, 13 décembre 2026 : sans IA, on le dit avant de traiter (jamais la dictée rangée en silence par le code seul).
     if (ref.trade === "roofing" && this.comprehension?.reel) {
@@ -702,10 +707,11 @@ export class QuantitatifsService {
     const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
     if (parLIa) return { texte: sansPente(parLIa) || parLIa, versLeMoteur: true, parLIa: true };
     const propre = dicteeAuPropre(ref, texte);
-    return { texte: ref.trade === "roofing" ? sansPente(propre.texte) || propre.texte : propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
+    return { texte: ref.trade === "roofing" ? sansPente(propre.texte) || propre.texte : propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false, chantier: unChantierEstDit(ref, texte) };
   }
 
-  async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {
+  async fromDictee(tenant: TenantContext, dit: string, ctx: Contexte, rendu: Rendu = {}) {
+    const texte = cequiSuitLeRecommencement(dit) || dit;
     const trade = await this.tradeFor(tenant, ctx);
     // Une description de plus sur un chantier qui a déjà son quantitatif : une phrase de plus dans la même discussion.
     const deja = await this.enCours(tenant, ctx.projetId, ctx);

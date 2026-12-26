@@ -2,7 +2,7 @@ import {
   COMPREHENSION_PROMPT,
   PROMPT_DICTEE,
   avecLEpaisseurDite,
-  dicteePropreValide,
+  raisonDuRefus,
   sansMatiereAjoutee,
   PRICE_TABLES,
   comprehensionDuModele,
@@ -71,7 +71,7 @@ export class ComprehensionService {
 
   /**
    * LA DICTÉE AU PROPRE (Greg, 12 décembre 2026) : le texte dicté récrit par le modèle en mots du couvreur, relu par le code
-   * (`dicteePropreValide` : aucun nombre qui ne soit dit). Null : éteint, hors budget, sans droit, en panne ou refusé ; le
+   * (`raisonDuRefus` : aucun nombre qui ne soit dit). Null : éteint, hors budget, sans droit, en panne ou refusé ; le
    * code seul remet alors la dictée au propre.
    */
   async auPropre(texte: string, qui: { companyId: string; userId: string | null }): Promise<string | null> {
@@ -87,8 +87,9 @@ export class ComprehensionService {
     }
     if (this.budget) await this.budget.enregistrer({ ...qui, attempt: r, provider: this.comprehenseur.provider, tache: { nom: TACHE_DICTEE, prompt: PROMPT_DICTEE } }).catch(() => undefined);
     const propre = r?.status === "success" && r.output ? sansMatiereAjoutee(texte, avecLEpaisseurDite(texte, r.output.texte.trim())) : "";
-    const valide = propre.length > 0 && dicteePropreValide(texte, propre);
-    this.journal({ provider: this.comprehenseur.provider, model: r?.model ?? "?", status: valide ? "dictee_au_propre" : `dictee_refusee:${r?.status ?? "error"}`, microUsd, modifications: 0, refusees: valide ? 0 : 1 });
+    const refus = propre.length > 0 ? raisonDuRefus(texte, propre) : (r?.status ?? "error");
+    const valide = refus === null;
+    this.journal({ provider: this.comprehenseur.provider, model: r?.model ?? "?", status: valide ? "dictee_au_propre" : `dictee_refusee:${refus}`, microUsd, modifications: 0, refusees: valide ? 0 : 1 });
     return valide ? propre : null;
   }
 

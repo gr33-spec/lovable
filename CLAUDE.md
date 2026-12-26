@@ -1910,6 +1910,20 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : « Demi-ronde. », « premier choix », « zéro soixante-cinq » dits à la voix trouvent leur bouton (avant : reposés, ou recopiés tels quels, « Gouttière Demi-ronde. dév. 25 »). Test : domaine `reponses-dites-a-la-voix`.
 - Tests : `apps/web/scripts/resonance.test.mjs`, e2e « Résonance » (`assistant-mobiiz.spec.ts`, @safari), « la carte des valeurs se dit à voix haute ». Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md`.
 
+## Décisions du 26 décembre 2026 (soir) : la conversation vocale prend les vrais mots de l'artisan (essais de Greg)
+
+- RÈGLE CHANGÉE : avant, le chantier recevait la reformulation écrite par le modèle de voix (« Oui, c'est bon » devenait « On garde les lignes de gouttière… », un chantier entier devenait un résumé refusé) → il reçoit la transcription de ce qui a été dit, tout ce qui n'est pas encore parti, dans l'ordre (`SessionVoix.cequiAEteDit`) ; le texte du modèle ne sert que si la transcription manque, ou après une photo.
+- RÈGLE CHANGÉE : avant, chaque morceau d'une description était jugé seul (« Je n'ai pas trouvé de chantier dans ce que tu as dit ») → les morceaux s'additionnent ; tant qu'aucune mesure n'est dite, « D'accord. Quelle surface, ou quelles longueurs ? » ; ce qui est dit pendant l'ouverture du chantier attend l'écran suivant (jamais un second chantier).
+- « J'ai un chantier en membrane… ah non je me suis planté, c'est un chantier en ardoise » : seul le nouveau chantier compte (`cequiSuitLeRecommencement`) ; une simple correction n'efface rien.
+- RÈGLE CHANGÉE : avant, la carte des valeurs était relue en entier après chaque phrase → lue une fois ; un « oui » donne « C'est noté. » et la question suivante. MOBIIZ NE SE RÉPOND JAMAIS (capture iPhone de Greg : « This banging punished. »).
+- INTERROMPRE À LA VOIX, comme ChatGPT ou Claude (Greg, 26 décembre 2026) : le micro reste ouvert pendant que Mobiiz parle, mais rien ne part tout seul (avant : tout son le coupait et comptait comme une réponse) ; ce qui est capté est jugé sur sa transcription (`lib/echo-voix.ts`) : son écho, un bruit, du faux anglais ou un mot isolé sans sens est oublié ; une vraie phrase (ou « oui », « stop », « attends ») le coupe et passe. Un toucher sur l'onde le coupe aussi. Bruit filtré chez OpenAI (`noise_reduction: far_field`).
+- RÈGLE CHANGÉE (écrire ou parler) : avant (23 décembre), le bouton de la liste lançait la voix d'office → « Modifier » ouvre un petit panneau, la liste visible au-dessus : « Écrire » (la discussion écrite, curseur dans la case) ou « Parler » ; rien ne s'écoute avant son choix (`choix-ecrire-parler.tsx`).
+- « Envoyer une partie » : une ligne cochée garde sa carte claire, bord jaune (avant : noir sur brun foncé en thème sombre, illisible).
+- RÈGLE CHANGÉE (Greg : « on n'a pas de temps à perdre ») : phrases courtes à la voix. Valeurs : « Comme d'habitude : …, …, … et 2 autres à l'écran. C'est bon, ou tu changes quoi ? » (trois au plus ; « non » : « Tu changes quoi ? ») ; oublis : « Je te cite les oublis possibles, ou je calcule ? » ; ce qui est déjà compté reste écrit, plus lu ; voix à 1,1.
+- L'onde ne change plus de place : le panneau a une hauteur fixe, seul le texte défile (avant : il grandissait, l'onde montait au milieu de l'écran).
+- Un texte au propre refusé dit pourquoi dans les journaux (`raisonDuRefus`), jamais ce que l'artisan a dit.
+- Tests : domaine `essai-vocal-greg-26-decembre`, e2e « un chantier dit en plusieurs fois » (@safari), « la carte des valeurs se dit à voix haute ».
+
 ## Décisions du 26 décembre 2026 : le groupé département par département, le quantitatif en premier
 
 - Le groupé reste, mais n'est pas mis en avant au lancement : il faut au moins 3 couvreurs d'un même secteur en même temps. Le quantitatif d'abord ; le site, le bonus Pro.
@@ -1921,6 +1935,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Règles du groupé inchangées : 3 artisans distincts au moins par session, anonymes, prix confidentiels, la meilleure offre seulement, sessions tous les 15 jours, gratuit.
 - Tests : API `ouverture-groupe-departement` (22, 56, seuil, ouverture, fermeture), e2e `groupe-par-departement.spec.ts` (captures). Ancien supprimé : `docs/anciens-chemins-2026-11-29.md`.
 
+## Décisions du 26 décembre 2026 : ne jamais redemander ce qui est déjà dit (longueur de gouttière)
+
+- RÈGLE CHANGÉE (test de Greg : « Couverture ardoise 32×22, 50 m², longueur 10 m, rampant 5 m », puis « Longueur de gouttière ? ») : avant, « longueur 10 m » restait dans les mots de l'ardoise → c'est la longueur du toit à l'égout, une donnée du chantier (`donneesDuChantierDites`), quand la surface est dite et que rien avant ne nomme un autre ouvrage.
+- RÈGLE CHANGÉE : la gouttière d'un toit dit par sa longueur = longueur du pan × côtés (« 1 côté » répondu compris ; deux pans des deux côtés : les deux égouts), ⓘ « déduite de la longueur du pan », modifiable ; les pans non dits se tirent de surface ÷ longueur ÷ rampant quand le compte tombe juste (`geometrie-du-toit.ts`). Le faîtage d'un toit à deux pans suit la longueur du pan. La couverture compte son rang d'égout et de faîtage d'après ces longueurs, comme si elles étaient dites ; crochets et descentes suivent.
+- RÈGLE CHANGÉE : des rives dites sans longueur (« des deux côtés », « 2 rives ») = rampant × rives (2 par pan des deux côtés) ; avant, « Longueur de bande zinc ? ».
+- Fiche couverture `roofing-2026.12.26-119`. Banc conversationnel : C34 (la dictée de Greg), C35 (gouttière deux côtés), C36 (rives), C37 (faîtage), avec un test « aucune question redondante ». Banc vraie IA : N01 à N04 (`test/passe-lancement`).
 ## Décisions du 26 décembre 2026 : un chantier se termine
 
 - Test de Greg sur iPhone : tous les devis reçus (« 2 devis reçus sur 2 demandes »), le chantier restait « Étape 3 sur 4 », avec « Demander les prix » en gros. Cause : seule une commande passée dans Mobiiz menait à la 4e étape, « C'est réglé » n'existait que 7 jours après (rappel de suivi), et une liste envoyée par parties gardait le bouton d'envoi.

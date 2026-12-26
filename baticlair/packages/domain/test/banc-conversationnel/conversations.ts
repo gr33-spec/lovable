@@ -31,11 +31,16 @@ export interface Conversation {
   direct: { entree: Entree; donnees?: Record<string, EngineAnswer> };
   /** La liste finale, ligne par ligne (« désignation = quantité »). */
   attendu: string[];
+  /** Les questions qui ne doivent JAMAIS se poser (une donnée déjà dite ou déductible de la fiche chantier). */
+  jamais?: RegExp[];
 }
 
 const donnee = (cle: string, valeur: string, unite: string | null = null) => ({ type: "donnee" as const, cle, valeur, unite });
 const rien = (question: string): Comprehension => ({ modifications: [], doute: { question, boutons: [] } });
 export type { LectureDevis };
+
+/** La dictée de Greg du 26 décembre 2026, telle qu'il l'a écrite. */
+const G34 = "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\nCrochets inox 11 cm, crochets standard\nGouttière dév. 25 sur bandeau zinc, avec crochets\n1 descente 3 m\n1 jeu de coudes\n1 dauphin coudé\nLiteaux\nContre-liteaux\nÉcran de sous-toiture\nPointes associées";
 
 export const CONVERSATIONS: Conversation[] = [
   {
@@ -497,6 +502,72 @@ export const CONVERSATIONS: Conversation[] = [
     attendu: [
       "Gouttière zinc demi-ronde dév. 25 = 5 longueurs de 4 m",
       "Tubes de descente zinc Ø80, longueur 2 m = 5 tubes de 2 m",
+    ],
+  },
+  {
+    id: "C34",
+    titre: "Le test de Greg du 26 décembre : longueur 10 m dite, gouttière d'un côté, jamais « Longueur de gouttière ? »",
+    entree: { texte: G34 },
+    tours: [],
+    reponses: [[/nb_lignes/, { value: "1", unit: "u" }]],
+    direct: { entree: { texte: G34 }, donnees: { "param:nb_lignes": { value: "1", unit: "u" }, "param:longueur_gouttiere": { value: "10", unit: "m" } } },
+    jamais: [/longueur_gouttiere/, /gouttiere_du_toit/, /longueur_toit/],
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 216 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 1 boîte de 500",
+      "Gouttière dév. 25 = 3 longueurs de 4 m",
+      "Crochets de gouttière bandeau dév. 25 = 21 pièces",
+      "Tubes de descente zinc Ø80, longueur 2 m = 1 tube de 2 m",
+      "Dauphins Ø80, 1 m = 1 pièce",
+      "Jeu de coudes = 1 pièce",
+      "Liteaux 18×40 = 507 ml",
+      "Contre-liteaux 27×40 = 88 ml",
+      "Écran HPV, rouleau 1,50 × 50 m = 1 rouleau",
+      "À chiffrer : Pointes associées",
+    ],
+  },
+  {
+    id: "C35",
+    titre: "Gouttière des deux côtés : les deux égouts (2 × 10 m), jamais redemandée",
+    entree: { texte: "Couverture ardoise 32x22, 50 m², deux pans, longueur 10 m, rampant 2,5 m\nGouttière dév. 25 sur bandeau zinc des deux côtés, avec crochets" },
+    tours: [],
+    direct: { entree: { texte: "Couverture ardoise 32x22, 50 m², deux pans, longueur 10 m, rampant 2,5 m\nGouttière dév. 25 sur bandeau zinc des deux côtés, avec crochets, 20 m" } },
+    jamais: [/longueur_gouttiere/, /gouttiere_du_toit/],
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 206 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
+      "Gouttière dév. 25 = 6 longueurs de 4 m",
+      "Crochets de gouttière bandeau dév. 25 = 42 pièces",
+    ],
+  },
+  {
+    id: "C36",
+    titre: "Rives zinc des deux côtés : déduites du rampant (2 × 5 m), jamais « Longueur de bande zinc ? »",
+    entree: { texte: "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\nRives zinc des deux côtés" },
+    tours: [],
+    direct: { entree: { texte: "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\n10 m de rives zinc des deux côtés" } },
+    jamais: [/longueur_bande/],
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+    ],
+  },
+  {
+    id: "C37",
+    titre: "Faîtage d'un toit à deux pans : la longueur du pan (10 m), jamais « Longueur du faîtage ? »",
+    entree: { texte: "Couverture ardoise 32x22, 50 m², deux pans, longueur 10 m, rampant 2,5 m\nFaîtage zinc" },
+    tours: [],
+    direct: { entree: { texte: "Couverture ardoise 32x22, 50 m², deux pans, longueur 10 m, rampant 2,5 m\nFaîtage zinc 10 m" } },
+    jamais: [/longueur_faitage/, /faitage_du_toit/, /longueur_bande/],
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 159 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
     ],
   },
 ];

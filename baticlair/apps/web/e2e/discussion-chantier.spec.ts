@@ -1,3 +1,4 @@
+import { parlerDepuisLaListe } from "./modifier-ma-liste";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { continuerQuandLesSuggestionsSOuvrent, continuerSansSuggestionParApi, ecrireDansLaDiscussion, zoneDesQuestions } from "./discussion";
@@ -188,7 +189,7 @@ async function listePrete(page: Page) {
 }
 
 async function ouvrirLaDiscussionEcrite(page: Page) {
-  await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+  await parlerDepuisLaListe(page);
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant).toBeVisible();
   return assistant;

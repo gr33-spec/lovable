@@ -1,4 +1,5 @@
 import { nombresDits, nombresPossibles } from "../../lecture/nombres-dits.js";
+import { cequiSuitLeRecommencement } from "../../lecture/reprises-dites.js";
 import { SOCLE_ARTISAN } from "./socle.js";
 import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js";
 import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js";
@@ -93,7 +94,7 @@ const NOMBRES_DITS: Record<string, number> = { un: 1, une: 1, seul: 1, seule: 1,
 
 /** Les petits articles qu'une remise au propre pourrait oublier (les autres sont gardés par le lexique, `termesPerdus`). */
 const ARTICLES_NOMMES = [/\bpointes?\b(?! fixe)/i, /\bpattes?\b/i, /porte[- ]?solins?/i, /\bhabillages?\b/i, /\bvoliges?\b/i, /\bliteaux?\b/i, /\bcolliers?\b/i, /\bcoudes?\b/i];
-const REPRISE = /\b(?:pas|sans|aucune?|non|pardon|finalement|plut[oô]t|trompe|enl[eè]ve|retire|laisse)\b/i;
+const REPRISE = /\b(?:pas|sans|aucune?|non|pardon|finalement|plut[oô]t|tromp[ée]?e?|plant[ée]e?|gour[ée]e?|enl[eè]ve|retire|laisse)\b/i;
 
 /**
  * Le garde-fou du code : le texte propre ne porte que des nombres DITS (écrits en chiffres ou en lettres), ou la différence,
@@ -101,16 +102,23 @@ const REPRISE = /\b(?:pas|sans|aucune?|non|pardon|finalement|plut[oô]t|trompe|e
  * remet la dictée au propre (jamais un nombre inventé montré à l'artisan). LE LEXIQUE (Greg, 12 décembre 2026) : un terme du
  * lexique reconnu dans la dictée doit rester dans le texte propre (jamais « jambon » devenu « dauphin ») ; sinon, refusé.
  */
-export function dicteePropreValide(brut: string, propre: string): boolean {
+export function dicteePropreValide(dit: string, propre: string): boolean {
+  return raisonDuRefus(dit, propre) === null;
+}
+
+/** Pourquoi le texte au propre est refusé (un mot pour les journaux, jamais ce que l'artisan a dit) ; `null` : accepté. */
+export function raisonDuRefus(dit: string, propre: string): "longueur" | "question" | "terme_perdu" | "article_perdu" | "faconnage_perdu" | "nombre_ajoute" | null {
+  // L'artisan a changé de chantier en parlant : le texte au propre ne garde que le nouveau (Greg, 26 décembre 2026).
+  const brut = cequiSuitLeRecommencement(dit);
   const t = propre.trim();
-  if (t.length < 3 || t.length > 2400) return false;
-  if (/\?\s*$/m.test(t)) return false;
-  if (termesPerdus(brut, t).length > 0) return false;
+  if (t.length < 3 || t.length > 2400) return "longueur";
+  if (/\?\s*$/m.test(t)) return "question";
+  if (termesPerdus(brut, t).length > 0) return "terme_perdu";
   // Un article nommé ne se perd jamais (Greg, 26 décembre 2026) ; un artisan qui se reprend (« finalement pas de… ») en retire un.
-  if (!REPRISE.test(brut) && ARTICLES_NOMMES.some((a) => a.test(brut) && !a.test(t))) return false;
+  if (!REPRISE.test(brut) && ARTICLES_NOMMES.some((a) => a.test(brut) && !a.test(t))) return "article_perdu";
   // Le façonnage dit ne se perd jamais (Greg, 13 décembre 2026 : « je façonne » dit, puis redemandé).
   const fac = (x: string) => /\b(?:fa[cç]onn|pli(?:e|es|er)?\b|tout fait|toutes? faites?)/i.test(x);
-  if (fac(brut) && !fac(t)) return false;
+  if (fac(brut) && !fac(t)) return "faconnage_perdu";
   // « 5 mètres 50 » dit, « 5,50 m » écrit : le même nombre (avant : le texte au propre était refusé, 24 décembre 2026).
   const dits = new Set<number>([...nombres(brut), ...nombres(nombresDits(brut))]);
   for (const mot of brut.toLowerCase().split(/[^\p{L}]+/u)) if (NOMBRES_DITS[mot] !== undefined) dits.add(NOMBRES_DITS[mot]!);
@@ -121,5 +129,5 @@ export function dicteePropreValide(brut: string, propre: string): boolean {
   for (const a of liste) for (const b of liste) for (const v of [a - b, a + b, a * b]) derives.add(Math.round(v * 100) / 100);
   // « 30 % » dit, « 16,7° » écrit : la pente convertie par le code est permise.
   for (const a of liste) derives.add(Math.round(((Math.atan(a / 100) * 180) / Math.PI) * 10) / 10);
-  return nombres(t).every((n) => [...derives].some((d) => proche(d, n)));
+  return nombres(t).every((n) => [...derives].some((d) => proche(d, n))) ? null : "nombre_ajoute";
 }

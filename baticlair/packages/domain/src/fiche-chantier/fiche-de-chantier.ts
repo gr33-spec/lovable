@@ -14,6 +14,7 @@ import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
 import { articlesAPart, pieceOuDejaCompte } from "../lecture/mots-du-metier.js";
 import { PANS_DITS_KEY } from "../lecture/geometrie-du-toit.js";
+import { nombreEnUnMot } from "../lecture/nombres-dits.js";
 import { donneesDeLaFiche, ficheDeCalcul, ouvrageDeLaFiche } from "../referential/fiches/index.js";
 import { partiesDuMetier, type PartiesDeMetier } from "../referential/parties-d-ouvrage.js";
 import { sansAbreviations } from "../referential/abreviations.js";
@@ -207,7 +208,7 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
       Object.assign(donnees, dite.donnees);
       return dite.texte;
     });
-    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lignes.filter((l) => /\p{L}{3,}/u.test(l)), (l) => pieceOuDejaCompte(ref.trade, l)).join("\n"));
+    const lecture = lectureDeLaDictee(ref, lesMentionsAbsorbees(lesRivesDuRampant(lignes, donnees).filter((l) => /\p{L}{3,}/u.test(l)), (l) => pieceOuDejaCompte(ref.trade, l)).join("\n"));
     return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, ligneDesPans, donnees), ...desCotes } });
   }
   const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
@@ -216,6 +217,37 @@ function ficheDuTexte(ref: Referential, dit0: string): FicheDeChantier {
   // Deux toits dits d'un souffle (banc T09 à la vraie IA) : « les deux pans » de l'ardoise, jamais ceux de la terrasse.
   const desPans = lecture.lignes.find((l) => /\b(?:deux|2|trois|3|quatre|4)\s+pans\b/i.test(l.designation))?.designation ?? null;
   return communeDeLaDictee({ lecture, donnees: { ...lesPansDeSonToit(ref, lecture, desPans, donnees), ...desCotes } });
+}
+
+/**
+ * LES RIVES DÉDUITES DU RAMPANT (Greg, 26 décembre 2026 : « ne jamais redemander ce qui est déjà dit ou déductible ») : une rive
+ * suit le rampant. « Rives zinc des deux côtés » sur un toit dont le rampant est dit devient « 10 m de rives zinc… » (2 rives
+ * par pan × 5 m) ; « 2 rives » : 2 × le rampant ; « une rive », « un côté » : une par pan. Rien sans rampant, sans nombre de
+ * rives dit, ou quand la ligne porte déjà sa longueur : la question se pose comme avant. Les pans : dits, sinon tirés de la
+ * surface, de la longueur et du rampant quand le compte tombe juste (50 ÷ 10 ÷ 5 = 1), sinon un.
+ */
+function lesRivesDuRampant(lignes: readonly string[], donnees: Readonly<Record<string, EngineAnswer>>): string[] {
+  const val = (k: string): number | null => {
+    const v = donnees[k];
+    const x = v && typeof v !== "string" ? Number(v.value) : NaN;
+    return Number.isFinite(x) && x > 0 ? x : null;
+  };
+  const rampant = val("param:longueur_rampant");
+  if (!rampant) return [...lignes];
+  const longueur = val("param:longueur_toit");
+  const surface = lignes.map((l) => /(\d+(?:[.,]\d+)?)\s*(?:m²|m2)/i.exec(l)?.[1]).find(Boolean);
+  const ratio = surface && longueur ? Number(surface.replace(",", ".")) / (longueur * rampant) : NaN;
+  const pans = val(PANS_DITS_KEY) ?? (Number.isFinite(ratio) ? ([1, 2].find((k) => Math.abs(ratio - k) <= 0.05 * k) ?? null) : null) ?? 1;
+  return lignes.map((l) => {
+    if (!/\brives?\b/i.test(l) || /\b(?:tuiles?|ardoises?)\s+de\s+rive/i.test(l) || /\d+(?:[.,]\d+)?\s*(?:m|ml|mètres?)(?![\p{L}\d²])/iu.test(l)) return l;
+    const compte = /\b(\d+|deux|trois|quatre)\s+rives\b/i.exec(l)?.[1];
+    const parCompte = compte ? nombreEnUnMot(compte) : null;
+    const parCote = /\b(?:des\s+deux\s+c[oô]t[ée]s|deux\s+c[oô]t[ée]s|2\s+c[oô]t[ée]s|chaque\s+c[oô]t[ée]|de\s+chaque\s+c[oô]t[ée])\b/i.test(l) ? 2 * pans : /\b(?:une?\s+rive|un\s+(?:seul\s+)?c[oô]t[ée]|1\s+c[oô]t[ée])\b/i.test(l) ? pans : null;
+    const n = parCompte ?? parCote;
+    if (!n) return l;
+    const m = Math.round(n * rampant * 100) / 100;
+    return `${String(m).replace(".", ",")} m de ${l.charAt(0).toLowerCase()}${l.slice(1)}`;
+  });
 }
 
 /**
@@ -407,6 +439,18 @@ export function donneesDuChantierDites(ref: Referential, texte: string): { texte
     // Une virgule à la place : ce qui suivait n'est jamais recollé à l'article d'avant (« 50 m² d'ardoise 32x22 rampant de
     // 6 m j'ai une gouttière » : la gouttière n'est pas une précision de l'ardoise).
     reste = (reste.slice(0, m.index) + ", " + reste.slice(m.index + m[0].length)).replace(/\s+,/g, ",").replace(/,\s*,/g, ",").replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+  }
+  // LA LONGUEUR DU PAN DITE AVEC LA SURFACE (Greg, 26 décembre 2026 : « Couverture ardoise 32×22, 50 m², longueur 10 m, rampant
+  // 5 m », puis « Longueur de gouttière ? ») : sur la ligne de la couverture, « longueur 10 m » est la longueur du toit à l'égout,
+  // une donnée du chantier (jamais des mots de l'ardoise). Seulement quand la surface est dite (sinon la longueur fait la surface,
+  // `uneLigneUnArticle`) et que rien avant ne nomme un autre ouvrage (« gouttière longueur 10 m » est la mesure de la gouttière).
+  if (connus.has("longueur_toit") && donnees["param:longueur_toit"] === undefined && /\d\s*(?:m²|m2)/i.test(reste)) {
+    const lg = /(?:^|[\s,])(?:une\s+|la\s+)?(?:longueur|long)\s+(?:du\s+(?:toit|pan)\s+|à\s+l['’]égout\s+|a\s+l['’]egout\s+)?(?:de\s+|fait\s+|:\s*)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d²])/iu.exec(reste);
+    const avant = lg ? reste.slice(0, lg.index) : "";
+    if (lg && /\b(?:couvertures?|toitures?|toits?|ardoises?|tuiles?|pans?|joint\s+debout|bacs?)\b/i.test(avant) && !/\b(?:goutti[eè]res?|rives?|fa[iî]tages?|noues?|ar[eê]tiers?|solins?|bandes?|ch[eé]neaux?|descentes?|tubes?|liteaux?|voliges?|chevrons?)\b/i.test(avant)) {
+      donnees["param:longueur_toit"] = { value: num(lg[1]!), unit: "m" };
+      reste = (reste.slice(0, lg.index) + " " + reste.slice(lg.index + lg[0].length)).replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
+    }
   }
   // « 2 pans », « les deux pans », « un seul pan » dits SEULS (Greg, 22 décembre 2026, chantier de Paimpol) : une donnée du
   // chantier, jamais un article (avant : « Pans · 2 pièces » chez le négoce).
