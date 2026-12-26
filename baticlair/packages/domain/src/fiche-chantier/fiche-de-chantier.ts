@@ -134,7 +134,7 @@ const n = (t: string) => normalizeText(t);
  * l'écartement des chevrons est une donnée du chantier (il compte les pointes), jamais un article à commander.
  */
 function entraxeDesChevrons(texte: string): { texte: string; donnees: Record<string, EngineAnswer> } {
-  const re = /(?:(?<=^|\n)|,\s*(?:et\s+)?|\s(?:avec|et)\s+)(?:les?\s+|des\s+)?(?:(?:entraxe\s+(?:des?\s+)?)?(?:chevrons?|fermettes?)|entraxe)\s+(?:tous\s+les|espac[ée]e?s?\s+(?:de|tous\s+les)|[àa]|de)?\s*(\d+(?:[.,]\d+)?)\s*(cm|centim[eè]tres?|m|m[eè]tres?)?(?=\s*(?:$|[,\n.]|\set\s))/iu;
+  const re = /(?:(?<=^|\n)|,\s*(?:et\s+)?|\s(?:avec|et)\s+)(?:les?\s+|des\s+)?(?:(?:entraxe\s+(?:des?\s+)?)?(?:chevrons?|fermettes?)|entraxe)\s*,?\s+(?:tous\s+les|espac[ée]e?s?\s+(?:de|tous\s+les)|[àa]|de)?\s*(\d+(?:[.,]\d+)?)\s*(cm|centim[eè]tres?|m|m[eè]tres?)?(?=\s*(?:$|[,\n.]|\set\s))/iu;
   const m = re.exec(texte);
   if (!m) return { texte, donnees: {} };
   const dit = Number(m[1]!.replace(",", "."));

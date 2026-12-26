@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { avecLEpaisseurDite, ROOFING_REFERENTIAL as ref, calculerLaFiche, controleFinal, dicteeAuPropre, ficheDeLaDictee, fixationsValides, FIXATIONS_DU_BOIS_DEPART, reglerLesFixationsDuBois } from "../src/index.js";
+import { avecLEpaisseurDite, sansMatiereAjoutee, ROOFING_REFERENTIAL as ref, calculerLaFiche, controleFinal, dicteeAuPropre, ficheDeLaDictee, fixationsValides, FIXATIONS_DU_BOIS_DEPART, reglerLesFixationsDuBois } from "../src/index.js";
 
 /**
  * LE TEST RÉEL DE GREG (26 décembre 2026, iPhone, terrasse en zinc à joint debout) : « Pattes : c'est quoi ? », « Habillage : c'est
@@ -72,6 +72,16 @@ describe("les mots du métier, d'abord grâce au chantier", () => {
     expect(c.e.purchase.toBuy.find((b) => /^Pointes/.test(b.label))!.hypotheses![0]).toMatch(/chevrons tous les 45 cm$/);
     expect(avecLEpaisseurDite("zinc joint debout 40 m2, je façonne, 0,65", "Couverture zinc joint debout, 40 m², je façonne")).toBe("Couverture zinc joint debout 0,65 mm, 40 m², je façonne");
     expect(avecLEpaisseurDite("zinc 0,65", "Couverture zinc 0,65 mm")).toBe("Couverture zinc 0,65 mm");
+  });
+  it("banc à la vraie IA, second passage : les dauphins, les pans, la bobine et la matière jamais dite", () => {
+    expect(jouer("Gouttière havraise zinc dév. 25, 18 m\n2 descentes zinc diamètre 80, 5 m\nJambon sur chaque descente\nDauphins en fonte").liste).toEqual(expect.arrayContaining([expect.stringMatching(/^Dauphins.* · 2 pièces$/), "Cuvette de descente · 2 pièces"]));
+    const g02 = jouer("Couverture zinc joint debout 0,65 mm, deux pans, 50 m², rampant 5 m, je façonne tout\nPattes\nHabillages de rive zinc 0,65 mm\nJe façonne tout");
+    expect(g02.questions).toEqual([]);
+    expect(g02.liste).toContain("Feuilles zinc naturel 2 × 1 m, 0,65 mm · 4 pièces");
+    expect(jouer("Terrasse zinc joint debout, rampant 3 m, largeur 4 m, bobine 650, je façonne\nChantier à Pleubian").noms.join(" ")).toMatch(/largeur 650 mm/);
+    expect(jouer("Couverture ardoise 32×22 Espagne 1er choix, 60 m²\nLiteaux 18×38\nChevrons, tous les 45 cm\nPointes").questions.join(" ")).not.toMatch(/chevrons/i);
+    expect(sansMatiereAjoutee("zinc joint debout, habillage de rive à gauche et à droite", "Couverture zinc joint debout\nHabillage de rive zinc 0,65 mm, à gauche et à droite")).toBe("Couverture zinc joint debout\nHabillage de rive, à gauche et à droite");
+    expect(sansMatiereAjoutee("les habillages de rive en zinc", "Habillages de rive zinc")).toBe("Habillages de rive zinc");
   });
   it("PVC ou alu : la ligne part avec sa longueur, jamais une gouttière ni une question de zinc", () => {
     expect(jouer("Couverture ardoise 32x22 Espagne 1er choix 60 m²\nHabillage PVC de rive 12 m").liste).toContain("Habillage PVC de rive · 12 ml");

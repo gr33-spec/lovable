@@ -762,10 +762,13 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
     // (couvreur testeur, chantier 4 : « Rampant 6 m » envoyé au négoce, puis le rampant redemandé).
     // Ce qui a son compte à lui (« 3 boîtes de crochets à agrafe ») est un article, jamais une donnée de l'ouvrage.
     const compte = lu.quantite !== null && lu.unite !== null && !/^(?:u|m|ml|m²|m2)$/i.test(lu.unite) && /^\s*(?:\d|un|deux|trois|quatre)/i.test(parle);
-    const porteuse = !w && !compte && !pieceOuDejaCompte(ref.trade, parle) ? [...lignes].reverse().find((l) => l.ouvrage && Object.keys(donneesEcrites(ref.workItems.find((x) => x.id === l.ouvrage)!.params, parle)).length > 0) : undefined;
+    // « Jambon sur chaque descente », puis « Dauphins en fonte » (banc T05 à la vraie IA, 26 décembre 2026) : les dauphins vont à
+    // la descente (« avec dauphins »), jamais aux mots du jambon, où ils se perdaient.
+    const petitArticle = (t: string) => articleDuMetier(ref.trade, t) !== null;
+    const porteuse = !w && !compte && !pieceOuDejaCompte(ref.trade, parle) ? [...lignes].reverse().find((l) => l.ouvrage && !petitArticle(l.mots[0] ?? "") && Object.keys(donneesEcrites(ref.workItems.find((x) => x.id === l.ouvrage)!.params, parle)).length > 0) : undefined;
     if (porteuse) {
       // Collé par un espace : une virgule couperait la ligne pour le moteur (le format de l'ardoise ne se lirait plus).
-      porteuse.mots[porteuse.mots.length - 1] += ` ${parle.charAt(0).toLowerCase()}${parle.slice(1)}`;
+      porteuse.mots[porteuse.mots.length - 1] += `${articleDuMetier(ref.trade, parle)?.unite === "u" ? " avec" : ""} ${parle.charAt(0).toLowerCase()}${parle.slice(1)}`;
       continue;
     }
     // « l'abergement de la cheminée », « une sortie de toit » : un ouvrage qui se compte en pièces, dit au singulier, en vaut un.
@@ -809,7 +812,7 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
     }
     // UN ARTICLE DU MÉTIER EST UNE LIGNE À LUI (test réel de Greg, 26 décembre 2026) : « les pattes », « les habillages de rive »,
     // « des noquets » que l'ouvrage d'avant ne porte pas ; avant, collés à ses mots, donc perdus sans rien dire.
-    const porte = !unParLigne && !w && quantite === null ? [...lignes].reverse().find((l) => l.ouvrage && ouvragePorte(ref, ref.workItems.find((x) => x.id === l.ouvrage)!, mots)) : undefined;
+    const porte = !unParLigne && !w && quantite === null ? [...lignes].reverse().find((l) => l.ouvrage && !petitArticle(l.mots[0] ?? "") && ouvragePorte(ref, ref.workItems.find((x) => x.id === l.ouvrage)!, mots)) : undefined;
     const aSaLigne = estUnMotDuMetier(ref.trade, mots) && (!porte || pieceOuDejaCompte(ref.trade, mots));
     if (!unParLigne && !w && quantite === null && lignes.length > 0 && !aSaLigne) {
       const cible = porte ?? lignes[lignes.length - 1]!;

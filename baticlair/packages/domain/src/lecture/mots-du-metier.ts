@@ -75,7 +75,9 @@ export interface CompteDeja {
 
 /** Les côtés d'un toit simple (une couverture mesurée, un ou deux pans, un rampant dit), sinon null. */
 function toitSimple(ref: Referential, lignes: readonly LectureLigne[], answers: Readonly<Record<string, EngineAnswer>>): { longueur: number; rampant: number; pans: number } | null {
-  const pans = nombre(valeurDe(answers[PANS_DITS_KEY]) ?? valeurDe(answers["param:nb_pans"]));
+  // « Couverture zinc …, deux pans » (banc G02) : les pans restés dans les mots de la couverture comptent aussi.
+  const pansEcrits = lignes.map((l) => /\b(un|1|deux|2|trois|3|quatre|4)(?: seuls?)? pans?\b/.exec(mots(l.designation))?.[1]).find((x) => x);
+  const pans = nombre(valeurDe(answers[PANS_DITS_KEY]) ?? valeurDe(answers["param:nb_pans"])) ?? (pansEcrits ? (({ un: 1, deux: 2, trois: 3, quatre: 4 }) as Record<string, number>)[pansEcrits] ?? Number(pansEcrits) : null);
   const rampant = nombre(valeurDe(answers["param:longueur_rampant"]));
   if (!pans || pans > 2 || !rampant) return null;
   if (lignes.some((l) => /\b(?:croupes?|aretiers?|noues?)\b/.test(mots(l.designation)))) return null;
@@ -143,7 +145,12 @@ export function lesMotsDuMetier(
       const dit = valeurDe(answers[cleLongueur]);
       const x = nombre(dit) ?? (toit ? longueurDuBord(t, toit) : null);
       if (x) [quantite, unite] = [enTexte(x), "ml"];
-      else if (dit === null) questions.push({ key: cleLongueur, kind: "param", text: piece.longueur(nom), unit: "m" });
+      else {
+        // UNE question de longueur : la ligne garde ses mots tant qu'elle attend (avant : « Longueur de bande zinc ? » en plus).
+        if (dit === null) questions.push({ key: cleLongueur, kind: "param", text: piece.longueur(nom), unit: "m" });
+        const attend: LectureLigne = { ...l, designation, unite: unite ?? "ml" };
+        return [{ ...attend, alaMain: true as const, fournitures: telleQuelle(attend) }];
+      }
     }
     const neuve: LectureLigne = { ...l, designation, quantite, unite: unite ?? "ml", fournitures: [{ nom: designation, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] };
     // Une matière que la fiche ne calcule pas (PVC, alu) : la ligne part avec ses mots et sa longueur, le négoce la chiffre.

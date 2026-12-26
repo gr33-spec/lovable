@@ -163,10 +163,10 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     // Bande de 13 ml façonnée sur place : des feuilles 2 × 1 m estimées d'après le développé (§48.6), jamais un bobineau.
     expect(text).not.toMatch(/Pointes|Bobineau/);
     expect(text).toMatch(/Pattes coulissantes/);
-    // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : jamais l'usage dans le document (« pour bande zinc d'égout », « pour 13 m
-    // de bande ») : l'article et sa quantité.
+    // RÈGLE CHANGÉE (Greg, 26 décembre 2026, ses bandes porte-solin introuvables dans le PDF) : les feuilles de zinc nomment les
+    // pièces demandées ; avant (17 novembre 2026), jamais d'usage. Toujours ni la longueur ni la règle de calcul.
     expect(text).toMatch(/Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm\s+pour bande zinc d'égout, quantité\s+\d+\s+pièces?\s+estimée/);
-    expect(text).not.toMatch(/pour 13 m de bande|bande zinc d'égout|estimation|ajuste/);
+    expect(text).not.toMatch(/pour 13 m de bande|estimation|ajuste/);
   });
 
   it("3. un point non réglé (une ligne à chiffrer) ne part jamais chez le négoce : plus de bloc « À préciser » (5 décembre 2026)", async () => {

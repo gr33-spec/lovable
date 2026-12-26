@@ -32,6 +32,17 @@ export function avecLEpaisseurDite(brut: string, propre: string): string {
   return propre.replace(/\bzinc\b(?:\s+(?:à\s+)?joint\s+debout)?/i, (z) => `${z} ${dites[0]} mm`);
 }
 
+/**
+ * UNE MATIÈRE JAMAIS DITE N'EST PAS ÉCRITE (banc G09 à la vraie IA, 26 décembre 2026 : « habillage de rive à gauche » devenu
+ * « Habillage de rive zinc », donc des feuilles de zinc pour un habillage en PVC). Elle quitte la ligne ; la question la demande.
+ */
+export function sansMatiereAjoutee(brut: string, propre: string): string {
+  const MATIERE = /\s+(?:en\s+)?(?:zinc|pvc|alu(?:minium)?|cuivre)(?:\s+0[.,]\d+\s*mm)?(?!\p{L})/iu;
+  const dites = [...brut.matchAll(/habillages?[^,.;\n]{0,60}/giu)].some((m) => MATIERE.test(m[0]));
+  if (dites) return propre;
+  return propre.split("\n").map((l) => (/^\s*(?:\d+\s+)?habillages?(?!\p{L})/iu.test(l) ? l.replace(MATIERE, "") : l)).join("\n");
+}
+
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
   "Il vient de DICTER son chantier à son téléphone. La reconnaissance vocale se trompe sur les mots du métier. Ta seule tâche : récrire ce qu'il a voulu dire, au propre, avec les mots du couvreur, pour qu'il le relise d'un coup d'œil.",
@@ -49,6 +60,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- Les crochets, clous, crampons et ardoises dits SANS quantité restent sans quantité : le code les compte d'après les ardoises.",
   "- Un article NOMMÉ, même en passant et sans quantité (« les pattes », « les pointes », « un habillage de rive », « des noquets »), a toujours SA ligne, avec ses mots : jamais oublié, jamais fondu dans une autre ligne. « Nokets » = noquets ; « crapodine » = crapaudine ; « closoire » = closoir.",
   "- Une épaisseur dite seule (« 0,65 », « en 0,65 », « zéro soixante-cinq ») est celle du zinc : écris-la sur la ligne du zinc (« zinc 0,65 mm »), ne la perds jamais. Une quantité s'écrit toujours AVANT l'article (« 10 noquets »).",
+  "- N'ajoute JAMAIS une matière que l'artisan n'a pas dite pour cette pièce (« habillage de rive » sur un toit en zinc reste « Habillage de rive » : elle se demande).",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
   "- Ce que l'artisan dit de son FAÇONNAGE (« je façonne », « je plie », « je commande façonné », « tout fait ») se garde, mot pour mot, à la fin de la ligne de l'ouvrage visé (« Couverture zinc joint debout, 102 m², je façonne les bacs ») ; dit pour tout le chantier, sur une ligne à part (« Je façonne »). Jamais retiré : sinon la question est reposée.",

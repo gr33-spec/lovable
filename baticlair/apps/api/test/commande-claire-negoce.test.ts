@@ -122,11 +122,11 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
 
     // POINT 9 : le document reflète exactement la liste validée dans l'app, mêmes lignes, mêmes quantités, même ordre.
     const table = packetDocument(packet).blocs.find((b) => b.kind === "table");
-    expect(table?.kind === "table" ? table.lignes.map((r) => [r.designation, r.quantite, r.precision]) : null).toEqual(liste.map(([libelle, texte]) => [libelle, texte, /^Feuilles zinc/.test(libelle!) ? "quantité estimée" : null]));
+    expect(table?.kind === "table" ? table.lignes.map((r) => [r.designation, r.quantite, r.precision]) : null).toEqual(liste.map(([libelle, texte]) => [libelle, texte, /^Feuilles zinc/.test(libelle!) ? "pour bandes de rive zinc pour verrière, bande porte-solin, quantité estimée" : null]));
     // Greg, 11 décembre 2026 : les feuilles de zinc gardent « quantité estimée » chez le négoce (plus d'étape « C'est bon »).
     const pdf = await packetPdf(packet, [], { reponse: "extension-ardoise@reponse.mobiiz.fr" });
     const texte = (await pdfText(Buffer.from(pdf))).replace(/\s+/g, " ");
-    expect(texte).toMatch(/Feuilles zinc naturel 2 × 1 m, 0,65 mm.{0,40}quantité estimée/);
+    expect(texte).toMatch(/Feuilles zinc naturel 2 × 1 m, 0,65 mm[\s\S]{0,90}porte-solin,[\s\S]{0,40}quantité[\s\S]{0,30}estimée/);
     // Une ligne a une précision (« quantité estimée ») : le PDF ajoute la colonne « Caractéristiques ». Chaque quantité, dans
     // l'ordre de la liste (les désignations et quantités exactes sont tenues par le tableau ci-dessus).
     let depuis = 0;

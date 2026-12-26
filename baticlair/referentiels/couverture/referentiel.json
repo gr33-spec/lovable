@@ -23058,6 +23058,20 @@
           "textLabels": [
             "bobine"
           ],
+          "textValues": [
+            {
+              "value": "500",
+              "keywords": [
+                "bobine 500"
+              ]
+            },
+            {
+              "value": "650",
+              "keywords": [
+                "bobine 650"
+              ]
+            }
+          ],
           "textRange": {
             "min": "400",
             "max": "700"

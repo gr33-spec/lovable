@@ -721,6 +721,11 @@ const LARGEUR_BOBINE_PARAM: ParamDef = {
   ],
   // Seulement « bobine » : « largeur de 13 m » au devis est celle du toit (D-2026-018), jamais la bobine.
   textLabels: ["bobine"],
+  // « … en bobine 650 » (banc T09 à la vraie IA, 26 décembre 2026 : le « de » perdu, puis une bobine de 500).
+  textValues: [
+    { value: "500", keywords: ["bobine 500"] },
+    { value: "650", keywords: ["bobine 650"] },
+  ],
   textRange: { min: "400", max: "700" },
   bareNumber: true,
   default: { formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1, aVerifier: true, note: "prise faute de réponse (650 ; 500 en zone 3)" },
