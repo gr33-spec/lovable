@@ -34,10 +34,11 @@ describe("§48.6 : une pièce façonnée sur place = des feuilles 2 × 1 m, jama
     expect(zinc(v)).toEqual([["Feuilles zinc naturel 2 × 1 m, 0,80 mm", "5 pièces", estimation("35", "25")]]);
   });
 
-  it("commandé façonné : ni feuille ni bobineau, des bandes en longueurs de 2 m, au développé demandé", () => {
+  // Greg, 26 décembre 2026 : le développé vient de la base (33 cm), jamais demandé.
+  it("commandé façonné : ni feuille ni bobineau, des bandes en longueurs de 2 m, au développé de la base", () => {
     const v = readQuote(bande("13"), { "param:faconnage": u("2") });
     expect(zinc(v)).toEqual([]);
-    expect(v.questions.map((q) => q.key)).toContain("engine:param:developpe");
+    expect(v.questions.map((q) => q.key)).not.toContain("engine:param:developpe");
   });
 
   // Règle changée (Greg, 23 novembre 2026) : avant, périmètre × 1,3 en ml de zinc → feuilles ; l'abergement est du

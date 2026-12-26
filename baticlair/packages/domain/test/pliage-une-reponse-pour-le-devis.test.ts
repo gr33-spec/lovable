@@ -90,7 +90,8 @@ describe("le pliage : une seule réponse pour tout le devis", () => {
     // lecture a lu « 20 cm » sur la ligne de la rive, seulement elle.
     const lu = lectureEnregistree(ROOFING_REFERENTIAL, lines, [{ key: "developpe", value: "200", unit: "mm", evidence: "Devis, b (« developpe : 20 cm »)", origin: "devis" as const, line: "b" } as never], HABITUDES_BANC, {}, undefined, {});
     const v = ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: lu, answers: { [SUGGESTIONS_KEY]: SUGGESTIONS_DU_BANC, [PLIAGE]: { value: "2", unit: "u" } }, preferences: HABITUDES_BANC, interdits: false }).purchase;
-    expect(v.questions.find((d) => /developpe@/.test(d.key))?.question?.text).toBe("Bande de ventilation en Z en zinc quartz : développé de la bande zinc ?");
+    // Greg, 26 décembre 2026 : le développé non écrit vient de la base (33 cm), jamais demandé.
+    expect(v.questions.find((d) => /developpe@/.test(d.key))).toBeUndefined();
     expect(v.questions.some((d) => d.key === "engine:param:developpe@bandes-zinc__b")).toBe(false);
   });
 
@@ -150,7 +151,8 @@ describe("le pliage : une seule réponse pour tout le devis", () => {
     expect(faconnage(v).map((d) => d.question!.text)).toEqual(["Couverture zinc à joint debout : tu façonnes toi-même ou tu commandes façonné ?"]);
     // La rive (pliée par l'artisan) part en feuilles ; la ventilation (déjà pliée) demande seulement SON développé.
     expect(v.toBuy.some((b) => /^Feuilles/.test(b.label) && b.lineIds.includes("4"))).toBe(true);
-    expect(v.questions.find((d) => /developpe@/.test(d.key))?.question?.text).toBe("Bande de ventilation en Z en zinc quartz : développé de la bande zinc ?");
+    // Greg, 26 décembre 2026 : le développé non écrit vient de la base (33 cm), jamais demandé.
+    expect(v.questions.find((d) => /developpe@/.test(d.key))).toBeUndefined();
   });
 });
 

@@ -5683,6 +5683,13 @@
     "motif": "^crochets? d.ardoise.*pointe",
     "quantite": 1,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Pointes de liteaux",
+    "unite": "boîte",
+    "motif": "^pointes",
+    "quantite": 2,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5697,7 +5704,6 @@
    "^liteaux",
    "^contre.?liteaux",
    "^[ée]cran",
-   "^pointes",
    "^crochets? de goutti",
    "^feuilles? zinc"
   ],
@@ -5705,7 +5711,10 @@
   "questions_interdites": [
    "longueur de goutti",
    "longueur du toit",
-   "longueur.*[ée]gout"
+   "longueur.*[ée]gout",
+   "coudes par descente",
+   "bo[iî]tes de pointes",
+   "d[ée]velopp[ée]"
   ]
  },
  "N02": {
@@ -5752,14 +5761,17 @@
    "^liteaux",
    "^contre.?liteaux",
    "^[ée]cran",
-   "^pointes",
    "^crochets? de goutti",
-   "^feuilles? zinc"
+   "^feuilles? zinc",
+   "^pointes"
   ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur de goutti",
-   "longueur du toit"
+   "longueur du toit",
+   "coudes par descente",
+   "bo[iî]tes de pointes",
+   "d[ée]velopp[ée]"
   ]
  },
  "N03": {
@@ -5785,6 +5797,13 @@
     "motif": "^crochets? d.ardoise.*pointe",
     "quantite": 1,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles zinc 2 × 1 m",
+    "unite": "pièce",
+    "motif": "^feuilles? zinc",
+    "quantite": 2,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5799,15 +5818,17 @@
    "^liteaux",
    "^contre.?liteaux",
    "^[ée]cran",
-   "^pointes",
    "^crochets? de goutti",
-   "^feuilles? zinc"
+   "^pointes"
   ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur de (la )?bande",
    "longueur.*rives?",
-   "longueur du toit"
+   "longueur du toit",
+   "coudes par descente",
+   "bo[iî]tes de pointes",
+   "d[ée]velopp[ée]"
   ]
  },
  "N04": {
@@ -5833,6 +5854,13 @@
     "motif": "^crochets? d.ardoise.*pointe",
     "quantite": 1,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Feuilles zinc 2 × 1 m",
+    "unite": "pièce",
+    "motif": "^feuilles? zinc",
+    "quantite": 2,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5847,15 +5875,17 @@
    "^liteaux",
    "^contre.?liteaux",
    "^[ée]cran",
-   "^pointes",
    "^crochets? de goutti",
-   "^feuilles? zinc"
+   "^pointes"
   ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur du fa[iî]tage",
    "longueur de (la )?bande",
-   "longueur du toit"
+   "longueur du toit",
+   "coudes par descente",
+   "bo[iî]tes de pointes",
+   "d[ée]velopp[ée]"
   ]
  },
  "G10": {

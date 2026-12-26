@@ -77,6 +77,13 @@ export function rejouer(c: Chantier) {
   // Greg, 12 décembre 2026 : un modèle non reconnu ne se demande plus (valeur moyenne, ⓘ) ; le modèle que le couvreur du banc
   // a choisi (« product:… ») se règle comme par le « Modifier » de l'ⓘ.
   const answers: Record<string, EngineAnswer> = Object.fromEntries(Object.entries(c.reponses).filter(([k, r]) => k.startsWith("product:") && r.valeur && ref.products.some((p) => p.id === r.valeur)).map(([k, r]) => [k, r.valeur!]));
+  // Greg, 26 décembre 2026 (« le moteur calcule ») : le développé d'une bande et les coudes par descente ont leur valeur dans la
+  // base et ne se demandent plus ; la valeur que le couvreur du banc a donnée se règle par le « Modifier » de l'ⓘ.
+  for (const [k, r] of Object.entries(c.reponses)) {
+    const m = /^param:(developpe|coudes_par_descente)$/.exec(k);
+    const v = /\d+/.exec(r.valeur ?? r.bouton ?? "")?.[0];
+    if (m && v && !r.ne_sait_pas) answers[k] = { value: v, unit: m[1] === "developpe" ? "mm" : "u" };
+  }
   const posees: string[] = Object.keys(answers);
   const sansReponse: string[] = [];
   let e = ecranDeLecture({ ref, lecture, answers, preferences: {} });

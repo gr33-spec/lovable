@@ -517,6 +517,13 @@ const RAMPANT_BACS_PARAM: ParamDef = {
 const FR_REPLY_TASSEAUX = "fondateur-reponses-2026-11-18";
 /** Recherche « fixations » du 20/11/2026 (`referentiels/couverture/recherche/fixations.json`). */
 const RECH_FIXATIONS = "recherche-fixations-2026-11-20";
+/**
+ * BANDE DE ZINC DU COMPTOIR (Greg, 26 décembre 2026 : « le moteur calcule ») : la bande courante se vend en 333 mm de
+ * développé, 2 m, 0,65 mm (Rheinzink, fiche bande de doublis, catalogue Chausson ; Edilians, bande doublis 333 en 2 m),
+ * soit trois bandes dans la largeur d'une feuille de 1 m. Règle de Greg du 13 décembre 2026 : 33 cm par défaut.
+ */
+const BANDE_COMPTOIR_333 = "rheinzink-edilians-bande-333-2026-12-26";
+const BANDE_COMPTOIR_VERIFIEE = { status: "verified", verifiedAt: "2026-12-26", verifiedBy: "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes" } as const;
 const RECH_ACCESSOIRES_TUILES = "recherche-accessoires-tuiles-2026-11-20";
 const RECH_ABERGEMENT = "recherche-abergement-cheminee-2026-11-23";
 /** Cotes déduites des minimums des règles de l'art : la ligne reste une estimation (orange, − / +), à confirmer par Greg. */
@@ -945,6 +952,9 @@ const DEVELOPPE_PARAM: ParamDef = {
   unit: "mm",
   kind: "site_data",
   question: "Développé de la bande zinc ?",
+  // LE MOTEUR CALCULE (Greg, 26 décembre 2026) : avant, sans réponse, le développé se demandait hors du parcours de l'appli
+  // (banc conversationnel : 10 cm, le premier bouton, 1 feuille) et valait 33 cm dans l'appli (2 feuilles). Il vit ici, une fois.
+  default: { value: "330", note: "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)", source: BANDE_COMPTOIR_333, verification: BANDE_COMPTOIR_VERIFIEE, version: 1 },
   textLabels: ["developpe", "dev", "dev."],
   // Le développé du faîtage n'est pas celui des bandes de rive : chaque bande a le sien (D-2026-020).
   onlyFromPrincipal: true,
@@ -1707,7 +1717,7 @@ const EPAISSEUR_PLOMB_PARAM: ParamDef = {
   display: { "1.5": "1,5", "2": "2", "2.5": "2,5" },
 };
 /** Le développé d'une bande cuivre : la même lecture que le zinc, sa propre clé (une bande zinc et une bande cuivre du même devis n'ont pas forcément le même). */
-const DEVELOPPE_CUIVRE_PARAM: ParamDef = { ...DEVELOPPE_PARAM, key: "developpe_cuivre", label: "Développé de la bande cuivre", question: "Développé de la bande cuivre ?" };
+const DEVELOPPE_CUIVRE_PARAM: ParamDef = { ...(({ default: _zinc, ...p }) => p)(DEVELOPPE_PARAM), key: "developpe_cuivre", label: "Développé de la bande cuivre", question: "Développé de la bande cuivre ?" };
 const FACONNAGE_CUIVRE_PARAM: ParamDef = {
   ...FACONNAGE_BANDES_PARAM,
   question: "Bandes cuivre : tu les façonnes toi-même ou tu les commandes façonnées ?",
@@ -1937,7 +1947,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.26-119",
+  version: "roofing-2026.12.26-120",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2105,6 +2115,13 @@ export const ROOFING_REFERENTIAL: Referential = {
       documentRef: "referentiels/couverture/recherche/accessoires-tuiles.json",
       retrievedAt: "2026-11-20",
       note: "1/5000 de la surface projetée (comble perdu ou au-dessus d'un écran, 2 cm² par m²) ; 1/3000 sans écran (3,3 cm² par m²). HP 10 et PV 10 : 50 cm² ; Signy 33 ; Actua 26 ; Alpha 10 : 19 ; Romane Canal 18 ; Volnay PV (613 VPV) : 35 cm² avec grille (catalogue Terreal, DTA CSTB 5.1/17-2546_V3), recherche du 23/11/2026 (`recherche/chatiere-volnay-et-clous-2026-11-23.md`).",
+    },
+    {
+      id: BANDE_COMPTOIR_333,
+      kind: "manufacturer",
+      title: "Bande de zinc du comptoir : développé 333 mm, 2 m, 0,65 mm (Rheinzink, fiche technique bande de doublis ; Edilians, bande doublis 333), trois bandes dans la largeur d'une feuille de 1 m",
+      url: "https://cdn.chausson.fr/catalog-document/10e8e2d6-e81c-473d-82c7-87eefae6d9d9/fiche-technique-bande-doublis-rheinzink.pdf",
+      retrievedAt: "2026-12-26",
     },
     {
       id: RECH_FIXATIONS,
@@ -3185,7 +3202,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
         { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
-        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).", source: RECH_FIXATIONS, productId: "pointes-liteau-31x70" } },
+        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", keywords: ["pointes associees", "pointes de liteaux", "pointes des liteaux", "pointes liteaux"], usual: { text: "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).", source: RECH_FIXATIONS, productId: "pointes-liteau-31x70" } },
         // A-INTEGRER §1 : les chatières se comptent d'après le modèle et la surface, jamais demandées ; proposées en Suggestion.
         { key: "fixation", family: "tile_clip", label: "Crochets de fixation des tuiles", usual: { text: "Crochet de fixation de tuile (boîtes de 400).", source: RECH_FIXATIONS, productId: "crochet-fixation-tuile" }, suggested: { label: "Fixation des tuiles (crochets)", onlyOnMeasuredWork: true } },
         { key: "chatiere", family: "vent_tile", label: "Chatières", keywords: ["chatiere"], usual: { text: "Chatière du modèle de tuile posé.", source: RECH_ACCESSOIRES_TUILES, productId: "chatiere-standard" }, suggested: { label: "Chatières (ventilation de la toiture)", onlyOnMeasuredWork: true } },
@@ -3605,7 +3622,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN, suggested: { label: "Écran sous-toiture" } },
         { key: "adhesif_ecran", family: "underlay_tape", label: "Adhésif d'écran", keywords: ["adhesif"], usual: { text: "Une bande d'adhésif par jonction de lés (lés de 1,5 m), rouleaux de 25 m.", source: "adhesif-ecran-60x25", productId: "adhesif-ecran-60x25" }, suggested: { label: "Adhésif pour l'écran sous-toiture", onlyWith: ["ecran"] } },
         { key: "faitiere", family: "ridge_tile", label: "Faîtières", usual: { text: "Faîtière courante (40 à 42 cm) : le modèle suit l'ardoise posée.", source: F, productId: "faitiere-standard" }, suggested: { label: "Faîtage en faîtières", unlessWorks: ["faitage", "faitage-zinc"] } },
-        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" } },
+        { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", keywords: ["pointes associees", "pointes de liteaux", "pointes des liteaux", "pointes liteaux"], usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" } },
         // A-INTEGRER §3 (Greg, 22 novembre 2026) : clous d'ardoise naturelle en Suggestion ; cochée, 2 clous par ardoise au
         // doublis et au 1er rang d'égout, aux rives et au dernier rang sous le faîtage (NF DTU 40.11 P1-1 2020 §5.1.3).
         // Greg, 23 novembre 2026 : en galva par défaut (avant : cuivre). Un clou APPARENT doit être inox ou cuivre (NF DTU 40.11
@@ -6321,7 +6338,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           kind: "site_data",
           question: "Combien de coudes par descente ?",
-          demandee: true,
+          // RÈGLE CHANGÉE (Greg, 26 décembre 2026) : avant, posée à chaque descente (`demandee`) → 2 par défaut, ⓘ modifiable ;
+          // seul ce que l'artisan dit d'une descente particulière (« 3 coudes par descente ») la change.
           siEmplacement: ["coude"],
           // Les mots d'une question du modèle sur cette donnée (« jeux de coudes », « dévoiement ») : c'est elle, posée une fois.
           textLabels: ["coudes par descente", "jeux de coudes", "jeu de coudes", "nombre de coudes", "dévoiement", "dévoiements"],

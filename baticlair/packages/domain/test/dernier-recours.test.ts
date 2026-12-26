@@ -40,7 +40,8 @@ describe("bandes zinc au ml (§36.4) : jamais « ml de zinc » nu", () => {
 
   it("façonné : 20 ml en longueurs de 2 m → 10 bandes (§1 : ml / 2 arrondi sup., retour du fondateur 2026-10-10)", () => {
     // Commandée façonnée, la bande se fabrique à son développé : sans lui, une question (jamais deviné).
-    expect(need(computeWorkItem(ROOFING_REFERENTIAL, input({ faconnage: "2" })), "bandes-faconnees").question?.key).toBe("param:developpe");
+    // Greg, 26 décembre 2026 : sans développé dit, 33 cm (la bande du comptoir, dans la base) : 20 ml → 10 bandes, jamais une question.
+    expect(order(computeWorkItem(ROOFING_REFERENTIAL, input({ faconnage: "2" })), "bandes-faconnees")).toBe(10);
     const r = computeWorkItem(ROOFING_REFERENTIAL, input({ faconnage: "2", developpe: "330" }));
     expect(order(r, "bandes-faconnees")).toBe(10);
     expect(r.needs.find((n) => n.needId === "feuilles-bandes")).toBeUndefined();
@@ -59,7 +60,7 @@ describe("bandes zinc au ml (§36.4) : jamais « ml de zinc » nu", () => {
     expect(r.needs.some((n) => /bobineau/i.test(n.label))).toBe(false);
   });
 
-  it("sans façonnage connu : une question, pas « à chiffrer » ; le développé est demandé pour estimer les feuilles", () => {
+  it("sans façonnage connu : une question, pas « à chiffrer » ; le développé de la base (33 cm) estime les feuilles", () => {
     const r = computeWorkItem(ROOFING_REFERENTIAL, input({}));
     // Les deux formes de la bande attendent la réponse ; rien d'autre (§49.1 : mastic et vis, consommables, attendent
     // seulement la question consommables).
@@ -67,7 +68,8 @@ describe("bandes zinc au ml (§36.4) : jamais « ml de zinc » nu", () => {
     expect(r.needs.filter((n) => n.consumable).map((n) => n.question?.key)).toEqual(["param:consommables", "param:consommables"]);
     expect(need(r, "bandes-faconnees").question?.key).toBe("param:faconnage");
     const feuilles = computeWorkItem(ROOFING_REFERENTIAL, input({ faconnage: "1", longueur_bande: "5" }));
-    expect(need(feuilles, "feuilles-bandes").question?.key).toBe("param:developpe");
+    // 5 ml, pièces de 2 m, 3 par feuille (33 cm) : 3 pièces → 1 feuille, jamais « Développé ? ».
+    expect(order(feuilles, "feuilles-bandes")).toBe(1);
   });
 });
 

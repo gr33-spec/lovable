@@ -22,8 +22,8 @@ Généré par `packages/domain/test/banc-179-lectures.test.ts` (`npx vitest run 
 | painting | 4 | 9 | 8 | 1 | 0 | 1 | 0 |
 | paving | 1 | 2 | 2 | 0 | 0 | 0 | 0 |
 | plumbing | 1 | 3 | 3 | 0 | 0 | 0 | 0 |
-| roofing | 165 | 544 | 273 | 266 | 5 | 381 | 5 |
+| roofing | 165 | 544 | 281 | 258 | 5 | 339 | 5 |
 | solar | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | tiling | 2 | 5 | 5 | 0 | 0 | 0 | 0 |
 | waterproofing | 2 | 3 | 2 | 1 | 0 | 1 | 0 |
-| **Tous** | 192 | 612 | 334 | 273 | 5 | 388 | 5 |
+| **Tous** | 192 | 612 | 342 | 265 | 5 | 346 | 5 |

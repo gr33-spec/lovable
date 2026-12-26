@@ -10,6 +10,8 @@ import { lectureParLeCode } from "../src/lecture/par-le-code.js";
  * dévoiement ? » à la fin. Règle : UNE question pour toutes les descentes (« Combien de coudes par descente ? », 2 · 3 · 4 ·
  * Autre), UNE ligne « Coudes de descente [matière] Ø[diamètre] » = coudes par descente × descentes ; « Jeux de coudes » et
  * la question du dévoiement n'existent plus ; un nombre de coudes écrit ou dit n'est jamais demandé.
+ * RÈGLE CHANGÉE (Greg, 26 décembre 2026, « le moteur calcule ») : la question n'est plus posée ; 2 coudes par descente par
+ * défaut (la valeur de la base, ⓘ modifiable) ; seul ce que l'artisan dit d'une descente le change.
  */
 const ref = ROOFING_REFERENTIAL;
 const PARCOURS = { demanderLaCommune: true } as const;
@@ -32,10 +34,9 @@ describe("coudes de descente : une question, une ligne", () => {
     const lecture = lectureParLeCode(ref, d2026015CommeChezGreg());
     const e = ecranDeLecture({ ref, lecture, ...PARCOURS });
     const q = questionsCoudes(e);
-    expect(q.map((x) => x.text)).toEqual(["Combien de coudes par descente ?"]);
-    expect(q[0]!.question?.options?.map((o) => o.label)).toEqual(["2", "3", "4"]);
+    expect(q).toEqual([]);
     const l = lignesCoudes(e);
-    expect(l.map((b) => b.label)).toEqual(["Coudes de descente PVC sable Ø80"]);
+    expect(l.map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Coudes de descente PVC sable Ø80 · 4 pièces"]);
     expect(l.some((b) => /^Jeux/i.test(b.label))).toBe(false);
     // 3 coudes par descente, 2 descentes : 6, et la question ne revient pas.
     const apres = ecranDeLecture({ ref, lecture, ...PARCOURS, answers: { "param:coudes_par_descente": { value: "3", unit: "u" } } });
@@ -45,10 +46,11 @@ describe("coudes de descente : une question, une ligne", () => {
 
   for (const n of [1, 2, 3])
     for (const matiere of ["PVC", "zinc"]) {
-      it(`${n} descente(s) ${matiere} avec coudes : une question, puis ${n} × réponse sur UNE ligne`, () => {
+      it(`${n} descente(s) ${matiere} avec coudes : aucune question, 2 × ${n} par défaut, puis ${n} × la correction sur UNE ligne`, () => {
         const fiche = ficheDeLaDictee(ref, `${n} descentes ${matiere} Ø80 de 4 m avec coudes`);
         const e = calculerLaFiche(ref, fiche, PARCOURS);
-        expect(questionsCoudes(e).map((x) => x.text)).toEqual(["Combien de coudes par descente ?"]);
+        expect(questionsCoudes(e)).toEqual([]);
+        expect(lignesCoudes(e).map((b) => b.quantity)).toEqual([`${2 * n} pièce${2 * n > 1 ? "s" : ""}`]);
         const avec: FicheDeChantier = { ...fiche, donnees: { ...fiche.donnees, "param:coudes_par_descente": { value: "4", unit: "u" } } };
         const apres = calculerLaFiche(ref, avec, PARCOURS);
         expect(questionsCoudes(apres)).toEqual([]);
@@ -73,11 +75,11 @@ describe("coudes de descente : une question, une ligne", () => {
 });
 
 describe("coudes de descente : la vraie lecture de D-2026-015 (banc vraie IA du 12 décembre 2026)", () => {
-  it("le modèle nomme « Coudes », « Tubes de descente », « Colliers » : la liste dit la matière de la ligne, une question, une ligne de coudes", () => {
+  it("le modèle nomme « Coudes », « Tubes de descente », « Colliers » : la liste dit la matière de la ligne, aucune question, une ligne de coudes", () => {
     const brut = JSON.parse(readFileSync(new URL("./vraie-ia/d015-execution-1.json", import.meta.url), "utf8"));
     const lecture = lectureParLeCode(ref, { metier: null, lots: [], ...brut } as LectureDevis);
     const e = ecranDeLecture({ ref, lecture, ...PARCOURS });
-    expect(questionsCoudes(e).map((x) => x.text)).toEqual(["Combien de coudes par descente ?"]);
+    expect(questionsCoudes(e)).toEqual([]);
     const apres = ecranDeLecture({ ref, lecture, ...PARCOURS, answers: { "param:coudes_par_descente": { value: "2", unit: "u" } } });
     expect(questionsCoudes(apres)).toEqual([]);
     const descente = apres.purchase.toBuy.filter((b) => /descente/i.test(b.label)).map((b) => `${b.label} · ${b.quantity}`);

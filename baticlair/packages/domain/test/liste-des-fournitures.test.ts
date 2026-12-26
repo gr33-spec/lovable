@@ -59,12 +59,12 @@ describe("la liste des fournitures, une couleur par ligne", () => {
     // Règle changée (Greg, 22 novembre 2026) : une ligne écrite en mètres (13 ml) dont l'article se compte en pièces (les
     // feuilles) et qui attend une réponse (le développé) n'affiche plus sa mesure comme quantité : elle reste orange avec la
     // question du développé (avant : elle sortait de l'orange dès le façonnage répondu).
+    // Greg, 26 décembre 2026 : le développé vient de la base (33 cm) : la bande n'attend plus rien.
     expect(rows(apres).filter((r) => r.status === "check").map((r) => [label(apres, r), r.decisionKey])).toEqual([
-      ["Bande zinc d'égout", "engine:param:developpe"],
       ["Gouttière zinc demi-ronde", "engine:param:developpe_gouttiere"],
       ["Naissances", "engine:param:nb_descentes"],
     ]);
-    expect(apres.questions.map((d) => d.key)).toContain("engine:param:developpe");
+    expect(apres.questions.map((d) => d.key)).not.toContain("engine:param:developpe");
     const tout = readQuote(TEST, TOUT);
     expect(rows(tout).filter((r) => r.status === "check").map((r) => label(tout, r))).toEqual([]);
     expect(rows(tout).filter((r) => r.status === "ok").map((r) => label(tout, r))).toContain("Bobine Quartz-Zinc 0,65 mm, largeur 500 mm");

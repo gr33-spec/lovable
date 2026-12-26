@@ -16,6 +16,10 @@ const lire = (answers: Record<string, EngineAnswer>) => {
   return { e, needs: computeWithAnswers(ref, e.plan, answers, {}, {}).needs };
 };
 
+/** Greg, 26 décembre 2026 (« le moteur calcule ») : le développé n'est plus demandé (33 cm de la base) ; l'artisan le change
+ * d'un toucher (« Modifier » sous la flèche), comme une réponse. */
+const DEV = { key: "param:developpe" };
+
 describe("le calculateur de feuilles", () => {
   it("chaque pièce dit son calcul sous la flèche, sa longueur se corrige ; la part de feuille n'est pas encore arrondie", () => {
     const { needs } = lire(PLIE);
@@ -51,7 +55,7 @@ describe("« Combien de feuilles ? » (Greg, 23 novembre 2026)", () => {
 
   it("« Je ne sais pas » au développé (je plie) : « Pour le faîtage, combien de feuilles de zinc te faut-il ? » (Greg, 23 novembre 2026)", () => {
     const base = { ...PLIE, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
-    const dev = ecran(base).questions.find((q) => /^param:developpe\b/.test(q.key))!;
+    const dev = DEV;
     const e = ecran({ ...base, [dev.key]: null });
     const q = e.questions.find((x) => /feuilles_faitage/.test(x.key))!;
     expect(q.text).toBe("Pour le faîtage, combien de feuilles de zinc te faut-il ?");
@@ -61,14 +65,14 @@ describe("« Combien de feuilles ? » (Greg, 23 novembre 2026)", () => {
 
   it("« Je ne sais pas » au développé d'une pièce commandée toute faite : pas de question de feuilles", () => {
     const base = { "param:faconnage@pieces-pliees": { value: "2", unit: "u" }, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
-    const dev = ecran(base).questions.find((q) => /^param:developpe\b/.test(q.key));
+    const dev = DEV;
     if (!dev) return;
     expect(ecran({ ...base, [dev.key]: null }).questions.some((x) => /feuilles_/.test(x.key))).toBe(false);
   });
 
   it("le nombre de feuilles dit par l'artisan remplace le calcul, dit sous la flèche", () => {
     const base = { ...PLIE, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
-    const dev = ecran(base).questions.find((q) => /^param:developpe\b/.test(q.key))!;
+    const dev = DEV;
     const e = ecran({ ...base, [dev.key]: { value: "1200", unit: "mm" } });
     const q = e.questions.find((x) => /feuilles_faitage/.test(x.key))!;
     expect(q.text).toBe("Pour le faîtage, combien de feuilles de zinc te faut-il ?");
@@ -80,7 +84,7 @@ describe("« Combien de feuilles ? » (Greg, 23 novembre 2026)", () => {
 
   it("un développé plus large que la feuille (« Autre » : 120 cm) : la même question", () => {
     const base = { ...PLIE, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
-    const dev = ecran(base).questions.find((q) => /^param:developpe\b/.test(q.key))!;
+    const dev = DEV;
     const e = ecran({ ...base, [dev.key]: { value: "1200", unit: "mm" } });
     expect(e.questions.some((x) => /feuilles_faitage/.test(x.key))).toBe(true);
   });

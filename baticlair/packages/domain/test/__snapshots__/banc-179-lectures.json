@@ -769,11 +769,11 @@
     "raison": "Diamètre à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -793,8 +793,7 @@
   "questions": [
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -920,8 +919,7 @@
    "param:surface",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
-   "param:longueur_rampant",
-   "param:developpe@bandes-zinc__4"
+   "param:longueur_rampant"
   ],
   "aChiffrer": []
  },
@@ -1189,11 +1187,11 @@
     "raison": "Diamètre à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -1213,8 +1211,7 @@
   "questions": [
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -1291,7 +1288,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
@@ -1344,7 +1340,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:developpe_gouttiere"
@@ -1480,7 +1475,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:developpe_gouttiere"
@@ -1781,7 +1775,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
@@ -1980,11 +1973,11 @@
     "raison": "Diamètre à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -2004,8 +1997,7 @@
   "questions": [
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -2392,11 +2384,11 @@
     "raison": "Diamètre à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -2416,8 +2408,7 @@
   "questions": [
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -2434,7 +2425,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
@@ -2582,8 +2572,6 @@
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
    "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc",
    "fiche:marque_des_ardoises"
   ],
   "aChiffrer": []
@@ -2674,9 +2662,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -2950,7 +2936,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:developpe_gouttiere"
@@ -3198,9 +3183,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -3308,9 +3291,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -3410,8 +3391,7 @@
    }
   ],
   "questions": [
-   "param:faconnage@pieces-pliees",
-   "param:developpe@bandes-zinc__2"
+   "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
  },
@@ -3593,7 +3573,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
@@ -3742,7 +3721,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
@@ -4025,7 +4003,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:developpe_gouttiere"
@@ -4186,8 +4163,7 @@
    }
   ],
   "questions": [
-   "param:faconnage@pieces-pliees",
-   "param:developpe@bandes-zinc__a"
+   "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
  },
@@ -4527,11 +4503,11 @@
     "raison": "Descentes à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -4552,8 +4528,7 @@
    "param:nb_descentes",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -4623,11 +4598,11 @@
     "raison": "Diamètre à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -4647,8 +4622,7 @@
   "questions": [
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -4791,8 +4765,7 @@
    }
   ],
   "questions": [
-   "param:faconnage@pieces-pliees",
-   "param:developpe@bandes-zinc__a"
+   "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
  },
@@ -4830,7 +4803,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:longueur_rampant",
@@ -4993,7 +4965,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:developpe_gouttiere"
@@ -5208,7 +5179,6 @@
    }
   ],
   "questions": [
-   "param:developpe",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:faconnage@pieces-pliees",
    "param:developpe_gouttiere"
@@ -5355,9 +5325,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -5510,9 +5478,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -5663,9 +5629,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -5774,9 +5738,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },
@@ -5889,11 +5851,11 @@
     "raison": "Descentes à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -5914,8 +5876,7 @@
    "param:nb_descentes",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -6130,11 +6091,11 @@
     "raison": "Descentes à préciser"
    },
    {
-    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris",
+    "designation": "Bande de ventilation en Z en zinc quartz, Quartz-Zinc 0,65 mm gris, Quartz-Zinc 0,65 mm, dév. 33 cm",
     "quantite": "7 longueurs de 2 m",
     "unite": "longueurs de 2 m",
-    "etat": "check",
-    "raison": "Développé à préciser"
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm",
@@ -6155,8 +6116,7 @@
    "param:nb_descentes",
    "param:faconnage@couverture-zinc-joint-debout",
    "param:fixation_crochet",
-   "param:diametre_descente",
-   "param:developpe@bandes-zinc__3"
+   "param:diametre_descente"
   ],
   "aChiffrer": []
  },
@@ -6246,9 +6206,7 @@
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
-   "param:developpe_gouttiere",
-   "param:developpe@bande-porte-solin",
-   "param:developpe@bandes-zinc"
+   "param:developpe_gouttiere"
   ],
   "aChiffrer": []
  },

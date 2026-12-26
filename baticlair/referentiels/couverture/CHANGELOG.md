@@ -1,5 +1,13 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.26-120 — Le moteur calcule : zinc des rives, coudes, pointes (Greg, 26 décembre 2026)
+
+| Quoi | Avant | Après | Source |
+|---|---|---|---|
+| Développé d'une bande zinc (rive, bande, faîtage, porte-solin) non dit | demandé hors du parcours de l'appli (1er bouton : 10 cm, 1 feuille pour 10 m de rives) ; 33 cm dans l'appli (2 feuilles) | 33 cm dans la base (`DEVELOPPE_PARAM.default`), le même partout : 10 m de rives = 5 pièces de 2 m, 3 par feuille = 2 feuilles | Rheinzink, fiche bande de doublis (dév. 333, 2 m, 0,65 mm) ; Edilians, bande doublis 333 en 2 m ; règle de Greg du 13 décembre 2026 |
+| Coudes par descente | posés à chaque descente (`demandee`) | 2 par défaut, ⓘ modifiable ; seul ce que l'artisan dit d'une descente (« 3 coudes par descente ») change | règle du fondateur (un dévoiement sous la gouttière = 2 coudes) |
+| « Pointes associées », « pointes de liteaux » | « Combien de boîtes de pointes ? », puis « À chiffrer » | l'emplacement « Pointes de liteaux » de la couverture, calculé : une pointe par croisement liteau / chevron, plus une par bout | table des fixations (NF DTU 40.11, DTU 40.21, Koramic ; pointes au kg Alsafix, ArcelorMittal) |
+
 ## roofing-2026.12.26-119 — Gouttière, faîtage et rives déduits du toit dit (2026-12-26)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

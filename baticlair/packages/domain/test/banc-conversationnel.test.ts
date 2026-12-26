@@ -152,6 +152,15 @@ describe("le banc conversationnel : la liste suit la fiche, quelles que soient l
         }
       });
 
+      // LE MOTEUR CALCULE (Greg, 26 décembre 2026) : une quantité que le moteur sait calculer, ou qui a sa valeur standard dans
+      // la base (coudes par descente, développé de la bande, pointes), ne se demande jamais, dans aucune conversation.
+      it("jamais une question sur une quantité que le moteur calcule (coudes, développé, pointes)", () => {
+        for (const par of ["code", "ia"] as const) {
+          const posees = jouer(c, par).posees.map((q) => q.cle);
+          expect(posees.filter((k) => /coudes_par_descente|^param:developpe(?:@|$)|pointes?/.test(k)), par).toEqual([]);
+        }
+      });
+
       it("jamais une phrase dite dans la liste, et le contrôle final passe", () => {
         const { fiche, lignes: l } = jouer(c, "code");
         for (const t of c.tours) expect(l.join(" | ")).not.toContain(t.dit);

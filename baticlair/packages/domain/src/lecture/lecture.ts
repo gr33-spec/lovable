@@ -334,6 +334,14 @@ function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references 
   return hits.length === 1 ? hits[0] : undefined;
 }
 
+/** Deux boutons de la question, chacun écrit sur la ligne qu'elle vise (en mm ou en cm) : un vrai doute du devis. */
+function deuxValeursSurLaLigne(lecture: LectureDevis, q: LectureQuestion): boolean {
+  const t = lecture.lignes.find((l) => l.ref === q.ligne)?.designation ?? "";
+  const dans = new Set([...t.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", "."))));
+  const vals = q.boutons.map((b) => Number(/\d+(?:[.,]\d+)?/.exec(`${b.valeur} ${b.label}`)?.[0]?.replace(",", ".") ?? "NaN"));
+  return vals.filter((v) => dans.has(v) || dans.has(v / 10)).length >= 2;
+}
+
 /**
  * Le plan du calcul à partir de la lecture : chaque fourniture rattachée à son ouvrage et son emplacement, ses données
  * en faits du chantier, un ouvrage écrit sur plusieurs lignes pris ligne par ligne (une instance par ligne, §48.6).
@@ -536,7 +544,10 @@ export function planDeLecture(
       .filter((cle) => !(cle === "longueur_rampant" && /^couverture-tuiles/.test(work?.id ?? "")))
       // L'épaisseur du zinc ne se demande que pour un joint debout : ailleurs 0,65 reste écrite, même si la lecture pose la
       // question (passe du 24 décembre 2026, P05 : « Feuilles zinc naturel 2 × 1 m, mm » chez le négoce).
-      .filter((cle) => !(cle === "epaisseur_zinc" && !work?.params.find((p) => p.key === cle)?.demandee));
+      .filter((cle) => !(cle === "epaisseur_zinc" && !work?.params.find((p) => p.key === cle)?.demandee))
+      // LE MOTEUR CALCULE (Greg, 26 décembre 2026) : le développé d'une bande et les coudes ont leur valeur standard dans la
+      // base ; la question du modèle ne la retire que si sa ligne écrit elle-même deux valeurs (« dév. 25 ou 33 »).
+      .filter((cle) => !["developpe", "coudes_par_descente"].includes(cle) || lecture.questions.some((q) => q.cle === cle && q.ligne && deuxValeursSurLaLigne(lecture, q)));
     if (keys.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...keys])];
   }
   const context: ChantierContext = { facts };
@@ -1691,7 +1702,9 @@ function ecranDeLectureBrut(input: {
   // Les ouvrages du devis : ceux du calcul, et ceux que nomment les fournitures (les points électriques, calculés à part).
   const ouvragesDuPlan = new Set([...plan.inputs.map((i) => baseOf(i.workItemId)), ...lecture.lignes.flatMap((l) => l.fournitures.map((f) => f.ouvrage ?? "")).filter(Boolean).map(baseOf)]);
   const texteDuDevis = [...lecture.lignes.map((l) => `${l.designation} ${l.quantite ?? ""}`), ...lecture.fiche.donnees.map((d) => `${d.valeur ?? ""} ${d.preuve ?? ""}`), ...lecture.bref].join(" ");
-  const nombresDuDevis = new Set([...texteDuDevis.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => String(Number(m[0].replace(",", ".")))));
+  // Les repères de ligne du texte (« [1:025] ») ne sont pas des valeurs écrites (D-2026-024 : « 25 ou 33 ? » posée sur le
+  // développé du faîtage, parce que les lignes 025 et 033 existaient ; Greg, 26 décembre 2026).
+  const nombresDuDevis = new Set([...texteDuDevis.replace(/\[\d+:\d+\]/g, " ").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => String(Number(m[0].replace(",", ".")))));
   const questionsDeLaFiche = new Set((fiche?.questions ?? []).map((q) => q.cle));
   const deLaFiche = (q: LectureQuestion): LectureQuestion | null => {
     if (questionsDeLaFiche.has(q.cle)) return q;
@@ -1710,9 +1723,10 @@ function ecranDeLectureBrut(input: {
     if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) {
       // Greg, 12 décembre 2026 (D-2026-015 : « jeux de coudes avec dévoiement ? » posée à la fin, en plus de « Combien de
       // coudes par descente ? ») : une question du modèle qui nomme, par ses mots, un choix demandé de la fiche d'un ouvrage
-      // du devis (`demandee`, `textLabels`) EST ce choix : le calcul le pose, une seule fois, avec ses boutons.
+      // du devis (`demandee`, `textLabels`) EST ce choix : le calcul le pose, une seule fois, avec ses boutons. Greg, 26 décembre
+      // 2026 (« le moteur calcule ») : une donnée qui a sa valeur standard dans la base (`default`, les coudes) ne se demande pas.
       const sesMots = normalizeText(`${q.cle.replace(/_/g, " ")} ${q.donnee ?? ""} ${q.texte}`);
-      const choix = ref.workItems.filter((w) => ouvragesDuPlan.has(w.id)).flatMap((w) => w.params).find((p) => p.demandee && (p.textLabels ?? []).some((m) => sesMots.includes(normalizeText(m))));
+      const choix = ref.workItems.filter((w) => ouvragesDuPlan.has(w.id)).flatMap((w) => w.params).find((p) => (p.demandee || p.default) && (p.textLabels ?? []).some((m) => sesMots.includes(normalizeText(m))));
       if (choix && input.demanderLaCommune === true) return null;
       return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
     }

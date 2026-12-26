@@ -83,7 +83,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 30×20 = 4 099 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
       "Velux 78x98 = 1 pièce",
       "Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98) = 1 pièce",
     ],
@@ -125,7 +125,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 40×22 = 1 602 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 3 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
   {
@@ -157,7 +157,7 @@ export const CONVERSATIONS: Conversation[] = [
       // Greg, 4 décembre 2026 : crochets d'office sur une ardoise naturelle (pas au clou), même non écrits au devis.
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
   {
@@ -250,7 +250,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 1 727 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 3 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
       "Chatières = 2 pièces",
     ],
   },
@@ -524,7 +524,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Liteaux 18×40 = 507 ml",
       "Contre-liteaux 27×40 = 88 ml",
       "Écran HPV, rouleau 1,50 × 50 m = 1 rouleau",
-      "À chiffrer : Pointes associées",
+      "Pointes 50 mm pour liteaux 18×40 = 2 boîtes de 1 kg",
     ],
   },
   {
@@ -547,13 +547,13 @@ export const CONVERSATIONS: Conversation[] = [
     titre: "Rives zinc des deux côtés : déduites du rampant (2 × 5 m), jamais « Longueur de bande zinc ? »",
     entree: { texte: "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\nRives zinc des deux côtés" },
     tours: [],
-    direct: { entree: { texte: "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\n10 m de rives zinc des deux côtés" } },
+    direct: { entree: { texte: "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\nRives zinc 10 m" } },
     jamais: [/longueur_bande/],
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 111 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
   {
@@ -567,7 +567,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 159 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
 ];

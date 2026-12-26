@@ -56,17 +56,18 @@ describe("test du fournisseur : chaque ligne « À commander » se charge dans l
     // réponse est simplement ignorée), et ce que le comptoir demande pour la gouttière (§47.8). Plus « égout et
     // faîtage ? » (proposés dans « On ajoute ? »). Le voligeage est reconnu (§7), plus « article inconnu ».
     // Règle changée le 18 novembre 2026 : le rampant des bacs (non écrit ici) se demande, il n'est plus supposé à 5,5 m.
-    expect(v.questions.map((q) => q.question?.key ?? q.key).sort()).toEqual(["param:developpe", "param:developpe_gouttiere", "param:diametre_descente", "param:faconnage@couverture-zinc-joint-debout", "param:faconnage@pieces-pliees", "param:longueur_rampant"]);
+    expect(v.questions.map((q) => q.question?.key ?? q.key).sort()).toEqual(["param:developpe_gouttiere", "param:diametre_descente", "param:faconnage@couverture-zinc-joint-debout", "param:faconnage@pieces-pliees", "param:longueur_rampant"]);
     // La réponse de pliage vaut pour les pièces pliées, pas pour les bacs : le joint debout reste à demander.
     const parPiece = readQuote(ZINC_QUOTE, { "param:nb_descentes": { value: "2", unit: "u" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } });
     const restantes = parPiece.questions.map((q) => q.question?.key ?? q.key);
     expect(restantes).toContain("param:faconnage@couverture-zinc-joint-debout");
     expect(restantes).not.toContain("param:faconnage@pieces-pliees");
     const surPlaceLong = readQuote(ZINC_QUOTE, { "param:nb_descentes": { value: "2", unit: "u" }, "param:faconnage": { value: "1", unit: "u" } });
-    // Façonnée sur place, la bande se compte en feuilles 2 × 1 m d'après son développé (§48.6) : le devis ne le dit pas, on le demande.
-    expect(surPlaceLong.questions.map((q) => q.question?.key ?? q.key)).toContain("param:developpe");
+    // Façonnée sur place, la bande se compte en feuilles 2 × 1 m d'après son développé (§48.6) : le devis ne le dit pas, la base
+    // donne 33 cm (Greg, 26 décembre 2026), jamais demandé.
+    expect(surPlaceLong.questions.map((q) => q.question?.key ?? q.key)).not.toContain("param:developpe");
     const commande = readQuote(ZINC_QUOTE, { "param:nb_descentes": { value: "2", unit: "u" }, "param:faconnage": { value: "2", unit: "u" } });
-    expect(commande.questions.map((q) => q.question?.key ?? q.key)).toContain("param:developpe");
+    expect(commande.questions.map((q) => q.question?.key ?? q.key)).not.toContain("param:developpe");
     // Façonné : 13 ml en longueurs de 2 m → 7 (§1, « bande de 2 m = ml / 2 arrondi sup. ») ; rien à faire chiffrer.
     const faconne = readQuote(ZINC_QUOTE, { "param:nb_descentes": { value: "2", unit: "u" }, "param:faconnage": { value: "2", unit: "u" }, "param:developpe": { value: "100", unit: "mm" } });
     expect(faconne.toBuy.find((b) => b.needIds.includes("bandes-faconnees"))).toMatchObject({ quantity: "7 longueurs de 2 m" });

@@ -143,10 +143,11 @@ describe("décisions de Greg du 29 novembre 2026", () => {
     expect(besoin?.params.toit_complique?.value).toBe("1");
   });
 
-  it("la question du développé nomme la pièce, même quand elle est seule", () => {
+  // RÈGLE CHANGÉE (Greg, 26 décembre 2026, « le moteur calcule ») : avant, « Faîtage … : développé ? » ; le développé vient
+  // de la base (33 cm, la bande du comptoir), jamais demandé, modifiable sur sa ligne.
+  it("le développé du faîtage n'est jamais demandé (33 cm de la base)", () => {
     const e = ecranR({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
-    const q = e.questions.find((x) => /developpe/.test(x.key));
-    expect(q?.text).toMatch(/^Faîtage[^:]* : développé/);
+    expect(e.questions.filter((x) => /developpe/.test(x.key))).toEqual([]);
   });
 
   it("une ligne que le calcul ne chiffre pas encore garde les mots du devis, comme le PDF du négoce (jamais « Ardoises » seul)", () => {

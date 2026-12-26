@@ -204,7 +204,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(v.questions.some((q) => q.key === `ratio:${rive.key}`)).toBe(false);
     expect(rive.hypotheses?.[0]).toMatch(/^Zinc .*0,65 mm, pièces de 2 m, quantité estimée d'après le développé, à vérifier$/);
     expect(rive.hypotheseVisible).toBe(true);
-    expect(rive.hypothesesNegoce).toContain("quantité estimée");
+    expect((rive.hypothesesNegoce ?? []).join(" ")).toMatch(/quantité estimée/);
     expect(plan.inputs.find((i) => i.workItemId === "bandes-zinc")?.params.faconnage?.value).toBe("1");
   });
 

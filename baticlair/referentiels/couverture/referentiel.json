@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.26-119",
+  "version": "roofing-2026.12.26-120",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -186,6 +186,13 @@
       "documentRef": "referentiels/couverture/recherche/accessoires-tuiles.json",
       "retrievedAt": "2026-11-20",
       "note": "1/5000 de la surface projetée (comble perdu ou au-dessus d'un écran, 2 cm² par m²) ; 1/3000 sans écran (3,3 cm² par m²). HP 10 et PV 10 : 50 cm² ; Signy 33 ; Actua 26 ; Alpha 10 : 19 ; Romane Canal 18 ; Volnay PV (613 VPV) : 35 cm² avec grille (catalogue Terreal, DTA CSTB 5.1/17-2546_V3), recherche du 23/11/2026 (`recherche/chatiere-volnay-et-clous-2026-11-23.md`)."
+    },
+    {
+      "id": "rheinzink-edilians-bande-333-2026-12-26",
+      "kind": "manufacturer",
+      "title": "Bande de zinc du comptoir : développé 333 mm, 2 m, 0,65 mm (Rheinzink, fiche technique bande de doublis ; Edilians, bande doublis 333), trois bandes dans la largeur d'une feuille de 1 m",
+      "url": "https://cdn.chausson.fr/catalog-document/10e8e2d6-e81c-473d-82c7-87eefae6d9d9/fiche-technique-bande-doublis-rheinzink.pdf",
+      "retrievedAt": "2026-12-26"
     },
     {
       "id": "recherche-fixations-2026-11-20",
@@ -8700,6 +8707,12 @@
           "key": "pointe",
           "family": "batten_nail",
           "label": "Pointes de liteaux",
+          "keywords": [
+            "pointes associees",
+            "pointes de liteaux",
+            "pointes des liteaux",
+            "pointes liteaux"
+          ],
           "usual": {
             "text": "Une pointe par croisement liteau / chevron (DTU 40.21, Koramic).",
             "source": "recherche-fixations-2026-11-20",
@@ -10587,6 +10600,12 @@
           "key": "pointe",
           "family": "batten_nail",
           "label": "Pointes de liteaux",
+          "keywords": [
+            "pointes associees",
+            "pointes de liteaux",
+            "pointes des liteaux",
+            "pointes liteaux"
+          ],
           "usual": {
             "text": "Une pointe par croisement liteau / chevron (NF DTU 40.11).",
             "source": "recherche-fixations-2026-11-20",
@@ -13901,6 +13920,17 @@
           "unit": "mm",
           "kind": "site_data",
           "question": "Développé de la bande zinc ?",
+          "default": {
+            "value": "330",
+            "note": "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)",
+            "source": "rheinzink-edilians-bande-333-2026-12-26",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-26",
+              "verifiedBy": "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes"
+            },
+            "version": 1
+          },
           "textLabels": [
             "developpe",
             "dev",
@@ -18126,6 +18156,17 @@
           "unit": "mm",
           "kind": "site_data",
           "question": "Développé de la bande zinc ?",
+          "default": {
+            "value": "330",
+            "note": "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)",
+            "source": "rheinzink-edilians-bande-333-2026-12-26",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-26",
+              "verifiedBy": "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes"
+            },
+            "version": 1
+          },
           "textLabels": [
             "developpe",
             "dev",
@@ -19046,6 +19087,17 @@
           "unit": "mm",
           "kind": "site_data",
           "question": "Développé de la bande zinc ?",
+          "default": {
+            "value": "330",
+            "note": "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)",
+            "source": "rheinzink-edilians-bande-333-2026-12-26",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-26",
+              "verifiedBy": "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes"
+            },
+            "version": 1
+          },
           "textLabels": [
             "developpe",
             "dev",
@@ -28085,7 +28137,6 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Combien de coudes par descente ?",
-          "demandee": true,
           "siEmplacement": [
             "coude"
           ],

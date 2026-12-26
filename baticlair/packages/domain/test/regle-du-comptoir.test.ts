@@ -116,7 +116,6 @@ describe("la règle du comptoir (§47.8)", () => {
   it("chantier Test : avant, 4 questions dont « on les ajoute ? » ; après, les 6 questions du comptoir, et l'égout ou le faîtage dans « On ajoute ? »", () => {
     const v = readQuoteComplet(TEST);
     expect(keys(v)).toEqual([
-      "param:developpe",
       "param:developpe_gouttiere",
       "param:diametre_descente",
       "param:faconnage@couverture-zinc-joint-debout",
