@@ -42,9 +42,9 @@ describe("suivi façon colis", () => {
     expect(r.prochaine).toBe("Devis attendus d'ici mardi 18 h.");
   });
   it("les 4 étapes disent les vraies valeurs (minimum, délai)", () => {
-    const e = etapesExplication({ minimum: 2, delaiJoursOuvres: 3 });
+    const e = etapesExplication({ minimum: 3, delaiJoursOuvres: 3 });
     expect(e).toHaveLength(4);
-    expect(e[1]!.phrase).toContain("au moins 2 artisans");
+    expect(e[1]!.phrase).toContain("au moins 3 artisans différents");
     expect(e[2]!.phrase).toContain("3 jours ouvrés");
     expect(e.map((x) => x.phrase).join(" ")).not.toMatch(/72 h/);
   });

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { purgerSelonLeRegistre } from "../src/modules/privacy/index.js";
 import { doubleAuthentification } from "./support/admin.js";
-import { couvreurAvecListe } from "./support/cycle.js";
+import { SIRET_ARTISAN, couvreurAvecListe } from "./support/cycle.js";
 import { createTestApp, resetDatabase, type TestContext } from "./support/test-app.js";
 
 /**
@@ -10,10 +10,11 @@ import { createTestApp, resetDatabase, type TestContext } from "./support/test-a
  * négoces (une ligne déjà envoyée garde son occasion de groupé).
  */
 let ctx: TestContext;
-const VARS = ["GROUPE", "GROUPE_ADMINS"] as const;
+const VARS = ["SIRETS_DE_TEST", "GROUPE", "GROUPE_ADMINS"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
   process.env.GROUPE = "on";
+  process.env.SIRETS_DE_TEST = SIRET_ARTISAN;
   process.env.GROUPE_ADMINS = "greg@example.fr";
   ctx = await createTestApp();
 });

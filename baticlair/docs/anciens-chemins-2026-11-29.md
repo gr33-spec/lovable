@@ -1035,3 +1035,12 @@ Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant
   les phrases de remplacement du matin là où elles doublaient le slogan (surtitre, titre des paliers, signature, appel final,
   carte Achats groupés, titre de la page, alt de l'image de partage).
 - Ancien supprimé : le refus 401 du bloc « Entre pros » pour un visiteur sans compte (désormais 204).
+
+## 26 décembre 2026 : décisions sur les points en attente
+
+- L'envoi aux négoces avec un e-mail non confirmé (demande, renvoi, négoce ajouté, commande, réponse) : refusé par le serveur.
+- Le minimum de 2 artisans : défaut, réglage de l'admin (3 au moins), familles et sessions ouvertes (migration `20261226080000_email_confirme_et_groupe_a_trois`), textes « 2 artisans ».
+- Le comptage par compte : deux comptes de la même personne ou entreprise ne font plus deux artisans.
+- « Envoyer seul à mes négoces » qui ouvrait une page vide pour un besoin sans chantier → « Envoyer ma part à mes négoces » crée la liste.
+- Le volume exact montré aux artisans ; le nom des chantiers sur la fiche d'un artisan dans l'admin.
+- « Aucune offre complète » sans rien d'autre : les réponses de ses négoces s'affichent.

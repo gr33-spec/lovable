@@ -38,6 +38,7 @@ import {
   PRODUITS_V1,
   quantiteAvecConversion,
   quantiteLisible,
+  volumeArrondi,
   RAISONS_NE_CONVIENT_PAS,
   statutAfficheV1,
   transitionV1,
@@ -61,6 +62,7 @@ import type { TransactionalEmailSender } from "../../../platform/email/email.por
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
+import { lireLesArtisansReels } from "./artisans-distincts.js";
 import type { SessionsGroupeesService } from "./sessions-groupees.service.js";
 import type { CodeSmsService } from "./code-sms.service.js";
 
@@ -374,7 +376,11 @@ export class AchatsGroupesV1Service {
     const besoins = await db.besoinGroupeV1.findMany({ where: { achatId: a.id }, select: { companyId: true, statut: true, quantite: true, createdAt: true, updatedAt: true } });
     // ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026) : jamais un nom d'entreprise entre artisans ; ni le nom ni l'entreprise
     // ne sont même lus ici.
-    const v = volumesV1(besoins.map((b) => ({ companyId: b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: a.statut as EtatAchatV1 });
+    // Une même personne ou entreprise ne compte qu'une fois, ici aussi : le volume ne se montre qu'à 3 artisans différents.
+    const reels = await lireLesArtisansReels(db, besoins.map((b) => b.companyId));
+    const exact = volumesV1(besoins.map((b) => ({ companyId: reels.get(b.companyId) ?? b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: a.statut as EtatAchatV1 });
+    // Le total montré est arrondi : relu après chaque arrivée, un total exact donnerait la quantité du dernier venu.
+    const v = { ...exact, confirmes: volumeArrondi(exact.confirmes), reconfirmes: volumeArrondi(exact.reconfirmes), indicatifs: volumeArrondi(exact.indicatifs) };
     const p = produitV1(a.type)!;
     return {
       id: a.id,
@@ -395,7 +401,7 @@ export class AchatsGroupesV1Service {
       resume: {
         entreprises: v.entreprises,
         // Sous 3 entreprises : aucun volume (« En cours de regroupement »).
-        volume: v.visibles && v.confirmes > 0 ? quantiteLisible(v.confirmes, p.unite) : null,
+        volume: v.visibles && v.confirmes > 0 ? `environ ${quantiteLisible(v.confirmes, p.unite)}` : null,
         regroupement: v.entreprises > 0 && !v.visibles,
         // La dernière évolution RÉELLE : le dernier besoin ajouté, modifié ou retiré ; jamais une date fabriquée.
         derniereEvolution: besoins.length ? new Date(Math.max(...besoins.map((b) => b.updatedAt.getTime()))).toISOString() : null,
@@ -410,11 +416,13 @@ export class AchatsGroupesV1Service {
   private async depuisMaPublication(b: { id: string; achatId: string; companyId: string; createdAt: Date }, p: ProduitV1) {
     const autres = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, companyId: { not: b.companyId }, createdAt: { gt: b.createdAt }, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true, quantite: true } });
     const total = Math.round(autres.reduce((t, x) => t + Number(x.quantite), 0) * 1000) / 1000;
-    const entreprises = new Set(autres.map((x) => x.companyId)).size;
+    const total3 = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true }, distinct: ["companyId"] });
+    const reels = await lireLesArtisansReels(this.prisma, [b.companyId, ...total3.map((x) => x.companyId)]);
+    const moi = reels.get(b.companyId);
+    const entreprises = new Set(autres.map((x) => reels.get(x.companyId)).filter((x) => x !== moi)).size;
     // Jamais la quantité d'UNE entreprise : le total ajouté ne se dit qu'à partir de deux nouvelles entreprises, dans un
     // achat qui en compte au moins trois.
-    const total3 = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true }, distinct: ["companyId"] });
-    return { entreprises, quantite: total > 0 && entreprises >= 2 && total3.length >= SEUIL_ENTREPRISES_VOLUMES ? `+${quantiteLisible(total, p.unite)}` : null };
+    return { entreprises, quantite: total > 0 && entreprises >= 2 && new Set(reels.values()).size >= SEUIL_ENTREPRISES_VOLUMES ? `+ environ ${quantiteLisible(volumeArrondi(total), p.unite)}` : null };
   }
 
   /** Les achats ouverts du département de l'entreprise (accueil, filtres par lot). */

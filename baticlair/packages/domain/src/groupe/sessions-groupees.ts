@@ -42,7 +42,13 @@ export const RYTHMES_SESSION = [
   { jours: 15, libelle: "Tous les 15 jours" },
   { jours: 30, libelle: "Tous les mois" },
 ] as const;
-export const MINIMUM_ARTISANS_DEFAUT = 2;
+/**
+ * RÈGLE CHANGÉE (Greg, 26 décembre 2026) : avant, 2 artisans par famille, réglable jusqu'à 1 → 3 artisans distincts AU MOINS,
+ * toujours : à 2, chacun pouvait déduire la quantité de l'autre. L'admin peut demander plus, jamais moins.
+ */
+export const MINIMUM_ARTISANS_PLANCHER = 3;
+export const MINIMUM_ARTISANS_DEFAUT = MINIMUM_ARTISANS_PLANCHER;
+export const minimumEffectif = (minimum: number) => Math.max(MINIMUM_ARTISANS_PLANCHER, minimum);
 
 /** L'unité de base de comparaison d'une référence : le prix que le négoce donne, et comment la quantité s'y ramène. */
 export const UNITES_COMPARAISON = [
@@ -284,16 +290,16 @@ export const relanceAMiDelai = (envoi: Date, echeance: Date) => new Date(envoi.g
 /* -------------------------------------------------------------------------------------------- le minimum */
 
 /**
- * Le minimum se compte par FAMILLE (Greg, 29 novembre 2026 : « 2 artisans par famille ») : des entreprises DIFFÉRENTES,
+ * Le minimum se compte par FAMILLE (Greg, 29 novembre 2026 ; 3 au moins depuis le 26 décembre 2026) : des entreprises DIFFÉRENTES,
  * toutes références confondues. Atteint : toutes les références de la famille partent, même celles d'un seul artisan.
  */
 export function familleAtteintMinimum(participations: readonly { companyId: string }[], minimum: number): { atteint: boolean; artisans: number } {
   const artisans = new Set(participations.map((p) => p.companyId)).size;
-  return { atteint: artisans >= Math.max(1, minimum), artisans };
+  return { atteint: artisans >= minimumEffectif(minimum), artisans };
 }
 
 export const phraseReport = (prochaine: Date) =>
-  `Pas assez d'artisans cette fois : ton besoin passe automatiquement à la session du ${dateCourte(prochaine)}. Tu peux le retirer ou le modifier à tout moment.`;
+  `Pas assez d'artisans cette fois : pas de demande groupée. Tu peux envoyer ta part tout de suite à tes négoces, comme une demande normale. Sinon, ton besoin est gardé pour la session du ${dateCourte(prochaine)}.`;
 
 /**
  * Assez d'artisans, mais AUCUN négoce à consulter (25 décembre 2026) : la vérité, et le besoin passe au groupé suivant,
@@ -432,7 +438,11 @@ export function analyserOffre(o: { lignes: readonly z.infer<typeof offreLigneSch
   if (o.validiteJusquau < aujourdhui.toISOString().slice(0, 10)) manques.push("Offre déjà expirée");
   const complete = manques.length === 0;
   const detailHt = complete ? arrondi2(detail) : null;
-  if (complete && o.totalHt !== null && detailHt !== null && Math.abs(o.totalHt - detailHt) > Math.max(1, detailHt * TOLERANCE_TOTAL))
+  // Le total d'un devis compte les livraisons, ou pas : les deux sont justes (26 décembre 2026 ; avant, dès trois chantiers,
+  // un total livraison comprise était « à vérifier » et l'offre n'était plus proposée).
+  const livraisonHt = fraisLivraisons.reduce<number>((t, f) => t + (f ?? 0), 0);
+  const juste = (attendu: number) => Math.abs(o.totalHt! - attendu) <= Math.max(1, attendu * TOLERANCE_TOTAL);
+  if (complete && o.totalHt !== null && detailHt !== null && !juste(detailHt) && !juste(detailHt + livraisonHt))
     alertes.push(`Le total dit (${euros(o.totalHt)}) ne correspond pas au détail (${euros(detailHt)}).`);
   const coutGlobalHt = complete ? arrondi2(detail + fraisLivraisons.reduce<number>((t, f) => t + (f ?? 0), 0)) : null;
   return { complete, fiable: complete && alertes.length === 0, manques, alertes, coutGlobalHt, detailHt };
@@ -527,6 +537,34 @@ export interface OffrePerso {
   totalTtc: number;
 }
 
+/** Ce qui manque dans la réponse d'un négoce, pour les seuls articles de CET artisan. */
+export interface ReponseDeMonNegoce {
+  nom: string;
+  partielle: boolean;
+  /** « Prix manquant : … », « Livraison à voir avec lui ». Jamais ce qui concerne un autre artisan. */
+  manques: string[];
+  applicableIndividuellement: boolean;
+  validiteJusquau: string;
+  /** Ce que le négoce a chiffré pour lui ; `null` : rien de ce qu'il demandait. */
+  offre: OffrePerso | null;
+}
+
+/**
+ * LA RÉPONSE D'UN DE SES NÉGOCES, MÊME PARTIELLE (Greg, 26 décembre 2026) : l'artisan la voit toujours, marquée « partielle »
+ * quand un de SES articles n'a pas de prix ou que sa livraison n'est pas chiffrée. RÈGLE CHANGÉE : avant, une réponse
+ * incomplète n'était montrée à personne.
+ */
+export function reponseDeMonNegoce(
+  o: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: LivraisonLue },
+  besoins: Parameters<typeof offrePersonnelle>[1],
+): ReponseDeMonNegoce {
+  const chiffre = (b: { referenceId: string }) => (o.lignes.find((l) => l.referenceId === b.referenceId)?.prixUnitaireHt ?? null) !== null;
+  const offre = offrePersonnelle(o, besoins.filter(chiffre));
+  const manques = [...new Set(besoins.filter((b) => !chiffre(b)).map((b) => `Prix manquant : ${b.libelle}`))];
+  if (offre && offre.livraisonHt === null) manques.push("Livraison à voir avec lui");
+  return { nom: o.nom, partielle: manques.length > 0, manques, applicableIndividuellement: o.applicableIndividuellement, validiteJusquau: o.validiteJusquau, offre };
+}
+
 /**
  * L'offre d'UN artisan, d'après ses seules quantités : ses références, le prix du négoce, la livraison si l'artisan se fait
  * livrer (offerte au-delà du franco dit par le négoce). Jamais une quantité ni un nom d'un autre artisan.
@@ -619,7 +657,7 @@ export const INFORMATIONS_NEGOCE = [
   PHRASE_RETRAIT_FACTURE,
 ] as const;
 
-export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Tu peux passer ton besoin à la session suivante d'un toucher.";
+export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Les réponses de tes négoces restent visibles. Tu peux passer ton besoin à la session suivante d'un toucher.";
 export const PHRASE_COMMANDE_DECLAREE = "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.";
 
 /** Les statuts d'une session et leur phrase pour l'artisan. */

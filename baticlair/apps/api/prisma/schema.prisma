@@ -832,6 +832,9 @@ model PriceRequestRecipient {
   devisDeposeLe       DateTime?           @map("devis_depose_le") @db.Timestamptz(3)
   /// L'empreinte (SHA-256) du dernier devis déposé : le verrou anti double clic ne retient que le MÊME fichier.
   devisEmpreinte      String?             @map("devis_empreinte")
+  /// « Confirme ton e-mail pour envoyer » (Greg, 26 décembre 2026) : l'artisan a touché « Envoyer » sans avoir confirmé son
+  /// adresse. La demande part toute seule dès qu'il la confirme.
+  attendEmailLe       DateTime?           @map("attend_email_le") @db.Timestamptz(3)
   morceauxDevis       DepotDevisMorceau[]
   /// Le coût réellement livré (Greg, 7 novembre 2026) : livraison unique ou plusieurs, minimum de commande s'il existe,
   /// contrainte de déchargement (facultative). La disponibilité se déduit des lignes chiffrées (jamais redemandée).
@@ -2883,7 +2886,7 @@ model AgFamille {
   nom             String
   departements    String[]  @default([])
   rythmeJours     Int       @default(15) @map("rythme_jours")
-  minimumArtisans Int       @default(2) @map("minimum_artisans")
+  minimumArtisans Int       @default(3) @map("minimum_artisans")
   actif           Boolean   @default(false)
   /// La première clôture du calendrier (posée à l'activation) : les suivantes tombent tous les `rythmeJours`.
   ancre           DateTime? @db.Timestamptz(3)

@@ -44,11 +44,14 @@ export function reboursCloture(cloture: Date, maintenant: Date): string | null {
 /** Le délai des négoces tel que l'admin l'a réglé, en clair : « 3 jours ouvrés ». */
 export const delaiEnClair = (joursOuvres: number) => `${joursOuvres} jour${joursOuvres > 1 ? "s" : ""} ouvré${joursOuvres > 1 ? "s" : ""}`;
 
+/** LA RÈGLE DES 3, en une phrase (Greg, 26 décembre 2026) : sur l'écran du groupé et dans « Comment ça marche ». */
+export const phraseMinimumGroupe = (minimum: number) => `Il faut au moins ${minimum} artisans différents pour une demande groupée ; sinon, tu peux envoyer ta part seule à tes négoces.`;
+
 /** « COMMENT ÇA MARCHE » : 4 étapes, une phrase chacune (plein écran la première fois, ⓘ ensuite, et l'aide). */
 export function etapesExplication(r: { minimum: number; delaiJoursOuvres: number }): { titre: string; phrase: string }[] {
   return [
     { titre: "Tu ajoutes tes besoins", phrase: "C'est gratuit. Tu dis ce qu'il te faut avant la clôture : le compte à rebours te dit le temps qui reste." },
-    { titre: "Tu restes anonyme", phrase: `Les autres artisans ne voient jamais ton nom ni ta quantité. Le groupé part s'il y a au moins ${r.minimum} artisans.` },
+    { titre: "Tu restes anonyme", phrase: `Les autres artisans ne voient jamais ton nom ni ta quantité. ${phraseMinimumGroupe(r.minimum)}` },
     {
       titre: "Mobiiz envoie la demande",
       phrase: `À la clôture, Mobiiz envoie la demande groupée à tes négoces. Chaque négoce la reçoit une seule fois et répond sous ${delaiEnClair(r.delaiJoursOuvres)}.`,
@@ -61,12 +64,13 @@ export function etapesExplication(r: { minimum: number; delaiJoursOuvres: number
 export const PHRASE_GROUPE_EN_BREF = "Gratuit et anonyme : les autres artisans ne voient jamais ton nom ni ta quantité. Tu décides à l'offre.";
 
 /** L'état d'un négoce invité par l'artisan, dans une session (« Calipro : pas encore répondu »). */
-export type EtatNegoceSession = "offre" | "refus" | "attente" | "non_parti" | "a_venir";
+export type EtatNegoceSession = "offre" | "refus" | "attente" | "non_parti" | "non_consulte" | "a_venir";
 export const LIBELLES_ETAT_NEGOCE: Readonly<Record<EtatNegoceSession, string>> = {
   offre: "offre reçue",
   refus: "ne peut pas chiffrer",
   attente: "pas encore répondu",
   non_parti: "l'e-mail n'a pas pu partir",
+  non_consulte: "pas consulté cette fois",
   a_venir: "sera consulté à la clôture",
 };
 

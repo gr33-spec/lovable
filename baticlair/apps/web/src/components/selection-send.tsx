@@ -1,5 +1,6 @@
 "use client";
 
+import { envoyerATous } from "@/lib/envoi-en-attente";
 import { ChevronDown, Plus, Send } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui";
@@ -51,13 +52,13 @@ export function useSelectionSend(projectId: string, onSent?: () => void): Select
     return [...bySupplier.values()].map((p) => ({ supplierId: p.supplierId, name: p.name, lines: p.keys.size }));
   }, [requests.data]);
   const send = async (articles: string[], supplierIds: string[]) => {
-    let request = await api<PriceRequest>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests`, {
+    const request = await api<PriceRequest>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests`, {
       method: "POST",
       body: { supplierIds, articles },
       idempotencyKey: newActionKey(),
     });
     // Le serveur envoie les mails : la sélection part tout de suite ; sinon elle attend dans « Fournisseurs », à envoyer.
-    if (deliversEmail) for (const r of request.recipients) request = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
+    if (deliversEmail) await envoyerATous(request);
     requests.reload();
     onSent?.();
   };

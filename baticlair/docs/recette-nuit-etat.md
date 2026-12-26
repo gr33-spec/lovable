@@ -120,3 +120,17 @@ Autres points à trancher par Greg (en plus de D1 à D12)
 - D13 : CGU « un négoce retenu, son prix » contre « réponses de ses négoces habituels et meilleure offre du groupe ».
 - D14 : réglage admin « accès Pro » du groupé (le groupé est annoncé gratuit) : le retirer ?
 - D15 : plafond de 5 SMS par compte et par jour, « demande de prix regroupée » côté négoce (avant : « commande regroupée ») : à confirmer.
+
+## Décisions du 26 décembre 2026 (à lire en premier)
+
+Tranché par Greg, fait : D1 (e-mail confirmé avant l'envoi), D2 (3 artisans distincts, un négoce n'en est jamais un), D3 (réponses partielles de ses négoces), Brevo dans la page Confidentialité.
+
+Choix prudents appliqués ou gardés : D4 (jamais de négoce du carnet consulté sans que l'artisan l'ait invité : inchangé), D5 (volume arrondi), D10 (plus de nom de chantier dans l'admin), D11 (rappel écrit dans `MISE-EN-PROD.md`, étape 13), D12 (déjà tranché), D15 (5 SMS par jour et « demande de prix regroupée » gardés).
+
+Restent à trancher par Greg (produit ou prix), avec ma recommandation :
+- D6 : un négoce qui refuse ne peut pas revenir en arrière, et ne sait pas le résultat d'un groupé. Recommandé : le laisser déposer un devis après un refus ; un e-mail court « pas retenu cette fois ».
+- D7 : 7 jours de Pro après un premier paiement refusé. Recommandé : aucun accès tant que le premier paiement n'est pas passé.
+- D8 : 3 analyses offertes sont écrites, `/v1/droits` en dit 2. Recommandé : 3 partout.
+- D9 : corriger son e-mail après l'inscription. Recommandé : oui, avant le lancement ; une faute de frappe bloque maintenant l'envoi.
+- D13 : les CGU disent « un négoce retenu, son prix ». Recommandé : ajouter les réponses de ses propres négoces à la prochaine version.
+- D14 : réglage admin « accès Pro » du groupé, annoncé gratuit. Recommandé : le retirer.

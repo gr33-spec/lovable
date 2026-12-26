@@ -1,3 +1,4 @@
+import { EmailConfirmeGuard } from "../../../platform/http/email-confirme.guard.js";
 import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -112,7 +113,7 @@ export class RecentrageController {
 
   @Throttle({ default: HOURLY(120) })
   @Post("projects/:projectId/demandes-perso")
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   envoyer(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(envoiBody)) body: z.infer<typeof envoiBody>) {
     return this.demandes.envoyer(tenant, projectId, {
       but: body.but,
@@ -135,7 +136,7 @@ export class RecentrageController {
   }
 
   @Post("demandes-perso/:id/commander")
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   @HttpCode(200)
   commander(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(commanderBody)) body: z.infer<typeof commanderBody>) {
     return this.demandes.commander(tenant, id, body.recipientId, { livraisonSouhaitee: body.livraisonSouhaitee ?? null });

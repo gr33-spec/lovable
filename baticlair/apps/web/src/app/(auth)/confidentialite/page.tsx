@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "24/12/2026";
+const VERSION = "26/12/2026";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -63,6 +63,12 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     donnees: "Moyennes arrondies par article et par département, sans nom ni identifiant ; publiées seulement au-delà de 5 entreprises ou 2 regroupements",
     base: "Intérêt légitime (informer le secteur), données anonymes",
     duree: "Sans limite : ce ne sont plus des données personnelles",
+  },
+  {
+    finalite: "Le code par SMS qui valide ta participation à un achat groupé",
+    donnees: "Le portable de ton entreprise, le code (gardé sous forme chiffrée, jamais en clair), l'heure d'envoi, le nombre d'essais, la date de validation du numéro. Le SMS est envoyé par notre prestataire Brevo, qui reçoit ton numéro et le texte du message (le code et ce qu'il valide), rien d'autre de ton compte",
+    base: "Intérêt légitime (vérifier que la quantité vient bien de toi, empêcher les faux comptes)",
+    duree: "Codes : 30 jours, puis effacés. Numéro validé : tant que le compte existe",
   },
   {
     finalite: "Les comptes des négoces inscrits",
@@ -163,6 +169,7 @@ const SOUS_TRAITANTS: readonly { nom: string; role: string; pays: string; garant
   { nom: "Anthropic", role: "Lecture des listes et des devis (texte anonymisé) ; réponses de l'assistant à tes messages et à tes photos (envoyés tels quels) ; réponses aux questions de l'équipe sur l'activité du service, à partir de chiffres d'ensemble (le nom d'un négoce qui ne répond pas aux demandes peut y figurer)", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles" },
   { nom: "Stripe", role: "Paiement de l'abonnement (carte bancaire, prélèvements, portail client)", pays: "Irlande (UE) ; société mère aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "Resend", role: "Envoi des e-mails, et réception des e-mails écrits à contact@mobiiz.fr", pays: "Serveurs en Irlande (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
+  { nom: "Brevo", role: "Envoi des SMS : le code qui valide ta participation à un achat groupé (ton numéro de portable et le texte du message)", pays: "France (UE)", garantie: "Contrat de sous-traitance (RGPD)" },
   { nom: "Cloudflare (Turnstile)", role: "Vérification anti-robots à l'inscription et sur les pages négoce, quand elle est activée (adresse IP et signaux du navigateur, sans cookie publicitaire)", pays: "UE et États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "API Sirene de l'INSEE", role: "Vérification du SIRET (le numéro seul)", pays: "France", garantie: "Service public, aucun transfert" },
   { nom: "API Adresse de l'État", role: "Distance de livraison (adresses du chantier et du dépôt)", pays: "France", garantie: "Service public, aucun transfert" },
