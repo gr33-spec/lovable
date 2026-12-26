@@ -52,7 +52,7 @@ export type VoirLaPhoto = (tenant: TenantContext, photo: { nom: string; mediaTyp
 const FICHE_AVANT = "conversation:avant";
 const sansConversation = (d: Record<string, EngineAnswer>) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("conversation:")));
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
-import { normalizeText, valeurDuReferentiel } from "@baticlair/domain";
+import { normalizeText, tailleDeFenetreDite, valeurDuReferentiel } from "@baticlair/domain";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { DocumentsService } from "../../documents/index.js";
 import type { ProjectsService } from "../../projects/index.js";
@@ -972,6 +972,13 @@ export class QuantitatifsService {
       // §51.2 : une réponse écrite sous « Autre » (ni un bouton, ni un nombre) n'est jamais rangée dans une case sans être
       // relue : l'IA met la fiche à jour, règle la ou les questions qu'elle tranche, et peut en ouvrir une de plus.
       const written = r.valeur !== null && r.valeur.trim() !== "" && !/^\d+(?:[.,]\d+)?$/.test(r.valeur.trim()) && !(q?.options ?? []).some((o) => o.value === r.valeur);
+      // « Autre taille » d'une fenêtre de toit (« 80 x 120 », « MK08 ») : lue par le code, sans IA (Greg, 26 décembre 2026).
+      if (r.valeur !== null && /^param:taille_fenetre(?:@|$)/.test(key)) {
+        const taille = tailleDeFenetreDite(r.valeur);
+        if (!taille) throw validationFailed("Unknown window size", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, key, taille.valeur ? { value: taille.valeur, unit: "u" } : taille.mots);
+        continue;
+      }
       if (written && (key.startsWith("param:") || key.startsWith("fiche:"))) {
         if (r.valeur!.trim().length > 300) throw validationFailed("Written answer must be at most 300 characters", [{ path: `reponses.${i}.valeur`, message: r.question }]);
         const relu = await this.takeoffs.relire(tenant, reviewed.takeoff.id, key, r.valeur!.trim());

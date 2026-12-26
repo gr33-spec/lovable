@@ -233,3 +233,5 @@ Tests : iPhone Safari, appli installée, Android, ordinateur. En ligne sur le te
 
 - Fait : surface des fenêtres de toit retirée de tout ce qui se compte au m² (`lecture/fenetres-de-toit.ts`), taille demandée une fois, ⓘ ; ⓘ du crochet par défaut ; CGU 5.3, version du 26/12/2026.
 - Banc : cinq cas de plus (V01 code connu, V02 dimensions dites, V03 taille demandée, V04 « Je ne sais pas », V05 devis complet) ; attendus de L12, A09, T02, P13 recalculés à la main (Velux retirés).
+- Rejeu à la vraie IA du 26 décembre (V01 à V05, L12, A09, T02, P13 ; run 51915422317) : 10 / 10 sur les 9 cas, aucune ligne fausse, 0,3753 $. L'attendu de L12 et A09 oubliait le rang d'égout de la gouttière de 12 m (58 ardoises, caché par l'ancienne tolérance de 8 %) : corrigé à 2 593, tolérance 1 %.
+- « Autre taille » écrite (« 80 x 120 », « MK08 ») : lue par le code au serveur, sans IA (test API `taille-de-fenetre-demandee`).

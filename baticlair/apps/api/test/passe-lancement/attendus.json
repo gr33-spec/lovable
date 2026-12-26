@@ -3572,7 +3572,7 @@
     "article": "Ardoises 32×22",
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
-    "quantite": 2535,
+    "quantite": 2593,
     "tolerance_pct": 2
    },
    {
@@ -3633,7 +3633,7 @@
    "surface",
    "format"
   ],
-  "calcul": "(60 − 2 Velux MK04, 1,53 m²) × 41,3 × 1,05 = 2535 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
+  "calcul": "((60 − 2 Velux MK04, 1,53 m²) × 41,3 + un rang d'égout sur les 12 m de gouttière, 12 ÷ 0,22) × 1,05 = 2593 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
   "ambigu": "Dépend de la route des pièces jointes (lot A2). Les Velux du devis se retirent de la surface dite à la voix (Greg, 26 décembre 2026).",
   "admis": [
    "naissance",
@@ -4470,7 +4470,7 @@
     "article": "Ardoises 32×22",
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
-    "quantite": 2535,
+    "quantite": 2593,
     "tolerance_pct": 2
    },
    {
@@ -4529,7 +4529,7 @@
    "DTU|zone clim",
    "recouvrement"
   ],
-  "calcul": "(60 − 2 Velux MK04, 1,53 m²) × 41,3 × 1,05 = 2535 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
+  "calcul": "((60 − 2 Velux MK04, 1,53 m²) × 41,3 + un rang d'égout sur les 12 m de gouttière, 12 ÷ 0,22) × 1,05 = 2593 ardoises ; 5 boîtes à agrafe, 2 à pointe. Photo de notes : gouttière 12 m (tombe juste, 4 longueurs) et 2 descentes de 3 m = 6 m = 3 tubes. Devis : 2 Velux MK04 et leurs 2 raccords.",
   "ambigu": "",
   "admis": [
    "naissance",

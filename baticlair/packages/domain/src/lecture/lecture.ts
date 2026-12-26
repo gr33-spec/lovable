@@ -1861,7 +1861,7 @@ function ecranDeLectureBrut(input: {
   const fallback: Question[] = [...engine.questions, ...strict.questions.filter((q) => !engine.questions.some((x) => x.key === q.key))].filter(ouverteMaintenant);
   // La taille d'une fenêtre de toit que rien ne dit (Greg, 26 décembre 2026) : elle retire sa surface du toit.
   const defTaille = ref.workItems.flatMap((w) => w.params).find((p) => p.key === "taille_fenetre" && p.choices);
-  if (defTaille) for (const key of taillesADemander) if (!fallback.some((q) => scopedParam(q.key)?.name === "taille_fenetre" && q.key === key)) fallback.push({ key, kind: "param", text: defTaille.question, unit: defTaille.unit, options: defTaille.choices!, ...(defTaille.hint ? { hint: defTaille.hint } : {}), ...(defTaille.autre ? { autre: defTaille.autre } : {}) });
+  if (defTaille) for (const key of taillesADemander) if (!fallback.some((q) => scopedParam(q.key)?.name === "taille_fenetre" && q.key === key)) fallback.push({ key, kind: "param", text: "Quelle taille ?", unit: defTaille.unit, options: defTaille.choices!, ...(defTaille.hint ? { hint: defTaille.hint } : {}), ...(defTaille.autre ? { autre: defTaille.autre } : {}) });
   for (const n of [...engine.needs, ...(engine.unknowns ?? [])]) {
     // Une estimation (des feuilles d'après un développé supposé) ne demande rien : elle s'ajuste (fondateur, 2026-10-10 :
     // « on s'en fout du développé, l'utilisateur veut juste un nombre de feuilles »). Et « développé ? » ne s'écrit plus
