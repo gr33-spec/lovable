@@ -107,7 +107,7 @@ for (const t of new Set([...CHANTIER, ...REPONSES.map((r) => r[1]), ...SUITES, J
 }
 dire(`${Object.keys(sons).length} phrases prêtes`);
 
-await page.goto(`${BASE}/chantiers/nouveau?entree=voix`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/chantiers/nouveau?mode=assistant&entree=voix`, { waitUntil: "networkidle" });
 await page.screenshot({ path: `${dossier}/0-avant.png` });
 await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
 const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });

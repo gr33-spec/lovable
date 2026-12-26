@@ -23,7 +23,7 @@ export function AvisVoix() {
     };
   }, []);
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-[90] flex justify-center px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-[90] flex justify-center px-4">
       {visible ? <p className="max-w-md rounded-2xl border border-[#FED206] bg-[#111111] px-4 py-3 text-center text-[15px] font-semibold text-white shadow-lg">{AVIS_REPLI}</p> : null}
     </div>
   );

@@ -4518,6 +4518,26 @@ test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (
   }
 });
 
+test("le test réel de Greg (26 décembre 2026) : sa terrasse zinc, les pattes « déjà comptées », jamais « c'est quoi ? », les bandes porte-solin et les bonnes pointes dans la liste", async ({ page }) => {
+  test.setTimeout(150_000);
+  await quantitatifALaVoix(page, "couverture zinc joint debout longueur 17 m rampant 5 m, les pattes, volige 18x200, les pointes, 6 m de bandes porte-solin zinc, habillage de rive gauche");
+  await expect(page.getByText(/^Les pattes de joint debout sont déjà comptées/).first()).toBeVisible();
+  const posees = await repondreAuxQuestions(page, async (q) => {
+    expect(q).not.toMatch(/c'est quoi/i);
+    if (/Commune/.test(q)) {
+      await ecrireDansLaDiscussion(page, "Paimpol");
+      return true;
+    }
+    return /en quelle matière/.test(q) ? "Zinc" : null;
+  });
+  expect(posees.filter((q) => /Habillage de rive : en quelle matière/.test(q))).toHaveLength(1);
+  await calculerEtVoirMaListe(page);
+  const liste = page.locator("main");
+  await expect(liste.getByText("Pointes 50 mm pour voliges 18 mm").first()).toBeVisible();
+  await expect(liste.getByText(/bande porte-solin/).first()).toBeVisible();
+  await expect(liste.getByText(/^Faîtières/)).toHaveCount(0);
+});
+
 test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   test("la dictée zinc de Greg (12 décembre 2026) : questions de 8 mots au plus, une carte des habitudes jamais vide, des points à valider qui disent pourquoi", async ({ page }) => {
