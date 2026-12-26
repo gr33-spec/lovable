@@ -847,7 +847,9 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   await panneau.getByRole("button", { name: "Mettre la conversation en pause" }).click();
   expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(false);
   await panneau.getByRole("button", { name: "Reprendre la conversation" }).click();
-  expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(true);
+  // Mobiiz ne parle plus (sinon le micro reste coupé, règle du 26 décembre 2026).
+  await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.stopped" }));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(true);
   // Couper la voix d'un geste (Greg, 26 décembre 2026) : Mobiiz répond par écrit, il écoute toujours ; un geste la rend.
   await panneau.getByRole("button", { name: "Couper la voix de Mobiiz" }).click();
   await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toContain('"output_modalities":["text"]');
@@ -1013,15 +1015,18 @@ for (const theme of ["sombre", "clair"] as const)
     await etat("speak", "Je te réponds");
     await recevoir("output_audio_buffer.stopped");
     await etat("idle", "À l'écoute");
-    // L'artisan parle, puis se tait.
+    // L'artisan parle (le micro s'est rouvert), puis se tait.
+    await page.waitForTimeout(500);
     await recevoir("input_audio_buffer.speech_started");
     await etat("listen", "Je t'écoute");
     await recevoir("input_audio_buffer.speech_stopped");
     await etat("think", "Un instant…");
-    // L'artisan coupe la parole à Mobiiz : l'écoute, jamais un retour au repos pendant qu'il parle.
+    // Un toucher sur l'onde coupe Mobiiz (règle du 26 décembre 2026 : le micro est coupé pendant qu'il parle) ; puis l'artisan parle.
     const derniereDemande = () => page.evaluate(() => (window as unknown as { demandes: string[] }).demandes.at(-1));
     await recevoir("output_audio_buffer.started");
     await expect.poll(derniereDemande).toBe("mobiiz");
+    await panneau.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
+    await etat("idle", "À l'écoute");
     await recevoir("input_audio_buffer.speech_started", "output_audio_buffer.cleared", "response.done");
     await expect(onde).toHaveAttribute("data-state", "listen");
     // L'intensité demandée est celle de la voix qui parle : Mobiiz, puis l'artisan ; rien au repos ni pendant la réflexion.
@@ -1049,7 +1054,8 @@ for (const theme of ["sombre", "clair"] as const)
     expect(o.x + o.width).toBeLessThanOrEqual(largeur + 0.5);
     expect(o.width / o.height).toBeCloseTo(720 / 280, 1);
     expect(o.y).toBeGreaterThanOrEqual(p.y);
-    for (const b of await panneau.getByRole("button").all()) {
+    // (L'onde est elle-même un bouton : elle coupe Mobiiz.)
+    for (const b of await panneau.locator("button:not(:has([data-resonance]))").all()) {
       const r = (await b.boundingBox())!;
       expect(r.y + r.height <= o.y + 1 || r.y >= o.y + o.height - 1).toBe(true);
     }
