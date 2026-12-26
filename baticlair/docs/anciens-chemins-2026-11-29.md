@@ -1127,3 +1127,11 @@ Tests : API `abonnement`, `abonnement-webhook-recette`, `email-confirme-avant-en
 - Les consignes lues à voix haute (« redemande à l'artisan ce qu'il veut », « demande à l'artisan de répéter »).
 - Le rond au micro de la liste, qui lançait la voix d'office.
 - Tout son capté pendant que Mobiiz parle, qui le coupait et partait comme une réponse.
+
+## 26 décembre 2026 (soir) : la conversation vocale, écho et mots mal entendus
+
+- « Noté : Demeure » : un mot court qui ne nomme aucun bouton n'est plus jamais noté à la voix (redit une fois, puis « Touche ta réponse à l'écran »).
+- La détection de parole du service pendant que Mobiiz parle (il se coupait lui-même) ; l'interruption est décidée par Mobiiz.
+- Une question de l'artisan (« Pourquoi autant de pointes ? ») notée comme une réponse.
+- « zéro soixante-cinq » lu 65 mm.
+- La transcription « mini » (`gpt-4o-transcribe` à la place).
