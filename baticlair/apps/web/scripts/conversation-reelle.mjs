@@ -44,7 +44,7 @@ const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
   args: ["--autoplay-policy=no-user-gesture-required"],
 });
-const contexte = await navigateur.newContext(profil === "iphone" ? { ...devices["iPhone 13"], locale: "fr-FR", recordVideo: { dir: dossier, size: devices["iPhone 13"].viewport } } : { viewport: { width: 1440, height: 900 }, locale: "fr-FR", recordVideo: { dir: dossier, size: { width: 1440, height: 900 } } });
+const contexte = await navigateur.newContext(profil === "iphone" ? { ...devices["iPhone 13"], locale: "fr-FR", serviceWorkers: "block", recordVideo: { dir: dossier, size: devices["iPhone 13"].viewport } } : { viewport: { width: 1440, height: 900 }, locale: "fr-FR", serviceWorkers: "block", recordVideo: { dir: dossier, size: { width: 1440, height: 900 } } });
 await contexte.addInitScript((iphone) => {
   // La règle de Safari : le micro est refusé quand la page est réglée sur « playback » (la panne du 26 décembre 2026).
   const son = { type: "auto" };
@@ -102,6 +102,7 @@ await contexte.addInitScript((iphone) => {
   }, 100);
   const Vrai = window.RTCPeerConnection;
   window.__pcs = [];
+  window.__journal = [];
   window.RTCPeerConnection = class extends Vrai {
     constructor(...a) {
       super(...a);
@@ -118,6 +119,20 @@ await contexte.addInitScript((iphone) => {
       });
       window.__pcs.push(this);
     }
+    // Le journal des échanges (sans le son) : ce qui coupe une phrase se lit ici.
+    createDataChannel(...a) {
+      const canal = super.createDataChannel(...a);
+      const noter = (sens, brut) => {
+        const e = JSON.parse(brut);
+        if (/delta|content_part|output_item|rate_limits|conversation\.item\.(added|done|created)/.test(e.type)) return;
+        const td = e.session?.audio?.input?.turn_detection;
+        window.__journal.push([Date.now(), sens, e.type, e.transcript ?? e.error?.message ?? e.response?.status_details?.reason ?? e.response?.status ?? (td ? `interrompt=${td.interrupt_response} répond=${td.create_response}` : "") ?? ""].join(" "));
+      };
+      canal.addEventListener("message", (m) => noter("<", m.data));
+      const envoyer = canal.send.bind(canal);
+      canal.send = (x) => (noter(">", x), envoyer(x));
+      return canal;
+    }
   };
   window.__voixRecue = async () => {
     let r = { octets: 0, energie: 0 };
@@ -125,6 +140,17 @@ await contexte.addInitScript((iphone) => {
     return r;
   };
 }, profil === "iphone");
+// Les écrans d'un site construit ici (`SITE_LOCAL`), à l'adresse du site de test : le serveur (`/v1`) reste le vrai.
+if (process.env.SITE_LOCAL)
+  await contexte.route(
+    (u) => u.origin === new URL(BASE).origin && !u.pathname.startsWith("/v1/"),
+    async (r) => {
+      const u = new URL(r.request().url());
+      const rep = await fetch(`${process.env.SITE_LOCAL}${u.pathname}${u.search}`, { headers: { accept: r.request().headers().accept ?? "*/*", ...(r.request().headers().rsc ? { rsc: "1" } : {}) }, redirect: "manual" });
+      const entetes = Object.fromEntries([...rep.headers].filter(([k]) => !/^(content-encoding|content-length|transfer-encoding)$/.test(k)));
+      await r.fulfill({ status: rep.status, headers: entetes, body: Buffer.from(await rep.arrayBuffer()) });
+    },
+  );
 const page = await contexte.newPage();
 const videoDepuis = Date.now();
 const conso = [];
@@ -135,7 +161,8 @@ page.on("request", (r) => {
 });
 page.on("pageerror", (e) => erreurs.push(String(e).slice(0, 300)));
 
-await page.goto(`${BASE}/connexion`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/connexion`, { waitUntil: "load" });
+await page.waitForTimeout(2_500);
 const appel = (chemin, body, methode = "POST") =>
   page.evaluate(
     async ({ chemin, body, methode }) => {
@@ -174,7 +201,8 @@ async function jouer() {
   }
   dire(`${Object.keys(sons).length} phrases prêtes`);
 
-  await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "load" });
+await page.waitForTimeout(2_500);
   await page.screenshot({ path: `${dossier}/0-avant.png` });
   await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
@@ -235,6 +263,7 @@ async function jouer() {
   const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null));
   if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
   const onde = await page.evaluate(() => window.__onde);
+  for (const l of await page.evaluate(() => window.__journal)) { const [t, ...r] = l.split(" "); console.log(`J ${((Number(t) - debut) / 1000).toFixed(1)} ${r.join(" ").slice(0, 260)}`); }
   const entendu = await panneau.locator("li.self-end").allInnerTexts().catch(() => []);
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);

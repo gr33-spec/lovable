@@ -482,3 +482,17 @@ export function messageDesQuestions(questions: readonly QuestionNumerotee[], rel
       : "J'ai une question pour finir ta liste :";
   return [tete, ...questions.map((q) => `${q.numero}. ${q.texte}${q.options.length ? ` (${q.options.map((o) => o.label).join(", ")})` : ""}`)].join("\n");
 }
+
+/**
+ * UN MOT MAL ENTENDU N'EST PAS UNE RÉPONSE (vraies conversations du 26 décembre 2026 : « Demi-ronde » transcrit « Demeure »,
+ * noté tel quel). À la voix, sur une question à boutons, un ou quelques mots qui n'en nomment aucun se font redire UNE fois ;
+ * redits, ils sont pris comme il les dit. Une phrase plus longue part à la compréhension du chantier, comme avant.
+ */
+export function reponseMalEntendue(texte: string, question: QuestionNumerotee): boolean {
+  if (question.options.length === 0 || /\d/.test(texte) || NE_SAIT_PAS.test(norm(texte))) return false;
+  if (texte.trim().split(/\s+/).length > 5) return false;
+  // Une consigne ou une parole adressée à Mobiiz n'est pas une réponse mal entendue.
+  if (/\b(?:ajoute|rajoute|retire|enleve|supprime|mets|change|modifie|finalement|plutot|veux|voudrais|prefere|prends|attends?|tu (?:m entends?|comprends|peux|es|fais|sais|crois|as)|bonjour|merci|pourquoi|c est quoi)\b/.test(norm(texte))) return false;
+  const r = interpreterReponsesNumerotees([question], texte)[0];
+  return !r || r.libreEcrite || r.statut !== "compris";
+}

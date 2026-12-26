@@ -72,6 +72,8 @@ export function nombresDits(texte: string): string {
   const enChiffres = lettresEnChiffres(texte)
     // « zéro 65 », « 0 virgule 65 », « 5 virgule 5 » : la décimale du comptoir.
     .replace(/(?<![\p{L}\d])(?:z[ée]ro|0)(?:\s+virgule)?\s+(\d{2})(?!\d|[.,]\d)/giu, "0,$1")
+    // « 065 » : la transcription de « zéro soixante-cinq » (26 décembre 2026), jamais 65 mm.
+    .replace(/(?<![\d,.+])0(\d{2})(?![\d]|[.,]\d| \d{2})/gu, "0,$1")
     .replace(/(?<![\d,.])(\d+)\s+virgule\s+(\d+)/giu, "$1,$2");
   // « Gouttière zinc 12 m + 2 descentes » : le « + » sépare deux articles (jamais une addition de mesures, « 60 m² + 40 m² »).
   const enPlus = enChiffres.replace(/(?<=[\p{L}²])\s+\+\s+(?=[\p{L}\d])(?!\d[\d.,]*\s*(?:m|m²|m2|ml)(?![\p{L}\d]))/gu, ", ");

@@ -1137,3 +1137,11 @@ Ancien supprimé :
 - Le premier bouton du développé (10 cm) pris par le banc conversationnel hors du parcours de l'appli.
 - Les repères de ligne du devis (« [1:025] ») lus comme des valeurs écrites.
 Preuve : banc conversationnel, test « jamais une question sur une quantité que le moteur calcule » (toutes les conversations, code et IA).
+
+## 26 décembre 2026 (soir) : la conversation vocale, écho et mots mal entendus
+
+- « Noté : Demeure » : un mot court qui ne nomme aucun bouton n'est plus jamais noté à la voix (redit une fois, puis « Touche ta réponse à l'écran »).
+- La détection de parole du service pendant que Mobiiz parle (il se coupait lui-même) ; l'interruption est décidée par Mobiiz.
+- Une question de l'artisan (« Pourquoi autant de pointes ? ») notée comme une réponse.
+- « zéro soixante-cinq » lu 65 mm.
+- La transcription « mini » (`gpt-4o-transcribe` à la place).

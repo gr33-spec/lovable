@@ -96,9 +96,9 @@ describe("la conversation en direct", () => {
     const { s, notes, lignes } = monter();
     await s.ouvrir("c1", "v=0 offre", "u1");
     expect(lignes.map((l) => [l.task, Number(l.costMicroUsd), l.companyId, l.userId])).toEqual([["voix_ouverture", 0, "c1", "u1"]]);
-    expect(await s.noter("c1", "u1", reponse)).toEqual({ compte: true, microUsd: 35_940 });
+    expect(await s.noter("c1", "u1", reponse)).toEqual({ compte: true, microUsd: 37_440 });
     // 1000×10 + 2000×0,6 + 1000×20 + 100×2,4 = 31 440 micro-dollars, + 1 min de transcription (4 500).
-    expect(Number(notes()[0]!.costMicroUsd)).toBe(35_940);
+    expect(Number(notes()[0]!.costMicroUsd)).toBe(37_440);
     expect(notes()[0]!.task).toBe("voix_conversation");
     expect(coutMicroUsd({ audioEntree: 5e9, audioEntreeCache: 0, texteEntree: 0, texteEntreeCache: 0, audioSortie: 5e9, texteSortie: 0, secondesTranscrites: 0 })).toBe(2_000_000);
   });
@@ -153,7 +153,7 @@ describe("la conversation en direct", () => {
     avancer(DUREE_MAX_CONVERSATION_MIN + 1);
     expect(await s.noter("c1", "u1", reponse)).toEqual({ compte: false, raison: "sans_conversation" });
     await s.ouvrir("c1", "v=0 offre", "u1");
-    expect(await s.noter("c1", "u1", reponse)).toEqual({ compte: true, microUsd: 35_940 });
+    expect(await s.noter("c1", "u1", reponse)).toEqual({ compte: true, microUsd: 37_440 });
     expect(notes()).toHaveLength(1);
   });
 });

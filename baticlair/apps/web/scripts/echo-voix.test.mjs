@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 // MOBIIZ NE S'ENTEND PAS LUI-MÊME (capture iPhone de Greg, 26 décembre 2026).
-const { estUnEcho, pasDuFrancais, uneVraieInterruption } = await import("../src/lib/echo-voix.ts");
+const { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } = await import("../src/lib/echo-voix.ts");
 const LUE = "Je pars sur ces valeurs : Ardoise, Espagne 1er choix ; Lignes de gouttière, 1 côté ; Espacement des crochets, Tous les 50 cm ; Longueur des tubes, 2 m. Je garde ?";
 
 test("le faux anglais n'est jamais l'artisan", () => {
@@ -21,4 +21,42 @@ test("une fois qu'il s'est tu, reprendre ses mots est une réponse", () => {
 test("par-dessus sa voix, un mot isolé ne le coupe que s'il répond ou l'arrête", () => {
   for (const t of ["Oui.", "Stop", "Attends", "Non", "Finalement mets du PVC"]) assert.equal(uneVraieInterruption(t), true, t);
   for (const t of ["Punir.", "Garage", ""]) assert.equal(uneVraieInterruption(t), false, t);
+});
+
+test("l'écho collé derrière ses mots est retiré, ses mots restent (vraie conversation du 26 décembre 2026)", () => {
+  const lue = "Confirme d'abord ton adresse e-mail : le lien est dans ta boîte de réception. Ta liste commencée est gardée : complète-la à la main. C'est bon pour ces valeurs ?";
+  const t = "D'accord, parfait. Merci. Y a d'abord ton adresse email. Le lien est dans ta boîte de réception. Ta liste commencée est gardée. Conquête là à la main. C'est bon pour ces valeurs ?";
+  assert.equal(sansEcho(t, lue), "D'accord, parfait. Merci.");
+  const dit = "Mets 12 m de gouttière. Et deux descentes de 3 mètres.";
+  assert.equal(sansEcho(dit, "Combien de descentes ? Deux, ou trois."), dit);
+});
+
+test("il parle par-dessus Mobiiz quand son micro dépasse nettement l'écho", () => {
+  assert.equal(parleParDessus(0.06, 0.2), false); // l'écho d'un haut-parleur
+  assert.equal(parleParDessus(0.004, 0), false); // le souffle
+  assert.equal(parleParDessus(0.12, 0.4), false); // un écho fort, sans filtre
+  assert.equal(parleParDessus(0.18, 0.4), true); // sa voix
+  assert.equal(parleParDessus(0.08, 0), true);
+});
+test("« attends », « stop » : Mobiiz se tait, sans rien répondre", () => {
+  for (const t of ["Attends, attends, stop.", "Stop !", "Attendez, attendez.", "Attends deux secondes"]) assert.equal(justeUnArret(t), true, t);
+  for (const t of ["Non.", "Stop, mets du PVC", "Deux", "Oui"]) assert.equal(justeUnArret(t), false, t);
+});
+
+test("répondre avec les mots de la question n'est pas un écho ; sa phrase, dans l'ordre, en est un", () => {
+  const lue = "Ta liste commencée est gardée : complète-la à la main, le lien est là. Crochets : chevrons ou bandeau ? Sur les chevrons, ou en façade.";
+  assert.equal(estUnEcho("En façade, sur le bandeau.", lue, false), false);
+  assert.equal(estUnEcho("Crochets, chevrons ou bandeau, sur les chevrons.", lue, false), true);
+});
+test("« stop » mal transcrit autour le coupe quand même", () => {
+  for (const t of ["Then you stop", "Tends à stop.", "Attends deux secondes"]) assert.equal(veutLeCouper(t, "Pliage des pièces zinc ?"), true, t);
+  assert.equal(veutLeCouper("This banging punished.", "Pliage ?"), false);
+});
+
+test("une réponse doit tenir dans la voix captée : jamais un choix recopié sur un bruit", () => {
+  assert.equal(voixTropCourte("Espagne 1er choix.", 160), true);
+  assert.equal(voixTropCourte("Espagne, premier choix.", 1100), false);
+  assert.equal(voixTropCourte("En zinc.", 320), false);
+  assert.equal(voixTropCourte("Demi-ronde.", 480), false);
+  assert.equal(voixTropCourte("Je façonne tout moi-même.", 1000), false);
 });

@@ -134,13 +134,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: baticlair/apps/web
+      # Les écrans de CETTE branche, avec le serveur du site de test : la voix s'essaie avant la mise en ligne.
+      - name: Site de la branche
+        run: |
+          pnpm --filter @baticlair/domain build
+          cd apps/web && pnpm build && (nohup pnpm exec next start -p 3000 > site.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/connexion && break; sleep 1; done
+        working-directory: baticlair
       - name: iPhone simulé
         working-directory: baticlair/apps/web
-        run: node scripts/conversation-reelle.mjs iphone
+        run: SITE_LOCAL=http://localhost:3000 node scripts/conversation-reelle.mjs iphone
       - name: Ordinateur
         if: always()
         working-directory: baticlair/apps/web
-        run: node scripts/conversation-reelle.mjs ordinateur
+        run: SITE_LOCAL=http://localhost:3000 node scripts/conversation-reelle.mjs ordinateur
       - uses: actions/upload-artifact@v4
         if: always()
         with:

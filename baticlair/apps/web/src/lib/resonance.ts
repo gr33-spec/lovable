@@ -187,7 +187,7 @@ type Mesures = { forEach(f: (x: { type?: string; kind?: string; audioLevel?: num
  * L'intensité d'une voix, lue dans les mesures de la connexion (`getStats`) : la demande part, la réponse sert au tour suivant ;
  * trop vieille (400 ms) ou absente, il n'y en a pas (`null`). `audioLevel`, sinon l'énergie reçue depuis la mesure d'avant.
  */
-export function lecteurDeNiveau(lire: () => Promise<Mesures>, sorte: "media-source" | "inbound-rtp"): () => number | null {
+export function lecteurDeNiveau(lire: () => Promise<Mesures>, sorte: "media-source" | "inbound-rtp", convertir: (brut: number | null) => number | null = niveauDeVoix): () => number | null {
   let niveau: number | null = null;
   let quand = 0;
   let enCours = false;
@@ -217,6 +217,6 @@ export function lecteurDeNiveau(lire: () => Promise<Mesures>, sorte: "media-sour
           enCours = false;
         });
     }
-    return Date.now() - quand < 400 ? niveauDeVoix(niveau) : null;
+    return Date.now() - quand < 400 ? convertir(niveau) : null;
   };
 }

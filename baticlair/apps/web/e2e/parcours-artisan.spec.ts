@@ -3877,8 +3877,17 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     expect(await micro()).not.toBe(false);
     expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
     await expect(conv.getByText("This banging punished.")).toHaveCount(0);
-    expect(await entendre("coupe", "Attends deux secondes")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
+    const arret = await entendre("arret", "Attends deux secondes");
+    expect(arret).toContain("output_audio_buffer.clear");
+    expect(arret).not.toContain("response.create");
+    expect(await entendre("coupe", "Non, mets plutôt du PVC")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
     await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "conversation.item.input_audio_transcription.failed", item_id: "coupe" }));
+    // Le service n'écoute pas de lui-même pendant qu'il parle.
+    const reglages = await page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: { type: string }[] }).envoyesVoix.filter((e) => e.type === "session.update")));
+    expect(reglages).toContain('"turn_detection":null');
+    // Pendant sa voix et juste après une coupure, aucun indice : un bruit deviendrait une réponse que personne n'a dite.
+    expect(reglages).not.toMatch(/"turn_detection":null[^}]*On vient de lui demander/);
+    expect(reglages.split('"type":"session.update"').at(-1)).toContain('"prompt":""');
     // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
     const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");
     expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);
