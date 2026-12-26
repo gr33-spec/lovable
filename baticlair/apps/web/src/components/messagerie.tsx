@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Reply, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Reply, Send, ShieldAlert, ShieldX, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type ElementBoite } from "../../../../packages/domain/src/missions/missions";
@@ -24,11 +24,13 @@ import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/ci
  * FAÇON OUTLOOK (Greg, 11 décembre 2026) : chaque fil se glisse, se sélectionne, a son menu « ··· » ; Archives et Corbeille
  * (30 jours) ; un fil lié à une commande ou à un achat groupé en cours est archivé, jamais effacé (`fil-glissable.tsx`).
  */
-export type Dossier = "recus" | "envoyes" | "indesirables" | "archives" | "corbeille";
+export type Dossier = "recus" | "envoyes" | "bloques" | "indesirables" | "archives" | "corbeille";
 /** Archives et Corbeille à la suite d'Indésirables (Greg, 11 décembre 2026). */
 const DOSSIERS: readonly { id: Dossier; libelle: string }[] = [
   { id: "recus", libelle: "Reçus" },
   { id: "envoyes", libelle: "Envoyés" },
+  // Greg, 24 décembre 2026 : les e-mails que Mobiiz a BLOQUÉS (suspects) ont leur dossier, à part des indésirables signalés.
+  { id: "bloques", libelle: "Bloqués" },
   { id: "indesirables", libelle: "Indésirables" },
   { id: "archives", libelle: "Archives" },
   { id: "corbeille", libelle: "Corbeille" },
@@ -81,6 +83,8 @@ interface IndesirableVue {
   le: string;
   raison: string;
   piecesBloquees: string[];
+  /** Bloqué par Mobiiz comme suspect (dossier « Bloqués ») ; sinon signalé par l'artisan (« Indésirables »). */
+  bloque?: boolean;
 }
 
 /** La recherche simple (Greg, 8 décembre 2026) : sans accents ni majuscules, sur le chantier, le négoce et les mots du message. */
@@ -226,7 +230,7 @@ export function Messagerie() {
     : [];
   const autres = avecRecus && vue.data ? epingleDabord(vue.data.autres.filter((i) => montre(i.cle) && correspond(q, i.titre, i.sujet, i.extrait)), (i) => i.cle) : [];
   const envoyesF = (dossier === "envoyes" || mode !== "normal") && envoyes.data ? epingleDabord(envoyes.data.items.filter((m) => montre(`envoye:${m.id}`) && correspond(q, m.destinataire, m.chantier, m.objet, m.extrait, m.libelle)), (m) => `envoye:${m.id}`) : [];
-  const indesF = (dossier === "indesirables" || mode !== "normal") && indesirables.data ? epingleDabord(indesirables.data.items.filter((m) => montre(`negoce:${m.id}`) && correspond(q, m.expediteur, m.objet, m.extrait)), (m) => `negoce:${m.id}`) : [];
+  const indesF = (dossier === "indesirables" || dossier === "bloques" || mode !== "normal") && indesirables.data ? epingleDabord(indesirables.data.items.filter((m) => (mode !== "normal" || (dossier === "bloques") === !!m.bloque) && montre(`negoce:${m.id}`) && correspond(q, m.expediteur, m.objet, m.extrait)), (m) => `negoce:${m.id}`) : [];
   // Le filtre des Reçus s'applique aux deux sources (et donc à « Tout sélectionner »).
   const filtreRecus: Filtre = dossier === "recus" ? filtre : "tout";
   const nonLuChantier = (c: ChantierRecu) => nonLuDe(`chantier:${c.projectId}`, c.nonLu);
@@ -270,7 +274,7 @@ export function Messagerie() {
   useEffect(() => {
     if (pret) garderEtat({ dossier, ouverts, defilement: lireEtat()?.defilement ?? 0 });
   }, [dossier, ouverts, pret]);
-  useDefilementRetrouve(dossier === "envoyes" ? !!envoyes.data : dossier === "indesirables" ? !!indesirables.data : !!vue.data);
+  useDefilementRetrouve(dossier === "envoyes" ? !!envoyes.data : dossier === "indesirables" || dossier === "bloques" ? !!indesirables.data : !!vue.data);
   // « Précédent » et « Suivant » du navigateur : le fil affiché suit l'adresse.
   useEffect(() => {
     const suivre = () => setOuvert(filDeLAdresse());
@@ -308,7 +312,7 @@ export function Messagerie() {
     // Le dossier choisi est relu : un message arrivé ou parti entre-temps s'y voit (et le compte des non-lus suit).
     if (d === "recus" || d === "archives" || d === "corbeille") vue.reload();
     if (d === "envoyes" || d === "archives" || d === "corbeille") envoyes.reload();
-    if (d === "indesirables" || d === "archives" || d === "corbeille") indesirables.reload();
+    if (d === "indesirables" || d === "bloques" || d === "archives" || d === "corbeille") indesirables.reload();
   };
 
   /** Le fil du message ouvert à droite (ordinateur) : une réponse de négoce rangée sous un chantier, c'est le chantier. */
@@ -414,7 +418,7 @@ export function Messagerie() {
           <PageTitle>Messages</PageTitle>
           <div role="group" aria-label="Dossiers" className="flex flex-col gap-1">
             {DOSSIERS.map((d) => {
-              const Icone = d.id === "recus" ? Inbox : d.id === "envoyes" ? Send : d.id === "indesirables" ? ShieldAlert : d.id === "archives" ? Archive : Trash2;
+              const Icone = d.id === "recus" ? Inbox : d.id === "envoyes" ? Send : d.id === "indesirables" ? ShieldAlert : d.id === "bloques" ? ShieldX : d.id === "archives" ? Archive : Trash2;
               const actif = dossier === d.id;
               return (
                 <button key={d.id} type="button" aria-pressed={actif} aria-label={d.id === "recus" && nonLus ? `${d.libelle}, ${nonLus} non lu${nonLus > 1 ? "s" : ""}` : undefined} onClick={() => choisirDossier(d.id)} className={`pressable flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-[15px] font-bold ${actif ? "bg-accent text-on-accent" : "text-ink/75 hover:bg-(--voile-1) hover:text-ink"}`}>
@@ -457,8 +461,8 @@ export function Messagerie() {
               <Recus data={vue.data} error={vue.error} reload={vue.reload} chantiers={chantiersF} autres={autresF} total={chantiers.length + autres.length} nAClasser={nAClasser} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} epingle={epingle} filtre={filtre} setFiltre={setFiltre} />
             ) : dossier === "envoyes" ? (
               <Envoyes res={envoyes} items={envoyesF} q={q} ouvrir={ouvrir} actif={ouvert} />
-            ) : dossier === "indesirables" ? (
-              <Indesirables res={indesirables} items={indesF} q={q} ouvrir={ouvrir} actif={ouvert} />
+            ) : dossier === "indesirables" || dossier === "bloques" ? (
+              <Indesirables res={indesirables} items={indesF} q={q} ouvrir={ouvrir} actif={ouvert} bloques={dossier === "bloques"} />
             ) : (
               <>
                 <p className="text-[15px] text-muted">{mode === "archives" ? "Les fils archivés restent trouvables dans la recherche des Reçus." : `Gardés ${JOURS_CORBEILLE} jours, puis effacés. Un fil lié à une commande ou à un achat groupé n'arrive jamais ici : il est archivé.`}</p>
@@ -831,16 +835,20 @@ function Envoyes({ res, items, q, ouvrir, actif }: { res: Ressource<{ items: Env
 
 const nomSeul = (d: string) => /^\s*"?([^"<]+?)"?\s*</.exec(d)?.[1]?.trim() || d;
 
-function Indesirables({ res, items, q, ouvrir, actif, sansIntro = false }: { res: Ressource<{ items: IndesirableVue[] }>; items: IndesirableVue[]; q: string; ouvrir: Ouvrir; actif: Ouvert; sansIntro?: boolean }) {
+function Indesirables({ res, items, q, ouvrir, actif, sansIntro = false, bloques = false }: { res: Ressource<{ items: IndesirableVue[] }>; items: IndesirableVue[]; q: string; ouvrir: Ouvrir; actif: Ouvert; sansIntro?: boolean; bloques?: boolean }) {
   const { data, error, reload } = res;
   if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
   return (
     <>
-      {sansIntro ? null : <p className="text-[15px] text-muted">Les messages douteux sont mis de côté ici par Mobiiz ou par toi. Rien n&apos;est supprimé.</p>}
+      {sansIntro ? null : bloques ? (
+        <p className="text-[15px] text-muted">Les e-mails que Mobiiz juge dangereux. Ne les ouvre que si tu connais l&apos;expéditeur. Effacés au bout de 30 jours.</p>
+      ) : (
+        <p className="text-[15px] text-muted">Les messages que tu as signalés comme indésirables. Rien n&apos;est supprimé.</p>
+      )}
       {items.length === 0 && !q.trim() ? (
         <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
-          <p className="text-[17px] font-extrabold">Aucun indésirable</p>
+          <p className="text-[17px] font-extrabold">{bloques ? "Aucun e-mail bloqué" : "Aucun indésirable"}</p>
         </div>
       ) : items.length === 0 ? (
         <RienNeCorrespond q={q} />

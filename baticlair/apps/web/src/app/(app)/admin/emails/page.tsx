@@ -109,6 +109,8 @@ interface Bloque {
   adresse: string;
   de: string;
   raisons: string[];
+  /** Une copie attend dans le dossier « Bloqués » d'un artisan : elle peut être débloquée. */
+  chezArtisan: boolean;
   spf: string | null;
   dkim: string | null;
   dmarc: string | null;
@@ -117,9 +119,9 @@ interface Bloque {
 
 /**
  * LES E-MAILS BLOQUÉS (Greg, 22 novembre 2026 : « rien n'est supprimé en silence ») : chaque message jugé suspect sur
- * contact@ ou une adresse Mobiiz, avec sa raison et le verdict SPF, DKIM, DMARC du serveur de réception.
- * RÈGLE CHANGÉE (recette de nuit, 25 décembre 2026) : avant, l'objet dans la liste et « Lire le contenu » avec un motif →
- * l'admin ne lit plus ni l'objet, ni le texte, ni les pièces jointes : l'expéditeur, l'adresse visée, la date, la raison.
+ * contact@ ou une adresse Mobiiz, avec sa raison et le verdict SPF, DKIM, DMARC du serveur de réception. RÈGLE CHANGÉE
+ * (Greg, 24 décembre 2026) : avant, l'objet et « Lire le contenu » avec un motif → jamais l'objet, le contenu ni les pièces
+ * jointes ; « Débloquer » (l'e-mail part dans la messagerie de l'artisan) ou « Supprimer », sans l'ouvrir, au journal.
  */
 function Bloques() {
   const charger = useCallback((signal: AbortSignal) => api<{ items: Bloque[] }>("/v1/admin/emails-mis-de-cote/bloques", { signal }), []);
@@ -127,7 +129,7 @@ function Bloques() {
   return (
     <section aria-label="E-mails bloqués" className="mt-6 flex flex-col gap-3">
       <h2 className="text-[20px] font-extrabold">E-mails bloqués</h2>
-      <p className="text-[14px] text-muted">Messages suspects reçus sur contact@ ou une adresse Mobiiz : jamais renvoyés, jamais rangés dans une demande. Le contenu ne s&apos;ouvre pas : tu vois qui a écrit, à qui, quand, et pourquoi c&apos;est bloqué.</p>
+      <p className="text-[14px] text-muted">Messages suspects reçus sur contact@ ou une adresse Mobiiz : jamais renvoyés, jamais rangés dans une demande.</p>
       {error ? (
         <ErrorNotice error={error} onRetry={reload} />
       ) : !data ? (
@@ -152,11 +154,52 @@ function Bloques() {
                   <summary className="cursor-pointer">Contrôles de l&apos;expéditeur : {[m.spf, m.dkim, m.dmarc].every((v) => v === "pass") ? "tous réussis" : "au moins un n'est pas réussi"}</summary>
                   SPF : {m.spf ?? "inconnu"} · DKIM : {m.dkim ?? "inconnu"} · DMARC : {m.dmarc ?? "inconnu"}
                 </details>
+                <GestesBloque m={m} onFait={reload} />
               </Card>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Débloquer ou supprimer un e-mail bloqué, sans jamais l'ouvrir (Greg, 24 décembre 2026). */
+function GestesBloque({ m, onFait }: { m: Bloque; onFait: () => void }) {
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  async function faire(geste: "debloquer" | "supprimer") {
+    const question = geste === "debloquer" ? `Débloquer cet e-mail ? Tu ne l'ouvres pas : il part dans la messagerie de ${m.adresse}.` : "Supprimer cet e-mail ? Il disparaît aussi du dossier « Bloqués » de l'artisan.";
+    if (!window.confirm(question)) return;
+    setErreur(null);
+    setEnvoi(true);
+    try {
+      await api(`/v1/admin/emails-mis-de-cote/bloques/${m.id}/${geste}`, { method: "POST" });
+      onFait();
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  return (
+    <>
+      <p className="text-[13px] text-muted">Le contenu ne s&apos;ouvre pas.{m.chezArtisan ? " L'artisan le voit dans son dossier « Bloqués »." : ""}</p>
+      <div className="flex flex-wrap gap-2">
+        {m.chezArtisan ? (
+          <Button onClick={() => void faire("debloquer")} disabled={envoi}>
+            Débloquer
+          </Button>
+        ) : null}
+        <Button variant="secondary" onClick={() => void faire("supprimer")} disabled={envoi}>
+          Supprimer
+        </Button>
+      </div>
+      {erreur ? (
+        <p role="alert" className="text-[14px] font-semibold text-danger">
+          {erreur}
+        </p>
+      ) : null}
+    </>
   );
 }
