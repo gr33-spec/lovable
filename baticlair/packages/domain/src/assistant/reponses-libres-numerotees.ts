@@ -1,3 +1,4 @@
+import { nombresDits } from "../lecture/nombres-dits.js";
 /**
  * LA CONVERSATION APRÈS L'ANALYSE (Greg, 1er novembre 2026 : « MOBIIZ fonctionne comme ChatGPT ») : plusieurs questions
  * numérotées dans un seul message, l'artisan répond librement en une fois (texte ou dictée). Ce module relie chaque morceau
@@ -226,18 +227,32 @@ const contient = (texte: string, mot: string) => {
   return new RegExp(`(?:^|[^a-z0-9])${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`).test(texte);
 };
 
+/**
+ * COMME ON LE DIT (vraies conversations du 26 décembre 2026 : « Demi-ronde. », « Espagne, premier choix. », « Zéro soixante-cinq. »
+ * n'étaient reconnus par aucun bouton) : la ponctuation et les traits d'union ne comptent pas, « premier » est « 1er ».
+ */
+const commeDit = (s: string) =>
+  norm(s)
+    .replace(/(\d)[.,](?=\d)/g, "$1,")
+    .replace(/[-–;:!?…]|[.,](?!\d)/g, " ")
+    .replace(/\bpremi(?:er|ere)s?\b/g, "1er")
+    .replace(/\b(?:deuxieme|second|seconde)s?\b/g, "2e")
+    .replace(/\bdemie\b/g, "demi")
+    .replace(/\s+/g, " ")
+    .trim();
+
 /** Les boutons nommés par le morceau : libellé entier, valeur, nombre seul, ou libellé sans sa parenthèse. */
 function boutonsNommes(q: QuestionNumerotee, morceau: string): { label: string; value: string }[] {
-  const t = norm(morceau).replace(/-/g, " ").replace(/^(?:ou|et|puis|alors|donc)\s+/, "");
+  const t = commeDit(morceau).replace(/^(?:ou|et|puis|alors|donc)\s+/, "");
   // Une valeur nue (« 1 ») ne désigne un bouton que si elle n'est pas un simple rang caché (« 1 » = « Je façonne »).
-  const exacts = q.options.filter((o) => norm(o.label) === t || (norm(o.value) === t && (!/^\d+$/.test(t) || contient(norm(o.label), t))));
+  const exacts = q.options.filter((o) => commeDit(o.label) === t || (commeDit(o.value) === t && (!/^\d+$/.test(t) || contient(norm(o.label), t))));
   if (exacts.length) return exacts;
   // LE SENS (Greg, 16 novembre 2026 : « J'achète tout fait », « je pli ») : les mots de l'artisan viennent du bouton
   // (`dit`, écrit dans la fiche du métier). Ce module ne connaît aucun métier. Deux boutons dits à la fois : c'est un vrai
   // doute, la question est reposée avec ses boutons.
-  const parMotsDits = q.options.filter((o) => (o.dit ?? []).some((m) => contient(t, m)));
+  const parMotsDits = q.options.filter((o) => (o.dit ?? []).some((m) => contient(t, m) || contient(t, commeDit(m))));
   if (parMotsDits.length) return parMotsDits;
-  const parLibelle = q.options.filter((o) => contient(t, o.label) || contient(t, o.label.replace(/\s*\(.*?\)\s*/g, " ")));
+  const parLibelle = q.options.filter((o) => contient(t, o.label) || contient(t, commeDit(o.label)) || contient(t, o.label.replace(/\s*\(.*?\)\s*/g, " ")));
   if (parLibelle.length) {
     // « Je façonne (bobine) » et « Je façonne » : le plus long libellé dit l'emporte.
     const plusLong = Math.max(...parLibelle.map((o) => norm(o.label).length));
@@ -258,7 +273,7 @@ function boutonsNommes(q: QuestionNumerotee, morceau: string): { label: string; 
   // Les mots propres à un seul bouton (« bobine », « façonné »), jamais un mot commun à tous.
   // Singulier ou pluriel (« chevron » pour « Sur chevrons »).
   const racine = (m: string) => m.replace(/[sx]$/, "");
-  const motsDe = (o: { label: string }) => norm(o.label.replace(/[()]/g, " ")).split(" ").filter((m) => m.length >= 4).map(racine);
+  const motsDe = (o: { label: string }) => commeDit(o.label.replace(/[()]/g, " ")).split(/[^a-z0-9]+/).filter((m) => m.length >= 4 || /^\d+(?:er|e)$/.test(m)).map(racine);
   const dits = new Set(t.split(/[^a-z0-9]+/).filter(Boolean).map(racine));
   // « Ardoise d'Angers » n'est pas « Ardoise NF » : un mot propre à un bouton ne le désigne que si le morceau ne dit rien
   // d'autre d'important (un mot de cinq lettres ou plus qui n'est ni dans ce bouton ni dans la question). Sinon c'est une
@@ -281,6 +296,9 @@ export function mesureApresLeCompte(texte: string): { compte: string; longueur: 
 
 function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): ReponseInterpretee {
   const base = { numero: q.numero, cle: q.cle };
+  const ecritTelQuel = morceau;
+  // « Zéro soixante-cinq », « trois mètres » : les nombres dits en lettres ; ce qui s'écrit librement garde ses mots.
+  if (morceau) morceau = nombresDits(morceau);
   if (!morceau || !morceau.trim()) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: null };
   const t = norm(morceau);
   if (NE_SAIT_PAS.test(t)) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: "Tu ne sais pas encore : la ligne restera à vérifier dans ta liste." };
@@ -309,7 +327,7 @@ function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): Repo
   // longueur et la largeur » n'est jamais noté comme réponse (Greg, 20 décembre 2026, iPhone : « Noté : la largeur. »).
   if (q.libre === "number" || (q.numerique && q.options.length === 0) || questionDeMesure(q)) return { ...base, ...valeurChiffree(q, morceau) };
   if (q.libre === "text" || q.libre === "written") {
-    const ecrit = morceau.trim();
+    const ecrit = ecritTelQuel!.trim().replace(/\s*[.!…]+$/, "");
     if (ecrit.length < 2) return { ...base, statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: "Ta réponse est trop courte : précise-la." };
     if (ecrit.length > LONGUEUR_MAX_ECRITE) return { ...base, statut: "ambigu", valeur: null, libelle: null, libreEcrite: false, raison: `Réponse trop longue : ${LONGUEUR_MAX_ECRITE} caractères au plus.` };
     return { ...base, statut: "compris", valeur: ecrit, libelle: ecrit, libreEcrite: true, raison: null };
@@ -322,7 +340,9 @@ function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): Repo
  * une seule question : tout le texte. Sans numéro et plusieurs questions : une ligne par question dans l'ordre quand le
  * nombre de lignes est celui des questions, sinon chaque morceau va à la SEULE question dont il nomme un bouton.
  */
-export function interpreterReponsesNumerotees(toutes: readonly QuestionNumerotee[], texte: string): ReponseInterpretee[] {
+export function interpreterReponsesNumerotees(toutes: readonly QuestionNumerotee[], brut: string): ReponseInterpretee[] {
+  // « vingt et un » ne se coupe pas au « et » ; une question qui attend des mots les garde tels qu'écrits.
+  const texte = toutes.some((q) => q.libre === "text" || q.libre === "written") ? brut : nombresDits(brut);
   const connues = toutes.filter((q) => q.connue);
   if (connues.length === 0) return interpreterLesOuvertes(toutes, texte);
   const ouvertes = toutes.filter((q) => !q.connue);

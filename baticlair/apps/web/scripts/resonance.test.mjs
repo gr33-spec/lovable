@@ -105,7 +105,7 @@ test("la voix de Mobiiz et celle de l'artisan se lisent dans les mesures de la c
   assert.equal(await lire("inbound-rtp", [recu({ audioLevel: 0.2 })]), niveauDeVoix(0.2));
   assert.equal(await lire("media-source", [recu({ audioLevel: 0.2 })]), null);
   // Sans niveau : l'énergie entre deux mesures (0,04 pendant une seconde = 0,2).
-  assert.equal(await lire("inbound-rtp", [recu({ totalAudioEnergy: 1, totalSamplesDuration: 10 }), recu({ totalAudioEnergy: 1.04, totalSamplesDuration: 11 }), recu({ totalAudioEnergy: 1.08, totalSamplesDuration: 12 })])?.toFixed(4), niveauDeVoix(0.2).toFixed(4));
+  assert.equal((await lire("inbound-rtp", [recu({ totalAudioEnergy: 1, totalSamplesDuration: 10 }), recu({ totalAudioEnergy: 1.04, totalSamplesDuration: 11 }), recu({ totalAudioEnergy: 1.08, totalSamplesDuration: 12 })])).toFixed(4), niveauDeVoix(0.2).toFixed(4));
   assert.equal(await lire("inbound-rtp", [[]]), null);
 });
 
