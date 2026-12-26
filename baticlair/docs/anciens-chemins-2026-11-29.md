@@ -1118,3 +1118,10 @@ Tests : API `abonnement`, `abonnement-webhook-recette`, `email-confirme-avant-en
 | La landing qui ouvrait sur le groupé (« Groupe tes achats entre artisans. ») | `landing-premium.tsx`, menu, titre | « Ton quantitatif, simple et rapide. », puis la liste, le site, le groupé « ouvert dans les Côtes-d'Armor, bientôt ailleurs » ; `parcours-artisan.spec.ts` |
 | Le guide Quantitatif, Achats groupés, Mission, Site | `guide-premier-lancement.tsx` | Quantitatif, Site, Mission, Achats groupés (avec son état) |
 | Le groupé avant « Mon site » sur l'accueil ; « Liste d'attente » du métier pour un couvreur d'un département fermé | `accueil.tsx`, `communaute-accueil.tsx` | site puis groupé avec son état ; « Me prévenir à l'ouverture » dans Groupés (`e2e/groupe-par-departement.spec.ts`) |
+
+## 26 décembre 2026 (soir) : conversation vocale
+
+- Le texte reformulé par le modèle de voix, envoyé au chantier à la place des mots de l'artisan.
+- « Je n'ai pas trouvé de chantier dans ce que tu as dit… » et chaque morceau de description jugé seul.
+- La carte des valeurs relue en entier après chaque phrase.
+- Les consignes lues à voix haute (« redemande à l'artisan ce qu'il veut », « demande à l'artisan de répéter »).

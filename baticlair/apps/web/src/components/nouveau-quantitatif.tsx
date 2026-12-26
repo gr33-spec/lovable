@@ -14,7 +14,8 @@ import { precisionsLisibles } from "../../../../packages/domain/src/groupe/preci
 import { natureDuDocument } from "../../../../packages/domain/src/documents/nature";
 import { PHRASE_PHOTO_CHANTIER, phraseDesConstats } from "../../../../packages/domain/src/assistant/assistant-ia";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
-import { surfaceDeDeuxLongueurs } from "@baticlair/domain";
+import { cequiSuitLeRecommencement, surfaceDeDeuxLongueurs, uneMesureEstDite } from "@baticlair/domain";
+import { sessionVoixOuverte } from "@/lib/voix-realtime";
 import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
@@ -215,6 +216,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    */
   const texteDejaDit = useRef(new Set<string>());
   const echecDuMoteur = useRef<string | null>(null);
+  // Ce qui est dit à voix haute, morceau par morceau, tant que le chantier n'est pas ouvert (Greg, 26 décembre 2026).
+  const dejaDit = useRef<string[]>([]);
   const conversation = useRef<{ echanges: { de: "artisan" | "assistant"; texte: string }[]; carte: number | null }>({ echanges: [], carte: null });
 
   /**
@@ -223,16 +226,17 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    * les suggestions et la liste. Jamais des m² recopiés dans une liste. Rend `false` quand la description ne nomme aucun
    * ouvrage (des articles comptés : « 10 sacs de colle ») : la conversation habituelle les prend.
    */
-  async function versLeMoteur(texte: string, dejaAuPropre?: boolean, parLIa?: boolean): Promise<boolean> {
+  async function versLeMoteur(texte: string, dejaAuPropre?: boolean, parLIa?: boolean, aLaVoix?: boolean): Promise<boolean> {
     if (surAjout) return false;
     echecDuMoteur.current = null;
-    const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
+    const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string; chantier?: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
     // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : sans IA, rien n'est commencé : « Je saisis ma liste » s'ouvre, avec la phrase.
     if (propre && "iaIndisponible" in propre && propre.iaIndisponible) {
       router.push(saisieSansIa(propre.cause));
       return true;
     }
-    if (!propre?.versLeMoteur) return false;
+    // À la voix, un ouvrage et une mesure suffisent : l'IA de la conversation range la description (`unChantierEstDit`).
+    if (!propre?.versLeMoteur && !(aLaVoix && propre && "chantier" in propre && propre.chantier)) return false;
     setOccupe(true);
     setLus(articlesLus(propre.texte));
     champ.setSaisie("");
@@ -554,20 +558,34 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             : {})}
           ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Décris-moi ton chantier, prends ton temps.${simple ? "" : " Quand tu as fini, dis : c'est tout."}`}
           onDire={async (texte) => {
-            // La conversation continue sur les questions, puis sur la liste.
-            window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
-            const parti = await versLeMoteur(texte);
-            // Une vraie erreur se DIT (avant : « Je prépare ton chantier » même quand rien n'était créé).
-            if (parti && echecDuMoteur.current) {
-              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-              return `Ça n'a pas marché : ${echecDuMoteur.current} Redis-moi ton chantier quand tu veux.`;
-            }
-            if (parti) return "C'est noté, j'ouvre ton chantier.";
-            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
             // « Tu m'entends ? », « bonjour » : la réponse du code, sans IA, puis on revient au chantier.
             const hors = reponseHorsSujet(texte, { prenom });
             if (hors) return hors;
-            return "Je n'ai pas trouvé de chantier dans ce que tu as dit. Dis-moi le matériau et la surface, par exemple 80 mètres carrés d'ardoise à Paimpol.";
+            // RIEN DE CE QUI EST DIT NE SE PERD : une description dite en plusieurs fois s'additionne (avant : chaque morceau
+            // était jugé seul, puis « Je n'ai pas trouvé de chantier dans ce que tu as dit »).
+            dejaDit.current = [cequiSuitLeRecommencement([...dejaDit.current, texte].join(". ").replace(/([.!?])\. /g, "$1 ")).slice(-1900)];
+            const tout = dejaDit.current[0]!;
+            if (/(?:tromp|plant|gour)[ée]e?[\s.!]*$/iu.test(tout)) {
+              dejaDit.current = [];
+              return "Pas de souci, on repart de zéro. C'est quoi, ton chantier ?";
+            }
+            if (!uneMesureEstDite(tout)) return "D'accord. Quelle surface, ou quelles longueurs ?";
+            // La conversation continue sur les questions, puis sur la liste.
+            window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
+            const parti = await versLeMoteur(tout, false, false, true);
+            // Une vraie erreur se DIT (avant : « Je prépare ton chantier » même quand rien n'était créé).
+            if (parti && echecDuMoteur.current) {
+              dejaDit.current = [];
+              window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+              return `Ça n'a pas marché : ${echecDuMoteur.current} Redis-moi ton chantier quand tu veux.`;
+            }
+            if (parti) {
+              dejaDit.current = [];
+              sessionVoixOuverte()?.changerDEcran();
+              return "C'est noté, j'ouvre ton chantier.";
+            }
+            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
+            return "Je garde ce que tu m'as dit. C'est pour quel ouvrage : ardoise, tuile, zinc, gouttière ?";
           }}
           onFermer={() => {
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);

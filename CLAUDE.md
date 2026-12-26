@@ -1910,6 +1910,15 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : « Demi-ronde. », « premier choix », « zéro soixante-cinq » dits à la voix trouvent leur bouton (avant : reposés, ou recopiés tels quels, « Gouttière Demi-ronde. dév. 25 »). Test : domaine `reponses-dites-a-la-voix`.
 - Tests : `apps/web/scripts/resonance.test.mjs`, e2e « Résonance » (`assistant-mobiiz.spec.ts`, @safari), « la carte des valeurs se dit à voix haute ». Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md`.
 
+## Décisions du 26 décembre 2026 (soir) : la conversation vocale prend les vrais mots de l'artisan (essais de Greg)
+
+- RÈGLE CHANGÉE : avant, le chantier recevait la reformulation écrite par le modèle de voix (« Oui, c'est bon » devenait « On garde les lignes de gouttière… », un chantier entier devenait un résumé refusé) → il reçoit la transcription de ce qui a été dit, tout ce qui n'est pas encore parti, dans l'ordre (`SessionVoix.cequiAEteDit`) ; le texte du modèle ne sert que si la transcription manque, ou après une photo.
+- RÈGLE CHANGÉE : avant, chaque morceau d'une description était jugé seul (« Je n'ai pas trouvé de chantier dans ce que tu as dit ») → les morceaux s'additionnent ; tant qu'aucune mesure n'est dite, « D'accord. Quelle surface, ou quelles longueurs ? » ; ce qui est dit pendant l'ouverture du chantier attend l'écran suivant (jamais un second chantier).
+- « J'ai un chantier en membrane… ah non je me suis planté, c'est un chantier en ardoise » : seul le nouveau chantier compte (`cequiSuitLeRecommencement`) ; une simple correction n'efface rien.
+- RÈGLE CHANGÉE : avant, la carte des valeurs était relue en entier après chaque phrase → lue une fois ; un « oui » donne « C'est noté. » et la question suivante. Mobiiz ne se répond jamais : sa propre phrase reprise par le micro est ignorée.
+- Un texte au propre refusé dit pourquoi dans les journaux (`raisonDuRefus`), jamais ce que l'artisan a dit.
+- Tests : domaine `essai-vocal-greg-26-decembre`, e2e « un chantier dit en plusieurs fois » (@safari), « la carte des valeurs se dit à voix haute ».
+
 ## Décisions du 26 décembre 2026 : le groupé département par département, le quantitatif en premier
 
 - Le groupé reste, mais n'est pas mis en avant au lancement : il faut au moins 3 couvreurs d'un même secteur en même temps. Le quantitatif d'abord ; le site, le bonus Pro.

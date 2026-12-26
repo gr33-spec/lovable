@@ -887,6 +887,14 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // changer ? » pendant que l'écran attendait « 1 côté, tous les 50 cm : je garde ? ».
   const phraseDeLaCarte = carteEnAttente ? `Je pars sur ces valeurs : ${aConfirmer.filter((q) => !retired.has(q.key)).map((q) => ligneHabitude(q).replace(" : ", ", ")).join(" ; ")}. Je garde ?` : null;
   const carteVue = useRef<string | null>(null);
+  // UNE CARTE SE LIT UNE FOIS (essai de Greg, 26 décembre 2026 : « il radotait »). RÈGLE CHANGÉE : avant, toutes les valeurs
+  // relues après chaque phrase → ensuite, seulement « Je garde ces valeurs ? » ; et après un « oui » : « C'est noté. » et la suite.
+  const carteDite = useRef<string | null>(null);
+  const carteADire = () => {
+    if (carteVue.current === carteDite.current) return "Je garde ces valeurs ?";
+    carteDite.current = carteVue.current;
+    return carteVue.current;
+  };
   useEffect(() => {
     occupeVu.current = pending || reflexion || verification;
     suggestionsVues.current = aSuggerer && !courante && !carteEnAttente ? aSuggerer : null;
@@ -905,7 +913,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const dit = messagesVus.current.slice(avant).filter((m) => m.de === "mobiiz").map((m) => m.texte);
     const q = questionVue.current;
     // La question encore ouverte se redit, sauf si Mobiiz vient d'en poser une (jamais « C'est noté » suivi de rien).
-    const suite = carteVue.current ? carteVue.current : q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
+    const suite = carteVue.current ? carteADire() : q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
     return [...dit, suite].filter(Boolean).join(" ") || sinon;
   };
 
@@ -1169,6 +1177,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const [relances, setRelances] = useState(0);
   const enCalcul = toutRepondu && !aSuggerer && !courante && !error;
   // Ce qui arrive plus tard (une question du serveur, le calcul) se dit dès que Mobiiz écoute.
+  // À l'ouverture de la conversation, la carte est dite en entier : elle ne se relit plus ensuite.
+  useEffect(() => {
+    if (conversation) carteDite.current = carteVue.current;
+  }, [conversation]);
   const annonceVocale = phraseDeLaCarte
     ? { cle: "valeurs", texte: phraseDeLaCarte }
     : courante
@@ -1212,9 +1224,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     }
     const avant = messagesVus.current.length;
     const avantQuestion = questionVue.current?.key ?? null;
-    if (carteEnAttente && texte.trim().split(/\s+/).length <= 7 && /^(?:oui|ouais|ok|d['’]accord|c['’]est bon|je garde|garde|on garde|parfait|nickel|vas[- ]y|je (?:ne )?sais pas)(?!\p{L})/iu.test(texte.trim())) {
+    if (carteEnAttente && texte.trim().split(/\s+/).length <= 16 && !/\d|(?<!\p{L})(?:mais|sauf|plut[oô]t|chang\p{L}*|modifi\p{L}*|pas|non|ajout\p{L}*|enl[eè]v\p{L}*|met(?:s|tre)?)(?!\p{L})/iu.test(texte.replace(/je (?:ne )?sais pas|pas de (?:souci|probl[eè]me)/giu, "")) && /^(?:oui|ouais|ok|d['’]accord|c['’]est bon|je garde|garde|on garde|parfait|nickel|vas[- ]y|je (?:ne )?sais pas)(?!\p{L})/iu.test(texte.trim())) {
       confirmerHabitudes();
-      return await apresLeServeur(avant + 2, avantQuestion, "C'est noté.");
+      const suite = await apresLeServeur(avant + 2, avantQuestion, "");
+      return `C'est noté. ${suite}`.trim();
     }
     await envoyer(texte);
     return await apresLeServeur(avant, avantQuestion, "C'est noté.");

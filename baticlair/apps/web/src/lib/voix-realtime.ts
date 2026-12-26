@@ -99,7 +99,69 @@ export class SessionVoix {
     if (this.depart) window.clearTimeout(this.depart);
     this.depart = null;
     this.agir = agir;
+    this.ecranPret?.();
     this.texteSysteme(`[Écran] ${ecran}`);
+  }
+
+  /** Le chantier s'ouvre : ce qui se dit maintenant attend l'écran suivant (jamais un second chantier, jamais une phrase perdue). */
+  changerDEcran() {
+    this.agir = null;
+  }
+  private ecranPret: (() => void) | null = null;
+  private async cheminDeLEcran(): Promise<Agir | null> {
+    if (!this.agir && !this.ferme) {
+      await new Promise<void>((ok) => {
+        this.ecranPret = ok;
+        window.setTimeout(ok, 12_000);
+      });
+      this.ecranPret = null;
+    }
+    return this.agir;
+  }
+
+  /**
+   * LES VRAIS MOTS DE L'ARTISAN (essai de Greg, 26 décembre 2026 : tout un chantier dit, puis « je n'ai pas trouvé de
+   * chantier »). RÈGLE CHANGÉE : avant, le chantier recevait le texte que le modèle de voix ÉCRIVAIT en appelant l'outil, une
+   * reformulation (« Oui, c'est bon » devenait « Taille des crochets, 11 cm ; … ») → il reçoit la transcription de ce qui a été
+   * dit, tout ce qui n'est pas encore parti, dans l'ordre. Le texte du modèle ne sert que si la transcription manque.
+   */
+  private dits: { id: string; texte: string | null }[] = [];
+  private echo = false;
+  private derniereLecture = "";
+  private estMonEcho(t: string): boolean {
+    const mots = (x: string) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((m) => m.length > 1);
+    const dits = mots(t);
+    const lus = new Set(mots(this.derniereLecture));
+    return dits.length >= 5 && dits.filter((m) => lus.has(m)).length / dits.length >= 0.9;
+  }
+  private transcrit: (() => void) | null = null;
+  private photoMontree = false;
+  private noterDit(id: string, texte: string | null) {
+    const deja = id ? this.dits.find((d) => d.id === id) : undefined;
+    if (deja) deja.texte = texte;
+    else this.dits.push({ id, texte });
+    if (this.dits.every((d) => d.texte !== null)) this.transcrit?.();
+  }
+  /** `null` : rien n'a été dit (Mobiiz s'est entendu lui-même) : il se tait et écoute. */
+  private async cequiAEteDit(duModele: string): Promise<string | null> {
+    const pris = this.dits.length;
+    if (this.dits.some((d) => d.texte === null))
+      await new Promise<void>((ok) => {
+        this.transcrit = ok;
+        window.setTimeout(ok, 5_000);
+      });
+    this.transcrit = null;
+    const dits = this.dits.splice(0, Math.max(pris, this.dits.length));
+    const echo = this.echo;
+    this.echo = false;
+    if (echo && dits.every((d) => d.texte === "")) return null;
+    // Après une photo, le modèle joint ce qu'il a vu à l'accord de l'artisan : son texte est le bon.
+    if (this.photoMontree) {
+      this.photoMontree = false;
+      return duModele;
+    }
+    if (dits.length === 0 || dits.some((d) => d.texte === null)) return [...dits.flatMap((d) => (d.texte ? [d.texte] : [])), duModele].filter(Boolean).join(" ");
+    return dits.map((d) => d.texte!.trim()).filter(Boolean).join(" ");
   }
 
   /**
@@ -126,6 +188,7 @@ export class SessionVoix {
    * (`input: []`) : rien à raconter à sa façon.
    */
   private lire(texte: string) {
+    this.derniereLecture = texte;
     this.transport.envoyer({
       type: "response.create",
       response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Lis ce texte à voix haute, en français, d'un ton naturel et chaleureux, MOT POUR MOT, sans rien ajouter ni avant ni après : « ${texte} »` },
@@ -150,6 +213,7 @@ export class SessionVoix {
     const t = texte.trim();
     if (!t || this.ferme) return;
     this.emettre({ type: "artisan", texte: t });
+    this.noterDit("", t);
     this.prepare();
     this.transport.envoyer({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: t }] } });
     this.transport.envoyer({ type: "response.create" });
@@ -157,6 +221,7 @@ export class SessionVoix {
 
   /** Ce que Mobiiz voit sur une photo : proposé, l'artisan confirme avant tout ajout. */
   photo(description: string) {
+    this.photoMontree = true;
     this.transport.envoyer({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: `[Photo] ${description}` }] } });
     this.prepare();
     // Il propose ce qu'il voit ; rien ne part au chantier avant l'accord de l'artisan.
@@ -209,7 +274,16 @@ export class SessionVoix {
       this.emettre({ type: "etat", etat: "reflechit" });
     } else if (type === "conversation.item.input_audio_transcription.completed") {
       const t = String(e.transcript ?? "").trim();
-      if (t) this.emettre({ type: "artisan", texte: t });
+      // MOBIIZ NE SE RÉPOND JAMAIS (Greg, 26 décembre 2026) : sa propre phrase, reprise par le micro du téléphone, ne compte pas.
+      const echo = this.estMonEcho(t);
+      if (echo) this.echo = true;
+      this.noterDit(String(e.item_id ?? ""), echo ? "" : t);
+      if (t && !echo) this.emettre({ type: "artisan", texte: t });
+    } else if (type === "input_audio_buffer.committed") {
+      this.noterDit(String(e.item_id ?? ""), null);
+    } else if (type === "conversation.item.input_audio_transcription.failed") {
+      this.dits = this.dits.filter((d) => d.id !== String(e.item_id ?? ""));
+      this.transcrit?.();
     } else if (type === "response.output_audio_transcript.delta" || type === "response.output_text.delta") {
       this.morceau += String(e.delta ?? "");
       this.emettre({ type: "mobiiz", texte: this.morceau, fini: false });
@@ -243,19 +317,23 @@ export class SessionVoix {
     this.enAttente += 1;
     this.prepare();
     this.file = this.file.then(async () => {
-      let sortie: string;
+      let sortie: string | null;
       try {
-        const texte = String((JSON.parse(args) as { texte?: unknown }).texte ?? "").trim();
-        if (nom !== "agir" || !texte) sortie = "Rien à faire : redemande à l'artisan ce qu'il veut.";
-        else if (!this.agir) sortie = "L'écran n'est pas prêt : demande à l'artisan de répéter dans un instant.";
-        else sortie = await this.agir(texte);
+        const texte = await this.cequiAEteDit(String((JSON.parse(args) as { texte?: unknown }).texte ?? "").trim());
+        const agir = await this.cheminDeLEcran();
+        // Ces phrases sont LUES telles quelles à l'artisan (avant : « redemande à l'artisan ce qu'il veut », dit à voix haute).
+        if (texte === null) sortie = null;
+        else if (nom !== "agir" || !texte) sortie = "Je n'ai pas bien entendu. Tu peux me le redire ?";
+        else if (!agir) sortie = "Ton chantier met du temps à s'ouvrir. Redis-moi ça dans un instant.";
+        else sortie = await agir(texte);
       } catch {
-        sortie = "Ça n'est pas passé côté Mobiiz. Demande à l'artisan de redire sa phrase.";
+        sortie = "Ça n'est pas passé de mon côté. Tu peux me le redire ?";
       }
       this.enAttente -= 1;
       if (this.ferme) return;
-      this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie }) } });
-      this.lire(sortie);
+      this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie ?? "" }) } });
+      if (sortie === null) this.auRepos();
+      else this.lire(sortie);
     });
   }
 }
