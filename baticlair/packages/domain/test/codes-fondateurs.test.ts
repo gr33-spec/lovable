@@ -12,7 +12,9 @@ describe("codes fondateurs", () => {
       expect(c).toMatch(/^MBZ-[2-9A-HJKMNP-Z]{6}$/);
       vus.add(c);
     }
-    expect(vus.size).toBe(2000);
+    // 890 millions de codes : deux tirages égaux sur 2 000 arrivent une fois sur 450 (vu en CI le 26 décembre 2026) ; un tirage biaisé
+    // en donnerait des dizaines. (En base, un code déjà pris est retiré au sort.)
+    expect(vus.size).toBeGreaterThanOrEqual(1997);
     // Un tirage qui ne donnerait que des octets trop grands n'est jamais pris (rejet), puis un octet utile suffit.
     let appel = 0;
     const c = genererCodeFondateur((n) => (appel++ === 0 ? new Uint8Array(n).fill(255) : new Uint8Array(n).fill(0)));
