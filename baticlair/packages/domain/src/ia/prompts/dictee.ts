@@ -21,6 +21,17 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
 // v14 (Greg, 26 décembre 2026, son test réel) : un article nommé en passant (« les pattes », « les pointes ») garde sa ligne.
 export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 14 } as const;
 
+/**
+ * L'ÉPAISSEUR DITE NE SE PERD JAMAIS (banc G06, G08 et F06 à la vraie IA, 26 décembre 2026 : « 0,65 » dit, absent du texte au
+ * propre, puis « Épaisseur du zinc ? ») : une seule épaisseur de zinc dite et oubliée revient sur la première ligne de zinc.
+ */
+export function avecLEpaisseurDite(brut: string, propre: string): string {
+  const re = /(?<![\d,.])0[.,](?:65|7|70|8|80)(?!\d)/g;
+  const dites = [...new Set([...(nombresDits(brut).match(re) ?? []), ...(brut.match(re) ?? [])].map((x) => x.replace(".", ",")))];
+  if (dites.length !== 1 || re.test(propre) || !/\bzinc\b/i.test(propre)) return propre;
+  return propre.replace(/\bzinc\b(?:\s+(?:à\s+)?joint\s+debout)?/i, (z) => `${z} ${dites[0]} mm`);
+}
+
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
   "Il vient de DICTER son chantier à son téléphone. La reconnaissance vocale se trompe sur les mots du métier. Ta seule tâche : récrire ce qu'il a voulu dire, au propre, avec les mots du couvreur, pour qu'il le relise d'un coup d'œil.",
@@ -37,6 +48,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- « De chaque côté », « des deux côtés », « à droite » dits d'une rive ou d'une gouttière se gardent sur sa ligne.",
   "- Les crochets, clous, crampons et ardoises dits SANS quantité restent sans quantité : le code les compte d'après les ardoises.",
   "- Un article NOMMÉ, même en passant et sans quantité (« les pattes », « les pointes », « un habillage de rive », « des noquets »), a toujours SA ligne, avec ses mots : jamais oublié, jamais fondu dans une autre ligne. « Nokets » = noquets ; « crapodine » = crapaudine ; « closoire » = closoir.",
+  "- Une épaisseur dite seule (« 0,65 », « en 0,65 », « zéro soixante-cinq ») est celle du zinc : écris-la sur la ligne du zinc (« zinc 0,65 mm »), ne la perds jamais. Une quantité s'écrit toujours AVANT l'article (« 10 noquets »).",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
   "- Ce que l'artisan dit de son FAÇONNAGE (« je façonne », « je plie », « je commande façonné », « tout fait ») se garde, mot pour mot, à la fin de la ligne de l'ouvrage visé (« Couverture zinc joint debout, 102 m², je façonne les bacs ») ; dit pour tout le chantier, sur une ligne à part (« Je façonne »). Jamais retiré : sinon la question est reposée.",

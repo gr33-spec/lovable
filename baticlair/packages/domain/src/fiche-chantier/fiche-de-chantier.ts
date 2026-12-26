@@ -129,8 +129,28 @@ export interface DonneeDeFiche {
 
 const n = (t: string) => normalizeText(t);
 
+/**
+ * « …, chevrons tous les 45 cm » (banc F01 à la vraie IA, 26 décembre 2026 : « « Chevrons tous les 45… » : je l'ajoute ? ») :
+ * l'écartement des chevrons est une donnée du chantier (il compte les pointes), jamais un article à commander.
+ */
+function entraxeDesChevrons(texte: string): { texte: string; donnees: Record<string, EngineAnswer> } {
+  const re = /(?:(?<=^|\n)|,\s*(?:et\s+)?|\s(?:avec|et)\s+)(?:les?\s+|des\s+)?(?:(?:entraxe\s+(?:des?\s+)?)?(?:chevrons?|fermettes?)|entraxe)\s+(?:tous\s+les|espac[ée]e?s?\s+(?:de|tous\s+les)|[àa]|de)?\s*(\d+(?:[.,]\d+)?)\s*(cm|centim[eè]tres?|m|m[eè]tres?)?(?=\s*(?:$|[,\n.]|\set\s))/iu;
+  const m = re.exec(texte);
+  if (!m) return { texte, donnees: {} };
+  const dit = Number(m[1]!.replace(",", "."));
+  const cm = /^m/i.test(m[2] ?? "") || dit < 3 ? dit * 100 : dit;
+  if (cm < 20 || cm > 150) return { texte, donnees: {} };
+  return { texte: texte.replace(m[0], "").replace(/^\s*\n|\n\s*(?=\n)/g, ""), donnees: { "param:entraxe_supports": { value: String(Math.round(cm * 10) / 10), unit: "cm" } } };
+}
+
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
-export function ficheDeLaDictee(ref: Referential, ditBrut: string): FicheDeChantier {
+export function ficheDeLaDictee(ref: Referential, dictee: string): FicheDeChantier {
+  const chevrons = entraxeDesChevrons(dictee);
+  const f = ficheDitePar(ref, chevrons.texte);
+  return Object.keys(chevrons.donnees).length ? { ...f, donnees: { ...f.donnees, ...chevrons.donnees } } : f;
+}
+
+function ficheDitePar(ref: Referential, ditBrut: string): FicheDeChantier {
   // « autant de faîtage », « des deux côtés », « c'est pas 6, c'est 8 », « on recommence » (Greg, 20 décembre 2026).
   // « le rampant fait 10 m, la longueur 25 m, en haut un faîtage, à droite une rive, en bas une gouttière » (Greg, 23 décembre
   // 2026) : la surface et les longueurs des bords se tirent du rampant et de la longueur (`toitDitCommeAUnCollegue`).

@@ -377,7 +377,8 @@ export async function ouvrirSessionVoix(lecteur: HTMLAudioElement | null): Promi
     try {
       const double = (window as unknown as { __transportVoix?: () => Transport | null }).__transportVoix;
       // Pas de conversation en direct sur ce serveur (pas de clé) : on ne demande même pas le micro.
-      if (!double && !(await conversationDisponible())) return null;
+      // Réseau lent : au bout de six secondes sans réponse, la dictée prend la suite (jamais un écran qui attend).
+      if (!double && !(await Promise.race([conversationDisponible(), new Promise<false>((ok) => window.setTimeout(() => ok(false), 6_000))]))) return null;
       let t: Transport | null;
       if (double) t = double();
       else {

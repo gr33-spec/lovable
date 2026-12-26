@@ -65,6 +65,11 @@ on:
         description: "Packs : faire recopier les documents par l'IA"
         type: boolean
         default: false
+      # Deux vraies conversations à voix haute (Greg, 26 décembre 2026), contre le site de TEST, avec deux comptes jetables.
+      voix_comptes:
+        description: "Voix : comptes jetables du site de test, [{email, motDePasse}, …]"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -74,6 +79,42 @@ defaults:
     working-directory: baticlair
 
 jobs:
+  voix:
+    name: Deux vraies conversations à voix haute (site de test)
+    if: ${{ inputs.voix_comptes != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VOIX_COMPTES: ${{ inputs.voix_comptes }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: baticlair/apps/web
+      - name: iPhone simulé
+        working-directory: baticlair/apps/web
+        run: node scripts/conversation-reelle.mjs iphone 0
+      - name: Ordinateur
+        if: always()
+        working-directory: baticlair/apps/web
+        run: node scripts/conversation-reelle.mjs ordinateur 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conversations
+          path: baticlair/apps/web/conversation-*/
+          retention-days: 7
+          if-no-files-found: ignore
+
   banc:
     name: Banc à la vraie IA (G1, P3, D46, V1, V2)
     if: ${{ inputs.banc }}
@@ -264,7 +305,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs }}
+    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs && !inputs.voix_comptes }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

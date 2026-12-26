@@ -602,7 +602,10 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
     .map((l) => {
       // « épaisseur 0,65 » : une décimale, jamais « 65 couvertures » (banc G02, 26 décembre 2026).
       const m = /^(?!\s*\d)(.*\p{L}.*?)\s*(?:(?<!\d)[:,]\s*|[:,]\s+)(\d{1,3})\s*\.?\s*$/u.exec(l);
-      return m ? `${m[2]} ${m[1]!.trim()}` : l;
+      if (m) return `${m[2]} ${m[1]!.trim()}`;
+      // « Noquets 10 » (banc G06 à la vraie IA) : un article du métier qui se compte, suivi de son nombre (jamais un Ø de 80).
+      const compte = /^(\p{L}[\p{L}\s'’-]*\p{L})\s+(\d{1,2})$/u.exec(l.trim());
+      return compte && Number(compte[2]) < 60 && articleDuMetier(ref.trade, compte[1]!)?.unite === "u" ? `${compte[2]} ${compte[1]}` : l;
     })
     .map(chacuneCompte)
     // « 2 descentes zinc Ø80, 5 m chacune » : la hauteur de chacune (avant : une ligne « Chacune · 5 ml » et la hauteur redemandée).

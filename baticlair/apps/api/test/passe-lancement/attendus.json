@@ -4993,7 +4993,8 @@
   "questions_max": 4,
   "questions_interdites": [
    "c.est quoi",
-   "coudes par descente"
+   "coudes par descente",
+   "épaisseur du zinc"
   ]
  },
  "G03": {
@@ -5192,7 +5193,8 @@
   "questions_max": 4,
   "questions_interdites": [
    "c.est quoi",
-   "coudes par descente"
+   "coudes par descente",
+   "épaisseur du zinc"
   ]
  },
  "G07": {
@@ -5240,7 +5242,8 @@
   "questions_max": 4,
   "questions_interdites": [
    "c.est quoi",
-   "coudes par descente"
+   "coudes par descente",
+   "épaisseur du zinc"
   ]
  },
  "G08": {
@@ -5272,7 +5275,8 @@
   "questions_max": 4,
   "questions_interdites": [
    "c.est quoi",
-   "coudes par descente"
+   "coudes par descente",
+   "épaisseur du zinc"
   ]
  },
  "G09": {
@@ -5371,7 +5375,8 @@
   "questions_max": 4,
   "questions_interdites": [
    "c.est quoi",
-   "coudes par descente"
+   "coudes par descente",
+   "chevrons"
   ]
  },
  "F02": {
@@ -5583,7 +5588,8 @@
   "questions_max": 4,
   "questions_interdites": [
    "c.est quoi",
-   "coudes par descente"
+   "coudes par descente",
+   "épaisseur du zinc"
   ]
  },
  "F07": {

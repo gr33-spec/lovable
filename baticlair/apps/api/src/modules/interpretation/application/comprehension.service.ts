@@ -1,6 +1,7 @@
 import {
   COMPREHENSION_PROMPT,
   PROMPT_DICTEE,
+  avecLEpaisseurDite,
   dicteePropreValide,
   PRICE_TABLES,
   comprehensionDuModele,
@@ -84,7 +85,7 @@ export class ComprehensionService {
       microUsd = null;
     }
     if (this.budget) await this.budget.enregistrer({ ...qui, attempt: r, provider: this.comprehenseur.provider, tache: { nom: TACHE_DICTEE, prompt: PROMPT_DICTEE } }).catch(() => undefined);
-    const propre = r?.status === "success" && r.output ? r.output.texte.trim() : "";
+    const propre = r?.status === "success" && r.output ? avecLEpaisseurDite(texte, r.output.texte.trim()) : "";
     const valide = propre.length > 0 && dicteePropreValide(texte, propre);
     this.journal({ provider: this.comprehenseur.provider, model: r?.model ?? "?", status: valide ? "dictee_au_propre" : `dictee_refusee:${r?.status ?? "error"}`, microUsd, modifications: 0, refusees: valide ? 0 : 1 });
     return valide ? propre : null;
