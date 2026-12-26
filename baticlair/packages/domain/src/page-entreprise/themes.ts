@@ -230,10 +230,10 @@ export const MODELES_SITE = [
   { id: "ancrage", nom: "Ancrage", description: "Photo côte à côte, matière et titres affirmés." },
   { id: "impact", nom: "Impact", description: "Grande photo immersive, contraste marqué et titre XXL." },
   { id: "matiere", nom: "Matière", description: "Une composition éditoriale sur fond minéral, photo à droite." },
-  { id: "ligne", nom: "Ligne", description: "Une composition blanche, centrée, avec une grande photo panoramique." },
-  { id: "trame", nom: "Trame", description: "Une grille inspirée des plans, avec la photo à gauche." },
-  { id: "relief", nom: "Relief", description: "Une photo grand format et un panneau de présentation superposé." },
-  { id: "perspective", nom: "Perspective", description: "Une composition asymétrique avec une photo verticale encadrée." },
+  { id: "ligne", nom: "Ligne", description: "Pour l'artisan haut de gamme qui laisse parler ses photos : noir sur blanc, tout centré, lettres fines, la photo d'un bord à l'autre." },
+  { id: "trame", nom: "Trame", description: "Pour l'entreprise technique : le site comme un plan, à ta couleur, quadrillé, la photo calée par ses repères." },
+  { id: "relief", nom: "Relief", description: "Pour la jeune entreprise moderne : de grandes tuiles arrondies sur un fond à ta couleur, des lettres rondes." },
+  { id: "perspective", nom: "Perspective", description: "Pour l'artisan connu dans son secteur : ton enseigne en grand, un bandeau à ta couleur, la photo qui en dépasse." },
 ] as const;
 export type ModeleSiteId = (typeof MODELES_SITE)[number]["id"];
 

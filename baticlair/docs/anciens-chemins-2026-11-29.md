@@ -1035,3 +1035,15 @@ Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant
   les phrases de remplacement du matin là où elles doublaient le slogan (surtitre, titre des paliers, signature, appel final,
   carte Achats groupés, titre de la page, alt de l'image de partage).
 - Ancien supprimé : le refus 401 du bloc « Entre pros » pour un visiteur sans compte (désormais 204).
+
+## 26 décembre 2026 : 10 modèles vraiment différents (sites d'artisans)
+
+Ancien supprimé (styles seulement, `apps/web/src/components/page-entreprise/site-2026.css`) :
+
+- l'ancien habillage de Ligne (Manrope, photo panoramique à bord arrondi), de Trame (papier quadrillé clair, encre marine, Archivo), de Relief (panneau blanc à ombre qui chevauchait la photo, cartes à ombre, Manrope) et de Perspective (Fraunces, photo en hauteur) ;
+- leurs anciennes descriptions dans le choix du modèle (`MODELES_SITE`, domaine).
+
+Gardé : les quatre noms, leurs identifiants et leur place dans la liste ; aucune donnée touchée.
+
+Test : `apps/web/scripts/modeles-distincts.test.mjs`.
+

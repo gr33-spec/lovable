@@ -6,7 +6,7 @@ import { Photo } from "./photo";
 import { AdresseEntreprise, ContactPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { ReseauxSite } from "./reseaux-site";
-import { archivo, cormorant, dmSans, fraunces, inter, manrope } from "./polices-modeles";
+import { archivo, bitter, cormorant, dmSans, fraunces, inter, jost, manrope, outfit, spaceGrotesk } from "./polices-modeles";
 import { BarreAppel, initiales, LIBELLES, PiedSite, preparerSite, type VuePageProps } from "./vue-page";
 
 /**
@@ -31,10 +31,10 @@ const POLICES: Record<string, string> = {
   ancrage: `${archivo.variable} ${inter.variable}`,
   impact: `${archivo.variable} ${inter.variable}`,
   matiere: `${fraunces.variable} ${dmSans.variable}`,
-  ligne: `${manrope.variable} ${inter.variable}`,
-  trame: `${archivo.variable} ${inter.variable}`,
-  relief: `${manrope.variable} ${dmSans.variable}`,
-  perspective: `${fraunces.variable} ${inter.variable}`,
+  ligne: jost.variable,
+  trame: `${spaceGrotesk.variable} ${inter.variable}`,
+  relief: `${outfit.variable} ${dmSans.variable}`,
+  perspective: `${bitter.variable} ${inter.variable}`,
 };
 
 export function Site2026({ contenu: c, apercu = false, annee = new Date().getFullYear() }: VuePageProps) {

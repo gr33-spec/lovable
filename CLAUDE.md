@@ -1837,3 +1837,15 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Décidé par Greg pour la suite : aucune marge de chute par défaut (quantités nettes et rappel, sauf si l'artisan la dit) ; à l'ouverture d'un métier, son pack REMPLACE l'ancien moteur de ce métier.
 - EN PAUSE jusqu'après le lancement : brancher les packs dans la discussion, l'envoi, les habitudes et le groupé, puis le rejeu à la vraie IA. Reprise : `baticlair/docs/multimetier-etat.md`.
 - Tests : domaine `metiers-fermes`, `ouverture-metiers` ; API `autres-metiers-fermes`, `multimetier-metier-lu` ; e2e `choix-metier`, `onboarding`.
+
+## Décisions du 26 décembre 2026 : sites d'artisans, 10 modèles vraiment différents
+
+- Décision de Greg : aucun modèle supprimé. Original, Horizon, Héritage, Impact, Ancrage et Matière ne bougent pas. RÈGLE CHANGÉE : avant, Ligne, Trame, Relief et Perspective ressemblaient aux autres (mêmes polices, mêmes compositions) → chacun a UNE idée et sa police à lui, même socle (`site-2026.tsx`), mêmes rubriques, mêmes données, même éditeur ; noms et identifiants gardés, rien n'est touché en base, un site qui utilisait l'un des quatre garde tout son contenu.
+- Ligne : pour l'artisan haut de gamme qui laisse parler ses photos. Noir sur blanc, tout centré, lettres fines (Jost), filets d'un pixel, photo d'accueil d'un bord à l'autre, prestations sans pictogramme.
+- Trame : pour l'entreprise technique (charpente, étanchéité). Le site est un plan : la teinte de l'artisan en fond quadrillé sur toute la page, Space Grotesk, photo calée par quatre repères d'angle (à gauche sur ordinateur), zone et garanties sur papier clair.
+- Relief : pour la jeune entreprise moderne. De grandes tuiles arrondies sur un fond teinté de sa couleur, lettres rondes (Outfit), une tuile de couleur pour les garanties et pour appeler.
+- Perspective : pour l'artisan connu dans son secteur. Son enseigne : un bandeau à sa couleur, lettres à empattements carrés (Bitter), la photo qui dépasse du bandeau, une barre épaisse en tête de chaque rubrique, le contact sur sa couleur.
+- Quatre polices de plus (Jost, Space Grotesk, Outfit, Bitter), servies par Mobiiz comme les autres (`polices-modeles.ts`), téléchargées seulement par leur modèle. Deux relectures par un agent, les 10 côte à côte, téléphone et ordinateur : plus aucune paire « trop proche ».
+- Corrigé en route, pour tous les modèles : « Envoyer ma demande » s'écrivait en blanc sur jaune dans Impact (texte illisible) ; la barre « Appeler » du téléphone prend le fond du modèle dans Impact et les quatre refaits (avant : ivoire sous un site sombre).
+- Test : `apps/web/scripts/modeles-distincts.test.mjs` (aucun modèle n'a la même police de titres et le même fond qu'un autre). Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md` (26 décembre 2026).
+
