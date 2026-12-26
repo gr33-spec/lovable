@@ -1,0 +1,95 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "ef21b0a64daed8d1": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "sabliere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "18.5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x100"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "pannes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "63x175"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "b594cb1f9fe3ce2c": {
+   "ouvrages": [],
+   "retirer": [
+    2
+   ],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "4564421aa7e21065": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "charpente",
+     "ouvrage": "sabliere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

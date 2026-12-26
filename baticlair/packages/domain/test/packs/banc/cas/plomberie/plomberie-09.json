@@ -1,0 +1,42 @@
+{
+  "id": "plomberie-09",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "brouillon",
+  "titre": "Receveur : deux longueurs sans trancher ; baignoire en m et en cm",
+  "tours": [
+    {
+      "dit": "un receveur de douche, 90 de long ou 120 je sais plus trop, 80 de large, et une baignoire d'1,70 m de long sur 70 cm de large"
+    }
+  ],
+  "reponses": {
+    "receveur.nombre": "1",
+    "receveur.longueur": "120",
+    "receveur.largeur": "80",
+    "baignoire.nombre": "1",
+    "baignoire.longueur": "170",
+    "baignoire.largeur": "70"
+  },
+  "tranche": {
+    "receveur.longueur": "120 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Receveur de douche 120 × 80 cm",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Baignoire 170 × 70 cm",
+      "texte": "1 pièce"
+    }
+  ],
+  "jamaisDemander": [
+    "receveur.nombre",
+    "receveur.largeur",
+    "baignoire.nombre",
+    "baignoire.longueur",
+    "baignoire.largeur"
+  ],
+  "questionsMax": 1
+}

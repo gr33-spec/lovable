@@ -2,7 +2,7 @@ import type { CompletionRecord, FicheChantier, LectureDevis, LineRole, QuoteLine
 import type { TenantContext } from "../../tenancy/index.js";
 
 export type TakeoffStatus = "draft" | "validated";
-export type LineOrigin = "ai" | "manual" | "partner";
+export type LineOrigin = "ai" | "manual" | "partner" | "liste";
 
 export interface LineFields {
   designation: string;
@@ -108,15 +108,24 @@ export interface TakeoffRepository {
   updateLine(tenant: TenantContext, lineId: string, fields: LineFields): Promise<void>;
   confirmLine(tenant: TenantContext, lineId: string): Promise<void>;
   addLine(tenant: TenantContext, takeoffId: string, fields: LineFields): Promise<void>;
+  /**
+   * Un article dit en cours de route (« ajoute un Velux », Greg, 28 novembre 2026) : la lecture reçoit ses lignes, les
+   * lignes enregistrées suivent (reliées par leur repère), et le calcul se rouvre (questions de l'article, puis recalcul).
+   */
+  ajouterLignesLues(tenant: TenantContext, takeoffId: string, lecture: LectureDevis, lines: readonly { designation: string; quantityRaw: string | null; unitRaw: string | null; sourceRef: string }[]): Promise<void>;
   deleteLine(tenant: TenantContext, lineId: string): Promise<void>;
   setStatus(tenant: TenantContext, id: string, status: TakeoffStatus): Promise<void>;
   setAnswer(tenant: TenantContext, id: string, key: string, value: string | { value: string; unit: string } | null): Promise<void>;
+  /** Des réponses retirées (pas « Je ne sais pas » : plus de réponse du tout) ; « Annuler » une modification de la fiche. */
+  removeAnswers(tenant: TenantContext, id: string, keys: readonly string[]): Promise<void>;
   /** Enregistre ce que l'appel IA n° 2 propose (ajouts, doutes). */
   setCompletion(tenant: TenantContext, id: string, completion: CompletionRecord): Promise<void>;
   /** §51.2 : la fiche mise à jour par la relecture d'une réponse « Autre ». */
   setFiche(tenant: TenantContext, id: string, fiche: FicheChantier): Promise<void>;
   /** Le calcul part (questions répondues) ou se termine. Le départ n'est pris qu'une fois (double appui). */
   startCalcul(tenant: TenantContext, id: string, at: Date, staleBefore: Date): Promise<boolean>;
+  /** Un geste sur la liste : le chantier remonte en tête de « Récents » (Greg, 24 décembre 2026). */
+  noterActivite(tenant: TenantContext, projectId: string): Promise<void>;
   finishCalcul(tenant: TenantContext, id: string, at: Date): Promise<void>;
   /** Enregistre le rôle de la quantité de ces lignes (niveau 1 : mesure ou à commander). */
   setRoles(tenant: TenantContext, roles: ReadonlyMap<string, LineRole>): Promise<void>;

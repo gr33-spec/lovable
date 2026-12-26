@@ -43,6 +43,17 @@ describe("le PDF met la liste en avant : le bref en petit dans un cadre (fondate
     expect(lines).toContain("1. Fournitures à chiffrer");
   });
 
+  it("la commune n'est pas redite dans le bref : l'en-tête et la livraison la donnent déjà (faux couvreur G2, 4 décembre 2026)", () => {
+    const court = { ...PACKET, resume: ["Couverture en ardoises, 120 m². Chantier à Perros-Guirec."] };
+    const lines = packetDocumentLines(packetDocument(court));
+    expect(lines.filter((l) => /Perros-Guirec/.test(l)).some((l) => /^Chantier à/.test(l))).toBe(false);
+    expect(lines.join(" ")).toMatch(/Livraison sur chantier à Perros-Guirec/);
+    const mer = packetDocumentLines(packetDocument({ ...PACKET, resume: ["Couverture en ardoises, 120 m². Chantier à Perros-Guirec, bord de mer."] }));
+    expect(mer).toContain("Bord de mer.");
+    // Une autre commune que celle de la livraison reste écrite.
+    expect(packetDocumentLines(packetDocument({ ...court, commune: "Lannion" }))).toContain("Chantier à Perros-Guirec.");
+  });
+
   it("le bref est écrit plus petit que la liste, et son titre plus petit que celui des fournitures", async () => {
     const items = await sized(await packetPdf(PACKET));
     const size = (re: RegExp) => items.find((i) => re.test(i.str))?.size ?? Number.NaN;

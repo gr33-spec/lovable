@@ -1,0 +1,287 @@
+/*
+ * AVANT / APRÈS (Greg, 10 décembre 2026). Un cadre 4:3, deux photos superposées, l'« avant » découpé à gauche du trait.
+ * Chaque modèle garde son style : le rayon suit celui de ses cartes de chantiers (`--pe-aa-rayon`), le titre de la
+ * vedette prend la police des titres du modèle. Aucune bibliothèque, aucune image de plus.
+ */
+.pe-aa {
+  --pe-aa-rayon: 18px;
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--pe-aa-rayon);
+  background: #1d1a17;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: ew-resize;
+}
+.pe-aa-calque,
+.pe-aa-avant {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+.pe-aa-calque picture,
+.pe-aa-calque img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+}
+.pe-aa-calque img {
+  object-fit: cover !important;
+  object-position: var(--aa-x, 50%) var(--aa-y, 50%) !important;
+  scale: var(--aa-zoom, 1);
+  transform-origin: var(--aa-x, 50%) var(--aa-y, 50%);
+  animation: none !important;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.pe-aa-avant {
+  z-index: 1;
+  clip-path: inset(0 calc(100% - var(--aa-pos, 50%)) 0 0);
+}
+
+/* Les étiquettes : petites, discrètes, dans les coins du haut. */
+.pe-aa-etiquette {
+  position: absolute;
+  top: 12px;
+  z-index: 3;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(12 11 10 / 0.58);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.pe-aa-etiquette-avant {
+  left: 12px;
+}
+.pe-aa-etiquette-apres {
+  right: 12px;
+}
+
+/* Le trait et sa poignée ronde, au milieu. */
+.pe-aa-trait {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--aa-pos, 50%);
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+.pe-aa-poignee {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1b1b1b;
+  box-shadow: 0 6px 18px -4px rgb(0 0 0 / 0.42), 0 0 0 1px rgb(0 0 0 / 0.06);
+  translate: -50% -50%;
+  transition: scale 0.18s ease;
+}
+.pe-aa[data-tire] .pe-aa-poignee {
+  scale: 1.08;
+}
+.pe-aa:has(.pe-aa-curseur:focus-visible) .pe-aa-poignee {
+  outline: 3px solid var(--jaune, #fed206);
+  outline-offset: 3px;
+}
+
+/* Le vrai curseur, pour le clavier et les lecteurs d'écran : invisible, il ne prend jamais le toucher. */
+.pe-aa-curseur {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ La vedette, en tête de « Nos réalisations » */
+.pe .pe-aa-vedette {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 36px;
+}
+.pe-aa-vedette-texte {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  max-width: 60ch;
+}
+.pe-aa-vedette-texte h3 {
+  margin: 0;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+.pe-aa-vedette-details {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  opacity: 0.78;
+}
+.pe-aa-vedette-descriptif {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.pe-aa-vedette-photos {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+@container pe (min-width: 900px) {
+  .pe .pe-aa-vedette {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
+    margin-bottom: 48px;
+  }
+  .pe-aa-vedette .pe-aa {
+    max-height: 620px;
+  }
+}
+
+/* ------------------------------------------------------------ Sur la carte du carrousel : la pastille */
+.pe .pe-chantier-aa {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  color: #1b1b1b;
+  font-size: 12.5px;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.5);
+  transform: translateZ(0);
+}
+/* La photo d'après sur la carte, avec son cadrage (le zoom lent du carrousel s'ajoute, sans le remplacer). */
+.pe .pe-chantier-cadre {
+  display: block;
+  overflow: hidden;
+}
+.pe .pe-chantier-cadre img {
+  object-position: var(--aa-x, 50%) var(--aa-y, 50%) !important;
+  scale: var(--aa-zoom, 1);
+  transform-origin: var(--aa-x, 50%) var(--aa-y, 50%);
+}
+.pe .pe-chantier-aa svg {
+  flex: none;
+}
+
+/* ------------------------------------------------------------ Dans la visionneuse : le comparateur tient dans l'écran */
+.pe-visionneuse-bande figure .pe-aa {
+  width: min(100%, calc((100dvh - 190px) * 4 / 3));
+  max-width: 1100px;
+  border-radius: 12px;
+}
+.pe-visionneuse:has(.pe-visionneuse-fiche) .pe-visionneuse-bande figure .pe-aa {
+  width: min(100%, calc((100dvh - 190px - 28dvh) * 4 / 3));
+}
+
+/* ------------------------------------------------------------ Le style de chaque modèle */
+.pe[data-modele="heritage"] .pe-aa,
+.pe[data-modele="ancrage"] .pe-aa,
+.pe[data-modele="trame"] .pe-aa {
+  --pe-aa-rayon: 2px;
+}
+.pe[data-modele="perspective"] .pe-aa {
+  --pe-aa-rayon: 0;
+}
+.pe[data-modele="matiere"] .pe-aa {
+  --pe-aa-rayon: 32px 32px 7px 7px;
+}
+.pe[data-modele="heritage"] .pe-aa-vedette .pe-aa {
+  outline: 1px solid #95774f;
+  outline-offset: 6px;
+}
+.pe[data-modele="heritage"] .pe-aa-etiquette,
+.pe[data-modele="ancrage"] .pe-aa-etiquette,
+.pe[data-modele="trame"] .pe-aa-etiquette,
+.pe[data-modele="perspective"] .pe-aa-etiquette,
+.pe[data-modele="heritage"] .pe-chantier-aa,
+.pe[data-modele="ancrage"] .pe-chantier-aa,
+.pe[data-modele="trame"] .pe-chantier-aa,
+.pe[data-modele="perspective"] .pe-chantier-aa {
+  border-radius: 2px;
+}
+.pe[data-modele="matiere"] .pe-aa-vedette-texte h3,
+.pe[data-modele="perspective"] .pe-aa-vedette-texte h3 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe-aa-poignee {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------ L'éditeur : la vignette, et le cadre « Ajuster » */
+.pe-aa.pe-aa-vignette {
+  border-radius: 16px;
+  cursor: default;
+}
+.pe-aa[data-ajuster] {
+  cursor: grab;
+  border-radius: 16px;
+}
+.pe-aa[data-ajuster]:active {
+  cursor: grabbing;
+}
+.pe-aa-grille {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% - 0.5px), rgb(255 255 255 / 0.55) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% - 0.5px), rgb(255 255 255 / 0.55) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}

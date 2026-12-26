@@ -1,0 +1,21 @@
+{
+ "id": "T09",
+ "genre": "dictee",
+ "commune": "Pleubian",
+ "phrases": [
+  {
+   "texte": "au total la toiture les deux pans ça fait 120 mètres carrés en ardoise 30 20 et la petite terrasse en zinc joint debout elle fait 3 mètres de rampant par 4 mètres de largeur en bobine de 650 je façonne c'est à Pleubian"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pleubian"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

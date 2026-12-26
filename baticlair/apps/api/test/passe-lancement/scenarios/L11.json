@@ -1,0 +1,35 @@
+{
+ "id": "L11",
+ "genre": "dictee",
+ "commune": "Bégard",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix|dire autrement|pas compris",
+   "suite": [
+    {
+     "dire": "il fait beau aujourd'hui hein on va pouvoir bosser"
+    },
+    {
+     "valeur": "Espagne 1er choix",
+     "dire": "premier choix"
+    }
+   ]
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Bégard",
+   "dire": "Bégard"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "40 m2 d'ardoise 32 22 à Bégard"
+  }
+ ]
+}

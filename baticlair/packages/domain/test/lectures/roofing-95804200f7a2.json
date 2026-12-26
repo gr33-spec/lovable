@@ -1,0 +1,76 @@
+{
+ "devis": [
+  {
+   "ref": "01a12a11-6f9d-7238-88bd-be0524bd4e15",
+   "designation": "Couverture en ardoises naturelles 30x22 posées au crochet, rampant 7 m",
+   "quantity": "120",
+   "unit": "m²"
+  }
+ ],
+ "lecture": {
+  "fiche": {
+   "donnees": []
+  },
+  "bref": [],
+  "questions": [
+   {
+    "cle": "longueur_rampant",
+    "texte": "Longueur du rampant : 7 m (devis : « rampant »), ou 6 m (en-tête du devis : « Rampant : 6 m ») ?",
+    "boutons": [
+     {
+      "label": "7 m (devis : « rampant »)",
+      "valeur": "7"
+     },
+     {
+      "label": "6 m (en-tête du devis : « Rampant : 6 m »)",
+      "valeur": "6"
+     }
+    ],
+    "unite": "m",
+    "donnee": "pente du toit",
+    "ligne": null
+   }
+  ],
+  "lignes": [
+   {
+    "ref": "01a12a11-6f9d-7238-88bd-be0524bd4e15",
+    "designation": "Couverture en ardoises naturelles 30x22 posées au crochet, rampant 7 m",
+    "quantite": "120",
+    "unite": "m²",
+    "role": "fourniture",
+    "fournitures": [
+     {
+      "nom": "Couverture en ardoises au crochet",
+      "quantite": "120",
+      "unite": "m²",
+      "ouvrage": "couverture-ardoises-crochet",
+      "emplacement": "ardoise",
+      "donnees": {
+       "produit": "ardoise-30x22"
+      },
+      "attend": [
+       "longueur_rampant"
+      ],
+      "aPreciser": [],
+      "precision": null
+     },
+     {
+      "nom": "Crochets d'ardoise",
+      "quantite": null,
+      "unite": null,
+      "ouvrage": "couverture-ardoises-crochet",
+      "emplacement": "crochet",
+      "donnees": {},
+      "attend": [
+       "longueur_rampant"
+      ],
+      "aPreciser": [],
+      "precision": null
+     }
+    ]
+   }
+  ],
+  "contexte": null,
+  "notes": []
+ }
+}

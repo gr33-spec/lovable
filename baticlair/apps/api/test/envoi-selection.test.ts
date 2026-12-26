@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { makePdf } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 /**
  * §48.5 « ENVOYER UNE SÉLECTION À UN AUTRE FOURNISSEUR » (usage occasionnel : devis multi-lots ou multi-métiers). Les
@@ -78,6 +79,8 @@ describe("§48.5 : envoyer une sélection à un autre fournisseur", () => {
     expect((await agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s] })).body.error.details).toMatchObject({ reason: "takeoff_not_validated" });
     const takeoff = (await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff;
     for (const line of takeoff.lines.filter((l: { status: string }) => l.status === "to_verify")) await agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(agent, takeoffId, "3");
     await agent.post(`/v1/takeoffs/${takeoffId}/validate`).expect(200);
     const all = await agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s] });
     expect(all.status).toBe(201);

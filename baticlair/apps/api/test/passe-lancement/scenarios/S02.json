@@ -1,0 +1,36 @@
+{
+ "id": "S02",
+ "genre": "main",
+ "commune": "Lannion",
+ "lignes": [
+  {
+   "libelle": "Gouttière zinc demi-ronde 25",
+   "quantite": "20",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descente zinc Ø80",
+   "quantite": "6",
+   "unite": "ml"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Baguettes de soudure étain 33 %",
+   "quantite": "2",
+   "unite": "pièces"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

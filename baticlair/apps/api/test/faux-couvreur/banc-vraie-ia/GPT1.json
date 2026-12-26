@@ -1,0 +1,16 @@
+{
+ "id": "GPT1",
+ "commune": "Paimpol",
+ "phrases": [
+  { "texte": "C'est une toiture en ardoise avec 4 velux et 9 chatières, on refait les deux pans, le pan de derrière c'est pareil mais sans velux, le chantier est à Paimpol" },
+  { "texte": "12 mètres de long à l'égout, 6 mètres de rampant, de l'ardoise 32 22 au crochet agrafe, les velux font 78 par 98" },
+  { "texte": "on refait l'écran sous-toiture, les contre-lattes et les liteaux, gouttière zinc demi-ronde des deux côtés, 2 descentes de 3 mètres, rives en ardoise, faîtage en terre cuite sur closoir ventilé, la pente c'est 45" }
+ ],
+ "reponses": [
+  { "si": "commune", "valeur": "Paimpol" },
+  { "si": "xposition", "valeur": "normale" },
+  { "si": "qualit", "valeur": "Espagne 1er choix" },
+  { "si": "façonn|plies", "valeur": "2" }
+ ],
+ "suggestions": "aucune"
+}

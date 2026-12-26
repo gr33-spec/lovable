@@ -1,0 +1,46 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "26b6ba4672b7f5e9": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "semelle-filante",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": []
+      },
+      {
+       "cle": "largeur",
+       "valeurs": []
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": []
+      },
+      {
+       "cle": "beton",
+       "valeurs": []
+      },
+      {
+       "cle": "dosage",
+       "valeurs": []
+      },
+      {
+       "cle": "marge",
+       "valeurs": []
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

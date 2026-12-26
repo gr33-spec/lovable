@@ -1,0 +1,39 @@
+{
+  "id": "electricite-09",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "brouillon",
+  "titre": "Deux longueurs sans trancher (80 ou 120 m), puis il enlève la gaine",
+  "tours": [
+    {
+      "dit": "il me faut du câble R2V 3G2,5, 80 m ou 120 m je sais plus trop, et 100 m de gaine ICTA de 20"
+    },
+    {
+      "dit": "en fait enlève la gaine ICTA, j'en ai au camion"
+    }
+  ],
+  "reponses": {
+    "cable.longueur": "120 m",
+    "cable.section": "2,5 mm²",
+    "cable.conducteurs": "Câble 3G",
+    "gaine-icta.longueur": "100 m",
+    "gaine-icta.diametre": "Ø 20"
+  },
+  "tranche": {
+    "cable.longueur": "120 m"
+  },
+  "attendu": [
+    {
+      "designation": "Câble U-1000 R2V 3G2,5 mm²",
+      "texte": "2 couronnes de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "cable.section",
+    "cable.conducteurs",
+    "gaine-icta.longueur",
+    "gaine-icta.diametre"
+  ],
+  "questionsMax": 0
+}

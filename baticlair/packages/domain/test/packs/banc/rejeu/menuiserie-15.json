@@ -1,0 +1,177 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "acc0feab19618f2d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "rampants",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "45"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "8"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "lambris",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "45"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "bois"
+       ]
+      },
+      {
+       "cle": "colis",
+       "valeurs": [
+        "1.5"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "8"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "452f73816150940a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "parquet",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "32"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "stratifie"
+       ]
+      },
+      {
+       "cle": "colis",
+       "valeurs": [
+        "2.4"
+       ]
+      },
+      {
+       "cle": "souscouche",
+       "valeurs": [
+        "non"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "f9c0c9c294c3fcfe": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "26"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "assortie"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.40"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "8996ea91334daf9a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "73"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-droit"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "72"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

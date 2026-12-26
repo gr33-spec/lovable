@@ -1,0 +1,31 @@
+{
+  "id": "electricite-10",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "brouillon",
+  "titre": "Gaine mesurée en centimètres avec 10 % de chute, puis longueur corrigée",
+  "tours": [
+    {
+      "dit": "de la gaine ICTA de 16, j'ai mesuré 9500 cm en tout, avec 10 % de chute"
+    },
+    {
+      "dit": "finalement la gaine ICTA c'est 85 m, pas 95"
+    }
+  ],
+  "reponses": {
+    "gaine-icta.longueur": "85 m",
+    "gaine-icta.diametre": "Ø 16"
+  },
+  "attendu": [
+    {
+      "designation": "Gaine ICTA Ø 16 mm",
+      "texte": "1 couronne de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "gaine-icta.longueur",
+    "gaine-icta.diametre"
+  ],
+  "questionsMax": 0
+}

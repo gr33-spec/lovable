@@ -1,0 +1,20 @@
+{
+ "id": "T15",
+ "genre": "dictee",
+ "commune": "Merdrignac",
+ "phrases": [
+  {
+   "texte": "100 mètres carrés de tuiles HP10 à Merdrignac avec les liteaux et 10 mètres de faîtage à sec avec closoir"
+  },
+  {
+   "texte": "enlève le closoir j'en ai au dépôt"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Merdrignac"
+  }
+ ],
+ "suggestions": "aucune"
+}

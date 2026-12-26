@@ -1,0 +1,289 @@
+{
+ "id": "G2-ardoise-greg",
+ "entree": "voix",
+ "brief": "Greg, couvreur breton. Ardoise 32x22, 54 m², pente annoncée 30° puis corrigée à 45°, gouttière bandeau de 25 sur 12 m, deux chatières.",
+ "ouverture": "je dois environ 54 m² d'ardoise 32x22 la pente est à 30° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux châtia",
+ "suite": "Finalement, la pente est à 45°",
+ "gestes": [
+  {
+   "type": "nouveau",
+   "depart": null
+  },
+  {
+   "type": "dire",
+   "texte": "je dois environ 54 m² d'ardoise 32x22 la pente est à 30° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux châtia",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "ajouter",
+         "texte": "54 m² d'ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec les crochets, 2 chatières"
+        },
+        {
+         "type": "donnee",
+         "cle": "param:pente",
+         "valeur": "30"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "donnee",
+         "cle": "param:fixation_crochet",
+         "valeur": "2"
+        },
+        {
+         "type": "donnee",
+         "cle": "param:developpe_gouttiere",
+         "valeur": "25"
+        }
+       ]
+      }
+     }
+    ],
+    "reponse": "Compris : 54 m² d'ardoise 32x22 à 30°, 12 m de gouttière de 25 en bandeau avec ses crochets, et 2 chatières. Il me manque quelques infos pour ta commande."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "Finalement, la pente est à 45° ",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "donnee",
+         "cle": "param:pente",
+         "valeur": "45",
+         "unite": "°"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Compris : pente à 45° au lieu de 30°. Avec cette pente, je passe à 2 380 ardoises 32x22 et 5 boîtes de 500 crochets de 11 cm."
+   }
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:longueur_crochet",
+   "valeur": "11"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:espacement_crochets",
+   "valeur": "0.5"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:type_crochet@crochets-ardoise",
+   "valeur": "1"
+  },
+  {
+   "type": "toucher",
+   "question": "ratio:product:Ardoises naturelles Espagne 1er choix 32×22",
+   "valeur": "ok"
+  },
+  {
+   "type": "calculer",
+   "suggestions": "gouttiere/naissance,gouttiere/angle"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:nb_angles",
+   "valeur": "2"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:nb_descentes",
+   "valeur": "2"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:diametre_descente",
+   "valeur": "80"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:chantier:commune",
+   "valeur": "Quimper"
+  },
+  {
+   "type": "dire",
+   "texte": "euh j'ai dit crochets à agrafe pourquoi tu me remets des crochets à pointe en plus une boîte de sept cents et les ardoises tu m'avais dit deux mille trois cent quatre vingts maintenant c'est deux mille quatre cent quarante quatre c'est quoi la différence",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "expliquer",
+      "entree": {
+       "article": "product:Crochets d'ardoise inox à pointe standard, longueur 11 cm"
+      }
+     },
+     {
+      "nom": "expliquer",
+      "entree": {
+       "article": "product:Ardoises naturelles ? 32×22"
+      }
+     }
+    ],
+    "reponse": "À agrafe, on prévoit 1 crochet à pointe sur 5 ardoises pour celles qui tombent sur les chevrons, soit 489 crochets, d'où la boîte de 700. Pour les ardoises, j'ai maintenant ajouté le rang d'égout le long de tes 12 m de gouttière : 54 m² × 42,09 au m² = 2 273, + 55 pour l'égout, + 5 % de perte, ça fait 2 444."
+   }
+  },
+  {
+   "type": "calculer",
+   "suggestions": null
+  },
+  {
+   "type": "dire",
+   "texte": "euh ouais ok mais les faîtières et le les clous tu me les as pas mis la ou alors c'est compris dans les crochets bref ajoute moi les faîtières ardoise ou le faîtage quoi",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "ajouter",
+         "texte": "faîtage ardoise"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "retirer",
+         "element": "dit2:1"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "poser_question",
+      "entree": {
+       "question": "Ton faîtage fait combien de mètres ?",
+       "boutons": [],
+       "donnee": "param:longueur_faitage"
+      }
+     }
+    ],
+    "reponse": "Compris : tu veux le faîtage en plus. Tes crochets tiennent les ardoises sans clou, donc il n'y a pas de clous pour ça dans la liste. Ton faîtage fait combien de mètres ?"
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "euh le faîtage c'est dix mètres à peu près non attend neuf mètres cinquante",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "donnee",
+         "cle": "param:longueur_faitage",
+         "valeur": "9.5",
+         "unite": "m"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "element",
+         "mots": "faîtage",
+         "quantite": "9.5",
+         "unite": "ml"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Compris : faîtage de 9,50 m, j'ai ajouté 29 faîtières, et les ardoises passent à 2 490 avec le rang du faîtage."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "ouais ok euh pourquoi autant de crochets d'ardoise dis moi c'est bien pour du quarante cinq degrés hein et rajoute moi un ecran sous toiture aussi j'allais oublier",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "expliquer",
+      "entree": {
+       "article": "product:Crochets d'ardoise inox à agrafe standard, longueur 11 cm"
+      }
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "element",
+         "mots": "écran sous toiture"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Oui, c'est bien calculé à 45° : 2 490 ardoises, dont 4 sur 5 à l'agrafe, soit 1 992 crochets, donc 4 boîtes de 500, et la cinquième au crochet à pointe. J'ai ajouté l'écran sous toiture : 1 rouleau HPV de 1,50 × 50 m."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "ok c bon pour les ardoises euh par contre ma gouttière elle fait douze mètres pourquoi tu me mets quatre longueurs de quatre ça fait seize non",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "expliquer",
+      "entree": {
+       "article": "product:Gouttière dév. 25"
+      }
+     }
+    ],
+    "reponse": "Pour tes 12 m, chaque jonction entre deux longueurs se recouvre d'environ 3 cm : 3 longueurs de 4 m ne couvrent que 11,94 m, il en manque un bout, d'où la quatrième longueur. Il me reste à savoir la qualité de ton ardoise."
+   }
+  }
+ ],
+ "attendu": {
+  "liste": "- Ardoises naturelles Espagne 1er choix 32×22 · 2 490 pièces · calculé\n- Crochets d'ardoise inox à agrafe standard, longueur 11 cm · 4 boîtes de 500 · calculé\n- Crochets d'ardoise inox à pointe standard, longueur 11 cm · 1 boîte de 700 · calculé\n- Gouttière dév. 25 · 4 longueurs de 4 m · calculé\n- Crochets de gouttière bandeau dév. 25 · 25 pièces · calculé\n- Naissances dév. 25 Ø80 · 2 pièces · calculé\n- Angles de gouttière dév. 25 · 2 pièces · calculé\n- Chatières · 2 pièces · du devis / dit par toi\n- Faîtières · 29 pièces · calculé\n- Écran HPV, rouleau 1,50 × 50 m · 1 rouleau · calculé\nQuestions encore ouvertes : aucune\nHabitudes appliquées sans question (modifiables d'un toucher) : Qualité de l'ardoise : Espagne 1er choix, comme d'habitude",
+  "pdf": "Demande de prix — Matériaux\nQuimper\nChantier\nLivraison sur chantier à Quimper. Merci d'indiquer le prix de la livraison sur une ligne séparée.\nLe chantier en bref\nPente du toit 45°, 2 descentes, diamètre des descentes : Ø 80.\nChantier à Quimper.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nArdoises naturelles Espagne 1er choix 32×22 2 490 pièces\nCrochets d'ardoise inox à agrafe standard, longueur 11 cm 4 boîtes de 500\nCrochets d'ardoise inox à pointe standard, longueur 11 cm 1 boîte de 700\nGouttière dév. 25 4 longueurs de 4 m\nCrochets de gouttière bandeau dév. 25 25 pièces\nNaissances dév. 25 Ø80 2 pièces\nAngles de gouttière dév. 25 2 pièces\nChatières 2 pièces\nFaîtières 29 pièces\nÉcran HPV, rouleau 1,50 × 50 m 1 rouleau\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
+ }
+}

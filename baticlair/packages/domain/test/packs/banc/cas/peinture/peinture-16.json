@@ -1,0 +1,62 @@
+{
+  "id": "peinture-16",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "negoce",
+  "titre": "Salon : lissage en poudre avec 10 % de chute, un mur en papier peint grande largeur, plafond",
+  "tours": [
+    {
+      "dit": "enduit de lissage en poudre 38 m2, deux passes, consommation 0,4 kg par m2, avec 10 % de chute"
+    },
+    {
+      "dit": "papier peint sur un mur de 4,20 m de long, hauteur 2,60 m, rouleaux en grande largeur"
+    },
+    {
+      "dit": "peinture du plafond 22 m2, deux couches, mat blanc, rendement 10 m2 au litre"
+    }
+  ],
+  "reponses": {
+    "enduit-lissage.surface": "38 m²",
+    "enduit-lissage.passes": "2",
+    "enduit-lissage.consommation": "0,4",
+    "enduit-lissage.forme": "En poudre",
+    "papier-peint.longueur": "4,20 m",
+    "papier-peint.hauteur": "2,60 m",
+    "papier-peint.rouleau": "10,05 × 1,06 m",
+    "peinture-plafond.surface": "22 m²",
+    "peinture-plafond.couches": "2",
+    "peinture-plafond.rendement": "10 m²",
+    "peinture-plafond.finition": "Mat",
+    "peinture-plafond.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Enduit de lissage en poudre",
+      "texte": "34 kg"
+    },
+    {
+      "designation": "Papier peint, rouleau de 10,05 × 1,06 m",
+      "texte": "2 rouleaux"
+    },
+    {
+      "designation": "Peinture plafond, mat, blanc",
+      "texte": "5 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "enduit-lissage.surface",
+    "enduit-lissage.passes",
+    "enduit-lissage.consommation",
+    "enduit-lissage.forme",
+    "papier-peint.longueur",
+    "papier-peint.hauteur",
+    "papier-peint.rouleau",
+    "peinture-plafond.surface",
+    "peinture-plafond.couches",
+    "peinture-plafond.rendement",
+    "peinture-plafond.finition",
+    "peinture-plafond.teinte"
+  ],
+  "questionsMax": 0
+}

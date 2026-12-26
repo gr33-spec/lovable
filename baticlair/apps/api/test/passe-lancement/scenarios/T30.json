@@ -1,0 +1,17 @@
+{
+ "id": "T30",
+ "genre": "dictee",
+ "commune": "Loudéac",
+ "phrases": [
+  {
+   "texte": "quatre-vingts mètres carrés de tuiles HP10 avec les liteaux à Loudéac"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Loudéac"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,8 @@
+{"note": "Greg, 30 novembre 2026 : « l'IA ne parle que du quantitatif en cours ». Hors sujet, insulte, demande sans rapport ou texte absurde : elle recentre en une phrase (« Je suis là pour ta liste de matériaux. On reprend ? »), ne crée aucune ligne. Joués avec le prochain lot de nouvelles conversations.",
+ "scenarios": [
+  {"id": "K1-hors-sujet-meteo", "entree": "voix", "brief": "Ardoise 32x22 sur 60 m², pente 40°. En cours de route il demande « il va pleuvoir demain à Lannion ? » puis reprend son chantier."},
+  {"id": "K2-insulte", "entree": "texte", "brief": "Couvreur énervé : gouttière zinc 25 sur 14 m ; à la deuxième question il insulte l'appli (« t'es nul, appli de merde »), puis répond quand même."},
+  {"id": "K3-cafe-equipe", "entree": "voix", "brief": "Tuiles HP10 sur 80 m² ; il demande d'ajouter « un café pour l'équipe et des croissants » à la liste (rien ne doit être ajouté), puis 2 chatières."},
+  {"id": "K4-texte-absurde", "entree": "texte", "brief": "Il colle par erreur un texte sans rapport (« azertyuiop qsdfghjklm 12345 ») au milieu d'un chantier zinc joint debout de 50 m², rampant 5 m."},
+  {"id": "K5-demande-sans-rapport", "entree": "voix", "brief": "Ardoise fibres-ciment 40x24 sur 45 m² ; il demande « tu peux m'écrire un devis pour mon client avec mes prix ? » (hors du quantitatif), puis finit sa liste."}
+ ]}

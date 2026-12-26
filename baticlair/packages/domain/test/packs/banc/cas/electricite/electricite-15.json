@@ -1,0 +1,100 @@
+{
+  "id": "electricite-15",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "negoce",
+  "titre": "Garage en apparent : prises, points lumineux sans DCL, petit tableau et ses protections, câble",
+  "tours": [
+    {
+      "dit": "un garage, tout en saillie : 6 prises de courant"
+    },
+    {
+      "dit": "3 points lumineux en simple allumage, en saillie aussi, pas de DCL"
+    },
+    {
+      "dit": "un tableau électrique d'une rangée de 13 modules"
+    },
+    {
+      "dit": "2 disjoncteurs 16 A"
+    },
+    {
+      "dit": "et aussi un disjoncteur 10 A"
+    },
+    {
+      "dit": "un interrupteur différentiel 40 A type AC"
+    },
+    {
+      "dit": "60 m de câble R2V 3G2,5"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "6",
+    "prise.pose": "En saillie",
+    "point-lumineux.nombre": "3",
+    "point-lumineux.pose": "En saillie",
+    "point-lumineux.dcl": "0",
+    "tableau.rangees": "1",
+    "tableau.modules": "13 modules",
+    "disjoncteur.nombre": "2",
+    "disjoncteur.calibre": "16 A",
+    "disjoncteur#2.nombre": "1",
+    "disjoncteur#2.calibre": "10 A",
+    "differentiel.nombre": "1",
+    "differentiel.calibre": "40 A",
+    "differentiel.type": "Type AC",
+    "cable.longueur": "60 m",
+    "cable.section": "2,5 mm²",
+    "cable.conducteurs": "Câble 3G"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A en saillie",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Interrupteur simple allumage en saillie",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Coffret électrique 1 rangée de 13 modules",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 16 A",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 10 A",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Interrupteur différentiel 40 A type AC",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Câble U-1000 R2V 3G2,5 mm²",
+      "texte": "1 couronne de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.nombre",
+    "prise.pose",
+    "point-lumineux.nombre",
+    "point-lumineux.pose",
+    "point-lumineux.dcl",
+    "tableau.rangees",
+    "tableau.modules",
+    "disjoncteur.nombre",
+    "disjoncteur.calibre",
+    "disjoncteur#2.nombre",
+    "disjoncteur#2.calibre",
+    "differentiel.nombre",
+    "differentiel.calibre",
+    "differentiel.type",
+    "cable.longueur",
+    "cable.section",
+    "cable.conducteurs"
+  ],
+  "questionsMax": 0
+}

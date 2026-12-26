@@ -1,0 +1,25 @@
+{
+ "id": "N02",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "Couverture ardoise 32x22, 50 m², deux pans, longueur 10 m, rampant 2,5 m\nGouttière dév. 25 sur bandeau zinc des deux côtés, avec crochets"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "lignes de goutti|c[oô]t[ée]s? de goutti",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

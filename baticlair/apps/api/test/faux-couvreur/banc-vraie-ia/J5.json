@@ -1,0 +1,28 @@
+{
+ "id": "J5",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Un jambon sur le chéneau, et une couverture zinc en joint debout de 40 m² avec pattes coulissantes à"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "lexique:",
+   "valeur": "oui"
+  },
+  {
+   "si": "rampant",
+   "valeur": "5"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  }
+ ],
+ "suggestions": "aucune"
+}

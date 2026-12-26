@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * « TOUT EST BON » (retour du fondateur, 2026-10-05 : « 182 lignes à corriger, c'est hyper mega long ») : les lignes
  * orange qui n'attendent qu'une confirmation se règlent en UN envoi. Chaque ligne va au journal (une entrée par ligne),

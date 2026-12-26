@@ -1,0 +1,61 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "5e691735379a0ab9": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "38"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "bois"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "9a5ffbf8526179be": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

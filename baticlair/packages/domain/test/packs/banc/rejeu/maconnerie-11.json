@@ -1,0 +1,127 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "f79a083fc718e24f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "dalle-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "beton",
+       "valeurs": [
+        "pret"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "57a5a2c0a2188252": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-blocs-beton",
+     "nom": "garage",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "62"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "20x50"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "creux"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "chainage",
+     "nom": "haut",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "28"
+       ]
+      },
+      {
+       "cle": "armature",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "blocs_u",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "treillis-soude",
+     "nom": "dalle",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "panneau",
+       "valeurs": [
+        "6x2.4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Murs garage : parpaings creux de 20, format 20x50 : 62 m2\nChaînage haut : 28 ml, avec armatures toutes faites, dans des blocs en U\nTreillis soudé pour la dalle : 50 m2, panneaux 6 x 2,40"
+ }
+}

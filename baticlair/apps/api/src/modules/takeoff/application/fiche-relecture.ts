@@ -1,6 +1,7 @@
 import { normalizeText, type FicheChantier, type FicheRelecture } from "@baticlair/domain";
 import { z } from "zod";
 import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
+import { NOM_APP } from "@baticlair/domain";
 
 /**
  * §51.2 (fondateur, 2026-10-10) : « Quand l'artisan répond par « Autre » avec un texte libre, l'IA réanalyse : elle met
@@ -49,7 +50,7 @@ export interface FicheRelecteur {
 export const FICHE_RELECTEUR = Symbol("FICHE_RELECTEUR");
 
 export function relectureSystem(input: Pick<RelectureInput, "tradeLabel">): string {
-  return `Tu es le lecteur de devis de BatiClair (métier de l'artisan : ${input.tradeLabel}). L'artisan vient de répondre à une question en écrivant sous « Autre ».
+  return `Tu es le lecteur de devis de ${NOM_APP} (métier de l'artisan : ${input.tradeLabel}). L'artisan vient de répondre à une question en écrivant sous « Autre ».
 
 ${RULE_51_2}
 
@@ -128,4 +129,19 @@ export function doublonDe(manque: { donnee: string; question: string; boutons?: 
     if (choix.length >= 2 && choix.filter((l) => texte.includes(l)).length >= 2) return q;
   }
   return null;
+}
+
+const compact = (t: string) => normalizeText(t).replace(/[×*]/g, "x").replace(/\b(?:cm|mm|m)\b/g, "").replace(/[^a-z0-9x,.]+/g, "");
+
+/**
+ * Le même garde-fou pour ce qui est ÉCRIT sur la liste (banc vraie IA du 11 décembre 2026, P3 : « 60 m2 d'ardoise 32x22 »
+ * dicté, puis « Quel format d'ardoise ? » rouvert par la relecture) : une question de la relecture dont un bouton chiffré
+ * est déjà écrit dans une ligne de la liste (« 32 x 22 cm » dans « Ardoises … 32×22 ») porte sur une donnée connue.
+ */
+export function dejaEcritSurLaListe(manque: { boutons?: { label: string }[] }, lignes: readonly string[]): boolean {
+  const textes = lignes.map(compact);
+  return (manque.boutons ?? []).some((b) => {
+    const c = compact(b.label);
+    return /\d/.test(c) && c.length >= 3 && textes.some((t) => t.includes(c));
+  });
 }

@@ -1,0 +1,80 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "2cfc398b997a790a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "cuisine séjour",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "va-et-vient",
+     "nom": "cuisine séjour",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise-rj45",
+     "nom": "cuisine séjour",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

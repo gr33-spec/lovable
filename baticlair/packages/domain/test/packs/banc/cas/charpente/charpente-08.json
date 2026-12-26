@@ -1,0 +1,37 @@
+{
+  "id": "charpente-08",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "brouillon",
+  "titre": "Il se corrige dans la phrase (12 non 14) puis change l'entraxe",
+  "tours": [
+    {
+      "dit": "chevronnage un versant de 12 m de long, non attends 14 m de long, entraxe 45 cm, chevrons de 3 m 50 en 50 75"
+    },
+    {
+      "dit": "finalement pour le chevronnage c'est entraxe 50"
+    }
+  ],
+  "reponses": {
+    "chevronnage.longueur": "14 m",
+    "chevronnage.versants": "1",
+    "chevronnage.entraxe": "50 cm",
+    "chevronnage.longueur_piece": "3,50 m",
+    "chevronnage.section": "50 × 75 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Chevron bois 50 × 75 mm, longueur 3,5 m",
+      "texte": "29 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "chevronnage.longueur",
+    "chevronnage.versants",
+    "chevronnage.entraxe",
+    "chevronnage.longueur_piece",
+    "chevronnage.section"
+  ],
+  "questionsMax": 0
+}

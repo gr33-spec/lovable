@@ -47,14 +47,27 @@ describe("deux fenêtres de toit de tailles différentes (fondateur, 2026-10-11)
       ],
       { "param:taille_fenetre@fenetre-de-toit__a": "114118" },
     );
-    expect(answered.questions.filter((q) => /fenêtre/i.test(q.question?.text ?? ""))).toEqual([]);
+    expect(answered.questions.filter((q) => /taille de la fenêtre/i.test(q.question?.text ?? ""))).toEqual([]);
+    // Greg, 7 décembre 2026 : la couverture n'est pas au devis, UNE question pour le raccord de toutes les fenêtres.
+    expect(answered.questions.map((q) => q.question?.key).filter((k) => /raccord/.test(k ?? ""))).toEqual(["param:raccord_couverture@couverture-des-fenetres"]);
+    const ardoises = readQuote(
+      [
+        { ref: "a", designation: "Fenêtre de toit Velux MK04 114x118", quantity: "1", unit: "u" },
+        { ref: "b", designation: "Fenêtre de toit 78x98", quantity: "1", unit: "u" },
+      ],
+      { "param:taille_fenetre@fenetre-de-toit__a": { value: "114118", unit: "u" }, "param:raccord_couverture@couverture-des-fenetres": { value: "2", unit: "u" } },
+    );
+    expect(ardoises.toBuy.map((b) => b.label).filter((l) => /^Raccords/.test(l)).sort()).toEqual([
+      "Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98)", // « 78x98 » écrit sur la ligne : la taille va à la fenêtre (recette de lancement, 12 décembre 2026)
+      "Raccords d'étanchéité pour ardoises (type EDL), SK06 (114 × 118)",
+    ]);
   });
 
   it("une vraie contradiction se dit avec les mots du comptoir et le texte cité, jamais un identifiant de ligne", () => {
-    const line = { ref: "01a12a11-6f9d-7238-88bd-be0524bd4e15", designation: "Couverture en ardoises naturelles 30x22 posées au crochet, pente 40°", quantity: "120", unit: "m²" };
-    const entete = [{ key: "pente", value: "30", unit: "°", evidence: "Devis, en-tête (« Pente : 30° »)", origin: "devis" as const }];
-    const q = readQuote([line], {}, entete).questions.find((d) => d.question?.key === "param:pente")!.question!;
-    expect(q.text).toBe("Pente du toit : 40° (devis : « pente »), ou 30° (en-tête du devis : « Pente : 30° ») ?");
-    expect((q.options ?? []).map((o) => o.label)).toEqual(["40° (devis : « pente »)", "30° (en-tête du devis : « Pente : 30° »)"]);
+    const line = { ref: "01a12a11-6f9d-7238-88bd-be0524bd4e15", designation: "Couverture zinc à joint debout, rampant 6 m", quantity: "120", unit: "m²" };
+    const entete = [{ key: "longueur_rampant", value: "7", unit: "m", evidence: "Devis, en-tête (« Rampant : 7 m »)", origin: "devis" as const }];
+    const q = readQuote([line], { "param:faconnage@couverture-zinc-joint-debout": { value: "1", unit: "u" } }, entete).questions.find((d) => d.question?.key === "param:longueur_rampant")!.question!;
+    expect(q.text).toBe("Longueur du rampant : 6 m (devis : « rampant »), ou 7 m (en-tête du devis : « Rampant : 7 m ») ?");
+    expect((q.options ?? []).map((o) => o.label)).toEqual(["6 m (devis : « rampant »)", "7 m (en-tête du devis : « Rampant : 7 m »)"]);
   });
 });

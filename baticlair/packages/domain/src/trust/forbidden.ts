@@ -38,12 +38,18 @@ export function forbiddenFlags(purchase: PurchaseView): OrangeFlag[] {
   const flag = (rule: string, itemKey: string, title: string, text: string, suggestion?: string) =>
     flags.push({ key: `${FORBIDDEN}${rule}:${itemKey}`, itemKey, title, text, ...(suggestion ? { suggestion: { label: suggestion, quantity: null, unit: null } } : {}) });
   for (const b of purchase.toBuy) {
+    // Une ligne écrite ou corrigée par l'artisan part telle quelle (Greg, 13 décembre 2026) : aucun interdit de forme dessus.
+    if (b.parLArtisan) continue;
     const unit = unitOf(b.order, b.quantity);
     if (M2.test(unit) && has(b.label, ELEMENT) && !has(b.label, SOLD_BY_M2)) {
       flag("m2", b.key, b.label, "Interdit : vendu à la pièce, au ml ou en bobine, jamais au m². Le comptoir ne peut pas le charger tel quel.");
     }
     if (has(b.label, VAGUE_LABEL) || VAGUE_UNIT.test(unit)) flag("vague", b.key, b.label, "Interdit : « lot », « forfait », « ensemble » : le comptoir ne sait pas quoi charger.");
-    if (ML.test(unit) && has(b.label, METAL) && !has(b.label, DIMENSION)) flag("metal-ml", b.key, b.label, "Interdit : métal au mètre sans largeur, développé ni épaisseur.");
+    // Retour de Greg du 18 novembre 2026 (D-2026-024) : une bande de zinc qui ATTEND encore sa réponse (le pliage, le
+    // développé) n'est pas « interdite » : ce qui lui manque est déjà demandé, une seule fois, par sa question. Avant : la
+    // ligne sortait en plus comme une question « Interdit : métal au mètre… » avec un bouton « C'est bon ».
+    const enAttente = (b.waitsOn?.length ?? 0) > 0 || b.key.startsWith("manque:");
+    if (!enAttente && ML.test(unit) && has(b.label, METAL) && !has(b.label, DIMENSION)) flag("metal-ml", b.key, b.label, "Interdit : métal au mètre sans largeur, développé ni épaisseur.");
   }
   return flags;
 }

@@ -1,0 +1,136 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "eb70b4a1af279918": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "gouttiere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "18.00"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "cuivre"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "nantaise"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "troncons",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "naissances",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "angles",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "descente",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "5.00"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "cuivre"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "80"
+       ]
+      },
+      {
+       "cle": "dauphin",
+       "valeurs": [
+        "non"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "noue",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "7.50"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "cuivre"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "fait"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "0": "DEVIS ZINGUERIE\n1. Gouttière nantaise cuivre développé 33 - 18,00 ml - 2 tronçons - 2 naissances - 2 angles\n2. Descente cuivre diamètre 80 - 2 descentes - hauteur 5,00 m - sans dauphin\n3. Noue cuivre développé 50 cm - 7,50 ml - fournie façonnée"
+ }
+}

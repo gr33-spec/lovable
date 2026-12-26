@@ -1,0 +1,21 @@
+{
+ "id": "V02",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "90 mètres carrés de tuiles HP10 à Paimpol et trois fenêtres de toit de 114 par 118"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,36 @@
+{
+  "id": "menuiserie-01",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "presse",
+  "titre": "3 fenêtres PVC oscillo-battantes dictées d'un trait",
+  "tours": [
+    {
+      "dit": "3 fenêtres pvc OB 2 vanteaux en 120 par 135 DV, pose réno, cotes tableau"
+    }
+  ],
+  "reponses": {
+    "fenetre.matiere": "PVC",
+    "fenetre.ouverture": "Oscillo-battante",
+    "fenetre.largeur": "120 cm",
+    "fenetre.hauteur": "135 cm",
+    "fenetre.nombre": "3",
+    "fenetre.vantaux": "2"
+  },
+  "attendu": [
+    {
+      "designation": "Fenêtre PVC oscillo-battante, 2 vantaux, 120 × 135 cm (largeur × hauteur), double vitrage, pose en rénovation, cotes tableau",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "fenetre.matiere",
+    "fenetre.ouverture",
+    "fenetre.largeur",
+    "fenetre.hauteur",
+    "fenetre.nombre",
+    "fenetre.vantaux"
+  ],
+  "questionsMax": 1
+}

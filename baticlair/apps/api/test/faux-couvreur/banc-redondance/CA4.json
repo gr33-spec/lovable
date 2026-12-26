@@ -1,0 +1,39 @@
+{
+ "id": "CA4",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "12 m de gouttière zinc de 25 et 3 descentes de 3 m à Lannion"
+  },
+  {
+   "texte": "finalement 2 descentes"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

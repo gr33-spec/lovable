@@ -11,6 +11,8 @@ export interface NewProject {
   demo?: boolean;
   /** Métier du chantier, ou null : celui de l'entreprise. */
   trade?: string | null;
+  /** « achat-groupe » : liste faite pour un besoin groupé (Greg, 19 novembre 2026). */
+  origine?: string | null;
 }
 
 export type ProjectPatch = Partial<Omit<NewProject, "demo"> & { status: ProjectStatus }>;
@@ -18,18 +20,38 @@ export type ProjectPatch = Partial<Omit<NewProject, "demo"> & { status: ProjectS
 /** Filtre de statut ; « all » = en cours et archivés (utile en recherche). */
 export type ProjectStatusFilter = ProjectStatus | "all";
 
+/**
+ * « MES DEMANDES » (Greg, 1er novembre 2026) : l'étape du dossier, d'après ses demandes de prix.
+ * À préparer : rien n'est encore parti ; Envoyées : partie, sans réponse ; Réponses reçues : au moins une réponse, aucun
+ * négoce retenu ; Terminées : marquée terminée ou un négoce retenu.
+ */
+/** « parties » : au moins une demande partie chez un négoce, répondue, commandée ou terminée comprises (étiquette « Envoyés », Greg, 24 décembre 2026). */
+export type EtapeDemande = "a-preparer" | "parties" | "envoyees" | "reponses" | "terminees";
+
 export interface ProjectListQuery {
   status: ProjectStatusFilter;
+  /** L'étape du dossier (« Mes demandes ») ; prime sur `status`. */
+  etape?: EtapeDemande;
   /** Mots recherchés dans le nom, le client et l'adresse (tous doivent figurer). */
   search?: string[];
   limit: number;
   cursor?: ProjectCursor;
+  /**
+   * Greg, 19 novembre 2026 : une liste faite pour un besoin groupé, jamais partie chez un négoce, vit dans Demandes ›
+   * Groupées. « sans » (par défaut) l'écarte ; « a-finir » ne rend qu'elles, et seulement celles qui n'ont encore aucun
+   * besoin publié ; « toutes » ne filtre rien.
+   */
+  groupe?: "sans" | "a-finir" | "toutes";
+  /** « Récents » (par défaut, dernière activité) ou « A à Z » (Greg, 24 décembre 2026). */
+  tri?: "recents" | "nom";
 }
 
 /** Position dans la liste triée par dernière activité. */
 export interface ProjectCursor {
   lastActivityAt: Date;
   id: string;
+  /** Le nom de la dernière liste rendue, quand la page est triée de A à Z. */
+  name?: string;
 }
 
 export interface ProjectPage {

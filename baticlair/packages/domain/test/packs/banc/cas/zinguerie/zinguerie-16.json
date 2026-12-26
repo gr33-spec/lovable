@@ -1,0 +1,65 @@
+{
+  "id": "zinguerie-16",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "negoce",
+  "titre": "Rives, égout et solin d'un toit, le tout avec 10 % de chute",
+  "tours": [
+    {
+      "dit": "20 m de bande de rive zinc dev 25 cm toute faite"
+    },
+    {
+      "dit": "15 m de bande d'égout zinc dev 20 cm toute faite"
+    },
+    {
+      "dit": "un solin zinc de 4 m, développé 15 cm, je plie moi-même"
+    },
+    {
+      "dit": "compte tout avec 10 % de chute"
+    }
+  ],
+  "reponses": {
+    "bande-de-rive.longueur": "20 m",
+    "bande-de-rive.matiere": "Zinc",
+    "bande-de-rive.developpe": "25 cm",
+    "bande-de-rive.faconnage": "Achetée toute faite",
+    "bande-egout.longueur": "15 m",
+    "bande-egout.matiere": "Zinc",
+    "bande-egout.developpe": "20 cm",
+    "bande-egout.faconnage": "Achetée toute faite",
+    "solin.longueur": "4 m",
+    "solin.matiere": "Zinc",
+    "solin.developpe": "15 cm",
+    "solin.faconnage": "Je plie moi-même"
+  },
+  "attendu": [
+    {
+      "designation": "Bande de rive zinc façonnée, développé 25 cm",
+      "texte": "11 longueurs de 2 m"
+    },
+    {
+      "designation": "Bande d'égout zinc façonnée, développé 20 cm",
+      "texte": "9 longueurs de 2 m"
+    },
+    {
+      "designation": "Feuilles zinc 2 × 1 m, pour bande de solin (développé 15 cm)",
+      "texte": "1 feuille de 2 × 1 m"
+    }
+  ],
+  "jamaisDemander": [
+    "bande-de-rive.longueur",
+    "bande-de-rive.matiere",
+    "bande-de-rive.developpe",
+    "bande-de-rive.faconnage",
+    "bande-egout.longueur",
+    "bande-egout.matiere",
+    "bande-egout.developpe",
+    "bande-egout.faconnage",
+    "solin.longueur",
+    "solin.matiere",
+    "solin.developpe",
+    "solin.faconnage"
+  ],
+  "questionsMax": 0
+}

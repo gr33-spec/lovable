@@ -1,0 +1,61 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "70fcc3fe6431f780": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "dalle-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "beton",
+       "valeurs": [
+        "pret"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "67572ffbcd00547e": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "maconnerie",
+     "ouvrage": "dalle-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "0.16"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

@@ -1,0 +1,44 @@
+{
+  "id": "maconnerie-13",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "document",
+  "titre": "Extension en béton cellulaire : surface inconnue puis donnée par la photo, avec une chape en sacs",
+  "tours": [
+    {
+      "dit": "Je monte une extension en blocs de béton cellulaire, épaisseur 25 cm"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Extension : murs en béton cellulaire épaisseur 25 cm, surface 38 m2\nChape mortier 22 m2, épaisseur 5 cm, mortier en sacs, 20 kg par m2 et par cm"
+    }
+  ],
+  "reponses": {
+    "mur-beton-cellulaire.surface": "?",
+    "mur-beton-cellulaire.epaisseur": "25 cm",
+    "mur-beton-cellulaire.format": "62,5 × 25 cm",
+    "chape.surface": "22 m²",
+    "chape.epaisseur": "5 cm",
+    "chape.type": "Mortier en sacs",
+    "chape.conso": "20"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc de béton cellulaire, épaisseur 25 cm, format 62,5 × 25 cm",
+      "texte": "244 blocs"
+    },
+    {
+      "designation": "Mortier de chape prêt à gâcher, en sacs",
+      "texte": "2200 kg"
+    }
+  ],
+  "jamaisDemander": [
+    "mur-beton-cellulaire.epaisseur",
+    "chape.surface",
+    "chape.epaisseur",
+    "chape.type",
+    "chape.conso"
+  ],
+  "questionsMax": 2
+}

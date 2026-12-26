@@ -1,0 +1,25 @@
+{
+ "id": "T08",
+ "genre": "dictee",
+ "commune": "Tréguier",
+ "phrases": [
+  {
+   "texte": "toiture ardoise 32 22 à quatre pans à Tréguier 110 m2 quatre arêtiers de 6 mètres gouttière zinc nantaise de 33 tout le tour ça fait 42 mètres et trois descentes de 100 qui font 3 mètres"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Tréguier"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,72 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "1e0c444dfc297e90": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "18"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "culottes",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "cuisine",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

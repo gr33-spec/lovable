@@ -1,0 +1,52 @@
+{
+  "id": "maconnerie-12",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "document",
+  "titre": "Le devis contredit la semelle dite (longueur et hauteur) et ajoute un dallage",
+  "tours": [
+    {
+      "dit": "Semelle filante de 30 m de long, 50 cm de large, 30 cm de haut, je gâche le béton à la bétonnière, dosé à 350 kg de ciment"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Semelles filantes béton armé, largeur 50 cm, hauteur 35 cm, longueur 36 ml\nDallage béton armé, épaisseur 12 cm, surface 75 m2, béton prêt à l'emploi livré en toupie"
+    }
+  ],
+  "reponses": {
+    "semelle-filante.longueur": "30 m",
+    "semelle-filante.largeur": "50 cm",
+    "semelle-filante.hauteur": "30 cm",
+    "semelle-filante.beton": "Je le gâche moi-même",
+    "semelle-filante.dosage": "350",
+    "dalle-beton.surface": "75 m²",
+    "dalle-beton.epaisseur": "12 cm",
+    "dalle-beton.beton": "Livré en toupie"
+  },
+  "tranche": {
+    "semelle-filante.longueur": "36 m",
+    "semelle-filante.hauteur": "35 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Ciment pour béton de semelles de fondation, dosé à 350 kg par m³",
+      "texte": "2205 kg"
+    },
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "9 m³"
+    }
+  ],
+  "jamaisDemander": [
+    "semelle-filante.longueur",
+    "semelle-filante.largeur",
+    "semelle-filante.hauteur",
+    "semelle-filante.beton",
+    "semelle-filante.dosage",
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton"
+  ],
+  "questionsMax": 0
+}

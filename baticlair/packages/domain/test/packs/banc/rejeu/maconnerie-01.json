@@ -1,0 +1,78 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "c8b268c112efbd92": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-blocs-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "surface",
+       "valeurs": [
+        "35"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "20x50"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "creux"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "chainage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "armature",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "blocs_u",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

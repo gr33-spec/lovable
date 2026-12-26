@@ -1,0 +1,17 @@
+{
+ "id": "G02",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "une couverture en zinc joint debout, 50 mètres carrés, deux pans, rampant 5 mètres, avec les pattes, et les habillages de rive en zinc, je façonne tout, épaisseur 0,65"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

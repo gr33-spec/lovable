@@ -1,0 +1,92 @@
+{
+  "id": "multi-06",
+  "metiers": [
+    "plomberie",
+    "zinguerie",
+    "electricite"
+  ],
+  "persona": "multi",
+  "titre": "Tour après tour : évacuations en tube PVC, puis descentes pluviales PVC, puis chauffe-eau et sa sortie de câble",
+  "tours": [
+    {
+      "dit": "Je refais les évacuations d'une maison : 24 m de tube PVC de 100 avec 6 coudes et 2 culottes."
+    },
+    {
+      "dit": "J'ai aussi les eaux pluviales : deux descentes en PVC de 100, 5 m de haut chacune, sans dauphin."
+    },
+    {
+      "dit": "Ah et un chauffe-eau électrique de 200 litres, vertical mural, avec le groupe de sécurité, plus une sortie de câble en saillie pour l'alimenter."
+    }
+  ],
+  "reponses": {
+    "evacuation-pvc.diametre": "Ø 100",
+    "evacuation-pvc.longueur": "24 m",
+    "descente.nombre": "2",
+    "descente.hauteur": "5 m",
+    "descente.matiere": "PVC",
+    "descente.diametre": "Ø 100",
+    "descente.dauphin": "Non",
+    "chauffe-eau.nombre": "1",
+    "chauffe-eau.type": "Électrique",
+    "chauffe-eau.capacite": "200 litres",
+    "chauffe-eau.groupe": "Oui",
+    "prise-specialisee.nombre": "1",
+    "prise-specialisee.appareil": "Sortie de câble 16/20 A",
+    "prise-specialisee.pose": "En saillie"
+  },
+  "attendu": [
+    {
+      "designation": "Tube PVC d'évacuation Ø 100",
+      "texte": "6 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 100",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Culottes pour tube PVC d'évacuation Ø 100",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Tuyau de descente pvc Ø 100",
+      "texte": "3 longueurs de 4 m"
+    },
+    {
+      "designation": "Coudes pvc Ø 100",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Colliers de descente pvc Ø 100",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Chauffe-eau électrique, 200 L, vertical mural",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Groupe de sécurité pour chauffe-eau",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Sortie de câble 16/20 A en saillie",
+      "texte": "1 pièce"
+    }
+  ],
+  "jamaisDemander": [
+    "evacuation-pvc.diametre",
+    "evacuation-pvc.longueur",
+    "descente.nombre",
+    "descente.hauteur",
+    "descente.matiere",
+    "descente.diametre",
+    "descente.dauphin",
+    "chauffe-eau.nombre",
+    "chauffe-eau.type",
+    "chauffe-eau.capacite",
+    "chauffe-eau.groupe",
+    "prise-specialisee.nombre",
+    "prise-specialisee.appareil",
+    "prise-specialisee.pose"
+  ],
+  "questionsMax": 0
+}

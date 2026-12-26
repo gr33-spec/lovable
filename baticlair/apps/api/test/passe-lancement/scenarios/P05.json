@@ -1,0 +1,44 @@
+{
+ "id": "P05",
+ "genre": "devis",
+ "entete": "Chantier : 22220 Tréguier",
+ "commune": "Tréguier",
+ "lignes": [
+  {
+   "libelle": "Installation, échelle de toit",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Abergement de cheminée zinc 1,00 x 1,00 façonné sur place",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Bande porte-solin zinc",
+   "quantite": "5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Joint de solin au mortier",
+   "quantite": "1",
+   "unite": "forfait"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Tréguier"
+  },
+  {
+   "si": "feuilles",
+   "valeur": "2"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

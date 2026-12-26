@@ -1,0 +1,32 @@
+{
+ "id": "S05",
+ "genre": "main",
+ "commune": "Pordic",
+ "lignes": [
+  {
+   "libelle": "litaux 18x38",
+   "quantite": "400",
+   "unite": "ml"
+  },
+  {
+   "libelle": "contre litaux 27x40",
+   "quantite": "150",
+   "unite": "ml"
+  },
+  {
+   "libelle": "ecran HPV",
+   "quantite": "2",
+   "unite": "rouleaux"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "volige 18x200",
+   "quantite": "35",
+   "unite": "m²"
+  }
+ ],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

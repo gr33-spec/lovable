@@ -1,0 +1,17 @@
+{
+ "id": "T19",
+ "genre": "dictee",
+ "commune": "Pordic",
+ "phrases": [
+  {
+   "texte": "couverture zinc à tasseaux à Pordic deux pans de 9 mètres de long sur 4 mètres de rampant bobine de 650 avec les tasseaux bois une rive de chaque côté je façonne"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pordic"
+  }
+ ],
+ "suggestions": "aucune"
+}

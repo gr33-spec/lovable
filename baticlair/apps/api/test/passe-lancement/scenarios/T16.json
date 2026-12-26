@@ -1,0 +1,24 @@
+{
+ "id": "T16",
+ "genre": "dictee",
+ "commune": "Lézardrieux",
+ "phrases": [
+  {
+   "texte": "gouttière zinc demi ronde de 25 neuf mètres une descente de 80 de 3 mètres à Lézardrieux"
+  },
+  {
+   "texte": "mets 14 m de gouttière"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lézardrieux"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

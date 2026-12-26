@@ -1,0 +1,20 @@
+{
+ "id": "L17",
+ "genre": "dictee",
+ "commune": "Plérin",
+ "canal": "voix",
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Plérin",
+   "dire": "Plérin"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "euh alors attends c'est pour la maison de ma belle-mère à Plérin euh du zinc joint debout non pardon de la tuile hp dix cent mètres carrés avec les liteaux voilà",
+   "canal": "voix"
+  }
+ ]
+}
