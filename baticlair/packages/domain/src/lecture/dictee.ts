@@ -208,9 +208,11 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
     const v = enChiffres(n[1]!).replace(/[  ]/g, "");
     // « 2 boîtes de crochets de gouttière » (Greg, 12 décembre 2026, liste de courses) : le contenant dit est l'unité, l'article
     // est ce qui suit « de » ; avant, « Boites de crochets de gouttière · 2 pièces ».
-    const c = /^(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?)\s+(?:de|d['’])\s*(?=\p{L})/iu.exec(t.slice(n[0].length));
+    const c = /^(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?|kg|kilos?)\s+(?:de|d['’])\s*(?=\p{L})/iu.exec(t.slice(n[0].length));
     if (c) {
       const nom = normalizeText(c[1]!).replace(/x$|s$/, "");
+      // « 2 kg de pointes inox » : des kilos (avant : « Kg de pointes · 2 pièces »).
+      if (/^k/.test(nom)) return { quantite: v, unite: "kg", reste: t.slice(n[0].length + c[0].length).trim() };
       const pluriel = { boite: "boîtes", rouleau: "rouleaux", seau: "seaux" }[nom] ?? `${nom}s`;
       const singulier = { boite: "boîte" }[nom] ?? nom;
       return { quantite: v, unite: v === "1" ? singulier : pluriel, reste: t.slice(n[0].length + c[0].length).trim() };
