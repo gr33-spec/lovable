@@ -104,6 +104,7 @@ export class SessionVoix {
     if (this.depart) window.clearTimeout(this.depart);
     this.depart = null;
     this.agir = agir;
+    if (!this.surveillance) this.surveiller();
     this.ecranPret?.();
     this.texteSysteme(`[Écran] ${ecran}`);
   }
@@ -175,11 +176,9 @@ export class SessionVoix {
     this.secours = null;
     if (!this.enLecture) return;
     this.enLecture = false;
-    if (this.surveillance) window.clearInterval(this.surveillance);
-    this.surveillance = null;
     if (this.ferme) return;
     // Il est en train de parler : le début de sa phrase est gardé ; sinon, le reste d'écho est jeté.
-    if (this.parole) this.finDeParole();
+    if (this.parole) this.finDeParole(true);
     else this.transport.envoyer({ type: "input_audio_buffer.clear" });
     this.tours();
   }
@@ -205,7 +204,8 @@ export class SessionVoix {
   }
   /** La transcription sait ce qu'on vient de lui demander : « Demi-ronde » n'est plus écrit « Demeure » (essais du 26 décembre 2026). */
   private transcription() {
-    const demande = this.derniereLecture.slice(-300).trim();
+    // Pendant sa réponse, aucun indice : la transcription recopierait sa phrase (« Je vais calculer ») au lieu de « stop ».
+    const demande = this.enLecture ? "" : this.derniereLecture.slice(-300).trim();
     return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
 
@@ -215,39 +215,53 @@ export class SessionVoix {
    * à la transcription, et `entendu` juge les mots. Sans mesure de volume (vieux navigateur), un toucher sur l'onde le coupe.
    */
   private surveillance: number | null = null;
-  private parole: { debut: number } | null = null;
+  private parole: { debut: number; fin: number } | null = null;
   private forts: number[] = [];
+  private sien: { quand: number; fort: number }[] = [];
+  private vide = 0;
+  private entenduParLeService = 0;
+  /** Toute la conversation : pendant sa voix, l'interruption ; le reste du temps, le filet des mots que le service n'entend pas. */
   private surveiller() {
-    if (this.surveillance) window.clearInterval(this.surveillance);
-    const sien: { quand: number; fort: number }[] = [];
-    let vide = Date.now();
     this.parole = null;
     this.forts = [];
+    this.vide = Date.now();
+    if (this.surveillance || !this.transport.force) return;
     this.surveillance = window.setInterval(() => {
-      if (this.pause || !this.transport.force) return;
+      if (this.pause || this.ferme || !this.transport.force) return;
       const t = Date.now();
-      sien.push({ quand: t, fort: this.transport.force("mobiiz") ?? 0 });
-      while (sien[0] && t - sien[0].quand > 700) sien.shift();
+      this.sien.push({ quand: t, fort: this.transport.force("mobiiz") ?? 0 });
+      while (this.sien[0] && t - this.sien[0].quand > 700) this.sien.shift();
       const micro = this.transport.force("artisan") ?? 0;
-      if (parleParDessus(micro, Math.max(...sien.map((x) => x.fort)))) this.forts.push(t);
+      if (parleParDessus(micro, Math.max(...this.sien.map((x) => x.fort)))) this.forts.push(t);
       while (this.forts[0] !== undefined && t - this.forts[0] > 450) this.forts.shift();
-      if (!this.parole && this.forts.length >= 2) this.parole = { debut: t };
+      if (!this.parole && this.forts.length >= 2) this.parole = { debut: t, fin: t };
+      if (this.parole && this.forts.length) this.parole.fin = t;
+      if (!this.enLecture) return this.filet(t);
       if (this.parole && (this.forts.length === 0 || t - this.parole.debut > 1_600)) {
-        this.finDeParole();
-        vide = t;
-      } else if (!this.parole && this.forts.length === 0 && t - vide > 700) {
+        this.finDeParole(true);
+        this.vide = t;
+      } else if (!this.parole && this.forts.length === 0 && t - this.vide > 700) {
         // Que de l'écho ou du silence : jeté, il ne se mêlera pas à sa phrase.
         this.transport.envoyer({ type: "input_audio_buffer.clear" });
-        vide = t;
+        this.vide = t;
       }
     }, 80);
   }
-  private finDeParole() {
+  /**
+   * UN MOT COURT N'EST JAMAIS PERDU (vraie conversation du 26 décembre 2026 : « En zinc. », dit deux fois, sans aucune réaction du
+   * service) : sa voix s'est entendue ici, elle s'est tue depuis une seconde, et le service n'a rien signalé : on l'envoie.
+   */
+  private filet(t: number) {
+    if (!this.parole || this.forts.length) return;
+    if (this.parleDepuis || this.entenduParLeService >= this.parole.debut - 800) this.parole = null;
+    else if (t - this.parole.fin > 1_000) this.finDeParole(false);
+  }
+  private finDeParole(enLecture: boolean) {
     this.parole = null;
-    this.committes += 1;
+    this.committes.push(enLecture);
     this.transport.envoyer({ type: "input_audio_buffer.commit" });
   }
-  private committes = 0;
+  private committes: boolean[] = [];
   /** Il parle encore, maintenant : on attend la fin de sa phrase. */
   private parleEncore() {
     const dernier = this.forts[this.forts.length - 1];
@@ -356,7 +370,7 @@ export class SessionVoix {
     this.commencerLecture();
     this.transport.envoyer({
       type: "response.create",
-      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Ta réponse est EXACTEMENT le texte ci-dessous, du premier au dernier mot, dit d'un ton naturel et d'un bon rythme, en français. Rien avant (aucun accord, aucune annonce du texte), rien après, aucun mot changé. À dire MOT POUR MOT : « ${texte} »` },
+      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Dis en français, d'un ton naturel et d'un bon rythme, ce texte et lui seul, sans l'annoncer ni le commenter. Ton tout premier mot est "${texte.split(/\s+/)[0]}". MOT POUR MOT : « ${texte} »` },
     });
   }
 
@@ -434,6 +448,7 @@ export class SessionVoix {
     const type = String(e.type ?? "");
     if (type === "input_audio_buffer.speech_started") {
       this.commenceeEnLecture = this.enLecture;
+      this.entenduParLeService = Date.now();
       this.debutDuSon = Date.now();
       // Capté pendant qu'il parle : peut-être sa propre voix, l'animation reste sur la sienne.
       if (!this.enLecture) {
@@ -449,9 +464,8 @@ export class SessionVoix {
       this.entendu(String(e.item_id ?? ""), String(e.transcript ?? "").trim());
     } else if (type === "input_audio_buffer.committed") {
       const id = String(e.item_id ?? "");
-      const aLancer = this.enLecture || this.committes > 0;
-      if (this.committes > 0) this.committes -= 1;
-      this.captees.set(id, { enLecture: aLancer || this.commenceeEnLecture, aLancer });
+      const notre = this.committes.shift();
+      this.captees.set(id, { enLecture: notre ?? (this.enLecture || this.commenceeEnLecture), aLancer: notre !== undefined || this.enLecture });
       this.noterDit(id, null);
     } else if (type === "conversation.item.input_audio_transcription.failed") {
       this.transcritUneFois = false;
