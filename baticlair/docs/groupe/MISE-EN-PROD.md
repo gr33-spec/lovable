@@ -224,6 +224,9 @@ relus par Greg, l'avocat les relit après le lancement (section 3). Seules les c
 - `charge.refunded` : **obligatoire**, le registre des parrainages note les remboursements (sans lui, un filleul
   remboursé compterait encore comme payé).
 
+**Avant d'ouvrir le paiement** (26 décembre 2026) : `STRIPE_TAX_RATE_ID` (TVA 20 %, `txr_…` du compte live) est posé, et un
+paiement d'essai montre que l'adresse de facturation est demandée et que la facture porte la TVA.
+
 Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison live). **Claude Code** vérifie qu'un
 événement de test est reçu en 200 (un 403 = mauvais secret). Détail : `docs/groupe/STRIPE.md`, étape 8.
 

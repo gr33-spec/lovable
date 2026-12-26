@@ -3,6 +3,7 @@ import { FilesInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import { Throttle } from "@nestjs/throttler";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
+import { EmailConfirmeGuard } from "../../../platform/http/email-confirme.guard.js";
 import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
 import type { Response } from "express";
 import { z } from "zod";
@@ -100,7 +101,7 @@ export class AdresseMobiizController {
   @Post("boite/site/:id/repondre")
   @HttpCode(200)
   @Throttle({ default: HOURLY(60) })
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   @UseInterceptors(PIECES)
   repondreAuClient(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>, @UploadedFiles() fichiers?: Fichier[]) {
     return this.recus.repondreAuClient(tenant, id, body.texte, pieces(fichiers));
@@ -110,7 +111,7 @@ export class AdresseMobiizController {
   @Post("boite/site/:id/transferer")
   @HttpCode(200)
   @Throttle({ default: HOURLY(30) })
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   transfererClient(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(transfererBody)) body: z.infer<typeof transfererBody>) {
     return this.recus.transfererClient(tenant, id, body.email, body.texte);
   }
@@ -119,7 +120,7 @@ export class AdresseMobiizController {
   @Post("recus/:id/transferer")
   @HttpCode(200)
   @Throttle({ default: HOURLY(30) })
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   transferer(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(transfererBody)) body: z.infer<typeof transfererBody>) {
     return this.recus.transferer(tenant, id, body.email, body.texte);
   }
@@ -129,7 +130,7 @@ export class AdresseMobiizController {
   @HttpCode(200)
   @Throttle({ default: HOURLY(30) })
   // Comme l'envoi d'une demande : rien ne part chez un négoce tant que l'identité de l'entreprise n'est pas confirmée.
-  @UseGuards(IdentiteConfirmeeGuard)
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   @UseInterceptors(PIECES)
   repondre(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>, @UploadedFiles() fichiers?: Fichier[]) {
     return this.recus.repondre(tenant, id, body.texte, pieces(fichiers));

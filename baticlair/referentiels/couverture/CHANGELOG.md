@@ -1,5 +1,14 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.26-117 — Fenêtres de toit retirées, crochet expliqué (2026-12-26)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Ardoises, tuiles, liteaux, contre-liteaux, écran, crochets, voliges, chatières (tout ce qui se compte au m²) | surface du toit entière | surface du toit moins celle des fenêtres de toit (largeur × hauteur de la fiche VELUX ou dimensions dites) ; ⓘ « 2 Velux MK04 : −1,53 m² » | Greg, 26 décembre 2026 |
+| Taille d'une fenêtre de toit que rien ne dit | jamais demandée | demandée une fois (MK04, MK06, SK06, CK02, CK04, « Autre taille », « Je ne sais pas ») ; sans réponse, rien n'est retiré et la ⓘ le dit | Greg, 26 décembre 2026 |
+| Faîtage, égout, rives, gouttière | longueurs du toit | inchangées | |
+| Crochet d'ardoise non dit | 9, 10 ou 11 cm, sans explication | même règle, validée ; ⓘ avec la taille et sa raison, modifiable d'un toucher | Greg, 26 décembre 2026 |
+
 ## roofing-2026.12.25-116 — Plus jamais de pente (2026-12-25)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

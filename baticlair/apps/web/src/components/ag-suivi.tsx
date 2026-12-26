@@ -5,6 +5,7 @@
 // délai, minimum, nombres) viennent du serveur ; les phrases viennent du domaine (`groupe/suivi-groupe.ts`).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, EyeOff, Info, PackageCheck, Phone, Send, ShoppingCart, Timer, X } from "lucide-react";
 import {
   PHRASE_AUCUN_NEGOCE,
@@ -18,6 +19,7 @@ import {
   suiviSession,
 } from "@baticlair/domain";
 import type { BesoinV1, SessionBesoinV1 } from "@/lib/ag-v1";
+import { api, messageErreur } from "@/lib/api";
 import { figerLaPage } from "@/lib/figer-page";
 import { usePiegeAFocus } from "@/lib/piege-a-focus";
 
@@ -190,7 +192,25 @@ export function PasAssez({ besoin, session }: { besoin: BesoinV1; session: Sessi
     const t = window.setTimeout(() => setVu(Boolean(cle && lire(cle))), 0);
     return () => window.clearTimeout(t);
   }, [cle]);
+  const router = useRouter();
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
   if (!session.reporteDe || vu || session.statut !== "ouverte") return null;
+  const envoyerSeul = async () => {
+    if (besoin.projectId) return router.push(`/chantiers/${besoin.projectId}`);
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const q = besoin.quantite;
+      // Des ardoises se comptent en pièces dans une liste : « 4 800 ardoises » n'y est pas une unité.
+      const unite = q.reference.code === "piece" ? "pièces" : q.reference.pluriel;
+      const liste = await api<{ projetId: string }>("/v1/quantitatifs", { method: "POST", body: { lignes: [{ libelle: besoin.nom, quantite: q.valeur, unite }] }, idempotencyKey: `seul-${besoin.id}-${session.reporteDe!.id}` });
+      router.push(`/chantiers/${liste.projetId}`);
+    } catch (e) {
+      setErreur(messageErreur(e));
+      setEnvoi(false);
+    }
+  };
   const garder = () => {
     ecrire(cle, "1");
     setVu(true);
@@ -202,15 +222,17 @@ export function PasAssez({ besoin, session }: { besoin: BesoinV1; session: Sessi
     <section aria-label={titre} className="flex flex-col gap-2 rounded-[22px] border border-accent/45 bg-surface p-4 shadow-card">
       <p className="text-[16px] font-extrabold">{titre}</p>
       <p className="text-[14px] text-muted">
-        {sansNegoce ? "Invite tes négoces plus bas." : `Il fallait ${session.minimum} artisans.`} Ton besoin n&apos;est pas perdu : il est gardé pour le groupé du {dateEtHeure(new Date(session.clotureLe))}.
+        {sansNegoce ? "Invite tes négoces plus bas." : `Il fallait ${session.minimum} artisans différents : pas de demande groupée. Tu peux envoyer ta part seule, comme une demande normale à tes négoces (sans la meilleure offre du groupe).`} Ton besoin n&apos;est pas perdu : il est gardé pour le groupé du {dateEtHeure(new Date(session.clotureLe))}.
       </p>
       <div className="flex flex-col gap-2">
         <button type="button" onClick={garder} className="pressable min-h-12 rounded-full bg-accent px-4 text-[15px] font-extrabold text-on-accent">
           Garder pour le prochain groupé ({new Date(session.clotureLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })})
         </button>
-        <Link href={besoin.projectId ? `/chantiers/${besoin.projectId}` : "/chantiers/nouveau"} className="pressable flex min-h-12 items-center justify-center rounded-full bg-ground px-4 text-[15px] font-extrabold">
-          Envoyer seul à mes négoces
-        </Link>
+        {/* Un besoin ajouté sans chantier : sa ligne devient une liste, prête à envoyer (avant : une page vide). */}
+        <button type="button" disabled={envoi} onClick={() => void envoyerSeul()} className="pressable min-h-12 rounded-full bg-ground px-4 text-[15px] font-extrabold disabled:opacity-60">
+          {envoi ? "Un instant…" : "Envoyer ma part à mes négoces"}
+        </button>
+        {erreur ? <p role="alert" className="text-[14px] font-semibold text-danger">{erreur}</p> : null}
       </div>
     </section>
   );

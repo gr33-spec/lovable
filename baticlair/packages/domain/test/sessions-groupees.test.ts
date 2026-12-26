@@ -25,7 +25,7 @@ import {
 } from "../src/index.js";
 
 /**
- * ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026). Accès 100 % gratuit (réglable) ; 2 artisans par FAMILLE, toutes
+ * ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026). Accès 100 % gratuit (réglable) ; 3 artisans par FAMILLE, toutes
  * les références de la famille partent alors, sinon report ; négoces : 3 jours ouvrés, relance à mi-délai, 8 au plus ;
  * catalogue réglé dans l'admin ; comparaison par le code, jamais un prix manquant compté pour 0.
  */
@@ -118,10 +118,11 @@ describe("le délai des négoces en jours ouvrés", () => {
   });
 });
 
-describe("le minimum : 2 artisans DIFFÉRENTS par famille", () => {
-  it("deux lignes du même artisan ne font qu'un artisan ; deux artisans sur deux références atteignent le minimum", () => {
+describe("le minimum : 3 artisans DIFFÉRENTS par famille", () => {
+  it("deux lignes du même artisan ne font qu'un artisan ; trois artisans atteignent le minimum ; un réglage plus bas ne descend jamais sous 3 (Greg, 26 décembre 2026)", () => {
     expect(familleAtteintMinimum([{ companyId: "a" }, { companyId: "a" }], 2)).toEqual({ atteint: false, artisans: 1 });
-    expect(familleAtteintMinimum([{ companyId: "a" }, { companyId: "b" }], 2)).toEqual({ atteint: true, artisans: 2 });
+    expect(familleAtteintMinimum([{ companyId: "a" }, { companyId: "b" }], 2)).toEqual({ atteint: false, artisans: 2 });
+    expect(familleAtteintMinimum([{ companyId: "a" }, { companyId: "b" }, { companyId: "c" }], 2)).toEqual({ atteint: true, artisans: 3 });
   });
 });
 
@@ -162,6 +163,12 @@ describe("la comparaison des offres par le code", () => {
   it("un total qui ne correspond pas au détail rend l'offre peu fiable (jamais gagnante d'office)", () => {
     const a = analyserOffre({ ...base, totalHt: 15_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, [], auj);
     expect(a).toMatchObject({ complete: true, fiable: false });
+  });
+  it("un total livraison comprise est juste aussi (26 décembre 2026)", () => {
+    const lignes = [{ referenceId: "r32", prixUnitaireHt: 100, conditionnement: "", disponibilite: "stock" as const, delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock" as const, delaiJours: null }];
+    // Détail 3 000, trois livraisons à 60 : 3 180 est le bon total d'un devis livré ; 3 500 ne correspond à rien.
+    expect(analyserOffre({ ...base, totalHt: 3180, lignes }, volumes, ["22500", "22500", "22700"], auj)).toMatchObject({ fiable: true, coutGlobalHt: 3180 });
+    expect(analyserOffre({ ...base, totalHt: 3500, lignes }, volumes, ["22500", "22500", "22700"], auj).fiable).toBe(false);
   });
   it("le classement : la moins chère des offres complètes et fiables ; aucune : pas de gagnant forcé", () => {
     const an = (cout: number | null, fiable = true): AnalyseOffre => ({ complete: cout !== null, fiable: fiable && cout !== null, manques: [], alertes: [], coutGlobalHt: cout, detailHt: cout });

@@ -1,5 +1,6 @@
 "use client";
 
+import { envoyerATous } from "@/lib/envoi-en-attente";
 import { useRouter } from "next/navigation";
 
 import { ArrowLeft, ChevronRight, CircleCheck, MessageCircle, Plus, Users } from "lucide-react";
@@ -678,10 +679,11 @@ export function ProjectTakeoff({
     const id = encodeURIComponent(projectId);
     if (draft) update(await api<Quantitatif>(`/v1/quantitatifs/${qid}/validation?ecran=1`, { method: "POST" }));
     const reglages = await api<{ deliversEmail: boolean }>("/v1/price-requests/settings");
-    let demande = await api<PriceRequest>(`/v1/projects/${id}/price-requests`, { method: "POST", body: { supplierIds: negoces, message: null, dueDate: null }, idempotencyKey: `maj-${quantitatif!.id}-${dit?.version?.numero ?? 0}` });
-    if (reglages.deliversEmail) for (const r of demande.recipients) demande = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
+    const demande = await api<PriceRequest>(`/v1/projects/${id}/price-requests`, { method: "POST", body: { supplierIds: negoces, message: null, dueDate: null }, idempotencyKey: `maj-${quantitatif!.id}-${dit?.version?.numero ?? 0}` });
+    const enAttente = reglages.deliversEmail && (await envoyerATous(demande)).enAttente;
     setRequestsSignal((n) => n + 1);
     reload();
+    if (enAttente) return "Confirme ton e-mail : la nouvelle version part toute seule juste après.";
     const n = demande.recipients.length;
     return `C'est parti : la version ${dit?.version?.numero ?? ""} est envoyée à ${n} négoce${n > 1 ? "s" : ""}.`.replace("  ", " ");
   };

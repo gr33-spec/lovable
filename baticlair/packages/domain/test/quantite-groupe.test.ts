@@ -91,7 +91,7 @@ describe("assez d'artisans, aucun négoce", () => {
 
 describe("les textes du groupé", () => {
   it("gratuit, anonyme, et ce qui se passe à la clôture", () => {
-    const e = etapesExplication({ minimum: 2, delaiJoursOuvres: 3 });
+    const e = etapesExplication({ minimum: 3, delaiJoursOuvres: 3 });
     const tout = e.map((x) => `${x.titre} ${x.phrase}`).join(" ");
     expect(tout).toContain("C'est gratuit");
     expect(tout).toContain("Les autres artisans ne voient jamais ton nom ni ta quantité");

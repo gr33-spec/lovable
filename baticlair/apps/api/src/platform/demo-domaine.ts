@@ -32,7 +32,7 @@ export { estRequeteDemo } from "./logging/request-context.js";
  * admin). Les lectures (GET) restent ouvertes ; le reste de l'app se parcourt en entier.
  */
 const ROUTES_INTERDITES_EN_DEMO: readonly RegExp[] = [
-  /^\/v1\/(abonnement|billing|partner-keys|ag|groupe|missions|dossier-pro|profil-public|fichiers-pro|negoce|admin|internal)(\/|$)/,
+  /^\/v1\/(abonnement|partner-keys|ag|groupe|missions|dossier-pro|profil-public|fichiers-pro|negoce|admin|internal)(\/|$)/,
   /^\/v1\/company\/identite(\/|$)/,
 ];
 export function routeInterditeEnDemo(methode: string, chemin: string): boolean {

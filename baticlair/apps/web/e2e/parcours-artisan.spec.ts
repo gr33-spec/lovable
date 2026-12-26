@@ -2302,11 +2302,11 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   await page.getByRole("navigation", { name: "Pages légales" }).getByRole("link", { name: "CGU" }).click();
   await expect(page.getByRole("heading", { name: "Conditions générales d'utilisation et de vente" })).toBeVisible();
   // Paquet 2 de l'audit (Greg, 19 décembre 2026) : les CGU du modèle actuel ; plus rien de l'ancien (49 €, commande commune).
-  await expect(page.getByText("Version du 19/12/2026.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Version du 26/12/2026.", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Article 12. Les formules et les prix" })).toBeVisible();
   await expect(page.getByText(/19,90 € HT par mois, ou 199 € HT par an/)).toBeVisible();
   await expect(page.getByText(/votre prix de lancement est garanti tant que votre abonnement reste actif/)).toBeVisible();
-  await expect(page.getByText(/Mobiiz peut se tromper : vérifie ta liste avant l'envoi/)).toBeVisible();
+  await expect(page.getByText(/Mobiiz peut se tromper\..*« Vérifie ta liste avant l'envoi\. »/)).toBeVisible();
   await expect(page.getByText(/pour un compte qui n'a rien payé pendant cette période, à 100 €/)).toBeVisible();
   await expect(page.getByText(/Pas de droit de rétractation/)).toBeVisible();
   await expect(page.getByText(/tribunal de commerce de Saint-Brieuc/)).toBeVisible();
@@ -2345,7 +2345,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   // Le compte créé (case cochée) garde la date et la version des CGU.
   await signUp(page);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { accepteLe: string | null; version: string | null });
-  expect(cgu.version).toBe("2026-12-19");
+  expect(cgu.version).toBe("2026-12-26");
   expect(cgu.accepteLe).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 });
 
@@ -2358,14 +2358,14 @@ test("« Nos conditions ont changé » (Greg, 19 décembre 2026) : un compte qui
   await page.goto("/");
   const ecran = page.getByRole("dialog", { name: "Nos conditions ont changé" });
   await expect(ecran).toBeVisible();
-  await expect(ecran.getByText("Version du 19/12/2026.")).toBeVisible();
+  await expect(ecran.getByText("Version du 26/12/2026.")).toBeVisible();
   await expect(ecran.getByRole("listitem")).toHaveCount(3);
   await expect(ecran.getByText(/garanti tant que ton abonnement reste actif/)).toBeVisible();
   await expect(ecran.getByRole("link", { name: "Lire les conditions" })).toHaveAttribute("href", "/cgu");
   await ecran.getByRole("button", { name: "J'accepte" }).click();
   await expect(ecran).toHaveCount(0);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { version: string | null });
-  expect(cgu.version).toBe("2026-12-19");
+  expect(cgu.version).toBe("2026-12-26");
   // Une fois acceptée, elle ne revient plus.
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Nos conditions ont changé" })).toHaveCount(0);

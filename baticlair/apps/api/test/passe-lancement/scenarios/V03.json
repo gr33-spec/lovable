@@ -1,0 +1,26 @@
+{
+ "id": "V03",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "à Paimpol, 80 mètres carrés d'ardoise 32 22 premier choix espagne et trois velux"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "taille.*(fen[êe]tre|velux)|(fen[êe]tre|velux).*taille|dimension.*(fen[êe]tre|velux)",
+   "valeur": "114118",
+   "dire": "114 par 118"
+  },
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

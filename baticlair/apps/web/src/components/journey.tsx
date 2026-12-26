@@ -8,6 +8,7 @@ import { useVersMesQuantitatifs } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
+import { lecteurDeTaille } from "../../../../packages/domain/src/referential/tailles-de-fenetre";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
 import { horsPerimetreALaSuite, perimetreDuMessage, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
@@ -999,7 +1000,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setAutre(false);
     const id = `m${(numeroMessage.current += 1)}`;
     setMessages((m) => [...m, { de: "moi", texte, id }]);
-    const posees = restantes.map((q, i) => ({ numero: i + 1, cle: q.key, texte: q.simple.texte, options: q.simple.options, unite: q.unit, libre: q.options.length === 0 && !q.free ? (q.numeric || (q.unit && q.unit !== "u") ? ("number" as const) : ("written" as const)) : q.free, numerique: q.numeric }));
+    const posees = restantes.map((q, i) => ({ numero: i + 1, cle: q.key, texte: q.simple.texte, options: q.simple.options, unite: q.unit, libre: q.options.length === 0 && !q.free ? (q.numeric || (q.unit && q.unit !== "u") ? ("number" as const) : ("written" as const)) : q.free, numerique: q.numeric, lire: lecteurDeTaille(q.key) }));
     // Greg, 17 novembre 2026 : « Je veux les 6 comprises ». Ce qui est DÉJÀ CONNU (l'habitude dite dans le fil : « Comme
     // d'habitude : 0,65 mm ») et ce que ce devis ne demande pas (la pose des crochets) : jamais posé, mais confirmé, ou
     // changé, si l'artisan le dit. Les données et leurs boutons viennent du serveur (la fiche du métier).

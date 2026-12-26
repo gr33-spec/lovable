@@ -185,7 +185,7 @@ describe("isolation entre entreprises, toutes les routes", () => {
     await ctx.prisma.lotLigneV1.create({ data: { projectId: ids.project, articleKey: "art-v1-a", companyId, lot: "zinguerie" } });
     // Les alertes du groupé (9 décembre 2026) : la vignette de A ; B ne la ferme jamais (404).
     const familleA = await ctx.prisma.agFamille.create({ data: { metier: "roofing", nom: "Ardoise de A", departements: ["22"] } });
-    const sessionA = await ctx.prisma.agSession.create({ data: { familleId: familleA.id, departement: "22", clotureLe: new Date(Date.now() + 10 * 86_400_000), minimumArtisans: 2 } });
+    const sessionA = await ctx.prisma.agSession.create({ data: { familleId: familleA.id, departement: "22", clotureLe: new Date(Date.now() + 10 * 86_400_000), minimumArtisans: 3 } });
     ids.alerteGroupe = (await ctx.prisma.alerteGroupe.create({ data: { companyId, type: "ouverture", sessionId: sessionA.id, cle: "ouverture:a", titre: "Groupé ouvert dans le 22", texte: "Ardoise de A", href: "/achats-groupes", prevueLe: new Date(), envoyeeLe: new Date(), canaux: { appli: true } } })).id;
     // Missions (10 novembre 2026) : une annonce SUSPENDUE de A (donc privée), sa réponse à la mission d'un tiers, sa
     // conversation avec ce tiers, un document de son dossier, une alerte de sa cloche.

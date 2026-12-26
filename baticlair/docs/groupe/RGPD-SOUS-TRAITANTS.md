@@ -10,6 +10,7 @@ Version du 26 octobre 2026. Les liens de DPA sont ceux publiés par chaque soci�
 | Stripe Payments Europe Ltd | Paiement de l'abonnement artisan (`PAIEMENT=stripe`) : Checkout, prélèvements, portail client | Raison sociale, e-mail, adresse de facturation, n° de TVA, carte bancaire (saisie chez Stripe, jamais chez nous) | Irlande (UE) / États-Unis (société mère) | CCT ; DPF | https://stripe.com/legal/dpa | Accepter le DPA à l'ouverture du compte Stripe ; rien tant que le paiement est simulé |
 | Resend | Envoi des e-mails ; réception des e-mails adressés à mobiiz.fr (contact@, depuis le 26 octobre 2026), renvoyés à l'admin | Adresse, objet, contenu des e-mails, pièces jointes (bons, pièces reçues) | Irlande (UE, région eu-west-1) / États-Unis | CCT ; DPF | https://resend.com/legal/dpa | Accepter le DPA ; régler la rétention des journaux et des e-mails reçus |
 | Forward Email (**retiré le 26 octobre 2026** : les MX sont chez Resend ; ligne gardée pour l'historique) | Renvoi des e-mails reçus à bonjour@mobiiz.fr vers la boîte de Greg (25 octobre 2026) | E-mails reçus (expéditeur, objet, contenu), transmis sans être stockés | États-Unis | CCT | https://forwardemail.net/en/privacy | Vérifier le DPA ; ou passer à une vraie boîte au lancement |
+| Brevo (Sendinblue SAS) | Envoi des SMS : le code qui valide une participation à un achat groupé (branché, en service quand `BREVO_API_KEY` est posée) | Le numéro de portable de l'artisan, le texte du SMS (le code et ce qu'il valide) | France (UE) | Aucun transfert annoncé | https://www.brevo.com/legal/termsofuse/ | Vérifier et accepter le DPA à l'ouverture du compte |
 | Cloudflare, Inc. (Turnstile) | Défi anti-robots : inscription, mot de passe oublié, pages négoce (26 octobre 2026), seulement quand `TURNSTILE_SECRET_KEY` et `NEXT_PUBLIC_TURNSTILE_SITE_KEY` sont posées | Adresse IP, signaux du navigateur pendant le défi | UE / États-Unis | CCT ; DPF | https://www.cloudflare.com/cloudflare-customer-dpa/ | Créer le site Turnstile (gratuit) et poser les deux clés dans Vercel ; accepter le DPA |
 | INSEE (API Sirene) | Vérification du SIRET | Le numéro seul | France | Aucun transfert | Service public | — |
 | API Adresse (data.gouv.fr) | Distance de livraison | Adresses du chantier et du dépôt | France | Aucun transfert | Service public | — |
@@ -20,6 +21,7 @@ Version du 26 octobre 2026. Les liens de DPA sont ceux publiés par chaque soci�
 - [ ] Vercel
 - [ ] Neon
 - [ ] Resend
+- [ ] Brevo (à l'ouverture du compte SMS)
 - [x] Forward Email (plus utilisé depuis le 26 octobre 2026)
 - [ ] Anthropic (conditions commerciales de l'API, sans entraînement)
 - [ ] Cloudflare (dès que Turnstile est activé)

@@ -1,5 +1,6 @@
 "use client";
 
+import { envoyerATous } from "@/lib/envoi-en-attente";
 import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -1131,19 +1132,21 @@ function NewRequest({
       const tri = await api<Repartition>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests/repartition`, { method: "POST", body: { supplierIds: [...selected] } });
       const groupes: { supplierIds: string[]; articles?: string[] }[] = tri.toutPourTous || tri.groupes.length === 0 ? [{ supplierIds: [...selected] }] : tri.groupes;
       const creees: PriceRequest[] = [];
+      let enAttente = false;
       // Les demandes d'un envoi trié portent le même lot : l'écran les suit ensemble (offres, « Comparer », « Commander »).
       const lot = groupes.some((g) => g.articles) ? key.current : null;
       for (const [i, g] of groupes.entries()) {
-        let request = await api<PriceRequest>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests`, {
+        const request = await api<PriceRequest>(`/v1/projects/${encodeURIComponent(projectId)}/price-requests`, {
           method: "POST",
           body: { supplierIds: g.supplierIds, ...(g.articles ? { articles: g.articles } : {}), ...(lot ? { lot } : {}), message: messageLibre ?? (message || null), dueDate: dueDate || null, ...(tutoie === null ? {} : { tutoie }) },
           idempotencyKey: i === 0 ? key.current : `${key.current}-${i}`,
         });
-        if (deliversEmail) for (const r of request.recipients) request = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
-        creees.push(request);
+        const envoi = deliversEmail ? await envoyerATous(request) : { demande: request, enAttente: false };
+        if (envoi.enAttente) enAttente = true;
+        creees.push(envoi.demande);
       }
       // Un envoi aux seuls négoces de démonstration (chantier fictif) n'est pas une « première action utile ».
-      if (deliversEmail && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) {
+      if (deliversEmail && !enAttente && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) {
         onSent();
         onPrevenir?.(creees.map((c) => c.id));
       }
@@ -1384,7 +1387,9 @@ function RecipientCard({
   const demo = isDemoSupplier(r.supplier.email);
   const send = () =>
     run(async () => {
-      onChange(await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" }));
+      const envoi = await envoyerATous({ ...request, recipients: [r] });
+      if (envoi.enAttente) return;
+      onChange(envoi.demande);
       setNotice("Envoyé, avec la demande de devis en PDF.");
       if (!demo) onSent();
     });

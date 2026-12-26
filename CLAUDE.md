@@ -1706,7 +1706,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Tests de l'ancien modèle : la configuration des parcours ne pose plus `BILLING_PLANS` (essai à 3 chantiers, Solo 39 €, Pro 79 €), `PLAN_ACTIVATION_CODES`, `PAYWALL` ni `CHASSEURS` (personne ne les lit plus pour un vrai écran). Le long parcours « la liste comme une liste de courses » a 3 minutes (avant : 90 s, dépassées sur ordinateur).
 - RÈGLE CHANGÉE (toucher) : en plus des liens sans classe, les liens soulignés (`underline` : « Voir Pro », « Ajouter un négoce », « Aide et contact »…) et « Créer un compte » de la connexion (`zone-toucher`) répondent sur 44 px de haut, sans rien déplacer.
 - CLAUDE.md : « État réel du code » dit vrai (`ASSISTANT_IA` allumé par défaut depuis le 7 décembre 2026).
-- Reste, hors de cette discussion : l'ancien module `billing` (Solo, Pro 79 €, codes d'activation, limite de chantiers jamais appliquée) est encore branché, et son appel vit aussi dans le service du quantitatif (fichier de la discussion « Quantitatif ») : à retirer ensemble.
+- Ancien module `billing` (Solo, Pro 79 €, codes d'activation) : retiré le 26 décembre 2026.
 
 ## Décisions du 24 décembre 2026 : passe « sites artisans 2026 »
 
@@ -1744,7 +1744,6 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - NOUVEAU : les e-mails mis de côté sont effacés 30 jours après leur arrivée, chaque nuit (`DUREES.misDeCoteJours`), réattribués ou non (la copie vit chez l'artisan).
 - Les e-mails BLOQUÉS (suspects) gardent leur règle du 19 décembre : contenu ouvert seulement avec un motif, au journal.
 - Confidentialité (version du 24/12/2026) et registre RGPD (ligne 36) mis à jour. Tests : API `emails-mis-de-cote.test.ts` (remplace `emails-mis-de-cote-motif.test.ts`), `adresse-mobiiz.test.ts`.
-- Ancien système d'abonnement (Solo, Pro 79 €, codes d'activation, module `billing`) : à retirer entièrement (code, écrans, tests, textes ; colonnes gardées en base), APRÈS la passe 2 du quantitatif, qui tient les mêmes fichiers. Noté dans `banc-quantitatif/COORDINATION.md`.
 
 ## Décisions du 24 décembre 2026 (nuit) : multimétier, les packs cachés
 
@@ -1837,6 +1836,27 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Décidé par Greg pour la suite : aucune marge de chute par défaut (quantités nettes et rappel, sauf si l'artisan la dit) ; à l'ouverture d'un métier, son pack REMPLACE l'ancien moteur de ce métier.
 - EN PAUSE jusqu'après le lancement : brancher les packs dans la discussion, l'envoi, les habitudes et le groupé, puis le rejeu à la vraie IA. Reprise : `baticlair/docs/multimetier-etat.md`.
 - Tests : domaine `metiers-fermes`, `ouverture-metiers` ; API `autres-metiers-fermes`, `multimetier-metier-lu` ; e2e `choix-metier`, `onboarding`.
+
+## Décisions du 26 décembre 2026 : l'ancien abonnement retiré (fin du paquet 5)
+
+- RÈGLE CHANGÉE (Greg) : avant, l'ancien abonnement par nombre de chantiers (Essai gratuit, Solo 39 €, Pro 79 €, codes d'activation) restait branché, sans rien bloquer → il n'existe plus : module `billing`, routes `/v1/billing`, réglages `PAYWALL`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES`, limite de chantiers (appelée par les chantiers et par le quantitatif), textes et tests. Aucune migration : les colonnes `plan`, `planActivatedAt`, `requestedPlan`, `requestedPlanAt` de `company` restent, plus lues (ni dans l'export des données personnelles, où `plan` disait « trial » même à un abonné Pro). `/formules` mène toujours à « Mon abonnement ». Tarifs, Stripe et droits d'analyse : rien de touché.
+- Test permanent : `apps/api/test/ancien-abonnement-supprime.test.ts` (routes en 404, anciens réglages sans effet, 13 chantiers d'affilée, aucune trace dans le code).
+
+## Décisions du 26 décembre 2026 : crochet, Velux, CGU
+
+- Crochet d'ardoise non dit (validé par Greg) : 9 cm, 10 en zone 3, 11 en zone 3 exposée ou commune inconnue. RÈGLE CHANGÉE : avant, sans explication → ⓘ « Crochets de 11 cm, par défaut : zone 3, site exposé », « Modifier » d'un toucher.
+- RÈGLE CHANGÉE (Velux et fenêtres de toit) : avant, leur surface n'était pas retirée → elle l'est de tout ce qui se compte au m² (ardoises, tuiles, liteaux, contre-liteaux, écran, crochets, voliges), d'après le code VELUX ou les dimensions dites ; ⓘ sur les ardoises ou les tuiles « 2 Velux MK04 : −1,53 m² ». Taille inconnue : UNE question (tailles courantes, « Autre taille », « Je ne sais pas ») ; sans réponse, rien n'est retiré et la ⓘ le dit. Faîtage, rives, égout et gouttière : le toit entier. Raccords et accessoires inchangés. Rien au m² (Velux seul, zinc, bac acier) : jamais demandée. Code : `lecture/fenetres-de-toit.ts`, `referential/tailles-de-fenetre.ts`, fiche `roofing-2026.12.26-117`. Test : domaine `fenetres-retirees-du-toit` ; banc V01 à V05.
+- CGU, article 5.3 : cite « Vérifie ta liste avant l'envoi. », garde que Mobiiz peut se tromper, que la liste est une aide et que l'artisan reste responsable de sa commande. Version du 26/12/2026, changement mineur : pas de nouvelle acceptation (`VERSION_CGU_MAJEURE` reste au 19/12/2026).
+## Décisions du 26 décembre 2026 : les points en attente de la recette de nuit
+
+- RÈGLE CHANGÉE (Greg) : avant, un artisan envoyait aux négoces sans avoir confirmé son e-mail → tout se prépare sans rien confirmer ; à l'envoi, « Confirme ton e-mail pour envoyer (lien envoyé) » et « Renvoyer le lien » ; la demande attend (7 jours au plus) et part toute seule dès que le lien est ouvert, une seule fois. Vaut aussi pour l'ajout d'un négoce après coup, la commande et la réponse à un message. Code : `EnvoisEnAttente` (`price-requests`), `EmailConfirmeGuard`, `components/envoi-en-attente.tsx` ; colonne additive `attend_email_le`. `EMAIL_CONFIRME_ENVOI=off` n'a d'effet que dans les tests.
+- RÈGLE CHANGÉE (Greg) : avant, 2 artisans suffisaient pour une session groupée → 3 artisans DISTINCTS au moins, jamais réglable en dessous (`MINIMUM_ARTISANS_PLANCHER`). Une même personne ou une même entreprise compte une fois (SIREN, portable vérifié, compte, adresse e-mail : `artisansReels`, `groupe/artisans-du-groupe.ts`). Moins de 3 à la clôture : aucun négoce consulté, l'artisan peut envoyer sa part seule (« Envoyer ma part à mes négoces ») ou la garder pour la session suivante.
+- RÈGLE CHANGÉE (Greg) : avant, n'importe quelle adresse s'invitait comme négoce → un négoce ne peut pas être un artisan du groupe (même e-mail, même domaine d'entreprise, même SIRET). Sa propre adresse est refusée tout de suite ; celle d'un autre participant est écartée à la clôture sans dire pourquoi (« pas consulté cette fois », l'anonymat) ; une offre au SIRET d'un participant est écartée, l'admin lit la raison.
+- RÈGLE CHANGÉE (Greg) : avant, sans offre complète, l'artisan ne voyait rien → il lit toujours les réponses de SES négoces, « partielle » et ce qui manque ; jamais celles des autres.
+- RÈGLE CHANGÉE (choix prudent) : avant, le volume exact du groupé → arrondi à deux chiffres pour les artisans (« environ 12 000 ardoises », `volumeArrondi`) ; le négoce garde le total exact.
+- RÈGLE CHANGÉE (choix prudent) : avant, l'admin lisait le nom des chantiers sur la fiche d'un artisan (souvent le nom du client) → « Quantitatif » et « Demande de prix », avec la date.
+- Confidentialité (version du 26/12/2026) : Brevo, le code SMS du groupé (numéro et texte du message, rien d'autre).
+- Restent à trancher par Greg (produit ou prix) : `baticlair/docs/recette-nuit-etat.md`, dernière section. Tests : domaine `artisans-du-groupe` ; API `email-confirme-avant-envoi`, `sessions-achats-groupes` ; e2e `email-a-confirmer`, `sessions-groupees`.
 
 ## Décisions du 26 décembre 2026 : sites d'artisans, 10 modèles vraiment différents
 

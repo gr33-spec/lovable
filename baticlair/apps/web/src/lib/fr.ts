@@ -34,7 +34,6 @@ const errorMessages: Record<string, string> = {
   ai_unavailable: "Cette fonction n'est pas encore activée sur ton compte.",
   analysis_failed: "Ce devis n'a pas pu être lu. Réessaie dans un instant.",
   email_not_sent: "Le mail n'est pas parti chez le fournisseur. Rien n'est envoyé : réessaie dans un instant.",
-  plan_limit_reached: "Cette action dépasse ce que permet ta formule.",
   abonnement_requis: "Cette fonction fait partie de l'abonnement Pro.",
   onboarding_required: "Indique d'abord le nom de ton entreprise.",
   company_selection_required: "Choisis l'entreprise avec laquelle travailler.",
@@ -136,8 +135,6 @@ const reasonMessages: Record<string, string> = {
   too_many_photos: "10 photos au maximum pour un devis.",
   unknown_request_line: "Cette ligne n'existe pas dans la liste demandée.",
   quote_already_attached: "Ce PDF est déjà rangé chez un autre fournisseur de ce chantier.",
-  invalid_activation_code: "Ce code n'est pas valable.",
-  unknown_plan: "Cette formule n'existe pas.",
 };
 
 /** « 2805.3 » → « 2 805,30 € ». */

@@ -857,26 +857,6 @@ export interface NextAction {
   target: "devis" | "materiaux" | "fournisseurs" | "comparer";
 }
 
-/** Formule et utilisation, en nombre de chantiers. */
-export interface BillingPlan {
-  key: string;
-  label: string;
-  projectLimit: number | null;
-  period: "trial" | "month";
-  priceEurMonth: number | null;
-}
-
-export interface BillingStatus {
-  plan: BillingPlan;
-  usage: { projects: number; limit: number | null; remaining: number | null };
-  limitReached: boolean;
-  offers: BillingPlan[];
-  requestedPlan: string | null;
-  activationEnabled: boolean;
-  /** Paywall allumé ; éteint, Compte et Formules disent « Gratuit pour l'artisan ». */
-  payant?: boolean;
-}
-
 /** L'abonnement artisan (24 octobre 2026) : `GET /v1/abonnement`. */
 export interface Abonnement {
   actif: boolean;

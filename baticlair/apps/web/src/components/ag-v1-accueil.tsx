@@ -12,7 +12,7 @@ import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { CommentCaMarche, useMaintenant } from "@/components/ag-suivi";
-import { PHRASE_GROUPE_EN_BREF, reboursCloture } from "@baticlair/domain";
+import { PHRASE_GROUPE_EN_BREF, phraseMinimumGroupe, reboursCloture } from "@baticlair/domain";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { VignetteGroupe } from "@/components/vignette-groupe";
@@ -81,7 +81,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   const avecRecherche = references.length >= RECHERCHE_DES;
   // Une phrase pour toutes les familles quand elles ont le même rythme et le même minimum ; sinon, une par famille.
   const unePhrase = familles.length > 0 && familles.every((f) => f.rythme === familles[0]!.rythme && f.minimum === familles[0]!.minimum);
-  const phraseDe = (f: SessionFamille) => `${f.rythme}. Les négoces sont consultés dès ${f.minimum} artisans, sinon ton besoin passe à la session suivante.`;
+  const phraseDe = (f: SessionFamille) => `${f.rythme}. ${phraseMinimumGroupe(f.minimum)}`;
   const lieuConnu = mesBesoins.find((b) => b.etat !== "retire")?.lieu ?? null;
   // Venu d'un lien vers un article (« Rejoindre » de l'accueil, une ancienne adresse) : l'écran « Combien ? » s'ouvre sur lui.
   const [lienLu, setLienLu] = useState(false);

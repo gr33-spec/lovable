@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { NOM_APP, lireMetiersOuverts, lireTableNombres, lireZonesActives, type MetiersOuverts } from "@baticlair/domain";
-import { parseActivationCodes, parsePlans, type Plan } from "./plans.js";
 
 /**
  * Configuration validée au démarrage : l'application refuse de démarrer si
@@ -155,15 +154,6 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     MICROSOFT_CLIENT_ID: z.string().min(1).optional(),
     MICROSOFT_CLIENT_SECRET: z.string().min(1).optional(),
-    /** Catalogue des formules en JSON (voir modules/billing/application/plans.ts) ; défaut dans le code. */
-    BILLING_PLANS: z.string().min(2).optional(),
-    /** Codes d'activation manuelle d'une formule, pour les tests : « CODE:solo,AUTRE:pro ». Vide = désactivé. */
-    PLAN_ACTIVATION_CODES: z.string().optional(),
-    /**
-     * Le paywall (limite de chantiers des formules) : EN PAUSE par défaut (fondateur, 2026-10-11 : « fais en sorte que je
-     * puisse utiliser pour l'instant, on mettra le paywall actif plus tard ») ; `on` le rallume.
-     */
-    PAYWALL: z.enum(["on", "off"]).default("off"),
     /**
      * L'ACCÈS DÉMO (Greg, 7 novembre 2026, option 1, test.mobiiz.fr seulement) : « Découvrir l'application » ouvre un
      * espace fictif sans inscription. Coupé par défaut ; `on` l'allume ; refusé en production.
@@ -462,7 +452,6 @@ export interface AppConfig {
   aiCost: { usdToEur: string; monthlyBudgetEur: string; analysisMaxEur: string };
   /** E-mails (en minuscules) des validateurs du référentiel. */
   referentialValidators: string[];
-  billing: { plans: Plan[]; activationCodes: Record<string, string>; enforced: boolean };
   /** L'accès démo « Découvrir l'application » (visiteur fictif, sans inscription). */
   accesDemo: boolean;
   /** Le point d'entrée PUBLIC de la démonstration (coupé par défaut ; il faut aussi `accesDemo`). */
@@ -576,12 +565,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   }
   const e = parsed.data;
   const apiKey = e.BATICLAIR_ANTHROPIC_KEY ?? e.ANTHROPIC_API_KEY;
-  let plans: Plan[];
-  try {
-    plans = parsePlans(e.BILLING_PLANS);
-  } catch (err) {
-    throw new ConfigError([`BILLING_PLANS : ${err instanceof Error ? err.message : String(err)}`]);
-  }
   const isDeployed = e.NODE_ENV === "production" || e.NODE_ENV === "staging";
   const problemes: string[] = [];
   // En production, Stripe sans ses prix est une erreur de démarrage. En prévisualisation (site de test), des prix encore
@@ -650,10 +633,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       .split(",")
       .map((x) => x.trim().toLowerCase())
       .filter((x) => x.length > 0),
-    // RÈGLE CHANGÉE (Greg, 14 novembre 2026, recette B2 et B3) : l'ancienne limite de chantiers (essai 3, Solo 10, Pro 30)
-    // ne s'applique plus jamais, même avec `PAYWALL=on` : elle bloquait un abonné Pro au 4e chantier et montrait d'anciens
-    // prix. Les listes sont sans limite pour tous (page Tarifs) ; seules les formules Gratuit, Pro et Pro Max comptent.
-    billing: { plans, activationCodes: parseActivationCodes(e.PLAN_ACTIVATION_CODES), enforced: false },
     accesDemo: e.ACCES_DEMO === "on",
     demoPublique: e.ACCES_DEMO === "on" && e.DEMO_PUBLIQUE === "on",
     achatsGroupesV1: true,

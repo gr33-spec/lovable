@@ -75,7 +75,7 @@ export const CONVERSATIONS: Conversation[] = [
     ],
     direct: { entree: { voix: "80 m² d'ardoise 30x20, 12 mètres de faîtage en zinc, un Velux 78x98" } },
     attendu: [
-      "Ardoises naturelles Espagne 1er choix 30×20 = 4 137 pièces",
+      "Ardoises naturelles Espagne 1er choix 30×20 = 4 099 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",

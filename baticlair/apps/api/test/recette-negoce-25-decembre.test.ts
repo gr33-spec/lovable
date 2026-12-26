@@ -10,14 +10,15 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { miseEnPage } from "../src/platform/email/mise-en-page.js";
 import { doubleAuthentification } from "./support/admin.js";
-import { ARDOISE, LITEAU, SIRET_ARTISAN, couvreurAvecListe, mailsVers } from "./support/cycle.js";
+import { ARDOISE, LITEAU, SIRET_ARTISAN, couvreurAvecListe, mailsVers, troisiemeArtisan } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUp, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
-const VARS = ["GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "ACHATS_GROUPES_V1", "GROUPE_ADMINS", "MODE_REGROUPEMENT"] as const;
+const VARS = ["SIRETS_DE_TEST", "GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "ACHATS_GROUPES_V1", "GROUPE_ADMINS", "MODE_REGROUPEMENT"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
   process.env.GROUPE = "on";
+  process.env.SIRETS_DE_TEST = SIRET_ARTISAN;
   process.env.ZONES_ACTIVES = "22";
   process.env.CRON_SECRET = "secret-de-la-tache";
   process.env.EMAIL_DOMAINE = "mobiiz.test";
@@ -196,13 +197,14 @@ const confirmer = (agent: Agent, quantite: number) => agent.post("/v1/ag/besoins
 async function consultation() {
   const g = await signUp(ctx.app, "greg@mobiiz.test", "Greg");
   await doubleAuthentification(ctx, g, "greg@mobiiz.test");
-  const famille = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+  const famille = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
   const ref = (await g.post(`/v1/admin/ag/sessions/familles/${famille.id}/references`).send({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" }).expect(201)).body;
   await g.patch(`/v1/admin/ag/sessions/familles/${famille.id}`).send({ actif: true }).expect(200);
   const a = await entreprise("a@toitures.fr", "Toitures A");
   const b = await entreprise("b@couvreur.fr", "Couvreur B");
   const ba = (await confirmer(a.agent, 4800)).body.besoins[0];
   await confirmer(b.agent, 2000);
+  await troisiemeArtisan(ctx.prisma, ba.id);
   const s = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
   await a.agent.put(`/v1/ag/besoins/${ba.id}/invitations`).send({ supplierIds: [s.id] }).expect(200);
   const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte" } });

@@ -1,5 +1,6 @@
 import type { Fact, ParamDef, Product, Provenance, Referential } from "../model.js";
 import { rule, todo } from "./kit.js";
+import { TAILLES_COURANTES, TAILLES_DE_FENETRE } from "../tailles-de-fenetre.js";
 import { WITHOUT_SUPPLY_UNITS } from "../../takeoff/supply.js";
 import { baseDuMetier, constanteDe, tableDe } from "../base/index.js";
 import type { LookupTable } from "../model.js";
@@ -1440,51 +1441,38 @@ const POSE_FENETRES_PARAM: ParamDef = {
  *    (tableau « de 1991 à 2001 » et « de 2001 à 2012 » → nouvelle génération : 304 et M04 → MK04…). Les codes d'avant 1991
  *    (« GGL - 1 », « GGL - 6 ») ne sont pas lus : un chiffre seul se confond avec un nombre de fenêtres.
  */
-const FENETRES: [string, string, string, string[]][] = [
-  // [valeur, taille en cm, code actuel, anciens codes]
-  ["4798", "47 × 98", "BK04", []],
-  ["5570", "55 × 70", "CK01", []],
-  ["5578", "55 × 78", "CK02", ["c02", "102"]],
-  ["5598", "55 × 98", "CK04", ["c04", "104"]],
-  ["55118", "55 × 118", "CK06", []],
-  ["6698", "66 × 98", "FK04", []],
-  ["66118", "66 × 118", "FK06", []],
-  ["66140", "66 × 140", "FK08", []],
-  ["7862", "78 × 62", "MK27", []],
-  ["7898", "78 × 98", "MK04", ["m04", "304"]],
-  ["78118", "78 × 118", "MK06", ["m06", "306"]],
-  ["78140", "78 × 140", "MK08", ["m08", "308"]],
-  ["78160", "78 × 160", "MK10", []],
-  ["78180", "78 × 180", "MK12", []],
-  ["9455", "94 × 55", "PK25", []],
-  ["9498", "94 × 98", "PK04", []],
-  ["94118", "94 × 118", "PK06", []],
-  ["94140", "94 × 140", "PK08", []],
-  ["94160", "94 × 160", "PK10", ["p10", "410"]],
-  ["11470", "114 × 70", "SK01", []],
-  ["114118", "114 × 118", "SK06", ["s06", "606"]],
-  ["114140", "114 × 140", "SK08", ["s08", "608"]],
-  ["114160", "114 × 160", "SK10", []],
-  ["13498", "134 × 98", "UK04", ["u04", "804"]],
-  ["134140", "134 × 140", "UK08", ["u08", "808"]],
-  ["134160", "134 × 160", "UK10", []],
-];
-/** Un ancien code ne se lit que collé à la gamme ou à la marque (« GGL 304 », « Velux M04 ») : jamais un nombre seul. */
-const ANCIENS_PREFIXES = ["ggl", "ggu", "gpl", "gpu", "ghl", "gfl", "velux"];
 const TAILLE_FENETRE_PARAM: ParamDef = {
   key: "taille_fenetre",
   label: "Taille de la fenêtre de toit",
   unit: "u",
   kind: "site_data",
   question: "Fenêtre de toit : quelle taille ?",
+  hint: "Sa surface se retire du toit. Le code (MK04) ou la taille en cm.",
+  // Demandée une fois quand sa surface se retire d'un toit et que rien ne la dit (`lesFenetresDuToit`).
+  toujoursDemandee: true,
+  autre: "Autre taille",
   default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le raccord suit la taille de la fenêtre de toit commandée" },
-  textValues: FENETRES.map(([value, text, code, anciens]) => {
-    const [l, h] = text.split(" × ");
-    const vieux = anciens.flatMap((a) => ANCIENS_PREFIXES.flatMap((p) => [`${p} ${a}`, `${p}-${a}`, `${p} - ${a}`, `${p}${a}`]));
-    return { value, keywords: [`${l}x${h}`, `${l} x ${h}`, `${l}*${h}`, `${l} × ${h}`, `${l}×${h}`, code.toLowerCase(), ...vieux] };
+  choices: TAILLES_COURANTES.map((c) => TAILLES_DE_FENETRE.find((t) => t.code === c)!).map((t) => ({ label: `${t.code} (${t.largeur} × ${t.hauteur})`, value: t.valeur })),
+  textValues: TAILLES_DE_FENETRE.map((t) => {
+    const [l, h] = [t.largeur, t.hauteur];
+    return { value: t.valeur, keywords: [`${l}x${h}`, `${l} x ${h}`, `${l}*${h}`, `${l} × ${h}`, `${l}×${h}`, `${l} par ${h}`, t.code.toLowerCase(), ...t.anciens] };
   }),
-  display: { "0": "à la taille de la fenêtre de toit", ...Object.fromEntries(FENETRES.map(([value, text, code]) => [value, `${code} (${text})`])) },
+  display: { "0": "à la taille de la fenêtre de toit", ...Object.fromEntries(TAILLES_DE_FENETRE.map((t) => [t.valeur, `${t.code} (${t.largeur} × ${t.hauteur})`])) },
 };
+/** La surface des fenêtres de toit, retirée de tout ce qui se compte au m² (Greg, 26 décembre 2026) ; posée par `lesFenetresDuToit`. */
+const SURFACE_FENETRES_PARAM: ParamDef = {
+  key: "surface_fenetres",
+  label: "Surface des fenêtres de toit",
+  unit: "m2",
+  kind: "site_data",
+  question: "Surface des fenêtres de toit ?",
+  neverAsk: true,
+  ownOnly: true,
+  silentDefault: true,
+  default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "aucune fenêtre de toit à retirer" },
+};
+/** Le toit moins ses fenêtres : la surface qui se couvre. */
+const SURFACE_COUVERTE = { key: "surface_couverte", label: "Surface couverte (fenêtres de toit retirées)", unit: "m2", formula: "surface - surface_fenetres", source: F, verification: FOUNDER_DOC, version: 1 };
 /** Gouttière PVC ou aluminium (§15) : la matière se lit dans la ligne (c'est elle qui choisit l'ouvrage). */
 const MATIERE_GOUTTIERE_PARAM: ParamDef = {
   key: "matiere_gouttiere",
@@ -1868,7 +1856,7 @@ const ECRAN_CONSTANTS = {
 const ADHESIF_ECRAN_NEED = {
   id: "adhesif-ecran",
   slot: "adhesif_ecran",
-  formula: "surface * regle.coef_ecran / regle.largeur_le_ecran",
+  formula: "surface_couverte * regle.coef_ecran / regle.largeur_le_ecran",
   unit: "ml",
   core: false,
   precision: "une bande par jonction de lés de 1,5 m",
@@ -1877,7 +1865,7 @@ const ADHESIF_ECRAN_NEED = {
   verification: FICHES_RELEVEES_14_DEC,
   version: 1,
 };
-const ECRAN_FORMULA = "surface * regle.coef_ecran";
+const ECRAN_FORMULA = "surface_couverte * regle.coef_ecran";
 // Le comptoir sert l'écran en rouleaux entiers (§40, test du fournisseur) ; les m² à couvrir se disent sur la ligne.
 
 /** Formats d'ardoise naturelle (hauteur × largeur, cm) du tableau du référentiel du fondateur (§3). */
@@ -1944,7 +1932,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.25-116",
+  version: "roofing-2026.12.26-117",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3144,7 +3132,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       label: "Couverture en tuiles à emboîtement",
       triggers: ["roof_tile"],
       params: [
-        SURFACE_PARAM, ...D_APRES_LE_SOL,
+        SURFACE_PARAM, SURFACE_FENETRES_PARAM, ...D_APRES_LE_SOL,
         TUILE_HP10_PARAM,
         {
           key: "pureau",
@@ -3211,11 +3199,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         ...ECRAN_CONSTANTS,
         zone_littorale: ZONE_LITTORALE,
       },
+      derived: [SURFACE_COUVERTE],
       needs: [
         {
           id: "tuiles",
           slot: "tuile",
-          formula: "surface / (tuile.largeur_utile * pureau)",
+          formula: "surface_couverte / (tuile.largeur_utile * pureau)",
           unit: "u",
           core: true,
           // Greg, 12 décembre 2026 : « la ⓘ de la ligne dit : Moyenne de la fiche [fabricant] (de 9,9 à 12 au m²). Ajuste selon
@@ -3232,9 +3221,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "liteaux",
           slot: "liteau",
           // Greg, 22 novembre 2026 : 10 % de chute au total sur les liteaux (aboutage compris) : la marge de l'emplacement « liteau ».
-          formula: "surface / pureau",
+          formula: "surface_couverte / pureau",
           unit: "ml",
-          precision: "lattage {surface|m2}, une file tous les {pureau|cm}",
+          precision: "lattage {surface_couverte|m2}, une file tous les {pureau|cm}",
           core: true,
           hypothese: "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / tuile.pureau_max} à {~ regle.un_m2 / tuile.pureau_min} ml au m²). Ajuste selon ton pureau.",
           hypotheseCle: "pureau",
@@ -3246,7 +3235,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "pointes-liteaux",
           slot: "pointe",
-          formula: "surface / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
+          formula: "surface_couverte / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
           unit: "u",
           core: false,
           precision: "une pointe par croisement avec un chevron, plus une par bout de liteau",
@@ -3261,7 +3250,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // → 8. Modèle sans section connue : pas de nombre, la ligne reste à chiffrer (jamais inventé).
           id: "chatieres",
           slot: "chatiere",
-          formula: "2 * arrondi_sup(surface * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))",
+          formula: "2 * arrondi_sup(surface_couverte * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))",
           unit: "u",
           core: false,
           precision: "ventilation de la sous-face : surface × section à atteindre ÷ section d'une chatière, en nombre pair",
@@ -3277,9 +3266,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // écran aucune (site normal, ≤ 100 %) ou 1 sur 5 ; au-delà de 175 % toutes. Faîtières et arêtières : avec leur ouvrage.
           id: "fixation-tuiles",
           slot: "fixation",
-          formula: "arrondi_sup((surface / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5)))) + surface / longueur_rampant / tuile.largeur_utile + longueur_rives / pureau",
+          formula: "arrondi_sup((surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5)))) + surface / longueur_rampant / tuile.largeur_utile + longueur_rives / pureau",
           postes: [
-            { id: "courante", libelle: "Partie courante : {= arrondi_sup(surface / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile)} tuiles, fixées selon le vent et l'écran", formule: "arrondi_sup((surface / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5))))" },
+            { id: "courante", libelle: "Partie courante : {= arrondi_sup(surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile)} tuiles, fixées selon le vent et l'écran", formule: "arrondi_sup((surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5))))" },
             { id: "egout", libelle: "1er rang d'égout : toutes", formule: "surface / longueur_rampant / tuile.largeur_utile" },
             { id: "rives", libelle: "Rives {longueur_rives|ml} : toutes", formule: "longueur_rives / pureau", cle: "longueur_rives" },
           ],
@@ -3295,9 +3284,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "contre_liteau",
           // Revue du 22 décembre 2026 (Q1 à la vraie IA) : sans son nom, il sortait « Liteaux 27×40 » et se fondait aux liteaux.
           designation: "Contre-liteaux 27×40",
-          formula: "surface / entraxe_supports",
+          formula: "surface_couverte / entraxe_supports",
           unit: "ml",
-          precision: "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
+          precision: "contre-lattage {surface_couverte|m2}, une file tous les {entraxe_supports|cm}",
           core: true,
           exclusions: "Une file par chevron ou fermette ; suppose un entraxe régulier sur toute la surface.",
           source: "baticlair-geometrie-couverture",
@@ -3350,7 +3339,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       label: "Couverture en tuiles canal",
       triggers: ["roof_tile_canal"],
       params: [
-        SURFACE_PARAM, ...D_APRES_LE_SOL,
+        SURFACE_PARAM, SURFACE_FENETRES_PARAM, ...D_APRES_LE_SOL,
         {
           key: "recouvrement_canal",
           label: "Recouvrement des tuiles canal",
@@ -3387,11 +3376,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         r170: condition("170", "mm", "edilians-canal", FOUNDER_DOC),
         bardelis_par_ml: condition("2.7", "u/m", "edilians-canal", FOUNDER_DOC, "« bardelis S 2,7/ml » (§35.3)."),
       },
+      derived: [SURFACE_COUVERTE],
       needs: [
         {
           id: "tuiles-canal-courants",
           slot: "courant",
-          formula: "surface * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
+          formula: "surface_couverte * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
           unit: "u",
           core: true,
           exclusions: "Les courants seuls (autant que de couverts) ; hors faîtières, bardelis de rive et tuiles d'égout (comptés à part).",
@@ -3402,7 +3392,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "tuiles-canal-couverts",
           slot: "couvert",
-          formula: "surface * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
+          formula: "surface_couverte * si(recouvrement_canal >= regle.r170, tuile.nb_r170, si(recouvrement_canal >= regle.r160, tuile.nb_r160, si(recouvrement_canal >= regle.r150, tuile.nb_r150, tuile.nb_r140)))",
           unit: "u",
           core: true,
           exclusions: "Les couverts seuls (autant que de courants) ; hors faîtières, bardelis de rive et tuiles d'égout (comptés à part).",
@@ -3414,7 +3404,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "liteaux-canal",
           slot: "liteau",
           // Greg, 22 novembre 2026 : 10 % de chute au total sur les liteaux (aboutage compris) : la marge de l'emplacement « liteau ».
-          formula: "surface * si(recouvrement_canal >= regle.r170, tuile.lit_r170, si(recouvrement_canal >= regle.r160, tuile.lit_r160, si(recouvrement_canal >= regle.r150, tuile.lit_r150, tuile.lit_r140)))",
+          formula: "surface_couverte * si(recouvrement_canal >= regle.r170, tuile.lit_r170, si(recouvrement_canal >= regle.r160, tuile.lit_r160, si(recouvrement_canal >= regle.r150, tuile.lit_r150, tuile.lit_r140)))",
           unit: "ml",
           core: false,
           exclusions: "Pose sur liteaux seulement (la tuile canal se pose aussi sur plaques support) ; hors liteau d'égout doublé.",
@@ -3484,7 +3474,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       label: "Couverture en ardoises au crochet",
       triggers: ["roof_slate"],
       params: [
-        SURFACE_PARAM, ...D_APRES_LE_SOL,
+        SURFACE_PARAM, SURFACE_FENETRES_PARAM, ...D_APRES_LE_SOL,
         // L'ordre de Greg (30 novembre 2026) : le format (l'article), le choix, puis la taille des crochets.
         QUALITE_ARDOISE_PARAM,
         {
@@ -3642,6 +3632,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       points: { ardoises_m2: CUPA_ARDOISES_M2, recouvrement_crochet: RECOUVREMENT_DU_CROCHET },
       // (constantes des ouvrages au mètre : voir OUVRAGES_AU_METRE_ARDOISE)
       derived: [
+        SURFACE_COUVERTE,
         {
           key: "recouvrement_pose",
           label: "Recouvrement posé",
@@ -3658,7 +3649,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "ardoises",
           slot: "ardoise",
           // Table Cupa (§34) : elle fait foi ; la formule Cupa ne calcule que hors table.
-          formula: "(surface + si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
+          formula: "(surface_couverte + si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
           unit: "u",
           core: true,
           exclusions: "Surface, plus les ouvrages au mètre écrits au devis (arêtier, noue, un rang au faîtage et à l'égout), puis la perte. Hors rives.",
@@ -3667,7 +3658,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           hypothese: "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           // Le détail sous la flèche (Greg, 22 novembre 2026) : les mêmes termes que la formule, un par ligne.
           postes: [
-            { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})", formule: "surface * points.ardoises_m2", cle: "surface" },
+            { id: "surface", libelle: "Surface {surface_couverte|m2} × {points.ardoises_m2|u/m2#} au m² (table Cupa, crochet {longueur_crochet|cm})", formule: "surface_couverte * points.ardoises_m2", cle: "surface" },
             { id: "aretiers", libelle: "Arêtiers {longueur_aretier|ml}", formule: "si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2", cle: "longueur_aretier" },
             { id: "noues", libelle: "Noues {longueur_noue|ml}", formule: "regle.noue_m2_par_ml * longueur_noue * points.ardoises_m2", cle: "longueur_noue" },
             { id: "faitage", libelle: "Faîtage {longueur_faitage|ml}, 1 rang", formule: "longueur_faitage / ardoise.largeur", cle: "longueur_faitage" },
@@ -3677,7 +3668,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Le comptoir ne chiffre pas une ardoise sans sa qualité (§47.8) ; le format suit l'ardoise du devis.
           designation: "Ardoises naturelles {qualite_ardoise} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
           // §49.3.4 : la phrase d'hypothèse, la marge du tiroir écrite (§49.2.4).
-          precision: "{surface|m2} × {points.ardoises_m2|u/m2#} ardoises/m² (crochet {longueur_crochet|cm}), arêtiers, noues, faîtage et égout du devis compris, + {marge} de marge",
+          precision: "{surface_couverte|m2} × {points.ardoises_m2|u/m2#} ardoises/m² (crochet {longueur_crochet|cm}), arêtiers, noues, faîtage et égout du devis compris, + {marge} de marge",
           precisionRequires: ["qualite_ardoise"],
           source: "cupa-pureau-ardoises-m2",
           verification: FOUNDER_DOC,
@@ -3752,9 +3743,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "liteaux-ardoise",
           slot: "liteau",
           // Greg, 22 novembre 2026 : 10 % de chute au total sur les liteaux (aboutage compris) : la marge de l'emplacement « liteau ».
-          formula: "surface / pureau",
+          formula: "surface_couverte / pureau",
           unit: "ml",
-          precision: "lattage {surface|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
+          precision: "lattage {surface_couverte|m2}, une file tous les {pureau|cm} (pureau de la table Cupa, crochet {longueur_crochet|cm})",
           core: true,
           exclusions: "Une file par rang ; hors doublis à l'égout et liteaux de faîtage.",
           source: "baticlair-geometrie-ardoise",
@@ -3764,7 +3755,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "pointes-liteaux",
           slot: "pointe",
-          formula: "surface / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
+          formula: "surface_couverte / pureau * (1 / entraxe_supports + 1 / regle.liteau_vendu)",
           unit: "u",
           core: false,
           precision: "une pointe par croisement avec un chevron, plus une par bout de liteau",
@@ -3798,9 +3789,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "contre_liteau",
           // Faux couvreur G2-r14 (5 décembre 2026) : la case « Contre-liteaux » sortait « Liteaux 27×40 », lue comme des liteaux.
           designation: "Contre-liteaux 27×40",
-          formula: "surface / entraxe_supports",
+          formula: "surface_couverte / entraxe_supports",
           unit: "ml",
-          precision: "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
+          precision: "contre-lattage {surface_couverte|m2}, une file tous les {entraxe_supports|cm}",
           core: true,
           exclusions: "Une file par chevron ; suppose un entraxe régulier.",
           source: "baticlair-geometrie-couverture",
@@ -3842,7 +3833,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       section: "principal",
       label: "Couverture en ardoises fibres-ciment",
       triggers: ["roof_slate_fc"],
-      params: [SURFACE_PARAM, ...D_APRES_LE_SOL, TEINTE_FC_PARAM, ENTRAXE_PARAM, RAMPANT_PARAM, TOIT_COMPLIQUE_PARAM],
+      params: [SURFACE_PARAM, SURFACE_FENETRES_PARAM, ...D_APRES_LE_SOL, TEINTE_FC_PARAM, ENTRAXE_PARAM, RAMPANT_PARAM, TOIT_COMPLIQUE_PARAM],
       slots: [
         { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Format des ardoises fibres-ciment ?" },
         // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « rien de ce que l'artisan n'a pas dit n'entre dans la liste ; une fixation liée
@@ -3867,11 +3858,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         clous_par_ardoise: condition("2.1", "u", F, FOUNDER_DOC, "« commander clous = 2,1 × ardoises » (§4)."),
         antivents_par_ardoise: condition("1.05", "u", F, FOUNDER_DOC, "« antivents = 1,05 × ardoises » (§4)."),
       },
+      derived: [SURFACE_COUVERTE],
       needs: [
         {
           id: "ardoises",
           slot: "ardoise",
-          formula: "surface * ardoise.ardoises_par_m2",
+          formula: "surface_couverte * ardoise.ardoises_par_m2",
           unit: "u",
           core: true,
           exclusions: "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
@@ -3888,9 +3880,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "liteaux-ardoise",
           slot: "liteau",
           // Greg, 22 novembre 2026 : 10 % de chute au total sur les liteaux (aboutage compris) : la marge de l'emplacement « liteau ».
-          formula: "surface * ardoise.liteaux_par_m2",
+          formula: "surface_couverte * ardoise.liteaux_par_m2",
           unit: "ml",
-          precision: "lattage {surface|m2}",
+          precision: "lattage {surface_couverte|m2}",
           core: true,
           exclusions: "Une file par rang (§4) ; hors doublis à l'égout et liteaux de faîtage.",
           source: F,
@@ -3900,9 +3892,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "contre-liteaux-ardoise",
           slot: "contre_liteau",
-          formula: "surface / entraxe_supports",
+          formula: "surface_couverte / entraxe_supports",
           unit: "ml",
-          precision: "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
+          precision: "contre-lattage {surface_couverte|m2}, une file tous les {entraxe_supports|cm}",
           core: true,
           exclusions: "Une file par chevron ; suppose un entraxe régulier.",
           source: "baticlair-geometrie-couverture",
@@ -6455,14 +6447,15 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       section: "principal",
       label: "Voligeage (voliges ou panneaux)",
       triggers: ["sheathing"],
-      params: [SURFACE_PARAM],
+      params: [SURFACE_PARAM, SURFACE_FENETRES_PARAM],
       slots: [{ key: "volige", family: "sheathing", label: "Voliges", keywords: ["volige", "voligeage", "osb", "contreplaque"], usual: { text: "Volige sapin 18 mm (§7).", source: F, productId: "volige-sapin-standard" } }],
       constants: {},
+      derived: [SURFACE_COUVERTE],
       needs: [
         {
           id: "voliges",
           slot: "volige",
-          formula: "surface",
+          formula: "surface_couverte",
           unit: "m2",
           core: true,
           exclusions: "Surface du devis ; la perte de 5 % (§7, « m² rampant × 1,05 ») s'ajoute.",

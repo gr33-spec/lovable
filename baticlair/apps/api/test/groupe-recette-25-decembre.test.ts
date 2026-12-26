@@ -10,14 +10,15 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { doubleAuthentification } from "./support/admin.js";
-import { SIRET_ARTISAN } from "./support/cycle.js";
+import { SIRET_ARTISAN, troisiemeArtisan } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUp, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
-const VARS = ["GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "ACHATS_GROUPES_V1", "GROUPE_ADMINS"] as const;
+const VARS = ["SIRETS_DE_TEST", "GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "ACHATS_GROUPES_V1", "GROUPE_ADMINS"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
   process.env.GROUPE = "on";
+  process.env.SIRETS_DE_TEST = SIRET_ARTISAN;
   process.env.ZONES_ACTIVES = "22";
   process.env.CRON_SECRET = "secret-de-la-tache";
   process.env.EMAIL_DOMAINE = "mobiiz.test";
@@ -57,10 +58,10 @@ async function admin() {
 }
 /** « Ardoise » (32 × 22, au mille) et « Bois » (liteaux 27 × 40, au mètre), actives dans le 22. */
 async function catalogue(g: Agent) {
-  const ardoise = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+  const ardoise = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
   await g.post(`/v1/admin/ag/sessions/familles/${ardoise.id}/references`).send({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" }).expect(201);
   await g.patch(`/v1/admin/ag/sessions/familles/${ardoise.id}`).send({ actif: true }).expect(200);
-  const bois = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Bois de couverture", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+  const bois = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Bois de couverture", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
   await g.post(`/v1/admin/ag/sessions/familles/${bois.id}/references`).send({ type: "liteau", attributs: { format: "27x40" }, uniteComparaison: "m" }).expect(201);
   await g.patch(`/v1/admin/ag/sessions/familles/${bois.id}`).send({ actif: true }).expect(200);
 }
@@ -114,6 +115,7 @@ describe("assez d'artisans, aucun négoce à consulter", () => {
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
     const ba = (await confirmer(a.agent, [ARDOISE()]).expect(201)).body.besoins[0];
     await confirmer(b.agent, [ARDOISE({ quantite: 2000 })]).expect(201);
+    await troisiemeArtisan(ctx.prisma, ba.id);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte", famille: { nom: "Ardoise" } } });
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("reportee");
     expect(await ctx.prisma.agConsultation.count()).toBe(0);
@@ -157,6 +159,7 @@ describe("la session part chez les négoces", () => {
     await confirmer(b.agent, [ARDOISE({ quantite: 2000 })]).expect(201);
     const s1 = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
     await a.agent.put(`/v1/ag/besoins/${actif.id}/invitations`).send({ supplierIds: [s1.id] }).expect(200);
+    await troisiemeArtisan(ctx.prisma, actif.id);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte", famille: { nom: "Ardoise" } } });
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("consultation");
     const alerte = await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, cle: `ags-close:${session.id}` } });

@@ -146,11 +146,12 @@ describe("référentiel couverture", () => {
     expect(tuiles.products.map((p) => p.slot)).toEqual(["tuile"]);
     expect(tuiles.params).toEqual([
       { key: "surface", label: "Surface de toiture", kind: "site_data" },
+      { key: "surface_fenetres", label: "Surface des fenêtres de toit", kind: "site_data" },
       { key: "pureau", label: "Pureau", kind: "site_data" },
     ]);
     expect(tuiles.manufacturerSpecs.map((s) => s.key).sort()).toEqual(["largeur_utile", "pureau_max", "pureau_min"]);
     const ecran = requiredInputs(REFERENTIEL_COMPLET, "couverture-tuiles-emboitement", "ecran");
-    expect(ecran.params.map((p) => p.key)).toEqual(["surface"]);
+    expect(ecran.params.map((p) => p.key)).toEqual(["surface", "surface_fenetres"]);
     expect(ecran.installationConditions.sort()).toEqual(["coef_ecran"]);
   });
 

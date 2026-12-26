@@ -1036,6 +1036,28 @@ Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant
   carte Achats groupés, titre de la page, alt de l'image de partage).
 - Ancien supprimé : le refus 401 du bloc « Entre pros » pour un visiteur sans compte (désormais 204).
 
+## 26 décembre 2026 : l'ancien abonnement par nombre de chantiers
+
+- Module `apps/api/src/modules/billing` et routes `GET /v1/billing`, `POST /v1/billing/request`, `POST /v1/billing/activate` : 404.
+- Formules Essai gratuit, Solo (39 €, 10 chantiers) et Pro (79 €, 30 chantiers) : `platform/config/plans.ts`.
+- Codes d'activation, demande de formule, limite de chantiers (`assertCanCreateProject`, `plan_limit_reached`), appelée à la création d'un chantier et par le quantitatif.
+- Réglages `PAYWALL`, `BILLING_PLANS`, `PLAN_ACTIVATION_CODES` : une valeur oubliée dans Vercel n'a plus aucun effet.
+- Site : types `BillingPlan`, `BillingStatus`, trois messages d'erreur. Export des données personnelles : le champ `plan`.
+- Tests de l'ancien système (`billing.test.ts`, `paywall-en-pause.test.ts`), remplacés par `ancien-abonnement-supprime.test.ts`.
+- Gardé : les colonnes et les migrations en base, l'adresse `/formules` (mène à « Mon abonnement »).
+
+## 26 décembre 2026 : fenêtres de toit, crochet, CGU
+
+Ancien supprimé : le calcul des ardoises, tuiles, liteaux, écran et crochets sur la surface entière du toit quand il a des fenêtres (« Les Velux ne sont pas déduits ») ; la taille d'une fenêtre laissée inconnue sans la demander ; le crochet pris par défaut sans dire pourquoi ; la phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » citée à l'article 5.3 des CGU. Preuve : `packages/domain/test/fenetres-retirees-du-toit.test.ts`, parcours des pages légales (`e2e/parcours-artisan.spec.ts`).
+## 26 décembre 2026 : décisions sur les points en attente
+
+- L'envoi aux négoces avec un e-mail non confirmé (demande, renvoi, négoce ajouté, commande, réponse) : refusé par le serveur.
+- Le minimum de 2 artisans : défaut, réglage de l'admin (3 au moins), familles et sessions ouvertes (migration `20261226080000_email_confirme_et_groupe_a_trois`), textes « 2 artisans ».
+- Le comptage par compte : deux comptes de la même personne ou entreprise ne font plus deux artisans.
+- « Envoyer seul à mes négoces » qui ouvrait une page vide pour un besoin sans chantier → « Envoyer ma part à mes négoces » crée la liste.
+- Le volume exact montré aux artisans ; le nom des chantiers sur la fiche d'un artisan dans l'admin.
+- « Aucune offre complète » sans rien d'autre : les réponses de ses négoces s'affichent.
+
 ## 26 décembre 2026 : 10 modèles vraiment différents (sites d'artisans)
 
 Ancien supprimé (styles seulement, `apps/web/src/components/page-entreprise/site-2026.css`) :

@@ -1,5 +1,6 @@
 "use client";
 
+import { MINIMUM_ARTISANS_PLANCHER } from "@baticlair/domain";
 import { Check, FileText } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -163,7 +164,7 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
   const [pending, setPending] = useState(false);
   const codes = [...new Set(departements.toUpperCase().split(/[,\s]+/).filter(Boolean))];
   const parametres = { nom: nom.trim(), departements: codes, rythmeJours: rythme, minimumArtisans: Number(minimum) };
-  const champsValides = nom.trim().length >= 2 && codes.length > 0 && codes.length <= 30 && Number.isInteger(parametres.minimumArtisans) && parametres.minimumArtisans > 0 && parametres.minimumArtisans <= 50;
+  const champsValides = nom.trim().length >= 2 && codes.length > 0 && codes.length <= 30 && Number.isInteger(parametres.minimumArtisans) && parametres.minimumArtisans >= MINIMUM_ARTISANS_PLANCHER && parametres.minimumArtisans <= 50;
   const referencesActives = f.references.filter((reference) => reference.actif).length;
   const change = parametres.nom !== f.nom || codes.join(",") !== f.departements.join(",") || rythme !== f.rythmeJours || parametres.minimumArtisans !== f.minimumArtisans;
   const [msgEnregistre, setMsgEnregistre] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -209,7 +210,7 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[15px] font-semibold">
-          Minimum d&apos;artisans par session
+          Minimum d&apos;artisans par session (3 au moins)
           <input className={INPUT} inputMode="numeric" value={minimum} onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))} />
         </label>
       </div>
@@ -439,12 +440,12 @@ function NouvelleFamille({ metier, rythmes, reload }: { metier: string; rythmes:
   const [nom, setNom] = useState("");
   const [departements, setDepartements] = useState("22");
   const [rythme, setRythme] = useState(15);
-  const [minimum, setMinimum] = useState("2");
+  const [minimum, setMinimum] = useState(String(MINIMUM_ARTISANS_PLANCHER));
   const [msg, setMsg] = useState<string | null>(null);
   async function creer() {
     setMsg(null);
     try {
-      await api("/v1/admin/ag/sessions/familles", { method: "POST", body: { metier, nom, departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Number(minimum) || 1 } });
+      await api("/v1/admin/ag/sessions/familles", { method: "POST", body: { metier, nom, departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Math.max(MINIMUM_ARTISANS_PLANCHER, Number(minimum) || 0) } });
       setOuvert(false);
       setNom("");
       reload();
@@ -481,7 +482,7 @@ function NouvelleFamille({ metier, rythmes, reload }: { metier: string; rythmes:
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[15px] font-semibold">
-          Minimum d&apos;artisans
+          Minimum d&apos;artisans (3 au moins)
           <input className={INPUT} inputMode="numeric" value={minimum} onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))} />
         </label>
       </div>

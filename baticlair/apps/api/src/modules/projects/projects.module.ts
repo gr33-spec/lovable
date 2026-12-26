@@ -1,6 +1,5 @@
 import { Module } from "@nestjs/common";
 import { PrismaService } from "../../platform/database/prisma.service.js";
-import { BillingModule } from "../billing/index.js";
 import { TenancyModule } from "../tenancy/index.js";
 import { PROJECT_REPOSITORY, type ProjectRepository } from "./application/project.repository.js";
 import { ProjectsService } from "./application/projects.service.js";
@@ -12,7 +11,7 @@ import { PrismaNextActionsQuery } from "./infrastructure/prisma-next-actions.que
 import { PrismaProjectRepository } from "./infrastructure/prisma-project.repository.js";
 
 @Module({
-  imports: [TenancyModule, BillingModule],
+  imports: [TenancyModule],
   controllers: [ProjectsController, NextActionsController, ListesController],
   providers: [
     { provide: PROJECT_REPOSITORY, useFactory: (p: PrismaService) => new PrismaProjectRepository(p), inject: [PrismaService] },
