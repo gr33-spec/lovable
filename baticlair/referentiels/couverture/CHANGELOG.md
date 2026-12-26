@@ -1,5 +1,14 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.26-119 — Gouttière, faîtage et rives déduits du toit dit (2026-12-26)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| « Longueur 10 m » dite avec la surface de la couverture | mots de l'ardoise ; « Longueur de gouttière ? » redemandée | longueur du toit à l'égout (donnée du chantier) | Greg, 26 décembre 2026 |
+| Gouttière d'un toit dit par sa longueur | demandée sans pans dits | longueur du pan × côtés (« 1 côté » répondu compris) ; pans tirés de surface ÷ longueur ÷ rampant quand le compte tombe juste | Greg, 26 décembre 2026 |
+| ⓘ de la gouttière et du faîtage déduits | « d'après la longueur du toit » | « déduite de la longueur du pan » | Greg, 26 décembre 2026 |
+| Rives dites sans longueur (« des deux côtés », « 2 rives ») | « Longueur de bande zinc ? » | rampant × rives (2 par pan des deux côtés) | Greg, 26 décembre 2026 |
+
 ## roofing-2026.12.26-118 — Pointes d'après le bois, sortie de toit, mots du métier (2026-12-26)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

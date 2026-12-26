@@ -1623,8 +1623,8 @@ const LONGUEUR_PLAQUES_PARAM: ParamDef = {
  */
 const GOUTTIERE_TOIT_PARAM: ParamDef = { key: "gouttiere_du_toit", label: "Gouttière d'après le toit", unit: "m", kind: "site_data", question: "Longueur de gouttière ?", neverAsk: true };
 const FAITAGE_TOIT_PARAM: ParamDef = { key: "faitage_du_toit", label: "Faîtage d'après le toit", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", neverAsk: true };
-const GOUTTIERE_DU_TOIT = { whenGiven: { param: "gouttiere_du_toit", formula: "gouttiere_du_toit", note: "d'après la longueur du toit, à chaque égout" } };
-const FAITAGE_DU_TOIT = { whenGiven: { param: "faitage_du_toit", formula: "faitage_du_toit", note: "d'après la longueur du toit" } };
+const GOUTTIERE_DU_TOIT = { whenGiven: { param: "gouttiere_du_toit", formula: "gouttiere_du_toit", note: "déduite de la longueur du pan, à chaque égout" } };
+const FAITAGE_DU_TOIT = { whenGiven: { param: "faitage_du_toit", formula: "faitage_du_toit", note: "déduit de la longueur du pan" } };
 const PANS_BAC_PARAM: ParamDef = {
   key: "nb_pans",
   label: "Pans",
@@ -1937,7 +1937,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.26-118",
+  version: "roofing-2026.12.26-119",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],

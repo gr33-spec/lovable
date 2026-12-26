@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.26-118",
+  "version": "roofing-2026.12.26-119",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -10437,7 +10437,7 @@
             "whenGiven": {
               "param": "faitage_du_toit",
               "formula": "faitage_du_toit",
-              "note": "d'après la longueur du toit"
+              "note": "déduit de la longueur du pan"
             }
           }
         },
@@ -13404,7 +13404,7 @@
             "whenGiven": {
               "param": "faitage_du_toit",
               "formula": "faitage_du_toit",
-              "note": "d'après la longueur du toit"
+              "note": "déduit de la longueur du pan"
             }
           }
         },
@@ -13876,7 +13876,7 @@
             "whenGiven": {
               "param": "faitage_du_toit",
               "formula": "faitage_du_toit",
-              "note": "d'après la longueur du toit"
+              "note": "déduit de la longueur du pan"
             }
           }
         },
@@ -25832,7 +25832,7 @@
             "whenGiven": {
               "param": "gouttiere_du_toit",
               "formula": "gouttiere_du_toit",
-              "note": "d'après la longueur du toit, à chaque égout"
+              "note": "déduite de la longueur du pan, à chaque égout"
             }
           }
         },
@@ -26853,7 +26853,7 @@
             "whenGiven": {
               "param": "gouttiere_du_toit",
               "formula": "gouttiere_du_toit",
-              "note": "d'après la longueur du toit, à chaque égout"
+              "note": "déduite de la longueur du pan, à chaque égout"
             }
           }
         },
