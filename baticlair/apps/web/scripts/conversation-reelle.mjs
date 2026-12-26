@@ -102,6 +102,7 @@ await contexte.addInitScript((iphone) => {
   }, 100);
   const Vrai = window.RTCPeerConnection;
   window.__pcs = [];
+  window.__journal = [];
   window.RTCPeerConnection = class extends Vrai {
     constructor(...a) {
       super(...a);
@@ -117,6 +118,20 @@ await contexte.addInitScript((iphone) => {
         ctx.createMediaStreamSource(e.streams[0]).connect(retard).connect(volume).connect(sortie);
       });
       window.__pcs.push(this);
+    }
+    // Le journal des échanges (sans le son) : ce qui coupe une phrase se lit ici.
+    createDataChannel(...a) {
+      const canal = super.createDataChannel(...a);
+      const noter = (sens, brut) => {
+        const e = JSON.parse(brut);
+        if (/delta|content_part|output_item|rate_limits|conversation\.item\.(added|done|created)/.test(e.type)) return;
+        const td = e.session?.audio?.input?.turn_detection;
+        window.__journal.push([Date.now(), sens, e.type, e.transcript ?? e.error?.message ?? e.response?.status_details?.reason ?? e.response?.status ?? (td ? `interrompt=${td.interrupt_response} répond=${td.create_response}` : "") ?? ""].join(" "));
+      };
+      canal.addEventListener("message", (m) => noter("<", m.data));
+      const envoyer = canal.send.bind(canal);
+      canal.send = (x) => (noter(">", x), envoyer(x));
+      return canal;
     }
   };
   window.__voixRecue = async () => {
@@ -235,6 +250,7 @@ async function jouer() {
   const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null));
   if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
   const onde = await page.evaluate(() => window.__onde);
+  for (const l of await page.evaluate(() => window.__journal)) { const [t, ...r] = l.split(" "); console.log(`J ${((Number(t) - debut) / 1000).toFixed(1)} ${r.join(" ").slice(0, 260)}`); }
   const entendu = await panneau.locator("li.self-end").allInnerTexts().catch(() => []);
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);
