@@ -1,5 +1,5 @@
 /**
- * LES CGU / CGV ARTISAN, version du 19 décembre 2026 (paquet 2 de l'audit, relue par Greg : `docs/legal-2026-12.md`,
+ * LES CGU / CGV ARTISAN, version du 27 décembre 2026 (6.5 et 7.7 ; avant : 19 décembre, relue par Greg : `docs/legal-2026-12.md`,
  * partie 1). Texte tiré tel quel de ce document ; « **mot** » s'affiche en gras. Une nouvelle version : changer ce texte,
  * monter `VERSION_CGU` et, si elle demande l'accord, `VERSION_CGU_MAJEURE` et `RESUME_CGU` (`lib/legal.ts`).
  */
@@ -186,7 +186,7 @@ export const ARTICLES_CGU: readonly { titre: string; blocs: BlocCgu[] }[] = [
         "p": "6.4. **Commander.** « Commander » ouvre un écran de confirmation, avec la date de livraison que vous souhaitez. Mobiiz envoie alors votre bon de commande au négoce par e-mail. La commande n'est notée dans Mobiiz que si l'e-mail est parti. La date est un souhait : le délai réel se convient entre vous et le négoce. Ensuite, tout se règle entre vous et le négoce : acceptation, modification, annulation, livraison, réclamation, paiement."
       },
       {
-        "p": "6.5. **Prévenir les autres négoces.** Si vous le demandez, Mobiiz prévient les autres négoces consultés, sans leur donner le prix ni le nom du négoce retenu."
+        "p": "6.5. **Prévenir les autres négoces.** Après votre commande, Mobiiz prévient les négoces dont l'offre n'est pas retenue. Si vous le demandez, Mobiiz dit aussi aux négoces qui n'ont pas répondu que la demande est close. Aucun ne reçoit le prix ni le nom du négoce retenu."
       },
       {
         "p": "6.6. **Votre adresse Mobiiz et votre messagerie.** Les réponses des négoces et de vos clients arrivent sur une adresse à votre nom sur le domaine mobiiz.fr. Vous pouvez y répondre et les transférer depuis Mobiiz. Un message d'un expéditeur douteux est rangé dans les « Indésirables », jamais supprimé en silence. Personne chez Mobiiz ne lit vos messages, sauf dans les cas de l'article 17.4."
@@ -234,7 +234,7 @@ export const ARTICLES_CGU: readonly { titre: string; blocs: BlocCgu[] }[] = [
         "p": "7.6. **La livraison est toujours chiffrée.** Chaque négoce chiffre la livraison pour le code postal de chaque chantier. Si vous préférez venir chercher votre commande au dépôt, vous le dites dans Mobiiz : la livraison est retirée de votre offre et le négoce en est prévenu."
       },
       {
-        "p": "7.7. **Vous décidez à la réception de l'offre.** Mobiiz vérifie que les offres sont complètes et lisibles, pas le niveau de leur prix ni la capacité du négoce à livrer. Vous recevez votre offre : le négoce, son prix, la livraison pour votre chantier. Vous commandez directement auprès du négoce, si vous le voulez. Refuser est toujours possible, gratuit, sans motif, et ne vous exclut pas des achats suivants. Mobiiz ne passe pas la commande et n'encaisse rien. Vous pouvez indiquer « J'ai commandé » dans Mobiiz, c'est facultatif."
+        "p": "7.7. **Vous décidez à la réception de l'offre.** Mobiiz vérifie que les offres sont complètes et lisibles, pas le niveau de leur prix ni la capacité du négoce à livrer. Vous recevez votre offre : le négoce, son prix, la livraison pour votre chantier. Vous commandez directement auprès du négoce, si vous le voulez. Refuser est toujours possible, gratuit, sans motif, et ne vous exclut pas des achats suivants. Vous voyez aussi les réponses des négoces que vous avez vous-même invités, même partielles : une réponse partielle est signalée, avec ce qui manque. Vous ne voyez jamais les réponses des négoces invités par d'autres participants. Mobiiz ne passe pas la commande et n'encaisse rien. Vous pouvez indiquer « J'ai commandé » dans Mobiiz, c'est facultatif."
       },
       {
         "p": "7.8. **Chacun commande et paie pour soi.** Il n'y a ni commande commune, ni paiement commun, ni solidarité entre participants. Chaque entreprise reçoit sa facture du négoce et le paie directement. Le négoce reste libre de maintenir ou non son offre si le volume commandé est plus faible que le volume annoncé."

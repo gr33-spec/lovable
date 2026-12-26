@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { signerCommeStripe } from "../src/modules/abonnement/index.js";
+import { AbonnementService, signerCommeStripe } from "../src/modules/abonnement/index.js";
 import { mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 import { horlogeAu } from "./support/horloge-decalee.js";
@@ -40,6 +40,8 @@ beforeEach(async () => {
 const srv = () => request(ctx.app.getHttpServer());
 const q = (m: string) => `maintenant=${encodeURIComponent(m)}`;
 const tacheAbonnement = (m: string) => srv().get(`/v1/internal/abonnement?${q(m)}`).set("authorization", `Bearer ${process.env.CRON_SECRET}`).expect(200);
+/** Le renouvellement du mois est refusé (le premier mois, lui, est payé). */
+const renouvellementRefuse = (companyId: string, le: string) => ctx.app.get(AbonnementService).appliquer(companyId, { type: "echec", source: "simule", ref: `refus_${le}` }, new Date(le));
 const inscritLe = (companyId: string, le: string) => ctx.prisma.company.update({ where: { id: companyId }, data: { createdAt: new Date(le) } });
 
 describe("le paiement simulé", () => {
@@ -78,23 +80,27 @@ describe("le paiement simulé", () => {
     expect(rangs[0]).toMatchObject({ montantHtCentimes: 1990, tvaCentimes: 398, ttcCentimes: 2388, raisonSociale: "Toitures A" });
   });
 
-  it("échec : 7 jours de grâce avec bandeau et e-mail, puis le compte gratuit ; la session ne se rejoue pas", async () => {
+  it("renouvellement refusé : 7 jours de grâce avec bandeau et e-mail, puis le compte gratuit", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
-    const grace = await payer(A.agent, "echec");
+    await payer(A.agent, "payer");
+    await renouvellementRefuse(A.companyId, "2026-11-24T09:00:00.000Z");
+    const grace = (await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body;
     expect(grace).toMatchObject({ acces: "grace", bandeauRouge: true });
-    expect(grace.bandeau).toBe("Ton paiement n'est pas passé. Mets à jour ta carte avant le 31/10 pour garder l'accès.");
+    expect(grace.bandeau).toBe("Ton paiement n'est pas passé. Mets à jour ta carte avant le 01/12 pour garder l'accès.");
     expect(mailsVers(ctx, "a@toitures.fr").map((m) => m.subject)).toContain("Ton paiement Mobiiz n'est pas passé");
     // Il n'y a plus d'essai ni de blocage (formule Gratuite, 15 novembre 2026) : après la grâce, le compte repasse en Gratuit.
-    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-01T09:00:00.000Z")}`).expect(200)).body.acces).toBe("gratuit");
-    expect(await ctx.prisma.factureAbonnement.count()).toBe(0);
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-12-02T09:00:00.000Z")}`).expect(200)).body.acces).toBe("gratuit");
+    expect(await ctx.prisma.factureAbonnement.count()).toBe(1);
   });
 
   it("recette n° 2 du 14 novembre 2026 (G4) : résilier pendant un paiement refusé se voit, et le bandeau rouge s'en va", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
-    expect(await payer(A.agent, "echec")).toMatchObject({ acces: "grace", bandeauRouge: true, resiliationProgrammee: false });
-    const m = new Date(new Date(T).getTime() + 3_600_000).toISOString();
+    await payer(A.agent, "payer");
+    await renouvellementRefuse(A.companyId, "2026-11-24T09:00:00.000Z");
+    const m = "2026-11-24T10:00:00.000Z";
+    expect((await A.agent.get(`/v1/abonnement?${q(m)}`).expect(200)).body).toMatchObject({ acces: "grace", bandeauRouge: true, resiliationProgrammee: false });
     const r = (await A.agent.post(`/v1/abonnement/resilier?${q(m)}`).expect(200)).body;
     expect(r).toMatchObject({ acces: "grace", resiliationProgrammee: true, bandeauRouge: false, bandeau: null });
     // Relu plus tard (après rechargement de l'écran) : la résiliation est toujours là.
@@ -153,7 +159,7 @@ describe("le paiement simulé", () => {
     const { url } = (await A.agent.post("/v1/abonnement/payer").send({ formule: "promax", periodicite: "annuel" }).expect(200)).body;
     const session = new URL(url).searchParams.get("session")!;
     const vue = (await A.agent.post(`/v1/abonnement/simulation/${session}?${q(T)}`).send({ issue: "echec" }).expect(200)).body;
-    expect(vue).toMatchObject({ acces: "grace", statut: "echec", bandeauRouge: true, renouvellementEnCours: false, formule: "promax", periodicite: "annuel", periode: "par an" });
+    expect(vue).toMatchObject({ acces: "gratuit", statut: "echec", premierPaiementRefuse: { bouton: "Réessayer le paiement" }, formule: "promax", periodicite: "annuel", periode: "par an" });
     // Le prix affiché est celui de Pro à l'année, jamais 29 €.
     expect(vue.prixHt).toBe(vue.offres.find((o: { formule: string }) => o.formule === "promax").annuel.ht ?? vue.prixHt);
     expect(String(vue.prixHt)).not.toMatch(/19[,.]9/);
@@ -167,8 +173,18 @@ describe("le paiement simulé", () => {
     expect(entreDeux).toMatchObject({ acces: "grace", statut: "actif", bandeauRouge: false, renouvellementEnCours: true, bandeau: null });
     expect(mailsVers(ctx, "a@toitures.fr").some((m) => /paiement n'est pas passé|refusé/i.test(m.subject + m.text))).toBe(false);
     // Un vrai refus, lui, garde son bandeau rouge.
-    const B = await signUpWithCompany(ctx.app, "b@toitures.fr", "Toitures B", ["roofing"]);
-    expect(await payer(B.agent, "echec")).toMatchObject({ acces: "grace", bandeauRouge: true, renouvellementEnCours: false });
+    await renouvellementRefuse(A.companyId, "2026-11-25T09:00:00.000Z");
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-25T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "grace", bandeauRouge: true, renouvellementEnCours: false, premierPaiementRefuse: null });
+  });
+
+  it("PREMIER PAIEMENT REFUSÉ (Greg, 26 décembre 2026) : aucun jour de Pro ; « Réessayer le paiement » ouvre Pro une fois payé", async () => {
+    const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
+    const refus = await payer(A.agent, "echec");
+    expect(refus).toMatchObject({ acces: "gratuit", bandeauRouge: false, premierPaiementRefuse: { phrase: "Ton paiement n'est pas passé. Rien n'a été prélevé et Pro n'est pas ouvert.", bouton: "Réessayer le paiement" } });
+    const mail = mailsVers(ctx, "a@toitures.fr").at(-1)!;
+    expect(mail.text).toContain("Pro n'est pas ouvert");
+    expect(mail.text).not.toMatch(/gardes? l'accès/);
+    expect(await payer(A.agent, "payer")).toMatchObject({ acces: "abonne", premierPaiementRefuse: null });
   });
 
   it("résiliation : effet en fin de période, e-mail de confirmation, puis le compte gratuit", async () => {

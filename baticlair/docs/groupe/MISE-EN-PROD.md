@@ -339,7 +339,7 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `ACHATS_GROUPES_V1` | plus lu (30 novembre 2026) | Le groupé par sessions est toujours allumé ; les anciens groupés sont supprimés (`docs/anciens-chemins-2026-11-29.md`). Rien à poser. |
 | `METIERS_OUVERTS_DEPART` | ne pas poser : absent = Couverture et Zinguerie, Étanchéité fermée (Greg, 8 et 9 décembre 2026) | Valeur de départ ; ensuite Admin › Réglages › Métiers ouverts, sans redéploiement |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
-| `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |
+| `LECTURES_IA_GRATUIT_TOTAL` | absent | Plus lu en ligne : 3 analyses offertes partout (26 décembre 2026) |
 | `BUDGET_IA_JOUR` | ne pas poser : 20 € par défaut (Greg, 8 décembre 2026) | Alerte e-mail à 80 % puis au dépassement ; au-delà, l'IA coupée jusqu'à minuit (Paris), le code seul répond |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` | rien à poser : Sonnet 5.5, effort moyen, par défaut (Greg, 8 décembre 2026) | Lecture des devis |
 | `ASSISTANT_IA` | absent (= allumé, décision de Greg du 7 décembre 2026) | L'assistant IA ; interrupteur d'urgence dans Admin › Réglages |
@@ -368,7 +368,7 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
 |---|---|---|
 | `ASSISTANT_IA` (assistant IA du quantitatif) | allumé | allumé (absent = allumé) ; interrupteur d'urgence dans l'admin |
 | `SITE_PUBLICATION_PAYANTE` (+ `_DEPUIS`) | `on` depuis le 7 décembre 2026 (projet baticlair-api, Preview), `_DEPUIS` non posé | `on`, date du lancement (étape 16) |
-| `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | 60 | absent (3) |
+| `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | plus lu (3) | plus lu (3) |
 | `BUDGET_IA_JOUR` | 10 € | 20 € (valeur du code, rien à poser) |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | Sonnet 5.5, effort moyen : valeur par défaut du code depuis le 8 décembre 2026, rien à poser (les deux variables du test peuvent rester ou partir) |
 | `METIERS_OUVERTS_DEPART` | rien (l'ancienne `METIERS_OUVERTS` n'est plus lue : à retirer de Vercel) | Couverture et Zinguerie (valeur du code, rien à poser) ; Étanchéité fermée ; les autres dans Admin › Réglages |

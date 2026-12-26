@@ -1069,3 +1069,15 @@ Gardé : les quatre noms, leurs identifiants et leur place dans la liste ; aucun
 
 Test : `apps/web/scripts/modeles-distincts.test.mjs`.
 
+## 26 décembre 2026 (suite) : les 6 points produit de la recette
+
+Ancien supprimé :
+
+- les 7 jours de Pro après un PREMIER paiement refusé (la grâce ne vaut plus que pour un renouvellement) ; l'e-mail « Tu gardes l'accès » dans ce cas ;
+- `LECTURES_GRATUITES_MOIS` et « 2 lectures par mois » (`lecturesParMois`, `lecturesCeMois` de `/v1/droits`) ; `LECTURES_IA_GRATUIT_TOTAL` n'est plus lu en ligne ;
+- la phrase « Les regroupements font partie de l'abonnement… », le geste « regroupement » de `verifierDroit`, `MESSAGE_HORS_ZONE` ;
+- le réglage « Accès des artisans : Gratuit / Pro » (Admin › Achats groupés › Réglages), `acces` et le masque du négoce retenu, « Voir Pro » sur l'offre groupée ;
+- « Prévenir les autres négoces consultés ? » pour ceux qui ont fait une offre, et « Merci pour votre offre, elle n'a pas été retenue cette fois. » ;
+- le refus définitif d'un négoce (« Ne pas chiffrer » sans retour).
+
+Tests : API `abonnement`, `abonnement-webhook-recette`, `email-confirme-avant-envoi`, `recette-negoce-25-decembre`, `demande-perso-recentrage`, `sessions-achats-groupes`, `analyses-offertes-partout` ; e2e `devis-par-lien`, `parcours-artisan`, `profil-parametres`.

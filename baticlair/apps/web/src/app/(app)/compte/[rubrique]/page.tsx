@@ -23,7 +23,7 @@ import { CompanyProfileCard, EmailsActifs, MemoryCard, MetiersCard, MyData, Trad
 import { viderCacheAppareil } from "@/components/service-worker";
 import { Badge, Button, Card, ErrorNotice } from "@/components/ui";
 import { AIDES } from "@/lib/aide";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, messageErreur } from "@/lib/api";
 import { EDITEUR, PAGES_LEGALES } from "@/lib/legal";
 import { NOM_APP } from "@/lib/nom";
 import { useRubriquesMasquees } from "@/lib/missions";
@@ -205,7 +205,7 @@ function Informations() {
             <Badge tone="warn">E-mail à confirmer</Badge>
             {sent ? (
               <p role="status" className="text-sm font-semibold text-ok">
-                E-mail envoyé. Ouvrez le lien qu&apos;il contient.
+                E-mail envoyé. Ouvre le lien qu&apos;il contient.
               </p>
             ) : (
               <Button variant="secondary" pending={sending} onClick={() => void resendVerification()}>
@@ -216,12 +216,72 @@ function Informations() {
         ) : (
           <p className="text-sm text-muted">La confirmation par e-mail sera activée prochainement.</p>
         )}
+        {features.email ? <CorrigerEmail actuel={me.user.email} /> : null}
       </Card>
       <ChangerMotDePasse />
       <Button variant="secondary" pending={leaving} onClick={() => void signOut()}>
         Se déconnecter
       </Button>
     </>
+  );
+}
+
+/**
+ * CORRIGER SON E-MAIL (Greg, 26 décembre 2026) : la nouvelle adresse reçoit un lien ; l'ancienne reste active tant qu'il
+ * n'est pas ouvert, puis les demandes qui attendaient partent toutes seules.
+ */
+function CorrigerEmail({ actuel }: { actuel: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [adresse, setAdresse] = useState("");
+  const [envoyeA, setEnvoyeA] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [refus, setRefus] = useState<string | null>(null);
+  async function envoyer(e: React.FormEvent) {
+    e.preventDefault();
+    const nouvelle = adresse.trim().toLowerCase();
+    if (nouvelle === actuel.toLowerCase()) return setRefus("C'est déjà ton adresse.");
+    setPending(true);
+    setRefus(null);
+    try {
+      await api("/v1/auth/change-email", { method: "POST", body: { newEmail: nouvelle, callbackURL: "/" } });
+      setEnvoyeA(nouvelle);
+    } catch (err) {
+      setRefus(err instanceof ApiError && err.status === 429 ? "Trop d'essais. Réessaie dans une heure." : err instanceof ApiError && err.status === 400 ? "Vérifie cette adresse : elle n'est pas correcte." : messageErreur(err));
+    } finally {
+      setPending(false);
+    }
+  }
+  if (envoyeA)
+    return (
+      <div role="status" className="flex flex-col gap-1 rounded-xl bg-ground p-3 text-[15px]">
+        <p className="font-semibold">
+          Lien envoyé à <span className="break-all">{envoyeA}</span>. Ouvre-le pour confirmer.
+        </p>
+        <p className="text-muted">En attendant, {actuel} reste ton adresse. Rien reçu ? Regarde tes spams : l&apos;adresse est peut-être mal tapée, ou déjà utilisée par un autre compte.</p>
+        <button type="button" onClick={() => setEnvoyeA(null)} className="min-h-11 self-start font-semibold underline underline-offset-4">
+          Changer cette adresse
+        </button>
+      </div>
+    );
+  if (!ouvert)
+    return (
+      <button type="button" onClick={() => setOuvert(true)} className="min-h-11 self-start text-[15px] font-semibold underline underline-offset-4">
+        Corriger mon e-mail
+      </button>
+    );
+  return (
+    <form onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-2">
+      <label htmlFor="nouvel-email" className="text-[15px] font-semibold">
+        Ta nouvelle adresse e-mail
+      </label>
+      <input id="nouvel-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={adresse} onChange={(e) => (setAdresse(e.target.value), setRefus(null))} aria-invalid={!!refus} aria-describedby="nouvel-email-aide" className="min-h-12 rounded-xl border border-line bg-surface px-4 text-[16px]" />
+      <p id="nouvel-email-aide" role={refus ? "alert" : undefined} className={`text-[14px] ${refus ? "font-semibold text-danger" : "text-muted"}`}>
+        {refus ?? "On t'envoie un lien pour la confirmer. Jusque-là, rien ne change."}
+      </p>
+      <Button type="submit" variant="secondary" pending={pending} disabled={!adresse.trim()} className="self-start">
+        Envoyer le lien
+      </Button>
+    </form>
   );
 }
 

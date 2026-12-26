@@ -20,9 +20,6 @@ import { produitV1, type ProduitV1 } from "./achats-groupes-v1.js";
 
 /** Les réglages généraux des sessions (Admin › Achats groupés › Réglages), sans redéploiement. */
 export const reglagesSessionsSchema = z.object({
-  /** « gratuit » : participer ET voir le négoce retenu, pour tous (Greg, 29 novembre 2026). « pro » : le nom et les
-   * coordonnées du négoce retenu sont réservés à Pro (le prix reste visible). Gardé pour plus tard, sans code. */
-  acces: z.enum(["gratuit", "pro"]).default("gratuit"),
   /** Jours ouvrés laissés aux négoces pour répondre (relance automatique à mi-délai). */
   delaiNegocesJoursOuvres: z.number().int().min(1).max(15).default(3),
   /** Négoces consultés au plus par session (les négoces invités par les artisans d'abord). */

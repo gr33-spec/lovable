@@ -1,4 +1,4 @@
-import { METIERS_OUVERTS_AU_LANCEMENT, quantitatifOuvertPour, tradesVisibles, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
+import { METIERS_OUVERTS_AU_LANCEMENT, quantitatifOuvertPour, tradesVisibles, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
@@ -16,7 +16,6 @@ export interface ReglagesDroits {
   /** `null` : toutes les zones sont actives. */
   zonesActives: string[] | null;
   seuilZoneActive: number;
-  lecturesGratuites: number;
   /** Les analyses offertes en tout à un compte gratuit (devis, photo et liste confondus ; 3, Greg, 15 novembre 2026). */
   lecturesIaGratuitTotal: number;
   /** Le taux de conversion des coûts (les appels sont comptés en dollars, le plafond se règle en euros). */
@@ -106,41 +105,27 @@ export class DroitsService {
   }
 
   /** Les droits de l'entreprise, avec ce qu'il faut pour l'écran (zone, préavis, lectures du mois). */
-  async droits(companyId: string, maintenant = this.now(), zoneDuGeste?: string | null): Promise<Droits & { zone: string | null; zoneActive: boolean; preavis: string | null; lecturesCeMois: number }> {
+  async droits(companyId: string, maintenant = this.now(), zoneDuGeste?: string | null): Promise<Droits & { zone: string | null; zoneActive: boolean; preavis: string | null; analysesFaites: number }> {
     // `zoneDuGeste` : le département de la livraison d'un besoin, qui l'emporte sur celui de l'entreprise.
     const zone = zoneDuGeste ?? (await this.zoneDe(companyId));
     const [etat, offre, lectures] = await Promise.all([
       this.abonnement.actif ? this.abonnement.etat(companyId, maintenant) : Promise.resolve(null),
       this.offreDeZone(zone, maintenant),
-      this.lecturesDuMois(companyId, maintenant),
+      this.analysesFaites(companyId),
     ]);
     // Sans abonnement artisan (`ABONNEMENT=off`), tout est ouvert : payant pour tous.
     const abonne = etat === null || etat.acces === "abonne" || etat.acces === "grace";
     // Achat groupé par métier (Greg, 27 octobre 2026, 2e message) : plus d'essai ni de zone offerte ; gratuit sans limite
     // de temps, 3 analyses en tout. (L'ancien mode des regroupements, qui les gardait, est supprimé le 30 novembre 2026.)
     void offre;
-    const d = droitsDe({ abonne, essai: false, zoneOfferte: false, zoneActive: this.zoneActive(zone) }, { lecturesGratuites: this.reglages.lecturesGratuites });
-    return { ...d, zone, zoneActive: this.zoneActive(zone), preavis: zone ? phrasePreavis(zone, offre.preavisJusquau) : null, lecturesCeMois: lectures };
+    const d = droitsDe({ abonne, essai: false, zoneOfferte: false, zoneActive: this.zoneActive(zone) }, { analysesOffertes: this.reglages.lecturesIaGratuitTotal });
+    return { ...d, zone, zoneActive: this.zoneActive(zone), preavis: zone ? phrasePreavis(zone, offre.preavisJusquau) : null, analysesFaites: lectures };
   }
 
-  /** Les lectures réussies du mois civil (heure de Paris), comptées comme le compteur des analyses. */
-  async lecturesDuMois(companyId: string, maintenant = this.now()): Promise<number> {
-    const mois = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" }).format(maintenant).slice(0, 7);
-    return this.prisma.aiAnalysis.count({ where: { companyId, billable: true, billingMonth: mois } });
-  }
-
-  /** Le paywall du geste : 402 `abonnement_requis` avec la phrase, ou rien. */
-  async exiger(companyId: string, geste: { type: "envoi"; negoces: number } | { type: "regroupement"; zone?: string | null }, maintenant = this.now()): Promise<void> {
-    // Un besoin se regroupe dans le département de sa livraison (Greg, 27 octobre 2026 : refus « zone_inactive » pour une
-    // entreprise sans adresse alors que la ville de livraison était tapée) ; sans livraison donnée, celui de l'entreprise.
-    const d = await this.droits(companyId, maintenant, geste.type === "regroupement" ? geste.zone : undefined);
-    const v = verifierDroit(d, geste.type === "envoi" ? geste : { type: "regroupement", zoneActive: d.zoneActive });
-    if (v.ok) return;
-    const { refus, phrase } = v as Extract<typeof v, { ok: false }>;
-    if (refus === "zone") throw new DomainError("forbidden", phrase, { reason: "zone_inactive", refus, phrase, message: MESSAGE_HORS_ZONE });
-    // Au-delà de 5 négoces, c'est une limite pour tous, jamais un paywall (Greg, 11 novembre 2026).
-    if (refus === "negoces" || d.formule === "payant") throw new DomainError("validation_failed", phrase, { reason: refus, refus, phrase });
-    throw new DomainError("abonnement_requis", phrase, { reason: refus, refus, phrase });
+  /** Au-delà de 5 négoces par demande : une limite pour tous (400), jamais un paywall (Greg, 11 novembre 2026). */
+  async exiger(companyId: string, geste: { type: "envoi"; negoces: number }, maintenant = this.now()): Promise<void> {
+    const v = verifierDroit(await this.droits(companyId, maintenant), geste);
+    if (v.ok === false) throw new DomainError("validation_failed", v.phrase, { reason: v.refus, refus: v.refus, phrase: v.phrase });
   }
 
   /**

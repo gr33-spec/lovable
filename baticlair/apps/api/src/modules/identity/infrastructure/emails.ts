@@ -27,6 +27,26 @@ export function verificationEmail(to: string, name: string, url: string): Transa
   };
 }
 
+/** « Corriger mon e-mail » : le lien part à la NOUVELLE adresse. */
+export function nouvelleAdresseEmail(to: string, name: string, url: string): TransactionalEmail {
+  return {
+    to,
+    compte: true,
+    subject: "Confirme ta nouvelle adresse e-mail",
+    text: [bonjour(name), "", "Pour utiliser cette adresse avec ton compte Mobiiz, ouvre ce lien :", url, "", "Ce lien est valable 24 heures. Tant qu'il n'est pas ouvert, ton ancienne adresse reste active. Si tu n'as rien demandé, ignore ce message."].join("\n"),
+  };
+}
+
+/** L'adresse actuelle est prévenue, sans dire la nouvelle. */
+export function changementDemandeEmail(to: string, name: string): TransactionalEmail {
+  return {
+    to,
+    compte: true,
+    subject: "Changement d'adresse e-mail demandé",
+    text: [bonjour(name), "", "Une nouvelle adresse e-mail a été demandée pour ton compte Mobiiz. Celle-ci reste active tant que la nouvelle n'est pas confirmée.", "", "Ce n'est pas toi ? Change ton mot de passe tout de suite et écris-nous à contact@mobiiz.fr."].join("\n"),
+  };
+}
+
 export function resetPasswordEmail(to: string, name: string, url: string): TransactionalEmail {
   return {
     to,

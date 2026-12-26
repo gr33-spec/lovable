@@ -143,6 +143,28 @@ describe("la demande simple, côté négoce", () => {
     expect((await publique().get(`/v1/public/chiffrer/${premierC}`).expect(200)).body.negoce).toBe("Négoce C");
   });
 
+  it("REVENIR SUR UN REFUS (Greg, 26 décembre 2026) : possible tant que la demande n'est pas close ; l'offre non retenue reçoit un avis neutre", async () => {
+    const { a, demandeId, destinataires } = await demandeEnvoyee();
+    const jB = lien(mailsVers(ctx, "b@negoce.fr")[0]!.text)!;
+    const jC = lien(mailsVers(ctx, "c@negoce.fr")[0]!.text)!;
+    await publique().post(`/v1/public/chiffrer/${jC}/refuser`).send({ motif: "Rupture" }).expect(200);
+    expect((await publique().get(`/v1/public/chiffrer/${jC}`).expect(200)).body.refusMotif).toBe("Rupture");
+    await publique().post(`/v1/public/chiffrer/${jC}/reprendre`).expect(200);
+    expect((await publique().get(`/v1/public/chiffrer/${jC}`).expect(200)).body.refusMotif ?? null).toBeNull();
+    const depot = (j: string, nom: string) => publique().post(`/v1/public/chiffrer/${j}/devis`).attach("devis", pdf(nom), { filename: `${nom}.pdf`, contentType: "application/pdf" });
+    await depot(jB, "devis B").expect(200);
+    await depot(jC, "devis C").expect(200);
+    ctx.emails.sent.length = 0;
+    await a.agent.post(`/v1/demandes-perso/${demandeId}/commander`).send({ recipientId: destinataires.find((x) => x.nom === "Négoce B")!.id }).expect(200);
+    const avis = mailsVers(ctx, "c@negoce.fr");
+    expect(avis).toHaveLength(1);
+    expect(avis[0]!.text).toContain("Votre offre n'a pas été retenue pour cette demande.");
+    expect(avis[0]!.text).not.toMatch(/€|Négoce B|b@negoce|moins on paie/);
+    // Demande close : ni reprise, ni nouveau devis.
+    expect((await publique().post(`/v1/public/chiffrer/${jC}/reprendre`)).status).toBe(409);
+    expect((await depot(jC, "devis C2")).body.error.details).toMatchObject({ reason: "demande_close" });
+  });
+
   it("4. relance, « Devis bien reçu », réponse à une question, bon de commande, « prévenir les autres » : le vrai lien du négoce, jamais /compte", async () => {
     const { a, demandeId, destinataires } = await demandeEnvoyee();
     const jB = lien(mailsVers(ctx, "b@negoce.fr")[0]!.text)!;
@@ -157,6 +179,9 @@ describe("la demande simple, côté négoce", () => {
     await publique().post(`/v1/public/chiffrer/${jB}/devis`).attach("devis", pdf("devis B"), { filename: "Devis B.pdf", contentType: "application/pdf" }).expect(200);
     await a.agent.post(`/v1/demandes-perso/${demandeId}/commander`).send({ recipientId: destinataires.find((x) => x.nom === "Négoce B")!.id }).expect(200);
     await a.agent.post(`/v1/demandes-perso/${demandeId}/prevenir-autres`).send({ prevenir: true });
+    // « Votre offre n'a pas été retenue » (26 décembre 2026) ne va qu'à qui a fait une offre : C n'a rien chiffré.
+    expect(ctx.emails.sent.filter((m) => m.text.includes("Votre offre n'a pas été retenue"))).toHaveLength(0);
+    expect(mailsVers(ctx, "c@negoce.fr").at(-1)!.text).toContain("ma demande de prix est close");
     const versNegoces = ctx.emails.sent.filter((m) => /@negoce\.fr$/.test(m.to));
     const sujets = versNegoces.map((m) => m.subject).join(" | ");
     expect(sujets).toMatch(/Devis bien reçu/);

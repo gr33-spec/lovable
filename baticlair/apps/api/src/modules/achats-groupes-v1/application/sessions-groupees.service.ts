@@ -59,6 +59,7 @@ import {
   type StatutSession,
   type TypeAlerteGroupe,
   type VolumeReference,
+  PHRASE_OFFRE_NON_RETENUE,
 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
@@ -504,10 +505,7 @@ export class SessionsGroupeesService {
     if (!s) return null;
     const invitations = await this.prisma.agInvitation.findMany({ where: { sessionId: s.id, companyId: tenant.companyId }, orderBy: { createdAt: "asc" } });
     const reglages = await this.reglages();
-    let offre = (b.offreSession ?? null) as OffreSessionFigee | null;
-    // Réglage « pro » (gardé pour plus tard) : sans abonnement, le prix reste visible, le nom et les coordonnées du négoce non.
-    const masque = !!offre && reglages.acces === "pro" && !!this.options.abonne && !(await this.options.abonne(tenant.companyId));
-    if (offre && masque) offre = { ...offre, negoce: { nom: "Négoce retenu (visible avec Pro)", email: "", telephone: null, siret: "" } };
+    const offre = (b.offreSession ?? null) as OffreSessionFigee | null;
     const statut = s.statut as StatutSession;
     // Greg, 5 décembre 2026 (lecture seule) : combien d'artisans dans la FAMILLE pour cette session (le minimum se compte
     // par famille), et le minimum. Un nombre, jamais un nom.
@@ -558,12 +556,11 @@ export class SessionsGroupeesService {
       invitations: invitations.map((i) => ({ nom: i.nom, email: i.email, supplierId: i.supplierId })),
       peutInviter: statut === "ouverte" && BESOIN_ACTIF.includes(b.statut),
       offre,
-      masque,
       commandeDeclaree: b.offreDecision === "commandee" ? (b.offreDecideeLe?.toISOString() ?? null) : null,
       retraitDepot: offre?.retraitDepot ? offre.retraitDepot.le : null,
       // Le choix du dépôt reste possible jusqu'à la commande (Greg, 12 décembre 2026).
-      peutChoisirDepot: !!offre && !masque && b.offreDecision !== "commandee",
-      peutDeclarerCommande: !!offre && !masque && b.offreDecision !== "commandee",
+      peutChoisirDepot: !!offre && b.offreDecision !== "commandee",
+      peutDeclarerCommande: !!offre && b.offreDecision !== "commandee",
       peutPasserSuivante: statut === "sans_offre" && BESOIN_ACTIF.includes(b.statut),
     };
   }
@@ -1107,6 +1104,7 @@ export class SessionsGroupeesService {
       livraisons: { nombre: lieux.livraisons, retraits: lieux.retraits, communes: lieux.communes, codesPostaux: lieux.codesPostaux },
       informations: INFORMATIONS_NEGOCE,
       refuse: !!c.refuseLe,
+      repriseOuverte: s.statut === "consultation" && !!s.reponsesAvant && s.reponsesAvant > maintenant,
       offre: o ? { siret: o.siret, lignes: o.lignes, livraison: o.livraison, validiteJusquau: jourIso(o.validiteJusquau), totalHt: n(o.totalHt), applicableIndividuellement: o.applicableIndividuellement, pdfNom: o.pdfNom, deposeLe: o.deposeLe.toISOString() } : null,
     };
   }
@@ -1240,6 +1238,27 @@ export class SessionsGroupeesService {
     const c = await this.consultationDuJeton(jeton);
     if (!c.offre) await this.prisma.agConsultation.update({ where: { id: c.id }, data: { refuseLe: this.now() } });
     return { ok: true };
+  }
+
+  /** « Revenir sur mon refus » (Greg, 26 décembre 2026 ; avant : un refus était définitif) : tant que le délai court. */
+  async reprendreConsultation(jeton: string) {
+    const c = await this.consultationDuJeton(jeton);
+    if (c.session.statut !== "consultation" || !c.session.reponsesAvant || c.session.reponsesAvant <= this.now()) throw conflit("delai_passe", "Le délai de réponse est passé.");
+    if (c.refuseLe) await this.prisma.agConsultation.update({ where: { id: c.id }, data: { refuseLe: null } });
+    return this.pageNegoce(jeton);
+  }
+
+  /** L'avis aux négoces dont l'offre n'est pas retenue : jamais un prix, un autre négoce, un participant ni une raison. */
+  private async avisNonRetenus(s: SessionRow & { famille: FamilleRow }, consultations: readonly { email: string; nom: string; offre: { id: string } | null }[], retenueId: string): Promise<void> {
+    for (const c of consultations) {
+      if (!c.offre || c.offre.id === retenueId) continue;
+      const lignes = ["Bonjour,", "", PHRASE_OFFRE_NON_RETENUE, "", `Demande de prix groupée : ${s.famille.nom.toLowerCase()}, session n° ${s.numero}.`, "", "Merci pour votre réponse,", "Mobiiz"];
+      try {
+        await this.email.send({ to: c.email, subject: `Votre offre · ${this.objetConsultation(s)}`, text: (await this.avecStop(c.email, lignes, c.nom)).join("\n"), negoce: true });
+      } catch {
+        // Un avis qui ne part pas ne retient jamais la transmission aux artisans.
+      }
+    }
   }
 
   /* ------------------------------------------------------------------- l'admin : sessions et offres */
@@ -1460,6 +1479,7 @@ export class SessionsGroupeesService {
       transmises++;
     }
     await this.alertes?.distribuer([...parEntreprise.keys()]).catch(() => 0);
+    if (gagnante) await this.avisNonRetenus(s, s.consultations, gagnante.o.id);
     return { transmises, statut: gagnante ? "transmise" : "sans_offre" };
   }
 

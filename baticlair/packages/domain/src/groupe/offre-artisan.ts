@@ -1,7 +1,7 @@
 /**
  * GRATUIT ET PAYANT (Greg, 25 octobre 2026, recentrage) : « gratuit, tu gagnes du temps ; payant, tu gagnes de l'argent ».
- * - Gratuit : `LECTURES_GRATUITES_MOIS` lectures de devis par mois (2), « Mes prix »
- *   limité aux 3 derniers mois, pas de regroupement.
+ * - Gratuit : `ANALYSES_OFFERTES` analyses offertes en tout (3 ; RÈGLE CHANGÉE le 26 décembre 2026 : avant, ce fichier disait
+ *   encore 2 par mois), « Mes prix » limité aux 3 derniers mois. Les achats groupés sont gratuits pour tous.
  * - Payant : lectures illimitées (usage raisonnable), jusqu'à 5 négoces par demande, regroupements, « Mes prix »
  *   complet. (Le prix de ce mode, 49 € HT par mois ou 348 € HT par an, a été remplacé le 30 octobre 2026 par Essentiel
  *   19,90 € et Pro 39,90 € HT par mois, `tarifs.ts` ; aucun prix n'est lu dans ce fichier.)
@@ -20,8 +20,8 @@
  * phrase neutre (`PHRASE_NEGOCES_PAR_DEMANDE`), jamais un paywall. Le « un seul négoce en gratuit » du 25 octobre n'existe
  * plus ; les anciens modes restent, avec la même règle.
  */
+import { ANALYSES_OFFERTES } from "./tarifs.js";
 
-const LECTURES_GRATUITES_MOIS_DEFAUT = 2;
 /** Le nombre de négoces d'une demande, pour tout le monde. */
 export const NEGOCES_PAR_DEMANDE = 5;
 const NEGOCES_PAR_DEMANDE_GRATUIT = NEGOCES_PAR_DEMANDE;
@@ -44,8 +44,6 @@ export function lireZonesActives(texte: string | null | undefined): string[] {
 
 export const zoneActive = (zone: string | null | undefined, zones: readonly string[]) => !!zone && zones.includes(zone);
 
-/** Le message hors zone active (tutoiement). */
-export const MESSAGE_HORS_ZONE = "Les regroupements arrivent bientôt dans ton département, invite tes négoces pour accélérer.";
 
 /**
  * Le payant offert d'une zone : tant qu'elle compte moins de `seuil` artisans actifs ; une fois le seuil franchi (date
@@ -73,35 +71,22 @@ interface EtatArtisan {
 export interface Droits {
   formule: "payant" | "gratuit";
   raison: RaisonPayant | null;
-  /** Lectures de devis par mois ; null = illimitées (usage raisonnable). */
-  lecturesParMois: number | null;
+  /** Les analyses offertes en tout à un compte gratuit ; null pour un abonné (son plafond est celui de sa formule). */
+  analysesOffertes: number | null;
   negocesParDemande: number;
-  regroupements: boolean;
   /** Profondeur de « Mes prix » en mois ; null = tout l'historique. */
   historiqueMois: number | null;
 }
 
-export function droitsDe(e: EtatArtisan, o: { lecturesGratuites?: number } = {}): Droits {
+export function droitsDe(e: EtatArtisan, o: { analysesOffertes?: number } = {}): Droits {
   const raison: RaisonPayant | null = e.abonne ? "abonne" : e.essai ? "essai" : e.zoneOfferte ? "zone_offerte" : null;
-  if (raison) return { formule: "payant", raison, lecturesParMois: null, negocesParDemande: NEGOCES_PAR_DEMANDE_PAYANT, regroupements: e.zoneActive, historiqueMois: null };
-  return { formule: "gratuit", raison: null, lecturesParMois: o.lecturesGratuites ?? LECTURES_GRATUITES_MOIS_DEFAUT, negocesParDemande: NEGOCES_PAR_DEMANDE_GRATUIT, regroupements: false, historiqueMois: MOIS_PRIX_GRATUIT };
+  if (raison) return { formule: "payant", raison, analysesOffertes: null, negocesParDemande: NEGOCES_PAR_DEMANDE_PAYANT, historiqueMois: null };
+  return { formule: "gratuit", raison: null, analysesOffertes: o.analysesOffertes ?? ANALYSES_OFFERTES, negocesParDemande: NEGOCES_PAR_DEMANDE_GRATUIT, historiqueMois: MOIS_PRIX_GRATUIT };
 }
 
-type RefusDroit = "lectures" | "negoces" | "regroupements" | "zone";
-
-/** Ce qu'on refuse, et la phrase du paywall (tutoiement), au geste qui dépasse. */
-export function verifierDroit(d: Droits, geste: { type: "lecture"; dejaCeMois: number } | { type: "envoi"; negoces: number } | { type: "regroupement"; zoneActive: boolean }): { ok: true } | { ok: false; refus: RefusDroit; phrase: string } {
-  if (geste.type === "lecture") {
-    if (d.lecturesParMois === null || geste.dejaCeMois < d.lecturesParMois) return { ok: true };
-    return { ok: false, refus: "lectures", phrase: `Tu as utilisé tes ${d.lecturesParMois} lectures gratuites du mois. Passe à l'abonnement pour lire tous tes devis.` };
-  }
-  if (geste.type === "envoi") {
-    if (geste.negoces <= d.negocesParDemande) return { ok: true };
-    return { ok: false, refus: "negoces", phrase: PHRASE_NEGOCES_PAR_DEMANDE };
-  }
-  if (!geste.zoneActive) return { ok: false, refus: "zone", phrase: MESSAGE_HORS_ZONE };
-  if (d.regroupements) return { ok: true };
-  return { ok: false, refus: "regroupements", phrase: "Les regroupements font partie de l'abonnement. Abonne-toi pour tenter un prix de groupe." };
+/** Au sixième négoce, une limite pour tous, jamais un paywall. Les achats groupés n'ont plus aucun droit à vérifier : gratuits. */
+export function verifierDroit(d: Droits, geste: { type: "envoi"; negoces: number }): { ok: true } | { ok: false; refus: "negoces"; phrase: string } {
+  return geste.negoces <= d.negocesParDemande ? { ok: true } : { ok: false, refus: "negoces", phrase: PHRASE_NEGOCES_PAR_DEMANDE };
 }
 
 /** Le début de la fenêtre de « Mes prix » (null = tout). */

@@ -47,6 +47,8 @@ import {
   type ReglagesAbonnement,
   type SerieFacture,
   type StatutPaiement,
+  PHRASE_PREMIER_PAIEMENT_REFUSE,
+  BOUTON_REESSAYER_PAIEMENT,
 } from "@baticlair/domain";
 import type { AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -229,7 +231,7 @@ export class AbonnementService {
    */
   async etatOffreLancement(): Promise<{ actif: boolean; prixLancement: string; prixNormal: string; abonnesLancement: number }> {
     const r = await this.reglages();
-    const abonnesLancement = await this.prisma.abonnement.count({ where: { tarif: "lancement", statut: { in: ["actif", "echec"] } } });
+    const abonnesLancement = await this.prisma.abonnement.count({ where: { tarif: "lancement", OR: [{ statut: "actif" }, { statut: "echec", periodeFin: { not: null } }] } });
     return { actif: r.offreLancement, prixLancement: eurosDeCentimes(appliquerOffre(r, "lancement").prixMensuelProHtCentimes), prixNormal: eurosDeCentimes(appliquerOffre(r, "normal").prixMensuelProHtCentimes), abonnesLancement };
   }
 
@@ -292,7 +294,8 @@ export class AbonnementService {
     const gratuit = this.actif && (etat.acces === "essai" || etat.acces === "bloque") && (await this.sansEssai());
     const formule: Formule = p.formule ?? "pro";
     const periodicite: Periodicite = p.periodicite ?? "mensuel";
-    const abonne = p.statut === "actif" || p.statut === "echec" || (p.statut === "resilie" && !!p.periodeFin && p.periodeFin > maintenant);
+    const premierRefuse = this.actif && (await this.premierPaiementRefuse(tenant.companyId, p, maintenant));
+    const abonne = p.statut === "actif" || (p.statut === "echec" && !!p.periodeFin) || (p.statut === "resilie" && !!p.periodeFin && p.periodeFin > maintenant);
     // Le prix d'un abonné est celui de son tarif ; sinon celui d'un nouvel abonnement (l'offre en cours).
     const tarifAbonne = abonne ? (p.ligne?.tarif ?? null) : null;
     const reglagesAbonne = this.reglagesDuTarif(reglages, tarifAbonne);
@@ -337,6 +340,8 @@ export class AbonnementService {
       periodeFin: etat.periodeFin?.toISOString() ?? null,
       resiliationProgrammee: etat.resiliationProgrammee,
       statut: p.statut,
+      /** Le premier paiement n'est pas passé : Pro n'est pas ouvert, l'écran propose « Réessayer le paiement ». */
+      premierPaiementRefuse: premierRefuse ? { phrase: PHRASE_PREMIER_PAIEMENT_REFUSE, bouton: BOUTON_REESSAYER_PAIEMENT } : null,
       tvaIntra: p.ligne?.tvaIntra ?? null,
       // Recette n° 2 du 14 novembre 2026 (G4) : une fois la résiliation demandée, plus de bandeau rouge « Paiement refusé ».
       bandeau: this.actif ? ((etat.resiliationProgrammee && etat.acces === "grace" ? null : bandeauGrace(etat)) ?? (gratuit ? null : bandeauEssai(etat))) : null,
@@ -346,6 +351,21 @@ export class AbonnementService {
       renouvellementEnCours: this.actif && etat.acces === "grace" && !etat.paiementRefuse && !etat.resiliationProgrammee,
       paywall: { phrase: gratuit ? TARIFS.paywallAchatGroupe : phrasePaywall(reglages), economie: gratuit ? null : phraseEconomiePremierCycle(ecart) },
     };
+  }
+
+  /** Rien n'est payé en ce moment : jamais abonné, ou abonnement terminé. Un paiement refusé est alors un PREMIER paiement. */
+  private sansAbonnement(a: { statut: string; periodeFin: Date | null; resiliationDemandeeLe: Date | null } | null, maintenant: Date): boolean {
+    if (!a || a.statut === "aucun" || a.statut === "resilie") return true;
+    if (a.statut === "echec") return !a.periodeFin;
+    return !!a.resiliationDemandeeLe && !!a.periodeFin && a.periodeFin <= maintenant;
+  }
+
+  /** Le dernier événement est-il un premier paiement refusé ? */
+  private async premierPaiementRefuse(companyId: string, p: EtatPaiement, maintenant: Date): Promise<boolean> {
+    if (p.statut === "aucun" || !this.sansAbonnement(p, maintenant)) return false;
+    if (p.statut === "echec") return true;
+    const dernier = await this.prisma.evenementAbonnement.findFirst({ where: { companyId, type: { in: ["actif", "renouvele", "echec", "resilie", "resiliation_demandee"] } }, orderBy: { createdAt: "desc" }, select: { type: true } });
+    return dernier?.type === "echec";
   }
 
   // ---------------------------------------------------------------- le paiement
@@ -406,7 +426,7 @@ export class AbonnementService {
     // ne se double jamais d'un second : on régularise le premier (« Mettre à jour ma carte », le portail). Un premier
     // paiement refusé sans abonnement Stripe connu, et le paiement simulé, repassent par la page de paiement comme avant.
     if (a?.fournisseur === "stripe" && a.stripeSubscriptionId && this.config.abonnement.paiement === "stripe") {
-      if (a.statut === "echec") throw validationFailed("Payment to fix", { reason: "carte_a_mettre_a_jour", phrase: "Ton dernier paiement n'est pas passé. Mets à jour ta carte : ton abonnement reprend, sans en payer un second." });
+      if (a.statut === "echec" && a.periodeFin) throw validationFailed("Payment to fix", { reason: "carte_a_mettre_a_jour", phrase: "Ton dernier paiement n'est pas passé. Mets à jour ta carte : ton abonnement reprend, sans en payer un second." });
       if (a.statut === "actif") throw validationFailed("Renewal pending", { reason: "renouvellement_en_cours", phrase: "Ton renouvellement est en cours. Rien n'est à payer ici : si ta carte a changé, mets-la à jour." });
     }
   }
@@ -505,7 +525,7 @@ export class AbonnementService {
   async resilier(tenant: TenantContext, maintenant = this.now()) {
     assertCanWrite(tenant);
     const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
-    if (!a || (a.statut !== "actif" && a.statut !== "echec")) throw validationFailed("No active subscription", { reason: "pas_d_abonnement" });
+    if (!a || (a.statut !== "actif" && (a.statut !== "echec" || !a.periodeFin))) throw validationFailed("No active subscription", { reason: "pas_d_abonnement" });
     if (a.fournisseur === "stripe" && a.stripeSubscriptionId && this.stripe) await this.stripe.resilierEnFinDePeriode(a.stripeSubscriptionId);
     await this.appliquer(tenant.companyId, { type: "resiliation_demandee", source: "artisan", ref: null }, maintenant);
     return this.vue(tenant, maintenant);
@@ -563,6 +583,7 @@ export class AbonnementService {
     // Un passage à Pro repart au mois ; sinon la périodicité de l'événement, à défaut celle de l'abonnement.
     const periodicite: Periodicite = e.type === "passage_promax" ? "mensuel" : (e.periodicite ?? periodiciteDe(avant?.periodicite));
     let data: MajAbonnement = {};
+    const premierRefus = e.type === "echec" && this.sansAbonnement(avant, maintenant);
     switch (e.type) {
       case "actif":
       case "renouvele":
@@ -572,6 +593,8 @@ export class AbonnementService {
       case "echec":
         // Un PREMIER paiement refusé retient la formule et la périodicité choisies (« Mettre à jour ma carte » repart de
         // là) ; un abonnement qui a déjà sa formule la garde : un échec ne change jamais de formule.
+        // Un ancien abonné qui repaie : son abonnement terminé reste terminé, seul l'événement dit le refus.
+        if (premierRefus && avant && avant.statut !== "aucun" && avant.statut !== "echec") break;
         data = { statut: "echec", echecLe: avant?.echecLe ?? maintenant, ...(avant?.periodeDebut == null && e.formule ? { formule: e.formule, periodicite } : {}) };
         break;
       case "resiliation_demandee":
@@ -588,7 +611,7 @@ export class AbonnementService {
     // L'abonnement Stripe enregistré ne change qu'avec un abonnement qui commence (« actif »), ou quand celui d'avant
     // est clos ou absent : un événement d'un autre abonnement ne l'écrase jamais (recette du 25 décembre 2026, D3).
     const vivant = avant?.statut === "actif" || avant?.statut === "echec";
-    if (e.stripe?.subscriptionId && (e.type === "actif" || !avant?.stripeSubscriptionId || !vivant)) data.stripeSubscriptionId = e.stripe.subscriptionId;
+    if (e.stripe?.subscriptionId && !premierRefus && (e.type === "actif" || !avant?.stripeSubscriptionId || !vivant)) data.stripeSubscriptionId = e.stripe.subscriptionId;
     await this.prisma.$transaction(async (tx) => {
       await tx.evenementAbonnement.create({ data: { companyId, type: e.type, source: e.source, refExterne: e.ref, donnees: { periodeFin: e.periodeFin?.toISOString() ?? null, formule, periodicite } } });
       await tx.abonnement.upsert({ where: { companyId }, create: { ...data, companyId, fournisseur }, update: { ...data, fournisseur } });
@@ -599,7 +622,7 @@ export class AbonnementService {
     // commence (le Checkout, puis sa première facture), et un événement peut être doublé : déjà actif et en cours, on se tait.
     const dejaActif = e.type === "actif" && avant?.statut === "actif" && !!avant.periodeFin && avant.periodeFin.getTime() > maintenant.getTime() && !avant.resiliationDemandeeLe;
     const dejaDit = dejaActif || (e.type === "resiliation_demandee" && avant?.resiliationDemandeeLe != null) || (e.type === "echec" && avant?.statut === "echec");
-    if (!dejaDit) await this.prevenir(companyId, e, maintenant).catch(() => undefined);
+    if (!dejaDit) await this.prevenir(companyId, e, maintenant, premierRefus).catch(() => undefined);
     // Un abonnement qui devient actif : le site payé depuis « Publier » se met en ligne tout seul.
     if ((e.type === "actif" || e.type === "renouvele") && this.activation) await this.activation(companyId).catch(() => undefined);
     // L'admin est prévenu d'un paiement refusé, une fois par échec (jamais un nom de client dans l'alerte).
@@ -719,6 +742,12 @@ export class AbonnementService {
           if (pris && pris.companyId !== companyId) return ignorer("abonnement Stripe déjà rattaché à une autre entreprise", true);
         }
         // Le paiement lui-même arrive par invoice.paid (la facture) ; ici le lien client / abonnement et l'accès.
+        // Un paiement qui n'est pas encore encaissé (prélèvement en cours) n'ouvre rien : `invoice.paid` ouvrira (Greg,
+        // 26 décembre 2026 : « le Pro ne s'ouvre qu'après un paiement réussi »).
+        if (o.payment_status === "unpaid") {
+          if (stripe.customerId) await this.prisma.abonnement.upsert({ where: { companyId }, create: { companyId, fournisseur: "stripe", stripeCustomerId: stripe.customerId }, update: { stripeCustomerId: stripe.customerId } });
+          return { traite: true };
+        }
         const md = o.metadata as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | undefined;
         const f = md?.formule;
         const t = md?.tarif === "lancement" || md?.tarif === "normal" ? md.tarif : undefined;
@@ -758,7 +787,9 @@ export class AbonnementService {
         return { traite: true };
       }
       case "invoice.payment_failed": {
-        const companyId = await parClient(stripe.customerId);
+        // Un premier paiement refusé : le client Stripe n'est pas encore connu, la facture porte l'entreprise.
+        const deLaFacture = meta((o.parent as { subscription_details?: unknown } | undefined)?.subscription_details) ?? meta(o.subscription_details);
+        const companyId = (await parClient(stripe.customerId)) ?? (deLaFacture && /^[0-9a-f-]{36}$/i.test(deLaFacture) && (await this.prisma.company.findUnique({ where: { id: deLaFacture }, select: { id: true } })) ? deLaFacture : null);
         if (!companyId) return { traite: false };
         // La facture d'un autre abonnement, ou d'un abonnement déjà résilié : ni échec ni grâce pour celui de l'entreprise.
         const lien = await rapport(companyId);
@@ -778,7 +809,7 @@ export class AbonnementService {
         const periodicite = this.stripe?.periodiciteDuPrix(prixDe(item)) ?? undefined;
         if (o.cancel_at_period_end === true) await this.appliquer(companyId, { type: "resiliation_demandee", source: "stripe", ref: evt.id, stripe });
         else if (o.status === "past_due" || o.status === "unpaid") await this.appliquer(companyId, { type: "echec", source: "stripe", ref: evt.id, stripe });
-        else if (o.status === "active" && fin) {
+        else if (o.status === "active" && fin && !this.sansAbonnement(await this.prisma.abonnement.findUnique({ where: { companyId } }), this.now())) {
           // Réactivée (résiliation annulée dans le portail) ou période prolongée : l'accès suit Stripe, sans facture.
           await this.prisma.abonnement.update({ where: { companyId }, data: { statut: "actif", periodeFin: fin, resiliationDemandeeLe: null, echecLe: null, ...(formule ? { formule } : {}), ...(periodicite ? { periodicite } : {}) } }).catch(() => undefined);
           await this.prisma.evenementAbonnement.create({ data: { companyId, type: "mise_a_jour", source: "stripe", refExterne: evt.id } }).catch(() => undefined);
@@ -919,7 +950,7 @@ export class AbonnementService {
   }
 
   /** Les e-mails de l'abonnement : activé, échec (grâce), résiliation programmée. Toujours envoyés (ils touchent au paiement). */
-  private async prevenir(companyId: string, e: EvenementPaiement, maintenant: Date) {
+  private async prevenir(companyId: string, e: EvenementPaiement, maintenant: Date, premierRefus = false) {
     const to = await this.emailDe(companyId);
     if (!to) return;
     const lien = `${this.config.webAppUrl.replace(/\/$/, "")}/abonnement`;
@@ -941,6 +972,8 @@ export class AbonnementService {
       await this.email.send({ to, subject: `Ton abonnement ${NOM_APP} est actif`, text: ["Bonjour,", "", `Ton abonnement ${NOM_APP} est actif${test} : ${offre}.`, formule === "pro" && a?.tarif === "lancement" ? PHRASE_PRIX_GARANTI : "", a?.periodeFin ? `Prochain renouvellement le ${dateFr(a.periodeFin)}.` : "", "Ta facture est dans « Mes factures ».", "", lien].filter((l) => l !== "").join("\n") });
     } else if (e.type === "passage_promax") {
       await this.email.send({ to, subject: `Tu es passé à ${NOM_APP} Pro Max`, text: ["Bonjour,", "", `Tu es passé à l'abonnement Pro Max${test} : ${offre}.`, "Ce qui restait de ton mois de Pro est déduit de ta première facture Pro Max.", a?.periodeFin ? `Prochain renouvellement le ${dateFr(a.periodeFin)}.` : "", "Ta facture est dans « Mes factures ».", "", lien].filter((l) => l !== "").join("\n") });
+    } else if (e.type === "echec" && premierRefus) {
+      await this.email.send({ to, subject: `Ton paiement ${NOM_APP} n'est pas passé`, text: ["Bonjour,", "", `${PHRASE_PREMIER_PAIEMENT_REFUSE}${test}`, "Vérifie ta carte, puis réessaie depuis « Mon abonnement ».", "", lien].join("\n") });
     } else if (e.type === "echec") {
       const fin = new Date((a?.echecLe ?? maintenant).getTime() + reglages.joursGrace * JOUR);
       await this.email.send({ to, subject: `Ton paiement ${NOM_APP} n'est pas passé`, text: ["Bonjour,", "", `Ton paiement n'est pas passé${test}.`, `Tu gardes l'accès jusqu'au ${dateFr(fin)}. Mets à jour ta carte avant cette date pour continuer.`, "", lien].join("\n") });

@@ -55,7 +55,7 @@ describe("la demande perso", () => {
     const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
     await ctx.app.get(AbonnementService).finirEssai(a.companyId);
     const droits = (await a.agent.get("/v1/droits").expect(200)).body;
-    expect(droits).toMatchObject({ formule: "gratuit", negocesParDemande: 5, regroupements: false, zone: "22", zoneActive: true });
+    expect(droits).toMatchObject({ formule: "gratuit", negocesParDemande: 5, analysesOffertes: 3, analysesFaites: 0, zone: "22", zoneActive: true });
     const n = (k: number) => Array.from({ length: k }, (_, i) => ({ nom: `Négoce ${i + 1}`, email: `n${i + 1}@negoce.fr` }));
     const six = await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: a.articles, negoces: n(6) }).expect(400);
     expect(six.body.error.code).toBe("validation_failed");
@@ -146,19 +146,19 @@ describe("la demande perso", () => {
     expect(bon.subject).toMatch(/^Bon de commande de Toitures A \(1 150,00 € HT livré\)$/);
     expect(bon.text).toContain("C'est OK pour moi, livraison souhaitée le 3 décembre 2099, on s'appelle pour caler les détails.");
     await a.agent.post(`/v1/demandes-perso/${envoi.id}/commander`).send({ recipientId: vue.offres[1].recipientId }).expect(409);
-    // « Prévenir les autres négoces consultés ? » : B, D et le négoce de la zone (E a décliné, C est retenu). « Oui » : un e-mail poli à chacun,
-    // jamais le prix ni le nom du retenu ; rappuyer (ou changer d'avis) ne renvoie rien.
+    // RÈGLE CHANGÉE (Greg, 26 décembre 2026) : B et D, qui ont fait une offre, reçoivent leur avis dès la commande ; la question ne
+    // vaut que pour le négoce de la zone, resté silencieux (E a décliné, C est retenu). Jamais le prix ni le nom du retenu.
     const apres = (await a.agent.get(`/v1/demandes-perso/${envoi.id}`).expect(200)).body.commande;
-    expect(apres).toMatchObject({ livraisonSouhaitee: "2099-12-03", autres: { nombre: 3, choix: null } });
+    expect(apres).toMatchObject({ livraisonSouhaitee: "2099-12-03", autres: { nombre: 1, choix: null } });
     const polis = () => ["b", "c", "d", "e", "zone"].map((x) => mailsVers(ctx, `${x}@negoce.fr`).filter((m) => /suite à ma demande de prix/.test(m.subject)));
-    expect(polis().flat()).toHaveLength(0);
-    expect((await a.agent.post(`/v1/demandes-perso/${envoi.id}/prevenir-autres`).send({ prevenir: true }).expect(200)).body.commande.autres).toEqual({ nombre: 3, choix: "oui" });
+    expect(polis().map((m) => m.length)).toEqual([1, 0, 1, 0, 0]);
+    expect((await a.agent.post(`/v1/demandes-perso/${envoi.id}/prevenir-autres`).send({ prevenir: true }).expect(200)).body.commande.autres).toEqual({ nombre: 1, choix: "oui" });
     expect(polis().map((m) => m.length)).toEqual([1, 0, 1, 0, 1]);
     // Celui qui n'a jamais répondu n'est pas remercié pour une offre qu'il n'a pas faite : sa demande est close.
     expect(polis()[4]![0]!.text).toContain("ma demande de prix est close");
-    expect(polis()[4]![0]!.text).not.toContain("Merci pour votre offre");
+    expect(polis()[4]![0]!.text).not.toContain("Votre offre");
     for (const m of polis().flat()) {
-      if (m !== polis()[4]![0]) expect(m.text).toContain("Merci pour votre offre, elle n'a pas été retenue cette fois. Je vous recontacte pour mes prochains chantiers.");
+      if (m !== polis()[4]![0]) expect(m.text).toContain("Votre offre n'a pas été retenue pour cette demande.");
       expect(m.text + m.subject).not.toMatch(/Négoce C|1 150|1,05|€/);
       expect(m.replyTo).toBeTruthy();
     }

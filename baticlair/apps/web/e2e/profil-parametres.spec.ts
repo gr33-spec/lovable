@@ -332,3 +332,17 @@ test("captures Android (Pixel 7) : le sommaire et Apparence", async ({ page }, i
   await page.getByRole("tab", { name: "Application" }).click();
   await capture(page, "02-apparence-application", info);
 });
+
+test("CORRIGER SON E-MAIL (Greg, 26 décembre 2026) : un lien part à la nouvelle adresse, l'actuelle reste affichée", async ({ page }) => {
+  await inscrire(page);
+  await page.goto("/compte/informations");
+  await page.getByRole("button", { name: "Corriger mon e-mail" }).click();
+  const envoyer = page.getByRole("button", { name: "Envoyer le lien", exact: true });
+  await expect(envoyer).toBeDisabled();
+  const nouvelle = `corrige-${unique()}@example.fr`;
+  await page.getByLabel("Ta nouvelle adresse e-mail").fill(nouvelle);
+  await envoyer.click();
+  await expect(page.getByText(`Lien envoyé à ${nouvelle}.`)).toBeVisible();
+  await expect(page.getByText(/reste ton adresse/)).toBeVisible();
+  expect((await apiJson<{ user: { email: string } }>(page, "GET", "/v1/me")).body.user.email).not.toBe(nouvelle);
+});

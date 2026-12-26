@@ -44,7 +44,9 @@ export interface LigneDetail {
 }
 
 const JOUR = 86_400_000;
-const PAYANT = ["actif", "echec"];
+/** Abonné : actif, ou en attente d'un renouvellement refusé. Un premier paiement refusé n'est pas un abonné (26 décembre 2026). */
+const PAYANT = [{ statut: "actif" }, { statut: "echec", periodeFin: { not: null } }];
+const estPayant = (a: { statut: string; periodeFin: Date | null }) => a.statut === "actif" || (a.statut === "echec" && !!a.periodeFin);
 const arrondi = (n: number) => Math.round(n * 100) / 100;
 
 /** Les tranches de la période : 7 ou 28 jours, 13 semaines, 12 mois ; la dernière finit maintenant. */
@@ -85,6 +87,7 @@ interface Abo {
   statut: string;
   createdAt: Date;
   periodeDebut: Date | null;
+  periodeFin: Date | null;
   resiliationDemandeeLe: Date | null;
   resilieLe: Date | null;
 }
@@ -93,7 +96,7 @@ function actifLe(a: Abo, t: Date): boolean {
   const debut = a.periodeDebut && a.periodeDebut < a.createdAt ? a.periodeDebut : a.createdAt;
   if (debut > t) return false;
   if (a.resilieLe) return a.resilieLe > t;
-  return PAYANT.includes(a.statut);
+  return estPayant(a);
 }
 
 interface Facture {
@@ -137,7 +140,7 @@ export class TableauDeBordService {
     const { debut, bornes, avant } = tranches(periode, maintenant);
     const p = this.prisma;
     const [abos, factures, inscrits, quantitatifs, envois, reponses, sites, ia, iaJour, groupe] = await Promise.all([
-      p.abonnement.findMany({ where: { statut: { not: "aucun" }, company: this.vraies }, select: { companyId: true, statut: true, createdAt: true, periodeDebut: true, resiliationDemandeeLe: true, resilieLe: true } }),
+      p.abonnement.findMany({ where: { statut: { not: "aucun" }, company: this.vraies }, select: { companyId: true, statut: true, createdAt: true, periodeDebut: true, periodeFin: true, resiliationDemandeeLe: true, resilieLe: true } }),
       p.factureAbonnement.findMany({ where: { OR: [{ emiseLe: { gte: avant } }, { periodeFin: { gt: avant } }] }, select: { companyId: true, raisonSociale: true, montantHtCentimes: true, periodeDebut: true, periodeFin: true, emiseLe: true } }),
       p.company.findMany({ where: { ...this.vraies, createdAt: { gte: avant } }, select: { createdAt: true } }),
       p.quantitatif.findMany({ where: { createdAt: { gte: avant }, project: { demo: false }, company: this.vraies }, select: { createdAt: true, source: true, apiKeyId: true } }),
@@ -277,7 +280,7 @@ export class TableauDeBordService {
     const [quantitatif, envoi, pro, siteCommence, sitePublie, groupe] = await Promise.all([
       p.quantitatif.findMany({ where: { companyId: dans, project: { demo: false } }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
       p.priceRequest.findMany({ where: { companyId: dans, recipients: { some: { sentAt: { not: null } } } }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
-      p.abonnement.findMany({ where: { companyId: dans, OR: [{ statut: { in: PAYANT } }, { resilieLe: { not: null } }] }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
+      p.abonnement.findMany({ where: { companyId: dans, OR: [...PAYANT, { resilieLe: { not: null } }] }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
       p.pageEntreprise.count({ where: { companyId: dans } }),
       p.pageEntreprise.count({ where: { companyId: dans, publieLe: { not: null } } }),
       p.besoinGroupeV1.findMany({ where: { companyId: dans }, distinct: ["companyId"], select: { companyId: true } }).then(distincts),
@@ -333,7 +336,7 @@ export class TableauDeBordService {
     const fiche = (id: string | null) => (id ? `/admin/artisans/${id}` : undefined);
     let liste: LigneDetail[] = [];
     if (cle === "abonnes" || cle === "mrr") {
-      const abos = await p.abonnement.findMany({ where: { statut: { in: PAYANT }, company: this.vraies }, select: { companyId: true, statut: true, periodicite: true, createdAt: true, company: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
+      const abos = await p.abonnement.findMany({ where: { OR: PAYANT, company: this.vraies }, select: { companyId: true, statut: true, periodicite: true, createdAt: true, company: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
       const factures = await p.factureAbonnement.findMany({ where: { companyId: { in: abos.map((a) => a.companyId) }, periodeFin: { gt: maintenant } }, select: { companyId: true, raisonSociale: true, montantHtCentimes: true, periodeDebut: true, periodeFin: true, emiseLe: true } });
       liste = abos.map((a) => ({
         titre: a.company.name,

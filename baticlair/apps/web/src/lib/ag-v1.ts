@@ -117,7 +117,6 @@ export interface SessionBesoinV1 {
     offre: OffrePersoV1;
     comparatives: ReponseNegoceV1[];
   };
-  masque: boolean;
   commandeDeclaree: string | null;
   peutDeclarerCommande: boolean;
   /** « Je viens chercher au dépôt » choisi (date), après le choix du négoce (Greg, 12 décembre 2026). */

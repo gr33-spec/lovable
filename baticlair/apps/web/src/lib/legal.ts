@@ -14,7 +14,7 @@ export const A_COMPLETER = "[A COMPLETER]";
  * connexion, par l'écran « Nos conditions ont changé » (`CguAJour`), avec `RESUME_CGU`. RÈGLE CHANGÉE (Greg, 19 décembre
  * 2026) : avant, la version du 27 octobre 2026.
  */
-export const VERSION_CGU = "2026-12-26";
+export const VERSION_CGU = "2026-12-27";
 /** La dernière version qui demande une nouvelle acceptation : un compte qui a accepté avant la voit et l'accepte. */
 export const VERSION_CGU_MAJEURE = "2026-12-19";
 /** Ce qui change, en trois lignes (tutoiement, comme l'application) : l'écran « Nos conditions ont changé ». */

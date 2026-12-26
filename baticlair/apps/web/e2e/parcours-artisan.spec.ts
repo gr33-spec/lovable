@@ -2345,7 +2345,7 @@ test("Pages légales : mentions légales, CGU, conditions négoce et confidentia
   // Le compte créé (case cochée) garde la date et la version des CGU.
   await signUp(page);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { accepteLe: string | null; version: string | null });
-  expect(cgu.version).toBe("2026-12-26");
+  expect(cgu.version).toBe("2026-12-27");
   expect(cgu.accepteLe).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 });
 
@@ -2365,7 +2365,7 @@ test("« Nos conditions ont changé » (Greg, 19 décembre 2026) : un compte qui
   await ecran.getByRole("button", { name: "J'accepte" }).click();
   await expect(ecran).toHaveCount(0);
   const cgu = await page.evaluate(async () => (await (await fetch("/v1/me/cgu")).json()) as { version: string | null });
-  expect(cgu.version).toBe("2026-12-26");
+  expect(cgu.version).toBe("2026-12-27");
   // Une fois acceptée, elle ne revient plus.
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Nos conditions ont changé" })).toHaveCount(0);
@@ -3340,18 +3340,20 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
   await expect(carte.getByText(new RegExp(`^\\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}$`))).toBeVisible();
 });
 
-test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite", async ({ page }) => {
+test("Abonnement : un premier paiement refusé n'ouvre pas Pro et propose « Réessayer le paiement »", async ({ page }) => {
   await signUp(page);
   await menuArtisan(page, "Mon abonnement");
   await page.getByRole("radiogroup", { name: "Paiement" }).getByRole("radio", { name: "Mensuel" }).click();
   await page.getByRole("button", { name: "Passer en Pro" }).click();
   await page.getByRole("button", { name: "Échec du paiement" }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
-  await expect(page.getByTestId("pastille-abonnement")).toHaveText("Paiement refusé");
-  await expect(page.getByTestId("carte-abonnement").getByRole("button", { name: "Mettre à jour ma carte" })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 26 décembre 2026) : avant, 7 jours de Pro après un premier paiement refusé.
+  await expect(page.getByText("Ton paiement n'est pas passé. Rien n'a été prélevé et Pro n'est pas ouvert.")).toBeVisible();
+  await expect(page.getByTestId("carte-abonnement")).toHaveCount(0);
   await capture(page, "abonnement-refuse");
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: /^Ton paiement n'est pas passé\. Mets à jour ta carte avant le \d{2}\/\d{2} pour garder l'accès\./ })).toBeVisible();
+  await page.getByRole("button", { name: "Réessayer le paiement" }).click();
+  await page.getByRole("button", { name: "Payer" }).click();
+  await expect(page.getByTestId("pastille-abonnement")).toHaveText("Actif");
 });
 
 test("Apprentissage (24 octobre 2026) : la même correction sur 2 chantiers s'applique d'elle-même, « Ajusté selon tes habitudes », annulable d'un clic", async ({ page }) => {

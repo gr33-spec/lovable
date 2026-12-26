@@ -41,8 +41,7 @@ export class AnalysisMeter {
   ) {}
 
   /**
-   * Recentrage (25 octobre 2026) : en GRATUIT, 2 lectures par mois (`LECTURES_GRATUITES_MOIS`) ; branché par le module des
-   * droits. Rend la limite et la phrase du paywall, ou null (payant, essai, zone offerte : illimité).
+   * En GRATUIT, 3 analyses offertes en tout (`ANALYSES_OFFERTES`) ; branché par le module des droits. Rend la limite et la phrase du paywall, ou null (payant, essai, zone offerte : illimité).
    */
   // Achat groupé par métier (27 octobre 2026, point 24) : `total` compte toutes les lectures, pas celles du mois.
   private limiteGratuite: (companyId: string) => Promise<{ limite: number; phrase: (n: number) => string; total?: boolean } | null> = async () => null;

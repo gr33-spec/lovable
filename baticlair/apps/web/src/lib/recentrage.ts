@@ -6,14 +6,13 @@
 export interface Droits {
   formule: "payant" | "gratuit";
   raison: "abonne" | "essai" | "zone_offerte" | null;
-  lecturesParMois: number | null;
+  analysesOffertes: number | null;
   negocesParDemande: number;
-  regroupements: boolean;
   historiqueMois: number | null;
   zone: string | null;
   zoneActive: boolean;
   preavis: string | null;
-  lecturesCeMois: number;
+  analysesFaites: number;
 }
 
 export interface NegocesProposes {
