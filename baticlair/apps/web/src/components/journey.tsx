@@ -1243,7 +1243,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       <ChampDePiece id={idPhoto} occupe={reflexion || pending || envoiDePiece} onFichier={(f) => void piece.joindre(f)} />
       <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
-        <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
+        <section ref={fil} data-fil-voix="" aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           {avant?.length ? <FilDuChantier messages={avant} /> : null}
           {/* « Les pattes de joint debout sont déjà comptées : … » (Greg, 26 décembre 2026) : dit, jamais demandé. */}
           {(takeoff.dejaComptes ?? []).map((d) => (

@@ -51,6 +51,8 @@ describe("la conversation en direct", () => {
     expect(appels[0]!.auth).toBe("Bearer cle-serveur");
     const corps = JSON.parse(appels[0]!.corps) as { session: { tools: { name: string }[]; instructions: string; audio: { output: { voice: string } } } };
     expect(corps.session.tools.map((t) => t.name)).toEqual(["agir"]);
+    // Tout ce que dit l'artisan passe par le moteur (vraies conversations du 26 décembre 2026).
+    expect(corps).toMatchObject({ session: { tool_choice: "required" } });
     expect(corps.session.audio.output.voice).toBe("marin");
     expect(appels[1]!.url).toBe("https://api.openai.com/v1/realtime/calls");
     expect(appels[1]!.auth).toBe("Bearer ek_temporaire");

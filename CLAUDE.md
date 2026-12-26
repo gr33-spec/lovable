@@ -1898,3 +1898,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (négoce, refus) : avant, définitif pour un groupé → « Revenir sur mon refus » tant que la demande n'est pas close (demande individuelle et groupé).
 - RÈGLE CHANGÉE (offre non retenue) : avant, seulement si l'artisan répondait « Oui », et rien pour un groupé → chaque négoce qui a fait une offre reçoit tout seul « Votre offre n'a pas été retenue pour cette demande. » (`PHRASE_OFFRE_NON_RETENUE`), sans prix, autre négoce, participant ni slogan. La question à l'artisan ne vaut plus que pour ceux qui n'ont pas répondu (« ma demande de prix est close »).
 - CGU, version du 27/12/2026, changement mineur (aucune nouvelle acceptation) : 6.5 (avis aux négoces) et 7.7 (l'artisan voit les réponses des négoces qu'il a invités, même partielles, jamais celles des autres).
+
+## Décisions du 26 décembre 2026 (soir) : l'animation « Résonance » de la conversation vocale
+
+- RÈGLE CHANGÉE (fichier de Greg « MOBIIZ — Résonance Premium ») : avant, une boule jaune (et le logo qui tourne pendant la mise à jour, 23 décembre) → l'onde dorée « Résonance », dans toute la conversation vocale. Le dessin de Greg fait foi (35 filaments, cœur, halo, lueur, deux jeux de couleurs) : on n'y touche pas. Mouvement : `lib/resonance.ts` (même tracé que son fichier, calcul regroupé), dessin : `components/resonance.tsx`.
+- Quatre états, sur les vrais événements : « À l'écoute » (repos), « Je t'écoute », « Un instant… », « Je te réponds ». L'état « réponse » dure jusqu'au dernier mot entendu (avant : jusqu'à la fin du texte).
+- L'ampleur suit la vraie voix (`SessionVoix.niveau`, lue sur la connexion WebRTC) : ni second micro, ni AudioContext ; pas de mesure = respiration calme, jamais une fausse parole.
+- RÈGLE CHANGÉE : le panneau vocal suit le thème de l'appli (avant : toujours noir) et ne recouvre plus la liste ni ses boutons (la page lui laisse sa place).
+- RÈGLE CHANGÉE : tout ce que dit l'artisan passe par le moteur (`tool_choice: "required"`) ; la voix ne fait que redire la réponse de Mobiiz (avant : elle répondait parfois toute seule, « ajouté » sans que rien ne le soit). La carte des valeurs (« je garde ? ») se dit et se valide à la voix.
+- Tests : `apps/web/scripts/resonance.test.mjs`, e2e « Résonance » (`assistant-mobiiz.spec.ts`, @safari), « la carte des valeurs se dit à voix haute ». Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md`.

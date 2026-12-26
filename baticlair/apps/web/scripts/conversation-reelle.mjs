@@ -43,7 +43,7 @@ const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
   args: ["--autoplay-policy=no-user-gesture-required"],
 });
-const contexte = await navigateur.newContext(profil === "iphone" ? { ...devices["iPhone 13"], locale: "fr-FR" } : { viewport: { width: 1440, height: 900 }, locale: "fr-FR" });
+const contexte = await navigateur.newContext(profil === "iphone" ? { ...devices["iPhone 13"], locale: "fr-FR", recordVideo: { dir: dossier, size: devices["iPhone 13"].viewport } } : { viewport: { width: 1440, height: 900 }, locale: "fr-FR", recordVideo: { dir: dossier, size: { width: 1440, height: 900 } } });
 await contexte.addInitScript((iphone) => {
   // La règle de Safari : le micro est refusé quand la page est réglée sur « playback » (la panne du 26 décembre 2026).
   const son = { type: "auto" };
@@ -79,11 +79,32 @@ await contexte.addInitScript((iphone) => {
     await new Promise((ok) => (s.onended = ok));
     return son2.duration;
   };
+  // Les deux voix dans un seul fichier, pour la vidéo (l'enregistrement de l'écran est muet).
+  window.__enregistrer = async (voix) => {
+    await flux();
+    const mix = ctx.createMediaStreamDestination();
+    ctx.createMediaStreamSource(sortie.stream).connect(mix);
+    ctx.createMediaStreamSource(voix).connect(mix);
+    const morceaux = [];
+    const m = new MediaRecorder(mix.stream);
+    m.ondataavailable = (e) => morceaux.push(e.data);
+    m.start(500);
+    window.__son = { debut: Date.now(), finir: () => new Promise((ok) => { m.onstop = async () => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.readAsDataURL(new Blob(morceaux)); }; m.stop(); }) };
+  };
+  // Ce que montre l'animation, dix fois par seconde : son état et la hauteur de l'onde.
+  window.__onde = [];
+  setInterval(() => {
+    const o = document.querySelector("[data-resonance][data-state]");
+    if (!o) return;
+    const ys = [...o.querySelectorAll("[data-k]")].flatMap((n) => n.getAttribute("d").split("L").map((x) => Number(x.trim().split(" ")[1])));
+    window.__onde.push([Date.now(), o.getAttribute("data-state"), Math.round(Math.max(...ys) - Math.min(...ys))]);
+  }, 100);
   const Vrai = window.RTCPeerConnection;
   window.__pcs = [];
   window.RTCPeerConnection = class extends Vrai {
     constructor(...a) {
       super(...a);
+      this.addEventListener("track", (e) => window.__enregistrer?.(e.streams[0]));
       window.__pcs.push(this);
     }
   };
@@ -94,6 +115,7 @@ await contexte.addInitScript((iphone) => {
   };
 }, profil === "iphone");
 const page = await contexte.newPage();
+const videoDepuis = Date.now();
 const conso = [];
 const erreurs = [];
 page.on("request", (r) => {
@@ -157,12 +179,12 @@ async function jouer() {
   const s = () => Math.round((Date.now() - debut) / 1000);
   const etat = () => panneau.locator("p[aria-live=polite]").first().innerText().catch(() => "");
   const derniere = () => panneau.getByLabel("Ce que dit Mobiiz").last().innerText().catch(() => "");
-  /** Mobiiz a fini de parler : « Je t'écoute » tenu deux secondes, avec une phrase neuve. */
+  /** Mobiiz a fini de parler : « À l'écoute » tenu deux secondes, avec une phrase neuve. */
   const attendre = async (avant) => {
     let depuis = 0;
     for (let i = 0; i < 160; i++) {
       const [e, d] = [await etat(), await derniere()];
-      depuis = e.trim() === "Je t'écoute" && d && d !== avant ? depuis + 1 : 0;
+      depuis = e.trim() === "À l'écoute" && d && d !== avant ? depuis + 1 : 0;
       if (depuis >= 8) return d;
       await page.waitForTimeout(250);
     }
@@ -184,21 +206,27 @@ async function jouer() {
     if ((deja[phrase] = (deja[phrase] ?? 0) + 1) > 2) phrase = SUITES[suite++] ?? JNSP;
     fil.push({ s: s(), de: "artisan", texte: phrase });
     dire(`[${s()} s] Artisan : ${phrase}`);
+    fil[fil.length - 1].debut = Date.now();
     await page.evaluate((b) => window.__parler(b), sons[phrase]);
+    fil[fil.length - 1].fin = Date.now();
   }
   const voix = await page.evaluate(() => window.__voixRecue());
   const duree = s();
+  const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null));
+  if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
+  const onde = await page.evaluate(() => window.__onde);
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);
   await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
-  const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil };
+  const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil, videoDepuis, sonDepuis: son?.debut, onde };
   writeFileSync(`${dossier}/bilan.json`, JSON.stringify(bilan, null, 1));
-  dire(JSON.stringify({ ...bilan, fil: undefined }));
+  dire(JSON.stringify({ ...bilan, fil: undefined, onde: undefined }));
 }
 try {
   await jouer();
 } finally {
   await supprimer();
+  await contexte.close();
   await navigateur.close();
 }

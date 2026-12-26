@@ -1099,3 +1099,10 @@ Ancien supprimé :
 - le refus définitif d'un négoce (« Ne pas chiffrer » sans retour).
 
 Tests : API `abonnement`, `abonnement-webhook-recette`, `email-confirme-avant-envoi`, `recette-negoce-25-decembre`, `demande-perso-recentrage`, `sessions-achats-groupes`, `analyses-offertes-partout` ; e2e `devis-par-lien`, `parcours-artisan`, `profil-parametres`.
+
+## 26 décembre 2026 (soir) : l'animation « Résonance »
+
+- La boule jaune de la conversation vocale (`.orbe`, `.orbe-coeur`, `.orbe-halo`, `.orbe-mini`) et sa fausse énergie tirée des mots reconnus.
+- Le logo qui tourne (`LogoQuiTourne`, `.logo-3d`, `public/marque/picto-mobiiz-jaune.png`).
+- La voix qui répond seule (`tool_choice: "auto"`), sans passer par le moteur.
+- Le panneau vocal posé par-dessus la liste sur ordinateur, et toujours noir en thème clair.
