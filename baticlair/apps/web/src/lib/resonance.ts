@@ -180,3 +180,43 @@ export function niveauDeVoix(brut: number | null | undefined): number | null {
   if (typeof brut !== "number" || !Number.isFinite(brut)) return null;
   return clamp(1.35 * Math.pow(Math.max(0, brut - 0.005), 0.55));
 }
+
+type Mesures = { forEach(f: (x: { type?: string; kind?: string; audioLevel?: number; totalAudioEnergy?: number; totalSamplesDuration?: number }) => void): void };
+
+/**
+ * L'intensité d'une voix, lue dans les mesures de la connexion (`getStats`) : la demande part, la réponse sert au tour suivant ;
+ * trop vieille (400 ms) ou absente, il n'y en a pas (`null`). `audioLevel`, sinon l'énergie reçue depuis la mesure d'avant.
+ */
+export function lecteurDeNiveau(lire: () => Promise<Mesures>, sorte: "media-source" | "inbound-rtp"): () => number | null {
+  let niveau: number | null = null;
+  let quand = 0;
+  let enCours = false;
+  let avant: { energie: number; duree: number } | null = null;
+  return () => {
+    if (!enCours) {
+      enCours = true;
+      void lire()
+        .then((mesures) => {
+          let vu: number | null = null;
+          mesures.forEach((x) => {
+            if (x.type !== sorte || (x.kind && x.kind !== "audio")) return;
+            if (typeof x.audioLevel === "number") vu = x.audioLevel;
+            else if (typeof x.totalAudioEnergy === "number" && typeof x.totalSamplesDuration === "number") {
+              const ecart = avant ? x.totalSamplesDuration - avant.duree : 0;
+              // La même mesure rendue deux fois : le niveau d'avant vaut toujours.
+              if (avant && ecart === 0) vu = niveau;
+              if (avant && ecart > 0) vu = Math.sqrt(Math.max(0, x.totalAudioEnergy - avant.energie) / ecart);
+              avant = { energie: x.totalAudioEnergy, duree: x.totalSamplesDuration };
+            }
+          });
+          niveau = vu;
+          quand = Date.now();
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          enCours = false;
+        });
+    }
+    return Date.now() - quand < 400 ? niveauDeVoix(niveau) : null;
+  };
+}

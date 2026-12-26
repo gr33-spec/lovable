@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 // L'ANIMATION « RÉSONANCE » (Greg, 26 décembre 2026) : les quatre états, le passage de l'un à l'autre, le niveau de la voix, le
 // nettoyage, et le même tracé que le fichier de Greg (`chemin`, sa fonction recopiée telle quelle).
 const { creerResonance, FILAMENTS, image, niveauDeVoix, PROFILS } = await import("../src/lib/resonance.ts");
+const { lecteurDeNiveau } = await import("../src/lib/resonance.ts");
 
 function chemin(k, { phase, energie: energy, focus, texture }) {
   const samples = 101, pieces = new Array(samples);
@@ -96,6 +97,16 @@ test("le niveau de la connexion : le souffle ne bouge rien, une voix monte, pas 
   assert.equal(niveauDeVoix(0.003), 0);
   assert.ok(niveauDeVoix(0.05) > 0.15 && niveauDeVoix(0.05) < niveauDeVoix(0.2) && niveauDeVoix(0.2) < 0.7);
   assert.equal(niveauDeVoix(1), 1);
+});
+
+test("la voix de Mobiiz et celle de l'artisan se lisent dans les mesures de la connexion : niveau, sinon énergie, sinon rien", async () => {
+  const lire = async (sorte, suite) => { let i = 0; const l = lecteurDeNiveau(async () => suite[Math.min(i++, suite.length - 1)], sorte); let v; for (let n = 0; n < 4; n++) { v = l(); await new Promise((ok) => setTimeout(ok, 5)); } return v; };
+  const recu = (x) => [{ type: "candidate-pair" }, { type: "inbound-rtp", kind: "audio", ...x }];
+  assert.equal(await lire("inbound-rtp", [recu({ audioLevel: 0.2 })]), niveauDeVoix(0.2));
+  assert.equal(await lire("media-source", [recu({ audioLevel: 0.2 })]), null);
+  // Sans niveau : l'énergie entre deux mesures (0,04 pendant une seconde = 0,2).
+  assert.equal(await lire("inbound-rtp", [recu({ totalAudioEnergy: 1, totalSamplesDuration: 10 }), recu({ totalAudioEnergy: 1.04, totalSamplesDuration: 11 }), recu({ totalAudioEnergy: 1.08, totalSamplesDuration: 12 })])?.toFixed(4), niveauDeVoix(0.2).toFixed(4));
+  assert.equal(await lire("inbound-rtp", [[]]), null);
 });
 
 test("écran caché : plus une image ; « moins d'animations » : un dessin fixe par état ; à la sortie, plus rien ne tourne", () => {

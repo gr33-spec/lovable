@@ -638,7 +638,7 @@ export function ModeConversation(props: PropsConversation) {
     direLeRepli();
     repli();
   }, [mode, repli]);
-  if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} listeADroite={props.listeADroite ?? false} />;
+  if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} attente={props.attente ?? "silence"} listeADroite={props.listeADroite ?? false} />;
   if (mode === "classique" && repli) return null;
   if (mode === "classique") return <ModeConversationClassique {...props} />;
   return (

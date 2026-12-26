@@ -821,8 +821,8 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   const boite = await panneau.boundingBox();
   const vue = page.viewportSize()!;
   if (vue.width < 1024) expect(boite!.height).toBeLessThanOrEqual(vue.height * 0.55);
-  // L'ouverture est dite par la voix du modèle (une consigne « Dis à l'artisan »), et l'écran est annoncé.
-  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toMatch(/\[Écran\].*Dis à l'artisan/s);
+  // L'ouverture est dite par la voix du modèle (la phrase de Mobiiz, à lire mot pour mot), et l'écran est annoncé.
+  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toMatch(/\[Écran\].*MOT POUR MOT/s);
   // Le modèle « entend » une phrase et appelle l'outil.
   await page.evaluate(() => {
     const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };

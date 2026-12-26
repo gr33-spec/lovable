@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { niveauDeVoix } from "@/lib/resonance";
+import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
  * LA CONVERSATION À VOIX HAUTE, COMME CHATGPT (Greg, 24 décembre 2026 : « un compagnon de travail », « l'autorisation du
@@ -117,7 +117,27 @@ export class SessionVoix {
   dire(phrase: string) {
     if (this.ferme) return;
     this.prepare();
-    this.transport.envoyer({ type: "response.create", response: { tool_choice: "none", instructions: `Dis à l'artisan, naturellement et sans rien ajouter de chiffré : « ${phrase} »` } });
+    this.lire(phrase);
+  }
+
+  /**
+   * LA VOIX LIT, ELLE N'INVENTE PAS (vraies conversations du 26 décembre 2026 : « 8 mètres de gouttière ajoutés » alors que le
+   * serveur avait refusé, « l'artisan demande… » au lieu de lui parler). Le texte vient de Mobiiz, mot pour mot, sans l'historique
+   * (`input: []`) : rien à raconter à sa façon.
+   */
+  private lire(texte: string) {
+    this.transport.envoyer({
+      type: "response.create",
+      response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Lis ce texte à voix haute, en français, d'un ton naturel et chaleureux, MOT POUR MOT, sans rien ajouter ni avant ni après : « ${texte} »` },
+    });
+  }
+
+  /**
+   * LE BON RYTHME (vraies conversations du 26 décembre 2026 : jusqu'à 8 secondes d'attente après « En zinc »). Une réponse à une
+   * question part dès qu'elle est dite ; un chantier qu'on raconte n'est jamais coupé (Greg, 21 décembre 2026).
+   */
+  rythme(attente: "silence" | "fin-dite") {
+    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection: { type: "semantic_vad", eagerness: attente === "silence" ? "high" : "low", interrupt_response: true, create_response: true } } } } });
   }
 
   /** Mobiiz prépare sa réponse (sauf si l'artisan parle, ou si sa voix s'entend déjà). */
@@ -235,12 +255,7 @@ export class SessionVoix {
       this.enAttente -= 1;
       if (this.ferme) return;
       this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie }) } });
-      // JAMAIS « C'EST AJOUTÉ » SI ÇA NE L'EST PAS (vraie conversation du 26 décembre 2026 : « 8 mètres de gouttière ajoutés », alors
-      // que le serveur avait refusé) : Mobiiz redit le résultat, il ne le raconte pas à sa façon.
-      this.transport.envoyer({
-        type: "response.create",
-        response: { tool_choice: "none", instructions: `Dis à l'artisan, en français, en le tutoyant, ce que Mobiiz vient de répondre, fidèlement et en une ou deux phrases. N'annonce AUCUN ajout, retrait ni changement que ce texte ne dit pas ; s'il dit que ce n'est pas fait, dis-le. S'il finit par une question, pose-la. Le texte : « ${sortie} »` },
-      });
+      this.lire(sortie);
     });
   }
 }
@@ -324,28 +339,11 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
   const piste = flux.getAudioTracks()[0]!;
   piste.enabled = true;
   const emetteur = pc.addTrack(piste, flux);
-  // LE NIVEAU DES VOIX (Greg, 26 décembre 2026) : la connexion le mesure déjà. Celui de l'artisan se demande (`getStats`) et sert
-  // au tour suivant ; trop vieux ou absent, il n'y en a pas.
-  let mesure: { niveau: number | null; quand: number } = { niveau: null, quand: 0 };
-  let demande = false;
-  const niveauArtisan = () => {
-    if (!demande) {
-      demande = true;
-      void emetteur
-        .getStats()
-        .then((r) => {
-          let niveau: number | null = null;
-          r.forEach((x: { type?: string; audioLevel?: number }) => {
-            if (x.type === "media-source" && typeof x.audioLevel === "number") niveau = x.audioLevel;
-          });
-          mesure = { niveau, quand: Date.now() };
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          demande = false;
-        });
-    }
-    return Date.now() - mesure.quand < 400 ? mesure.niveau : null;
+  // LE NIVEAU DES VOIX (Greg, 26 décembre 2026) : la connexion le mesure déjà, dans les deux sens. (`getSynchronizationSources` ne
+  // donnait rien pour la voix de Mobiiz : l'onde respirait pendant qu'il parlait, vu sur une vraie conversation.)
+  const niveaux = {
+    artisan: lecteurDeNiveau(() => emetteur.getStats(), "media-source"),
+    mobiiz: lecteurDeNiveau(async () => (await pc.getReceivers()[0]?.getStats()) ?? new Map(), "inbound-rtp"),
   };
   const sortie = lecteur ?? new Audio();
   sortie.autoplay = true;
@@ -393,7 +391,7 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
     son: (ouvert) => {
       sortie.muted = !ouvert;
     },
-    niveau: (de) => niveauDeVoix(de === "artisan" ? niveauArtisan() : pc.getReceivers()[0]?.getSynchronizationSources?.()[0]?.audioLevel),
+    niveau: (de) => niveaux[de](),
     fermer: () => {
       try {
         canal.close();

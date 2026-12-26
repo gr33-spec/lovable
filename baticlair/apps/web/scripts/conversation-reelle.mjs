@@ -218,6 +218,9 @@ async function jouer() {
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);
   await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
+  // L'onde suit-elle la voix ? Au plus haut, elle doit dépasser nettement la respiration (87 pendant une réponse sans niveau).
+  const haut = (e) => { const h = onde.filter((x) => x[1] === e).map((x) => x[2]).sort((a, b) => a - b); return h[Math.floor(h.length * 0.9)] ?? 0; };
+  dire(`Onde (90 % des images sous) : écoute ${haut("listen")}, réponse ${haut("speak")}, repos ${haut("idle")}`);
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
   const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil, videoDepuis, sonDepuis: son?.debut, onde };
   writeFileSync(`${dossier}/bilan.json`, JSON.stringify(bilan, null, 1));

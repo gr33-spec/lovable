@@ -3744,7 +3744,7 @@ async function conversationEnDirectSimulee(page: Page) {
   });
 }
 type EnvoiVoix = { type: string; response?: { instructions?: string }; item?: { type?: string; call_id?: string; output?: string } };
-/** Ce que Mobiiz a fait dire à la voix : ses phrases (« Dis à l'artisan… ») et les résultats de l'outil `agir`, dans l'ordre. */
+/** Ce que Mobiiz a fait dire à la voix : ses phrases (« … MOT POUR MOT : « … » ») et les résultats de l'outil `agir`, dans l'ordre. */
 const ditsEnDirect = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as { envoyesVoix: EnvoiVoix[] }).envoyesVoix

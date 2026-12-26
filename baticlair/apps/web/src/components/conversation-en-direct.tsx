@@ -53,7 +53,7 @@ export function descriptionDePhoto(v: VuePhoto): string {
   return `La photo ne montre pas de toit lisible. ${v.message}`;
 }
 
-export function ConversationEnDirect({ session, ouverture, onDire, onFermer, annonce, listeADroite = false }: { listeADroite?: boolean; session: SessionVoix; ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; annonce: { cle: string; texte: string } | null }) {
+export function ConversationEnDirect({ session, ouverture, onDire, onFermer, annonce, attente = "silence", listeADroite = false }: { attente?: "silence" | "fin-dite"; listeADroite?: boolean; session: SessionVoix; ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; annonce: { cle: string; texte: string } | null }) {
   const [etat, setEtat] = useState<Etat>("reflechit");
   const clair = useTheme() === "clair";
   const [fil, setFil] = useState<Ligne[]>([]);
@@ -81,6 +81,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
       dernierResultat.current = r;
       return r;
     }, ouverture);
+    session.rythme(attente);
     if (annonce) annonceDite.current = annonce.cle;
     const fin = session.ecouter((e: EvenementVoix) => {
       if (e.type === "etat") setEtat(e.etat);
