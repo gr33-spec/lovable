@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { estUnEcho, pasDuFrancais, uneVraieInterruption } from "@/lib/echo-voix";
+import { estUnEcho, pasDuFrancais, sansEcho, uneVraieInterruption } from "@/lib/echo-voix";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -194,7 +194,8 @@ export class SessionVoix {
   /** Les phrases commencées pendant que Mobiiz parlait, et celles que la session n'enverra pas d'elle-même. */
   private commenceeEnLecture = false;
   private captees = new Map<string, { enLecture: boolean; aLancer: boolean }>();
-  private entendu(id: string, t: string) {
+  private entendu(id: string, transcrit: string) {
+    const t = sansEcho(transcrit, this.derniereLecture);
     this.transcritUneFois = true;
     const c = this.captees.get(id) ?? { enLecture: false, aLancer: false };
     this.captees.delete(id);

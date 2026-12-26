@@ -6,6 +6,7 @@
 const mots = (x: string) =>
   x
     .toLowerCase()
+    .replace(/e-mail/g, "email")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
@@ -39,4 +40,25 @@ export function estUnEcho(texte: string, lecture: string, pendantLaLecture: bool
 export function uneVraieInterruption(texte: string): boolean {
   const m = mots(texte);
   return m.length >= 2 || (m.length === 1 && /^(?:oui|ouais|non|nan|ok|stop|attends?|pause|parfait|nickel|garde|rien|toutes?|continue|annule)$/.test(m[0]!));
+}
+
+/**
+ * Ses mots sans l'écho collé derrière (vraie conversation du 26 décembre 2026, écho simulé : « D'accord, parfait. Merci. Y a d'abord
+ * ton adresse email. Le lien est dans ta boîte de réception… ») : les phrases d'au moins quatre mots qui redisent celle de Mobiiz
+ * sont retirées, et les phrases mal transcrites prises entre elles ; le reste est ce qu'il a dit.
+ */
+export function sansEcho(texte: string, lecture: string): string {
+  const phrases = texte.match(/[^.!?]+[.!?]*\s*/g) ?? [texte];
+  if (phrases.length < 2) return texte;
+  const lus = new Set(mots(lecture));
+  const echo = phrases.map((p) => {
+    const m = mots(p);
+    return m.length >= 4 && m.filter((x) => lus.has(x)).length / m.length >= 0.7;
+  });
+  const premier = echo.indexOf(true);
+  const dernier = echo.lastIndexOf(true);
+  if (premier < 0) return texte;
+  // Une seule phrase reprise peut être sa réponse ; deux de suite, c'est le haut-parleur.
+  if (premier === dernier) return texte;
+  return phrases.filter((_, i) => i < premier || i > dernier).join("").trim();
 }
