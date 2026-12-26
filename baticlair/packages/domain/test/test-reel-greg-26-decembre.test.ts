@@ -150,6 +150,10 @@ describe("les pointes suivent le bois qu'elles fixent", () => {
     expect(fixationsValides([{ piece: "liteau", epaisseur: 27, longueur: 20, parKg: 230 }])).toBeNull();
     expect(fixationsValides([...FIXATIONS_DU_BOIS_DEPART])).toHaveLength(4);
   });
+  it("ses pointes à lui, avec leur taille : jamais proposées en plus", () => {
+    expect(jouer("Liteaux 27x38 200 ml\n2 kg de pointes inox 2,8x40").liste).toContain("Pointes inox 2,8x40 · 2 kg");
+    expect(jouer("Liteaux 27x38 200 ml\n2 kg de pointes inox 2,8x40").e.suggestions.filter((s) => /^Pointes/.test(s.label))).toEqual([]);
+  });
   it("non dites : une case déjà comptée, jamais d'office", () => {
     const { e, noms } = jouer("Couverture tuiles HP10 100 m²\nLiteaux 27x40\nContre-liteaux 27x40");
     expect(noms.some((n) => /^Pointes/.test(n))).toBe(false);

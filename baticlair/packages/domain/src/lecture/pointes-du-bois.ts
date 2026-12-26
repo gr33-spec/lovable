@@ -71,7 +71,8 @@ export function lesPointesDuBois(e: EcranDeLecture, lecture: LectureDevis, answe
   const dites = lecture.lignes.filter((l) => /^(?:(?:les|des|et|avec)\s+)*(?:pointes?|clous?(?=.*(?:liteau|volige)))(?:\s+(?:galva\w*|annelees?|torsadees?|inox|pour|de|les?|la|liteaux?|contre[ -]?liteaux?|voliges?|et|bois|fixation))*$/.test(texte(l.designation)));
   const sansCompte = dites.filter((l) => l.quantite === null || /^(?:forfait|ft|fft|ens|ensemble|lot)$/i.test((l.unite ?? "").trim()));
   const nomment = (p: PieceDeBois) => sansCompte.some((l) => { const t = texte(l.designation); const cites = (["contre-liteau", "liteau", "volige"] as const).filter((x) => new RegExp(`(?:^|[^-e] )${NOMS[x].un}`).test(t)); return cites.length === 0 || cites.includes(p); });
-  const compteesParLui = dites.some((l) => !sansCompte.includes(l));
+  // Ses pointes à lui, écrites ou renommées (« Pointes inox 2,8x40 »), sont dans la liste : jamais proposées en plus.
+  const compteesParLui = dites.some((l) => !sansCompte.includes(l)) || acheter.some((b) => /^pointes?\b/.test(texte(b.label)) && !/\bpattes?\b/.test(texte(b.label)) && !duCalcul(b) && b.quantity !== null);
   const anciennes = [...choisies].some((k) => /(?:^|\+|\/)pointe$/.test(k) && !k.startsWith(CLE));
   const calculees = acheter.some(duCalcul);
   if (bois.length === 0) return acheter.every((b, i) => b === e.purchase.toBuy[i]) ? e : { ...e, purchase: { ...e.purchase, toBuy: acheter } };
