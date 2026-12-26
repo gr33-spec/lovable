@@ -114,73 +114,79 @@ if (!cree.json?.projetId) {
   throw new Error(`chantier : ${cree.statut} ${JSON.stringify(cree.json).slice(0, 200)}`);
 }
 
-// Les phrases de l'artisan, dites par la voix du serveur (mp3), avant d'ouvrir la conversation.
-const sons = {};
-for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP])) {
-  sons[t] = await page.evaluate(async (texte) => {
-    const r = await fetch("/v1/voix", { method: "POST", headers: { "content-type": "application/json", "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" }, body: JSON.stringify({ texte }) });
-    if (r.status !== 200) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
-    const o = new Uint8Array(await r.arrayBuffer());
-    let s = "";
-    for (const c of o) s += String.fromCharCode(c);
-    return btoa(s);
-  }, t);
-}
-dire(`${Object.keys(sons).length} phrases prêtes`);
-
-await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "networkidle" });
-await page.screenshot({ path: `${dossier}/0-avant.png` });
-await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
-const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-await panneau.waitFor({ timeout: 30_000 }).catch(() => undefined);
-if (!(await panneau.isVisible())) {
-  await page.screenshot({ path: `${dossier}/echec.png` });
-  dire(`ÉCHEC : la conversation ne s'est pas ouverte. ${JSON.stringify(erreurs)}`);
-  await supprimer();
-  process.exit(1);
-}
-const debut = Date.now();
-const fil = [];
-const s = () => Math.round((Date.now() - debut) / 1000);
-const etat = () => panneau.locator("p[aria-live=polite]").first().innerText().catch(() => "");
-const derniere = () => panneau.getByLabel("Ce que dit Mobiiz").last().innerText().catch(() => "");
-/** Mobiiz a fini de parler : « Je t'écoute » tenu deux secondes, avec une phrase neuve. */
-const attendre = async (avant) => {
-  let depuis = 0;
-  for (let i = 0; i < 160; i++) {
-    const [e, d] = [await etat(), await derniere()];
-    depuis = e.trim() === "Je t'écoute" && d && d !== avant ? depuis + 1 : 0;
-    if (depuis >= 8) return d;
-    await page.waitForTimeout(250);
+async function jouer() {
+  // Les phrases de l'artisan, dites par la voix du serveur (mp3), avant d'ouvrir la conversation.
+  const sons = {};
+  for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP])) {
+    sons[t] = await page.evaluate(async (texte) => {
+      const r = await fetch("/v1/voix", { method: "POST", headers: { "content-type": "application/json", "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" }, body: JSON.stringify({ texte }) });
+      if (r.status !== 200 && r.status !== 201) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
+      const o = new Uint8Array(await r.arrayBuffer());
+      let s = "";
+      for (const c of o) s += String.fromCharCode(c);
+      return btoa(s);
+    }, t);
   }
-  return (await derniere()) || "(rien)";
-};
-let dit = "";
-let suite = 0;
-const deja = {};
-while (s() < DUREE_S) {
-  const mobiiz = await attendre(dit);
-  dit = mobiiz;
-  fil.push({ s: s(), de: "mobiiz", texte: mobiiz });
-  dire(`[${s()} s] Mobiiz : ${mobiiz}`);
-  await page.screenshot({ path: `${dossier}/${String(fil.length).padStart(2, "0")}.png` });
-  if (s() >= DUREE_S - 8) break;
-  const question = REPONSES.find(([re]) => re.test(mobiiz) && /\?/.test(mobiiz));
-  let phrase = question?.[1] ?? (/\?/.test(mobiiz) && suite === 0 ? JNSP : SUITES[suite++]);
-  if (!phrase) break;
-  if ((deja[phrase] = (deja[phrase] ?? 0) + 1) > 2) phrase = SUITES[suite++] ?? JNSP;
-  fil.push({ s: s(), de: "artisan", texte: phrase });
-  dire(`[${s()} s] Artisan : ${phrase}`);
-  await page.evaluate((b) => window.__parler(b), sons[phrase]);
+  dire(`${Object.keys(sons).length} phrases prêtes`);
+
+  await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "networkidle" });
+  await page.screenshot({ path: `${dossier}/0-avant.png` });
+  await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
+  const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+  await panneau.waitFor({ timeout: 30_000 }).catch(() => undefined);
+  if (!(await panneau.isVisible())) {
+    await page.screenshot({ path: `${dossier}/echec.png` });
+    dire(`ÉCHEC : la conversation ne s'est pas ouverte. ${JSON.stringify(erreurs)}`);
+    process.exitCode = 1;
+    return;
+  }
+  const debut = Date.now();
+  const fil = [];
+  const s = () => Math.round((Date.now() - debut) / 1000);
+  const etat = () => panneau.locator("p[aria-live=polite]").first().innerText().catch(() => "");
+  const derniere = () => panneau.getByLabel("Ce que dit Mobiiz").last().innerText().catch(() => "");
+  /** Mobiiz a fini de parler : « Je t'écoute » tenu deux secondes, avec une phrase neuve. */
+  const attendre = async (avant) => {
+    let depuis = 0;
+    for (let i = 0; i < 160; i++) {
+      const [e, d] = [await etat(), await derniere()];
+      depuis = e.trim() === "Je t'écoute" && d && d !== avant ? depuis + 1 : 0;
+      if (depuis >= 8) return d;
+      await page.waitForTimeout(250);
+    }
+    return (await derniere()) || "(rien)";
+  };
+  let dit = "";
+  let suite = 0;
+  const deja = {};
+  while (s() < DUREE_S) {
+    const mobiiz = await attendre(dit);
+    dit = mobiiz;
+    fil.push({ s: s(), de: "mobiiz", texte: mobiiz });
+    dire(`[${s()} s] Mobiiz : ${mobiiz}`);
+    await page.screenshot({ path: `${dossier}/${String(fil.length).padStart(2, "0")}.png` });
+    if (s() >= DUREE_S - 8) break;
+    const question = REPONSES.find(([re]) => re.test(mobiiz) && /\?/.test(mobiiz));
+    let phrase = question?.[1] ?? (/\?/.test(mobiiz) && suite === 0 ? JNSP : SUITES[suite++]);
+    if (!phrase) break;
+    if ((deja[phrase] = (deja[phrase] ?? 0) + 1) > 2) phrase = SUITES[suite++] ?? JNSP;
+    fil.push({ s: s(), de: "artisan", texte: phrase });
+    dire(`[${s()} s] Artisan : ${phrase}`);
+    await page.evaluate((b) => window.__parler(b), sons[phrase]);
+  }
+  const voix = await page.evaluate(() => window.__voixRecue());
+  const duree = s();
+  await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
+  await page.waitForTimeout(4_000);
+  await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
+  const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
+  const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil };
+  writeFileSync(`${dossier}/bilan.json`, JSON.stringify(bilan, null, 1));
+  dire(JSON.stringify({ ...bilan, fil: undefined }));
 }
-const voix = await page.evaluate(() => window.__voixRecue());
-const duree = s();
-await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
-await page.waitForTimeout(4_000);
-await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
-const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
-const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil };
-writeFileSync(`${dossier}/bilan.json`, JSON.stringify(bilan, null, 1));
-dire(JSON.stringify({ ...bilan, fil: undefined }));
-await supprimer();
-await navigateur.close();
+try {
+  await jouer();
+} finally {
+  await supprimer();
+  await navigateur.close();
+}
