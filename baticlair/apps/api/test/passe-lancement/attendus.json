@@ -5645,5 +5645,78 @@
    "c.est quoi",
    "coudes par descente"
   ]
+ },
+ "G10": {
+  "titre": "Membrane, « je me suis planté », puis ardoise (essai vocal de Greg)",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 2550,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente",
+    "unite": "tube",
+    "motif": "^(tubes?|tuyaux).*descente",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "membrane|epdm",
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil|plant[ée])\\b",
+   "c'est quoi"
+  ],
+  "admis": [
+   ".*"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "c.est quoi",
+   "surface"
+  ]
+ },
+ "G11": {
+  "titre": "Un chantier dit en plusieurs morceaux, avec une reprise",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+    "quantite": 2550,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Gouttière zinc",
+    "unite": "longueur",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "membrane|epdm",
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil|plant[ée])\\b",
+   "c'est quoi"
+  ],
+  "admis": [
+   ".*"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "c.est quoi",
+   "surface"
+  ]
  }
 }

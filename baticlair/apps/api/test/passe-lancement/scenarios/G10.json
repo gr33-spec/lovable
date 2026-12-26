@@ -1,0 +1,17 @@
+{
+ "id": "G10",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "Bonjour alors j'ai un chantier en membrane EPDM de 80 mètres carrés. Ah non, je me suis planté, c'est un chantier en ardoise 32x22, il y a soixante mètres carrés à Paimpol. Il faut aussi 12 mètres de gouttière en zinc et deux descentes de 3 mètres."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}
