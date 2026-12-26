@@ -14,7 +14,7 @@ import { precisionsLisibles } from "../../../../packages/domain/src/groupe/preci
 import { natureDuDocument } from "../../../../packages/domain/src/documents/nature";
 import { PHRASE_PHOTO_CHANTIER, phraseDesConstats } from "../../../../packages/domain/src/assistant/assistant-ia";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
-import { surfaceDeDeuxLongueurs } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
+import { surfaceDeDeuxLongueurs } from "@baticlair/domain";
 import { horsSujetALaSuite, reponseHorsSujet } from "../../../../packages/domain/src/assistant/hors-sujet";
 import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
