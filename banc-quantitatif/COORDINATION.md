@@ -765,3 +765,4 @@ Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichi
 - 2026-12-25T23:25:18Z · Landing · LIBRE (3067f246 : vérification GitHub entièrement verte)
 - 2026-12-25T23:50:19Z · session vigilant-hopper · JE POUSSE (écran « Ta liste est prête » : on voit la liste ; fusion de 0aa3c824)
 - 2026-12-25T23:50:14Z · session sharp-feynman · LIBRE (454f5966 en ligne, site et API ; vérification GitHub verte). Tous mes fichiers sont rendus ; MULTIMÉTIER EN PAUSE jusqu'après le lancement.
+- 2026-12-26T00:25:02Z · session vigilant-hopper · LIBRE (c4d3e444 en ligne, site et API ; vérification GitHub entièrement verte, Safari compris). TOUS mes fichiers sont rendus : moteur, prompts, quantitatifs, takeoff, écrans de la liste et de la discussion. Paquet 5 peut retirer l'ancien module `billing`.
