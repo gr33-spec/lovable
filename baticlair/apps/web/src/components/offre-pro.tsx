@@ -40,7 +40,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
   const pro = a.offres.find((o) => o.formule === "pro") ?? null;
   const annuelOuvert = a.annuelDisponible !== false && !!pro?.annuel;
   // « Mensuel » choisi d'office (Greg, 8 décembre 2026 ; avant : « Annuel »), « Annuel · 2 mois offerts » juste à côté.
-  const [periodicite, setPeriodicite] = useState<Periodicite>("mensuel");
+  const [periodicite, setPeriodicite] = useState<Periodicite>(a.premierPaiementRefuse && a.periodicite === "annuel" ? "annuel" : "mensuel");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   // Un abonnement Stripe encore vivant (paiement refusé, renouvellement en cours) : le serveur refuse d'en vendre un second
@@ -126,9 +126,11 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
     </div>
   );
 
-  const alerte = erreur ? (
+  const refuse = a.premierPaiementRefuse ?? null;
+  const texteAlerte = erreur ?? refuse?.phrase ?? null;
+  const alerte = texteAlerte ? (
     <div role="alert" className="relative mt-5 flex flex-col gap-3 rounded-xl px-4 py-3 text-[15px] font-bold" style={{ background: `${CREME}14`, color: CREME }}>
-      <p>{erreur}</p>
+      <p>{texteAlerte}</p>
       {carte ? (
         <button type="button" onClick={() => void mettreCarteAJour()} className="pressable min-h-12 self-start rounded-full px-5 text-[15px] font-extrabold" style={{ background: CREME, color: NOIR }}>
           Mettre à jour ma carte
@@ -181,7 +183,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
         {alerte}
         <div className={collee} style={fondColle}>
           <button type="button" onClick={() => void passer()} disabled={envoi} className="pressable relative min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60" style={{ background: JAUNE, color: NOIR, boxShadow: `0 14px 36px ${JAUNE}33` }}>
-            {envoi ? "Un instant…" : "Activer"}
+            {envoi ? "Un instant…" : (refuse?.bouton ?? "Activer")}
           </button>
         </div>
         <p className="relative mt-3 text-center text-[13px]" style={{ color: `${CREME}80` }}>
@@ -258,7 +260,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
           className="pressable relative min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60"
           style={{ background: JAUNE, color: NOIR, boxShadow: `0 14px 36px ${JAUNE}33` }}
         >
-          {envoi ? "Un instant…" : "Passer en Pro"}
+          {envoi ? "Un instant…" : (refuse?.bouton ?? "Passer en Pro")}
         </button>
       </div>
       <p className="relative mt-3 text-center text-[13px]" style={{ color: `${CREME}80` }}>

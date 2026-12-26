@@ -49,14 +49,8 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
         <div className="flex flex-col gap-1 rounded-xl bg-ground p-3">
           <p className="text-[16px] font-bold">
             {s.offre.negoce.nom}
-            {s.offre.negoce.ville && !s.masque ? <span className="font-semibold text-muted"> · {s.offre.negoce.ville}</span> : null}
+            {s.offre.negoce.ville ? <span className="font-semibold text-muted"> · {s.offre.negoce.ville}</span> : null}
           </p>
-          {s.masque ? (
-            <p className="text-[15px]">
-              Le nom et les coordonnées du négoce sont réservés à Pro. <Link href="/abonnement" className="font-semibold underline underline-offset-4">Voir Pro</Link>
-            </p>
-          ) : (
-            <>
               {s.offre.negoce.telephone ? (
                 <a href={`tel:${s.offre.negoce.telephone.replace(/\s/g, "")}`} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline underline-offset-4">
                   <Phone size={17} aria-hidden="true" /> {s.offre.negoce.telephone}
@@ -65,8 +59,6 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
               <a href={`mailto:${s.offre.negoce.email}?subject=${encodeURIComponent(`Commande groupée Mobiiz ${s.offre.referenceMobiiz}`)}`} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline underline-offset-4">
                 <Mail size={17} aria-hidden="true" /> Écrire au négoce
               </a>
-            </>
-          )}
           <p className="text-[15px]">
             Ta référence Mobiiz, à donner au négoce : <strong className="font-mono tracking-wide">{s.offre.referenceMobiiz}</strong>
           </p>

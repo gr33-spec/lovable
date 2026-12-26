@@ -889,6 +889,8 @@ export interface Abonnement {
   periodeFin: string | null;
   resiliationProgrammee: boolean;
   statut: "aucun" | "actif" | "echec" | "resilie";
+  /** Le premier paiement n'est pas passé (26 décembre 2026) : Pro n'est pas ouvert, « Réessayer le paiement ». */
+  premierPaiementRefuse?: { phrase: string; bouton: string } | null;
   tvaIntra: string | null;
   bandeau: string | null;
   bandeauRouge: boolean;

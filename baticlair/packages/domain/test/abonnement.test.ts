@@ -75,6 +75,13 @@ describe("le paiement", () => {
   });
 });
 
+describe("le premier paiement refusé (Greg, 26 décembre 2026)", () => {
+  it("aucune période jamais payée : aucun jour de Pro, quelle que soit la date du refus", () => {
+    const refus = { statut: "echec" as const, periodeFin: null, echecLe: d("2027-02-01"), resiliationDemandeeLe: null };
+    for (const jour of ["2027-02-01", "2027-02-03"]) expect(["abonne", "grace"]).not.toContain(etatAbonnement({ inscritLe: inscrit, premierDepotLe: null, premiersResultatsLe: null }, refus, d(jour)).acces);
+  });
+});
+
 describe("le paywall", () => {
   const bloque = etatAbonnement({ inscritLe: inscrit, premierDepotLe: null, premiersResultatsLe: null }, PAIEMENT_AUCUN, d("2027-01-05"));
   it("bloque déposer, voir les résultats, commander, recommander", () => {

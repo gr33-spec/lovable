@@ -193,7 +193,7 @@ function toRecord(row: Row): PriceRequestRecord {
     apresCommande: row.recipients.some((r) => r.commandeLe)
       ? {
           livraisonSouhaitee: row.recipients.find((r) => r.commandeLe)?.livraisonSouhaitee ?? null,
-          autres: row.recipients.filter((r) => !r.commandeLe && r.sentAt && !r.refuseLe).length,
+          autres: row.recipients.filter((r) => !r.commandeLe && r.sentAt && !r.refuseLe && !r.reponduLe && r.status !== "received").length,
           autresChoix: row.autresNegocesChoix === "oui" || row.autresNegocesChoix === "non" ? row.autresNegocesChoix : null,
         }
       : null,

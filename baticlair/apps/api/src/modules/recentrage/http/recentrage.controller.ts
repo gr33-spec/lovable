@@ -219,6 +219,15 @@ export class ChiffrageController {
     return this.demandes.refuser(jeton, body.motif ?? null);
   }
 
+  /** « Revenir sur mon refus » (Greg, 26 décembre 2026). */
+  @Public()
+  @Throttle({ default: HOURLY(60) })
+  @Post(":jeton/reprendre")
+  @HttpCode(200)
+  reprendre(@Param("jeton") jeton: string) {
+    return this.demandes.reprendre(jeton);
+  }
+
   /**
    * « DÉPOSER MON DEVIS PDF » (Greg, 11 décembre 2026) : un PDF ou une photo (10 Mo au plus, type vérifié sur le contenu),
    * un mot facultatif pour l'artisan. Remplace « Je vais répondre » (supprimé : la route répond 404).

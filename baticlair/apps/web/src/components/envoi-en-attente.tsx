@@ -1,6 +1,7 @@
 "use client";
 
 import { MailCheck, X } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -107,6 +108,9 @@ export function EnvoiEnAttente() {
           {lien.texte}
         </p>
       ) : null}
+      <Link href="/compte/informations" onClick={fermer} className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold underline underline-offset-4">
+        Mauvaise adresse ? La corriger
+      </Link>
     </>
   );
 

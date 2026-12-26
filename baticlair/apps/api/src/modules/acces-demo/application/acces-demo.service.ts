@@ -18,7 +18,7 @@ export const DUREE_VISITE_MS = 24 * 3_600_000;
 /** Au-delà, plus de nouvel espace tant que les anciens ne sont pas effacés (la base de test ne gonfle pas). */
 export const MAX_VISITEURS = 300;
 /** La version des CGU affichée dans l'app (`apps/web/src/lib/legal.ts`) : le visiteur n'a pas de bandeau à accepter. */
-const VERSION_CGU = "2026-12-26";
+const VERSION_CGU = "2026-12-27";
 
 const ADRESSE = "2 rue de Kerampont, 22300 Lannion";
 const NEGOCES = ["Comptoir Breton du Bâtiment (démo)", "Ardoisière du Trégor (démo)", "Placo de l'Argoat (démo)"] as const;

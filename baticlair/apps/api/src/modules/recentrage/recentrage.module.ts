@@ -37,7 +37,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
     {
       provide: DroitsService,
       useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig, m: MetiersDuCompte) => {
-        const d = new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins });
+        const d = new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose, sansPlafond: c.vercelProduction ? [] : c.groupe.admins });
         d.brancherMetiersVisibles((companyId) => m.pourUneEntreprise(companyId).then((v) => v.trades));
         return d;
       },

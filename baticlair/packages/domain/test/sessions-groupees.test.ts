@@ -31,7 +31,7 @@ import {
  */
 describe("sessions d'achats groupés : réglages par défaut", () => {
   it("gratuit, 3 jours ouvrés, 8 négoces, seuil inhabituel 3 000 m²", () => {
-    expect(REGLAGES_SESSIONS_DEFAUT).toEqual({ acces: "gratuit", delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000, pauseFetes: { active: true, du: "12-24", au: "01-01" } });
+    expect(REGLAGES_SESSIONS_DEFAUT).toEqual({ delaiNegocesJoursOuvres: 3, maxNegoces: 8, seuilInhabituelM2: 3000, pauseFetes: { active: true, du: "12-24", au: "01-01" } });
   });
 });
 

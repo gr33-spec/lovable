@@ -2,6 +2,9 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { referenceStricte } from "./reference-stricte.js";
 import { uniteRepere } from "./regroupements.js";
 
+/** L'avis au négoce dont l'offre n'est pas retenue, mot pour mot (Greg, 26 décembre 2026) ; ni prix, ni nom, ni slogan. */
+export const PHRASE_OFFRE_NON_RETENUE = "Votre offre n'a pas été retenue pour cette demande.";
+
 /**
  * LA DEMANDE PERSO (Greg, 25 octobre 2026, recentrage : « le cœur, immédiat, sans cycle ») : après la validation du
  * quantitatif, l'artisan l'envoie à ses négoces (habituels, de la zone, ou un nouveau par e-mail), avec un BUT

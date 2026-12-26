@@ -18,6 +18,7 @@ interface PageSession {
   livraisons: { nombre: number; retraits: number; communes: string[]; codesPostaux?: { codePostal: string; commune: string | null; chantiers: number }[] };
   informations: string[];
   refuse: boolean;
+  repriseOuverte?: boolean;
   offre: null | {
     siret: string;
     lignes: { referenceId: string; prixUnitaireHt: number | null; conditionnement: string; disponibilite: "stock" | "delai" | null; delaiJours: number | null }[];
@@ -212,6 +213,18 @@ export default function PageNegoceSession() {
     await api(`/v1/negoce-session/${jeton}/refus`, { method: "POST" });
     setPage({ ...page!, refuse: true, ouverte: false });
   }
+  // « Revenir sur mon refus » (Greg, 26 décembre 2026) : tant que le délai court, le formulaire revient.
+  async function reprendre() {
+    setPending(true);
+    setMsg(null);
+    try {
+      setPage(await api(`/v1/negoce-session/${jeton}/reprendre`, { method: "POST" }));
+    } catch (e) {
+      setMsg({ ok: false, texte: messageErreur(e, { delai_passe: "Le délai de réponse est passé." }, { vous: true }) });
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <div data-page-negoce className="flex flex-col gap-5">
@@ -219,7 +232,21 @@ export default function PageNegoceSession() {
       <p className="text-[16px]">
         Bonjour {page.negoce}, voici une demande de prix regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
       </p>
-      {page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Vous avez indiqué ne pas chiffrer cette demande. Merci de votre réponse.</p> : null}
+      {page.refuse ? (
+        <div className="flex flex-col gap-2 rounded-2xl bg-ground p-4">
+          <p className="text-[16px] font-semibold">Vous avez indiqué ne pas chiffrer cette demande. Merci de votre réponse.</p>
+          {page.repriseOuverte !== false ? (
+            <Button variant="secondary" className="self-start" pending={pending} onClick={() => void reprendre()}>
+              Revenir sur mon refus
+            </Button>
+          ) : null}
+          {msg && !msg.ok ? (
+            <p role="alert" className="text-[15px] font-semibold text-danger">
+              {msg.texte}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {/* Recette du 25 décembre 2026 : le négoce qui a répondu le lit, avant comme après le délai. */}
       {page.offre && !page.refuse ? (
         <section aria-label="Votre offre" className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">

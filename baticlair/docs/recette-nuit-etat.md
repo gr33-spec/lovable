@@ -134,3 +134,12 @@ Restent à trancher par Greg (produit ou prix), avec ma recommandation :
 - D9 : corriger son e-mail après l'inscription. Recommandé : oui, avant le lancement ; une faute de frappe bloque maintenant l'envoi.
 - D13 : les CGU disent « un négoce retenu, son prix ». Recommandé : ajouter les réponses de ses propres négoces à la prochaine version.
 - D14 : réglage admin « accès Pro » du groupé, annoncé gratuit. Recommandé : le retirer.
+
+## 26 décembre 2026 (suite) : D6, D7, D8, D9, D13 et D14 tranchés par Greg, faits
+
+- D6 : un négoce revient sur son refus tant que la demande n'est pas close ; une offre non retenue reçoit un avis neutre (demande individuelle et groupé).
+- D7 : aucun jour de Pro avant un paiement réussi ; « Réessayer le paiement ».
+- D8 : 3 analyses offertes partout, site de test compris.
+- D9 : « Corriger mon e-mail » dans Profil › Mes informations. (« Demande modifiée après l'envoi » n'était pas dans cette décision.)
+- D13 : CGU du 27/12/2026, articles 6.5 et 7.7, sans nouvelle acceptation.
+- D14 : réglage « accès Pro » du groupé retiré.

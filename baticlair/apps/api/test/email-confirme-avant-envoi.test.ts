@@ -96,4 +96,36 @@ describe("e-mail pas encore confirmé", () => {
     await envoyer(a.agent, a.recipients[0]!);
     expect((await b.agent.get("/v1/envois-en-attente").expect(200)).body).toMatchObject({ enAttente: 0, projectId: null });
   });
+
+  it("CORRIGER SON E-MAIL (Greg, 26 décembre 2026) : l'ancienne reste active jusqu'au lien ; puis la demande part toute seule", async () => {
+    const NOUVEL = "jean.corrige@toitures.test";
+    const a = await demandePrete();
+    await ctx.prisma.company.update({ where: { id: a.companyId }, data: { contactEmail: EMAIL } });
+    await envoyer(a.agent, a.recipients[0]!);
+    await a.agent.post("/v1/auth/change-email").send({ newEmail: NOUVEL, callbackURL: "/" }).expect(200);
+    expect((await a.agent.get("/v1/me").expect(200)).body.user.email).toBe(EMAIL);
+    expect(auxNegoces()).toEqual([0, 0]);
+    const lien = mailsVers(ctx, NOUVEL).at(-1)!;
+    expect(lien.subject).toBe("Confirme ta nouvelle adresse e-mail");
+    const url = new URL(/https?:\/\/\S+/.exec(lien.text)![0]);
+    await a.agent.get(`${url.pathname}${url.search}`);
+    expect(await ctx.prisma.user.findUnique({ where: { email: NOUVEL } })).toMatchObject({ emailVerified: true });
+    expect(await ctx.prisma.user.findUnique({ where: { email: EMAIL } })).toBeNull();
+    expect((await ctx.prisma.company.findUniqueOrThrow({ where: { id: a.companyId } })).contactEmail).toBe(NOUVEL);
+    expect(auxNegoces()).toEqual([1, 1]);
+  });
+
+  it("une adresse confirmée : l'actuelle est prévenue ; une adresse déjà prise : même réponse, aucun e-mail, rien ne change", async () => {
+    const a = await signUpWithCompany(ctx.app, EMAIL, "Toitures Jean", ["roofing"]);
+    await signUpWithCompany(ctx.app, "autre@toitures.test", "Toitures Autre", ["roofing"]);
+    await ctx.prisma.user.updateMany({ data: { emailVerified: true } });
+    ctx.emails.sent.length = 0;
+    await a.agent.post("/v1/auth/change-email").send({ newEmail: "autre@toitures.test", callbackURL: "/" }).expect(200);
+    expect(ctx.emails.sent).toHaveLength(0);
+    await a.agent.post("/v1/auth/change-email").send({ newEmail: "neuf@toitures.test", callbackURL: "/" }).expect(200);
+    const alerte = mailsVers(ctx, EMAIL).at(-1)!;
+    expect(alerte.subject).toBe("Changement d'adresse e-mail demandé");
+    expect(alerte.text).not.toContain("neuf@toitures.test");
+    expect((await a.agent.get("/v1/me").expect(200)).body.user.email).toBe(EMAIL);
+  });
 });

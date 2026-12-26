@@ -688,16 +688,16 @@ function RappelDeSuivi({ request, onFait }: { request: PriceRequest; onFait: () 
 }
 
 /**
- * « PRÉVENIR LES AUTRES NÉGOCES CONSULTÉS ? OUI / NON » (Greg, 16 novembre 2026), juste après la commande. « Oui » : un
- * e-mail poli part aux autres (« Merci pour votre offre, elle n'a pas été retenue cette fois. Je vous recontacte pour mes
- * prochains chantiers. »), jamais le prix ni le nom du négoce retenu. La question se pose une fois ; le choix reste écrit.
+ * « PRÉVENIR LES NÉGOCES QUI N'ONT PAS RÉPONDU ? OUI / NON », juste après la commande. RÈGLE CHANGÉE (Greg, 26 décembre
+ * 2026) : ceux qui ont fait une offre reçoivent leur avis tout seuls ; la question ne vaut plus que pour les autres. Jamais
+ * le prix ni le nom du négoce retenu. Elle se pose une fois ; le choix reste écrit.
  */
 function PrevenirAutres({ request, onFait }: { request: PriceRequest; onFait: () => void }) {
   const [pending, setPending] = useState<"oui" | "non" | null>(null);
   const [erreur, setErreur] = useState<ApiError | null>(null);
   const a = request.apresCommande;
   if (!a || a.autres === 0 || !request.recipients.some((r) => r.commandeLe)) return null;
-  if (a.autresChoix === "oui") return <p className="text-[14px] font-semibold">Les autres négoces consultés sont prévenus.</p>;
+  if (a.autresChoix === "oui") return <p className="text-[14px] font-semibold">Les négoces qui n&apos;avaient pas répondu sont prévenus.</p>;
   if (a.autresChoix === "non") return null;
   const repondre = (prevenir: boolean) => {
     setPending(prevenir ? "oui" : "non");
@@ -708,10 +708,10 @@ function PrevenirAutres({ request, onFait }: { request: PriceRequest; onFait: ()
       .finally(() => setPending(null));
   };
   return (
-    <div role="group" aria-label="Prévenir les autres négoces consultés ?" className="flex flex-col gap-2 rounded-xl bg-surface p-3 text-ink">
-      <p className="text-[16px] font-extrabold">Prévenir les autres négoces consultés ?</p>
+    <div role="group" aria-label="Prévenir les négoces qui n'ont pas répondu ?" className="flex flex-col gap-2 rounded-xl bg-surface p-3 text-ink">
+      <p className="text-[16px] font-extrabold">Prévenir les négoces qui n&apos;ont pas répondu ?</p>
       <p className="text-[14px] text-muted">
-        {a.autres > 1 ? `Les ${a.autres} autres reçoivent` : "L'autre reçoit"} un e-mail poli : « Merci pour votre offre, elle n&apos;a pas été retenue cette fois. Je vous recontacte pour mes prochains chantiers. » Ni le prix ni le nom du négoce retenu n&apos;y figurent.
+        {a.autres > 1 ? `${a.autres} négoces lisent` : "Un négoce lit"} que ta demande est close. Ceux qui t&apos;ont fait une offre sont déjà prévenus, sans le prix ni le nom du négoce retenu.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button pending={pending === "oui"} disabled={pending !== null} onClick={() => repondre(true)}>

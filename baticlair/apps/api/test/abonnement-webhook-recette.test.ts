@@ -107,6 +107,24 @@ describe("D3 : l'abonnement de l'événement est comparé à celui enregistré",
   });
 });
 
+describe("premier paiement refusé (Greg, 26 décembre 2026) : le Pro ne s'ouvre qu'après un paiement réussi", () => {
+  it("échec, mise à jour « active » et passage non encaissé n'ouvrent rien ; la facture payée ouvre", async () => {
+    const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
+    const acces = async () => (await A.agent.get("/v1/abonnement").expect(200)).body as { acces: string };
+    const facture = { customer: "cus_a", subscription: "sub_a", subscription_details: { metadata: { companyId: A.companyId } } };
+    await envoyer("invoice.payment_failed", facture).expect(200);
+    expect(await acces()).toMatchObject({ acces: "gratuit", premierPaiementRefuse: { bouton: "Réessayer le paiement" } });
+    await envoyer("checkout.session.completed", { client_reference_id: A.companyId, customer: "cus_a", subscription: "sub_a", payment_status: "unpaid" }).expect(200);
+    await envoyer("customer.subscription.updated", { id: "sub_a", customer: "cus_a", status: "active", cancel_at_period_end: false, current_period_end: 1795600000 }).expect(200);
+    expect(await acces()).toMatchObject({ acces: "gratuit" });
+    // Il peut réessayer tout de suite, sans « Mets à jour ta carte ».
+    const essai = await A.agent.post("/v1/abonnement/payer").send({ formule: "pro", periodicite: "mensuel" });
+    expect(essai.body.error?.details?.reason).not.toBe("carte_a_mettre_a_jour");
+    await envoyer("checkout.session.completed", { client_reference_id: A.companyId, customer: "cus_a", subscription: "sub_a", payment_status: "paid" }).expect(200);
+    expect(await acces()).toMatchObject({ acces: "abonne" });
+  });
+});
+
 describe("D5 : jamais un second abonnement pendant un paiement refusé ou un renouvellement", () => {
   it("paiement refusé d'un abonnement Stripe : « payer » est refusé avec une phrase, et renvoie à la carte", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
