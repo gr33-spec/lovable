@@ -24,13 +24,30 @@ export function pasDuFrancais(texte: string): boolean {
   return m.some((x) => ANGLAIS.has(x)) && !m.some((x) => FRANCAIS.has(x));
 }
 
-/** La phrase que Mobiiz lit, reprise par le micro. Pendant qu'il parle, un simple morceau suffit ; après, il en faut cinq mots. */
+/** La plus longue suite de mots de `dits` lue telle quelle, dans le même ordre, par Mobiiz. */
+function suiteLue(dits: readonly string[], lus: readonly string[]): number {
+  let max = 0;
+  for (let i = 0; i < dits.length; i++)
+    for (let j = 0; j < lus.length; j++) {
+      let n = 0;
+      while (i + n < dits.length && dits[i + n] === lus[j + n]) n++;
+      if (n > max) max = n;
+    }
+  return max;
+}
+
+/**
+ * La phrase que Mobiiz lit, reprise par le micro. Pendant qu'il parle, ses mots suffisent ; une fois qu'il s'est tu, il faut sa
+ * phrase, dans l'ordre : « En façade, sur le bandeau » répond à « Chevrons ou bandeau ? Sur les chevrons, ou en façade » avec les
+ * mêmes mots (vraie conversation du 26 décembre 2026 : prise pour un écho, sans réponse).
+ */
 export function estUnEcho(texte: string, lecture: string, pendantLaLecture: boolean): boolean {
   const dits = mots(texte);
   if (dits.length === 0) return true;
   const lus = new Set(mots(lecture));
   const part = dits.filter((x) => lus.has(x)).length / dits.length;
-  return pendantLaLecture ? part >= 0.5 : dits.length >= 5 && part >= 0.9;
+  if (pendantLaLecture) return part >= 0.5;
+  return dits.length >= 5 && part >= 0.8 && suiteLue(dits, mots(lecture)) >= Math.max(4, dits.length * 0.6);
 }
 
 /**
@@ -74,3 +91,10 @@ export function justeUnArret(texte: string): boolean {
  * dernières millisecondes ; un haut-parleur de téléphone revient bien en dessous de la moitié).
  */
 export const parleParDessus = (micro: number, mobiiz: number): boolean => micro > 0.03 && micro > mobiiz * 0.42;
+
+/** Par-dessus sa voix, « stop » ou « attends » suffit, même mal transcrit autour (« Then you stop »), sauf si Mobiiz le disait. */
+export function veutLeCouper(texte: string, lecture: string): boolean {
+  const lus = new Set(mots(lecture));
+  const m = mots(texte);
+  return m.length <= 6 && m.some((x) => /^(?:stop|stoppe|attends?|attendez|arretez?|chut|pause)$/.test(x) && !lus.has(x));
+}

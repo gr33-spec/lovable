@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption } from "@/lib/echo-voix";
+import { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper } from "@/lib/echo-voix";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -206,7 +206,7 @@ export class SessionVoix {
   /** La transcription sait ce qu'on vient de lui demander : « Demi-ronde » n'est plus écrit « Demeure » (essais du 26 décembre 2026). */
   private transcription() {
     const demande = this.derniereLecture.slice(-300).trim();
-    return { model: "gpt-4o-mini-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
+    return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
 
   /**
@@ -263,15 +263,17 @@ export class SessionVoix {
     this.captees.delete(id);
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
     const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|on vient de lui demander/i.test(t);
-    const bruit = !echo && (pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)));
-    if (echo || bruit) {
+    const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
+    const bruit = !echo && !coupe && (pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)));
+    if ((echo && !coupe) || bruit) {
       if (echo || c.enLecture) this.echo = true;
       else this.malEntendu = true;
       if (id) this.transport.envoyer({ type: "conversation.item.delete", item_id: id });
       this.oublierDit(id);
       return;
     }
-    this.emettre({ type: "artisan", texte: t });
+    const arret = c.aLancer && (justeUnArret(t) || (coupe && (pasDuFrancais(t) || t.split(/\s+/).length <= 3)));
+    this.emettre({ type: "artisan", texte: arret ? "Stop." : t });
     if (!c.aLancer) return this.noterDit(id, t);
     // Une vraie phrase par-dessus sa voix : il se tait.
     this.transport.envoyer({ type: "response.cancel" });
@@ -280,7 +282,7 @@ export class SessionVoix {
     const encore = this.parleEncore();
     this.rouvrir();
     // « Attends », « stop » : il écoute, il n'y a rien à répondre.
-    if (justeUnArret(t)) {
+    if (arret) {
       this.oublierDit(id);
       return this.auRepos();
     }

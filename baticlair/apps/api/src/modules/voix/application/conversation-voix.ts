@@ -17,8 +17,8 @@ export const MODELE_CONVERSATION_DEFAUT = "gpt-realtime-mini";
 export const VOIX_CONVERSATION_DEFAUT = "marin";
 /** Prix en dollars le million de jetons (page des prix OpenAI lue le 24 décembre 2026, modèle realtime « mini »). */
 export const PRIX_MINI = { audioEntree: 10, audioEntreeCache: 0.3, texteEntree: 0.6, texteEntreeCache: 0.06, audioSortie: 20, texteSortie: 2.4 } as const;
-/** Transcription de ce que dit l'artisan : compté à 0,0045 $ la minute (prix le plus haut des modèles de transcription « mini », par prudence). */
-export const TRANSCRIPTION_USD_MINUTE = 0.0045;
+/** Transcription de ce que dit l'artisan : modèle `gpt-4o-transcribe`, 0,006 $ la minute (le « mini » se trompait sur les mots du métier, essais du 26 décembre 2026). */
+export const TRANSCRIPTION_USD_MINUTE = 0.006;
 /** Un compte gratuit : la conversation à voix haute jusqu'à ce montant par mois (puis la voix du téléphone). */
 export const CONVERSATION_GRATUIT_EUR_DEFAUT = 0.5;
 /** Ce qu'une conversation coûte au plus, compté d'avance face au budget du jour. */
@@ -150,7 +150,7 @@ export class ConversationVoixService {
                 // Le téléphone est posé, haut-parleur allumé : le bruit et l'écho sont filtrés, et la transcription sait à quoi s'attendre
                 // (Greg, 26 décembre 2026 : « This banging punished. » écrit à sa place).
                 noise_reduction: { type: "far_field" },
-                transcription: { model: "gpt-4o-mini-transcribe", language: "fr", prompt: "Un artisan couvreur français parle de son chantier." },
+                transcription: { model: "gpt-4o-transcribe", language: "fr", prompt: "Un artisan couvreur français parle de son chantier." },
                 turn_detection: { type: "semantic_vad", eagerness: "low", interrupt_response: true, create_response: true } },
               // Un peu plus vite que la normale (Greg, 26 décembre 2026 : « il faut aller vite »).
               output: { voice: this.env.voix, speed: 1.1 },
