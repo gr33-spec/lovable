@@ -151,6 +151,7 @@ describe("les pointes suivent le bois qu'elles fixent", () => {
     expect(fixationsValides([...FIXATIONS_DU_BOIS_DEPART])).toHaveLength(4);
   });
   it("ses pointes à lui, avec leur taille : jamais proposées en plus", () => {
+    expect(jouer("Liteaux 27x38 200 ml\n2 kg de pointes inox 2,8x40").liste).toContain("Pointes inox 2,8x40 · 2 kg");
     expect(jouer("Liteaux 27x38 200 ml\n2 kg de pointes inox 2,8x40").e.suggestions.filter((s) => /^Pointes/.test(s.label))).toEqual([]);
   });
   it("non dites : une case déjà comptée, jamais d'office", () => {
