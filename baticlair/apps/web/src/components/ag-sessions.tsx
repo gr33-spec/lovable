@@ -6,7 +6,7 @@ import { Fragment, useEffect, useState } from "react";
 import { CARTE, Note } from "@/components/ag-v1-commun";
 import { Button } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
-import { dateCourte, type BesoinV1, type OffrePersoV1, type SessionBesoinV1 } from "@/lib/ag-v1";
+import { dateCourte, type BesoinV1, type OffrePersoV1, type ReponseNegoceV1, type SessionBesoinV1 } from "@/lib/ag-v1";
 
 const lisible = (t: string) => t.replace(/ /g, " ");
 const euros = (n: number) => lisible(`${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
@@ -94,14 +94,7 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
         {s.offre.comparatives.length ? (
           <div className="flex flex-col gap-2">
             <h3 className="text-[17px] font-extrabold">Les négoces que tu as invités</h3>
-            {s.offre.comparatives.map((c) => (
-              <div key={c.nom} className="flex flex-col gap-1 rounded-xl border border-line p-3">
-                <p className="text-[16px] font-bold">
-                  {c.nom} · {euros(c.offre.totalHt)} HT
-                </p>
-                <p className="text-[14px] text-muted">{c.applicableIndividuellement ? `Le négoce dit que ce tarif vaut aussi pour toi seul, jusqu'au ${dateCourte(c.validiteJusquau)}.` : "Offre pour comparer : ce tarif vaut pour le groupe."}</p>
-              </div>
-            ))}
+            {s.offre.comparatives.map((c) => <ReponseDUnNegoce key={c.nom} r={c} />)}
           </div>
         ) : null}
         {s.commandeDeclaree ? (
@@ -120,6 +113,36 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
         </p>
       ) : null}
     </>
+  );
+}
+
+/** Un de ses négoces : le total de ce qu'il a chiffré pour l'artisan, et ce qui manque quand la réponse est partielle. */
+function ReponseDUnNegoce({ r, detail = false }: { r: ReponseNegoceV1; detail?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border border-line p-3">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-bold">
+        <span>
+          {r.nom}
+          {r.offre ? ` · ${euros(r.offre.totalHt)} HT` : ""}
+        </span>
+        {r.partielle ? <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[13px] font-extrabold text-ink">partielle</span> : null}
+      </p>
+      {r.manques?.length ? <p className="text-[14px]">{r.manques.join(". ")}.</p> : null}
+      {detail && r.offre ? <DetailOffre offre={r.offre} /> : null}
+      <p className="text-[14px] text-muted">{r.applicableIndividuellement ? `Le négoce dit que ce tarif vaut aussi pour toi seul, jusqu'au ${dateCourte(r.validiteJusquau)}.` : "Pour comparer : ce tarif vaut pour le groupe."}</p>
+    </div>
+  );
+}
+
+/** Aucune offre complète : l'artisan voit quand même les réponses de SES négoces (Greg, 26 décembre 2026). */
+export function ReponsesDeMesNegoces({ reponses }: { reponses: readonly ReponseNegoceV1[] }) {
+  if (!reponses.length) return null;
+  return (
+    <section aria-label="Les réponses de tes négoces" className={`${CARTE} flex flex-col gap-3 p-4`}>
+      <h2 className="text-[18px] font-extrabold">Les réponses de tes négoces</h2>
+      {reponses.map((r) => <ReponseDUnNegoce key={r.nom} r={r} detail />)}
+      <Note>Appelle ton négoce pour compléter ou pour commander : vous traitez directement.</Note>
+    </section>
   );
 }
 

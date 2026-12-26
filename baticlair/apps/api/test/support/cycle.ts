@@ -19,3 +19,19 @@ export async function couvreurAvecListe(ctx: TestContext, email: string, nom: st
 }
 
 export const mailsVers = (ctx: TestContext, email: string) => ctx.emails.sent.filter((m) => m.to.toLowerCase() === email.toLowerCase());
+
+/**
+ * Un TROISIÈME ARTISAN (Greg, 26 décembre 2026 : 3 artisans distincts au moins) pour les tests écrits à deux : une autre
+ * entreprise, dans le même regroupement, sans quantité (les totaux attendus ne bougent pas) et sans livraison.
+ */
+export async function troisiemeArtisan(prisma: TestContext["prisma"], besoinId: string): Promise<string> {
+  const b = await prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: besoinId } });
+  const c = await prisma.company.create({ data: { name: "Troisième artisan", siret: "55500011100018" } });
+  await prisma.besoinGroupeV1.create({
+    data: {
+      achatId: b.achatId, companyId: c.id, designation: b.designation, attributs: b.attributs as object, quantite: 0, quantiteSaisie: 0, uniteSaisie: b.uniteSaisie,
+      reception: "retrait", lieu: b.lieu, dateBesoin: b.dateBesoin, statut: b.statut, confirmeLe: b.confirmeLe, reconfirmeLe: b.reconfirmeLe,
+    },
+  });
+  return c.id;
+}

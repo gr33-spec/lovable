@@ -554,6 +554,17 @@ const nf = (n: number, decimales = 0) => n.toLocaleString("fr-FR", { minimumFrac
 const uniteEcrite = (u: Pick<UniteV1, "singulier" | "pluriel">, n: number) => (Math.abs(n) >= 2 ? u.pluriel : u.singulier);
 export const quantiteLisible = (n: number, u: Pick<UniteV1, "singulier" | "pluriel">) => `${nf(n)} ${uniteEcrite(u, n)}`;
 
+/**
+ * LE VOLUME MONTRÉ AUX ARTISANS EST ARRONDI (26 décembre 2026, confidentialité), à deux chiffres : « environ 14 000 ardoises ».
+ * RÈGLE CHANGÉE : avant, le total exact ; en le relisant après chaque arrivée, on lisait la quantité du dernier venu. Le
+ * négoce, lui, reçoit toujours le total exact.
+ */
+export function volumeArrondi(n: number): number {
+  if (!(n > 0)) return 0;
+  const pas = 10 ** (Math.floor(Math.log10(n)) - 1);
+  return Math.round(Math.round(n / pas) * pas * 1000) / 1000;
+}
+
 /** « 10 palettes = 4 800 pièces », ou « 40 m » sans conditionnement. */
 export function quantiteAvecConversion(p: ProduitV1, quantite: number, conditionnement: { unite: string; parUnite: number } | null): string {
   if (!conditionnement) return quantiteLisible(quantite, p.unite);
@@ -852,8 +863,8 @@ export function phrasesVolumesV1(v: VolumesV1, achat: { statut: EtatAchatV1 }, a
   const e = aff.unite.feminin ? "es" : "s";
   const indicatif = v.indicatifs > 0 ? `${q(v.indicatifs)} supplémentaire${enAffichage(v.indicatifs, aff) >= 2 ? "s" : ""} encore indicati${aff.unite.feminin ? "ve" : "f"}${enAffichage(v.indicatifs, aff) >= 2 ? "s" : ""}` : null;
   if (achat.statut === "ouvert" || achat.statut === "preparation")
-    return { principale: `${q(v.confirmes)} de besoins confirmés par ${v.entreprises} entreprise${v.entreprises > 1 ? "s" : ""}`, sous: "À reconfirmer avant consultation", indicatif };
-  return { principale: `${q(v.reconfirmes)} confirmé${e} pour la consultation`, sous: null, indicatif };
+    return { principale: `environ ${q(v.confirmes)} de besoins confirmés par ${v.entreprises} entreprise${v.entreprises > 1 ? "s" : ""}`, sous: "À reconfirmer avant consultation", indicatif };
+  return { principale: `environ ${q(v.reconfirmes)} confirmé${e} pour la consultation`, sous: null, indicatif };
 }
 const DELAI_CONSEILLE_JOURS = 21;
 /** La date de besoin est-elle proche (moins de 21 jours) ? L'achat s'ouvre quand même. */

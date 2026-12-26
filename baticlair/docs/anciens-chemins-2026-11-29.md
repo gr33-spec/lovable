@@ -1049,3 +1049,11 @@ Ancien supprimé : le bouton flottant « Parler avec Mobiiz » (`mobiiz-flottant
 ## 26 décembre 2026 : fenêtres de toit, crochet, CGU
 
 Ancien supprimé : le calcul des ardoises, tuiles, liteaux, écran et crochets sur la surface entière du toit quand il a des fenêtres (« Les Velux ne sont pas déduits ») ; la taille d'une fenêtre laissée inconnue sans la demander ; le crochet pris par défaut sans dire pourquoi ; la phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » citée à l'article 5.3 des CGU. Preuve : `packages/domain/test/fenetres-retirees-du-toit.test.ts`, parcours des pages légales (`e2e/parcours-artisan.spec.ts`).
+## 26 décembre 2026 : décisions sur les points en attente
+
+- L'envoi aux négoces avec un e-mail non confirmé (demande, renvoi, négoce ajouté, commande, réponse) : refusé par le serveur.
+- Le minimum de 2 artisans : défaut, réglage de l'admin (3 au moins), familles et sessions ouvertes (migration `20261226080000_email_confirme_et_groupe_a_trois`), textes « 2 artisans ».
+- Le comptage par compte : deux comptes de la même personne ou entreprise ne font plus deux artisans.
+- « Envoyer seul à mes négoces » qui ouvrait une page vide pour un besoin sans chantier → « Envoyer ma part à mes négoces » crée la liste.
+- Le volume exact montré aux artisans ; le nom des chantiers sur la fiche d'un artisan dans l'admin.
+- « Aucune offre complète » sans rien d'autre : les réponses de ses négoces s'affichent.

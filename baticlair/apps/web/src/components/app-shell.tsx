@@ -7,6 +7,7 @@ import { AppNav } from "./app-nav";
 import { FileViewer } from "./file-viewer";
 import { MenuArtisan } from "./menu-artisan";
 import { CguAJour } from "./cgu-a-jour";
+import { EnvoiEnAttente } from "./envoi-en-attente";
 import { PiedLegal } from "./legal";
 import {
   BandeauAbonnement,
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* L'accès démo (Greg, 7 novembre 2026) : le visiteur sait toujours qu'il est dans un espace fictif. */}
           <BandeauDemo />
           <CguAJour />
+          <EnvoiEnAttente />
           {/* L'abonnement : le paiement refusé, en rouge, sur chaque écran ; l'essai dans Profil (27 octobre 2026). */}
           <BandeauAbonnement seulementRouge />
           <PaywallAbonnement />

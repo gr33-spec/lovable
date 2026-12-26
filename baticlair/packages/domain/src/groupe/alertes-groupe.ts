@@ -107,7 +107,7 @@ export function texteAlerteGroupe(type: TypeAlerteGroupe, d: DonneesAlerteGroupe
     case "ajout":
       return { titre: `Un ${unArtisanDuMetier(d.metier)} du ${d.departement} vient de s'ajouter`, texte: `${article}. Toi aussi ? ${delaiCloture(d.cloture, maintenant)}` };
     case "depart":
-      return { titre: "Le groupé part", texte: `${d.famille} : ${d.artisans ?? 2} artisans dedans. Les négoces seront consultés à la clôture.` };
+      return { titre: "Le groupé part", texte: `${d.famille} : ${d.artisans ?? 3} artisans dedans. Les négoces seront consultés à la clôture.` };
     case "rappel":
       return { titre: "Clôture dans 48 h", texte: `Vérifie ta quantité ${de(minusculeDebut(article))} avant le ${jourMois(d.cloture)}.` };
     case "offre":

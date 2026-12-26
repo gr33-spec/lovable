@@ -16,5 +16,5 @@ export default defineConfig({
     { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     ...safari,
   ],
-  webServer: webServer.map((w, i) => (i === 0 ? { ...w, env: { ...apiEnv, MISSIONS_V1: "on", ASSISTANT_IA: "on", CHANTIER_FICTIF: "off" } } : w)),
+  webServer: webServer.map((w, i) => (i === 0 ? { ...w, env: { ...apiEnv, MISSIONS_V1: "on", ASSISTANT_IA: "on", EMAIL_CONFIRME_ENVOI: "on", CHANTIER_FICTIF: "off" } } : w)),
 });

@@ -20,7 +20,7 @@ import { createTestApp, resetDatabase, signUp, signUpWithCompany, type Agent, ty
 
 let ctx: TestContext;
 let push: CapturingPushSender;
-const VARS = ["GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "ACHATS_GROUPES_V1", "GROUPE_ADMINS"] as const;
+const VARS = ["SIRETS_DE_TEST", "GROUPE", "ZONES_ACTIVES", "CRON_SECRET", "EMAIL_DOMAINE", "ACHATS_GROUPES_V1", "GROUPE_ADMINS"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 
 /** Le prochain mercredi à 10 h, heure de Paris (après aujourd'hui). */
@@ -36,6 +36,7 @@ const plus = (jours: number, heure: number, minute = 0) => aParis(jourAParis(new
 
 beforeAll(async () => {
   process.env.GROUPE = "on";
+  process.env.SIRETS_DE_TEST = SIRET_ARTISAN;
   process.env.ZONES_ACTIVES = "22";
   process.env.CRON_SECRET = "secret-de-la-tache";
   process.env.EMAIL_DOMAINE = "mobiiz.test";
@@ -89,7 +90,7 @@ describe("les alertes du groupé, de bout en bout", () => {
     expect((await a.agent.post("/v1/me/notifications/push").send(device(1))).body).toEqual({ subscribed: true });
 
     // MERCREDI 10 h : la famille Ardoise est activée → A1 aux couvreurs du 22, tout de suite (téléphone, cloche, vignette).
-    const ardoise = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+    const ardoise = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
     await g.post(`/v1/admin/ag/sessions/familles/${ardoise.id}/references`).send({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" }).expect(201);
     await g.patch(`/v1/admin/ag/sessions/familles/${ardoise.id}`).send({ actif: true }).expect(200);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { familleId: ardoise.id, statut: "ouverte" } });
@@ -112,10 +113,10 @@ describe("les alertes du groupé, de bout en bout", () => {
     expect(await alertesDe(d.companyId, "ajout")).toEqual([]);
     expect(await alertesDe(a.companyId, "ajout")).toEqual([]);
 
-    // JEUDI 10 h : B s'ajoute → A et B atteignent le minimum : « Le groupé part » ; C reçoit l'ajout.
+    // JEUDI 10 h : B s'ajoute : 2 artisans, le minimum (3 depuis le 26 décembre 2026) n'est pas atteint ; C reçoit l'ajout.
     vi.setSystemTime(plus(1, 10));
     await confirmer(b.agent).expect(201);
-    expect((await alertesDe(a.companyId, "depart"))[0]).toMatchObject({ titre: "Le groupé part", texte: "Ardoise : 2 artisans dedans. Les négoces seront consultés à la clôture.", envoyeeLe: expect.any(Date) });
+    expect(await alertesDe(a.companyId, "depart")).toEqual([]);
     const ajoutC = (await alertesDe(c.companyId, "ajout")).filter((x) => x.envoyeeLe);
     expect(ajoutC).toHaveLength(1);
     expect(ajoutC[0]!.texte).toMatch(/^Ardoise 32 × 22\. Toi aussi \? Clôture dans \d+ j\.$/);
@@ -126,6 +127,8 @@ describe("les alertes du groupé, de bout en bout", () => {
     const f = await entreprise("f@toitures.test", "Faîtage Fréhel");
     vi.setSystemTime(plus(2, 10));
     await confirmer(f.agent).expect(201);
+    // F est le troisième : « Le groupé part ».
+    expect((await alertesDe(a.companyId, "depart"))[0]).toMatchObject({ titre: "Le groupé part", texte: "Ardoise : 3 artisans dedans. Les négoces seront consultés à la clôture.", envoyeeLe: expect.any(Date) });
     const h = await entreprise("h@toitures.test", "Hermine Couverture");
     vi.setSystemTime(plus(3, 10));
     await confirmer(h.agent).expect(201);
@@ -141,7 +144,7 @@ describe("les alertes du groupé, de bout en bout", () => {
     // SAMEDI 21 h : la famille Bois est activée. Heures calmes : rien ne part, ni le soir, ni le dimanche → lundi 7 h 30.
     vi.setSystemTime(plus(3, 21));
     await doubleAuthentification(ctx, g, "greg@mobiiz.test");
-    const bois = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Bois de couverture", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+    const bois = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Bois de couverture", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
     await g.post(`/v1/admin/ag/sessions/familles/${bois.id}/references`).send({ type: "liteau", attributs: { format: "27x40" }, uniteComparaison: "m" }).expect(201);
     await g.patch(`/v1/admin/ag/sessions/familles/${bois.id}`).send({ actif: true }).expect(200);
     const boisA = (await alertesDe(a.companyId, "ouverture")).find((x) => x.titre === "Groupé ouvert dans le 22" && /^Liteau/.test(x.texte))!;

@@ -13,7 +13,13 @@ import {
   dateCourte,
   departement as departementConnu,
   doublonsSiren,
+  estUnArtisanDuGroupe,
   familleAtteintMinimum,
+  minimumEffectif,
+  nombreDArtisans,
+  PHRASE_NEGOCE_EST_TOI,
+  reponseDeMonNegoce,
+  type ReponseDeMonNegoce,
   fautesDeReference,
   INFORMATIONS_NEGOCE,
   LIBELLES_SESSION,
@@ -59,6 +65,7 @@ import type { TransactionalEmailSender } from "../../../platform/email/email.por
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import { isUuid } from "../../../platform/validation/ids.js";
+import { lireLesArtisans, lireLesArtisansReels, siretsDeTest } from "./artisans-distincts.js";
 import type { AlertesGroupeService, SessionPourAlerte } from "./alertes-groupe.service.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 
@@ -108,7 +115,7 @@ export interface OffreSessionFigee {
    */
   retraitDepot?: { le: string; offreLivree: OffrePerso } | null;
   /** Les offres des négoces que CET artisan a invités, s'ils ont répondu (comparatives, sauf tarif applicable seul). */
-  comparatives: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; offre: OffrePerso }[];
+  comparatives: (Pick<ReponseDeMonNegoce, "nom" | "applicableIndividuellement" | "validiteJusquau" | "offre"> & Partial<Pick<ReponseDeMonNegoce, "partielle" | "manques">>)[];
 }
 
 /**
@@ -251,7 +258,7 @@ export class SessionsGroupeesService {
     const cloture = await this.prochaineClotureDisponible(db, famille, departement, maintenant);
     return db.agSession.upsert({
       where: { familleId_departement_clotureLe: { familleId: famille.id, departement, clotureLe: cloture } },
-      create: { familleId: famille.id, departement, clotureLe: cloture, minimumArtisans: famille.minimumArtisans },
+      create: { familleId: famille.id, departement, clotureLe: cloture, minimumArtisans: minimumEffectif(famille.minimumArtisans) },
       update: {},
     });
   }
@@ -301,7 +308,7 @@ export class SessionsGroupeesService {
       nom: f.nom,
       prochaineCloture: clotureEnCours(ancre, f.rythmeJours, maintenant, pause).toISOString(),
       rythme: RYTHMES_SESSION.find((r) => r.jours === f.rythmeJours)?.libelle ?? `Tous les ${f.rythmeJours} jours`,
-      minimum: f.minimumArtisans,
+      minimum: minimumEffectif(f.minimumArtisans),
       references: f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, lot: produitV1(r.type)?.lot ?? null, attributs: r.attributs as Record<string, string>, unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
     };
   }
@@ -328,7 +335,7 @@ export class SessionsGroupeesService {
         nom: f.nom,
         departements: f.departements,
         rythmeJours: f.rythmeJours,
-        minimumArtisans: f.minimumArtisans,
+        minimumArtisans: minimumEffectif(f.minimumArtisans),
         actif: f.actif,
         misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)),
         prochaineCloture: f.actif ? clotureEnCours(f.ancre ?? premiereCloture(maintenant, f.rythmeJours, pause), f.rythmeJours, maintenant, pause).toISOString() : null,
@@ -354,7 +361,7 @@ export class SessionsGroupeesService {
   async creerFamille(f: { metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number }) {
     const departements = this.departementsDeFamille(f.departements);
     const ordre = (await this.prisma.agFamille.count({ where: { metier: f.metier } })) + 1;
-    return this.prisma.agFamille.create({ data: { metier: f.metier, nom: f.nom.trim(), departements, rythmeJours: f.rythmeJours, minimumArtisans: Math.max(1, f.minimumArtisans || MINIMUM_ARTISANS_DEFAUT), ordre } });
+    return this.prisma.agFamille.create({ data: { metier: f.metier, nom: f.nom.trim(), departements, rythmeJours: f.rythmeJours, minimumArtisans: minimumEffectif(f.minimumArtisans || MINIMUM_ARTISANS_DEFAUT), ordre } });
   }
 
   /**
@@ -404,7 +411,7 @@ export class SessionsGroupeesService {
       const data: Record<string, unknown> = {};
       if (m.nom !== undefined) data.nom = m.nom.trim();
       if (m.departements !== undefined) data.departements = this.departementsDeFamille(m.departements);
-      if (m.minimumArtisans !== undefined) data.minimumArtisans = Math.max(1, m.minimumArtisans);
+      if (m.minimumArtisans !== undefined) data.minimumArtisans = minimumEffectif(m.minimumArtisans);
       const rythme = m.rythmeJours ?? f.rythmeJours;
       if (m.rythmeJours !== undefined && m.rythmeJours !== f.rythmeJours) {
         data.rythmeJours = m.rythmeJours;
@@ -504,7 +511,7 @@ export class SessionsGroupeesService {
     const statut = s.statut as StatutSession;
     // Greg, 5 décembre 2026 (lecture seule) : combien d'artisans dans la FAMILLE pour cette session (le minimum se compte
     // par famille), et le minimum. Un nombre, jamais un nom.
-    const artisans = (await this.prisma.besoinGroupeV1.findMany({ where: { statut: { in: BESOIN_ACTIF }, achat: { sessionId: s.id } }, select: { companyId: true }, distinct: ["companyId"] })).length;
+    const artisans = await this.nombreDArtisansDe(s.id);
     // LE SUIVI (Greg, 15 décembre 2026) : combien de négoces consultés et d'offres reçues (des nombres, jamais un nom ni un
     // prix d'un autre), l'état de chacun des négoces que CET artisan a invités, le délai réglé par l'admin, et le report
     // éventuel (« Pas assez d'artisans cette fois »).
@@ -518,7 +525,7 @@ export class SessionsGroupeesService {
       const etat: EtatNegoceSession = !s.consultationLe
         ? "a_venir"
         : !c
-          ? "a_venir"
+          ? "non_consulte"
           : c.offre && !c.offre.ecarteeLe
             ? "offre"
             : c.refuseLe
@@ -540,7 +547,9 @@ export class SessionsGroupeesService {
       numero: s.numero,
       famille: s.famille.nom,
       artisans,
-      minimum: s.minimumArtisans,
+      minimum: minimumEffectif(s.minimumArtisans),
+      // Sans offre complète, l'artisan voit quand même ce que SES négoces ont répondu (Greg, 26 décembre 2026).
+      reponsesNegoces: statut === "sans_offre" ? await this.reponsesDeMesNegoces(s, tenant.companyId) : [],
       clotureLe: s.clotureLe.toISOString(),
       statut,
       libelle: LIBELLES_SESSION[statut] ?? statut,
@@ -557,6 +566,33 @@ export class SessionsGroupeesService {
       peutDeclarerCommande: !!offre && !masque && b.offreDecision !== "commandee",
       peutPasserSuivante: statut === "sans_offre" && BESOIN_ACTIF.includes(b.statut),
     };
+  }
+
+  /** Les artisans DIFFÉRENTS d'une session : une même personne ou entreprise ne compte qu'une fois (Greg, 26 décembre 2026). */
+  private async nombreDArtisansDe(sessionId: string): Promise<number> {
+    return nombreDArtisans(await lireLesArtisansReels(this.prisma, await this.participantsDe(sessionId)));
+  }
+
+  /** Ce qu'une entreprise demande dans une session, dans l'unité de comparaison. */
+  private async lignesDeLEntreprise(sessionId: string, companyId: string) {
+    const bs = await this.prisma.besoinGroupeV1.findMany({ where: { companyId, achat: { sessionId }, statut: { in: BESOIN_ACTIF } }, include: { achat: { include: { reference: true } } } });
+    return bs.filter((b) => b.achat.reference).map((b) => ({ referenceId: b.achat.referenceId!, libelle: b.achat.reference!.libelle, quantiteComparee: quantiteComparee(Number(b.quantite), b.achat.reference!.uniteComparaison), uniteComparaison: b.achat.reference!.uniteComparaison, reception: b.reception, lieu: b.lieu }));
+  }
+
+  /**
+   * Les réponses des négoces que CETTE entreprise a invités, même partielles, d'après ses seules quantités. Jamais la réponse
+   * d'un négoce invité par un autre, ni celle que Mobiiz a écartée.
+   */
+  private async reponsesDeMesNegoces(s: SessionRow, companyId: string): Promise<ReponseDeMonNegoce[]> {
+    const invites = (await this.prisma.agInvitation.findMany({ where: { sessionId: s.id, companyId }, select: { email: true } })).map((i) => i.email.toLowerCase());
+    if (!invites.length) return [];
+    const consultations = await this.prisma.agConsultation.findMany({ where: { sessionId: s.id, email: { in: invites }, offre: { ecarteeLe: null } }, include: { offre: true }, orderBy: { createdAt: "asc" } });
+    const lignes = await this.lignesDeLEntreprise(s.id, companyId);
+    return consultations.filter((c) => c.offre).map((c) => this.reponseDe(c.nom, c.offre!, lignes));
+  }
+
+  private reponseDe(nom: string, o: OffreRow, lignes: Parameters<typeof reponseDeMonNegoce>[1]): ReponseDeMonNegoce {
+    return reponseDeMonNegoce({ nom, applicableIndividuellement: o.applicableIndividuellement, validiteJusquau: jourIso(o.validiteJusquau), lignes: o.lignes as OffreNegoceSaisie["lignes"], livraison: o.livraison as OffreNegoceSaisie["livraison"] }, lignes);
   }
 
   private async besoinEnSession(tenant: TenantContext, besoinId: string) {
@@ -580,6 +616,10 @@ export class SessionsGroupeesService {
     const ids = [...new Set(supplierIds.filter((x) => isUuid(x)))].slice(0, 10);
     const fournisseurs = ids.length ? await this.prisma.supplier.findMany({ where: { id: { in: ids }, companyId: tenant.companyId, archivedAt: null } }) : [];
     if (fournisseurs.length !== ids.length) throw notFound("Supplier");
+    // Un négoce invité ne peut pas être un artisan du groupe (Greg, 26 décembre 2026). Ici, seulement sa propre entreprise :
+    // dire qu'une adresse est celle d'un AUTRE participant révélerait qui participe ; celui-là est écarté à la clôture.
+    const moi = await lireLesArtisans(this.prisma, [tenant.companyId]);
+    if (fournisseurs.some((f) => estUnArtisanDuGroupe({ email: f.email }, moi, siretsDeTest()))) throw validationFailed("Supplier is the artisan", { reason: "negoce_est_artisan", phrase: PHRASE_NEGOCE_EST_TOI, message: PHRASE_NEGOCE_EST_TOI });
     await this.prisma.$transaction(async (tx) => {
       await tx.agInvitation.deleteMany({ where: { sessionId: s.id, companyId: tenant.companyId } });
       if (fournisseurs.length)
@@ -755,10 +795,11 @@ export class SessionsGroupeesService {
       if (sessionsVues.has(s.id)) continue;
       sessionsVues.add(s.id);
       const participants = await this.participantsDe(s.id);
-      if (participants.length >= s.minimumArtisans) {
+      const artisans = nombreDArtisans(await lireLesArtisansReels(this.prisma, participants));
+      if (artisans >= minimumEffectif(s.minimumArtisans)) {
         for (const p of participants) {
           const besoin = await this.prisma.besoinGroupeV1.findFirst({ where: { companyId: p, achat: { sessionId: s.id }, statut: { in: BESOIN_ACTIF } }, orderBy: { createdAt: "asc" }, select: { id: true } });
-          if (await this.alertes.poser(p, "depart", this.pourAlerte(s), { cle: `depart:${s.id}`, href: besoin ? `/achats-groupes/besoins/${besoin.id}` : "/achats-groupes", artisans: participants.length })) touches.add(p);
+          if (await this.alertes.poser(p, "depart", this.pourAlerte(s), { cle: `depart:${s.id}`, href: besoin ? `/achats-groupes/besoins/${besoin.id}` : "/achats-groupes", artisans })) touches.add(p);
         }
       }
     }
@@ -807,7 +848,7 @@ export class SessionsGroupeesService {
     if (!f) throw notFound("Famille");
     const s = await this.prisma.$transaction((tx) => this.sessionOuverte(tx, f, departement));
     const ref = f.references[0]!;
-    await this.alertes.poser(companyId, type, this.pourAlerte({ ...s, famille: f }), { cle: `essai:${type}:${s.id}:${Date.now()}`, href: type === "ouverture" || type === "ajout" ? this.lienArticle(ref) : "/achats-groupes", article: ref.libelle, artisans: 2, essai: true });
+    await this.alertes.poser(companyId, type, this.pourAlerte({ ...s, famille: f }), { cle: `essai:${type}:${s.id}:${Date.now()}`, href: type === "ouverture" || type === "ajout" ? this.lienArticle(ref) : "/achats-groupes", article: ref.libelle, artisans: 3, essai: true });
     await this.alertes.distribuer([companyId], true);
     return { alerte: await this.alertes.vignette(companyId) };
   }
@@ -850,11 +891,18 @@ export class SessionsGroupeesService {
         await tx.achatGroupeV1.updateMany({ where: { sessionId }, data: { statut: "annule", annuleLe: maintenant } });
         return { etat: "annulee" as const, companies, session: s };
       }
-      const min = familleAtteintMinimum(participations, s.minimumArtisans);
+      const identites = await lireLesArtisans(tx, companies);
+      const reels = await lireLesArtisansReels(tx, companies);
+      const min = familleAtteintMinimum([...reels.values()].map((companyId) => ({ companyId })), s.minimumArtisans);
       // Les négoces : invités par les participants d'abord (une consultation par négoce), puis l'annuaire du département.
       const invitations = await tx.agInvitation.findMany({ where: { sessionId }, orderBy: { createdAt: "asc" } });
-      const annuaire = await tx.negoce.findMany({ where: { departement: s.departement, stopLe: null, OR: [{ generaliste: true }, { familles: { has: "couverture" } }] }, orderBy: { createdAt: "asc" }, take: 50 });
-      const liste = negocesAConsulter(invitations.map((i) => ({ companyId: i.companyId, email: i.email, nom: i.nom, telephone: i.telephone })), annuaire.map((x) => ({ email: x.email, nom: x.nom, negoceId: x.id })), reglages.maxNegoces);
+      const annuaireBrut = await tx.negoce.findMany({ where: { departement: s.departement, stopLe: null, OR: [{ generaliste: true }, { familles: { has: "couverture" } }] }, orderBy: { createdAt: "asc" }, take: 50 });
+      // Jamais un artisan du groupe parmi les négoces (même e-mail, même domaine, même entreprise) : il verrait les quantités.
+      const connus = new Map((await tx.negoce.findMany({ where: { email: { in: invitations.map((i) => i.email) }, siret: { not: null } }, select: { email: true, siret: true } })).map((x) => [x.email.toLowerCase(), x.siret]));
+      const estArtisan = (x: { email: string; siret?: string | null }) => estUnArtisanDuGroupe(x, identites, siretsDeTest());
+      const invitationsRetenues = invitations.filter((i) => !estArtisan({ email: i.email, siret: connus.get(i.email.toLowerCase()) ?? null }));
+      const annuaire = annuaireBrut.filter((x) => !estArtisan(x));
+      const liste = negocesAConsulter(invitationsRetenues.map((i) => ({ companyId: i.companyId, email: i.email, nom: i.nom, telephone: i.telephone })), annuaire.map((x) => ({ email: x.email, nom: x.nom, negoceId: x.id })), reglages.maxNegoces);
       // AUCUN NÉGOCE À CONSULTER (25 décembre 2026) : assez d'artisans, mais personne à qui envoyer. Avant : la session
       // partait « en consultation » chez 0 négoce et l'artisan attendait des devis pour rien → le besoin passe au groupé
       // suivant, comme quand il manque des artisans, et l'artisan lit pourquoi (« invite tes négoces »).
@@ -872,7 +920,7 @@ export class SessionsGroupeesService {
         const cloture = clotureSuivante(s.clotureLe, s.famille.rythmeJours, reglages.pauseFetes);
         const suivante = await tx.agSession.upsert({
           where: { familleId_departement_clotureLe: { familleId: s.familleId, departement: s.departement, clotureLe: cloture } },
-          create: { familleId: s.familleId, departement: s.departement, clotureLe: cloture, minimumArtisans: s.famille.minimumArtisans },
+          create: { familleId: s.familleId, departement: s.departement, clotureLe: cloture, minimumArtisans: minimumEffectif(s.famille.minimumArtisans) },
           update: {},
         });
         for (const a of achats) {
@@ -929,7 +977,7 @@ export class SessionsGroupeesService {
       } else if (resultat.etat === "consultation") {
         await this.alerter(companyId, { titre: "Session close : les négoces chiffrent", detail: `${s.famille.nom} · résultat attendu le ${dateCourte(resultat.reponsesAvant!)}`, action: "Voir mon besoin", href, cle: `ags-close:${s.id}` });
       } else {
-        await this.alerter(companyId, { titre: "Session annulée", detail: `${s.famille.nom} : la famille est en pause. Ton besoin reste dans ta liste.`, action: "Voir mon besoin", href, cle: `ags-annulee:${s.id}` });
+        await this.alerter(companyId, { titre: "Session annulée", detail: `${s.famille.nom} : pas de session suivante. Tu peux envoyer ta part seule à tes négoces.`, action: "Voir mon besoin", href, cle: `ags-annulee:${s.id}` });
       }
     }
     return resultat.etat;
@@ -1141,6 +1189,7 @@ export class SessionsGroupeesService {
     // La taille se dit à part du format (25 décembre 2026 ; avant : un seul message, « 8 Mo au plus », pour les deux).
     if (pdf && pdf.contenu.length > PDF_MAX) throw validationFailed("File too large", { reason: "pdf_trop_lourd", message: PDF_TROP_LOURD });
     if (pdf && !pdf.contenu.subarray(0, 1024).toString("latin1").includes("%PDF-")) throw validationFailed("PDF only", { reason: "pdf_invalide", message: "Format non accepté : déposez votre devis en PDF." });
+    const artisan = estUnArtisanDuGroupe({ siret: offre.siret }, await lireLesArtisans(this.prisma, await this.participantsDe(s.id)), siretsDeTest());
     const data = {
       siret: offre.siret,
       lignes: offre.lignes as object,
@@ -1149,8 +1198,9 @@ export class SessionsGroupeesService {
       totalHt: offre.totalHt,
       applicableIndividuellement: offre.applicableIndividuellement,
       deposeLe: this.now(),
-      ecarteeLe: null,
-      ecarteeRaison: null,
+      // Le SIRET du devis est celui d'un artisan du groupe : l'offre est enregistrée mais écartée, et l'admin lit pourquoi.
+      ecarteeLe: artisan ? this.now() : null,
+      ecarteeRaison: artisan ? "Même entreprise qu'un artisan du groupé" : null,
       ...(pdf ? { pdfNom: pdf.nom.slice(0, 120) || "devis.pdf", pdf: new Uint8Array(pdf.contenu) } : {}),
     };
     if (c.offre) await this.prisma.agOffre.update({ where: { id: c.offre.id }, data });
@@ -1201,8 +1251,9 @@ export class SessionsGroupeesService {
     const out = [];
     for (const s of sessions) {
       const besoins = await this.prisma.besoinGroupeV1.findMany({ where: { achat: { sessionId: s.id }, statut: { in: BESOIN_ACTIF } }, select: { companyId: true } });
+      const artisans = nombreDArtisans(await lireLesArtisansReels(this.prisma, besoins.map((b) => b.companyId)));
       const offres = await this.prisma.agOffre.count({ where: { consultation: { sessionId: s.id } } });
-      out.push({ id: s.id, numero: s.numero, famille: s.famille.nom, departement: s.departement, clotureLe: s.clotureLe.toISOString(), statut: s.statut, libelle: LIBELLES_SESSION[s.statut as StatutSession] ?? s.statut, artisans: new Set(besoins.map((b) => b.companyId)).size, minimum: s.minimumArtisans, negoces: s._count.consultations, offres, reponsesAvant: s.reponsesAvant?.toISOString() ?? null });
+      out.push({ id: s.id, numero: s.numero, famille: s.famille.nom, departement: s.departement, clotureLe: s.clotureLe.toISOString(), statut: s.statut, libelle: LIBELLES_SESSION[s.statut as StatutSession] ?? s.statut, artisans, minimum: minimumEffectif(s.minimumArtisans), negoces: s._count.consultations, offres, reponsesAvant: s.reponsesAvant?.toISOString() ?? null });
     }
     return { sessions: out };
   }
@@ -1271,7 +1322,7 @@ export class SessionsGroupeesService {
       reponsesAvant: s.reponsesAvant?.toISOString() ?? null,
       relanceLe: s.relanceLe?.toISOString() ?? null,
       relanceFaiteLe: s.relanceFaiteLe?.toISOString() ?? null,
-      minimum: s.minimumArtisans,
+      minimum: minimumEffectif(s.minimumArtisans),
       // L'admin voit qui participe ; les artisans entre eux, jamais.
       groupements: groupements.map((g) => ({ id: g.id, reference: g.reference?.libelle ?? g.nom, artisans: new Set(g.besoins.map((b) => b.companyId)).size, quantite: g.reference ? quantiteComparee(g.besoins.reduce((t, b) => t + Number(b.quantite), 0), g.reference.uniteComparaison) : null, unite: g.reference ? (uniteComparaison(g.reference.uniteComparaison)?.libelle ?? g.reference.uniteComparaison) : null })),
       livraisons: lieux,
@@ -1383,9 +1434,7 @@ export class SessionsGroupeesService {
       const invites = new Set((await this.prisma.agInvitation.findMany({ where: { sessionId, companyId }, select: { email: true } })).map((i) => i.email));
       const comparatives = s.consultations
         .filter((c) => c.offre && !c.offre.ecarteeLe && c.offre.id !== gagnante!.o.id && invites.has(c.email))
-        .map((c) => ({ c, perso: offrePersonnelle(offreDe(c.offre!), lignesDe(bs)) }))
-        .filter((x) => x.perso)
-        .map((x) => ({ nom: x.c.nom, applicableIndividuellement: x.c.offre!.applicableIndividuellement, validiteJusquau: jourIso(x.c.offre!.validiteJusquau), offre: x.perso! }));
+        .map((c) => this.reponseDe(c.nom, c.offre!, lignesDe(bs)));
       const perso = offrePersonnelle(offreDe(gagnante.o), lignesDe(bs));
       if (!perso) continue;
       const liv = gagnante.o.livraison as OffreNegoceSaisie["livraison"];
