@@ -1,0 +1,33 @@
+/**
+ * MOBIIZ NE S'ENTEND PAS LUI-MÊME (capture iPhone de Greg, 26 décembre 2026 : « This banging punished. » écrit comme s'il
+ * l'avait dit, pendant que Mobiiz lisait les valeurs). Le haut-parleur du téléphone revient dans le micro ; la transcription en
+ * fait la phrase de Mobiiz, ou du faux anglais. Ces deux cas ne sont jamais ce que l'artisan a dit.
+ */
+const mots = (x: string) =>
+  x
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+const ANGLAIS = new Set("this that the and you your is are was were it's of to with for what have has my we they thank thanks please okay yes yeah bye hello good see know just like about there here from will would can be been not but so do does did ing".split(" "));
+const FRANCAIS = new Set("oui non le la les un une des du de et ou en je tu il on nous vous c ce ca est sont pas plus avec pour sur dans mon ma mes ton ta tes metres metre carres m ardoise ardoises tuile tuiles zinc gouttiere faitage rive toit chantier bon garde choix deux trois quatre cinq six".split(" "));
+
+/** Une phrase qui n'est pas du français : un bruit ou un écho mal transcrit. */
+export function pasDuFrancais(texte: string): boolean {
+  if (/[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\s]/u.test(texte)) return true;
+  const m = mots(texte);
+  return m.some((x) => ANGLAIS.has(x)) && !m.some((x) => FRANCAIS.has(x));
+}
+
+/** La phrase que Mobiiz lit, reprise par le micro. Pendant qu'il parle, un simple morceau suffit ; après, il en faut cinq mots. */
+export function estUnEcho(texte: string, lecture: string, pendantLaLecture: boolean): boolean {
+  const dits = mots(texte);
+  if (dits.length === 0) return true;
+  const lus = new Set(mots(lecture));
+  const part = dits.filter((x) => lus.has(x)).length / dits.length;
+  return pendantLaLecture ? part >= 0.7 : dits.length >= 5 && part >= 0.9;
+}

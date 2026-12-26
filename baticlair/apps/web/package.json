@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
     "e2e": "playwright test",
-    "test": "node --test scripts/garde-a-completer.test.mjs scripts/sans-tiers.test.mjs scripts/nom-app.test.mjs scripts/erreurs-precises.test.mjs scripts/landing-coup-de-main.test.mjs scripts/indexation.test.mjs scripts/discretion.test.mjs scripts/decors-sans-conditionnement.test.mjs scripts/sites-legers.test.mjs scripts/prix-garanti.test.mjs scripts/textes-libres.test.mjs scripts/retour-apres-connexion.test.mjs scripts/modeles-distincts.test.mjs scripts/resonance.test.mjs"
+    "test": "node --test scripts/garde-a-completer.test.mjs scripts/sans-tiers.test.mjs scripts/nom-app.test.mjs scripts/erreurs-precises.test.mjs scripts/landing-coup-de-main.test.mjs scripts/indexation.test.mjs scripts/discretion.test.mjs scripts/decors-sans-conditionnement.test.mjs scripts/sites-legers.test.mjs scripts/prix-garanti.test.mjs scripts/textes-libres.test.mjs scripts/retour-apres-connexion.test.mjs scripts/modeles-distincts.test.mjs scripts/resonance.test.mjs scripts/echo-voix.test.mjs"
   },
   "dependencies": {
     "@baticlair/domain": "workspace:*",

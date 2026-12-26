@@ -3844,6 +3844,24 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     }, lue);
     await page.waitForTimeout(1_500);
     expect((await ditsEnDirect(page)).length).toBe(avant);
+    // La capture de Greg : du faux anglais entendu pendant qu'il parle n'est ni écrit, ni envoyé. Une vraie phrase le coupe.
+    const entendre = (id: string, transcript: string) =>
+      page.evaluate(
+        ({ id, transcript }) => {
+          const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void; envoyesVoix: { type: string }[] };
+          const debut = w.envoyesVoix.length;
+          w.recevoirVoix({ type: "output_audio_buffer.started" });
+          w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+          w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: id });
+          w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript });
+          return w.envoyesVoix.slice(debut).map((e) => e.type);
+        },
+        { id, transcript },
+      );
+    expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
+    await expect(conv.getByText("This banging punished.")).toHaveCount(0);
+    expect(await entendre("coupe", "Attends deux secondes")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
+    await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "conversation.item.input_audio_transcription.failed", item_id: "coupe" }));
     // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
     const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");
     expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);
