@@ -33,9 +33,7 @@ function ouvrageDe(ref: Referential, l: LectureLigne): WorkItemType | null {
 export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly LectureLigne[], answers: Answers): Answers {
   const cles = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
   if (!cles.has("gouttiere_du_toit") && !cles.has("faitage_du_toit")) return answers;
-  const pans = nombre(answers, PANS_DITS_KEY) ?? nombre(answers, "param:nb_pans");
   const rampant = nombre(answers, "param:longueur_rampant");
-  if (!pans || pans > 2 || !rampant) return answers;
   const textes = lignes.map((l) => normalizeText(l.designation));
   if (textes.some((t) => /\b(croupes?|aretiers?|noues?|quatre pans|trois pans|4 pans|3 pans)\b/.test(t))) return answers;
   const surfaces = lignes.flatMap((l) => {
@@ -43,16 +41,24 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
     const m2 = l.quantite !== null && /^m(?:²|2)$/i.test((l.unite ?? "").trim()) ? Number(String(l.quantite).replace(",", ".")) : NaN;
     return w && Number.isFinite(m2) && m2 > 0 && w.params.some((p) => p.key === "longueur_rampant") ? [m2] : [];
   });
-  // Un toit dit par sa surface au sol : sa longueur a été donnée (Greg, 25 décembre 2026).
-  const longueurDite = surfaces.length === 0 ? nombre(answers, "param:longueur_toit") : null;
+  // La longueur du toit DITE (Greg, 26 décembre 2026 : « 50 m², longueur 10 m, rampant 5 m ») l'emporte toujours ; sans elle,
+  // un toit dit par sa surface au sol a la sienne (25 décembre 2026), sinon elle se tire de la surface.
+  const longueurDite = nombre(answers, "param:longueur_toit");
+  // Les pans non dits : la surface, la longueur et le rampant dits les donnent quand le compte tombe juste (50 ÷ 10 ÷ 5 = 1 pan).
+  const ratio = longueurDite && rampant && surfaces.length === 1 ? surfaces[0]! / (longueurDite * rampant) : NaN;
+  const pansDeduits = Number.isFinite(ratio) ? [1, 2].find((n) => Math.abs(ratio - n) <= 0.05 * n) ?? null : null;
+  const pans = nombre(answers, PANS_DITS_KEY) ?? pansDeduits ?? nombre(answers, "param:nb_pans");
+  if (!pans || pans > 2 || (!rampant && !longueurDite)) return answers;
   if (surfaces.length !== 1 && !longueurDite) return answers;
-  const longueur = longueurDite ?? Math.round((surfaces[0]! / pans / rampant) * 100) / 100;
+  const longueur = longueurDite ?? Math.round((surfaces[0]! / pans / rampant!) * 100) / 100;
   // DES PANS DE LONGUEURS DIFFÉRENTES (Greg, 24 décembre 2026 : « le pan nord fait 8 m, pas 10 ») : la gouttière suit chaque
   // égout (8 + 10 = 18 m, une longueur de chute par côté) ; le faîtage ne se tire plus de la moyenne (9 m n'est la longueur
   // d'aucun pan) : il se demande, comme sur un toit qui n'est pas simple.
   const longueurs = partiesDeLaFiche(answers as Record<string, EngineAnswer>).map((p) => Number(p.longueur));
   const inegaux = longueurs.length === pans && longueurs.every((x) => Number.isFinite(x) && x > 0) && longueurs.some((x) => x !== longueurs[0]);
-  const unCote = textes.some((t) => /gouttiere/.test(t) && /\b(un seul cote|d un seul cote|un cote|cote (?:rue|jardin|cour|nord|sud|est|ouest))\b/.test(t) && !/(deux|chaque|2) cotes?/.test(t));
+  // « Lignes de gouttière : 1 côté » répondu (ou dit) vaut « un côté » ; « 2 côtés » sur un toit à deux pans, les deux égouts.
+  const lignesDites = nombre(answers, "param:nb_lignes");
+  const unCote = lignesDites === 1 || textes.some((t) => /gouttiere/.test(t) && /\b(un seul cote|d un seul cote|un cote|cote (?:rue|jardin|cour|nord|sud|est|ouest))\b/.test(t) && !/(deux|chaque|2) cotes?/.test(t));
   const plus: Record<string, EngineAnswer> = {};
   if (answers["param:gouttiere_du_toit"] === undefined) plus["param:gouttiere_du_toit"] = { value: String(Math.round(longueur * (unCote ? 1 : pans) * 100) / 100), unit: "m" };
   // Les côtés de la gouttière (Greg, 24 décembre 2026 : une longueur de chute par côté) : sans longueur dite, un par égout ;
@@ -61,5 +67,20 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
   if (pans === 2 && !unCote && answers["param:nb_lignes"] === undefined && (dites.length === 0 || (dites.length === 1 && Math.abs(dites[0]! - 2 * longueur) < 0.05)) && textes.some((t) => /gouttiere/.test(t))) plus["param:nb_lignes"] = { value: "2", unit: "u" };
   if (pans === 2 && inegaux && !unCote && plus["param:nb_lignes"] && answers["param:premier_cote_gouttiere"] === undefined && cles.has("premier_cote_gouttiere")) plus["param:premier_cote_gouttiere"] = { value: String(longueurs[0]), unit: "m" };
   if (pans === 2 && !inegaux && answers["param:faitage_du_toit"] === undefined) plus["param:faitage_du_toit"] = { value: String(longueur), unit: "m" };
+  // La couverture compte aussi un rang au faîtage et à l'égout d'après ces longueurs déduites (Greg, 26 décembre 2026 : la liste
+  // est la même que si l'artisan les avait dites) : seulement quand une ligne de gouttière, de faîtage, est dite sans longueur.
+  const deduites: [string, string, RegExp][] = [["longueur_gouttiere", "param:gouttiere_du_toit", /^gouttiere/], ["longueur_faitage", "param:faitage_du_toit", /^faitage/]];
+  const toutes = { ...answers, ...plus };
+  for (const [cle, source, ouvrage] of deduites) {
+    const v = toutes[source];
+    if (!v || typeof v === "string") continue;
+    const sansLongueur = lignes.some((l) => ouvrage.test(ouvrageDe(ref, l)?.id ?? "") && (l.quantite === null || !/^m(?:l)?$/i.test((l.unite ?? "").trim())));
+    if (!sansLongueur) continue;
+    for (const l of lignes) {
+      const w = ouvrageDe(ref, l);
+      if (!w || w.section !== "principal" || !w.params.some((p) => p.key === cle)) continue;
+      if (answers[`param:${cle}@${w.id}`] === undefined && answers[`param:${cle}`] === undefined) plus[`param:${cle}@${w.id}`] = { value: v.value, unit: "m" };
+    }
+  }
   return Object.keys(plus).length ? { ...answers, ...plus } : answers;
 }

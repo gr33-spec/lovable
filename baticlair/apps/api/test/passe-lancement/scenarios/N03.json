@@ -1,0 +1,25 @@
+{
+ "id": "N03",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\nRives zinc des deux côtés"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "lignes de goutti|c[oô]t[ée]s? de goutti",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

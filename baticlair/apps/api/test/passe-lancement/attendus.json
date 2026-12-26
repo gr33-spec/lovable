@@ -5645,5 +5645,121 @@
    "c.est quoi",
    "coudes par descente"
   ]
+ },
+ "N01": {
+  "titre": "Le test de Greg du 26 décembre : longueur 10 m dite, gouttière d'un côté",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 2216,
+    "tolerance_pct": 3,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Gouttière dév. 25",
+    "quantite": 3,
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re"
+   },
+   {
+    "article": "Crochets de gouttière",
+    "quantite": 21,
+    "tolerance_pct": 5,
+    "unite": "pièce",
+    "motif": "^crochets? de goutti"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "admis": [],
+  "questions_max": 6,
+  "questions_interdites": [
+   "longueur de goutti",
+   "longueur du toit",
+   "longueur.*[ée]gout"
+  ]
+ },
+ "N02": {
+  "titre": "Gouttière des deux côtés : 2 × 10 m",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 2206,
+    "tolerance_pct": 3,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Gouttière dév. 25",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "admis": [],
+  "questions_max": 6,
+  "questions_interdites": [
+   "longueur de goutti",
+   "longueur du toit"
+  ]
+ },
+ "N03": {
+  "titre": "Rives zinc des deux côtés, déduites du rampant",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 2111,
+    "tolerance_pct": 3,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "admis": [],
+  "questions_max": 6,
+  "questions_interdites": [
+   "longueur de (la )?bande",
+   "longueur.*rives?",
+   "longueur du toit"
+  ]
+ },
+ "N04": {
+  "titre": "Faîtage déduit de la longueur du pan",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "quantite": 2159,
+    "tolerance_pct": 3,
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "admis": [],
+  "questions_max": 6,
+  "questions_interdites": [
+   "longueur du fa[iî]tage",
+   "longueur de (la )?bande",
+   "longueur du toit"
+  ]
  }
 }

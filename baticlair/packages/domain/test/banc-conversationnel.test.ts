@@ -143,6 +143,15 @@ describe("le banc conversationnel : la liste suit la fiche, quelles que soient l
         }
       });
 
+      // NE JAMAIS REDEMANDER CE QUI EST DÉJÀ DIT (Greg, 26 décembre 2026) : la longueur de gouttière, des rives ou du faîtage
+      // se tire de la fiche chantier (longueur du pan, rampant) ; sa question ne se pose jamais.
+      if (c.jamais?.length) it("aucune question redondante (donnée déductible de la fiche)", () => {
+        for (const par of ["code", "ia"] as const) {
+          const posees = jouer(c, par).posees.map((q) => q.cle);
+          expect(posees.filter((k) => c.jamais!.some((re) => re.test(k))), par).toEqual([]);
+        }
+      });
+
       it("jamais une phrase dite dans la liste, et le contrôle final passe", () => {
         const { fiche, lignes: l } = jouer(c, "code");
         for (const t of c.tours) expect(l.join(" | ")).not.toContain(t.dit);

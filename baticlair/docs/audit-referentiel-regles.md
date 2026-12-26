@@ -1,6 +1,6 @@
 # Audit du référentiel couverture : une règle, une section, un test
 
-Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.26-118`.
+Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.26-119`.
 
 265 règles de calcul : 102 constantes, 6 tables, 29 valeurs intermédiaires, 128 besoins. Règles sans test qui les cite : 6.
 
