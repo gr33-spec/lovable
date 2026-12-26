@@ -29,6 +29,7 @@ const REPONSES = [
   [/crochets?.*(?:façade|bandeau|chevron|dessus)|fix/i, "En façade, sur le bandeau."],
   [/habitudes|valeurs courantes|tu confirmes/i, "Oui, c'est bon."],
   [/modèle|demi-ronde|nantaise/i, "Demi-ronde."],
+  [/je garde \?|ces valeurs/i, "Oui, c'est bon."],
   [/matière/i, "En zinc."],
   [/ardoise.*(?:choix|qualité)|choix/i, "Espagne, premier choix."],
   [/hauteur/i, "Trois mètres."],
@@ -52,7 +53,18 @@ await contexte.addInitScript((iphone) => {
     if (iphone && son.type === "playback") throw new DOMException("AudioSession category is not compatible with audio capture", "InvalidStateError");
     ctx ??= new AudioContext();
     await ctx.resume();
-    sortie ??= ctx.createMediaStreamDestination();
+    if (!sortie) {
+      sortie = ctx.createMediaStreamDestination();
+      // Le souffle d'un vrai micro : sans lui, le navigateur n'envoie rien entre deux phrases et la fin d'une phrase ne s'entend pas.
+      const souffle = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = souffle.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() - 0.5) * 0.004;
+      const n = ctx.createBufferSource();
+      n.buffer = souffle;
+      n.loop = true;
+      n.connect(sortie);
+      n.start();
+    }
     return sortie.stream.clone();
   };
   Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: flux, enumerateDevices: async () => [], addEventListener() {}, removeEventListener() {} }, configurable: true });

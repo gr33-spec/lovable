@@ -244,3 +244,5 @@ Tests : iPhone Safari, appli installée, Android, ordinateur. En ligne sur le te
 - Rejeux à la vraie IA : run 51940922928 (16 cas, 9,88, 0,0548 $) ; 51941406221 (81 cas, 9,84, 0,862 $) ; 51942955444 (46 cas, 9,87 ; les 16 nouveaux à 10, 0,3385 $).
 - Trouvé par ces rejeux et corrigé : « 0,65 » dit puis redemandé, « Noquets 10 », « chevrons tous les 45 cm » pris pour un article, dauphins collés au jambon, « un jambon par descente », « bobine 650 », pans de l'ardoise appliqués à la terrasse, matière jamais dite ajoutée par l'IA, « …, le toit est déjà en place » qui effaçait la ligne.
 - Vraies conversations à voix haute : `apps/web/scripts/conversation-reelle.mjs`, workflow « Vraie lecture », case `voix` (site de test ; comptes jetables créés et supprimés sur place).
+- Premières vraies conversations (26 décembre 2026, format iPhone et ordinateur, 3 minutes chacune) : la voix arrive, aucune erreur. Corrigé : la carte des valeurs se dit et se valide à la voix ; « ajouté » jamais dit quand le serveur a refusé.
+- Rejeu du banc 51943772095 (48 cas) : 9,98 / 10, justesse 10,00.

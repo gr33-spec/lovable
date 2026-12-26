@@ -883,10 +883,15 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const suggestionsVues = useRef<readonly { label: string; value: string }[] | null>(null);
   const suggestionsListees = useRef(false);
   const calculVu = useRef(false);
+  // LA CARTE DES VALEURS SE DIT AUSSI (vraie conversation du 26 décembre 2026) : à la voix, Mobiiz disait « Qu'est-ce que tu veux
+  // changer ? » pendant que l'écran attendait « 1 côté, tous les 50 cm : je garde ? ».
+  const phraseDeLaCarte = carteEnAttente ? `Je pars sur ces valeurs : ${aConfirmer.filter((q) => !retired.has(q.key)).map((q) => ligneHabitude(q).replace(" : ", ", ")).join(" ; ")}. Je garde ?` : null;
+  const carteVue = useRef<string | null>(null);
   useEffect(() => {
     occupeVu.current = pending || reflexion || verification;
-    suggestionsVues.current = aSuggerer && !courante ? aSuggerer : null;
+    suggestionsVues.current = aSuggerer && !courante && !carteEnAttente ? aSuggerer : null;
     calculVu.current = enCalcul;
+    carteVue.current = phraseDeLaCarte;
   });
   const apresLeServeur = async (avant: number, avantQuestion: string | null, sinon: string): Promise<string> => {
     const debut = Date.now();
@@ -900,7 +905,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const dit = messagesVus.current.slice(avant).filter((m) => m.de === "mobiiz").map((m) => m.texte);
     const q = questionVue.current;
     // La question encore ouverte se redit, sauf si Mobiiz vient d'en poser une (jamais « C'est noté » suivi de rien).
-    const suite = q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
+    const suite = carteVue.current ? carteVue.current : q ? (q.key !== avantQuestion || !dit.some((t) => /\?\s*$/.test(t)) ? questionParlee(q) : "") : suggestionsVues.current ? PHRASE_PROPOSER_SUGGESTIONS : calculVu.current ? "C'est bon, j'ai tout. Je calcule ta liste." : "";
     return [...dit, suite].filter(Boolean).join(" ") || sinon;
   };
 
@@ -1164,7 +1169,9 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const [relances, setRelances] = useState(0);
   const enCalcul = toutRepondu && !aSuggerer && !courante && !error;
   // Ce qui arrive plus tard (une question du serveur, le calcul) se dit dès que Mobiiz écoute.
-  const annonceVocale = courante
+  const annonceVocale = phraseDeLaCarte
+    ? { cle: "valeurs", texte: phraseDeLaCarte }
+    : courante
     ? { cle: `q:${courante.key}`, texte: questionParlee(courante) }
     : aSuggerer
       ? { cle: "suggestions", texte: PHRASE_PROPOSER_SUGGESTIONS }
@@ -1205,6 +1212,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     }
     const avant = messagesVus.current.length;
     const avantQuestion = questionVue.current?.key ?? null;
+    if (carteEnAttente && texte.trim().split(/\s+/).length <= 7 && /^(?:oui|ouais|ok|d['’]accord|c['’]est bon|je garde|garde|on garde|parfait|nickel|vas[- ]y|je (?:ne )?sais pas)(?!\p{L})/iu.test(texte.trim())) {
+      confirmerHabitudes();
+      return await apresLeServeur(avant + 2, avantQuestion, "C'est noté.");
+    }
     await envoyer(texte);
     return await apresLeServeur(avant, avantQuestion, "C'est noté.");
   };
@@ -1412,7 +1423,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         </section>
         {conversation ? (
           <ModeConversation
-            ouverture={courante ? `On y va. ${(takeoff.dejaComptes ?? []).map((d) => `${d.texte} `).join("")}${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
+            ouverture={phraseDeLaCarte ? `On y va. ${(takeoff.dejaComptes ?? []).map((d) => `${d.texte} `).join("")}${phraseDeLaCarte}` : courante ? `On y va. ${(takeoff.dejaComptes ?? []).map((d) => `${d.texte} `).join("")}${questionParlee(courante)}` : "On y va. Dis-moi ce que tu veux changer sur ton chantier."}
             annonce={annonceVocale}
             listeADroite
             // LE MICRO JAUNE BASCULE TOUT SEUL EN DICTÉE (Greg, 24 décembre 2026) : la conversation à voix haute n'a pas pu

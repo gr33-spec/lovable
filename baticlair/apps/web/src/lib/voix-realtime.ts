@@ -200,7 +200,12 @@ export class SessionVoix {
       this.enAttente -= 1;
       if (this.ferme) return;
       this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie }) } });
-      this.transport.envoyer({ type: "response.create" });
+      // JAMAIS « C'EST AJOUTÉ » SI ÇA NE L'EST PAS (vraie conversation du 26 décembre 2026 : « 8 mètres de gouttière ajoutés », alors
+      // que le serveur avait refusé) : Mobiiz redit le résultat, il ne le raconte pas à sa façon.
+      this.transport.envoyer({
+        type: "response.create",
+        response: { instructions: `Dis à l'artisan, en français, en le tutoyant, ce que Mobiiz vient de répondre, fidèlement et en une ou deux phrases. N'annonce AUCUN ajout, retrait ni changement que ce texte ne dit pas ; s'il dit que ce n'est pas fait, dis-le. S'il finit par une question, pose-la. Le texte : « ${sortie} »` },
+      });
     });
   }
 }
