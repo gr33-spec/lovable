@@ -5669,6 +5669,20 @@
     "tolerance_pct": 5,
     "unite": "pièce",
     "motif": "^crochets? de goutti"
+   },
+   {
+    "article": "Crochets à agrafe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*pointe",
+    "quantite": 1,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5676,7 +5690,17 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "admis": [],
+  "admis": [
+   "^tubes? de descente",
+   "^dauphins?",
+   "^jeu de coudes",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^[ée]cran",
+   "^pointes",
+   "^crochets? de goutti",
+   "^feuilles? zinc"
+  ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur de goutti",
@@ -5700,6 +5724,20 @@
     "tolerance_pct": 0,
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re"
+   },
+   {
+    "article": "Crochets à agrafe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*pointe",
+    "quantite": 1,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5707,7 +5745,17 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "admis": [],
+  "admis": [
+   "^tubes? de descente",
+   "^dauphins?",
+   "^jeu de coudes",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^[ée]cran",
+   "^pointes",
+   "^crochets? de goutti",
+   "^feuilles? zinc"
+  ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur de goutti",
@@ -5723,6 +5771,20 @@
     "tolerance_pct": 3,
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Crochets à agrafe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*pointe",
+    "quantite": 1,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5730,7 +5792,17 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "admis": [],
+  "admis": [
+   "^tubes? de descente",
+   "^dauphins?",
+   "^jeu de coudes",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^[ée]cran",
+   "^pointes",
+   "^crochets? de goutti",
+   "^feuilles? zinc"
+  ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur de (la )?bande",
@@ -5747,6 +5819,20 @@
     "tolerance_pct": 3,
     "unite": "pièce",
     "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+   },
+   {
+    "article": "Crochets à agrafe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*agrafe",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets à pointe 11 cm",
+    "unite": "boîte",
+    "motif": "^crochets? d.ardoise.*pointe",
+    "quantite": 1,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -5754,7 +5840,17 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
   ],
-  "admis": [],
+  "admis": [
+   "^tubes? de descente",
+   "^dauphins?",
+   "^jeu de coudes",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^[ée]cran",
+   "^pointes",
+   "^crochets? de goutti",
+   "^feuilles? zinc"
+  ],
   "questions_max": 6,
   "questions_interdites": [
    "longueur du fa[iî]tage",
