@@ -1,7 +1,8 @@
 // UNE VRAIE CONVERSATION À VOIX HAUTE (Greg, 26 décembre 2026 : « fais deux vraies conversations de test, sur iPhone Safari
-// simulé et sur ordinateur, de 2 à 3 minutes chacune »). Contre le site de TEST seulement, avec un compte jetable : le micro du
+// simulé et sur ordinateur, de 2 à 3 minutes chacune »). Contre le site de TEST seulement, avec un compte jetable qu'il crée et supprime lui-même (mot de
+// passe tiré au hasard, jamais écrit ; e-mail non confirmé, donc sans l'IA de lecture) : le micro du
 // navigateur est remplacé par des phrases dites (fabriquées par la voix du serveur), la conversation passe pour de vrai.
-//   VOIX_COMPTES='[{"email":"…","motDePasse":"…"}]' node scripts/conversation-reelle.mjs iphone|ordinateur <n° du compte>
+//   node scripts/conversation-reelle.mjs iphone|ordinateur
 // Sortie : conversation-<profil>/ (fil, consommation, captures). Une conversation coûte (quelques dizaines de centimes au plus).
 import { mkdirSync, writeFileSync } from "node:fs";
 import process from "node:process";
@@ -10,15 +11,15 @@ import { chromium, devices } from "@playwright/test";
 const BASE = process.env.VOIX_BASE ?? "https://test.mobiiz.fr";
 if (/(^|\/\/)(www\.)?mobiiz\.fr/.test(BASE)) throw new Error("Jamais sur la production.");
 const profil = process.argv[2] === "iphone" ? "iphone" : "ordinateur";
-const compte = JSON.parse(process.env.VOIX_COMPTES ?? "[]")[Number(process.argv[3] ?? 0)];
 const DUREE_S = Number(process.env.VOIX_DUREE_S ?? 160);
 const dossier = `conversation-${profil}`;
 mkdirSync(dossier, { recursive: true });
 const dire = (t) => process.stdout.write(`${t}\n`);
 
-const CHANTIER = {
-  iphone: ["Bonjour Mobiiz. J'ai une terrasse en zinc à joint debout, dix-sept mètres de long, cinq mètres de rampant.", "Il me faut une gouttière demi-ronde en zinc de vingt-cinq sur toute la longueur, et six mètres de bandes porte-solin.", "Et les pattes, de la volige de dix-huit, et les pointes. C'est tout."],
-  ordinateur: ["Bonjour. J'ai un toit en ardoise trente-deux vingt-deux, espagnole premier choix, soixante mètres carrés.", "Avec des liteaux de dix-huit par trente-huit, les pointes, et dix mètres de faîtage en zinc.", "Et douze mètres de gouttière zinc demi-ronde de vingt-cinq avec une descente de trois mètres. C'est tout."],
+// Le chantier de départ (texte déjà au propre) ouvre la discussion avec ses questions ; tout le reste se dit à voix haute.
+const DEPART = {
+  iphone: "Couverture zinc joint debout, longueur 17 m, rampant 5 m\nGouttière zinc dév. 25, 17 m\nCrochets de gouttière\nPattes\nVolige 18×200\nPointes\nBandes porte-solin 6 m\nHabillage de rive gauche",
+  ordinateur: "Couverture ardoise 32×22, 60 m²\nLiteaux 18×38\nPointes\nFaîtage zinc 10 m\nGouttière zinc dév. 25, 12 m\n1 descente zinc 3 m",
 }[profil];
 const REPONSES = [
   [/commune|où (?:se trouve|est)|quelle ville/i, "Le chantier est à Paimpol."],
@@ -28,6 +29,8 @@ const REPONSES = [
   [/crochets?.*(?:façade|bandeau|chevron|dessus)|fix/i, "En façade, sur le bandeau."],
   [/habitudes|valeurs courantes|tu confirmes/i, "Oui, c'est bon."],
   [/modèle|demi-ronde|nantaise/i, "Demi-ronde."],
+  [/matière/i, "En zinc."],
+  [/ardoise.*(?:choix|qualité)|choix/i, "Espagne, premier choix."],
   [/hauteur/i, "Trois mètres."],
   [/coudes/i, "Deux coudes."],
   [/finition|aspect|naturel/i, "Zinc naturel."],
@@ -88,14 +91,32 @@ page.on("request", (r) => {
 page.on("pageerror", (e) => erreurs.push(String(e).slice(0, 300)));
 
 await page.goto(`${BASE}/connexion`, { waitUntil: "networkidle" });
-await page.getByLabel("E-mail").fill(compte.email);
-await page.getByLabel("Mot de passe", { exact: true }).fill(compte.motDePasse);
-await page.getByRole("button", { name: "Se connecter" }).click();
-await page.waitForURL((u) => !u.pathname.startsWith("/connexion"), { timeout: 30_000 });
+const appel = (chemin, body, methode = "POST") =>
+  page.evaluate(
+    async ({ chemin, body, methode }) => {
+      const c = localStorage.getItem("baticlair.companyId");
+      const r = await fetch(chemin, { method: methode, headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID(), ...(c ? { "x-company-id": c } : {}) }, body: JSON.stringify(body) });
+      return { statut: r.status, json: await r.json().catch(() => null) };
+    },
+    { chemin, body, methode },
+  );
+const inscrit = await appel("/v1/auth/sign-up/email", { name: "", email: `voix-${Date.now()}@example.fr`, password: crypto.randomUUID() });
+const entreprise = await appel("/v1/companies", { name: "Essai voix", trades: ["roofing"], departement: "22", telephone: "0600000000", parcours: "essai" });
+if (inscrit.statut !== 200 || !entreprise.json?.id) throw new Error(`compte jetable : ${inscrit.statut} ${entreprise.statut}`);
+await page.evaluate((id) => localStorage.setItem("baticlair.companyId", id), entreprise.json.id);
+const cgu = await page.evaluate(() => fetch("/v1/health").then((r) => r.status));
+dire(`compte jetable prêt (${cgu})`);
+await appel("/v1/me/cgu", { version: process.env.VERSION_CGU ?? "2026-12-26" });
+const supprimer = async () => dire(`compte jetable supprimé : ${(await appel("/v1/me", { confirm: "SUPPRIMER" }, "DELETE").catch(() => ({ statut: "?" }))).statut}`);
+const cree = await appel("/v1/quantitatifs", { dictee: DEPART, propre: true });
+if (!cree.json?.projetId) {
+  await supprimer();
+  throw new Error(`chantier : ${cree.statut} ${JSON.stringify(cree.json).slice(0, 200)}`);
+}
 
 // Les phrases de l'artisan, dites par la voix du serveur (mp3), avant d'ouvrir la conversation.
 const sons = {};
-for (const t of new Set([...CHANTIER, ...REPONSES.map((r) => r[1]), ...SUITES, JNSP])) {
+for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP])) {
   sons[t] = await page.evaluate(async (texte) => {
     const r = await fetch("/v1/voix", { method: "POST", headers: { "content-type": "application/json", "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" }, body: JSON.stringify({ texte }) });
     if (r.status !== 200) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
@@ -107,7 +128,7 @@ for (const t of new Set([...CHANTIER, ...REPONSES.map((r) => r[1]), ...SUITES, J
 }
 dire(`${Object.keys(sons).length} phrases prêtes`);
 
-await page.goto(`${BASE}/chantiers/nouveau?mode=assistant&entree=voix`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "networkidle" });
 await page.screenshot({ path: `${dossier}/0-avant.png` });
 await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
 const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
@@ -115,6 +136,7 @@ await panneau.waitFor({ timeout: 30_000 }).catch(() => undefined);
 if (!(await panneau.isVisible())) {
   await page.screenshot({ path: `${dossier}/echec.png` });
   dire(`ÉCHEC : la conversation ne s'est pas ouverte. ${JSON.stringify(erreurs)}`);
+  await supprimer();
   process.exit(1);
 }
 const debut = Date.now();
@@ -135,7 +157,6 @@ const attendre = async (avant) => {
 };
 let dit = "";
 let suite = 0;
-const restent = [...CHANTIER];
 const deja = {};
 while (s() < DUREE_S) {
   const mobiiz = await attendre(dit);
@@ -145,7 +166,7 @@ while (s() < DUREE_S) {
   await page.screenshot({ path: `${dossier}/${String(fil.length).padStart(2, "0")}.png` });
   if (s() >= DUREE_S - 8) break;
   const question = REPONSES.find(([re]) => re.test(mobiiz) && /\?/.test(mobiiz));
-  let phrase = restent.shift() ?? question?.[1] ?? (/\?/.test(mobiiz) && suite === 0 ? JNSP : SUITES[suite++]);
+  let phrase = question?.[1] ?? (/\?/.test(mobiiz) && suite === 0 ? JNSP : SUITES[suite++]);
   if (!phrase) break;
   if ((deja[phrase] = (deja[phrase] ?? 0) + 1) > 2) phrase = SUITES[suite++] ?? JNSP;
   fil.push({ s: s(), de: "artisan", texte: phrase });
@@ -161,4 +182,5 @@ const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u
 const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil };
 writeFileSync(`${dossier}/bilan.json`, JSON.stringify(bilan, null, 1));
 dire(JSON.stringify({ ...bilan, fil: undefined }));
+await supprimer();
 await navigateur.close();

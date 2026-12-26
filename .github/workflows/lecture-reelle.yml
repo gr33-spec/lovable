@@ -65,11 +65,11 @@ on:
         description: "Packs : faire recopier les documents par l'IA"
         type: boolean
         default: false
-      # Deux vraies conversations à voix haute (Greg, 26 décembre 2026), contre le site de TEST, avec deux comptes jetables.
-      voix_comptes:
-        description: "Voix : comptes jetables du site de test, [{email, motDePasse}, …]"
-        type: string
-        default: ""
+      # Deux vraies conversations à voix haute (Greg, 26 décembre 2026), contre le site de TEST ; comptes jetables créés sur place.
+      voix:
+        description: "Deux vraies conversations à voix haute (site de test)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,11 +81,10 @@ defaults:
 jobs:
   voix:
     name: Deux vraies conversations à voix haute (site de test)
-    if: ${{ inputs.voix_comptes != '' }}
+    if: ${{ inputs.voix }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      VOIX_COMPTES: ${{ inputs.voix_comptes }}
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
     steps:
       - uses: actions/checkout@v4
@@ -102,11 +101,11 @@ jobs:
         working-directory: baticlair/apps/web
       - name: iPhone simulé
         working-directory: baticlair/apps/web
-        run: node scripts/conversation-reelle.mjs iphone 0
+        run: node scripts/conversation-reelle.mjs iphone
       - name: Ordinateur
         if: always()
         working-directory: baticlair/apps/web
-        run: node scripts/conversation-reelle.mjs ordinateur 1
+        run: node scripts/conversation-reelle.mjs ordinateur
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -305,7 +304,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs && !inputs.voix_comptes }}
+    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs && !inputs.voix }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
