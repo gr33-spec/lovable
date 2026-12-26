@@ -161,7 +161,8 @@ page.on("request", (r) => {
 });
 page.on("pageerror", (e) => erreurs.push(String(e).slice(0, 300)));
 
-await page.goto(`${BASE}/connexion`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/connexion`, { waitUntil: "load" });
+await page.waitForTimeout(2_500);
 const appel = (chemin, body, methode = "POST") =>
   page.evaluate(
     async ({ chemin, body, methode }) => {
@@ -200,7 +201,8 @@ async function jouer() {
   }
   dire(`${Object.keys(sons).length} phrases prêtes`);
 
-  await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "load" });
+await page.waitForTimeout(2_500);
   await page.screenshot({ path: `${dossier}/0-avant.png` });
   await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
