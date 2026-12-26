@@ -7,7 +7,7 @@ import { avantLeFil, useDiscussionDuChantier, type MessageDuChantier, type Quant
 import { useVersMesQuantitatifs } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
-import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "@baticlair/domain";
+import { interpreterReponsesNumerotees, reponseMalEntendue, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "@baticlair/domain";
 import { lecteurDeTaille } from "../../../../packages/domain/src/referential/tailles-de-fenetre";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
@@ -1204,6 +1204,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // LA CONVERSATION EN DIRECT GARDE LE CHEMIN BRANCHÉ À SON OUVERTURE (une seule session à voix haute pour toute la visite).
   // Avant, dès la deuxième réponse dite, elle répondait encore à la PREMIÈRE question (« je ne sais pas » au rampant :
   // « Je n'ai pas compris « je ne sais pas » », en boucle, bloqué). Le chemin branché passe donc par celui du dernier rendu.
+  const redemandee = useRef<string | null>(null);
   const direALaVoix = async (texte: string): Promise<string | null> => {
     // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
     // sinon les cases dont l'artisan dit le nom.
@@ -1228,6 +1229,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       confirmerHabitudes();
       const suite = await apresLeServeur(avant + 2, avantQuestion, "");
       return `C'est noté. ${suite}`.trim();
+    }
+    // UN MOT MAL ENTENDU SE FAIT REDIRE, une fois par question (jamais « Noté : Demeure » pour « Demi-ronde »).
+    const posee = questionVue.current;
+    if (posee && !carteEnAttente && !autre && redemandee.current !== posee.key && reponseMalEntendue(texte, { numero: 1, cle: posee.key, texte: posee.simple.texte, options: posee.simple.options, unite: posee.unit ?? null, libre: "text" })) {
+      redemandee.current = posee.key;
+      return `Je n'ai pas bien entendu. ${questionParlee(posee)}`;
     }
     if (carteEnAttente && /^(?:non|nan|pas (?:tout|bon)|je (?:veux )?(?:change|modifie)r?)[\s.!,]*$/iu.test(texte.trim())) return "Tu changes quoi ?";
     await envoyer(texte);

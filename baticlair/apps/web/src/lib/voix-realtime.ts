@@ -56,6 +56,8 @@ export function usageDeLaReponse(r: unknown): Omit<Usage, "secondesTranscrites">
   };
 }
 
+const CONTEXTE_TRANSCRIPTION = "Un artisan couvreur français parle de son chantier.";
+
 export class SessionVoix {
   private ecouteurs = new Set<(e: EvenementVoix) => void>();
   private agir: Agir | null = null;
@@ -199,7 +201,12 @@ export class SessionVoix {
     // PENDANT SA RÉPONSE, LE SERVICE N'ÉCOUTE PLUS LUI-MÊME (vraies conversations du 26 décembre 2026, écho simulé) : même avec
     // `interrupt_response: false`, il vidait la voix de Mobiiz au premier son capté, le sien compris : des phrases coupées net.
     const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "low", interrupt_response: true, create_response: true };
-    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection } } } });
+    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection, transcription: this.transcription() } } } });
+  }
+  /** La transcription sait ce qu'on vient de lui demander : « Demi-ronde » n'est plus écrit « Demeure » (essais du 26 décembre 2026). */
+  private transcription() {
+    const demande = this.derniereLecture.slice(-300).trim();
+    return { model: "gpt-4o-mini-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
 
   /**
@@ -254,7 +261,8 @@ export class SessionVoix {
     this.transcritUneFois = true;
     const c = this.captees.get(id) ?? { enLecture: false, aLancer: false };
     this.captees.delete(id);
-    const echo = estUnEcho(t, this.derniereLecture, c.enLecture);
+    // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
+    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|on vient de lui demander/i.test(t);
     const bruit = !echo && (pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)));
     if (echo || bruit) {
       if (echo || c.enLecture) this.echo = true;
