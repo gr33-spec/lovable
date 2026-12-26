@@ -517,6 +517,8 @@ export class SessionVoix {
       this.terminerLecture();
       this.auRepos();
     } else if (type === "error") {
+      // Un envoi refusé (rien à transcrire) ne compte pas : sinon sa réponse suivante passerait pour une interruption.
+      if (/commit_empty|committing input audio buffer/i.test(JSON.stringify(e.error ?? ""))) this.committes.pop();
       if (!this.sonne) this.terminerLecture();
     } else if (type === "response.function_call_arguments.done") {
       this.appeler(String(e.call_id ?? ""), String(e.name ?? ""), String(e.arguments ?? "{}"));

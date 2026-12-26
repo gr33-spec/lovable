@@ -7,10 +7,10 @@ const modele: QuestionNumerotee = { numero: 1, cle: "engine:modele", texte: "Mod
 
 describe("un mot mal entendu se fait redire, il n'est jamais noté", () => {
   it("aucun bouton nommé : à redire", () => {
-    for (const t of ["Demeure.", "Ça.", "Teddy stop."]) expect(reponseMalEntendue(t, modele), t).toBe(true);
+    for (const t of ["Demeure.", "Ça.", "Teddy stop.", "J'ai ça. Tu montes ?"]) expect(reponseMalEntendue(t, modele), t).toBe(true);
   });
   it("un bouton nommé, « je ne sais pas », une consigne ou une phrase : comme avant", () => {
-    for (const t of ["Demi-ronde.", "la nantaise", "PVC", "Je ne sais pas.", "ajoute deux naissances", "je voudrais une gouttière en cuivre"]) expect(reponseMalEntendue(t, modele), t).toBe(false);
+    for (const t of ["Demi-ronde.", "la nantaise", "PVC", "Je ne sais pas.", "ajoute deux naissances", "tu m'entends ?", "je veux du cuivre patiné", "je voudrais une gouttière en cuivre"]) expect(reponseMalEntendue(t, modele), t).toBe(false);
   });
   it("« 065 » est 0,65, un numéro ou un code postal ne change pas", () => {
     expect(nombresDits("065")).toBe("0,65");
