@@ -1,0 +1,17 @@
+{
+ "id": "C18",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "une toiture tuile de 100 mètres carrés"
+  },
+  {
+   "dire": "arrête avec tes questions, donne-moi la liste",
+   "pendant": true
+  }
+ ]
+}

@@ -21,7 +21,8 @@ const ligneEntree = (l: LigneRecue) => ({ libelle: l.libelle, quantite: l.quanti
 
 const parole = z.object({
   id: z.string().uuid().nullish(),
-  texte: z.string().trim().min(1).max(4000),
+  texte: z.string().trim().max(4000).default(""),
+  ouvre: z.boolean().optional(),
   touche: z.object({ cle: z.string().max(200), valeur: z.string().max(400).nullable() }).optional(),
   canal: z.enum(["voix", "texte"]).optional(),
   projetId: z.string().uuid().optional(),
@@ -201,6 +202,7 @@ export class QuantitatifsController {
   @Post("parler")
   @HttpCode(200)
   async parler(@Tenant() tenant: TenantContext, @Body(new ZodPipe(parole)) b: z.infer<typeof parole>, @Res() res: Response): Promise<void> {
+    if (!b.texte && !b.ouvre) throw validationFailed("Say something", [{ path: "texte", message: "empty" }]);
     if (!b.id) await this.meter.verifierMetier(tenant.companyId);
     res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
     res.setHeader("Cache-Control", "no-store, no-transform");
@@ -210,7 +212,7 @@ export class QuantitatifsController {
     try {
       await this.quantitatifs.parler(
         tenant,
-        { id: b.id ?? null, texte: b.texte, canal: b.canal === "voix" ? "voix" : "texte", ...(b.touche ? { touche: { cle: b.touche.cle, valeur: b.touche.valeur ?? null } } : {}), ctx: { projetId: b.projetId }, fil: (b.fil ?? []).map((m) => ({ de: m.de, texte: m.texte })) },
+        { id: b.id ?? null, texte: b.texte ?? "", ouvre: b.ouvre === true && !!b.id, canal: b.canal === "voix" ? "voix" : "texte", ...(b.touche ? { touche: { cle: b.touche.cle, valeur: b.touche.valeur ?? null } } : {}), ctx: { projetId: b.projetId }, fil: (b.fil ?? []).map((m) => ({ de: m.de, texte: m.texte })) },
         emettre,
       );
     } catch (error) {
@@ -249,6 +251,12 @@ export class QuantitatifsController {
   async piece(@Tenant() tenant: TenantContext, @Param("id") id: string, @UploadedFile() file: UploadedPdf | undefined, @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>) {
     if (!file?.buffer?.length) throw validationFailed("A file is required", [{ path: "file", message: "required" }]);
     return this.quantitatifs.ajouterUnePiece(tenant, id, { name: file.originalname || "piece", bytes: new Uint8Array(file.buffer) }, { ecran: query.ecran === "1" });
+  }
+
+  /** La conversation d'un chantier, telle qu'on la reprend : messages, tableau, question en cours. */
+  @Get(":id/conversation")
+  conversation(@Tenant() tenant: TenantContext, @Param("id") id: string) {
+    return this.quantitatifs.conversationDe(tenant, id);
   }
 
   /** La discussion du chantier, du plus ancien message au plus récent (contrat : `docs/contrat-discussion-chantier.md`). */

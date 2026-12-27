@@ -64,7 +64,7 @@ import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
 import { unTourDeConversation, type EvenementDeConversation, type TourFait } from "./parler.js";
 import type { ConversationIa } from "../../interpretation/index.js";
-import { ficheVide, type MessageDeLaConversation } from "@baticlair/domain";
+import { questionEnCours, tableauDuChantier, ficheVide, type MessageDeLaConversation } from "@baticlair/domain";
 import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nEstPasUneCommune, nomDApresLeContenu, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
@@ -125,6 +125,8 @@ type Row = { id: string; companyId: string; projectId: string; source: string; d
  * lignes déjà structurées (aucune IA). Une seule sortie : l'état, les questions, les lignes à
  * commander avec leur explication (§39).
  */
+const accueilDuDocument = (n: number) => (n === 0 ? "Je n'ai pas trouvé de matériaux dans ce document. Dis-moi ce que tu veux." : `J'ai lu ton document : ${n} ligne${n > 1 ? "s" : ""}.`);
+
 export class QuantitatifsService {
   constructor(
     private readonly prisma: PrismaService,
@@ -334,7 +336,7 @@ export class QuantitatifsService {
    */
   async parler(
     tenant: TenantContext,
-    d: { id: string | null; texte: string; touche?: { cle: string; valeur: string | null } | undefined; canal: "voix" | "texte"; ctx?: Contexte; fil?: readonly MessageDeLaConversation[] },
+    d: { id: string | null; texte: string; touche?: { cle: string; valeur: string | null } | undefined; canal: "voix" | "texte"; ctx?: Contexte; fil?: readonly MessageDeLaConversation[]; /** Ouvre la conversation sur un document lu. */ ouvre?: boolean },
     emettre: (e: EvenementDeConversation) => void,
   ): Promise<void> {
     if (!this.conversation) throw new DomainError("ai_unavailable", "No conversation model", { reason: "ia_indisponible", cause: "panne" });
@@ -362,7 +364,7 @@ export class QuantitatifsService {
     const takeoffId = row.takeoffId ?? (await this.row(tenant, id)).takeoffId!;
     const [{ takeoff, fiche }, { messages }, avant] = await Promise.all([this.takeoffs.ficheSansCalcul(tenant, takeoffId), this.discussion.lire(row, { limite: 200 }), this.avantLeGeste({ ...row, takeoffId })]);
     const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, takeoff.trade, row.projectId, takeoff.lines.filter((l) => l.origin === "manual"));
-    const t = await unTourDeConversation(this.conversation, { ref, fiche, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, qui }, emettre);
+    const t = await unTourDeConversation(this.conversation, { ref, fiche, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui }, emettre);
     await this.takeoffs.enregistrerLaFiche(tenant, takeoffId, fiche, t.fiche, { dUnCoup: true });
     if (t.fini) await this.takeoffs.calculate(tenant, takeoffId);
     await this.tracer({ ...row, takeoffId }, avant, d.canal, this.messagesDuTour(d, t));
@@ -370,11 +372,18 @@ export class QuantitatifsService {
     emettre({ type: "fin", quantitatif: await this.get(tenant, row.id, { ecran: true }) });
   }
 
+  /** L'état de la conversation, pour l'ouvrir ou la reprendre : ses messages, le tableau et la question en cours. */
+  async conversationDe(tenant: TenantContext, id: string) {
+    const row = await this.row(tenant, id);
+    if (!row.takeoffId) return { etat: "lecture" as const, messages: [], tableau: [], question: null, fini: false };
+    const [{ takeoff, fiche }, { messages }] = await Promise.all([this.takeoffs.ficheSansCalcul(tenant, row.takeoffId), this.discussion.lire(row, { limite: 200 })]);
+    const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, takeoff.trade, row.projectId, takeoff.lines.filter((l) => l.origin === "manual"));
+    const question = takeoff.calculatedAt ? null : questionEnCours(fiche.donnees);
+    return { etat: "prete" as const, messages, tableau: tableauDuChantier(ref, fiche, calculer(fiche)), question, fini: !!takeoff.calculatedAt };
+  }
+
   private messagesDuTour(d: { texte: string; canal: "voix" | "texte" }, t: TourFait): MessageANoter[] {
-    return [
-      { de: "artisan", canal: d.canal, texte: d.texte },
-      { de: "mobiiz", canal: "systeme", texte: t.message },
-    ];
+    return [...(d.texte ? [{ de: "artisan" as const, canal: d.canal, texte: d.texte }] : []), { de: "mobiiz", canal: "systeme", texte: t.message }];
   }
 
   /** Le journal d'un tour (débogage) : ses mots, la réponse, les gestes, la durée ; jamais bloquant. */

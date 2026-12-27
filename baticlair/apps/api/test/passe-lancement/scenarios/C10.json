@@ -1,0 +1,17 @@
+{
+ "id": "C10",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "80 mètres carrés de tuiles HP10"
+  },
+  {
+   "dire": "et maintenant la météo avec du soleil sur toute la façade atlantique et 12 degrés à Brest",
+   "pendant": true
+  }
+ ]
+}

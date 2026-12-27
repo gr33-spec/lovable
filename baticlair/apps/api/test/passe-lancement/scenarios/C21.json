@@ -1,0 +1,26 @@
+{
+ "id": "C21",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "rampant",
+   "dire": "4 mètres"
+  },
+  {
+   "si": "longueur",
+   "dire": "8 mètres"
+  },
+  {
+   "si": "pans?|c[oô]t[ée]s",
+   "dire": "deux pans"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "un garage en tuiles HP10, 40 mètres carrés au sol"
+  }
+ ]
+}

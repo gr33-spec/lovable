@@ -50,6 +50,8 @@ export interface TourDemande {
   /** Ses mots, ou une réponse touchée (un bouton, une case du tableau). */
   phrase: string;
   touche?: { cle: string; valeur: string | null } | undefined;
+  /** Rien n'est dit encore : Mobiiz ouvre la conversation sur un document lu (sa phrase d'accueil, puis la première question). */
+  accueil?: string | undefined;
   qui: { companyId: string; userId: string | null };
 }
 
@@ -85,7 +87,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   const depart = ecran;
   const enCours = questionEnCours(d.fiche.donnees);
   const doute = douteEnAttente(d.fiche);
-  const dit = [...d.messages.filter((m) => m.de === "artisan").map((m) => m.texte), d.phrase, enCours?.texte ?? "", doute?.question ?? "", ...d.fiche.lecture.lignes.map((l) => `${l.designation} ${l.quantite ?? ""}`)].join(" \n ");
+  const dit = [...d.messages.filter((m) => m.de === "artisan").map((m) => m.texte), d.phrase, d.touche?.valeur ?? "", enCours?.texte ?? "", doute?.question ?? "", ...d.fiche.lecture.lignes.map((l) => `${l.designation} ${l.quantite ?? ""}`)].join(" \n ");
   const phrases: string[] = [];
   const dire = (texte: string) => {
     if (!texte) return;
@@ -110,18 +112,28 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
     return r;
   };
 
-  // Un doute posé par le code (« 140 m², ou la somme de tes pans ? ») : son bouton vaut ses modifications.
-  const bouton = doute?.boutons.find((b) => b.modifications.length > 0 && b.label.toLowerCase() === (d.touche?.valeur ?? d.phrase).trim().toLowerCase());
-  const direct: Geste[] | null = d.touche ? gestesDuToucher(d.touche, enCours) : doute ? null : reponseSansModele(enCours, d.phrase);
-  if (bouton) {
+  // UN DOUTE SE POSE UNE FOIS : sa réponse l'efface, comprise ou non. Un bouton du code vaut ses modifications ; un « oui » ou un
+  // « non » dit désigne le bouton qui commence ainsi ; le reste part au cerveau, qui lit la question et la réponse.
+  const reponse = (d.touche?.valeur ?? d.phrase).trim().toLowerCase();
+  const ouiNon = /^(?:oui|ouais|ok|vas[- ]y|d'accord|carrément)(?![\p{L}])/u.test(reponse) ? "oui" : /^(?:non|nan|pas besoin)(?![\p{L}])/u.test(reponse) ? "non" : null;
+  const bouton = doute?.boutons.find((b) => b.label.toLowerCase() === reponse) ?? (ouiNon && reponse.split(/\s+/).length <= 4 ? doute?.boutons.find((b) => b.label.toLowerCase().startsWith(ouiNon)) : undefined);
+  const parLeCode = doute !== null && doute.boutons.some((b) => b.modifications.length > 0);
+  if (doute) {
     const donnees = { ...fiche.donnees };
     delete donnees[DOUTE_EN_ATTENTE];
-    fiche = appliquerLeBouton(ref, { ...fiche, donnees }, bouton.modifications);
+    fiche = { ...fiche, donnees };
+  }
+  const direct: Geste[] | null = d.touche && d.touche.cle !== "doute" ? gestesDuToucher(d.touche, enCours) : doute ? null : reponseSansModele(enCours, d.phrase);
+  if (d.accueil !== undefined) dire(d.accueil);
+  else if (bouton && parLeCode) {
+    if (bouton.modifications.length) fiche = appliquerLeBouton(ref, fiche, bouton.modifications);
     ecran = calculer(fiche);
+    dire(bouton.modifications.length ? (phraseDesAjouts(depart.purchase, ecran.purchase) ?? "C'est fait.") : "Ok, on n'y touche pas.");
   } else if (direct) {
     gestes.push(...direct);
     appliquer(direct, ecran);
     const ajoute = direct.some((g) => g.g === "suggestions" && g.prend.length > 0);
+    if (direct.length > 0 && direct.every((g) => g.g === "laisse")) dire("Ok, on passe.");
     if (ajoute) dire(phraseDesAjouts(depart.purchase, ecran.purchase) ?? "C'est ajouté.");
   } else {
     const cause = await ia.pourquoiPas(d.qui);
@@ -145,7 +157,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
     };
     for (let essai = 0; essai < COMBIEN; essai += 1) {
       const { recus, lecteur } = entendre(essai === 0);
-      const r = await ia.repondre(d.qui, { systeme: consigneDuCerveau(ref.trade), message: dossierDuTour(ref, fiche, ecran, d.messages, d.phrase, refus), phrase: d.phrase, contexte: { ref, vue: vueDeLaFiche(ref, fiche, ecran) } }, (t) => lecteur.recevoir(t));
+      const r = await ia.repondre(d.qui, { systeme: consigneDuCerveau(ref.trade), message: dossierDuTour(ref, essai === 0 && doute ? { ...fiche, donnees: { ...fiche.donnees, [DOUTE_EN_ATTENTE]: d.fiche.donnees[DOUTE_EN_ATTENTE]! } } : fiche, ecran, d.messages, d.phrase, refus), phrase: d.phrase, contexte: { ref, vue: vueDeLaFiche(ref, fiche, ecran) } }, (t) => lecteur.recevoir(t));
       lecteur.finir();
       modele = r?.model ?? modele;
       microUsd = (microUsd ?? 0) + (r?.microUsd ?? 0);
@@ -173,7 +185,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   if (douteApres) {
     question = { cle: "doute", texte: douteApres.question, boutons: douteApres.boutons.map((b) => ({ label: b.label, valeur: b.label })), unite: null, libre: true };
   } else {
-    question = prochaineQuestion(ref, fiche, ecran);
+    question = prochaineQuestion(ref, fiche, ecran, calculer);
     if (!question && fiche.lecture.lignes.length > 0) {
       fiche = refermer(ref, fiche, ecran);
       ecran = calculer(fiche);
@@ -191,6 +203,12 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
 
 function gestesDuToucher(t: { cle: string; valeur: string | null }, enCours: QuestionDeMobiiz | null): Geste[] {
   if (t.cle === ETAPE_OUBLIS) return [{ g: "suggestions", prend: t.valeur === "tout" ? ["*"] : t.valeur && t.valeur !== "rien" ? t.valeur.split(",") : [], laisse: t.valeur === "tout" ? [] : ["*"] }];
+  // Une case du tableau corrigée du doigt : la quantité d'un article, ou la ligne retirée.
+  if (t.cle.startsWith("quantite:") && t.valeur) {
+    const m = /^(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(t.valeur.trim());
+    return m ? [{ g: "quantite", id: t.cle.slice(9), quantite: m[1]!, unite: m[2] || null } as Geste] : [];
+  }
+  if (t.cle.startsWith("retire:")) return [{ g: "retire", id: t.cle.slice(7) }];
   if (t.cle === "liste") return [{ g: "liste" }];
   if (t.valeur === null) return [{ g: "laisse", cle: t.cle }];
   if (t.cle.startsWith("mesure:")) return [{ g: "change", id: t.cle.slice(7), quantite: t.valeur, unite: enCours?.unite ?? "m²" }];

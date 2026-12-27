@@ -1,0 +1,22 @@
+{
+ "id": "C01",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "mod[eè]le de goutti",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "rampant",
+   "dire": "je sais pas"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "Alors j'ai un toit en HP10, deux pans, rampant de 6 mètres, 60 mètres carrés par côté, et une gouttière"
+  }
+ ]
+}

@@ -26,6 +26,15 @@ on:
         description: "Banc à la vraie IA (G1, P3, D46, V1, V2)"
         type: boolean
         default: false
+      # La conversation refaite (Greg, 27 décembre 2026) : un artisan simulé parle par le seul chemin, cas notés par le code.
+      conversation:
+        description: "Banc de la conversation (chantiers = motifs, ex. C*,T*)"
+        type: boolean
+        default: false
+      canal:
+        description: "Conversation : voix ou texte (vide = celui du cas)"
+        type: string
+        default: ""
       chantiers:
         description: "Chantiers du banc (vide = les 5), ex. G1,V2"
         type: string
@@ -158,7 +167,7 @@ jobs:
 
   banc:
     name: Banc à la vraie IA (G1, P3, D46, V1, V2)
-    if: ${{ inputs.banc }}
+    if: ${{ inputs.banc || inputs.conversation }}
     runs-on: ubuntu-latest
     # La recette de lancement passe une vingtaine de chantiers par lancement (une à deux minutes chacun).
     timeout-minutes: 150
@@ -192,6 +201,10 @@ jobs:
       METIERS_OUVERTS_DEPART: "tous"
       # Plafond de Greg : 5 € de crédit API pour tout le banc (au-delà, le serveur répond sans IA).
       BUDGET_IA_JOUR: ${{ inputs.budget || '5' }}
+      CONVERSATION: ${{ inputs.conversation && '1' || '' }}
+      CONVERSATION_MODEL: ${{ inputs.conversation && inputs.modele || 'claude-sonnet-5-5' }}
+      PLAFOND_USD: ${{ inputs.budget || '5' }}
+      CANAL: ${{ inputs.canal }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -216,7 +229,20 @@ jobs:
           nohup npx tsx src/main.ts > serveur.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:4100/v1/health >/dev/null && break; sleep 3; done
           curl -sf localhost:4100/v1/health | head -c 300; echo
+      - name: La conversation
+        if: ${{ inputs.conversation }}
+        working-directory: baticlair/apps/api
+        run: |
+          [ -z "$CANAL" ] && unset CANAL
+          node test/passe-lancement/valider.mjs test/passe-lancement
+          fichiers=""
+          liste="${{ inputs.chantiers }}"
+          for c in ${liste//,/ }; do for f in test/passe-lancement/scenarios/$c.json; do fichiers="$fichiers $f"; done; done
+          node scripts/banc-conversation.mjs banc http://localhost:4100 $fichiers | tee banc-conversation.txt
+          node scripts/noter-passe.mjs banc | tee banc/notes.txt
+          mv banc-conversation.txt banc/
       - name: Les chantiers
+        if: ${{ !inputs.conversation }}
         working-directory: baticlair/apps/api
         env:
           CHANTIERS: ${{ inputs.chantiers }}

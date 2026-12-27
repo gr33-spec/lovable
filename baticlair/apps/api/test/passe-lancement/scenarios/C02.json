@@ -1,0 +1,17 @@
+{
+ "id": "C02",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "J'ai une toiture à refaire en tuiles à emboîtement, 120 mètres carrés"
+  },
+  {
+   "dire": "je m'en fous, sors-moi le quantitatif, c'est de la HP10",
+   "pendant": true
+  }
+ ]
+}

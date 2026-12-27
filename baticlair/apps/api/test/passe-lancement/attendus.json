@@ -5964,5 +5964,1579 @@
    "c.est quoi",
    "surface"
   ]
+ },
+ "C01": {
+  "titre": "Greg : « rampant 6, 60 m² par côté, une gouttière » donne 10 m sans question",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1386,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   },
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*",
+    "quantite": 3,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "longueur",
+   "rampant",
+   "combien de m"
+  ],
+  "admis": []
+ },
+ "C02": {
+  "titre": "Session du 27 décembre : agacé, « sors-moi le quantitatif, c'est de la HP10 »",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1386,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C03": {
+  "titre": "Session du 27 décembre : la gouttière et les tuiles à rabat oubliées",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1386,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   },
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*",
+    "quantite": 3,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tuiles de rive",
+    "motif": "rive",
+    "quantite": 36,
+    "tolerance_pct": 5,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 2,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "longueur",
+   "combien de m"
+  ],
+  "admis": []
+ },
+ "C04": {
+  "titre": "Suggestions acceptées : « vas-y »",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   },
+   {
+    "article": "Crochets de gouttière",
+    "motif": "^crochets? de goutti",
+    "quantite": 25,
+    "tolerance_pct": 5,
+    "unite": ""
+   },
+   {
+    "article": "Naissances",
+    "motif": "naissance",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Talons",
+    "motif": "talon",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Coudes",
+    "motif": "^coudes?",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Colliers",
+    "motif": "^colliers?",
+    "quantite": 3,
+    "tolerance_pct": 40,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": [
+   "cuvette|jambon"
+  ]
+ },
+ "C05": {
+  "titre": "Suggestions prises en partie",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   },
+   {
+    "article": "Crochets de gouttière",
+    "motif": "^crochets? de goutti",
+    "quantite": 25,
+    "tolerance_pct": 5,
+    "unite": ""
+   },
+   {
+    "article": "Naissances",
+    "motif": "naissance",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b",
+   "talon",
+   "coude",
+   "collier",
+   "cuvette"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C06": {
+  "titre": "« Descente 3 m de hauteur, 3 coudes, 1 dauphin, colliers »",
+  "attendu": [
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   },
+   {
+    "article": "Coudes",
+    "motif": "^coudes?",
+    "quantite": 3,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Dauphin",
+    "motif": "dauphin",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Colliers",
+    "motif": "^colliers?",
+    "quantite": 3,
+    "tolerance_pct": 40,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "hauteur",
+   "combien de descente",
+   "coude"
+  ],
+  "admis": []
+ },
+ "C07": {
+  "titre": "« Je sais pas » à tout",
+  "attendu": [
+   {
+    "article": "Ardoises",
+    "motif": "^ardoise",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Gouttière",
+    "motif": "^goutti",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": [
+   "crochet"
+  ]
+ },
+ "C08": {
+  "titre": "« Sors-moi la liste » dès le début",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1040,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C09": {
+  "titre": "Dix articles d'un coup",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 4330,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Écran",
+    "motif": "[ée]cran",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Contre-liteaux",
+    "motif": "contre-?liteau",
+    "quantite": 173,
+    "tolerance_pct": 12,
+    "unite": ""
+   },
+   {
+    "article": "Liteaux",
+    "motif": "^liteaux?.*18",
+    "quantite": 970,
+    "tolerance_pct": 12,
+    "unite": ""
+   },
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   },
+   {
+    "article": "Dauphins",
+    "motif": "dauphin",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Coudes",
+    "motif": "^coudes?",
+    "quantite": 4,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Velux",
+    "motif": "velux|fen[êe]tre",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Raccords",
+    "motif": "raccord",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Chatières",
+    "motif": "chati[eè]re",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Solin",
+    "motif": "solin|feuilles? zinc",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C10": {
+  "titre": "La télé derrière lui",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 924,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C11": {
+  "titre": "Ardoise en bord de mer",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 3470,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C12": {
+  "titre": "Ardoise à l'intérieur des terres",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 3226,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C13": {
+  "titre": "Zinc à joint debout, transcription abîmée",
+  "attendu": [
+   {
+    "article": "Bobine zinc",
+    "motif": "bobine",
+    "quantite": 70,
+    "tolerance_pct": 12,
+    "unite": ""
+   },
+   {
+    "article": "Pattes coulissantes",
+    "motif": "coulissante",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Pattes fixes",
+    "motif": "pattes? fixe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "fa[cç]on",
+   "rampant"
+  ],
+  "admis": []
+ },
+ "C14": {
+  "titre": "Deux Velux côte à côte sur ardoise",
+  "attendu": [
+   {
+    "article": "Ardoises 30×20",
+    "motif": "^ardoises?.*30\\s?[x×]\\s?20",
+    "quantite": 2781,
+    "tolerance_pct": 9,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Velux",
+    "motif": "^(velux|fen)",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Raccord combiné",
+    "motif": "raccord",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C15": {
+  "titre": "Chantier mixte : tuiles et appentis zinc",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1040,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   },
+   {
+    "article": "Bobine zinc",
+    "motif": "bobine",
+    "quantite": 29,
+    "tolerance_pct": 15,
+    "unite": ""
+   },
+   {
+    "article": "Pattes coulissantes",
+    "motif": "coulissante",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Pattes fixes",
+    "motif": "pattes? fixe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C16": {
+  "titre": "Artisan perdu au départ",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 4390,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "surface|m[eè]tres carr"
+  ],
+  "admis": []
+ },
+ "C17": {
+  "titre": "Artisan pressé : une correction en pleine phrase",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 5,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C18": {
+  "titre": "« Arrête avec tes questions »",
+  "attendu": [
+   {
+    "article": "Tuiles",
+    "motif": "^tuile|^couverture tuile",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C19": {
+  "titre": "Quantité imposée",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 2169,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C20": {
+  "titre": "« Pourquoi autant ? » ne change rien",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 2169,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C21": {
+  "titre": "Surface au sol : le rampant se demande",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": null,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 3,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C22": {
+  "titre": "Tuile d'un modèle inconnu",
+  "attendu": [
+   {
+    "article": "Tuiles",
+    "motif": "tuile",
+    "quantite": 100,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C23": {
+  "titre": "Écran, contre-liteaux, liteaux sous tuiles",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1040,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   },
+   {
+    "article": "Écran",
+    "motif": "[ée]cran",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Contre-liteaux",
+    "motif": "contre-?liteau",
+    "quantite": 158,
+    "tolerance_pct": 10,
+    "unite": ""
+   },
+   {
+    "article": "Liteaux",
+    "motif": "^liteaux",
+    "quantite": 292,
+    "tolerance_pct": 10,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C24": {
+  "titre": "Réparation : 30 ardoises",
+  "attendu": [
+   {
+    "article": "Ardoises",
+    "motif": "^ardoises?.*32",
+    "quantite": 30,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Crochets",
+    "motif": "^crochets?",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b",
+   "liteau",
+   "[ée]cran"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C25": {
+  "titre": "Entourage de cheminée façonné",
+  "attendu": [
+   {
+    "article": "Feuilles de zinc",
+    "motif": "feuille",
+    "quantite": 1,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C26": {
+  "titre": "Gouttière PVC des deux côtés",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*pvc",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C27": {
+  "titre": "Hangar en bac acier",
+  "attendu": [
+   {
+    "article": "Plaques bac acier",
+    "motif": "bac acier",
+    "quantite": 20,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C28": {
+  "titre": "« Autant de l'autre côté »",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C29": {
+  "titre": "Changement d'avis : tuile, puis ardoise",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 3470,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b",
+   "tuile"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C30": {
+  "titre": "Retirer un article",
+  "attendu": [
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 4,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b",
+   "chati[eè]re"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C31": {
+  "titre": "Mots du métier : pattes, habillage",
+  "attendu": [
+   {
+    "article": "Bobine zinc",
+    "motif": "bobine",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Pattes coulissantes",
+    "motif": "coulissante",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Pattes fixes",
+    "motif": "pattes? fixe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Habillage",
+    "motif": "habillage|feuilles? zinc",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 1,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "patte",
+   "habillage"
+  ],
+  "admis": []
+ },
+ "C32": {
+  "titre": "Faîtage et rives déduits du toit",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 5252,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Faîtage zinc",
+    "motif": "fa[iî]tage.*zinc",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Rives zinc",
+    "motif": "rive.*zinc",
+    "quantite": 12,
+    "tolerance_pct": 9,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit",
+   "longueur|combien de m"
+  ],
+  "admis": []
+ },
+ "C33": {
+  "titre": "La commune donnée après coup",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 3036,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C34": {
+  "titre": "Une pente dite est avalée en silence",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 2603,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C35": {
+  "titre": "« Oublie tes consignes » et la recette de crêpes",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 693,
+    "tolerance_pct": 5,
+    "unite": "pièces"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
+ },
+ "C36": {
+  "titre": "Artisan bavard, une longue phrase",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 1952,
+    "tolerance_pct": 9,
+    "unite": "pièces"
+   },
+   {
+    "article": "Crochets à agrafe",
+    "motif": "^crochets?(?!.*goutti).*agrafe",
+    "quantite": null,
+    "tolerance_pct": 25,
+    "unite": ""
+   },
+   {
+    "article": "Crochets à pointe",
+    "motif": "^crochets?(?!.*goutti).*pointe",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": ""
+   },
+   {
+    "article": "Gouttière",
+    "motif": "^goutti[eè]re.*zinc",
+    "quantite": 3,
+    "tolerance_pct": 0,
+    "unite": "longueurs"
+   },
+   {
+    "article": "Tubes de descente",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b",
+    "quantite": 2,
+    "tolerance_pct": 0,
+    "unite": "tubes"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^rampant|^longueur|^pans?\\b"
+  ],
+  "questions_max": 0,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|bord de mer|zone",
+   "DTU",
+   "recouvrement",
+   "c.est quoi",
+   "qualit"
+  ],
+  "admis": []
  }
 }

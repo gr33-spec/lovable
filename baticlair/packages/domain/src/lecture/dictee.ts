@@ -792,7 +792,9 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
     // la descente (« avec dauphins »), jamais aux mots du jambon, où ils se perdaient.
     const petitArticle = (t: string) => articleDuMetier(ref.trade, t) !== null;
     const porteuse = !w && !compte && !pieceOuDejaCompte(ref.trade, parle) ? [...lignes].reverse().find((l) => l.ouvrage && !petitArticle(l.mots[0] ?? "") && Object.keys(donneesEcrites(ref.workItems.find((x) => x.id === l.ouvrage)!.params, parle)).length > 0) : undefined;
-    if (porteuse) {
+    // Une ligne remise au propre qui a son propre nombre (« 2 dauphins fonte », « 3 coudes ») reste un article à elle (Greg, 27
+    // décembre 2026 : collée à la descente, elle faisait disparaître ses tubes).
+    if (porteuse && !(unParLigne && lu.quantite !== null && lu.unite === "u" && estUnMotDuMetier(ref.trade, mots))) {
       // Collé par un espace : une virgule couperait la ligne pour le moteur (le format de l'ardoise ne se lirait plus).
       porteuse.mots[porteuse.mots.length - 1] += `${articleDuMetier(ref.trade, parle)?.unite === "u" ? " avec" : ""} ${parle.charAt(0).toLowerCase()}${parle.slice(1)}`;
       continue;

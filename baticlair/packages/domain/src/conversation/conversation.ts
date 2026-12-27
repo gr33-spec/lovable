@@ -212,7 +212,9 @@ type Ecran = EcranDuTour & { purchase: PurchaseView };
 export const OUBLIS_PROPOSES = 6;
 export function oublisProposes(ecran: EcranDuTour, donnees: Readonly<Record<string, unknown>>): { key: string; label: string; quantite?: string }[] {
   const refuses = new Set(oublisRefuses(donnees));
-  const libres = (ecran.suggestions ?? []).filter((s) => !refuses.has(s.key));
+  // Une réparation (« 30 ardoises cassées ») n'a pas de surface : ni liteaux, ni écran, ni faîtage à lui proposer.
+  const sansSurface = new Set(ecran.plan.inputs.filter((i) => /^couverture-/.test(i.workItemId) && !Object.keys(i.params).some((k) => /^surface/.test(k))).map((i) => i.workItemId));
+  const libres = (ecran.suggestions ?? []).filter((s) => !refuses.has(s.key) && !(sansSurface.has(s.key.split("/")[0]!) && !s.quantite));
   // Ce qui manque presque toujours d'abord ; ce qui dépend du chantier (un angle, une sortie de VMC, un store) en dernier.
   const rang = (s: { label: string; quantite?: string }) => (/ventilation \(|angles?\b|jonction|store|habillage|volet|pare-vapeur|collerette|natte|clous d'ardoise|adhésif/i.test(s.label) ? 2 : s.quantite ? 0 : 1);
   return [...libres].map((s, i) => ({ s, i })).sort((a, b) => rang(a.s) - rang(b.s) || a.i - b.i).map(({ s }) => s).map((s) => ({ key: s.key, label: s.label, ...(s.quantite ? { quantite: s.quantite } : {}) }));
@@ -251,20 +253,39 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
 }
 
 /**
+ * UNE QUESTION SEULEMENT SI ELLE CHANGE UNE QUANTITÉ (Greg, 27 décembre 2026 ; RÈGLE CHANGÉE, avant : la qualité de l'ardoise, la
+ * teinte, le feutre du bac étaient demandés). Le moteur est rejoué avec chaque réponse : même commande partout, rien à demander ;
+ * la case reste visible dans le tableau, à remplir d'un toucher.
+ */
+function changeLaCommande(fiche: FicheDeChantier, q: QuestionDeMobiiz, calculer?: (f: FicheDeChantier) => Ecran): boolean {
+  if (q.cle.startsWith("mesure:")) return true;
+  if (q.boutons.length === 0) return q.unite !== null || q.cle.startsWith("product:");
+  if (!calculer || q.boutons.length > 6 || !/^(?:param|fiche):/.test(q.cle)) return true;
+  const commande = (valeur: string) =>
+    JSON.stringify(
+      calculer({ ...fiche, donnees: { ...fiche.donnees, [q.cle]: q.cle.startsWith("param:") ? { value: valeur, unit: q.unite ?? "u" } : valeur } })
+        .purchase.toBuy.map((b) => [b.needIds.join("+") || b.key, b.order?.count ?? b.quantity, b.order?.unit ?? null])
+        .sort(),
+    );
+  const premiere = commande(q.boutons[0]!.valeur);
+  return q.boutons.slice(1).some((b) => commande(b.valeur) !== premiere);
+}
+
+/**
  * LA PROCHAINE QUESTION, CHOISIE PAR LE CODE. Jamais une question déjà posée, même restée sans réponse ; jamais une case laissée ;
  * rien après « sors-moi la liste ». Quand il ne reste rien, les oublis possibles, une fois. Puis plus rien : la liste est prête.
  */
-export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecran: Ecran): QuestionDeMobiiz | null {
+export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, calculer?: (f: FicheDeChantier) => Ecran): QuestionDeMobiiz | null {
   const d = fiche.donnees;
   if (d[LISTE_SORTIE] || (fiche.lecture.lignes.length === 0)) return null;
   const posees = new Set(questionsPosees(d));
   const laissees = new Set(questionsLaissees(d).map(net));
-  const vide = casesVides(ref, fiche, ecran).find((q) => !posees.has(q.cle) && !laissees.has(q.cle));
+  const vide = casesVides(ref, fiche, ecran).find((q) => !posees.has(q.cle) && !laissees.has(q.cle) && changeLaCommande(fiche, q, calculer));
   if (vide) return vide;
   if (posees.has(ETAPE_OUBLIS)) return null;
   const oublis = oublisProposes(ecran, d).slice(0, OUBLIS_PROPOSES);
   if (oublis.length === 0) return null;
-  const noms = oublis.map((o) => o.label.replace(/\s*\(.*$/, "").replace(/,.*$/, "").toLowerCase());
+  const noms = oublis.map((o) => o.label.replace(/\s*\(.*$/, "").replace(/,\s.*$/, "").replace(/\s+\d.*$/, "").toLowerCase());
   const enPhrase = noms.length === 1 ? noms[0]! : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
   return { cle: ETAPE_OUBLIS, texte: `Je t'ajoute aussi : ${enPhrase} ?`, boutons: [{ label: "Oui, ajoute tout", valeur: "tout" }, { label: "Non, c'est bon", valeur: "rien" }], unite: null, libre: false };
 }
@@ -292,7 +313,8 @@ export const veutSaListe = (phrase: string): boolean => SORS_LA_LISTE.test(propr
 export function reponseSansModele(question: QuestionDeMobiiz | null, phrase: string): Geste[] | null {
   const p = propre(phrase);
   if (!p) return null;
-  if (veutSaListe(phrase) && p.split(" ").length <= 7) return [{ g: "liste" }];
+  // « Je m'en fous, sors-moi la liste » : rien d'autre à entendre (ni un nombre, ni un article) → tout de suite, sans modèle.
+  if (veutSaListe(phrase) && p.split(" ").length <= 14 && !/\d|ardois|tuile|zinc|goutti|descente|velux|faitage|liteau|crochet|rive|noue|ecran|hp ?10/.test(p)) return [{ g: "liste" }];
   if (!question) return null;
   if (neSaitPas(phrase)) return question.cle === ETAPE_OUBLIS ? [{ g: "suggestions", prend: [], laisse: ["*"] }] : [{ g: "laisse", cle: question.cle }];
   const exact = question.boutons.find((b) => propre(b.label) === p || n(b.valeur) === p);
@@ -339,6 +361,57 @@ export function nombresPermis(dit: string): (x: number) => boolean {
   for (const a of base) for (const b of base) for (const c of base.filter((x) => x <= 12)) deux.add(Math.round(a * b * c * 100) / 100);
   return (x) => [...deux].some((d) => Math.abs(d - x) < 0.011 + d * 0.005);
 }
+
+/** Ce qui porte le chantier, et les pièces qui vont avec : leur ordre d'entrée dans la fiche. */
+const OUVRAGE = /^(?:couverture|toit|toiture|ardoises?|tuiles? (?!de rive|a rabat|a douille)|bac acier|zinc|gouttieres?|cheneau|(?:tubes?|tuyaux?) de descente|descentes?)\b/;
+const ACCESSOIRE = /crochet|collier|coude|naissance|talon|fond|angle|jonction|dauphin|cuvette|jambon|pointe|clou|vis\b|chatiere|closoir|raccord|silicone|adhesif|patte|liteau|ecran|volige|rive|faitiere|about|noquet/;
+/** Une ligne qui ne dit qu'une donnée du chantier : elle va à sa case. Rend `false` quand la ligne est un article. */
+function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAnswer>, ligne: string): boolean {
+  if (ref.workItems.length === 0) return false;
+  const t = n(ligne).replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
+  const connus = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
+  const mesure = (re: RegExp, cle: string) => {
+    const m = re.exec(t);
+    if (!m || !connus.has(cle)) return false;
+    donnees[`param:${cle}`] = { value: m[1]!.replace(",", "."), unit: "m" };
+    return true;
+  };
+  if (mesure(/^(?:longueur (?:du |de |d'un )?(?:toit|toiture|pan|faitage)|(?:toit|pan)s? de long(?:ueur)?|longueur)(?: de)? ?:? ?(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/, "longueur_toit")) return true;
+  if (mesure(/^(?:longueur (?:du |de )?)?rampants?(?: de)? ?:? ?(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/, "longueur_rampant")) return true;
+  // Deux toits : chacun son rampant (« Rampant zinc 3 m »).
+  const sien = /^rampant (?:du |de la |de l'|de |couverture )*(zinc|ardoises?|tuiles?|bac(?: acier)?)[^\d]*(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/.exec(t);
+  const w = sien && ref.workItems.find((x) => x.section === "principal" && n(x.label).includes(sien[1]!.replace(/s$/, "")) && x.params.some((p) => p.key === "longueur_rampant") && (!/zinc/.test(sien[1]!) || /joint-debout/.test(x.id)));
+  if (sien && w) {
+    donnees[`param:longueur_rampant@${w.id}`] = { value: sien[2]!.replace(",", "."), unit: "m" };
+    return true;
+  }
+  if (/^(?:je (?:faconne|plie)(?: (?:tout|moi meme|moi-meme|les pieces|le zinc))*|(?:je (?:commande|prends|achete) )(?:tout(?:es)? )?(?:faconnee?s?|tout(?:es)? faite?s?|les pieces (?:faconnees|toutes faites)))$/.test(t)) {
+    const moi = /^je (?:faconne|plie)/.test(t);
+    for (const p of ref.workItems.flatMap((w) => w.params.filter((x) => x.key === "faconnage" && x.choices)))
+      for (const c of p.choices!) if (moi === /^je (?:faconne|plie)/.test(n(c.label))) donnees["param:faconnage"] ??= { value: c.value, unit: "u" };
+    return true;
+  }
+  return false;
+}
+
+/** « 1 descente zinc Ø 80, 3 m » : la mesure d'une descente comptée est sa hauteur. */
+const ligneAuPropre = (t: string) =>
+  t
+    .replace(/^\s*[-•*]\s*/, "")
+    .replace(/^(\d+\s+)?(descentes?\b[^,\n]*),\s*(\d+(?:[.,]\d+)?)\s*(?:m|ml|m[èe]tres?)(?:\s+chacune?)?\s*$/iu, (tout, combien: string | undefined, mots: string, h: string) => (combien ? `${combien}${mots} de ${h} m` : /^descente\b/i.test(mots) ? `1 ${mots} de ${h} m` : tout))
+    .trim();
+/** La ligne sans un nombre que personne n'a dit (« Ø 80 », « dév. 25 », « 32x22 », « , 12 m »), ses mots gardés. */
+const sansLeNombre = (ligne: string, x: number): string => {
+  const nombre = String(x).replace(".", "[.,]");
+  const unite = "(?:mm|cm|ml|m²|m2|m|u|pi[èe]ces?|boîtes?|rouleaux?|sacs?|kg|longueurs?|%|°)";
+  return ligne
+    .replace(new RegExp(`(?:Ø|ø|diam(?:[èe]tre)?\\.?|d[ée]v(?:elopp[ée])?\\.?|[ée]p(?:aisseur)?\\.?|de|en|,)?\\s*(?:\\d+(?:[.,]\\d+)?\\s*[x×/]\\s*)*(?<![\\d.,])${nombre}(?![\\d])(?:\\s*[x×/]\\s*\\d+(?:[.,]\\d+)?)*(?:\\s*${unite}(?![\\p{L}]))?`, "iu"), " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s+,/g, ",")
+    .replace(/^[\s,]+|[\s,]+$/g, "")
+    .replace(/(?:^|\s)(?:de|en|à|du|des)$/iu, "")
+    .trim();
+};
 
 export interface ResultatDesGestes {
   fiche: FicheDeChantier;
@@ -416,9 +489,10 @@ export function appliquerLesGestes(
         break;
       }
       case "ajoute": {
-        const x = invente(g.ligne);
-        if (x !== undefined) refus.push(`ajoute « ${g.ligne} » : ${x} n'a pas été dit et ne se déduit pas ; redonne la ligne sans ce nombre`);
-        else ajouts.push(g.ligne);
+        // UN NOMBRE JAMAIS DIT TOMBE, L'ARTICLE RESTE : la ligne entre sans lui, sa case se demandera (jamais perdue, jamais inventée).
+        let ligne = ligneAuPropre(g.ligne);
+        for (let i = 0, x = invente(ligne); x !== undefined && i < 6; i += 1, x = invente(ligne)) ligne = sansLeNombre(ligne, x);
+        if (ligne.length > 1 && invente(ligne) === undefined) ajouts.push(ligne);
         break;
       }
       case "donnee": {
@@ -455,14 +529,31 @@ export function appliquerLesGestes(
     }
   }
   if (ajouts.length) {
-    const texte = ajouts.join("\n");
-    if (fiche.lecture.lignes.length === 0) {
-      const dite = ficheDeLaDictee(ref, texte);
-      poser({ lecture: { ...dite.lecture, notes: fiche.lecture.notes ?? dite.lecture.notes }, donnees: { ...fiche.donnees, ...dite.donnees } });
-    } else {
-      const vue = vueDeLaFiche(ref, fiche, ecran());
-      const { valides, refusees } = validerModifications(ref, vue, [{ type: "ajouter", texte }]);
-      if (refusees.length) refus.push("ajoute : lignes illisibles");
+    // 1. LES DONNÉES DU CHANTIER dites sur leur ligne (« Rampant 6 m », « Longueur du toit 10 m », « Je façonne ») : jamais un article.
+    const donnees = { ...fiche.donnees };
+    const articles = ajouts.filter((l) => !noterLaLigneDeDonnee(ref, donnees, l));
+    fiche = { ...fiche, donnees };
+    ecranAJour = null;
+    // 2. LES OUVRAGES ET CE QUI EST COMPTÉ, d'un bloc (l'un éclaire l'autre) ; 3. puis les accessoires nommés sans leur nombre, un par
+    // un : ceux que le moteur sait compter sont cochés (« crochets de gouttière »), les autres gardent leurs mots.
+    const accessoires = articles.filter((l) => !/\d/.test(l) && ACCESSOIRE.test(n(l)) && !OUVRAGE.test(n(l)));
+    const ouvrages = articles.filter((l) => !accessoires.includes(l));
+    if (ouvrages.length) {
+      const texte = ouvrages.join("\n");
+      if (fiche.lecture.lignes.length === 0) {
+        const dite = ficheDeLaDictee(ref, texte);
+        poser({ lecture: { ...dite.lecture, notes: fiche.lecture.notes ?? dite.lecture.notes }, donnees: { ...dite.donnees, ...fiche.donnees } });
+      } else {
+        const { valides } = validerModifications(ref, vueDeLaFiche(ref, fiche, ecran()), [{ type: "ajouter", texte }]);
+        poser(appliquerALaFiche(ref, fiche, valides));
+      }
+    }
+    for (const l of accessoires) {
+      if (fiche.lecture.lignes.length === 0) {
+        poser({ ...fiche, lecture: { ...ficheDeLaDictee(ref, l).lecture } });
+        continue;
+      }
+      const { valides } = validerModifications(ref, vueDeLaFiche(ref, fiche, ecran()), [{ type: "ajouter", texte: l }]);
       poser(appliquerALaFiche(ref, fiche, valides));
     }
   }
@@ -481,7 +572,10 @@ export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChant
   const donnees = { ...fiche.donnees };
   avecDans(donnees, QUESTIONS_LAISSEES, net(cle));
   avecDans(donnees, QUESTIONS_POSEES, net(cle));
-  if (/^(?:param|product):/.test(net(cle)) && donnees[net(cle)] === undefined) donnees[net(cle)] = null;
+  // « Je sais pas » au pliage : les pièces se commandent toutes faites, le négoce peut les servir telles quelles (modifiable).
+  const toutFait = /^param:faconnage(?:@|$)/.test(net(cle));
+  if (toutFait) donnees[QUESTIONS_LAISSEES] = JSON.stringify(questionsLaissees(donnees).filter((k) => net(k) !== net(cle)));
+  if (/^(?:param|product):/.test(net(cle)) && donnees[net(cle)] === undefined) donnees[net(cle)] = toutFait ? { value: "2", unit: "u" } : null;
   return { ...fiche, donnees };
 }
 

@@ -1,0 +1,16 @@
+{
+ "id": "C07",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "un toit en ardoise de 80 mètres carrés avec une gouttière"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ }
+}
