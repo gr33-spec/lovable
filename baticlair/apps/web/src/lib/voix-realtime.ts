@@ -232,10 +232,16 @@ export class SessionVoix {
    */
   private transcription() {
     if (this.enLecture || this.coupee) return { model: "gpt-4o-transcribe", language: "fr", prompt: "" };
-    const demande = this.question.slice(-300).trim();
+    // DANS LE BRUIT, AUCUN CHOIX SOUFFLÉ (vraie conversation du 27 décembre 2026, une radio derrière : « Demi-ronde » dit, « Zinc
+    // nantaise » écrit, pris dans la question donnée en indice).
+    const demande = this.fondSonore() ? "" : this.question.slice(-300).trim();
     return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
   private coupee = false;
+  /** Une autre voix, ou un bruit, écarté dans la dernière minute : la télé est allumée. */
+  private dernierEcarte = 0;
+  private fondSonore = () => Date.now() - this.dernierEcarte < 60_000;
+  private nettoyes = 0;
   /** Les instants où sa voix s'entend, hors de celle de Mobiiz : la preuve qu'il a parlé, et combien de temps. */
   private voix: number[] = [];
   private debutEcoute = 0;
@@ -289,6 +295,15 @@ export class SessionVoix {
    * service) : sa voix s'est entendue ici, elle s'est tue depuis une seconde, et le service n'a rien signalé : on l'envoie.
    */
   private filet(t: number) {
+    // LA TÉLÉ SEULE EST JETÉE AU FUR ET À MESURE : sans cela, ses mots à lui arrivaient noyés dans vingt secondes de radio. Trois
+    // fois de suite au plus : s'il parle de plus loin, il finit toujours par être écouté.
+    if (this.fondSonore() && this.saVoix !== null && this.parleDepuis && !this.parole && !this.forts.length && t - this.parleDepuis > 1_500 && this.nettoyes < 3) {
+      this.nettoyes += 1;
+      this.parleDepuis = t;
+      this.debutEcoute = t;
+      this.transport.envoyer({ type: "input_audio_buffer.clear" });
+      return;
+    }
     if (!this.parole || this.forts.length) return;
     const tu = t - this.parole.fin;
     // LA TÉLÉ NE TIENT PAS SA PHRASE OUVERTE (Greg, 27 décembre 2026) : il s'est tu, un fond sonore continue et le service attend
@@ -351,14 +366,17 @@ export class SessionVoix {
       if (!estOui(t)) return this.oublierSansUnMot(id);
       t = garde.texte;
     } else if (!coupe) {
-      const verdict = pourMobiiz(t, { question: this.question, niveau, insiste: niveau !== null && niveau > 0.3 && this.courteEcartee?.texte === t.toLowerCase() && Date.now() - this.courteEcartee.quand < 10_000 });
+      const verdict = pourMobiiz(t, { question: this.question, niveau, parDessus: c.enLecture, insiste: niveau !== null && niveau > 0.3 && this.courteEcartee?.texte === t.toLowerCase() && Date.now() - this.courteEcartee.quand < 10_000 });
       if (verdict !== "oui") {
         if (niveau !== null && niveau < 0.45 && t.split(/\s+/).length <= 4) {
           // Il a peut-être posé son téléphone : le repère descend doucement, et la même réponse redite passe.
           this.courteEcartee = { texte: t.toLowerCase(), quand: Date.now() };
           this.saVoix = this.saVoix! * 0.93;
         }
+        const calme = !this.fondSonore();
+        if (!c.enLecture) this.dernierEcarte = Date.now();
         this.oublierSansUnMot(id);
+        if (calme && this.fondSonore() && !this.enLecture) this.tours();
         // Un vrai doute, dit aussi fort que lui : une question, jamais une réponse à côté.
         if (verdict === "doute" && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (niveau === null || niveau >= 0.6) && Date.now() - this.dernierDoute > 60_000) {
           this.dernierDoute = Date.now();
@@ -577,6 +595,7 @@ export class SessionVoix {
     } else if (type === "input_audio_buffer.committed") {
       const id = String(e.item_id ?? "");
       const notre = this.committes.shift();
+      this.nettoyes = 0;
       this.captees.set(id, { enLecture: notre?.enLecture ?? (this.enLecture || this.commenceeEnLecture), niveau: notre ? notre.niveau : this.forceEntre(this.debutEcoute - 300), voixMs: notre ? undefined : this.voixCaptee() });
       this.noterDit(id, null);
     } else if (type === "conversation.item.input_audio_transcription.failed") {

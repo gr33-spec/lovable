@@ -16,6 +16,12 @@ const TELE = [
   // Quelqu'un d'autre dans la pièce.
   "Chéri, tu viens manger ?", "Tu as pensé au pain ?", "Les enfants, à table !", "Baisse un peu le son s'il te plaît.", "On part à quelle heure demain ?", "Attends, j'arrive.", "Il est où ton frère ?",
 ];
+test("par-dessus la voix de Mobiiz, l'écho mêlé à la télé ne passe jamais ; une vraie phrase, oui (vraie conversation, 27 décembre 2026)", () => {
+  const c = { question: "Je prends : Lignes de gouttière 1 côté. C'est bon, ou tu changes quoi ?", niveau: null, parDessus: true };
+  for (const t of ["Ligne de basses américaine", "Aucun point.", "Tout ce qui est commencé est garanti.", "Ça dépend.", "Le chat dort sur le canapé."]) assert.notEqual(pourMobiiz(t, c), "oui", t);
+  for (const t of ["Oui, c'est bon.", "Non !", "Stop", "Ajoute deux descentes de trois mètres.", "Mets-en quarante mètres", "En zinc.", "J'achète tout fait.", "Je ne sais pas."]) assert.equal(pourMobiiz(t, c), "oui", t);
+});
+
 test("la télé, la radio, quelqu'un d'autre : jamais pris pour lui, quelle que soit la question", () => {
   for (const question of QUESTIONS) for (const t of TELE) assert.notEqual(pourMobiiz(t, { question, niveau: 0.3 }), "oui", `${t} / ${question}`);
 });

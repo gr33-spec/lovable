@@ -12,6 +12,8 @@ export interface Contexte {
   niveau?: number | null;
   /** La même sorte de réponse courte vient déjà d'être écartée : il répète, c'est lui. */
   insiste?: boolean;
+  /** Dit pendant que Mobiiz parle : seules une vraie phrase de chantier ou une réponse nette l'interrompent. */
+  parDessus?: boolean;
 }
 
 const plat = (x: string) =>
@@ -42,6 +44,8 @@ const A_LUI =
   /(?:^| )(?:mobi+[sz]e?|tu m entends|tu m ecoutes?|tu me comprends|tu m as (?:pas )?(?:compris|entendu)|tu peux repeter|repetes?|redis(?: moi)?|calcules?|recalcules?|annules?|c est tout(?: ce que| bon)?|j ai fini|je me suis (?:trompe|plante|goure)\w*|on recommence|on repart|reviens (?:en arriere|sur)|question (?:d avant|suivante)|derniere (?:ligne|modification)|pourquoi tu (?:as|mets|comptes?)|combien tu (?:as|mets|comptes?)|envoie|bonjour mobi\w*)(?= |$)/;
 const REPONSE =
   /^(?:euh |ben |bah |alors |bon |ah |mais )*(?:oui|ouais|non|nan|ok|okay|d accord|c est (?:bon|ca|parfait|note)|je (?:ne )?sais (?:pas|plus)|aucune? idee|rien|aucune?s?|tout(?:es?)?|tous|les deux|l un|l autre|(?:la|le) (?:premiere?|deuxieme|seconde?|troisieme|derniere?)|parfait|nickel|impeccable|vas y|comme d habitude|pareil|normale?|standard|protege|expose|passe|garde|je garde|je prends|j (?:en |les |l )?(?:achete|commande)|je (?:les |le |la |l |tout )?(?:achete|commande|fais|fabrique)|tout(?:es?)? (?:fait|faites?|prets?|pretes?)|moi meme|sur place|zero)(?= |$)/;
+/** Une réponse entière, sans rien autour. */
+const NETTE = /^(?:(?:je (?:ne )?sais pas|comme d habitude|tout(?:es?)?|aucune?|rien|les deux|la meme(?: chose)?|pareil|(?:la|le) (?:premiere?|deuxieme|troisieme|derniere?)|je (?:les |le |la )?(?:achete|commande|fais|fabrique|prends|garde)(?: tout)?|j (?:en |les |l )?(?:achete|commande)|tout(?:es?)? (?:fait|faites?|pretes?)|moi meme|sur place) ?)+$/;
 /** « Je sais pas, faut que je retourne voir », « non c'est la même, je voulais vérifier ». */
 const REPONSE_LONGUE = /^(?:euh |ben |bah )*(?:je (?:ne )?sais (?:pas|plus)|(?:ah )?non (?:c est|plutot|finalement|mets|prends))(?= |$)/;
 /** Un format dit en deux nombres : « 32 22 », « 33×23 ». */
@@ -75,6 +79,12 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   if (ailleurs) return "non";
   // Le reste se dit aussi à la télé : bien plus faible que sa voix, ce n'est pas lui (sauf s'il le répète).
   if (loin && !c.insiste) return "non";
+  // Par-dessus sa voix, l'écho et la télé se mêlent (« Ligne de basses américaine », « Aucun point ») : rien d'approchant ne passe.
+  if (c.parDessus) {
+    if (c.niveau !== null && c.niveau !== undefined && c.niveau < 0.6) return "non";
+    if (SEUL.test(t) || (A_LUI.test(t) && n <= 14) || (n <= 4 && /^(?:euh |ben |bah )*(?:oui|ouais|non|nan|ok|d accord|c est (?:bon|ca|parfait))(?= |$)/.test(t))) return "oui";
+    return (UNITE.test(t) || FORMAT.test(t) || METIER_FAIBLE.test(t)) && (NOMBRE.test(t) || ORDRE.test(t)) && n <= 14 ? "oui" : n <= 7 && NETTE.test(t) ? "oui" : "non";
+  }
   const q = plat(c.question);
   const demande = /\?/.test(c.question);
   if (A_LUI.test(t) && n <= 14) return "oui";

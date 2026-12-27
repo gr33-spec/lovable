@@ -281,6 +281,9 @@ await page.waitForTimeout(2_500);
     return (await derniere()) || "(rien)";
   };
   let dit = "";
+  // Tout ce que la conversation montre comme dit par l'artisan, écran après écran.
+  const vus = new Set();
+  const affiches = () => page.evaluate(() => [...document.querySelectorAll("[data-fil-voix] .self-end, [role=dialog] li.self-end")].map((x) => x.innerText.trim())).catch(() => []);
   let suite = 0;
   const deja = {};
   while (s() < DUREE_S) {
@@ -297,6 +300,7 @@ await page.waitForTimeout(2_500);
     dit = mobiiz;
     fil.push({ s: s(), de: "mobiiz", texte: mobiiz });
     dire(`[${s()} s] Mobiiz : ${mobiiz}`);
+    for (const x of await affiches()) vus.add(x);
     await page.screenshot({ path: `${dossier}/${String(fil.length).padStart(2, "0")}.png` });
     if (s() >= DUREE_S - 8) break;
     const posee = (mobiiz.match(/[^.!?]*\?.*$/s)?.[0] ?? "").trim();
@@ -310,7 +314,7 @@ await page.waitForTimeout(2_500);
     await page.evaluate((b) => window.__parler(b), sons[phrase]);
     fil[fil.length - 1].fin = Date.now();
     // Sans réaction en 12 secondes, il se répète, comme tout le monde (compté : c'est une phrase que le bruit a couverte).
-    for (let i = 0; i < 80 && (await derniere()) === dit && !/think|speak/.test((await etat()) ?? ""); i++) await page.waitForTimeout(150);
+    for (let i = 0; i < 80 && (await derniere()) === dit; i++) await page.waitForTimeout(150);
     if ((await derniere()) === dit && !/think|speak/.test((await etat()) ?? "")) {
       dire(`[${s()} s] RÉPÉTÉ (pas entendu) : ${phrase}`);
       await page.evaluate((b) => window.__parler(b), sons[phrase]);
@@ -322,8 +326,8 @@ await page.waitForTimeout(2_500);
   if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
   const onde = await page.evaluate(() => window.__onde);
   for (const l of await page.evaluate(() => window.__journal)) { const [t, ...r] = l.split(" "); console.log(`J ${((Number(t) - debut) / 1000).toFixed(1)} ${r.join(" ").slice(0, 260)}`); }
-  // Tout ce que la conversation montre comme dit par l'artisan (le chantier de départ mis à part).
-  const entendu = await page.evaluate(() => [...document.querySelectorAll("[data-fil-voix] .self-end, [role=dialog] li.self-end")].map((x) => x.innerText.trim()));
+  for (const x of await affiches()) vus.add(x);
+  const entendu = [...vus];
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);
   await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
@@ -332,7 +336,7 @@ await page.waitForTimeout(2_500);
   // Tout ce que l'écran a noté comme dit par l'artisan : son écho n'y est jamais.
   dire(`Entendu à l'écran : ${JSON.stringify(entendu)}`);
   const plat = (x) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((m) => m.length > 2);
-  const siens = new Set([...plat(DEPART), ...fil.filter((f) => f.de === "artisan").flatMap((f) => plat(f.texte)), ...plat(`${COUPER} 0,65 65 8 2 3 mètres m descente`)]);
+  const siens = new Set([...plat(DEPART), ...fil.filter((f) => f.de === "artisan").flatMap((f) => plat(f.texte)), ...plat(`Oui c'est bon ${COUPER} 0,65 65 8 2 3 mètres m descente`)]);
   const parasites = entendu.filter((t) => { const m = plat(t); return m.length > 0 && m.filter((x) => siens.has(x)).length / m.length < 0.5; });
   dire(`FRAGMENTS PARASITES${FOND ? " (télé allumée)" : ""} : ${parasites.length} ${JSON.stringify(parasites)} ; « C'est à moi que tu parles ? » : ${fil.filter((f) => /à moi que tu parles/.test(f.texte)).length}`);
   dire(`Onde (90 % des images sous) : écoute ${haut("listen")}, réponse ${haut("speak")}, repos ${haut("idle")}`);
