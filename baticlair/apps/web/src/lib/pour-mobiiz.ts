@@ -48,7 +48,7 @@ const REPONSE =
   /^(?:euh |ben |bah |alors |bon |ah |mais )*(?:oui|ouais|non|nan|ok|okay|d accord|c est (?:bon|ca|parfait|note)|je (?:ne )?sais (?:pas|plus)|aucune? idee|rien|aucune?s?|tout(?:es?)?|tous|les deux|l un|l autre|(?:la|le) (?:premiere?|deuxieme|seconde?|troisieme|derniere?)|parfait|nickel|impeccable|vas y|comme d habitude|pareil|normale?|standard|protege|expose|passe|garde|je garde|je prends|j (?:en |les |l )?(?:achete|commande)|je (?:les |le |la |l |tout )?(?:achete|commande|fais|fabrique)|tout(?:es?)? (?:fait|faites?|prets?|pretes?)|moi meme|sur place|zero)(?= |$)/;
 /** Une réponse entière, sans rien autour. */
 const NETTE = /^(?:(?:je (?:ne )?sais pas|comme d habitude|tout(?:es?)?|aucune?|rien|les deux|la meme(?: chose)?|pareil|(?:la|le) (?:premiere?|deuxieme|troisieme|derniere?)|je (?:les |le |la )?(?:achete|commande|fais|fabrique|prends|garde)(?: tout)?|j (?:en |les |l )?(?:achete|commande)|tout(?:es?)? (?:fait|faites?|pretes?)|moi meme|sur place) ?)+$/;
-const CONFIRME = /^(?:(?:oui|ouais|non|nan|ok|okay|d accord|c est|bon|ca|parfait|nickel|impeccable|note|merci|vas y|normale?|standard|protege|expose|passe|je garde|garde|zero|euh|ben|bah|alors|ah) ?)+$/;
+const CONFIRME = /^(?:(?:oui|ouais|non|nan|ok|okay|d accord|c est|bon|ca|rien|parfait|nickel|impeccable|note|merci|vas y|normale?|standard|protege|expose|passe|je garde|garde|zero|euh|ben|bah|alors|ah) ?)+$/;
 /** « Je sais pas, faut que je retourne voir », « non c'est la même, je voulais vérifier ». */
 const REPONSE_LONGUE = /^(?:euh |ben |bah )*(?:je (?:ne )?sais (?:pas|plus)|(?:ah )?non (?:c est|plutot|finalement|mets|prends))(?= |$)/;
 /** Un format dit en deux nombres : « 32 22 », « 33×23 ». */
@@ -103,13 +103,14 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const demande = /\?/.test(c.question);
   if (A_LUI.test(t) && n <= 14) return "oui";
   // Dans le bruit, une réponse entière ou rien : « Non, tout va bien », « tout à la porte l'on sonne » venaient d'une pièce de théâtre.
-  const repond = REPONSE.test(t) && (!(c.fond || /^(?:tout|aucun|rien|les deux|l un|l autre)/.test(t)) || NETTE.test(t) || CONFIRME.test(t));
+  const repond = REPONSE.test(t) && (!(c.fond || (n > 4 && /^(?:tout|aucun|rien|les deux|l un|l autre)/.test(t))) || NETTE.test(t) || CONFIRME.test(t));
   if (seul || (demande && ((n <= 7 && repond) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
   if ((UNITE.test(t) || FORMAT.test(t)) && n <= 14) return "oui";
   if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t) || /(?:^| )(?:pourquoi|combien|autant)(?= |$)/.test(t))) return "oui";
   if (demande) {
     const attendus = new Set(q.split(" ").filter((m) => m.length > 2 && !VIDES.has(m)).map((m) => m.replace(/s$/, "")));
     // Sa propre question redite (« Le modèle ? ») n'y répond pas.
+    if (/\?\s*$/.test(texte) && mots.every((m) => VIDES.has(m) || attendus.has(m.replace(/s$/, "")))) return "non";
     if (n <= 9 && !/\?\s*$/.test(texte) && mots.some((m) => attendus.has(m.replace(/s$/, "")))) return "oui";
     if (n <= 5 && NOMBRE.test(t)) return "oui";
     const nom = t.replace(/^(?:c est |ce sera |plutot )?(?:a |en |sur |du |de la )?/, "");
