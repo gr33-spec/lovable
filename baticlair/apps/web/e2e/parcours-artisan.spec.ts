@@ -3502,12 +3502,14 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await expect(bouton).toHaveText("Ajoute un matériau pour créer le quantitatif");
   await expect(bouton).toBeDisabled();
   // 1. Une suggestion du catalogue (familles › produit › format), sans quantité imposée.
-  await ecran.getByRole("button", { name: "Ardoises", exact: true }).filter({ visible: true }).click();
+  await ecran.getByRole("button", { name: "Couverture ardoise", exact: true }).filter({ visible: true }).click();
   await ecran.getByRole("button", { name: "Ardoise naturelle", exact: true }).click();
   await ecran.getByRole("button", { name: "32×22", exact: true }).click();
   await ecran.getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
   await ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").fill("900");
   await ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
+  // « Va avec » (Greg, 27 décembre 2026) : proposé, jamais imposé.
+  await page.getByRole("dialog", { name: "Va avec tes ardoises" }).getByRole("button", { name: "Plus tard" }).click();
   await expect(bouton).toHaveText("Créer le quantitatif · 1 matériau");
   // 2. Un autre métier n'est jamais bloqué : la recherche trouve ailleurs.
   await ecran.getByLabel("Métier").selectOption({ label: "Électricité" });
@@ -3519,9 +3521,11 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await expect(bouton).toHaveText("Créer le quantitatif · 2 matériaux");
   // 4. Chaque ligne se modifie librement : désignation, caractéristiques, quantité, unité.
   const liste = ecran.getByRole("region", { name: "Ma liste en cours" });
-  const desig = liste.getByLabel("Désignation").nth(1);
+  // Une ligne par article ; un toucher ouvre ses détails (27 décembre 2026).
+  await liste.getByRole("button", { name: "Modifier Faîtière ventilée modèle ancien" }).click();
+  const desig = liste.getByLabel("Désignation");
   await desig.fill("Faîtière ventilée terre cuite, modèle ancien");
-  await liste.getByLabel("Caractéristiques ou précision").nth(1).fill("Rouge vieilli");
+  await liste.getByLabel("Caractéristiques ou précision").fill("Rouge vieilli");
   await liste.getByLabel("Quantité de Faîtière ventilée terre cuite, modèle ancien").fill("12");
   await liste.getByLabel("Unité de Faîtière ventilée terre cuite, modèle ancien").selectOption("pièces");
   // 5. Retour en arrière : une confirmation ; « Rester » ne perd rien ; rouvert plus tard, tout est là.
@@ -3529,7 +3533,7 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await ecran.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("alertdialog", { name: "Quitter la saisie ?" }).getByRole("button", { name: "Quitter" }).click();
   await page.goto("/chantiers/nouveau?liste=1");
-  await expect(ecran.getByRole("region", { name: "Ma liste en cours" }).getByLabel("Désignation").nth(1)).toHaveValue("Faîtière ventilée terre cuite, modèle ancien");
+  await expect(ecran.getByRole("region", { name: "Ma liste en cours" }).getByRole("button", { name: "Modifier Faîtière ventilée terre cuite, modèle ancien" }).filter({ visible: true })).toBeVisible();
   await expect(bouton).toHaveText("Créer le quantitatif · 2 matériaux");
   // 6. Le même éditeur que les autres méthodes ; la précision part sur la ligne (PDF du négoce), jamais dans la désignation.
   const precisions: string[] = [];
@@ -3592,7 +3596,7 @@ test("« Saisir ma liste » : les intitulés déjà écrits par l'artisan revien
   await page.goto("/chantiers/nouveau?mode=manuel");
   await ecran.getByLabel("Rechercher un matériau").fill("zephyr zx12");
   await expect(ecran.getByRole("button", { name: /Zéphyr.*\(écrit par d'autres artisans\)$/i })).toBeVisible();
-  await expect(ecran.getByRole("list", { name: "Résultats" })).not.toContainText(/Toitures/);
+  await expect(ecran.getByRole("group", { name: "Résultats" })).not.toContainText(/Toitures/);
 });
 
 test("Catalogue métier (31 octobre 2026) : « Tuile rouge, 250 u » sans modèle → la question se répond avec le catalogue (« H14 »), la quantité du devis gardée", async ({ page }) => {

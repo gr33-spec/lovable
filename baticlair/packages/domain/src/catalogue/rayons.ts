@@ -38,13 +38,13 @@ export interface PrecisionLibre {
   exemple?: string;
 }
 
-interface FamilleDef {
+export interface FamilleDef {
   libelle: string;
   prend: readonly Prise[];
   fusions?: readonly Fusion[];
   precisions?: readonly PrecisionLibre[];
 }
-interface RayonDef {
+export interface RayonDef {
   libelle: string;
   familles: readonly FamilleDef[];
 }
@@ -305,7 +305,9 @@ const COULEURS = /^(naturel|prépatiné|galvanisé|laqué|rouge|brun|noir|gris|b
 export function nomDeCaracteristique(valeurs: readonly string[]): string {
   const compte = new Map<string, number>();
   for (const v of valeurs) {
-    const nom = /^dév\./.test(v)
+    const nom = /\b(?:1er|2e) choix$/.test(v)
+      ? "Provenance"
+      : /^dév\./.test(v)
       ? "Développé"
       : /^Ø/.test(v)
         ? "Diamètre"
@@ -400,6 +402,44 @@ function caracteriser<T extends ArticleRange>(lignes: readonly { article: T; fus
   return { article: choix ? null : lignes[0]!.article, choix, caracteristiques, nombre: lignes.length };
 }
 
+/** Les fusions des catalogues par métier (« Bobine » : zinc, cuivre) : elles nomment leurs produits, donc valent dans toute vue. */
+let fusionsDesCatalogues: Fusion[] | null = null;
+const toutesLesFusions = () => (fusionsDesCatalogues ??= Object.values(CATALOGUES).flatMap((r) => (r ?? []).flatMap((x) => x.familles.flatMap((y) => y.fusions ?? []))));
+
+/** Un article rangé dans une vue : la fusion qui le lit (« Bobine »), sa matière, et la prise qui l'a rangé (l'ordre). */
+interface LigneDeVue<T> {
+  article: T;
+  fusion: Fusion | null;
+  valeur: string | null;
+  rang: number;
+}
+const produitsDe = <T extends ArticleRange>(m: Map<string, LigneDeVue<T>[]>, precisions: readonly PrecisionLibre[]): ProduitDeVue<T>[] =>
+  [...m]
+    .map(([libelle, lignes], i) => ({ libelle, lignes, i, rang: Math.min(...lignes.map((l) => l.rang)) }))
+    .sort((x, y) => x.rang - y.rang || x.i - y.i)
+    .map(({ libelle, lignes }) => ({ libelle, precisions, ...caracteriser(lignes) }));
+
+/**
+ * UNE VUE PAR OUVRAGE (Greg, 27 décembre 2026) : chaque rayon prend ses articles pour lui (un liteau se lit sous l'ardoise ET
+ * sous la tuile). Dans un rayon, un article n'est que dans une famille. Les rayons et les familles vides ne sortent pas.
+ */
+export function vueDesRayons<T extends ArticleRange>(rayons: readonly RayonDef[], articles: readonly T[]): RayonDeVue<T>[] {
+  return rayons
+    .map((r) => {
+      const parFamille = new Map<FamilleDef, Map<string, LigneDeVue<T>[]>>();
+      for (const a of articles) {
+        const place = placeDans([r], a);
+        if (!place) continue;
+        const { nom, fusion, valeur } = produitDeVue({ ...place.famille, fusions: place.famille.fusions ?? toutesLesFusions() }, a);
+        const produits = parFamille.get(place.famille) ?? new Map<string, LigneDeVue<T>[]>();
+        parFamille.set(place.famille, produits);
+        produits.set(nom, [...(produits.get(nom) ?? []), { article: a, fusion, valeur, rang: place.rang }]);
+      }
+      return { libelle: r.libelle, familles: r.familles.filter((x) => parFamille.has(x)).map((x) => ({ libelle: x.libelle, produits: produitsDe(parFamille.get(x)!, x.precisions ?? []) })) };
+    })
+    .filter((r) => r.familles.length > 0);
+}
+
 /**
  * LA VUE D'UN CATALOGUE : ses rayons, leurs familles, leurs produits et leurs caractéristiques, à partir des articles
  * (ceux de la base, modifications de l'admin comprises). Les rayons et les familles vides ne sortent pas. L'ordre est
@@ -409,7 +449,7 @@ export function vueDuCatalogue<T extends ArticleRange>(catalogue: MetierCatalogu
   const defs = CATALOGUES[catalogue] ?? [];
   // `rang` : la prise qui a rangé l'article ; dans une famille, les produits de la première prise viennent d'abord (le
   // zinc avant le plomb venu d'une autre ancienne famille).
-  type Ligne = { article: T; fusion: Fusion | null; valeur: string | null; rang: number };
+  type Ligne = LigneDeVue<T>;
   const parFamille = new Map<FamilleDef, Map<string, Ligne[]>>();
   const autres = new Map<string, Map<string, Ligne[]>>();
   for (const a of articles) {
@@ -424,11 +464,6 @@ export function vueDuCatalogue<T extends ArticleRange>(catalogue: MetierCatalogu
     }
     produits.set(nom, [...(produits.get(nom) ?? []), { article: a, fusion, valeur, rang: place?.rang ?? 0 }]);
   }
-  const produitsDe = (m: Map<string, Ligne[]>, precisions: readonly PrecisionLibre[]): ProduitDeVue<T>[] =>
-    [...m]
-      .map(([libelle, lignes], i) => ({ libelle, lignes, i, rang: Math.min(...lignes.map((l) => l.rang)) }))
-      .sort((x, y) => x.rang - y.rang || x.i - y.i)
-      .map(({ libelle, lignes }) => ({ libelle, precisions, ...caracteriser(lignes) }));
   const rayons: RayonDeVue<T>[] = defs
     .map((r) => ({ libelle: r.libelle, familles: r.familles.filter((fa) => parFamille.has(fa)).map((fa) => ({ libelle: fa.libelle, produits: produitsDe(parFamille.get(fa)!, fa.precisions ?? []) })) }))
     .filter((r) => r.familles.length > 0);

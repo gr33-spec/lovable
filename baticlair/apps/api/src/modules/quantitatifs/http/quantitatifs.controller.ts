@@ -55,7 +55,8 @@ const contexte = {
  * un devis déjà déposé sur le chantier. Ni l'une ni l'autre en multipart (PDF).
  */
 // « Décris ton chantier » (Greg, 28 novembre 2026) : le texte dicté, remis au propre ; il passe par le moteur comme un devis.
-const entree = z.object({ ...contexte, lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2400).optional(), canal: z.enum(["voix", "texte"]).optional(), propre: z.boolean().optional() });
+/** `telleQuelle` (Greg, 27 décembre 2026) : une liste composée au catalogue, ses compléments choisis : chaque ligne est finale. */
+const entree = z.object({ ...contexte, telleQuelle: z.boolean().optional(), lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2400).optional(), canal: z.enum(["voix", "texte"]).optional(), propre: z.boolean().optional() });
 const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.string().optional() });
 
 /**
@@ -167,7 +168,7 @@ export class QuantitatifsController {
       // LISTE À LA MAIN D'UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026) : elle passe telle quelle (désignation,
       // quantité, unité), sans lecture ni calcul de couvreur ; les calculs ne valent que pour les métiers ouverts.
       const telleQuelle = !(await this.meter.metierOuvert(tenant.companyId));
-      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r, { telleQuelle });
+      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r, body.telleQuelle && !req.apiKey ? { telleQuelle: true, parLArtisan: true } : { telleQuelle });
       // « Écris ta liste » (Greg, 30 octobre 2026) : les intitulés de l'artisan nourrissent les suggestions ; jamais ceux
       // d'un partenaire (clé API), et une panne ici ne retient jamais la liste.
       if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes).catch(() => undefined);

@@ -34,6 +34,15 @@ import {
   indicationDuProduit,
   LIBELLES_CATALOGUES,
   vueDuCatalogue,
+  CATALOGUES_PAR_OUVRAGE,
+  chercherDansLeCatalogue,
+  lienVaAvec,
+  pourTonChantier,
+  rangerLesResultats,
+  vaAvec,
+  vueDesOuvrages,
+  type LigneEnCours,
+  type ProduitDeVue,
   type ChoixDeVue,
   type ArticleCatalogue,
   type ArticleCompris,
@@ -62,6 +71,8 @@ export interface ArticleVue {
   source: { libelle: string; url?: string; verifieLe: string } | null;
   /** Marqué « à vérifier » par l'admin : l'artisan le lit, rien n'est affirmé à sa place. */
   aVerifier: boolean;
+  /** Ce matériau en appelle d'autres (« Va avec ») ; `toit` : on peut aussi donner sa quantité en m² de toit. */
+  vaAvec?: "oui" | "toit";
 }
 
 const FICHES = new Map(TOUT_LE_CATALOGUE.map((a) => [a.cle, a]));
@@ -99,7 +110,9 @@ type Ligne = Awaited<ReturnType<PrismaService["catalogueArticle"]["findMany"]>>[
 const estMetier = (m: string): m is MetierCatalogue => (METIERS_CATALOGUE as readonly string[]).includes(m);
 const vue = (a: Ligne): ArticleVue => {
   const f = FICHES.get(a.cle);
+  const lien = lienVaAvec(a.designation);
   return {
+    ...(lien ? { vaAvec: lien.mesure === "surface" && lien.principal && a.unite === "pièces" ? ("toit" as const) : ("oui" as const) } : {}),
     cle: a.cle,
     // Chaque métier est un catalogue de premier niveau (Greg, 13 novembre 2026) : l'article se lit sous SON métier.
     metier: estMetier(a.metier) ? rayonDuMetierCatalogue(a.metier) : a.metier,
@@ -347,14 +360,59 @@ export class CatalogueService {
       for (const l of ecrits) vus.add(cleDeLibelle(l.libelle));
       // Les références des artisans (Greg, 31 octobre 2026, soir) : écrites ou commandées par plusieurs entreprises.
       const communes = (await this.referencesDesArtisans(recherche)).filter((c) => !vus.has(c.cle) && ![c.libelle, ...c.variantes].some((l) => vus.has(cleDeLibelle(l))));
-      return { metiers, metier, resultats, ecrits: ecrits.map((l) => ({ designation: l.libelle, unite: l.unite })), communes: communes.map((c) => ({ designation: c.libelle, unite: c.unite, entreprises: c.entreprises })), rayons: null, arbre: null };
+      return { metiers, metier, resultats, groupes: this.groupes(tous, recherche, metier, dominants), ecrits: ecrits.map((l) => ({ designation: l.libelle, unite: l.unite })), communes: communes.map((c) => ({ designation: c.libelle, unite: c.unite, entreprises: c.entreprises })), rayons: null, arbre: null };
     }
     const articles = await this.articles(metier);
     const arbre = arbreArticles(articles.map(vue)).map((f) => ({
       libelle: f.libelle,
       produits: f.enfants.map((p) => ({ libelle: p.libelle, article: p.article, variantes: p.enfants.map((v) => ({ libelle: v.libelle, article: v.article! })) })),
     }));
-    return { metiers, metier, resultats: null, ecrits: null, communes: null, arbre, rayons: await this.rayons(metier) };
+    return { metiers, metier, resultats: null, ecrits: null, communes: null, arbre, rayons: await this.rayons(metier), ouvrages: CATALOGUES_PAR_OUVRAGE.includes(metier) ? await this.parOuvrage(ouverts) : null };
+  }
+
+  /** Le catalogue de couverture par ouvrage (Greg, 27 décembre 2026) : ce qu'on pose, puis tout ce qui y sert. */
+  private async parOuvrage(ouverts: MetiersOuverts) {
+    const tous = (await this.articles(null)).filter((a): a is Ligne & { metier: MetierCatalogue } => estMetier(a.metier) && this.visible(a, ouverts));
+    return vueDesOuvrages(tous).map((r) => ({ libelle: r.libelle, familles: r.familles.map((f) => ({ libelle: f.libelle, produits: f.produits.map((p) => this.produit(p)) })) }));
+  }
+
+  /** Les résultats rangés par famille, une carte par produit (« Saisir ma liste ») : le métier choisi d'abord, puis les autres. */
+  private groupes(tous: Ligne[], recherche: string, metier: MetierCatalogue, dominants: ReadonlySet<string>) {
+    const connus = tous.filter((a): a is Ligne & { metier: MetierCatalogue } => estMetier(a.metier)).map((a) => ({ ...a, statut: FICHES.get(a.cle)?.statut ?? null }));
+    // Le couvreur et le zingueur cherchent dans les deux métiers à la fois : un crochet de gouttière va avec une couverture.
+    const proche = (m: string) => m === metier || (["couverture", "zinguerie"].includes(m) && ["couverture", "zinguerie"].includes(metier));
+    const trouves = chercherDansLeCatalogue(connus, recherche, 400, dominants.size ? (a) => dominants.has(a.produit) : undefined);
+    const vus = new Set<string>();
+    const uniques = [...trouves.filter((t) => proche(t.article.metier)), ...trouves.filter((t) => !proche(t.article.metier))].filter((t) => {
+      const k = `${aPlat(t.article.designation)}|${aPlat(t.article.unite)}`;
+      return !vus.has(k) && !!vus.add(k);
+    });
+    return rangerLesResultats(uniques)
+      .slice(0, 12)
+      .map((g) => ({ titre: g.titre, produits: g.produits.slice(0, 12).map((p) => this.produit(p)) }));
+  }
+
+  private produit(p: ProduitDeVue<Ligne & { metier: MetierCatalogue }>) {
+    const choix = (n: ChoixDeVue<Ligne> | null): ChoixVue | null => (n ? { nom: n.nom, options: n.options.map((o) => ({ valeur: o.valeur, suite: choix(o.suite), article: o.article ? vue(o.article) : null })) } : null);
+    return { libelle: p.libelle, indication: indicationDuProduit(p), nombre: p.nombre, precisions: p.precisions, article: p.article ? vue(p.article) : null, choix: choix(p.choix) };
+  }
+
+  /** La commune de l'entreprise : le chantier est le plus souvent près d'elle ; elle donne la zone (crochets, écran). */
+  private async communeDe(tenant: Pick<TenantContext, "companyId">): Promise<string | null> {
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { address: true } });
+    const m = /\b(\d{5})\s+([\p{L}][\p{L}' -]+)/u.exec(c?.address ?? "");
+    return m ? `${m[2]!.trim()} (${m[1]})` : null;
+  }
+
+  /** « VA AVEC » : les compléments d'un matériau de la liste, calculés par le moteur ; rien n'est enregistré ici. */
+  async vaAvec(tenant: Pick<TenantContext, "companyId">, materiau: LigneEnCours, liste: readonly LigneEnCours[]) {
+    const commune = await this.communeDe(tenant);
+    return { vaAvec: vaAvec(materiau, liste, materiau.cotes ?? {}, { commune, ...(materiau.reponses ? { reponses: materiau.reponses } : {}) }) };
+  }
+
+  /** « Pour ton chantier » : ce que la liste en cours appelle et qui répond à la recherche. */
+  async pourMonChantier(tenant: Pick<TenantContext, "companyId">, q: string, liste: readonly LigneEnCours[]) {
+    return { articles: q.trim() ? pourTonChantier(q, liste, await this.communeDe(tenant)) : [] };
   }
 
   /** Où un article se lit (son catalogue d'abord, puis ceux qui le partagent) et ce que son format précise déjà. */

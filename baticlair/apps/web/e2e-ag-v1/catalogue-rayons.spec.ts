@@ -53,24 +53,23 @@ test("catalogue par métier : Zinguerie › Feuilles, bobines et bandes › Bobi
   await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   const sansDebordement = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-  // 1. Couverture : ses familles seulement, pas des centaines de références ; ni zinguerie ni étanchéité dedans.
-  for (const r of ["Ardoises", "Tuiles en terre cuite", "Fixations"]) await expect(bouton(saisie, r)).toHaveCount(1);
-  for (const r of ["Zinguerie", "Étanchéité et toitures-terrasses", "Gouttières et descentes", "Membranes bitumineuses"]) await expect(bouton(saisie, r)).toHaveCount(0);
+  // 1. Couverture : par ouvrage (RÈGLE CHANGÉE, Greg, 27 décembre 2026 ; avant, quatorze rayons par sorte de produit).
+  for (const r of ["Couverture ardoise", "Couverture tuile", "Gouttières et descentes"]) await expect(bouton(saisie, r)).toHaveCount(1);
+  for (const r of ["Zinguerie", "Étanchéité et toitures-terrasses", "Fixations", "Membranes bitumineuses"]) await expect(bouton(saisie, r)).toHaveCount(0);
   // Zinguerie et Étanchéité sont des métiers à part, parmi ceux du couvreur.
   await expect(saisie.getByLabel("Métier").locator('optgroup[label="Tes métiers"] option')).toHaveText(["Couverture", "Zinguerie", "Étanchéité"]);
   if (ordinateur) {
-    // Ordinateur : la navigation à gauche, le contenu au centre, la liste en cours à droite, en même temps.
-    await expect(saisie.getByRole("navigation", { name: "Familles du catalogue" })).toBeVisible();
+    // Ordinateur : le catalogue et la liste en cours, en même temps.
     await expect(saisie.getByRole("complementary", { name: "Ma liste" })).toBeVisible();
   }
   await sansDebordement();
   await cap("01-familles-couverture");
-  // Une famille qui en a besoin a des sous-familles : les tuiles en terre cuite.
-  await bouton(saisie, "Tuiles en terre cuite").click();
+  // Les tuiles gardent leurs formats, en onglets de l'ouvrage.
+  await bouton(saisie, "Couverture tuile").click();
   // Greg, 13 novembre 2026 : les tuiles à emboîtement se rangent par format relevé (tuiles au m²), jamais par fabricant.
-  for (const r of ["Tuiles canal", "Tuiles plates", "Emboîtement grand format (jusqu'à 12 au m²)", "Emboîtement format moyen (12 à 17 au m²)", "Emboîtement petit format (18 au m² et plus)", "Autres tuiles à emboîtement"]) await expect(bouton(saisie, r)).toHaveCount(1);
-  await expect(saisie.getByRole("button", { name: /Edilians|Huguenot|Poudenx/ }).filter({ visible: true })).toHaveCount(0);
-  await expect(saisie.getByLabel("Tu es ici")).toHaveText("Couverture › Tuiles en terre cuite");
+  for (const r of ["Tuiles canal", "Tuiles plates", "Tuiles grand format", "Tuiles format moyen", "Tuiles petit format", "Autres tuiles à emboîtement"]) await expect(saisie.getByRole("tab", { name: r, exact: true })).toHaveCount(1);
+  await expect(saisie.getByRole("tab", { name: /Edilians|Huguenot|Poudenx/ })).toHaveCount(0);
+  await expect(saisie.getByLabel("Tu es ici")).toHaveText("Couverture tuile");
 
   // 2. Métier, famille, produit : chaque écran reste court.
   await saisie.getByLabel("Métier").selectOption({ label: "Zinguerie" });
@@ -105,16 +104,18 @@ test("catalogue par métier : Zinguerie › Feuilles, bobines et bandes › Bobi
   await bouton(saisie, "Laisser à préciser").click();
   await expect(saisie.getByLabel("Quantité de Bobine zinc naturel · épaisseur à préciser").first()).toBeVisible();
   await saisie.getByRole("button", { name: "Ajouter à la sélection" }).click();
+  // Une bobine de zinc appelle ses pattes, son faîtage… (« Va avec », 27 décembre 2026) ; ici, plus tard.
+  await page.getByRole("dialog", { name: "Va avec ton zinc à joint debout" }).getByRole("button", { name: "Plus tard" }).click();
   const enCours = saisie.getByRole("region", { name: "Ma liste en cours" }).filter({ visible: true });
-  await expect(enCours.getByLabel("Désignation").first()).toHaveValue("Bobine zinc naturel · épaisseur à préciser");
+  await expect(enCours.getByRole("button", { name: "Modifier Bobine zinc naturel · épaisseur à préciser", exact: true })).toBeVisible();
   // Revenir en arrière ne perd pas la liste en cours : la ligne est toujours là après deux retours et un changement de métier.
   await bouton(saisie, "Bobine").click();
   await saisie.getByRole("button", { name: "Choix précédent" }).click();
   await saisie.getByRole("button", { name: "Choix précédent" }).click();
   await saisie.getByLabel("Métier").selectOption({ label: "Étanchéité" });
   for (const r of ["Membranes bitumineuses", "Membranes synthétiques", "Évacuation des eaux"]) await expect(bouton(saisie, r)).toHaveCount(1);
-  await expect(bouton(saisie, "Ardoises")).toHaveCount(0);
-  await expect(enCours.getByLabel("Désignation").first()).toHaveValue("Bobine zinc naturel · épaisseur à préciser");
+  await expect(bouton(saisie, "Couverture ardoise")).toHaveCount(0);
+  await expect(enCours.getByRole("button", { name: "Modifier Bobine zinc naturel · épaisseur à préciser", exact: true })).toBeVisible();
   await saisie.getByLabel("Métier").selectOption({ label: "Zinguerie" });
   await bouton(saisie, "Feuilles, bobines et bandes").click();
   await bouton(saisie, "Bobine").click();
@@ -130,6 +131,7 @@ test("catalogue par métier : Zinguerie › Feuilles, bobines et bandes › Bobi
   await quantite.fill("40");
   await cap("06-quantite");
   await saisie.getByRole("button", { name: "Ajouter à la sélection" }).click();
+  await page.getByRole("dialog", { name: "Va avec ton zinc à joint debout" }).getByRole("button", { name: "Plus tard" }).click();
   await expect(saisie.getByRole("button", { name: /Créer le quantitatif · 2 matériaux/ }).filter({ visible: true }).first()).toBeVisible();
   // La famille reste ouverte pour le produit suivant.
   await expect(bouton(saisie, "Bobineau")).toHaveCount(1);
@@ -144,19 +146,18 @@ test("catalogue par métier : Zinguerie › Feuilles, bobines et bandes › Bobi
   await saisie.getByLabel("Teinte").fill("RAL 9010");
   await cap("07-precision-teinte");
   await saisie.getByRole("button", { name: "Ajouter à la sélection" }).click();
-  await expect(saisie.getByRole("region", { name: "Ma liste en cours" }).filter({ visible: true }).getByLabel("Désignation").nth(2)).toHaveValue(/^Peinture murs et plafonds acrylique .* · teinte : RAL 9010$/);
+  await expect(saisie.getByRole("region", { name: "Ma liste en cours" }).filter({ visible: true }).getByRole("button", { name: /^Modifier Peinture murs et plafonds acrylique .* · teinte : RAL 9010$/ })).toBeVisible();
 
-  // 5. La recherche directe contourne l'arborescence et dit où l'article se range.
+  // 5. La recherche directe contourne l'arborescence : rangée par famille, une carte par article.
   await saisie.getByLabel("Rechercher un matériau").fill("bobinot zinc");
-  const resultats = saisie.getByRole("list", { name: "Résultats" });
-  await expect(resultats.getByRole("button", { name: /^Bobineau de zinc/ }).first()).toContainText("Zinguerie · Feuilles, bobines et bandes · Bobineau");
+  const resultats = saisie.getByRole("group", { name: "Résultats" });
+  await expect(resultats.getByRole("region", { name: "Feuilles, bobines et bandes" }).getByRole("button", { name: "Bobineau", exact: true })).toBeVisible();
   // Jamais deux résultats que rien ne distingue : chaque ligne des résultats est unique.
   const lignes = await resultats.getByRole("button").allInnerTexts();
   expect(new Set(lignes).size).toBe(lignes.length);
   await cap("08-recherche");
   await saisie.getByLabel("Rechercher un matériau").fill("prise 16 A étanche");
-  await expect(resultats.getByRole("button", { name: /^Prise de courant 2P\+T/ }).first()).toContainText("À préciser : étanche");
-  await expect(resultats.getByRole("button", { name: /^Prise de courant 2P\+T/ }).first()).toContainText("Électricité · Appareillage · Prise de courant 2P+T");
+  await expect(resultats.getByRole("region", { name: "Appareillage" }).getByRole("button", { name: /^Prise de courant 2P\+T/ }).first()).toBeVisible();
   await saisie.getByLabel("Rechercher un matériau").fill("");
 
   // 6. Le sélecteur : toute la carte ouvre la liste (le mot « Catalogue : » compris), et il garde ses métiers pendant un rechargement.
@@ -195,9 +196,9 @@ test("trois métiers indépendants : navigation, recherche et ajout au brouillon
   await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   const enCours = saisie.getByRole("region", { name: "Ma liste en cours" }).filter({ visible: true });
   const METIERS = [
-    { nom: "Couverture", siennes: ["Ardoises", "Tuiles en terre cuite"], pasSiennes: ["Gouttières et descentes", "Membranes bitumineuses"], cherche: "ardoise naturelle", contexte: /Couverture · Ardoises/ },
-    { nom: "Zinguerie", siennes: ["Gouttières et descentes", "Soudure et consommables"], pasSiennes: ["Ardoises", "Membranes bitumineuses"], cherche: "bobineau zinc", contexte: /Zinguerie · Feuilles, bobines et bandes/ },
-    { nom: "Étanchéité", siennes: ["Membranes bitumineuses", "Évacuation des eaux"], pasSiennes: ["Ardoises", "Gouttières et descentes"], cherche: "membrane epdm", contexte: /Étanchéité · Membranes synthétiques/ },
+    { nom: "Couverture", siennes: ["Couverture ardoise", "Couverture tuile"], ici: "Couverture ardoise", pasSiennes: ["Membranes bitumineuses"], cherche: "lignolet", famille: "Ardoises" },
+    { nom: "Zinguerie", siennes: ["Gouttières et descentes", "Soudure et consommables"], ici: "Zinguerie › Gouttières et descentes", pasSiennes: ["Couverture ardoise", "Membranes bitumineuses"], cherche: "bobine de cuivre", famille: "Feuilles, bobines et bandes" },
+    { nom: "Étanchéité", siennes: ["Membranes bitumineuses", "Évacuation des eaux"], ici: "Étanchéité › Membranes bitumineuses", pasSiennes: ["Couverture ardoise", "Gouttières et descentes"], cherche: "membrane epdm", famille: "Membranes synthétiques" },
   ];
   let lignes = 0;
   for (const m of METIERS) {
@@ -206,18 +207,22 @@ test("trois métiers indépendants : navigation, recherche et ajout au brouillon
     for (const f of m.siennes) await expect(bouton(saisie, f), `${m.nom} : ${f}`).toHaveCount(1);
     for (const f of m.pasSiennes) await expect(bouton(saisie, f), `${m.nom} sans ${f}`).toHaveCount(0);
     await bouton(saisie, m.siennes[0]!).click();
-    await expect(saisie.getByLabel("Tu es ici")).toContainText(`${m.nom} › ${m.siennes[0]}`);
+    await expect(saisie.getByLabel("Tu es ici")).toContainText(m.ici);
     // Un métier réellement fourni ne se dit pas « en cours d'enrichissement ».
     await expect(saisie.getByText("Catalogue en cours d'enrichissement")).toHaveCount(0);
-    // Recherche : le résultat dit son métier et sa famille.
+    // Recherche : le résultat est rangé sous sa famille.
     await saisie.getByLabel("Rechercher un matériau").fill(m.cherche);
-    const resultat = saisie.getByRole("list", { name: "Résultats" }).getByRole("button").filter({ hasText: m.contexte }).first();
+    const carte = saisie.getByRole("group", { name: "Résultats" }).getByRole("region", { name: m.famille }).getByRole("listitem").first();
+    const resultat = carte.getByRole("button").first();
     await expect(resultat, `recherche « ${m.cherche} »`).toBeVisible();
     // Ajout au brouillon : la ligne rejoint la liste en cours, et y reste quand on change de métier.
-    await resultat.click();
+    if (await resultat.getAttribute("aria-expanded")) {
+      if ((await resultat.getAttribute("aria-expanded")) === "false") await resultat.click();
+      await carte.getByRole("button", { name: "Laisser à préciser" }).click();
+    } else await resultat.click();
     await saisie.getByRole("button", { name: "Ajouter à la sélection" }).click();
     lignes += 1;
-    await expect(enCours.getByLabel("Désignation")).toHaveCount(lignes);
+    await expect(enCours.getByRole("button", { name: /^Modifier / })).toHaveCount(lignes);
     await saisie.getByLabel("Rechercher un matériau").fill("");
   }
   await expect(saisie.getByRole("button", { name: /Créer le quantitatif · 3 matériaux/ }).filter({ visible: true }).first()).toBeVisible();
@@ -230,7 +235,7 @@ test("trois métiers indépendants : navigation, recherche et ajout au brouillon
   await note.getByRole("button", { name: "Je saisis mon matériau" }).click();
   await saisie.locator("#libre-texte").fill("Collecteur laiton 5 départs");
   await saisie.getByRole("button", { name: "Ajouter à la sélection" }).click();
-  await expect(enCours.getByLabel("Désignation")).toHaveCount(4);
+  await expect(enCours.getByRole("button", { name: /^Modifier / })).toHaveCount(4);
   // L'action reste là pour un métier fourni aussi.
   await saisie.getByLabel("Métier").selectOption({ label: "Couverture" });
   await expect(saisie.getByRole("button", { name: "Je saisis mon matériau" }).filter({ visible: true })).toHaveCount(1);

@@ -914,7 +914,7 @@ export class TakeoffService {
     projectId: string,
     tradeDuCompte: string,
     lines: readonly { designation: string; quantity: string | null; unit: string | null; price: string | null }[],
-    options: { telleQuelle?: boolean } = {},
+    options: { telleQuelle?: boolean; /** Lignes écrites ou choisies par l'artisan, finales : jamais relues, jamais « à préciser » (13 et 27 décembre 2026). */ parLArtisan?: boolean } = {},
   ): Promise<ReviewedTakeoff> {
     assertCanWrite(tenant);
     let trade = tradeDuCompte;
@@ -1010,7 +1010,7 @@ export class TakeoffService {
         section: [],
         aiDoubt: null,
         priceRaw: l.price?.trim() || null,
-        origin: "partner",
+        origin: options.parLArtisan ? ("manual" as const) : ("partner" as const),
       })),
     });
     return this.review(tenant, takeoff);

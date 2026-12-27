@@ -93,7 +93,7 @@ export const COUVERTURE: readonly ArticleCatalogue[] = [
   ...produit(M, "Bois de couverture", "Volige", "m²", croiser(["18×100", "18×120", "18×150", "18×200", "22×100", "27×150"], ["sapin brut", "peuplier brut", "sapin traité"]), { synonymes: ["voliges", "voligeage", "planche de couverture"] }),
   ...produit(M, "Bois de couverture", "Chanlatte", "m", ["traité classe 2"], { synonymes: ["chanlate", "tringle d'égout"] }),
   // Fixations
-  ...produit(M, "Fixations", "Crochet d'ardoise inox", "pièces", ["à pointe 80 mm", "à pointe 90 mm", "à pointe 100 mm", "à pointe 110 mm", "à agrafe 80 mm", "à agrafe 90 mm", "à agrafe 100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet inox", "agrafe"] }),
+  ...produit(M, "Fixations", "Crochet d'ardoise inox", "pièces", ["à pointe 80 mm", "à pointe 90 mm", "à pointe 100 mm", "à pointe 110 mm", "à agrafe 80 mm", "à agrafe 90 mm", "à agrafe 100 mm", "à agrafe 110 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet inox", "agrafe"] }),
   ...produit(M, "Fixations", "Crochet d'ardoise inox teinté noir", "pièces", ["à pointe 80 mm", "à pointe 100 mm"], { synonymes: ["crochet noir", "crochet teinté"] }),
   ...produit(M, "Fixations", "Clou d'ardoisier cuivre", "kg", ["2,7 × 30 mm"], { synonymes: ["clou cuivre", "clous ardoise"] }),
   ...produit(M, "Fixations", "Pointe tête plate galvanisée", "kg", ["2,5 × 50 mm", "2,8 × 60 mm", "3,1 × 70 mm"], { synonymes: ["pointe", "clou", "clous"] }),
