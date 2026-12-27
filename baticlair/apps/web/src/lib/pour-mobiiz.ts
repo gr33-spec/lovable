@@ -87,7 +87,12 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const ailleurs = AILLEURS.test(t);
   if (c.fond && loin && !c.insiste) return "non";
   // Le chantier en toutes lettres : c'est lui, même s'il a posé son téléphone plus loin.
-  if (metier && !ailleurs) return "oui";
+  // Dans le bruit, le nommer ne suffit pas (« Voici une gouttière » écrit sur une émission) : un nombre, un ordre, une question, un
+  // « oui » ou « non », ou l'un des choix de la question posée.
+  const choix = c.question.includes("?") ? plat(c.question.slice(c.question.indexOf("?") + 1)) : "";
+  const parmi = (mot: string) => mot.length > 2 && !VIDES.has(mot) && ` ${choix} `.includes(` ${mot} `);
+  const affirme = NOMBRE.test(t) || ORDRE.test(t) || A_LUI.test(t) || REPONSE.test(t) || /(?:^| )(?:pourquoi|combien|j ai|je|on)(?= |$)/.test(t) || mots.some(parmi) || (c.question.includes("?") && !choix.trim());
+  if (metier && !ailleurs && (!c.fond || affirme)) return "oui";
   if (metier && (NOMBRE.test(t) || ORDRE.test(t))) return "oui";
   if (/(?:^| )mobi+[sz]e?(?= |$)/.test(t)) return "oui";
   if (ailleurs) return "non";
@@ -111,10 +116,11 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
     const attendus = new Set(q.split(" ").filter((m) => m.length > 2 && !VIDES.has(m)).map((m) => m.replace(/s$/, "")));
     // Sa propre question redite (« Le modèle ? ») n'y répond pas.
     if (/\?\s*$/.test(texte) && mots.every((m) => VIDES.has(m) || attendus.has(m.replace(/s$/, "")))) return "non";
-    if (n <= 9 && !/\?\s*$/.test(texte) && mots.some((m) => attendus.has(m.replace(/s$/, "")))) return "oui";
+    // Dans le bruit, un mot de la question ne suffit pas (« Un modèle courant ») : un de ses choix, oui.
+    if (c.fond && choix.trim() ? n <= 9 && mots.some(parmi) : n <= 9 && !/\?\s*$/.test(texte) && mots.some((m) => attendus.has(m.replace(/s$/, "")))) return "oui";
     if (n <= 5 && NOMBRE.test(t)) return "oui";
     const nom = t.replace(/^(?:c est |ce sera |plutot )?(?:a |en |sur |du |de la )?/, "");
-    if (nom && nom.split(" ").length <= 4 && ATTEND_UN_NOM.test(q) && !/!/.test(texte) && !COURANTS.test(nom) && !/^(?:oh|ah|eh|he|hein|ouah|wow|chut|aie)(?= |$)/.test(nom) && !phraseEnSuspens(texte)) return "oui";
+    if (nom && nom.split(" ").length <= (c.fond && choix.trim() ? 1 : 4) && ATTEND_UN_NOM.test(q) && !/!/.test(texte) && !COURANTS.test(nom) && !/^(?:oh|ah|eh|he|hein|ouah|wow|chut|aie)(?= |$)/.test(nom) && !phraseEnSuspens(texte)) return "oui";
   }
   if (n <= 3 || phraseEnSuspens(texte)) return "non";
   return "doute";

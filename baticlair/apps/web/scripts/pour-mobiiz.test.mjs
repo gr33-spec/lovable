@@ -23,8 +23,8 @@ test("ce qui se dit autrement est compris ; dans le bruit, seule une réponse en
   assert.equal(enClair("Je ne sais pas."), "Je ne sais pas.");
   assert.equal(enClair("Demironde."), "Demi-ronde.");
   const c = { question: "Modèle de gouttière ? Zinc demi-ronde, ou PVC.", fond: true };
-  for (const t of ["Non, tout va bien.", "tout à la porte l'on sonne.", "Le modèle?"]) assert.notEqual(pourMobiiz(t, c), "oui", t);
-  for (const t of ["Ch'sais pas", "Oui, c'est bon.", "Non merci.", "Demironde.", "Tout.", "J'achète tout fait.", "PVC"]) assert.equal(pourMobiiz(t, c), "oui", t);
+  for (const t of ["Non, tout va bien.", "tout à la porte l'on sonne.", "Le modèle?", "Un modèle courant.", "Voici une gouttière."]) assert.notEqual(pourMobiiz(t, c), "oui", t);
+  for (const t of ["Ch'sais pas", "Oui, c'est bon.", "Non merci.", "Demironde.", "Demi-ronde en zinc", "Finalement, mets huit mètres de gouttière en plus.", "Non merci, mon chantier est complet.", "Pourquoi tu as mis autant de pointes ?", "Tout.", "J'achète tout fait.", "PVC"]) assert.equal(pourMobiiz(t, c), "oui", t);
 });
 
 test("la télé collée devant sa phrase est retirée, ses mots à lui restent", () => {
