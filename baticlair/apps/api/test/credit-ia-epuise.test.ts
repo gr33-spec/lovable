@@ -75,7 +75,7 @@ describe("le crédit d'IA épuisé", () => {
     const avant = ia.modele;
     ia.modele = new ConversationAnthropic("cle-de-test", "claude-sonnet-5-5", 5_000, faux as never);
     try {
-      for (const _ of [1, 2]) {
+      for (let fois = 0; fois < 2; fois++) {
         const r = await a.agent.post("/v1/quantitatifs/parler").send({ texte: "80 m² d'ardoise 32x22 à Paimpol", canal: "texte" }).expect(200);
         const e = r.text.trim().split("\n").map((x: string) => JSON.parse(x) as { type: string; raison?: string; phrase?: string });
         expect(e.at(-1)).toMatchObject({ type: "erreur", raison: "credit" });
