@@ -4,6 +4,7 @@
 // Le micro du navigateur est remplacé par des phrases dites (la voix du serveur) ; l'écho d'un téléphone posé y revient.
 //   node scripts/conversation-reelle.mjs iphone|ordinateur [tele]      (chantiers : VOIX_CAS=A,B)
 // Sortie : conversation-<profil>/ : fil, délais, tableau à la voix et par écrit, captures, vidéo, son.
+import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import process from "node:process";
@@ -208,10 +209,26 @@ const cgu = process.env.VERSION_CGU ?? "2026-12-27";
 await auSite("/v1/me/cgu", { version: cgu });
 const etatVoix = await (await auSite("/v1/voix/etat", undefined, "GET")).json();
 dire(`voix du site de test : ${JSON.stringify(etatVoix)}`);
+// La lecture des phrases arrive au fil de l'eau, comme dans l'appli : un relais qui laisse passer chaque morceau (`fulfill` attendrait la fin).
+const relais = http.createServer(async (q, s) => {
+  const morceaux = [];
+  for await (const m of q) morceaux.push(m);
+  try {
+    const rep = await fetch(`${SITE}${q.url}`, { method: q.method, headers: { "content-type": "application/json", origin: SITE, cookie: jeton.cookie, "x-company-id": jeton.entreprise }, body: morceaux.length ? Buffer.concat(morceaux) : undefined });
+    s.writeHead(rep.status, { "content-type": rep.headers.get("content-type") ?? "application/octet-stream" });
+    if (rep.body) for await (const m of rep.body) s.write(m);
+    s.end();
+  } catch {
+    s.writeHead(502).end();
+  }
+});
+await new Promise((ok) => relais.listen(0, "127.0.0.1", ok));
+relais.unref();
 // Seule la voix part au site de test ; tout le reste reste ici.
 await contexte.route((u) => u.pathname.startsWith("/v1/voix"), async (r) => {
   const q = r.request();
   const u = new URL(q.url());
+  if (u.pathname === "/v1/voix/phrase") return r.continue({ url: `http://127.0.0.1:${relais.address().port}${u.pathname}` });
   const rep = await fetch(`${SITE}${u.pathname}${u.search}`, { method: q.method(), headers: { "content-type": "application/json", origin: SITE, cookie: jeton.cookie, "x-company-id": jeton.entreprise }, body: q.postData() ?? undefined });
   await r.fulfill({ status: rep.status, headers: { "content-type": rep.headers.get("content-type") ?? "application/json" }, body: Buffer.from(await rep.arrayBuffer()) });
 });
