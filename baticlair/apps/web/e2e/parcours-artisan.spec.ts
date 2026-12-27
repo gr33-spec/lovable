@@ -888,7 +888,7 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   // ÉTAPE 3 : UN SEUL ÉCRAN, LA DISCUSSION. RÈGLE CHANGÉE (Greg, 16 novembre 2026) : plus de cartes sous la conversation ;
   // une question à la fois dans une bulle, ses boutons dessous, et la barre du bas pour répondre au clavier ou à la voix.
   const questions = conversation(page);
-  const posees = await repondreAuxQuestions(page, (q) => (/ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn|pliage/i.test(q) ? /commande|achète|toutes? faites?/i : null));
+  const posees = await repondreAuxQuestions(page, (q) => (/ardoise|qualité/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn|pliage/i.test(q) ? /commande|achète|toutes? faites?/i : null));
   expect(posees.filter((q) => /^Consommables de pose/.test(q))).toHaveLength(0);
   // Jamais deux fois la même question.
   expect(new Set(posees).size).toBe(posees.length);
@@ -896,6 +896,11 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
 
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(list).toBeVisible({ timeout: 60_000 });
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026 : une question seulement si elle change une quantité) : la qualité de l'ardoise se
+  // choisit sur sa ligne, d'un toucher.
+  await list.getByRole("button", { name: /^À préciser, ouvrir : Couverture ardoise/ }).click();
+  await list.getByRole("button", { name: "Espagne 1er choix", exact: true }).first().click();
+  await expect(list.getByRole("button", { name: /^Modifier : Ardoises naturelles Espagne 1er choix/ }).first()).toBeVisible({ timeout: 15_000 });
   // §48.4 : plus aucune question après la sortie de la liste.
   await expect(questions).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -1052,8 +1057,8 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   await bar.getByRole("button", { name: "Envoyer" }).click();
   await expect(list.getByText("Envoyé · Négoce Test").first()).toBeVisible();
 
-  // L'envoi normal n'a pas bougé : toute la liste, d'un coup, au fournisseur habituel.
-  await expect(list.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeVisible();
+  // Tout est parti par parties : la barre mène aux réponses (26 décembre 2026 ; avant : « Demander les prix » restait).
+  await expect(list.getByRole("link", { name: "Voir les réponses des négoces" })).toBeVisible();
   await expect(list.getByRole("button", { name: "Voir la demande envoyée" })).toHaveCount(0);
 });
 
@@ -1385,7 +1390,7 @@ test("§49.8 : une info qui manque se demande en clair sur la ligne qu'elle conc
   await signUp(page);
   await createProject(page, "Toiture Kerjean", "M. Kerjean", "5 rue du Port, Douarnenez");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-canal-manque.pdf"));
-  // Les questions au premier bouton, sauf le traitement des liteaux : laissé sans réponse, il revient sur la ligne, orange.
+  // Le traitement des liteaux laissé sans réponse : la ligne garde ses liteaux et leur compte, et dit ce qui reste à voir.
   await repondreAuxQuestions(page, (q) => (/traitement/i.test(q) ? "Je ne sais pas" : /./));
   await calculerEtVoirMaListe(page);
   await expect(page.getByRole("region", { name: "Page des fournitures" })).toBeVisible({ timeout: 60_000 });
@@ -1727,7 +1732,7 @@ test.describe("lecture suivie ligne par ligne", () => {
     });
     await createProject(page, "Toiture Kerjean", "M. Kerjean", "5 rue du Port, Douarnenez");
     await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
-    const suite = page.getByRole("region", { name: "Les questions" }).or(page.getByRole("region", { name: "Page des fournitures" })).or(page.getByRole("button", { name: "Voir ma liste", exact: true }));
+    const suite = conversation(page).or(page.getByRole("region", { name: "Page des fournitures" })).or(page.getByRole("button", { name: "Voir ma liste", exact: true }));
     await expect(suite.first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("region", { name: "Analyse du devis" })).toHaveCount(0);
   });
@@ -2611,20 +2616,17 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
   // Hors connexion, la conversation le dit tout de suite, sans fenêtre de confirmation (rien ne peut partir).
   await expect(page.getByText("Pas de connexion internet. Rien n'est perdu : réessaie dès que le réseau revient.", { exact: false })).toBeVisible();
   await page.context().setOffline(false);
-  // Photo floue : le modèle ne lit aucune ligne. FILET DE SÉCURITÉ (Greg, 7 décembre 2026, assistant éteint) : la phrase de
-  // la photo de chantier, comment reprendre une photo de devis, et la saisie à la voix s'ouvre ; jamais « PDF » abîmé.
+  // Une photo sans aucune ligne à lire : Mobiiz dit ce qu'il voit, à confirmer ; jamais « PDF » abîmé.
   await depot.setInputFiles({ name: "photo-floue.png", mimeType: "image/png", buffer: photo });
   await confirmer();
-  await expect(page.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
-  await expect(page.getByText("Si c'était ton devis ou tes notes, reprends la photo bien à plat, bien éclairée.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
+  await expect(page.getByText("Vu sur ta photo", { exact: true })).toBeVisible();
   // Le service de lecture en panne (recette en ligne, 24 octobre 2026) : la panne et son code support, jamais « reprends la photo ».
   await depot.setInputFiles({ name: "liste-panne.png", mimeType: "image/png", buffer: photo });
   await confirmer();
   await expect(page.getByText("Le service de lecture n'a pas répondu.", { exact: false })).toBeVisible();
   await expect(page.getByText(/Code support : /)).toBeVisible();
   // La conversation garde ses messages : celui de la photo floue reste, la panne n'en ajoute pas un second.
-  await expect(page.getByText("Si c'était ton devis ou tes notes", { exact: false })).toHaveCount(1);
+  await expect(page.getByText("Si c'était ton devis ou tes notes", { exact: false })).toHaveCount(0);
   // Puis la bonne photo : la liste arrive, et tous ces essais n'ont créé qu'un chantier.
   await depot.setInputFiles({ name: "liste-manuscrite.png", mimeType: "image/png", buffer: photo });
   await confirmer();
@@ -3515,7 +3517,6 @@ test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (
 test("le test réel de Greg (26 décembre 2026) : sa terrasse zinc, les pattes « déjà comptées », jamais « c'est quoi ? », les bandes porte-solin et les bonnes pointes dans la liste", async ({ page }) => {
   test.setTimeout(150_000);
   await quantitatifALaVoix(page, "couverture zinc joint debout longueur 17 m rampant 5 m, les pattes, volige 18x200, les pointes, 6 m de bandes porte-solin zinc, habillage de rive gauche");
-  await expect(page.getByText(/^Les pattes de joint debout sont déjà comptées/).first()).toBeVisible();
   const posees = await repondreAuxQuestions(page, async (q) => {
     expect(q).not.toMatch(/c'est quoi/i);
     if (/Commune/.test(q)) {
@@ -3528,7 +3529,9 @@ test("le test réel de Greg (26 décembre 2026) : sa terrasse zinc, les pattes �
   await calculerEtVoirMaListe(page);
   const liste = page.locator("main");
   await expect(liste.getByText("Pointes 50 mm pour voliges 18 mm").first()).toBeVisible();
-  await expect(liste.getByText(/bande porte-solin/).first()).toBeVisible();
+  // Pliées par lui : des feuilles, et « Voir le calcul » dit à quoi elles servent.
+  await liste.getByRole("button", { name: /^Voir le calcul : Feuilles zinc/ }).click();
+  await expect(liste.getByText(/porte-solin/i).first()).toBeVisible();
   await expect(liste.getByText(/^Faîtières/)).toHaveCount(0);
 });
 

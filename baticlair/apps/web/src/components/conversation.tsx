@@ -243,7 +243,7 @@ export function Conversation({
             </div>
           </div>
         </div>
-        <aside className="hidden min-h-0 flex-1 flex-col border-l lg:flex" style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: "var(--chat-voile)" }}>
+        <aside aria-label="Mon chantier" className="hidden min-h-0 flex-1 flex-col border-l lg:flex" style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: "var(--chat-voile)" }}>
           <TableauChantier lignes={c.lignes} surToucher={surToucher} />
         </aside>
       </div>

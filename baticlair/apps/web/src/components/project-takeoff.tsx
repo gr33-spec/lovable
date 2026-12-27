@@ -380,6 +380,8 @@ export function ProjectTakeoff({
         onListe={() => {
           setAssistant(false);
           reload();
+          // Le suivi se relit avec la liste (avant : « Ta liste se prépare » restait affiché jusqu'à 15 secondes).
+          refreshProgress();
         }}
       />
     );

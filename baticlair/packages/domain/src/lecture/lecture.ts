@@ -1228,6 +1228,7 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
   // d'une ardoise ou le modèle d'une gouttière laissés de côté gardent leur quantité ; la ligne dit seulement ce qui reste à
   // voir avec le négoce. Le moteur est rejoué avec chaque réponse : même compte partout, la question ne règle que le nom.
   const nomDeLaCase = (k: string) => defs.find((p) => p.key === (scopedParam(k)?.name ?? k.replace(/^param:/, "")));
+  const nomDeLaPrecision = (k: string) => (input.lecture.questions.find((q) => `fiche:${q.cle}` === k)?.donnee ?? k.replace(/^fiche:/, "").replace(/_/g, " ")).replace(/\s*\?.*$/, "").toLowerCase();
   const memo = new Map<string, Map<string, string>[] | null>();
   const essais = (k: string) => {
     if (!memo.has(k)) {
@@ -1238,6 +1239,8 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
     return memo.get(k)!;
   };
   const sansEffet = (k: string, b: PurchaseItem) => {
+    // Une précision demandée par la lecture (« traitement des liteaux ») n'entre dans aucun calcul : le compte reste.
+    if (k.startsWith("fiche:")) return b.order !== null;
     const l = essais(k);
     return !!l && b.order !== null && b.needIds.length > 0 && l.every((m) => b.needIds.every((id) => m.get(id) === b.order!.count));
   };
@@ -1248,11 +1251,13 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
       return (b.waitsOn ?? []).includes(k) || b.assumptionKeys.some((a) => a === k || a === `param:${nom}`) || (b.rules ?? []).some((r) => new RegExp(`/(?:inconnu|defaut):${nom}$`).test(r.key));
     });
     if (siennes.length === 0) return b;
+    // La précision reste à portée de main sur la ligne (sa question et ses boutons), compte gardé.
+    if (b.order !== null && siennes.every((k) => k.startsWith("fiche:"))) return { ...b, avecLeNegoce: siennes.map(nomDeLaPrecision) };
     if (siennes.every((k) => sansEffet(k, b))) {
       const waitsOn = (b.waitsOn ?? []).filter((k) => !siennes.includes(k));
       const { waitsOn: _w, asks: _q, ...reste } = b;
       const asks = (b.asks ?? []).filter((a) => !siennes.includes(a.key));
-      return { ...reste, ...(waitsOn.length ? { waitsOn } : { state: b.toConfirm?.length ? b.state : ("ready" as const) }), ...(asks.length ? { asks } : {}), avecLeNegoce: siennes.map((k) => nomDeLaCase(k)?.label.toLowerCase() ?? k) };
+      return { ...reste, ...(waitsOn.length ? { waitsOn } : { state: b.toConfirm?.length ? b.state : ("ready" as const) }), ...(asks.length ? { asks } : {}), avecLeNegoce: siennes.map((k) => nomDeLaCase(k)?.label.toLowerCase() ?? nomDeLaPrecision(k)) };
     }
     touche = true;
     const { approx: _a, postes: _p, rules: _r, hypotheses: _h, hypotheseVisible: _v, toConfirm: _t, ...reste } = b;
@@ -1697,6 +1702,9 @@ function ecranDeLectureBrut(input: {
       return precis ?? general;
     };
     const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp; memeInconnu?: true; muetSi?: (i: (typeof plan.inputs)[number]) => boolean }[] = [
+      // Greg, 27 décembre 2026 : une valeur technique ne se demande pas. 15 cm : le recouvrement du milieu de la fiche Edilians
+      // (14 à 17 cm), et celui, fixe, des tuiles canal à blocage. Avant : « Recouvrement des tuiles canal ? ».
+      { cle: "recouvrement_canal", sur: /^(Tuiles canal|Liteaux)/i, valeur: () => "150", texte: () => "Recouvrement de 15 cm, par défaut (fiche Edilians : de 14 à 17)" },
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       // Passe 2 (cas L05, L07, T01, T08, P01, P06 du banc) : quand la gouttière est écrite, son rang d'égout est compté (règle
       // de Greg du 21 novembre 2026) ; la ⓘ ne dit donc plus « Tes m² comprennent l'égout » : le calcul dit le rang ajouté.

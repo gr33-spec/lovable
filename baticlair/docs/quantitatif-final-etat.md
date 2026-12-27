@@ -18,31 +18,41 @@
 
 1. La voix (`voix-realtime`) écoute, transcrit et lit. 2. Le cerveau (`packages/domain/src/conversation/`) reçoit ses mots, toute la conversation, la fiche et les trous ; il répond, puis écrit ses gestes ligne par ligne ; le code les vérifie. 3. Le moteur recalcule la liste ; le code pose UNE question par trou, une seule fois.
 
-## Dépense (plafond 10 $)
-
-| Lancement | Coût |
-|---|---|
-| Cumul | 0 $ |
-
 ## Étapes
 
-1. [en cours] Cerveau, gestes, carnet des questions (domaine), tests.
-2. [ ] Route en continu (serveur), un seul chemin voix / texte / dictée / photo / devis.
-3. [ ] Règles de Greg : zone de vent jamais, tuiles, arrondis, mots du métier, phrases interdites.
-4. [ ] Écran : conversation et tableau en direct.
-5. [ ] Voix : départ sous la seconde.
-6. [ ] Banc : anciens cas, sessions de Greg, 30 nouveaux ; deux cerveaux comparés.
-7. [ ] Suite complète, mise en ligne, vidéo, compte rendu.
+1. [fait] Cerveau en un appel, gestes, carnet des questions.
+2. [fait] Route en continu `POST /v1/quantitatifs/parler`, un seul chemin (voix, texte, photo, devis).
+3. [fait] Règles de Greg : zone de vent jamais, tuiles, arrondis, mots du métier, phrases interdites.
+4. [fait] Écran : conversation à gauche, tableau en direct à droite ; « Mon chantier » sur téléphone.
+5. [codé, à mesurer sur le site de test] Voix : un petit mot de la même voix dès qu'il se tait (`lib/accuses-voix.ts`), réponse lue phrase par phrase.
+6. [texte fait] Banc : 10/10 partout au dernier passage sauf T09 et L13 (corrigés, testés sans IA) ; S01 à S11 rejoués sans IA, 10/10. Reste : la voix et GPT, sur le site de test.
+7. [ ] CI verte, mise en ligne, mesures vocales, vidéo, compte rendu.
+
+## Les cerveaux comparés (32 cas : T01 à T19, N01 à N04, G01 à G09)
+
+| Cerveau | Note | Sous 9 | Première phrase (moyenne, pire) | 32 cas |
+|---|---|---|---|---|
+| Sonnet 5.5 (gardé) | 9,9 | T09 (corrigé) | 0,94 s, 3,5 s | environ 0,35 $ |
+| Opus 5.6 | 9,59 | T17, G01 | 1,24 s, 8,9 s | 0,58 $ |
+| Sonnet 5.6 | 9,34 | T17, G01, G08 | 1,95 s, 7,1 s | 0,36 $ |
+| GPT | à mesurer sur le site de test (la clé n'est que là) | | | |
 
 ## Dépense réelle (plafond 10 $)
 
 | Quand | Quoi | Coût |
 |---|---|---|
-| 27/12, 15 h 38 UTC | Banc conversation, 10 cas (arrêté) | 0,20 $ |
-| 27/12, 15 h 38 UTC | Erreur de ma part : l'ancien banc de lecture (DE00000071) est parti avec, arrêté aussitôt ; compté au plus cher | 0,35 $ |
+| 27/12 | Bancs r1 à r5 et une erreur (ancien banc parti avec) | 5,45 $ |
+| 27/12 | Banc complet r6 (302 tours) | 1,20 $ |
+| 27/12 | Opus 5.6 et Sonnet 5.6, 32 cas chacun | 0,94 $ |
+| Total | | 7,6 $ |
 
-## Point du 27 décembre (soir)
+## Trouvé et corrigé en rejouant
 
-- Banc C01 à C36, premier passage à la vraie IA (Sonnet 5.5) : 8,92 de moyenne, 0,133 $ pour 48 appels, première phrase en 0,84 s de moyenne.
-- Cause des 11 cas ratés : le cerveau comprenait tout, mais ses lignes repassaient par le lecteur de dictées, qui recolle et devine. Refait : chaque article arrive avec ses cases (article, quantité, unité, longueur) et devient une ligne directement (`enElement`, `conversation.ts`).
-- En cours : l'écran unique (`components/conversation.tsx`, `tableau-chantier.tsx`, `lib/conversation.ts`), puis la voix phrase par phrase (`voix-realtime.ts`).
+- Volige sous l'ardoise sans surface : celle du toit. Deux toits dits d'un coup : chacun garde ses pans et ses cotes.
+- « Je sais pas » à une précision (traitement des liteaux) effaçait les liteaux et recomptait les tuiles : le compte reste.
+- Recouvrement des tuiles canal : plus demandé (15 cm, ⓘ).
+- Le suivi disait « Ta liste se prépare » jusqu'à 15 s après la liste : relu tout de suite.
+
+## Reste après la mise en ligne
+
+- Retirer les anciens chemins du serveur (`/dire`, boucle d'outils du cerveau, `dictee/au-propre`) : 16 fichiers de tests les utilisent encore ; plus aucun écran, sauf les boutons du contrôle avant envoi.

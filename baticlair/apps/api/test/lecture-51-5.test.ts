@@ -49,7 +49,7 @@ async function ecran(agent: Agent, projetId: string) {
 describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
   // RÈGLE CHANGÉE (Greg, 20 novembre 2026) : les questions sont décidées par le code, d'après la fiche du métier. Sept :
   // celles du modèle, plus la pose des crochets et le Ø des descentes, que le calcul demande. Avant : cinq, celles du modèle.
-  it("les sept questions du calcul, et aucune autre ; le bref en un paragraphe", async () => {
+  it("les quatre questions du calcul, et aucune autre ; le bref en un paragraphe", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "greg@example.fr", "Toitures Test");
     const { projetId } = await depose(agent);
     const vue = await ecran(agent, projetId);
@@ -58,9 +58,11 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     // valeur de la région, ⓘ) : sept questions (avant, le 30 novembre : huit, avec « 50 ou 40 cm ? »).
     // RÈGLE CHANGÉE (Greg, 12 décembre 2026, valeurs par défaut avec ⓘ) : la gouttière de 25 et le Ø 80 des descentes qui en
     // découle ne se demandent plus : cinq questions (avant : sept).
-    expect(textes).toHaveLength(5);
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026 : une question seulement si elle change une quantité) : la pose des crochets de gouttière
+    // (sur chevrons ou en façade) ne change aucun nombre : ⓘ sur la ligne, plus une question. Avant : cinq.
+    expect(textes).toHaveLength(4);
     expect(textes.join("\n")).not.toMatch(/tous les 40 cm|Gouttière de 25|Ø/);
-    expect(textes.join("\n")).toMatch(/chevrons/);
+    expect(textes.join("\n")).not.toMatch(/chevrons/);
     expect(textes.join("\n")).toMatch(/Combien de descentes/);
     expect(textes.join("\n")).toMatch(/EPDM ou PVC/);
     expect(textes.join("\n")).toMatch(/ZWC .*Pratikal/);
@@ -90,8 +92,7 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     ]);
     // Retour du fondateur (2026-10-12) : les crochets se choisissent au développé de la gouttière, orange tant qu'il manque (§49.2).
     // Greg, 12 décembre 2026 : la gouttière calculée n'est plus « À vérifier » (longueurs arrondies : ⓘ seule).
-    expect(vue.lignes.map((l) => l.couleur)).toEqual(["vert", "orange", "orange", "orange", "vert", "orange", "vert", "orange", "orange"]);
-    expect(vue.lignes[1]!.raison).toMatch(/pose/i);
+    expect(vue.lignes.map((l) => l.couleur)).toEqual(["vert", "vert", "orange", "orange", "vert", "orange", "vert", "orange", "orange"]);
     expect(vue.lignes[0]!.texte).toBe("5 longueurs de 4 m");
     expect(vue.lignes[4]!.texte).toBe("4 pièces");
     expect(vue.lignes[8]!.texte).toBe("10");

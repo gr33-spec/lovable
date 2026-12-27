@@ -98,7 +98,12 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
     await entendre(page, "La gouttière, elle est nantaise.", 0.5);
     await expect(discussion.getByText("La gouttière, elle est nantaise.")).toBeVisible();
     await expect.poll(() => lues(page).then((x) => x.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
-    await finiDeParler(page);
+    // Sa réponse est lue phrase par phrase : on attend la dernière.
+    for (let n = 0; n !== (await lues(page)).length; ) {
+      n = (await lues(page)).length;
+      await finiDeParler(page);
+      await page.waitForTimeout(1_200);
+    }
     const avant = (await lues(page)).length;
     // Le dessin animé continue, plus faible que lui : même un « Oui ! » ou un « Non, non ! » n'est pas le sien.
     const tele = ["Oui !", "Non, non !", "Attention, il arrive !", "Je suis le plus fort du monde !", "Il est huit heures, bonjour à tous.", "Tu viens manger ?"];

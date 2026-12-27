@@ -129,6 +129,12 @@ async function jouer(s, ici) {
         await repondre();
       }
     }
+    // « Ajouter un article » : tel qu'écrit, sur la liste faite à la main.
+    for (const a of s.ajouts ?? []) {
+      const r = await fetch(`${api}/v1/quantitatifs/${id}/corrections`, { method: "POST", headers: tete, body: JSON.stringify({ action: "ajouter", ligne: { libelle: a.libelle, quantite: a.quantite ?? null, unite: a.unite ?? null } }) });
+      if (!r.ok) nonJoue.push({ commande: "ajouter", raison: `${r.status} ${(await r.text()).slice(0, 200)}` });
+    }
+    if (s.ajouts?.length) ({ tableau } = await (await fetch(`${api}/v1/quantitatifs/${id}/conversation`, { headers: tete })).json());
     const etapes = s.etapes ?? (s.phrases ?? []).map((p) => ({ dire: p.texte, pendant: p.pendant }));
     for (const [n, e] of etapes.entries()) {
       if (e.dire) {
@@ -141,8 +147,10 @@ async function jouer(s, ici) {
         const nom = basename(e.piece);
         const f = new FormData();
         f.append("file", new Blob([readFileSync(resolve(ici, e.piece))], { type: /pdf$/i.test(nom) ? "application/pdf" : "image/jpeg" }), nom);
-        const r = await fetch(`${api}/v1/quantitatifs/${id}/pieces?ecran=1`, { method: "POST", headers: { cookie, origin: ORIGINE }, body: f });
+        // Rien n'est encore ouvert : la photo ouvre le chantier, comme dans l'appli.
+        const r = await fetch(id ? `${api}/v1/quantitatifs/${id}/pieces?ecran=1` : `${api}/v1/quantitatifs?ecran=1`, { method: "POST", headers: { cookie, origin: ORIGINE }, body: f });
         if (!r.ok) nonJoue.push({ commande: "piece", raison: `${r.status} ${(await r.text()).slice(0, 200)}` });
+        else if (!id) id = (await r.json()).id;
         await attendreLaLecture();
         await parler({ ouvre: true, texte: "" });
         await repondre();

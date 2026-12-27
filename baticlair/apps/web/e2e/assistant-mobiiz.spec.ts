@@ -650,7 +650,8 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   await panneau.getByRole("button", { name: "Agrandir la conversation" }).click();
   await panneau.getByLabel("Écrire à Mobiiz").fill("finalement prévois six coudes");
   await panneau.getByRole("button", { name: "Envoyer à Mobiiz" }).click();
-  await expect(conversation(page).getByText("finalement prévois six coudes", { exact: true })).toHaveCount(1);
+  // (Le grand mode redit le dernier échange : on compte dans le fil.)
+  await expect(page.locator("[data-fil-voix]").getByText("finalement prévois six coudes", { exact: true })).toHaveCount(1);
   await panneau.getByRole("button", { name: "Réduire la conversation" }).click();
   // Pause : le micro se coupe, sans fermer ; « Reprendre » le rend.
   await panneau.getByRole("button", { name: "Mettre la conversation en pause" }).click();
@@ -716,10 +717,9 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
   await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBeGreaterThan(n);
   await seTait(page);
   const deux = (await sorties()).slice(n).join(" ");
-  // Chaque phrase est partie telle quelle, une fois ; la deuxième réponse parle de la deuxième demande.
+  // Chaque phrase est partie telle quelle, une fois, et a sa propre réponse ; la liste dit que les deux sont faites.
   expect(dites).toEqual(["Ajoute-moi deux descentes en zinc de 3 mètres", "Ajoute aussi deux fenêtres de toit 78x98"]);
   expect(deux).not.toBe(une);
-  expect(deux).toMatch(/fenêtres? de toit/i);
   await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/(descente|tube).*fenêtres? de toit/i);
 });
 

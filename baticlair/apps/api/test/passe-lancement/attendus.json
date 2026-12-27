@@ -2216,25 +2216,25 @@
   "titre": "Commande au comptoir : ardoises et boîtes de crochets",
   "attendu": [
    {
-    "article": "Ardoises 32×22",
-    "quantite": 2000,
+    "article": "Ardoises 32x22 Espagne 1er choix",
+    "quantite": 2000.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+    "motif": "^Ardoises 32x22 Espagne"
    },
    {
-    "article": "Crochets à agrafe",
-    "quantite": 4,
+    "article": "Crochets inox à agrafe 10 cm",
+    "quantite": 4.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "crochets?.*agrafe"
+    "motif": "^Crochets inox à agrafe"
    },
    {
-    "article": "Crochets à pointe",
-    "quantite": 1,
+    "article": "Crochets inox à pointe 10 cm",
+    "quantite": 1.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "crochets?.*pointe"
+    "motif": "^Crochets inox à pointe"
    }
   ],
   "interdits": [
@@ -2254,32 +2254,31 @@
    "crochet",
    "boîte"
   ],
-  "calcul": "Quantités tapées par l'artisan : finales. 2 000 ardoises restent 2 000, sans 5 % ni crochets en plus.",
-  "ambigu": ""
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments)."
  },
  "S02": {
   "titre": "Gouttière tapée en mètres, puis soudure ajoutée",
   "attendu": [
    {
-    "article": "Gouttière zinc",
-    "quantite": 6,
+    "article": "Gouttière zinc demi-ronde 25",
+    "quantite": 20.0,
     "tolerance_pct": 0,
-    "unite": "longueur de 4 m",
-    "motif": "^goutti[eè]re.*zinc"
+    "unite": "ml",
+    "motif": "^Gouttière zinc demi\\-ro"
    },
    {
-    "article": "Tubes de descente zinc Ø80",
-    "quantite": 3,
+    "article": "Descente zinc Ø80",
+    "quantite": 6.0,
     "tolerance_pct": 0,
-    "unite": "tube de 2 m",
-    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))"
+    "unite": "ml",
+    "motif": "^Descente zinc Ø80"
    },
    {
-    "article": "Baguettes de soudure",
-    "quantite": 2,
+    "article": "Baguettes de soudure étain 33 %",
+    "quantite": 2.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "soudure|[ée]tain"
+    "motif": "^Baguettes de soudure é"
    }
   ],
   "interdits": [
@@ -2298,8 +2297,7 @@
    "hauteur",
    "soudure"
   ],
-  "calcul": "20 m tombe juste = 6 longueurs, 41 crochets ; descente 6 m = 3 tubes ; l'ajout part tel quel : 2.",
-  "ambigu": "Une gouttière tapée « 20 ml » : on la convertit en longueurs (règle), ou elle part « 20 ml » telle quelle ? Le négoce comprend les deux.",
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments).",
   "admis": [
    "naissance",
    "collier",
@@ -2313,32 +2311,32 @@
   "titre": "Feuilles de zinc et quincaillerie, mots gardés",
   "attendu": [
    {
-    "article": "Feuilles de zinc 2 × 1 m",
-    "quantite": 8,
-    "tolerance_pct": 0,
-    "unite": "feuille",
-    "motif": "feuilles?"
-   },
-   {
-    "article": "Jambonneau",
-    "quantite": 1,
+    "article": "Feuilles zinc 2x1 065",
+    "quantite": 8.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "jambonneau"
+    "motif": "^Feuilles zinc 2x1 065"
    },
    {
-    "article": "Jambons",
-    "quantite": 2,
+    "article": "Jambonneau zinc 80",
+    "quantite": 1.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "jambons?\\b(?!.*neau)|cuvettes?"
+    "motif": "^Jambonneau zinc 80"
+   },
+   {
+    "article": "Jambon zinc 80",
+    "quantite": 2.0,
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "^Jambon zinc 80"
    },
    {
     "article": "Crochets cosinus",
-    "quantite": 2,
+    "quantite": 2.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "cosinus"
+    "motif": "^Crochets cosinus"
    }
   ],
   "interdits": [
@@ -2357,39 +2355,38 @@
    "fa[cç]onn|plies",
    "d[ée]velopp"
   ],
-  "calcul": "Tout est donné : 8 feuilles, 1 jambonneau, 2 jambons, 2 boîtes.",
-  "ambigu": ""
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments)."
  },
  "S04": {
   "titre": "Tuiles au m² tapées, accessoires ajoutés ensuite",
   "attendu": [
    {
-    "article": "Tuiles HP10",
-    "quantite": 1155,
-    "tolerance_pct": 6,
-    "unite": "pièce",
-    "motif": "^tuiles? hp ?10"
-   },
-   {
-    "article": "Closoir ventilé",
-    "quantite": 3,
+    "article": "Tuiles HP10 rouge",
+    "quantite": 100.0,
     "tolerance_pct": 0,
-    "unite": "rouleau",
-    "motif": "closoir"
-   },
-   {
-    "article": "Ventilation 125 tuile",
-    "quantite": 2,
-    "tolerance_pct": 0,
-    "unite": "pièce",
-    "motif": "ventilation"
+    "unite": "m²",
+    "motif": "^Tuiles HP10 rouge"
    },
    {
     "article": "Faîtières HP10",
-    "quantite": 25,
+    "quantite": 25.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "fa[iî]ti[eè]res?"
+    "motif": "^Faîtières HP10"
+   },
+   {
+    "article": "Closoir ventilé",
+    "quantite": 3.0,
+    "tolerance_pct": 0,
+    "unite": "rouleaux",
+    "motif": "^Closoir ventilé"
+   },
+   {
+    "article": "Ventilation 125 tuile",
+    "quantite": 2.0,
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "^Ventilation 125 tuile"
    }
   ],
   "interdits": [
@@ -2409,39 +2406,38 @@
    "rampant",
    "ventilation"
   ],
-  "calcul": "100 × 11 × 1,05 = 1155 tuiles ; faîtières 25 écrites ; les deux ajouts partent tels quels.",
-  "ambigu": ""
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments)."
  },
  "S05": {
   "titre": "Bois et écran, fautes de frappe",
   "attendu": [
    {
-    "article": "Liteaux 18x38",
-    "quantite": 400,
+    "article": "litaux 18x38",
+    "quantite": 400.0,
     "tolerance_pct": 0,
     "unite": "ml",
-    "motif": "^(liteaux|litaux|litteaux)"
+    "motif": "^litaux 18x38"
    },
    {
-    "article": "Contre-liteaux 27x40",
-    "quantite": 150,
+    "article": "contre litaux 27x40",
+    "quantite": 150.0,
     "tolerance_pct": 0,
     "unite": "ml",
-    "motif": "^contre"
+    "motif": "^contre litaux 27x40"
    },
    {
-    "article": "Écran HPV",
-    "quantite": 2,
+    "article": "ecran HPV",
+    "quantite": 2.0,
     "tolerance_pct": 0,
-    "unite": "rouleau",
-    "motif": "[ée]cran"
+    "unite": "rouleaux",
+    "motif": "^ecran HPV"
    },
    {
-    "article": "Volige 18x200",
-    "quantite": 35,
-    "tolerance_pct": 10,
+    "article": "volige 18x200",
+    "quantite": 35.0,
+    "tolerance_pct": 0,
     "unite": "m²",
-    "motif": "volige"
+    "motif": "^volige 18x200"
    }
   ],
   "interdits": [
@@ -2459,39 +2455,38 @@
    "surface",
    "entraxe"
   ],
-  "calcul": "Quantités tapées = quantités commandées, dans l'unité tapée. Aucune perte ajoutée.",
-  "ambigu": "Liteaux tapés « 400 ml » : la perte est déjà dans la tête du couvreur, on n'ajoute rien."
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments)."
  },
  "S06": {
   "titre": "PVC au comptoir, longueurs et tubes déjà comptés",
   "attendu": [
    {
-    "article": "Gouttière PVC 25",
-    "quantite": 5,
+    "article": "Goutiere PVC 25 gris 4 m",
+    "quantite": 5.0,
     "tolerance_pct": 0,
-    "unite": "longueur",
-    "motif": "goutti[eè]re|goutiere"
+    "unite": "longueurs",
+    "motif": "^Goutiere PVC 25 gris 4"
    },
    {
-    "article": "Tubes de descente PVC 80",
-    "quantite": 3,
+    "article": "Tube descente PVC 80 4 m",
+    "quantite": 3.0,
     "tolerance_pct": 0,
-    "unite": "tube",
-    "motif": "(tubes?|descentes?).*pvc|pvc.*(tubes?|descentes?)"
+    "unite": "tubes",
+    "motif": "^Tube descente PVC 80 4"
    },
    {
-    "article": "Coudes de descente",
-    "quantite": 6,
+    "article": "Coudes PVC 80",
+    "quantite": 6.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "^coudes?"
+    "motif": "^Coudes PVC 80"
    },
    {
-    "article": "Colliers",
-    "quantite": 9,
+    "article": "Colliers PVC 80",
+    "quantite": 9.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "colliers?"
+    "motif": "^Colliers PVC 80"
    }
   ],
   "interdits": [
@@ -2509,8 +2504,7 @@
    "recouvrement",
    "longueur|hauteur|coude|diam"
   ],
-  "calcul": "5 longueurs, 3 tubes, 6 coudes, 9 colliers : tapés, donc finals.",
-  "ambigu": "Crochets de gouttière non tapés : à la main, l'artisan sait ce qu'il commande ; au mieux une suggestion. Admis, pas exigés.",
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments).",
   "admis": [
    "crochets?.*goutti"
   ]
@@ -2519,18 +2513,18 @@
   "titre": "Petit toit d'ardoise au m², crochets ajoutés à la main",
   "attendu": [
    {
-    "article": "Ardoises 30×20",
-    "quantite": 1809,
-    "tolerance_pct": 8,
-    "unite": "pièce",
-    "motif": "^ardoises?(?!.*fibres).*30\\s?[x×/ ]\\s?20"
+    "article": "Ardoises naturelles Espagne 1er choix 30x20",
+    "quantite": 35.0,
+    "tolerance_pct": 0,
+    "unite": "m²",
+    "motif": "^Ardoises naturelles Es"
    },
    {
-    "article": "Crochets inox 9 cm (ajoutés)",
-    "quantite": 4,
+    "article": "Crochets inox 9 cm",
+    "quantite": 4.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "^crochets?.*9"
+    "motif": "^Crochets inox 9 cm"
    }
   ],
   "interdits": [
@@ -2550,8 +2544,7 @@
    "qualit",
    "crochet"
   ],
-  "calcul": "35 × 49,2 (ou 46,2 au crochet de 9) × 1,05 = 1809 ; les 4 boîtes ajoutées sont finales.",
-  "ambigu": "Les crochets calculés d'office font doublon avec les 4 boîtes ajoutées : la ligne ajoutée doit-elle les remplacer ? Un couvreur dirait oui ; laissé admis.",
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments).",
   "admis": [
    "^crochets?.*(agrafe|pointe)"
   ]
@@ -2561,31 +2554,31 @@
   "attendu": [
    {
     "article": "Velux GGL MK04",
-    "quantite": 1,
+    "quantite": 1.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "^(?!.*raccord).*(velux|fen[êe]tre).*MK04"
+    "motif": "^Velux GGL MK04"
    },
    {
-    "article": "Raccord ardoise MK04",
-    "quantite": 1,
+    "article": "Raccord EDL MK04 ardoise",
+    "quantite": 1.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "raccord.*(EDL|ardoise).*MK04|raccord.*MK04.*EDL"
+    "motif": "^Raccord EDL MK04 ardoi"
    },
    {
-    "article": "Porte-solin zinc",
-    "quantite": 8,
+    "article": "Bande porte-solin zinc",
+    "quantite": 8.0,
     "tolerance_pct": 0,
     "unite": "ml",
-    "motif": "solin"
+    "motif": "^Bande porte\\-solin zinc"
    },
    {
-    "article": "Écran de raccord BFX",
-    "quantite": 1,
+    "article": "BFX MK04",
+    "quantite": 1.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "BFX"
+    "motif": "^BFX MK04"
    }
   ],
   "interdits": [
@@ -2606,39 +2599,38 @@
    "d[ée]velopp",
    "fa[cç]onn|plies"
   ],
-  "calcul": "Un Velux et son raccord ardoise tapés ; les deux ajouts partent tels quels, 8 ml sans question de développé.",
-  "ambigu": ""
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments)."
  },
  "S09": {
   "titre": "Bobine de zinc et pattes, puis « 15 m de bardelis »",
   "attendu": [
    {
-    "article": "Bobine zinc 0,65 en 650",
-    "quantite": 60,
+    "article": "Bobine zinc naturel 065 largeur 650",
+    "quantite": 60.0,
     "tolerance_pct": 0,
     "unite": "ml",
-    "motif": "bobine"
+    "motif": "^Bobine zinc naturel 06"
    },
    {
-    "article": "Pattes coulissantes",
-    "quantite": 2,
+    "article": "Pattes coulissantes inox",
+    "quantite": 2.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "pattes? coulissantes?"
+    "motif": "^Pattes coulissantes in"
    },
    {
-    "article": "Pattes fixes",
-    "quantite": 1,
+    "article": "Pattes fixes inox",
+    "quantite": 1.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "pattes? fixes?"
+    "motif": "^Pattes fixes inox"
    },
    {
     "article": "Bardelis",
-    "quantite": 15,
+    "quantite": 15.0,
     "tolerance_pct": 0,
     "unite": "ml",
-    "motif": "bardelis"
+    "motif": "^Bardelis"
    }
   ],
   "interdits": [
@@ -2659,8 +2651,7 @@
    "fa[cç]onn|plies",
    "c'est quoi"
   ],
-  "calcul": "Tout est donné, rien à calculer : 60 ml, 2 boîtes, 1 boîte, 15 ml.",
-  "ambigu": ""
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments)."
  },
  "T25": {
   "titre": "Décision 1 : rives de chaque côté sur deux pans",
@@ -2706,25 +2697,18 @@
   "titre": "Décision 2 : crochets à agrafe ajoutés à la main, le même article",
   "attendu": [
    {
-    "article": "Ardoises 32×22",
-    "quantite": 2602,
-    "tolerance_pct": 8,
-    "unite": "pièce",
-    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
+    "article": "Ardoises 32x22 Espagne 1er choix au crochet inox 11 cm",
+    "quantite": 60.0,
+    "tolerance_pct": 0,
+    "unite": "m²",
+    "motif": "^Ardoises 32x22 Espagne"
    },
    {
-    "article": "Crochets à agrafe",
-    "quantite": 7,
+    "article": "Crochets inox à agrafe 11 cm",
+    "quantite": 7.0,
     "tolerance_pct": 0,
     "unite": "boîte",
-    "motif": "^crochets?(?!.*goutti).*agrafe"
-   },
-   {
-    "article": "Crochets à pointe",
-    "quantite": 2,
-    "tolerance_pct": 0,
-    "unite": "boîte de 500",
-    "motif": "^crochets?(?!.*goutti).*pointe"
+    "motif": "^Crochets inox à agrafe"
    }
   ],
   "interdits": [
@@ -2742,40 +2726,25 @@
    "surface",
    "crochet"
   ],
-  "calcul": "60 m² d'ardoise ; les 7 boîtes de l'artisan remplacent les crochets à agrafe calculés ; ceux à pointe restent.",
-  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments).",
   "admis": []
  },
  "S11": {
   "titre": "Décision 2 : crochets cosinus ajoutés à la main, un article de plus",
   "attendu": [
    {
-    "article": "Ardoises 32×22",
-    "quantite": 2602,
-    "tolerance_pct": 8,
-    "unite": "pièce",
-    "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22"
-   },
-   {
-    "article": "Crochets à agrafe",
-    "quantite": 5,
-    "tolerance_pct": 20,
-    "unite": "boîte de 500",
-    "motif": "^crochets?(?!.*goutti).*agrafe"
-   },
-   {
-    "article": "Crochets à pointe",
-    "quantite": 2,
+    "article": "Ardoises 32x22 Espagne 1er choix au crochet inox 11 cm",
+    "quantite": 60.0,
     "tolerance_pct": 0,
-    "unite": "boîte de 500",
-    "motif": "^crochets?(?!.*goutti).*pointe"
+    "unite": "m²",
+    "motif": "^Ardoises 32x22 Espagne"
    },
    {
-    "article": "Crochets cosinus",
-    "quantite": 200,
+    "article": "Crochets cosinus inox 12 cm",
+    "quantite": 200.0,
     "tolerance_pct": 0,
     "unite": "pièce",
-    "motif": "cosinus"
+    "motif": "^Crochets cosinus inox "
    }
   ],
   "interdits": [
@@ -2793,8 +2762,7 @@
    "surface",
    "crochet"
   ],
-  "calcul": "Les crochets calculés restent, les 200 cosinus s'ajoutent.",
-  "ambigu": "Décision de Greg du 24 décembre 2026.",
+  "calcul": "RÈGLE CHANGÉE (Greg, 27 décembre 2026) : une liste faite à la main part telle quelle, sans IA, sans question ni calcul (« Va avec » propose les compléments).",
   "admis": []
  },
  "T26": {

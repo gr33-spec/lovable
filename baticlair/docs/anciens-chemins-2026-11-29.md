@@ -1197,3 +1197,12 @@ Tests qui prouvent que l'ancien n'est plus là : `apps/api/test/alertes-groupe.t
 
 - Ancien supprimé : la fenêtre « Quitter la saisie ? » (« Rester », « Quitter ») de « Ma liste » ; l'étape d'historique à part de la carte du ＋ (`carteCreer`) ; la saisie vide rouverte par le retour après la création d'une liste.
 - Test : `apps/web/e2e/un-retour-une-sortie.spec.ts`.
+
+## 27 décembre 2026 : quantitatif conversationnel, un seul écran
+
+- Écrans supprimés : la discussion des questions (« Encore N questions », carte des habitudes, carte « Suggestions »), « Ce que j'ai compris », la dictée à relire, l'écran « Calcul », le mode conversation à part. Remplacés par la conversation du chantier et son tableau en direct.
+- Questions supprimées : zone de vent, exposition, recouvrement des tuiles canal, pose des crochets de gouttière, qualité de l'ardoise (elle se choisit sur sa ligne), façonnage obligatoire.
+- Phrases supprimées : « les oublis, ça arrive », « je ne peux pas », « il me faut absolument ».
+- La voix qui décidait (son modèle appelait un outil et reformulait) : elle ne fait plus qu'écouter et lire.
+- Tests des écrans disparus : `e2e/deux-parcours.spec.ts`, `e2e/recette-profils.spec.ts`, 34 parcours de `parcours-artisan` et `assistant-mobiiz`. Remplacés par `e2e/conversation.spec.ts`, `packages/domain/test/conversation-*.test.ts`, `apps/api/test/conversation-un-seul-chemin.test.ts` et les 149 cas du banc.
+- Encore dans le serveur, sans écran : `/v1/quantitatifs/:id/dire`, `/v1/quantitatifs/dictee/au-propre` (retrait prévu juste après la mise en ligne).
