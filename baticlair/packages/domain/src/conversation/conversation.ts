@@ -2,10 +2,12 @@ import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { EngineAnswer } from "../trust/artisan-view.js";
 import type { PurchaseView } from "../trust/purchase-view.js";
-import { COMMUNE_KEY, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
+import { COMMUNE_KEY, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, choixPossibles, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
 import { nombresDits, nombresPossibles } from "../lecture/nombres-dits.js";
 import { nEstPasUneCommune } from "../lecture/dictee.js";
 import { parleDePente } from "../lecture/sans-pente.js";
+import { ouvrageNomme } from "../lecture/par-le-code.js";
+import { articleDuMetier } from "../lecture/mots-du-metier.js";
 import { termesPerdus } from "../lexique/lexique.js";
 import { ficheDeCalcul } from "../referential/fiches/index.js";
 import { interpreterReponsesNumerotees, type QuestionNumerotee } from "../assistant/reponses-libres-numerotees.js";
@@ -236,6 +238,8 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     if (e.quantite || !e.ouvrage || fiche.donnees["param:surface_au_sol"] !== undefined) continue;
     const mesure = ref.workItems.find((w) => w.id === e.ouvrage)?.params.find((p) => p.fromLineQuantity);
     if (mesure?.unit !== "m2" || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
+    // « Volige 200×18 », « crochets à agrafe » nommés avec un toit déjà mesuré : le toit donne leur compte.
+    if (vue.elements.some((x) => x !== e && x.quantite && x.ouvrage && /^m(?:²|2)$/.test(x.unite ?? "") && ref.workItems.find((w) => w.id === x.ouvrage)?.section === "principal") && (!OUVRAGE.test(n(e.mots)) || vue.elements.some((x) => x !== e && x.ouvrage === e.ouvrage && x.quantite))) continue;
     const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;
     vides.push({ cle: `mesure:${e.id}`, texte: seul && /^(?:couverture|toit|toiture|ardoises?|tuiles?)\b/i.test(e.mots) ? "Quelle surface, ton toit ?" : `Quelle surface, ${motsCourts(e.mots)} ?`, boutons: [], unite: "m²", libre: true });
   }
@@ -249,7 +253,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     vides.push({
       cle,
       texte: simple.texte,
-      boutons: simple.options.map((o) => ({ label: o.label, valeur: o.value })),
+      boutons: choixPossibles(simple.options, vue.elements.map((e) => e.mots), simple.texte).map((o) => ({ label: o.label, valeur: o.value })),
       unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
       libre: simple.options.length === 0 || !!q.question.named,
     });
@@ -264,6 +268,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
  */
 function changeLaCommande(fiche: FicheDeChantier, q: QuestionDeMobiiz, calculer?: (f: FicheDeChantier) => Ecran): boolean {
   if (q.cle.startsWith("mesure:")) return true;
+  if (q.boutons.length === 1) return false;
   if (q.boutons.length === 0) return q.unite !== null || q.cle.startsWith("product:");
   if (!calculer || q.boutons.length > 6 || !/^(?:param|fiche):/.test(q.cle)) return true;
   const commande = (valeur: string) =>
@@ -370,21 +375,28 @@ export function nombresPermis(dit: string): (x: number) => boolean {
 /** Ce qui porte le chantier, et les pièces qui vont avec : leur ordre d'entrée dans la fiche. */
 const OUVRAGE = /^(?:couverture|toit|toiture|ardoises?|tuiles? (?!de rive|a rabat|a douille)|bac acier|zinc|gouttieres?|cheneau|(?:tubes?|tuyaux?) de descente|descentes?)\b/;
 /** Une ligne qui ne dit qu'une donnée du chantier : elle va à sa case. Rend `false` quand la ligne est un article. */
-function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAnswer>, ligne: string): boolean {
+function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAnswer>, a: ArticleDit, tous: readonly ArticleDit[]): boolean {
   if (ref.workItems.length === 0) return false;
-  const t = n(ligne).replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
+  const nom = a.article.trim();
+  const t = n(nom).replace(/[,:]/g, " ").replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
   const connus = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
-  const mesure = (re: RegExp, cle: string) => {
-    const m = re.exec(t);
-    if (!m || !connus.has(cle)) return false;
-    donnees[`param:${cle}`] = { value: m[1]!.replace(",", "."), unit: "m" };
+  const dite = /(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?\b/.exec(t)?.[1] ?? a.quantite ?? a.longueur;
+  const valeur = dite?.replace(",", ".") ?? null;
+  // Deux toits : chacun son rampant (« Rampant zinc 3 m », « Rampant de l'appentis 3 m ») ; un seul : la donnée du chantier.
+  const mesure = /^(?:longueur (?:du |de )?)?rampants?\b/.test(t) ? "longueur_rampant" : /^(?:longueur|long|largeur)\b(?!.*(?:gouttiere|rive|descente))|^(?:toit|pan)s? de long/.test(t) ? "longueur_toit" : null;
+  if (mesure && connus.has(mesure)) {
+    if (!valeur) return true;
+    const reste = t.replace(/\d+(?:[.,]\d+)?|\b(?:longueur|largeur|long|rampants?|du|de|la|le|l|d|un|une|toit|toiture|pan|pans|faitage|egout|a|m|ml|metres?|couverture)\b|['’()]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+    const sien = reste.length ? tous.find((x) => x !== a && /^m(?:²|2)/.test(x.unite ?? "") && reste.some((w) => n(x.article).includes(w.replace(/s$/, "")))) : undefined;
+    const matiere = sien ? n(sien.article) : reste.join(" ");
+    const w = reste.length ? ref.workItems.find((x) => x.section === "principal" && x.params.some((p) => p.key === mesure) && ["joint debout", "ardoise", "tuile", "bac", "zinc"].some((m) => matiere.includes(m) && n(x.label).includes(m)) && (!/zinc|joint/.test(matiere) || /joint-debout/.test(x.id) || /tasseau/.test(matiere))) : undefined;
+    donnees[w && mesure === "longueur_rampant" ? `param:${mesure}@${w.id}` : `param:${mesure}`] = { value: valeur, unit: "m" };
     return true;
-  };
-  if (mesure(/^(?:longueur (?:du |de |d'un )?(?:toit|toiture|pan|faitage)|(?:toit|pan)s? de long(?:ueur)?|longueur)(?: de)? ?:? ?(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/, "longueur_toit")) return true;
-  if (mesure(/^(?:longueur (?:du |de )?)?rampants?(?: de)? ?:? ?(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/, "longueur_rampant")) return true;
+  }
+  const ligne = nom;
   // « Deux pans », « Chantier à Paimpol », « Chevrons tous les 60 » : ni nombre ni lieu ne sont des articles.
-  if (/^(?:un(?: seul)?|une?|deux|trois|quatre|\d) (?:seul )?pans?$/.test(t) || /^chevrons? .*\d/.test(t)) {
-    Object.assign(donnees, ficheDeLaDictee(ref, ligne).donnees);
+  if (/^(?:un(?: seul)?|une?|deux|trois|quatre|\d) (?:seul )?pans?$/.test(t) || /^pans?$/.test(t) || /^chevrons? .*\d/.test(t)) {
+    Object.assign(donnees, ficheDeLaDictee(ref, /^pans?$/.test(t) ? `${a.quantite ?? 1} pans` : ligne).donnees);
     return true;
   }
   const lieu = /^\s*(?:le\s+)?chantier\s*:?\s*(?:est\s+)?(?:à|a|au|aux|sur|en|de)?\s*(\p{L}[\p{L}\s'’-]+?)\s*(?:\(?\d{5}\)?)?\s*$/iu.exec(ligne)?.[1];
@@ -392,19 +404,17 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
     if (!nEstPasUneCommune(lieu)) donnees[COMMUNE_KEY] = lieu.charAt(0).toUpperCase() + lieu.slice(1);
     return true;
   }
-  // Deux toits : chacun son rampant (« Rampant zinc 3 m »).
-  const sien = /^rampant (?:du |de la |de l'|de |couverture )*(zinc|ardoises?|tuiles?|bac(?: acier)?)[^\d]*(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/.exec(t);
-  const w = sien && ref.workItems.find((x) => x.section === "principal" && n(x.label).includes(sien[1]!.replace(/s$/, "")) && x.params.some((p) => p.key === "longueur_rampant") && (!/zinc/.test(sien[1]!) || /joint-debout/.test(x.id)));
-  if (sien && w) {
-    donnees[`param:longueur_rampant@${w.id}`] = { value: sien[2]!.replace(",", "."), unit: "m" };
-    return true;
+  // « Tuiles de rive à rabat, 24 m » (ou « 4 rampants de 6 m ») : la longueur des rives va à sa case, le moteur compte les tuiles.
+  if (/^tuiles? (?:de rives?|a rabat)/.test(t)) {
+    const q = Number((a.quantite ?? "").replace(",", "."));
+    const l = Number((a.longueur ?? "").replace(",", "."));
+    const metres = l > 0 ? (q > 0 ? q * l : l) : /^m/i.test(a.unite ?? "") ? q : 0;
+    const w = metres > 0 ? ref.workItems.find((x) => /^couverture-tuiles/.test(x.id) && x.params.some((p) => p.key === "longueur_rives")) : undefined;
+    if (w) donnees[`param:longueur_rives@${w.id}`] = { value: String(Math.round(metres * 100) / 100), unit: "m" };
+    return false;
   }
-  // « Tuiles de rive à rabat, 24 m » : la longueur des rives va à sa case, le moteur compte les tuiles.
-  const rives = /^tuiles? (?:de rives?|a rabat)[^\d]*, (\d+(?:[.,]\d+)?) m$/.exec(t);
-  const aRives = rives && ref.workItems.find((x) => /^couverture-tuiles/.test(x.id) && x.params.some((p) => p.key === "longueur_rives"));
-  if (rives && aRives) donnees[`param:longueur_rives@${aRives.id}`] = { value: rives[1]!.replace(",", "."), unit: "m" };
-  if (/^(?:je (?:faconne|plie)(?: (?:tout|moi meme|moi-meme|les pieces|le zinc))*|(?:je (?:commande|prends|achete) )(?:tout(?:es)? )?(?:faconnee?s?|tout(?:es)? faite?s?|les pieces (?:faconnees|toutes faites)))$/.test(t)) {
-    const moi = /^je (?:faconne|plie)/.test(t);
+  if (/^(?:tout |je |on |c est )?(?:les? |la )?(?:faconne|plie)\b/.test(t) || /^(?:je |on )?(?:commande|prends|achete)\b.*\b(?:faconnee?s?|faite?s?)\b/.test(t)) {
+    const moi = !/^(?:je |on )?(?:commande|prends|achete)\b/.test(t);
     for (const p of ref.workItems.flatMap((w) => w.params.filter((x) => x.key === "faconnage" && x.choices)))
       for (const c of p.choices!) if (moi === /^je (?:faconne|plie)/.test(n(c.label))) donnees["param:faconnage"] ??= { value: c.value, unit: "u" };
     return true;
@@ -460,6 +470,7 @@ const nomDuComptoir = (article: string): string =>
     .trim()
     .replace(/[\s,]+$/, "")
     .replace(/\b(?:de )?diam[èe]tre\s*(?:de\s*)?(\d+)/iu, "Ø$1")
+    .replace(/^(?:entourages?|tours?)\s+(?:de\s+(?:la\s+)?)?(chemin[ée]es?)/iu, "Abergement de $1")
     .replace(/^(coudes?|colliers?)(?!\s+de\s+descente)\b/iu, "$1 de descente");
 /** L'article dans la forme que le moteur lit sans hésiter : le compte devant, la mesure derrière. */
 export function ligneDuComptoir(a: ArticleDit): string {
@@ -475,6 +486,31 @@ export function ligneDuComptoir(a: ArticleDit): string {
   if (u && !new RegExp(`^${COMPTE}$`, "iu").test(u)) return `${q} ${u} de ${nom.charAt(0).toLowerCase()}${nom.slice(1)}`;
   return `${q} ${nom.charAt(0).toLowerCase()}${nom.slice(1)}`;
 }
+const AU_SINGULIER = /^(?!pattes?\b|pointes?\b|crochets?\b)\p{L}+[^sx\s](?= |$)/u;
+function seCompte(ref: Referential, nom: string): boolean {
+  const w = ouvrageNomme(ref, nom);
+  if (w) return w.params.some((p) => p.fromLineQuantity && p.unit === "u") && !w.params.some((p) => p.fromLineQuantity && /^m2?$/.test(p.unit));
+  return articleDuMetier(ref.trade, nom)?.unite === "u";
+}
+/**
+ * LES RIVES SUIVENT LE RAMPANT, LE FAÎTAGE LA LONGUEUR (Greg, 26 et 27 décembre 2026) : « habillage de rive gauche », « les habillages de
+ * rive », « … sur la partie faîtage », sans leur longueur, sur un toit dont les cotes sont dites. Rien dans les données : rien d'inventé.
+ */
+function longueurDuBord(nom: string, dit: string, donnees: Readonly<Record<string, EngineAnswer>>): string | null {
+  const t = n(nom);
+  if (/tuile|ardoise|crochet/.test(t) || !/\brives?\b|faitage/.test(t)) return null;
+  const val = (k: string) => {
+    const v = donnees[k];
+    const x = v && typeof v === "object" && "value" in v ? Number(v.value) : NaN;
+    return x > 0 ? x : null;
+  };
+  if (/faitage/.test(t)) return val("param:longueur_toit") ? String(val("param:longueur_toit")) : null;
+  const rampant = val("param:longueur_rampant");
+  if (!rampant) return null;
+  const pans = val("param:nb_pans") ?? 1;
+  const cotes = /deux cotes|chaque cote|gauche et (?:a )?droite|droite et (?:a )?gauche|\brives\b|^habillages/.test(t) || (!/gauche|droite|un cote/.test(t) && /\b(?:habillages de rives?|les rives|des rives|rives? (?:des deux|de chaque))\b/.test(n(dit))) ? 2 : /gauche|droite|un cote|une rive/.test(t) ? 1 : 0;
+  return cotes ? String(Math.round(rampant * pans * cotes * 100) / 100) : null;
+}
 /** L'article dans les cases du moteur. Les longueurs s'additionnent (« 2 rives de 7 m » : 14 m), sauf une descente, qui garde sa hauteur. */
 function enElement(ref: Referential, a: ArticleDit): { mots: string; quantite: string | null; unite: string | null; donnees: Record<string, EngineAnswer> } {
   const nom = nomDuComptoir(a.article);
@@ -487,7 +523,9 @@ function enElement(ref: Referential, a: ArticleDit): { mots: string; quantite: s
     return EN_LONGUEUR.test(nom) ? { mots: nom, quantite: null, unite: null, donnees: {} } : { mots: nom, quantite: q, unite: "m²", donnees: {} };
   }
   // Les rives du toit se comptent en tuiles : leur longueur est déjà partie à sa case.
-  if (/^tuiles? (?:de rives?|a rabat)/.test(n(nom)) && /^m/iu.test(u)) return { mots: nom, quantite: null, unite: null, donnees: {} };
+  if (/^tuiles? (?:de rives?|a rabat)/.test(n(nom)) && (/^(?:m|rampant|c[ôo]t|pan)/iu.test(u) || a.longueur)) return { mots: nom, quantite: null, unite: null, donnees: {} };
+  // « Une sortie de toit », « un entourage de cheminée » : dit au singulier, ce qui se compte en vaut un.
+  if (!q && !a.longueur && AU_SINGULIER.test(n(nom)) && seCompte(ref, nom)) return { mots: nom, quantite: "1", unite: "u", donnees: {} };
   if (!q) return { mots: nom, quantite: a.longueur, unite: a.longueur ? "ml" : null, donnees: {} };
   if (/^(?:m|ml|m[èe]tres?)(?!\p{L})/iu.test(u)) {
     const chaque = /c[ôo]t[ée]/iu.test(u);
@@ -646,13 +684,14 @@ export function appliquerLesGestes(
   if (dits.length) {
     // 1. LES DONNÉES DU CHANTIER (« Rampant 6 m », « Deux pans », « Chantier à Paimpol », « Je façonne ») : jamais un article.
     const donnees = { ...fiche.donnees };
-    const articles = dits.filter((a) => !noterLaLigneDeDonnee(ref, donnees, ligneDuComptoir(a)));
+    const articles = dits.filter((a) => !noterLaLigneDeDonnee(ref, donnees, a, dits));
     poser({ ...fiche, donnees });
     // 2. UN ARTICLE = UNE LIGNE, avec ses cases telles que dites ; les ouvrages d'abord (ce qui les accompagne se range sur eux).
     // RÈGLE CHANGÉE : avant, ces lignes repassaient par le lecteur de dictées, qui recolle, coupe et devine (« 3 coudes » devenus un).
     const rang = (a: ArticleDit) => (OUVRAGE.test(n(a.article)) ? 0 : a.quantite ? 1 : 2);
     for (const a of [...articles].sort((x, y) => rang(x) - rang(y))) {
-      const m = enElement(ref, a);
+      const bord = !a.quantite && !a.longueur ? longueurDuBord(a.article, o.dit, fiche.donnees) : null;
+      const m = enElement(ref, bord ? { ...a, quantite: bord, unite: "m" } : a);
       const plus = m.donnees;
       const deja = fiche.lecture.lignes.find((l) => n(l.designation) === n(m.mots));
       if (Object.keys(plus).length) poser({ ...fiche, donnees: { ...fiche.donnees, ...plus } });

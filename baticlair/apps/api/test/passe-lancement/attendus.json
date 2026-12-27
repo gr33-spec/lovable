@@ -5280,7 +5280,7 @@
   ]
  },
  "G09": {
-  "titre": "Habillages sans matière : une seule question",
+  "titre": "Habillages de rive sur un toit zinc façonné : zinc, déduit, sans question",
   "attendu": [
    {
     "article": "Bobine zinc 650",
@@ -5304,10 +5304,10 @@
     "tolerance_pct": 3
    },
    {
-    "article": "Habillage PVC",
-    "unite": "ml",
-    "motif": "habillage.*pvc|pvc.*habillage",
-    "quantite": 10,
+    "article": "Feuilles zinc",
+    "unite": "feuille",
+    "motif": "^feuilles zinc",
+    "quantite": 2,
     "tolerance_pct": 0
    }
   ],
@@ -5316,11 +5316,10 @@
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
    "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
    "c'est quoi",
-   "^goutti",
-   "^feuilles"
+   "^goutti"
   ],
   "admis": [],
-  "questions_max": 4,
+  "questions_max": 2,
   "questions_interdites": [
    "c.est quoi",
    "coudes par descente"

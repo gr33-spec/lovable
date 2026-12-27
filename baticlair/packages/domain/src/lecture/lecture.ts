@@ -1039,7 +1039,7 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
  */
 export const sansMesureVide = (label: string) =>
   label
-    .replace(/,?\s*\b(?:longueur|largeur|épaisseur|hauteur|développé|dév\.|Ø)\s+(?:cm|mm|m)\b(?![\d²])/gi, "")
+    .replace(/,?\s*\b(?:longueur|largeur|épaisseur|hauteur|développé|dév\.|diamètre(?: du conduit)?|Ø)\s+(?:cm|mm|m)\b(?![\d²])/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 
@@ -1136,11 +1136,14 @@ export function ecranDeLecture(input: {
   if (input.ref.trade === "roofing") input = { ...input, ...avecLesTaillesRepondues(input.lecture, input.answers ?? {}, input.ids) };
   input = { ...input, answers: avecLaGeometrieDuToit(input.ref, input.lecture.lignes, input.answers ?? {}) };
   const brut = ecranDeLectureBrutSansDoublon(input);
-  const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
+  // Une sortie de toit s'achète en platine (ou embase) et chapeau : comptés, la ligne dite ne se commande pas en plus.
+  const enPieces = brut.purchase.toBuy.some((b) => /^(?:Platine|Embase)\b.*sortie/i.test(b.label));
+  const propres = brut.purchase.toBuy.filter((b) => !(enPieces && b.kind === "direct" && /^Sorties? de toit(?:,?\s+(?:zinc|Ø\s?\d+))*$/i.test(sansMesureVide(b.label)))).map((b) => ({ ...b, label: sansMesureVide(b.label) }));
+  const e = propres.length !== brut.purchase.toBuy.length || propres.some((b, k) => b.label !== brut.purchase.toBuy[k]!.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: propres } } : brut;
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return avecLesDemandesPerdues(sansPenteAffichee(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input), input.ref.trade);
+  return avecLesDemandesPerdues(sansPenteAffichee(laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation)), input), input.ref.trade);
 }
 
 /**
@@ -1174,6 +1177,36 @@ export function questionsLaissees(answers: Readonly<Record<string, unknown>>): s
   }
 }
 
+const MATIERES = /\b(zinc|pvc|alu(?:minium)?|cuivre|inox|fonte)\b/i;
+/**
+ * LA MATIÈRE DITE FERME LES AUTRES (Greg, 27 décembre 2026) : « gouttière en zinc » n'est plus en PVC. Les réponses d'une autre
+ * matière ne se proposent pas et ne changent rien au compte.
+ */
+export function choixPossibles<C extends { label: string }>(choix: readonly C[], designations: readonly string[], sujet: string): C[] {
+  const racines = normalizeText(sujet).split(/[^a-z0-9]+/).filter((w) => w.length > 5).map((w) => w.replace(/s$/, ""));
+  const dites = new Set(designations.filter((d) => racines.some((r) => normalizeText(d).includes(r)) && !/^\s*(?:crochet|collier|coude|naissance|talon|jonction)/i.test(d)).flatMap((d) => MATIERES.exec(d)?.[1]?.toLowerCase().slice(0, 3) ?? []));
+  if (dites.size !== 1) return [...choix];
+  const reste = choix.filter((c) => {
+    const m = MATIERES.exec(c.label)?.[1]?.toLowerCase().slice(0, 3);
+    return !m || dites.has(m);
+  });
+  return reste.length ? reste : [...choix];
+}
+
+/** « Gouttière zinc », modèle pas dit : la matière dite reste au nom (avant : « Gouttière dév. 25 »). */
+function laMatiereDite(e: EcranDeLecture, dites: readonly string[]): EcranDeLecture {
+  const matieres = new Set(dites.filter((d) => /goutti[eè]re|ch[ée]neau/i.test(d)).flatMap((d) => MATIERES.exec(d)?.[1]?.toLowerCase() ?? []));
+  const m = matieres.size === 1 ? [...matieres][0]! : null;
+  if (!m) return e;
+  let touche = false;
+  const toBuy = e.purchase.toBuy.map((b) => {
+    if (!/^Gouttière\b/.test(b.label) || MATIERES.test(b.label)) return b;
+    touche = true;
+    return { ...b, label: b.label.replace(/^Gouttière/, `Gouttière ${m === "pvc" ? "PVC" : m}`) };
+  });
+  return touche ? { ...e, purchase: { ...e.purchase, toBuy } } : e;
+}
+
 /**
  * UNE QUESTION ABANDONNÉE NE SE CALCULE PAS AU HASARD (Greg, 25 décembre 2026) : à la troisième réponse à côté, Mobiiz laisse la
  * question de côté ; les lignes qui en dépendent restent « à préciser », sans quantité, avec la question à régler sur la ligne.
@@ -1193,7 +1226,7 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
   const essais = (k: string) => {
     if (!memo.has(k)) {
       const def = nomDeLaCase(k);
-      const choix = def?.choices ?? [];
+      const choix = choixPossibles(def?.choices ?? [], e.lignes.map((l) => l.designation), def?.label ?? "");
       memo.set(k, choix.length < 2 || choix.length > 6 ? null : choix.map((c) => new Map(ecranDeLectureBrutSansDoublon({ ...input, answers: { ...answers, [k]: { value: c.value, unit: def!.unit } } }).purchase.toBuy.flatMap((b) => b.needIds.map((id) => [id, `${b.order?.count ?? "?"}`] as const)))));
     }
     return memo.get(k)!;

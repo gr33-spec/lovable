@@ -94,11 +94,11 @@ describe("les 32 cas de recette dans la chaîne de la dictée", () => {
     expect(libelles(cas("Créer une noue paysagère pour infiltration."))).not.toMatch(/Noues zinc/);
   });
   it("double_mention : 10 m + 8 m de gouttière = 18 m, jamais la seconde perdue", () => {
-    expect(libelles(cas("10 m de gouttière zinc et 8 m de gouttière zinc."))).toMatch(/Gouttière=5 longueurs de 4 m/);
+    expect(libelles(cas("10 m de gouttière zinc et 8 m de gouttière zinc."))).toMatch(/Gouttière zinc=5 longueurs de 4 m/);
   });
   it("correction_orale : « finalement 8 m » remplace 10 m, jamais une ligne « Finalement »", () => {
     const l = libelles(cas("10 m de gouttière zinc, finalement 8 m."));
-    expect(l).toMatch(/Gouttière=3 longueurs de 4 m/);
+    expect(l).toMatch(/Gouttière zinc=3 longueurs de 4 m/);
     expect(l).not.toMatch(/Finalement/);
   });
   it("zero_prix : un terme sous négation ne crée ni matériau ni chiffre", () => {

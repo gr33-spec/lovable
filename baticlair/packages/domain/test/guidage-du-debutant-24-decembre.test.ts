@@ -105,7 +105,7 @@ describe("c) le jargon brut, lu par le code", () => {
     expect(f.donnees["param:longueur_rampant"]).toEqual({ value: "6", unit: "m" });
     const l = liste(f).join(" | ");
     expect(l).toMatch(/Ardoises naturelles 32×22 · 4 240 pièces/);
-    expect(l).toMatch(/Gouttière dév\. 25/);
+    expect(l).toMatch(/Gouttière zinc dév\. 25/);
     expect(ecran(f).purchase.toQuote).toEqual([]);
   });
   it("« 32 22 » n'est un format qu'après l'ardoise : jamais un pan, jamais une mesure", () => {

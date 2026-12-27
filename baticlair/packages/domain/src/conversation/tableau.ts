@@ -41,6 +41,10 @@ const COURT: readonly [RegExp, string][] = [
   [/diametre/, "diamètre"],
   [/taille/, "taille"],
   [/developpe/, "développé"],
+  [/teinte/, "teinte"],
+  [/epaisseur/, "épaisseur"],
+  [/^unite:/, "unité"],
+  [/pans/, "pans"],
 ];
 const enUnMot = (cle: string) => COURT.find(([re]) => re.test(cle))?.[1] ?? "précision";
 const caseDe = (c: { boutons: { label: string; valeur: string }[]; unite: string | null } | null) => (c ? { choix: c.boutons, unite: c.unite } : {});
