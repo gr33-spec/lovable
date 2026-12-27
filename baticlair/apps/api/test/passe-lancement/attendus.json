@@ -7662,6 +7662,13 @@
     "unite": "pièce",
     "motif": "velux|fen[êe]tre",
     "quantite": 2
+   },
+   {
+    "article": "Tubes de descente",
+    "quantite": 2,
+    "tolerance_pct": 50,
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))"
    }
   ],
   "interdits": [
@@ -7703,25 +7710,25 @@
   "titre": "Conversation mesurée : terrasse zinc joint debout dite morceau par morceau",
   "attendu": [
    {
-    "article": "Bobine zinc 650",
+    "article": "Bobine zinc 500 (zone 3)",
     "tolerance_pct": 6,
     "unite": "m",
     "motif": "^bobine",
-    "quantite": 155
+    "quantite": 206
    },
    {
     "article": "Pattes coulissantes",
     "tolerance_pct": 6,
     "unite": "pièce",
     "motif": "^pattes coulissantes",
-    "quantite": 323
+    "quantite": 442
    },
    {
     "article": "Pattes fixes",
     "tolerance_pct": 6,
     "unite": "pièce",
     "motif": "^pattes fixes",
-    "quantite": 187
+    "quantite": 247
    },
    {
     "article": "Feuilles zinc",
@@ -7752,7 +7759,7 @@
    "recouvrement",
    "c'est quoi"
   ],
-  "calcul": "Phrases de la conversation mesurée à la voix (scripts/conversation-reelle.mjs).",
+  "calcul": "17 × 5 m = 85 m² à Paimpol : zone 3, bacs de 500 (règle du 9 décembre 2026).",
   "admis": [
    "crochet",
    "naissance",

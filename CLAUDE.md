@@ -2018,6 +2018,8 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 
 - RÈGLE CHANGÉE (Greg) : avant, dictée remise au propre, puis écran de questions, puis liste → UN SEUL ÉCRAN : la conversation à gauche, le tableau du chantier en direct à droite (téléphone : « Mon chantier · N ») ; voix, texte, photo et devis passent par le même chemin (`POST /v1/quantitatifs/parler`, `packages/domain/src/conversation/`, `components/conversation.tsx`, `tableau-chantier.tsx`).
 - RÈGLE CHANGÉE : avant, la voix avait son propre modèle qui décidait → elle ne fait qu'écouter et lire ; UN cerveau, un appel par phrase, avec toute la conversation et la fiche ; il répond, puis écrit ses gestes ; le code les vérifie, le moteur calcule.
+- RÈGLE CHANGÉE : avant, un modèle de conversation lisait la réponse et y ajoutait des phrases → une voix de lecture (`lecteur-voix.ts`, `POST /v1/voix/phrase`) dit le texte écrit, et lui seul ; un petit mot (« Ok. ») part dès qu'il se tait.
+- « Mets-les » n'ajoute que les oublis dits à l'artisan ; une phrase qui parle d'une autre pièce que la question n'y répond jamais.
 - Aucune question obligatoire. « Je sais pas », « laisse tomber » : la case est laissée pour toujours (« à préciser avec ton négoce »), son compte gardé quand il ne dépend pas d'elle ; « sors-moi la liste » sort tout, tout de suite. Une question seulement si elle change une quantité, une fois.
 - RÈGLES CHANGÉES (plus jamais demandés) : zone de vent et exposition (commune, sinon le plus sûr, ⓘ) ; recouvrement des tuiles canal (15 cm, ⓘ) ; pose des crochets de gouttière ; qualité de l'ardoise (choisie sur sa ligne).
 - Modèle de tuile connu : la moyenne au m² de la fiche, ⓘ. Tout s'arrondit au-dessus, au conditionnement.

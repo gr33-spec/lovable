@@ -670,9 +670,12 @@ function longueurDuBord(nom: string, dit: string, fiche: FicheDeChantier): strin
   return cotes ? String(Math.round(rampant * pans * cotes * 100) / 100) : null;
 }
 /** L'article dans les cases du moteur. Les longueurs s'additionnent (« 2 rives de 7 m » : 14 m), sauf une descente, qui garde sa hauteur. */
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 function enElement(ref: Referential, a: ArticleDit): { mots: string; quantite: string | null; unite: string | null; donnees: Record<string, EngineAnswer> } {
-  const nom = nomDuComptoir(a.article);
-  const u = (a.unite ?? "").trim();
+  // « Trois boîtes de vis » (rejeu du 27 décembre 2026 : « Boîtes de vis · 3 boîtes ») : le contenant est l'unité, l'article vient après.
+  const contenant = a.quantite ? /^(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?)\s+(?:de\s+|d['’]\s*)(?=\p{L})/iu.exec(a.article.trim()) : null;
+  const nom = nomDuComptoir(contenant ? majuscule(a.article.trim().slice(contenant[0].length)) : a.article);
+  const u = (contenant?.[1]!.toLowerCase() ?? a.unite ?? "").trim();
   const q = a.quantite?.trim().replace(",", ".") || null;
   const deCouverture = ref.workItems.some((w) => w.params.some((p) => p.key === "hauteur_descente"));
   if (deCouverture && EST_DESCENTE.test(nom)) return { mots: `${nom}${a.longueur ? ` hauteur ${a.longueur.replace(".", ",")} m` : ""}`, quantite: q ?? "1", unite: "u", donnees: {} };

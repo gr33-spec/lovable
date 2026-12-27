@@ -1206,3 +1206,4 @@ Tests qui prouvent que l'ancien n'est plus là : `apps/api/test/alertes-groupe.t
 - La voix qui décidait (son modèle appelait un outil et reformulait) : elle ne fait plus qu'écouter et lire.
 - Tests des écrans disparus : `e2e/deux-parcours.spec.ts`, `e2e/recette-profils.spec.ts`, 34 parcours de `parcours-artisan` et `assistant-mobiiz`. Remplacés par `e2e/conversation.spec.ts`, `packages/domain/test/conversation-*.test.ts`, `apps/api/test/conversation-un-seul-chemin.test.ts` et les 149 cas du banc.
 - Encore dans le serveur, sans écran : `/v1/quantitatifs/:id/dire`, `/v1/quantitatifs/dictee/au-propre` (retrait prévu juste après la mise en ligne).
+- La réponse de Mobiiz lue par le modèle de conversation vocale (il en ajoutait) : remplacée par une voix de lecture, qui ne dit que le texte écrit (`lecteur-voix.ts`) ; l'ancienne lecture ne reste qu'en secours, si la nouvelle est en panne.

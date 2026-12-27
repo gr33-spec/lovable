@@ -16,7 +16,7 @@
 
 ## Architecture
 
-1. La voix (`voix-realtime`) écoute, transcrit et lit. 2. Le cerveau (`packages/domain/src/conversation/`) reçoit ses mots, toute la conversation, la fiche et les trous ; il répond, puis écrit ses gestes ligne par ligne ; le code les vérifie. 3. Le moteur recalcule la liste ; le code pose UNE question par trou, une seule fois.
+1. L'oreille (`voix-realtime`) écoute et transcrit ; la bouche (`lecteur-voix.ts`, `POST /v1/voix/phrase`) lit le texte écrit, et lui seul. 2. Le cerveau (`packages/domain/src/conversation/`) reçoit ses mots, toute la conversation, la fiche et les trous ; il répond, puis écrit ses gestes ligne par ligne ; le code les vérifie. 3. Le moteur recalcule la liste ; le code pose UNE question par trou, une seule fois.
 
 ## Étapes
 
@@ -44,7 +44,9 @@
 | 27/12 | Bancs r1 à r5 et une erreur (ancien banc parti avec) | 5,45 $ |
 | 27/12 | Banc complet r6 (302 tours) | 1,20 $ |
 | 27/12 | Opus 5.6 et Sonnet 5.6, 32 cas chacun | 0,94 $ |
-| Total | | 7,6 $ |
+| 27/12 | Première mesure vocale (8 tours) | 0,1 $ |
+| 27/12 | Conversations K01 à K06 | 0,33 $ |
+| Total | | 8,0 $ |
 
 ## Trouvé et corrigé en rejouant
 
@@ -52,6 +54,11 @@
 - « Je sais pas » à une précision (traitement des liteaux) effaçait les liteaux et recomptait les tuiles : le compte reste.
 - Recouvrement des tuiles canal : plus demandé (15 cm, ⓘ).
 - Le suivi disait « Ta liste se prépare » jusqu'à 15 s après la liste : relu tout de suite.
+
+- La voix ajoutait des phrases à elle (« Pour calculer cela, il faut mesurer… ») : c'était un modèle de conversation. Elle n'est plus qu'un lecteur.
+- « Vas-y, mets-les » ajoutait aussi des oublis jamais dits (angles, cuvettes) : seulement ceux qu'il a entendus.
+- « Les descentes font trois mètres » répondait à « Combien d'angles ? » (3 angles) : une phrase qui parle d'une autre pièce va au cerveau.
+- « Trois boîtes de vis » s'écrivait « Boîtes de vis · 3 boîtes » : « Vis · 3 boîtes ».
 
 ## Reste après la mise en ligne
 
