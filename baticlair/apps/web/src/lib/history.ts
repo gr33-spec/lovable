@@ -2,17 +2,20 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
+import { quitterLEcran, retirerLEtapeFantome } from "./fermer-au-retour";
 
 /**
  * « Retour » suit le parcours réel : si l'on est arrivé ici en naviguant
  * dans l'application, on revient à l'écran précédent (avec sa recherche,
  * ses filtres et sa position). Si la page a été ouverte directement (lien,
- * notification), on remonte à son parent logique.
+ * notification), on remonte à son parent logique, qui la REMPLACE : le retour du téléphone n'y ramène pas (Greg,
+ * 27 décembre 2026, un retour = une sortie).
  */
 const KEY = "baticlair.inAppNavigations";
 
 export function useTrackNavigation(): void {
   const pathname = usePathname();
+  useEffect(() => retirerLEtapeFantome(), []);
   useEffect(() => {
     try {
       const count = Number(sessionStorage.getItem(KEY) ?? "0");
@@ -30,7 +33,9 @@ export function useTrackNavigation(): void {
  */
 const CHANTIER_VU = "baticlair.chantierVu";
 let dernierRetour = 0;
-if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); });
+/** « Retour » déjà touché, l'écran pas encore changé : un second toucher ne quitte pas deux écrans. */
+let retourTouche = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); retourTouche = 0; });
 
 /** Posé par la page d'un chantier. */
 export function noterChantierVu(): void {
@@ -67,8 +72,11 @@ export function useBack(fallback: string): () => void {
     } catch {
       /* ignore */
     }
-    if (count > 1 && window.history.length > 1) router.back();
-    else router.push(fallback);
+    if (Date.now() - retourTouche < 1000) return;
+    if (count > 1 && window.history.length > 1) {
+      retourTouche = Date.now();
+      quitterLEcran();
+    } else router.replace(fallback);
   }, [router, fallback]);
 }
 

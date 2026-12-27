@@ -1178,3 +1178,8 @@ Ancien supprimé :
 - Les cartes de « Ma liste » toujours dépliées (Désignation, Précision, Unité) : une ligne par article, un toucher ouvre ses détails.
 - La relecture par l'IA d'une liste composée à la main (« Je saisis ma liste ») et ses questions : la liste part telle que l'artisan l'a faite.
 Preuve : `apps/web/e2e/va-avec.spec.ts`, `apps/api/test/va-avec.test.ts`, `packages/domain/test/va-avec.test.ts`.
+
+## 27 décembre 2026 : un retour = une sortie
+
+- Ancien supprimé : la fenêtre « Quitter la saisie ? » (« Rester », « Quitter ») de « Ma liste » ; l'étape d'historique à part de la carte du ＋ (`carteCreer`) ; la saisie vide rouverte par le retour après la création d'une liste.
+- Test : `apps/web/e2e/un-retour-une-sortie.spec.ts`.

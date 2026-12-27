@@ -59,6 +59,8 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
   // Un texte changé ne se perd pas d'un toucher : la croix demande d'abord ; le retour du téléphone le garde.
   const [quitter, setQuitter] = useState(false);
   const change = brouillon !== null && brouillon !== data?.mail;
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(true, () => void fermer());
   function demanderAnnulation() {
     if (change) setQuitter(true);
     else annulerModification();

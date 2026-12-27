@@ -1,5 +1,6 @@
 "use client";
 
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { Archive, CheckCircle2, Forward, Paperclip, Reply, Trash2, X } from "lucide-react";
 import { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { api } from "@/lib/api";
@@ -415,6 +416,8 @@ export function FeuilleTransfert({ url, objet, fermer }: { url: string; objet: s
   const fenetre = useRef<HTMLDivElement>(null);
   // Échap ferme, Tab reste dans la fenêtre, le focus revient au message à la fermeture.
   usePiegeAFocus(fenetre, { onEchap: fermer });
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(true, fermer);
   const valide = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email.trim());
   const transferer = async () => {
     setEnvoi("envoi");

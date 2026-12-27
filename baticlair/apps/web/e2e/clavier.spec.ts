@@ -94,7 +94,7 @@ test.describe("Le clavier ouvert sur iPhone SE", () => {
     await dialogue.getByRole("button", { name: "Modifier Crochets inox maison" }).filter({ visible: true }).click();
     await champVisible(page, dialogue.getByLabel("Quantité de Crochets inox maison").filter({ visible: true }));
     await dialogue.getByRole("button", { name: "Retour" }).click();
-    await page.getByRole("alertdialog", { name: "Quitter la saisie ?" }).getByRole("button", { name: "Quitter" }).click();
+    await expect(dialogue).toHaveCount(0);
 
     // (3. L'ancien achat groupé libre, `/achats-groupes/lancer`, est supprimé le 30 novembre 2026.)
 

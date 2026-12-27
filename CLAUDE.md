@@ -1990,3 +1990,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Retour iPhone de Greg (27 décembre 2026, « j'ai ajouté une gouttière, je ne l'ai pas trouvée dans la liste »). RÈGLE CHANGÉE : avant, la carte « Combien ? » d'un article choisi était grise, bouton noir, et pouvait rester hors de l'écran → cadre jaune, « Pas encore dans ta liste : dis combien, puis ajoute. », case de quantité plus grosse à bord jaune, « Ajouter à la sélection » en jaune, et la carte vient toute seule au milieu de l'écran (`catalogue-listes.tsx`). Test : e2e `va-avec.spec.ts`.
 - RÈGLE CHANGÉE (Greg, 27 décembre 2026, capture iPhone) : avant, « m² de toit » à gauche et choisi d'office → « pièces » à gauche, choisi d'office ; « m² de toit » à droite, d'un toucher.
 - Une liste d'ardoise complète (10 lignes) : 30 touchers et 163 caractères avant, 6 touchers et 17 caractères après. Tests : domaine et API `va-avec`, e2e `va-avec.spec.ts` (@safari).
+
+## Décisions du 27 décembre 2026 : un retour = une sortie
+
+- Test de Greg sur iPhone : « Quitter » à toucher trois fois pour sortir de « Ma liste ». Cause : chaque feuille « Va avec » fermée puis rouverte vite laissait une étape fantôme dans l'historique (sur iPhone, le retour demandé par la page arrive un instant plus tard).
+- RÈGLE CHANGÉE : avant, « Quitter la saisie ? », « Rester » / « Quitter » → plus de question : un retour (bouton de l'écran, retour du téléphone, geste) sort tout de suite, avec « Brouillon gardé : tu le retrouves dans Saisir ma liste » en bas (`mot-du-bas.tsx`). Le brouillon se relit seulement une fois écrit (`brouillonEcrit`).
+- Toute fenêtre, feuille ou menu passe par `useFermerAuRetour` (`lib/fermer-au-retour.ts`), jamais par son propre `pushState` : une étape fantôme est reprise ou sautée toute seule. Aussi maintenant : l'aperçu, un document ouvert, « Devis reçus », la commande, « Transférer », les rubriques et l'aperçu de Mon site (avant : le retour quittait tout l'écran).
+- RÈGLE CHANGÉE : une liste créée (à la main ou à la voix) remplace l'écran de saisie ; avant, le retour depuis le chantier rouvrait une saisie vide. « Retour » sur une page ouverte par un lien la remplace par son écran parent.
+- Gardé (24 décembre) : juste après les questions, le retour du téléphone rouvre une fois la conversation ; le « Retour » de l'écran, lui, sort.
+- Test : e2e `un-retour-une-sortie.spec.ts` (@safari), avec un retour lent comme sur iPhone ; il échoue si un retour demande plus d'un geste.

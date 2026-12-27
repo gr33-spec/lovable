@@ -1,5 +1,6 @@
 "use client";
 
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { Download, Printer, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getActiveCompanyId } from "@/lib/api";
@@ -140,6 +141,8 @@ export function FileViewer() {
   // Échap ne ferme que le document (la fenêtre du dessous, « Devis reçus » par exemple, reste ouverte) ; Tab y reste.
   const fenetre = useRef<HTMLDivElement>(null);
   usePiegeAFocus(fenetre, { actif: !!request, onEchap: close });
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(!!request, close);
 
   if (!request) return null;
   const isImage = loaded?.file.type.startsWith("image/");

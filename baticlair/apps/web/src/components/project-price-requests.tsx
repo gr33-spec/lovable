@@ -1,5 +1,6 @@
 "use client";
 
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { envoyerATous } from "@/lib/envoi-en-attente";
 import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
@@ -771,6 +772,9 @@ function DevisRecus({
   const fenetreDevis = useRef<HTMLDivElement>(null);
   usePiegeAFocus(fenetreCommande, { actif: !!choisi, onEchap: () => (envoi ? undefined : annuler()) });
   usePiegeAFocus(fenetreDevis, { actif: !choisi, onEchap: onFermer });
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(true, onFermer);
+  useFermerAuRetour(!!choisi && !initial, annuler);
   if (choisi) {
     const o = offreDe(choisi.id);
     return (
@@ -1660,6 +1664,8 @@ function SendSheet({
   // Au clavier (recette du 25 décembre 2026) : le focus entre dans la fenêtre, Tab y reste, Échap la ferme.
   const fenetre = useRef<HTMLDivElement>(null);
   usePiegeAFocus(fenetre, { onEchap: onClose });
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(true, onClose);
   return (
     <div ref={fenetre} role="dialog" aria-modal="true" aria-label={titre} className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
       <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">

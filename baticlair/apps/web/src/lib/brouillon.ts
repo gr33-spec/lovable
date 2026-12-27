@@ -27,6 +27,21 @@ export interface MetaBrouillon<T> {
   vide: (donnees: T, etape: number) => boolean;
 }
 
+/**
+ * LE BROUILLON REVIENT À L'IDENTIQUE (Greg, 27 décembre 2026) : on quitte l'écran et on y revient aussitôt ; la lecture attend
+ * que la dernière écriture soit arrivée, et deux écritures ne se doublent jamais.
+ */
+const ecritures = new Map<string, Promise<void>>();
+export const brouillonEcrit = (cle: string): Promise<void> => ecritures.get(cle) ?? Promise.resolve();
+function enregistrer(cle: string, envoi: () => Promise<unknown>) {
+  const avant = ecritures.get(cle);
+  // Rien en route : tout de suite (l'onglet se ferme peut-être).
+  const suite: Promise<void> = (avant ? avant.then(envoi) : envoi()).then(() => undefined, () => undefined).then(() => {
+    if (ecritures.get(cle) === suite) ecritures.delete(cle);
+  });
+  ecritures.set(cle, suite);
+}
+
 /** `pret` : le brouillon est relu (ou il n'y en a pas) ; avant, l'écran attend pour ne rien écraser. */
 export function useBrouillon<T extends Record<string, unknown>>(cle: string | null, meta: MetaBrouillon<T>, initial: T) {
   const [donnees, setDonnees] = useState<T>(initial);
@@ -43,7 +58,7 @@ export function useBrouillon<T extends Record<string, unknown>>(cle: string | nu
   useEffect(() => {
     if (!cle) return;
     const c = new AbortController();
-    api<{ brouillon: Brouillon<T> | null }>(`/v1/brouillons/un?cle=${encodeURIComponent(cle)}`, { signal: c.signal }).then(
+    brouillonEcrit(cle).then(() => api<{ brouillon: Brouillon<T> | null }>(`/v1/brouillons/un?cle=${encodeURIComponent(cle)}`, { signal: c.signal })).then(
       (r) => {
         if (r.brouillon && !touche.current) {
           setDonnees({ ...initial, ...r.brouillon.donnees });
@@ -63,8 +78,8 @@ export function useBrouillon<T extends Record<string, unknown>>(cle: string | nu
     (d: T, e: number, keepalive = false) => {
       if (!cle || fini.current || !touche.current) return;
       const m = metaRef.current;
-      if (m.vide(d, e)) return void api(`/v1/brouillons?cle=${encodeURIComponent(cle)}`, { method: "DELETE", keepalive }).catch(() => undefined);
-      void api("/v1/brouillons", { method: "PUT", body: { cle, type: m.type, titre: m.titre(d, e).slice(0, 160), url: m.url, etape: e, donnees: d }, keepalive }).catch(() => undefined);
+      if (m.vide(d, e)) return enregistrer(cle, () => api(`/v1/brouillons?cle=${encodeURIComponent(cle)}`, { method: "DELETE", keepalive }));
+      enregistrer(cle, () => api("/v1/brouillons", { method: "PUT", body: { cle, type: m.type, titre: m.titre(d, e).slice(0, 160), url: m.url, etape: e, donnees: d }, keepalive }));
     },
     [cle],
   );
@@ -108,7 +123,7 @@ export function useBrouillon<T extends Record<string, unknown>>(cle: string | nu
   /** Le parcours est fini (envoyé) : le brouillon s'efface et ne se réécrit plus. */
   const effacer = useCallback(() => {
     fini.current = true;
-    if (cle) void api(`/v1/brouillons?cle=${encodeURIComponent(cle)}`, { method: "DELETE" }).catch(() => undefined);
+    if (cle) enregistrer(cle, () => api(`/v1/brouillons?cle=${encodeURIComponent(cle)}`, { method: "DELETE" }));
   }, [cle]);
 
   return { pret, repris, donnees, modifier, etape, allerA, effacer };

@@ -261,7 +261,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       const corps = { dictee: propre.texte, ...(parLIa || ("parLIa" in propre && propre.parLIa) ? { propre: true } : {}) };
       const q = await creerAvecLaMemeCle(() => api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: corps, idempotencyKey: cle }));
       changer("C'est prêt, j'ouvre ta liste.");
-      router.push(versListe(q.projetId));
+      // La liste remplace cet écran : le retour, depuis le chantier, ne rouvre pas une saisie vide (27 décembre 2026).
+      router.replace(versListe(q.projetId));
       return true;
     } catch (e) {
       setElements((xs) => xs.flatMap((x) => (x.id === id ? [] : [x])));

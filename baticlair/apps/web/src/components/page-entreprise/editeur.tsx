@@ -1,5 +1,6 @@
 "use client";
 
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { AvisLogoMobiiz } from "@/components/avis-logo-mobiiz";
 import {
   ArrowDown,
@@ -428,6 +429,8 @@ function ApercuPlein({ contenu, onFermer }: { contenu: ContenuPage; onFermer: ()
       window.removeEventListener("keydown", touche);
     };
   }, [onFermer]);
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(true, onFermer);
   return (
     <div className="fixed top-0 left-0 z-[70] flex h-dvh w-full flex-col gap-3 bg-[#0b0b0c]/95 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur" role="dialog" aria-modal="true" aria-label="Aperçu de mon site">
       <div className="flex items-center justify-between gap-2">
@@ -1996,6 +1999,8 @@ function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { tit
       window.removeEventListener("keydown", echap);
     };
   }, [onRetour]);
+  // Le retour du téléphone ferme cette fenêtre d'abord (Greg, 27 décembre 2026) ; avant, il quittait tout l'écran.
+  useFermerAuRetour(true, onRetour);
   return (
     <div role="dialog" aria-modal="true" aria-label={`Rubrique ${titre}`} className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground">
       <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2">

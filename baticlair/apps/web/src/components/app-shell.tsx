@@ -6,6 +6,7 @@ import { useTrackNavigation } from "@/lib/history";
 import { AppNav } from "./app-nav";
 import { FileViewer } from "./file-viewer";
 import { MenuArtisan } from "./menu-artisan";
+import { MotDuBas } from "./mot-du-bas";
 import { CguAJour } from "./cgu-a-jour";
 import { EnvoiEnAttente } from "./envoi-en-attente";
 import { PiedLegal } from "./legal";
@@ -35,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className={classeTheme(theme)}>
         <AppNav />
         <FileViewer />
+        <MotDuBas />
         {/* Greg (24 octobre 2026) : au premier lancement, une fois inscrit, le guide en trois écrans. */}
         <GuidePremierLancement />
         {/* Greg, 9 décembre 2026 : installer Mobiiz (après la première action utile) et, installé, être prévenu des groupés. */}

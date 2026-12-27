@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, messageErreur } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { figerLaPage } from "../lib/figer-page";
 
 interface Tuile {
@@ -30,39 +31,26 @@ export function CarteCreer({ missions, groupe, onFermer }: { missions: boolean; 
   const router = useRouter();
   const theme = useTheme();
   const premier = useRef<HTMLButtonElement>(null);
-  const historique = useRef(false);
+  // Le bouton retour du téléphone ferme la carte au lieu de quitter l'écran.
+  const { quitter } = useFermerAuRetour(true, onFermer);
   const [fiche, setFiche] = useState(false);
 
   useEffect(() => {
     premier.current?.focus();
-    // Le bouton retour du téléphone ferme la carte au lieu de quitter l'écran.
-    window.history.pushState({ carteCreer: true }, "");
-    historique.current = true;
-    const retour = () => {
-      historique.current = false;
-      onFermer();
-    };
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
-    window.addEventListener("popstate", retour);
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
     window.addEventListener("keydown", touche);
     const avant = figerLaPage();
     return () => {
-      window.removeEventListener("popstate", retour);
       window.removeEventListener("keydown", touche);
       avant();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Fermer : on retire l'étape ajoutée à l'historique (le retour du navigateur referme alors la carte). */
-  function fermer() {
-    if (historique.current) window.history.back();
-    else onFermer();
-  }
   /** Ouvrir une tuile : l'écran remplace l'étape de la carte, le retour ramène à l'écran d'avant. */
   function ouvrir(href: string, bientot?: boolean) {
     if (bientot) return setFiche(true);
-    historique.current = false;
+    quitter();
     router.replace(href);
     onFermer();
   }
@@ -77,7 +65,7 @@ export function CarteCreer({ missions, groupe, onFermer }: { missions: boolean; 
     <div
       className={`fixed top-0 left-0 z-[29] flex h-[100dvh] w-full items-end justify-center backdrop-blur-md lg:hidden ${sombre ? "bg-black/55" : "bg-[rgba(251,248,243,0.6)]"}`}
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) fermer();
+        if (e.target === e.currentTarget) onFermer();
       }}
     >
       <div
@@ -88,12 +76,12 @@ export function CarteCreer({ missions, groupe, onFermer }: { missions: boolean; 
         style={{ marginBottom: "calc(var(--nav-space) + 12px)" }}
       >
         {fiche ? (
-          <FicheMissions onRetour={() => setFiche(false)} onFermer={fermer} />
+          <FicheMissions onRetour={() => setFiche(false)} onFermer={onFermer} />
         ) : (
           <>
         <div className="flex items-center justify-between px-2 pt-1">
           <p className="text-[18px] font-extrabold">Créer</p>
-          <button type="button" onClick={fermer} aria-label="Fermer" className="pressable grid size-11 place-items-center rounded-full bg-(--voile-3)">
+          <button type="button" onClick={onFermer} aria-label="Fermer" className="pressable grid size-11 place-items-center rounded-full bg-(--voile-3)">
             <X size={20} aria-hidden="true" />
           </button>
         </div>

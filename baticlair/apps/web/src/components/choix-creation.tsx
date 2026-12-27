@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { mettreEnAttente } from "@/lib/fichiers-en-attente";
 import { useCallback } from "react";
 import { api } from "@/lib/api";
+import { brouillonEcrit } from "@/lib/brouillon";
 import { useResource } from "@/lib/use-resource";
 import { useSauterApresChantier } from "@/lib/history";
 import { CarteIaBientot, useIaOuverte } from "./communaute-accueil";
@@ -23,7 +24,7 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
   const base = pour ? "/achats-groupes/publier" : "/chantiers/nouveau";
   // Le brouillon de la saisie à la main (gardé sur le serveur) : s'il existe, il se reprend en premier.
   const { data } = useResource(
-    useCallback((s: AbortSignal) => api<{ brouillon: { donnees: { lignes?: unknown[] } } | null }>(`/v1/brouillons/un?cle=${encodeURIComponent("liste:saisie")}`, { signal: s }).catch(() => ({ brouillon: null })), []),
+    useCallback((s: AbortSignal) => brouillonEcrit("liste:saisie").then(() => api<{ brouillon: { donnees: { lignes?: unknown[] } } | null }>(`/v1/brouillons/un?cle=${encodeURIComponent("liste:saisie")}`, { signal: s })).catch(() => ({ brouillon: null })), []),
   );
   const enCours = data?.brouillon?.donnees.lignes?.length ?? 0;
   const aideOuverte = useIaOuverte();

@@ -3529,10 +3529,10 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await liste.getByLabel("Caractéristiques ou précision").fill("Rouge vieilli");
   await liste.getByLabel("Quantité de Faîtière ventilée terre cuite, modèle ancien").fill("12");
   await liste.getByLabel("Unité de Faîtière ventilée terre cuite, modèle ancien").selectOption("pièces");
-  // 5. Retour en arrière : une confirmation ; « Rester » ne perd rien ; rouvert plus tard, tout est là.
+  // 5. Retour en arrière : on sort tout de suite (Greg, 27 décembre 2026 ; avant, une confirmation) ; rouvert, tout est là.
   await page.waitForTimeout(700);
   await ecran.getByRole("button", { name: "Retour" }).click();
-  await page.getByRole("alertdialog", { name: "Quitter la saisie ?" }).getByRole("button", { name: "Quitter" }).click();
+  await expect(ecran).toHaveCount(0);
   await page.goto("/chantiers/nouveau?liste=1");
   await expect(ecran.getByRole("region", { name: "Ma liste en cours" }).getByRole("button", { name: "Modifier Faîtière ventilée terre cuite, modèle ancien" }).filter({ visible: true })).toBeVisible();
   await expect(bouton).toHaveText("Créer le quantitatif · 2 matériaux");

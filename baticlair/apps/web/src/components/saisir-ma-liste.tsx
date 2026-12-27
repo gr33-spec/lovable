@@ -9,6 +9,8 @@ import { CatalogueListes, chiffres, M2_DE_TOIT, type LigneChoisie } from "./cata
 import { NouveauQuantitatif } from "./nouveau-quantitatif";
 import { INPUT } from "./ui";
 import { FeuilleVaAvec, nombreLisible, type ArticleAjoute, type DejaAjoute, type LigneEnvoyee, type ReglagesVaAvec } from "./va-avec";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { dire } from "./mot-du-bas";
 import { figerLaPage } from "../lib/figer-page";
 
 /**
@@ -93,7 +95,6 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
   const setLignes = (f: (l: LigneSaisie[]) => LigneSaisie[]) => b.modifier((d) => ({ ...d, lignes: f(d.lignes) }));
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [quitter, setQuitter] = useState(false);
   const [annonce, setAnnonce] = useState<Annonce | null>(null);
   /** Un double toucher ne traverse pas : le second n'atteint ni « Créer le quantitatif », ni la feuille qui vient de s'ouvrir. */
   const [bouclier, setBouclier] = useState(false);
@@ -104,6 +105,14 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
   const basDeListe = useRef<HTMLDivElement>(null);
   // Direction A (Greg, 12 novembre 2026) : l'aide de Mobiiz s'ouvre par-dessus la liste en cours, qui ne bouge pas.
   const [aide, setAide] = useState(false);
+  useFermerAuRetour(aide, () => setAide(false));
+  // SORTIR SANS QUESTION (Greg, 27 décembre 2026 ; RÈGLE CHANGÉE : avant, « Quitter la saisie ? », « Rester » / « Quitter ») :
+  // les matériaux sont déjà en brouillon. Un retour (l'écran, le téléphone, le geste) sort tout de suite ; un mot le dit en bas.
+  const gardes = useRef(0);
+  useEffect(() => {
+    gardes.current = lignes.length;
+  }, [lignes.length]);
+  useEffect(() => () => void (gardes.current > 0 && dire("Brouillon gardé : tu le retrouves dans Saisir ma liste")), []);
   /** La ligne dont la feuille « Va avec » est ouverte, et celle dont on modifie les détails. */
   const [vaAvec, setVaAvec] = useState<number | null>(null);
   const [modifiee, setModifiee] = useState<number | null>(null);
@@ -230,7 +239,9 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
         }
       }
       b.effacer();
-      router.push(versListe(q.projetId));
+      gardes.current = 0;
+      // La liste créée remplace la saisie : le retour, depuis le chantier, ne rouvre pas une saisie vide.
+      router.replace(versListe(q.projetId));
     } catch (e) {
       setErreur(e instanceof ApiError && e.message ? e.message : "La liste n'est pas créée. Réessaie dans un instant.");
       setPending(false);
@@ -340,12 +351,10 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
   const vide = lignes.length === 0;
   const BOUTON_CREER = `pressable flex min-h-13 w-full items-center justify-center rounded-full px-4 text-[16px] font-bold ${vide ? "bg-surface text-ink opacity-60" : "bg-accent text-on-accent"}`;
 
-  const sortir = () => (lignes.length > 0 ? setQuitter(true) : onFermer());
-
   return (
     <div role="dialog" aria-modal="true" aria-label="Saisir ma liste" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col bg-ground text-ink">
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 pt-[max(env(safe-area-inset-top),10px)] pb-2.5">
-        <button type="button" onClick={sortir} aria-label="Retour" className="pressable grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface">
+        <button type="button" onClick={onFermer} aria-label="Retour" className="pressable grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface">
           <ArrowLeft size={19} aria-hidden="true" />
         </button>
         <h2 className="min-w-0 flex-1 truncate text-[19px] font-extrabold">Ma liste</h2>
@@ -442,24 +451,6 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
           onAjouter={(a, mises) => { ajouterComplements(lignes[vaAvec]!.designation, a, mises); setVaAvec(null); }}
           onFermer={fermerVaAvec}
         />
-      ) : null}
-      {quitter ? (
-        <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/40 p-4 lg:items-center" onClick={() => setQuitter(false)}>
-          <div role="alertdialog" aria-modal="true" aria-label="Quitter la saisie ?" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-surface p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-card">
-            <h3 className="text-[18px] font-extrabold">Quitter la saisie ?</h3>
-            <p className="text-[15px] text-muted">
-              Tes {lignes.length} matériau{lignes.length > 1 ? "x" : ""} restent en brouillon : tu les retrouves en revenant sur « Saisir ma liste ».
-            </p>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setQuitter(false)} className="pressable min-h-12 grow rounded-full border border-line font-semibold">
-                Rester
-              </button>
-              <button type="button" onClick={onFermer} className="pressable min-h-12 grow rounded-full bg-ink font-bold text-white">
-                Quitter
-              </button>
-            </div>
-          </div>
-        </div>
       ) : null}
     </div>
   );
