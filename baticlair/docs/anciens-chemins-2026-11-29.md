@@ -1145,3 +1145,7 @@ Preuve : banc conversationnel, test « jamais une question sur une quantité que
 - Une question de l'artisan (« Pourquoi autant de pointes ? ») notée comme une réponse.
 - « zéro soixante-cinq » lu 65 mm.
 - La transcription « mini » (`gpt-4o-transcribe` à la place).
+
+## 27 décembre 2026 : l'onde en soie dorée
+
+- Les 35 filaments ne sont plus le dessin de la conversation vocale ; ils ne s'affichent qu'en secours, quand le téléphone ne peut pas dessiner la soie (test e2e « la puce graphique lâche… »).

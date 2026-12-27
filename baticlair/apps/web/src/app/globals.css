@@ -849,13 +849,14 @@ select {
   }
 }
 
-/* « RÉSONANCE » (Greg, 26 décembre 2026) : les deux jeux de couleurs de son fichier, et la place de l'animation. Elle garde ses
+/* « RÉSONANCE » (Greg, 26 et 27 décembre 2026) : la place de l'animation, et, pour les filaments de secours, les deux jeux de couleurs de son fichier, et la place de l'animation. Elle garde ses
    proportions (720 × 280) et ne prend jamais plus de 17 % de la hauteur : la liste, le fil et les boutons restent là. */
 .resonance {
   --gold-mid: #fed206;
   --gold-outer: #b99110;
   --gold-hot: #fff2a5;
   --gold-soft: #efbd09;
+  position: relative;
   display: block;
   overflow: visible;
   flex-shrink: 0;

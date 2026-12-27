@@ -137,5 +137,37 @@ test("écran caché : plus une image ; « moins d'animations » : un dessin fixe
 });
 
 test("le composant ne demande jamais le micro et ne crée aucun contexte audio", () => {
-  for (const f of ["src/lib/resonance.ts", "src/components/resonance.tsx"]) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /getUserMedia|new\s+\w*AudioContext/);
+  for (const f of ["src/lib/resonance.ts", "src/lib/resonance-soie.ts", "src/components/resonance.tsx"]) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /getUserMedia|new\s+\w*AudioContext/);
+});
+
+// L'ONDE EN SOIE (Greg, 27 décembre 2026) : même mouvement, autre dessin ; un téléphone qui ne suit pas est repéré.
+test("un autre dessin reçoit le mouvement : l'anneau pendant la réflexion, la lumière pendant la réponse ; les filaments ne bougent plus", () => {
+  const s = scene();
+  let vu;
+  const r = creerResonance(s.svg, { state: "idle", dessin: (m) => (vu = { ...m }) });
+  assert.equal(s.fils[0].attrs.d, undefined);
+  r.setState("think");
+  s.avancer(2000);
+  assert.ok(vu.focus > 0.99 && vu.eclat < 0.01);
+  r.setState("speak");
+  r.setAudioLevel(1);
+  s.avancer(2500);
+  assert.ok(vu.focus < 0.01 && vu.eclat > 0.99 && vu.energie > 0.95);
+  r.destroy();
+});
+
+test("trop lent (moins de 22 images par seconde) : c'est dit ; à 40 images par seconde, ou avec les filaments, jamais", () => {
+  const essai = (pas, dessin) => {
+    const s = scene();
+    let lent = 0, file = [], t = 1000;
+    window.requestAnimationFrame = (f) => file.push(f);
+    window.cancelAnimationFrame = () => (file = []);
+    const r = creerResonance(s.svg, { dessin, onLenteur: dessin ? () => lent++ : undefined });
+    for (let i = 0; i < 100; i++) { t += pas; const f = file; file = []; f.forEach((x) => x(t)); }
+    r.destroy();
+    return lent;
+  };
+  assert.equal(essai(60, () => {}), 2);
+  assert.equal(essai(33, () => {}), 0);
+  assert.equal(essai(60, undefined), 0);
 });

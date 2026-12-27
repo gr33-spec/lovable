@@ -3,6 +3,7 @@
  * conversation vocale. Mêmes formules, mêmes profils, mêmes courbes, même cadence (40 images par seconde) que le fichier de
  * Greg ; seul le CALCUL est regroupé (ce qui ne dépend pas du filament est calculé une fois par image), le tracé rendu est le
  * même au dixième de pixel (test `scripts/resonance.test.mjs`).
+ * Le DESSIN est, depuis le 27 décembre 2026, l'onde en soie dorée (`resonance-soie.ts`) ; les 35 filaments restent le secours.
  * Jamais de micro ni d'AudioContext ici : l'écran donne le niveau (`setAudioLevel`), ou `null` (respiration calme).
  */
 export type EtatResonance = "idle" | "listen" | "think" | "speak";
@@ -29,10 +30,11 @@ const TABLE = Array.from({ length: POINTS }, (_, i) => {
   return { debut: `${i === 0 ? "M" : "L"}${(32 + 656 * u).toFixed(1)} `, s, env: Math.pow(Math.sin(Math.PI * u), 1.37), recul: Math.pow(Math.abs(s), 1.15) };
 });
 
-export type Mouvement = { phase: number; energie: number; focus: number; texture: number };
+/** `eclat` : la lumière qui court dans l'onde pendant la réponse (0 à 1), pour l'onde en soie. */
+export type Mouvement = { phase: number; energie: number; focus: number; texture: number; eclat: number };
 
 /** Prépare une image : rend le tracé d'un filament (`k`), le cœur étant `k = 0`. */
-export function image({ phase, energie, focus, texture }: Mouvement): (k: number) => string {
+export function image({ phase, energie, focus, texture }: Omit<Mouvement, "eclat">): (k: number) => string {
   const lignes = TABLE.map(({ debut, s, env, recul }) => {
     const enveloppe = env * (1 - focus * 0.72 * recul);
     const a = s * 7.2 - phase * 1.12;
@@ -63,7 +65,7 @@ export function image({ phase, energie, focus, texture }: Mouvement): (k: number
 }
 
 /** Le premier dessin (avant tout mouvement), pour le rendu de React. */
-export const DEPART: Mouvement = { phase: 0.72, energie: PROFILS.idle.base, focus: 0, texture: PROFILS.idle.texture };
+export const DEPART: Mouvement = { phase: 0.72, energie: PROFILS.idle.base, focus: 0, texture: PROFILS.idle.texture, eclat: 0 };
 
 export interface Resonance {
   setState(etat: EtatResonance): void;
@@ -74,22 +76,36 @@ export interface Resonance {
   isPaused(): boolean;
 }
 
-const INTERVALLE = 1000 / 40;
+/** 45 images d'affilée à plus de 45 ms l'une (moins de 22 par seconde) : le téléphone ne suit pas. L'iPhone économe est à 33 ms. */
+const IMAGES_JUGEES = 45;
+const LENTE = 45;
 
-export function creerResonance(svg: SVGSVGElement, options: { state?: EtatResonance; onMotionPreference?: (reduit: boolean) => void } = {}): Resonance {
+type Options = {
+  state?: EtatResonance;
+  onMotionPreference?: (reduit: boolean) => void;
+  /** Un autre dessin que les filaments (l'onde en soie), à 60 images par seconde. */
+  dessin?: (m: Mouvement) => void;
+  onLenteur?: () => void;
+};
+
+export function creerResonance(svg: Element, options: Options = {}): Resonance {
+  const intervalle = 1000 / (options.dessin ? 60 : 40);
   const filaments = Array.from(svg.querySelectorAll("[data-k]")).map((node) => ({ node, k: Number(node.getAttribute("data-k")) }));
   const coeurs = Array.from(svg.querySelectorAll("[data-core]"));
   let etat: EtatResonance = options.state && PROFILS[options.state] ? options.state : "idle";
   let niveau: number | null = null;
   let vitesse = PROFILS[etat].speed;
-  const m: Mouvement = { phase: DEPART.phase, energie: PROFILS[etat].base, focus: PROFILS[etat].focus, texture: PROFILS[etat].texture };
+  const m: Mouvement = { phase: DEPART.phase, energie: PROFILS[etat].base, focus: PROFILS[etat].focus, texture: PROFILS[etat].texture, eclat: etat === "speak" ? 1 : 0 };
   const media = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   let enPause = Boolean(media?.matches);
   let detruite = false;
   let rappel: number | null = null;
   let derniere = 0;
+  let vue = 0;
+  let ecarts: number[] = [];
 
   const dessiner = () => {
+    if (options.dessin) return options.dessin(m);
     const trace = image(m);
     const centre = trace(0);
     for (const f of filaments) f.node.setAttribute("d", Math.abs(f.k) < 0.001 ? centre : trace(f.k));
@@ -100,13 +116,28 @@ export function creerResonance(svg: SVGSVGElement, options: { state?: EtatResona
     if (rappel !== null) window.cancelAnimationFrame(rappel);
     rappel = null;
   };
+  const juger = (t: number) => {
+    if (vue) ecarts.push(t - vue);
+    vue = t;
+    if (ecarts.length < IMAGES_JUGEES) return;
+    const milieu = ecarts.sort((a, b) => a - b)[Math.floor(IMAGES_JUGEES / 2)]!;
+    ecarts = [];
+    if (milieu > LENTE) options.onLenteur?.();
+  };
+  const reprendreDeZero = () => {
+    derniere = 0;
+    vue = 0;
+    ecarts = [];
+  };
   const programmer = () => {
     if (!detruite && !enPause && !document.hidden && rappel === null) rappel = window.requestAnimationFrame(avancer);
   };
   const avancer = (t: number) => {
     rappel = null;
     if (detruite || enPause || document.hidden) return;
-    if (derniere && t - derniere < INTERVALLE - 2) return programmer();
+    if (options.onLenteur) juger(t);
+    if (detruite) return;
+    if (derniere && t - derniere < intervalle - 2) return programmer();
     const dt = derniere ? Math.min(0.075, Math.max(0, (t - derniere) / 1000)) : 1 / 40;
     derniere = t;
     const p = PROFILS[etat];
@@ -114,6 +145,7 @@ export function creerResonance(svg: SVGSVGElement, options: { state?: EtatResona
     m.energie = approche(m.energie, but, dt, but > m.energie ? 0.085 : 0.26);
     m.focus = approche(m.focus, p.focus, dt, 0.28);
     m.texture = approche(m.texture, p.texture, dt, 0.3);
+    m.eclat = approche(m.eclat, etat === "speak" ? 1 : 0, dt, 0.3);
     vitesse = approche(vitesse, p.speed, dt, 0.32);
     m.phase += dt * vitesse * (0.85 + 0.22 * m.energie);
     dessiner();
@@ -124,19 +156,20 @@ export function creerResonance(svg: SVGSVGElement, options: { state?: EtatResona
     m.energie = cible();
     m.focus = p.focus;
     m.texture = p.texture;
+    m.eclat = etat === "speak" ? 1 : 0;
     vitesse = p.speed;
     dessiner();
   };
   const setPaused = (oui: boolean) => {
     enPause = oui;
-    derniere = 0;
+    reprendreDeZero();
     annuler();
     if (!enPause) programmer();
   };
   const surVisibilite = () => {
     if (document.hidden) {
       annuler();
-      derniere = 0;
+      reprendreDeZero();
     } else programmer();
   };
   const surPreference = (e: MediaQueryListEvent) => {
