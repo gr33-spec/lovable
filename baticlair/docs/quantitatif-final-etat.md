@@ -99,4 +99,12 @@ Aucun appel réel à Anthropic ni à OpenAI : rejeu des 212 phrases déjà trans
 - Coût estimé : 2,5 $ (jusqu'à 3,8 $) : cerveau 1,75 $ (Anthropic), écoute 0,35 $ et voix 0,45 $ (OpenAI). Chaque partie s'arrête à 1,20 $. Relire l'estimation sans rien dépenser : `node scripts/conversation-reelle.mjs cout`.
 - Une commande, après recharge et avec l'accord de Greg : `baticlair/apps/web/scripts/banc-vocal/lancer.sh`. Environ vingt minutes, quatre parties en même temps.
 
-@@MENAGE@@
+## Anciens chemins du serveur : retirés
+
+- `/v1/quantitatifs/:id/dire`, `/v1/quantitatifs/dictee/au-propre`, l'ancien cerveau à outils, la compréhension de la fiche par IA, les relances guidées et leurs bancs : supprimés (environ 3 000 lignes). Tout passe par `/parler`, boutons du contrôle avant envoi compris (sans IA). Preuve : `apps/api/test/ancien-cerveau-supprime.test.ts`.
+- Trouvé en route, corrigé : après un retrait, l'article ajouté ensuite prenait le repère d'un autre, et des lignes pouvaient disparaître de la liste enregistrée (`repere-libre-apres-un-retrait.test.ts`).
+
+## Reste
+
+- Lancer le banc vocal après recharge, et un essai de Greg sur son iPhone : aucun gain de cette passe n'est mesuré en vrai.
+- L'examen des 5 dictées et ses 16 constats (`examen-final-2026-12-27.md`) : pris par la session « SaaS achat artisans » dès la ligne LIBRE.
