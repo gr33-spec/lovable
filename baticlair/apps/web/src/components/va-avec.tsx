@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { usePiegeAFocus } from "@/lib/piege-a-focus";
+import { figerLaPage } from "@/lib/figer-page";
 
 /**
  * « VA AVEC » (Greg, 27 décembre 2026 : « une ardoise a forcément besoin de crochets : Mobiiz devrait le savoir et le
@@ -107,6 +108,8 @@ export function FeuilleVaAvec({ ligne, liste, reglages, dejaAjoutes, onReglages,
   const feuille = useRef<HTMLDivElement>(null);
   usePiegeAFocus(feuille, { onEchap: onFermer });
   useFermerAuRetour(true, onFermer);
+  // La page de derrière ne défile pas sous la feuille.
+  useEffect(() => figerLaPage(), []);
 
   const { cotes, reponses, parToit } = reglages;
   const demande = useMemo(
@@ -205,6 +208,8 @@ export function FeuilleVaAvec({ ligne, liste, reglages, dejaAjoutes, onReglages,
     const details = a.infos.length > 0 || a.modifiables.length > 0;
     const deplie = ouvert === a.cle;
     const mise = mises.find((m) => m.cle === a.cle);
+    // Un nom long (« Crochets d'ardoise inox à pointe standard, longueur 13 cm ») tenait sur 4 lignes à côté de sa quantité.
+    const long = a.designation.length > 24;
     const quantite = q && a.quantite && !a.deja ? { n: nombreLisible(q), u: a.unite } : null;
     return (
       <li key={a.cle} className={`flex flex-col rounded-2xl border ${coche ? "border-accent" : "border-line"} bg-surface`}>
@@ -216,11 +221,11 @@ export function FeuilleVaAvec({ ligne, liste, reglages, dejaAjoutes, onReglages,
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-[15px] leading-snug font-semibold break-words">{a.designation}</span>
               {a.deja ? <span className={`text-[13px] ${mise ? "font-semibold text-accent-text" : "text-muted"}`}>{mise ? `À mettre à jour : ${nombreLisible(dejaAjoutes[a.cle]!.qte)} → ${nombreLisible(mise.qte)} ${mise.unite}` : "Déjà dans ta liste"}</span> : a.manque ? <span className="text-[13px] font-semibold text-accent-text underline underline-offset-2">{DEMANDE[a.manque]}</span> : a.note ? <span className="text-[13px] text-muted">{a.note}</span> : null}
-              {/* Sur un très petit écran, la quantité passe sous le nom : il garde toute la largeur. */}
-              {quantite ? <span className="text-[14px] text-muted tabular-nums min-[360px]:hidden"><strong className="text-[16px] text-ink">{quantite.n}</strong> {quantite.u}</span> : null}
+              {/* Sur un très petit écran, ou sous un nom long sur téléphone, la quantité passe sous le nom : il garde toute la largeur. */}
+              {quantite ? <span className={`text-[14px] text-muted tabular-nums ${long ? "sm:hidden" : "min-[360px]:hidden"}`}><strong className="text-[16px] text-ink">{quantite.n}</strong> {quantite.u}</span> : null}
             </span>
             {quantite ? (
-              <span className="hidden shrink-0 flex-col items-end pl-1 tabular-nums min-[360px]:flex">
+              <span className={`hidden shrink-0 flex-col items-end pl-1 tabular-nums ${long ? "sm:flex" : "min-[360px]:flex"}`}>
                 <span className="text-[17px] leading-tight font-extrabold">{quantite.n}</span>
                 <span className="max-w-[6.5rem] text-right text-[13px] leading-tight text-muted">{quantite.u}</span>
               </span>
@@ -246,7 +251,7 @@ export function FeuilleVaAvec({ ligne, liste, reglages, dejaAjoutes, onReglages,
         ) : null}
         {!a.quantite && !a.manque && !a.deja ? (
           <label className="flex items-center gap-2 px-3 pb-3 pl-12 text-[14px]">
-            <input inputMode="decimal" autoComplete="off" value={siennes[a.cle] ?? ""} onChange={(e) => { const v = chiffres(e.target.value); setSiennes((s) => ({ ...s, [a.cle]: v })); if (v.trim() && !coche) cocher(a.cle); }} placeholder="Combien ?" aria-label={`Quantité de ${a.designation}`} className="min-h-11 w-28 rounded-xl border border-line bg-white px-3 text-[16px] text-[#111111]" />
+            <input inputMode="decimal" autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-form-type="other" value={siennes[a.cle] ?? ""} onChange={(e) => { const v = chiffres(e.target.value); setSiennes((s) => ({ ...s, [a.cle]: v })); if (v.trim() && !coche) cocher(a.cle); }} placeholder="Combien ?" aria-label={`Quantité de ${a.designation}`} className="min-h-11 w-28 rounded-xl border border-line bg-white px-3 text-[16px] text-[#111111]" />
             <span className="text-muted">{a.unite}</span>
           </label>
         ) : null}
@@ -278,7 +283,7 @@ export function FeuilleVaAvec({ ligne, liste, reglages, dejaAjoutes, onReglages,
   const oublis = (vue?.articles ?? []).filter((a) => !a.necessaire);
   return (
     <div className="voile-fondu fixed top-0 left-0 z-[70] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div ref={feuille} role="dialog" aria-modal="true" aria-label={vue?.titre ?? "Va avec"} aria-busy={enCours} onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[94dvh] w-full max-w-xl flex-col rounded-t-[28px] bg-ground text-ink lg:max-h-[88dvh] lg:rounded-[28px]">
+      <div ref={feuille} role="dialog" aria-modal="true" aria-label={vue?.titre ?? "Va avec"} aria-busy={enCours} onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[min(94dvh,100%)] w-full max-w-xl flex-col rounded-t-[28px] bg-ground text-ink lg:max-h-[min(88dvh,100%)] lg:rounded-[28px]">
         <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-4 pb-2">
           <div className="min-w-0">
             <h2 className="text-[21px] leading-tight font-extrabold tracking-[-0.02em]">{vue?.titre ?? "Va avec…"}</h2>
@@ -321,7 +326,7 @@ export function FeuilleVaAvec({ ligne, liste, reglages, dejaAjoutes, onReglages,
                       <label key={c.cle} className={`flex min-h-14 flex-1 basis-32 flex-col justify-center rounded-2xl border-2 bg-surface px-3 pt-1.5 text-[13px] ${manquante === c.cle ? "border-accent" : "border-line"}`}>
                         <span className="leading-tight text-muted">{c.cle === "longueur" && vue.cotes.some((x) => x.cle === "pans") ? "Longueur du toit" : NOMS[c.cle].nom}</span>
                         <span className="flex items-center gap-1.5">
-                        <input data-cote={c.cle} inputMode="decimal" autoComplete="off" value={tape[c.cle] ?? (c.valeur === null ? "" : String(c.valeur).replace(".", ","))} onChange={(e) => poserCote(c.cle, chiffres(e.target.value))} onBlur={() => quitterCote(c.cle)} placeholder="Combien ?" aria-label={c.cle === "surface" ? "Surface du toit en m²" : c.cle === "longueur" ? "Longueur en mètres" : c.cle === "hauteur" ? "Hauteur en mètres" : "Nombre de descentes"} className="min-h-8 w-full min-w-10 bg-transparent text-[17px] font-bold outline-none placeholder:font-normal placeholder:text-muted" />
+                        <input data-cote={c.cle} inputMode="decimal" autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-form-type="other" value={tape[c.cle] ?? (c.valeur === null ? "" : String(c.valeur).replace(".", ","))} onChange={(e) => poserCote(c.cle, chiffres(e.target.value))} onBlur={() => quitterCote(c.cle)} placeholder="Combien ?" aria-label={c.cle === "surface" ? "Surface du toit en m²" : c.cle === "longueur" ? "Longueur en mètres" : c.cle === "hauteur" ? "Hauteur en mètres" : "Nombre de descentes"} className="min-h-8 w-full min-w-10 bg-transparent text-[17px] font-bold outline-none placeholder:font-normal placeholder:text-muted" />
                         <span className="text-[14px] text-muted">{NOMS[c.cle].unite}</span>
                         </span>
                       </label>
