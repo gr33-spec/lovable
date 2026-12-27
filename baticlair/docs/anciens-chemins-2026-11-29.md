@@ -1240,3 +1240,15 @@ Ancien supprimé :
 | Une réponse courte mal entendue oubliée sans un mot | « C'est à moi que tu parles ? » | e2e `barre-vocale.spec.ts`, « mal entendue » |
 | Faîtage, égout et rives acceptés en longueurs toutes faites après « je façonne » | Feuilles de zinc | domaine `conversation-un-tour` |
 | Les mètres de la gouttière affichés sur des naissances sans nombre | La case jaune « nombre ? » seule | domaine `conversation-un-tour` |
+
+## 27 décembre 2026 (soir) : la conversation, passe sans dépense
+
+| Ancien | Remplacé par | Preuve |
+|---|---|---|
+| La première phrase redemandée par le téléphone (`/v1/voix/phrase`) une fois écrite | Son envoyé par le serveur avec la phrase ; l'ancien chemin reste pour les phrases suivantes et en secours | API `voix-avec-la-phrase` |
+| Le son d'une question refait à chaque fois | Gardé (table `voix_phrase`, 150 au plus) | API `voix-avec-la-phrase` |
+| 0,6 s de silence après une question | 0,42 s | e2e `barre-vocale` |
+| Une phrase illisible oubliée en silence, ou redemandée une fois par minute seulement | « Je n'ai pas bien entendu. Tu me le redis ? » | e2e `barre-vocale`, « mal entendue » |
+| Une surface incohérente calculée telle quelle | Confirmée en une phrase | domaine `mots-entendus` |
+| « Confirme ton e-mail » avant toute conversation | 3 analyses offertes, limitées par appareil et par jour | API `offres-quotas` |
+| « Redis-le-moi » sans fin quand le crédit d'IA est vide | « Mobiiz est momentanément indisponible, réessaie plus tard. » et une alerte à l'admin | API `credit-ia-epuise` |

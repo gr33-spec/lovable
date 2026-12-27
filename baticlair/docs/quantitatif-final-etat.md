@@ -73,6 +73,30 @@
 - Corrigé APRÈS ce passage, pas encore remesuré à la vraie voix : une voix qui tarde plus de 1,2 s est demandée une seconde fois ; son propre « D'accord. » ne retient plus la réponse ; la question soufflée à la transcription est retirée de ses mots ; une réponse courte mal entendue (« Une salle » pour « Une seule ») est redemandée au lieu d'être oubliée.
 - Rythme : le chantier se raconte sans être coupé ; dès qu'une question est posée, sa réponse part après 0,6 s de silence.
 
-## Reste après la mise en ligne
+## La passe sans dépense (27 décembre 2026, soir) : vitesse, même liste à la voix et à l'écrit
 
-- Retirer les anciens chemins du serveur (`/dire`, boucle d'outils du cerveau, `dictee/au-propre`) : 16 fichiers de tests les utilisent encore ; plus aucun écran, sauf les boutons du contrôle avant envoi.
+Aucun appel réel à Anthropic ni à OpenAI : rejeu des 212 phrases déjà transcrites, chronomètres locaux, doubles de test. **Les gains ci-dessous sont ATTENDUS, PAS MESURÉS en vrai.**
+
+| Étape (46 réponses chronométrées avant) | Avant (moyenne) | Corrigé | Attendu |
+|---|---|---|---|
+| Sa phrase est finie | 0,58 s | 0,42 s de silence après une question (0,6 avant) ; s'il reprend, la suite part avec | 0,40 s |
+| Ses mots s'écrivent (OpenAI) | 0,47 s | rien à gagner dans notre code | 0,45 s |
+| Attente chez nous | 0,50 s (pire 3 s) | son propre « D'accord. » ne retient plus rien ; droits lus pendant l'ouverture du chantier | 0,1 s |
+| Le cerveau écrit sa première phrase | 1,05 s | 16 derniers messages au lieu de tout le fil (la fiche garde tout) ; consigne déjà en cache | 1,0 s |
+| Sa phrase devient un son | 1,57 s (médiane 0,87, pire 4,3) | le son part du serveur avec la phrase (plus d'aller-retour) ; doublé après 1,2 s ; questions habituelles gardées toutes prêtes | 0,7 s ; 0,1 s pour une question gardée |
+| **La vraie réponse** | **3,8 s** | | **environ 2,6 s ; environ 1 s quand le code répond seul** |
+
+- L'objectif d'une seconde (pire 1,5 s) ne sera donc PAS tenu quand le cerveau doit comprendre : écoute, cerveau et voix prennent déjà deux secondes chez les fournisseurs. Pour descendre encore : une autre voix ou une autre transcription, à comparer au banc.
+- Un modèle plus rapide pour « C'est noté » : pas nécessaire, le code répond déjà seul à ces répliques, sans modèle.
+- Notre serveur, mesuré en local avec des doubles sans délai (`MESURE=1`, `voix-avec-la-phrase.test.ts`) : 31 ms entre la phrase reçue et la première réponse écrite. Le calcul de la liste (50 à 125 ms) se fait après la parole.
+- Mots et nombres (`mots-entendus.ts`) : 23 phrases sur 212 changeaient de sens ; 14 sont remises d'aplomb (« Cimetre de bande », « La vautige dit par 200 », « C'est à l'oignon », « sans modéliste »…), 2 se font confirmer (« 4 m² », « 420 m² » pour quatre-vingts), les autres sont redemandées ou partent au cerveau. La transcription reçoit en plus l'écriture des nombres et des communes.
+- Un nombre qui ne tient pas avec le toit (`nombre-incoherent.ts`) : « Ton toit fait 80 ou 4 m² ? », deux boutons, une fois ; rien n'est calculé avant.
+- Les 2 phrases sans réponse : « Et les pointes. », jetée parce qu'une télé était crue allumée ; « Une seule. » écrit « Une salle », jetée comme incompréhensible. Les deux passent ; toute phrase dite à sa force et illisible reçoit « Je n'ai pas bien entendu. Tu me le redis ? », même quand la transcription tombe en panne.
+
+## Le banc vocal complet, prêt, PAS LANCÉ
+
+- 22 conversations, 153 phrases (environ 230 avec les réponses), six timbres, 8 conversations avec télé, radio et bruits de chantier ; chaque conversation est rejouée par écrit et les deux listes comparées.
+- Coût estimé : 2,5 $ (jusqu'à 3,8 $) : cerveau 1,75 $ (Anthropic), écoute 0,35 $ et voix 0,45 $ (OpenAI). Chaque partie s'arrête à 1,20 $. Relire l'estimation sans rien dépenser : `node scripts/conversation-reelle.mjs cout`.
+- Une commande, après recharge et avec l'accord de Greg : `baticlair/apps/web/scripts/banc-vocal/lancer.sh`. Environ vingt minutes, quatre parties en même temps.
+
+@@MENAGE@@
