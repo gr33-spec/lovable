@@ -27,6 +27,8 @@ export const COLONNES_DE_FICHIERS: readonly (readonly [table: string, colonne: s
   ["depot_devis_morceau", "contenu"],
   // De même pour le devis PDF d'une offre groupée (25 décembre 2026).
   ["ag_offre_morceau", "contenu"],
+  // Le son des questions que Mobiiz pose à tout le monde (27 décembre 2026).
+  ["voix_phrase", "son"],
 ];
 
 export interface ReleveFichiers {
