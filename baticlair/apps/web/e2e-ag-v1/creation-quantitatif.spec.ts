@@ -62,6 +62,7 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await saisie.getByRole("button", { name: "Ardoise naturelle", exact: true }).click();
   await saisie.getByRole("button", { name: "32×22", exact: true }).click();
   await saisie.getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
+  await saisie.getByRole("button", { name: "m² de toit", exact: true }).click();
   await saisie.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").first().fill("52");
   await saisie.getByRole("button", { name: "Ajouter à la sélection" }).click();
   await page.getByRole("dialog", { name: "Va avec tes ardoises" }).getByRole("button", { name: "Plus tard" }).click();

@@ -58,6 +58,10 @@ test("une liste d'ardoise complète en 7 touchers : « Va avec », les cotes, «
   await expect(o.ecran.getByText("Pas encore dans ta liste : dis combien, puis ajoute.").filter({ visible: true }).first()).toBeInViewport();
   await expect(o.ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").first()).toBeInViewport();
   await o.cap("02b-combien");
+  // Greg, 27 décembre 2026 : les pièces d'abord (à gauche, choisies d'office), les m² de toit à droite.
+  await expect(o.ecran.getByRole("group", { name: "Unité" }).getByRole("button")).toHaveText(["pièces", "m² de toit"]);
+  await expect(o.ecran.getByRole("button", { name: "pièces", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await o.toucher(o.ecran.getByRole("button", { name: "m² de toit", exact: true }));
   await o.taper(o.ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").first(), "80", true);
   await o.toucher(o.ecran.getByRole("button", { name: "Ajouter à la sélection" }));
   // 2. « Va avec » s'ouvre tout seul ; rien n'est coché ni ajouté sans un toucher.
@@ -287,6 +291,7 @@ test("iPhone (Greg, 27 décembre 2026) : le clavier se referme alors que le curs
   await expect(o.ecran.getByText("Chargement du catalogue…")).toHaveCount(0);
   await o.ecran.getByLabel("Rechercher un matériau").fill("ardoise naturelle 32x22 espagne 1er");
   await o.ecran.getByRole("region", { name: "Ardoises" }).getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
+  await o.ecran.getByRole("button", { name: "m² de toit", exact: true }).click();
   await o.ecran.getByLabel(/^Quantité de Ardoise naturelle 32×22/).first().fill("80");
   await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
   const feuille = page.getByRole("dialog", { name: "Va avec tes ardoises" });

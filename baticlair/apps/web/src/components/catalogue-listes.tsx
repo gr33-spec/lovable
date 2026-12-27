@@ -175,7 +175,8 @@ export function CatalogueListes({
     setPrecisions({ defs, valeurs: {} });
     setQte("");
     // L'artisan connaît son toit, pas le nombre d'ardoises : les m² d'abord, « pièces » d'un toucher.
-    setEnToit(enToitPossible && a.vaAvec === "toit");
+    // Greg, 27 décembre 2026 : les pièces d'abord ; les m² de toit se choisissent d'un toucher, à droite.
+    setEnToit(false);
   };
   /** La désignation qui part : celle de l'article, suivie des précisions écrites (« … · teinte : RAL 7016 »). */
   const designationDe = (a: ArticleCatalogueVue) =>
@@ -325,7 +326,7 @@ export function CatalogueListes({
           {/* Greg, 27 décembre 2026 : l'artisan connaît son toit, pas le nombre d'ardoises : le moteur compte pour lui. */}
           {enToitPossible && article.vaAvec === "toit" ? (
             <div role="group" aria-label="Unité" className="flex min-h-12 items-center rounded-2xl border border-line bg-surface p-1">
-              {[true, false].map((t) => (
+              {[false, true].map((t) => (
                 <button key={String(t)} type="button" aria-pressed={enToit === t} onClick={() => setEnToit(t)} className={`pressable min-h-11 flex-1 rounded-xl px-3 text-[15px] font-semibold ${enToit === t ? "bg-accent text-on-accent" : ""}`}>
                   {t ? "m² de toit" : "pièces"}
                 </button>
