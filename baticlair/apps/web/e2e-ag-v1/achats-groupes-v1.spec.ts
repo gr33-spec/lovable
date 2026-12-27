@@ -340,6 +340,7 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
   await ecran.getByRole("button", { name: /^Ajouter « Ardoise naturelle 32x22 Espagne 1er choix 5 mm » tel que je l'écris/ }).click();
   await ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
   const maListe = ecran.getByRole("region", { name: "Ma liste en cours" });
+  await maListe.getByRole("button", { name: "Modifier Ardoise naturelle 32x22 Espagne 1er choix 5 mm" }).click();
   await maListe.getByLabel("Quantité de Ardoise naturelle 32x22 Espagne 1er choix 5 mm").fill("4800");
   await maListe.getByLabel("Unité de Ardoise naturelle 32x22 Espagne 1er choix 5 mm").selectOption("pièces");
   await page.getByRole("button", { name: /^Continuer · 1 matériau$/ }).filter({ visible: true }).click();

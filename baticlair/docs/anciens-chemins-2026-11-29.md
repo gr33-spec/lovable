@@ -1158,3 +1158,12 @@ Preuve : `doublons-de-mobiiz.test.ts` et le test « jamais une question sur une 
 ## 27 décembre 2026 : l'onde en soie dorée
 
 - Les 35 filaments ne sont plus le dessin de la conversation vocale ; ils ne s'affichent qu'en secours, quand le téléphone ne peut pas dessiner la soie (test e2e « la puce graphique lâche… »).
+
+## 27 décembre 2026 : « Je saisis ma liste », catalogue intelligent
+
+- La recherche en liste plate, une carte par longueur ou par taille (huit cartes « crochet » mêlées) : remplacée par des familles titrées, une carte par article, les variantes dedans.
+- « Ajouter « … » tel que je l'écris » en tête des résultats : en dernier.
+- Les quatorze rayons de Couverture (« Ardoises », « Fixations »…) dans « Je saisis ma liste » : remplacés par dix ouvrages, deux niveaux au plus. Les autres métiers et la saisie d'un achat groupé gardent leurs rayons.
+- Les cartes de « Ma liste » toujours dépliées (Désignation, Précision, Unité) : une ligne par article, un toucher ouvre ses détails.
+- La relecture par l'IA d'une liste composée à la main (« Je saisis ma liste ») et ses questions : la liste part telle que l'artisan l'a faite.
+Preuve : `apps/web/e2e/va-avec.spec.ts`, `apps/api/test/va-avec.test.ts`, `packages/domain/test/va-avec.test.ts`.

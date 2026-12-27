@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import type { LigneEnCours } from "@baticlair/domain";
 import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -11,6 +12,18 @@ import { CatalogueService } from "../application/catalogue.service.js";
 
 const comprendreBody = z.object({ lignes: z.array(z.object({ libelle: z.string().trim().min(1).max(200), unite: z.string().trim().max(40).nullable().optional() })).min(1).max(20) });
 
+const cote = z.number().positive().max(100_000);
+const ligneBody = z.object({
+  designation: z.string().trim().min(1).max(240),
+  qte: z.string().trim().max(20).nullable().optional(),
+  unite: z.string().trim().max(40).nullable().optional(),
+  cotes: z.object({ surface: cote, longueur: cote, pans: z.union([z.literal(1), z.literal(2)]), descentes: cote.max(50), hauteur: cote.max(100) }).partial().optional(),
+  // Une valeur par défaut changée d'un toucher (« Crochets de 11 cm » → 9) : une clé du moteur, une valeur courte.
+  reponses: z.record(z.string().regex(/^param:[a-z_]+(?:@[\w-]+)?$/), z.string().max(12)).optional(),
+});
+const vaAvecBody = z.object({ materiau: ligneBody, liste: z.array(ligneBody).max(200).default([]) });
+const chantierBody = z.object({ q: z.string().max(120), liste: z.array(ligneBody).max(200) });
+
 /** Le catalogue de l'artisan : « Métier : Couverture ▾ », les listes (un toucher par niveau), la recherche. */
 @Controller("v1/catalogue")
 @UseGuards(TenantGuard)
@@ -20,6 +33,20 @@ export class CatalogueController {
   @Get()
   lire(@Tenant() tenant: TenantContext, @Query("metier") metier?: string, @Query("q") q?: string) {
     return this.catalogue.lire(tenant, metier, (q ?? "").slice(0, 120));
+  }
+
+  /** « Va avec » (Greg, 27 décembre 2026) : les compléments d'un matériau, dimensionnés par le moteur. Calcul seul, aucun appel IA. */
+  @Post("va-avec")
+  @HttpCode(200)
+  vaAvec(@Tenant() tenant: TenantContext, @Body(new ZodPipe(vaAvecBody)) body: z.infer<typeof vaAvecBody>) {
+    return this.catalogue.vaAvec(tenant, body.materiau as LigneEnCours, body.liste as LigneEnCours[]);
+  }
+
+  /** « Pour ton chantier » : les compléments de la liste en cours qui répondent à la recherche. */
+  @Post("pour-mon-chantier")
+  @HttpCode(200)
+  pourMonChantier(@Tenant() tenant: TenantContext, @Body(new ZodPipe(chantierBody)) body: z.infer<typeof chantierBody>) {
+    return this.catalogue.pourMonChantier(tenant, body.q, body.liste as LigneEnCours[]);
   }
 
   /** « 36 mètres de Lito » : l'article du catalogue le plus probable, ses variantes et ce qu'il reste à demander. */

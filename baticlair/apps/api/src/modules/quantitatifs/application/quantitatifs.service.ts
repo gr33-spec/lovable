@@ -274,7 +274,7 @@ export class QuantitatifsService {
     return this.get(tenant, row.id, rendu);
   }
 
-  async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}, options: { telleQuelle?: boolean } = {}) {
+  async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}, options: { telleQuelle?: boolean; parLArtisan?: boolean } = {}) {
     const trade = await this.tradeFor(tenant, ctx);
     await this.assertQuota(tenant, ctx);
     const projectId = await this.project(tenant, ctx);

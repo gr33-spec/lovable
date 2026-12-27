@@ -1,10 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ChevronsUpDown, PenLine, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, PenLine, Plus, Search, X } from "lucide-react";
 import { useCallback, useState } from "react";
+import { GroupesDeResultats, ParOuvrage, PourTonChantier, type GroupeVue, type OuvrageVue } from "@/components/catalogue-range";
 import { Button, INPUT } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import type { ArticleVaAvec, LigneEnvoyee } from "@/components/va-avec";
 
 /** Greg, 1er novembre 2026 : le message d'une liste qui couvre plusieurs familles (remplace le blocage par métier). */
 export const PHRASE_PLUSIEURS_FAMILLES = "Cette liste contient plusieurs familles de matériaux. MOBIIZ va les organiser en lots adaptés. Vérifie la répartition avant de continuer.";
@@ -32,6 +34,8 @@ export interface ArticleCatalogueVue {
   precisions?: string[];
   /** Marqué « à vérifier » par l'équipe Mobiiz : dit sur la ligne, rien n'est affirmé à la place de l'artisan. */
   aVerifier?: boolean;
+  /** Ce matériau en appelle d'autres ; `toit` : sa quantité peut se donner en m² de toit (Greg, 27 décembre 2026). */
+  vaAvec?: "oui" | "toit";
 }
 
 interface Metier {
@@ -53,6 +57,9 @@ interface Reponse {
   arbre: { libelle: string; produits: { libelle: string; article: ArticleCatalogueVue | null; variantes: { libelle: string; article: ArticleCatalogueVue }[] }[] }[] | null;
   /** Le catalogue du métier en rayons (Greg, 12 novembre 2026) : rayon › famille › produit › caractéristiques. */
   rayons?: RayonVue[] | null;
+  /** « Saisir ma liste » (27 décembre 2026) : les résultats rangés par famille, et la couverture par ouvrage. */
+  groupes?: GroupeVue[] | null;
+  ouvrages?: OuvrageVue[] | null;
 }
 
 /** Un choix à faire pour arriver à un article : la caractéristique et ses valeurs, chacune avec la suite. */
@@ -91,11 +98,17 @@ export interface LigneChoisie {
   familleAchat?: string;
   /** Le métier du catalogue (pour mettre de côté un produit d'un autre métier). */
   metier?: string;
+  /** Ce matériau en appelle d'autres : la feuille « Va avec » s'ouvre. `toit` : la quantité est en m² de toit. */
+  vaAvec?: "oui" | "toit";
 }
 
+/** L'unité « je connais mon toit » : le moteur rend le nombre d'ardoises ou de tuiles. */
+export const M2_DE_TOIT = "m² de toit";
 const UNITES = ["pièces", "m", "m²", "m³", "kg", "sacs", "rouleaux", "palettes", "boîtes", "litres", "pots"];
 const BOUTON = "pressable flex min-h-13 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[16px] font-semibold";
 const LIEN = "min-h-11 self-start text-[15px] font-semibold text-accent-text underline underline-offset-4";
+/** Une quantité ne s'écrit qu'en chiffres : ni lettre, ni signe moins. */
+export const chiffres = (s: string) => s.replace(/[^\d\s.,]/g, "");
 const nombre = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
 
 export function CatalogueListes({
@@ -103,7 +116,18 @@ export function CatalogueListes({
   onAjouter,
   onAutreMetier,
   mode = "achat-groupe",
+  enCours = [],
+  onAjouterComplement,
+  onVaAvec,
+  enToitPossible = false,
 }: {
+  /** « Saisir ma liste » : la liste en cours, pour proposer d'abord ce qui convient au chantier. */
+  enCours?: LigneEnvoyee[];
+  onAjouterComplement?: (a: ArticleVaAvec) => void;
+  /** Rouvrir « Va avec » pour cette ligne (il manque une cote au calcul). */
+  onVaAvec?: (designation: string) => void;
+  /** Donner une surface de toit au lieu d'un nombre de pièces (jamais pour un besoin groupé : on y compte des ardoises). */
+  enToitPossible?: boolean;
   familleAchat: string | null;
   onAjouter: (l: LigneChoisie) => void;
   onAutreMetier?: (l: LigneChoisie, metier: Metier) => void;
@@ -122,6 +146,8 @@ export function CatalogueListes({
   /** Les précisions libres du produit choisi (teinte, gamme) : écrites, ajoutées à la désignation, jamais un article de plus. */
   const [precisions, setPrecisions] = useState<{ defs: ProduitVue["precisions"]; valeurs: Record<string, string> }>({ defs: [], valeurs: {} });
   const [qte, setQte] = useState("");
+  const [enToit, setEnToit] = useState(false);
+  const [ouvrage, setOuvrage] = useState<{ ouvrage: string | null; famille: string | null }>({ ouvrage: null, famille: null });
   const [libre, setLibre] = useState(false);
   const [libreTexte, setLibreTexte] = useState("");
   const [libreQte, setLibreQte] = useState("");
@@ -141,6 +167,8 @@ export function CatalogueListes({
     setArticle(a);
     setPrecisions({ defs, valeurs: {} });
     setQte("");
+    // L'artisan connaît son toit, pas le nombre d'ardoises : les m² d'abord, « pièces » d'un toucher.
+    setEnToit(enToitPossible && a.vaAvec === "toit");
   };
   /** La désignation qui part : celle de l'article, suivie des précisions écrites (« … · teinte : RAL 7016 »). */
   const designationDe = (a: ArticleCatalogueVue) =>
@@ -160,6 +188,9 @@ export function CatalogueListes({
     // Mode liste : la recherche repart à zéro pour le matériau suivant.
     if (liste) setQ("");
   };
+
+  const ajouterLArticle = (a: ArticleCatalogueVue) =>
+    ajouter({ designation: designationDe(a), unite: enToit ? M2_DE_TOIT : a.unite, qte, ...(a.cle ? { cle: a.cle } : { libre: true }), familleAchat: a.familleAchat, metier: a.metier, ...(liste && a.vaAvec ? { vaAvec: enToit ? ("toit" as const) : ("oui" as const) } : {}) });
 
   if (autre)
     return (
@@ -202,6 +233,7 @@ export function CatalogueListes({
           onChange={(e) => {
             setMetier(e.target.value);
             setChemin(DEPART);
+            setOuvrage({ ouvrage: null, famille: null });
             setArticle(null);
           }}
           className="absolute top-0 left-0 size-full cursor-pointer appearance-none rounded-xl text-[16px] opacity-0"
@@ -277,11 +309,21 @@ export function CatalogueListes({
           <label htmlFor="qte-article" className="text-[16px] font-semibold">
             Combien ?
           </label>
+          {/* Greg, 27 décembre 2026 : l'artisan connaît son toit, pas le nombre d'ardoises : le moteur compte pour lui. */}
+          {enToitPossible && article.vaAvec === "toit" ? (
+            <div role="group" aria-label="Unité" className="flex min-h-12 items-center rounded-2xl border border-line bg-surface p-1">
+              {[true, false].map((t) => (
+                <button key={String(t)} type="button" aria-pressed={enToit === t} onClick={() => setEnToit(t)} className={`pressable min-h-11 flex-1 rounded-xl px-3 text-[15px] font-semibold ${enToit === t ? "bg-accent text-on-accent" : ""}`}>
+                  {t ? "m² de toit" : "pièces"}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="flex items-center gap-3">
-            <input id="qte-article" aria-label={`Quantité de ${article.designation}`} inputMode="decimal" value={qte} onChange={(e) => setQte(e.target.value)} placeholder="Quantité" className={`${INPUT} max-w-40`} autoFocus onKeyDown={(e) => e.key === "Enter" && nombre(qte) > 0 && (e.preventDefault(), ajouter({ designation: designationDe(article), unite: article.unite, qte, cle: article.cle, familleAchat: article.familleAchat, metier: article.metier }))} />
-            <span className="text-[16px] text-muted">{article.unite}</span>
+            <input id="qte-article" aria-label={`Quantité de ${article.designation}`} inputMode="decimal" value={qte} onChange={(e) => setQte(chiffres(e.target.value))} placeholder="Quantité" className={`${INPUT} max-w-40`} autoFocus onKeyDown={(e) => e.key === "Enter" && nombre(qte) > 0 && (e.preventDefault(), ajouterLArticle(article))} />
+            <span className="text-[16px] text-muted">{enToit ? M2_DE_TOIT : article.unite}</span>
           </div>
-          <Button variant="ink" disabled={!liste && !(nombre(qte) > 0)} onClick={() => ajouter({ designation: designationDe(article), unite: article.unite, qte, ...(article.cle ? { cle: article.cle } : { libre: true }), familleAchat: article.familleAchat, metier: article.metier })}>
+          <Button variant="ink" disabled={!liste && !(nombre(qte) > 0)} onClick={() => ajouterLArticle(article)}>
             <Plus size={18} aria-hidden="true" /> {liste ? "Ajouter à la sélection" : "Ajouter à ma liste"}
           </Button>
           {liste ? <p className="text-[13px] text-muted">La quantité peut attendre : tu la mettras dans ta liste.</p> : null}
@@ -294,33 +336,24 @@ export function CatalogueListes({
               {liste ? "Rechercher un matériau" : "Chercher un matériau"}
             </label>
             <input id="cherche-catalogue" value={q} onChange={(e) => setQ(e.target.value)} placeholder={liste ? "Rechercher un matériau…" : "Ou cherche : panne, liteau, crochet…"} className="min-h-12 grow bg-transparent text-[16px] outline-none placeholder:text-muted" autoComplete="off" />
+            {q ? (
+              <button type="button" aria-label="Effacer la recherche" onClick={() => setQ("")} className="pressable -mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted">
+                <X size={18} aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
           {!data ? (
             <p className="text-[15px] text-muted">Chargement du catalogue…</p>
-          ) : recherche ? (
-            <ul aria-label="Résultats" className="flex flex-col gap-2">
-              {/* Mode liste : ce qui est tapé s'ajoute tel quel, sans produit imposé (le catalogue n'est jamais fermé). */}
-              {liste && recherche.length >= 2 ? (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLibreTexte(recherche);
-                      setLibre(true);
-                    }}
-                    className={`${BOUTON} border-dashed`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <PenLine size={18} aria-hidden="true" className="shrink-0" />
-                      <span>Ajouter « {recherche} » tel que je l&apos;écris</span>
-                    </span>
-                    <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
-                  </button>
-                </li>
-              ) : null}
-              {/* Mode liste : les intitulés déjà écrits par toi, puis ceux d'autres artisans (jamais leur nom d'entreprise). */}
-              {liste
-                ? [...(data.ecrits ?? []).map((e) => ({ ...e, de: "toi" as const })), ...(data.communes ?? []).map((e) => ({ ...e, de: "autres" as const }))].map((e) => (
+          ) : recherche && liste && !data.groupes ? (
+            <p role="status" className="text-[15px] text-muted">Je cherche…</p>
+          ) : recherche && liste ? (
+            <div role="group" aria-label="Résultats" className="flex flex-col gap-5">
+              {/* L'ordre de Greg (27 décembre 2026) : ce qui convient au chantier, le reste par famille, tes mots déjà écrits,
+                  et « tel que je l'écris » en dernier (avant : en premier, au-dessus des articles). */}
+              {enCours.length && onAjouterComplement && onVaAvec ? <PourTonChantier q={recherche} liste={enCours} onAjouter={(a) => { onAjouterComplement(a); setQ(""); }} onVoir={onVaAvec} /> : null}
+              <GroupesDeResultats groupes={data.groupes ?? []} onArticle={choisir} />
+              <ul className="flex flex-col gap-2">
+              {[...(data.ecrits ?? []).map((e) => ({ ...e, de: "toi" as const })), ...(data.communes ?? []).map((e) => ({ ...e, de: "autres" as const }))].map((e) => (
                     <li key={`${e.de}-${e.designation}`}>
                       <button
                         type="button"
@@ -339,8 +372,29 @@ export function CatalogueListes({
                         <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
                       </button>
                     </li>
-                  ))
-                : null}
+                  ))}
+              {recherche.length >= 2 ? (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLibreTexte(recherche);
+                      setLibre(true);
+                    }}
+                    className={`${BOUTON} border-dashed`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <PenLine size={18} aria-hidden="true" className="shrink-0" />
+                      <span>Ajouter « {recherche} » tel que je l&apos;écris</span>
+                    </span>
+                    <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
+                  </button>
+                </li>
+              ) : null}
+              </ul>
+            </div>
+          ) : recherche ? (
+            <ul aria-label="Résultats" className="flex flex-col gap-2">
               {(data.resultats ?? []).map((a) => (
                 <li key={a.cle}>
                   <button type="button" onClick={() => choisir(a)} className={BOUTON}>
@@ -363,8 +417,10 @@ export function CatalogueListes({
                   </button>
                 </li>
               ))}
-              {data.resultats?.length === 0 && !liste ? <li className="text-[15px] text-muted">Rien de ce nom. Décris-le ci-dessous, il partira quand même.</li> : null}
+              {data.resultats?.length === 0 ? <li className="text-[15px] text-muted">Rien de ce nom. Décris-le ci-dessous, il partira quand même.</li> : null}
             </ul>
+          ) : liste && data.ouvrages ? (
+            <ParOuvrage ouvrages={data.ouvrages} chemin={ouvrage} onChemin={setOuvrage} onArticle={choisir} />
           ) : (
             <Niveaux data={data} metier={courant?.libelle ?? null} aPreciser={liste} chemin={chemin} onChemin={setChemin} onArticle={choisir} />
           )}
