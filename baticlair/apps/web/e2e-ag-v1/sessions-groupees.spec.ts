@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { jusquALaListe } from "../e2e/discussion";
 
 /**
  * ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : l'admin règle le catalogue sans code, trois artisans d'un même
@@ -466,7 +467,8 @@ test("moins de 3 artisans : envoyer sa part seul ; aucune offre complète : la r
   await a.page.getByRole("button", { name: "Envoyer ma part à mes négoces" }).click();
   await expect(a.page).toHaveURL(/\/chantiers\/[0-9a-f-]+/);
   // L'étape « Suggestions » d'une nouvelle liste : rien de coché, puis la liste avec sa part.
-  await a.page.getByRole("dialog", { name: "Questions de Mobiiz" }).getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(a.page.getByRole("dialog", { name: "Conversation du chantier" }).or(a.page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
+  if (await a.page.getByRole("dialog", { name: "Conversation du chantier" }).isVisible()) await jusquALaListe(a.page);
   await expect(a.page.getByRole("region", { name: "Liste des fournitures" }).getByText(/Ardoise/).first()).toBeVisible();
 
   // Deux autres artisans rejoignent la session suivante ; le négoce de Denis répond sans chiffrer la livraison.

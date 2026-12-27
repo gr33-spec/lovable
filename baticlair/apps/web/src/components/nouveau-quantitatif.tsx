@@ -25,6 +25,7 @@ import { NEW_PROJECT_NAME } from "@/lib/project-name";
 import { useSession } from "@/lib/session";
 import { attachFile } from "@/lib/upload";
 import { Conversation } from "./conversation";
+import { useVersMesQuantitatifs } from "@/lib/history";
 import { useFondInerte } from "@/lib/fond-inerte";
 import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "./chat-mobiiz";
 
@@ -139,6 +140,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   // tableau). RÈGLE CHANGÉE : avant, cet écran avait la sienne, puis les questions une autre. Il ne garde que les documents et
   // l'ajout à une liste en cours.
   const [parole, setParole] = useState<{ phrase?: string; enVoix?: boolean } | null>(() => (!surAjout && (entree === "voix" || entree === "dictee") ? {} : null));
+  const [commence, setCommence] = useState(false);
+  const versMesQuantitatifs = useVersMesQuantitatifs();
   const [catalogue, setCatalogue] = useState(reprise);
   const [aConfirmer, setAConfirmer] = useState<{ fichiers: File[]; nature: "devis" | "liste" } | null>(null);
   // « devis » : l'écran « Je lis ton devis » s'ouvre aussitôt (une seule transition, Greg, 6 décembre 2026).
@@ -440,11 +443,13 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       <Conversation
         prenom={prenom}
         {...parole}
-        onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))}
+        // Le chantier commencé est dans « Demandes » : « Retour » y mène (Greg, 24 décembre 2026) ; sans chantier, l'écran d'avant.
+        onFermer={commence ? versMesQuantitatifs : (onFermer ?? (() => router.push("/chantiers/nouveau")))}
         onListe={(id) => router.replace(id ? versListe(id) : "/chantiers")}
         // Le chantier existe dès sa première phrase : recharger la page, ou y revenir, rouvre la conversation où elle en est. L'adresse
         // reste celle de cet écran (`chantier=…`, lu par la porte) : une autre adresse le ferait quitter au retour du téléphone.
         surChantier={(q) => {
+          setCommence(true);
           const u = new URL(window.location.href);
           u.searchParams.set("chantier", q.projetId);
           window.history.replaceState(window.history.state, "", u);

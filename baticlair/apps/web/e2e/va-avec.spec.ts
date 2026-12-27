@@ -93,7 +93,7 @@ test("une liste d'ardoise complète en 7 touchers : « Va avec », les cotes, «
   await page.waitForURL(/\/chantiers\/[0-9a-f-]{36}/);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("dialog", { name: "Questions de Mobiiz" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Conversation du chantier" })).toHaveCount(0);
   await expect(liste.getByRole("button", { name: /^Modifier la ligne : / })).toHaveCount(10);
   await expect(liste.getByText("Crochets d'ardoise inox à pointe standard, longueur 11 cm").first()).toBeVisible();
   await o.cap("06-quantitatif");

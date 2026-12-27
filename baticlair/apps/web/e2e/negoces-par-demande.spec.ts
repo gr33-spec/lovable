@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "./confirmer-email";
+import { jusquALaListe } from "./discussion";
 
 /**
  * L'ACCUEIL ET « MES LISTES » (Greg, 1er novembre 2026, maquette « Bonjour Greg ») : 1) « À faire maintenant » (une action,
@@ -135,9 +136,9 @@ test("Envoyer une partie (test réel de Greg, 5 décembre 2026) : le panneau res
   for (const n of ["Négoce 1", "Négoce 1", "Négoce 2", "Négoce 3", "Négoce 4", "Négoce 5", "Négoce 6"]) expect((await apiJson(page, "POST", "/v1/suppliers", { name: n, email: `n-${unique()}@negoce.example` })).status).toBe(201);
   await page.goto(`/chantiers/${q.projetId}`);
   // L'étape « Suggestions » : rien de coché.
-  const suggestions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const suggestions = page.getByRole("dialog", { name: "Conversation du chantier" });
   await expect(suggestions.or(page.getByRole("button", { name: "Envoyer une partie" })).first()).toBeVisible();
-  if (await suggestions.isVisible()) await suggestions.getByRole("button", { name: "Continuer", exact: true }).click();
+  if (await suggestions.isVisible()) await jusquALaListe(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await list.getByRole("button", { name: "Envoyer une partie" }).click();
   const bar = page.getByRole("region", { name: "Envoyer la sélection" });

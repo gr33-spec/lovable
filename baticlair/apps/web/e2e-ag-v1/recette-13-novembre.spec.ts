@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
-import { continuerQuandLesSuggestionsSOuvrent } from "../e2e/discussion";
 import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
@@ -44,7 +43,6 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 
 test("une ligne sans quantité reçoit sa quantité dans la liste ; l'ancienne page des formules mène à « Mon abonnement »", async ({ page }) => {
   test.setTimeout(180_000);
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await inscrire(page);
   const q = await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix", quantite: "52", unite: "pièces" }, { libelle: "Bande de rive alu maison" }] });
   expect(q.status).toBe(201);

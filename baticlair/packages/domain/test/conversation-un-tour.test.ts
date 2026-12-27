@@ -37,6 +37,11 @@ const CAS: { nom: string; dit: string; articles: Article[]; attendu: RegExp[]; j
   { nom: "« au sol » oublié par le cerveau", dit: "un garage en tuiles HP10, 40 mètres carrés au sol", articles: [["Couverture tuiles HP10", "40", "m²"]], attendu: [/^Tuiles/], question: /^Longueur du rampant/ },
   { nom: "la gouttière d'un toit coté se déduit", dit: "Couverture ardoise 32x22, 50 m², longueur 10 m, rampant 5 m\nGouttière dév. 25 sur bandeau zinc\nRives zinc des deux côtés", articles: [["Couverture ardoise 32x22", "50", "m²"], ["Longueur du toit 10 m"], ["Rampant 5 m"], ["Gouttière dév. 25 sur bandeau zinc"], ["Rive zinc", "10", "m de chaque côté"], ["Je façonne"]], attendu: [/^Gouttière.* = 3 longueurs de 4 m/, /^Feuilles zinc.* = 2 pièces/] },
 ];
+it("deux toits dits en données : les pans au grand, le rampant et la longueur à celui dont ils font la surface", () => {
+  const g = (o: object) => gesteLu(o)!;
+  const { fiche } = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Couverture ardoise 30x20", quantite: "120", unite: "m²" }), g({ g: "ajoute", article: "Couverture zinc joint debout bobine 650", quantite: "12", unite: "m²" }), g({ g: "donnee", cle: "nb_pans", valeur: "2" }), g({ g: "donnee", cle: "longueur_rampant", valeur: "3" }), g({ g: "ajoute", article: "Je façonne" })], { dit: "les deux pans 120 m² en ardoise 30 20 et la terrasse en zinc joint debout 3 m de rampant par 4 m, bobine de 650, je façonne", calculer });
+  expect(tableauDuChantier(REF, fiche, calculer(fiche)).map((l) => `${l.nom} = ${l.quantite}`).join("\n")).toMatch(/^Bobine zinc.* = 23 m/m);
+});
 describe("un tour de conversation : la liste, juste et entière", () => {
   for (const c of CAS)
     it(c.nom, () => {

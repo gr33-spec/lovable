@@ -189,7 +189,8 @@ for (const [id, a] of Object.entries(tous)) {
     // Greg, 25 décembre 2026 : ZÉRO PENTE. Ce que Mobiiz montre (questions, messages, fiche, liste, ⓘ, PDF) n'en parle jamais ;
     // ce que l'artisan dit, lui, n'est pas compté. Un modèle inconnu : la ligne reste sans nombre de pièces (`sans_quantite`).
     const montre = [...(mesure.tours ?? []).filter((t) => t.de === "mobiiz").map((t) => `${t.texte} ${(t.boutons ?? []).join(" ")}`), JSON.stringify(fin.lignes ?? []), JSON.stringify(fin.a_chiffrer ?? []), JSON.stringify(fin.fiche ?? fin.chantier ?? {}), JSON.stringify(fin.hypotheses ?? [])];
-    const dites = montre.flatMap((t) => String(t).match(/.{0,40}(?<![\p{L}])(?<!double )pentes?(?![\p{L}]).{0,30}/giu) ?? []);
+    // Les mots de son devis, entre guillemets, sont les siens (« Travaux en bas de pente »).
+    const dites = montre.flatMap((t) => String(t).replace(/«[^»]*»/g, "").match(/.{0,40}(?<![\p{L}])(?<!double )pentes?(?![\p{L}]).{0,30}/giu) ?? []);
     if (dites.length) {
       durs.pente = dites.length;
       oter(3, `pente affichée ou demandée : ${dites[0]}`);

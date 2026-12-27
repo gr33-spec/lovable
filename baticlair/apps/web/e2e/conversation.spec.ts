@@ -68,7 +68,7 @@ test("LA CONVERSATION ET SON TABLEAU : une phrase, les lignes apparaissent, les 
   await t.getByRole("button", { name: "Valider" }).click();
   await expect(t.getByRole("listitem").filter({ hasText: /Crochets de gouttière/ })).toContainText("30");
   if (tel) await page.getByRole("button", { name: "Revenir à la conversation" }).click();
-  await expect(ecran(page).getByText(/Crochets de gouttière.* : 30/)).toBeVisible();
+  await expect(ecran(page).getByText(/Crochets de gouttière.* : 30/).first()).toBeVisible();
   await page.screenshot({ path: cap(`${info.project.name}-5-fin.png`) });
 
   // Recharger rouvre la conversation où elle en est.

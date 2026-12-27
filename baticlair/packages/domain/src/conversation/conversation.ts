@@ -457,6 +457,34 @@ function toitDe(ref: Referential, a: ArticleDit, tous: readonly ArticleDit[]): s
   const sien = [...toits].reverse().find((x) => tous.indexOf(x) < rang) ?? toits[0]!;
   return ouvrageNomme(ref, sien.article)?.id ?? null;
 }
+/**
+ * Deux toits dits ensemble : les pans restent au plus grand ; la longueur et le rampant, à celui dont ils donnent la surface
+ * (« la toiture, deux pans, 120 m² d'ardoise, et la petite terrasse en zinc, 3 m de rampant par 4 m » : la terrasse n'a qu'un pan).
+ */
+function chacunSonToit(ref: Referential, donnees: Record<string, EngineAnswer>, avant: Readonly<Record<string, EngineAnswer>>, tous: readonly ArticleDit[]): void {
+  const toits = tous.flatMap((x) => {
+    const m2 = Number((x.quantite ?? "").replace(",", "."));
+    const w = COUVERTURE_DITE.test(n(x.article)) && /^m(?:²|2)/.test(x.unite ?? "") && m2 > 0 ? ouvrageNomme(ref, x.article) : null;
+    return w ? [{ w, m2 }] : [];
+  });
+  if (new Set(toits.map((x) => x.w.id)).size < 2) return;
+  const neuve = (cle: string) => (JSON.stringify(donnees[cle]) !== JSON.stringify(avant[cle]) ? donnees[cle] : undefined);
+  const nombre = (v: EngineAnswer | undefined) => Number(v && typeof v === "object" ? v.value : v);
+  const ranger = (cle: string, x: (typeof toits)[number]) => {
+    const sienne = `${cle}@${x.w.id}`;
+    if (x.w.params.some((p) => `param:${p.key}` === cle)) donnees[sienne] ??= donnees[cle]!;
+    if (avant[cle] === undefined) delete donnees[cle];
+    else donnees[cle] = avant[cle];
+  };
+  const grand = toits.reduce((a, b) => (b.m2 > a.m2 ? b : a));
+  if (neuve("param:nb_pans") !== undefined && avant["param:nb_pans"] === undefined) {
+    ranger("param:nb_pans", grand);
+    for (const cle of ["toit:pans", "param:pans_du_toit", "param:monopente"]) delete donnees[cle];
+  }
+  const surface = nombre(neuve("param:longueur_toit")) * nombre(neuve("param:longueur_rampant"));
+  const sien = toits.find((x) => Math.abs(x.m2 - surface) < 0.5);
+  if (sien) for (const cle of ["param:longueur_toit", "param:longueur_rampant"]) ranger(cle, sien);
+}
 /** Une ligne qui ne dit qu'une donnée du chantier : elle va à sa case. Rend `false` quand la ligne est un article. */
 function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAnswer>, a: ArticleDit, tous: readonly ArticleDit[]): boolean {
   if (ref.workItems.length === 0) return false;
@@ -836,6 +864,9 @@ export function appliquerLesGestes(
       }
       poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots: m.mots, quantite: m.quantite, unite: m.unite }]));
     }
+    const donneesDesToits = { ...fiche.donnees };
+    chacunSonToit(ref, donneesDesToits, avant.donnees, dits);
+    if (Object.keys(donneesDesToits).length !== Object.keys(fiche.donnees).length || donneesDesToits["param:nb_pans"] !== fiche.donnees["param:nb_pans"]) poser({ ...fiche, donnees: donneesDesToits });
   }
   if (doute) {
     const donnees = { ...fiche.donnees, [DOUTE_EN_ATTENTE]: JSON.stringify({ ...doute, cerveau: true }) };

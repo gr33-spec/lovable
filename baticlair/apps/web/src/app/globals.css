@@ -938,7 +938,7 @@ html[data-theme="clair"] { --tableau-fond: #ffffff; --case-vide: #fff1a6; }
 .case-tableau.case-vide { background-color: var(--case-vide); color: #111111; }
 .case-tableau.case-vide * { color: inherit; }
 @keyframes ligne-arrive { from { opacity: 0; transform: translateY(8px); } }
-@keyframes case-remplie { from { background-color: rgba(254, 210, 6, 0.55); } }
+@keyframes case-remplie { from { box-shadow: inset 0 0 0 2px #fed206; } to { box-shadow: inset 0 0 0 2px transparent; } }
 @keyframes mot-du-tableau { 0% { opacity: 0; transform: translateY(6px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .ligne-tableau[data-neuve="ajoutee"] { animation: ligne-arrive 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) 1; }
 .ligne-tableau[data-neuve] .case-tableau:not(.case-vide) { animation: case-remplie 1.6s ease-out 1; }

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { continuerQuandLesSuggestionsSOuvrent, zoneDesQuestions } from "./discussion";
+import { conversation } from "./discussion";
 
 /**
  * RETROUVER SON QUANTITATIF EN 2 SECONDES (Greg, 24 décembre 2026, retour terrain iPhone) : rien ne se perd, les retours,
@@ -12,7 +12,6 @@ const TITRE = "Réfection ardoise 32×22 · 2 pans";
 const capture = (page: Page, nom: string, projet: string) => (process.env.CAPTURES ? page.screenshot({ path: path.join(process.env.CAPTURES, `${nom}-${projet}.png`) }) : Promise.resolve());
 
 async function signUp(page: Page) {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -46,19 +45,18 @@ test("sorti d'une conversation, on la retrouve en un toucher : Retour, « Repren
     expect(q.status).toBe(201);
   }
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const ecran = conversation(page);
   await ecran.getByRole("textbox", { name: "Ton message" }).fill(DESCRIPTION);
   await ecran.getByRole("button", { name: "Envoyer le message" }).click();
-  const questions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const questions = conversation(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
-  const adresse = new URL(page.url()).pathname;
 
   // 2. De la conversation, « Retour » mène à la liste ; le retour du téléphone ramène dans la conversation, à l'identique.
   await questions.getByRole("button", { name: /^(Retour|Fermer|Quitter)/ }).first().click();
   await expect(page).toHaveURL(/\/demandes$/);
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp(adresse));
-  await expect(zoneDesQuestions(page).getByText(DESCRIPTION)).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/chantiers\//);
+  await expect(conversation(page).getByText(DESCRIPTION)).toBeVisible({ timeout: 30_000 });
   await questions.getByRole("button", { name: /^(Retour|Fermer|Quitter)/ }).first().click();
   await expect(page).toHaveURL(/\/demandes$/);
 
@@ -101,7 +99,7 @@ test("sorti d'une conversation, on la retrouve en un toucher : Retour, « Repren
     await expect(reprendre).toContainText(/à l'instant|il y a \d+ min/);
     if (ecranDeDepart === "/") await capture(page, "accueil", info.project.name);
     await reprendre.click();
-    await expect(zoneDesQuestions(page).getByText(DESCRIPTION)).toBeVisible({ timeout: 30_000 });
+    await expect(conversation(page).getByText(DESCRIPTION)).toBeVisible({ timeout: 30_000 });
   }
 });
 
@@ -111,7 +109,7 @@ test("une liste prête : « Reprendre » rouvre la discussion, sa flèche mène 
   expect(q.status).toBe(201);
   await page.goto("/demandes");
   await page.getByRole("link", { name: "Reprendre : Petit dépannage" }).click();
-  const discussion = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  const discussion = conversation(page);
   await expect(discussion).toBeVisible({ timeout: 30_000 });
   await expect(page).toHaveURL(new RegExp(`/chantiers/${q.body.projetId}$`));
   await discussion.getByRole("button", { name: /^(Retour|Fermer|Quitter)/ }).first().click();

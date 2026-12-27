@@ -3,6 +3,7 @@ import { validerLaFeuilleSiElleSOuvre } from "./feuille-validation";
 import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail, voirTousLesMetiers } from "../e2e/confirmer-email";
 import { fermerLaFeuilleDInstallation } from "./installation";
+import { jusquALaListe } from "../e2e/discussion";
 
 /**
  * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026 : « La V5.2 est validée »). Les parcours réellement codés, sur iPhone SE,
@@ -466,9 +467,9 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
     }
     await page.goto(`/chantiers/${q.body.projetId}`);
     // L'étape « Suggestions » : rien de coché (la liste reste celle tapée).
-    const suggestions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+    const suggestions = page.getByRole("dialog", { name: "Conversation du chantier" });
     await expect(suggestions.or(page.getByRole("button", { name: "Demander les prix à mes négoces" })).first()).toBeVisible();
-    if (await suggestions.isVisible()) await suggestions.getByRole("button", { name: "Continuer", exact: true }).click();
+    if (await suggestions.isVisible()) await jusquALaListe(page);
     await expect(page.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeVisible();
     return q.body;
   };

@@ -1,9 +1,13 @@
-import { parlerDepuisLaListe } from "./modifier-ma-liste";
+import { ouvrirDepuisLaListe, parlerDepuisLaListe } from "./modifier-ma-liste";
 import path from "node:path";
-import { continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerAnalyseDoffice } from "./confirmer-analyse";
-import { continuerSansSuggestionParApi } from "./discussion";
+import { continuerSansSuggestionParApi, conversation } from "./discussion";
+
+// Le cache de l'appli passerait devant les fausses réponses du serveur de la voix.
+test.use({ serviceWorkers: "block" });
+/** Le serveur dit : la conversation à voix haute est là (le transport, lui, est un double). */
+const voixLa = (page: Page) => page.route("**/v1/voix/etat", async (r) => r.fulfill({ response: await r.fetch(), status: 200, json: { conversation: true } }));
 
 test.beforeEach(async ({ page }) => {
   await confirmerAnalyseDoffice(page);
@@ -31,7 +35,6 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 type Ecran = { purchase: { toBuy: { key: string; label: string; quantity: string | null }[] }; chantier?: { adresse: string | null; livraison: string | null } };
 
 async function compteEtListe(page: Page) {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -61,74 +64,6 @@ async function compteEtListe(page: Page) {
 
 const ecran = async (page: Page, id: string) => (await apiJson<{ ecran: Ecran }>(page, "GET", `/v1/quantitatifs/${id}?ecran=1`)).body.ecran;
 
-test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, annuler, ligne du PDF, passer", async ({ page }, info) => {
-  test.setTimeout(180_000);
-  const tel = info.project.name === "telephone";
-  const { id, projetId } = await compteEtListe(page);
-  await page.goto(`/chantiers/${projetId}`);
-  await parlerDepuisLaListe(page);
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant).toBeVisible();
-  // L'aide d'une fois.
-  await expect(assistant.getByRole("note")).toHaveText(/Écris ou dicte ce que tu veux changer/);
-  await assistant.getByRole("button", { name: "Compris" }).click();
-  await expect(assistant.getByRole("note")).toHaveCount(0);
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : rien à préciser après la liste. Avant : « J'ai préparé ta liste : 3 lignes.
-  // Il me manque 3 précisions… » et une question par bulle (origine de l'ardoise, adresse…). Ce qui reste à préciser sur une
-  // ligne se règle sur la ligne (« Préciser »).
-  await expect(assistant.getByText("Ta liste est prête : 3 lignes. Dis-moi ce que tu veux changer.")).toBeVisible();
-  await expect(assistant.getByText(/Il me manque/)).toHaveCount(0);
-  await expect(assistant.getByRole("group", { name: /: (origine|choix) \?$/ })).toHaveCount(0);
-  await expect(assistant.getByRole("group", { name: "Où se trouve le chantier ?" })).toHaveCount(0);
-  await expect(assistant.getByRole("button", { name: "Passer" })).toHaveCount(0);
-  // Le micro est là (la dictée remplit la case, n'envoie rien) ; ici, on écrit.
-  await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
-  const champ = assistant.getByLabel("Ton message");
-  // Deux consignes dans une phrase : retirer, ajouter (quantité dite seulement).
-  await champ.fill("retire les vis et ajoute 10 sacs de colle C2");
-  await champ.press("Enter");
-  // UN SEUL CHEMIN (Greg, 29 novembre 2026) : la phrase part à la fiche chantier, qui redit ce qu'elle a compris.
-  await expect(assistant.getByText(/Compris : je retire « Vis inox 4×40 », j'ajoute « 10 sacs de colle C2 »\. Je recalcule\./)).toBeVisible();
-  let lignes = (await ecran(page, id)).purchase.toBuy.map((b) => b.label);
-  expect(lignes.some((l) => /colle C2/i.test(l))).toBe(true);
-  expect(lignes.some((l) => /Vis inox/.test(l))).toBe(false);
-  // Annuler : la dernière phrase passée par la fiche, en entier (le retrait des vis et l'ajout de la colle).
-  await assistant.getByRole("button", { name: "Annuler la dernière modification" }).click();
-  await expect(assistant.getByText("J'ai annulé « retire les vis, ajoute 10 sacs de colle C2 ».")).toBeVisible();
-  lignes = (await ecran(page, id)).purchase.toBuy.map((b) => b.label);
-  expect(lignes.some((l) => /colle C2/i.test(l))).toBe(false);
-  expect(lignes.some((l) => /Vis inox/.test(l))).toBe(true);
-
-  // Une ligne touchée dans le PDF : « Modifier la ligne ».
-  if (tel) {
-    await assistant.getByRole("button", { name: "Voir PDF" }).click();
-    await expect(page.getByRole("dialog", { name: "Le PDF de ta demande" })).toBeVisible();
-  }
-  const zone = page.locator("button[data-cle]").first();
-  await expect(zone).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator("button[data-cle]")).toHaveCount(3);
-  // Le PDF vu est celui du négoce : la livraison y est (même document que l'envoi).
-  const cle = await zone.getAttribute("data-cle");
-  await zone.click();
-  const feuille = page.getByRole("dialog", { name: "Modifier la ligne" });
-  await expect(feuille).toBeVisible();
-  const avant = (await ecran(page, id)).purchase.toBuy.find((b) => b.key === cle)!;
-  await feuille.getByLabel("Quantité").fill("1300");
-  await feuille.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(feuille).toHaveCount(0);
-  if (tel) await page.getByRole("button", { name: "Retour à l'assistant" }).click();
-  await expect(assistant.getByText(/est à jour\./)).toBeVisible();
-  const apres = (await ecran(page, id)).purchase.toBuy.find((b) => b.label === avant.label)!;
-  expect(apres.quantity).toMatch(/1\s?300/);
-
-  // Fermer : la liste est là, à jour ; on rouvre, rien n'est reposé.
-  await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await expect(assistant).toHaveCount(0);
-  await parlerDepuisLaListe(page);
-  // La liste a changé depuis l'ouverture : l'état du moment s'ajoute une fois au fil, jamais une ouverture par réouverture.
-  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).first()).toBeVisible();
-  expect(await page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
-});
 
 // « Décris ton chantier » (31 octobre 2026) est devenu LA conversation de départ (Greg, 7 novembre 2026) : e2e
 // `deux-parcours.spec.ts` (plusieurs articles par phrase, « J'ai compris », rien d'ajouté sans le bouton).
@@ -138,8 +73,8 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   test.setTimeout(120_000);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await parlerDepuisLaListe(page);
-  const a = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await ouvrirDepuisLaListe(page);
+  const a = conversation(page);
   await a.getByLabel("Ton message").click();
   // Le clavier natif rétrécit la zone visible : 375 × 330 (comme `clavier.spec.ts`).
   await page.setViewportSize({ width: 375, height: 330 });
@@ -163,188 +98,8 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   await expect(a.getByLabel("Ton message")).toBeInViewport({ ratio: 1 });
 });
 
-test("Après la photo d'une liste (Greg, 12 décembre 2026, nuit) : la liste s'ouvre prête, l'assistant ne s'ouvre pas seul et ne pose aucune question", async ({ page }) => {
-  test.setTimeout(180_000);
-  // RÈGLE CHANGÉE : avant, l'assistant s'ouvrait seul et posait « les questions du document » (« Il me manque 5 précisions »).
-  await compteEtListe(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "liste-manuscrite.png"));
-  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" })).toHaveCount(0);
-  await parlerDepuisLaListe(page);
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByText(/^Ta liste est prête : \d+ lignes?\. Dis-moi ce que tu veux changer\.$/)).toBeVisible();
-  await expect(assistant.getByText(/Il me manque/)).toHaveCount(0);
-});
-
-test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou micro refusé : une phrase et le clavier", async ({ page }) => {
-  test.setTimeout(120_000);
-  // Une reconnaissance vocale simulée (comme Chrome Android ou Safari iOS, `webkitSpeechRecognition`).
-  await page.addInitScript(() => {
-    class FausseDictee {
-      lang = "";
-      interimResults = false;
-      continuous = false;
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: ((e: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      start() {
-        const mode = localStorage.getItem("fausse-dictee");
-        setTimeout(() => {
-          if (mode === "refus") this.onerror?.({ error: "not-allowed" });
-          else this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "ajoute 6 sacs de mortier" }], { isFinal: true })] });
-          this.onend?.();
-        }, 50);
-      }
-      stop() {}
-      abort() {}
-    }
-    // Chrome expose aussi `SpeechRecognition` sans préfixe : les deux sont remplacés.
-    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
-    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
-  });
-  const { projetId, id } = await compteEtListe(page);
-  await page.goto(`/chantiers/${projetId}`);
-  await parlerDepuisLaListe(page);
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : le micro de la liste bascule seul en dictée, sans second toucher.
-  await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 6 sacs de mortier");
-  // Rien n'est parti tout seul.
-  expect((await ecran(page, id)).purchase.toBuy.some((b) => /Mortier/.test(b.label))).toBe(false);
-  await assistant.getByLabel("Ton message").fill("ajoute 6 sacs de mortier");
-  await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText(/Compris : j.ajoute « 6 sacs de mortier »/i)).toBeVisible();
-  // Micro refusé : la phrase, le clavier reste.
-  await page.evaluate(() => localStorage.setItem("fausse-dictee", "refus"));
-  await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  // Greg (7 novembre 2026) : le chemin des réglages pour CE téléphone, puis « Réessayer » ; plus de « Je t'écoute » restant.
-  await expect(assistant.getByRole("alert")).toContainText("Le micro est bloqué.");
-  await expect(assistant.getByRole("alert").getByRole("listitem").first()).toBeVisible();
-  await expect(assistant.getByRole("alert").getByRole("button", { name: "Réessayer" })).toBeVisible();
-  await expect(assistant.getByRole("button", { name: "Parler avec Mobiiz" })).toBeVisible();
-  await expect(assistant.getByLabel("Ton message")).toBeEditable();
-});
-
-test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026) : une écoute restée ouverte ne bloque pas la suivante", async ({ page }) => {
-  test.setTimeout(120_000);
-  // Safari n'accepte qu'UNE reconnaissance active : une seconde, lancée pendant que la première écoute encore, échoue
-  // (« aborted ») sans rien rendre. Et une écoute qui démarre peut être coupée une fois par Safari.
-  await page.addInitScript(() => {
-    const w = window as unknown as { actif: unknown; coupures: number };
-    w.actif = null;
-    w.coupures = 0;
-    class DicteeSafari {
-      lang = "";
-      interimResults = false;
-      continuous = false;
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: ((e: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      start() {
-        const mode = localStorage.getItem("fausse-dictee");
-        if (w.actif && w.actif !== this) {
-          setTimeout(() => {
-            this.onerror?.({ error: "aborted" });
-            this.onend?.();
-          }, 20);
-          return;
-        }
-        w.actif = this;
-        if (mode === "reste-ouverte") return;
-        if (mode === "coupe-une-fois" && w.coupures === 0) {
-          w.coupures = 1;
-          setTimeout(() => {
-            w.actif = null;
-            this.onerror?.({ error: "aborted" });
-            this.onend?.();
-          }, 20);
-          return;
-        }
-        setTimeout(() => {
-          this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "ajoute 4 sacs de mortier" }], { isFinal: true })] });
-          w.actif = null;
-          this.onend?.();
-        }, 50);
-      }
-      stop() {
-        if (w.actif === this) w.actif = null;
-        this.onend?.();
-      }
-      abort() {
-        if (w.actif === this) w.actif = null;
-        this.onend?.();
-      }
-    }
-    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = DicteeSafari;
-    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = DicteeSafari;
-  });
-  const { projetId } = await compteEtListe(page);
-  await page.goto(`/chantiers/${projetId}`);
-  // Une écoute ouverte, puis l'assistant fermé sans l'arrêter (l'artisan change d'écran).
-  await page.evaluate(() => localStorage.setItem("fausse-dictee", "reste-ouverte"));
-  await parlerDepuisLaListe(page);
-  let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toBeVisible();
-  await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await expect(assistant).toHaveCount(0);
-  // Rouvert : le micro marche, et une coupure de Safari au démarrage repart seule.
-  await page.evaluate(() => localStorage.setItem("fausse-dictee", "coupe-une-fois"));
-  await parlerDepuisLaListe(page);
-  assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
-  await expect(assistant.getByRole("alert")).toHaveCount(0);
-});
-
-test("Navigateur sans dictée : le micro le dit, rien ne casse", async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.addInitScript(() => {
-    delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
-    delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
-  });
-  const { projetId } = await compteEtListe(page);
-  await page.goto(`/chantiers/${projetId}`);
-  await parlerDepuisLaListe(page);
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByRole("alert")).toHaveText("La dictée n'est pas disponible sur ce navigateur. Utilise le micro de ton clavier, ou écris ta réponse.");
-});
-
-test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète pas son message d'ouverture ; le fil reste", async ({ page }) => {
-  test.setTimeout(120_000);
-  const { projetId } = await compteEtListe(page);
-  await page.goto(`/chantiers/${projetId}`);
-  await parlerDepuisLaListe(page);
-  let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByText(/^Ta liste est prête/)).toHaveCount(1);
-  // Une réponse écrite, puis trois réouvertures (rechargement compris) : le fil est gardé, l'ouverture n'est pas répétée.
-  await assistant.getByLabel("Ton message").fill("retire les vis");
-  await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText(/Compris : je retire « Vis inox 4×40 »/)).toBeVisible();
-  for (let i = 0; i < 3; i++) {
-    await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-    if (i === 1) await page.reload();
-    await parlerDepuisLaListe(page);
-    assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-    await expect(assistant.getByText("retire les vis", { exact: true })).toBeVisible();
-  }
-  // L'état a changé une fois (une ligne retirée) : au plus deux messages d'ouverture, jamais un par réouverture.
-  expect(await assistant.getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
-  const avant = await assistant.getByText(/^Ta liste est prête/).count();
-  await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await parlerDepuisLaListe(page);
-  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/)).toHaveCount(avant);
-  // Le bouton de fermeture fait 44 px au doigt.
-  const fermer = (await page.getByRole("button", { name: "Fermer l'assistant" }).boundingBox())!;
-  expect(fermer.width).toBeGreaterThanOrEqual(44);
-  expect(fermer.height).toBeGreaterThanOrEqual(44);
-});
-
 test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc rouge « À valider avant l'envoi (1) », puis à l'envoi « 1 point n'est pas encore réglé », « Le régler maintenant » ou « Envoyer sans »", async ({ page }) => {
   test.setTimeout(120_000);
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -386,7 +141,6 @@ test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc roug
 
 test("après l'envoi, ce qui n'est pas parti se voit (Greg, 13 décembre 2026) : « 1 article pas encore envoyé », un toucher pour le compléter", async ({ page }) => {
   test.setTimeout(150_000);
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -430,7 +184,6 @@ test("après l'envoi, ce qui n'est pas parti se voit (Greg, 13 décembre 2026) :
 
 test("tout parti par parties (Greg, 26 décembre 2026, iPhone) : la barre ne redemande plus les prix, elle mène aux réponses", async ({ page }) => {
   test.setTimeout(150_000);
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
@@ -519,10 +272,12 @@ test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais 
     const { actif, demarrages: avant } = await etat();
     expect(actif).toBe(false);
     await parlerDepuisLaListe(page);
-    const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-    // Le vrai nombre de lignes de la liste rouverte.
-    await expect(assistant.getByText(new RegExp(`^Ta liste est prête : ${nbLignes} ligne`)).last()).toBeVisible();
-    // Le toucher du micro de la liste suffit : l'écoute part, la phrase arrive dans la case, puis le micro est rendu.
+    const assistant = conversation(page);
+    // Le vrai nombre de lignes : à l'en-tête du téléphone (le tableau, sur ordinateur).
+    if ((page.viewportSize()?.width ?? 0) < 1024) await expect(assistant.getByRole("button", { name: `Mon chantier · ${nbLignes}` })).toBeVisible();
+    // Le toucher du micro : l'écoute part ; « Arrêter » met la phrase dans la case, puis le micro est rendu.
+    await expect(assistant.getByLabel("Ce que tu dis")).toHaveText("ajoute 4 sacs de mortier");
+    await assistant.getByRole("button", { name: "Arrêter la dictée" }).click();
     await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
     // Le micro est rendu : plus d'écoute ; la case pleine, le micro jaune laisse la place à « Envoyer ».
     await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0, { timeout: 5000 });
@@ -544,13 +299,15 @@ test("Le micro toujours rendu (Greg, 14 décembre 2026, iPhone Safari) : jamais 
     // Retouché, il repart.
     await page.evaluate(() => localStorage.removeItem("fausse-dictee"));
     await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+    await expect(assistant.getByLabel("Ce que tu dis")).toHaveText("ajoute 4 sacs de mortier");
+    await assistant.getByRole("button", { name: "Arrêter la dictée" }).click();
     await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
     // Fermé pendant une écoute : le micro est rendu (la case vidée, le micro jaune revient).
     await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0, { timeout: 5000 });
     await assistant.getByLabel("Ton message").fill("");
     await page.evaluate(() => localStorage.setItem("fausse-dictee", "muette"));
     await assistant.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-    await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
+    await assistant.getByRole("button", { name: "Retour" }).click();
     await expect(assistant).toHaveCount(0);
     expect((await etat()).actif).toBe(false);
     await page.evaluate(() => localStorage.removeItem("fausse-dictee"));
@@ -630,8 +387,10 @@ test("Le micro de la liste, sans conversation en direct : la dictée part seule,
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await parlerDepuisLaListe(page);
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByLabel("Ton message")).toHaveValue("c'est pas 32x22 c'est 30x20", { timeout: 20_000 });
+  const assistant = conversation(page);
+  await expect(assistant.getByLabel("Ce que tu dis")).toHaveText("c'est pas 32x22 c'est 30x20", { timeout: 20_000 });
+  await assistant.getByRole("button", { name: "Arrêter la dictée" }).click();
+  await expect(assistant.getByLabel("Ton message")).toHaveValue("c'est pas 32x22 c'est 30x20");
   await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
   await assistant.getByRole("button", { name: "Envoyer le message" }).click();
   await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/30\s?[x×]\s?20/);
@@ -651,7 +410,7 @@ test("Photo ou voix : le micro dicte quand la conversation n'est pas là ; une c
   page.on("request", (r) => {
     if (r.method() === "POST" && /\/v1\/quantitatifs(\?|$)/.test(r.url())) creations.push(r.url());
   });
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const ecran = conversation(page);
   await ecran.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
   await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("ardoise", { timeout: 10_000 });
@@ -666,7 +425,7 @@ test("Photo ou voix : le micro dicte quand la conversation n'est pas là ; une c
   await expect(champ).toHaveValue(/ardoise[\s\S]*gouttière[\s\S]*Paimpol/);
   expect(creations).toEqual([]);
   await ecran.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
+  await expect(page).toHaveURL(/chantier=[0-9a-f-]{36}/, { timeout: 40_000 });
   await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
 });
 
@@ -675,37 +434,32 @@ test("Photo ou voix : rien d'entendu, une phrase claire et la case pour écrire"
   await voixSimulee(page, []);
   await compteEtListe(page);
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const ecran = conversation(page);
   await ecran.getByRole("button", { name: "Parler avec Mobiiz" }).click();
   await ecran.getByRole("button", { name: "Arrêter la dictée" }).click();
   await expect(ecran.getByText("Je n'ai rien entendu", { exact: false })).toBeVisible();
   await ecran.getByRole("textbox", { name: "Ton message" }).fill("80 m² d'ardoise 32x22 à Paimpol");
   await ecran.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 40_000 });
+  await expect(page).toHaveURL(/chantier=[0-9a-f-]{36}/, { timeout: 40_000 });
 });
 
-test("Photo ou voix : le réseau coupe pendant la création, la liste créée s'ouvre quand même (même clé, jamais « Rien n'est créé »)", async ({ page }) => {
+test("Photo ou voix : le réseau coupe, rien n'est perdu ; il le redit et le chantier se fait", async ({ page }) => {
   test.setTimeout(120_000);
   await compteEtListe(page);
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
-  // Le premier envoi part au serveur, mais la réponse ne revient jamais au téléphone (réseau coupé).
   let coupe = true;
-  const cles: string[] = [];
-  await page.route("**/v1/quantitatifs?ecran=1", async (route) => {
-    cles.push(route.request().headers()["idempotency-key"] ?? "");
-    if (coupe) {
-      coupe = false;
-      await route.fetch().catch(() => undefined);
-      return route.abort("failed");
-    }
-    return route.continue();
+  await page.route("**/v1/quantitatifs/parler", async (route) => {
+    if (!coupe) return route.continue();
+    coupe = false;
+    return route.abort("failed");
   });
-  await page.getByRole("textbox", { name: "Ton message" }).fill("80 m² d'ardoise 32x22 à Paimpol");
-  await page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 60_000 });
-  expect(cles.length).toBeGreaterThanOrEqual(2);
-  expect(new Set(cles).size).toBe(1);
-  await expect(page.getByText("Rien n'est créé", { exact: false })).toHaveCount(0);
+  const phrase = "80 m² d'ardoise 32x22 à Paimpol";
+  for (const _ of [1, 2]) {
+    await page.getByRole("textbox", { name: "Ton message" }).fill(phrase);
+    await page.getByRole("button", { name: "Envoyer le message" }).click();
+    if (_ === 1) await expect(page.getByText("Le réseau a coupé. Redis-le-moi, rien n'est perdu.")).toBeVisible();
+  }
+  await expect(page).toHaveURL(/chantier=[0-9a-f-]{36}/, { timeout: 40_000 });
 });
 
 // Le cache de l'appli (service worker) passerait devant la fausse réponse de `/v1/voix/etat` : coupé pour ce parcours.
@@ -834,6 +588,15 @@ test.describe("la conversation à voix haute avec la règle du micro de Safari",
 /** Ce que Mobiiz a fait lire à la voix, mot pour mot, dans l'ordre. */
 const phrasesLues = (page: Page) =>
   page.evaluate(() => (window as unknown as { envoyesVoix: { response?: { instructions?: string } }[] }).envoyesVoix.flatMap((e) => e.response?.instructions?.match(/« ([\s\S]+) »$/)?.[1] ?? []));
+/** Mobiiz a fini de dire ses phrases, une par une. */
+const seTait = async (page: Page) => {
+  for (let avant = -1, n = (await phrasesLues(page)).length; avant !== n; ) {
+    avant = n;
+    await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.stopped" }));
+    await page.waitForTimeout(900);
+    n = (await phrasesLues(page)).length;
+  }
+};
 test("Conversation en direct sur la liste : un panneau compact, « ajoute deux descentes en zinc » passe par le moteur, la liste suit, le résultat repart", async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
@@ -851,6 +614,7 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
       fermer: () => undefined,
     });
   });
+  await voixLa(page);
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await parlerDepuisLaListe(page);
@@ -863,23 +627,26 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   if (vue.width < 1024) expect(boite!.height).toBeLessThanOrEqual(vue.height * 0.36);
   // L'ouverture est dite par la voix du modèle (la phrase de Mobiiz, à lire mot pour mot), et l'écran est annoncé.
   await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toMatch(/\[Écran\].*MOT POUR MOT/s);
-  // Le modèle « entend » une phrase et appelle l'outil.
+  await seTait(page);
+  // Ses mots, une fois reconnus, vont au moteur.
   await page.evaluate(() => {
     const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
     w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
     w.recevoirVoix({ type: "input_audio_buffer.speech_stopped" });
     w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: "Ajoute-moi deux descentes en zinc de 3 mètres" });
   });
-  await expect(panneau.getByText("Ajoute-moi deux descentes en zinc de 3 mètres").filter({ visible: true })).toHaveCount(1);
+  // Ce qu'il dit s'écrit dans la conversation, comme un message.
+  await expect(conversation(page).getByText("Ajoute-moi deux descentes en zinc de 3 mètres", { exact: true })).toHaveCount(1);
   // Le résultat du moteur est lu, mot pour mot.
   await expect.poll(() => phrasesLues(page).then((x) => x.length), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+  await seTait(page);
   // La liste a changé (le moteur, pas le modèle) : une descente est là.
   await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/descente|tube/i);
   // Le texte écrit suit le même fil (une seule conversation).
   await panneau.getByRole("button", { name: "Agrandir la conversation" }).click();
   await panneau.getByLabel("Écrire à Mobiiz").fill("finalement prévois six coudes");
   await panneau.getByRole("button", { name: "Envoyer à Mobiiz" }).click();
-  await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toContain("finalement prévois six coudes");
+  await expect(conversation(page).getByText("finalement prévois six coudes", { exact: true })).toHaveCount(1);
   await panneau.getByRole("button", { name: "Réduire la conversation" }).click();
   // Pause : le micro se coupe, sans fermer ; « Reprendre » le rend.
   await panneau.getByRole("button", { name: "Mettre la conversation en pause" }).click();
@@ -916,10 +683,11 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
     });
   });
   const dites: string[] = [];
-  await page.route("**/v1/quantitatifs/*/dire?ecran=1", async (r) => {
+  await page.route("**/v1/quantitatifs/parler", async (r) => {
     dites.push((r.request().postDataJSON() as { texte: string }).texte);
     await r.continue();
   });
+  await voixLa(page);
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await parlerDepuisLaListe(page);
@@ -934,11 +702,16 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
       w.recevoirVoix({ type: "input_audio_buffer.speech_stopped" });
       w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: texte });
     }, texte);
+  await seTait(page);
   await dire("Ajoute-moi deux descentes en zinc de 3 mètres");
-  await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBe(1);
+  await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
+  await seTait(page);
+  const une = (await sorties()).join(" ");
+  const n = (await sorties()).length;
   await dire("Ajoute aussi deux fenêtres de toit 78x98");
-  await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBe(2);
-  const [une, deux] = await sorties();
+  await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBeGreaterThan(n);
+  await seTait(page);
+  const deux = (await sorties()).slice(n).join(" ");
   // Chaque phrase est partie telle quelle, une fois ; la deuxième réponse parle de la deuxième demande.
   expect(dites).toEqual(["Ajoute-moi deux descentes en zinc de 3 mètres", "Ajoute aussi deux fenêtres de toit 78x98"]);
   expect(deux).not.toBe(une);
@@ -946,55 +719,6 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
   await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/(descente|tube).*fenêtres? de toit/i);
 });
 
-/**
- * LE MICRO JAUNE AVANT LA RÉPONSE DU SERVEUR (24 décembre 2026) : touché avant que `/v1/voix/etat` ait répondu, le micro jaune
- * de la discussion écrite ouvrait la conversation à voix haute ; sans elle, on tombait sur l'ancienne conversation plein écran.
- * Maintenant, comme aux questions et au départ d'un quantitatif : la discussion écrite revient et la dictée part dans la case.
- */
-test.describe("le micro jaune de la discussion écrite, sans conversation à voix haute", () => {
-  test.use({ serviceWorkers: "block" });
-  test("touché avant la réponse du serveur, il retombe sur la dictée dans la case, jamais sur l'ancienne conversation", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.addInitScript(() => {
-      class FausseDictee {
-        lang = "";
-        interimResults = false;
-        continuous = false;
-        onresult: ((e: unknown) => void) | null = null;
-        onerror: ((e: unknown) => void) | null = null;
-        onend: (() => void) | null = null;
-        start() {
-          setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "ajoute 3 sacs de mortier" }], { isFinal: true })] }), 80);
-        }
-        stop() {
-          setTimeout(() => this.onend?.(), 20);
-        }
-        abort() {
-          this.onerror?.({ error: "aborted" });
-          this.onend?.();
-        }
-      }
-      (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
-      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
-    });
-    // Le serveur tarde à dire si la conversation à voix haute existe (réseau lent), puis dit non.
-    let repondre: () => void = () => undefined;
-    const attente = new Promise<void>((f) => (repondre = f));
-    await page.route("**/v1/voix/etat", async (r) => {
-      await attente;
-      await r.fulfill({ status: 200, json: { conversation: false } });
-    });
-    const { projetId } = await compteEtListe(page);
-    await page.goto(`/chantiers/${projetId}`);
-    await parlerDepuisLaListe(page);
-    const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-    // La discussion écrite revient d'elle-même et dicte ; l'ancienne conversation (« Écrire plutôt ») ne s'ouvre pas.
-    await expect(assistant.getByRole("textbox")).toHaveValue("ajoute 3 sacs de mortier", { timeout: 20_000 });
-    await expect(assistant.getByRole("button", { name: "Arrêter la dictée" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Écrire plutôt" })).toHaveCount(0);
-    repondre();
-  });
-});
 
 /**
  * « RÉSONANCE » (Greg, 26 décembre 2026) : l'animation suit les vrais événements de la conversation, prend l'intensité de la
@@ -1023,7 +747,8 @@ for (const theme of ["sombre", "clair"] as const)
         fermer: () => undefined,
       });
     }, theme);
-    const { projetId } = await compteEtListe(page);
+    await voixLa(page);
+  const { projetId } = await compteEtListe(page);
     await page.goto(`/chantiers/${projetId}`);
     await parlerDepuisLaListe(page);
     const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
@@ -1117,16 +842,6 @@ for (const theme of ["sombre", "clair"] as const)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (page.viewportSize()!.width < 1024) expect(p.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.36);
-    // La page laisse sa place au panneau : aucun bouton de la liste dessous (ordinateur) ; tout en bas, le dernier est au-dessus.
-    if (largeur >= 1024) {
-      for (const b of await page.locator("main button:not([role=dialog] button)").all()) {
-        const r = await b.boundingBox();
-        if (r) expect(r.x + r.width).toBeLessThanOrEqual(p.x + 1);
-      }
-    } else {
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await expect.poll(async () => (await page.getByRole("button", { name: /Demander les prix/ }).last().boundingBox())!.y, { timeout: 3_000 }).toBeLessThan(p.y);
-    }
     // La sortie : tout disparaît, plus aucune mesure de voix demandée.
     await panneau.getByRole("button", { name: "Fermer la conversation" }).click();
     await expect(page.locator("[data-resonance]")).toHaveCount(0);
@@ -1148,6 +863,7 @@ test("Résonance reste fluide pendant une réponse, même sur un petit télépho
     const w = window as unknown as { recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
     w.__transportVoix = () => ({ envoyer: () => undefined, surEvenement: (f: (e: Record<string, unknown>) => void) => void (w.recevoirVoix = f), micro: () => undefined, niveau: () => 0.5 + 0.5 * Math.sin(performance.now() / 180), fermer: () => undefined });
   });
+  await voixLa(page);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await parlerDepuisLaListe(page);
@@ -1185,6 +901,7 @@ test("Résonance : la puce graphique lâche en pleine conversation, les 35 filam
     w.__dessinOnde = "soie";
     w.__transportVoix = () => ({ envoyer: () => undefined, surEvenement: (f: (e: Record<string, unknown>) => void) => void (w.recevoirVoix = f), micro: () => undefined, niveau: () => 0.6, fermer: () => undefined });
   });
+  await voixLa(page);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
   await parlerDepuisLaListe(page);

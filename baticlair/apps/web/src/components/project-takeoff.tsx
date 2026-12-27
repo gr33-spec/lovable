@@ -98,6 +98,12 @@ export function ProjectTakeoff({
   const [commune, setCommune] = useState("");
   // LA CONVERSATION (Greg, 27 décembre 2026) : ouverte sur le chantier, elle le reste jusqu'à « Voir ma liste » ou « Retour ».
   const [assistant, setAssistant] = useState(false);
+  /** Ouverte depuis la liste (« Modifier », « Reprendre la discussion ») : « Retour » y revient ; sinon il mène à ses quantitatifs. */
+  const [depuisLaListe, setDepuisLaListe] = useState(false);
+  const ouvrirDepuisLaListe = () => {
+    setDepuisLaListe(true);
+    setAssistant(true);
+  };
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -365,7 +371,7 @@ export function ProjectTakeoff({
         quantitatifId={quantitatif.id}
         projetId={projectId}
         onFermer={() => {
-          if (phase === "questions") return versMesQuantitatifs();
+          if (!depuisLaListe) return versMesQuantitatifs();
           setAssistant(false);
           reload();
         }}
@@ -516,10 +522,10 @@ export function ProjectTakeoff({
         onMobiiz={
           editable && sent && quantitatif && !assistant
             ? // LA DISCUSSION RESTE APRÈS L'ENVOI (Greg, 24 décembre 2026) : elle rouvre le fil du chantier, à l'écrit.
-              () => setAssistant(true)
+              ouvrirDepuisLaListe
             : editable && !sent && quantitatif && !assistant
             ? // ÉCRIRE OU PARLER, IL CHOISIT (Greg, 26 décembre 2026). RÈGLE CHANGÉE : avant (23 décembre), la voix partait d'office.
-              () => setAssistant(true)
+              ouvrirDepuisLaListe
             : null
         }
         error={actionError}
@@ -740,7 +746,7 @@ export function ProjectTakeoff({
             {/* LA DISCUSSION RESTE (Greg, 24 décembre 2026) : après l'envoi, un toucher rouvre le fil du chantier ; un ajout y
                 ouvre la version suivante. En contour : le jaune de l'écran reste à l'action du moment. */}
             {sent && editable && quantitatif ? (
-              <button type="button" onClick={() => setAssistant(true)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left active:bg-ground">
+              <button type="button" onClick={ouvrirDepuisLaListe} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left active:bg-ground">
                 <MessageCircle size={22} className="shrink-0 text-muted" aria-hidden="true" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-bold">Reprendre la discussion</span>

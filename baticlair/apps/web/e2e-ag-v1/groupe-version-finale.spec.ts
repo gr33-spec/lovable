@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { jusquALaListe } from "../e2e/discussion";
 
 /**
  * ACHATS GROUPÉS, VERSION FINALE (Greg, 27 décembre 2026 : « J'ajoute mon ardoise ou mon bois, on s'occupe du reste, je
@@ -125,9 +126,9 @@ async function ouvrirListe(page: Page, nom?: string) {
   }
   if (nom) expect((await apiJson(page, "PATCH", `/v1/projects/${q.body.projetId}`, { name: nom })).status).toBe(200);
   await page.goto(`/chantiers/${q.body.projetId}`);
-  const suggestions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const suggestions = page.getByRole("dialog", { name: "Conversation du chantier" });
   await expect(suggestions.or(page.getByRole("button", { name: "Demander les prix à mes négoces" })).first()).toBeVisible();
-  if (await suggestions.isVisible()) await suggestions.getByRole("button", { name: "Continuer", exact: true }).click();
+  if (await suggestions.isVisible()) await jusquALaListe(page);
   await expect(page.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeVisible();
   return q.body;
 }
@@ -312,9 +313,9 @@ test("2. deux couvreurs : « Il manque 1 couvreur », « Inviter un collègue »
   await ligne.getByRole("button", { name: "Envoyer ma part à mes négoces" }).click();
   // Sa part devient une liste, prête à partir chez ses négoces.
   await expect(a.page).toHaveURL(/\/chantiers\/[0-9a-f-]+$/);
-  const suggestions = a.page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const suggestions = a.page.getByRole("dialog", { name: "Conversation du chantier" });
   await expect(suggestions.or(a.page.getByRole("button", { name: "Demander les prix à mes négoces" })).first()).toBeVisible();
-  if (await suggestions.isVisible()) await suggestions.getByRole("button", { name: "Continuer", exact: true }).click();
+  if (await suggestions.isVisible()) await jusquALaListe(a.page);
   await expect(a.page.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeVisible();
   await a.ctx.close();
   await g.ctx.close();

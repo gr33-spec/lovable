@@ -144,7 +144,7 @@ export function Conversation({
         onFermer={onFermer}
         libelleFermer="Retour"
         apres={
-          <button type="button" onClick={() => setTableau(true)} className="pressable flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[14px] font-bold whitespace-nowrap lg:hidden" style={{ borderColor: "var(--chat-trait-fort)" }}>
+          <button type="button" onClick={() => setTableau(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[14px] min-[375px]:gap-2 min-[375px]:px-3.5 font-bold whitespace-nowrap lg:hidden" style={{ borderColor: "var(--chat-trait-fort)" }}>
             <ClipboardList size={17} aria-hidden="true" className="text-[var(--chat-jaune-texte)]" />
             Mon chantier{c.lignes.length ? ` · ${c.lignes.length}` : ""}
           </button>

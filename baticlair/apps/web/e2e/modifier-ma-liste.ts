@@ -1,9 +1,13 @@
 import { expect, type Page } from "@playwright/test";
+import { conversation } from "./discussion";
 
-/** « Modifier » sur la liste, puis « Parler » (Greg, 26 décembre 2026 : il choisit). Après l'envoi, la discussion écrite s'ouvre directement. */
-export async function parlerDepuisLaListe(page: Page) {
+/** « Modifier » sur la liste : la conversation du chantier se rouvre (Greg, 27 décembre 2026 : un seul écran). */
+export async function ouvrirDepuisLaListe(page: Page) {
   await page.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
-  const choix = page.getByRole("dialog", { name: "Modifier ma liste" });
-  await expect(choix.or(page.getByRole("dialog", { name: "Assistant Mobiiz" })).first()).toBeVisible();
-  if (await choix.isVisible()) await choix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
+  await expect(conversation(page)).toBeVisible();
+}
+/** … puis le gros micro jaune. */
+export async function parlerDepuisLaListe(page: Page) {
+  await ouvrirDepuisLaListe(page);
+  await conversation(page).getByRole("button", { name: "Parler avec Mobiiz" }).click();
 }

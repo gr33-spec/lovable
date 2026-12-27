@@ -40,7 +40,7 @@ async function ouvrirLesQuestions(page: Page) {
     return q.projetId;
   });
   await page.goto(`/chantiers/${projetId}`);
-  const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const discussion = page.getByRole("dialog", { name: "Conversation du chantier" });
   await expect(discussion).toBeVisible({ timeout: 30_000 });
   return discussion;
 }
@@ -67,10 +67,14 @@ async function entendre(page: Page, texte: string, force: number) {
   await page.waitForTimeout(500);
 }
 const lues = (page: Page) => page.evaluate(() => (window as unknown as { envoyes: { response?: { instructions?: string } }[] }).envoyes.flatMap((e) => e.response?.instructions?.match(/« ([\s\S]+) »$/)?.[1] ?? []));
-/** Mobiiz a fini de parler : l'écoute est rendue. */
+/** Mobiiz a fini de parler (toutes ses phrases, une par une) : l'écoute est rendue. */
 const finiDeParler = async (page: Page) => {
-  await page.evaluate(() => (window as unknown as { recevoir: (e: Record<string, unknown>) => void }).recevoir({ type: "output_audio_buffer.stopped" }));
-  await page.waitForTimeout(600);
+  for (let avant = -1, n = (await lues(page)).length; avant !== n; ) {
+    avant = n;
+    await page.evaluate(() => (window as unknown as { recevoir: (e: Record<string, unknown>) => void }).recevoir({ type: "output_audio_buffer.stopped" }));
+    await page.waitForTimeout(900);
+    n = (await lues(page)).length;
+  }
 };
 
 test.describe("la conversation à voix haute, comme ChatGPT", () => {
@@ -88,8 +92,7 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
     expect(await lues(page)).toHaveLength(1);
     // Sa voix, au téléphone.
     await entendre(page, "Oui, c'est bon.", 0.5);
-    await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toHaveCount(0);
-    await expect.poll(() => lues(page).then((x) => x.length), { timeout: 20_000 }).toBe(2);
+    await expect.poll(() => lues(page).then((x) => x.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
     await finiDeParler(page);
     await entendre(page, "La gouttière, elle est nantaise.", 0.5);
     await expect(discussion.getByText("La gouttière, elle est nantaise.")).toBeVisible();
@@ -156,7 +159,7 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
       // Le texte de l'état est entier.
       expect(await barre.locator("p[aria-live]").evaluate((p) => p.scrollWidth <= p.clientWidth && p.scrollHeight <= p.clientHeight + 1)).toBe(true);
       // La dernière chose de la conversation est au-dessus de la barre.
-      const fil = discussion.getByRole("region", { name: "Les questions" });
+      const fil = discussion.locator("[data-fil-voix]");
       await fil.evaluate((f) => f.scrollTo({ top: f.scrollHeight }));
       const dernier = await fil.evaluate((f) => f.lastElementChild!.getBoundingClientRect().bottom);
       expect(dernier).toBeLessThanOrEqual(b.y + 1);

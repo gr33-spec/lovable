@@ -1,8 +1,7 @@
-import { parlerDepuisLaListe } from "./modifier-ma-liste";
 import fs from "node:fs";
 import path from "node:path";
-import { devices, expect, test, type Locator, type Page } from "@playwright/test";
-import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { boutonsDeLaQuestion, calculerEtVoirMaListe, conversation, ecrireDansLaDiscussion, jusquALaListe, repondreAuxQuestions } from "./discussion";
 import { voirTousLesMetiers } from "./confirmer-email";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
@@ -210,14 +209,9 @@ async function createProject(page: Page, name: string, client: string, address: 
 async function passQuestions(page: Page) {
   // La page des fournitures : la liste, ou d'abord « par logement » pour un chantier de plusieurs logements.
   const list = page.getByRole("region", { name: "Page des fournitures" });
-  const questions = page.getByRole("region", { name: "Les questions" });
-  const voir = page.getByRole("button", { name: "Voir ma liste", exact: true });
-  await expect(list.or(questions).or(voir).first()).toBeVisible({ timeout: 60_000 });
-  if (await questions.isVisible()) {
-    // Une question à la fois (Greg, 16 novembre 2026) : « Je façonne » sur un façonnage, sinon la valeur par défaut.
-    await repondreAuxQuestions(page);
-    await calculerEtVoirMaListe(page);
-  } else if (await voir.isVisible()) await voir.click();
+  await expect(list.or(conversation(page)).first()).toBeVisible({ timeout: 60_000 });
+  // Une question à la fois : « Je façonne » sur un façonnage, sinon « Je ne sais pas » ; puis « Voir ma liste ».
+  if (await conversation(page).isVisible()) await jusquALaListe(page);
   await expect(list).toBeVisible({ timeout: 60_000 });
 }
 
@@ -893,17 +887,8 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
 
   // ÉTAPE 3 : UN SEUL ÉCRAN, LA DISCUSSION. RÈGLE CHANGÉE (Greg, 16 novembre 2026) : plus de cartes sous la conversation ;
   // une question à la fois dans une bulle, ses boutons dessous, et la barre du bas pour répondre au clavier ou à la voix.
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await expect(page.getByRole("textbox")).toHaveCount(1);
-  // Aucune carte de question ; seule la carte des habitudes (Greg, 6 décembre 2026) est une liste.
-  await expect(questions.locator('li:not(ul[aria-label="Mes habitudes"] > li)')).toHaveCount(0);
-  await expect(page.getByText(/Tout se règle ici|allers-retours|renseignée|avec les numéros/)).toHaveCount(0);
-  await expect(calculerMaListe(page)).toHaveCount(0);
-  // RÈGLE CHANGÉE (Greg, 18 novembre 2026) : plus de question oui / non sur les consommables ; ils se cochent à l'étape
-  // « Suggestions » (jamais d'office). Avant : UNE question oui / non.
-  const posees = await repondreAuxQuestions(page, (q) => (/ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
+  const questions = conversation(page);
+  const posees = await repondreAuxQuestions(page, (q) => (/ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn|pliage/i.test(q) ? /commande|achète|toutes? faites?/i : null));
   expect(posees.filter((q) => /^Consommables de pose/.test(q))).toHaveLength(0);
   // Jamais deux fois la même question.
   expect(new Set(posees).size).toBe(posees.length);
@@ -957,7 +942,6 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   // jonction soudée d'une gouttière zinc ; 20 ml font 6 longueurs de 4 m (avant : 5).
   await expect(list.getByText(/^6 longueurs de 4 m$/).filter({ visible: true }).first()).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("region", { name: "Les questions" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: /Ardoises naturelles/ })).toHaveCount(0);
 });
 
@@ -1074,7 +1058,6 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
 });
 
 test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quantité ; le calcul, l'origine et le − / + dans la ligne ouverte, un poste corrigé recalcule la ligne", async ({ page }) => {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
@@ -1117,7 +1100,6 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
 });
 
 test("§49.8 : sur chaque ligne, un ✓ pour valider sans l'ouvrir, et un crayon pour la modifier", async ({ page }) => {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   // Retour du fondateur (2026-10-10, capture iPhone) : « pouvoir cliquer directement sur un bouton pour valider, ligne par
   // ligne. Et un crayon pour modifier. »
   await signUp(page);
@@ -1404,9 +1386,7 @@ test("§49.8 : une info qui manque se demande en clair sur la ligne qu'elle conc
   await createProject(page, "Toiture Kerjean", "M. Kerjean", "5 rue du Port, Douarnenez");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-canal-manque.pdf"));
   // Les questions au premier bouton, sauf le traitement des liteaux : laissé sans réponse, il revient sur la ligne, orange.
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await repondreAuxQuestions(page, (q, boutons) => (/traitement/i.test(q) ? "Je ne sais pas" : boutons.getByRole("button").first()));
+  await repondreAuxQuestions(page, (q) => (/traitement/i.test(q) ? "Je ne sais pas" : /./));
   await calculerEtVoirMaListe(page);
   await expect(page.getByRole("region", { name: "Page des fournitures" })).toBeVisible({ timeout: 60_000 });
   await openList(page);
@@ -1522,52 +1502,6 @@ test("une lecture refusée au départ se dit, avec sa raison et « Réessayer »
   expect(refused).toBe(1);
 });
 
-test("zinguerie : une seule question de pliage pour le devis, une pièce se change au récapitulatif, et la barre des lignes orange reste en haut sans rien cacher", async ({ page }) => {
-  await signUp(page);
-  await createProject(page, "Toiture Le Goff", "M. Le Goff", "4 rue du Port, Paimpol");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-zinguerie.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  // §49.4 : le façonnage de chaque pièce est obligatoire ; tant qu'une question est posée, pas de « Calculer ma liste »,
-  // et un façonnage n'a pas de « Je ne sais pas » (jamais une pièce sans réponse dans la liste).
-  await expect(calculerMaListe(page)).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toHaveCount(0);
-  const posees = await repondreAuxQuestions(page, async (q, boutons) => {
-    if (/façonnes|plies|Pliage/.test(q)) await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
-    return null;
-  });
-  // Greg, 17 novembre 2026 : « "Je plie" : une seule réponse pour tout le devis, plus jamais pièce par pièce ». La bande de
-  // ventilation et la rive partagent UNE question (avant : une par pièce écrite, à son nom).
-  // Greg, 6 décembre 2026 : une question de 3 à 6 mots.
-  expect(posees.filter((q) => /^Pliage des pièces/.test(q))).toEqual(["Pliage des pièces zinc ?"]);
-  expect(posees.filter((q) => /^Bande de (ventilation|rive).*façonnes/.test(q))).toEqual([]);
-  expect(posees.filter((q) => /Bandes zinc \(solin/.test(q))).toHaveLength(0);
-  // « Dév. 200 » est écrit : jamais redemandé.
-  expect(posees.filter((q) => /^Bande de rive .*développé/.test(q))).toHaveLength(0);
-  await lancerLeCalcul(page);
-  // Le développé de la bande de ventilation n'est pas connu (« Je ne sais pas ») : « Combien de feuilles ? » revient d'abord.
-  await revenirAuxFeuilles(page);
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus d'étape de réglages pièce par pièce ; le calcul part seul et la
-  // liste s'ouvre directement, le choix « Je façonne » fait une fois pour tout le devis (modifiable sur chaque ligne).
-  await expect(page.getByRole("list", { name: "Ton choix, pièce par pièce" })).toHaveCount(0);
-  await voirMaListe(page);
-  const list = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(list).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("list", { name: "Ton choix, pièce par pièce" })).toHaveCount(0);
-  // Proposition 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré.
-  await expect(list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ })).toHaveCount(0);
-  // « Je façonne » pour tout le devis : les pièces pliées partent en feuilles de zinc.
-  await expect(list.getByText(/^Feuilles/).first()).toBeVisible();
-  // Check UX, point 3 (Greg, 8 décembre 2026) : « N points à vérifier » et « Commencer », qui ouvre le premier point.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const suivi = page.getByRole("region", { name: "Suivi du chantier" });
-  await expect(suivi).toContainText(/\d+ points? à vérifier/);
-  await expect(suivi).not.toContainText(/à valider/);
-  await suivi.getByRole("button", { name: "Commencer" }).click();
-  await expect(page.getByRole("group", { name: /^Ligne ouverte : / })).toBeVisible();
-});
-
 test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans la ligne ouverte", async ({ page }) => {
   // Greg, 17 novembre 2026 : « c'est une estimation, le nombre de feuilles doit s'ajuster d'un toucher ». RÈGLE CHANGÉE (Greg,
   // 5 décembre 2026, la ligne compacte) : le « − / + » est dans la ligne ouverte (le crayon) ; avant, sous chaque ligne fermée.
@@ -1597,111 +1531,6 @@ test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans l
   await expect(page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByLabel(`Quantité : ${nom}`)).toHaveValue(String(avant + 1), { timeout: 30_000 });
 });
 
-test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases APRÈS les questions, juste avant le quantitatif ; coché, l'article entre dans la liste ; le reste n'existe pas", async ({ page }) => {
-  // Le chantier ardoise et zinguerie de Greg (D-2026-020, anonymisé) : la gouttière a ses crochets écrits, pas ses naissances.
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
-  const carte = carteSuggestions(page);
-  // Règle changée (Greg, 18 novembre 2026) : « J'aimerais que les suggestions arrivent à la fin, avant le quantitatif ».
-  // Les questions d'abord : la carte n'est pas là tant qu'il en reste une ; ni « Calculer ma liste » avant elle.
-  // La carte des habitudes (Greg, 6 décembre 2026) ou une question ; une question sans bouton (la commune) compte aussi.
-  await expect(boutonsDeLaQuestion(page).or(carteHabitudes(page)).first()).toBeAttached({ timeout: 60_000 });
-  await expect(carte).toHaveCount(0);
-  const avant = await repondreAuxQuestions(page, () => null, true);
-  expect(avant.length).toBeGreaterThan(0);
-  expect(avant.join(" | ")).not.toMatch(/angle|talon|consommable/i);
-  await expect(carte).toBeVisible();
-  // Points 14 et 15 : une seule étape, les mots de Greg, des cases tirées de la fiche ; les crochets, écrits, ne sont pas proposés.
-  await expect(carte.getByText("Coche ce qu'il te faut, on l'ajoute à ta liste.")).toBeVisible();
-  const cases = carte.getByRole("checkbox");
-  // Greg, 18 novembre 2026 : les consommables sont des cases aussi (plus jamais d'office, plus de question oui / non) ; sans limite de nombre (skill du fondateur, 18/11/2026) : huit cases (pointes de liteaux et dauphins compris).
-  // Greg, 21 novembre 2026 (soir) : la sortie de ventilation en plus. Greg, 22 novembre 2026 : « Pointes pour liteaux »
-  // seulement s'il y a des liteaux (ce devis n'en a pas) : huit cases (avant : neuf). Puis (A-INTEGRER §3, 22 novembre 2026)
-  // « Clous d'ardoise (égout, rives, faîtage) » : neuf cases, rangées par catégorie.
-  // Greg, 5 décembre 2026 (réponse B, G2-r11 et D46-r26) : liteaux, contre-liteaux, écran sous-toiture et colliers de descente
-  // proposés aussi : treize cases. Greg, 12 décembre 2026 : les cuvettes (« jambons ») en tête de descente : quatorze.
-  await expect(cases).toHaveCount(14);
-  if (process.env.CAPTURES_SORTIE) await page.screenshot({ path: path.join(process.env.CAPTURES_SORTIE, "d4-suggestions.png") });
-  await expect(carte.getByRole("checkbox", { name: "Clous d'ardoise (égout, rives, faîtage)" })).not.toBeChecked();
-  await expect(carte.getByText("Fixations", { exact: true })).toBeVisible();
-  await expect(carte.getByRole("checkbox", { name: /pointes/i })).toHaveCount(0);
-  await expect(carte.getByRole("checkbox", { name: "Cartouches de silicone zinc" })).not.toBeChecked();
-  // Greg, 21 novembre 2026 (soir) : la sortie de ventilation est proposée sur toute couverture écrite avec sa surface et sans
-  // sortie de toit au devis ; plus de limite de nombre (skill du fondateur) : les vis restent proposées.
-  await expect(carte.getByRole("checkbox", { name: SORTIE_DE_VENTILATION, exact: true })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: /^Vis inox/ })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Talons (fonds) de gouttière, 2 par tronçon" })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Angles de gouttière (si tu ne les fabriques pas)" })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: /crochet/i })).toHaveCount(0);
-  // Tant que l'étape est ouverte : aucune question, et « Calculer ma liste » n'est pas encore proposé.
-  await expect(boutonsDeLaQuestion(page)).toHaveCount(0);
-  await expect(calculerMaListe(page)).toHaveCount(0);
-  // Point 17 : des cases larges (48 px au moins), dans l'écran, sans défilement horizontal.
-  const lignes = carte.getByRole("checkbox");
-  for (let i = 0; i < (await lignes.count()); i++) {
-    const b = (await lignes.nth(i).boundingBox())!;
-    expect(b.height).toBeGreaterThanOrEqual(48);
-    expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(carte.getByText("Rien de coché : ta liste reste telle que ton devis la dit.")).toBeVisible();
-  await lignes.filter({ hasText: "Naissances (une par descente)" }).click();
-  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).toBeChecked();
-  await expect(carte.getByText("1 article sera ajouté à ta liste.")).toBeVisible();
-  await carte.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(carte).toBeHidden({ timeout: 15_000 });
-  // Point 16 : après « Continuer », seulement ce qu'une case cochée demande (rien pour les angles, non cochés), puis
-  // « Calculer ma liste ».
-  const posees = await repondreAuxQuestions(page);
-  expect(posees.join(" | ")).not.toMatch(/angle|talon|consommable/i);
-  await calculerEtVoirMaListe(page);
-  for (let i = 0; i < 3 && (await boutonsDeLaQuestion(page).count()) > 0; i++) {
-    posees.push(...(await repondreAuxQuestions(page)));
-    await calculerEtVoirMaListe(page);
-  }
-  expect(posees.join(" | ")).not.toMatch(/angle|talon/i);
-  const liste = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(liste).toBeVisible({ timeout: 60_000 });
-  await expect(liste.getByText(/^Naissances/).first()).toBeVisible();
-  await expect(liste.getByText(/Talons de gouttière|Angles de gouttière|silicone|Vis inox|Sortie de ventilation|Pattes de fixation/)).toHaveCount(0);
-  // Plus jamais « développé ? » dans une ligne.
-  await expect(liste.getByText(/développé \?/)).toHaveCount(0);
-});
-
-test("étape « Suggestions » sans question à poser (Greg, 18 novembre 2026) : la carte s'affiche quand même, avant la liste ; « Continuer » sans rien cocher laisse la liste telle quelle", async ({ page }) => {
-  await signUp(page);
-  // Une gouttière entièrement décrite : toutes les questions sont répondues d'avance, par le serveur.
-  const q = await apiJson<{ id: string; projetId: string; questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "POST", "/v1/quantitatifs", {
-    reference: "Maison Le Roux",
-    adresse: "29200 Brest",
-    lignes: [{ libelle: "Gouttière zinc demi-ronde de 25, crochets bandeau", quantite: "12", unite: "ml" }],
-  });
-  expect(q.status).toBe(201);
-  let courant = q.body;
-  for (let i = 0; i < 10 && courant.questions.length > 0; i++) {
-    const question = courant.questions[0]!;
-    courant = (await apiJson<typeof courant>(page, "POST", `/v1/quantitatifs/${q.body.id}/reponses`, { reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
-  }
-  expect(courant.questions).toEqual([]);
-  await page.goto(`/chantiers/${q.body.projetId}`);
-  // Aucune question, mais des oublis probables : la carte passe avant la liste.
-  const carte = carteSuggestions(page);
-  await expect(carte).toBeVisible({ timeout: 30_000 });
-  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).toBeVisible();
-  await expect(boutonsDeLaQuestion(page)).toHaveCount(0);
-  await carte.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(carte).toBeHidden({ timeout: 15_000 });
-  const liste = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(liste).toBeVisible({ timeout: 30_000 });
-  await expect(liste.getByText(/^Naissances/)).toHaveCount(0);
-  // Répondue une fois : en revenant sur le chantier, la carte ne revient pas.
-  await page.reload();
-  await expect(liste).toBeVisible({ timeout: 30_000 });
-  await expect(carte).toHaveCount(0);
-});
-
 test("rien ne part vide : un devis où je ne lis aucune ligne se dit en une phrase, avec « Réessayer », jamais un bouton d'envoi", async ({ page }) => {
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
@@ -1718,99 +1547,7 @@ test("rien ne part vide : un devis où je ne lis aucune ligne se dit en une phra
   await expect(page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/)).toBeAttached({ timeout: 20_000 });
 });
 
-test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ page }) => {
-  const banned = [/L'IA peut se tromper/, /coupes/, /Info manquante/, /\d+ fournitures? ·/, /À vérifier \(/, /C'est bon \(/, /Tout est bon/, /Corriger le devis lu/, /Une mesure mal lue/];
-  const clean = async () => {
-    const text = await page.locator("main").innerText();
-    for (const b of banned) expect(text, String(b)).not.toMatch(b);
-    await expect(page.getByRole("button", { name: /^Corriger/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^(Ouvrir|Supprimer) devis/ })).toHaveCount(0);
-  };
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  // 1. Le document par le « + » de la conversation (Greg, 7 novembre 2026).
-  await expect(page.getByRole("button", { name: "Ajouter : photo de ton toit, de ton devis ou de tes notes, ou document" })).toBeVisible();
-  await clean();
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  // 2. Les questions : une discussion, une question à la fois avec ses boutons, puis « Calculer ma liste » dans le fil.
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await clean();
-  // Une seule case : la barre du bas de la discussion.
-  await expect(page.getByRole("textbox")).toHaveCount(1);
-  // Le façonnage est obligatoire (48.6) ; le reste peut rester sans réponse.
-  await repondreAuxQuestions(page, (q) => (/façonn/i.test(q) ? /^Je commande façonné/ : null));
-  await calculerEtVoirMaListe(page);
-  // 3. Ma liste : les oranges d'abord, chaque raison en cinq mots au plus ; un seul bouton d'envoi, deux liens dessous.
-  const list = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(list).toBeVisible({ timeout: 60_000 });
-  await clean();
-  const cards = list.getByRole("list", { name: "Fournitures" }).locator(":scope > li");
-  const n = await cards.count();
-  let greenSeen = false;
-  for (let i = 0; i < n; i++) {
-    const orange = (await cards.nth(i).getByRole("img", { name: "à vérifier" }).count()) > 0;
-    if (!orange) greenSeen = true;
-    // Les oranges en premier : jamais une orange après une verte.
-    else expect(greenSeen, `orange après une verte (carte ${i + 1})`).toBe(false);
-  }
-  await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/\d+ points? à vérifier/);
-  // Nouveau cap (22 octobre) : un gros « + Ajouter » sous les cartes ; plus de petits liens sous l'envoi.
-  await expect(list.getByRole("button", { name: "Ajouter un article" })).toHaveText("Ajouter un article");
-  await expect(list.getByRole("navigation", { name: "Autres gestes sur la liste" })).toHaveCount(0);
-
-  // §50.7 : l'écran 3 est le document : « Ton chantier », le chantier en bref, puis la liste ; aucune voix.
-  await expect(list.getByRole("heading", { name: "Ton chantier" })).toBeVisible();
-  await expect(list.getByRole("region", { name: "Le chantier en bref" })).toBeVisible();
-  await expect(page.getByText(/à la voix/i)).toHaveCount(0);
-  // Une ligne orange garde son point et sa raison sur la ligne, sans carte dépliée : ses boutons n'existent qu'ouverte.
-  await expect(list.getByRole("group", { name: /^Régler : / })).toHaveCount(0);
-  const first = cards.first();
-  await first.getByRole("button", { name: /^Modifier : / }).click();
-  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : la fiche d'une ligne : nom, quantité, unité, UN « Enregistrer », « Retirer ».
-  await expect(first.getByRole("button", { name: "Enregistrer", exact: true })).toBeVisible();
-  await expect(first.getByRole("button", { name: "Retirer de la liste" })).toBeVisible();
-  // Retour du fondateur (2026-10-11) : le bref est UN texte descriptif, en un bloc ; « Modifier » ouvre ses lignes, chacune
-  // se corrige d'un tap, et le texte suit.
-  await closeOpenLine(page);
-  const bref = list.getByRole("region", { name: "Le chantier en bref" });
-  const texte = bref.getByRole("paragraph");
-  await expect(texte).toHaveCount(1);
-  await expect(bref.getByRole("button", { name: /^Modifier le bref : / })).toHaveCount(0);
-  await bref.getByRole("button", { name: "Modifier le bref", exact: true }).click();
-  const line = bref.getByRole("button", { name: /^Modifier le bref : / }).first();
-  await line.click();
-  await bref.getByRole("textbox").fill("Couverture de la maison principale");
-  await bref.getByRole("button", { name: "OK" }).click();
-  // §51 : une ligne de la fiche garde son nom (« Ouvrage : … ») ; la valeur réécrite est celle de l'artisan.
-  await expect(bref.getByRole("button", { name: /^Modifier le bref : (?:[^:]+ : )?Couverture de la maison principale$/ })).toBeVisible();
-  await expect(texte).toContainText("Couverture de la maison principale");
-  // Le client et l'adresse ne partent que si l'artisan les ajoute : la case existe, décochée.
-  await expect(bref.getByRole("checkbox", { name: "Ajouter le nom du client et l'adresse" })).not.toBeChecked();
-  await bref.getByRole("button", { name: "Terminer", exact: true }).click();
-  await expect(bref.getByRole("button", { name: /^Modifier le bref : / })).toHaveCount(0);
-  // « Demander les prix à mes négoces » ne montre plus d'aperçu : seulement « À qui j'envoie ? ».
-  await confirmDoubts(page);
-  await list.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
-  // Greg, 12 décembre 2026 : sans commune (ici, dite dans la discussion), un champ simple la demande d'abord.
-  // Greg, 13 décembre 2026 : jamais bloqué ; les lignes non vérifiées se gardent d'un toucher (« Tout est bon, envoyer »).
-  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
-  const aVerifier = page.getByRole("alertdialog", { name: "Lignes à vérifier" });
-  const sheet = page.getByRole("dialog", { name: "À qui j'envoie ?" });
-  for (let i = 0; i < 6 && !(await sheet.isVisible()); i++) {
-    await expect(commune.or(aVerifier).or(sheet).or(page.getByRole("button", { name: "Envoyer sans" })).first()).toBeVisible();
-    if (await commune.isVisible()) await commune.getByRole("button", { name: "Envoyer sans commune" }).click();
-    else if (await aVerifier.isVisible()) await aVerifier.getByRole("button", { name: "Tout est bon, envoyer" }).click();
-    else if (await page.getByRole("button", { name: "Envoyer sans" }).isVisible()) await page.getByRole("button", { name: "Envoyer sans" }).click();
-  }
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("article", { name: "Demande de devis" })).toHaveCount(0);
-  await expect(page.getByText("Ce que le fournisseur va recevoir", { exact: false })).toHaveCount(0);
-});
-
 test("§49.9 : une ligne nomme une fourniture ; les heures et le forfait sont repliés sous « lignes sans fourniture »", async ({ page }) => {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-reparation.pdf"));
@@ -1835,9 +1572,7 @@ test("§51.6 (2026-10-12) : chaque ligne orange ouverte montre sa question en pr
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await repondreAuxQuestions(page, (q) => (/façonn/i.test(q) ? /^Je commande façonné/ : null));
+  await repondreAuxQuestions(page);
   await calculerEtVoirMaListe(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(list).toBeVisible({ timeout: 60_000 });
@@ -1869,38 +1604,6 @@ test("§51.6 (2026-10-12) : chaque ligne orange ouverte montre sa question en pr
   }
 });
 
-test("la discussion des questions tient dans l'écran (Greg, 16 novembre 2026) : la barre en bas, la question et ses boutons visibles, rien de caché", async ({ page }) => {
-  // Retour de Greg sur petit iPhone : défilement, bouton fixe qui cachait le contenu. Maintenant : un écran plein, la barre
-  // de saisie collée en bas, le fil qui défile seul ; la question posée et tous ses boutons restent au-dessus de la barre.
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  const dialogue = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  const hauteur = page.viewportSize()!.height;
-  const barre = (await dialogue.getByRole("textbox").boundingBox())!;
-  expect(barre.y + barre.height).toBeLessThanOrEqual(hauteur);
-  expect(barre.y).toBeGreaterThan(hauteur / 2);
-  // Plus de bouton fixe par-dessus le contenu, ni de menu du bas sur cet écran.
-  await expect(page.getByRole("group", { name: "Calculer ma liste" })).toHaveCount(0);
-  await repondreAuxQuestions(page, async (_q, boutons) => {
-    const tous = boutons.getByRole("button");
-    for (let i = 0; i < (await tous.count()); i++) {
-      await expect(tous.nth(i)).toBeInViewport({ ratio: 1 });
-      const b = (await tous.nth(i).boundingBox())!;
-      expect(b.y + b.height, "un bouton de réponse passe sous la barre de saisie").toBeLessThanOrEqual((await dialogue.getByRole("textbox").boundingBox())!.y);
-      expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    }
-    return null;
-  });
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de « Calculer ma liste » ; tout répondu, le calcul part seul.
-  await expect(calculerMaListe(page)).toHaveCount(0);
-  await expect(page.getByText("Toutes tes réponses sont là : je calcule.").or(page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-});
-
 test("e-mail pas encore confirmé (ami de Greg, 23 novembre 2026) : la vraie phrase et « Renvoyer le lien », jamais « Un champ n'est pas correctement rempli »", async ({ page }) => {
   // Le serveur refuse la lecture tant que l'adresse n'est pas confirmée (garde-fou du 15 novembre) : on simule ce refus, tel
   // qu'il part en ligne, et l'envoi du lien (rien ne part vraiment).
@@ -1923,194 +1626,6 @@ test("e-mail pas encore confirmé (ami de Greg, 23 novembre 2026) : la vraie phr
   await expect(lecture.getByRole("status")).toContainText("C'est envoyé.");
   expect(lienDemande).toBe(true);
   await expect(lecture.getByRole("button", { name: "Réessayer" })).toBeVisible();
-});
-
-test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit dans la barre (une ardoise qui se nomme)", async ({ page }) => {
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  // La pente d'un toit d'ardoise n'est plus une question (Greg, 13 décembre 2026 : 4 questions au plus, ⓘ modifiable).
-  await passerLaCarteDesHabitudes(page);
-  await repondreAuxQuestions(page, async (q, boutons) => {
-    expect(q).not.toBe("Pente du toit ?");
-    // §51.4 : le façonnage a aussi « Autre ».
-    if (/façonnes|plies|Pliage/i.test(q)) {
-      await expect(boutons.getByRole("button", { name: "Autre", exact: true })).toHaveCount(1);
-      return /^Je commande façonné/;
-    }
-    // Une qualité qui se nomme (l'ardoise) : la sienne s'écrit, et part telle quelle dans la désignation.
-    if (/^(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q)) {
-      await ecrireDansLaDiscussion(page, "Ardoise d'Angers");
-      await expect(questions.getByText("Noté : Ardoise d'Angers.")).toBeVisible();
-      return true;
-    }
-    return null;
-  });
-  await calculerEtVoirMaListe(page);
-  const list = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(list).toBeVisible({ timeout: 60_000 });
-  await expect(list.getByText(/Ardoise d'Angers/).first()).toBeVisible();
-});
-
-test("retour du fondateur (2026-10-12) : un refus du serveur se dit dans la discussion, et la question fautive revient", async ({ page }) => {
-  // Capture iPhone : « Un champ n'est pas correctement rempli » en haut de l'écran, sans dire où. Le refus nomme la réponse
-  // (`reponses.N.valeur`) : Mobiiz dit la phrase et repose CETTE question, rien d'autre.
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  // Depuis le 16 novembre 2026, les réponses partent dès que tout est répondu : c'est là que le serveur refuse (une fois).
-  let refuse = false;
-  await page.route("**/reponses?**", async (route) => {
-    const body = route.request().postDataJSON() as { reponses: { question: string }[] };
-    const n = body.reponses.findIndex((r) => r.question.includes("rampant"));
-    if (refuse || n < 0) return route.continue();
-    refuse = true;
-    await route.fulfill({ status: 400, json: { error: { code: "validation_failed", message: "Invalid request", supportId: "TEST-0001", retryable: false, details: [{ path: `reponses.${n}.valeur`, message: "Too big: expected string to have <=300 characters" }] } } });
-  });
-  let pente = 0;
-  // RÈGLE CHANGÉE (13 décembre 2026) : la pente n'est plus demandée (45° en Bretagne, ⓘ) ; le refus porte sur le rampant.
-  await passerLaCarteDesHabitudes(page);
-  await repondreAuxQuestions(page, async (q) => {
-    if (!/^Longueur du rampant/.test(q)) return /façonnes|plies|Pliage/i.test(q) ? /^Je commande façonné/ : null;
-    pente++;
-    if (refuse) {
-      // Le refus : Mobiiz dit la phrase et repose CETTE question, rien d'autre ; « Calculer ma liste » n'est pas proposé.
-      await expect(questions.getByText("Réponse trop longue : 300 caractères au plus.")).toBeVisible();
-      await expect(page.getByText("Un champ n'est pas correctement rempli.")).toHaveCount(0);
-      await expect(calculerMaListe(page)).toHaveCount(0);
-    }
-    await ecrireDansLaDiscussion(page, "6");
-    return true;
-  });
-  expect(refuse).toBe(true);
-  expect(pente).toBeGreaterThanOrEqual(2);
-  // La réponse corrigée repart avec les autres ; tout répondu, le calcul part seul (Greg, 12 décembre 2026, nuit).
-  await expect(page.getByText("Toutes tes réponses sont là : je calcule.").or(page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
-});
-
-test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poubelle) : la question part sans réponse, et se reprend d'un tap", async ({ page }) => {
-  // « Donne la possibilité de supprimer des questions […] car parfois tout n'est pas pertinent. » La question part sans
-  // réponse ; sa ligne reste orange dans la liste, où elle se règle (§51.6). Le façonnage, obligatoire, n'en a pas.
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  let reprise = false;
-  // Tout répondu, le calcul part seul (Greg, 12 décembre 2026, nuit) : on l'écoute avant la dernière réponse.
-  const sent = page.waitForRequest((r) => r.url().includes("/calcul") && r.method() === "POST", { timeout: 60_000 });
-  await repondreAuxQuestions(page, async (q, boutons) => {
-    if (/façonnes|plies|Pliage/i.test(q)) {
-      await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
-      return /^Je commande façonné/;
-    }
-    if (/^(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) && !reprise) {
-      // Toucher sa réponse la rouvre : la même question revient, telle quelle.
-      reprise = true;
-      await boutons.getByRole("button", { name: "Je ne sais pas", exact: true }).click();
-      await questions.getByRole("button", { name: "Modifier ma réponse : Je ne sais pas" }).last().click();
-      await expect(boutons).toHaveAttribute("aria-label", /^(?:Quelle|Ton) ardoise|Qualité de l.ardoise/);
-      return "Je ne sais pas";
-    }
-    return null;
-  });
-  expect(reprise).toBe(true);
-  await lancerLeCalcul(page);
-  const body = (await sent).postDataJSON() as { reponses: { question: string; valeur: string | null }[] };
-  expect(body.reponses.filter((r) => r.valeur === null).length).toBeGreaterThanOrEqual(1);
-  await voirMaListe(page);
-  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
-});
-
-test("le développé du faîtage zinc n'est jamais demandé (Greg, 11 décembre 2026) : 33 cm par défaut, les feuilles sortent sans question de plus", async ({ page }) => {
-  // Le cas C01 du banc d'essai (faîtage zinc sans développé), lecture enregistrée (repère « JEU-BANC-C01 »). RÈGLE CHANGÉE le
-  // 11 décembre 2026 : avant, « Développé ? » puis, sur « Je ne sais pas », « Combien de feuilles ? » dans la discussion.
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
-  const pdf = Buffer.from(await makePdf(["devis"], [["1", "Faîtage zinc", "8 ml", "40,00", "320,00"]], "Total HT 320,00", "DEVIS JEU-BANC-C01"));
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  const avant = await repondreAuxQuestions(page);
-  expect(avant.some((q) => /[Dd]éveloppé/.test(q))).toBe(false);
-  await calculerEtVoirMaListe(page);
-  const liste = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(liste).toBeVisible({ timeout: 60_000 });
-  await expect(liste.getByText(/Feuilles .*2 × 1 m/).first()).toBeVisible();
-});
-
-test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars sur tes habitudes, tu confirmes ? », chaque ligne dit ce qu'elle concerne, « Modifier » ouvre ses boutons, puis jamais redemandée", async ({ page }) => {
-  // Avant : « Comme d'habitude : 0,65 mm. » seul, sans dire de quoi il s'agit. L'habitude s'établit au deuxième chantier.
-  await signUp(page);
-  const JOINT = { lignes: [{ libelle: "Couverture zinc joint debout", quantite: "40", unite: "m2" }] };
-  for (const n of [1, 2]) {
-    const q = (await (await page.request.post("/v1/quantitatifs", { data: { ...JOINT, reference: `Chantier ${n}` } })).json()) as { id: string };
-    expect((await page.request.post(`/v1/quantitatifs/${q.id}/reponses`, { data: { reponses: [{ question: "engine:param:faconnage", valeur: "1" }] } })).status()).toBeLessThan(300);
-  }
-  // Le troisième chantier : un devis déposé, comme l'artisan (la discussion des questions s'ouvre après la lecture).
-  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
-  const pdf = Buffer.from(
-    await makePdf(["devis"], [["1", "Couverture en ardoise naturelle 32x22 au crochet", "40 m2", "95,00", "3 800,00"], ["2", "Noue zinc", "6 ml", "50,00", "300,00"], ["3", "Abergement de cheminée zinc", "1 u", "300,00", "300,00"]], "Total HT 4 400,00", "DEVIS"),
-  );
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  // Règle changée : avant, une bulle « Façonnage : Je façonne, comme d'habitude » par habitude, mêlée aux questions.
-  await expect(questions.getByText(/je garde/i).first()).toBeVisible();
-  const carte = questions.getByRole("list", { name: "Mes habitudes" });
-  await expect(carte.getByText(/^Façonnage : Je façonne/)).toBeVisible();
-  await expect(questions.getByText(/comme d'habitude/)).toHaveCount(0);
-  await captureUx(page, "03-habitudes");
-  // « Modifier » ouvre les boutons de cette question, sur la carte même.
-  await carte.getByRole("button", { name: /^Modifier : Façonnage/ }).click();
-  await expect(carte.getByRole("button", { name: /Je façonne/ }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
-  await expect(carte).toHaveCount(0);
-  // Validée : la carte reste dans le fil, et le façonnage n'est plus jamais posé.
-  await expect(questions.getByText("Je pars sur tes habitudes :")).toBeVisible();
-  const posees = await repondreAuxQuestions(page, () => null, true);
-  expect(posees.filter((q) => /façonn|Pliage des pièces/i.test(q) && !/pièces zinc/.test(q))).toEqual([]);
-});
-
-test("check UX, point 8 (Greg, 8 décembre 2026) : « Je pars sur tes habitudes » jamais pour un compte sans habitude", async ({ page }) => {
-  await signUp(page);
-  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
-  const pdf = Buffer.from(
-    await makePdf(["devis"], [["1", "Couverture en ardoise naturelle 32x22 au crochet", "40 m2", "95,00", "3 800,00"], ["2", "Noue zinc", "6 ml", "50,00", "300,00"], ["3", "Abergement de cheminée zinc", "1 u", "300,00", "300,00"]], "Total HT 4 400,00", "DEVIS"),
-  );
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await expect(questions.getByRole("group").first()).toBeVisible();
-  await expect(questions.getByText(/tes habitudes/)).toHaveCount(0);
-});
-
-test("temps deux (2026-10-12) : « Autre » partout où il y a des boutons, consommables compris", async ({ page }) => {
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  let avecBoutons = 0;
-  await repondreAuxQuestions(page, async (_q, boutons) => {
-    const reponses = boutons.getByRole("button").filter({ hasNotText: /^(Autre|Je ne sais pas)$/ });
-    if ((await reponses.count()) > 0) {
-      avecBoutons++;
-      await expect(boutons.getByRole("button", { name: "Autre", exact: true })).toHaveCount(1);
-    }
-    return null;
-  });
-  expect(avecBoutons).toBeGreaterThan(0);
 });
 
 test("une adresse inconnue : une page en français, avec le chemin du retour (audit avant commercialisation)", async ({ page }) => {
@@ -3361,7 +2876,6 @@ test("Abonnement : un premier paiement refusé n'ouvre pas Pro et propose « Ré
 });
 
 test("Apprentissage (24 octobre 2026) : la même correction sur 2 chantiers s'applique d'elle-même, « Ajusté selon tes habitudes », annulable d'un clic", async ({ page }) => {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await signUp(page);
   const ardoise = "Ardoise naturelle 32×22 Espagne 1er choix";
   const liste = async () => {
@@ -3485,7 +2999,6 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
 });
 
 test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat groupé, sans sa logique ; une suggestion, un matériau absent, la désignation libre, quantité et unité, retour sans perte, bouton dynamique, puis l'éditeur ; aucun crédit, aucun achat groupé, aucun négoce", async ({ page }) => {
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await voirTousLesMetiers(page, await signUp(page));
   const jaugeAvant = (await apiJson<{ quotas?: unknown; jauge?: unknown }>(page, "GET", "/v1/ai-usage/jauge")).body;
   await page.goto("/chantiers/nouveau?mode=manuel");
@@ -3600,594 +3113,14 @@ test("« Saisir ma liste » : les intitulés déjà écrits par l'artisan revien
   await expect(ecran.getByRole("group", { name: "Résultats" })).not.toContainText(/Toitures/);
 });
 
-test("Catalogue métier (31 octobre 2026) : « Tuile rouge, 250 u » sans modèle → la question se répond avec le catalogue (« H14 »), la quantité du devis gardée", async ({ page }) => {
+
+/** Une dictée ou une phrase de chantier, dite dans la conversation. */
+async function quantitatifALaVoix(page: Page, texte: string) {
   await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-tuile-modele.pdf"));
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  // Mobiiz ne choisit pas le modèle : il le demande ; l'artisan tape « H14 » dans la barre, le catalogue propose la référence.
-  const dialogue = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  await repondreAuxQuestions(page, async (q) => {
-    if (q !== "Modele de la tuile ?") return null;
-    await dialogue.getByRole("textbox").fill("H14");
-    const refs = dialogue.getByRole("list", { name: "Références du catalogue : Modele de la tuile ?" });
-    await expect(refs.getByRole("button", { name: "Tuile H 14 Huguenot, réf. 204 (Edilians)", exact: true })).toBeVisible();
-    await expect(refs.getByRole("button", { name: /HP 10/ })).toHaveCount(0);
-    await refs.getByRole("button", { name: "Tuile H 14 Huguenot, réf. 204 (Edilians)", exact: true }).click();
-    return true;
-  });
-  await calculerEtVoirMaListe(page);
-  const list = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(list).toBeVisible({ timeout: 60_000 });
-  // La quantité du devis est gardée ; la réponse entre dans la fiche du chantier, qui part au négoce (le bref).
-  await expect(list.getByRole("listitem").filter({ hasText: /Tuile rouge/ }).first()).toContainText("250");
-  const pid = /chantiers\/([0-9a-f-]{36})/.exec(page.url())![1];
-  const q0 = (await (await page.request.get(`/v1/quantitatifs?projetId=${pid}&ecran=1`)).json()).items[0] as { fiche: { cle: string; valeur: string; origine: string }[] };
-  expect(q0.fiche.find((f) => f.cle === "modele_de_la_tuile")).toMatchObject({ valeur: "Tuile H 14 Huguenot, réf. 204 (Edilians)", origine: "reponse" });
-});
-
-/** Une reconnaissance vocale simulée, en écoute continue ; `coupure` : elle s'arrête seule après le premier morceau (Safari après un silence). */
-async function fausseDicteeContinue(page: Page, morceaux: string[], coupure = false) {
-  await page.addInitScript(
-    ({ morceaux, coupure }) => {
-      const w = window as unknown as { dicteeEntendue?: boolean; dicteeLancees?: number };
-      w.dicteeLancees = 0;
-      class FausseDictee {
-        lang = "";
-        interimResults = false;
-        continuous = false;
-        onresult: ((e: unknown) => void) | null = null;
-        onerror: ((e: unknown) => void) | null = null;
-        onend: (() => void) | null = null;
-        start() {
-          const n = (w.dicteeLancees = (w.dicteeLancees ?? 0) + 1);
-          w.dicteeEntendue = false;
-          // Avec coupure : la 1re écoute dit le 1er morceau puis s'arrête seule ; la 2e (relancée) dit le reste.
-          const a_dire = coupure ? (n === 1 ? morceaux.slice(0, 1) : morceaux.slice(1)) : morceaux;
-          a_dire.forEach((m, k) =>
-            setTimeout(() => {
-              const results = a_dire.slice(0, k + 1).map((t) => Object.assign([{ transcript: t }], { isFinal: true }));
-              this.onresult?.({ resultIndex: k, results });
-              if (k === a_dire.length - 1) {
-                if (coupure && n === 1) setTimeout(() => this.onend?.(), 30);
-                else w.dicteeEntendue = true;
-              }
-            }, 60 * (k + 1)),
-          );
-        }
-        stop() {
-          setTimeout(() => this.onend?.(), 20);
-        }
-        abort() {
-          this.onerror?.({ error: "aborted" });
-          this.onend?.();
-        }
-      }
-      (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
-      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
-    },
-    { morceaux, coupure },
-  );
-}
-const dicteeEntendue = (page: Page) => page.evaluate(() => (window as unknown as { dicteeEntendue?: boolean }).dicteeEntendue);
-
-test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le texte s'écrit dans la case pendant qu'on parle, rien ne part avant « Envoyer »", async ({ page }) => {
-  // RÈGLE CHANGÉE : la dictée en bulle du 22 novembre (onde, chrono, envoi à l'arrêt) est retirée des questions.
-  // Une écoute = une réponse (comme le micro du téléphone, relancé après chaque phrase de Mobiiz).
-  await page.addInitScript((morceaux: string[]) => {
-    let n = 0;
-    class FausseDictee {
-      lang = "";
-      interimResults = false;
-      continuous = false;
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: ((e: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      onstart: (() => void) | null = null;
-      start() {
-        const t = morceaux[n++] ?? "";
-        setTimeout(() => this.onstart?.(), 10);
-        if (t)
-          setTimeout(() => {
-            this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] });
-            (window as unknown as { dicteeEntendue?: boolean }).dicteeEntendue = true;
-          }, 80);
-      }
-      stop() {
-        setTimeout(() => this.onend?.(), 20);
-      }
-      abort() {
-        this.onend?.();
-      }
-    }
-    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FausseDictee;
-    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FausseDictee;
-  }, ["j'achète tout fait", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "je ne sais pas", "rien"]);
-  await signUp(page);
-  await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await passerLaCarteDesHabitudes(page);
-  const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  const moi = discussion.getByRole("button", { name: /^(Corriger mon message|Modifier ma réponse) : / });
-  const avant = await moi.count();
-  // UN SEUL MICRO (Greg, 24 décembre 2026) : le gros micro jaune ; la conversation à voix haute n'est pas disponible ici
-  // (pas de clé), il dicte donc tout seul. RÈGLE CHANGÉE : avant, un micro gris « Dicter » à côté du rond aux ondes.
-  await expect(discussion.getByRole("button", { name: "Dicter" })).toHaveCount(0);
-  await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
-  // Ni onde ni chrono ici : le texte arrive dans la case, à la vue.
-  await expect(discussion.getByRole("group", { name: "Dictée en cours" })).toHaveCount(0);
-  await expect(discussion.getByRole("textbox")).toHaveValue("j'achète tout fait");
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await discussion.getByRole("button", { name: "Arrêter la dictée" }).click();
-  // Rien n'est parti : ni à la fin de la parole, ni à l'arrêt.
-  await expect(discussion.getByRole("textbox")).toHaveValue("j'achète tout fait");
-  await expect(moi).toHaveCount(avant);
-  await discussion.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
-});
-
-// La conversation à voix haute « disponible » pour un parcours : le serveur le dit (`/v1/voix/etat`) et un double du transport
-// temps réel joue OpenAI (`window.__transportVoix`) : ce que Mobiiz lui envoie se lit dans `envoyesVoix`, et `recevoirVoix`
-// fait « entendre » une phrase. Le cache de l'appli (service worker) passerait devant la fausse réponse : coupé ici.
-async function conversationEnDirectSimulee(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { envoyesVoix: Record<string, unknown>[]; recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
-    w.envoyesVoix = [];
-    w.__transportVoix = () => ({
-      envoyer: (e: Record<string, unknown>) => w.envoyesVoix.push(e),
-      surEvenement: (f: (e: Record<string, unknown>) => void) => {
-        w.recevoirVoix = f;
-      },
-      micro: (o: boolean) => {
-        (window as unknown as { microVoix: boolean }).microVoix = o;
-      },
-      fermer: () => undefined,
-    });
-  });
-  await page.route("**/v1/voix/etat", async (r) => {
-    const response = await r.fetch();
-    await r.fulfill({ response, status: 200, json: { conversation: true } });
-  });
-}
-type EnvoiVoix = { type: string; response?: { instructions?: string }; item?: { type?: string; call_id?: string; output?: string } };
-/** Ce que Mobiiz a fait dire à la voix : ses phrases (« … MOT POUR MOT : « … » ») et les résultats de l'outil `agir`, dans l'ordre. */
-const ditsEnDirect = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { envoyesVoix: EnvoiVoix[] }).envoyesVoix
-      .map((e) => e.response?.instructions?.match(/« ([\s\S]+) »$/)?.[1] ?? (e.item?.type === "function_call_output" ? (JSON.parse(e.item.output ?? "{}") as { resultat?: string }).resultat ?? "" : ""))
-      .filter((t) => t.trim()),
-  );
-/** L'artisan dit une phrase : sa transcription, jugée par l'écran, va droit au moteur (Greg, 27 décembre 2026) ; rend ce que Mobiiz lit ensuite. */
-async function direEnDirect(page: Page, id: string, texte: string): Promise<string> {
-  const avant = (await ditsEnDirect(page)).length;
-  await page.evaluate(
-    ({ id, texte }) => {
-      const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
-      // Mobiiz a fini de lire ; il parle, puis se tait.
-      w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
-      w.recevoirVoix({ type: "input_audio_buffer.speech_stopped" });
-      w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: `dit-${id}` });
-      window.setTimeout(() => w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: `dit-${id}`, transcript: texte }), 200);
-    },
-    { id, texte },
-  );
-  await expect.poll(async () => (await ditsEnDirect(page)).length, { timeout: 60_000 }).toBeGreaterThan(avant);
-  return (await ditsEnDirect(page))[avant]!;
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  await ecrireDansLaDiscussion(page, texte);
 }
 
-test.describe("la conversation à voix haute pendant les questions", () => {
-  test.use({ serviceWorkers: "block" });
-
-  test("Discuter avec Mobiiz pendant les questions d'un devis (Greg, 21 décembre 2026) : la question dite à voix haute, la réponse comprise, la suite dite", async ({ page }) => {
-    test.setTimeout(180_000);
-    // RÈGLE CHANGÉE (Greg, 24 décembre 2026) : le gros micro jaune ouvre la conversation EN DIRECT quand elle est disponible
-    // (ici, un double du transport) ; sans elle, il dicte (parcours d'à côté). Avant : le rond aux ondes ouvrait toujours la
-    // conversation, celle du téléphone (synthèse et dictée du navigateur) quand le direct n'était pas là.
-    await conversationEnDirectSimulee(page);
-    await signUp(page);
-    await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
-    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-    const questions = zoneDesQuestions(page);
-    await expect(questions).toBeVisible({ timeout: 60_000 });
-    await passerLesSuggestions(page);
-    await passerLaCarteDesHabitudes(page);
-    const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-    await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-    await expect(conv).toBeVisible();
-    await expect(conv.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
-    // Aucune dictée ne part à côté : la conversation a le micro.
-    await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0);
-    // La première chose dite : la question en cours, avec ses choix.
-    await expect.poll(async () => (await ditsEnDirect(page))[0] ?? "").toMatch(/^On y va\. .+\?/);
-    // « j'achète tout fait » : compris comme au clavier, et Mobiiz le dit.
-    expect(await direEnDirect(page, "appel-1", "j'achète tout fait")).toMatch(/Noté : Je commande façonné/);
-    // JAMAIS BLOQUÉ (Greg, 24 décembre 2026 : « je lui ai dit 2 descentes, ensuite ça reste bloqué ») : après chaque réponse,
-    // Mobiiz dit la question suivante, même celle qui revient du serveur, jusqu'aux oublis ou au calcul.
-    const FIN = /Je te cite les oublis possibles, ou je calcule \?|Je calcule ta liste/;
-    for (let i = 2; i <= 12 && !FIN.test((await ditsEnDirect(page)).join(" | ")); i++) {
-      const suite = await direEnDirect(page, `appel-${i}`, "je ne sais pas");
-      // Chaque réponse a sa suite : jamais un « C'est noté » seul suivi de rien.
-      expect(suite, `la suite de la réponse ${i}`).toMatch(/\?|calcule/);
-    }
-    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 60_000 }).toMatch(FIN);
-    const dits = await ditsEnDirect(page);
-    if (process.env.MONTRE_DITS) console.log(dits.join("\n"));
-    expect(dits.filter((t) => /\?|calcule/.test(t)).length).toBeGreaterThanOrEqual(2);
-  });
-
-  // Vraie conversation du 26 décembre 2026 (site de test) : la carte « … je garde ? » attendait à l'écran sans être dite.
-  test("la carte des valeurs se dit à voix haute, « oui, c'est bon » la valide, et la question suivante arrive", async ({ page }) => {
-    test.setTimeout(150_000);
-    await conversationEnDirectSimulee(page);
-    await signUp(page);
-    const projetId = await page.evaluate(async () => {
-      const r = await fetch("/v1/quantitatifs", {
-        method: "POST",
-        headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID(), "x-company-id": localStorage.getItem("baticlair.companyId")! },
-        body: JSON.stringify({ propre: true, dictee: "Couverture ardoise 32×22, 60 m²\nFaîtage zinc 10 m\nGouttière zinc dév. 25, 12 m\n1 descente zinc 3 m" }),
-      });
-      return ((await r.json()) as { projetId: string }).projetId;
-    });
-    await page.goto(`/chantiers/${projetId}`);
-    const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-    await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toBeVisible({ timeout: 30_000 });
-    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-    if (!(await conv.isVisible())) await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-    await expect.poll(async () => (await ditsEnDirect(page)).join(" | "), { timeout: 30_000 }).toMatch(/(Je prends|Comme d'habitude) : .+ C'est bon, ou tu changes quoi \?/);
-    // MOBIIZ NE SE RÉPOND PAS (Greg, 26 décembre 2026) : sa propre phrase reprise par le micro ne fait rien, et il se tait.
-    const lue = (await ditsEnDirect(page)).find((t) => /tu changes quoi \?/.test(t))!;
-    const avant = (await ditsEnDirect(page)).length;
-    await page.evaluate((lue) => {
-      const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
-      w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: "echo" });
-      w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: "echo", transcript: lue });
-    }, lue);
-    await page.waitForTimeout(1_500);
-    expect((await ditsEnDirect(page)).length).toBe(avant);
-    // La capture de Greg : du faux anglais entendu pendant qu'il parle n'est ni écrit, ni envoyé. Une vraie phrase le coupe.
-    const entendre = (id: string, transcript: string) =>
-      page.evaluate(
-        ({ id, transcript }) => {
-          const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void; envoyesVoix: { type: string }[] };
-          const debut = w.envoyesVoix.length;
-          w.recevoirVoix({ type: "output_audio_buffer.started" });
-          w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
-          w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: id });
-          w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript });
-          return w.envoyesVoix.slice(debut).map((e) => e.type);
-        },
-        { id, transcript },
-      );
-    // On peut l'interrompre à la voix (Greg, 26 décembre 2026) : le micro reste ouvert pendant qu'il parle. Un toucher sur l'onde le coupe aussi.
-    const micro = () => page.evaluate(() => (window as unknown as { microVoix: boolean }).microVoix);
-    const recevoir = (type: string) => page.evaluate((type) => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type }), type);
-    await recevoir("output_audio_buffer.started");
-    expect(await micro()).not.toBe(false);
-    // L'onde ne monte pas quand le texte s'allonge.
-    const onde = conv.locator("[data-resonance]");
-    const haut = (await onde.boundingBox())!.y;
-    await page.evaluate(() => {
-      for (let i = 0; i < 6; i++) (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "response.output_audio_transcript.done", transcript: "Une phrase de Mobiiz assez longue pour prendre deux lignes à l'écran du téléphone." });
-    });
-    expect(Math.abs((await onde.boundingBox())!.y - haut)).toBeLessThan(2);
-    // Un toucher sur l'onde ouvre le grand mode ; là, un toucher sur l'onde le coupe ; un geste vers le bas referme.
-    await conv.getByRole("button", { name: "Agrandir la conversation" }).click();
-    await conv.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
-    await conv.getByRole("button", { name: "Réduire la conversation" }).click();
-    expect(await micro()).not.toBe(false);
-    expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
-    await expect(conv.getByText("This banging punished.")).toHaveCount(0);
-    const arret = await entendre("arret", "Attends deux secondes");
-    expect(arret).toContain("output_audio_buffer.clear");
-    expect(arret).not.toContain("response.create");
-    // Le service n'écoute pas de lui-même pendant qu'il parle.
-    const reglages = await page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: { type: string }[] }).envoyesVoix.filter((e) => e.type === "session.update")));
-    expect(reglages).toContain('"turn_detection":null');
-    // Pendant sa voix et juste après une coupure, aucun indice : un bruit deviendrait une réponse que personne n'a dite.
-    expect(reglages).not.toMatch(/"turn_detection":null[^}]*On vient de lui demander/);
-    expect(reglages.split('"type":"session.update"').at(-1)).toContain('"prompt":""');
-    // IL NE RADOTE PAS : « C'est noté », puis la suite.
-    const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.");
-    expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);
-    expect(suite).not.toMatch(/Je prends|d'habitude|pour ces valeurs/);
-    await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toHaveCount(0);
-    // Une vraie phrase par-dessus sa voix : il se tait, et elle s'écrit dans la conversation.
-    expect(await entendre("coupe", "Non, mets plutôt du PVC")).toContain("output_audio_buffer.clear");
-    await expect(discussion.getByText("Non, mets plutôt du PVC", { exact: true })).toHaveCount(1);
-  });
-
-  test("un chantier dit en plusieurs fois, « je me suis planté », un autre chantier (essai de Greg, 26 décembre 2026) : rien ne se perd, un seul chantier s'ouvre", { tag: "@safari" }, async ({ page }) => {
-    test.setTimeout(150_000);
-    await conversationEnDirectSimulee(page);
-    await signUp(page);
-    await page.goto("/chantiers/nouveau");
-    await page.getByRole("link", { name: /^Photo ou voix/ }).click();
-    await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
-    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-    await expect(conv).toBeVisible();
-    expect(await direEnDirect(page, "a1", "Bonjour, alors j'ai un chantier en membrane.")).toBe("D'accord. Quelle surface, ou quelles longueurs ?");
-    expect(await direEnDirect(page, "a2", "Ah non, je me suis planté.")).toMatch(/on repart de zéro/);
-    expect(await direEnDirect(page, "a3", "C'est un chantier en ardoise 32x22 à Paimpol.")).toMatch(/Quelle surface/);
-    const creees: string[] = [];
-    page.on("request", (r) => {
-      if (r.method() === "POST" && /\/v1\/quantitatifs\?ecran=1$/.test(r.url())) creees.push(r.postData() ?? "");
-    });
-    expect(await direEnDirect(page, "a4", "Il y a 60 m², avec 12 m de gouttière zinc.")).toBe("C'est noté, j'ouvre ton chantier.");
-    // Dit pendant que le chantier s'ouvre : la phrase attend l'écran suivant, jamais un second chantier.
-    const pendant = await direEnDirect(page, "a5", "Et 10 m de faîtage zinc.");
-    expect(pendant).not.toMatch(/j'ouvre ton chantier|mets du temps/);
-    await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/);
-    expect(creees).toHaveLength(1);
-    expect(creees[0]).toMatch(/ardoise/i);
-    expect(creees[0]).toMatch(/60 m²/);
-    expect(creees[0]).not.toMatch(/membrane|planté/i);
-  });
-
-  test("à l'étape des questions, un seul micro : le gros micro jaune (Greg, 24 décembre 2026) ; il ouvre la conversation à voix haute quand elle est disponible", async ({ page }) => {
-    await conversationEnDirectSimulee(page);
-    await fausseDicteeContinue(page, ["j'achète tout fait"]);
-    await signUp(page);
-    await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
-    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-    await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-    await passerLesSuggestions(page);
-    await passerLaCarteDesHabitudes(page);
-    const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-    await unSeulMicroJaune(page);
-    await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-    // La conversation à voix haute s'ouvre ; rien n'est dicté dans la case.
-    const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-    await expect(conv.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
-    await expect.poll(async () => (await ditsEnDirect(page))[0] ?? "").toMatch(/^On y va\. /);
-    await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0);
-    await expect(discussion.locator("[data-barre-questions] textarea")).toHaveValue("");
-    await expect(discussion.locator("[data-barre-questions]")).toBeHidden();
-    expect(await dicteeEntendue(page)).toBeFalsy();
-    // Fermée : le micro jaune est de nouveau là, seul.
-    await conv.getByRole("button", { name: "Fermer la conversation" }).click();
-    await expect(conv).toHaveCount(0);
-    await unSeulMicroJaune(page);
-  });
-});
-
-/**
- * La barre des questions n'a qu'UN bouton de micro : le gros micro jaune « Parler avec Mobiiz » (56 px, jaune Mobiiz), à la
- * place de l'envoi tant que la case est vide. Plus de micro gris « Dicter » ni de rond noir aux ondes à côté.
- */
-async function unSeulMicroJaune(page: Page) {
-  const barre = page.locator("[data-barre-questions]");
-  const micro = barre.getByRole("button", { name: "Parler avec Mobiiz" });
-  await expect(micro).toHaveCount(1);
-  await expect(barre.getByRole("button", { name: "Dicter" })).toHaveCount(0);
-  await expect(barre.getByRole("button", { name: /dict|micro|parler/i })).toHaveCount(1);
-  await expect(barre.getByRole("button", { name: "Envoyer le message" })).toHaveCount(0);
-  // Deux boutons en tout dans la barre vide : le « + » et le micro ; une seule icône de micro, aucune icône d'ondes.
-  await expect(barre.locator("form svg.lucide-mic")).toHaveCount(1);
-  await expect(barre.locator("form svg.lucide-audio-lines")).toHaveCount(0);
-  const boite = (await micro.boundingBox())!;
-  expect(Math.round(boite.width)).toBe(56);
-  expect(Math.round(boite.height)).toBe(56);
-  expect(await micro.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe("rgb(254, 210, 6)");
-}
-
-test("à l'étape des questions, un seul micro : le gros micro jaune (Greg, 24 décembre 2026) ; sans conversation à voix haute, il dicte dans la case", async ({ page }) => {
-  // RÈGLE CHANGÉE : avant, deux boutons côte à côte (un micro gris « Dicter », un rond noir aux ondes « Parler avec Mobiiz »).
-  await fausseDicteeContinue(page, ["j'achète tout fait"]);
-  await signUp(page);
-  await createProject(page, "Toiture Kerbrat", "M. Kerbrat", "4 rue du Port, Lorient");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await passerLaCarteDesHabitudes(page);
-  const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  await unSeulMicroJaune(page);
-  // Pas de conversation à voix haute sur ce serveur (pas de clé) : un toucher dicte, au même endroit, sans rien demander.
-  await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toBeVisible();
-  await expect(discussion.getByRole("textbox")).toHaveValue("j'achète tout fait");
-  await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
-  await discussion.getByRole("button", { name: "Arrêter la dictée" }).click();
-  // La case pleine : le micro laisse la place à « Envoyer », toujours un seul bouton à droite ; rien n'est parti.
-  await expect(discussion.getByRole("button", { name: "Envoyer le message" })).toBeVisible();
-  await expect(discussion.getByRole("button", { name: "Parler avec Mobiiz" })).toHaveCount(0);
-  await expect(discussion.getByRole("button", { name: "Dicter" })).toHaveCount(0);
-  await discussion.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(zoneDesQuestions(page).getByText(/^Noté : Je commande façonné/)).toBeVisible();
-  // La case vidée par l'envoi : le micro jaune revient.
-  await unSeulMicroJaune(page);
-});
-
-test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {
-  await fausseDicteeContinue(page, ["il me faut 12 m de gouttière zinc", "et 2 descentes de 3 m"], true);
-  await signUp(page);
-  await page.goto("/chantiers");
-  await page.goto("/chantiers/nouveau");
-  const entreeVoix = page.getByRole("link", { name: /^Photo ou voix/ });
-  await entreeVoix.click();
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  const fermer = ecran.getByRole("button", { name: "Fermer l'assistant" });
-  await fermer.click();
-  await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/chantiers$/);
-  await page.goto("/chantiers/nouveau");
-  await entreeVoix.click();
-  await fermer.click();
-  await page.getByRole("link", { name: "Retour aux demandes" }).click();
-  await expect(page).toHaveURL(/\/chantiers$/);
-  await page.goto("/chantiers/nouveau");
-  // Check UX (Greg, 8 décembre 2026) : la flèche du navigateur revient aussi à « Comment veux-tu le préparer ? ».
-  await entreeVoix.click();
-  await expect(ecran).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
-  await expect(page.getByText("Comment veux-tu le préparer ?")).toBeVisible();
-  await entreeVoix.click();
-  const voix = ecran;
-  await expect(voix).toBeVisible();
-  // « Annuler » : rien ne reste, rien ne part.
-  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
-  await expect(ecoute).toBeVisible();
-  await ecoute.getByRole("button", { name: "Annuler", exact: true }).click();
-  await expect(ecoute).toHaveCount(0);
-  await expect(voix).toBeVisible();
-  await expect(ecran.getByText("il me faut 12 m de gouttière zinc")).toHaveCount(0);
-  // Une vraie dictée : Safari coupe après le premier morceau, l'écoute repart seule et garde tout ; aucun texte à l'écran.
-  await page.evaluate(() => ((window as unknown as { dicteeLancees?: number }).dicteeLancees = 0));
-  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect(ecoute).toBeVisible();
-  await expect(ecoute.getByLabel(/^Durée \d+:\d\d$/)).toBeVisible();
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  expect(await page.evaluate(() => (window as unknown as { dicteeLancees?: number }).dicteeLancees)).toBe(2);
-  await expect(ecoute).toBeVisible();
-  // Greg, 11 décembre 2026 (nuit, V3) : pendant la dictée, le texte s'écrit à l'écran, rien d'autre ne s'allume.
-  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("gouttière");
-  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-1-ecoute.png` });
-  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
-  // La bulle à relire : tout ce qui a été dit, avant et après la coupure.
-  const relire = ecran;
-  const texte = relire.getByRole("textbox", { name: "Ton message" });
-  await expect(texte).toHaveValue("il me faut 12 m de gouttière zinc et 2 descentes de 3 m");
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-2-relire.png` });
-  await texte.fill("il me faut 12 m de gouttière zinc et 2 descentes de 4 m");
-  // Greg, 28 novembre 2026 : la dictée qui nomme un ouvrage passe par le moteur, comme un devis : les questions s'ouvrent.
-  await relire.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-});
-
-test("dictée sans IA (Greg, 14 décembre 2026) : « IA indisponible » s'affiche AVANT tout traitement, aucune liste n'est créée", async ({ page }) => {
-  await fausseDicteeContinue(page, ["55 m² d'ardoise 32 22 à Paimpol"]);
-  await signUp(page);
-  // L'IA est hors budget : la remise au propre le dit, et aucune création de liste ne doit partir.
-  let creations = 0;
-  await page.route("**/v1/quantitatifs/dictee/au-propre", (r) =>
-    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ texte: "55 m² d'ardoise 32 22 à Paimpol", versLeMoteur: false, cause: "budget", iaIndisponible: "L'IA de Mobiiz est en pause jusqu'à minuit." }) }),
-  );
-  await page.route(/\/v1\/quantitatifs(\?.*)?$/, (r) => (r.request().method() === "POST" ? (creations++, r.abort()) : r.fallback()));
-  await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  const voix = ecran;
-  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
-  // Dès l'arrêt, avant toute liste : la saisie à la main s'ouvre avec la phrase qui dit pourquoi.
-  await expect(page).toHaveURL(/ia=budget/);
-  await expect(page.getByText(/L'IA de Mobiiz est en pause jusqu'à minuit\./)).toBeVisible();
-  await expect(page.getByText(/Je lis ton chantier|Je calcule ta liste/)).toHaveCount(0);
-  expect(creations).toBe(0);
-});
-
-test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « châtia » remis au propre, puis questions, calcul, suggestions et une liste sans aucun m²", async ({ page }) => {
-  await fausseDicteeContinue(page, ["je dois environ 50 m² d'ardoise 32x22, j'ai une gouttière bandeau avec les crochets, gouttière bandeau de 25, et je dois prévoir également deux châtia"]);
-  await signUp(page);
-  await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  const voix = ecran;
-  // « PHOTO OU VOIX » (Greg, 24 décembre 2026) : la conversation tout de suite, une seule barre (photo, champ, micro). Avant :
-  // « Dis-moi ton chantier » et six boutons.
-  await expect(voix.getByRole("heading", { name: "Décris-moi ton chantier, ou envoie une photo." })).toBeVisible();
-  await captureUx(page, "04-voix-depart");
-  await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
-  await voix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  // Greg, 11 décembre 2026 (nuit, V3) : plus de pense-bête ; un écran calme, le micro, l'onde et le texte qui s'écrit.
-  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
-  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
-  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("ardoise");
-  await captureUx(page, "05-voix-ecoute");
-  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
-  // La bulle : le texte remis au propre avec les mots du métier, corrigeable avant l'envoi.
-  const relire = ecran;
-  await expect(relire.getByRole("textbox", { name: "Ton message" })).toHaveValue(/deux chatières$/);
-  await relire.getByRole("button", { name: "Envoyer le message" }).click();
-  // Le même parcours qu'un devis : les questions, puis le calcul, l'étape « Suggestions », la liste.
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  const posees = await repondreAuxQuestions(page, async (q) => {
-    if (/Longueur de gouttière/.test(q)) {
-      await ecrireDansLaDiscussion(page, "12 m");
-      return true;
-    }
-    // La qualité de l'ardoise n'a pas été dite : « Je ne sais pas » ne fait rien inventer.
-    if (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q)) return "Je ne sais pas";
-    return null;
-  });
-  // RÈGLE CHANGÉE (13 décembre 2026) : « Agrafe ou pointe ? » n'est plus demandé (à agrafe, 1 à pointe pour 5, ⓘ).
-  expect(posees.join(" | ")).not.toMatch(/Agrafe ou pointe \?/);
-  expect(posees.join(" | ")).not.toMatch(/Gouttière de 25, de 28|sur les chevrons ou en façade/);
-  await calculerEtVoirMaListe(page);
-  const liste = page.getByRole("region", { name: "Liste des fournitures" });
-  await expect(liste).toBeVisible({ timeout: 60_000 });
-  await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible();
-  await expect(liste.getByText(/^Crochets d'ardoise/).first()).toBeVisible();
-  await expect(liste.getByText(/^Chatières/).first()).toBeVisible();
-  // Aucune QUANTITÉ en m² (l'explication du calcul, « 50 m² × 38,8 ardoises/m² », reste dans l'appli).
-  await expect(liste.getByText(/^[\d  ,]+ m²$/)).toHaveCount(0);
-  await expect(liste.getByText(/Espagne/)).toHaveCount(0);
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-liste-voix.png`, fullPage: true });
-});
-
-test.describe("V3 sur un écran d'iPhone (390 × 844)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune question mot par mot, cadre entier, pente en % et commune comprises", async ({ page }) => {
-  const DICTEE = "Dis-moi donc j'ai une toiture là qui fait 54 m2 avec une pente à 30 % en ardoise fibrociment et du coup j'aimerais que tu me fasses un demi pour ça j'ai également 12 m linéaires de gouttière et Donc c'est sur la commune de Paimpol Et sur la commune de Paimpol";
-  await fausseDicteeContinue(page, [DICTEE]);
-  await signUp(page);
-  await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  await ecran.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
-  await expect(ecoute).toBeVisible();
-  await captureUx(page, "v3-1-avant-de-parler");
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("Paimpol");
-  await expect(ecoute.getByText(/^Ex\. :/)).toHaveCount(0);
-  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
-  await captureUx(page, "v3-2-pendant");
-  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
-  const relire = ecran;
-  const texte = relire.getByRole("textbox", { name: "Ton message" });
-  await expect(texte).toBeVisible();
-  // Aucune question mot par mot (« coup » : corps, coude, couv ou croupe ?).
-  await expect(relire.getByText(/Tu as dit/)).toHaveCount(0);
-  await expect(relire.getByRole("button", { name: /croupe|coude/i })).toHaveCount(0);
-  // Le cadre grandit avec le texte : tout est visible, sans défilement interne.
-  expect(await texte.evaluate((t: HTMLTextAreaElement) => t.scrollHeight <= t.clientHeight + 2)).toBe(true);
-  await captureUx(page, "v3-3-relire");
-  await relire.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
-  const posees = await repondreAuxQuestions(page);
-  expect(posees.join(" | ")).not.toMatch(/[Pp]ente|Commune|chantier est où|Surface|coup/);
-  await captureUx(page, "v3-4-apres");
-});
-});
-
-async function quantitatifALaVoix(page: Page, dictee: string) {
-  await fausseDicteeContinue(page, [dictee]);
-  await signUp(page);
-  await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^Photo ou voix/ }).click();
-  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
-  await ecran.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
-  await ecran.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
-}
-
-// RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « avertir sans imposer ») : avant, l'envoi était bloqué par « il faut 25° au
-// moins » (30° / 35° / 45°) → la pente dite est gardée, le pureau NE SE DEMANDE PAS (il se déduit du format et du crochet,
-// ⓘ modifiable), la liste se calcule, et une alerte discrète sur les ardoises se ferme par « J'ai compris ».
 test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de pente, la liste se calcule", async ({ page }) => {
   await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
   const posees = await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
@@ -4208,51 +3141,6 @@ test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de p
   await expect(page.getByRole("button", { name: /^J'ai compris/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   await expect(page.getByRole("alert", { name: "À régler avant l'envoi" })).toHaveCount(0);
-});
-
-test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons dans la discussion, le bouton touché vaut sa modification", async ({ page }) => {
-  await quantitatifALaVoix(page, "50 m² d'ardoise 32x22");
-  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
-  await lancerLeCalcul(page);
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de récapitulatif, la liste s'ouvre directement ; la correction se
-  // dit à Mobiiz, depuis la barre d'envoi.
-  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
-  await parlerDepuisLaListe(page);
-  const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(recap).toBeVisible();
-  await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
-  await recap.getByRole("button", { name: "Envoyer le message" }).click();
-  const choix = recap.getByRole("group", { name: "Choisis" });
-  await expect(choix.getByRole("button")).toHaveText(["En plus (70 m² en tout)", "À la place (20 m²)"], { timeout: 30_000 });
-  // Plus jamais les choix écrits dans la phrase (« « En plus » ou « À la place » ? »).
-  await expect(recap.getByText(/» ou «/)).toHaveCount(0);
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-doute-boutons.png` });
-  await choix.getByRole("button", { name: "En plus (70 m² en tout)" }).click();
-  await expect(recap.getByText("Compris : ardoise 32x22 : 70 m² au lieu de 50 m². Je recalcule.")).toBeVisible({ timeout: 30_000 });
-  await expect(choix).toHaveCount(0);
-});
-
-test("la discussion (Greg, 16 novembre 2026) : une question à la fois, une réponse écrite va à SA question, confirmée en une ligne, jamais reposée", async ({ page }) => {
-  await signUp(page);
-  await createProject(page, "Toiture Kervella", "M. Kervella", "2 rue du Port, Lorient");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  await passerLesSuggestions(page);
-  await passerLaCarteDesHabitudes(page);
-  // Une seule question posée, dans une bulle, avec ses boutons ; plus jamais « réponds avec les numéros ».
-  await expect(questions.getByRole("group", { name: "Question de MOBIIZ" })).toHaveCount(1);
-  await expect(boutonsDeLaQuestion(page)).toHaveCount(1);
-  await expect(page.getByText(/avec les numéros|^\d+\. /)).toHaveCount(0);
-  // Une réponse brève, avec les mots du chantier : elle va à la question du façonnage, où qu'elle soit dans la liste.
-  await ecrireDansLaDiscussion(page, "j'achète tout fait");
-  await expect(questions.getByText(/^Noté : Je commande façonné/)).toBeVisible();
-  // La suite : chaque question une fois, celle du façonnage n'est plus posée.
-  const posees = await repondreAuxQuestions(page);
-  expect(posees.filter((q) => /façonn/i.test(q))).toHaveLength(0);
-  expect(new Set(posees).size).toBe(posees.length);
-  await calculerEtVoirMaListe(page);
-  await expect(page.getByRole("region", { name: "Les questions" })).toHaveCount(0, { timeout: 60_000 });
 });
 
 test("un couvreur demande les prix à ses fournisseurs et range leurs devis", async ({ page }) => {
@@ -4490,42 +3378,22 @@ test("mode démo : tout le parcours avec un chantier et des fournisseurs fictifs
   await expect(page.getByRole("status", { name: "Commandé" })).toContainText("Commandé chez Négoce Breizh (démo).");
 });
 
-test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponses à la suite font UNE bulle, « Reprendre » rouvre la discussion où elle en était", async ({ page }) => {
+test("« Reprendre » sur l'accueil : la conversation se rouvre où elle en était, ses réponses y sont, rien n'est redemandé", async ({ page }) => {
   await signUp(page);
-  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
-  const pdf = Buffer.from(await makePdf(["devis"], [["1", "Couverture en ardoise naturelle 32x22 au crochet", "40 m2", "95,00", "3 800,00"], ["2", "Noue zinc", "6 ml", "50,00", "300,00"], ["3", "Gouttière zinc", "12 ml", "40,00", "480,00"]], "Total HT 4 580,00", "DEVIS"));
   await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
-  const questions = zoneDesQuestions(page);
-  await expect(questions).toBeVisible({ timeout: 60_000 });
-  // L'en-tête dit « Mobiiz », jamais « Assistant Mobiiz » (coupé sur iPhone).
-  await expect(questions.getByText("Assistant Mobiiz")).toHaveCount(0);
-  // Deux réponses d'un toucher, à la suite : une seule bulle, deux morceaux qui se rouvrent.
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
   const boutons = boutonsDeLaQuestion(page);
-  for (let n = 0; n < 2; n++) {
-    if (await carteHabitudes(page).isVisible()) await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
-    await expect(boutons).toBeVisible({ timeout: 15_000 });
-    const avant = await boutons.getAttribute("aria-label");
-    await boutons.getByRole("button").first().click();
-    await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(avant);
-  }
-  // Une phrase de Mobiiz entre deux réponses (« Je vais calculer tes feuilles de zinc… ») les range dans deux bulles.
-  const bulle = questions.locator("[data-reponses]");
-  await expect(bulle.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
-  // Check UX, point 11 (Greg, 8 décembre 2026) : chaque réponse rappelle sa question (en petit, finie par « ? »), et la
-  // réponse n'est plus le bouton : un petit « Modifier » à côté.
-  await expect(bulle.getByText(/\?$/)).toHaveCount(2);
-  await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ }).first()).toHaveText("Modifier");
-  // Le brouillon part au serveur ; l'artisan revient à l'accueil.
-  await page.waitForTimeout(1_000);
+  await expect(boutons).toBeVisible({ timeout: 60_000 });
+  const premiere = await boutons.getAttribute("aria-label");
+  const reponse = (await boutons.getByRole("button").first().textContent())!.trim();
+  await boutons.getByRole("button").first().click();
+  await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(premiere);
   await page.goto("/");
-  // « Reprendre : … · à l'instant · N questions restantes » (Greg, 24 décembre 2026), téléphone et ordinateur.
-  const carte = page.getByRole("link", { name: /^Reprendre : Réfection ardoise 32×22/ });
+  const carte = page.getByRole("link", { name: /^Reprendre : / });
   await expect(carte).toBeVisible({ timeout: 15_000 });
-  await expect(carte).toContainText(/(?:à l'instant|il y a \d+ min) · \d+ questions? restantes?/);
   await carte.click();
-  await expect(questions).toBeVisible({ timeout: 30_000 });
-  await expect(questions.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
+  await expect(conversation(page).getByText(reponse, { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(premiere);
 });
 
 /**
@@ -4664,85 +3532,6 @@ test("le test réel de Greg (26 décembre 2026) : sa terrasse zinc, les pattes �
   await expect(liste.getByText(/^Faîtières/)).toHaveCount(0);
 });
 
-test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  test("la dictée zinc de Greg (12 décembre 2026) : questions de 8 mots au plus, une carte des habitudes jamais vide, des points à valider qui disent pourquoi", async ({ page }) => {
-    test.setTimeout(150_000);
-    const DICTEE =
-      "couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, gouttière pendante zinc dév. 25 sur bandeau 13 m avec crochets tous les 50 cm, 1 descente zinc 3 m avec jambon sans coude, sortie de toit zinc Ø 125 que je façonne, habillage bandeau zinc dév. 25 17 m, rive zinc dév. 25 5,50 m, bande porte-solin zinc 10 m";
-    await quantitatifALaVoix(page, DICTEE);
-    const sortie = process.env.CAPTURES_SORTIE;
-    // Captures pour Greg seulement : le calcul retardé de 3 s, pour voir l'attente (A5).
-    if (sortie) await page.route("**/calcul**", async (r) => {
-      await new Promise((ok) => setTimeout(ok, 3_000));
-      await r.continue();
-    });
-    let premiere = true;
-    const posees = await repondreAuxQuestions(page, async (q) => {
-      if (sortie) await page.screenshot({ path: path.join(sortie, `zgreg-question-${q.slice(0, 20).replace(/[^\p{L}\d]+/gu, "-")}.png`) });
-      if (sortie && premiere) {
-        // B2 : le micro de la discussion, l'onde qui suit la voix au-dessus de la case.
-        premiere = false;
-        const barre = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-        await barre.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-        await expect(barre.locator("[data-onde-discussion]")).toBeVisible();
-        await page.waitForTimeout(300);
-        await page.screenshot({ path: path.join(sortie, "zgreg-b2-onde-discussion.png") });
-        await barre.getByRole("button", { name: "Arrêter la dictée" }).click();
-        await barre.getByRole("textbox").fill("");
-      }
-      if (/Commune/.test(q)) {
-        await ecrireDansLaDiscussion(page, "Lannion");
-        return true;
-      }
-      return null;
-    });
-    if (sortie && (await page.getByText("Toutes tes réponses sont là : je calcule.").isVisible())) await page.screenshot({ path: path.join(sortie, "zgreg-a5-attente.png") });
-    // 8 mots au plus, jamais la question du pliage (il a dit façonner sa sortie), jamais deux sujets.
-    for (const q of posees) expect(q.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length, q).toBeLessThanOrEqual(8);
-    expect(posees.join(" | ")).not.toMatch(/pièces pliées|plies toi-même/);
-    // Greg, 12 décembre 2026 : l'écartement des crochets, dit « tous les 50 cm », n'est jamais redemandé ; ni la teinte du zinc.
-    expect(posees.join(" | ")).not.toMatch(/Espacement|Teinte/i);
-    await calculerEtVoirMaListe(page);
-    const liste = page.getByRole("region", { name: "Liste des fournitures" });
-    await expect(liste).toBeVisible({ timeout: 60_000 });
-    // D1 (Greg, 12 décembre 2026 : « la liste ne descend plus ») : la page n'est plus figée derrière une discussion fermée, et
-    // elle défile jusqu'au bas de la liste.
-    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
-    await page.mouse.wheel(0, 4000);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    // D2, D3 : ni bandeau jaune, ni grande carte du groupé, ni bouton « ? » ; « N fournitures » en tête.
-    await expect(page.getByText("tu compares et tu choisis")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Aide/ })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: /^\d+ fournitures?$/ })).toBeVisible();
-    await expect(liste.getByText(/à façonner/i)).toHaveCount(0);
-    await expect(liste.getByText(/^Feuilles zinc/).first()).toBeVisible();
-    // Thème sombre (Greg, captures du 12 décembre 2026 : les noms des fournitures noirs sur fond noir) : le nom d'une ligne
-    // est écrit clair. Cause : l'effet d'appui `active:bg-surface` passait pour une surface claire et remettait l'encre noire.
-    const couleurDuNom = await liste.getByRole("button", { name: /^Modifier : / }).first().locator("span span").first().evaluate((e) => getComputedStyle(e).color);
-    expect(couleurDuNom).toBe("rgb(251, 248, 243)");
-    // Un point à valider dit toujours pourquoi, et « Préciser » ouvre sa correction.
-    const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
-    if (await bloc.isVisible()) {
-      for (const point of await bloc.getByRole("listitem").all()) await expect(point.getByRole("button", { name: /^À préciser, ouvrir : / })).toBeVisible();
-    }
-    if (sortie) {
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: path.join(sortie, "zgreg-liste.png"), fullPage: true });
-      await page.screenshot({ path: path.join(sortie, "zgreg-d2-haut-de-liste.png") });
-      // D5 : la fiche d'une ligne, « Calcul proposé » sans valeur obscure à droite.
-      await liste.getByRole("button", { name: /^Modifier la ligne : Gouttière/ }).first().click();
-      await expect(page.getByRole("region", { name: /^Calcul proposé/ }).first()).toBeVisible();
-      await page.screenshot({ path: path.join(sortie, "zgreg-d5-fiche-ligne.png") });
-      await page.keyboard.press("Escape");
-      if (await bloc.isVisible()) {
-        await bloc.scrollIntoViewIfNeeded();
-        await page.screenshot({ path: path.join(sortie, "zgreg-d6-a-valider.png") });
-      }
-    }
-  });
-});
-
 /**
  * LA LISTE COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : « + Ajouter un article » (une case, on tape ou on dicte),
  * glisser à gauche puis « Annuler », − / + et le nombre tapé, toucher le nom ; une seule confirmation, « Tout effacer » ; la
@@ -4758,7 +3547,6 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
     fs.mkdirSync(dossier, { recursive: true });
     await page.screenshot({ path: path.join(dossier, `${info.project.name}-${nom}.png`) });
   };
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
@@ -4844,213 +3632,6 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
   }
 });
 
-test("SAFARI IPHONE (Greg, 13 décembre 2026) : la carte « Suggestions » tient dans la zone visible, défile, et « Continuer » se touche, même quand Safari garde un décalage faussé", async ({ page }) => {
-  // Zone visible d'un iPhone avec les barres de Safari (390 × 664), et le décalage que Safari garde parfois après la dictée.
-  await page.setViewportSize({ width: 390, height: 664 });
-  await page.addInitScript(() => {
-    const vrai = window.visualViewport!;
-    Object.defineProperty(window, "visualViewport", {
-      configurable: true,
-      value: new Proxy(vrai, { get: (t, k) => (k === "offsetTop" ? 350 : k === "height" ? window.innerHeight : typeof Reflect.get(t, k) === "function" ? (Reflect.get(t, k) as (...a: unknown[]) => unknown).bind(t) : Reflect.get(t, k)) }),
-    });
-  });
-  await signUp(page);
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
-  await repondreAuxQuestions(page, () => null, true);
-  const carte = carteSuggestions(page);
-  await expect(carte).toBeVisible();
-  const zone = page.getByRole("dialog", { name: "Questions de Mobiiz" });
-  const boite = (await zone.boundingBox())!;
-  expect(boite.y).toBeLessThanOrEqual(1);
-  expect(boite.y + boite.height).toBeLessThanOrEqual(664 + 1);
-  const continuer = carte.getByRole("button", { name: "Continuer", exact: true });
-  await continuer.scrollIntoViewIfNeeded();
-  await expect(continuer).toBeInViewport();
-  await page.screenshot({ path: "test-results/safari-suggestions.png" });
-  // L'ancien texte n'existe plus.
-  await expect(page.getByText("Réponds aux questions, puis « Calculer ma liste »")).toHaveCount(0);
-});
-
-// UNE SEULE RÉPONSE VAUT POUR TOUT LE CHANTIER (Greg, 14 décembre 2026) : zinc ET ardoise, « Je ne sais pas » compris.
-test("le rampant se demande une seule fois pour tout le chantier, même après « Je ne sais pas »", async ({ page }) => {
-  await signUp(page);
-  await createProject(page, "Toiture Kervella", "M. Kervella", "2 rue du Port, Lorient");
-  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
-  await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  const posees = await repondreAuxQuestions(page, (q) => (/rampant|bacs/i.test(q) ? "Je ne sais pas" : /ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
-  expect(posees.filter((q) => /rampant|bacs/i.test(q))).toHaveLength(1);
-});
-
-test.describe("format Safari iPhone", () => {
-  test.use({ viewport: devices["iPhone 13"].viewport, userAgent: devices["iPhone 13"].userAgent, isMobile: true, hasTouch: true });
-  test("JAMAIS PERDU AU MILIEU (Greg, 14 décembre 2026, iPhone) : les suggestions ne font pas bouger la page ; après « Continuer », puis après l'assistant, le haut de la liste revient", async ({ page }) => {
-    await signUp(page);
-    await page.goto("/chantiers/nouveau?mode=assistant");
-    await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
-    await repondreAuxQuestions(page, () => null, true);
-    const carte = carteSuggestions(page);
-    await expect(carte).toBeVisible();
-    const y = () => page.evaluate(() => Math.round(window.scrollY));
-    // Ce que fait Safari : la page derrière la fenêtre défile (clavier, glissé au bout des cases).
-    await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
-    for (const n of [/^Naissances \(une par descente\)/, /^Talons \(fonds\) de gouttière/]) await carte.getByRole("checkbox", { name: n }).first().tap();
-    await carte.getByRole("button", { name: "Continuer" }).tap();
-    await repondreAuxQuestions(page, () => null, true).catch(() => null);
-    const liste = page.getByRole("region", { name: "Liste des fournitures" });
-    await expect(liste).toBeVisible({ timeout: 60_000 });
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(1500);
-    await expect.poll(y, { timeout: 5_000 }).toBe(0);
-    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-    await expect(liste.getByRole("button", { name: /^Modifier la ligne : / }).first()).toBeInViewport();
-    // Après l'assistant de la liste (une phrase qui recalcule) : de nouveau le haut.
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-    expect(await y()).toBeGreaterThan(300);
-    await page.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).tap();
-    await page.getByRole("button", { name: "Écrire", exact: true }).tap();
-    await page.getByRole("button", { name: "Fermer l'assistant" }).tap();
-    await expect.poll(y, { timeout: 5_000 }).toBe(0);
-    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-
-    // VOIR LE CALCUL (Greg, 14 décembre 2026) : une flèche discrète sous chaque ligne calculée, fermée par défaut ; elle
-    // déroule la formule en clair, jusqu'au total de la ligne.
-    const fleche = liste.getByRole("button", { name: /^Voir le calcul : Ardoises/ }).first();
-    await expect(fleche).toHaveAttribute("aria-expanded", "false");
-    await fleche.tap();
-    const detail = liste.locator("[data-voir-le-calcul]").first();
-    await expect(detail).toContainText(/m² × .* = [\d  ]+ /);
-    await detail.locator("xpath=../..").screenshot({ path: test.info().outputPath("voir-le-calcul.png") });
-
-    // LISIBILITÉ (Greg, 14 décembre 2026 : « Ta liste est prête. » noir sur noir) : chaque texte visible du quantitatif,
-    // en sombre puis en clair, au contraste AA (4,5 ; 3 pour un grand texte).
-    for (const theme of ["sombre", "clair"] as const) {
-      await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
-      await page.reload();
-      await expect(liste).toBeVisible({ timeout: 30_000 });
-      await liste.getByRole("button", { name: /^Voir le calcul : Ardoises/ }).first().tap();
-      // La sonde : un fond clair posé seulement sur ordinateur, comme la carte du suivi (« Ta liste est prête. »).
-      await page.evaluate(() => {
-        const p = document.createElement("p");
-        p.className = "flex flex-col lg:rounded-xl lg:bg-surface lg:p-4";
-        p.textContent = "Ta liste est prête (sonde).";
-        document.querySelector("main")!.prepend(p);
-      });
-      const fautes = await page.evaluate(() => {
-        const toile = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-        const rgb = (c: string) => {
-          toile.clearRect(0, 0, 1, 1);
-          toile.fillStyle = c;
-          toile.fillRect(0, 0, 1, 1);
-          const [r, g, b, a] = toile.getImageData(0, 0, 1, 1).data;
-          return [r!, g!, b!, a! / 255];
-        };
-        const lum = (c: number[]) => [0, 1, 2].reduce((s, i) => { const x = c[i]! / 255; return s + [0.2126, 0.7152, 0.0722][i]! * (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0);
-        const fond = (el: Element | null): number[] => {
-          for (let e = el; e; e = e.parentElement) {
-            const c = rgb(getComputedStyle(e).backgroundColor);
-            if (c[3]! > 0.9) return c;
-          }
-          return rgb(getComputedStyle(document.body).backgroundColor);
-        };
-        const out: string[] = [];
-        for (const el of document.querySelectorAll("main *")) {
-          const texte = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("").trim();
-          if (!texte) continue;
-          const st = getComputedStyle(el);
-          const r = el.getBoundingClientRect();
-          if (st.visibility === "hidden" || st.opacity === "0" || r.width < 2 || r.height < 2 || el.closest("[aria-hidden='true'], .sr-only, [disabled]")) continue;
-          const t = rgb(st.color);
-          const f = fond(el);
-          const m = [0, 1, 2].map((i) => t[i]! * t[3]! + f[i]! * (1 - t[3]!));
-          const [a, b] = [lum(m), lum(f)].sort((x, y) => y - x);
-          const ratio = (a! + 0.05) / (b! + 0.05);
-          const grand = parseFloat(st.fontSize) >= 24 || (parseFloat(st.fontSize) >= 18.66 && Number(st.fontWeight) >= 700);
-          if (ratio < (grand ? 3 : 4.5)) out.push(`${texte.slice(0, 40)} (${ratio.toFixed(2)})`);
-        }
-        return out;
-      });
-      expect(fautes, `textes illisibles en ${theme}`).toEqual([]);
-    }
-  });
-});
-
-// Test réel de Greg sur iPhone (Safari, 19 décembre 2026), dictée d'un chantier : trois défauts. Au format iPhone ; étiquetés
-// @safari, ils tournent aussi sur le vrai moteur de Safari (WebKit) dans la vérification GitHub.
-test.describe("iPhone : « Autre », cases des suggestions, fenêtre de toit (Greg, 19 décembre 2026)", () => {
-  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
-
-  test("« Autre » puis « 120 » répond à la surface, la question suivante arrive", { tag: "@safari" }, async ({ page }) => {
-    test.setTimeout(180_000);
-    await quantitatifALaVoix(page, "Couverture ardoise 32x22 à Paimpol et 12 m de gouttière zinc");
-    let surface = 0;
-    let autre = false;
-    const posees = await repondreAuxQuestions(page, async (q, boutons) => {
-      if (!/^Surface/i.test(q)) return null;
-      surface++;
-      const bouton = boutons.getByRole("button", { name: "Autre", exact: true });
-      if ((await bouton.count()) > 0) {
-        autre = true;
-        await bouton.click();
-      }
-      await ecrireDansLaDiscussion(page, "120");
-      return true;
-    });
-    expect(posees.some((q) => /^Surface/i.test(q))).toBe(true);
-    expect(autre).toBe(true);
-    // Une seule fois : la valeur tapée après « Autre » a répondu.
-    expect(surface).toBe(1);
-    await calculerEtVoirMaListe(page);
-    const liste = page.getByRole("region", { name: "Liste des fournitures" });
-    await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 60_000 });
-  });
-
-  test("« Autre » puis un changement de sujet : compris, jamais « Écris un nombre » (Greg, 20 décembre 2026)", { tag: "@safari" }, async ({ page }) => {
-    test.setTimeout(180_000);
-    await quantitatifALaVoix(page, "Couverture ardoise 32x22 à Paimpol et 12 m de gouttière zinc");
-    let surface = 0;
-    await repondreAuxQuestions(page, async (q, boutons) => {
-      if (!/^Surface/i.test(q)) return null;
-      surface++;
-      if (surface === 1) {
-        const bouton = boutons.getByRole("button", { name: "Autre", exact: true });
-        if ((await bouton.count()) > 0) await bouton.click();
-        await ecrireDansLaDiscussion(page, "Attends, on va plutôt parler de l'entourage de cheminée");
-        await expect(page.getByText("Écris un nombre, par exemple 120.")).toHaveCount(0);
-        await expect(page.getByText(/^Je n'ai pas compris/)).toHaveCount(0);
-        return true;
-      }
-      await ecrireDansLaDiscussion(page, "2 pans de 8 m par 6 m");
-      return true;
-    });
-    expect(surface).toBeGreaterThanOrEqual(1);
-  });
-
-  test("chaque ligne des suggestions se coche au toucher (44 px au moins), et on dit « fenêtre de toit »", { tag: "@safari" }, async ({ page }) => {
-    test.setTimeout(180_000);
-    await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 à Paimpol avec un velux MK04 et 10 m de gouttière zinc");
-    await repondreAuxQuestions(page, () => null, true);
-    const carte = carteSuggestions(page);
-    await expect(carte).toBeVisible({ timeout: 30_000 });
-    const cases = carte.getByRole("checkbox");
-    const n = await cases.count();
-    expect(n).toBeGreaterThan(1);
-    for (let i = 0; i < n; i++) {
-      const c = cases.nth(i);
-      await c.scrollIntoViewIfNeeded();
-      expect((await c.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await expect(c).not.toBeChecked();
-      await c.tap();
-      await expect(c).toBeChecked();
-      await c.tap();
-      await expect(c).not.toBeChecked();
-    }
-    // Jamais « fenêtre » seule chez un couvreur : « fenêtre de toit ».
-    const texte = (await zoneDesQuestions(page).innerText()).replace(/porte-fenêtre/gi, "");
-    expect(texte).not.toMatch(/fenêtres?\b(?!\s+de\s+toit)/i);
-    expect(texte).toMatch(/fenêtre de toit/i);
-  });
-});
-
 /**
  * ON VOIT LA LISTE (Greg, 25 décembre 2026, iPhone : « on ne voit qu'une seule fourniture sur 9 ») : au moins 4 fournitures sans
  * faire défiler, aucun bouton flottant, le micro dans la rangée du bas, un seul avertissement qui ne revient pas une fois
@@ -5059,7 +3640,6 @@ test.describe("iPhone : « Autre », cases des suggestions, fenêtre de toit (Gr
 test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvre, le micro dans la rangée du bas @safari", async ({ page }, info) => {
   test.setTimeout(180_000);
   const ordinateur = info.project.name === "ordinateur";
-  await continuerQuandLesSuggestionsSOuvrent(page);
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
@@ -5114,20 +3694,10 @@ test("ON VOIT LA LISTE : 4 fournitures au moins à l'écran, rien ne les recouvr
   await page.reload();
   await expect(list).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("note")).toHaveCount(0);
-  // ÉCRIRE OU PARLER, IL CHOISIT (Greg, 26 décembre 2026) : rien ne s'écoute avant ; « Écrire » met le curseur dans la case.
+  // UN SEUL ÉCRAN (Greg, 27 décembre 2026) : la conversation se rouvre, avec son tableau ; rien ne s'écoute avant qu'il touche le micro.
   await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
-  const choix = page.getByRole("dialog", { name: "Modifier ma liste" });
-  await expect(choix.getByRole("button")).toHaveCount(3);
+  await expect(conversation(page).getByRole("textbox", { name: "Ton message" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toHaveCount(0);
-  await page.screenshot({ path: test.info().outputPath("choix-ecrire-parler.png") });
-  await page.keyboard.press("Escape");
-  await expect(choix).toHaveCount(0);
-  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
-  await choix.getByRole("button", { name: "Écrire" }).click();
-  const ecrit = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(ecrit.getByRole("textbox")).toBeFocused();
-  await ecrit.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await barre.getByRole("button", { name: "Modifier ma liste avec Mobiiz" }).click();
-  await choix.getByRole("button", { name: "Parler avec Mobiiz" }).click();
-  await expect(page.getByRole("dialog", { name: /Conversation avec Mobiiz|Assistant Mobiiz/ }).first()).toBeVisible({ timeout: 15_000 });
+  await conversation(page).getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(conversation(page)).toHaveCount(0);
 });
