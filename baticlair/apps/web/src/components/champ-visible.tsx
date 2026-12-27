@@ -46,8 +46,10 @@ export function ChampVisible() {
     };
     const caler = () => {
       if (!calee || !vv) return;
-      // Clavier fermé (zone visible = écran) : rien à caler.
-      if (vv.height >= window.innerHeight - 2 && vv.offsetTop === 0) {
+      // Clavier fermé : la fenêtre reprend sa taille. Aussi quand le champ GARDE le focus (Greg, 27 décembre 2026, iPhone
+      // Chrome, « Va avec » : le bouton « fermer le clavier » laisse le curseur dans la case ; la feuille restait rétrécie
+      // et la page de derrière se voyait dessous).
+      if (vv.height >= window.innerHeight - 150) {
         if (avant) Object.assign(calee.style, avant);
         return;
       }
@@ -65,6 +67,7 @@ export function ChampVisible() {
       suivre = false;
     };
     const amener = (e?: Event) => {
+      if (e?.type === "resize") caler();
       if (!courant || document.activeElement !== courant) return;
       if (e?.type === "resize" && (!suivre || !clavierOuvert())) return;
       caler();

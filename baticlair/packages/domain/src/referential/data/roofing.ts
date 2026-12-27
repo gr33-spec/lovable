@@ -523,6 +523,13 @@ const RECH_FIXATIONS = "recherche-fixations-2026-11-20";
  * soit trois bandes dans la largeur d'une feuille de 1 m. Règle de Greg du 13 décembre 2026 : 33 cm par défaut.
  */
 const BANDE_COMPTOIR_333 = "rheinzink-edilians-bande-333-2026-12-26";
+/** Bande de faîtage VMZINC : 333 mm de large, 1 ou 2 m, 0,65 mm (Batiproduits, fiche VMZINC « Bandes de faîtage »). L'arêtier
+ * zinc se couvre de la même bande (aucune référence d'arêtier à part chez les fabricants). */
+const FAITAGE_VMZINC_333 = "vmzinc-bande-faitage-333-2026-12-27";
+/** Bande de solin à biseau, développé 100 mm, 2 m, 0,65 mm (Rheinzink, VMZINC, Edilians chez Point.P et Chausson) ; porte-solin
+ * avec pli zinc, développé 100, 2 m (LAHERA, Point.P). */
+const SOLIN_100 = "rheinzink-vmzinc-lahera-solin-100-2026-12-27";
+const CATALOGUES_VERIFIES = { status: "verified", verifiedAt: "2026-12-27", verifiedBy: "Catalogues fabricants et négoces (Point.P, Chausson, Batiproduits) : au moins deux références" } as const;
 const BANDE_COMPTOIR_VERIFIEE = { status: "verified", verifiedAt: "2026-12-26", verifiedBy: "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes" } as const;
 const RECH_ACCESSOIRES_TUILES = "recherche-accessoires-tuiles-2026-11-20";
 const RECH_ABERGEMENT = "recherche-abergement-cheminee-2026-11-23";
@@ -1355,6 +1362,8 @@ const DEVELOPPE_ARETIER_PARAM: ParamDef = {
   kind: "site_data",
   question: "Arêtier zinc : bande de 25 ou de 33 ?",
   hint: "Le développé : la largeur de la feuille avant façonnage.",
+  // Greg, 27 décembre 2026 : la bande de faîtage du catalogue (VMZINC, 333 mm) couvre l'arêtier ; jamais demandée, modifiable.
+  default: { value: "330", note: "bande de 33 cm, celle du faîtage dans les catalogues (VMZINC 333 mm)", source: FAITAGE_VMZINC_333, verification: CATALOGUES_VERIFIES, version: 1 },
   choices: [
     { label: "De 25", value: "250" },
     { label: "De 33", value: "330" },
@@ -1947,7 +1956,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.26-120",
+  version: "roofing-2026.12.27-121",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2115,6 +2124,20 @@ export const ROOFING_REFERENTIAL: Referential = {
       documentRef: "referentiels/couverture/recherche/accessoires-tuiles.json",
       retrievedAt: "2026-11-20",
       note: "1/5000 de la surface projetée (comble perdu ou au-dessus d'un écran, 2 cm² par m²) ; 1/3000 sans écran (3,3 cm² par m²). HP 10 et PV 10 : 50 cm² ; Signy 33 ; Actua 26 ; Alpha 10 : 19 ; Romane Canal 18 ; Volnay PV (613 VPV) : 35 cm² avec grille (catalogue Terreal, DTA CSTB 5.1/17-2546_V3), recherche du 23/11/2026 (`recherche/chatiere-volnay-et-clous-2026-11-23.md`).",
+    },
+    {
+      id: FAITAGE_VMZINC_333,
+      kind: "manufacturer",
+      title: "Bande de faîtage VMZINC : largeur 333 mm, longueur 1 ou 2 m, épaisseur 0,65 mm ; la même bande couvre l'arêtier",
+      url: "https://www.batiproduits.com/fiche/produits/bandes-de-faitage-en-zinc-bandes-de-faitage-p68907858.html",
+      retrievedAt: "2026-12-27",
+    },
+    {
+      id: SOLIN_100,
+      kind: "manufacturer",
+      title: "Bande de solin à biseau zinc, développé 100 mm, 2 m, 0,65 mm (Rheinzink, VMZINC, Edilians) ; porte-solin avec pli zinc, développé 100, 2 m (LAHERA)",
+      url: "https://www.pointp.fr/p/couverture/bande-solin-a-biseau-zinc-naturel-devt-100mm-epaiss-0-65-long-A1121817",
+      retrievedAt: "2026-12-27",
     },
     {
       id: BANDE_COMPTOIR_333,
@@ -4048,7 +4071,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         LONGUEUR_PIECES_PARAM, feuillesDites("le faîtage", "feuilles_faitage"),
         { key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, textLabels: ["faitage"], default: { source: F, verification: FOUNDER_DOC, version: 1, ...FAITAGE_DU_TOIT } },
         FAITAGE_TOIT_PARAM,
-        DEVELOPPE_PARAM,
+        // Greg, 27 décembre 2026 : la bande de faîtage du catalogue (VMZINC, 333 mm), jamais demandée, modifiable.
+        { ...DEVELOPPE_PARAM, default: { value: "330", note: "bande de faîtage de 33 cm, celle des catalogues (VMZINC 333 mm)", source: FAITAGE_VMZINC_333, verification: CATALOGUES_VERIFIES, version: 1 } },
         // §48.6 : « tu le façonnes toi-même ? », pour le faîtage seul.
         { ...FACONNAGE_BANDES_PARAM, question: "Faîtage zinc : tu le façonnes toi-même ou tu le commandes façonné ?", hint: "Je façonne : feuilles de zinc 2 × 1 m, estimées d'après le développé. Commandé façonné : bandes de faîtage en longueurs de 2 m." },
         EPAISSEUR_ZINC_PARAM,
@@ -4714,6 +4738,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       params: [
         LONGUEUR_PIECES_PARAM, feuillesDites("le porte-solin", "feuilles_porte_solin"),
         { key: "longueur_bande", label: "Longueur de bande", unit: "m", kind: "site_data", question: "Longueur de bande porte-solin ?", fromLineQuantity: true, ownOnly: true },
+        // Greg, 27 décembre 2026 : le porte-solin du catalogue (LAHERA, développé 100) est posé par la lecture sur une ligne de
+        // porte-solin seule (`lecture.ts`, « le solin du catalogue ») ; une autre pièce rangée ici garde la bande de 33 cm.
         DEVELOPPE_PARAM,
         FACONNAGE_BANDES_PARAM,
         EPAISSEUR_ZINC_PARAM,
@@ -5987,7 +6013,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « la liste arrive prête, aucune ligne à valider ») : avant, la ligne sortait
           // « À vérifier » → la ⓘ seule dit le calcul, modifiable d'un toucher ; le compte ne change pas.
           // Faux couvreur D46-r20 (juge : « ⓘ Hypothèse à confirmer » sans dire d'où vient la longueur).
-          hypothese: "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
+          // Greg, 27 décembre 2026 : deux côtés, une seule ligne qui dit le calcul (« 2 × 10 m = 20 m »), jamais deux lignes
+          // identiques ni la question des doublons ; un seul côté garde la phrase courte.
+          hypothese: ["Calculé sur {= nb_lignes} × {= longueur_gouttiere / si(nb_lignes > 1, nb_lignes, 0)} m = {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus", "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus"],
           hypotheseCle: "longueur_gouttiere",
           covers: "longueur_gouttiere",
           // Greg, 22 novembre 2026 : sous la flèche, en clair, « 5 longueurs couvrent 19,88 m » (pour repasser à 5 d'un toucher).

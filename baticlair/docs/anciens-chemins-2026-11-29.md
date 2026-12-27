@@ -1146,6 +1146,15 @@ Preuve : banc conversationnel, test « jamais une question sur une quantité que
 - « zéro soixante-cinq » lu 65 mm.
 - La transcription « mini » (`gpt-4o-transcribe` à la place).
 
+## 27 décembre 2026 : doublons et développés
+
+Ancien supprimé :
+- « Deux lignes identiques se suivent… » sur une dictée, un texte ou une ligne écrite par Mobiiz (gardée seulement pour un devis lu).
+- « Arêtier zinc : bande de 25 ou de 33 ? » : 33 cm de la base.
+- Le développé de 33 cm donné au porte-solin : 10 cm du catalogue.
+- La règle « solin 10 cm » limitée au parcours de l'appli : elle vaut partout.
+Preuve : `doublons-de-mobiiz.test.ts` et le test « jamais une question sur une quantité que le moteur calcule » du banc conversationnel.
+
 ## 27 décembre 2026 : l'onde en soie dorée
 
 - Les 35 filaments ne sont plus le dessin de la conversation vocale ; ils ne s'affichent qu'en secours, quand le téléphone ne peut pas dessiner la soie (test e2e « la puce graphique lâche… »).

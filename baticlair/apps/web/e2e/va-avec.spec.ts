@@ -264,3 +264,49 @@ test("le catalogue par ouvrage : deux niveaux, jusqu'à l'article", async ({ pag
   await expect(page.getByRole("dialog", { name: /^Va avec/ })).toHaveCount(0);
   await expect(o.ecran.getByRole("tab", { name: "Fixations" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("iPhone (Greg, 27 décembre 2026) : le clavier se referme alors que le curseur reste dans la case, la feuille « Va avec » reprend tout l'écran et son bouton revient en bas ; un nom long ne tient plus sur quatre lignes", async ({ page }, info) => {
+  test.skip(info.project.name !== "telephone", "le téléphone seulement");
+  test.setTimeout(120_000);
+  // Le clavier de l'iPhone, simulé : il rétrécit la zone visible (`visualViewport`).
+  await page.addInitScript(() => {
+    const vv = new EventTarget() as EventTarget & Record<string, number>;
+    Object.assign(vv, { height: window.innerHeight, width: window.innerWidth, offsetTop: 0, offsetLeft: 0, scale: 1, pageTop: 0, pageLeft: 0 });
+    Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+    (window as unknown as { clavier: (h: number) => void }).clavier = (h) => {
+      vv.height = h;
+      vv.dispatchEvent(new Event("resize"));
+    };
+  });
+  await page.reload();
+  const o = outils(page, info.project.name);
+  await expect(o.ecran.getByText("Chargement du catalogue…")).toHaveCount(0);
+  await o.ecran.getByLabel("Rechercher un matériau").fill("ardoise naturelle 32x22 espagne 1er");
+  await o.ecran.getByRole("region", { name: "Ardoises" }).getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
+  await o.ecran.getByLabel(/^Quantité de Ardoise naturelle 32×22/).first().fill("80");
+  await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
+  const feuille = page.getByRole("dialog", { name: "Va avec tes ardoises" });
+  const crochets = feuille.getByRole("checkbox", { name: /Crochets d'ardoise inox à pointe/ });
+  await expect(crochets).toBeVisible();
+  // Un nom long garde la largeur : trois lignes au plus (avant : quatre, serré contre sa quantité).
+  const nom = crochets.getByText(/^Crochets d'ardoise inox à pointe/);
+  expect((await nom.boundingBox())!.height).toBeLessThanOrEqual(3 * 21 + 2);
+  await o.cap("20-va-avec-noms");
+  const ecran = await page.evaluate(() => window.innerHeight);
+  const bouton = feuille.getByRole("button", { name: /^Tout ajouter/ });
+  const bas = async () => { const r = (await bouton.boundingBox())!; return r.y + r.height; };
+  const champ = feuille.getByLabel("Longueur en mètres");
+  await champ.click();
+  await page.evaluate((h) => (window as unknown as { clavier: (h: number) => void }).clavier(h), ecran - 320);
+  await expect.poll(bas).toBeLessThanOrEqual(ecran - 320);
+  // Le haut de la feuille (son titre et sa croix) reste à l'écran, clavier ouvert.
+  expect((await feuille.getByRole("button", { name: "Fermer" }).boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  // Le clavier se referme (bien après le toucher), le curseur reste dans la case : la feuille redescend en bas de l'écran.
+  await page.waitForTimeout(600);
+  await page.evaluate((h) => (window as unknown as { clavier: (h: number) => void }).clavier(h), ecran);
+  await expect(champ).toBeFocused();
+  const voile = feuille.locator("xpath=..");
+  await expect.poll(async () => Math.round((await voile.boundingBox())!.height)).toBe(ecran);
+  await expect.poll(bas).toBeGreaterThan(ecran - 60);
+  await o.cap("21-va-avec-clavier-referme");
+});

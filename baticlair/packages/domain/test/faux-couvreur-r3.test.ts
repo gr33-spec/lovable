@@ -143,7 +143,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     const textes = e.purchase.questions.map((q) => q.text).join(" | ");
     // RÈGLE CHANGÉE (Greg, 11 décembre 2026) : le développé du faîtage zinc ne se demande plus : 33 cm par défaut, ⓘ.
     expect(textes).not.toMatch(/Faîtage en bande zinc : développé/);
-    const faitage = e.purchase.toBuy.find((b) => /^(Faîtage|Feuilles)/.test(b.label) && (b.hypotheses ?? []).some((h: string) => /Faîtage en bande de 33 cm, par défaut, modifiable/.test(h)));
+    const faitage = e.purchase.toBuy.find((b) => /^(Faîtage|Feuilles)/.test(b.label) && (b.hypotheses ?? []).some((h: string) => /Faîtage en bande de 33 cm, celle des catalogues, modifiable/.test(h)));
     expect(faitage, JSON.stringify(e.purchase.toBuy.map((b) => [b.label, b.hypotheses]))).toBeTruthy();
     // Une question restante a toujours ses boutons (comme l'arêtier 25 / 33).
     // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : le développé des rives zinc ne se demande plus : 33 cm, ⓘ modifiable.
