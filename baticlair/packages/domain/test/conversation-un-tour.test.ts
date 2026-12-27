@@ -90,7 +90,7 @@ describe("ses mots vont au bon endroit (rejeu du 27 décembre 2026)", () => {
       const f = appliquerLesGestes(REF, avec, [g({ g: "ajoute", article, quantite, unite })], { dit: `${dit}\nmets-les\nune rive à gauche`, calculer }).fiche;
       const l = tableauDuChantier(REF, f, calculer(f)).map((x) => `${x.nom} = ${x.quantite}`).join("\n");
       expect(l).not.toMatch(/gauche|6 longueurs/);
-      expect(l).toMatch(/^(?:Bandes? de rive zinc.* = 3 longueurs|Feuilles zinc.* = 1 pièce)/m);
+      expect(l).toMatch(/^Feuilles zinc.* = 7 pièces/m);
     }
   });
   it("« deux Velux » et « deux fenêtres de toit Velux » : le même nom", () => {
@@ -118,5 +118,17 @@ describe("ses mots vont au bon endroit (rejeu du 27 décembre 2026)", () => {
     const l = lignes(appliquerLesGestes(REF, oui, [g({ g: "ajoute", article: "Solin", quantite: "10", unite: "m" })], { dit: dit2, calculer }).fiche);
     expect(l).toMatch(/^Bandes porte-solin/m);
     expect(l).not.toMatch(/^Solin = /m);
+  });
+  it("« je façonne », puis « mets-les » : le faîtage, l'égout et les rives du joint debout en feuilles ; commandé façonné, en longueurs", () => {
+    const g = (o: object) => gesteLu(o)!;
+    const liste = (facon: string) => {
+      const dit = `une terrasse en zinc joint debout 17 mètres de long cinq mètres de rampant, ${facon}`;
+      const f = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Couverture zinc joint debout", quantite: "85", unite: "m²" }), g({ g: "ajoute", article: "Rampant 5 m" }), g({ g: "ajoute", article: "Longueur du toit 17 m" }), g({ g: "ajoute", article: facon })], { dit, calculer }).fiche;
+      const m = appliquerLesGestes(REF, f, [g({ g: "suggestions", prend: ["*"], laisse: [] })], { dit, calculer }).fiche;
+      return tableauDuChantier(REF, m, calculer(m)).map((x) => `${x.nom} = ${x.quantite}`).join("\n");
+    };
+    expect(liste("Je façonne")).toMatch(/^Feuilles zinc.* = 8 pièces/m);
+    expect(liste("Je façonne")).not.toMatch(/longueurs de 2 m/);
+    expect(liste("Je commande façonné")).toMatch(/^Faîtage zinc.* = 9 longueurs de 2 m/m);
   });
 });

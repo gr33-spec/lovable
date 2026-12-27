@@ -134,6 +134,26 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
     await expect.poll(() => dits().then((x) => x.length), { timeout: 20_000 }).toBeGreaterThan(m);
   });
 
+  test("le rythme suit la conversation : le chantier se raconte sans être coupé, puis une réponse courte part après 0,6 s", async ({ page }) => {
+    await ouvrirLesQuestions(page);
+    await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+    await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
+    await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toBeVisible();
+    const ecoute = () =>
+      page.evaluate(() => {
+        type Tour = { type?: string; eagerness?: string; silence_duration_ms?: number };
+        const e = (window as unknown as { envoyes: { session?: { audio?: { input?: { turn_detection?: Tour | null } } } }[] }).envoyes;
+        const t = e.flatMap((x) => (x.session?.audio?.input?.turn_detection ? [x.session.audio.input.turn_detection] : [])).at(-1);
+        return `${t?.type} ${t?.eagerness ?? t?.silence_duration_ms}`;
+      });
+    await finiDeParler(page);
+    await expect.poll(ecoute).toBe("semantic_vad auto");
+    await entendre(page, "Une toiture en tuiles de cent mètres carrés.", 0.5);
+    await expect(page.getByText(/Quel modèle de tuile/).first()).toBeVisible({ timeout: 30_000 });
+    await finiDeParler(page);
+    await expect.poll(ecoute).toBe("server_vad 600");
+  });
+
   test("la télé derrière lui : rien d'affiché, aucune réponse ; ses mots à lui passent @safari", async ({ page }) => {
     test.setTimeout(120_000);
     const discussion = await ouvrirLesQuestions(page);

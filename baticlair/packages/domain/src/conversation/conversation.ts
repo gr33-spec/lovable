@@ -409,6 +409,19 @@ const COUVERTURE_DITE = /^(?:couverture|toit|toiture)\b/;
  * SES MOTS, REMIS À LEUR PLACE avant d'entrer dans la liste (Greg, 27 décembre 2026) : ce qui est déjà posé ne se commande pas ; les
  * jouées suivent l'ardoise du toit ; le feutre est celui du bac ; « 3 m de tuyau de descente » est la hauteur de la descente.
  */
+const nombreDe = (v: EngineAnswer | undefined): number => (v && typeof v === "object" && "value" in v ? Number(v.value) : NaN);
+/** Une pièce pliée du joint debout, à sa longueur : celle du toit, ou deux rampants par pan ; rien quand une cote manque. */
+function pieceDuJointDebout(cle: string, fiche: FicheDeChantier): { cle: string; mots: string; metres: string }[] {
+  const quoi = /^couverture-zinc-joint-debout\/(egout|faitage|rive)$/.exec(cle)?.[1];
+  if (!quoi) return [];
+  const surface = fiche.lecture.lignes.filter((l) => /zinc|joint debout/.test(n(l.designation)) && /^m(?:²|2)/.test(l.unite ?? "")).map((l) => Number(String(l.quantite).replace(",", ".")))[0];
+  const rampant = nombreDe(fiche.donnees["param:longueur_rampant"]);
+  const pans = nombreDe(fiche.donnees["param:nb_pans"]) || 1;
+  const longueur = nombreDe(fiche.donnees["param:longueur_toit"]) || (surface && rampant ? surface / rampant / pans : NaN);
+  const metres = quoi === "rive" ? 2 * rampant * pans : quoi === "egout" ? longueur * pans : longueur;
+  if (!(metres > 0)) return [];
+  return [{ cle, mots: { egout: "Bande d'égout zinc", faitage: "Faîtage zinc", rive: "Bande de rive zinc" }[quoi]!, metres: String(Math.round(metres * 100) / 100) }];
+}
 const RIVE_D_UN_COTE = /^(?:une |la |1 )?(?:seule )?rives?(?: zinc)? (?:a |de |du cote )?(?:la )?(?:gauche|droite)\b/;
 const toitEnZinc = (connus: readonly string[]) => connus.some((x) => /zinc/i.test(x) && COUVERTURE_DITE.test(n(x))) && !connus.some((x) => /ardoise|tuile|bac acier/i.test(x));
 function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheDeChantier): ArticleDit[] {
@@ -849,11 +862,16 @@ export function appliquerLesGestes(
         const prend = cles(g.prend);
         const laisse = cles(g.laisse).filter((k) => !prend.includes(k));
         const donnees = { ...fiche.donnees };
-        if (prend.length) donnees[SUGGESTIONS_DITES] = [...new Set([...suggestionsChoisies(donnees[SUGGESTIONS_DITES]), ...prend.flatMap((k) => k.split("+"))])].join(",");
-        if (laisse.length) avecDans(donnees, OUBLIS_REFUSES, ...laisse);
+        // « JE FAÇONNE » VAUT POUR TOUTES SES PIÈCES (Greg, 13 décembre 2026) : le faîtage, l'égout et les rives acceptés d'un joint
+        // debout deviennent des feuilles, comme s'il les avait dits (vraies conversations du 27 décembre 2026 : des longueurs toutes faites).
+        const plies = prend.flatMap((k) => (nombreDe(donnees["param:faconnage"]) === 1 ? pieceDuJointDebout(k, fiche) : []));
+        const choisis = prend.filter((k) => !plies.some((x) => x.cle === k));
+        if (choisis.length) donnees[SUGGESTIONS_DITES] = [...new Set([...suggestionsChoisies(donnees[SUGGESTIONS_DITES]), ...choisis.flatMap((k) => k.split("+"))])].join(",");
+        if (laisse.length || plies.length) avecDans(donnees, OUBLIS_REFUSES, ...laisse, ...plies.map((x) => x.cle));
         avecDans(donnees, QUESTIONS_POSEES, ETAPE_OUBLIS);
         if (g.prend.length && !prend.length) refus.push("suggestions : aucune de ces clés n'est proposée");
         poser({ ...fiche, donnees });
+        for (const x of plies) poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots: x.mots, quantite: x.metres, unite: "ml" }]));
         break;
       }
       case "laisse":
@@ -903,6 +921,11 @@ export function appliquerLesGestes(
       const plus = m.donnees;
       const deja = fiche.lecture.lignes.find((l) => n(l.designation) === n(m.mots));
       if (Object.keys(plus).length) poser({ ...fiche, donnees: { ...fiche.donnees, ...plus } });
+      // Les deux rives acceptées, puis « une rive à gauche » : il n'en reste qu'une.
+      if (riveDUnCote && deja && m.quantite && Number(deja.quantite) === 2 * Number(m.quantite)) {
+        poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: deja.ref, quantite: m.quantite, unite: m.unite }]));
+        continue;
+      }
       // Le même article redit : sa quantité remplit la ligne qui l'attendait, il ne se compte pas deux fois.
       if (deja && (!m.quantite || !deja.quantite || deja.quantite === m.quantite)) {
         if (m.quantite && !deja.quantite) poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: deja.ref, quantite: m.quantite, unite: m.unite }]));

@@ -93,7 +93,6 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
       dernierResultat.current = `${dit} ${reste ?? ""}`;
       return reste;
     }, ouverture);
-    session.rythme(attente);
     if (annonce) annonceDite.current = annonce.cle;
     const fin = session.ecouter((e: EvenementVoix) => {
       if (e.type === "etat") setEtat(e.etat);
@@ -114,6 +113,12 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
     // L'ouverture n'est dite qu'une fois par écran.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
+
+  // LE BON RYTHME SUIT LA CONVERSATION (vraies conversations du 27 décembre 2026 : réglé une seule fois à l'ouverture, il gardait la
+  // patience d'un chantier raconté, et « Vas-y, mets-les » attendait quatre secondes) : dès qu'une question est posée, réponse courte.
+  useEffect(() => {
+    session.rythme(attente);
+  }, [session, attente]);
 
   // Ce qui arrive plus tard (une question revenue du serveur) se dit, sauf si Mobiiz vient de le dire.
   useEffect(() => {
