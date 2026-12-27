@@ -34,7 +34,7 @@ const plat = (x: string) =>
 
 /** Les mots qu'on ne dit que d'un chantier. */
 const METIER =
-  /(?:^| )(?:ardois\w*|tuiles?|zinc\w*|cuivre|gouttier\w*|cheneaux?|descentes?|faitag\w*|faitier\w*|aretier\w*|noues?|rives|liteaux?|contre ?liteaux?|contre ?lattes?|voliges?|chevrons?|velux|abergement\w*|solins?|porte ?solins?|closoirs?|chatieres?|naissances?|dauphins?|colliers?|coudes?|cuvettes?|jambon(?:neau)?s?|crochets?|rampants?|toitures?|toits?|bac acier|joint debout|tasseaux?|bardelis|croupes?|lucarnes?|couverture en|sous ?toiture|pureau|pannes?|bandeaux?|nantaise|havraise|demi ?rondes?|developpe|dev|faconn\w*|prepatine\w*|anthra\w*|quartz|fibro\w*|fibres? ciment|placo\w*|parpaings?|carrelage|enduit|mortier|ciment|chantiers?|devis|quantitatif|negoces?|m2|metres? carres?|metres? lineaires?|ml|quantites?|materiaux?|dev)(?= |$)/;
+  /(?:^| )(?:ardois\w*|tuiles?|zinc\w*|cuivre|gouttier\w*|cheneaux?|descentes?|faitag\w*|faitier\w*|aretier\w*|noues?|rives|liteaux?|contre ?liteaux?|contre ?lattes?|voliges?|(?:une|la|seule|deux) rives?|rives? (?:a|de|des) (?:gauche|droite|deux|chaque)|chevrons?|velux|abergement\w*|solins?|porte ?solins?|closoirs?|chatieres?|naissances?|dauphins?|colliers?|coudes?|cuvettes?|jambon(?:neau)?s?|crochets?|rampants?|toitures?|toits?|bac acier|joint debout|tasseaux?|bardelis|croupes?|lucarnes?|couverture en|sous ?toiture|pureau|pannes?|bandeaux?|nantaise|havraise|demi ?rondes?|developpe|dev|faconn\w*|prepatine\w*|anthra\w*|quartz|fibro\w*|fibres? ciment|placo\w*|parpaings?|carrelage|enduit|mortier|ciment|chantiers?|devis|quantitatif|negoces?|m2|metres? carres?|metres? lineaires?|ml|quantites?|materiaux?|dev)(?= |$)/;
 /** Des mots du chantier qui se disent aussi ailleurs : il leur faut un nombre, un ordre, ou la question qui les attend. */
 const METIER_FAIBLE =
   /(?:^| )(?:rive|bandes?|feuilles?|fenetres?|ecrans?|cheminees?|pointes?|clous?|vis|pattes?|bac|pans?|surface|longueurs?|largeur|hauteur|epaisseur|boites?|sacs?|rouleaux?|bobines?|tubes?|tuyaux?|pli\w*|bois|inox|galva\w*|plomb|alu|pvc|peinture|couleur|teinte|modele|format|choix|couverture|liste|lignes?|pieces?|cotes?|egout|pignons?|commune|pente)(?= |$)/;
@@ -54,7 +54,7 @@ const REPONSE_LONGUE = /^(?:euh |ben |bah )*(?:je (?:ne )?sais (?:pas|plus)|(?:a
 /** Un format dit en deux nombres : « 32 22 », « 33×23 ». */
 const FORMAT = /(?:^| )\d{2} ?(?:x|par|sur)? ?\d{2}(?= |$)/;
 /** Dits seuls : « stop », « attends », « merci ». */
-const SEUL = /^(?:(?:oui|non|ok|bon|bah|euh) )?(?:stop|attends?(?: attends?)*(?: stop)?|attends? (?:deux|une) secondes?|pause|continue|(?:(?:d accord|c est|tres|bien|super|parfait|nickel|impeccable|bon|ca marche|merci|beaucoup|au revoir|a plus|a bientot) ?)+)$/;
+const SEUL = /^(?:(?:oui|non|ok|bon|bah|euh|voila|allez) )?(?:stop|attends?(?: attends?)*(?: stop)?|attends? (?:deux|une) secondes?|pause|continue|(?:(?:d accord|c est|tres|bien|super|parfait|nickel|impeccable|bon|ca marche|merci|beaucoup|au revoir|a plus|a bientot) ?)+)$/;
 /** Ce qui se crie dans un dessin animé ou se dit à quelqu'un dans la pièce. */
 const AILLEURS =
   /(?:^| )(?:merde|putain|bordel|maman|papa|cheri\w*|mon coeur|les enfants|les gars|mon amour|monsieur|madame|mesdames|messieurs|docteur|capitaine|princesse|roi|reine|dragon|monstre|police|mechants?|au secours|a l aide|bravo|youpi|hourra|super heros|a table|a taule|telespectateurs?|telespectatrices?|generique|sous titr\w*|abonnez|episode|journal|actualite|ministre|president|gouvernement|publicite|musique)(?= |$)/;
@@ -64,8 +64,10 @@ const ATTEND_UN_NOM = /\b(?:commune|ville|ou (?:se trouve|est)|quel(?:le)? (?:tu
 const COURANTS = /(?:^| )(?:je|j|arrive|attends?|tu|il|elle|on|nous|vous|ils|elles|que|qui|quoi|est|es|sont|va|vas|vais|viens?|venez|voici|voila|et|mais|maintenant|avec|pas|plus|tout|tous|bien|tres|ici|la bas|encore|regarde\w*|courez|attention|vite|ton|ta|tes|mon|ma|mes|son|sa|ses|au|aux|ete|etait|avoir|faire)(?= |$)/;
 const VIDES = new Set("les des une un le la de du et en ou au aux sur dans pour par que qui est sont pas plus tu te ton ta tes moi toi ce ces cet cette ca se sa son ses il elle on nous vous avec sans tout tous toute fait faire ai as a mais donc car ne si je j c d l n s m t y quel quelle combien comment veux voir bien peux dis dit bon alors chantier".split(" "));
 
+/** « Vas-y, mets-les », « enlève-la » : la phrase est finie (vraies conversations du 27 décembre 2026 : trois secondes d'attente pour rien). */
+const ORDRE_COMPLET = /(?:mets?|ajoutes?|rajoutes?|enl[èe]ves?|retires?|gardes?|prends?|laisses?|supprimes?|vires?|changes?|comptes?|oublies?|fais|prévois|donne|mets-moi|ajoute-moi)[-\s]+(?:les|le|la|en)\s*[.!?…]*\s*$/iu;
 /** Il a commencé une phrase et ne l'a pas finie (« j'ai besoin de ») : la suite va avec. */
-export const phraseEnSuspens = (texte: string): boolean => /(?:^| )(?:de|du|des|d|a|au|aux|en|et|ou|avec|sans|pour|sur|dans|le|la|les|un|une|mon|ma|mes|par|plus|euh|besoin)$/.test(plat(texte));
+export const phraseEnSuspens = (texte: string): boolean => !ORDRE_COMPLET.test(texte) && /(?:^| )(?:de|du|des|d|a|au|aux|en|et|ou|avec|sans|pour|sur|dans|le|la|les|un|une|mon|ma|mes|par|plus|euh|besoin)$/.test(plat(texte));
 
 /** Ce qui se dit et s'écrit autrement : « Ch'sais pas », « j'sais pas », « Demironde » (vraies conversations, 27 décembre 2026). */
 export const enClair = (texte: string): string =>
@@ -110,13 +112,16 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const q = plat(c.question);
   const demande = /\?/.test(c.question);
   // « Au fait, c'est à Paimpol » : le lieu du chantier (hors du bruit).
-  if (!c.fond && n <= 7 && /(?:^|\s)(?:c['’]est|on est|je suis) (?:à|a|sur|en) \p{Lu}\p{L}{2,}/u.test(texte)) return "oui";
+  if ((!c.fond || pres) && n <= 7 && /(?:^|\s)(?:[Cc]['’]est|[Oo]n est|[Jj]e suis) (?:à|a|sur|en) \p{Lu}\p{L}{2,}/u.test(texte)) return "oui";
   if (A_LUI.test(t) && n <= 14) return "oui";
   // Dans le bruit, une réponse entière ou rien : « Non, tout va bien », « tout à la porte l'on sonne » venaient d'une pièce de théâtre.
   const repond = REPONSE.test(t) && (!(c.fond || (n > 4 && /^(?:tout|aucun|rien|les deux|l un|l autre)/.test(t))) || NETTE.test(t) || CONFIRME.test(t));
   if (NETTE.test(t) && /tout(?:es?)? faite?s?$/.test(t) && n <= 7) return "oui";
   if (seul || (demande && ((n <= 7 && repond) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
   if ((UNITE.test(t) || FORMAT.test(t)) && n <= 14) return "oui";
+  // DANS LE CALME, IL EST SEUL AVEC MOBIIZ (vraies conversations du 27 décembre 2026 : « Et les pointes. », « C'est à Lannion ? »
+  // écartés) : un mot du chantier suffit, même sans nombre.
+  if (!c.fond && !loin && METIER_FAIBLE.test(t) && n <= 9) return "oui";
   if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t) || /(?:^| )(?:pourquoi|combien|autant)(?= |$)/.test(t))) return "oui";
   if (demande) {
     const attendus = new Set(q.split(" ").filter((m) => m.length > 2 && !VIDES.has(m)).map((m) => m.replace(/s$/, "")));

@@ -91,3 +91,12 @@ test("toutes les dictées du banc passent", () => {
   assert.ok(n > 20, `${n} phrases lues`);
   assert.deepEqual(rates, []);
 });
+
+// LES VRAIES CONVERSATIONS DU 27 DÉCEMBRE 2026 : « Vas-y, mets-les » attendait trois secondes une suite, « Une rive à gauche » et
+// « C'est à Lannion ? » recevaient « C'est à moi que tu parles ? », « Et les pointes ? » se perdait.
+test("un ordre fini n'attend pas de suite ; dans le calme, ses mots du chantier passent", () => {
+  for (const t of ["Vas-y, mets-les.", "Enlève-la.", "Ajoute-les", "Garde-le."]) assert.equal(phraseEnSuspens(t), false, t);
+  for (const t of ["Mets", "Ajoute les", "Avec les"]) assert.equal(phraseEnSuspens(t), t !== "Mets" && t !== "Ajoute les", t);
+  for (const t of ["Une rive à gauche.", "C'est à Lannion?", "Et les pointes ?", "Il me faut les pattes aussi.", "Voilà, c'est bon."])
+    for (const niveau of [null, 0.7, 1]) assert.equal(pourMobiiz(t, { question: "Voilà ta liste.", niveau }), "oui", `${t} ${niveau}`);
+});

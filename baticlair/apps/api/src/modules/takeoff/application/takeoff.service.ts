@@ -259,6 +259,17 @@ function lignesNotees(readingStats: unknown): { lignes: string[]; total: number 
 
 /** Écart minimal entre deux notes du suivi d'une lecture : l'écran regarde chaque seconde. */
 const SUIVI_PAS_MS = 900;
+/** Les derniers calculs de la conversation, gardés en mémoire (jamais entre deux entreprises : la clé porte la leur). */
+const CALCULS_GARDES = 60;
+const CALCULS_RECENTS = new Map<string, ReturnType<typeof calculerLaFiche>>();
+/** Le même contenu donne la même clé, quel que soit l'ordre des champs (la base les range autrement). */
+const empreinteStable = (x: unknown): string =>
+  JSON.stringify(x, (_, v: unknown) => {
+    if (v instanceof Map) return ["map", ...v.entries()];
+    if (v instanceof Set) return ["set", ...v.values()];
+    if (v && typeof v === "object" && !Array.isArray(v)) return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)));
+    return v;
+  });
 
 /**
  * LES LIGNES UNE PAR UNE (Greg, 17 novembre 2026). Chaque appel de lecture dit ce qu'il a déjà lu ; le suivi réunit les
@@ -1068,9 +1079,21 @@ export class TakeoffService {
     const ref = referentialFor(trade) ?? ROOFING_REFERENTIAL;
     const [extraFacts, preferences] = await Promise.all([projectId ? this.faitsDuLieu(tenant, projectId) : Promise.resolve([] as SiteFact[]), this.memory.forEngine(tenant)]);
     const manuelles = lectureDepuisLignes(aLaMain.map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })), { alaMain: true }).lignes;
+    const contexte = empreinteStable([tenant.companyId, ref.trade, ref.version, extraFacts, preferences, manuelles]);
     return {
       ref,
-      calculer: (f) => calculerLaFiche(ref, manuelles.length ? { ...f, lecture: { ...f.lecture, lignes: [...f.lecture.lignes, ...manuelles] } } : f, { extraFacts, preferences, options: { acceptDraft: true }, demanderLaCommune: true }),
+      calculer: (f) => {
+        // LE MÊME CHANTIER N'EST PAS RECALCULÉ (Greg, 27 décembre 2026, vitesse) : chaque tour commence par la liste du tour d'avant.
+        // La question posée et le carnet des questions ne changent pas la liste (seul compte « une conversation est ouverte »).
+        const donnees = Object.fromEntries(Object.entries(f.donnees).filter(([k]) => !/^conversation:(?:question|offerts|posees)$/.test(k)));
+        const cle = `${contexte}${empreinteStable([f.lecture, donnees, f.donnees["conversation:posees"] !== undefined])}`;
+        const deja = CALCULS_RECENTS.get(cle);
+        if (deja) return deja;
+        const e = calculerLaFiche(ref, manuelles.length ? { ...f, lecture: { ...f.lecture, lignes: [...f.lecture.lignes, ...manuelles] } } : f, { extraFacts, preferences, options: { acceptDraft: true }, demanderLaCommune: true });
+        CALCULS_RECENTS.set(cle, e);
+        if (CALCULS_RECENTS.size > CALCULS_GARDES) CALCULS_RECENTS.delete(CALCULS_RECENTS.keys().next().value!);
+        return e;
+      },
     };
   }
 

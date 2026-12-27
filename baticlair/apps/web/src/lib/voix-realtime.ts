@@ -65,6 +65,8 @@ export function usageDeLaReponse(r: unknown): Omit<Usage, "secondesTranscrites">
 }
 
 const CONTEXTE_TRANSCRIPTION = "Un artisan couvreur français parle de son chantier.";
+/** Les mots que la transcription écorche sans indice (« bandes funnel pain » pour « bandes porte-solin »). */
+const MOTS_DU_COUVREUR = "Ses mots : porte-solin, solin, rive, noue, faîtage, arêtier, liteaux, volige, naissance, dauphin, abergement, closoir, chatière, joint debout, Velux MK04, HP10.";
 
 export class SessionVoix {
   private ecouteurs = new Set<(e: EvenementVoix) => void>();
@@ -247,11 +249,12 @@ export class SessionVoix {
     // DANS LE BRUIT, AUCUN CHOIX SOUFFLÉ (vraie conversation du 27 décembre 2026, une radio derrière : « Demi-ronde » dit, « Zinc
     // nantaise » écrit, pris dans la question donnée en indice) : la question seule, sans ses réponses.
     const demande = bruit ? (/[^.!?]*\?/.exec(this.question)?.[0] ?? "").trim() : this.question.slice(-300).trim();
-    return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
+    return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${bruit ? "" : ` ${MOTS_DU_COUVREUR}`}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
   private coupee = false;
   /** Une autre voix, ou un bruit, écarté dans la dernière minute : la télé est allumée. */
   private dernierEcarte = 0;
+  private unMotEcarte = 0;
   private fondSonore = () => Date.now() - this.dernierEcarte < 60_000;
   private nettoyes = 0;
   /** Les instants où sa voix s'entend, hors de celle de Mobiiz : la preuve qu'il a parlé, et combien de temps. */
@@ -324,7 +327,7 @@ export class SessionVoix {
     // LA TÉLÉ NE TIENT PAS SA PHRASE OUVERTE (Greg, 27 décembre 2026) : il s'est tu, un fond sonore continue et le service attend
     // toujours une fin qui ne vient pas : sa phrase part.
     if (this.parleDepuis) {
-      if (this.parole.n >= 3 && tu > (this.attente !== "silence" ? 3_500 : this.fondSonore() ? 900 : 1_500)) {
+      if (this.parole.n >= 3 && tu > (this.attente !== "silence" ? 3_500 : this.fondSonore() ? 900 : 1_100)) {
         this.parleDepuis = 0;
         this.finDeParole(false);
       }
@@ -366,7 +369,7 @@ export class SessionVoix {
     this.captees.delete(id);
     let t = enClair(sansEcho(transcrit, this.derniereLecture));
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
-    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français/i.test(t);
+    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|^ses mots\b|porte-solin, solin/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
     const inventee = c.voixMs !== undefined && this.attente === "silence" && voixTropCourte(t, c.voixMs);
     if (!coupe && (echo || inventee || pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)))) {
@@ -392,7 +395,11 @@ export class SessionVoix {
         }
         const calme = !this.fondSonore();
         // Pendant sa voix, un écho écorché ne prouve rien ; trois mots qu'il n'a pas dits, oui.
-        if (!c.enLecture || etrangerALaLecture(t, this.derniereLecture)) this.dernierEcarte = Date.now();
+        // UN MOT ISOLÉ N'EST PAS UNE TÉLÉ ALLUMÉE (vraies conversations du 27 décembre 2026 : un reste de bruit écrit « Merci », ou un
+        // doute sur SA phrase, rendait Mobiiz sourd pendant une minute) : une phrase plus faible que la sienne, ou deux de suite.
+        const present = t.split(/\s+/).length >= 3 ? niveau === null ? verdict === "non" : niveau < 0.8 : Date.now() - this.unMotEcarte < 60_000;
+        this.unMotEcarte = Date.now();
+        if (present && (!c.enLecture || etrangerALaLecture(t, this.derniereLecture))) this.dernierEcarte = Date.now();
         this.oublierSansUnMot(id);
         if (calme && this.fondSonore() && !this.enLecture) this.tours();
         // Un vrai doute, dit aussi fort que lui : une question, jamais une réponse à côté.

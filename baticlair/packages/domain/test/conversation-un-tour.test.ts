@@ -81,4 +81,24 @@ describe("ses mots vont au bon endroit (rejeu du 27 décembre 2026)", () => {
     expect(restent(proposes.map((s) => s.key), "vas-y mets-les")).toContain(autre.key);
     expect(restent([autre.key], `et mets ${autre.label}`)).not.toContain(autre.key);
   });
+  it("« une rive à gauche » sur un toit en zinc : une bande de rive d'un rampant, à la place des deux des oublis", () => {
+    const g = (o: object) => gesteLu(o)!;
+    const dit = "une terrasse en zinc joint debout 17 mètres de long cinq mètres de rampant";
+    const depart = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Couverture zinc joint debout", quantite: "85", unite: "m²" }), g({ g: "ajoute", article: "Rampant 5 m" }), g({ g: "ajoute", article: "Longueur du toit 17 m" }), g({ g: "ajoute", article: "Je façonne" })], { dit, calculer }).fiche;
+    const avec = appliquerLesGestes(REF, depart, [g({ g: "suggestions", prend: ["*"], laisse: [] })], { dit: `${dit}\nmets-les`, calculer }).fiche;
+    for (const [article, quantite, unite] of [["Une seule rive à gauche, 5 m"], ["Rive à gauche", "1", "rive"], ["Une rive à gauche", "5", "m"]] as const) {
+      const f = appliquerLesGestes(REF, avec, [g({ g: "ajoute", article, quantite, unite })], { dit: `${dit}\nmets-les\nune rive à gauche`, calculer }).fiche;
+      const l = tableauDuChantier(REF, f, calculer(f)).map((x) => `${x.nom} = ${x.quantite}`).join("\n");
+      expect(l).not.toMatch(/gauche|6 longueurs/);
+      expect(l).toMatch(/^(?:Bandes? de rive zinc.* = 3 longueurs|Feuilles zinc.* = 1 pièce)/m);
+    }
+  });
+  it("« deux Velux » et « deux fenêtres de toit Velux » : le même nom", () => {
+    const g = (o: object) => gesteLu(o)!;
+    const noms = ["Velux MK04", "Fenêtre de toit Velux MK04"].map((article) => {
+      const f = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Couverture tuiles HP10", quantite: "120", unite: "m²" }), g({ g: "ajoute", article, quantite: "2", unite: "pièces" })], { dit: "120 m² en HP10 et deux velux MK04", calculer }).fiche;
+      return tableauDuChantier(REF, f, calculer(f)).map((x) => `${x.nom} = ${x.quantite}`);
+    });
+    expect(noms[0]).toEqual(noms[1]);
+  });
 });

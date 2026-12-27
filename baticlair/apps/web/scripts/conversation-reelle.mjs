@@ -39,6 +39,7 @@ const REPONSES = [
   [/hauteur/i, "Trois mètres."],
   [/combien de descentes/i, "Une seule."],
   [/taille|quelle fenêtre/i, "Du M K zéro quatre."],
+  [/fa[iî]tage.*combien|longueur/i, "Dix mètres."],
   [/surface|combien de m/i, "Soixante mètres carrés."],
   [/format/i, "Trente-deux vingt-deux."],
   [/qualité|choix/i, "Espagne, premier choix."],
@@ -243,7 +244,11 @@ if (FOND)
 const page = await contexte.newPage();
 const erreurs = [];
 const conso = [];
+/** Les instants où sa phrase part au chantier, et où la première phrase de Mobiiz part à la lecture. */
+const departs = { chantier: [], lecture: [] };
 page.on("request", (r) => {
+  if (r.url().endsWith("/v1/quantitatifs/parler")) departs.chantier.push(Date.now());
+  if (r.url().endsWith("/v1/voix/phrase")) departs.lecture.push(Date.now());
   if (r.url().endsWith("/v1/voix/conversation/usage")) conso.push(r.postDataJSON());
   if (r.url().endsWith("/v1/voix/conversation/echec")) erreurs.push(r.postDataJSON());
 });
@@ -346,10 +351,10 @@ async function jouer(cas) {
     const apres = (l) => l.find((x) => x >= fin - 400);
     const [acc, voix, stop, ecrit] = [apres(j.accuse), apres(j.voix), apres(j.stop), apres(j.ecrit)];
     const premier = Math.min(acc ?? Infinity, voix ?? Infinity);
-    const tour = { cas, phrase, entendu: j.entendu.join(" "), mobiiz: lus.join(" "), premierSon: Number.isFinite(premier) ? premier - fin : null, reponse: voix ? voix - fin : null, finDePhrase: stop ? stop - fin : null, transcrit: ecrit ? ecrit - fin : null, ok };
+    const tour = { cas, phrase, entendu: j.entendu.join(" "), mobiiz: lus.join(" "), premierSon: Number.isFinite(premier) ? premier - fin : null, reponse: voix ? voix - fin : null, finDePhrase: stop ? stop - fin : null, transcrit: ecrit ? ecrit - fin : null, envoye: (departs.chantier.find((x) => x >= fin - 400) ?? fin) - fin, lecture: (departs.lecture.find((x) => x >= fin - 400) ?? fin) - fin, ok };
     tours.push(tour);
     dites.push(phrase);
-    dire(`[${cas}] A: ${phrase}\n    entendu : ${tour.entendu}\n    M: ${tour.mobiiz}\n    premier son ${tour.premierSon} ms, réponse ${tour.reponse} ms, fin de phrase vue à ${tour.finDePhrase} ms, écrite à ${tour.transcrit} ms`);
+    dire(`[${cas}] A: ${phrase}\n    entendu : ${tour.entendu}\n    M: ${tour.mobiiz}\n    premier son ${tour.premierSon} ms, réponse ${tour.reponse} ms, fin de phrase vue à ${tour.finDePhrase} ms, écrite à ${tour.transcrit} ms, au chantier à ${tour.envoye}, première phrase à lire à ${tour.lecture}`);
     await page.screenshot({ path: `${dossier}/${cas}-${String(dites.length).padStart(2, "0")}.png` });
     const question = (tour.mobiiz.match(/[^.!?]*\?/g) ?? []).pop() ?? "";
     const r = question ? REPONSES.find(([re]) => re.test(question)) : null;
@@ -385,6 +390,7 @@ try {
   stat("DÉBUT DE LA RÉPONSE", tours.map((t) => t.reponse));
   dire(`sans réponse : ${tours.filter((t) => t.reponse === null).length} ; mêmes listes : ${listes.filter((l) => l.pareil).length} sur ${listes.length}`);
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, typeof (u[k] ?? t[k]) === "number" ? (t[k] ?? 0) + (u[k] ?? 0) : (u[k] ?? t[k])])), {});
+  dire(`DÉPENSE DU CERVEAU : ${execFileSync("psql", [DB, "-At", "-c", `SELECT round(sum("costMicroUsd")::numeric / 1000000, 4) || ' $ en ' || count(*) || ' appels' FROM ai_execution`], { encoding: "utf8" }).trim()}`);
   dire(`consommation de la voix : ${JSON.stringify(total)} ; erreurs : ${JSON.stringify(erreurs)}`);
   writeFileSync(`${dossier}/bilan.json`, JSON.stringify({ tours, listes, consommation: total, erreurs, videoDepuis, sonDepuis: son?.debut ?? null }, null, 1));
 } finally {

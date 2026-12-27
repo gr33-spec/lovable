@@ -409,6 +409,8 @@ const COUVERTURE_DITE = /^(?:couverture|toit|toiture)\b/;
  * SES MOTS, REMIS À LEUR PLACE avant d'entrer dans la liste (Greg, 27 décembre 2026) : ce qui est déjà posé ne se commande pas ; les
  * jouées suivent l'ardoise du toit ; le feutre est celui du bac ; « 3 m de tuyau de descente » est la hauteur de la descente.
  */
+const RIVE_D_UN_COTE = /^(?:une |la |1 )?(?:seule )?rives?(?: zinc)? (?:a |de |du cote )?(?:la )?(?:gauche|droite)\b/;
+const toitEnZinc = (connus: readonly string[]) => connus.some((x) => /zinc/i.test(x) && COUVERTURE_DITE.test(n(x))) && !connus.some((x) => /ardoise|tuile|bac acier/i.test(x));
 function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheDeChantier): ArticleDit[] {
   const connus = [...fiche.lecture.lignes.map((l) => l.designation), ...dits.map((a) => a.article)];
   const formats = new Set(connus.filter((x) => /ardoise/i.test(x) && !/fibres?.?ciment/i.test(x)).flatMap((x) => /\b\d{2}\s*[x×]\s*\d{2}\b/.exec(x)?.[0] ?? []));
@@ -436,6 +438,13 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
       const la = sortie.find((x) => toit && n(x.article).startsWith(n(toit.article)));
       if (la) la.article = `${la.article}, ${a.article.toLowerCase()}`;
       if (toit) continue;
+    }
+    // « UNE RIVE À GAUCHE », sur un toit en zinc (vraie conversation du 27 décembre 2026 : une ligne « Une seule rive à gauche · 5 m »
+    // à côté des bandes de rive) : une bande de rive zinc, le long d'un rampant.
+    if (RIVE_D_UN_COTE.test(t) && toitEnZinc(connus)) {
+      const m = /^m(?:l|[èe]tres?)?$/i.test((a.unite ?? "").trim()) ? Number(a.quantite?.replace(",", ".")) : Number((/\d+(?:[.,]\d+)?(?=\s*m\b)/.exec(`${a.unite ?? ""} ${a.article}`)?.[0] ?? a.longueur ?? "").replace(",", ".")) || rampant;
+      sortie.push({ ...a, article: "Bande de rive zinc", quantite: m ? String(m) : null, unite: m ? "m" : null, longueur: null });
+      continue;
     }
     // Des feuilles comptées par lui : son nombre est le bon, et il les plie.
     if (/^feuilles?\b.*\babergement de/.test(t) && !/abergement/i.test(dit)) a.article = a.article.replace(/abergement\s+de\s+(?:la\s+)?/i, "");
@@ -620,6 +629,8 @@ const nomDuComptoir = (article: string): string =>
     .trim()
     .replace(/[\s,]+$/, "")
     .replace(/\b(?:de )?diam[èe]tre\s*(?:de\s*)?(\d+)/iu, "Ø$1")
+    // « Deux Velux MK04 » : le même nom, qu'il dise « Velux » ou « fenêtre de toit » (la voix et l'écrit donnent la même liste).
+    .replace(/^velux(?=\s|$)(?!\s+(?:sur|et)\b)/iu, "Fenêtre de toit Velux")
     .replace(/^(?:entourages?|tours?)\s+(?:de\s+(?:la\s+)?)?(chemin[ée]es?)/iu, "Abergement de $1")
     .replace(/^(coudes?|colliers?)(?!\s+de\s+descente)\b/iu, "$1 de descente");
 /** L'article dans la forme que le moteur lit sans hésiter : le compte devant, la mesure derrière. */
@@ -856,10 +867,13 @@ export function appliquerLesGestes(
     }
   }
   if (dits.length) {
+    const riveDUnCote = dits.some((a) => RIVE_D_UN_COTE.test(n(a.article)));
     const tous = commeAuComptoir(dits, o.dit, fiche);
     dits.splice(0, dits.length, ...tous);
     // 1. LES DONNÉES DU CHANTIER (« Rampant 6 m », « Deux pans », « Chantier à Paimpol », « Je façonne ») : jamais un article.
     const donnees = { ...fiche.donnees };
+    // La rive d'un seul côté remplace les deux rives des oublis acceptés.
+    if (riveDUnCote && donnees[SUGGESTIONS_DITES]) donnees[SUGGESTIONS_DITES] = [...suggestionsChoisies(donnees[SUGGESTIONS_DITES])].filter((k) => !/\/rive$/.test(k)).join(",");
     if (dits.some((a) => /^feuilles? (?:de )?(?:zinc|cuivre)\b/.test(n(a.article)) && a.quantite)) donnees["param:faconnage"] ??= { value: "1", unit: "u" };
     const articles = dits.filter((a) => !noterLaLigneDeDonnee(ref, donnees, a, dits));
     poser({ ...fiche, donnees });

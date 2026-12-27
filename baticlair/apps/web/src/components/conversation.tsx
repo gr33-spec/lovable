@@ -265,7 +265,7 @@ export function Conversation({
       ) : null}
       {voix ? (
         <ModeConversation
-          attente={c.question ? "silence" : "fin-dite"}
+          attente={c.question || c.lignes.length ? "silence" : "fin-dite"}
           listeADroite
           ouverture={c.bulles.length ? (c.question?.texte ?? "Je t'écoute.") : `Salut${prenom ? ` ${prenom}` : ""} ! Raconte-moi ton chantier.`}
           repli={() => {
