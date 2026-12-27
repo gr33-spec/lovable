@@ -7,7 +7,7 @@ import { avantLeFil, useDiscussionDuChantier, type MessageDuChantier, type Quant
 import { useVersMesQuantitatifs } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
-import { interpreterReponsesNumerotees, reponseMalEntendue, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "@baticlair/domain";
+import { changementDeFaconnage, interpreterReponsesNumerotees, reponseMalEntendue, mesureApresLeCompte, phraseNotee, phraseNoteeDe, questionDeMesure, surfaceDeDeuxLongueurs, type ReponseInterpretee } from "@baticlair/domain";
 import { lecteurDeTaille } from "../../../../packages/domain/src/referential/tailles-de-fenetre";
 import { fenetreDuCouvreur, questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { CONVERSATION_OUVERTE, deverrouillerLaVoix, ModeConversation } from "@/components/mode-conversation";
@@ -1065,6 +1065,13 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         ditesEnMots.push(phraseNoteeDe(q.simple.texte, r.libelle ?? r.valeur, q.nom));
       }
       else if (r.statut === "sans_reponse" && r.raison && !mandatory(q)) laissees.push(q.key);
+    }
+    // « Je façonne tout », « je commande tout façonné » (Greg, 13 décembre 2026) : la réponse de toutes les pièces du chantier. Vraie
+    // conversation du 27 décembre : les bacs seuls étaient notés, et le pliage se demandait juste après.
+    const partout = /(?:^|\s)tou(?:t|te|tes|s)(?=\s|[.,!]|$)/i.test(texte) ? changementDeFaconnage(texte) : null;
+    if (partout) for (const q of restantes) if (/(?:^|:)faconnage(?:@|$)/.test(q.key) && !prises[q.key]) {
+      const o = q.simple.options.find((x) => x.value === partout);
+      if (o) prises[q.key] = { value: o.value, label: o.label };
     }
     // « 1 de 3 m » à « Combien de descentes ? » : la longueur dite est gardée pour la question qui la demande ensuite
     // (« Hauteur d'une descente ? »), jamais redemandée (Greg, 13 décembre 2026).

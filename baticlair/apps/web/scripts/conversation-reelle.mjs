@@ -299,7 +299,8 @@ await page.waitForTimeout(2_500);
     dire(`[${s()} s] Mobiiz : ${mobiiz}`);
     await page.screenshot({ path: `${dossier}/${String(fil.length).padStart(2, "0")}.png` });
     if (s() >= DUREE_S - 8) break;
-    const question = REPONSES.find(([re]) => re.test(mobiiz) && /\?/.test(mobiiz));
+    const posee = (mobiiz.match(/[^.!?]*\?.*$/s)?.[0] ?? "").trim();
+    const question = posee ? REPONSES.find(([re]) => re.test(posee)) : undefined;
     let phrase = question?.[1] ?? (/\?/.test(mobiiz) && suite === 0 ? JNSP : SUITES[suite++]);
     if (!phrase) break;
     if ((deja[phrase] = (deja[phrase] ?? 0) + 1) > 2) phrase = SUITES[suite++] ?? JNSP;
@@ -308,6 +309,12 @@ await page.waitForTimeout(2_500);
     fil[fil.length - 1].debut = Date.now();
     await page.evaluate((b) => window.__parler(b), sons[phrase]);
     fil[fil.length - 1].fin = Date.now();
+    // Sans réaction en 12 secondes, il se répète, comme tout le monde (compté : c'est une phrase que le bruit a couverte).
+    for (let i = 0; i < 80 && (await derniere()) === dit && !/think|speak/.test((await etat()) ?? ""); i++) await page.waitForTimeout(150);
+    if ((await derniere()) === dit && !/think|speak/.test((await etat()) ?? "")) {
+      dire(`[${s()} s] RÉPÉTÉ (pas entendu) : ${phrase}`);
+      await page.evaluate((b) => window.__parler(b), sons[phrase]);
+    }
   }
   const voix = await page.evaluate(() => window.__voixRecue());
   const duree = s();

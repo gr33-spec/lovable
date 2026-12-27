@@ -382,6 +382,11 @@ export class SessionVoix {
     }
     // « Attends », « stop » : il écoute, il n'y a rien à répondre.
     if (arret) return this.oublierSansUnMot(id);
+    // Une fois l'interruption passée, la question redevient l'indice de la transcription (elle entend mieux dans le bruit).
+    if (this.coupee && !c.enLecture) {
+      this.coupee = false;
+      this.tours();
+    }
     this.emettre({ type: "artisan", texte: t });
     this.noterDit(id, t);
     this.lancer();

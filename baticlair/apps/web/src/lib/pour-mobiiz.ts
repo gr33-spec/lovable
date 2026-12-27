@@ -47,7 +47,7 @@ const REPONSE_LONGUE = /^(?:euh |ben |bah )*(?:je (?:ne )?sais (?:pas|plus)|(?:a
 /** Un format dit en deux nombres : « 32 22 », « 33×23 ». */
 const FORMAT = /(?:^| )\d{2} ?(?:x|par|sur)? ?\d{2}(?= |$)/;
 /** Dits seuls : « stop », « attends », « merci ». */
-const SEUL = /^(?:(?:oui|non|ok|bon|bah|euh) )?(?:stop|attends?(?: attends?)*(?: stop)?|attends? (?:deux|une) secondes?|pause|continue|merci(?: beaucoup| bien)?)$/;
+const SEUL = /^(?:(?:oui|non|ok|bon|bah|euh) )?(?:stop|attends?(?: attends?)*(?: stop)?|attends? (?:deux|une) secondes?|pause|continue|(?:(?:d accord|c est|tres|bien|super|parfait|nickel|impeccable|bon|ca marche|merci|beaucoup|au revoir|a plus|a bientot) ?)+)$/;
 /** Ce qui se crie dans un dessin animé ou se dit à quelqu'un dans la pièce. */
 const AILLEURS =
   /(?:^| )(?:merde|putain|bordel|maman|papa|cheri\w*|mon coeur|les enfants|les gars|mon amour|monsieur|madame|mesdames|messieurs|docteur|capitaine|princesse|roi|reine|dragon|monstre|police|mechants?|au secours|a l aide|bravo|youpi|hourra|super heros|a table|a taule|telespectateurs?|telespectatrices?|generique|sous titr\w*|abonnez|episode|journal|actualite|ministre|president|gouvernement|publicite|musique)(?= |$)/;

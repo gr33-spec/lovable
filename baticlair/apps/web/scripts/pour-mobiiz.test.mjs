@@ -30,7 +30,7 @@ test("un fragment court ne demande rien", () => {
 test("l'artisan est toujours entendu", () => {
   const dits = [
     ["Oui, c'est bon.", 4], ["Non, plutôt du 9 cm.", 4], ["Demi-ronde.", 1], ["Nantaise", 1], ["Deux.", 2], ["Une seule.", 2], ["Je ne sais pas.", 1], ["Rien, vas-y.", 3], ["Ajoute deux Velux.", 3], ["Enlève la dernière ligne.", 3],
-    ["Descente 3 m de hauteur, 3 coudes, 1 dauphin, colliers.", 0], ["Tu m'entends ?", 0], ["Pourquoi tu as mis autant de pointes ?", 3], ["C'est tout.", 0], ["Je me suis trompé.", 1], ["Soixante-dix mètres carrés.", 0], ["Le rampant fait sept mètres.", 0], ["Calcule.", 3], ["J'achète tout fait.", 1], ["Je les commande.", 1], ["Bah les deux.", 1], ["Non merci, mon chantier est complet.", 3],
+    ["Descente 3 m de hauteur, 3 coudes, 1 dauphin, colliers.", 0], ["Tu m'entends ?", 0], ["Pourquoi tu as mis autant de pointes ?", 3], ["C'est tout.", 0], ["Je me suis trompé.", 1], ["Soixante-dix mètres carrés.", 0], ["Le rampant fait sept mètres.", 0], ["Calcule.", 3], ["J'achète tout fait.", 1], ["D'accord, c'est parfait, merci.", 1], ["Je les commande.", 1], ["Bah les deux.", 1], ["Non merci, mon chantier est complet.", 3],
   ];
   for (const [t, i] of dits) assert.equal(pourMobiiz(t, { question: QUESTIONS[i] }), "oui", t);
   // Un nom que personne ne peut deviner, quand la question l'attend.

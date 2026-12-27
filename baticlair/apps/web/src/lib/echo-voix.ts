@@ -37,6 +37,20 @@ function suiteLue(dits: readonly string[], lus: readonly string[]): number {
 }
 
 /**
+ * Sa phrase mêlée à la télé (vraie conversation du 27 décembre 2026, une radio derrière : « Espacement des crochets » devenait « Un
+ * couteau, et espacement décrochet. ») : la moitié des mots qui comptent sont les siens, à peu près. Un ordre (« change l'espacement
+ * des crochets ») reste une vraie phrase.
+ */
+const ORDRE = /^(?:non|oui|ajoute\w*|rajoute\w*|enleve\w*|retire\w*|supprime\w*|mets|mettre|remplace\w*|change\w*|corrige\w*|garde\w*|plutot|finalement|faut|veux|prends|combien|pourquoi)$/;
+function echoEcorche(dits: readonly string[], lus: readonly string[]): boolean {
+  if (dits.some((m) => ORDRE.test(m) && !lus.includes(m))) return false;
+  const pesent = dits.filter((m) => m.length > 3);
+  const siens = lus.filter((m) => m.length > 5).map((m) => m.replace(/s$/, ""));
+  const repris = pesent.filter((m) => lus.includes(m) || siens.some((l) => m.includes(l))).length;
+  return repris >= 2 && repris / pesent.length >= 0.5;
+}
+
+/**
  * La phrase que Mobiiz lit, reprise par le micro. Pendant qu'il parle, ses mots suffisent ; une fois qu'il s'est tu, il faut sa
  * phrase, dans l'ordre : « En façade, sur le bandeau » répond à « Chevrons ou bandeau ? Sur les chevrons, ou en façade » avec les
  * mêmes mots (vraie conversation du 26 décembre 2026 : prise pour un écho, sans réponse).
@@ -46,7 +60,7 @@ export function estUnEcho(texte: string, lecture: string, pendantLaLecture: bool
   if (dits.length === 0) return true;
   const lus = new Set(mots(lecture));
   const part = dits.filter((x) => lus.has(x)).length / dits.length;
-  if (pendantLaLecture) return part >= 0.5;
+  if (pendantLaLecture) return part >= 0.5 || echoEcorche(dits, [...lus]);
   return dits.length >= 5 && part >= 0.8 && suiteLue(dits, mots(lecture)) >= Math.max(4, dits.length * 0.6);
 }
 
