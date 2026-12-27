@@ -33,3 +33,10 @@
 5. [ ] Voix : départ sous la seconde.
 6. [ ] Banc : anciens cas, sessions de Greg, 30 nouveaux ; deux cerveaux comparés.
 7. [ ] Suite complète, mise en ligne, vidéo, compte rendu.
+
+## Dépense réelle (plafond 10 $)
+
+| Quand | Quoi | Coût |
+|---|---|---|
+| 27/12, 15 h 38 UTC | Banc conversation, 10 cas (arrêté) | 0,20 $ |
+| 27/12, 15 h 38 UTC | Erreur de ma part : l'ancien banc de lecture (DE00000071) est parti avec, arrêté aussitôt ; compté au plus cher | 0,35 $ |

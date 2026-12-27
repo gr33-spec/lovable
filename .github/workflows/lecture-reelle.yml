@@ -372,7 +372,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.packs && !inputs.voix && !inputs.resonance }}
+    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.conversation && !inputs.packs && !inputs.voix && !inputs.resonance }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
