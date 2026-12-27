@@ -23,7 +23,7 @@ import { SEPARATEUR } from "./consigne.js";
  *  4. le code choisit LA question suivante (`prochaineQuestion`) : une case vide que rien ne donne, posée une seule fois.
  */
 export type Geste =
-  | { g: "ajoute"; ligne: string }
+  | { g: "ajoute"; ligne: string; article?: ArticleDit }
   | { g: "change"; id: string; mots?: string | null; quantite?: string | null; unite?: string | null }
   | { g: "donnee"; cle: string; valeur: string }
   | { g: "retire"; id: string }
@@ -46,6 +46,11 @@ export function gesteLu(o: unknown): Geste | null {
   const liste = (v: unknown) => (Array.isArray(v) ? v.map(txt).filter(Boolean) : txt(v) ? [txt(v)] : []);
   switch (txt(x.g)) {
     case "ajoute":
+      // Ses cases à part (article, quantité, unité, longueur de chacun) ; une ligne écrite d'un trait se lit aussi.
+      if (txt(x.article)) {
+        const a: ArticleDit = { article: txt(x.article).slice(0, 200), quantite: txt(x.quantite) || null, unite: txt(x.unite) || null, longueur: txt(x.longueur).replace(/\s*m[èe]?t?r?e?s?$/i, "") || null };
+        return { g: "ajoute", ligne: ligneDuComptoir(a), article: a };
+      }
       return txt(x.ligne) ? { g: "ajoute", ligne: txt(x.ligne).slice(0, 300) } : null;
     case "change":
       return txt(x.id) && (txt(x.mots) || txt(x.quantite)) ? { g: "change", id: net(txt(x.id)), mots: txt(x.mots) || null, quantite: txt(x.quantite) || null, unite: txt(x.unite) || null } : null;
@@ -228,7 +233,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
   const vides: QuestionDeMobiiz[] = [];
   // Une couverture dite sans sa surface : rien ne se calcule, et le moteur n'en dit rien.
   for (const e of vue.elements) {
-    if (e.quantite || !e.ouvrage) continue;
+    if (e.quantite || !e.ouvrage || fiche.donnees["param:surface_au_sol"] !== undefined) continue;
     const mesure = ref.workItems.find((w) => w.id === e.ouvrage)?.params.find((p) => p.fromLineQuantity);
     if (mesure?.unit !== "m2" || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
     const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;
@@ -364,7 +369,6 @@ export function nombresPermis(dit: string): (x: number) => boolean {
 
 /** Ce qui porte le chantier, et les pièces qui vont avec : leur ordre d'entrée dans la fiche. */
 const OUVRAGE = /^(?:couverture|toit|toiture|ardoises?|tuiles? (?!de rive|a rabat|a douille)|bac acier|zinc|gouttieres?|cheneau|(?:tubes?|tuyaux?) de descente|descentes?)\b/;
-const ACCESSOIRE = /crochet|collier|coude|naissance|talon|fond|angle|jonction|dauphin|cuvette|jambon|pointe|clou|vis\b|chatiere|closoir|raccord|silicone|adhesif|patte|liteau|ecran|volige|rive|faitiere|about|noquet/;
 /** Une ligne qui ne dit qu'une donnée du chantier : elle va à sa case. Rend `false` quand la ligne est un article. */
 function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAnswer>, ligne: string): boolean {
   if (ref.workItems.length === 0) return false;
@@ -378,6 +382,16 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
   };
   if (mesure(/^(?:longueur (?:du |de |d'un )?(?:toit|toiture|pan|faitage)|(?:toit|pan)s? de long(?:ueur)?|longueur)(?: de)? ?:? ?(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/, "longueur_toit")) return true;
   if (mesure(/^(?:longueur (?:du |de )?)?rampants?(?: de)? ?:? ?(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/, "longueur_rampant")) return true;
+  // « Deux pans », « Chantier à Paimpol », « Chevrons tous les 60 » : ni nombre ni lieu ne sont des articles.
+  if (/^(?:un(?: seul)?|une?|deux|trois|quatre|\d) (?:seul )?pans?$/.test(t) || /^chevrons? .*\d/.test(t)) {
+    Object.assign(donnees, ficheDeLaDictee(ref, ligne).donnees);
+    return true;
+  }
+  const lieu = /^\s*(?:le\s+)?chantier\s*:?\s*(?:est\s+)?(?:à|a|au|aux|sur|en|de)?\s*(\p{L}[\p{L}\s'’-]+?)\s*(?:\(?\d{5}\)?)?\s*$/iu.exec(ligne)?.[1];
+  if (lieu) {
+    if (!nEstPasUneCommune(lieu)) donnees[COMMUNE_KEY] = lieu.charAt(0).toUpperCase() + lieu.slice(1);
+    return true;
+  }
   // Deux toits : chacun son rampant (« Rampant zinc 3 m »).
   const sien = /^rampant (?:du |de la |de l'|de |couverture )*(zinc|ardoises?|tuiles?|bac(?: acier)?)[^\d]*(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?$/.exec(t);
   const w = sien && ref.workItems.find((x) => x.section === "principal" && n(x.label).includes(sien[1]!.replace(/s$/, "")) && x.params.some((p) => p.key === "longueur_rampant") && (!/zinc/.test(sien[1]!) || /joint-debout/.test(x.id)));
@@ -385,6 +399,10 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
     donnees[`param:longueur_rampant@${w.id}`] = { value: sien[2]!.replace(",", "."), unit: "m" };
     return true;
   }
+  // « Tuiles de rive à rabat, 24 m » : la longueur des rives va à sa case, le moteur compte les tuiles.
+  const rives = /^tuiles? (?:de rives?|a rabat)[^\d]*, (\d+(?:[.,]\d+)?) m$/.exec(t);
+  const aRives = rives && ref.workItems.find((x) => /^couverture-tuiles/.test(x.id) && x.params.some((p) => p.key === "longueur_rives"));
+  if (rives && aRives) donnees[`param:longueur_rives@${aRives.id}`] = { value: rives[1]!.replace(",", "."), unit: "m" };
   if (/^(?:je (?:faconne|plie)(?: (?:tout|moi meme|moi-meme|les pieces|le zinc))*|(?:je (?:commande|prends|achete) )(?:tout(?:es)? )?(?:faconnee?s?|tout(?:es)? faite?s?|les pieces (?:faconnees|toutes faites)))$/.test(t)) {
     const moi = /^je (?:faconne|plie)/.test(t);
     for (const p of ref.workItems.flatMap((w) => w.params.filter((x) => x.key === "faconnage" && x.choices)))
@@ -394,12 +412,102 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
   return false;
 }
 
-/** « 1 descente zinc Ø 80, 3 m » : la mesure d'une descente comptée est sa hauteur. */
-const ligneAuPropre = (t: string) =>
-  t
-    .replace(/^\s*[-•*]\s*/, "")
-    .replace(/^(\d+\s+)?(descentes?\b[^,\n]*),\s*(\d+(?:[.,]\d+)?)\s*(?:m|ml|m[èe]tres?)(?:\s+chacune?)?\s*$/iu, (tout, combien: string | undefined, mots: string, h: string) => (combien ? `${combien}${mots} de ${h} m` : /^descente\b/i.test(mots) ? `1 ${mots} de ${h} m` : tout))
-    .trim();
+export interface ArticleDit {
+  article: string;
+  quantite: string | null;
+  unite: string | null;
+  /** La longueur de chacun (« 2 descentes de 3 m »). */
+  longueur: string | null;
+}
+const COMPTE = "(?:pi[èe]ces?|pcs?|u|unit[ée]s?)";
+const METRES = "(?:ml|m[èe]tres?(?! ?carr)|m(?![²2\\p{L}\\d]))";
+const CARRES = "(?:m²|m2|m[èe]tres? carr[ée]s?)";
+const VRAC = "(?:bo[îi]tes?|rouleaux?|sacs?|kg|kilos?|paquets?|cartouches?|longueurs?|tubes?|barres?|bottes?|palettes?|litres?|feuilles?)";
+/** Une ligne écrite d'un trait (« Descente zinc Ø 80, 5 m, 2 descentes ») : son article, son compte, sa longueur. */
+export function lireLArticle(ligne: string): ArticleDit {
+  let t = ligne.replace(/^\s*[-•*]\s*/, "").replace(/\s*\((?:devant|derri[èe]re|avant|arri[èe]re|c[ôo]t[ée][^)]*)\)/giu, "").trim();
+  let quantite: string | null = null;
+  let unite: string | null = null;
+  let longueur: string | null = null;
+  const prendre = (re: RegExp, f: (m: RegExpExecArray) => void) => {
+    const m = re.exec(t);
+    if (!m) return false;
+    f(m);
+    t = (t.slice(0, m.index) + (m.index ? "" : "") + t.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+    return true;
+  };
+  const N = "(\\d+(?:[.,]\\d+)?)";
+  if (/^(?:\d+\s+)?(?:descentes?|(?:tubes?|tuyaux?) de descente)\b/iu.test(t)) {
+    prendre(new RegExp(`,?\\s*${N}\\s*descentes?(?:\\s+de)?(?=\\s*(?:,|$|\\d))`, "iu"), (m) => (quantite = m[1]!)) || prendre(new RegExp(`,\\s*${N}\\s*(?:${COMPTE})?(?=\\s*(?:de\\s+\\d|,|$))`, "iu"), (m) => (quantite = m[1]!)) || prendre(/^(\d+)\s+(?=\p{L})/u, (m) => (quantite = m[1]!));
+    prendre(new RegExp(`(?:,|\\s)\\s*(?:de\\s+|hauteur\\s+(?:de\\s+)?)?${N}\\s*${METRES}(?:\\s+(?:de haut(?:eur)?|chacune?))?`, "iu"), (m) => (longueur = m[1]!));
+    return { article: t, quantite: quantite ?? "1", unite: "pièces", longueur };
+  }
+  const chaque = /\s+de chaque c[ôo]t[ée]\s*$/iu.exec(t)?.[0] ?? "";
+  if (chaque) t = t.slice(0, -chaque.length);
+  const derniere = (re: string) => new RegExp(`,\\s*${N}\\s*${re}\\s*(?=,|$)`, "iu");
+  if (prendre(derniere(`${CARRES} au sol`), (m) => ([quantite, unite] = [m[1]!, "m² au sol"]))) return { article: t, quantite, unite, longueur };
+  if (prendre(derniere(CARRES), (m) => ([quantite, unite] = [m[1]!, "m²"]))) return { article: t, quantite, unite, longueur };
+  if (prendre(derniere(METRES), (m) => ([quantite, unite] = [m[1]!, `m${chaque ? " de chaque côté" : ""}`]))) return { article: t, quantite, unite, longueur };
+  if (prendre(new RegExp(`,\\s*${N}\\s*(${VRAC})\\s*(?=,|$)`, "iu"), (m) => ([quantite, unite] = [m[1]!, m[2]!]))) return { article: t, quantite, unite, longueur };
+  if (prendre(new RegExp(`,\\s*(\\d+)\\s*(?:${COMPTE})?\\s*(?=,|$)`, "iu"), (m) => ([quantite, unite] = [m[1]!, "pièces"]))) return { article: t, quantite, unite, longueur };
+  return { article: `${t}${chaque}`, quantite, unite, longueur };
+}
+const EST_DESCENTE = /^(?:descentes?|(?:tubes?|tuyaux?) de descente)\b/iu;
+/** Ce qui se compte d'après le toit ne se dit pas en m² (« contre-liteaux, 90 m² ») : le moteur le compte. */
+const EN_LONGUEUR = /^(?:contre-?\s?(?:liteaux|lattes?)|liteaux?|lattes?|crochets?|clous?|pointes?)\b/iu;
+const nomDuComptoir = (article: string): string =>
+  article
+    .trim()
+    .replace(/[\s,]+$/, "")
+    .replace(/\b(?:de )?diam[èe]tre\s*(?:de\s*)?(\d+)/iu, "Ø$1")
+    .replace(/^(coudes?|colliers?)(?!\s+de\s+descente)\b/iu, "$1 de descente");
+/** L'article dans la forme que le moteur lit sans hésiter : le compte devant, la mesure derrière. */
+export function ligneDuComptoir(a: ArticleDit): string {
+  const nom = nomDuComptoir(a.article);
+  const u = (a.unite ?? "").trim();
+  const q = a.quantite?.trim().replace(".", ",") || null;
+  if (EST_DESCENTE.test(nom)) return `${q ?? "1"} ${nom.charAt(0).toLowerCase()}${nom.slice(1)}${a.longueur ? ` de ${a.longueur} m` : ""}`;
+  // Ce qui se compte d'après le toit ne se dit pas en m² (« contre-liteaux, 90 m² ») : le moteur le compte.
+  if (/^m(?:²|2)/.test(u) && EN_LONGUEUR.test(nom)) return nom;
+  if (!q) return a.longueur ? `${nom}, ${a.longueur} m` : nom;
+  if (/^m(?:²|2)?(?![\p{L}])|^m[èe]tre|^ml/iu.test(u)) return `${nom}, ${q} ${u}`;
+  if (a.longueur) return `${nom}, ${String(Math.round(Number(q.replace(",", ".")) * Number(a.longueur.replace(",", ".")) * 100) / 100).replace(".", ",")} m`;
+  if (u && !new RegExp(`^${COMPTE}$`, "iu").test(u)) return `${q} ${u} de ${nom.charAt(0).toLowerCase()}${nom.slice(1)}`;
+  return `${q} ${nom.charAt(0).toLowerCase()}${nom.slice(1)}`;
+}
+/** L'article dans les cases du moteur. Les longueurs s'additionnent (« 2 rives de 7 m » : 14 m), sauf une descente, qui garde sa hauteur. */
+function enElement(ref: Referential, a: ArticleDit): { mots: string; quantite: string | null; unite: string | null; donnees: Record<string, EngineAnswer> } {
+  const nom = nomDuComptoir(a.article);
+  const u = (a.unite ?? "").trim();
+  const q = a.quantite?.trim().replace(",", ".") || null;
+  const deCouverture = ref.workItems.some((w) => w.params.some((p) => p.key === "hauteur_descente"));
+  if (deCouverture && EST_DESCENTE.test(nom)) return { mots: `${nom}${a.longueur ? ` hauteur ${a.longueur.replace(".", ",")} m` : ""}`, quantite: q ?? "1", unite: "u", donnees: {} };
+  if (/^m(?:²|2)|carr[ée]/iu.test(u)) {
+    if (/\bau sol\b/iu.test(`${u} ${a.article}`)) return { mots: nom.replace(/\s*\bau sol\b/iu, ""), quantite: null, unite: null, donnees: q ? { "param:surface_au_sol": { value: q, unit: "m2" } } : {} };
+    return EN_LONGUEUR.test(nom) ? { mots: nom, quantite: null, unite: null, donnees: {} } : { mots: nom, quantite: q, unite: "m²", donnees: {} };
+  }
+  // Les rives du toit se comptent en tuiles : leur longueur est déjà partie à sa case.
+  if (/^tuiles? (?:de rives?|a rabat)/.test(n(nom)) && /^m/iu.test(u)) return { mots: nom, quantite: null, unite: null, donnees: {} };
+  if (!q) return { mots: nom, quantite: a.longueur, unite: a.longueur ? "ml" : null, donnees: {} };
+  if (/^(?:m|ml|m[èe]tres?)(?!\p{L})/iu.test(u)) {
+    const chaque = /c[ôo]t[ée]/iu.test(u);
+    return { mots: nom, quantite: chaque ? String(Math.round(Number(q) * 200) / 100) : q, unite: "ml", donnees: chaque && /^goutti/.test(n(nom)) ? { "param:nb_lignes": { value: "2", unit: "u" } } : {} };
+  }
+  if (a.longueur && !new RegExp(`^${VRAC}$`, "iu").test(u)) return { mots: nom, quantite: String(Math.round(Number(q) * Number(a.longueur.replace(",", ".")) * 100) / 100), unite: "ml", donnees: {} };
+  if (a.longueur) return { mots: `${nom}, longueur unitaire ${a.longueur.replace(".", ",")} m`, quantite: q, unite: u, donnees: {} };
+  return { mots: nom, quantite: q, unite: !u || new RegExp(`^${COMPTE}$`, "iu").test(u) ? "u" : u, donnees: {} };
+}
+/** « 8 m devant, 8 m derrière » : le même article dit deux fois ne fait qu'une ligne. */
+function sansRedite(articles: ArticleDit[]): ArticleDit[] {
+  const sortie: ArticleDit[] = [];
+  for (const a of articles) {
+    const deja = sortie.find((x) => n(x.article) === n(a.article) && x.unite === a.unite && x.unite === "m" && x.quantite && a.quantite);
+    if (!deja) sortie.push({ ...a });
+    else if (deja.quantite === a.quantite && /^goutti/i.test(n(a.article))) deja.unite = "m de chaque côté";
+    else deja.quantite = String(Number(deja.quantite!.replace(",", ".")) + Number(a.quantite!.replace(",", ".")));
+  }
+  return sortie;
+}
 /** La ligne sans un nombre que personne n'a dit (« Ø 80 », « dév. 25 », « 32x22 », « , 12 m »), ses mots gardés. */
 const sansLeNombre = (ligne: string, x: number): string => {
   const nombre = String(x).replace(".", "[.,]");
@@ -449,7 +557,7 @@ export function appliquerLesGestes(
   }
   // LES RETRAITS D'ABORD, sur la fiche d'avant ; puis les corrections ; puis les ajouts, d'un bloc (l'un éclaire l'autre).
   const suite = [...gestes].sort((a, b) => ORDRE.indexOf(a.g) - ORDRE.indexOf(b.g));
-  const ajouts: string[] = [];
+  const dits: ArticleDit[] = [];
   for (const g of suite) {
     switch (g.g) {
       case "retire": {
@@ -490,9 +598,16 @@ export function appliquerLesGestes(
       }
       case "ajoute": {
         // UN NOMBRE JAMAIS DIT TOMBE, L'ARTICLE RESTE : la ligne entre sans lui, sa case se demandera (jamais perdue, jamais inventée).
-        let ligne = ligneAuPropre(g.ligne);
+        const dite = g.article ? { ...g.article } : lireLArticle(g.ligne);
+        if (g.article) for (const k of ["quantite", "longueur"] as const) if (dite[k] && invente(dite[k]!) !== undefined) dite[k] = null;
+        if (sansRedite([...dits, dite]).length === dits.length) {
+          const fondues = sansRedite([...dits, dite]);
+          dits.splice(0, dits.length, ...fondues);
+          break;
+        }
+        let ligne = ligneDuComptoir(dite);
         for (let i = 0, x = invente(ligne); x !== undefined && i < 6; i += 1, x = invente(ligne)) ligne = sansLeNombre(ligne, x);
-        if (ligne.length > 1 && invente(ligne) === undefined) ajouts.push(ligne);
+        if (ligne.length > 1 && invente(ligne) === undefined) dits.push(ligne === ligneDuComptoir(dite) ? dite : lireLArticle(ligne));
         break;
       }
       case "donnee": {
@@ -528,33 +643,25 @@ export function appliquerLesGestes(
         break;
     }
   }
-  if (ajouts.length) {
-    // 1. LES DONNÉES DU CHANTIER dites sur leur ligne (« Rampant 6 m », « Longueur du toit 10 m », « Je façonne ») : jamais un article.
+  if (dits.length) {
+    // 1. LES DONNÉES DU CHANTIER (« Rampant 6 m », « Deux pans », « Chantier à Paimpol », « Je façonne ») : jamais un article.
     const donnees = { ...fiche.donnees };
-    const articles = ajouts.filter((l) => !noterLaLigneDeDonnee(ref, donnees, l));
-    fiche = { ...fiche, donnees };
-    ecranAJour = null;
-    // 2. LES OUVRAGES ET CE QUI EST COMPTÉ, d'un bloc (l'un éclaire l'autre) ; 3. puis les accessoires nommés sans leur nombre, un par
-    // un : ceux que le moteur sait compter sont cochés (« crochets de gouttière »), les autres gardent leurs mots.
-    const accessoires = articles.filter((l) => !/\d/.test(l) && ACCESSOIRE.test(n(l)) && !OUVRAGE.test(n(l)));
-    const ouvrages = articles.filter((l) => !accessoires.includes(l));
-    if (ouvrages.length) {
-      const texte = ouvrages.join("\n");
-      if (fiche.lecture.lignes.length === 0) {
-        const dite = ficheDeLaDictee(ref, texte);
-        poser({ lecture: { ...dite.lecture, notes: fiche.lecture.notes ?? dite.lecture.notes }, donnees: { ...dite.donnees, ...fiche.donnees } });
-      } else {
-        const { valides } = validerModifications(ref, vueDeLaFiche(ref, fiche, ecran()), [{ type: "ajouter", texte }]);
-        poser(appliquerALaFiche(ref, fiche, valides));
-      }
-    }
-    for (const l of accessoires) {
-      if (fiche.lecture.lignes.length === 0) {
-        poser({ ...fiche, lecture: { ...ficheDeLaDictee(ref, l).lecture } });
+    const articles = dits.filter((a) => !noterLaLigneDeDonnee(ref, donnees, ligneDuComptoir(a)));
+    poser({ ...fiche, donnees });
+    // 2. UN ARTICLE = UNE LIGNE, avec ses cases telles que dites ; les ouvrages d'abord (ce qui les accompagne se range sur eux).
+    // RÈGLE CHANGÉE : avant, ces lignes repassaient par le lecteur de dictées, qui recolle, coupe et devine (« 3 coudes » devenus un).
+    const rang = (a: ArticleDit) => (OUVRAGE.test(n(a.article)) ? 0 : a.quantite ? 1 : 2);
+    for (const a of [...articles].sort((x, y) => rang(x) - rang(y))) {
+      const m = enElement(ref, a);
+      const plus = m.donnees;
+      const deja = fiche.lecture.lignes.find((l) => n(l.designation) === n(m.mots));
+      if (Object.keys(plus).length) poser({ ...fiche, donnees: { ...fiche.donnees, ...plus } });
+      // Le même article redit : sa quantité remplit la ligne qui l'attendait, il ne se compte pas deux fois.
+      if (deja && (!m.quantite || !deja.quantite || deja.quantite === m.quantite)) {
+        if (m.quantite && !deja.quantite) poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: deja.ref, quantite: m.quantite, unite: m.unite }]));
         continue;
       }
-      const { valides } = validerModifications(ref, vueDeLaFiche(ref, fiche, ecran()), [{ type: "ajouter", texte: l }]);
-      poser(appliquerALaFiche(ref, fiche, valides));
+      poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots: m.mots, quantite: m.quantite, unite: m.unite }]));
     }
   }
   if (doute) {

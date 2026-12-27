@@ -20,6 +20,9 @@ export interface LigneDuTableau {
   manque: string | null;
   /** La question qui la remplit (un toucher la rouvre). */
   cle: string | null;
+  /** Les réponses toutes prêtes de cette case, et l'unité d'un nombre à écrire. */
+  choix?: { label: string; valeur: string }[];
+  unite?: string | null;
   /** D'où vient le chiffre, ce qui est supposé (la ⓘ). */
   infos: { texte: string; cle: string | null; choix: { label: string; value: string }[] }[];
 }
@@ -40,6 +43,7 @@ const COURT: readonly [RegExp, string][] = [
   [/developpe/, "développé"],
 ];
 const enUnMot = (cle: string) => COURT.find(([re]) => re.test(cle))?.[1] ?? "précision";
+const caseDe = (c: { boutons: { label: string; valeur: string }[]; unite: string | null } | null) => (c ? { choix: c.boutons, unite: c.unite } : {});
 const enMetres = (t: string | null | undefined) => (t ? t.replace(/(\d)\s*ml\b/g, "$1 m").replace(/(\d)\s*m2\b/g, "$1 m²").replace(/(\d)\s*u\b/g, "$1") : null);
 
 export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecran: EcranDuTour & { purchase: PurchaseView }): LigneDuTableau[] {
@@ -64,6 +68,7 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
       etat: cible ? "a_completer" : negoce ? "negoce" : "remplie",
       manque: cible ? enUnMot(cible.cle) : negoce ? (b.avecLeNegoce?.join(", ") || "quantité") : null,
       cle: cible?.cle ?? null,
+      ...caseDe(cible),
       infos: (b.hypotheses ?? []).map((texte) => ({ texte, cle: choix.get(texte)?.cle ?? null, choix: choix.get(texte)?.choix ?? [] })),
     };
   });
@@ -78,6 +83,7 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
       etat: cible ? "a_completer" : "negoce",
       manque: cible ? enUnMot(cible.cle) : q.reason === AVEC_LE_NEGOCE ? "modèle" : /\d/.test(mesure) ? "référence" : "quantité",
       cle: cible?.cle ?? null,
+      ...caseDe(cible),
       infos: [],
     });
   }
@@ -86,8 +92,8 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
     const e = fiche.lecture.lignes.find((l) => l.ref === c.cle.slice(7));
     const tete = normalizeText(e?.designation ?? "").split(/\s+/).find((m) => /ardois|tuile|zinc|bac/.test(m))?.replace(/s$/, "") ?? "";
     const la = lignes.find((l) => l.quantite === null && tete && normalizeText(l.nom).includes(tete));
-    if (la) Object.assign(la, { etat: "a_completer", manque: "surface", cle: c.cle });
-    else if (e) lignes.unshift({ id: c.cle, nom: e.designation, quantite: null, etat: "a_completer", manque: "surface", cle: c.cle, infos: [] });
+    if (la) Object.assign(la, { etat: "a_completer", manque: "surface", cle: c.cle, ...caseDe(c) });
+    else if (e) lignes.unshift({ id: c.cle, nom: e.designation, quantite: null, etat: "a_completer", manque: "surface", cle: c.cle, ...caseDe(c), infos: [] });
   }
   return lignes;
 }

@@ -40,3 +40,9 @@
 |---|---|---|
 | 27/12, 15 h 38 UTC | Banc conversation, 10 cas (arrêté) | 0,20 $ |
 | 27/12, 15 h 38 UTC | Erreur de ma part : l'ancien banc de lecture (DE00000071) est parti avec, arrêté aussitôt ; compté au plus cher | 0,35 $ |
+
+## Point du 27 décembre (soir)
+
+- Banc C01 à C36, premier passage à la vraie IA (Sonnet 5.5) : 8,92 de moyenne, 0,133 $ pour 48 appels, première phrase en 0,84 s de moyenne.
+- Cause des 11 cas ratés : le cerveau comprenait tout, mais ses lignes repassaient par le lecteur de dictées, qui recolle et devine. Refait : chaque article arrive avec ses cases (article, quantité, unité, longueur) et devient une ligne directement (`enElement`, `conversation.ts`).
+- En cours : l'écran unique (`components/conversation.tsx`, `tableau-chantier.tsx`, `lib/conversation.ts`), puis la voix phrase par phrase (`voix-realtime.ts`).

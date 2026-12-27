@@ -64,7 +64,7 @@ describe("la conversation, un seul chemin", () => {
     const b = await parler(agent, { texte: "J'ai un toit en HP10, deux pans, rampant 6, 60 m² par côté et une gouttière.", canal: "voix", fil: [{ de: "artisan", texte: "Bonjour, tu m'entends ?" }, { de: "mobiiz", texte: a.dit.join(" ") }] });
     expect(b.id).toBeTruthy();
     expect(ligne(b, /^Tuiles HP10/)!.quantite).toMatch(/1.386/);
-    expect(b.dit.join(" ")).not.toMatch(/vent|exposition|pente/i);
+    expect(b.dit.join(" ")).not.toMatch(/\bvent\b|exposition|pente/i);
 
     // « Sors-moi la liste » : plus aucune question, la liste sort, rien de dit n'est perdu.
     const c = await parler(agent, { id: b.id, texte: "je m'en fous, sors-moi la liste", canal: "voix" });

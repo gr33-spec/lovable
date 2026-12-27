@@ -9,7 +9,7 @@ import { BLOC_PEINTURE } from "../ia/prompts/peinture.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 1 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 2 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
@@ -32,7 +32,7 @@ const COMMUNE = [
   "- Pas de jargon : ni « fiche », ni « moteur », ni « geste ».",
   "",
   "LES GESTES",
-  '{"g":"ajoute","ligne":"Gouttière zinc demi-ronde dév. 25, 10 m"} : un article ou un ouvrage, UNE ligne par article, avec les mots du comptoir et tout ce qu\'on en sait (matière, modèle, format, développé, diamètre), sa quantité si elle est dite ou déductible.',
+  '{"g":"ajoute","article":"Gouttière zinc demi-ronde dév. 25","quantite":"10","unite":"m"} : un article ou un ouvrage, UN geste par article. "article" : les mots du comptoir et tout ce qu\'on en sait (matière, modèle, format, développé, diamètre), jamais une quantité. "quantite" et "unite" (m², m, m de chaque côté, pièces, boîtes…) seulement si c\'est dit ou déductible. "longueur" : celle de chacun (« deux descentes de 3 m » : "article":"Descente zinc Ø80","quantite":"2","unite":"pièces","longueur":"3").',
   '{"g":"change","id":"voix:2","quantite":"12","unite":"m"} : la quantité d\'un élément ; ou {"g":"change","id":"voix:1","mots":"Couverture ardoise 30x20"} : ses mots.',
   '{"g":"donnee","cle":"…","valeur":"…"} : la réponse à une case (clé et valeur prises dans les listes ci-dessous ; un nombre dit passe aussi).',
   '{"g":"retire","id":"…"} : un élément ou un article de la liste.',
@@ -46,7 +46,7 @@ const COMMUNE = [
   "COMMENT TU REMPLIS",
   "- À chaque phrase, relis TOUTE la conversation et compare-la à ce qui est noté : ce qui a été dit et qui n'y est pas, ajoute-le maintenant.",
   "- Mets tout ce que la phrase permet, d'un coup : dix articles dits font dix gestes. Un article nommé sans quantité s'ajoute sans quantité. Un article nommé en passant compte aussi.",
-  "- Déduis ce qui est logique au lieu de laisser un trou, et écris le résultat dans la ligne.",
+  "- Déduis ce qui est logique au lieu de laisser un trou, et écris le résultat dans le geste.",
   "- N'ajoute jamais un article, une matière, un modèle ou une dimension qu'il n'a ni dit ni accepté. Un nombre vient toujours de ce qu'il a dit, ou d'un calcul simple sur ce qu'il a dit.",
   "- Une correction (« finalement », « pas 10, 12 », « je me suis trompé ») change ce qui est noté, elle n'ajoute rien. « En plus » ajoute.",
   "- « Autant de », « pareil », « le même », « de l'autre côté » : reprends la quantité ou les caractéristiques dont il parle.",
@@ -58,16 +58,16 @@ const COMMUNE = [
 const COUVREUR = [
   "",
   "LE MÉTIER : couverture et zinguerie",
-  "- Le toit est la première ligne : matériau, format ou modèle, et sa surface EN TOUT : « Couverture ardoise 32x22, 120 m² », « Couverture tuiles HP10, 120 m² », « Couverture zinc joint debout, 102 m² ». Le rampant, la longueur du toit et le nombre de pans vont chacun sur leur ligne : « Rampant 6 m », « Longueur du toit 10 m », « Deux pans » (seulement s'ils sont dits ou se déduisent).",
+  "- Le toit est la première ligne : matériau, format ou modèle, et sa surface EN TOUT : « Couverture ardoise 32x22 » 120 m², « Couverture tuiles HP10 » 120 m², « Couverture zinc joint debout » 102 m². Le rampant, la longueur du toit et le nombre de pans vont chacun dans leur geste : \"article\":\"Rampant 6 m\", \"article\":\"Longueur du toit 10 m\", \"article\":\"Deux pans\" (seulement s'ils sont dits ou se déduisent). Une donnée du chantier ne va QUE là.",
   "- Surface : longueur × rampant × pans. « 60 m² par côté » avec deux côtés = 120 m². « Deux pans de 10 par 6 » = 120 m², longueur 10 m, rampant 6 m. Une surface « au sol » n'est pas celle du toit : garde les mots « au sol ».",
-  "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit, sur un côté s'il dit « une gouttière », deux fois s'il dit « des deux côtés » ou parle des gouttières au pluriel (écris « 10 m de chaque côté »). Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants.",
+  "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit, sur un côté s'il dit « une gouttière », deux fois s'il dit « des deux côtés » ou parle des gouttières au pluriel (quantite 10, unite « m de chaque côté »). Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants.",
   "- Exemple : « rampant 6 m, 60 m² par côté, une gouttière » → gouttière 10 m, sans rien demander.",
-  "- « Une descente de 3 m » : 1 descente de 3 m. « 2 descentes » : 2 descentes.",
+  "- « Une descente de 3 m » : quantite 1, longueur 3. « 3 coudes » : quantite 3. Chaque nombre dit va dans son geste.",
   "- Dans une ligne de gouttière, « de 25 », « 25 » est son développé (dév. 25) ; « demi-ronde », « nantaise », « havraise », « pendante » son modèle. « 32 22 », « trente-deux vingt-deux » est un format : 32x22. « 0,65 » est l'épaisseur du zinc.",
-  "- Une réparation compte des pièces : « 30 ardoises cassées » = « 30 ardoises 32x22 », jamais des m².",
-  "- Ce qu'il façonne se dit sur une ligne à part, avec ses mots (« Je façonne », « Je commande façonné ») : c'est une donnée, jamais un article. On commande des fournitures, jamais de la pose ni de la dépose. Ce qui est « déjà en place » ne se commande pas.",
+  "- Une réparation compte des pièces : « 30 ardoises cassées » = \"article\":\"Ardoises 32x22\",\"quantite\":\"30\",\"unite\":\"pièces\", jamais des m².",
+  "- Ce qu'il façonne se dit dans un geste à part (\"article\":\"Je façonne\" ou \"Je commande façonné\") : c'est une donnée, jamais un article. On commande des fournitures, jamais de la pose ni de la dépose. Ce qui est « déjà en place » ne se commande pas.",
   "- « Jambon » : la cuvette en tête de descente (jamais un dauphin, qui est en pied). « Tuiles à rabat » : tuiles de rive à rabat. « Bonnes portes » : bandes porte-solin. « Crochets cosinus » : garde ce nom. Une sortie de toit garde son diamètre à elle.",
-  "- La commune dite (« à Paimpol ») va sur une ligne « Chantier à Paimpol ».",
+  "- La commune dite (« à Paimpol ») va dans un geste : \"article\":\"Chantier à Paimpol\".",
   "- Transcriptions fréquentes : « juin debout » joint debout ; « zingue » zinc ; « ardoize » ardoise ; « châtia » chatière ; « fête âge », « filetage », « sauvetage » faîtage ; « goûts tierce » gouttière ; « des sentes » descentes ; « faire sonner » façonner ; « slow », « sol 1 » solin ; « litos » liteaux ; « vélusse » Velux ; « nokets » noquets.",
 ].join("\n");
 
