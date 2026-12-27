@@ -103,8 +103,11 @@ Aucun appel réel à Anthropic ni à OpenAI : rejeu des 212 phrases déjà trans
 
 - `/v1/quantitatifs/:id/dire`, `/v1/quantitatifs/dictee/au-propre`, l'ancien cerveau à outils, la compréhension de la fiche par IA, les relances guidées et leurs bancs : supprimés (environ 3 000 lignes). Tout passe par `/parler`, boutons du contrôle avant envoi compris (sans IA). Preuve : `apps/api/test/ancien-cerveau-supprime.test.ts`.
 - Trouvé en route, corrigé : après un retrait, l'article ajouté ensuite prenait le repère d'un autre, et des lignes pouvaient disparaître de la liste enregistrée (`repere-libre-apres-un-retrait.test.ts`).
+- Corrigés aussi : « 2 feuilles » de rive remplacées par la longueur calculée ; une rive ou une gouttière déduite du toit ne suivait plus le rampant corrigé ; « gouttière bandeau avec les crochets » disparaissait sur un toit d'ardoises (`conversation-rien-perdu-27-decembre.test.ts`).
 
 ## Reste
 
+- Les pans dits un par un (« le pan nord fait 8 m ») ne passent plus par la conversation : à reprendre.
+- Un message hors sujet (la météo) part au cerveau, qui recentre : environ un demi-centime, avant il était écarté par le code.
 - Lancer le banc vocal après recharge, et un essai de Greg sur son iPhone : aucun gain de cette passe n'est mesuré en vrai.
 - L'examen des 5 dictées et ses 16 constats (`examen-final-2026-12-27.md`) : pris par la session « SaaS achat artisans » dès la ligne LIBRE.

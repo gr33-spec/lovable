@@ -402,6 +402,7 @@ export function nombresPermis(dit: string): (x: number) => boolean {
   return (x) => [...deux].some((d) => Math.abs(d - x) < 0.011 + d * 0.005);
 }
 
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Ce qui porte le chantier, et les pièces qui vont avec : leur ordre d'entrée dans la fiche. */
 const OUVRAGE = /^(?:couverture|toit|toiture|ardoises?|tuiles? (?!de rive|a rabat|a douille)|bac acier|zinc|gouttieres?|cheneau|(?:tubes?|tuyaux?) de descente|descentes?)\b/;
 const POINTES = /^(?:les |des )?pointes?(?: (?:associees?|galva\w*|qui vont avec|annelees?|torsadees?))*(?: (?:pour|de|des) (?:les? |la )?(voliges?|liteaux|contre ?liteaux|bois))?$/;
@@ -425,6 +426,20 @@ function pieceDuJointDebout(cle: string, fiche: FicheDeChantier): { cle: string;
 }
 const RIVE_D_UN_COTE = /^(?:une |la |1 )?(?:seule )?rives?(?: zinc)? (?:a |de |du cote )?(?:la )?(?:gauche|droite)\b/;
 const toitEnZinc = (connus: readonly string[]) => connus.some((x) => /zinc/i.test(x) && COUVERTURE_DITE.test(n(x))) && !connus.some((x) => /ardoise|tuile|bac acier/i.test(x));
+/**
+ * « GOUTTIÈRE BANDEAU AVEC LES CROCHETS, gouttière bandeau de 25 » (la dictée de Greg, 27 décembre 2026) : sur un toit d'ardoises, ses
+ * crochets étaient pris pour ceux de l'ardoise, et la gouttière disparaissait de la liste → la gouttière une fois, avec sa mention la plus
+ * complète, et ses crochets à elle.
+ */
+function gouttiereEtCrochets(a: ArticleDit): ArticleDit[] {
+  if (!/^gouttieres?\b/.test(n(a.article))) return [a];
+  const AVEC = /,?\s*(?:avec|et|\+)\s+(?:(?:les|ses|des|leurs)\s+)?crochets?(?!\s+d['’]ardoise)(?:\s+de\s+goutti[eè]res?)?/iu;
+  const sans = a.article.replace(AVEC, "").trim();
+  const mentions = sans.split(/\s*,\s*(?=goutti[eè]re)/iu);
+  const article = mentions.length > 1 ? mentions.reduce((x, y) => (y.length >= x.length ? y : x)) : sans;
+  const gouttiere = { ...a, article: majuscule(article) };
+  return AVEC.test(a.article) ? [gouttiere, { article: "Crochets de gouttière", quantite: null, unite: null, longueur: null }] : [gouttiere];
+}
 function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheDeChantier): ArticleDit[] {
   const connus = [...fiche.lecture.lignes.map((l) => l.designation), ...dits.map((a) => a.article)];
   const formats = new Set(connus.filter((x) => /ardoise/i.test(x) && !/fibres?.?ciment/i.test(x)).flatMap((x) => /\b\d{2}\s*[x×]\s*\d{2}\b/.exec(x)?.[0] ?? []));
@@ -433,7 +448,7 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
   const cote = (v: EngineAnswer | undefined) => (v && typeof v === "object" && "value" in v ? Number(v.value) : NaN);
   const rampant = [Number(/rampants?\D{0,12}(\d+(?:[.,]\d+)?)/i.exec(dits.map((a) => `${a.article} ${a.quantite ?? ""}`).join(" ; "))?.[1]?.replace(",", ".")), cote(fiche.donnees["param:longueur_rampant"])].find((x) => x > 0) ?? null;
   const ensemble = /c[ôo]te [àa] c[ôo]te|jumel[ée]e?s|superpos[ée]e?s/i.exec(dit)?.[0]?.toLowerCase();
-  for (const brut of dits) {
+  for (const brut of dits.flatMap(gouttiereEtCrochets)) {
     const a = { ...brut };
     const t = n(a.article);
     if (/\b(?:deja (?:posee?s?|la|sur place)|en place|existante?s?)\b/.test(t) && !/remplac/.test(t)) continue;
@@ -674,6 +689,16 @@ function seCompte(ref: Referential, nom: string): boolean {
  * LES RIVES SUIVENT LE RAMPANT, LE FAÎTAGE LA LONGUEUR (Greg, 26 et 27 décembre 2026) : « habillage de rive gauche », « les habillages de
  * rive », « … sur la partie faîtage », sans leur longueur, sur un toit dont les cotes sont dites. Rien dans les données : rien d'inventé.
  */
+/** Les longueurs que le code a tirées du toit (repère → mots et valeur), pour qu'elles le suivent. */
+const BORDS_DEDUITS = "conversation:bords";
+function bordsDeduits(donnees: FicheDeChantier["donnees"]): Record<string, { nom: string; q: string }> {
+  const brut = donnees[BORDS_DEDUITS];
+  try {
+    return typeof brut === "string" ? (JSON.parse(brut) as Record<string, { nom: string; q: string }>) : {};
+  } catch {
+    return {};
+  }
+}
 function longueurDuBord(nom: string, dit: string, fiche: FicheDeChantier): string | null {
   const t = n(nom);
   const donnees = fiche.donnees;
@@ -698,7 +723,6 @@ function longueurDuBord(nom: string, dit: string, fiche: FicheDeChantier): strin
   return cotes ? String(Math.round(rampant * pans * cotes * 100) / 100) : null;
 }
 /** L'article dans les cases du moteur. Les longueurs s'additionnent (« 2 rives de 7 m » : 14 m), sauf une descente, qui garde sa hauteur. */
-const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 function enElement(ref: Referential, a: ArticleDit): { mots: string; quantite: string | null; unite: string | null; donnees: Record<string, EngineAnswer> } {
   // « Trois boîtes de vis » (rejeu du 27 décembre 2026 : « Boîtes de vis · 3 boîtes ») : le contenant est l'unité, l'article vient après.
   const contenant = a.quantite ? /^(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?)\s+(?:de\s+|d['’]\s*)(?=\p{L})/iu.exec(a.article.trim()) : null;
@@ -914,7 +938,9 @@ export function appliquerLesGestes(
         }
       }
       // Une rive dont personne n'a dit la longueur suit le rampant, même quand le cerveau en propose une autre.
-      const libre = (!a.quantite && !a.longueur) || (/\brives?\b/.test(n(a.article)) && !/\d[^.,;\n]{0,28}\brives?\b|\brives?\b[^.,;\n]{0,28}\d/i.test(o.dit));
+      // « Rives zinc, 2 feuilles » : ses feuilles sont finales, jamais remplacées par la longueur calculée (27 décembre 2026).
+      const enPieces = !!a.quantite && /feuill|pi[eè]ce|bo[iî]te|rouleau|tube|longueur/i.test(a.unite ?? "");
+      const libre = (!a.quantite && !a.longueur) || (!enPieces && /\brives?\b/.test(n(a.article)) && !/\d[^.,;\n]{0,28}\brives?\b|\brives?\b[^.,;\n]{0,28}\d/i.test(o.dit));
       const bord = libre ? longueurDuBord(a.article, o.dit, fiche) : null;
       // « Sur volige de 18 » : elle couvre le toit ; sa surface est celle de la couverture dite (un seul toit).
       const toits = libre && /^voliges?\b/.test(n(a.article)) ? fiche.lecture.lignes.filter((l) => COUVERTURE_DITE.test(n(l.designation)) && !/zinc|cuivre|joint debout|tasseau/.test(n(l.designation)) && /^m(?:²|2)/.test(l.unite ?? "") && l.quantite) : [];
@@ -932,8 +958,20 @@ export function appliquerLesGestes(
         if (m.quantite && !deja.quantite) poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: deja.ref, quantite: m.quantite, unite: m.unite }]));
         continue;
       }
+      const refs = new Set(fiche.lecture.lignes.map((l) => l.ref));
       poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots: m.mots, quantite: m.quantite, unite: m.unite }]));
+      const neuf = bord ? fiche.lecture.lignes.find((l) => !refs.has(l.ref) && l.quantite) : undefined;
+      if (neuf) fiche = { ...fiche, donnees: { ...fiche.donnees, [BORDS_DEDUITS]: JSON.stringify({ ...bordsDeduits(fiche.donnees), [neuf.ref]: { nom: a.article, q: neuf.quantite } }) } };
     }
+  }
+  // UNE LONGUEUR DÉDUITE DU TOIT SUIT LE TOIT (27 décembre 2026 : « finalement le rampant fait 7 m », les rives restaient à 6) : tant que
+  // l'artisan ne l'a pas changée lui-même.
+  for (const [r, b] of Object.entries(bordsDeduits(fiche.donnees))) {
+    const l = fiche.lecture.lignes.find((x) => x.ref === r);
+    const q = l && l.quantite === b.q ? longueurDuBord(b.nom, o.dit, fiche) : null;
+    if (!q || !l || Number(q) === Number(b.q)) continue;
+    poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: r, quantite: q, unite: l.unite }]));
+    fiche = { ...fiche, donnees: { ...fiche.donnees, [BORDS_DEDUITS]: JSON.stringify({ ...bordsDeduits(fiche.donnees), [r]: { nom: b.nom, q: fiche.lecture.lignes.find((x) => x.ref === r)?.quantite ?? q } }) } };
   }
   {
     const donneesDesToits = { ...fiche.donnees };
