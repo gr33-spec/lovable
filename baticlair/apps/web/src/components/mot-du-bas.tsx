@@ -21,9 +21,10 @@ export function MotDuBas() {
     const t = window.setTimeout(() => setMot(null), 5000);
     return () => window.clearTimeout(t);
   }, [mot]);
+  if (!mot) return null;
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-space)+var(--plus-space))] z-[60] flex justify-center px-4 lg:bottom-8 lg:pl-64">
-      {mot ? <p key={mot.n} className="feuille-monte max-w-md rounded-2xl bg-[#111111] px-4 py-3 text-center text-[15px] leading-snug font-semibold text-white shadow-float ring-1 ring-white/15">{mot.texte}</p> : null}
+      <p key={mot.n} className="feuille-monte max-w-md rounded-2xl bg-[#111111] px-4 py-3 text-center text-[15px] leading-snug font-semibold text-white shadow-float ring-1 ring-white/15">{mot.texte}</p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { apresLaFermeture, useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { envoyerATous } from "@/lib/envoi-en-attente";
 import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
@@ -335,7 +335,7 @@ function SuiviDemande({
     suite.delete("t");
     if (onglet) suite.set("onglet", onglet);
     const q = suite.toString();
-    routeur.replace(q ? `${chemin}?${q}` : chemin, { scroll: false });
+    apresLaFermeture(() => routeur.replace(q ? `${chemin}?${q}` : chemin, { scroll: false }));
   };
   const [ajout, setAjout] = useState(false);
   const [renvoi, setRenvoi] = useState(false);

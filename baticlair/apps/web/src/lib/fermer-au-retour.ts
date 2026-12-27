@@ -34,6 +34,8 @@ const pile: Etape[] = [];
 /** Un retour demandé par la page, pas encore arrivé. */
 let enRoute: number | null = null;
 let derniere = 0;
+/** Ce qui attend que ce retour soit arrivé (changer l'adresse de l'écran, une fenêtre à peine fermée). */
+const ensuite: (() => void)[] = [];
 
 const etat = (): EtatHistorique => (window.history.state ?? {}) as EtatHistorique;
 /** Des marques qui montent toujours : la plus grande est la plus haute dans l'historique, même après un rechargement. */
@@ -51,6 +53,7 @@ function arrive() {
   if (enRoute !== null) window.clearTimeout(enRoute);
   enRoute = null;
   for (const e of pile) if (!e.posee) poser(e);
+  for (const f of ensuite.splice(0)) window.setTimeout(f, 0);
 }
 function poser(e: Etape) {
   if (enRoute !== null) return;
@@ -65,10 +68,10 @@ function retirer(e: Etape) {
   if (i >= 0) pile.splice(i, 1);
   if (!e.posee) return;
   e.posee = false;
-  // Un instant après : une autre feuille ouverte dans le même geste reprend l'étape au lieu d'en ajouter une.
-  window.setTimeout(() => {
+  // Juste après : une autre feuille ouverte dans le même geste reprend l'étape au lieu d'en ajouter une.
+  queueMicrotask(() => {
     if (etat().feuille === e.marque && fantome(etat())) reculer();
-  }, 0);
+  });
 }
 
 if (typeof window !== "undefined") {
@@ -95,6 +98,11 @@ if (typeof window !== "undefined") {
     const garder = memePage && tenue(avant.feuille) && !(donnees as EtatHistorique | null)?.feuille;
     reecrire(garder ? { ...(donnees as object | null), feuille: avant.feuille, reprise: avant.reprise } : donnees, titre, url);
   };
+}
+
+/** Changer l'adresse de l'écran en fermant une fenêtre : après le retrait de son étape, sinon c'est elle qu'on réécrirait. */
+export function apresLaFermeture(f: () => void): void {
+  window.setTimeout(() => (enRoute === null ? f() : void ensuite.push(f)), 0);
 }
 
 /** La page rechargée alors qu'une feuille était ouverte : son étape ne sert plus, elle part. */
