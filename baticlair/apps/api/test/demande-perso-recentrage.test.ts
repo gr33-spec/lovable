@@ -284,7 +284,8 @@ describe("la demande perso", () => {
       [ARDOISE, 1.12, "Négoce X"],
       [LITEAU, 0.9, "Négoce X"],
     ]);
-    expect(JSON.stringify(mesA)).not.toContain("0.77");
+    // Le prix, en tant que nombre : une heure (« 09:00:10.771Z ») contient parfois « 0.77 » par hasard.
+    expect(JSON.stringify(mesA)).not.toMatch(/(?<![\d:])0[.,]77(?!\d)/);
     expect(JSON.stringify(mesA)).not.toContain("Négoce Y");
     // La vue de la demande porte le repère sur chaque ligne.
     const vue = (await a.agent.get(`/v1/demandes-perso/${da.id}`).expect(200)).body;

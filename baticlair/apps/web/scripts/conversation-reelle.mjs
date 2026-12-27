@@ -79,6 +79,7 @@ await contexte.addInitScript((iphone) => {
   };
   Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: flux, enumerateDevices: async () => [], addEventListener() {}, removeEventListener() {} }, configurable: true });
   const force = (son) => { const d = son.getChannelData(0); let e = 0; for (let i = 0; i < d.length; i += 7) e += d[i] * d[i]; return Math.sqrt((e * 7) / d.length); };
+  window.__fort = async (b64) => { await flux(); return force(await ctx.decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer)); };
   window.__fond = async (urls, part) => {
     await flux();
     const volume = ctx.createGain();
@@ -240,7 +241,8 @@ async function jouer() {
   // Les phrases de l'artisan, dites par la voix du serveur (mp3), avant d'ouvrir la conversation.
   const sons = {};
   for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP, COUPER])) {
-    sons[t] = await page.evaluate(async (texte) => {
+    // Un extrait parfois rendu muet par la synthèse (27 décembre 2026 : « Demi-ronde » jamais dit) : redemandé, trois fois au plus.
+    for (let essai = 0; essai < 3 && !(sons[t] && (await page.evaluate((b) => window.__fort(b), sons[t])) > 0.02); essai++) sons[t] = await page.evaluate(async (texte) => {
       const r = await fetch("/v1/voix", { method: "POST", headers: { "content-type": "application/json", "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" }, body: JSON.stringify({ texte }) });
       if (r.status !== 200 && r.status !== 201) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
       const o = new Uint8Array(await r.arrayBuffer());
