@@ -1149,3 +1149,14 @@ Preuve : banc conversationnel, test « jamais une question sur une quantité que
 ## 27 décembre 2026 : l'onde en soie dorée
 
 - Les 35 filaments ne sont plus le dessin de la conversation vocale ; ils ne s'affichent qu'en secours, quand le téléphone ne peut pas dessiner la soie (test e2e « la puce graphique lâche… »).
+
+## 27 décembre 2026 (matin) : la conversation vocale comme ChatGPT
+
+Ancien supprimé :
+- Le panneau vocal d'un tiers de l'écran et son fil de messages sous l'animation (la barre d'une rangée à la place).
+- Les états « À l'écoute », « Un instant… », « Je te réponds » (« Je t'écoute », « Je réfléchis », « Je réponds »).
+- La réponse automatique du service vocal à chaque son capté, et l'appel du modèle de voix avant le moteur (gardé seulement après une photo).
+- « Je n'ai pas bien entendu » sur un bruit ou une autre voix : plus un mot.
+- La réduction de bruit « champ lointain ».
+- « Encore N questions » dans l'en-tête.
+- « Combien de descentes ? » et « Hauteur d'une descente ? » quand une descente est dite avec sa mesure.
