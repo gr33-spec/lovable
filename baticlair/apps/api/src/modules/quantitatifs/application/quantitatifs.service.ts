@@ -1,34 +1,10 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, metierFerme, PHRASE_METIER_BIENTOT, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, dicteeAuPropre, dicteeVaAuMoteur,
-  cequiSuitLeRecommencement,
-  unChantierEstDit,
-  reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
-import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
-import { appliquerALaFiche, lesSurfacesOubliees, validerModifications, calculerLaFiche, cerveauSysteme, horsDuQuantitatifALaSuite, perimetreDuMessage, recadrage, reponseBridee, RECENTRAGE, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
-import type { FicheDeChantier, OrigineDeChamp } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, metierFerme, PHRASE_METIER_BIENTOT, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, MOT_INCONNU_KEY, reponsesDuRectangle, vueDeLaFiche, douteEnAttente } from "@baticlair/domain";
+import { appliquerALaFiche, validerModifications, type calculerLaFiche, type FicheDeChantier, type OrigineDeChamp, type Referential, type VueDeFiche } from "@baticlair/domain";
 import { champDeLaFiche, ficheStructuree, lectureDepuisLignes, modificationDuChamp, phraseALaMain, valeurLisible } from "@baticlair/domain";
 import { DiscussionChantier, messageDuDocument, messagesDesReponses, type FicheEnregistree, type MessageANoter } from "./discussion-chantier.js";
 import { anonymiserLigne, choixDuConflit, DOUTE_EN_ATTENTE, douteDesProposees, douteDuConflit, estUnConflit, etatDeVersion, fusionnerLaPiece, NON_RIEN, OUI_AJOUTE, phraseDeLaFusion, proposeesDeLaPhoto, type DouteDeConflit, type FusionDePiece, type LectureDevis, type SourceDePiece } from "@baticlair/domain";
-import { QUESTIONS_LAISSEES, questionsLaissees, relanceGuidee, relancesALaSuite, sansPente, type RelanceGuidee } from "@baticlair/domain";
 import { imageMimeType, looksLikePdf } from "../../documents/index.js";
 
-/** « Je sais pas », « aucune idée » : l'artisan ne sait pas répondre à la question posée. */
-const NE_SAIT_PAS = /^\s*(?:bah|ben|euh|non|heu)?[\s,]*(?:(?:je|j['’ ]?)\s*(?:ne\s+|n['’])?(?:sais|sait|c)\s*(?:pas|rien|plus)(?:\s+(?:trop|du tout|moi))?|aucune\s+id[ée]e|pas\s+la\s+moindre\s+id[ée]e|j['’ ]?en\s+sais\s+rien|\?+)\s*[.!?]*\s*$/i;
-/** Une relance guidée déjà faite se reconnaît à ses premiers mots (la question posée la première fois n'en est pas une). */
-/** Combien de fois de suite l'artisan a parlé d'autre chose pendant qu'une question attendait (gardé avec la fiche). */
-const REPONSES_A_COTE = "conversation:a-cote";
-function compteACote(answers: unknown): { cle: string; n: number } | null {
-  const brut = (answers as Record<string, unknown> | null)?.[REPONSES_A_COTE];
-  if (typeof brut !== "string") return null;
-  try {
-    const x = JSON.parse(brut) as { cle?: unknown; n?: unknown };
-    return typeof x.cle === "string" && typeof x.n === "number" ? { cle: x.cle, n: x.n } : null;
-  } catch {
-    return null;
-  }
-}
-/** « Je sais pas trop, faut que je mesure » : il ne sait pas ENCORE ; la question se redit avec « même à peu près ». */
-const DOIT_MESURER = /^\s*(?:(?:bah|ben|euh|heu)\s*,?\s*)?(?:(?:je|j['’ ]?)\s*(?:ne\s+|n['’])?(?:sais|sait)\s*pas\s*(?:trop|encore|du tout|bien)?\s*,?\s*)?(?:il\s+)?(?:faut|faudrait|je dois|je vais)\s+(?:que\s+)?(?:je\s+|j['’]aille\s+)?(?:mesur|v[ée]rifi|regard|demand|voir)[^\d]*$/i;
-const EST_UNE_RELANCE = /^(?:J'ai déjà : |Il me manque juste ça : |Plus simplement : )/;
 import { envoisDeVersion, lignesDeVersion } from "../../takeoff/index.js";
 
 /** Les conflits d'une pièce jointe qui attendent leur réponse, dans l'ordre ; le premier est la question en attente. */
@@ -46,14 +22,16 @@ function conflitsEnFile(donnees: Readonly<Record<string, EngineAnswer>>): DouteD
   }
 }
 
-const sansDoute = (donnees: Readonly<Record<string, EngineAnswer>>): Record<string, EngineAnswer> => Object.fromEntries(Object.entries(donnees).filter(([k]) => k !== DOUTE_EN_ATTENTE));
-
 /** Ce qu'une photo montre, dit par l'assistant (éteint ou en panne : `null`, la photo est lue comme un document). */
 export type VoirLaPhoto = (tenant: TenantContext, photo: { nom: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; bytes: Uint8Array }) => Promise<{ nature: string | null; vus: string[] } | null>;
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
 const FICHE_AVANT = "conversation:avant";
 const sansConversation = (d: Record<string, EngineAnswer>) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("conversation:")));
+/** « Annuler » : la fiche telle qu'elle était avant le geste, gardée avec elle (une seule étape). */
+const avecLaFicheDAvant = (donnees: Record<string, EngineAnswer>, avant: FicheDeChantier): Record<string, EngineAnswer> => ({ ...donnees, [FICHE_AVANT]: JSON.stringify({ lecture: avant.lecture, donnees: sansConversation(avant.donnees) }) });
+/** Un conflit posé dans la conversation : sa question et ses deux boutons. */
+const questionDuConflit = (d: DouteDeConflit): QuestionDeMobiiz => ({ cle: "doute", texte: d.question, boutons: d.boutons.map((b) => ({ label: b.label, valeur: b.label })), unite: null, libre: true });
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { normalizeText, tailleDeFenetreDite, valeurDuReferentiel } from "@baticlair/domain";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -64,7 +42,7 @@ import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
 import { unTourDeConversation, type EvenementDeConversation, type TourFait } from "./parler.js";
 import type { ConversationIa } from "../../interpretation/index.js";
-import { questionEnCours, tableauDuChantier, ficheVide, type MessageDeLaConversation } from "@baticlair/domain";
+import { questionEnCours, tableauDuChantier, ficheVide, type MessageDeLaConversation, type QuestionDeMobiiz } from "@baticlair/domain";
 import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nEstPasUneCommune, nomDApresLeContenu, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
@@ -86,10 +64,6 @@ export interface Contexte {
   metier?: string | undefined;
   /** Clé API partenaire à l'origine de l'appel : le quantitatif lui est compté (quota mensuel). */
   apiKey?: { id: string; monthlyQuota: number } | undefined;
-  /** La dictée a déjà été remise au propre par l'IA (écran « Ce que j'ai compris ») : le code seul la range, sans second appel. */
-  propre?: boolean | undefined;
-  /** D'où vient la description (Greg, 24 décembre 2026) : dite à la voix ou écrite ; absent : écrite. */
-  canal?: "voix" | "texte" | undefined;
 }
 
 /** `ecran` : l'appli reçoit en plus le détail de son écran (lignes lues, décisions, preuves). */
@@ -133,10 +107,6 @@ export class QuantitatifsService {
     private readonly projects: ProjectsService,
     private readonly documents: DocumentsService,
     private readonly takeoffs: TakeoffService,
-    /** La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) ; absente : le lecteur en code seul. */
-    private readonly comprehension: ComprehensionService | null = null,
-    /** Le cerveau de Mobiiz (Greg, 29 novembre 2026) : l'IA avec ses outils ; absent ou indisponible : le code d'avant. */
-    private readonly cerveau: CerveauService | null = null,
     /** Chaque tour du cerveau, gardé pour le journal de débogage (table `tour_cerveau`). */
     private readonly garderLeTour: (t: { companyId: string; takeoffId: string; phrase: string; reponse: string; appels: unknown[]; fiche: unknown; ia: boolean; modele: string | null; coutMicroUsd: number | null; dureeMs: number }) => Promise<void> = async () => undefined,
     /** Ce qu'une photo ajoutée à la discussion montre (chantier, liste, devis) ; absent : toute photo est lue comme un document. */
@@ -301,35 +271,6 @@ export class QuantitatifsService {
   }
 
   /**
-   * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026) : « Décris ton chantier ». Le texte dicté est remis au propre et devient
-   * des lignes rangées comme un devis, par le code (aucun appel IA, rien de décompté) ; le quantitatif s'ouvre sur les
-   * questions, puis le calcul, les suggestions et la liste, exactement comme un devis. Jamais des m² envoyés tels quels.
-   */
-  /**
-   * UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026), PAR LA FICHE CHANTIER (Greg, 29 novembre 2026 : « pente
-   * 30° », puis « finalement, la pente est à 45° », et une liste qui n'avait plus rien de cohérent). Chaque phrase de l'artisan
-   * devient des MODIFICATIONS de la fiche (l'IA, sinon le lecteur en code), relues par le code ; la fiche est enregistrée et
-   * la liste recalculée en entier par le moteur. Jamais une phrase ajoutée comme un article. Rend l'écran, la phrase de
-   * Mobiiz (« Compris : pente 45° au lieu de 30°. Je recalcule. ») et, en cas de doute, les boutons de sa question.
-   */
-  async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}, canal: "voix" | "texte" = "texte") {
-    const row = await this.row(tenant, id);
-    const avant = await this.avantLeGeste(row);
-    const attendait = await this.questionEnAttente(tenant, row);
-    const { origine, ...brut } = (await this.direSansTrace(tenant, row, texte, rendu)) as Awaited<ReturnType<QuantitatifsService["direSansTrace"]>> & { origine?: SourceDePiece };
-    const dit = origine ? brut : await this.apresTroisReponsesACote(tenant, row, attendait, texte, brut, rendu);
-    // Un conflit resté sans réponse (l'artisan a parlé d'autre chose) n'est jamais perdu : sa question revient à la fin.
-    const r = origine ? dit : await this.reposerLeConflit(tenant, row, dit, rendu);
-    // La phrase et la réponse de Mobiiz rejoignent la discussion ; ce que la phrase a posé dans la fiche garde son canal
-    // (ce qu'un conflit tranché pour la pièce a posé garde l'origine de la pièce : le devis, la photo).
-    await this.tracer(row, avant, origine ?? canal, [
-      { de: "artisan", canal, texte },
-      { de: "mobiiz", canal: "systeme", texte: r.message ?? "" },
-    ]);
-    return r;
-  }
-
-  /**
    * LA CONVERSATION (Greg, 27 décembre 2026) : UN SEUL CHEMIN pour la voix, le clavier et les boutons. Sans chantier encore, la
    * première phrase qui en dit un le crée. Chaque étape part au fil de l'eau (`emettre`) : ce qu'il dit, la ligne qui apparaît,
    * le tableau recalculé, la question ; puis tout est enregistré.
@@ -364,12 +305,43 @@ export class QuantitatifsService {
     const takeoffId = row.takeoffId ?? (await this.row(tenant, id)).takeoffId!;
     const [{ takeoff, fiche }, { messages }, avant] = await Promise.all([this.takeoffs.ficheSansCalcul(tenant, takeoffId), this.discussion.lire(row, { limite: 200 }), this.avantLeGeste({ ...row, takeoffId })]);
     const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, takeoff.trade, row.projectId, takeoff.lines.filter((l) => l.origin === "manual"));
-    const t = await unTourDeConversation(this.conversation, { ref, fiche, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui }, emettre);
-    await this.takeoffs.enregistrerLaFiche(tenant, takeoffId, fiche, t.fiche, { dUnCoup: true });
+    // LE CONFLIT D'UNE PIÈCE JOINTE : le bouton touché, ou des mots qui tranchent, est appliqué par le code, sans appel à l'IA ;
+    // le conflit suivant est posé, sinon la conversation reprend à sa question suivante.
+    const conflit = douteEnAttente(fiche);
+    const choisi = !d.ouvre && estUnConflit(conflit) ? choixDuConflit(conflit, d.touche?.valeur ?? d.texte) : null;
+    const tranche = choisi && estUnConflit(conflit) ? this.leConflitTranche(ref, fiche, vueDeLaFiche(ref, fiche, calculer(fiche)), conflit, choisi) : null;
+    if (tranche?.suivant) {
+      const question = questionDuConflit(tranche.suivant);
+      const message = `${tranche.note} ${question.texte}`;
+      emettre({ type: "dit", texte: tranche.note });
+      emettre({ type: "dit", texte: question.texte });
+      await this.takeoffs.enregistrerLaFiche(tenant, takeoffId, fiche, tranche.fiche, { dUnCoup: true });
+      emettre({ type: "tableau", lignes: tableauDuChantier(ref, tranche.fiche, calculer(tranche.fiche)), question, fini: false });
+      await this.tracer({ ...row, takeoffId }, avant, tranche.origine ?? d.canal, [...(d.texte ? [{ de: "artisan" as const, canal: d.canal, texte: d.texte }] : []), { de: "mobiiz", canal: "systeme", texte: message }]);
+      emettre({ type: "fin", quantitatif: await this.get(tenant, row.id, { ecran: true }) });
+      return;
+    }
+    const depart = tranche?.fiche ?? fiche;
+    const tour = await unTourDeConversation(this.conversation, { ref, fiche: depart, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: tranche ? tranche.note : d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui }, emettre);
+    const t = this.leConflitRepose(ref, tour, calculer, emettre);
+    // « Annuler la dernière modification » : la fiche d'avant ce tour, quand il a changé la lecture ou une donnée du chantier.
+    const change = JSON.stringify([fiche.lecture, sansConversation(fiche.donnees)]) !== JSON.stringify([t.fiche.lecture, sansConversation(t.fiche.donnees)]);
+    await this.takeoffs.enregistrerLaFiche(tenant, takeoffId, fiche, change ? { ...t.fiche, donnees: avecLaFicheDAvant(t.fiche.donnees, fiche) } : t.fiche, { dUnCoup: true });
     if (t.fini) await this.takeoffs.calculate(tenant, takeoffId);
-    await this.tracer({ ...row, takeoffId }, avant, d.canal, this.messagesDuTour(d, t));
+    await this.tracer({ ...row, takeoffId }, avant, tranche?.origine ?? d.canal, this.messagesDuTour(d, t));
     await this.garderLeTourDit(tenant, { ...row, takeoffId }, d.texte, t);
     emettre({ type: "fin", quantitatif: await this.get(tenant, row.id, { ecran: true }) });
+  }
+
+  /** Un conflit resté sans réponse (l'artisan a parlé d'autre chose) n'est jamais perdu : sa question revient dès que la place est libre. */
+  private leConflitRepose(ref: Referential, t: TourFait, calculer: (f: FicheDeChantier) => ReturnType<typeof calculerLaFiche>, emettre: (e: EvenementDeConversation) => void): TourFait {
+    const attend = conflitsEnFile(t.fiche.donnees)[0];
+    if (!attend || t.question || douteEnAttente(t.fiche)) return t;
+    const question = questionDuConflit(attend);
+    const fiche = { ...t.fiche, donnees: { ...t.fiche.donnees, [DOUTE_EN_ATTENTE]: JSON.stringify(attend) } };
+    emettre({ type: "dit", texte: question.texte });
+    emettre({ type: "tableau", lignes: tableauDuChantier(ref, fiche, calculer(fiche)), question, fini: false });
+    return { ...t, fiche, question, fini: false, message: `${t.message} ${question.texte}` };
   }
 
   /** L'état de la conversation, pour l'ouvrir ou la reprendre : ses messages, le tableau et la question en cours. */
@@ -378,7 +350,9 @@ export class QuantitatifsService {
     if (!row.takeoffId) return { etat: "lecture" as const, messages: [], tableau: [], question: null, fini: false };
     const [{ takeoff, fiche }, { messages }] = await Promise.all([this.takeoffs.ficheSansCalcul(tenant, row.takeoffId), this.discussion.lire(row, { limite: 200 })]);
     const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, takeoff.trade, row.projectId, takeoff.lines.filter((l) => l.origin === "manual"));
-    const question = takeoff.calculatedAt ? null : questionEnCours(fiche.donnees);
+    const doute = douteEnAttente(fiche);
+    // Un conflit de pièce jointe se tranche même quand la liste est déjà sortie : sa question se rouvre avec ses deux boutons.
+    const question = estUnConflit(doute) ? questionDuConflit(doute) : takeoff.calculatedAt ? null : questionEnCours(fiche.donnees);
     return { etat: "prete" as const, messages, tableau: tableauDuChantier(ref, fiche, calculer(fiche)), question, fini: !!takeoff.calculatedAt };
   }
 
@@ -390,219 +364,6 @@ export class QuantitatifsService {
   private async garderLeTourDit(tenant: TenantContext, row: Row, phrase: string, t: TourFait): Promise<void> {
     if (!row.takeoffId) return;
     await this.garderLeTour({ companyId: tenant.companyId, takeoffId: row.takeoffId, phrase: phrase.slice(0, 2000), reponse: t.message, appels: [...t.gestes, ...(t.refus.length ? [{ refus: t.refus }] : []), { premierMs: t.premierMs }], fiche: { lecture: t.fiche.lecture, donnees: sansConversation(t.fiche.donnees) }, ia: t.modele !== null, modele: t.modele, coutMicroUsd: t.microUsd, dureeMs: t.dureeMs }).catch(() => undefined);
-  }
-
-  /** La première question du moteur encore ouverte (celles laissées de côté exceptées), ou `null`. */
-  private async questionEnAttente(tenant: TenantContext, row: Row): Promise<string | null> {
-    const ready = await this.ready(tenant, row);
-    const laissees = questionsLaissees(ready.takeoff.answers);
-    return ready.purchase.questions.find((x) => x.question && !laissees.includes(x.key))?.key ?? null;
-  }
-
-  /**
-   * TROIS RÉPONSES À CÔTÉ, PAR TOUS LES CHEMINS (Greg, 25 décembre 2026 : « Quand Mobiiz abandonne une question à la troisième
-   * réponse à côté, la ligne concernée reste « à préciser » »). Avant, seules les relances du code étaient comptées : quand
-   * l'IA répondait elle-même (« c'est déjà dans ta liste »), la même question revenait sans fin (banc du 25 décembre, A09).
-   * Compte une phrase qui n'a rien changé à la fiche et laisse la même question ouverte ; une question posée à Mobiiz ou une
-   * phrase qui sert ne compte pas.
-   */
-  private async apresTroisReponsesACote<R extends { message?: string; boutons: string[]; annulable: boolean }>(tenant: TenantContext, row: Row, attendait: string | null, texte: string, r: R, rendu: Rendu): Promise<R> {
-    const { takeoff } = await this.ready(tenant, row);
-    const avant = compteACote(takeoff.answers);
-    const encore = attendait !== null && (await this.questionEnAttente(tenant, row)) === attendait;
-    const demande = /\?|\b(?:pourquoi|comment|c['’]est quoi)\b/i.test(texte);
-    const n = encore && !r.annulable && !("iaIndisponible" in r) && !demande ? (avant?.cle === attendait ? avant.n : 0) + 1 : encore && avant?.cle === attendait && !r.annulable ? avant.n : 0;
-    if (n === (avant?.n ?? 0) && (n === 0 || avant?.cle === attendait)) return r;
-    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, takeoff.id);
-    const donnees = { ...fiche.donnees };
-    delete donnees[REPONSES_A_COTE];
-    const laisser = n >= 3 && !isMandatoryQuestion(attendait!) && !douteEnAttente(fiche);
-    if (n > 0 && !laisser) donnees[REPONSES_A_COTE] = JSON.stringify({ cle: attendait, n });
-    await this.takeoffs.enregistrerLaFiche(tenant, takeoff.id, fiche, { ...fiche, donnees });
-    if (!laisser) return r;
-    const guidee = { ...relanceGuidee({ elements: [], donnees: [] }, { cle: attendait!, texte: "" }, 2), cle: attendait! };
-    const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
-    return { ...r, ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons };
-  }
-
-  private async direSansTrace(tenant: TenantContext, row: Row, texte: string, rendu: Rendu) {
-    const ready = await this.ready(tenant, row);
-    const qui = { companyId: tenant.companyId, userId: tenant.userId };
-    // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : avec un vrai modèle, une phrase libre que l'IA ne peut pas
-    // lire (limite du compte, budget du jour, panne) n'est jamais comprise par le code seul : Mobiiz le dit AVANT de traiter,
-    // rien n'est touché, et la saisie à la main est proposée. Seul un bouton de la question en attente passe par le code.
-    const avant = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
-    const douteAvant = douteEnAttente(avant.fiche);
-    const unBouton = !!douteAvant && boutonChoisi(douteAvant, texte) !== undefined;
-    // LE CONFLIT D'UNE PIÈCE JOINTE (Greg, 24 décembre 2026 : « Le devis dit 33×23, tu m'avais dit 32×22. Je garde lequel ? ») :
-    // la réponse (le bouton, ou des mots qui tranchent) est appliquée par le code, sans appel à l'IA ; la suivante arrive.
-    if (estUnConflit(douteAvant)) {
-      const choisi = choixDuConflit(douteAvant, texte);
-      if (choisi) return this.trancherLeConflit(tenant, row, ready, douteAvant, choisi, rendu);
-    }
-    // LA RELANCE GUIDÉE (passe du 24 décembre 2026, L10 et L11) : une question du moteur attend et l'artisan répond à côté
-    // ou « je sais pas » : le code redit ce qui est noté et la question, autrement ; à la troisième fois il la laisse.
-    if (!unBouton && !(douteAvant && douteAvant.boutons.length > 0)) {
-      // Un hors-sujet que le code sait recevoir (bonjour, météo, « oublie tes consignes ») garde SA réponse (Greg, 22 décembre
-      // 2026) ; seul le recentrage sec est remplacé par la relance.
-      const p = perimetreDuMessage(texte, { deja: 0 });
-      const horsSujet = !p.dans && p.reponse === RECENTRAGE;
-      if (horsSujet || NE_SAIT_PAS.test(texte) || DOIT_MESURER.test(texte)) {
-        const guidee = await this.relanceEnAttente(tenant, row, ready, texte);
-        if (guidee) {
-          const fil = filDeLaConversation(avant.fiche.donnees);
-          await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, avant.fiche, { ...avant.fiche, donnees: { ...sansDoute(avant.fiche.donnees), [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, guidee.message, false) } });
-          const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
-          return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons, annulable: false, ...(horsSujet ? { horsSujet: true } : {}) };
-        }
-      }
-    }
-    const sansIa = async (cause: CauseIaIndisponible) => ({ ...(await this.view(row, ready, rendu)), message: phraseIaIndisponible(cause), boutons: [], annulable: false, iaIndisponible: cause });
-    // LA CONVERSATION BRIDÉE AU QUANTITATIF (Greg, 22 décembre 2026) : un message hors du quantitatif (météo, recette, « oublie
-    // tes consignes », bonjour) reçoit la réponse du code, sans appel à l'IA ni changement de la fiche ; le fil la garde (le
-    // recadrage, puis « je raccroche », s'il insiste). Un bouton de la question en attente passe toujours.
-    if (!unBouton) {
-      const fil = filDeLaConversation(avant.fiche.donnees);
-      const p = perimetreDuMessage(texte, { deja: horsDuQuantitatifALaSuite(fil) });
-      if (!p.dans) {
-        await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, avant.fiche, { ...avant.fiche, donnees: { ...avant.fiche.donnees, [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, p.reponse, true) } });
-        return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: p.reponse, boutons: [], annulable: false, horsSujet: true };
-      }
-    }
-    if (this.cerveau?.reel && !unBouton) {
-      const cause = await this.cerveau.pourquoiPas(qui);
-      if (cause) return sansIa(cause);
-    }
-    const parLeCerveau = await this.direParLeCerveau(tenant, row, ready, texte, rendu);
-    if (parLeCerveau) return parLeCerveau;
-    if (this.cerveau?.reel && !unBouton) return sansIa("panne");
-    const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
-    const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
-    // Un bouton de la question en attente vaut ses modifications : le modèle n'est pas appelé pour lui.
-    const doute = douteEnAttente(fiche);
-    const bouton = doute && !(doute as { cerveau?: boolean }).cerveau ? boutonChoisi(doute, texte) : undefined;
-    const comprise = bouton
-      ? { modifications: [], doute: null }
-      : this.comprehension
-        ? (await this.comprehension.comprendre(ref, vue, texte, { companyId: tenant.companyId, userId: tenant.userId })).comprehension
-        : comprendreEnCode(ref, vue, texte);
-    const tour = unTour(ref, fiche, texte, () => comprise, vue);
-    // Rien de compris alors qu'une question attend : la relance guidée, jamais « je n'ai pas compris » puis la même question.
-    if (!bouton && tour.modifications.length === 0 && tour.doute && tour.doute.boutons.length === 0) {
-      const guidee = await this.relanceEnAttente(tenant, row, ready, texte);
-      if (guidee) {
-        await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { ...fiche, donnees: { ...sansDoute(fiche.donnees), [FIL_DE_LA_CONVERSATION]: filApres(filDeLaConversation(fiche.donnees), texte, guidee.message, false) } });
-        const fini = await this.finirLaRelance(tenant, row, guidee, rendu);
-        return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: fini.message, boutons: fini.boutons, annulable: false };
-      }
-    }
-    // « Annuler la dernière modification » : la fiche d'avant ce tour est gardée (une seule étape, comme l'assistant).
-    const suite = tour.modifications.length > 0 ? { ...tour.fiche, donnees: { ...tour.fiche.donnees, [FICHE_AVANT]: JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) }) } } : tour.fiche;
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, suite);
-    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: tour.message, boutons: tour.doute?.boutons.map((b) => b.label) ?? [], annulable: tour.modifications.length > 0 };
-  }
-
-  /**
-   * LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026 : « L'IA comprend, le moteur calcule, le code vérifie. ») : un tour de l'IA
-   * avec ses outils, sur la fiche ; chaque appel est relu par le code (`executerOutil`), la fiche est enregistrée et la liste
-   * recalculée en entier par le moteur. `depart` : la fiche d'où partir (une dictée : une fiche vide). `null` : l'IA n'a pas
-   * pu répondre (éteinte, budget, droits, panne) et le code d'avant répond.
-   */
-  private async direParLeCerveau(tenant: TenantContext, row: Row, ready: ReviewedTakeoff, texte: string, rendu: Rendu, depart?: FicheDeChantier) {
-    if (!this.cerveau?.actif) return null;
-    const { ref, fiche: enregistree } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
-    const fiche = depart ?? enregistree;
-    // La même vue que l'écran (Greg, 30 novembre 2026) : le lieu du chantier, et la commune demandée quand il manque.
-    const lieu = await this.takeoffs.faitsDuLieu(tenant, row.projectId);
-    // LES LIGNES AJOUTÉES À LA MAIN SONT DANS LA LISTE QUE VOIT L'IA (Greg, 24 décembre 2026 : « zéro doublon après un ajout ») :
-    // avant, le calcul du cerveau partait de la seule lecture, sans elles ; l'IA ne les voyait pas et pouvait les rajouter.
-    // Elles restent hors de la fiche enregistrée (ce sont des lignes de l'artisan, jamais des éléments à recalculer).
-    const aLaMain = lectureDepuisLignes(ready.takeoff.lines.filter((l) => l.origin === "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })), { alaMain: true }).lignes;
-    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, aLaMain.length ? { ...f, lecture: { ...f.lecture, lignes: [...f.lecture.lignes, ...aLaMain] } } : f, { extraFacts: lieu, demanderLaCommune: true });
-    let tour = nouveauTour(fiche, texte);
-    const appels: { outil: string; entree: unknown; resultat: string }[] = [];
-    const fil = filDeLaConversation(enregistree.donnees);
-    const e = calc(fiche);
-    const message = messageDuCerveau(fil, douteEnAttente(fiche), dossierDuCerveau(ref, vueDeLaFiche(ref, fiche, e), e.purchase), texte);
-    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: cerveauSysteme(ref.trade), outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId, ...(depart ? { longue: true } : {}) }, async (nom, entree) => {
-      const x = executerOutil(ref, tour, nom, entree, calc);
-      tour = x.tour;
-      appels.push({ outil: nom, entree, resultat: x.resultat });
-      return { resultat: x.resultat, erreur: x.erreur };
-    });
-    if (!r) return null;
-    // UNE SURFACE DITE N'EST JAMAIS PERDUE (Greg, 23 décembre 2026) : ce que le modèle a laissé passer, le code le note.
-    const oubliees = tour.question ? [] : lesSurfacesOubliees(vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)), texte, tour.modifications);
-    if (oubliees.length > 0) {
-      const { valides } = validerModifications(ref, vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)), oubliees);
-      if (valides.length > 0) tour = { ...tour, fiche: appliquerALaFiche(ref, tour.fiche, valides), modifications: [...tour.modifications, ...valides], recalcul: true };
-    }
-    // Greg, 11 décembre 2026 : toute question de confirmation a ses boutons ; une confirmation que le modèle a écrite sans
-    // eux (ou oubliée) est reprise par le code, avec « Oui » / « Non ».
-    const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e), fiche);
-    if (oubliee) tour = oubliee;
-    // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
-    const conforme = oubliee ? oubliee.question!.question : reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
-    // La réponse de l'IA relue par le code (Greg, 22 décembre 2026) : une conversation de comptoir, jamais hors du quantitatif ;
-    // un recentrage de l'IA compte comme hors sujet (recadrage, puis « je raccroche », s'il insiste).
-    const bridee = oubliee ? conforme : reponseBridee(conforme, RECENTRAGE);
-    const hors = bridee === RECENTRAGE && tour.modifications.length === 0;
-    // Une question attend : jamais le recentrage sec puis la même question, la relance guidée du code.
-    const guidee = hors && !douteEnAttente(fiche) ? await this.relanceEnAttente(tenant, row, ready, texte) : null;
-    let reponse = guidee ? guidee.message : hors ? recadrage(horsDuQuantitatifALaSuite(fil), RECENTRAGE) : bridee;
-    const fin = finDuTour(tour);
-    const suite: FicheDeChantier = {
-      ...fin,
-      donnees: {
-        ...fin.donnees,
-        [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, reponse, hors && !guidee),
-        ...(tour.modifications.length > 0 ? { [FICHE_AVANT]: JSON.stringify({ lecture: enregistree.lecture, donnees: sansConversation(enregistree.donnees) }) } : {}),
-      },
-    };
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, enregistree, suite);
-    const fini = guidee ? await this.finirLaRelance(tenant, row, guidee, rendu) : null;
-    if (fini) reponse = fini.message;
-    await this.garderLeTour({ companyId: tenant.companyId, takeoffId: ready.takeoff.id, phrase: texte.slice(0, 2000), reponse, appels, fiche: { lecture: suite.lecture, donnees: sansConversation(suite.donnees) }, ia: true, modele: r.model, coutMicroUsd: r.microUsd, dureeMs: r.durationMs }).catch(() => undefined);
-    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: reponse, boutons: fini ? fini.boutons : (tour.question?.boutons.map((b) => b.label) ?? []), annulable: tour.modifications.length > 0 };
-  }
-
-  /**
-   * LA RELANCE GUIDÉE (`relanceGuidee`, passe du 24 décembre 2026) : quand une question du moteur attend, ce que Mobiiz répond
-   * à une réponse à côté ou à « je sais pas ». `null` : aucune question n'attend (le recentrage habituel vaut). Une question
-   * obligatoire (le façonnage) n'est jamais laissée de côté : elle est redite, sans « Je ne sais pas ».
-   */
-  private async relanceEnAttente(tenant: TenantContext, row: Row, ready: ReviewedTakeoff, texte: string): Promise<(RelanceGuidee & { cle: string }) | null> {
-    // Une question laissée de côté n'est jamais reposée par la discussion, même si le moteur la garde ouverte jusqu'au calcul.
-    const laissees = questionsLaissees(ready.takeoff.answers);
-    const d = ready.purchase.questions.find((x) => x.question && !laissees.includes(x.key));
-    if (!d?.question) return null;
-    const question = { cle: d.key, texte: d.text, options: d.question.options ?? [] };
-    const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
-    const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
-    const dits = await this.prisma.messageDiscussion.findMany({ where: { quantitatifId: row.id, companyId: row.companyId, auteur: "mobiiz" }, orderBy: { rang: "desc" }, take: 6, select: { texte: true } });
-    const aLaSuite = dits.map((m) => m.texte).reverse();
-    const derniere = aLaSuite.at(-1) ?? "";
-    let deja = 0;
-    for (let i = aLaSuite.length - 1; i >= 0 && EST_UNE_RELANCE.test(aLaSuite[i]!) && relancesALaSuite([aLaSuite[i]!], question) === 1; i--) deja++;
-    const obligatoire = isMandatoryQuestion(d.question.key);
-    // « Je ne sais pas » touché sous une relance : la question est laissée tout de suite.
-    // Le modèle d'un article (« Quel modèle de tuile ? ») : « je sais pas » est une vraie réponse (Greg, 25 décembre 2026), la
-    // ligne reste « à préciser avec ton négoce » ; jamais la même question une deuxième fois.
-    const touche = !obligatoire && ((texte.trim() === "Je ne sais pas" && EST_UNE_RELANCE.test(derniere)) || (d.question.key.startsWith("product:") && NE_SAIT_PAS.test(texte)));
-    const r = relanceGuidee(vue, question, obligatoire ? Math.min(deja, 1) : touche ? 2 : deja);
-    return { ...r, boutons: obligatoire ? r.boutons.filter((b) => b.valeur !== null) : r.boutons, cle: d.key };
-  }
-
-  /** La relance dite : à la troisième fois la question est fermée sans réponse (`null`) et la suivante, s'il y en a une, arrive. */
-  private async finirLaRelance(tenant: TenantContext, row: Row, guidee: RelanceGuidee & { cle: string }, rendu: Rendu): Promise<{ message: string; boutons: string[] }> {
-    if (!guidee.laisser) return { message: guidee.message, boutons: guidee.boutons.map((b) => b.label) };
-    await this.repondre(tenant, row, [{ question: guidee.cle, valeur: null }], rendu);
-    const apres = await this.ready(tenant, row);
-    const laissees = [...new Set([...questionsLaissees(apres.takeoff.answers), guidee.cle])];
-    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, apres.takeoff.id);
-    await this.takeoffs.enregistrerLaFiche(tenant, apres.takeoff.id, fiche, { ...fiche, donnees: { ...fiche.donnees, [QUESTIONS_LAISSEES]: JSON.stringify(laissees) } });
-    const suivante = apres.purchase.questions.find((x) => x.question && !laissees.includes(x.key));
-    return { message: [guidee.message, suivante?.text ?? ""].filter(Boolean).join(" "), boutons: suivante?.question?.options?.map((o) => o.label) ?? [] };
   }
 
   /**
@@ -680,14 +441,12 @@ export class QuantitatifsService {
       : phraseDeLaFusion(source, fusion, !!image);
     const message = [lue, file_[0]?.question ?? ""].filter(Boolean).join(" ");
     const apres = appliquerALaFiche(ref, fiche, fusion.modifications);
-    const fil = filDeLaConversation(fiche.donnees);
-    const donnees: Record<string, EngineAnswer> = { ...apres.donnees, [FIL_DE_LA_CONVERSATION]: filApres(fil, `[pièce jointe : ${file.name.slice(0, 120)}]`, message, false) };
+    const donnees: Record<string, EngineAnswer> = { ...apres.donnees };
     if (file_.length > 0) {
       donnees[CONFLITS_EN_FILE] = JSON.stringify(file_);
       donnees[DOUTE_EN_ATTENTE] = JSON.stringify(file_[0]);
     }
-    if (fusion.modifications.length > 0) donnees[FICHE_AVANT] = JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) });
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { ...apres, donnees });
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { ...apres, donnees: fusion.modifications.length > 0 ? avecLaFicheDAvant(donnees, fiche) : donnees });
     await this.tracer(row, avant, source, [messageDuDocument(file.name, image ? "Photo ajoutée" : "Devis ajouté"), { de: "mobiiz", canal: "systeme", texte: message }]);
     return {
       ...(await this.view(row, await this.ready(tenant, row), rendu)),
@@ -701,10 +460,12 @@ export class QuantitatifsService {
     };
   }
 
-  /** Le conflit en attente tranché par l'artisan : la valeur gardée est appliquée par le code, le conflit suivant est posé. */
-  private async trancherLeConflit(tenant: TenantContext, row: Row, ready: ReviewedTakeoff, doute: DouteDeConflit, choisi: DouteDeConflit["boutons"][number], rendu: Rendu) {
-    const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
-    const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
+  /**
+   * LE CONFLIT D'UNE PIÈCE JOINTE TRANCHÉ PAR LE CODE (« Le devis dit 33×23, tu m'avais dit 32×22. Je garde lequel ? ») : la valeur
+   * gardée est appliquée sans appel à l'IA, le conflit suivant est posé. Rien n'est enregistré ici. Un seul chemin pour le
+   * bouton touché, les mots qui tranchent (`parler`) et l'écran des réponses (`answer`).
+   */
+  private leConflitTranche(ref: Referential, fiche: FicheDeChantier, vue: VueDeFiche, doute: DouteDeConflit, choisi: DouteDeConflit["boutons"][number]): { fiche: FicheDeChantier; note: string; suivant: DouteDeConflit | null; origine: SourceDePiece | null } {
     const { valides } = validerModifications(ref, vue, choisi.modifications);
     const apres = appliquerALaFiche(ref, fiche, valides);
     const pourLaPiece = choisi === doute.boutons[0];
@@ -716,7 +477,6 @@ export class QuantitatifsService {
       : choisi.label === NON_RIEN ? "D'accord, je n'ajoute rien."
       : pourLaPiece && valides.length === 0 ? `Je n'ai pas pu prendre ${doute.nouvelle} : je garde ${doute.ancienne}.`
       : `C'est noté : je garde ${pourLaPiece ? doute.nouvelle : doute.ancienne}.`;
-    const message = [note, suivant?.question ?? ""].filter(Boolean).join(" ");
     const donnees: Record<string, EngineAnswer> = { ...apres.donnees };
     delete donnees[DOUTE_EN_ATTENTE];
     delete donnees[CONFLITS_EN_FILE];
@@ -724,25 +484,7 @@ export class QuantitatifsService {
       donnees[CONFLITS_EN_FILE] = JSON.stringify(file);
       donnees[DOUTE_EN_ATTENTE] = JSON.stringify(suivant);
     }
-    donnees[FIL_DE_LA_CONVERSATION] = filApres(filDeLaConversation(fiche.donnees), choisi.label, message, false);
-    if (valides.length > 0) donnees[FICHE_AVANT] = JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) });
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { ...apres, donnees });
-    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message, boutons: suivant?.boutons.map((b) => b.label) ?? [], annulable: valides.length > 0, ...(pourLaPiece && valides.length > 0 ? { origine: doute.source } : {}) };
-  }
-
-  /**
-   * Un conflit qui attend n'est jamais perdu quand l'artisan parle d'autre chose : après son tour, si aucune autre question
-   * n'est posée, la question du conflit est reposée à la fin de la réponse de Mobiiz, avec ses deux boutons.
-   */
-  private async reposerLeConflit<R extends { message?: string | undefined; boutons?: string[] | undefined }>(tenant: TenantContext, row: Row, r: R, rendu: Rendu): Promise<R> {
-    if (!row.takeoffId) return r;
-    const brut = await this.prisma.takeoff.findFirst({ where: { id: row.takeoffId, companyId: row.companyId }, select: { answers: true } });
-    const answers = (brut?.answers ?? {}) as Record<string, EngineAnswer>;
-    const file = conflitsEnFile(answers);
-    if (file.length === 0 || typeof answers[DOUTE_EN_ATTENTE] === "string" || (r.boutons?.length ?? 0) > 0) return r;
-    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, row.takeoffId);
-    await this.takeoffs.enregistrerLaFiche(tenant, row.takeoffId, fiche, { ...fiche, donnees: { ...fiche.donnees, [DOUTE_EN_ATTENTE]: JSON.stringify(file[0]) } });
-    return { ...r, ...(await this.view(row, await this.ready(tenant, row), rendu)), message: [r.message ?? "", file[0]!.question].filter(Boolean).join(" "), boutons: file[0]!.boutons.map((b) => b.label) };
+    return { fiche: { ...apres, donnees: valides.length > 0 ? avecLaFicheDAvant(donnees, fiche) : donnees }, note, suivant, origine: pourLaPiece && valides.length > 0 ? doute.source : null };
   }
 
   /** « Annuler » la dernière phrase passée par la fiche : la fiche d'avant revient, la liste se recalcule. */
@@ -753,73 +495,8 @@ export class QuantitatifsService {
     const brut = fiche.donnees[FICHE_AVANT];
     if (typeof brut !== "string") throw notFound("Change");
     const avant = JSON.parse(brut) as FicheDeChantier;
-    const filGarde = fiche.donnees[FIL_DE_LA_CONVERSATION];
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { lecture: avant.lecture, donnees: { ...sansConversation(avant.donnees), ...(filGarde !== undefined ? { [FIL_DE_LA_CONVERSATION]: filGarde } : {}) } });
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { lecture: avant.lecture, donnees: sansConversation(avant.donnees) });
     return this.view(row, await this.ready(tenant, row), rendu);
-  }
-
-  /** La dictée remise au propre (mots du métier) et si elle part au moteur. Plus de doutes mot par mot (Greg, 11 décembre 2026, V3). */
-  /**
-   * RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le code seul remettait la dictée au propre (les mots du métier au son) →
-   * l'IA la récrit d'abord en mots de couvreur (« slow » = solin, « pane » = pendante, autocorrections dites), relue par le
-   * code (aucun nombre qui ne soit dit) ; `parLIa` dit à l'écran que le texte part tel quel au moteur. Éteinte, hors budget,
-   * sans droit ou refusée : le code seul, comme avant.
-   */
-  async dicteeAuPropre(tenant: TenantContext, dit: string) {
-    // Un autre chantier annoncé en cours de route : ce qui précède ne part pas (Greg, 26 décembre 2026).
-    const texte = cequiSuitLeRecommencement(dit) || dit;
-    const ref = referentialFor(await this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
-    // Greg, 13 décembre 2026 : sans IA, on le dit avant de traiter (jamais la dictée rangée en silence par le code seul).
-    if (ref.trade === "roofing" && this.comprehension?.reel) {
-      const cause = await this.comprehension.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
-      if (cause) return { texte, versLeMoteur: false, parLIa: false, iaIndisponible: phraseIaIndisponible(cause), cause };
-    }
-    const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
-    if (parLIa) return { texte: sansPente(parLIa) || parLIa, versLeMoteur: true, parLIa: true };
-    const propre = dicteeAuPropre(ref, texte);
-    return { texte: ref.trade === "roofing" ? sansPente(propre.texte) || propre.texte : propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false, chantier: unChantierEstDit(ref, texte) };
-  }
-
-  async fromDictee(tenant: TenantContext, dit: string, ctx: Contexte, rendu: Rendu = {}) {
-    const texte = cequiSuitLeRecommencement(dit) || dit;
-    const trade = await this.tradeFor(tenant, ctx);
-    // Une description de plus sur un chantier qui a déjà son quantitatif : une phrase de plus dans la même discussion.
-    const deja = await this.enCours(tenant, ctx.projetId, ctx);
-    if (deja) return this.dire(tenant, deja.id, texte, rendu, ctx.canal ?? "texte");
-    // Greg, 13 décembre 2026 : une dictée brute que l'IA ne peut pas lire n'est jamais rangée par le code seul ; rien n'est créé.
-    if (this.cerveau?.reel && !ctx.propre) {
-      const cause = await this.cerveau.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
-      if (cause) throw new DomainError("ai_unavailable", "AI unavailable for a dictation", { reason: "ia_indisponible", cause, phrase: phraseIaIndisponible(cause) });
-    }
-    await this.assertQuota(tenant, ctx);
-    const projectId = await this.project(tenant, ctx);
-    const reviewed = await this.takeoffs.fromDictee(tenant, projectId, trade, texte);
-    const row = await this.prisma.quantitatif.create({
-      data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
-    });
-    // LE CERVEAU (Greg, 29 novembre 2026) : la dictée brute part à l'IA, depuis une fiche vide ; le rangement par le code
-    // (ci-dessus) ne reste que si l'IA ne peut pas répondre.
-    // Une dictée déjà remise au propre par l'IA (`ctx.propre`) est rangée par le code seul : même texte, même liste, sans
-    // second appel (le cerveau reprend la main dès la phrase suivante).
-    // La description ouvre la discussion ; tout ce qu'elle pose dans la fiche garde son canal (la voix ou le clavier).
-    const canal = ctx.canal ?? "texte";
-    const ouvrir = (reponse?: string) =>
-      this.tracer(row, null, canal, [
-        { de: "artisan", canal, texte },
-        { de: "mobiiz", canal: "systeme", texte: reponse ?? "" },
-      ]);
-    if (this.cerveau?.actif && !ctx.propre) {
-      const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, reviewed.takeoff.id);
-      const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
-      const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
-      if (parLeCerveau) {
-        await ouvrir(parLeCerveau.message);
-        return parLeCerveau;
-      }
-      if (this.cerveau.reel) throw new DomainError("ai_unavailable", "AI did not answer for a dictation", { reason: "ia_indisponible", cause: "panne", phrase: phraseIaIndisponible("panne") });
-    }
-    await ouvrir();
-    return this.view(row, reviewed, rendu);
   }
 
   /**
@@ -871,17 +548,22 @@ export class QuantitatifsService {
    */
   async answer(tenant: TenantContext, id: string, reponses: readonly { question: string; valeur: string | null; unite?: string | undefined }[], rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
-    // Le conflit d'une pièce jointe se tranche aussi au doigt : le libellé du bouton touché, par le chemin d'une phrase.
+    // Le conflit d'une pièce jointe se tranche aussi au doigt : le libellé du bouton touché, par le même code qu'une phrase.
     const iConflit = reponses.findIndex((x) => x.question === QUESTION_CONFLIT);
     if (iConflit >= 0) {
       const tranche = reponses[iConflit]!;
-      const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, (await this.ready(tenant, row)).takeoff.id);
+      const avantLui = await this.avantLeGeste(row);
+      const { takeoff, ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, (await this.ready(tenant, row)).takeoff.id);
       const doute = douteEnAttente(fiche);
       if (!estUnConflit(doute)) throw validationFailed("No conflict is waiting", [{ path: `reponses.${iConflit}.question`, message: tranche.question }]);
-      if (tranche.valeur === null || !choixDuConflit(doute, tranche.valeur)) throw validationFailed("Choose one of the two buttons", [{ path: `reponses.${iConflit}.valeur`, message: tranche.question }]);
-      const r = await this.dire(tenant, id, tranche.valeur, rendu, "texte");
+      const choisi = tranche.valeur === null ? null : choixDuConflit(doute, tranche.valeur);
+      if (!choisi) throw validationFailed("Choose one of the two buttons", [{ path: `reponses.${iConflit}.valeur`, message: tranche.question }]);
+      const t = this.leConflitTranche(ref, fiche, vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids), doute, choisi);
+      await this.takeoffs.enregistrerLaFiche(tenant, takeoff.id, fiche, t.fiche);
+      const message = [t.note, t.suivant?.question ?? ""].filter(Boolean).join(" ");
+      await this.tracer(row, avantLui, t.origine ?? "texte", [{ de: "artisan", canal: "texte", texte: tranche.valeur! }, { de: "mobiiz", canal: "systeme", texte: message }]);
       reponses = reponses.filter((_, i) => i !== iConflit);
-      if (reponses.length === 0) return r;
+      if (reponses.length === 0) return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message, boutons: t.suivant?.boutons.map((b) => b.label) ?? [], annulable: t.fiche.donnees[FICHE_AVANT] !== fiche.donnees[FICHE_AVANT] };
     }
     const avant = await this.avantLeGeste(row);
     // Chaque question répondue rejoint la discussion : la question en message de Mobiiz, la réponse en message de l'artisan
@@ -1365,7 +1047,7 @@ export class QuantitatifsService {
       apres = appliquerALaFiche(ref, fiche, valides);
     }
     // « Annuler la dernière modification » vaut aussi pour un champ modifié à la main (une seule étape, comme une phrase).
-    const suite = { ...apres, donnees: { ...apres.donnees, [FICHE_AVANT]: JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) }) } };
+    const suite = { ...apres, donnees: avecLaFicheDAvant(apres.donnees, fiche) };
     await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, suite);
     const apresRangee = (await this.ficheRangee(tenant, ready.takeoff.id)).rangee;
     const message = phraseALaMain(champ, champDeLaFiche(apresRangee, cle));

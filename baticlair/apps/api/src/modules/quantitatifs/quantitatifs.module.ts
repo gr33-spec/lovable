@@ -7,7 +7,7 @@ import { DocumentsModule, DocumentsService } from "../documents/index.js";
 import { ProjectsModule, ProjectsService } from "../projects/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
 import { TenancyModule } from "../tenancy/index.js";
-import { AssistantIaService, CerveauService, ComprehensionService, ConversationIa, InterpretationModule } from "../interpretation/index.js";
+import { AssistantIaService, ConversationIa, InterpretationModule } from "../interpretation/index.js";
 import { QuantitatifsService } from "./application/quantitatifs.service.js";
 import { InfosChantierController, ListeExistanteController, DocumentDansLaListeController, QuantitatifsController } from "./http/quantitatifs.controller.js";
 
@@ -18,14 +18,12 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
   providers: [
     {
       provide: QuantitatifsService,
-      useFactory: (prisma: PrismaService, projects: ProjectsService, documents: DocumentsService, takeoffs: TakeoffService, comprehension: ComprehensionService, cerveau: CerveauService, modules: ModuleRef, conversation: ConversationIa) =>
+      useFactory: (prisma: PrismaService, projects: ProjectsService, documents: DocumentsService, takeoffs: TakeoffService, modules: ModuleRef, conversation: ConversationIa) =>
         new QuantitatifsService(
           prisma,
           projects,
           documents,
           takeoffs,
-          comprehension,
-          cerveau,
           async (t) => {
             await prisma.tourCerveau.create({ data: { companyId: t.companyId, takeoffId: t.takeoffId, phrase: t.phrase, reponse: t.reponse, appels: t.appels as never, fiche: t.fiche as never, ia: t.ia, modele: t.modele, coutMicroUsd: t.coutMicroUsd === null ? null : Math.round(t.coutMicroUsd), dureeMs: Math.round(t.dureeMs) } });
           },
@@ -38,7 +36,7 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
           },
           conversation,
         ),
-      inject: [PrismaService, ProjectsService, DocumentsService, TakeoffService, ComprehensionService, CerveauService, ModuleRef, ConversationIa],
+      inject: [PrismaService, ProjectsService, DocumentsService, TakeoffService, ModuleRef, ConversationIa],
     },
   ],
 })

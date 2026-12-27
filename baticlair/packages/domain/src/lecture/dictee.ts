@@ -975,12 +975,21 @@ function ouvrageDeDestination(ref: Referential, designation: string) {
 }
 
 /**
+ * Le numéro d'un élément de plus : toujours après le plus grand déjà pris. RÈGLE CHANGÉE (27 décembre 2026) : avant, le nombre
+ * d'éléments plus un ; après un retrait, l'élément suivant prenait le repère d'un autre (« enlève les chatières », puis « ajoute un
+ * Velux » : le faîtage et le Velux disparaissaient de la liste enregistrée).
+ */
+export function numeroLibre(lignes: readonly { ref: string }[], prefixe: string): number {
+  return Math.max(0, ...lignes.map((l) => Number(new RegExp(`^${prefixe}(\\d+)(?::|$)`).exec(l.ref)?.[1] ?? 0))) + 1;
+}
+
+/**
  * UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026 : « Ajoute un Velux » en fin de parcours, impossible) :
  * ce que l'artisan ajoute en cours de route (écrit ou dicté) rejoint la lecture comme une dictée, à la suite, sous des repères
  * neufs (« dit2:1 ») ; le moteur le range, pose seulement les questions de cet article, puis recalcule.
  */
 export function ajouterALaLecture(ref: Referential, lecture: LectureDevis, texte: string): { lecture: LectureDevis; nouvelles: LectureLigne[] } {
-  const numero = new Set(lecture.lignes.filter((l) => /^dit\d+:/.test(l.ref)).map((l) => l.ref.split(":")[0])).size + 1;
+  const numero = numeroLibre(lecture.lignes, "dit");
   const dites = lectureDeLaDictee(ref, dicteeAuPropre(ref, texte).texte).lignes.map((l, i) => ({ ...l, ref: `dit${numero}:${i + 1}` }));
   // Faux couvreur G1 (4 décembre 2026) : « ajoute les crochets de gouttière, les fonds et les naissances », la gouttière déjà
   // dite : une ligne SANS MESURE qui retombe sur un ouvrage déjà dit le précise (« Gouttières zinc avec crochets… »), jamais

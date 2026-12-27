@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { brefComplet } from "@baticlair/domain";
 import { QUESTION_EXPOSITION } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * LA COMMUNE DITE VA PARTOUT (Greg, 5 décembre 2026, point 4) : « le chantier est à Paimpol », dit à la voix, va à la fiche
@@ -24,8 +25,8 @@ type Q = { id: string; texte: string; boutons?: { label: string; valeur: string 
 describe("la commune dite à la voix", () => {
   it("dans le nom du chantier, l'objet, le corps et la livraison ; jamais redemandée", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "paimpol@example.fr", "BATI INVEST");
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "50 m² d'ardoise 32x22, le chantier est à Paimpol" });
-    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const res = await dicter(agent, "50 m² d'ardoise 32x22, le chantier est à Paimpol");
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
     const id = res.body.id as string;
     const projetId = res.body.projetId as string;
     let e = res.body as { questions: Q[] };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculerLaFiche, COMMUNE_KEY, comprendreEnCode, dicteeAuPropre, ficheDeLaDictee, lexiqueDuCouvreur, blocLexiqueDuCouvreur, PROMPT_FICHE, PROMPT_FICHE_SYSTEME, CERVEAU_PROMPT, CERVEAU_SYSTEME, unTour, ROOFING_REFERENTIAL as ref, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
+import { calculerLaFiche, consigneDuCerveau, COMMUNE_KEY, comprendreEnCode, dicteeAuPropre, ficheDeLaDictee, lexiqueDuCouvreur, blocLexiqueDuCouvreur, CERVEAU_PROMPT, CERVEAU_SYSTEME, unTour, ROOFING_REFERENTIAL as ref, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
 
 /**
  * LE VOCABULAIRE DU COUVREUR (Greg, 5 décembre 2026 : « Mobiiz n'a pas compris "arêtiers de croupe", et au lieu de demander,
@@ -122,13 +122,13 @@ describe("la commune dite va à la fiche, jamais sur une ligne, jamais redemand�
 });
 
 describe("le vocabulaire dans les consignes des IA (Greg, 6 décembre 2026)", () => {
-  it("la fiche chantier (v3) et la conversation (v20) reçoivent le lexique, qui sert à comprendre, jamais à ajouter", () => {
-    expect(PROMPT_FICHE.version).toBe(5);
+  it("la conversation (v20) reçoit le lexique, qui sert à comprendre, jamais à ajouter", () => {
     expect(CERVEAU_PROMPT.version).toBe(24);
     const bloc = blocLexiqueDuCouvreur();
     expect(bloc).toContain("jamais pour ajouter un article");
     for (const mot of ["croupe", "terrasson", "coyau", "chien-assis", "tranchis"]) expect(bloc).toContain(`- ${mot}`);
-    expect(PROMPT_FICHE_SYSTEME).toContain(bloc);
     expect(CERVEAU_SYSTEME).toContain(bloc);
+    // Le cerveau de la conversation, celui de l'application (27 décembre 2026).
+    expect(consigneDuCerveau("roofing")).toContain(bloc);
   });
 });

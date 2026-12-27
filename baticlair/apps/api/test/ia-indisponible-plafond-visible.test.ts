@@ -1,8 +1,8 @@
 import { phraseIaIndisponible } from "@baticlair/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalysisMeter } from "../src/modules/ai-usage/index.js";
-import { CerveauService } from "../src/modules/interpretation/application/cerveau.service.js";
-import { ComprehensionService } from "../src/modules/interpretation/application/comprehension.service.js";
+import { DroitsDeLaConversation } from "../src/modules/interpretation/application/droits-de-la-conversation.js";
+import { parler } from "./support/parler.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
 /**
@@ -33,11 +33,8 @@ const abonner = (companyId: string) =>
   ctx.prisma.abonnement.create({ data: { companyId, statut: "actif", fournisseur: "simule", formule: "pro", periodeDebut: new Date(Date.now() - 10 * JOUR), periodeFin: new Date(Date.now() + 20 * JOUR) } });
 const depense = (companyId: string, eur: number) =>
   ctx.prisma.aiExecution.create({ data: { companyId, task: "cerveau", route: "text", provider: "anthropic", model: "test", promptId: "p", promptVersion: 1, costMicroUsd: BigInt(Math.round((eur / 0.92) * 1_000_000)), priceTableVersion: "test", status: "success", durationMs: 1 } });
-/** Le vrai modèle, joué : sans lui, les tests gardent leur double (qui n'est jamais pris pour l'IA attendue). */
-const vraiModele = (service: CerveauService | ComprehensionService, cause: "compte" | "budget" | null) => {
-  vi.spyOn(service, "reel", "get").mockReturnValue(true);
-  vi.spyOn(service, "pourquoiPas").mockResolvedValue(cause);
-};
+/** Ce que répondent les droits du compte ou le budget, juste avant l'appel. */
+const refuser = (cause: "compte" | "budget") => vi.spyOn(DroitsDeLaConversation.prototype, "pourquoiPas").mockResolvedValue(cause);
 
 describe("le plafond visible et les comptes de test", () => {
   it("la part utilisée se voit (62 %), puis le plafond refuse ; un compte d'admin hors production n'a pas de plafond", async () => {
@@ -64,24 +61,22 @@ describe("jamais de dégradation silencieuse", () => {
     const a = await signUpWithCompany(ctx.app, "voix@toitures.fr", "Toitures V", ["roofing"]);
     const q = (await a.agent.post("/v1/quantitatifs?ecran=1").send({ lignes: [{ libelle: "Sac de colle C2", quantite: "4", unite: "u" }] }).expect(201)).body;
     const avantLignes = JSON.stringify(q.lignes);
-    vraiModele(ctx.app.get(CerveauService), "compte");
-    const r = (await a.agent.post(`/v1/quantitatifs/${q.id}/dire?ecran=1`).send({ texte: "ajoute 55 m² d'ardoise 32x22 et je façonne" }).expect(200)).body;
-    expect(r.message).toBe("Tu as utilisé toutes tes analyses IA du mois. Ta liste commencée est gardée : complète-la à la main.");
-    expect(r.iaIndisponible).toBe("compte");
-    expect(JSON.stringify(r.lignes)).toBe(avantLignes);
+    refuser("compte");
+    const r = await parler(a.agent, { id: q.id, texte: "ajoute 55 m² d'ardoise 32x22 et je façonne" });
+    expect(r.erreur?.phrase).toBe("Tu as utilisé toutes tes analyses IA du mois. Ta liste commencée est gardée : complète-la à la main.");
+    const lignes = (await a.agent.get(`/v1/quantitatifs/${q.id}?ecran=1`).expect(200)).body.lignes;
+    expect(JSON.stringify(lignes)).toBe(avantLignes);
   });
 
   it("une dictée sans IA : dite avant tout traitement, rien n'est créé", async () => {
     const a = await signUpWithCompany(ctx.app, "dictee@toitures.fr", "Toitures D", ["roofing"]);
-    vraiModele(ctx.app.get(ComprehensionService), "budget");
-    const p = (await a.agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: "55 m² d'ardoise 32 22 à Paimpol" }).expect(200)).body;
-    expect(p).toMatchObject({ versLeMoteur: false, cause: "budget", iaIndisponible: phraseIaIndisponible("budget") });
-
-    vraiModele(ctx.app.get(CerveauService), "compte");
     const projets = await ctx.prisma.project.count({ where: { companyId: a.companyId } });
-    const res = await a.agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "55 m² d'ardoise 32 22 à Paimpol" });
-    expect(res.status).toBe(503);
-    expect(res.body.error.details).toMatchObject({ reason: "ia_indisponible", phrase: phraseIaIndisponible("compte") });
+    for (const cause of ["budget", "compte"] as const) {
+      refuser(cause);
+      const r = await parler(a.agent, { texte: "55 m² d'ardoise 32 22 à Paimpol", canal: "voix" });
+      expect(r.erreur?.phrase).toBe(phraseIaIndisponible(cause));
+      expect(r.lignes).toEqual([]);
+    }
     expect(await ctx.prisma.project.count({ where: { companyId: a.companyId } })).toBe(projets);
   });
 });

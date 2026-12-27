@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { dicter, dire } from "./support/parler.js";
 
 /**
  * UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026, test réel sur iPhone : « En fin de parcours, j'ai voulu
@@ -41,15 +42,13 @@ const noms = (e: Ecran) => e.lignes.map((l) => l.libelle);
 describe("la conversation reste ouverte jusqu'à la liste finale", () => {
   it("« ajoute un velux 78x98 » après le calcul : rangé par le moteur, ses questions, puis la liste le compte ; rien d'autre ne bouge", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "ouverte@example.fr", "BATI INVEST");
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "60 m² d'ardoise 32x22 et deux chatières" });
-    expect(res.status).toBe(201);
+    const res = await dicter(agent, "60 m² d'ardoise 32x22 et deux chatières");
+    expect(res.status).toBe(200);
     const id = res.body.id as string;
     const avant = await jusquALaListe(agent, id, res.body as Ecran);
     expect(avant.phase).toBe("resultat");
-    const r = await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "ajoute un velux 78x98" });
+    const r = await dire(agent, id, "ajoute un velux 78x98");
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    // La fiche chantier (Greg, 29 novembre 2026) : Mobiiz redit ce qu'il a compris, puis recalcule.
-    expect((r.body as Ecran).message).toMatch(/^Compris : j'ajoute « un velux 78x98 »\. Je recalcule\.$/);
     const apres = await jusquALaListe(agent, id, r.body as Ecran);
     // Les lignes d'avant sont toutes là ; la fenêtre de toit en plus.
     for (const nom of noms(avant)) expect(noms(apres)).toContain(nom);
@@ -58,31 +57,31 @@ describe("la conversation reste ouverte jusqu'à la liste finale", () => {
 
   it("« retire les chatières » et « mets 3 chatières » : la ligne, et elle seule", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "ouverte2@example.fr", "BATI INVEST");
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "60 m² d'ardoise 32x22 et deux chatières" });
+    const res = await dicter(agent, "60 m² d'ardoise 32x22 et deux chatières");
     const id = res.body.id as string;
     const avant = await jusquALaListe(agent, id, res.body as Ecran);
-    const mets = (await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "mets 3 chatières" }).expect(200)).body as Ecran;
+    const mets = (await dire(agent, id, "mets 3 chatières")).body as Ecran;
     expect(mets.lignes.find((l) => /^Chatières/.test(l.libelle))?.quantite).toBe(3);
-    const retire = (await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "retire les chatières" }).expect(200)).body as Ecran;
+    const retire = (await dire(agent, id, "retire les chatières")).body as Ecran;
     expect(noms(retire).some((n) => /^Chatières/.test(n))).toBe(false);
     expect(noms(retire).length).toBe(noms(avant).length - 1);
   }, 120_000);
 
   it("couvreur testeur : « enlève les velux » sans Velux dans la liste n'ajoute rien ; « mets 3 joints mousse » ne change pas 20 m en 3", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "ouverte3@example.fr", "BATI INVEST");
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "60 m² d'ardoise 32x22 et deux chatières" });
+    const res = await dicter(agent, "60 m² d'ardoise 32x22 et deux chatières");
     const id = res.body.id as string;
     const avant = await jusquALaListe(agent, id, res.body as Ecran);
-    const enleve = (await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "enlève les velux" }).expect(200)).body as Ecran;
-    expect(enleve.message).toMatch(/je ne trouve pas « velux » dans ta liste/i);
+    const enleve = (await dire(agent, id, "enlève les velux")).body as Ecran;
+    expect(enleve.message).toMatch(/rien changé/i);
     expect(enleve.message).not.toMatch(/ajouté/);
     expect(noms(enleve)).toEqual(noms(avant));
     // Une ligne comptée en mètres, écrite par l'artisan.
-    const ajout = (await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "ajoute 20 m de joint mousse" }).expect(200)).body as Ecran;
+    const ajout = (await dire(agent, id, "ajoute 20 m de joint mousse")).body as Ecran;
     const liteaux = ajout.lignes.find((l) => /^Joint mousse/.test(l.libelle));
     expect(liteaux, JSON.stringify(noms(ajout))).toBeDefined();
-    const mets = (await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "mets 3 joints mousse" }).expect(200)).body as Ecran;
-    expect(mets.message).toMatch(/se compte en m/);
+    const mets = (await dire(agent, id, "mets 3 joints mousse")).body as Ecran;
+    expect(mets.message).toMatch(/rien changé/i);
     expect(mets.lignes.find((l) => l.id === liteaux!.id)?.quantite).toEqual(liteaux!.quantite);
   }, 120_000);
 });

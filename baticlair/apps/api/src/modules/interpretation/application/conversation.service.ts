@@ -1,7 +1,7 @@
 import { type CauseIaIndisponible, CONSIGNE_CONVERSATION, PRICE_TABLES, computeAiCost, type AiUsage, type Referential, type VueDeFiche } from "@baticlair/domain";
 import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { BudgetInterpretation } from "./interpretation.service.js";
-import type { CerveauService } from "./cerveau.service.js";
+import type { DroitsDeLaConversation } from "./droits-de-la-conversation.js";
 
 export const TACHE_CONVERSATION = "conversation";
 export const ETIQUETTE_CONVERSATION = `${CONSIGNE_CONVERSATION.id}-v${CONSIGNE_CONVERSATION.version}`;
@@ -28,12 +28,12 @@ export interface ModeleConversation {
 /**
  * LE CERVEAU DE LA CONVERSATION (Greg, 27 décembre 2026). RÈGLE CHANGÉE : avant, jusqu'à six allers-retours d'outils par phrase,
  * puis une phrase récrite par le code → un seul appel, lu au fil de l'eau : il parle, puis il remplit. Le budget du jour, les
- * droits du compte et l'interrupteur de l'admin restent ceux de l'assistant (`CerveauService.pourquoiPas`).
+ * droits du compte et l'interrupteur de l'admin restent ceux de l'assistant (`DroitsDeLaConversation`).
  */
 export class ConversationIa {
   constructor(
     private readonly modele: ModeleConversation | null,
-    private readonly droits: Pick<CerveauService, "pourquoiPas">,
+    private readonly droits: Pick<DroitsDeLaConversation, "pourquoiPas">,
     private readonly budget: BudgetInterpretation | null = null,
     private readonly journal: (e: { provider: string; model: string; status: string; microUsd: number | null; premierMs: number | null; durationMs: number }) => void = () => undefined,
   ) {}

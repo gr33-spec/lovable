@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appliquerALaFiche, executerOutil, fusionnerLaPiece, lectureDepuisLignes, vueDeLaFiche, calculerLaFiche, ficheDeLaDictee, messageSansPente, QUESTIONS_LAISSEES, relanceGuidee, ROOFING_REFERENTIAL as ref, sansPente, surfaceAuSol, unTour, comprendreEnCode, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
+import { appliquerALaFiche, executerOutil, fusionnerLaPiece, lectureDepuisLignes, vueDeLaFiche, calculerLaFiche, ficheDeLaDictee, messageSansPente, QUESTIONS_LAISSEES, ROOFING_REFERENTIAL as ref, sansPente, surfaceAuSol, unTour, comprendreEnCode, type EngineAnswer, type FicheDeChantier } from "../src/index.js";
 
 /**
  * LES DÉCISIONS DE GREG DU 25 DÉCEMBRE 2026 (fin de la passe du quantitatif) : plus aucune pente ; surface au sol → le rampant ;
@@ -106,13 +106,7 @@ describe("3. la bobine de zinc : 650 par défaut, 500 en zone 3", () => {
   });
 });
 
-describe("5. une question abandonnée à la troisième réponse à côté", () => {
-  it("la relance le dit, sans valeur courante", () => {
-    const r = relanceGuidee({ elements: [], donnees: [] }, { cle: "param:type_crochet", texte: "Agrafe ou pointe ?" }, 2);
-    expect(r).toMatchObject({ laisser: true });
-    expect(r.message).toMatch(/à préciser/);
-    expect(r.message).not.toMatch(/valeur courante/);
-  });
+describe("5. une question abandonnée", () => {
   it("les lignes qui en dépendent restent à préciser ; répondue plus tard, elles se calculent", () => {
     const t = "Couverture zinc à joint debout, 80 m², deux pans, je façonne";
     const e0 = dictee(t);

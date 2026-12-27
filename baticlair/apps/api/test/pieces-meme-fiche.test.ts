@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { dicter, dire } from "./support/parler.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 
@@ -33,7 +34,7 @@ async function jusquALaListe(agent: Agent, id: string, e: Ecran): Promise<Ecran>
 const DICTEE = "Couverture ardoise 32x22, 120 m², deux pans, rampant 10 m, gouttière zinc, faîtage";
 const DEVIS: FixtureRow[] = [
   ["ARD", "Couverture ardoise naturelle 33x23", "120 m²", "1,00", "120,00"],
-  ["GOU", "Gouttière zinc demi-ronde dév. 25", "12 ml", "1,00", "12,00"],
+  ["GOU", "Gouttière zinc demi-ronde dév. 25", "6 ml", "1,00", "6,00"],
   ["FEN", "Fenêtre de toit 78x98", "2 u", "1,00", "2,00"],
 ];
 
@@ -45,8 +46,8 @@ const champs = async (agent: Agent, id: string) => ((await agent.get(`/v1/quanti
 const libelles = (e: Ecran) => e.lignes.map((l) => l.libelle);
 const joindre = (agent: Agent, id: string, fichier: Buffer, nom: string, type = "application/pdf") => agent.post(`/v1/quantitatifs/${id}/pieces?ecran=1`).attach("file", fichier, { filename: nom, contentType: type });
 async function chantier(agent: Agent): Promise<Ecran> {
-  const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: DICTEE, canal: "voix" });
-  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+  const res = await dicter(agent, DICTEE, { canal: "voix" });
+  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
   return jusquALaListe(agent, res.body.id as string, res.body as Ecran);
 }
 const devis = async () => Buffer.from(await makePdf(["devis"], DEVIS));
@@ -102,12 +103,12 @@ describe("une pièce jointe rejoint la même fiche", () => {
     await joindre(agent, e.id, await devis(), "devis-client.pdf").expect(200);
     expect((await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: "conflit", valeur: "40×22" }] })).status).toBe(400);
     // Une autre phrase : elle est traitée, et la question du conflit revient à la fin avec ses boutons.
-    const autre = await agent.post(`/v1/quantitatifs/${e.id}/dire?ecran=1`).send({ texte: "ajoute 4 chatières" });
+    const autre = await dire(agent, e.id, "ajoute 4 chatières");
     expect(autre.status, JSON.stringify(autre.body).slice(0, 300)).toBe(200);
     expect(autre.body.message).toMatch(/Le devis dit 33×23, tu m'avais dit 32×22\. Je garde lequel \?$/);
     expect(autre.body.boutons).toEqual(BOUTONS);
     expect(autre.body.conflit.boutons).toEqual(BOUTONS);
-    const mots = await agent.post(`/v1/quantitatifs/${e.id}/dire?ecran=1`).send({ texte: "garde ce que je t'ai dit" });
+    const mots = await dire(agent, e.id, "garde ce que je t'ai dit");
     expect(mots.status).toBe(200);
     expect(mots.body.message).toBe("C'est noté : je garde 32×22.");
     expect(mots.body.conflit).toBeUndefined();
@@ -132,7 +133,7 @@ describe("une pièce jointe rejoint la même fiche", () => {
     const depot = await agent.post("/v1/quantitatifs?ecran=1").field("projetId", e.projetId).attach("file", Buffer.from(await makePdf(["devis"], autre)), { filename: "second.pdf", contentType: "application/pdf" });
     expect(depot.status, JSON.stringify(depot.body).slice(0, 300)).toBeLessThan(300);
     expect(depot.body.id).toBe(e.id);
-    const dictee = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "ajoute 2 sorties de toit", projetId: e.projetId });
+    const dictee = await dicter(agent, "ajoute 2 sorties de toit", { projetId: e.projetId });
     expect(dictee.status, JSON.stringify(dictee.body).slice(0, 300)).toBeLessThan(300);
     expect(dictee.body.id).toBe(e.id);
     expect(await ctx!.prisma.quantitatif.count()).toBe(1);

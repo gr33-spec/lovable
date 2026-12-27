@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { brefComplet } from "@baticlair/domain";
 import { QUESTION_EXPOSITION } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * LE BREF DU NÉGOCE (Greg, 6 décembre 2026, faux couvreur G1-r29 : « …, façonnage : sur place, en bobines, épaisseur du
@@ -23,8 +24,8 @@ type Q = { id: string; texte: string; boutons?: { label: string; valeur: string 
 describe("le bref du négoce dans le PDF", () => {
   it("zinc à joint debout, deux pans de 17 × 6 m : la phrase de Greg, complète", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "bref@example.fr", "BATI INVEST");
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "204 m² de couverture zinc naturel à joint debout, rampants de 6 m, deux pans, zinc 0,65, le chantier est à Vannes" });
-    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const res = await dicter(agent, "204 m² de couverture zinc naturel à joint debout, rampants de 6 m, deux pans, zinc 0,65, le chantier est à Vannes");
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
     const id = res.body.id as string;
     const projetId = res.body.projetId as string;
     let e = res.body as { questions: Q[] };
@@ -47,8 +48,8 @@ describe("le bref du négoce dans le PDF", () => {
   }, 120_000);
   it("gouttières seules (grand test du 8 décembre 2026) : jamais « Couverture (gouttière) et (descente) »", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "bref2@example.fr", "BATI INVEST");
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "18 mètres de gouttière zinc demi-ronde de 25 avec 2 descentes de 5 m en 80, le chantier est à Lannion" });
-    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const res = await dicter(agent, "18 mètres de gouttière zinc demi-ronde de 25 avec 2 descentes de 5 m en 80, le chantier est à Lannion");
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
     const id = res.body.id as string;
     const projetId = res.body.projetId as string;
     let e = res.body as { questions: Q[] };

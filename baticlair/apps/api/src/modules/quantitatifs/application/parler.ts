@@ -72,7 +72,7 @@ export interface TourFait {
 /** Un appel, plus une correction silencieuse quand quelque chose de dit manque encore. */
 const COMBIEN = 2;
 
-const appliquerLeBouton = (ref: Referential, fiche: FicheDeChantier, modifications: readonly Modification[]): FicheDeChantier => appliquerALaFiche(ref, fiche, validerModifications(ref, vueDeLaFiche(ref, fiche), modifications).valides);
+const appliquerLeBouton = (ref: Referential, fiche: FicheDeChantier, ecran: ReturnType<typeof calculerLaFiche>, modifications: readonly Modification[]): FicheDeChantier => appliquerALaFiche(ref, fiche, validerModifications(ref, vueDeLaFiche(ref, fiche, ecran), modifications).valides);
 
 /**
  * UN TOUR DE CONVERSATION (Greg, 27 décembre 2026), le même pour la voix, le clavier, un bouton, une photo ou un devis :
@@ -126,7 +126,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   const direct: Geste[] | null = d.touche && d.touche.cle !== "doute" ? gestesDuToucher(d.touche, enCours) : doute ? null : reponseSansModele(enCours, d.phrase);
   if (d.accueil !== undefined) dire(d.accueil);
   else if (bouton && parLeCode) {
-    if (bouton.modifications.length) fiche = appliquerLeBouton(ref, fiche, bouton.modifications);
+    if (bouton.modifications.length) fiche = appliquerLeBouton(ref, fiche, ecran, bouton.modifications);
     ecran = calculer(fiche);
     dire(bouton.modifications.length ? (phraseDesAjouts(depart.purchase, ecran.purchase) ?? "C'est fait.") : "Ok, on n'y touche pas.");
   } else if (direct) {

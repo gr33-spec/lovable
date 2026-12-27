@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { chantierDeLaFiche } from "./support/parler.js";
 import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 
 /**
@@ -40,15 +41,15 @@ const fiche = async (agent: Agent, id: string) => (await agent.get(`/v1/quantita
 const pans = (f: Fiche) => (f.rubriques.find((r) => r.cle === "pans")?.champs ?? []).map((c) => `${c.cle} | ${c.libelle} | ${c.valeur} | ${c.origine} | ${c.modifiable}`);
 
 describe("les pans dans la fiche, par l'API", () => {
-  it("A03 : deux pans de 10 × 5 m, puis « le pan nord fait 8 mètres de long, pas 10 », puis un champ de pan à la main", async () => {
+  it("A03 : deux pans de 10 × 5 m, puis le premier pan corrigé à 8 m, puis le second à 9 m", async () => {
     process.env.ASSISTANT_IA = "off";
     ctx = await createTestApp();
     await resetDatabase(ctx.prisma);
     const { agent } = await signUpWithCompany(ctx.app, "pans@toitures.fr", "Toitures des Pans", ["roofing"]);
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "toit ardoise 32 22 deux pans de 10 mètres de long par 5 de rampant à Tréguier", canal: "voix" });
-    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
-    const id = res.body.id as string;
-    const e = await jusquALaListe(agent, id, res.body as Ecran);
+    // Les pans un par un sont lus par le code (la conversation ne garde que la longueur, le rampant et le nombre de pans).
+    const depart = await chantierDeLaFiche(agent, "toit ardoise 32 22 deux pans de 10 mètres de long par 5 de rampant à Tréguier");
+    const id = depart.id as string;
+    const e = await jusquALaListe(agent, id, depart as Ecran);
     expect(ardoises(e)).toBe(4337);
     expect(pans(await fiche(agent, id))).toEqual([
       "param:partie_longueur@p1 | Pan 1 · Longueur | 10 | voix | true",
@@ -59,17 +60,16 @@ describe("les pans dans la fiche, par l'API", () => {
       "param:partie_surface@p2 | Pan 2 · Surface | 50 | voix | false",
     ]);
 
-    // Par la conversation : le pan nord seul change, aucune question sur l'autre pan, la liste suit.
-    const dit = await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "le pan nord fait 8 mètres de long, pas 10", canal: "voix" });
+    // Le premier pan seul change, aucune question sur l'autre pan, la liste suit. (Nommé « pan nord » et dit à la voix : test
+    // du domaine `pans-dans-la-fiche`.)
+    const dit = await agent.patch(`/v1/quantitatifs/${id}/fiche?ecran=1`).send({ cle: "param:partie_longueur@p1", valeur: "8" });
     expect(dit.status, JSON.stringify(dit.body).slice(0, 300)).toBe(200);
-    expect(dit.body.message).toBe("Compris : pan nord : longueur 8 m au lieu de 10 m. Je recalcule.");
     expect(ardoises(await jusquALaListe(agent, id, dit.body as Ecran))).toBe(3903);
     const apres = await fiche(agent, id);
-    expect(pans(apres).slice(0, 4)).toEqual([
-      "param:partie_nom@p1 | Pan nord · Nom | nord | voix | true",
-      "param:partie_longueur@p1 | Pan nord · Longueur | 8 | voix | true",
-      "param:partie_largeur@p1 | Pan nord · Rampant | 5 | voix | true",
-      "param:partie_surface@p1 | Pan nord · Surface | 40 | voix | false",
+    expect(pans(apres).slice(0, 3)).toEqual([
+      "param:partie_longueur@p1 | Pan 1 · Longueur | 8 | main | true",
+      "param:partie_largeur@p1 | Pan 1 · Rampant | 5 | main | true",
+      "param:partie_surface@p1 | Pan 1 · Surface | 40 | main | false",
     ]);
     // La surface du toit est la somme des pans : elle se lit, et se change par ses pans.
     const mesure = apres.rubriques.flatMap((r) => r.champs).find((c) => c.cle.startsWith("mesure:"))!;

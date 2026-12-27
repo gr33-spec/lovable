@@ -103,6 +103,9 @@ Déjà corrigé après ce rejeu (non rejoué) :
 
 ## 5. Où sont les fichiers
 
+> Supprimés le 27 décembre 2026 (l'ancien cerveau) : `couvreur-api.mjs`, `relais-cerveau.mjs`, `faux-couvreur-rejeu.mjs`, `workflow-un-a-un.js`,
+> `scenarios-lot1.json`, `scenarios-cadre.json` et `conversations/`. Le banc : `apps/api/scripts/banc-conversation.mjs`.
+
 - Le faux couvreur (outil en ligne de commande) : `apps/api/scripts/couvreur-api.mjs`.
 - Le relais de l'IA joué par un agent : `apps/api/scripts/relais-cerveau.mjs`.
 - L'enregistrement et le rejeu sans agent : `apps/api/scripts/faux-couvreur-rejeu.mjs` (`enregistrer`, `rejouer`, `tout`,

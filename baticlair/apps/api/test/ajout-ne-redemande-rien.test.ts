@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dire } from "./support/parler.js";
 import { QUESTION_EXPOSITION } from "./support/exposition.js";
 
 // AJOUTER UN ARTICLE NE REDEMANDE RIEN (Greg, 12 décembre 2026, « comme une liste de courses ») : sur un devis déjà répondu,
@@ -26,7 +27,7 @@ it("devis lu et répondu, puis « Ajoute 2 boîtes de crochets de gouttière » 
   }
   e = (await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] })).body;
   expect(e.phase).toBe("resultat");
-  const r = await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "Ajoute 2 boîtes de crochets de gouttière" });
+  const r = await dire(agent, id, "Ajoute 2 boîtes de crochets de gouttière");
   expect(r.status).toBe(200);
   expect(r.body.phase).toBe("resultat");
   expect(r.body.questions ?? []).toEqual([]);

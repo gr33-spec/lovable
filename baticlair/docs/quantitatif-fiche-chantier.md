@@ -67,6 +67,9 @@ juste, quelles que soient l'entrée et le nombre de corrections.
 
 ## 5. Ce qui est fait (29 novembre 2026)
 
+> RÈGLE CHANGÉE (27 décembre 2026) : la conversation passe par `POST /v1/quantitatifs/parler` (`packages/domain/src/conversation/`). Le format
+> `comprendre-ia.ts`, le prompt `fiche_chantier`, `ComprehensionService` et `QuantitatifsService.dire` cités ci-dessous sont supprimés.
+
 - Moteur : `packages/domain/src/fiche-chantier/`, avec quatre fichiers :
   - `fiche-de-chantier.ts` : la fiche, la vue, la relecture, l'application, la phrase « Compris » et un tour de conversation ;
   - `comprendre.ts` : le lecteur en code ;

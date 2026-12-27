@@ -243,14 +243,11 @@ export function CalculScreen() {
  * liste" qui ouvre l'écran de liste habituel (le même que la saisie à la main) »). Toujours la même discussion : combien
  * d'articles, d'où ils viennent (dits, calculés, à vérifier), et un seul bouton. Rien n'est envoyé d'ici.
  */
-/** Ce que Mobiiz répond à une phrase dite (la fiche chantier) : sa phrase, et les boutons d'un doute s'il en a un. */
-export type ReponseDire = { texte: string; boutons: string[] };
-
 /**
  * LE CONTRÔLE AVANT L'ENVOI, SUR L'ÉCRAN DE LA LISTE (Greg, 29 novembre 2026) : quand l'envoi est bloqué, sa question précise
  * en haut de la liste, et ses boutons, comme toute question ; un toucher règle la fiche, la liste se recalcule.
  */
-export function DouteAvantEnvoi({ doute, onChoisir }: { doute: { question: string; boutons: string[]; cerveau?: boolean }; onChoisir: (libelle: string) => Promise<ReponseDire | null> }) {
+export function DouteAvantEnvoi({ doute, onChoisir }: { doute: { question: string; boutons: string[]; cerveau?: boolean }; onChoisir: (libelle: string) => Promise<void> }) {
   const [occupe, setOccupe] = useState(false);
   const [rate, setRate] = useState(false);
   return (
@@ -267,10 +264,7 @@ export function DouteAvantEnvoi({ doute, onChoisir }: { doute: { question: strin
               setOccupe(true);
               setRate(false);
               void onChoisir(b)
-                .catch(() => {
-                  setRate(true);
-                  return null;
-                })
+                .catch(() => setRate(true))
                 .finally(() => setOccupe(false));
             }}
           >

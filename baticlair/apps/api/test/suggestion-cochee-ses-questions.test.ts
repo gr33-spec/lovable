@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * UNE CASE « SUGGESTIONS » COCHÉE VAUT UN ARTICLE ÉCRIT : SES QUESTIONS SE POSENT (Greg, 18 novembre 2026). Faux couvreur
@@ -22,7 +23,7 @@ const DICTEE = "je dois environ 54 m² d'ardoise 32x22 la pente est à 45° j'ai
 const CHOIX: Record<string, string> = { "engine:param:longueur_crochet": "11", "engine:param:espacement_crochets": "0.5" };
 
 async function jusquAuCalcul(agent: Agent): Promise<E> {
-  let e = (await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: DICTEE }).expect(201)).body as E;
+  let e = (await dicter(agent, DICTEE)).body as E;
   for (let i = 0; i < 12 && e.questions.length > 0; i++) {
     const q = e.questions[0]!;
     e = (await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur: CHOIX[q.id] ?? q.boutons?.[0]?.valeur ?? "12", ...(q.boutons?.length ? {} : { unite: "m" }) }] })).body as E;

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { doubleAuthentification } from "./support/admin.js";
 import { couvreurAvecListe } from "./support/cycle.js";
 import { createTestApp, resetDatabase, type TestContext } from "./support/test-app.js";
+import { dicterLigneParLigne } from "./support/parler.js";
 
 /**
  * LE TEST RÉEL DE GREG, CÔTÉ SERVEUR (26 décembre 2026) : les mots du métier ne se demandent plus « c'est quoi ? », les pattes
@@ -33,7 +34,7 @@ describe("le test réel de Greg, côté serveur", { timeout: 120_000 }, () => {
     const greg = await couvreurAvecListe(ctx, "greg@example.fr", "Bati Invest", "1 rue des Ardoisiers, 22500 Paimpol", DEPART);
     const artisan = await couvreurAvecListe(ctx, "artisan@example.fr", "Toitures Martin", "8 rue du Port, 22500 Paimpol", DEPART);
     const dictee = "Couverture zinc joint debout, longueur 17 m, rampant 5 m\nPattes\nHabillage de rive gauche\nVolige 200×18 mm\nPointes";
-    const e = (await artisan.agent.post("/v1/quantitatifs?ecran=1").send({ dictee, propre: true }).expect(201)).body as Ecran;
+    const e = (await dicterLigneParLigne(artisan.agent, dictee)).body as Ecran;
     expect(e.questions.map((q) => q.texte).join(" ")).not.toMatch(/c'est quoi/i);
     expect(e.questions.map((q) => q.texte)).toContain("Habillage de rive : en quelle matière ?");
     const { projectId } = await ctx.prisma.quantitatif.findUniqueOrThrow({ where: { id: e.id } });
@@ -50,7 +51,7 @@ describe("le test réel de Greg, côté serveur", { timeout: 120_000 }, () => {
     expect((await greg.agent.post(url).send({ table: [{ piece: "volige", epaisseur: 18, longueur: 15, parKg: 500 }] })).status).toBe(400);
     const table = FIXATIONS_DU_BOIS_DEPART.map((f) => (f.piece === "volige" ? { ...f, longueur: 55 } : f));
     await greg.agent.post(url).send({ table }).expect(200);
-    const suivant = (await artisan.agent.post("/v1/quantitatifs?ecran=1").send({ dictee, propre: true }).expect(201)).body as Ecran;
+    const suivant = (await dicterLigneParLigne(artisan.agent, dictee)).body as Ecran;
     expect(suivant.lignes.map((l) => l.libelle)).toContain("Pointes 55 mm pour voliges 18 mm");
     await greg.agent.post(url).send({ table: [...FIXATIONS_DU_BOIS_DEPART] }).expect(200);
   });

@@ -14,8 +14,8 @@
 
 ## Jouer, noter
 
-- Jouer : `node scripts/banc-vraie-ia.mjs <dossier> <api> test/passe-lancement/scenarios/*.json`, puis noter : `node scripts/noter-passe.mjs <dossier>` (écrit `<dossier>/notes.json`).
-- À la vraie IA : workflow « Vraie lecture », `banc`, `dossier=test/passe-lancement/scenarios`, `chantiers=T01,P02,…` (un motif vaut pour plusieurs : `L*,A*` = les 25 nouveaux, `*` = tout), `budget` (plafond vérifié avant chaque appel). Le coût est dans `cout.txt`, les notes dans `notes.txt` et `notes.json`.
+- Jouer : `node scripts/banc-conversation.mjs <dossier> <api> test/passe-lancement/scenarios/*.json`, puis noter : `node scripts/noter-passe.mjs <dossier>` (écrit `<dossier>/notes.json`).
+- À la vraie IA : workflow « Vraie lecture », `conversation`, `dossier=test/passe-lancement/scenarios`, `chantiers=T01,P02,…` (un motif vaut pour plusieurs : `L*,A*` = les 25 nouveaux, `*` = tout), `budget` (plafond vérifié avant chaque appel). Le coût est dans `cout.txt`, les notes dans `notes.txt` et `notes.json`.
 - Sans IA, sur sa machine : `bash test/faux-couvreur/serveur.sh` (port 4100), puis le pilote. Le serveur d'essai lit par le code : les cas qui demandent le cerveau (changement d'avis, artisan perdu) n'y arrivent pas au bout ; il sert à éprouver le pilote, pas à noter.
 - Les crochets de gouttière non dits sont une case « Suggestions » (règle du 18 novembre) : tolérés, jamais exigés.
 
