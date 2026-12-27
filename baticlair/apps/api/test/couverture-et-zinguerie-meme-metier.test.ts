@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { QUESTION_EXPOSITION } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * LA ZINGUERIE FAIT PARTIE DE LA COUVERTURE (Greg, 9 décembre 2026 : « gouttières, descentes, entourage de cheminée,
@@ -35,8 +36,8 @@ describe("couverture et zinguerie, un seul métier", () => {
     expect(metiers.find((m) => m.code === "etancheite")).toBeUndefined();
 
     const dictee = "60 m² d'ardoise 32x22, 12 m de gouttière zinc demi-ronde de 33, 2 descentes de 3 m en zinc, un abergement de cheminée en zinc, le chantier est à Paimpol";
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee, reference: "Ardoise et zinguerie" });
-    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const res = await dicter(agent, dictee);
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
     const id = res.body.id as string;
     let e = res.body as Ecran;
     for (let i = 0; i < 25 && e.questions.length > 0; i++) {

@@ -1229,7 +1229,6 @@ Ancien supprimé :
 - Phrases supprimées : « les oublis, ça arrive », « je ne peux pas », « il me faut absolument ».
 - La voix qui décidait (son modèle appelait un outil et reformulait) : elle ne fait plus qu'écouter et lire.
 - Tests des écrans disparus : `e2e/deux-parcours.spec.ts`, `e2e/recette-profils.spec.ts`, 34 parcours de `parcours-artisan` et `assistant-mobiiz`. Remplacés par `e2e/conversation.spec.ts`, `packages/domain/test/conversation-*.test.ts`, `apps/api/test/conversation-un-seul-chemin.test.ts` et les 149 cas du banc.
-- Encore dans le serveur, sans écran : `/v1/quantitatifs/:id/dire`, `/v1/quantitatifs/dictee/au-propre` (retrait prévu juste après la mise en ligne).
 - La réponse de Mobiiz lue par le modèle de conversation vocale (il en ajoutait) : remplacée par une voix de lecture, qui ne dit que le texte écrit (`lecteur-voix.ts`) ; l'ancienne lecture ne reste qu'en secours, si la nouvelle est en panne.
 
 ## 27 décembre 2026 (soir) : la voix, dernières corrections
@@ -1252,3 +1251,16 @@ Ancien supprimé :
 | Une surface incohérente calculée telle quelle | Confirmée en une phrase | domaine `mots-entendus` |
 | « Confirme ton e-mail » avant toute conversation | 3 analyses offertes, limitées par appareil et par jour | API `offres-quotas` |
 | « Redis-le-moi » sans fin quand le crédit d'IA est vide | « Mobiiz est momentanément indisponible, réessaie plus tard. » et une alerte à l'admin | API `credit-ia-epuise` |
+
+## 27 décembre 2026 (nuit) : l'ancien cerveau retiré du serveur
+
+| Ancien supprimé | Remplacé par | Preuve |
+|---|---|---|
+| `POST /v1/quantitatifs/:id/dire`, `POST /v1/quantitatifs/dictee/au-propre`, `POST /v1/quantitatifs` avec `dictee` | `POST /v1/quantitatifs/parler` | API `ancien-cerveau-supprime` |
+| Le cerveau à outils et la compréhension (`CerveauService`, `ComprehensionService`, leurs appels et leurs doubles, `AI_COMPREHENSION_MODEL`) | `ConversationIa` ; les droits dans `DroitsDeLaConversation` | API `ia-indisponible-plafond-visible` |
+| Les boutons du contrôle avant l'envoi par `/dire` | `/parler`, bouton touché : aucun appel IA (`lib/parler.ts`) | API `fiche-chantier-conversation`, « doublon » |
+| La relance guidée (« trois réponses à côté »), la réponse du code aux messages hors sujet du chantier | « Je sais pas » laisse la question aussitôt ; la consigne du cerveau ramène à la liste | API `conversation-un-seul-chemin`, `conversation-bridee` |
+| Prompt `fiche_chantier`, format `comprendre-ia.ts` | `conversation/consigne.ts` | domaine `vocabulaire-couvreur` |
+| Le faux couvreur et ses relais (`couvreur-api.mjs`, `banc-vraie-ia.mjs`, `faux-couvreur-rejeu.mjs`, `relais-cerveau.mjs`, `cerveau-cli.ts`) | `scripts/banc-conversation.mjs` | workflow « Vraie lecture », case conversation |
+
+Encore dans le domaine, plus appelé par l'application : `cerveau/cerveau.ts` et `ia/prompts/dictee.ts` (des bancs du domaine rejouent leurs règles avec eux).

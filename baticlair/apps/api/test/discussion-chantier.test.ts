@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ConversationDouble } from "../src/modules/interpretation/infrastructure/conversation-double.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { chantierDeLaFiche, dicter, dire as direAuServeur, repondreATout } from "./support/parler.js";
 import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 
 /**
@@ -48,16 +50,32 @@ type Fiche = { metier: string; rubriques: { cle: string; titre: string; champs: 
 
 const DICTEE = "Couverture ardoise 32x22, 120 m², deux pans, rampant 10 m, gouttière zinc, faîtage";
 async function chantier(agent: Agent, canal: "voix" | "texte" = "voix"): Promise<Ecran> {
-  const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: DICTEE, canal });
-  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
-  return jusquALaListe(agent, res.body.id as string, res.body as Ecran);
+  // Les gestes du cerveau : ni la gouttière ni le faîtage n'ont de longueur dite, le moteur la tire du toit à chaque calcul.
+  ConversationDouble.jouer(DICTEE, {
+    dit: "Ok, je note.",
+    gestes: [
+      { g: "ajoute", ligne: "Couverture ardoise 32x22, 120 m²" },
+      { g: "ajoute", ligne: "Gouttière zinc" },
+      { g: "ajoute", ligne: "Faîtage" },
+      { g: "donnee", cle: "param:nb_pans", valeur: "2" },
+      { g: "donnee", cle: "param:longueur_rampant", valeur: "10" },
+    ],
+  });
+  const res = await dicter(agent, DICTEE, { canal });
+  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
+  // Les oublis proposés sont refusés d'un toucher ; la liste est prête.
+  const fin = await repondreATout(agent, res);
+  expect(fin.fini, fin.body.message as string).toBe(true);
+  return fin.body as Ecran;
 }
+/** Le même chantier, dont le faîtage et la gouttière sont tirés du toit par le moteur : ils suivent le rampant corrigé. */
+const avecBords = async (agent: Agent): Promise<Ecran> => { const e = (await chantierDeLaFiche(agent, DICTEE)) as Ecran; return jusquALaListe(agent, e.id, e); };
 const discussion = async (agent: Agent, id: string, suite = "") => (await agent.get(`/v1/quantitatifs/${id}/discussion${suite}`)).body as { messages: Message[]; total: number; plusAnciens: boolean };
 const fil = (d: { messages: Message[] }) => d.messages.map((m) => `${m.de}/${m.canal}: ${m.texte}`);
 const fiche = async (agent: Agent, id: string) => (await agent.get(`/v1/quantitatifs/${id}/fiche`)).body as Fiche;
 const champ = (f: Fiche, cle: string) => f.rubriques.flatMap((r) => r.champs).find((c) => c.cle === cle);
 const dire = async (agent: Agent, id: string, texte: string, canal?: "voix" | "texte") => {
-  const r = await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte, ...(canal ? { canal } : {}) });
+  const r = await direAuServeur(agent, id, texte, { ...(canal ? { canal } : {}) });
   expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
   return jusquALaListe(agent, id, r.body as Ecran);
 };
@@ -74,28 +92,37 @@ describe("la discussion d'un chantier, par l'API", () => {
     const e = await chantier(agent, "voix");
     expect(fil(await discussion(agent, e.id))).toEqual([
       `artisan/voix: ${DICTEE}`,
-      "mobiiz/systeme: Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC ?",
-      "artisan/texte: Zinc demi-ronde",
+      "mobiiz/systeme: Ok, je note. Je t'ajoute aussi : liteaux, contre-liteaux, écran sous-toiture, crochets de gouttière, naissances et talons ?",
+      "artisan/texte: Non, c'est bon",
+      "mobiiz/systeme: Voilà ta liste.",
+    ]);
+    await dire(agent, e.id, "la surface fait 100 m², pas 120", "voix");
+    // Une réponse donnée sur sa ligne : la question et sa réponse, gardées.
+    const repondre = async (valeur: string) => {
+      const r = await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: "engine:param:qualite_ardoise", valeur }] });
+      expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+    };
+    await repondre("1");
+    const d = await discussion(agent, e.id);
+    expect(fil(d).slice(4)).toEqual([
+      "artisan/voix: la surface fait 100 m², pas 120",
+      "mobiiz/systeme: C'est fait.",
       "mobiiz/systeme: Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
       "artisan/texte: Espagne 1er choix",
     ]);
-    await dire(agent, e.id, "la surface fait 100 m², pas 120", "voix");
-    const d = await discussion(agent, e.id);
-    expect(fil(d).slice(5)).toEqual(["artisan/voix: la surface fait 100 m², pas 120", "mobiiz/systeme: Compris : couverture ardoise 32x22 : 100 m² au lieu de 120 m². Je recalcule."]);
-    expect(d.total).toBe(7);
+    expect(d.total).toBe(8);
     expect(d.plusAnciens).toBe(false);
     // Une réponse changée après coup récrit SON message : jamais un message de plus.
-    const r = await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: "engine:param:qualite_ardoise", valeur: "2" }] });
-    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+    await repondre("2");
     const apres = await discussion(agent, e.id);
-    expect(apres.total).toBe(7);
-    expect(fil(apres)[4]).toBe("artisan/texte: Ardoise NF (type Cupa)");
+    expect(apres.total).toBe(8);
+    expect(fil(apres)[7]).toBe("artisan/texte: Ardoise NF (type Cupa)");
     // Par pages : les deux derniers, puis ceux d'avant.
     const page = await discussion(agent, e.id, "?limite=2");
-    expect(page.messages.map((m) => m.id)).toEqual(apres.messages.slice(5).map((m) => m.id));
+    expect(page.messages.map((m) => m.id)).toEqual(apres.messages.slice(6).map((m) => m.id));
     expect(page.plusAnciens).toBe(true);
     const precedente = await discussion(agent, e.id, `?limite=3&avant=${page.messages[0]!.id}`);
-    expect(precedente.messages.map((m) => m.id)).toEqual(apres.messages.slice(2, 5).map((m) => m.id));
+    expect(precedente.messages.map((m) => m.id)).toEqual(apres.messages.slice(3, 6).map((m) => m.id));
     expect((await agent.get(`/v1/quantitatifs/${e.id}/discussion?limite=0`)).status).toBe(400);
   }, 120_000);
 
@@ -105,17 +132,18 @@ describe("la discussion d'un chantier, par l'API", () => {
     const f = await fiche(agent, e.id);
     expect(f.metier).toBe("roofing");
     expect(f.rubriques.map((r) => r.cle)).toEqual(["toit", "materiau", "faitage", "zinguerie"]);
-    expect(champ(f, "mesure:voix:1")).toMatchObject({ libelle: "Surface", valeur: "120", unite: "m²", origine: "voix" });
+    expect(champ(f, "mesure:ia1:1")).toMatchObject({ libelle: "Surface", valeur: "120", unite: "m²", origine: "voix" });
     expect(champ(f, "param:longueur_rampant")).toMatchObject({ valeur: "10", unite: "m", origine: "voix" });
     expect(champ(f, "param:longueur_rampant")!.affichee).toBeUndefined();
     expect(champ(f, "param:nb_pans")).toMatchObject({ valeur: "2", affichee: "Deux pans", origine: "voix" });
-    expect(champ(f, "param:qualite_ardoise")).toMatchObject({ affichee: "Espagne 1er choix", origine: "texte" });
+    await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: "engine:param:qualite_ardoise", valeur: "1" }] }).expect((r) => expect(r.status).toBeLessThan(300));
+    expect(champ(await fiche(agent, e.id), "param:qualite_ardoise")).toMatchObject({ affichee: "Espagne 1er choix", origine: "texte" });
     expect(champ(f, "param:pureau")).toMatchObject({ origine: "defaut" });
-    expect(f.rubriques.find((r) => r.cle === "zinguerie")!.champs.map((c) => c.cle)).toContain("param:longueur_gouttiere");
+    expect(f.rubriques.find((r) => r.cle === "zinguerie")!.champs.map((c) => c.cle)).toContain("mesure:ia2:1");
     // Une phrase écrite le lendemain : sa donnée est « écrite », le reste garde son origine.
     await dire(agent, e.id, "la surface fait 100 m², pas 120");
     const g = await fiche(agent, e.id);
-    expect(champ(g, "mesure:voix:1")).toMatchObject({ valeur: "100", origine: "texte" });
+    expect(champ(g, "mesure:ia1:1")).toMatchObject({ valeur: "100", origine: "texte" });
     expect(champ(g, "param:longueur_rampant")).toMatchObject({ origine: "voix" });
   }, 120_000);
 
@@ -132,7 +160,7 @@ describe("la discussion d'un chantier, par l'API", () => {
     const deux = await lire();
     expect(deux).toEqual(un);
     expect(un.q.phase).toBe("resultat");
-    expect(un.d.messages.length).toBeGreaterThan(5);
+    expect(un.d.messages.length).toBeGreaterThan(4);
     // Par le chantier (la liste des discussions) : le même quantitatif.
     const parChantier = await agent.get(`/v1/quantitatifs?projetId=${e.projetId}&ecran=1`);
     expect(parChantier.status).toBe(200);
@@ -141,20 +169,22 @@ describe("la discussion d'un chantier, par l'API", () => {
 
   it("en cours de questions, la question en attente se retrouve à la réouverture", async () => {
     const agent = await artisan();
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: DICTEE });
-    expect(res.status).toBe(201);
+    const res = await dicter(agent, DICTEE);
+    expect(res.status).toBe(200);
     const id = res.body.id as string;
     const rouvert = (await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body as Ecran;
     expect(rouvert.phase).toBe("questions");
     expect(rouvert.questions.map((q) => q.id)).toEqual((res.body as Ecran).questions.map((q) => q.id));
-    expect(rouvert.questions[0]!.texte).toMatch(/gouttière/i);
+    // La question en attente, telle que l'écran de la conversation la relit.
+    expect(res.question).not.toBeNull();
+    expect((await agent.get(`/v1/quantitatifs/${id}/conversation`)).body.question).toEqual(res.question);
     // La fiche dit aussi ce qui manque encore.
     expect((await fiche(agent, id)).manques.length).toBeGreaterThan(0);
   }, 120_000);
 
   it("un champ de la fiche modifié à la main : même résultat qu'une correction dite, liste recalculée, message gardé, origine « main »", async () => {
     const agent = await artisan();
-    const e = await chantier(agent);
+    const e = await avecBords(agent);
     expect(quantite(e, /^Faîtières/)).toBe(18);
     const p = await agent.patch(`/v1/quantitatifs/${e.id}/fiche?ecran=1`).send({ cle: "param:longueur_rampant", valeur: "8" });
     expect(p.status, JSON.stringify(p.body).slice(0, 300)).toBe(200);
@@ -170,7 +200,7 @@ describe("la discussion d'un chantier, par l'API", () => {
     expect(champ(await fiche(agent, e.id), "param:longueur_rampant")?.origine ?? "defaut").toBe("defaut");
     // La même correction, dite : la même liste.
     const autre = await artisan();
-    const dit = await dire(autre, (await chantier(autre)).id, "le rampant fait 8 m, pas 10");
+    const dit = await dire(autre, (await avecBords(autre)).id, "le rampant fait 8 m, pas 10");
     expect(liste(dit)).toEqual(liste(aLaMain));
     // Une valeur que le moteur refuse, une clé inconnue : rien ne change.
     const agent2 = autre;
@@ -216,7 +246,7 @@ describe("la discussion d'un chantier, par l'API", () => {
     const apresPhrase = await dire(agent, e.id, "ajoute 10 sacs de colle");
     expect(baches(apresPhrase)).toHaveLength(1);
     expect(baches(apresPhrase)[0]!.quantite).toBe(baches(ajoutee)[0]!.quantite);
-    const p = await agent.patch(`/v1/quantitatifs/${e.id}/fiche?ecran=1`).send({ cle: "mesure:voix:1", valeur: "100" });
+    const p = await agent.patch(`/v1/quantitatifs/${e.id}/fiche?ecran=1`).send({ cle: "mesure:ia1:1", valeur: "100" });
     expect(p.status).toBe(200);
     const apresChamp = await jusquALaListe(agent, e.id, p.body as Ecran);
     expect(baches(apresChamp)).toHaveLength(1);
@@ -240,33 +270,22 @@ describe("la discussion d'un chantier, par l'API", () => {
     expect(quantite(await dire(agent, e.id, "mets 15 sacs de colle"), /colle/i)).toBe(15);
   }, 180_000);
 
-  it("avec l'IA : la liste qu'elle reçoit contient la ligne ajoutée à la main (elle ne la rajoute donc pas), et ses réponses sont gardées", async () => {
+  it("la liste donnée au cerveau contient la ligne ajoutée à la main (il ne la rajoute donc pas) ; la fiche, elle, ne la prend pas pour un élément dit", async () => {
     const agent = await artisan("on");
-    const GREG = "Coup j'ai un chantier à faire un chantier en juin debout c'est un chantier en zingue naturel j'ai environ au total de largeur de longueur pardon 17 m";
-    const cree = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: GREG, canal: "voix" });
-    expect(cree.status, JSON.stringify(cree.body).slice(0, 300)).toBe(201);
-    const id = cree.body.id as string;
-    await agent.post(`/v1/quantitatifs/${id}/dire`).send({ texte: "Largeur du toit", canal: "voix" }).expect(200);
-    await agent.post(`/v1/quantitatifs/${id}/dire`).send({ texte: "6 m, deux pans", canal: "voix" }).expect(200);
-    await corriger(agent, id, { action: "ajouter", ligne: { libelle: "Bâche de protection 8 x 10 m", quantite: "2", unite: "pièces" } });
-    const r = (await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "Finalement c'est 216 m2", canal: "voix" }).expect(200)).body as Ecran;
+    const e = await chantier(agent);
+    await corriger(agent, e.id, { action: "ajouter", ligne: { libelle: "Bâche de protection 8 x 10 m", quantite: "2", unite: "pièces" } });
+    const cerveau = vi.spyOn(ConversationDouble.prototype, "repondre");
+    const r = (await direAuServeur(agent, e.id, "la surface fait 100 m², pas 120", { canal: "voix" })).body as Ecran;
+    expect(JSON.stringify(cerveau.mock.calls[0])).toContain("Bâche de protection 8 x 10 m");
+    cerveau.mockRestore();
     expect(r.lignes.filter((l) => /Bâche de protection/.test(l.libelle))).toHaveLength(1);
-    // Le calcul rendu à l'IA pendant ce tour (gardé avec le tour) nomme la ligne à la main.
-    const tour = (await ctx!.prisma.tourCerveau.findMany({ orderBy: { createdAt: "desc" }, take: 1 }))[0]!;
-    expect(tour.phrase).toBe("Finalement c'est 216 m2");
-    expect(JSON.stringify(tour.appels)).toContain("Bâche de protection 8 x 10 m");
-    // La fiche enregistrée, elle, ne la prend pas pour un élément dit (elle ne se recalcule pas).
-    expect(JSON.stringify(tour.fiche)).not.toContain("Bâche");
-    const messages = fil(await discussion(agent, id));
-    expect(messages[0]).toBe(`artisan/voix: ${GREG}`);
-    expect(messages[1]).toMatch(/^mobiiz\/systeme: .*17 m/);
-    expect(messages).toContain("artisan/voix: Largeur du toit");
+    const f = await fiche(agent, e.id);
+    expect(JSON.stringify(f)).not.toContain("Bâche");
+    const messages = fil(await discussion(agent, e.id));
     expect(messages).toContain("artisan/main: Ajouté à la main : 2 pièces Bâche de protection 8 x 10 m");
-    expect(messages.at(-2)).toBe("artisan/voix: Finalement c'est 216 m2");
-    expect(messages.at(-1)).toMatch(/^mobiiz\/systeme: Compris : .*216 m² au lieu de 204 m²/);
-    // La surface dite à la voix garde son origine.
-    const f = await fiche(agent, id);
-    expect(f.rubriques.flatMap((x) => x.champs).find((c) => c.valeur === "216")).toMatchObject({ origine: "voix" });
+    expect(messages.at(-2)).toBe("artisan/voix: la surface fait 100 m², pas 120");
+    // La surface redite à la voix garde son origine.
+    expect(champ(f, "mesure:ia1:1")).toMatchObject({ valeur: "100", origine: "voix" });
   }, 180_000);
 
   it("la discussion et la fiche d'une autre entreprise n'existent pas", async () => {
@@ -276,9 +295,11 @@ describe("la discussion d'un chantier, par l'API", () => {
     expect((await autre.get(`/v1/quantitatifs/${e.id}/discussion`)).status).toBe(404);
     expect((await autre.get(`/v1/quantitatifs/${e.id}/fiche`)).status).toBe(404);
     expect((await autre.patch(`/v1/quantitatifs/${e.id}/fiche`).send({ cle: "param:longueur_rampant", valeur: "8" })).status).toBe(404);
-    expect((await autre.post(`/v1/quantitatifs/${e.id}/dire`).send({ texte: "ajoute 10 sacs de colle" })).status).toBe(404);
+    const parle = await direAuServeur(autre, e.id, "ajoute 10 sacs de colle");
+    expect(parle.status === 404 || parle.erreur !== null, JSON.stringify(parle)).toBe(true);
+    expect(parle.lignes).toEqual([]);
     expect(champ(await fiche(agent, e.id), "param:longueur_rampant")).toMatchObject({ valeur: "10" });
-    expect((await discussion(agent, e.id)).total).toBe(5);
+    expect((await discussion(agent, e.id)).total).toBe(4);
     // Les messages partent avec le quantitatif.
     await ctx!.prisma.quantitatif.deleteMany({ where: { id: e.id } });
     expect(await ctx!.prisma.messageDiscussion.count({ where: { quantitatifId: e.id } })).toBe(0);

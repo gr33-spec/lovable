@@ -1,6 +1,7 @@
 import { PHRASE_IA_METIER_BIENTOT } from "@baticlair/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * ARTISAN D'UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026, complément) : il garde la liste saisie à la main, l'envoi aux
@@ -33,11 +34,10 @@ describe("métier pas encore ouvert : l'IA réservée aux couvreurs, le reste ou
   it("devis, photo et voix refusés avec « Ton métier arrive bientôt », rien n'est lu ni créé", async () => {
     const { agent } = await plombier();
     const avant = await ctx.prisma.project.count();
-    const voix = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: DICTEE });
+    const voix = await dicter(agent, DICTEE);
     expect(voix.status).toBe(403);
     expect(voix.body.error.details.reason).toBe("metier_bientot");
     expect(JSON.stringify(voix.body)).toContain(PHRASE_IA_METIER_BIENTOT);
-    expect((await agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: DICTEE })).status).toBe(403);
     expect((await agent.post("/v1/quantitatifs").attach("file", PDF, { filename: "devis.pdf", contentType: "application/pdf" })).status).toBe(403);
     expect((await agent.post("/v1/assistant/photo").attach("file", JPEG, { filename: "liste.jpg", contentType: "image/jpeg" })).status).toBe(403);
     expect(await ctx.prisma.project.count()).toBe(avant);
@@ -81,10 +81,10 @@ describe("métier pas encore ouvert : l'IA réservée aux couvreurs, le reste ou
 
   it("un couvreur garde l'IA ; un métier ouvert par l'admin dans son département la retrouve", async () => {
     const couvreur = await signUpWithCompany(ctx.app, "couvreur@example.fr", "Toitures Martin");
-    expect((await couvreur.agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: DICTEE })).status).toBe(200);
+    expect((await dicter(couvreur.agent, DICTEE)).status).toBe(200);
     const { agent } = await plombier();
-    expect((await agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: DICTEE })).status).toBe(403);
+    expect((await dicter(agent, DICTEE)).status).toBe(403);
     await ctx.prisma.annonceOuverture.create({ data: { metier: "plumbing", departements: ["22"], auteur: "admin@example.fr", total: 0 } });
-    expect((await agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: DICTEE })).status).toBe(200);
+    expect((await dicter(agent, DICTEE)).status).toBe(200);
   });
 });

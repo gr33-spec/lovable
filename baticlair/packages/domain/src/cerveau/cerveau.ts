@@ -30,6 +30,10 @@ import {
 } from "../fiche-chantier/fiche-de-chantier.js";
 import { cleDePartieLue, douteDesParties } from "../fiche-chantier/parties.js";
 
+/*
+ * CE FICHIER N'EST PLUS APPELÉ PAR L'APPLICATION (27 décembre 2026) : le cerveau de la conversation est dans `conversation/`. Il reste
+ * pour les règles que les bancs du domaine rejouent avec lui (`executerOutil`, `reponseConforme`…) ; à retirer avec eux.
+ */
 /**
  * LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026 : « Si je dis la même chose à Claude dans une conversation, il fait mieux que
  * Mobiiz. Ce n'est pas normal. »). « L'IA comprend, le moteur calcule, le code vérifie. »

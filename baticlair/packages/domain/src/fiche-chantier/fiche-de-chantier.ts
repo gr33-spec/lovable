@@ -8,7 +8,7 @@ import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, MOTS_DES_OUBLIS, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
-import { dejaLaAPart, ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
+import { dejaLaAPart, ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, numeroLibre, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
 import { tailleDeFenetreDite } from "../referential/tailles-de-fenetre.js";
 import { deuxCotesDits } from "../assistant/reponses-libres-numerotees.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
@@ -820,7 +820,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         // « clous d'ardoise », sans quantité : une case « Suggestions » de la fiche (la même que l'écran), cochée, avec ses
         // questions ; jamais une ligne « à chiffrer » rangée sur la couverture (faux couvreur D46-r12, 5 décembre 2026).
         if (!m.quantite && !cocherLesSuggestionsDites(ref, { lecture, donnees }, m.mots, donnees).trim()) break;
-        const numero = new Set(lecture.lignes.filter((l) => /^ia\d+:/.test(l.ref)).map((l) => l.ref.split(":")[0])).size + 1;
+        const numero = numeroLibre(lecture.lignes, "ia");
         const ligne: LectureLigne = {
           ref: `ia${numero}:1`,
           dite: true,
@@ -836,7 +836,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         break;
       }
       case "propose": {
-        const numero = lecture.lignes.filter((l) => /^propose\d+$/.test(l.ref)).length + 1;
+        const numero = numeroLibre(lecture.lignes, "propose");
         const ref = `propose${numero}`;
         // Une FOURNITURE (pas « fourniture et pose ») : le code ne la range sur aucun ouvrage, elle part telle quelle.
         const ligne: LectureLigne = {

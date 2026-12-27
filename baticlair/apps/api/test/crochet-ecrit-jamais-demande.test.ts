@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dire } from "./support/parler.js";
 
 /**
  * Une information écrite n'est jamais demandée (Greg, 4 décembre 2026) :
@@ -28,7 +29,7 @@ describe("crochets écrits avec leur taille", () => {
     ).body;
     const ids = (l: { id?: string; key?: string }[] | undefined) => JSON.stringify(l ?? []);
     expect(ids(q.questions)).not.toMatch(/longueur_crochet/);
-    const r = (await agent.post(`/v1/quantitatifs/${q.id}/dire?ecran=1`).send({ texte: "ajoute 6 sacs de mortier" })).body;
+    const r = (await dire(agent, q.id, "ajoute 6 sacs de mortier")).body;
     expect(ids(r.questions)).not.toMatch(/longueur_crochet/);
   });
 });

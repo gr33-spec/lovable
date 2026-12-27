@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ARDOISE } from "./support/cycle.js";
 import { doubleAuthentification } from "./support/admin.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * L'APPRENTISSAGE DES CORRECTIONS (Greg, 24 octobre 2026) par l'API : la même correction sur 2 chantiers devient une
@@ -119,7 +120,7 @@ describe("l'apprentissage validé des réponses", () => {
   const CROCHET = "engine:param:qualite_ardoise";
   /** Une dictée d'ardoise, menée jusqu'à la question de la qualité de l'ardoise. */
   async function jusquAuCrochet(agent: Agent) {
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "54 m² d'ardoise 32x22 pente 45°" }).expect(201);
+    const res = await dicter(agent, "54 m² d'ardoise 32x22 pente 45°");
     let e = res.body as { id: string; questions: Q[] };
     for (let i = 0; i < 6 && !e.questions.some((q) => q.id === CROCHET); i++) {
       const q = e.questions[0];

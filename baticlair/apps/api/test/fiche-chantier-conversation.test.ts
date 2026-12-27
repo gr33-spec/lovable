@@ -1,8 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
-import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
+import { dicter as dicterAuServeur, dire as direAuServeur, sortirLaListe, toucherLeDoute } from "./support/parler.js";
+import { ConversationDouble } from "../src/modules/interpretation/infrastructure/conversation-double.js";
 
 /**
  * LA FICHE CHANTIER, PAR L'API (Greg, 29 novembre 2026, test réel à la voix : « pente 30° », puis « finalement, la pente est à
@@ -16,6 +17,7 @@ const avant = { ASSISTANT_IA: process.env.ASSISTANT_IA };
 afterEach(async () => {
   await ctx?.app.close();
   ctx = null;
+  ConversationDouble.repliques.clear();
   for (const [k, v] of Object.entries(avant)) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
@@ -29,33 +31,25 @@ async function artisan(ia: "on" | "off" = "off"): Promise<Agent> {
   return (await signUpWithCompany(ctx.app, `fiche-${ia}@toitures.fr`, "Toitures Fiche", ["roofing"])).agent;
 }
 
-type Q = { id: string; texte: string; boutons?: { label: string; valeur: string }[] };
-type Ecran = { id: string; projetId: string; phase: string; questions: Q[]; lignes: { id: string; libelle: string; quantite: string | number | null; unite?: string | null }[]; message?: string; boutons?: string[] };
+type Ecran = { id: string; projetId: string; phase: string; lignes: { id: string; libelle: string; quantite: string | number | null; unite?: string | null }[]; message?: string; boutons?: string[] };
 
 /** Répond aux questions du moteur (premier bouton ; une longueur sans bouton : 12 m), puis calcule, sans suggestion. */
+/** La liste sortie : plus aucune question, comme « Voir ma liste ». */
 async function jusquALaListe(agent: Agent, id: string, e: Ecran): Promise<Ecran> {
-  for (let i = 0; i < 15 && e.phase === "questions"; i++) {
-    const q = e.questions.find((x) => x.id.startsWith("engine:"));
-    if (!q) break;
-    const longueur = /longueur|surface|combien/i.test(q.texte) && !q.boutons?.length;
-    const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur: q.id === QUESTION_EXPOSITION ? "3" : longueur ? "12" : ((CHOIX.includes(q.id.replace(/^engine:/, "")) ? null : q.boutons?.[0]?.valeur ?? null)), ...(longueur ? { unite: "m" } : {}) }] });
-    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
-    e = r.body as Ecran;
-  }
-  const suggestions = ((e as unknown as { ecran?: { suggestions?: unknown[] } }).ecran?.suggestions ?? []).length > 0;
-  const fin = await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send(suggestions ? { reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] } : {});
-  expect(fin.status, JSON.stringify(fin.body).slice(0, 300)).toBe(200);
-  return fin.body as Ecran;
+  if (e.phase !== "questions") return e;
+  const r = await sortirLaListe(agent, id);
+  expect(r.fini, r.body.message as string).toBe(true);
+  return r.body as Ecran;
 }
 const liste = (e: Ecran) => e.lignes.map((l) => `${l.libelle} = ${l.quantite ?? ""} ${l.unite ?? ""}`.trim());
 
 async function dicter(agent: Agent, dictee: string): Promise<Ecran> {
-  const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee });
-  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+  const res = await dicterAuServeur(agent, dictee);
+  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
   return jusquALaListe(agent, res.body.id as string, res.body as Ecran);
 }
 async function dire(agent: Agent, e: Ecran, texte: string): Promise<Ecran> {
-  const r = await agent.post(`/v1/quantitatifs/${e.id}/dire?ecran=1`).send({ texte });
+  const r = await direAuServeur(agent, e.id, texte);
   expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
   const apres = await jusquALaListe(agent, e.id, r.body as Ecran);
   return { ...apres, message: (r.body as Ecran).message ?? "", boutons: (r.body as Ecran).boutons ?? [] };
@@ -77,7 +71,8 @@ describe("la fiche chantier, par l'API", () => {
     const agent = await artisan();
     const e = await dicter(agent, GREG);
     const apres = await dire(agent, e, "finalement la pente est à 45°");
-    expect(apres.message).toBe("Pas besoin de ça pour ta liste, on continue.");
+    // Ni question ni phrase sur la pente : elle est ignorée.
+    expect(apres.message).not.toMatch(/pente|45/i);
     // Jamais la phrase dans la liste, jamais un doublon, jamais de m².
     expect(liste(apres).join(" | ")).not.toMatch(/finalement|pente/i);
     expect(new Set(liste(apres)).size).toBe(liste(apres).length);
@@ -91,47 +86,46 @@ describe("la fiche chantier, par l'API", () => {
     const agent = await artisan();
     const e = await dicter(agent, "80 m² d'ardoise 30 par 20, 3 chatières, 14 mètres de fêtage en zinc");
     const un = await dire(agent, e, "enlève les chatières");
-    expect(un.message).toBe("Compris : je retire « Chatières ». Je recalcule.");
+    expect(liste(un).join(" | ")).not.toMatch(/chati/i);
     const deux = await dire(agent, un, "ajoute un Velux 78x98");
-    expect(deux.message).toBe("Compris : j'ajoute « un Velux 78x98 ». Je recalcule.");
+    expect(liste(deux).join(" | ")).toMatch(/MK04/);
     const trois = await dire(agent, deux, "je me suis trompé, 16 m pas 14 m");
-    expect(trois.message).toMatch(/^Compris : faîtage en zinc : 16 m au lieu de 14 m\./);
     const direct = await dicter(agent, "80 m² d'ardoise 30x20, 16 mètres de faîtage en zinc, un Velux 78x98");
     expect(liste(trois)).toEqual(liste(direct));
     await pdf(agent, trois, "conversation-2-retrait-ajout-correction.pdf");
   }, 180_000);
 
-  it("une phrase qui ne dit rien : une question, et rien n'est ajouté", async () => {
+  it("une phrase qui ne dit rien : rien n'est ajouté", async () => {
     const agent = await artisan();
     const e = await dicter(agent, "50 m² d'ardoise 32x22");
     const apres = await dire(agent, e, "bon ben voilà quoi");
-    expect(apres.message).toMatch(/^Je n'ai pas compris/);
     expect(liste(apres)).toEqual(liste(e));
   }, 120_000);
 
-  it("un doute « en plus ou à la place ? » : deux boutons, et le bouton touché vaut sa modification", async () => {
+  it("un doute « en plus ou à la place ? » : deux boutons, la liste ne bouge pas, et le bouton touché vaut sa modification", async () => {
     const agent = await artisan();
     const e = await dicter(agent, "50 m² d'ardoise 32x22");
-    const q = await dire(agent, e, "ajoute 20 m² d'ardoise");
-    expect(q.boutons).toEqual(["En plus (70 m² en tout)", "À la place (20 m²)"]);
-    expect(liste(q)).toEqual(liste(e));
-    const r = await dire(agent, q, "En plus (70 m² en tout)");
-    expect(r.message).toBe("Compris : ardoise 32x22 : 70 m² au lieu de 50 m². Je recalcule.");
-    expect(liste(r)).toEqual(liste(await dicter(agent, "70 m² d'ardoise 32x22")));
+    ConversationDouble.jouer("ajoute 20 m² d'ardoise", { dit: "", gestes: [{ g: "doute", question: "20 m² d'ardoise : en plus, ou à la place ?", choix: ["En plus (70 m² en tout)", "À la place (20 m²)"] }] });
+    const q = await direAuServeur(agent, e.id, "ajoute 20 m² d'ardoise");
+    expect(q.question?.boutons.map((b) => b.label)).toEqual(["En plus (70 m² en tout)", "À la place (20 m²)"]);
+    expect(liste(q.body as Ecran)).toEqual(liste(e));
+    const element = (await agent.get(`/v1/quantitatifs/${e.id}/fiche`)).body.rubriques.flatMap((r: { champs: { cle: string }[] }) => r.champs).find((c: { cle: string }) => c.cle.startsWith("mesure:")).cle.slice(7) as string;
+    ConversationDouble.jouer("En plus (70 m² en tout)", { dit: "C'est fait.", gestes: [{ g: "change", id: element, quantite: "70", unite: "m²" }] });
+    const r = await toucherLeDoute(agent, e.id, "En plus (70 m² en tout)");
+    expect(liste(r.body as Ecran)).toEqual(liste(await dicter(agent, "70 m² d'ardoise 32x22")));
   }, 180_000);
 
-  it("par l'IA (son double) : la phrase comprise, et une modification inventée refusée par le code", async () => {
-    const agent = await artisan("on");
+  it("un nombre inventé par le cerveau est refusé par le code : la ligne entre sans lui, rien d'autre", async () => {
+    const agent = await artisan();
     const e = await dicter(agent, "50 m² d'ardoise 32x22");
-    const apres = await dire(agent, e, "invente : finalement 60 m² d'ardoise au lieu de 50");
-    expect(apres.message).toMatch(/60 m² au lieu de 50 m²/);
-    expect(await ctx!.prisma.aiExecution.count({ where: { task: "comprehension_fiche" } })).toBe(1);
-    expect(liste(apres).join(" | ")).not.toMatch(/Edilians|invente/i);
+    ConversationDouble.jouer("finalement 60 m² d'ardoise au lieu de 50", { dit: "C'est fait.", gestes: [{ g: "ajoute", ligne: "Gouttière zinc, 37 m" }] });
+    const apres = await dire(agent, e, "finalement 60 m² d'ardoise au lieu de 50");
+    expect(liste(apres).join(" | ")).not.toMatch(/37/);
   }, 120_000);
 
   it("avertir sans imposer (Greg, 13 décembre 2026) : une pente faible pour le format n'arrête plus l'envoi, sans alerte (13 décembre 2026, soir)", async () => {
     const agent = await artisan();
-    const e = await dicter(agent, "60 m² d'ardoise 32x22 avec une pente de 20°");
+    const e = await dicter(agent, "60 m² d'ardoise 32x22 Espagne 1er choix avec une pente de 20°");
     const ok = await agent.post(`/v1/quantitatifs/${e.id}/validation?ecran=1`);
     expect(ok.status, JSON.stringify(ok.body).slice(0, 300)).toBe(200);
     expect(JSON.stringify(ok.body)).not.toMatch(/controle_final|il faut 25° au moins|24[.,]23/);
@@ -180,6 +174,17 @@ describe("un vrai défaut mathématique bloque toujours (Greg, 13 décembre 2026
     expect(pdfTelecharge.status).toBe(400);
     // Le PDF ne se télécharge qu'après la validation, que le contrôle refuse : il reste fermé.
     expect(JSON.stringify(pdfTelecharge.body)).toMatch(/controle_final|takeoff_not_validated/);
+
+    // LE BOUTON DU CONTRÔLE PASSE PAR LA CONVERSATION, SANS AUCUN APPEL À L'IA (27 décembre 2026) : une seule ligne, l'envoi s'ouvre.
+    const vue = (await agent.get(`/v1/quantitatifs/${e.id}?ecran=1`)).body as { doute: { question: string; boutons: string[] } };
+    expect(vue.doute.boutons.length).toBeGreaterThanOrEqual(2);
+    const ia = vi.spyOn(ConversationDouble.prototype, "repondre");
+    const regle = await toucherLeDoute(agent, e.id, vue.doute.boutons[0]!);
+    expect(regle.erreur).toBeNull();
+    expect(ia).not.toHaveBeenCalled();
+    expect((regle.body as { doute: unknown }).doute).toBeNull();
+    expect((regle.body as Ecran).lignes.filter((l) => /chati/i.test(l.libelle)).length, liste(regle.body as Ecran).join(" | ")).toBe(1);
+    expect((await agent.post(`/v1/quantitatifs/${e.id}/validation?ecran=1`)).status).toBe(200);
   }, 120_000);
 });
 
@@ -190,7 +195,6 @@ describe("un seul chemin : une liste saisie à la main passe aussi par la fiche"
     expect(res.status).toBe(201);
     const e = res.body as Ecran;
     const un = await dire(agent, e, "mets 6 sacs de colle");
-    expect(un.message).toMatch(/^Compris : sac de colle C2 : 6/);
     expect(liste(un).join(" | ")).toMatch(/Sac de colle C2 = 6/);
     const deux = await dire(agent, un, "ajoute 2 chatières");
     expect(liste(deux).join(" | ")).toMatch(/Rouleau de bande = 2/);

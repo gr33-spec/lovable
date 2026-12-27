@@ -1,7 +1,7 @@
 import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { Module } from "@nestjs/common";
-import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, CONSIGNE_CONVERSATION, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
+import { ASSISTANT_IA_PROMPT, CONSIGNE_CONVERSATION, INTERPRETATION_PROMPT } from "@baticlair/domain";
 import { creditIa } from "../../platform/ai/credit-ia.js";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
@@ -15,17 +15,11 @@ import { TenancyModule } from "../tenancy/index.js";
 import { InterpretationService, type BudgetInterpretation } from "./application/interpretation.service.js";
 import { AssistantIaService, TACHE_ASSISTANT } from "./application/assistant-ia.service.js";
 import { InterpretationController } from "./http/interpretation.controller.js";
-import { ComprehensionService, TACHE_COMPREHENSION } from "./application/comprehension.service.js";
-import { CerveauService, TACHE_CERVEAU } from "./application/cerveau.service.js";
-import { AnthropicCerveau } from "./infrastructure/anthropic-cerveau.js";
-import { FakeCerveau } from "./infrastructure/fake-cerveau.js";
+import { DroitsDeLaConversation } from "./application/droits-de-la-conversation.js";
 import { ConversationIa, TACHE_CONVERSATION } from "./application/conversation.service.js";
 import { ConversationAnthropic } from "./infrastructure/conversation-anthropic.js";
 import { ConversationOpenAI } from "./infrastructure/conversation-openai.js";
 import { ConversationDouble } from "./infrastructure/conversation-double.js";
-import { RelaisCerveau } from "./infrastructure/relais-cerveau.js";
-import { FakeComprehenseur } from "./infrastructure/fake-comprehenseur.js";
-import { IaComprehenseur } from "./infrastructure/ia-comprehenseur.js";
 import { FakeDecoupeur } from "./infrastructure/fake-decoupeur.js";
 import { IaDecoupeur } from "./infrastructure/ia-decoupeur.js";
 import { FakeInterpreteur } from "./infrastructure/fake-interpreteur.js";
@@ -91,7 +85,7 @@ export function budgetInterpretation(
 @Module({
   imports: [TenancyModule, AiUsageModule],
   controllers: [InterpretationController],
-  exports: [ComprehensionService, CerveauService, ConversationIa],
+  exports: [ConversationIa],
   providers: [
     {
       provide: InterpretationService,
@@ -133,70 +127,27 @@ export function budgetInterpretation(
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
     },
     {
-      // La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) : allumée avec l'assistant (`ASSISTANT_IA`), le modèle le
-      // plus capable (`AI_COMPREHENSION_MODEL`), dans le budget du jour et les droits du compte ; sinon le code seul.
-      provide: ComprehensionService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
-        const ia = fabriqueIa(config);
-        const comprehenseur = ia ? new IaComprehenseur(ia, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeComprehenseur() : null;
-        return new ComprehensionService(
-          comprehenseur,
-          (e) => logger.info({ comprehension: e }, "fiche chantier : une phrase comprise"),
-          budgetInterpretation(prisma, recorder, veille, {
-            nom: TACHE_COMPREHENSION,
-            prompt: COMPREHENSION_PROMPT,
-            modele: config.ai.comprehensionModel,
-            cle: "credit-ia-comprehension",
-            titre: "Crédit IA indisponible : la conversation sur la liste comprend sans l'IA",
-          }),
-          // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
-          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
-          (qui) => meter.emailAConfirmer(qui.userId, qui.companyId),
-        );
-      },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
-    },
-    {
-      // LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026) : allumé avec l'assistant (`ASSISTANT_IA`), le modèle le plus capable
-      // (`AI_COMPREHENSION_MODEL`, Sonnet 5.5) avec ses outils, dans le budget du jour et les droits du compte ; sinon le code.
-      provide: CerveauService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
-        // Le faux couvreur (tests en local seulement) : le cerveau joué par un agent, par un dossier de relais.
-        const relais = process.env.CERVEAU_RELAIS && process.env.NODE_ENV !== "production" ? new RelaisCerveau(process.env.CERVEAU_RELAIS) : null;
-        const modele = relais ?? (config.ai.provider === "anthropic" && config.ai.apiKey ? new AnthropicCerveau(config.ai.apiKey, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeCerveau() : null);
-        return new CerveauService(
-          modele,
-          (e) => logger.info({ cerveau: e }, "cerveau : un tour"),
-          budgetInterpretation(prisma, recorder, veille, {
-            nom: TACHE_CERVEAU,
-            prompt: CERVEAU_PROMPT,
-            modele: config.ai.comprehensionModel,
-            cle: "credit-ia-cerveau",
-            titre: "Crédit IA indisponible : la conversation du quantitatif répond sans l'IA",
-          }),
-          // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
-          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId, qui.nouveau)),
-          (qui) => meter.emailAConfirmer(qui.userId, qui.companyId),
-          () => interrupteur.actif(),
-        );
-      },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
-    },
-    {
       // LE CERVEAU DE LA CONVERSATION (Greg, 27 décembre 2026) : un grand modèle, un appel par phrase, au fil de l'eau
       // (`CONVERSATION_MODEL` : Claude ou GPT, comparés sur le même banc). Budget du jour et droits de l'assistant.
       provide: ConversationIa,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, veille: VeilleBudgetIa, cerveau: CerveauService) => {
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         const nom = config.ai.conversationModel;
         const modele = config.ai.provider === "fake" ? new ConversationDouble() : /^gpt-/.test(nom) ? (config.ai.openaiKey ? new ConversationOpenAI(config.ai.openaiKey, nom) : null) : config.ai.provider === "anthropic" && config.ai.apiKey ? new ConversationAnthropic(config.ai.apiKey, nom) : null;
+        const budget = budgetInterpretation(prisma, recorder, veille, { nom: TACHE_CONVERSATION, prompt: CONSIGNE_CONVERSATION, modele: nom, cle: "credit-ia-conversation", titre: "Crédit IA indisponible : la conversation du quantitatif ne répond plus" });
         return new ConversationIa(
           modele,
-          cerveau,
-          budgetInterpretation(prisma, recorder, veille, { nom: TACHE_CONVERSATION, prompt: CONSIGNE_CONVERSATION, modele: nom, cle: "credit-ia-conversation", titre: "Crédit IA indisponible : la conversation du quantitatif ne répond plus" }),
+          new DroitsDeLaConversation(
+            budget,
+            // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
+            async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId, qui.nouveau)),
+            (qui) => meter.emailAConfirmer(qui.userId, qui.companyId),
+            () => interrupteur.actif(),
+          ),
+          budget,
           (e) => logger.info({ conversation: e }, "conversation : un tour"),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, VeilleBudgetIa, CerveauService],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
     },
   ],
 })

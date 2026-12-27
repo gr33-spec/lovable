@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dicter } from "./support/parler.js";
 
 /**
  * LA TAILLE D'UNE FENÊTRE DE TOIT (Greg, 26 décembre 2026), par le serveur : demandée une fois quand rien ne la dit ; un
@@ -26,8 +27,8 @@ describe("la taille d'une fenêtre de toit, demandée une fois", () => {
     ["« Je ne sais pas »", null, /2 Velux sans taille : rien n'est retiré/],
   ])("%s", async (_, valeur, dit) => {
     const { agent } = await signUpWithCompany(ctx.app, "velux@toitures.fr", "Toitures Velux", ["roofing"]);
-    const cree = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "à Paimpol, 80 m² d'ardoise 32x22 et deux velux" });
-    expect(cree.status).toBe(201);
+    const cree = await dicter(agent, "à Paimpol, 80 m² d'ardoise 32x22 et deux velux");
+    expect(cree.status).toBe(200);
     const id = (cree.body as { id: string }).id;
     const lire = async () => (await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body as Ecran;
     expect((await lire()).questions.filter((q) => /taille_fenetre/.test(q.id)).map((q) => [q.id, q.texte])).toEqual([[CLE, "2 Velux : quelle taille ?"]]);

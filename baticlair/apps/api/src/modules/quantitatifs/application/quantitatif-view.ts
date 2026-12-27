@@ -1,4 +1,4 @@
-import { DOUTE_EN_ATTENTE, FIL_DE_LA_CONVERSATION, LOTS_KEY, lotsRetenus, METIER_NAMES, phraseDHypothese, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, LOTS_KEY, lotsRetenus, METIER_NAMES, phraseDHypothese, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -177,20 +177,7 @@ export function quantitatifView(
      * ou à la place ? ». Ses boutons se touchent comme les autres questions ; chacun repart par `dire` (son libellé).
      */
     doute: enAttente,
-    /** La dernière réponse du cerveau de Mobiiz (Greg, 29 novembre 2026), pour l'écran qui s'ouvre après une dictée. */
-    message_mobiiz: dernierMessageDeMobiiz(takeoff.answers[FIL_DE_LA_CONVERSATION]),
   };
-}
-
-function dernierMessageDeMobiiz(brut: unknown): string | null {
-  if (typeof brut !== "string") return null;
-  try {
-    const fil = JSON.parse(brut) as { de?: unknown; texte?: unknown }[];
-    const m = Array.isArray(fil) ? [...fil].reverse().find((x) => x?.de === "mobiiz" && typeof x.texte === "string") : undefined;
-    return (m?.texte as string | undefined) ?? null;
-  } catch {
-    return null;
-  }
 }
 
 function douteDeLaVue(brut: unknown): { question: string; boutons: string[]; cerveau: boolean } | null {

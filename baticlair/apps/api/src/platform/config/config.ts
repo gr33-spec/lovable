@@ -132,11 +132,8 @@ const envSchema = z
     // Allumé par défaut, en production comme sur le test (Greg, 7 décembre 2026) ; l'interrupteur d'urgence est dans l'admin.
     ASSISTANT_IA: z.enum(["on", "off"]).default("on"),
     AI_ASSISTANT_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
-    // La fiche chantier et la conversation (cerveau). Sonnet 5.5 (Greg, 23 décembre 2026 : réponses plus rapides à la voix) ;
-    // avant, Opus 5.5 (29 novembre 2026).
     /** Le cerveau de la conversation (Greg, 27 décembre 2026) : le meilleur du banc ; « gpt-… » passe par OpenAI. */
     CONVERSATION_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
-    AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
     // Effort moyen par défaut (Greg, 8 décembre 2026), avec Sonnet 5.5 : avant, « high ».
     AI_EXTRACTION_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
     /**
@@ -529,8 +526,7 @@ export interface AppConfig {
     /** L'assistant connecté à l'IA (éteint par défaut), son modèle et son plafond total. */
     assistant: boolean;
     assistantModel: string;
-    /** La compréhension des phrases de l'artisan en modifications de la fiche chantier (allumée avec l'assistant). */
-    comprehensionModel: string;
+    /** Le cerveau de la conversation du chantier (allumé avec l'assistant). */
     conversationModel: string;
     openaiKey: string | null;
     effort: "low" | "medium" | "high" | "xhigh" | "max";
@@ -731,7 +727,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       interpreteModel: e.AI_INTERPRETE_MODEL,
       assistant: e.ASSISTANT_IA === "on",
       assistantModel: e.AI_ASSISTANT_MODEL,
-      comprehensionModel: e.AI_COMPREHENSION_MODEL,
       conversationModel: e.CONVERSATION_MODEL,
       openaiKey: e.OPENAI_API_KEY ?? null,
       effort: e.AI_EXTRACTION_EFFORT,

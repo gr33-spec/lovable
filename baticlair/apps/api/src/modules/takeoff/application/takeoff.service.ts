@@ -65,8 +65,6 @@ import {
   MOT_INCONNU_KEY,
   lectureRecaleeSurLesLignes,
   lignesDeLecture,
-  ajouterALaLecture,
-  ficheDeLaDictee,
   calculerLaFiche,
   communeDeLaDictee,
   COMMUNE_KEY,
@@ -1030,49 +1028,6 @@ export class TakeoffService {
   }
 
   /**
-   * « Décris ton chantier » (Greg, 28 novembre 2026) : la dictée remise au propre, rangée en lignes par le code
-   * (`lectureDeLaDictee`), sans IA ; le quantitatif s'ouvre sur l'écran des questions (rien n'est calculé d'avance).
-   */
-  async fromDictee(tenant: TenantContext, projectId: string, trade: string, texte: string): Promise<ReviewedTakeoff> {
-    assertCanWrite(tenant);
-    const ref = referentialFor(trade) ?? ROOFING_REFERENTIAL;
-    await this.reading.referentials?.ensure(ref);
-    // La fiche chantier (Greg, 29 novembre 2026) : les données du chantier dites (« pente 30° ») vont aux données, jamais
-    // collées aux mots d'un article.
-    const { lecture, donnees } = ficheDeLaDictee(ref, texte);
-    if (lecture.lignes.length === 0) throw validationFailed("Nothing read in the dictation", { reason: "nothing_read" });
-    const takeoff = await this.takeoffs.create(tenant, {
-      projectId,
-      documentId: null,
-      source: "lignes",
-      referentialVersion: ref.version,
-      analysisId: null,
-      trade: referentialFor(trade) ? trade : "roofing",
-      calculated: false,
-      promptId: "dictee",
-      promptVersion: 1,
-      model: "aucun",
-      notes: [],
-      fiche: lecture.fiche,
-      lecture,
-      lines: lignesDeLecture(lecture).map((l) => ({
-        designation: l.designation,
-        quantityRaw: l.quantity,
-        unitRaw: l.unit,
-        reference: null,
-        sourceRefs: [l.id],
-        sourcePages: [],
-        section: [],
-        aiDoubt: null,
-        priceRaw: null,
-        origin: "partner",
-      })),
-    });
-    for (const [key, value] of Object.entries(donnees)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
-    return Object.keys(donnees).length ? this.reload(tenant, takeoff.id) : this.review(tenant, takeoff);
-  }
-
-  /**
    * LE MOTEUR, POUR LA CONVERSATION (Greg, 27 décembre 2026) : le même calcul que l'écran (lieu du chantier, habitudes de
    * l'entreprise, lignes ajoutées à la main), sur une fiche en train de se remplir, sans rien enregistrer.
    */
@@ -1085,8 +1040,8 @@ export class TakeoffService {
       ref,
       calculer: (f) => {
         // LE MÊME CHANTIER N'EST PAS RECALCULÉ (Greg, 27 décembre 2026, vitesse) : chaque tour commence par la liste du tour d'avant.
-        // La question posée et le carnet des questions ne changent pas la liste (seul compte « une conversation est ouverte »).
-        const donnees = Object.fromEntries(Object.entries(f.donnees).filter(([k]) => !/^conversation:(?:question|offerts|posees)$/.test(k)));
+        // La question posée, le carnet des questions, la fiche d'avant et les conflits en file ne changent pas la liste (seul compte « une conversation est ouverte »).
+        const donnees = Object.fromEntries(Object.entries(f.donnees).filter(([k]) => !/^conversation:(?:question|offerts|posees|avant|conflits)$/.test(k)));
         const cle = `${contexte}${empreinteStable([f.lecture, donnees, f.donnees["conversation:posees"] !== undefined])}`;
         const deja = CALCULS_RECENTS.get(cle);
         if (deja) return deja;
@@ -1269,26 +1224,6 @@ export class TakeoffService {
       count: problemes.length,
       problemes: problemes.map((p) => ({ code: p.code, texte: p.texte, question: p.doute.question, boutons: p.doute.boutons.map((b) => b.label) })),
     });
-  }
-
-  /**
-   * « Ajoute un Velux » à tout moment (Greg, 28 novembre 2026) : l'article dit rejoint la lecture du quantitatif (rangé par le
-   * moteur), le calcul se rouvre : ses questions s'ajoutent à la discussion, puis la liste se recalcule. Rend le nombre de
-   * lignes ajoutées (0 : rien d'un article dans le texte).
-   */
-  async ajouterUnArticleDit(tenant: TenantContext, takeoffId: string, texte: string): Promise<number> {
-    const takeoff = await this.editable(tenant, await this.takeoffs.findById(tenant, takeoffId));
-    const ref = referentialFor(takeoff.trade) ?? ROOFING_REFERENTIAL;
-    const base = takeoff.lecture ?? lectureDepuisLignes(takeoff.lines.map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
-    const { lecture, nouvelles } = ajouterALaLecture(ref, base, texte);
-    if (nouvelles.length === 0) return 0;
-    await this.takeoffs.ajouterLignesLues(
-      tenant,
-      takeoff.id,
-      lecture,
-      nouvelles.map((l) => ({ designation: l.designation, quantityRaw: l.quantite, unitRaw: l.unite, sourceRef: lignesDeLecture({ ...lecture, lignes: [l] })[0]?.id ?? l.ref })),
-    );
-    return nouvelles.length;
   }
 
   /** Une liste déjà comptée peut-elle être lue ? (le lecteur d'image est configuré) */

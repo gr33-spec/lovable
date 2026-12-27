@@ -28,16 +28,20 @@ async function ouvrirLesQuestions(page: Page) {
   await page.goto("/connexion");
   const projetId = await page.evaluate(async () => {
     const json = { "content-type": "application/json" };
-    const poster = async (url: string, corps: unknown, plus: Record<string, string> = {}) => {
-      const r = await fetch(url, { method: "POST", headers: { ...json, "idempotency-key": crypto.randomUUID(), ...plus }, body: JSON.stringify(corps) });
+    const poster = async (url: string, corps: unknown) => {
+      const r = await fetch(url, { method: "POST", headers: { ...json, "idempotency-key": crypto.randomUUID() }, body: JSON.stringify(corps) });
       if (!r.ok) throw new Error(`${url} ${r.status} ${await r.text()}`);
       return r.json();
     };
     await poster("/v1/auth/sign-up/email", { name: "Greg", email: `barre-${crypto.randomUUID()}@example.fr`, password: "motdepasse-1234" });
     const e = (await poster("/v1/companies", { name: "Couverture Essai", trades: ["roofing"], departement: "22" })) as { id: string };
     localStorage.setItem("baticlair.companyId", e.id);
-    const q = (await poster("/v1/quantitatifs", { propre: true, dictee: "Couverture ardoise 32×22, 60 m²\nFaîtage zinc 10 m\nGouttière zinc dév. 25, 12 m\n1 descente zinc 3 m" }, { "x-company-id": e.id })) as { projetId: string };
-    return q.projetId;
+    // Le seul chemin (27 décembre 2026) : la conversation, lue au fil de l'eau ; sa « fin » porte le chantier.
+    const r = await fetch("/v1/quantitatifs/parler", { method: "POST", headers: { ...json, "x-company-id": e.id }, body: JSON.stringify({ canal: "texte", texte: "Couverture ardoise 32×22, 60 m²\nFaîtage zinc 10 m\nGouttière zinc dév. 25, 12 m\n1 descente zinc 3 m" }) });
+    const evenements = (await r.text()).trim().split("\n").map((l) => JSON.parse(l) as { type: string; quantitatif?: { projetId: string } });
+    const fin = evenements.find((x) => x.type === "fin");
+    if (!fin?.quantitatif) throw new Error(`/parler ${r.status} ${JSON.stringify(evenements).slice(0, 300)}`);
+    return fin.quantitatif.projetId;
   });
   await page.goto(`/chantiers/${projetId}`);
   const discussion = page.getByRole("dialog", { name: "Conversation du chantier" });

@@ -370,7 +370,7 @@ describe("isolation entre entreprises, toutes les routes", () => {
       ["post", `/v1/quantitatifs/${ids.quantitatif}/corrections`, { action: "modifier", cle: "param:longueur_crochet", valeur: "9" }],
       // La fiche chantier (Greg, 24 décembre 2026) : un champ modifié à la main, et une phrase dite.
       ["patch", `/v1/quantitatifs/${ids.quantitatif}/fiche`, { cle: "param:longueur_crochet", valeur: "9" }],
-      ["post", `/v1/quantitatifs/${ids.quantitatif}/dire`, { texte: "ajoute 10 sacs de colle", canal: "voix" }],
+      ["post", "/v1/quantitatifs/parler", { id: ids.quantitatif, texte: "ajoute 10 sacs de colle", canal: "voix" }],
       ["put", `/v1/projects/${ids.project}/infos`, { texte: "Volé" }],
       ["post", `/v1/projects/${ids.project}/infos/croquis`, "file"],
     ];
@@ -379,6 +379,9 @@ describe("isolation entre entreprises, toutes les routes", () => {
       const res = body === "file" ? await req.field("purpose", "client_quote").field("supplierId", ids.supplier).attach("file", pdf, file) : await req.send(body);
       // Avec un corps valide, tout refus convient (404 le plus souvent ; 400 « liste à valider » ou « envoi inconnu » quand la
       // recherche, filtrée par entreprise, ne trouve rien) ; une réponse acceptée ou une 500, jamais.
+      // La conversation répond au fil de l'eau : son refus est un événement « erreur » (aucune « fin », aucun tableau, rien de A).
+      const flux = url.endsWith("/parler") ? String(res.text ?? "") : null;
+      if (flux !== null && res.status === 200 && /"type":"erreur"/.test(flux) && !/"type":"(?:fin|tableau|ligne)"/.test(flux) && !Object.values(ids).some((v) => flux.includes(v))) continue;
       if (res.status < 400 || res.status >= 500) leaks.push(`${method.toUpperCase()} ${url} (corps valide) → ${res.status} ${JSON.stringify(res.body).slice(0, 160)}`);
     }
 

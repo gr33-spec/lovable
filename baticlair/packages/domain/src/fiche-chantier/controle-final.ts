@@ -44,8 +44,11 @@ export function controleFinal(
   // Doublons et surfaces : seulement ce que l'artisan a dit (dictée, phrase). Les lignes d'un devis se retranscrivent telles
   // qu'écrites (§49.1 : jamais fusionnées ; deux lignes identiques qui se suivent ont déjà leur question, DUPLICATE_LINE).
   const DIT = /^(?:voix|dit\d+):/;
+  // Un article dit au cerveau de la conversation a son propre repère (« ia3:1 »). RÈGLE CHANGÉE (27 décembre 2026) : avant, il
+  // échappait au contrôle des doublons, alors que tout passe maintenant par la conversation. Deux toits dits à part restent deux surfaces.
+  const DIT_OU_IA = /^(?:voix|dit\d+|ia\d+):/;
   const refDe = (lineId: string) => vue.elements.find((e) => (ids?.get(e.id) ?? e.id) === lineId || (ids && [...ids].some(([r, id]) => id === lineId && r.split(".")[0] === e.id)))?.id ?? lineId;
-  const dit = (lineIds: readonly string[]) => lineIds.some((l) => DIT.test(refDe(l)));
+  const dit = (lineIds: readonly string[]) => lineIds.some((l) => DIT_OU_IA.test(refDe(l)));
   const retirerLigne = (cle: string, _lineIds: readonly string[]): Modification => {
     const e = vue.articles.find((a) => a.cle === cle)?.element;
     return e ? { type: "retirer", element: e } : { type: "retirer_article", article: cle };

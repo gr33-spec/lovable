@@ -13,7 +13,7 @@ import { useVersMesQuantitatifs } from "@/lib/history";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
 import { COMMENCER_LES_POINTS, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
-import { AnalysisScreen, CalculScreen, lectureAnnoncee, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady } from "@/components/journey";
+import { AnalysisScreen, CalculScreen, lectureAnnoncee, DouteAvantEnvoi, LotsCard, lotsAConfirmer, notifyReady } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
@@ -29,6 +29,7 @@ import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, messageErreur, type PriceRequest, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
+import { toucherLeDoute } from "@/lib/parler";
 import { corrigerUnArticle, retirerUneLigne } from "@/lib/corrections-liste";
 import type { QuantitatifDit } from "@/lib/discussion-chantier";
 import { unreadableMessage } from "@/lib/fr";
@@ -343,16 +344,14 @@ export function ProjectTakeoff({
   }
 
   // §48 ÉTAPE 3 : les questions de comptoir, toutes d'un coup, AVANT le calcul. Puis ÉTAPE 4 : le calcul.
-  const qid0 = encodeURIComponent(quantitatif!.id);
-  // « Ajoute un Velux » à tout moment (Greg, 28 novembre 2026) : l'article passe par le moteur ; la phrase de ce qui est fait revient.
-  const dire = async (texte: string): Promise<ReponseDire | null> => {
-    const q = await api<Quantitatif & { message?: string; boutons?: string[] }>(`/v1/quantitatifs/${qid0}/dire?ecran=1`, { method: "POST", body: { texte } });
+  // Le contrôle avant l'envoi : un bouton touché passe par la conversation (`parler`), et le code l'applique sans appel à l'IA.
+  // RÈGLE CHANGÉE (27 décembre 2026) : avant, ce bouton passait par l'ancienne route `/dire`, supprimée.
+  const choisirLeDoute = async (libelle: string): Promise<void> => {
+    const q = await toucherLeDoute(quantitatif!.id, libelle);
     // La phrase est passée : un refus d'avant (le contrôle avant l'envoi) n'a plus lieu d'être affiché.
     setActionError(null);
     update(q);
     setRecalculs((n) => n + 1);
-    // Un doute de la fiche chantier : ses choix sont de vrais boutons, comme les autres questions (Greg, 29 novembre 2026).
-    return q.message ? { texte: q.message, boutons: q.boutons ?? [] } : null;
   };
   if (phase === "questions" && takeoff.status === "draft" && !archived) {
     // §52 : un devis de plus d'un lot passe d'abord par la carte « Lots repérés » ; « C'est bon » ouvre les questions.
@@ -507,7 +506,7 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={dire} /> : null}
+      {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={choisirLeDoute} /> : null}
       <SupplyList
         projectId={projectId}
         takeoff={takeoff}

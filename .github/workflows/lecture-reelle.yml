@@ -20,12 +20,6 @@ on:
         description: "Rejeu de stabilité (3 devis, 2 lectures chacun)"
         type: boolean
         default: false
-      # Banc à la vraie IA (Greg, 11 décembre 2026) : G1, P3, D46 et deux dictées (V1, V2), une fois chacun, sans agent ;
-      # le serveur appelle la vraie IA (cerveau, fiche chantier, lecture), plafonnée par BUDGET_IA_JOUR=5.
-      banc:
-        description: "Banc à la vraie IA (G1, P3, D46, V1, V2)"
-        type: boolean
-        default: false
       # La conversation refaite (Greg, 27 décembre 2026) : un artisan simulé parle par le seul chemin, cas notés par le code.
       conversation:
         description: "Banc de la conversation (chantiers = motifs, ex. C*,T*)"
@@ -36,12 +30,12 @@ on:
         type: string
         default: ""
       chantiers:
-        description: "Chantiers du banc (vide = les 5), ex. G1,V2"
+        description: "Cas du banc de la conversation (vide = tous), ex. C01,T*"
         type: string
         default: ""
       # Recette de lancement (Greg, 12 décembre 2026) : les 30 devis et 10 dictées de test/recette-lancement/scenarios.
       dossier:
-        description: "Dossier des scénarios (vide = test/faux-couvreur/banc-vraie-ia)"
+        description: "Dossier des scénarios (vide = test/passe-lancement/scenarios)"
         type: string
         default: ""
       budget:
@@ -272,7 +266,7 @@ jobs:
 
   banc:
     name: Banc à la vraie IA (G1, P3, D46, V1, V2)
-    if: ${{ inputs.banc || inputs.conversation }}
+    if: ${{ inputs.conversation }}
     runs-on: ubuntu-latest
     # La recette de lancement passe une vingtaine de chantiers par lancement (une à deux minutes chacun).
     timeout-minutes: 150
@@ -334,39 +328,22 @@ jobs:
           nohup npx tsx src/main.ts > serveur.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:4100/v1/health >/dev/null && break; sleep 3; done
           curl -sf localhost:4100/v1/health | head -c 300; echo
+      # RÈGLE CHANGÉE (27 décembre 2026) : avant, un second banc jouait l'ancien cerveau (`/dire`), supprimé du serveur → un seul banc.
       - name: La conversation
-        if: ${{ inputs.conversation }}
-        working-directory: baticlair/apps/api
-        run: |
-          [ -z "$CANAL" ] && unset CANAL
-          node test/passe-lancement/valider.mjs test/passe-lancement
-          fichiers=""
-          liste="${{ inputs.chantiers }}"
-          for c in ${liste//,/ }; do for f in test/passe-lancement/scenarios/$c.json; do fichiers="$fichiers $f"; done; done
-          node scripts/banc-conversation.mjs banc http://localhost:4100 $fichiers | tee banc-conversation.txt
-          node scripts/noter-passe.mjs banc | tee banc/notes.txt
-          mv banc-conversation.txt banc/
-      - name: Les chantiers
-        if: ${{ !inputs.conversation }}
         working-directory: baticlair/apps/api
         env:
           CHANTIERS: ${{ inputs.chantiers }}
-          DOSSIER: ${{ inputs.dossier }}
+          DOSSIER: ${{ inputs.dossier || 'test/passe-lancement/scenarios' }}
         run: |
-          # Le compte du banc, e-mail confirmé : sans lui, le serveur répond sans IA (règle des droits du compte).
-          node scripts/couvreur-api.mjs banc http://localhost:4100 nouveau _compte >/dev/null 2>&1 || true
-          psql "$DATABASE_URL" -c 'update "user" set "emailVerified" = true' | grep -q 'UPDATE 1'
-          liste="${CHANTIERS:-G1,P3,D46,V1,V2}"
+          [ -z "$CANAL" ] && unset CANAL
+          cas="$(dirname "$DOSSIER")"
+          if [ "$(basename "$cas")" = "passe-lancement" ]; then node test/passe-lancement/valider.mjs test/passe-lancement; fi
           fichiers=""
-          # Passe 2 (24 décembre 2026) : un motif vaut pour plusieurs cas (« L*,A* » = tous les nouveaux), et les cas de la
-          # passe de lancement sont contrôlés à sec avant le premier appel (JSON, attendus, pièces jointes).
-          if [ "$(basename "$(dirname "${DOSSIER:-x/y}")")" = "passe-lancement" ]; then node test/passe-lancement/valider.mjs test/passe-lancement; fi
-          for c in ${liste//,/ }; do for f in ${DOSSIER:-test/faux-couvreur/banc-vraie-ia}/$c.json; do fichiers="$fichiers $f"; done; done
-          BANC_DUMP=1 node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
-          for f in $fichiers; do c="$(basename "$f" .json)"; echo "================ $c"; cat "banc/$c.fin.txt" 2>/dev/null || cat "banc/$c.mesure.json" 2>/dev/null || true; done
-          # Passe de lancement (Greg, 24 décembre 2026) : chaque cas noté sur 10 par le code.
-          att="$(dirname "${DOSSIER:-x/y}")/attendus.json"
-          if [ "$(basename "$(dirname "${DOSSIER:-x/y}")")" = "passe-lancement" ]; then node scripts/noter-passe.mjs banc "$att" | tee banc/notes.txt; fi
+          liste="${CHANTIERS:-*}"
+          set -f; motifs="${liste//,/ }"; for c in $motifs; do set +f; for f in "$DOSSIER"/$c.json; do fichiers="$fichiers $f"; done; set -f; done; set +f
+          node scripts/banc-conversation.mjs banc http://localhost:4100 $fichiers | tee banc-conversation.txt
+          if [ -f "$cas/attendus.json" ]; then node scripts/noter-passe.mjs banc "$cas/attendus.json" | tee banc/notes.txt; fi
+          mv banc-conversation.txt banc/
       - name: Coût
         if: always()
         run: |
@@ -386,7 +363,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: banc-vraie-ia
+          name: banc-conversation
           path: baticlair/apps/api/banc/
           retention-days: 7
           if-no-files-found: ignore
@@ -477,7 +454,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.conversation && !inputs.packs && !inputs.voix && !inputs.banc_vocal && !inputs.resonance }}
+    if: ${{ !inputs.rejeu && !inputs.conversation && !inputs.packs && !inputs.voix && !inputs.banc_vocal && !inputs.resonance }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

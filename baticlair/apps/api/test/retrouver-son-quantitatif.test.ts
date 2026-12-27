@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { dire } from "./support/parler.js";
 
 /** RETROUVER SON QUANTITATIF EN 2 SECONDES (Greg, 24 décembre 2026) : nom parlant, recherche, tri, dernière modification. */
 let ctx: TestContext;
@@ -69,7 +70,7 @@ describe("retrouver son quantitatif", () => {
     const ancien = await creer(agent, "Ardoise naturelle 32×22", "Ancien");
     const recent = await creer(agent, "Volige sapin 18x200", "Récent");
     expect((await lister(agent)).items.map((x) => x.id)).toEqual([recent.projetId, ancien.projetId]);
-    await agent.post(`/v1/quantitatifs/${ancien.id}/dire`).send({ texte: "ajoute 2 fenêtres de toit" }).expect(200);
+    await dire(agent, ancien.id, "ajoute 2 fenêtres de toit");
     expect((await lister(agent)).items.map((x) => x.id)).toEqual([ancien.projetId, recent.projetId]);
   });
 

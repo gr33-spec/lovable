@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { QUESTION_EXPOSITION } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { dicterLigneParLigne } from "./support/parler.js";
 
 /**
  * LE LEXIQUE COUVERTURE PAR L'API (Greg, 12 décembre 2026). « Jambon » avec un indice dans le poste (descente, zinc) : une
@@ -21,8 +22,8 @@ async function artisan(): Promise<Agent> {
   return (await signUpWithCompany(ctx.app, "lexique@toitures.fr", "Toitures Lexique", ["roofing"])).agent;
 }
 async function jusquALaListe(agent: Agent, dictee: string, repondre: (q: Q) => string | null = (q) => q.boutons?.[0]?.valeur ?? null) {
-  const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee, propre: true });
-  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+  const res = await dicterLigneParLigne(agent, dictee);
+  expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(200);
   const id = res.body.id as string;
   let e = res.body as { questions: Q[] };
   const posees: Q[] = [];
@@ -56,7 +57,7 @@ describe("lexique couverture : le jambon", () => {
   });
   it("une autre réponse que oui / non est refusée", async () => {
     const agent = await artisan();
-    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "deux jambons", propre: true }).expect(201);
+    const res = await dicterLigneParLigne(agent, "deux jambons");
     const q = (res.body.questions as Q[]).find((x) => x.id.startsWith("lexique:"))!;
     await agent.post(`/v1/quantitatifs/${res.body.id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur: "peut-être" }] }).expect(400);
   });

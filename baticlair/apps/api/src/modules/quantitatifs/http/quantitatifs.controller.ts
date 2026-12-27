@@ -71,9 +71,9 @@ const contexte = {
  * Entrée « lignes » (Rappidos, §38) : le devis déjà découpé, sans IA. Entrée « documentId » (l'appli) :
  * un devis déjà déposé sur le chantier. Ni l'une ni l'autre en multipart (PDF).
  */
-// « Décris ton chantier » (Greg, 28 novembre 2026) : le texte dicté, remis au propre ; il passe par le moteur comme un devis.
+// RÈGLE CHANGÉE (Greg, 27 décembre 2026) : avant, une dictée entrait aussi ici (`dictee`) → ce qui se dit ou s'écrit passe par `parler`, seul chemin.
 /** `telleQuelle` (Greg, 27 décembre 2026) : une liste composée au catalogue, ses compléments choisis : chaque ligne est finale. */
-const entree = z.object({ ...contexte, telleQuelle: z.boolean().optional(), lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional(), dictee: z.string().trim().min(3).max(2400).optional(), canal: z.enum(["voix", "texte"]).optional(), propre: z.boolean().optional() });
+const entree = z.object({ ...contexte, telleQuelle: z.boolean().optional(), lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional() });
 const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.string().optional() });
 
 /**
@@ -163,11 +163,11 @@ export class QuantitatifsController {
     @Res({ passthrough: true }) res: Response,
     @Req() req: RequestWithUser,
   ) {
-    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, propre: body.propre === true, canal: body.canal, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
+    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
     const r = { ecran: query.ecran === "1" };
-    if ([file, body.lignes, body.documentId, body.dictee].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
-    // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis et voix refusés avant tout ; la liste écrite passe toujours.
-    if (file || body.documentId || body.dictee) await this.meter.verifierMetier(tenant.companyId);
+    if ([file, body.lignes, body.documentId].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
+    // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis refusé avant tout ; la liste écrite passe toujours.
+    if (file || body.documentId) await this.meter.verifierMetier(tenant.companyId);
     let result;
     if (body.documentId) {
       // Greg, 30 octobre 2026 (décision 3) : à l'écran, un devis de plus de 150 lignes attend le « Lancer » de l'artisan.
@@ -190,8 +190,6 @@ export class QuantitatifsController {
       // « Écris ta liste » (Greg, 30 octobre 2026) : les intitulés de l'artisan nourrissent les suggestions ; jamais ceux
       // d'un partenaire (clé API), et une panne ici ne retient jamais la liste.
       if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes.filter((l) => !l.duCatalogue)).catch(() => undefined);
-    } else if (body.dictee) {
-      result = await this.quantitatifs.fromDictee(tenant, body.dictee, ctx, r);
     } else {
       throw validationFailed("Missing quote", [{ path: "file", message: "send a PDF (file) or lines (lignes)" }]);
     }
@@ -241,19 +239,6 @@ export class QuantitatifsController {
     res.end();
   }
 
-  /** « Ajoute un Velux », « retire les chatières », « mets 3 descentes » : à tout moment, écrit ou dicté (Greg, 28 novembre 2026). */
-  @Post(":id/dire")
-  @HttpCode(200)
-  dire(
-    @Tenant() tenant: TenantContext,
-    @Param("id") id: string,
-    // `canal` (Greg, 24 décembre 2026) : la phrase a été dite à la voix ou écrite ; gardé comme origine de ce qu'elle pose.
-    @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(1000), canal: z.enum(["voix", "texte"]).optional() }))) body: { texte: string; canal?: "voix" | "texte" },
-    @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>,
-  ) {
-    return this.quantitatifs.dire(tenant, id, body.texte, { ecran: query.ecran === "1" }, body.canal === "voix" ? "voix" : "texte");
-  }
-
   /**
    * `POST /v1/quantitatifs/:id/pieces` (Greg, 24 décembre 2026) : une photo ou un devis PDF ajouté à la MÊME discussion.
    * Multipart, champ `file`. La pièce est lue puis fusionnée dans la même fiche : jamais un second quantitatif, jamais un
@@ -296,17 +281,6 @@ export class QuantitatifsController {
     @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>,
   ) {
     return this.quantitatifs.modifierLaFiche(tenant, id, body.cle, body.valeur ?? null, { ecran: query.ecran === "1" });
-  }
-
-  /**
-   * « Décris ton chantier » (Greg, 28 novembre 2026) : le texte dicté remis au propre avec les mots du métier, ses vrais doutes
-   * (des boutons), et s'il nomme un ouvrage (il part alors au moteur, comme un devis). Rien n'est créé ; aucun appel IA.
-   */
-  @Post("dictee/au-propre")
-  @HttpCode(200)
-  async auPropre(@Tenant() tenant: TenantContext, @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(2000) }))) body: { texte: string }) {
-    await this.meter.verifierMetier(tenant.companyId);
-    return this.quantitatifs.dicteeAuPropre(tenant, body.texte);
   }
 
   /** Le quantitatif le plus récent d'un chantier (`?projetId=`), et si la lecture IA est disponible. */

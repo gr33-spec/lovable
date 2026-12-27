@@ -37,17 +37,19 @@ anciens que lui).
   (ce que dit Mobiiz).
 - `piece` : seulement pour un document ou une photo (`nom`, `type` MIME) ; le fichier lui-même n'est jamais dans le message.
 - Ce qui est gardé : la première description (ou le document) qui a créé le quantitatif ; chaque phrase de l'artisan et la
-  réponse de Mobiiz (`/dire`, y compris un message hors sujet et « l'IA n'est pas disponible ») ; chaque question répondue à l'écran des questions (la question en message de Mobiiz, la
+  réponse de Mobiiz (`/parler`, y compris un message hors sujet et « l'IA n'est pas disponible ») ; chaque question répondue à l'écran des questions (la question en message de Mobiiz, la
   réponse en message de l'artisan ; une réponse renvoyée à l'identique n'est pas gardée deux fois, une réponse changée
   remplace l'ancienne ; « Je ne sais pas » pour une question laissée) ; chaque modification à la main. Les questions
   fermées en silence au calcul ne font pas de message.
 - Les messages vivent aussi longtemps que le quantitatif et partent avec lui (registre RGPD, ligne 39).
 
-## 2. `POST /v1/quantitatifs/:id/dire`
+## 2. `POST /v1/quantitatifs/parler`
 
-Corps : `{ "texte": "…", "canal": "voix" | "texte" }` (`canal` facultatif, `texte` par défaut). Même réponse qu'avant
-(le quantitatif, `message`, `boutons`, `annulable`). Le canal devient l'origine des données que cette phrase pose dans la
-fiche. `POST /v1/quantitatifs` avec `dictee` accepte le même `canal`.
+RÈGLE CHANGÉE (27 décembre 2026) : avant, `POST /v1/quantitatifs/:id/dire` et `POST /v1/quantitatifs` avec `dictee` (supprimés).
+Le seul chemin de ce que dit l'artisan : `{ "texte": "…", "canal": "voix" | "texte", "id"?: "…", "projetId"?: "…", "touche"?: { "cle": "…",
+"valeur": "…" } }`, réponse au fil de l'eau (une ligne JSON par événement : `dit`, `ligne`, `tableau`, `fin`, `erreur`). Le canal
+devient l'origine des données que cette phrase pose dans la fiche. Un doute du contrôle avant l'envoi se touche avec
+`touche: { "cle": "doute", "valeur": "<libellé du bouton>" }` : aucun appel IA.
 
 ## 3. `GET /v1/quantitatifs/:id/fiche`
 
@@ -88,7 +90,7 @@ fiche. `POST /v1/quantitatifs` avec `dictee` accepte le même `canal`.
     est `defaut`.
   - `modifiable` ; `choix` (boutons) quand la donnée en a ; un nombre hors des boutons reste permis pour une donnée chiffrée.
 - `manques` : ce que le moteur attend encore pour calculer (ses questions ouvertes), dans l'ordre où il les pose. On y
-  répond comme avant, par `POST /v1/quantitatifs/:id/reponses` (question `engine:<cle>`) ou par une phrase (`/dire`).
+  répond comme avant, par `POST /v1/quantitatifs/:id/reponses` (question `engine:<cle>`) ou par une phrase (`/parler`).
 - Limite connue : le moteur n'a pas de pans nommés (« le pan nord »). La fiche porte le nombre de pans, la longueur du
   rampant et la surface ; « le rampant fait 8 m, pas 10 » se comprend, « le pan nord fait 8 m » non.
 
@@ -152,7 +154,7 @@ Réponse 200 : le quantitatif (comme `GET`), plus :
   devient UNE question à deux boutons, posées une à la fois. La question en attente est dans tout DTO du quantitatif :
   `conflit: { "question": "…", "boutons": ["…", "…"], "restants": 1 }` (absent quand il n'y en a pas). On y répond :
   - au doigt : `POST /v1/quantitatifs/:id/reponses` avec `{ "reponses": [{ "question": "conflit", "valeur": "<le libellé du bouton>" }] }` ;
-  - par une phrase : `POST /v1/quantitatifs/:id/dire` (« garde le devis », « 32×22 », le libellé d'un bouton).
+  - par une phrase : `POST /v1/quantitatifs/parler` (« garde le devis », « 32×22 », le libellé d'un bouton).
   La réponse rend `message` (« C'est noté : je garde 33×23. » puis la question suivante s'il en reste) et `boutons`.
   Une autre phrase dite entre-temps ne perd pas la question : elle est reposée à la fin de la réponse.
 - Une PHOTO DE CHANTIER ne mesure rien : ce qui s'y voit et n'est pas déjà dans la fiche est PROPOSÉ (`proposees`, des
@@ -164,10 +166,10 @@ Réponse 200 : le quantitatif (comme `GET`), plus :
   `analysis_failed` (lecture en échec : rien n'est changé), `abonnement_requis` / `analysis_quota_reached` (quota),
   409 `conflict` `{ etat: "en_cours" }` (le premier devis est encore en lecture).
 
-UN CHANTIER = UN QUANTITATIF : `POST /v1/quantitatifs` (PDF, `documentId` ou `dictee`) avec le `projetId` d'un chantier
+UN CHANTIER = UN QUANTITATIF : `POST /v1/quantitatifs` (PDF ou `documentId`) avec le `projetId` d'un chantier
 qui a déjà son quantitatif et sa discussion, et `POST /v1/projects/:id/liste`, ne créent plus un second quantitatif :
-ils passent par la même fusion et rendent le MÊME quantitatif (même `id`), avec les champs ci-dessus (une dictée passe
-par `/dire`). `POST /v1/quantitatifs` avec des `lignes` (partenaires) n'est pas changé.
+ils passent par la même fusion et rendent le MÊME quantitatif (même `id`), avec les champs ci-dessus (ce qui est dit passe
+par `/parler`). `POST /v1/quantitatifs` avec des `lignes` (partenaires) n'est pas changé.
 
 ## 8. Les versions après l'envoi (lot A2)
 
@@ -192,7 +194,7 @@ Tout DTO du quantitatif porte :
   main, pièce jointe) ouvre la version suivante : `numero` = dernière version envoyée + 1, `modifieeDepuisEnvoi: true`,
   `changements` = l'écart calculé par le code entre la liste envoyée et la liste du moment (avant → après). Revenir à
   la liste envoyée referme la version (plus d'écart).
-- La discussion, `/dire`, `/pieces`, `PATCH /fiche` et `/corrections` restent permis après l'envoi (la liste validée
+- La discussion, `/parler`, `/pieces`, `PATCH /fiche` et `/corrections` restent permis après l'envoi (la liste validée
   repasse en brouillon, à revalider avant l'envoi de la mise à jour). La demande déjà envoyée n'est jamais touchée.
 - ENVOYER LA MISE À JOUR : la route habituelle, `POST /v1/projects/:id/price-requests` (`supplierIds` = `version.negoces`
   pour les mêmes négoces), puis l'envoi habituel. Le serveur voit l'écart et marque la NOUVELLE demande : champs
@@ -213,17 +215,13 @@ Tests : `apps/api/test/pieces-meme-fiche.test.ts`, `apps/api/test/versions-apres
   fiche : je n'ai rien changé. », rien de relu ni décompté.
 - `POST /v1/quantitatifs/:id/reponses` avec `{ question: "conflit", valeur: "<libellé du bouton>" }` : 400 si aucun
   conflit n'attend ou si la valeur n'est pas un des boutons.
-- Un conflit resté sans réponse revient à la fin de la réponse de Mobiiz au tour suivant de `/dire` (`message` finit
+- Un conflit resté sans réponse revient à la fin de la réponse de Mobiiz au tour suivant de `/parler` (`message` finit
   par sa question, `boutons` = ses deux boutons, `conflit` présent dans le DTO).
-- UN CHANTIER = UN QUANTITATIF : `POST /v1/quantitatifs` (PDF, `documentId`, `dictee`) avec `projetId`, et
+- UN CHANTIER = UN QUANTITATIF : `POST /v1/quantitatifs` (PDF, `documentId`) avec `projetId`, et
   `POST /v1/projects/:id/liste`, sur un chantier qui a déjà un quantitatif avec sa discussion, répondent avec CE
-  quantitatif (même `id`) : la pièce y est fusionnée (réponse de `/pieces`), la dictée y est une phrase de plus
-  (réponse de `/dire`). Les lignes d'un partenaire (clé API) et les quantitatifs d'avant la discussion : inchangés.
+  quantitatif (même `id`) : la pièce y est fusionnée (réponse de `/pieces`), ce qui est dit y est une phrase de plus
+  (réponse de `/parler`). Les lignes d'un partenaire (clé API) et les quantitatifs d'avant la discussion : inchangés.
 - Versions : aucune migration ; la version, la liste figée et la mise à jour vivent dans le contenu figé de la demande
   (`price_request.packet` : `version`, `liste_figee`, `mise_a_jour`). `version.changements[].avant|apres` sont des
   objets `{ quantite, unite }`.
-- LA RELANCE GUIDÉE (`/dire`) : quand une question du moteur attend et que l'artisan répond à côté ou « je sais pas »,
-  `message` = « J'ai déjà : … Il me manque juste ça : <question> … », puis « Plus simplement : … », et à la troisième
-  fois « Pas de souci, je laisse cette question de côté… » suivi de la question suivante ; `boutons` = les choix de la
-  question et « Je ne sais pas » (le renvoyer par `/dire` laisse la question aussitôt). Une question laissée n'est plus
-  reposée par la discussion. Test : `apps/api/test/relance-guidee.test.ts`.
+- LA RELANCE GUIDÉE (« trois réponses à côté ») est supprimée le 27 décembre 2026 : « je sais pas » laisse la question aussitôt.

@@ -38,20 +38,25 @@ export class ConversationDouble implements ModeleConversation {
       return {
         dit: "Ok, je note.",
         gestes: [
-          ...f.lecture.lignes.map((l): Geste => { const a = { article: l.designation, quantite: l.quantite, unite: l.unite, longueur: null }; return { g: "ajoute", ligne: l.designation, article: a }; }),
+          ...f.lecture.lignes.map(enArticle),
           ...Object.entries(f.donnees).flatMap(([k, v]): Geste[] => { const x = valeur(v); return x && /^(?:param|chantier):/.test(k) ? [{ g: "donnee", cle: k, valeur: x }] : []; }),
         ],
       };
     }
     const { modifications } = comprendreEnCode(ref, vue, phrase);
-    return { dit: modifications.length ? "C'est fait." : "Je n'ai rien changé.", gestes: modifications.flatMap(geste) };
+    return { dit: modifications.length ? "C'est fait." : "Je n'ai rien changé.", gestes: modifications.flatMap((m) => geste(m, ref)) };
   }
 }
 
-function geste(m: Modification): Geste[] {
+const enArticle = (l: { designation: string; quantite: string | null; unite: string | null }): Geste => ({ g: "ajoute", ligne: l.designation, article: { article: l.designation, quantite: l.quantite, unite: l.unite, longueur: null } });
+
+function geste(m: Modification, ref: Referential): Geste[] {
   switch (m.type) {
-    case "ajouter":
-      return [{ g: "ajoute", ligne: m.texte }];
+    case "ajouter": {
+      // Comme un vrai modèle : l'article d'un côté, sa quantité de l'autre (« 2 chatières » : chatières, 2 pièces).
+      const lignes = ficheDeLaDictee(ref, dicteeAuPropre(ref, m.texte).texte).lecture.lignes;
+      return lignes.length ? lignes.map(enArticle) : [{ g: "ajoute", ligne: m.texte }];
+    }
     case "element":
       return [{ g: "ajoute", ligne: [m.mots, m.quantite && `${m.quantite} ${m.unite ?? ""}`].filter(Boolean).join(", ") }];
     case "mesure":

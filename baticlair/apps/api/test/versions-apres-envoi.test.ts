@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { packetDocument, packetDocumentLines, type SupplierPacket } from "../src/modules/price-requests/application/supplier-packet.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { dire } from "./support/parler.js";
 
 /**
  * LES VERSIONS APRÈS L'ENVOI (Greg, 24 décembre 2026 : « Après l'envoi aux négoces, un ajout crée une nouvelle version de la
@@ -109,7 +110,7 @@ describe("les versions de la liste après l'envoi", () => {
     expect(autre).toMatchObject({ version: 1, miseAJour: null });
     expect(ctx.emails.sent.find((m) => m.to === "b@example.com")!.subject).not.toMatch(/Mise à jour/);
     // Après l'envoi : dire, la fiche et les pièces répondent toujours (aucun refus « déjà envoyé »).
-    const dit = await agent.post(`/v1/quantitatifs/${q.id}/dire`).send({ texte: "ajoute 2 sorties de toit" });
+    const dit = await dire(agent, q.id, "ajoute 2 sorties de toit");
     expect(dit.status, JSON.stringify(dit.body).slice(0, 300)).toBe(200);
     expect((await agent.get(`/v1/quantitatifs/${q.id}/fiche`)).status).toBe(200);
     expect((await agent.get(`/v1/quantitatifs/${q.id}/discussion`)).status).toBe(200);

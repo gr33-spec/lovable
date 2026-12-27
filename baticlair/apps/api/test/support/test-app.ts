@@ -21,11 +21,15 @@ process.env.CODE_SMS_GROUPE ??= "off";
 // L'e-mail confirmé avant l'envoi (26 décembre 2026) : coupé pour les tests d'avant ; ses propres tests l'allument.
 process.env.EMAIL_CONFIRME_ENVOI ??= "off";
 
+/** L'application derrière un agent HTTP (`support/parler.ts` allume la conversation et confirme les e-mails sans demander `ctx`). */
+export const applicationsDesServeurs = new WeakMap<object, INestApplication>();
+
 export async function createTestApp(customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<TestContext> {
   const moduleRef = await customize(Test.createTestingModule({ imports: [AppModule] })).compile();
   const app = moduleRef.createNestApplication({ bodyParser: false });
   configureApp(app);
   await app.init();
+  applicationsDesServeurs.set(app.getHttpServer() as object, app);
   return { app, prisma: app.get(PrismaService), emails: app.get(EMAIL_SENDER) };
 }
 

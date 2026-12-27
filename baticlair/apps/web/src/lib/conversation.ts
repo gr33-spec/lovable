@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LigneDuTableau, QuestionDeMobiiz } from "@baticlair/domain";
-import { api, ApiError, getActiveCompanyId, type Quantitatif } from "@/lib/api";
+import { api, ApiError, type Quantitatif } from "@/lib/api";
+import { parlerAuServeur, PhraseNonPassee, type Evenement } from "@/lib/parler";
 import type { MessageDuChantier } from "@/lib/discussion-chantier";
 import { sonAnnonce, sonRecu, voixSonore } from "@/lib/lecteur-voix";
 
@@ -15,14 +16,6 @@ import { sonAnnonce, sonRecu, voixSonore } from "@/lib/lecteur-voix";
 export type LigneAffichee = LigneDuTableau & { /** Elle vient d'apparaître ou de se remplir : elle s'allume un instant. */ neuve?: "ajoutee" | "remplie" };
 export type Bulle = { id: string; de: "artisan" | "mobiiz"; texte: string; piece?: string };
 export type Parole = { texte: string; canal?: "voix" | "texte"; touche?: { cle: string; valeur: string | null }; ouvre?: boolean };
-
-type Evenement =
-  | { type: "dit"; texte: string; son?: string }
-  | { type: "son"; cle: string; pcm?: string; fin?: true }
-  | { type: "ligne"; texte: string }
-  | { type: "tableau"; lignes: LigneDuTableau[]; question: QuestionDeMobiiz | null; fini: boolean }
-  | { type: "fin"; quantitatif: Quantitatif }
-  | { type: "erreur"; raison: string; phrase: string };
 
 const memeNom = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((x) => x.length > 3)[0] ?? t;
 
@@ -98,20 +91,8 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
         };
         try {
           const fil = etat.current.bulles.filter((b) => b.texte !== p.texte).slice(-40).map((b) => ({ de: b.de, texte: b.texte }));
-          const r = await fetch("/v1/quantitatifs/parler", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "content-type": "application/json", ...(getActiveCompanyId() ? { "x-company-id": getActiveCompanyId()! } : {}) },
-            body: JSON.stringify({ ...(etat.current.id ? { id: etat.current.id } : { fil, ...(depart.projetId ? { projetId: depart.projetId } : {}) }), texte: p.texte, canal: p.canal ?? "texte", ...(p.canal === "voix" && voixSonore() ? { sonore: true } : {}), ...(p.touche ? { touche: p.touche } : {}), ...(p.ouvre ? { ouvre: true } : {}) }),
-          });
-          if (!r.ok || !r.body) {
-            const e = (await r.json().catch(() => null)) as { error?: { code?: string; details?: { phrase?: string } } } | null;
-            dire(e?.error?.details?.phrase ?? (r.status === 429 ? "Doucement, laisse-moi une seconde. Redis-le-moi." : "Je n'ai pas pu t'entendre. Redis-le-moi, rien n'est perdu."));
-            return;
-          }
-          const lecteur = r.body.getReader();
-          const texteur = new TextDecoder();
-          let reste = "";
+          let enregistre = () => {};
+          const range = new Promise<void>((ok) => (enregistre = ok));
           const recevoir = (e: Evenement) => {
             if (e.type === "son") sonRecu(e.cle, e.pcm, e.fin === true);
             else if (e.type === "dit") {
@@ -137,26 +118,12 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
               if (nouveau || e.quantitatif.phase) surChantier.current?.(e.quantitatif);
             }
           };
-          let enregistre = () => {};
-          const range = new Promise<void>((ok) => (enregistre = ok));
-          const lire = async () => {
-            for (;;) {
-              const { value, done } = await lecteur.read();
-              reste += texteur.decode(value, { stream: !done });
-              for (let i = reste.indexOf("\n"); i >= 0; i = reste.indexOf("\n")) {
-                const l = reste.slice(0, i).trim();
-                reste = reste.slice(i + 1);
-                if (l) recevoir(JSON.parse(l) as Evenement);
-              }
-              if (done) return;
-            }
-          };
-          const lecture = lire();
+          const lecture = parlerAuServeur({ ...(etat.current.id ? { id: etat.current.id } : { fil, ...(depart.projetId ? { projetId: depart.projetId } : {}) }), texte: p.texte, canal: p.canal ?? "texte", ...(p.canal === "voix" && voixSonore() ? { sonore: true } : {}), ...(p.touche ? { touche: p.touche } : {}), ...(p.ouvre ? { ouvre: true } : {}) }, recevoir);
           lecture.catch(() => undefined);
           // Le chantier est rangé : la phrase suivante peut partir, la fin du son arrive derrière.
           await Promise.race([lecture, range]);
-        } catch {
-          dire("Le réseau a coupé. Redis-le-moi, rien n'est perdu.");
+        } catch (e) {
+          dire(e instanceof PhraseNonPassee ? e.message : "Le réseau a coupé. Redis-le-moi, rien n'est perdu.");
         } finally {
           setReflechit(false);
         }
