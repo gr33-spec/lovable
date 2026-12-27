@@ -1,6 +1,7 @@
 import {
   appliquerALaFiche,
   appliquerLesGestes,
+  boutonDuNombre,
   consigneDuCerveau,
   DOUTE_EN_ATTENTE,
   douteEnAttente,
@@ -34,7 +35,9 @@ import type { ConversationIa } from "../../interpretation/index.js";
 /** Ce que l'écran et la voix reçoivent, dans l'ordre, au fil de l'eau. */
 export type EvenementDeConversation =
   /** Une phrase à dire et à écrire. */
-  | { type: "dit"; texte: string }
+  | { type: "dit"; texte: string; /** Le son de cette phrase suit (`son`) : le téléphone n'a pas à le demander. */ son?: string }
+  /** Un morceau de voix (PCM 24 kHz, base 64) ; `fin` : c'était le dernier. */
+  | { type: "son"; cle: string; pcm?: string; fin?: true }
   /** Un article vient d'être dit : sa ligne apparaît tout de suite, avant même le calcul. */
   | { type: "ligne"; texte: string }
   /** Le tableau recalculé, et la question suivante s'il y en a une. */
@@ -53,6 +56,8 @@ export interface TourDemande {
   /** Rien n'est dit encore : Mobiiz ouvre la conversation sur un document lu (sa phrase d'accueil, puis la première question). */
   accueil?: string | undefined;
   qui: { companyId: string; userId: string | null; nouveau?: boolean };
+  /** Les droits, demandés pendant que la fiche se lisait (vitesse, 27 décembre 2026) ; sinon relus ici. */
+  droits?: ReturnType<ConversationIa["pourquoiPas"]>;
 }
 
 export interface TourFait {
@@ -116,7 +121,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   // « non » dit désigne le bouton qui commence ainsi ; le reste part au cerveau, qui lit la question et la réponse.
   const reponse = (d.touche?.valeur ?? d.phrase).trim().toLowerCase();
   const ouiNon = /^(?:oui|ouais|ok|vas[- ]y|d'accord|carrément)(?![\p{L}])/u.test(reponse) ? "oui" : /^(?:non|nan|pas besoin)(?![\p{L}])/u.test(reponse) ? "non" : null;
-  const bouton = doute?.boutons.find((b) => b.label.toLowerCase() === reponse) ?? (ouiNon && reponse.split(/\s+/).length <= 4 ? doute?.boutons.find((b) => b.label.toLowerCase().startsWith(ouiNon)) : undefined);
+  const bouton = doute?.boutons.find((b) => b.label.toLowerCase() === reponse) ?? (ouiNon && reponse.split(/\s+/).length <= 4 ? doute?.boutons.find((b) => b.label.toLowerCase().startsWith(ouiNon)) : undefined) ?? (doute ? boutonDuNombre(doute.boutons, reponse) : undefined);
   const parLeCode = doute !== null && doute.boutons.some((b) => b.modifications.length > 0);
   if (doute) {
     const donnees = { ...fiche.donnees };
@@ -136,7 +141,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
     if (direct.length > 0 && direct.every((g) => g.g === "laisse")) dire("Ok, on passe.");
     if (ajoute) dire(phraseDesAjouts(depart.purchase, ecran.purchase) ?? "C'est ajouté.");
   } else {
-    const cause = await ia.pourquoiPas(d.qui);
+    const cause = await (d.droits ?? ia.pourquoiPas(d.qui));
     if (cause) {
       const phrase = phraseIaIndisponible(cause);
       emettre({ type: "erreur", raison: cause, phrase });

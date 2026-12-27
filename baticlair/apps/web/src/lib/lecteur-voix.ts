@@ -21,7 +21,29 @@ interface Phrase {
   prevenir: (() => void) | null;
 }
 
+const phraseVide = (): Phrase => ({ morceaux: [], finie: false, perdue: false, prevenir: null });
+/** Les sons que le serveur envoie avec ses phrases (vitesse, 27 décembre 2026) : la première phrase n'est plus redemandée. */
+const duServeur = new Map<string, Phrase>();
+let ouvert: LecteurVoix | null = null;
+/** Une voix est ouverte et s'entend : le serveur peut envoyer le son avec la phrase. */
+export const voixSonore = (): boolean => ouvert?.sEntend === true;
+export function sonAnnonce(cle: string) {
+  if (duServeur.size > 8) duServeur.clear();
+  duServeur.set(cle, phraseVide());
+}
+export function sonRecu(cle: string, pcm: string | undefined, fin: boolean) {
+  const p = duServeur.get(cle);
+  if (!p) return;
+  if (pcm) p.morceaux.push(Uint8Array.from(atob(pcm), (c) => c.charCodeAt(0)));
+  if (fin) {
+    p.finie = p.morceaux.length > 0;
+    p.perdue = !p.finie;
+  }
+  p.prevenir?.();
+}
+
 export class LecteurVoix {
+  sEntend = true;
   private phrases = new Map<string, Phrase>();
   private jeton = 0;
   private sources: AudioBufferSourceNode[] = [];
@@ -32,7 +54,7 @@ export class LecteurVoix {
   /** `null` : pas de son possible ici, la voix de la conversation reprend. */
   static ouvrir(): LecteurVoix | null {
     const ctx = contexteDuSon();
-    return ctx ? new LecteurVoix(ctx) : null;
+    return ctx ? (ouvert = new LecteurVoix(ctx)) : null;
   }
   private constructor(private readonly ctx: AudioContext) {
     this.gain = ctx.createGain();
@@ -47,7 +69,7 @@ export class LecteurVoix {
   preparer(texte: string): Phrase {
     const deja = this.phrases.get(texte);
     if (deja) return deja;
-    const p: Phrase = { morceaux: [], finie: false, perdue: false, prevenir: null };
+    const p = phraseVide();
     this.phrases.set(texte, p);
     void this.demander(texte, p).catch(() => {
       p.perdue = true;
@@ -55,7 +77,37 @@ export class LecteurVoix {
     });
     return p;
   }
+  /** Le son annoncé par le serveur ; rien au bout de 1,2 s (ou une panne) : le téléphone le demande lui-même, comme avant. */
+  private async parLeServeur(texte: string, p: Phrase): Promise<boolean> {
+    const s = duServeur.get(texte);
+    if (!s) return false;
+    duServeur.delete(texte);
+    const passer = () => {
+      p.morceaux = s.morceaux;
+      p.finie = s.finie;
+      p.prevenir?.();
+    };
+    const arrive = await new Promise<boolean>((ok) => {
+      const voir = () => {
+        if (s.morceaux.length || s.perdue) ok(!s.perdue);
+      };
+      s.prevenir = voir;
+      setTimeout(() => ok(s.morceaux.length > 0), 1_200);
+      voir();
+    });
+    if (!arrive) return false;
+    s.prevenir = passer;
+    passer();
+    // Le flux coupé en route : ce qui est arrivé est dit.
+    if (!s.finie)
+      setTimeout(() => {
+        s.finie = true;
+        passer();
+      }, 15_000);
+    return true;
+  }
   private async demander(texte: string, p: Phrase) {
+    if (await this.parLeServeur(texte, p)) return;
     const cle = `/phrases/${encodeURIComponent(texte)}`;
     const reserve = texte.length <= COURTE && typeof caches !== "undefined" ? await caches.open(RESERVE).catch(() => null) : null;
     const garde = await reserve?.match(cle);
@@ -184,8 +236,9 @@ export class LecteurVoix {
       }
     this.sources = [];
   }
-  son(ouvert: boolean) {
-    if (this.gain) this.gain.gain.value = ouvert ? 1 : 0;
+  son(oui: boolean) {
+    this.sEntend = oui;
+    if (this.gain) this.gain.gain.value = oui ? 1 : 0;
   }
   /** Le volume de sa voix, maintenant (0 à 1) : l'onde le suit, et son écho se juge dessus. */
   force(): number {
@@ -196,6 +249,7 @@ export class LecteurVoix {
     return Math.sqrt(e / this.mesure.length);
   }
   fermer() {
+    if (ouvert === this) ouvert = null;
     this.taire();
     this.phrases.clear();
     this.gain?.disconnect();

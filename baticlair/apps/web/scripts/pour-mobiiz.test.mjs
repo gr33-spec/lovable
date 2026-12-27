@@ -100,3 +100,11 @@ test("un ordre fini n'attend pas de suite ; dans le calme, ses mots du chantier 
   for (const t of ["Une rive à gauche.", "C'est à Lannion?", "Et les pointes ?", "Il me faut les pattes aussi.", "Voilà, c'est bon."])
     for (const niveau of [null, 0.7, 1]) assert.equal(pourMobiiz(t, { question: "Voilà ta liste.", niveau }), "oui", `${t} ${niveau}`);
 });
+
+// LES DEUX PHRASES RESTÉES SANS RÉPONSE (50 vraies réponses du 27 décembre 2026) : « Et les pointes. », la télé crue allumée ; « Une seule. »
+// écrit « Une salle » (remis en « Une seule » par `motsEntendus`, puis pris).
+test("les deux phrases restées sans réponse passent", () => {
+  assert.equal(pourMobiiz("Et les pointes ?", { question: "Ces voliges : 18 × 200 ?", niveau: 0.7, fond: true }), "oui");
+  assert.notEqual(pourMobiiz("Et les pointes ?", { question: "Ces voliges : 18 × 200 ?", niveau: 0.3, fond: true }), "oui");
+  assert.equal(pourMobiiz("Une seule.", { question: "Combien de descentes ?", niveau: 1 }), "oui");
+});

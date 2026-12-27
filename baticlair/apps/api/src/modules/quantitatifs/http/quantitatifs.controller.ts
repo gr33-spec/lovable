@@ -14,6 +14,8 @@ import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js"
 import { assembleQuote, chunkedFields, MAX_PHOTOS_PAR_ENVOI, UploadParts } from "../../documents/index.js";
 import { CatalogueService } from "../../catalogue/index.js";
 import { QuantitatifsService } from "../application/quantitatifs.service.js";
+import { sansPetitMot } from "@baticlair/domain";
+import { VoixService } from "../../voix/index.js";
 import type { EvenementDeConversation } from "../application/parler.js";
 
 type LigneRecue = { libelle: string; quantite?: string | null; unite?: string | null; prix?: string | null; reference?: string | null };
@@ -25,6 +27,8 @@ const parole = z.object({
   ouvre: z.boolean().optional(),
   touche: z.object({ cle: z.string().max(200), valeur: z.string().max(400).nullable() }).optional(),
   canal: z.enum(["voix", "texte"]).optional(),
+  /** Il entend Mobiiz : la voix arrive avec la phrase. */
+  sonore: z.boolean().optional(),
   projetId: z.string().uuid().optional(),
   fil: z.array(z.object({ de: z.enum(["artisan", "mobiiz"]), texte: z.string().max(4000) })).max(60).optional(),
 });
@@ -145,6 +149,7 @@ export class QuantitatifsController {
     @Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService,
     @Inject(CatalogueService) private readonly catalogue: CatalogueService,
     @Inject(AnalysisMeter) private readonly meter: AnalysisMeter,
+    @Inject(VoixService) private readonly voix: VoixService,
   ) {}
 
   @Throttle({ default: HOURLY(30) })
@@ -208,7 +213,16 @@ export class QuantitatifsController {
     res.setHeader("Cache-Control", "no-store, no-transform");
     res.setHeader("X-Accel-Buffering", "no");
     res.flushHeaders();
-    const emettre = (e: EvenementDeConversation) => void res.write(`${JSON.stringify(e)}\n`);
+    const ecrire = (e: EvenementDeConversation) => void (res.writableEnded || res.write(`${JSON.stringify(e)}\n`));
+    // LA VOIX PART AVEC LA PHRASE (vitesse, 27 décembre 2026). RÈGLE CHANGÉE : avant, le téléphone recevait la phrase, puis redemandait son son
+    // (un second aller-retour, ses droits relus) → la première phrase du tour est mise en voix ici, dès qu'elle est écrite.
+    let voix: Promise<unknown> | null = null;
+    const emettre = (e: EvenementDeConversation) => {
+      if (e.type !== "dit" || voix || !b.sonore || !this.voix.allumee) return ecrire(e);
+      const cle = sansPetitMot(e.texte);
+      ecrire({ ...e, son: cle });
+      voix = this.voix.phrase(tenant.companyId, tenant.userId, cle, (m) => ecrire({ type: "son", cle, pcm: Buffer.from(m).toString("base64") })).catch(() => null).then(() => ecrire({ type: "son", cle, fin: true }));
+    };
     try {
       await this.quantitatifs.parler(
         tenant,
@@ -223,6 +237,7 @@ export class QuantitatifsController {
       const phrase = typeof details.phrase === "string" ? details.phrase : "Un souci de mon côté. Redis-le-moi, rien n'est perdu.";
       emettre({ type: "erreur", raison: typeof details.reason === "string" ? details.reason : "panne", phrase });
     }
+    await voix;
     res.end();
   }
 

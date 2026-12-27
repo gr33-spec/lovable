@@ -4,6 +4,7 @@ import type { EngineAnswer } from "../trust/artisan-view.js";
 import type { PurchaseView } from "../trust/purchase-view.js";
 import { COMMUNE_KEY, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, choixPossibles, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
 import { nombresDits, nombresPossibles } from "../lecture/nombres-dits.js";
+import { nombreIncoherent } from "./nombre-incoherent.js";
 import { nEstPasUneCommune } from "../lecture/dictee.js";
 import { parleDePente } from "../lecture/sans-pente.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
@@ -383,7 +384,7 @@ export function reponseSansModele(question: QuestionDeMobiiz | null, phrase: str
 // ── LES GESTES, VÉRIFIÉS ET APPLIQUÉS ─────────────────────────────────────────────────────────────────────────────────────────
 
 const LETTRES: Record<string, number> = { un: 1, une: 1, seul: 1, seule: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, douze: 12, quinze: 15, vingt: 20, trente: 30, demi: 0.5, dizaine: 10, douzaine: 12, quinzaine: 15, vingtaine: 20, trentaine: 30, quarantaine: 40, cinquantaine: 50, centaine: 100 };
-const nombresDe = (t: string) => [...t.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, "$1").replace(/(\d)\s*[x×/]\s*(?=\d)/gi, "$1 ").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", ".")));
+const nombresDe = (t: string) => [...t.replace(/(\d)\s*[x×/]\s*(\d+)/gi, "$1; $2;").replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, "$1").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", ".")));
 
 /**
  * AUCUN NOMBRE INVENTÉ : un nombre écrit par le cerveau est un nombre dit, ou se tire de ce qui est dit (longueur × rampant × pans,
@@ -939,6 +940,17 @@ export function appliquerLesGestes(
     chacunSonToit(ref, donneesDesToits, avant.donnees, fiche.lecture.lignes);
     if (Object.keys(donneesDesToits).length !== Object.keys(fiche.donnees).length || donneesDesToits["param:nb_pans"] !== fiche.donnees["param:nb_pans"]) poser({ ...fiche, donnees: donneesDesToits });
   }
+  // Un nombre qui ne tient pas avec le chantier : confirmé en une phrase, jamais calculé tel quel ; une seule fois.
+  if (!doute && ref.trade === "roofing") {
+    const x = nombreIncoherent(avant, fiche);
+    if (x && !questionsPosees(fiche.donnees).includes("doute:surface")) {
+      poser(x.fiche);
+      doute = { question: x.question, boutons: x.boutons };
+      const donnees = { ...fiche.donnees };
+      avecDans(donnees, QUESTIONS_POSEES, "doute:surface");
+      fiche = { ...fiche, donnees };
+    }
+  }
   if (doute) {
     const donnees = { ...fiche.donnees, [DOUTE_EN_ATTENTE]: JSON.stringify({ ...doute, cerveau: true }) };
     avecDans(donnees, QUESTIONS_POSEES, `doute:${n(doute.question)}`);
@@ -1020,6 +1032,8 @@ export function oubliesParLeTour(phrase: string, ecran: Ecran, vue: VueDeFiche):
 export type MessageDeLaConversation = { de: "artisan" | "mobiiz"; texte: string };
 
 /** Le dossier d'un tour : toute la conversation, ce qui est noté, la liste, les cases vides, la question posée. */
+/** La fiche garde tout ce qui a été dit : le cerveau relit les derniers échanges, pas tout le fil (vitesse, 27 décembre 2026). */
+const MESSAGES_RELUS = 16;
 export function dossierDuTour(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, messages: readonly MessageDeLaConversation[], phrase: string, refus: readonly string[] = []): string {
   const vue = vueDeLaFiche(ref, fiche, ecran);
   const cases = casesVides(ref, fiche, ecran, vue);
@@ -1033,7 +1047,7 @@ export function dossierDuTour(ref: Referential, fiche: FicheDeChantier, ecran: E
   const offerts = listeGardee(fiche.donnees, OUBLIS_DITS);
   const partie = (titre: string, lignes: string[]) => (lignes.length ? [titre, ...lignes, ""] : []);
   return [
-    ...partie("LA CONVERSATION JUSQU'ICI", messages.map((m) => `${m.de === "artisan" ? "Lui" : "Toi"} : ${m.texte.replace(/\s+/g, " ")}`)),
+    ...partie("LA CONVERSATION JUSQU'ICI", messages.slice(-MESSAGES_RELUS).map((m) => `${m.de === "artisan" ? "Lui" : "Toi"} : ${m.texte.replace(/\s+/g, " ")}`)),
     ...partie("NOTÉ (id · mots · quantité)", vue.elements.map((e) => `${e.id} · ${e.mots} · ${e.quantite ? `${e.quantite.replace(".", ",")} ${enM(e.unite)}`.trim() : "sans quantité"}`)),
     ...partie("DONNÉES (cle · nom · valeur · choix)", donnees.map((d) => `${net(d.cle)} · ${d.libelle} · ${d.valeur ? `${d.valeur}${d.origine === "hypothese" ? " (par défaut)" : ""}` : "pas dit"}${choix(d.choix.map((c) => ({ label: c.label, valeur: c.value })))}`)),
     ...partie(

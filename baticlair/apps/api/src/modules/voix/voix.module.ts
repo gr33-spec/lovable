@@ -18,7 +18,7 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
       useFactory: (p: PrismaService, c: AppConfig, v: VeilleBudgetIa, d: DroitsService) => {
         const plafond = Number(process.env.VOIX_PLAFOND_EUR ?? "10");
         const cle = process.env.OPENAI_API_KEY?.trim();
-        return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT, voixConversation: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT }, undefined, undefined, async (companyId, userId) => (await d.refusSansEmail(userId, companyId, false)) === null);
+        return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT, voixConversation: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT, ...(process.env.NODE_ENV === "test" && process.env.VOIX_SERVEUR ? { serveur: process.env.VOIX_SERVEUR } : {}) }, undefined, undefined, async (companyId, userId) => (await d.refusSansEmail(userId, companyId, false)) === null);
       },
       inject: [PrismaService, CONFIG, VeilleBudgetIa, DroitsService],
     },
@@ -39,5 +39,6 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
       inject: [PrismaService, CONFIG, VeilleBudgetIa, DroitsService],
     },
   ],
+  exports: [VoixService],
 })
 export class VoixModule {}

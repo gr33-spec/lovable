@@ -1,4 +1,5 @@
-import { debutDuMoisAParis } from "@baticlair/domain";
+import { createHash } from "node:crypto";
+import { debutDuMoisAParis, phraseDeTousLesJours } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { VeilleBudgetIa } from "../../../platform/reglages/veille-budget-ia.js";
 import { creditIa } from "../../../platform/ai/credit-ia.js";
@@ -20,6 +21,8 @@ const TON_DE_COLLEGUE = "Un collègue couvreur au téléphone : naturel, vif, br
 export const MICRO_USD_PAR_CARACTERE = 15;
 export const VOIX_PAR_DEFAUT = "nova";
 export const TEXTE_MAX = 600;
+/** Une vingtaine de Mo au plus en base. */
+export const SONS_GARDES = 150;
 
 /** Le strict nécessaire de `fetch` (typé ici : la compilation de l'hébergeur ne connaît pas le `Response` du navigateur). */
 export type LireHttp = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; arrayBuffer(): Promise<ArrayBuffer>; body?: unknown }>;
@@ -31,7 +34,7 @@ export class VoixService {
     private readonly prisma: PrismaService,
     private readonly veille: Pick<VeilleBudgetIa, "autorise" | "oublier">,
     private readonly usdToEur: number,
-    private readonly env: { cle?: string; plafondEur: number; voix: string; voixConversation?: string },
+    private readonly env: { cle?: string; plafondEur: number; voix: string; voixConversation?: string; /** Banc vocal seulement : un relais à la place d'OpenAI (jamais en production). */ serveur?: string },
     private readonly lire: LireHttp = fetch as unknown as LireHttp,
     private readonly now: () => Date = () => new Date(),
     /** Ce compte peut-il faire parler Mobiiz (e-mail pas confirmé : ses garde-fous, `DroitsService.refusSansEmail`) ? */
@@ -79,8 +82,16 @@ export class VoixService {
     if (!(await this.autorise(companyId, userId, cout))) return { ok: false, raison: "plafond" };
     const debut = Date.now();
     let recus = 0;
+    const cle = phraseDeTousLesJours(phrase) ? createHash("sha256").update(JSON.stringify([MODELE_VOIX_CONVERSATION, this.env.voixConversation ?? this.env.voix, TON_DE_COLLEGUE, phrase])).digest("hex") : null;
+    const garde = cle ? await this.sonGarde(cle) : null;
+    if (garde) {
+      suite(garde);
+      return { ok: true };
+    }
+    const morceaux: Uint8Array[] = [];
+    let entiere = false;
     try {
-      const r = await this.lire("https://api.openai.com/v1/audio/speech", {
+      const r = await this.lire(`${this.env.serveur ?? "https://api.openai.com"}/v1/audio/speech`, {
         method: "POST",
         headers: { Authorization: `Bearer ${this.env.cle}`, "Content-Type": "application/json" },
         body: JSON.stringify({ model: MODELE_VOIX_CONVERSATION, voice: this.env.voixConversation ?? this.env.voix, input: phrase, response_format: "pcm", instructions: TON_DE_COLLEGUE }),
@@ -90,13 +101,40 @@ export class VoixService {
       if (r.ok && r.body)
         for await (const m of r.body as unknown as AsyncIterable<Uint8Array>) {
           recus += m.length;
+          if (cle) morceaux.push(m);
           suite(m);
         }
+      entiere = recus > 0;
     } catch {
       // coupé en route : ce qui est parti est dit
     }
-    await this.noter(companyId, userId, MODELE_VOIX_CONVERSATION, phrase, recus > 0, debut);
+    await Promise.all([this.noter(companyId, userId, MODELE_VOIX_CONVERSATION, phrase, recus > 0, debut), cle && entiere ? this.garderLeSon(cle, Buffer.concat(morceaux)) : null]);
     return recus > 0 ? { ok: true } : { ok: false, raison: "panne" };
+  }
+
+  /**
+   * LE SON DES PHRASES DE TOUS LES JOURS (vitesse, 27 décembre 2026 : fabriquer une voix prend près d'une seconde, parfois quatre) : les
+   * questions de Mobiiz et « Voilà ta liste. » sont fabriquées une fois, puis partent tout de suite, pour tout le monde. RÈGLE CHANGÉE :
+   * avant, chaque phrase était refaite à chaque fois (gardée seulement sur le téléphone qui l'avait déjà entendue).
+   */
+  private sons = new Map<string, Buffer>();
+  private async sonGarde(cle: string): Promise<Buffer | null> {
+    const deja = this.sons.get(cle);
+    if (deja) return deja;
+    const l = await (async () => this.prisma.voixPhrase.findUnique({ where: { cle }, select: { son: true } }))().catch(() => null);
+    if (!l) return null;
+    const son = Buffer.from(l.son);
+    if (this.sons.size >= 60) this.sons.delete(this.sons.keys().next().value!);
+    this.sons.set(cle, son);
+    return son;
+  }
+  private async garderLeSon(cle: string, son: Buffer): Promise<void> {
+    try {
+      if (son.length > 600_000 || (await this.prisma.voixPhrase.count()) >= SONS_GARDES) return;
+      await this.prisma.voixPhrase.upsert({ where: { cle }, create: { cle, son: new Uint8Array(son) }, update: {} });
+    } catch {
+      // la phrase est dite, c'est l'essentiel
+    }
   }
 
   async dire(companyId: string, userId: string | null, texte: string, conversation = false): Promise<ResultatVoix> {

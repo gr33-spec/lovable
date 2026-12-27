@@ -341,13 +341,16 @@ export class QuantitatifsService {
   ): Promise<void> {
     if (!this.conversation) throw new DomainError("ai_unavailable", "No conversation model", { reason: "ia_indisponible", cause: "panne" });
     const qui = { companyId: tenant.companyId, userId: tenant.userId };
+    // Ses droits se lisent pendant que son chantier s'ouvre : rien ne s'attend l'un l'autre avant la réponse.
+    const droits = this.conversation.pourquoiPas(d.id ? qui : { ...qui, nouveau: true });
+    droits.catch(() => undefined);
     let id = d.id;
     if (!id && d.ctx?.projetId) id = (await this.enCours(tenant, d.ctx.projetId, d.ctx))?.id ?? null;
     if (!id) {
       const trade = await this.tradeFor(tenant, d.ctx ?? {});
       const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, trade, null);
       const fil = [...(d.fil ?? [])];
-      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui: { ...qui, nouveau: true } }, emettre);
+      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui: { ...qui, nouveau: true }, droits }, emettre);
       if (t.fiche.lecture.lignes.length === 0) return;
       await this.assertQuota(tenant, d.ctx ?? {});
       const projectId = await this.project(tenant, d.ctx ?? {});
@@ -364,7 +367,7 @@ export class QuantitatifsService {
     const takeoffId = row.takeoffId ?? (await this.row(tenant, id)).takeoffId!;
     const [{ takeoff, fiche }, { messages }, avant] = await Promise.all([this.takeoffs.ficheSansCalcul(tenant, takeoffId), this.discussion.lire(row, { limite: 200 }), this.avantLeGeste({ ...row, takeoffId })]);
     const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, takeoff.trade, row.projectId, takeoff.lines.filter((l) => l.origin === "manual"));
-    const t = await unTourDeConversation(this.conversation, { ref, fiche, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui }, emettre);
+    const t = await unTourDeConversation(this.conversation, { ref, fiche, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui, ...(d.id ? { droits } : {}) }, emettre);
     await this.takeoffs.enregistrerLaFiche(tenant, takeoffId, fiche, t.fiche, { dUnCoup: true });
     if (t.fini) await this.takeoffs.calculate(tenant, takeoffId);
     await this.tracer({ ...row, takeoffId }, avant, d.canal, this.messagesDuTour(d, t));

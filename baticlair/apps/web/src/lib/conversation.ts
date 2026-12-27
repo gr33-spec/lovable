@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LigneDuTableau, QuestionDeMobiiz } from "@baticlair/domain";
 import { api, ApiError, getActiveCompanyId, type Quantitatif } from "@/lib/api";
 import type { MessageDuChantier } from "@/lib/discussion-chantier";
+import { sonAnnonce, sonRecu, voixSonore } from "@/lib/lecteur-voix";
 
 /**
  * LA CONVERSATION D'UN CHANTIER (Greg, 27 décembre 2026 : « le tableau se remplit sous ses yeux »). UN SEUL CHEMIN pour la voix,
@@ -16,7 +17,8 @@ export type Bulle = { id: string; de: "artisan" | "mobiiz"; texte: string; piece
 export type Parole = { texte: string; canal?: "voix" | "texte"; touche?: { cle: string; valeur: string | null }; ouvre?: boolean };
 
 type Evenement =
-  | { type: "dit"; texte: string }
+  | { type: "dit"; texte: string; son?: string }
+  | { type: "son"; cle: string; pcm?: string; fin?: true }
   | { type: "ligne"; texte: string }
   | { type: "tableau"; lignes: LigneDuTableau[]; question: QuestionDeMobiiz | null; fini: boolean }
   | { type: "fin"; quantitatif: Quantitatif }
@@ -100,7 +102,7 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
             method: "POST",
             credentials: "same-origin",
             headers: { "content-type": "application/json", ...(getActiveCompanyId() ? { "x-company-id": getActiveCompanyId()! } : {}) },
-            body: JSON.stringify({ ...(etat.current.id ? { id: etat.current.id } : { fil, ...(depart.projetId ? { projetId: depart.projetId } : {}) }), texte: p.texte, canal: p.canal ?? "texte", ...(p.touche ? { touche: p.touche } : {}), ...(p.ouvre ? { ouvre: true } : {}) }),
+            body: JSON.stringify({ ...(etat.current.id ? { id: etat.current.id } : { fil, ...(depart.projetId ? { projetId: depart.projetId } : {}) }), texte: p.texte, canal: p.canal ?? "texte", ...(p.canal === "voix" && voixSonore() ? { sonore: true } : {}), ...(p.touche ? { touche: p.touche } : {}), ...(p.ouvre ? { ouvre: true } : {}) }),
           });
           if (!r.ok || !r.body) {
             const e = (await r.json().catch(() => null)) as { error?: { code?: string; details?: { phrase?: string } } } | null;
@@ -111,7 +113,11 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
           const texteur = new TextDecoder();
           let reste = "";
           const recevoir = (e: Evenement) => {
-            if (e.type === "dit") dire(e.texte);
+            if (e.type === "son") sonRecu(e.cle, e.pcm, e.fin === true);
+            else if (e.type === "dit") {
+              if (e.son) sonAnnonce(e.son);
+              dire(e.texte);
+            }
             else if (e.type === "ligne") {
               // Dès qu'il est dit, l'article a sa ligne ; le calcul la remplit un instant après.
               if (etat.current.lignes.some((l) => memeNom(l.nom) === memeNom(e.texte))) return;
@@ -124,22 +130,31 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
               dire(e.phrase);
             }
             else if (e.type === "fin") {
+              enregistre();
               const nouveau = etat.current.id !== e.quantitatif.id;
               etat.current.id = e.quantitatif.id;
               setId(e.quantitatif.id);
               if (nouveau || e.quantitatif.phase) surChantier.current?.(e.quantitatif);
             }
           };
-          for (;;) {
-            const { value, done } = await lecteur.read();
-            reste += texteur.decode(value, { stream: !done });
-            for (let i = reste.indexOf("\n"); i >= 0; i = reste.indexOf("\n")) {
-              const l = reste.slice(0, i).trim();
-              reste = reste.slice(i + 1);
-              if (l) recevoir(JSON.parse(l) as Evenement);
+          let enregistre = () => {};
+          const range = new Promise<void>((ok) => (enregistre = ok));
+          const lire = async () => {
+            for (;;) {
+              const { value, done } = await lecteur.read();
+              reste += texteur.decode(value, { stream: !done });
+              for (let i = reste.indexOf("\n"); i >= 0; i = reste.indexOf("\n")) {
+                const l = reste.slice(0, i).trim();
+                reste = reste.slice(i + 1);
+                if (l) recevoir(JSON.parse(l) as Evenement);
+              }
+              if (done) return;
             }
-            if (done) break;
-          }
+          };
+          const lecture = lire();
+          lecture.catch(() => undefined);
+          // Le chantier est rangé : la phrase suivante peut partir, la fin du son arrive derrière.
+          await Promise.race([lecture, range]);
         } catch {
           dire("Le réseau a coupé. Redis-le-moi, rien n'est perdu.");
         } finally {

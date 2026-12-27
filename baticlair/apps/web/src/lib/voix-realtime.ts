@@ -1,7 +1,8 @@
+import { motsEntendus } from "@baticlair/domain";
 import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, sansLIndice, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
 import { direJeRegarde, direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
-import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz, vientDAilleurs } from "@/lib/pour-mobiiz";
+import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, PHRASE_REDIS, pourMobiiz, vientDAilleurs } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau, niveauDeVoix } from "@/lib/resonance";
 import { LecteurVoix } from "@/lib/lecteur-voix";
 
@@ -66,7 +67,7 @@ export function usageDeLaReponse(r: unknown): Omit<Usage, "secondesTranscrites">
 
 const CONTEXTE_TRANSCRIPTION = "Un artisan couvreur français parle de son chantier.";
 /** Les mots que la transcription écorche sans indice (« bandes funnel pain » pour « bandes porte-solin »). */
-const MOTS_DU_COUVREUR = "Ses mots : porte-solin, solin, rive, noue, faîtage, arêtier, liteaux, volige, naissance, dauphin, abergement, closoir, chatière, joint debout, Velux MK04, HP10.";
+const MOTS_DU_COUVREUR = "Ses mots : porte-solin, solin, rive, noue, faîtage, arêtier, liteaux, volige, naissance, dauphin, abergement, closoir, chatière, joint debout, Velux MK04, HP10. Ses nombres s'écrivent en chiffres : quatre-vingts mètres carrés = 80 m², trente-deux vingt-deux = 32x22, dix-huit par deux cents = 18x200. Communes : Lannion, Paimpol, Guingamp, Tréguier, Saint-Brieuc.";
 
 /** Une réponse ordinaire arrive avant : ce mot ne se dit que lorsqu'elle tarde vraiment. */
 const JE_REGARDE_APRES_MS = 2_600;
@@ -238,10 +239,11 @@ export class SessionVoix {
     // `interrupt_response: false`, il vidait la voix de Mobiiz au premier son capté, le sien compris : des phrases coupées net.
     // LA FIN DE SA PHRASE (52 réponses mesurées le 27 décembre 2026) : la détection sémantique attendait parfois quatre secondes après
     // « Vas-y, mets-les ». Au calme, une réponse finit après 0,6 s de silence, toujours ; un chantier raconté, et le bruit (une télé ne
-    // se tait jamais), gardent la détection sémantique.
+    // se tait jamais), gardent la détection sémantique. Après une question, 0,42 s suffit (vitesse, 27 décembre 2026) : s'il reprend, sa transcription n'est pas
+    // encore revenue et la suite part avec (`parleEncore`).
     const calme = this.attente === "silence" && !this.fondSonore();
     const regle = { interrupt_response: false, create_response: false };
-    const turn_detection = this.enLecture ? null : calme ? { type: "server_vad", threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 600, ...regle } : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "auto", ...regle };
+    const turn_detection = this.enLecture ? null : calme ? { type: "server_vad", threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: /\?/.test(this.question) ? 420 : 600, ...regle } : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "auto", ...regle };
     this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { noise_reduction: { type: "near_field" }, turn_detection, transcription: this.transcription() } } } });
   }
   /**
@@ -368,6 +370,16 @@ export class SessionVoix {
     return this.mesureFiable ? ms : undefined;
   }
   private captees = new Map<string, { enLecture: boolean; niveau: number | null; voixMs?: number }>();
+  /** Rien n'est en route : Mobiiz peut parler. */
+  private libre = () => !this.ferme && !this.pause && !this.enLecture && !this.enAttente && !this.dits.length;
+  /** Sa voix a été captée, ses mots ne sont jamais revenus (service en panne) : il le sait, il redit. */
+  private motsPerdus(id: string) {
+    const c = this.captees.get(id);
+    this.captees.delete(id);
+    this.oublierSansUnMot(id);
+    if (!c || c.enLecture || !this.libre() || (c.niveau !== null && this.saVoix !== null && c.niveau < this.saVoix * 0.6)) return;
+    this.dire(PHRASE_REDIS);
+  }
   private oublierSansUnMot(id: string) {
     if (id) this.transport.envoyer({ type: "conversation.item.delete", item_id: id });
     this.oublierDit(id);
@@ -377,9 +389,9 @@ export class SessionVoix {
   private entendu(id: string, transcrit: string) {
     const c = this.captees.get(id) ?? { enLecture: false, niveau: null, voixMs: undefined };
     this.captees.delete(id);
-    let t = enClair(sansEcho(sansLIndice(transcrit, this.question), this.derniereLecture));
+    let t = motsEntendus(enClair(sansEcho(sansLIndice(transcrit, this.question), this.derniereLecture)), this.question);
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
-    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|^ses mots\b|porte-solin, solin/i.test(t);
+    const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|^ses mots\b|porte-solin, solin|nombres s.écrivent|^communes\b|lannion, paimpol/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
     const inventee = c.voixMs !== undefined && this.attente === "silence" && voixTropCourte(t, c.voixMs);
     if (!coupe && (echo || inventee || pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)))) {
@@ -413,14 +425,15 @@ export class SessionVoix {
         this.oublierSansUnMot(id);
         if (calme && this.fondSonore() && !this.enLecture) this.tours();
         // Un vrai doute, dit aussi fort que lui : une question, jamais une réponse à côté.
-        // UNE RÉPONSE MAL ENTENDUE N'EST PAS UN SILENCE (27 décembre 2026 : « Une seule » écrit « Une salle », oublié sans un mot) : au calme,
-        // avec sa force à lui, juste après une question.
-        const nMots = t.split(/\s+/).length;
-        const malEntendue = verdict === "non" && calme && niveau !== null && niveau >= 0.7 && nMots >= 2 && nMots <= 5 && /\?/.test(this.question) && !vientDAilleurs(t);
-        if ((verdict === "doute" || malEntendue) && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (calme ? niveau === null || niveau >= 0.6 : niveau !== null && niveau >= 0.8) && Date.now() - this.dernierDoute > 60_000) {
+        // UNE PHRASE À LUI A TOUJOURS UNE RÉPONSE (Greg, 27 décembre 2026 : « Une seule » écrit « Une salle », « Et les pointes » oublié,
+        // deux silences). RÈGLE CHANGÉE : avant, une phrase courte mal transcrite n'était redemandée qu'après une question, une fois par
+        // minute → au calme, avec sa force à lui, elle l'est toujours. Dans le bruit, une fois par minute : la télé parle aussi.
+        const fort = niveau !== null && niveau >= 0.7;
+        const malEntendue = verdict === "non" && calme && fort && (c.voixMs ?? 400) >= 350 && t.split(/\s+/).length <= 8 && !vientDAilleurs(t);
+        if ((verdict === "doute" || malEntendue) && !c.enLecture && this.libre() && (calme ? niveau === null || niveau >= 0.6 : niveau !== null && niveau >= 0.8) && Date.now() - this.dernierDoute > (calme && fort ? 8_000 : 60_000)) {
           this.dernierDoute = Date.now();
-          this.doute = { texte: t, quand: Date.now() };
-          this.dire(PHRASE_DOUTE);
+          this.doute = verdict === "doute" ? { texte: t, quand: Date.now() } : null;
+          this.dire(verdict === "doute" ? PHRASE_DOUTE : PHRASE_REDIS);
         }
         return;
       }
@@ -486,7 +499,7 @@ export class SessionVoix {
       const passe = Date.now() - depuis;
       const suspens = dernier !== null && phraseEnSuspens(dernier) ? 3_000 : 0;
       if ((this.parleEncore() && passe < 20_000) || (this.dits.some((d) => d.texte === null) && passe < 6_000) || passe < suspens) {
-        this.minuterie = window.setTimeout(essayer, 120);
+        this.minuterie = window.setTimeout(essayer, 50);
         return;
       }
       if (this.photoMontree) return this.repondre();
@@ -553,7 +566,8 @@ export class SessionVoix {
   private enFabrication = false;
   /** @internal */
   lireALaSuite(texte: string) {
-    const phrase = this.accuse?.sert ? sansLAccuse(texte) : texte;
+    // Pendant sa voix, le petit mot est déjà dit presque toujours : la même règle ici et sur le serveur, qui envoie le son avec la phrase.
+    const phrase = sansLAccuse(texte);
     this.aLire.push(phrase);
     if (!this.muette) this.transport.preparer?.(phrase);
     if (this.accuse) this.accuse.sert = false;
@@ -568,7 +582,7 @@ export class SessionVoix {
     this.enFabrication = true;
     // Son écho se juge sur tout ce qu'il vient de dire, pas sur la seule dernière phrase.
     this.derniereLecture = suite && this.enLecture ? `${this.derniereLecture} ${texte}`.slice(-600) : texte;
-    if (texte !== PHRASE_DOUTE && (!suite || /\?/.test(texte))) this.question = texte;
+    if (texte !== PHRASE_DOUTE && texte !== PHRASE_REDIS && (!suite || /\?/.test(texte))) this.question = texte;
     this.commencerLecture();
     if (!this.transport.lire) return this.lireParLaConversation(texte);
     const ecrite = () => this.recevoir({ type: "response.output_audio_transcript.done", transcript: texte });
@@ -721,9 +735,11 @@ export class SessionVoix {
       this.nettoyes = 0;
       this.captees.set(id, { enLecture: notre?.enLecture ?? (this.enLecture || this.commenceeEnLecture), niveau: notre ? notre.niveau : this.forceEntre(this.debutEcoute - 300), voixMs: notre ? undefined : this.voixCaptee() });
       this.noterDit(id, null);
+      window.setTimeout(() => {
+        if (this.captees.has(id)) this.motsPerdus(id);
+      }, 7_000);
     } else if (type === "conversation.item.input_audio_transcription.failed") {
-      this.captees.delete(String(e.item_id ?? ""));
-      this.oublierSansUnMot(String(e.item_id ?? ""));
+      this.motsPerdus(String(e.item_id ?? ""));
     } else if (type === "response.output_audio_transcript.delta" || type === "response.output_text.delta") {
       this.morceau += String(e.delta ?? "");
       this.emettre({ type: "mobiiz", texte: this.morceau, fini: false });
@@ -732,7 +748,7 @@ export class SessionVoix {
       this.morceau = "";
       if (t) {
         if (!this.derniereLecture.includes(t)) this.derniereLecture = t;
-        if (t !== PHRASE_DOUTE && /\?/.test(t)) this.question = t;
+        if (t !== PHRASE_DOUTE && t !== PHRASE_REDIS && /\?/.test(t)) this.question = t;
         this.emettre({ type: "mobiiz", texte: t, fini: true });
       }
     } else if (type === "output_audio_buffer.started") {

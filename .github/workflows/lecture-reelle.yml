@@ -84,6 +84,11 @@ on:
         description: "Deux vraies conversations à voix haute (site de test)"
         type: boolean
         default: false
+      # Le banc vocal complet (27 décembre 2026) : 22 conversations, 150 phrases, avec et sans bruit. `scripts/banc-vocal/lancer.sh`.
+      banc_vocal:
+        description: "Banc vocal complet, quatre parties (budget = dollars par partie)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -188,6 +193,79 @@ jobs:
         if: always()
         with:
           name: conversations
+          path: baticlair/apps/web/conversation-*/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  banc-vocal:
+    name: Banc vocal ${{ matrix.partie }}/4
+    if: ${{ inputs.banc_vocal }}
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_banc
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_banc
+      NODE_ENV: test
+      PORT: "4000"
+      AUTH_SECRET: banc-secret-banc-secret-banc-secret-000
+      API_PUBLIC_URL: http://localhost:3000
+      WEB_APP_URL: http://localhost:3000
+      EMAIL_PROVIDER: capture
+      CRON_SECRET: banc-cron-secret-000000
+      EMAIL_DOMAINE: mobiiz.test
+      REPONSES_DOMAINE: reponses.example.com
+      AI_PROVIDER: anthropic
+      ASSISTANT_IA: "on"
+      RATE_LIMIT: "off"
+      LOG_LEVEL: warn
+      LECTURES_IA_GRATUIT_TOTAL: "1000"
+      BUDGET_IA_JOUR: ${{ inputs.budget || '1' }}
+      VOIX_PLAFOND_USD: ${{ inputs.budget || '1' }}
+      VOIX_PARTIE: ${{ matrix.partie }}/4
+      # La voix de la branche passe par le site de test (relais ouvert par le script) : aucune clé OpenAI ici.
+      VOIX_SERVEUR: http://127.0.0.1:4555
+      OPENAI_API_KEY: banc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: baticlair/apps/web
+      # Les écrans, le cerveau et le moteur de CETTE branche, sur une base jetable ; seule la voix passe par le site de test.
+      - name: Serveur et site de la branche
+        run: |
+          pnpm --filter @baticlair/domain build
+          (cd apps/api && npx prisma migrate deploy >/dev/null && (nohup npx tsx src/main.ts > serveur.log 2>&1 &))
+          cd apps/web && NODE_ENV=production pnpm build >/dev/null && (NODE_ENV=production PORT=3000 nohup pnpm exec next start -p 3000 > site.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/v1/health && break; sleep 2; done
+          curl -sf http://localhost:3000/v1/health | head -c 200
+        working-directory: baticlair
+      - name: Les conversations
+        working-directory: baticlair/apps/web
+        run: node scripts/conversation-reelle.mjs iphone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-vocal-${{ matrix.partie }}
           path: baticlair/apps/web/conversation-*/
           retention-days: 7
           if-no-files-found: ignore
@@ -399,7 +477,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.conversation && !inputs.packs && !inputs.voix && !inputs.resonance }}
+    if: ${{ !inputs.rejeu && !inputs.banc && !inputs.conversation && !inputs.packs && !inputs.voix && !inputs.banc_vocal && !inputs.resonance }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
