@@ -128,16 +128,41 @@ await contexte.addInitScript((iphone) => {
     return son2.duration;
   };
   // Les deux voix dans un seul fichier, pour la vidéo (l'enregistrement de l'écran est muet).
-  window.__enregistrer = async (voix) => {
+  let mix = null;
+  const melange = async () => {
     await flux();
-    const mix = ctx.createMediaStreamDestination();
-    ctx.createMediaStreamSource(sortie.stream).connect(mix);
-    ctx.createMediaStreamSource(voix).connect(mix);
+    if (mix) return mix;
+    mix = ctx.createMediaStreamDestination();
+    ctx.createMediaStreamSource(sortie.stream.clone()).connect(mix);
     const morceaux = [];
     const m = new MediaRecorder(mix.stream);
     m.ondataavailable = (e) => morceaux.push(e.data);
     m.start(500);
     window.__son = { debut: Date.now(), finir: () => new Promise((ok) => { m.onstop = async () => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.readAsDataURL(new Blob(morceaux)); }; m.stop(); }) };
+    return mix;
+  };
+  window.__enregistrer = async (voix) => ctx.createMediaStreamSource(voix).connect(await melange());
+  // La voix de lecture sort par le haut-parleur : elle entre dans l'enregistrement, et revient un peu dans le micro, comme en vrai.
+  const brancher = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (vers, ...a) {
+    const r = brancher.call(this, vers, ...a);
+    if (vers instanceof AudioDestinationNode) {
+      const c = vers.context;
+      if (!c.__sortie) {
+        c.__sortie = c.createMediaStreamDestination();
+        void melange().then((m) => {
+          const s = ctx.createMediaStreamSource(c.__sortie.stream);
+          brancher.call(s, m);
+          const retard = ctx.createDelay(1);
+          retard.delayTime.value = 0.12;
+          const volume = ctx.createGain();
+          volume.gain.value = 0.15;
+          brancher.call(brancher.call(brancher.call(s, retard), volume), sortie);
+        });
+      }
+      brancher.call(this, c.__sortie);
+    }
+    return r;
   };
   // Ce que montre l'animation, dix fois par seconde : son état et la hauteur de l'onde.
   window.__onde = [];
@@ -305,6 +330,8 @@ const parEcrit = async (phrases) => {
 
 const tours = [];
 const listes = [];
+/** Les échanges avec le service, sans le son : où se perd une seconde. */
+const journaux = [];
 async function jouer(cas) {
   const phrases = CAS[cas];
   await page.goto(`${BASE}/chantiers/nouveau?mode=assistant&entree=voix`, { waitUntil: "load" });
@@ -355,6 +382,7 @@ async function jouer(cas) {
     tours.push(tour);
     dites.push(phrase);
     dire(`[${cas}] A: ${phrase}\n    entendu : ${tour.entendu}\n    M: ${tour.mobiiz}\n    premier son ${tour.premierSon} ms, réponse ${tour.reponse} ms, fin de phrase vue à ${tour.finDePhrase} ms, écrite à ${tour.transcrit} ms, au chantier à ${tour.envoye}, première phrase à lire à ${tour.lecture}`);
+    journaux.push(`— [${cas}] ${phrase} · fin ${fin}`, ...(await page.evaluate((t) => window.__journal.filter((l) => Number(l.split(" ")[0]) >= t - 3000), t0)));
     await page.screenshot({ path: `${dossier}/${cas}-${String(dites.length).padStart(2, "0")}.png` });
     const question = (tour.mobiiz.match(/[^.!?]*\?/g) ?? []).pop() ?? "";
     const r = question ? REPONSES.find(([re]) => re.test(question)) : null;
@@ -392,6 +420,7 @@ try {
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, typeof (u[k] ?? t[k]) === "number" ? (t[k] ?? 0) + (u[k] ?? 0) : (u[k] ?? t[k])])), {});
   dire(`DÉPENSE DU CERVEAU : ${execFileSync("psql", [DB, "-At", "-c", `SELECT round(sum("costMicroUsd")::numeric / 1000000, 4) || ' $ en ' || count(*) || ' appels' FROM ai_execution`], { encoding: "utf8" }).trim()}`);
   dire(`consommation de la voix : ${JSON.stringify(total)} ; erreurs : ${JSON.stringify(erreurs)}`);
+  writeFileSync(`${dossier}/journal.txt`, journaux.join("\n"));
   writeFileSync(`${dossier}/bilan.json`, JSON.stringify({ tours, listes, consommation: total, erreurs, videoDepuis, sonDepuis: son?.debut ?? null }, null, 1));
 } finally {
   dire(`compte jetable supprimé : ${(await auSite("/v1/me", { confirm: "SUPPRIMER" }, "DELETE").catch(() => ({ status: "?" }))).status}`);
