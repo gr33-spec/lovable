@@ -1398,7 +1398,7 @@ test("§49.8 : une info qui manque se demande en clair sur la ligne qu'elle conc
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   const liteaux = list.getByRole("listitem").filter({ hasText: /^Liteaux/ }).first();
   const tuiles = list.getByRole("listitem").filter({ hasText: /^Tuiles Canal/ }).first();
-  await expect(liteaux.getByText("Traitement à préciser")).toBeVisible();
+  await expect(liteaux.getByRole("button", { name: /^À préciser, ouvrir : Liteaux/ })).toBeVisible();
   // La tuile n'a pas à dire ce qui manque aux liteaux.
   await expect(tuiles.getByText("Traitement à préciser")).toHaveCount(0);
   await liteaux.getByRole("button", { name: /^Modifier la ligne : / }).click();

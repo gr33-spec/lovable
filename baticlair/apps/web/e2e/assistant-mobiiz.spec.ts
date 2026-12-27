@@ -32,7 +32,7 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
   );
 }
 
-type Ecran = { purchase: { toBuy: { key: string; label: string; quantity: string | null }[] }; chantier?: { adresse: string | null; livraison: string | null } };
+type Ecran = { purchase: { toBuy: { key: string; label: string; quantity: string | null }[]; toQuote: { label: string }[] }; chantier?: { adresse: string | null; livraison: string | null } };
 
 async function compteEtListe(page: Page) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
@@ -720,7 +720,7 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
   // Chaque phrase est partie telle quelle, une fois, et a sa propre réponse ; la liste dit que les deux sont faites.
   expect(dites).toEqual(["Ajoute-moi deux descentes en zinc de 3 mètres", "Ajoute aussi deux fenêtres de toit 78x98"]);
   expect(deux).not.toBe(une);
-  await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/(descente|tube).*fenêtres? de toit/i);
+  await expect.poll(async () => (await ecran(page, id).then((e) => [...e.purchase.toBuy, ...e.purchase.toQuote])).map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/^(?=.*(?:descente|tube)).*fenêtres? de toit/i);
 });
 
 
