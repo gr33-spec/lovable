@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
+import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
 import { estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
@@ -231,10 +231,11 @@ export class SessionVoix {
    * sa voix, ni juste après l'avoir coupé, et ce qui est écrit doit tenir dans la voix captée (`voixTropCourte`).
    */
   private transcription() {
-    if (this.enLecture || this.coupee) return { model: "gpt-4o-transcribe", language: "fr", prompt: "" };
+    // Dans le bruit, pas même le sujet : « On va refaire la toiture en ardoise » a été écrit sur une émission de cinéma.
+    if (this.enLecture || this.coupee || this.fondSonore()) return { model: "gpt-4o-transcribe", language: "fr", prompt: "" };
     // DANS LE BRUIT, AUCUN CHOIX SOUFFLÉ (vraie conversation du 27 décembre 2026, une radio derrière : « Demi-ronde » dit, « Zinc
     // nantaise » écrit, pris dans la question donnée en indice).
-    const demande = this.fondSonore() ? "" : this.question.slice(-300).trim();
+    const demande = this.question.slice(-300).trim();
     return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
   private coupee = false;
@@ -374,11 +375,12 @@ export class SessionVoix {
           this.saVoix = this.saVoix! * 0.93;
         }
         const calme = !this.fondSonore();
-        if (!c.enLecture) this.dernierEcarte = Date.now();
+        // Pendant sa voix, un écho écorché ne prouve rien ; trois mots qu'il n'a pas dits, oui.
+        if (!c.enLecture || etrangerALaLecture(t, this.derniereLecture)) this.dernierEcarte = Date.now();
         this.oublierSansUnMot(id);
         if (calme && this.fondSonore() && !this.enLecture) this.tours();
         // Un vrai doute, dit aussi fort que lui : une question, jamais une réponse à côté.
-        if (verdict === "doute" && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (niveau === null || niveau >= 0.6) && Date.now() - this.dernierDoute > 60_000) {
+        if (verdict === "doute" && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (calme ? niveau === null || niveau >= 0.6 : niveau !== null && niveau >= 0.8) && Date.now() - this.dernierDoute > 60_000) {
           this.dernierDoute = Date.now();
           this.doute = { texte: t, quand: Date.now() };
           this.dire(PHRASE_DOUTE);

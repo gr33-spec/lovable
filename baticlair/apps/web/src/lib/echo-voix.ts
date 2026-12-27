@@ -38,7 +38,7 @@ function suiteLue(dits: readonly string[], lus: readonly string[]): number {
 
 /**
  * Sa phrase mêlée à la télé (vraie conversation du 27 décembre 2026, une radio derrière : « Espacement des crochets » devenait « Un
- * couteau, et espacement décrochet. ») : la moitié des mots qui comptent sont les siens, à peu près. Un ordre (« change l'espacement
+ * couteau, et espacement décrochet. ») : la plupart des mots qui comptent sont les siens, à peu près. Un ordre (« change l'espacement
  * des crochets ») reste une vraie phrase.
  */
 const ORDRE = /^(?:non|oui|ajoute\w*|rajoute\w*|enleve\w*|retire\w*|supprime\w*|mets|mettre|remplace\w*|change\w*|corrige\w*|garde\w*|plutot|finalement|faut|veux|prends|combien|pourquoi)$/;
@@ -47,7 +47,7 @@ function echoEcorche(dits: readonly string[], lus: readonly string[]): boolean {
   const pesent = dits.filter((m) => m.length > 3);
   const siens = lus.filter((m) => m.length > 5).map((m) => m.replace(/s$/, ""));
   const repris = pesent.filter((m) => lus.includes(m) || siens.some((l) => m.includes(l))).length;
-  return repris >= 2 && repris / pesent.length >= 0.5;
+  return repris >= 2 && repris / pesent.length > 0.5;
 }
 
 /**
@@ -92,6 +92,13 @@ export function sansEcho(texte: string, lecture: string): string {
   // Une seule phrase reprise peut être sa réponse ; deux de suite, c'est le haut-parleur.
   if (premier === dernier) return texte;
   return phrases.filter((_, i) => i < premier || i > dernier).join("").trim();
+}
+
+/** Trois mots au moins, dont aucun qui compte n'est de Mobiiz : une autre voix dans la pièce. */
+export function etrangerALaLecture(texte: string, lecture: string): boolean {
+  const lus = new Set(mots(lecture));
+  const m = mots(texte);
+  return m.length >= 3 && !m.some((x) => x.length > 3 && lus.has(x));
 }
 
 /** « Attends », « stop », « deux secondes » : il veut juste que Mobiiz se taise. */

@@ -41,7 +41,7 @@ const UNITE = /(?:\d|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|qu
 const ORDRE = /(?:^| )(?:ajoutes?|rajoutes?|ajouter|enleves?|enlever|retires?|retirer|supprimes?|vires?|mets|mettre|remplaces?|changes?|changer|modifies?|corriges?|gardes?|il me faut|il faut|j ai besoin|prends|prevois|finalement|plutot|au lieu)(?= |$)/;
 /** Ce qui se dit à Mobiiz, sans parler d'un matériau. */
 const A_LUI =
-  /(?:^| )(?:mobi+[sz]e?|tu m entends|tu m ecoutes?|tu me comprends|tu m as (?:pas )?(?:compris|entendu)|tu peux repeter|repetes?|redis(?: moi)?|calcules?|recalcules?|annules?|c est tout(?: ce que| bon)?|j ai fini|je me suis (?:trompe|plante|goure)\w*|on recommence|on repart|reviens (?:en arriere|sur)|question (?:d avant|suivante)|derniere (?:ligne|modification)|pourquoi tu (?:as|mets|comptes?)|combien tu (?:as|mets|comptes?)|envoie|bonjour mobi\w*)(?= |$)/;
+  /(?:^| )(?:mobi+[sz]e?|tu m entends|tu m ecoutes?|tu me comprends|tu m as (?:pas )?(?:compris|entendu)|tu peux repeter|repetes?|redis(?: moi)?|calcules?|recalcules?|annules?|c est tout(?: ce que| bon)?|j ai fini|je me suis (?:trompe|plante|goure)\w*|on recommence|on repart|reviens (?:en arriere|sur)|question (?:d avant|suivante)|derniere (?:ligne|modification)|(?:pourquoi|combien|comment) (?:tu |t |il |t en )?(?:en )?(?:as|a|mets|comptes?|calcules?|y a)|envoie|bonjour mobi\w*)(?= |$)/;
 const REPONSE =
   /^(?:euh |ben |bah |alors |bon |ah |mais )*(?:oui|ouais|non|nan|ok|okay|d accord|c est (?:bon|ca|parfait|note)|je (?:ne )?sais (?:pas|plus)|aucune? idee|rien|aucune?s?|tout(?:es?)?|tous|les deux|l un|l autre|(?:la|le) (?:premiere?|deuxieme|seconde?|troisieme|derniere?)|parfait|nickel|impeccable|vas y|comme d habitude|pareil|normale?|standard|protege|expose|passe|garde|je garde|je prends|j (?:en |les |l )?(?:achete|commande)|je (?:les |le |la |l |tout )?(?:achete|commande|fais|fabrique)|tout(?:es?)? (?:fait|faites?|prets?|pretes?)|moi meme|sur place|zero)(?= |$)/;
 /** Une réponse entière, sans rien autour. */
@@ -90,7 +90,7 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   if (A_LUI.test(t) && n <= 14) return "oui";
   if (SEUL.test(t) || (demande && ((n <= 7 && REPONSE.test(t)) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
   if ((UNITE.test(t) || FORMAT.test(t)) && n <= 14) return "oui";
-  if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t))) return "oui";
+  if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t) || /(?:^| )(?:pourquoi|combien|autant)(?= |$)/.test(t))) return "oui";
   if (demande) {
     const attendus = new Set(q.split(" ").filter((m) => m.length > 2 && !VIDES.has(m)).map((m) => m.replace(/s$/, "")));
     if (n <= 9 && mots.some((m) => attendus.has(m.replace(/s$/, "")))) return "oui";

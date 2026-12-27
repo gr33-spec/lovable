@@ -67,4 +67,5 @@ test("sa phrase mêlée à la télé (27 décembre 2026) : un écho, jamais une 
   assert.equal(estUnEcho("Un couteau, et espacement décrochet.", lu, true), true);
   assert.equal(estUnEcho("Change plutôt l'écartement, mets quarante.", lu, true), false);
   assert.equal(estUnEcho("Ajoute deux descentes de trois mètres.", lu, true), false);
+  assert.equal(estUnEcho("Bonjour, alors j'ai un chantier en membrane.", "Bonjour. Décris-moi ton chantier : la surface, les longueurs, la commune.", true), false);
 });
