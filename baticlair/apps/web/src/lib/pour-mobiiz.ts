@@ -48,6 +48,7 @@ const REPONSE =
   /^(?:euh |ben |bah |alors |bon |ah |mais )*(?:oui|ouais|non|nan|ok|okay|d accord|c est (?:bon|ca|parfait|note)|je (?:ne )?sais (?:pas|plus)|aucune? idee|rien|aucune?s?|tout(?:es?)?|tous|les deux|l un|l autre|(?:la|le) (?:premiere?|deuxieme|seconde?|troisieme|derniere?)|parfait|nickel|impeccable|vas y|comme d habitude|pareil|normale?|standard|protege|expose|passe|garde|je garde|je prends|j (?:en |les |l )?(?:achete|commande)|je (?:les |le |la |l |tout )?(?:achete|commande|fais|fabrique)|tout(?:es?)? (?:fait|faites?|prets?|pretes?)|moi meme|sur place|zero)(?= |$)/;
 /** Une réponse entière, sans rien autour. */
 const NETTE = /^(?:(?:je (?:ne )?sais pas|comme d habitude|tout(?:es?)?|aucune?|rien|les deux|la meme(?: chose)?|pareil|(?:la|le) (?:premiere?|deuxieme|troisieme|derniere?)|je (?:les |le |la )?(?:achete|commande|fais|fabrique|prends|garde)(?: tout)?|j (?:en |les |l )?(?:achete|commande)|tout(?:es?)? (?:fait|faites?|pretes?)|moi meme|sur place) ?)+$/;
+const CONFIRME = /^(?:(?:oui|ouais|non|nan|ok|okay|d accord|c est|bon|ca|parfait|nickel|impeccable|note|merci|vas y|normale?|standard|protege|expose|passe|je garde|garde|zero|euh|ben|bah|alors|ah) ?)+$/;
 /** « Je sais pas, faut que je retourne voir », « non c'est la même, je voulais vérifier ». */
 const REPONSE_LONGUE = /^(?:euh |ben |bah )*(?:je (?:ne )?sais (?:pas|plus)|(?:ah )?non (?:c est|plutot|finalement|mets|prends))(?= |$)/;
 /** Un format dit en deux nombres : « 32 22 », « 33×23 ». */
@@ -66,8 +67,16 @@ const VIDES = new Set("les des une un le la de du et en ou au aux sur dans pour 
 /** Il a commencé une phrase et ne l'a pas finie (« j'ai besoin de ») : la suite va avec. */
 export const phraseEnSuspens = (texte: string): boolean => /(?:^| )(?:de|du|des|d|a|au|aux|en|et|ou|avec|sans|pour|sur|dans|le|la|les|un|une|mon|ma|mes|par|plus|euh|besoin)$/.test(plat(texte));
 
+/** Ce qui se dit et s'écrit autrement : « Ch'sais pas », « j'sais pas », « Demironde » (vraies conversations, 27 décembre 2026). */
+export const enClair = (texte: string): string =>
+  texte
+    .replace(/(^|[\s,.])(?:ch['’ ]?s?ais|j['’ ]?sais|je sais) pas(?!\p{L})/giu, (_, avant: string) => `${avant}${avant === "" || avant === "." ? "Je" : "je"} ne sais pas`)
+    .replace(/^sais pas(?!\p{L})/iu, "Je ne sais pas")
+    .replace(/demi[ -]?rondes?/gi, "demi-ronde")
+    .replace(/^demi-ronde/, "Demi-ronde");
+
 export function pourMobiiz(texte: string, c: Contexte): Verdict {
-  const t = plat(texte);
+  const t = plat(enClair(texte));
   if (!t) return "non";
   const mots = t.split(" ");
   const n = mots.length;
@@ -93,12 +102,15 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const q = plat(c.question);
   const demande = /\?/.test(c.question);
   if (A_LUI.test(t) && n <= 14) return "oui";
-  if (seul || (demande && ((n <= 7 && REPONSE.test(t)) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
+  // Dans le bruit, une réponse entière ou rien : « Non, tout va bien », « tout à la porte l'on sonne » venaient d'une pièce de théâtre.
+  const repond = REPONSE.test(t) && (!(c.fond || /^(?:tout|aucun|rien|les deux|l un|l autre)/.test(t)) || NETTE.test(t) || CONFIRME.test(t));
+  if (seul || (demande && ((n <= 7 && repond) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
   if ((UNITE.test(t) || FORMAT.test(t)) && n <= 14) return "oui";
   if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t) || /(?:^| )(?:pourquoi|combien|autant)(?= |$)/.test(t))) return "oui";
   if (demande) {
     const attendus = new Set(q.split(" ").filter((m) => m.length > 2 && !VIDES.has(m)).map((m) => m.replace(/s$/, "")));
-    if (n <= 9 && mots.some((m) => attendus.has(m.replace(/s$/, "")))) return "oui";
+    // Sa propre question redite (« Le modèle ? ») n'y répond pas.
+    if (n <= 9 && !/\?\s*$/.test(texte) && mots.some((m) => attendus.has(m.replace(/s$/, "")))) return "oui";
     if (n <= 5 && NOMBRE.test(t)) return "oui";
     const nom = t.replace(/^(?:c est |ce sera |plutot )?(?:a |en |sur |du |de la )?/, "");
     if (nom && nom.split(" ").length <= 4 && ATTEND_UN_NOM.test(q) && !/!/.test(texte) && !COURANTS.test(nom) && !/^(?:oh|ah|eh|he|hein|ouah|wow|chut|aie)(?= |$)/.test(nom) && !phraseEnSuspens(texte)) return "oui";

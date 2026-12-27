@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 // SEULEMENT LUI (Greg, 27 décembre 2026 : un dessin animé derrière lui, « Oh merde ! » écrit comme son message).
-const { sansLaTele, estOui, phraseEnSuspens, pourMobiiz } = await import("../src/lib/pour-mobiiz.ts");
+const { enClair, sansLaTele, estOui, phraseEnSuspens, pourMobiiz } = await import("../src/lib/pour-mobiiz.ts");
 const QUESTIONS = ["Décris-moi ton chantier, prends ton temps.", "Modèle de gouttière ? Demi-ronde, nantaise, havraise, ou autre.", "Combien de descentes ?", "Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi.", "Comme d'habitude : Taille des crochets 11 cm, zinc naturel. C'est bon, ou tu changes quoi ?"];
 
 const TELE = [
@@ -16,6 +16,17 @@ const TELE = [
   // Quelqu'un d'autre dans la pièce.
   "Chéri, tu viens manger ?", "Tu as pensé au pain ?", "Les enfants, à table !", "Baisse un peu le son s'il te plaît.", "On part à quelle heure demain ?", "Attends, j'arrive.", "Il est où ton frère ?",
 ];
+test("ce qui se dit autrement est compris ; dans le bruit, seule une réponse entière passe", () => {
+  assert.equal(enClair("Ch'sais pas."), "Je ne sais pas.");
+  assert.equal(enClair("Euh, j'sais pas"), "Euh, je ne sais pas");
+  assert.equal(enClair("Je sais pas."), "Je ne sais pas.");
+  assert.equal(enClair("Je ne sais pas."), "Je ne sais pas.");
+  assert.equal(enClair("Demironde."), "Demi-ronde.");
+  const c = { question: "Modèle de gouttière ? Zinc demi-ronde, ou PVC.", fond: true };
+  for (const t of ["Non, tout va bien.", "tout à la porte l'on sonne.", "Le modèle?"]) assert.notEqual(pourMobiiz(t, c), "oui", t);
+  for (const t of ["Ch'sais pas", "Oui, c'est bon.", "Non merci.", "Demironde.", "Tout.", "J'achète tout fait.", "PVC"]) assert.equal(pourMobiiz(t, c), "oui", t);
+});
+
 test("la télé collée devant sa phrase est retirée, ses mots à lui restent", () => {
   const c = { question: "Crochets : chevrons ou bandeau ? Sur les chevrons, ou en façade." };
   assert.equal(sansLaTele("Bien ostoir, tiens-toi bien, en façade sur le bandeau.", c), "En façade sur le bandeau.");

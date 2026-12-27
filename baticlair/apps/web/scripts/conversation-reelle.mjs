@@ -335,7 +335,7 @@ await page.waitForTimeout(2_500);
   const haut = (e) => { const h = onde.filter((x) => x[1] === e).map((x) => x[2]).sort((a, b) => a - b); return h[Math.floor(h.length * 0.9)] ?? 0; };
   // Tout ce que l'écran a noté comme dit par l'artisan : son écho n'y est jamais.
   dire(`Entendu à l'écran : ${JSON.stringify(entendu)}`);
-  const plat = (x) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((m) => m.length > 2);
+  const plat = (x) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").replace(/demironde/g, "demi ronde").split(/\s+/).filter((m) => m.length > 2);
   const siens = new Set([...plat(DEPART), ...fil.filter((f) => f.de === "artisan").flatMap((f) => plat(f.texte)), ...plat(`Oui c'est bon ${COUPER} 0,65 65 8 2 3 mètres m descente`)]);
   const parasites = entendu.filter((t) => { const m = plat(t); return m.length > 0 && m.filter((x) => siens.has(x)).length / m.length < 0.5; });
   dire(`FRAGMENTS PARASITES${FOND ? " (télé allumée)" : ""} : ${parasites.length} ${JSON.stringify(parasites)} ; « C'est à moi que tu parles ? » : ${fil.filter((f) => /à moi que tu parles/.test(f.texte)).length}`);

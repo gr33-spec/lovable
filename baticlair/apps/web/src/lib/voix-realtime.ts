@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
-import { sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
+import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -355,7 +355,7 @@ export class SessionVoix {
   private entendu(id: string, transcrit: string) {
     const c = this.captees.get(id) ?? { enLecture: false, niveau: null, voixMs: undefined };
     this.captees.delete(id);
-    let t = sansEcho(transcrit, this.derniereLecture);
+    let t = enClair(sansEcho(transcrit, this.derniereLecture));
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
     const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
