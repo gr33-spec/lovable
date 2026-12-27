@@ -73,6 +73,7 @@ import {
   titreDuGroupe,
   unArtisanDuMetier,
   type EtapeGroupe,
+  chantierDe,
 } from "@baticlair/domain";
 import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -743,7 +744,7 @@ export class AchatsGroupesV1Service {
     type Carte = {
       cle: string; departement: { code: string; nom: string }; titre: string; envoiLe: string; envoi: string; rebours: string; etape: EtapeGroupe; etapes: { id: EtapeGroupe; libelle: string }[];
       participants: number; phraseParticipants: string; minimum: number; manque: string | null;
-      maPart: { id: string; nom: string; quantite: number; unite: { code: string; singulier: string; pluriel: string }; lisible: string; lieu: string; chantiers: number; modifiable: boolean; retirable: boolean; famille: string; etape: EtapeGroupe; prix: boolean; commande: boolean; manque: string | null; reporte: "pas_assez" | "sans_negoce" | null; projectId: string | null; negoces: string[] }[];
+      maPart: { id: string; nom: string; quantite: number; unite: { code: string; singulier: string; pluriel: string }; lisible: string; lieu: string; chantier: string; chantiers: number; modifiable: boolean; retirable: boolean; famille: string; etape: EtapeGroupe; prix: boolean; commande: boolean; manque: string | null; reporte: "pas_assez" | "sans_negoce" | null; projectId: string | null; negoces: string[] }[];
       groupe: { nom: string; total: string | null }[];
       sessions: string[];
     };
@@ -769,7 +770,7 @@ export class AchatsGroupesV1Service {
       c.minimum = Math.max(c.minimum, s.minimum);
       const manque = etape === "inscrit" ? phraseManque(s.artisans, s.minimum, artisan) : null;
       c.maPart.push({
-        id: b.id, nom: articleCourt(b.nom), quantite: b.quantite.valeur, unite: b.quantite.reference, lisible: quantiteLisible(b.quantite.valeur, b.quantite.reference), lieu: b.lieu, chantiers: b.chantiers.length,
+        id: b.id, nom: articleCourt(b.nom), quantite: b.quantite.valeur, unite: b.quantite.reference, lisible: quantiteLisible(b.quantite.valeur, b.quantite.reference), lieu: b.lieu, chantier: chantierDe(b.chantiers.length ? b.chantiers.map((x) => x.lieu) : [b.lieu]), chantiers: b.chantiers.length,
         modifiable: b.actions.modifier, retirable: b.actions.retirer, famille: s.famille, etape, prix: !!s.offre || s.reponsesNegoces.length > 0, commande: !!s.commandeDeclaree, manque,
         reporte: etape === "inscrit" && s.reporteDe ? s.reporteDe.motif : null, projectId: b.projectId, negoces: s.invitations.map((i) => i.nom),
       });

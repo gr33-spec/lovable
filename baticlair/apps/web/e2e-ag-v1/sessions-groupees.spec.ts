@@ -7,7 +7,7 @@ import { jusquALaListe } from "../e2e/discussion";
  * ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : l'admin règle le catalogue sans code, trois artisans d'un même
  * département rejoignent la session (minimum 3 par famille depuis le 26 décembre 2026), l'un invite son négoce, la clôture consulte le négoce par son
  * lien sécurisé, il dépose son offre et son PDF, l'admin valide la meilleure offre complète, l'artisan lit SON offre et
- * peut dire « J'ai commandé ». Aucun e-mail réel (boîte de test), aucun paiement. Un département par appareil, jamais
+ * commande d'ici (le bon de commande part au négoce). Aucun e-mail réel (boîte de test), aucun paiement. Un département par appareil, jamais
  * utilisé par les autres parcours : les sessions d'un appareil ne se mêlent pas à celles d'un autre.
  */
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -260,7 +260,7 @@ test("sessions : catalogue réglé par l'admin, trois artisans, le négoce invit
   await expect(g.page.getByText(/^Transmise le /)).toBeVisible();
 
   // « TES PRIX », un seul écran (Greg, 27 décembre 2026) : A lit SON prix (4 800 ardoises = 4,8 mille × 900 + 50 de
-  // livraison), « Commander », puis « J'ai commandé chez le négoce » ; B a le sien.
+  // livraison), « Commander », la même confirmation que pour un devis, et le bon de commande part au négoce ; B a le sien.
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
   const ecranA = a.page.getByTestId("ecran-prix");
   await expect(ecranA.getByRole("heading", { name: "Tes prix" })).toBeVisible();
@@ -271,8 +271,11 @@ test("sessions : catalogue réglé par l'admin, trois artisans, le négoce invit
   await expect(a.page.getByText("offre_session_transmise")).toHaveCount(0);
   await capture(a.page, "offre-artisan");
   await ecranA.getByRole("button", { name: "Commander", exact: true }).click();
-  await a.page.getByRole("dialog", { name: "Commander chez Négoce du Limousin" }).getByRole("button", { name: "J'ai commandé chez le négoce" }).click();
-  await expect(ecranA.getByText("Commandé. Merci !")).toBeVisible();
+  const commanderA = a.page.getByRole("dialog", { name: "Confirmer la commande" });
+  await expect(commanderA.getByText("Tu commandes chez Négoce du Limousin.")).toBeVisible();
+  await commanderA.getByLabel("Date de livraison souhaitée").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+  await commanderA.getByRole("button", { name: "Confirmer la commande" }).click();
+  await expect(ecranA.getByRole("status", { name: "Commandé" })).toContainText("Commandé chez Négoce du Limousin.");
   const mailA = (await (await a.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(a.email)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
   expect(mailA.emails.map((m) => m.subject)).not.toContain("Tu as un nouveau message du groupé sur Mobiiz");
   await b.page.goto(`/achats-groupes/besoins/${bb.id}`);
@@ -282,16 +285,17 @@ test("sessions : catalogue réglé par l'admin, trois artisans, le négoce invit
   // livraison sort du prix, le négoce est prévenu (boîte de test) ; possible jusqu'à la commande.
   await expect(ecranB.getByText("· Limoges")).toBeVisible();
   await ecranB.getByRole("button", { name: "Commander", exact: true }).click();
-  const commanderB = b.page.getByRole("dialog", { name: "Commander chez Négoce du Limousin" });
+  const commanderB = b.page.getByRole("dialog", { name: "Confirmer la commande" });
   await commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ }).click();
   await expect(commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ })).toBeChecked();
-  await expect(ecranB.getByTestId("offre-groupe").getByText(/1\s728/).first()).toBeVisible();
+  await expect(commanderB.getByText(/1\s728/).first()).toBeVisible();
+  await expect(commanderB.getByLabel("Date de retrait souhaitée")).toBeVisible();
   await capture(b.page, "offre-retrait-depot");
   const mailsNegoce = (await (await b.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
   expect(mailsNegoce.emails.some((m) => /^Retrait au dépôt · MZ-/.test(m.subject))).toBe(true);
   await commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ }).click();
   await expect(commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ })).not.toBeChecked();
-  await expect(ecranB.getByTestId("offre-groupe").getByText(/1\s778/).first()).toBeVisible();
+  await expect(commanderB.getByText(/1\s778/).first()).toBeVisible();
   await Promise.all([a.ctx.close(), b.ctx.close(), g.ctx.close()]);
 });
 
@@ -494,11 +498,13 @@ test("moins de 3 artisans : envoyer sa part seul ; aucune offre complète : la r
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${s.id}/fin-du-delai`)).status()).toBe(200);
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${s.id}/validation`, { data: { offreId: null } })).status()).toBe(200);
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  // « Tes prix » : la réponse de SON négoce, dite partielle, avec « Commander ».
+  // « Tes prix » : la réponse de SON négoce, dite partielle ; une réponse partielle ne se commande pas d'ici (il manque
+  // des prix : le bon de commande serait faux), l'écran le dit.
   const reponses = a.page.getByTestId("ecran-prix").getByTestId("offre-negoce");
   await expect(reponses.getByText("Négoce des Causses")).toBeVisible();
   await expect(reponses.getByText(/^Réponse partielle\. Livraison à voir avec lui\.$/)).toBeVisible();
-  await expect(reponses.getByRole("button", { name: "Commander", exact: true })).toBeVisible();
+  await expect(reponses.getByRole("button", { name: "Commander", exact: true })).toHaveCount(0);
+  await expect(reponses.getByText("Il manque des prix : vois avec ce négoce avant de commander.")).toBeVisible();
   await capture(a.page, "reponse-partielle");
   await Promise.all([a.ctx.close(), g.ctx.close()]);
 });

@@ -1,4 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Patch, Post, Put, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { EmailConfirmeGuard } from "../../../platform/http/email-confirme.guard.js";
+import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import { memoryStorage } from "multer";
@@ -17,6 +19,7 @@ import { OFFRE_MORCEAU_OCTETS, OFFRE_PDF_MAX_OCTETS, SessionsGroupeesService } f
 import { secretInterneValide } from "../../../platform/http/secret-interne.js";
 
 const depotBody = z.object({ depot: z.boolean() });
+const commanderBody = z.object({ chez: z.string().min(1).max(200), livraisonSouhaitee: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 const idEnvoi = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 const morceauBody = z.object({ envoi: idEnvoi, rang: z.coerce.number().int().min(0).max(9) });
 const envoiBody = z.object({ envoi: idEnvoi, morceaux: z.coerce.number().int().min(1).max(10), nom: z.string().trim().min(1).max(200) });
@@ -46,11 +49,13 @@ export class SessionsArtisanController {
     return this.sessions.inviter(t, id, b.supplierIds);
   }
 
-  @Post("besoins/:id/commande-declaree")
+  /** « Commander » : le bon de commande part au négoce, comme pour un devis (Greg, 27 décembre 2026). */
+  @Post("besoins/:id/commander")
+  @UseGuards(IdentiteConfirmeeGuard, EmailConfirmeGuard)
   @HttpCode(200)
-  commande(@Tenant() t: TenantContext, @Param("id") id: string) {
+  commander(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(commanderBody)) b: z.infer<typeof commanderBody>) {
     this.ag.exigerActif();
-    return this.sessions.declarerCommande(t, id);
+    return this.sessions.commander(t, id, b);
   }
 
   /** « Je viens chercher au dépôt » (ou « Finalement, livrez-moi ») : après le choix du négoce, jusqu'à la commande. */

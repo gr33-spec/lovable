@@ -4120,6 +4120,8 @@ model CodeSms {
   envoyeLe  DateTime  @default(now()) @map("envoye_le") @db.Timestamptz(3)
   expireLe  DateTime  @map("expire_le") @db.Timestamptz(3)
   valideLe  DateTime? @map("valide_le") @db.Timestamptz(3)
+  /// L'empreinte de la connexion qui a validé le code (27 décembre 2026) : le code vaut 30 jours sur CET appareil.
+  appareil  String?
   company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([userId, objet, envoyeLe])

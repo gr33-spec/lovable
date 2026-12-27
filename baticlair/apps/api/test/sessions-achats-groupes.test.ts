@@ -291,8 +291,26 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect(await ctx.prisma.alerteGroupe.findFirst({ where: { companyId: a.companyId, type: "offre" } })).toMatchObject({ titre: "Tes prix sont arrivés", texte: "Groupé ardoise : regarde tes prix et décide.", href: `/achats-groupes/besoins/${ba.id}` });
     // Une seule transmission.
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: breizh.id })).status).toBe(409);
-    // « J'ai commandé ✓ », facultatif, compté dans l'admin.
-    await a.agent.post(`/v1/ag/besoins/${ba.id}/commande-declaree`).expect(200);
+    // « COMMANDER » (Greg, 27 décembre 2026 ; RÈGLE CHANGÉE : avant, « J'ai commandé ✓ » n'envoyait rien au négoce) : le même
+    // parcours que la commande d'un devis. Une date passée est refusée ; le bon de commande part au négoce retenu, en PDF,
+    // avec le mot de Greg ; la commande n'est notée qu'une fois le mail parti ; une seule commande.
+    const dans10j = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commande-declaree`)).status).toBe(404);
+    expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: "2020-01-01" })).body.error.details.reason).toBe("date_passee");
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.commandeDeclaree).toBeNull();
+    const avantCommande = ctx.emails.sent.length;
+    const commande = await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: dans10j }).expect(200);
+    const bon = ctx.emails.sent.slice(avantCommande).find((e) => /^Bon de commande de /.test(e.subject))!;
+    expect(bon).toBeTruthy();
+    expect(commande.body.message).toBe(`Commande envoyée à ${commande.body.chez}.`);
+    expect(bon.text).toMatch(/C'est OK pour moi, livraison souhaitée le \d{1,2} \S+ \d{4}, on s'appelle pour caler les détails\./);
+    expect(bon.text).toMatch(/Total : 4 370,00 € HT\./);
+    expect(bon.text).not.toMatch(/plus on est|prix des gros/i);
+    expect(bon.attachments?.[0]).toMatchObject({ contentType: "application/pdf" });
+    expect(bon.attachments![0]!.filename).toMatch(/^bon-de-commande-[0-9A-F]{8}\.pdf$/);
+    // Le bon part au négoce retenu, à personne d'autre (jamais à un autre artisan).
+    expect(ctx.emails.sent.slice(avantCommande).filter((e) => /^Bon de commande de /.test(e.subject))).toHaveLength(1);
+    expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: dans10j })).body.error.details.reason).toBe("deja_commande");
     expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.commandeDeclaree).toBeTruthy();
     expect((await g.get("/v1/admin/ag/sessions").expect(200)).body.statistiques).toMatchObject({ transmises: 1, commandesDeclarees: 1 });
     // CONSERVATION (Greg, 29 novembre 2026, ligne 26 du registre) : 12 mois après la fin de la session, les offres des
@@ -361,8 +379,8 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
       totalHt: 3700,
     });
     expect(va.session.offre.offre.lignes).toHaveLength(1);
-    // « J'ai commandé ✓ » vaut pour la ligne entière ; « Retirer » aussi.
-    await a.agent.post(`/v1/ag/besoins/${ba.id}/commande-declaree`).expect(200);
+    // « Commander » vaut pour la ligne entière (les deux chantiers, un seul bon de commande) ; « Retirer » aussi.
+    await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10) }).expect(200);
     expect((await ctx.prisma.besoinGroupeV1.findMany({ where: { companyId: a.companyId } })).map((x) => x.offreDecision)).toEqual(["commandee", "commandee"]);
     await a.agent.post(`/v1/ag/besoins/${ba.id}/retrait`).set("idempotency-key", `k-retrait-${cle()}`).send({ motif: "annule" }).expect(200);
     expect((await ctx.prisma.besoinGroupeV1.findMany({ where: { companyId: a.companyId } })).map((x) => x.statut)).toEqual(["retire", "retire"]);

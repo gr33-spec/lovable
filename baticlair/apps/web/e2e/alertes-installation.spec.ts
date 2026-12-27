@@ -7,9 +7,10 @@ import { confirmerEmail } from "./confirmer-email";
  * LES ALERTES DU GROUPÉ ET L'INSTALLATION (Greg, 9 décembre 2026, « go pour coder ») :
  * - la vignette noire en haut de l'accueil et de l'onglet Groupés (titre, texte, chrono, « Ajouter »), fermable pour de bon ;
  * - la grille de Profil › Notifications (téléphone, appli, e-mail ; pas d'e-mail pour « s'ajoute » ; l'offre reste dans l'appli) ;
- * - les guides d'installation par appareil : Android (la vraie fenêtre, sinon les étapes), iPhone Safari (flèche en bas),
- *   iPhone Chrome (flèche en haut), Facebook / Instagram (« Ouvre Mobiiz dans ton navigateur ») ; rien sur ordinateur ;
- * - « Plus tard » retenu ; installée, plus rien ; « Être prévenu des groupés ? » une fois installée, « Non merci » retenu ;
+ * - « Installer », le plus direct (Greg, 27 décembre 2026) : Android, la vraie fenêtre tout de suite (sinon les étapes) ;
+ *   iPhone Safari, le guide en 2 étapes avec la flèche vers Partager ; iPhone autre navigateur, « Ouvre Mobiiz dans
+ *   Safari pour l'installer » et « Copier le lien » ; Facebook / Instagram ; rien sur ordinateur ;
+ * - la croix de la carte la cache 30 jours ; installée, plus rien ; « Être prévenu des groupés ? » une fois installée, « Non merci » retenu ;
  * - jamais un mot sur les magasins d'applications.
  * Les alertes automatiques sont coupées dans les parcours (elles dépendent de l'heure) : la route de test en pose une vraie.
  */
@@ -80,7 +81,8 @@ const IPHONE_FACEBOOK = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) 
 const IPHONE_FIREFOX = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/127.0 Mobile/15E148 Safari/605.1.15";
 const IPHONE_EDGE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 EdgiOS/126.0.2592.56 Mobile/15E148 Safari/605.1.15";
 const IPHONE_INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.0.25.83 (iPhone14,5; iOS 17_5; fr_FR; fr; scale=3.00; 1170x2532; 600000000)";
-/** Plus aucune flèche posée sur l'écran (Greg, 11 décembre 2026 : sur Chrome iPhone, elle montrait la cloche de Mobiiz). */
+const IPHONE_SAFARI_26 = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+/** Hors de Safari, aucune flèche (Greg, 11 décembre 2026 : sur Chrome iPhone, elle montrait la cloche de Mobiiz). */
 const aucuneFleche = async (p: Page) => expect(p.locator('[data-testid^="fleche-"], .fleche-guide')).toHaveCount(0);
 const ANDROID_INSTAGRAM = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Instagram 330.0.0.40.92 Android";
 
@@ -157,56 +159,102 @@ test("installer Mobiiz : un guide par appareil, « Plus tard » retenu, rien sur
   await avecUneListe(page);
   const carte = page.getByRole("region", { name: "Installer Mobiiz" });
   await expect(carte).toContainText("Mets Mobiiz sur ton écran d'accueil");
+  // ANDROID, LE PLUS DIRECT (Greg, 27 décembre 2026) : « Installer » ouvre tout de suite la fenêtre d'installation du
+  // téléphone (l'événement du navigateur), sans feuille entre deux. Le navigateur du test ne la donne pas : on la simule.
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt") as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+    e.prompt = async () => {
+      (window as unknown as { fenetreOuverte: number }).fenetreOuverte = ((window as unknown as { fenetreOuverte?: number }).fenetreOuverte ?? 0) + 1;
+    };
+    e.userChoice = Promise.resolve({ outcome: "dismissed" });
+    window.dispatchEvent(e);
+  });
+  await carte.getByRole("button", { name: "Installer" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { fenetreOuverte?: number }).fenetreOuverte ?? 0)).toBe(1);
+  await expect(page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" })).toHaveCount(0);
+  // Le navigateur ne donne pas (ou plus) sa fenêtre : les deux étapes du menu, tout de suite.
   await carte.getByRole("button", { name: "Installer" }).click();
   const feuille = page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" });
-  await expect(feuille).toContainText("Un toucher pour ouvrir Mobiiz comme une appli, et être prévenu des groupés.");
-  await capture(page, "04-android");
-  await feuille.getByRole("button", { name: "Installer Mobiiz" }).click();
   await expect(feuille).toContainText("Installer l'application");
+  await capture(page, "04-android");
   await feuille.getByRole("button", { name: "J'ai compris" }).click();
   await expect(feuille).toHaveCount(0);
-  // ✕ sur la carte = « Plus tard » : elle ne revient pas (7 jours).
-  await carte.getByRole("button", { name: "Plus tard" }).click();
+  // LA CROIX DE LA CARTE : cachée 30 jours, pas pour toujours (RÈGLE CHANGÉE : avant, 7 jours puis plus jamais après trois).
+  await carte.getByRole("button", { name: "Masquer pour 30 jours" }).click();
   await expect(carte).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
   await expect(carte).toHaveCount(0);
+  const reculer = (jours: number) =>
+    page.evaluate((j) => {
+      const m = JSON.parse(localStorage.getItem("mobiiz.installation") ?? "{}") as { carteCacheeLe?: number };
+      localStorage.setItem("mobiiz.installation", JSON.stringify({ ...m, carteCacheeLe: Date.now() - j * 86_400_000 }));
+    }, jours);
+  await reculer(29);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
+  await expect(carte).toHaveCount(0);
+  await reculer(31);
+  await page.reload();
+  await expect(carte).toBeVisible();
 
-  // UN GUIDE PAR NAVIGATEUR, SANS FLÈCHE (Greg, 11 décembre 2026, iPhone + Chrome : la flèche « Partager est ici » montrait
-  // la cloche de l'appli ; le bouton de Chrome est à côté de l'adresse, en haut).
-  const guide = async (ua: string, nom: string, titre: string) => {
+  const ouvrir = async (ua: string, titre: string) => {
     const p = await telephone(browser, { ua, base: "iPhone 13" });
     await p.getByRole("region", { name: "Installer Mobiiz" }).getByRole("button", { name: "Installer" }).click();
     const f = p.getByRole("dialog", { name: titre });
     await expect(f).toBeVisible();
     await expect(f).not.toContainText(MAGASINS);
-    await aucuneFleche(p);
-    await capture(p, nom);
     return { p, f };
   };
-  // Safari : Partager dans la barre de Safari (en bas, ou « ··· » puis Partager).
-  const safari = await guide(IPHONE_SAFARI, "05-iphone-safari", "Mobiiz sur ton écran d'accueil");
-  await expect(safari.f.getByRole("listitem")).toHaveText([/^1\s*Touche\s*Partager, dans la barre de SafariEn bas de l'écran\. Pas de Partager \? Touche « ··· », puis Partager\.$/, /^2\s*Choisis\s*Sur l'écran d'accueil \(fais défiler si besoin\)$/]);
-  await safari.f.getByRole("button", { name: "J'ai compris" }).click();
+  // IPHONE, SAFARI : le guide en 2 étapes par-dessus l'écran, une mini-capture chacune, la flèche animée vers Partager, au
+  // milieu de la barre du bas (Safari 15 à 18) ; un toucher n'importe où le ferme.
+  const safari = await ouvrir(IPHONE_SAFARI, "Mobiiz sur ton écran d'accueil");
+  await expect(safari.f.getByRole("listitem")).toHaveText([/^1\s*Touche\s*Partager, en bas de l'écran/, /^2\s*Touche « Sur l'écran d'accueil », puis « Ajouter »/]);
+  await expect(safari.f.getByTestId("capture-etape-1")).toBeVisible();
+  await expect(safari.f.getByTestId("capture-etape-2")).toBeVisible();
+  await expect(safari.f).toHaveAttribute("data-cible", "bas-centre");
+  const fleche = safari.p.getByTestId("fleche-partager");
+  const boite = (await fleche.boundingBox())!;
+  const ecran = safari.p.viewportSize()!;
+  expect(Math.abs(boite.x + boite.width / 2 - ecran.width / 2)).toBeLessThan(40);
+  expect(boite.y + boite.height).toBeGreaterThan(ecran.height - 60);
+  // Le guide ne passe jamais sous la flèche.
+  const carteGuide = (await safari.f.locator("ol").boundingBox())!;
+  expect(carteGuide.y + carteGuide.height).toBeLessThan(boite.y);
+  await capture(safari.p, "05-iphone-safari");
+  await safari.p.mouse.click(20, 40);
+  await expect(safari.f).toHaveCount(0);
   await safari.p.context().close();
-  // Chrome iOS (« CriOS ») : le bouton à côté de l'adresse, en haut.
-  const chrome = await guide(IPHONE_CHROME, "06-iphone-chrome", "Mobiiz sur ton écran d'accueil");
-  await expect(chrome.f.getByRole("listitem")).toHaveText([/^1\s*Touche\s*à côté de l'adresse, en haut$/, /^2\s*Choisis\s*Sur l'écran d'accueil \(fais défiler si besoin\)$/]);
-  await expect(chrome.f).not.toContainText("Partager en haut");
-  await chrome.p.context().close();
-  // Firefox iOS (« FxiOS ») : le menu de Firefox, puis Partager.
-  const firefox = await guide(IPHONE_FIREFOX, "06b-iphone-firefox", "Mobiiz sur ton écran d'accueil");
-  await expect(firefox.f.getByRole("listitem").first()).toHaveText(/^1\s*Touche le menu\s*de Firefox, puis\s*Partager$/);
-  await firefox.p.context().close();
-  // Un autre navigateur de l'iPhone (Edge) : on ne devine pas sa barre, on guide vers Safari.
-  const edge = await guide(IPHONE_EDGE, "06c-iphone-edge", "Mobiiz sur ton écran d'accueil");
-  await expect(edge.f.getByRole("listitem").first()).toHaveText(/^1\s*Ouvre localhost:3000 dans Safari$/);
-  await edge.p.context().close();
+  // Safari 26 : Partager est derrière « ··· », en bas à droite ; la flèche y va.
+  const safari26 = await ouvrir(IPHONE_SAFARI_26, "Mobiiz sur ton écran d'accueil");
+  await expect(safari26.f).toHaveAttribute("data-cible", "bas-droite");
+  await expect(safari26.f.getByRole("listitem").first()).toHaveText(/^1\s*Touche « ··· » en bas à droite, puis Partager/);
+  const b26 = (await safari26.p.getByTestId("fleche-partager").boundingBox())!;
+  expect(b26.x + b26.width / 2).toBeGreaterThan(safari26.p.viewportSize()!.width * 0.75);
+  await capture(safari26.p, "05b-iphone-safari-26");
+  await safari26.p.context().close();
+  // IPHONE, UN AUTRE NAVIGATEUR (Chrome, Firefox, Edge) : « Ouvre Mobiiz dans Safari pour l'installer », « Copier le lien » ;
+  // aucune flèche (elle ne vaut que pour Safari).
+  for (const [ua, nom] of [[IPHONE_CHROME, "06-iphone-chrome"], [IPHONE_FIREFOX, "06b-iphone-firefox"], [IPHONE_EDGE, "06c-iphone-edge"]] as const) {
+    const autre = await ouvrir(ua, "Ouvre Mobiiz dans Safari pour l'installer");
+    await aucuneFleche(autre.p);
+    await expect(autre.f.getByTestId("lien-a-copier")).toHaveText("localhost:3000");
+    await autre.p.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => void ((window as unknown as { copie: string }).copie = t) } });
+    });
+    await autre.f.getByRole("button", { name: "Copier le lien" }).click();
+    await expect(autre.f.getByRole("button", { name: "Lien copié" })).toBeVisible();
+    expect(await autre.p.evaluate(() => (window as unknown as { copie: string }).copie)).toBe("http://localhost:3000");
+    await capture(autre.p, nom);
+    await autre.p.context().close();
+  }
   // Facebook et Instagram sur iPhone : rien ne s'installe ici, « Ouvre d'abord dans Safari », avec le chemin.
   for (const [ua, nom] of [[IPHONE_FACEBOOK, "07-facebook-iphone"], [IPHONE_INSTAGRAM, "07b-instagram-iphone"]] as const) {
-    const fb = await guide(ua, nom, "Ouvre d'abord dans Safari");
+    const fb = await ouvrir(ua, "Ouvre d'abord dans Safari");
+    await aucuneFleche(fb.p);
     await expect(fb.f).toContainText("Ici, Mobiiz ne peut pas s'installer.");
     await expect(fb.f.getByRole("listitem")).toHaveText([/^1\s*Touche\s*en haut à droite$/, /^2\s*Choisis Ouvrir dans le navigateur externe \(ou Ouvrir dans Safari\)Ensuite, dans Safari : Partager, puis Sur l'écran d'accueil\.$/]);
+    await capture(fb.p, nom);
     await fb.p.context().close();
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Mail, Phone, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { Fragment, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -40,8 +40,8 @@ export function offresDuBesoin(s: SessionBesoinV1): OffreAffichee[] {
 /**
  * « PRIX REÇUS », UN SEUL ÉCRAN (Greg, 27 décembre 2026) : les offres de ses négoces, la meilleure offre du groupe mise en
  * avant (« Meilleur prix du groupe »), « Les autres prix restent confidentiels », et un gros bouton « Commander » sur
- * chaque offre. Rien d'autre. « Commander » donne de quoi joindre le négoce et la référence à lui dire, puis « C'est
- * commandé » : la commande se passe chez le négoce (Mobiiz ne vend rien et n'encaisse rien, règle du 29 novembre 2026).
+ * chaque offre. Rien d'autre. « Commander » ouvre la même confirmation que pour un devis, puis le bon de commande part
+ * au négoce par e-mail (décision de Greg du 27 décembre 2026) ; Mobiiz ne vend rien et n'encaisse rien.
  * RÈGLE CHANGÉE : avant, la fiche du besoin avec son suivi, « Ton offre groupée », « Les négoces que tu as invités »,
  * « Je viens chercher au dépôt », « J'ai commandé ✓ », « Inviter mes négoces », « Comment ça marche ? », « Historique ».
  */
@@ -73,9 +73,14 @@ export function EcranPrix({ b, onChange }: { b: BesoinV1 & { session: SessionBes
           <span className="font-bold">{titreCourt(b.nom)}</span> <span className="text-muted">· {b.quantite.lisible}</span>
         </p>
       </header>
+      {/* Le même suivi que la commande d'un devis : « Commandé chez X. Bon de commande envoyé le …. Livraison souhaitée le … ». */}
       {s.commandeDeclaree ? (
-        <p role="status" className="inline-flex items-center gap-2 self-start rounded-2xl bg-ok-bg px-3 py-2 text-[15px] font-bold text-ok">
-          <Check size={17} aria-hidden="true" /> Commandé. Merci !
+        <p role="status" aria-label="Commandé" className="flex items-start gap-2 self-start rounded-2xl bg-ok-bg px-3 py-2 text-[15px] font-bold text-ok">
+          <Check size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            {s.commande ? `Commandé chez ${s.commande.chez}. ` : "Commandé. "}
+            Bon de commande envoyé le {dateCourte(s.commandeDeclaree)}.{s.commande ? ` Livraison souhaitée le ${dateCourte(s.commande.livraisonSouhaitee)}.` : ""}
+          </span>
         </p>
       ) : null}
       <ul className="flex flex-col gap-3" aria-label="Offres reçues">
@@ -99,14 +104,14 @@ export function EcranPrix({ b, onChange }: { b: BesoinV1 & { session: SessionBes
             ) : null}
             {o.partielle ? <p className="rounded-xl bg-warn-bg px-3 py-2 text-[14.5px] font-semibold">Réponse partielle. {o.manques.map((m) => m.replace(/\.$/, "")).join(". ")}{o.manques.length ? "." : ""}</p> : null}
             <p className="text-[13.5px] text-muted">Valable jusqu&apos;au {dateCourte(o.validite)}.</p>
-            {!s.commandeDeclaree ? (
+            {/* « Commander » : le même parcours que pour un devis (confirmation, bon de commande au négoce). Une réponse
+                partielle ne se commande pas d'ici : il manque des prix. */}
+            {!s.commandeDeclaree && o.offre && !o.partielle ? (
               <Button className="w-full" variant={o.duGroupe ? "primary" : "secondary"} onClick={() => setCommander(o)}>
                 Commander
               </Button>
             ) : null}
-            {!s.commandeDeclaree && o.duGroupe ? (
-              <p className="text-center text-[14px] leading-snug text-muted">Rien n&apos;est commandé ici : tu appelles le négoce.</p>
-            ) : null}
+            {!s.commandeDeclaree && o.partielle ? <p className="text-[14.5px] leading-snug text-muted">Il manque des prix : vois avec ce négoce avant de commander.</p> : null}
           </li>
         ))}
       </ul>
@@ -128,13 +133,17 @@ export function EcranPrix({ b, onChange }: { b: BesoinV1 & { session: SessionBes
       ) : null}
       {commander ? (
         <FeuilleCommander
-          o={commander}
+          o={offres.find((x) => x.cle === commander.cle) ?? commander}
           depot={s.offre && commander.duGroupe ? { possible: !!s.peutChoisirDepot && s.offre.livraison.retraitPossible, choisi: !!s.retraitDepot, ville: s.offre.negoce.ville } : null}
           pending={pending}
           onDepot={(d) => void geste("depot", { depot: d })}
           onFermer={() => setCommander(null)}
-          onCommande={async () => {
-            if (s.peutDeclarerCommande ? await geste("commande-declaree") : true) setCommander(null);
+          erreur={erreur}
+          onCommande={(livraisonSouhaitee) => {
+            const chez = commander.duGroupe ? "groupe" : commander.nom;
+            void geste("commander", { chez, livraisonSouhaitee }).then((ok) => {
+              if (ok) setCommander(null);
+            });
           }}
         />
       ) : null}
@@ -173,51 +182,70 @@ function Detail({ offre }: { offre: OffrePersoV1 }) {
   );
 }
 
-/** « Commander chez X » : de quoi joindre le négoce, la référence à lui dire, puis « J'ai commandé chez le négoce ». */
-function FeuilleCommander({ o, depot, pending, onDepot, onFermer, onCommande }: { o: OffreAffichee; depot: { possible: boolean; choisi: boolean; ville?: string | undefined } | null; pending: boolean; onDepot: (d: boolean) => void; onFermer: () => void; onCommande: () => void }) {
+/**
+ * « CONFIRMER LA COMMANDE » (Greg, 27 décembre 2026) : la MÊME confirmation que pour un devis (le négoce, le total, la date
+ * de livraison souhaitée, « Confirmer la commande » / « Annuler »), puis le bon de commande part par e-mail au négoce.
+ * RÈGLE CHANGÉE : avant, de quoi appeler le négoce et « J'ai commandé chez le négoce », qui ne lui envoyait rien.
+ */
+function FeuilleCommander({ o, depot, pending, erreur, onDepot, onFermer, onCommande }: { o: OffreAffichee; depot: { possible: boolean; choisi: boolean; ville?: string | undefined } | null; pending: boolean; erreur: string | null; onDepot: (d: boolean) => void; onFermer: () => void; onCommande: (livraison: string) => void }) {
   useFermerAuRetour(true, onFermer);
   const feuille = useRef<HTMLDivElement>(null);
   usePiegeAFocus(feuille, { onEchap: onFermer });
-  const LIEN = "pressable inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 text-[16px] font-bold";
+  const aujourdhui = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const [livraison, setLivraison] = useState("");
+  const valable = !!livraison && livraison >= aujourdhui;
+  const auDepot = !!depot?.choisi;
+  const jour = valable ? new Date(`${livraison}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
   return (
-    <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div ref={feuille} role="dialog" aria-modal="true" aria-label={`Commander chez ${o.nom}`} onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:rounded-[28px] lg:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">Commander chez {o.nom}</h2>
-          <button data-focus-initial type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
-            <X size={20} aria-hidden="true" />
-          </button>
-        </div>
-        {o.offre ? <p className="text-[17px] font-bold tabular-nums">{euros(o.offre.totalHt)} HT</p> : null}
-        {o.contact ? (
-          <>
-            <p className="text-[15.5px] leading-snug">
-              Appelle ou écris au négoce, et donne-lui ta référence : <strong className="font-mono tracking-wide">{o.contact.reference}</strong>
+    <div ref={feuille} role="dialog" aria-modal="true" aria-label="Confirmer la commande" className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground">
+      <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
+        <h2 className="font-display text-[20px] font-extrabold">Confirmer la commande</h2>
+        <button data-focus-initial type="button" onClick={onFermer} aria-label="Annuler la commande" className="inline-flex size-11 items-center justify-center rounded-xl">
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="mx-auto flex min-h-0 w-full max-w-2xl grow flex-col gap-3 overflow-y-auto px-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-2.5 rounded-[20px] bg-surface p-4 shadow-card">
+          <p className="text-[17px] font-extrabold">Tu commandes chez {o.nom}.</p>
+          {o.offre ? (
+            <>
+              <p className="text-[18px] font-extrabold tabular-nums">
+                {euros(o.offre.totalHt)} HT {o.offre.reception === "livraison" ? "livré" : "au dépôt"}
+              </p>
+              <Detail offre={o.offre} />
+            </>
+          ) : null}
+          {depot?.possible || depot?.choisi ? (
+            <label className="flex min-h-11 items-center gap-3 text-[15.5px]">
+              <input type="checkbox" checked={depot.choisi} disabled={pending || !depot.possible} onChange={(e) => onDepot(e.target.checked)} className="size-6 shrink-0 accent-accent" />
+              Je viens chercher au dépôt{depot.ville ? ` à ${depot.ville}` : ""} (sans livraison)
+            </label>
+          ) : null}
+          <label className="flex flex-col gap-1 text-[15px] font-semibold">
+            {auDepot ? "Date de retrait souhaitée" : "Date de livraison souhaitée"}
+            <input type="date" required min={aujourdhui} value={livraison} onChange={(e) => setLivraison(e.target.value)} className="min-h-12 rounded-xl border border-line bg-ground px-3 text-[16px]" />
+          </label>
+          {livraison && !valable ? (
+            <p role="alert" className="text-[14px] font-semibold text-danger">
+              Cette date est déjà passée. Choisis une date à venir.
             </p>
-            <div className="flex flex-col gap-2">
-              {o.contact.telephone ? (
-                <a href={`tel:${o.contact.telephone.replace(/\s/g, "")}`} className={LIEN}>
-                  <Phone size={18} aria-hidden="true" /> Appeler · {o.contact.telephone}
-                </a>
-              ) : null}
-              <a href={`mailto:${o.contact.email}?subject=${encodeURIComponent(`Commande groupée Mobiiz ${o.contact.reference}`)}`} className={LIEN}>
-                <Mail size={18} aria-hidden="true" /> Écrire au négoce
-              </a>
-            </div>
-            {depot?.possible || depot?.choisi ? (
-              <label className="flex min-h-11 items-center gap-3 text-[15.5px]">
-                <input type="checkbox" checked={depot.choisi} disabled={pending || !depot.possible} onChange={(e) => onDepot(e.target.checked)} className="size-6 shrink-0 accent-accent" />
-                Je viens chercher au dépôt{depot.ville ? ` à ${depot.ville}` : ""} (sans livraison)
-              </label>
-            ) : null}
-          </>
-        ) : (
-          <p className="text-[15.5px] leading-snug">C&apos;est ton négoce : appelle-le comme d&apos;habitude et dis-lui que tu prends son prix du groupé Mobiiz.</p>
-        )}
-        <Button className="w-full" pending={pending} onClick={onCommande}>
-          J&apos;ai commandé chez le négoce
+          ) : null}
+          <p className="text-[15px]">
+            Le bon de commande part tout de suite par e-mail à {o.nom}
+            {jour ? `, avec ce mot : « C'est OK pour moi, ${auDepot ? "retrait souhaité" : "livraison souhaitée"} le ${jour}, on s'appelle pour caler les détails. »` : "."}
+          </p>
+        </div>
+        {erreur ? (
+          <p role="alert" className="text-[15px] font-semibold text-danger">
+            {erreur}
+          </p>
+        ) : null}
+        <Button variant="accent" pending={pending} disabled={!valable} onClick={() => onCommande(livraison)}>
+          Confirmer la commande
         </Button>
-        <p className="text-center text-[13.5px] text-muted">Tu commandes chez le négoce, sur ton compte. Mobiiz ne vend rien et n&apos;encaisse rien.</p>
+        <Button variant="secondary" disabled={pending} onClick={onFermer}>
+          Annuler
+        </Button>
       </div>
     </div>
   );

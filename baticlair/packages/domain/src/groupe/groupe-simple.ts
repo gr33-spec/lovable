@@ -91,3 +91,33 @@ export function phraseBientotDans(departement: string): string {
   const a = AVEC_ARTICLE[departement];
   return `Groupé bientôt dans ${a ?? `le ${departement} (${nomDuDepartement(departement)})`}`;
 }
+
+/**
+ * D'OÙ VIENT LA PART (Greg, 27 décembre 2026, deux cartes pour deux départements) : « Chantier de Paimpol », « Chantier de
+ * Saint-Lô », « Chantiers de Paimpol et de Lannion ». La commune vient du lieu de livraison (« Paimpol (22500) ») ; un
+ * lieu sans nom de commune dit son code postal (« Chantier du 22500 »). Jamais un nom de client.
+ */
+export function chantierDe(lieux: readonly (string | null | undefined)[]): string {
+  const noms: string[] = [];
+  for (const brut of lieux) {
+    const lieu = (brut ?? "").trim();
+    if (!lieu) continue;
+    const commune = /^(.+?)\s*\(\d{5}\)$/.exec(lieu)?.[1]?.trim() ?? /^\d{5}\s*[–-]\s*(.+)$/.exec(lieu)?.[1]?.trim() ?? null;
+    const code = /(?:^|\D)(\d{5})(?!\d)/.exec(lieu)?.[1] ?? null;
+    const dit = commune
+      ? /^le\s+/i.test(commune)
+        ? `du ${commune.replace(/^le\s+/i, "")}`
+        : /^les\s+/i.test(commune)
+          ? `des ${commune.replace(/^les\s+/i, "")}`
+          : /^[aeiouyhàâéèêëîïôöùûü]/i.test(commune)
+            ? `d'${commune}`
+            : `de ${commune}`
+      : code
+        ? `du ${code}`
+        : `de ${lieu}`;
+    if (!noms.includes(dit)) noms.push(dit);
+  }
+  if (!noms.length) return "Chantier";
+  if (noms.length === 1) return `Chantier ${noms[0]}`;
+  return `Chantiers ${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
+}

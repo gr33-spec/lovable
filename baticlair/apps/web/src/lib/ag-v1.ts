@@ -128,7 +128,8 @@ export interface SessionBesoinV1 {
     comparatives: ReponseNegoceV1[];
   };
   commandeDeclaree: string | null;
-  peutDeclarerCommande: boolean;
+  /** Chez qui et pour quand : le bon de commande parti au négoce (Greg, 27 décembre 2026). */
+  commande?: { chez: string; livraisonSouhaitee: string } | null;
   /** « Je viens chercher au dépôt » choisi (date), après le choix du négoce (Greg, 12 décembre 2026). */
   retraitDepot?: string | null;
   peutChoisirDepot?: boolean;

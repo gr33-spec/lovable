@@ -22,6 +22,8 @@ export interface LigneMaPart {
   unite: { code: string; singulier: string; pluriel: string };
   lisible: string;
   lieu: string;
+  /** « Chantier de Paimpol » : d'où vient la part (deux cartes, deux départements). */
+  chantier: string;
   chantiers: number;
   modifiable: boolean;
   retirable: boolean;
@@ -367,7 +369,14 @@ function LigneDeMaPart({ ligne: l, besoin, envoi, onChange, onMessage }: { ligne
         <Link href={`/achats-groupes/besoins/${l.id}`} className="flex min-h-11 min-w-0 flex-col justify-center">
           <span className="text-[18px] leading-tight font-extrabold break-words">{l.nom}</span>
           <span className="text-[13.5px] text-muted">
-            Livraison : {l.lieu}
+            <span data-testid="chantier-de-la-part" className="font-bold text-ink">
+              {l.chantier}
+            </span>
+            {/* Le code postal de la livraison, quand le nom du chantier ne le dit pas déjà. */}
+            {(() => {
+              const code = /(?:^|\D)(\d{5})(?!\d)/.exec(l.lieu)?.[1];
+              return code && !l.chantier.includes(code) ? ` · livré au ${code}` : "";
+            })()}
             {l.chantiers > 1 ? ` · ${l.chantiers} chantiers` : ""}
           </span>
         </Link>
@@ -411,13 +420,28 @@ function LigneDeMaPart({ ligne: l, besoin, envoi, onChange, onMessage }: { ligne
           </button>
         </div>
       ) : null}
+      {/* AVANT L'ENVOI, QUI SERA CONSULTÉ (Greg, 27 décembre 2026) : la liste de SES négoces consultés pour cette part, un par
+          ligne, et « Changer ». RÈGLE CHANGÉE : avant, une phrase grise « Tes négoces consultés aussi : … ». */}
       {l.etape === "inscrit" ? (
-        <p className="flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
-          {l.negoces.length ? `Tes négoces consultés aussi : ${l.negoces.join(", ")}.` : "Aucun de tes négoces n'est consulté."}{" "}
-          <Link href={`/achats-groupes/besoins/${l.id}#negoces`} className="inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4">
-            {l.negoces.length ? "Changer" : "En ajouter"}
-          </Link>
-        </p>
+        <div data-testid="negoces-consultes" className="flex flex-col gap-1 rounded-2xl border border-line p-3">
+          <div className="flex items-start justify-between gap-3">
+            <p className="pt-2.5 text-[14.5px] leading-snug font-bold">{l.negoces.length ? `Tes négoces consultés le ${envoi}` : "Aucun de tes négoces ne sera consulté"}</p>
+            <Link href={`/achats-groupes/besoins/${l.id}#negoces`} className="inline-flex min-h-11 shrink-0 items-center text-[14.5px] font-bold underline underline-offset-4">
+              {l.negoces.length ? "Changer" : "En ajouter"}
+            </Link>
+          </div>
+          {l.negoces.length ? (
+            <ul className="flex flex-col gap-0.5 text-[15px]">
+              {l.negoces.map((n) => (
+                <li key={n} className="flex items-center gap-2">
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="min-w-0 break-words">{n}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="text-[13.5px] text-muted">Avec les négoces des autres couvreurs du groupe. Personne ne voit tes négoces.</p>
+        </div>
       ) : null}
       {erreur ? (
         <p role="alert" className="text-[14px] font-semibold text-danger">

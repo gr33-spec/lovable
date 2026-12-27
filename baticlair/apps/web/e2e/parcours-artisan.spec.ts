@@ -2190,12 +2190,12 @@ test("PWA : manifeste et icônes installables ; sur le téléphone, « Mets Mobi
   await createProject(page, "Toiture Hint", "M. Hint", "3 rue du Port, Brest");
   await page.goto("/");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", /apple-touch-icon\.png/);
-  // Greg, 9 décembre 2026 : une petite carte « Mets Mobiiz sur ton écran d'accueil » ; ✕ = « Plus tard » (7 jours).
+  // Greg, 9 décembre 2026 : une petite carte « Mets Mobiiz sur ton écran d'accueil » ; ✕ la cache 30 jours (27 décembre 2026).
   const aide = page.getByRole("region", { name: "Installer Mobiiz" });
   if (test.info().project.name === "telephone") {
     await expect(aide).toBeVisible();
     await expect(aide.getByText("Mets Mobiiz sur ton écran d'accueil")).toBeVisible();
-    await aide.getByRole("button", { name: "Plus tard" }).click();
+    await aide.getByRole("button", { name: "Masquer pour 30 jours" }).click();
     await expect(aide).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { name: /^Bonjour Jean/ })).toBeVisible();

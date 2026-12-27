@@ -107,3 +107,16 @@ describe("les réglages et l'e-mail du jour", () => {
     expect(m.bouton).toEqual({ libelle: "Voir le groupé", url: "https://test.mobiiz.fr/achats-groupes/besoins/x" });
   });
 });
+
+import { chantierDe } from "../src/groupe/groupe-simple.js";
+describe("D'où vient la part (Greg, 27 décembre 2026)", () => {
+  it("dit la commune du chantier, jamais autre chose", () => {
+    expect(chantierDe(["Paimpol (22500)"])).toBe("Chantier de Paimpol");
+    expect(chantierDe(["Saint-Lô (50000)"])).toBe("Chantier de Saint-Lô");
+    expect(chantierDe(["Yffiniac (22120)"])).toBe("Chantier d'Yffiniac");
+    expect(chantierDe(["Le Faouët (56320)"])).toBe("Chantier du Faouët");
+    expect(chantierDe(["22500"])).toBe("Chantier du 22500");
+    expect(chantierDe(["Paimpol (22500)", "Lannion (22300)", "Paimpol (22500)"])).toBe("Chantiers de Paimpol et de Lannion");
+    expect(chantierDe([])).toBe("Chantier");
+  });
+});
