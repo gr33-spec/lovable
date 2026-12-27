@@ -812,3 +812,5 @@ Captures : `baticlair/docs/recette-nuit/`. Rien n'a été touché dans ces fichi
 - 2026-12-27T09:55:52Z · session admiring-thompson · JE PRENDS (retour iPhone de Greg sur « Va avec ») : `champ-visible.tsx` (fenêtre rendue quand le clavier se ferme), `va-avec.tsx`, `e2e/va-avec.spec.ts`.
 - 2026-12-27T10:23:56Z · session admiring-thompson · JE POUSSE (19434f88, CI verte 52091298978 : fenêtre rendue quand le clavier se ferme, « Va avec » sur iPhone).
 - 2026-12-27T10:26:49Z · session admiring-thompson · LIBRE (42091f1c en ligne, site et API). Mes fichiers sont rendus.
+
+- 2026-12-27 JE PRENDS (Claude Code, « Je saisis ma liste ») : `apps/web/src/components/catalogue-listes.tsx`, `e2e/va-avec.spec.ts` (carte « Combien ? » plus voyante, retour iPhone de Greg).

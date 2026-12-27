@@ -54,6 +54,10 @@ test("une liste d'ardoise complète en 7 touchers : « Va avec », les cotes, «
   await o.toucher(naturelle.getByRole("button", { name: "Ardoise naturelle", exact: true }));
   await o.cap("02-variantes");
   await o.toucher(naturelle.getByRole("button", { name: "Espagne 1er choix", exact: true }));
+  // Greg, 27 décembre 2026 (iPhone) : l'article choisi n'est pas encore dans la liste ; sa carte « Combien ? » se voit, à l'écran.
+  await expect(o.ecran.getByText("Pas encore dans ta liste : dis combien, puis ajoute.").filter({ visible: true }).first()).toBeInViewport();
+  await expect(o.ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").first()).toBeInViewport();
+  await o.cap("02b-combien");
   await o.taper(o.ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").first(), "80", true);
   await o.toucher(o.ecran.getByRole("button", { name: "Ajouter à la sélection" }));
   // 2. « Va avec » s'ouvre tout seul ; rien n'est coché ni ajouté sans un toucher.

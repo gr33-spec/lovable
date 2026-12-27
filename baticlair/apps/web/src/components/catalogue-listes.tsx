@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, ChevronsUpDown, PenLine, Plus, Search, X } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { GroupesDeResultats, ParOuvrage, PourTonChantier, type GroupeVue, type OuvrageVue } from "@/components/catalogue-range";
 import { Button, INPUT } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -147,6 +147,13 @@ export function CatalogueListes({
   const [precisions, setPrecisions] = useState<{ defs: ProduitVue["precisions"]; valeurs: Record<string, string> }>({ defs: [], valeurs: {} });
   const [qte, setQte] = useState("");
   const [enToit, setEnToit] = useState(false);
+  /** Greg, 27 décembre 2026 (iPhone) : un article choisi n'est pas encore dans la liste ; sa carte « Combien ? » vient à l'écran, bien voyante. */
+  const carteQte = useRef<HTMLDivElement>(null);
+  const cleArticle = article?.cle ?? null;
+  useEffect(() => {
+    if (!cleArticle) return;
+    carteQte.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  }, [cleArticle]);
   const [ouvrage, setOuvrage] = useState<{ ouvrage: string | null; famille: string | null }>({ ouvrage: null, famille: null });
   const [libre, setLibre] = useState(false);
   const [libreTexte, setLibreTexte] = useState("");
@@ -277,7 +284,13 @@ export function CatalogueListes({
       ) : null}
 
       {article ? (
-        <div className="flex flex-col gap-3 rounded-xl bg-ground p-4">
+        <div ref={carteQte} className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border-2 border-accent bg-ground p-4 shadow-card">
+          {liste ? (
+            <p className="flex items-center gap-2 text-[14px] font-bold">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent" />
+              Pas encore dans ta liste : dis combien, puis ajoute.
+            </p>
+          ) : null}
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setArticle(null)} aria-label="Choix précédent" className="pressable grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface">
               <ChevronLeft size={20} aria-hidden="true" />
@@ -306,7 +319,7 @@ export function CatalogueListes({
               ) : null}
             </div>
           ) : null}
-          <label htmlFor="qte-article" className="text-[16px] font-semibold">
+          <label htmlFor="qte-article" className="text-[19px] font-extrabold">
             Combien ?
           </label>
           {/* Greg, 27 décembre 2026 : l'artisan connaît son toit, pas le nombre d'ardoises : le moteur compte pour lui. */}
@@ -320,10 +333,10 @@ export function CatalogueListes({
             </div>
           ) : null}
           <div className="flex items-center gap-3">
-            <input id="qte-article" aria-label={`Quantité de ${article.designation}`} inputMode="decimal" value={qte} onChange={(e) => setQte(chiffres(e.target.value))} placeholder="Quantité" className={`${INPUT} max-w-40`} autoFocus onKeyDown={(e) => e.key === "Enter" && nombre(qte) > 0 && (e.preventDefault(), ajouterLArticle(article))} />
-            <span className="text-[16px] text-muted">{enToit ? M2_DE_TOIT : article.unite}</span>
+            <input id="qte-article" aria-label={`Quantité de ${article.designation}`} inputMode="decimal" value={qte} onChange={(e) => setQte(chiffres(e.target.value))} placeholder="Quantité" className={`${INPUT} max-w-40 border-2 !border-accent text-[20px] font-bold`} autoFocus onKeyDown={(e) => e.key === "Enter" && nombre(qte) > 0 && (e.preventDefault(), ajouterLArticle(article))} />
+            <span className="text-[16px] font-semibold">{enToit ? M2_DE_TOIT : article.unite}</span>
           </div>
-          <Button variant="ink" disabled={!liste && !(nombre(qte) > 0)} onClick={() => ajouterLArticle(article)}>
+          <Button variant="accent" disabled={!liste && !(nombre(qte) > 0)} onClick={() => ajouterLArticle(article)}>
             <Plus size={18} aria-hidden="true" /> {liste ? "Ajouter à la sélection" : "Ajouter à ma liste"}
           </Button>
           {liste ? <p className="text-[13px] text-muted">La quantité peut attendre : tu la mettras dans ta liste.</p> : null}

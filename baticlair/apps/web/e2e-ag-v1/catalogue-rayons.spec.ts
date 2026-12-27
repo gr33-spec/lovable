@@ -162,6 +162,7 @@ test("catalogue par métier : Zinguerie › Feuilles, bobines et bandes › Bobi
 
   // 6. Le sélecteur : toute la carte ouvre la liste (le mot « Catalogue : » compris), et il garde ses métiers pendant un rechargement.
   const select = saisie.getByLabel("Métier");
+  await expect(page.locator('div[aria-hidden="true"].fixed.inset-0')).toHaveCount(0); // le bouclier anti double toucher (0,5 s après un ajout) est retombé
   await select.scrollIntoViewIfNeeded();
   const s = (await select.boundingBox())!;
   for (const x of [s.x + 12, s.x + s.width / 2, s.x + s.width - 12]) expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.tagName, [x, s.y + s.height / 2])).toBe("SELECT");
