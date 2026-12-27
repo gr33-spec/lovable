@@ -93,8 +93,9 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
           ...base(),
           lire: (texte: string, s: { debut: () => void; fin: () => void }) => {
             w.__lus.push(texte);
-            w.__finir = s.fin;
-            setTimeout(s.debut, 50);
+            // Une voix ne finit jamais avant d'avoir commencé.
+            const parti = new Promise<void>((ok) => setTimeout(() => (s.debut(), ok()), 50));
+            w.__finir = () => void parti.then(s.fin);
           },
         }),
       });
