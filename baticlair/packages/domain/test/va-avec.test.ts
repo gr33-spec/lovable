@@ -54,14 +54,16 @@ describe("les quantités viennent du moteur", () => {
     expect(lignes(sans)).toMatchObject({
       "Crochets d'ardoise inox à agrafe standard, longueur 11 cm": "6 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 11 cm": "2 boîtes de 500",
-      "Liteaux 18×40": "812 ml",
+      "Liteaux 18×40": "812 m",
       "Pointes 50 mm pour liteaux 18×40": "3 boîtes de 1 kg",
-      "Contre-liteaux 27×40": "140 ml",
+      "Contre-liteaux 27×40": "140 m",
       "Pointes 70 mm pour contre-liteaux 27×40": "2 boîtes de 1 kg",
     });
-    expect(sans.articles.filter((a) => a.manque).map((a) => [a.cle, a.manque])).toEqual([["faitiere", "longueur"], ["rives", "longueur"], ["clou", "longueur"]]);
+    expect(sans.articles.filter((a) => a.manque).map((a) => [a.cle, a.manque])).toEqual([["faitiere", "longueur"], ["mortier", "longueur"], ["rives", "longueur"], ["clou", "longueur"]]);
     const avec = vaAvec(ardoise(), [], { longueur: 10 })!;
     expect(lignes(avec)).toMatchObject({ Faîtières: "30 pièces", "Bande de rive zinc, zinc naturel 0,65 mm, dév. 33 cm": "8 longueurs de 2 m" });
+    // Le doublis de chaque égout et le dernier rang du faîtage : trois rangs de 10 m, comptés une fois la longueur dite.
+    expect(avec.materiau).toMatchObject({ quantite: "3613", suit: true });
     // Un seul pan : pas de faîtage à proposer.
     expect(vaAvec(ardoise(), [], { longueur: 10, pans: 1 })!.articles.some((a) => a.cle === "faitiere")).toBe(false);
   });
@@ -86,7 +88,7 @@ describe("les quantités viennent du moteur", () => {
     const g = { designation: "Gouttière demi-ronde zinc dév. 25 · naturel", qte: "3", unite: "longueurs de 4 m" };
     expect(lignes(vaAvec(g))).toMatchObject({ "Crochets de gouttière dév. 25": "25 pièces", "Talons de gouttière zinc demi-ronde dév. 25": "2 pièces" });
     const d = lignes(vaAvec(g, [], { descentes: 2, hauteur: 5 }));
-    expect(d).toMatchObject({ "Tubes de descente zinc Ø80, longueur 2 m": "5 tubes de 2 m", Dauphins: "2 pièces", "Colliers de descente zinc Ø80": "8 pièces" });
+    expect(d).toMatchObject({ "Tubes de descente zinc Ø80, longueur 2 m": "5 tubes de 2 m", "Dauphins Ø80": "2 pièces", "Colliers de descente zinc Ø80": "8 pièces" });
   });
 
   it("une fenêtre de toit prend le raccord de la couverture de la liste ; un article déjà là se dit", () => {
@@ -95,6 +97,35 @@ describe("les quantités viennent du moteur", () => {
     const deja = vaAvec(ardoise(), [ardoise(), { designation: "Crochets d'ardoise inox à agrafe standard, longueur 9 cm" }])!;
     expect(deja.articles.find((a) => a.cle === "crochet")!.deja).toBe(true);
     expect(deja.articles.find((a) => a.cle === "liteau")!.deja).toBe(false);
+  });
+
+  it("une cote dite commande le matériau : 12 m de gouttière font 4 longueurs, jamais 12 (retour de l'artisan pressé)", () => {
+    const g = { designation: "Gouttière demi-ronde zinc dév. 25 · naturel", qte: "12", unite: "longueurs de 4 m" };
+    expect(vaAvec(g)!.materiau).toMatchObject({ quantite: "12", suit: false });
+    expect(vaAvec(g, [], { longueur: 12 })!.materiau).toMatchObject({ quantite: "4", unite: "longueurs de 4 m", suit: true });
+    // Des descentes dites : les tuyaux, les coudes et les colliers ne sont plus des oublis ; un dauphin coché raccourcit les tubes.
+    const d = vaAvec(g, [], { longueur: 12, descentes: 2, hauteur: 5 })!;
+    expect(d.articles.filter((a) => a.groupe === "Descentes" && a.necessaire).map((a) => a.cle)).toEqual(["tube", "coude", "collier"]);
+    expect(lignes(vaAvec(g, [], { longueur: 12, descentes: 2, hauteur: 5 }, { reponses: { "param:dauphin": "1" } }))["Tubes de descente zinc Ø80, longueur 2 m"]).toBe("4 tubes de 2 m");
+  });
+
+  it("80 pièces au lieu de 80 m² : dit, avec la correction ; un rampant impossible aussi ; rien n'est imposé", () => {
+    expect(vaAvec(ardoise({ unite: "pièces" }))!.alerte).toMatchObject({ surface: 80 });
+    expect(vaAvec(ardoise({ unite: "pièces" }), [], { surface: 80 })!).toMatchObject({ alerte: null, materiau: { quantite: "3470", suit: true } });
+    expect(vaAvec(ardoise(), [], { longueur: 100 })!.alerte!.texte).toContain("rampant");
+    expect(vaAvec(ardoise(), [], { longueur: 10 })!.alerte).toBeNull();
+  });
+
+  it("une fenêtre seule demande le toit ; les tuiles de rive et les faîtières disent leur tuile ; un format inconnu se dit", () => {
+    const f = { designation: "Fenêtre de toit à rotation 78×98", qte: "3", unite: "pièces" };
+    expect(vaAvec(f)!.articles[0]!.question!.choix.map((x) => x.label)).toEqual(["Ardoises", "Tuiles", "Tuiles plates"]);
+    const dit = vaAvec(f, [], {}, { reponses: { "param:raccord_couverture": "2" } })!.articles[0]!;
+    expect(dit.question).toBeUndefined();
+    expect(dit.designation).toContain("pour ardoises (type EDL)");
+    const t = lignes(vaAvec({ designation: "Tuile HP 10 Huguenot, réf. 205 (Edilians) Rouge", qte: "120", unite: M2_DE_TOIT }, [], { longueur: 12 }));
+    expect(t["Tuiles de rive gauches pour tuile HP 10 Huguenot, réf. 205 (Edilians) Rouge"]).toBe("30 pièces");
+    expect(t["Chatières pour tuile HP 10 Huguenot, réf. 205 (Edilians) Rouge"]).toBe("6 pièces");
+    expect(vaAvec({ designation: "Ardoise naturelle · format à préciser", qte: "80", unite: M2_DE_TOIT })!.articles[0]!.infos[0]).toContain("Le format manque");
   });
 
   it("jamais un renvoi au référentiel, ni « devis », dans l'ⓘ", () => {
@@ -118,6 +149,10 @@ describe("la recherche rangée", () => {
     const mk04 = chercherDansLeCatalogue(COUVREUR, "velux mk04").map((t) => t.article.designation);
     expect(mk04[0]).toBe("Fenêtre de toit à rotation 78×98");
     expect(mk04.every((d) => d.includes("78×98"))).toBe(true);
+    expect(cartes("jambon")[0]![1][0]).toBe("Cuvette de descente");
+    for (const q of ["crochets de 90", "crochet 9 cm"]) expect(cartes(q)[0]![0], q).toBe("Crochets d'ardoise");
+    expect(cartes("3 velux mk04")[0]![0]).toBe("Fenêtres et sorties de toit");
+    for (const q of ["faîtière hp10", "fétière"]) expect(cartes(q)[0]![0], q).toBe("Faîtage");
     expect(cartes("ardoise 32x22")[0]![1][0]).toBe("Ardoise naturelle");
   });
   it("« pour ton chantier » : les crochets de l'ardoise et de la gouttière de la liste, dimensionnés ; rien sans liste", () => {

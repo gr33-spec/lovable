@@ -24,7 +24,7 @@ describe("catalogue intelligent", { timeout: 120_000 }, () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     const r = await agent.post("/v1/catalogue/va-avec").send({ materiau: ARDOISE, liste: [] }).expect(200);
     const v = r.body.vaAvec as VaAvec;
-    expect(v.materiau).toEqual({ designation: ARDOISE.designation, quantite: "3470", unite: "pièces" });
+    expect(v.materiau).toEqual({ designation: ARDOISE.designation, quantite: "3470", unite: "pièces", suit: true });
     expect(v.articles.find((a) => a.cle === "crochet")).toMatchObject({ designation: "Crochets d'ardoise inox à agrafe standard, longueur 11 cm", quantite: "6", unite: "boîtes de 500", necessaire: true });
     const neuf = (await agent.post("/v1/catalogue/va-avec").send({ materiau: { ...ARDOISE, reponses: { "param:longueur_crochet": "9" } } }).expect(200)).body.vaAvec as VaAvec;
     expect(neuf.articles.find((a) => a.cle === "crochet")!.designation).toContain("longueur 9 cm");
@@ -99,5 +99,16 @@ describe("catalogue intelligent", { timeout: 120_000 }, () => {
     `);
     expect(p.questions ?? []).toEqual([]);
     expect(q.body.ecran.questions ?? []).toEqual([]);
+  });
+
+  it("un complément choisi au catalogue ne revient jamais en « Déjà écrit par toi » ; ce que l'artisan a écrit, si", async () => {
+    const { agent } = await signUpWithCompany(ctx.app, "e@toitures.fr", "Toitures E", ["roofing"]);
+    const lignes = [
+      { libelle: "Crochets d'ardoise inox à agrafe standard, longueur 11 cm", quantite: "6", unite: "boîtes de 500", duCatalogue: true },
+      { libelle: "Crochets inox maison", quantite: "90", unite: "pièces" },
+    ];
+    await agent.post("/v1/quantitatifs?ecran=1").send({ telleQuelle: true, lignes }).expect(201);
+    const ecrits = (await agent.get("/v1/catalogue?q=crochets").expect(200)).body.ecrits as { designation: string }[];
+    expect(ecrits.map((e) => e.designation)).toEqual(["Crochets inox maison"]);
   });
 });

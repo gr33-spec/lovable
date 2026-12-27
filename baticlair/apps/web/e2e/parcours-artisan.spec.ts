@@ -3507,6 +3507,7 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await ecran.getByRole("button", { name: "32×22", exact: true }).click();
   await ecran.getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
   await ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").fill("900");
+  await ecran.getByRole("button", { name: "pièces", exact: true }).click();
   await ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
   // « Va avec » (Greg, 27 décembre 2026) : proposé, jamais imposé.
   await page.getByRole("dialog", { name: "Va avec tes ardoises" }).getByRole("button", { name: "Plus tard" }).click();

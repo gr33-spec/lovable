@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ChevronsUpDown, PenLine, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, PenLine, Plus, Search, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import { GroupesDeResultats, ParOuvrage, PourTonChantier, type GroupeVue, type OuvrageVue } from "@/components/catalogue-range";
 import { Button, INPUT } from "@/components/ui";
@@ -107,6 +107,8 @@ export const M2_DE_TOIT = "m² de toit";
 const UNITES = ["pièces", "m", "m²", "m³", "kg", "sacs", "rouleaux", "palettes", "boîtes", "litres", "pots"];
 const BOUTON = "pressable flex min-h-13 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[16px] font-semibold";
 const LIEN = "min-h-11 self-start text-[15px] font-semibold text-accent-text underline underline-offset-4";
+/** Une quantité ne s'écrit qu'en chiffres : ni lettre, ni signe moins. */
+export const chiffres = (s: string) => s.replace(/[^\d\s.,]/g, "");
 const nombre = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
 
 export function CatalogueListes({
@@ -117,12 +119,15 @@ export function CatalogueListes({
   enCours = [],
   onAjouterComplement,
   onVaAvec,
+  enToitPossible = false,
 }: {
   /** « Saisir ma liste » : la liste en cours, pour proposer d'abord ce qui convient au chantier. */
   enCours?: LigneEnvoyee[];
   onAjouterComplement?: (a: ArticleVaAvec) => void;
   /** Rouvrir « Va avec » pour cette ligne (il manque une cote au calcul). */
   onVaAvec?: (designation: string) => void;
+  /** Donner une surface de toit au lieu d'un nombre de pièces (jamais pour un besoin groupé : on y compte des ardoises). */
+  enToitPossible?: boolean;
   familleAchat: string | null;
   onAjouter: (l: LigneChoisie) => void;
   onAutreMetier?: (l: LigneChoisie, metier: Metier) => void;
@@ -162,7 +167,8 @@ export function CatalogueListes({
     setArticle(a);
     setPrecisions({ defs, valeurs: {} });
     setQte("");
-    setEnToit(false);
+    // L'artisan connaît son toit, pas le nombre d'ardoises : les m² d'abord, « pièces » d'un toucher.
+    setEnToit(enToitPossible && a.vaAvec === "toit");
   };
   /** La désignation qui part : celle de l'article, suivie des précisions écrites (« … · teinte : RAL 7016 »). */
   const designationDe = (a: ArticleCatalogueVue) =>
@@ -303,20 +309,19 @@ export function CatalogueListes({
           <label htmlFor="qte-article" className="text-[16px] font-semibold">
             Combien ?
           </label>
+          {/* Greg, 27 décembre 2026 : l'artisan connaît son toit, pas le nombre d'ardoises : le moteur compte pour lui. */}
+          {enToitPossible && article.vaAvec === "toit" ? (
+            <div role="group" aria-label="Unité" className="flex min-h-12 items-center rounded-2xl border border-line bg-surface p-1">
+              {[true, false].map((t) => (
+                <button key={String(t)} type="button" aria-pressed={enToit === t} onClick={() => setEnToit(t)} className={`pressable min-h-11 flex-1 rounded-xl px-3 text-[15px] font-semibold ${enToit === t ? "bg-accent text-on-accent" : ""}`}>
+                  {t ? "m² de toit" : "pièces"}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="flex items-center gap-3">
-            <input id="qte-article" aria-label={`Quantité de ${article.designation}`} inputMode="decimal" value={qte} onChange={(e) => setQte(e.target.value)} placeholder="Quantité" className={`${INPUT} max-w-40`} autoFocus onKeyDown={(e) => e.key === "Enter" && nombre(qte) > 0 && (e.preventDefault(), ajouterLArticle(article))} />
-            {/* Greg, 27 décembre 2026 : l'artisan connaît son toit, pas le nombre d'ardoises : le moteur compte pour lui. */}
-            {liste && article.vaAvec === "toit" ? (
-              <div role="group" aria-label="Unité" className="flex min-h-12 items-center rounded-2xl border border-line bg-surface p-1">
-                {[false, true].map((t) => (
-                  <button key={String(t)} type="button" aria-pressed={enToit === t} onClick={() => setEnToit(t)} className={`pressable min-h-11 rounded-xl px-3 text-[14px] font-semibold ${enToit === t ? "bg-accent text-on-accent" : ""}`}>
-                    {t ? "m² de toit" : "pièces"}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <span className="text-[16px] text-muted">{article.unite}</span>
-            )}
+            <input id="qte-article" aria-label={`Quantité de ${article.designation}`} inputMode="decimal" value={qte} onChange={(e) => setQte(chiffres(e.target.value))} placeholder="Quantité" className={`${INPUT} max-w-40`} autoFocus onKeyDown={(e) => e.key === "Enter" && nombre(qte) > 0 && (e.preventDefault(), ajouterLArticle(article))} />
+            <span className="text-[16px] text-muted">{enToit ? M2_DE_TOIT : article.unite}</span>
           </div>
           <Button variant="ink" disabled={!liste && !(nombre(qte) > 0)} onClick={() => ajouterLArticle(article)}>
             <Plus size={18} aria-hidden="true" /> {liste ? "Ajouter à la sélection" : "Ajouter à ma liste"}
@@ -331,9 +336,16 @@ export function CatalogueListes({
               {liste ? "Rechercher un matériau" : "Chercher un matériau"}
             </label>
             <input id="cherche-catalogue" value={q} onChange={(e) => setQ(e.target.value)} placeholder={liste ? "Rechercher un matériau…" : "Ou cherche : panne, liteau, crochet…"} className="min-h-12 grow bg-transparent text-[16px] outline-none placeholder:text-muted" autoComplete="off" />
+            {q ? (
+              <button type="button" aria-label="Effacer la recherche" onClick={() => setQ("")} className="pressable -mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted">
+                <X size={18} aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
           {!data ? (
             <p className="text-[15px] text-muted">Chargement du catalogue…</p>
+          ) : recherche && liste && !data.groupes ? (
+            <p role="status" className="text-[15px] text-muted">Je cherche…</p>
           ) : recherche && liste ? (
             <div role="group" aria-label="Résultats" className="flex flex-col gap-5">
               {/* L'ordre de Greg (27 décembre 2026) : ce qui convient au chantier, le reste par famille, tes mots déjà écrits,

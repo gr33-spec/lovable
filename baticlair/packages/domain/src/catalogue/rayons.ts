@@ -377,6 +377,9 @@ function choisir<T extends ArticleRange>(lignes: readonly { article: T; morceaux
     const valeurs = lignes.map((l) => l.morceaux[c] ?? SANS_PRECISION);
     const distinctes = [...new Set(valeurs)];
     if (distinctes.length < 2) continue;
+    // Les deux formats d'ardoise les plus posés d'abord (avant : le 30×20 en huitième).
+    const rangDe = (v: string) => (v === "32×22" ? 0 : v === "30×20" ? 1 : 2);
+    if (distinctes.includes("32×22")) distinctes.sort((x, y) => rangDe(x) - rangDe(y));
     return {
       nom: fusion && c === 0 ? fusion.caracteristique : nomDeCaracteristique(distinctes.filter((v) => v !== SANS_PRECISION)),
       options: distinctes.map((valeur) => {

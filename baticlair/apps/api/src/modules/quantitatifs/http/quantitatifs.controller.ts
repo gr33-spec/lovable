@@ -37,6 +37,8 @@ const ligne = z.object({
   quantite: texteOuNombre,
   unite: z.string().trim().max(20).nullish().transform((v) => v || null),
   prix: texteOuNombre,
+  /** Un article ou un complément choisi au catalogue : l'artisan ne l'a pas écrit, il ne revient pas en « Déjà écrit par toi ». */
+  duCatalogue: z.boolean().optional(),
   reference: z.string().trim().max(80).nullish().transform((v) => v || null),
 });
 
@@ -171,7 +173,7 @@ export class QuantitatifsController {
       result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r, body.telleQuelle && !req.apiKey ? { telleQuelle: true, parLArtisan: true } : { telleQuelle });
       // « Écris ta liste » (Greg, 30 octobre 2026) : les intitulés de l'artisan nourrissent les suggestions ; jamais ceux
       // d'un partenaire (clé API), et une panne ici ne retient jamais la liste.
-      if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes).catch(() => undefined);
+      if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes.filter((l) => !l.duCatalogue)).catch(() => undefined);
     } else if (body.dictee) {
       result = await this.quantitatifs.fromDictee(tenant, body.dictee, ctx, r);
     } else {

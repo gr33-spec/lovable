@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowLeft, ChevronDown, ListChecks, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, List, ListChecks, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError, type Quantitatif } from "@/lib/api";
 import { useBrouillon } from "@/lib/brouillon";
-import { CatalogueListes, M2_DE_TOIT, type LigneChoisie } from "./catalogue-listes";
+import { CatalogueListes, chiffres, M2_DE_TOIT, type LigneChoisie } from "./catalogue-listes";
 import { NouveauQuantitatif } from "./nouveau-quantitatif";
 import { INPUT } from "./ui";
-import { FeuilleVaAvec, nombreLisible, type LigneEnvoyee, type ReglagesVaAvec } from "./va-avec";
+import { FeuilleVaAvec, nombreLisible, type ArticleAjoute, type DejaAjoute, type LigneEnvoyee, type ReglagesVaAvec } from "./va-avec";
 import { figerLaPage } from "../lib/figer-page";
 
 /**
@@ -31,13 +31,24 @@ export interface LigneSaisie {
   va?: ReglagesVaAvec;
   /** Ajoutée depuis « Va avec » ou « Pour ton chantier » : calculée par le moteur, choisie par l'artisan. */
   complement?: true;
+  /** Le matériau et le complément qui l'ont comptée : elle se remet à jour avec lui, tant que l'artisan n'y touche pas. */
+  auto?: { de: string; cle: string };
+  /** La quantité du matériau a changé à la main : ce qui va avec est à revoir. */
+  aRevoir?: true;
 }
+/** Le mot après un ajout ou un retrait ; `avec` : le matériau retiré, dont les compléments restent. */
+interface Annonce {
+  texte: string;
+  avec?: string;
+}
+const positif = (t: string) => Number(t.replace(/\s/g, "").replace(",", ".")) > 0;
 
 const UNITES = ["", "pièces", "m", "m²", "m³", "kg", "sacs", "rouleaux", "palettes", "boîtes", "litres", "pots"];
 
 const sansOrigine = (l: LigneSaisie): LigneSaisie => {
   const reste = { ...l };
   delete reste.origine;
+  delete reste.auto;
   return reste;
 };
 
@@ -45,17 +56,23 @@ const sansOrigine = (l: LigneSaisie): LigneSaisie => {
 const sansToit = (l: LigneSaisie): LigneSaisie => {
   if (!l.va) return l;
   const cotes = { ...l.va.cotes };
-  delete cotes.surface;
-  return { ...l, va: { ...(l.va.reponses ? { reponses: l.va.reponses } : {}), cotes } };
+  // La cote qui commandait la quantité (le toit, la longueur de gouttière, les descentes) ne vaut plus.
+  if (cotes.surface) delete cotes.surface;
+  else delete cotes.longueur;
+  if (/^(?:tube|tuyau)/i.test(l.designation)) {
+    delete cotes.descentes;
+    delete cotes.hauteur;
+  }
+  return { ...l, aRevoir: true, va: { ...(l.va.reponses ? { reponses: l.va.reponses } : {}), cotes } };
 };
-const envoyer = (l: LigneSaisie): LigneEnvoyee => ({ designation: l.designation, qte: l.qte.trim() || null, unite: l.unite.trim() || null, ...(l.va?.cotes ? { cotes: l.va.cotes } : {}), ...(l.va?.reponses ? { reponses: l.va.reponses } : {}) });
+const envoyer = (l: LigneSaisie): LigneEnvoyee => ({ designation: l.designation, qte: positif(l.qte) ? l.qte.trim() : null, unite: l.unite.trim() || null, ...(l.va?.cotes ? { cotes: l.va.cotes } : {}), ...(l.va?.reponses ? { reponses: l.va.reponses } : {}) });
 
 /**
  * LISTE COMPOSÉE AU CATALOGUE (Greg, 27 décembre 2026) : dès que l'artisan a choisi ses compléments, ou que chaque ligne est
  * un article du catalogue avec sa quantité, la liste part TELLE QUELLE : ni relue, ni recalculée, aucune question, rien
  * d'ajouté dans son dos. Une liste écrite à la main garde la lecture de Mobiiz.
  */
-export const listeFinale = (lignes: readonly LigneSaisie[]) => lignes.some((l) => l.complement) || (lignes.length > 0 && lignes.every((l) => l.cle && l.qte.trim()));
+export const listeFinale = (lignes: readonly LigneSaisie[]) => lignes.some((l) => l.complement) || (lignes.length > 0 && lignes.every((l) => l.cle && positif(l.qte)));
 
 export function boutonSaisie(n: number, pourGroupe = false): string {
   // Recette du 18 novembre 2026 : sur le chemin « Besoin groupé », on ne crée pas une liste, on continue vers la publication.
@@ -77,7 +94,14 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [quitter, setQuitter] = useState(false);
-  const [ajoute, setAjoute] = useState<string | null>(null);
+  const [annonce, setAnnonce] = useState<Annonce | null>(null);
+  /** Un double toucher ne traverse pas : le second n'atteint ni « Créer le quantitatif », ni la feuille qui vient de s'ouvrir. */
+  const [bouclier, setBouclier] = useState(false);
+  const proteger = () => {
+    setBouclier(true);
+    window.setTimeout(() => setBouclier(false), 500);
+  };
+  const basDeListe = useRef<HTMLDivElement>(null);
   // Direction A (Greg, 12 novembre 2026) : l'aide de Mobiiz s'ouvre par-dessus la liste en cours, qui ne bouge pas.
   const [aide, setAide] = useState(false);
   /** La ligne dont la feuille « Va avec » est ouverte, et celle dont on modifie les détails. */
@@ -117,20 +141,66 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
   }, []);
 
   const ajouter = (l: LigneChoisie) => {
-    const qte = l.qte.trim();
-    const surface = l.vaAvec === "toit" ? Number(qte.replace(/\s/g, "").replace(",", ".")) : 0;
+    const qte = positif(l.qte) ? l.qte.trim() : "";
     const enToit = l.unite === M2_DE_TOIT;
+    const surface = enToit ? Number(qte.replace(/\s/g, "").replace(",", ".")) : 0;
     const va: ReglagesVaAvec | null = l.vaAvec ? (surface > 0 ? { parToit: true, cotes: { surface } } : {}) : null;
+    proteger();
+    // Le même article une seconde fois : une seule ligne, les quantités s'additionnent (ou les surfaces de toit).
+    const i = lignes.findIndex((x) => x.designation === l.designation && !x.complement && (enToit ? !!x.va?.cotes?.surface : x.unite === l.unite && !x.va?.cotes?.surface && positif(x.qte)));
+    if (i >= 0 && qte) {
+      setAnnuler(lignes);
+      setAnnonce({ texte: `« ${l.designation} » était déjà dans ta liste : j'ai additionné.` });
+      const total = (a: number, b: string) => Math.round((a + Number(b.replace(/\s/g, "").replace(",", "."))) * 100) / 100;
+      setLignes((ls) => ls.map((x, j) => (j !== i ? x : enToit ? { ...x, va: { ...x.va, cotes: { ...x.va!.cotes, surface: total(x.va!.cotes!.surface!, qte) } } } : { ...sansToit(x), qte: String(total(Number(x.qte.replace(/\s/g, "").replace(",", ".")), qte)).replace(".", ",") })));
+      if (va && !pourGroupe) setVaAvec(i);
+      return;
+    }
     // Un besoin groupé n'a qu'un article : ses compléments n'y sont pas proposés.
     if (va && !pourGroupe) setVaAvec(lignes.length);
     setLignes((ls) => [...ls, { designation: l.designation, precision: "", qte, unite: enToit ? (surface > 0 ? "m²" : "pièces") : l.unite, ...(l.cle ? { cle: l.cle } : {}), ...(va ? { va } : {}) }]);
     setAnnuler(null);
-    setAjoute(l.designation);
+    setAnnonce({ texte: `« ${l.designation} » est dans ta liste.` });
   };
-  const ajouterComplements = (articles: { designation: string; qte: string; unite: string }[]) => {
+  /** Les compléments choisis, et les lignes déjà là qui se remettent à jour ; `de` : le matériau qui les appelle. */
+  const ajouterComplements = (de: string, articles: ArticleAjoute[], mises: (ArticleAjoute & { index: number })[] = []) => {
     setAnnuler(lignes);
-    setLignes((ls) => [...ls, ...articles.map((a) => ({ designation: a.designation, precision: "", qte: a.qte, unite: a.unite, complement: true as const }))]);
-    setAjoute(articles.length > 1 ? `${articles.length} articles` : articles[0]!.designation);
+    proteger();
+    setLignes((ls) => [
+      ...ls.map((x, i) => {
+        const m = mises.find((y) => y.index === i);
+        const suite = m ? { ...x, designation: m.designation, qte: m.qte, unite: m.unite } : { ...x };
+        if (x.designation === de) delete suite.aRevoir;
+        return suite;
+      }),
+      ...articles.map((a) => ({ designation: a.designation, precision: "", qte: a.qte, unite: a.unite, complement: true as const, auto: { de, cle: a.cle } })),
+    ]);
+    const n = articles.length;
+    const m = mises.length;
+    setAnnonce({ texte: [n > 1 ? `${n} articles ajoutés à ta liste.` : n ? `« ${articles[0]!.designation} » est dans ta liste.` : "", m ? `${m} ligne${m > 1 ? "s" : ""} mise${m > 1 ? "s" : ""} à jour.` : ""].filter(Boolean).join(" ") });
+  };
+  const retirer = (i: number) => {
+    const l = lignes[i]!;
+    const suivent = lignes.some((x) => x.auto?.de === l.designation);
+    setAnnuler(lignes);
+    setModifiee(null);
+    setLignes((ls) => ls.filter((_, j) => j !== i));
+    setAnnonce({ texte: `« ${l.designation} » est retiré de ta liste.`, ...(suivent ? { avec: l.designation } : {}) });
+  };
+  /** Une surface de toit qui n'a pas encore son nombre de pièces (feuille refermée trop vite) : le moteur le donne. */
+  const compter = async (l: LigneSaisie): Promise<LigneSaisie> => {
+    const surface = l.va?.cotes?.surface;
+    if (!l.va?.parToit || !surface || l.unite !== "m²") return l;
+    const r = await api<{ vaAvec: { materiau: { quantite: string | null; unite: string | null; suit: boolean } } | null }>("/v1/catalogue/va-avec", { method: "POST", body: { materiau: { designation: l.designation, qte: String(surface), unite: M2_DE_TOIT, cotes: l.va.cotes, ...(l.va.reponses ? { reponses: l.va.reponses } : {}) }, liste: [] } }).catch(() => null);
+    const m = r?.vaAvec?.materiau;
+    return m?.suit && m.quantite ? { ...l, qte: m.quantite, unite: m.unite ?? "pièces" } : l;
+  };
+  const fermerVaAvec = () => {
+    const i = vaAvec;
+    setVaAvec(null);
+    proteger();
+    const l = i === null ? undefined : lignes[i];
+    if (l && l.unite === "m²" && l.va?.parToit) void compter(l).then((c) => c !== l && setLignes((ls) => ls.map((x) => (x.designation === l.designation && x.unite === "m²" ? { ...x, qte: c.qte, unite: c.unite } : x))));
   };
   const modifierLigne = (i: number, f: (l: LigneSaisie) => LigneSaisie) => {
     setAnnuler(null);
@@ -142,9 +212,10 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
     setPending(true);
     setErreur(null);
     try {
+      const finales = pourGroupe ? lignes : await Promise.all(lignes.map(compter));
       const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", {
         method: "POST",
-        body: { ...(!pourGroupe && listeFinale(lignes) ? { telleQuelle: true } : {}), lignes: lignes.map((l) => ({ libelle: l.designation.trim(), quantite: l.qte.trim() || null, unite: l.unite.trim() || null })) },
+        body: { ...(!pourGroupe && listeFinale(finales) ? { telleQuelle: true } : {}), lignes: finales.map((l) => ({ libelle: l.designation.trim(), quantite: positif(l.qte) ? l.qte.trim() : null, unite: l.unite.trim() || null, ...(l.cle || l.complement ? { duCatalogue: true } : {}) })) },
       });
       // Les caractéristiques et précisions : sur la ligne, comme une précision de la liste (rien d'inventé).
       const aPreciser = lignes.some((l) => l.precision.trim());
@@ -166,7 +237,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
     }
   }
 
-  const aPreciser = lignes.filter((l) => !l.qte.trim()).length;
+  const aPreciser = lignes.filter((l) => !positif(l.qte)).length;
   const listeEnCours = (
           <section aria-label="Ma liste en cours" className="flex flex-col gap-2">
             <h3 className="text-[13px] font-semibold tracking-[0.06em] text-muted uppercase">
@@ -187,7 +258,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
                           {l.precision.trim() ? <span className="text-[13px] text-muted">{l.precision}</span> : null}
                           {l.origine === "mobiiz" ? <span className="text-[13px] font-semibold text-[#8A3D06]">Proposé par Mobiiz · vérifie et complète</span> : null}
                         </span>
-                        {l.qte.trim() && enSaisie !== i ? (
+                        {positif(l.qte) && enSaisie !== i ? (
                           <span className="flex shrink-0 flex-col items-end tabular-nums">
                             <span className="text-[17px] leading-tight font-extrabold">{nombreLisible(l.qte)}</span>
                             <span className="max-w-[6.5rem] text-right text-[13px] leading-tight text-muted">{l.unite}</span>
@@ -195,15 +266,15 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
                         ) : null}
                         <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform duration-150 ${ouverte ? "rotate-180" : ""}`} />
                       </button>
-                      <button type="button" aria-label={`Retirer ${l.designation}`} onClick={() => { setLignes((ls) => ls.filter((_, j) => j !== i)); setModifiee(null); setAnnuler(null); }} className="pressable grid size-11 shrink-0 place-items-center rounded-full text-muted">
+                      <button type="button" aria-label={`Retirer ${l.designation}`} onClick={() => retirer(i)} className="pressable grid size-11 shrink-0 place-items-center rounded-full text-muted">
                         <X size={19} aria-hidden="true" />
                       </button>
                     </div>
-                    {(!l.qte.trim() || enSaisie === i) && !ouverte ? (
+                    {(!positif(l.qte) || enSaisie === i) && !ouverte ? (
                       <label className="flex items-center gap-2 px-3 pb-3">
-                        <input inputMode="decimal" autoComplete="off" value={l.qte} placeholder="Combien ?" aria-label={`Quantité de ${l.designation}`} onFocus={() => setEnSaisie(i)} onBlur={() => setEnSaisie(null)} onChange={(e) => modifierLigne(i, (x) => sansToit({ ...sansOrigine(x), qte: e.target.value }))} className={`${INPUT} max-w-32`} />
+                        <input inputMode="decimal" autoComplete="off" value={l.qte} placeholder="Combien ?" aria-label={`Quantité de ${l.designation}`} onFocus={() => setEnSaisie(i)} onBlur={() => setEnSaisie(null)} onChange={(e) => modifierLigne(i, (x) => sansToit({ ...sansOrigine(x), qte: chiffres(e.target.value) }))} className={`${INPUT} max-w-32`} />
                         <span className="text-[14px] text-muted">{l.unite}</span>
-                        {l.qte.trim() ? null : <span className="ml-auto rounded-full bg-[#FFE9D6] px-2.5 py-0.5 text-[13px] font-bold text-[#8A3D06]">Quantité à préciser</span>}
+                        {positif(l.qte) ? null : <span className="ml-auto rounded-full bg-[#FFE9D6] px-2.5 py-0.5 text-[13px] font-bold text-[#8A3D06]">Quantité à préciser</span>}
                       </label>
                     ) : null}
                     {ouverte ? (
@@ -211,7 +282,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
                         <div className="flex gap-2">
                           <label className="flex w-36 flex-col gap-1 text-[13px] font-semibold text-muted">
                             Quantité
-                            <input inputMode="decimal" value={l.qte} placeholder="À préciser" aria-label={`Quantité de ${l.designation}`} onChange={(e) => modifierLigne(i, (x) => sansToit({ ...sansOrigine(x), qte: e.target.value }))} className={INPUT} />
+                            <input inputMode="decimal" value={l.qte} placeholder="À préciser" aria-label={`Quantité de ${l.designation}`} onChange={(e) => modifierLigne(i, (x) => sansToit({ ...sansOrigine(x), qte: chiffres(e.target.value) }))} className={INPUT} />
                           </label>
                           <label className="flex min-w-0 grow flex-col gap-1 text-[13px] font-semibold text-muted">
                             Unité
@@ -232,11 +303,14 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
                           Caractéristiques ou précision
                           <input value={l.precision} placeholder="Teinte, dimensions, finition… (facultatif)" onChange={(e) => modifierLigne(i, (x) => ({ ...x, precision: e.target.value }))} className={INPUT} />
                         </label>
+                        <button type="button" onClick={() => setModifiee(null)} className="pressable min-h-12 rounded-full bg-ink text-[15px] font-bold text-white">
+                          C&apos;est bon
+                        </button>
                       </div>
                     ) : null}
                     {l.va && !pourGroupe ? (
                       <button type="button" onClick={() => setVaAvec(i)} className="pressable flex min-h-11 items-center gap-2 border-t border-line px-3 text-left text-[14px] font-semibold">
-                        <ListChecks size={18} aria-hidden="true" className="shrink-0" /> Voir ce qui va avec
+                        <ListChecks size={18} aria-hidden="true" className="shrink-0" /> {l.aRevoir && lignes.some((x) => x.auto?.de === l.designation) ? <span className="text-accent-text">La quantité a changé : mettre à jour ce qui va avec</span> : "Voir ce qui va avec"}
                       </button>
                     ) : null}
                   </li>
@@ -245,6 +319,26 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
             </ul>
           </section>
   );
+
+  const message = annonce ? (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-surface px-4 text-ink">
+      <p role="status" className="min-w-0 flex-1 py-2.5 text-[14px] leading-snug font-semibold">
+        {annonce.texte}
+      </p>
+      {annuler ? (
+        <button type="button" onClick={() => { const avant = annuler; setLignes(() => avant); setAnnuler(null); setAnnonce(null); }} className="pressable min-h-11 text-[14px] font-semibold underline underline-offset-4">
+          Annuler
+        </button>
+      ) : null}
+      {annonce.avec ? (
+        <button type="button" onClick={() => { const de = annonce.avec; setLignes((ls) => ls.filter((x) => x.auto?.de !== de)); setAnnonce({ texte: "Tout ce qui allait avec est retiré aussi." }); }} className="pressable min-h-11 w-full text-left text-[14px] font-semibold underline underline-offset-4">
+          Retirer aussi ce qui allait avec
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+  const vide = lignes.length === 0;
+  const BOUTON_CREER = `pressable flex min-h-13 w-full items-center justify-center rounded-full px-4 text-[16px] font-bold ${vide ? "bg-surface text-ink opacity-60" : "bg-accent text-on-accent"}`;
 
   const sortir = () => (lignes.length > 0 ? setQuitter(true) : onFermer());
 
@@ -276,22 +370,12 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
           familleAchat={null}
           onAjouter={ajouter}
           enCours={pourGroupe ? [] : lignes.map(envoyer)}
-          onAjouterComplement={(a) => ajouterComplements([{ designation: a.designation, qte: a.quantite ?? "", unite: a.unite }])}
+          enToitPossible={!pourGroupe}
+          onAjouterComplement={(a) => ajouterComplements((a as typeof a & { pour?: string }).pour ?? "", [{ cle: a.cle, designation: a.designation, qte: a.quantite ?? "", unite: a.unite }])}
           onVaAvec={(d) => { const i = lignes.findIndex((l) => l.designation === d); if (i >= 0) setVaAvec(i); }}
         />
-        {ajoute ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-1 text-ink">
-            <p role="status" className="py-2 text-[14px] font-semibold text-ok">
-              {/^\d+ articles$/.test(ajoute) ? `${ajoute} ajoutés à ta liste.` : `« ${ajoute} » est dans ta liste.`}
-            </p>
-            {annuler ? (
-              <button type="button" onClick={() => { const avant = annuler; setLignes(() => avant); setAnnuler(null); setAjoute(null); }} className="pressable min-h-11 text-[14px] font-semibold underline underline-offset-4">
-                Annuler
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="lg:hidden">{lignes.length > 0 ? listeEnCours : null}</div>
+        <div className="hidden lg:block">{message}</div>
+        <div ref={basDeListe} className="scroll-mt-3 lg:hidden">{lignes.length > 0 ? listeEnCours : null}</div>
         {erreur ? (
           <p role="alert" className="text-[15px] font-semibold text-danger">
             {erreur}
@@ -310,7 +394,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
           )}
         </div>
         <div className="shrink-0 border-t border-line px-6 py-3">
-          <button type="button" disabled={lignes.length === 0 || pending} onClick={() => void creer()} className="pressable flex min-h-13 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-bold text-on-accent disabled:bg-line disabled:text-muted">
+          <button type="button" disabled={lignes.length === 0 || pending} onClick={() => void creer()} className={BOUTON_CREER}>
             {pending ? "Je crée ton quantitatif…" : boutonSaisie(lignes.length, pourGroupe)}
           </button>
         </div>
@@ -318,22 +402,31 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
       </div>
       {/* Le bouton principal, toujours visible au-dessus de la zone du geste ; jamais sous la barre du menu (plein écran). */}
       <div className="shrink-0 border-t border-line bg-ground px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
-        <button
-          type="button"
-          disabled={lignes.length === 0 || pending}
-          onClick={() => void creer()}
-          className="pressable mx-auto flex min-h-13 w-full max-w-2xl items-center justify-center rounded-full bg-accent px-5 text-[16px] font-bold text-on-accent disabled:bg-line disabled:text-muted"
-        >
-          {pending ? "Je crée ton quantitatif…" : boutonSaisie(lignes.length, pourGroupe)}
-        </button>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+          {/* Ce qui vient de se passer, à côté du pouce : la liste, elle, est plus bas dans la page. */}
+          {message}
+          <div className="flex items-center gap-2">
+            {vide ? null : (
+              <button type="button" onClick={() => basDeListe.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })} aria-label={`Voir ma liste, ${lignes.length} matériau${lignes.length > 1 ? "x" : ""}`} className="pressable flex min-h-13 shrink-0 flex-col items-center justify-center rounded-2xl bg-surface px-3 text-[12px] font-semibold text-ink">
+                <List size={19} aria-hidden="true" />
+                Ma liste
+              </button>
+            )}
+            <button type="button" disabled={vide || pending} onClick={() => void creer()} className={BOUTON_CREER}>
+              {pending ? "Je crée ton quantitatif…" : boutonSaisie(lignes.length, pourGroupe)}
+            </button>
+          </div>
+        </div>
       </div>
+      {bouclier ? <div aria-hidden="true" className="fixed inset-0 z-[90]" /> : null}
       {aide ? (
         <NouveauQuantitatif
           existantes={lignes.map((l) => l.designation)}
           onFermer={() => setAide(false)}
           surAjout={(ls) => {
             setLignes((avant) => [...avant, ...ls.map((l) => ({ designation: l.libelle, precision: "", qte: l.quantite ?? "", unite: l.unite ?? "", origine: "mobiiz" as const }))]);
-            setAjoute(ls.length > 1 ? `${ls.length} matériaux proposés par Mobiiz` : ls[0]!.libelle);
+            setAnnuler(null);
+            setAnnonce({ texte: ls.length > 1 ? `${ls.length} matériaux proposés par Mobiiz sont dans ta liste.` : `« ${ls[0]!.libelle} » est dans ta liste.` });
           }}
         />
       ) : null}
@@ -345,8 +438,9 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
           reglages={lignes[vaAvec].va ?? {}}
           onReglages={(va) => modifierLigne(vaAvec, (x) => ({ ...x, va }))}
           onMateriau={(qte, unite) => modifierLigne(vaAvec, (x) => (x.qte === qte && x.unite === unite ? x : { ...x, qte, unite }))}
-          onAjouter={(a) => { ajouterComplements(a); setVaAvec(null); }}
-          onFermer={() => setVaAvec(null)}
+          dejaAjoutes={Object.fromEntries(lignes.flatMap((x, index): [string, DejaAjoute][] => (x.auto?.de === lignes[vaAvec]!.designation ? [[x.auto.cle, { index, designation: x.designation, qte: x.qte }]] : [])))}
+          onAjouter={(a, mises) => { ajouterComplements(lignes[vaAvec]!.designation, a, mises); setVaAvec(null); }}
+          onFermer={fermerVaAvec}
         />
       ) : null}
       {quitter ? (

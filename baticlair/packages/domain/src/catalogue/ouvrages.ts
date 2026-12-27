@@ -149,8 +149,17 @@ const avecLaTaille = (q: string): string => {
   return taille ? q.replace(code![0], taille.replace("×", "x")) : q;
 };
 
+/** « 3 velux mk04 », « crochets de 90 », « crochet 9 cm » : le compte et « de » tombent, les centimètres d'un crochet se lisent en mm. */
+const commeAuComptoir = (q: string): string => {
+  const t = q
+    .replace(/^\d{1,3}\s+(?=[a-zà-ÿ]{3})/i, "")
+    .replace(/\b(?:de|en|du|des|pour)\s+(?=\d)/gi, "")
+    .trim();
+  return /crochet/i.test(t) ? t.replace(/\b(\d{1,2})\s*cm\b/gi, (_, n: string) => `${Number(n) * 10}`) : t;
+};
+
 /** « crochais » se dit « crochet » : la fin en « ai » s'entend comme « et ». */
-const entendu = (m: string) => cleDeSon(m.replace(/ai[st]?$/, "et"));
+const entendu = (m: string) => cleDeSon(m.replace(/ai[st]?$/, "et").replace(/ai|ei/g, "e"));
 /** Chaque mot inconnu du catalogue devient le mot du catalogue qui se dit pareil, à une lettre entendue près ; sinon, il reste. */
 function aLOreille(q: string, articles: readonly Pick<ArticleCatalogue, "designation">[]): string {
   const mots = new Map<string, string>();
@@ -176,7 +185,7 @@ function aLOreille(q: string, articles: readonly Pick<ArticleCatalogue, "designa
  * références) garde la main, et passe devant.
  */
 export function chercherDansLeCatalogue<T extends Presentable & Pick<ArticleCatalogue, "designation" | "synonymes"> & { statut?: string | null }>(articles: readonly T[], q: string, max = 300, prefere?: (a: T) => boolean): Trouvaille<T>[] {
-  const propre = sansAbreviations("roofing", q).trim() || q;
+  const propre = commeAuComptoir(sansAbreviations("roofing", q).trim() || q);
   const chercher = (t: string) => rechercherAvecPrecisions(articles, t, max, prefere);
   let trouves = chercher(avecLaTaille(propre));
   if (!trouves.length && propre !== q) trouves = chercher(q);
@@ -185,13 +194,18 @@ export function chercherDansLeCatalogue<T extends Presentable & Pick<ArticleCata
     const corrige = aLOreille(propre, articles);
     if (corrige !== aPlat(propre)) trouves = chercher(corrige);
   }
+  // « faîtière hp10 » : la référence n'existe pas pour cet article ; l'article sans sa référence, plutôt que rien.
+  if (!trouves.length && /\d/.test(propre) && /[a-zà-ÿ]{4}/i.test(propre)) trouves = chercher(propre.split(" ").filter((m) => !/\d/.test(m)).join(" "));
   const chemins = new Set(mentionsDuPoste(propre).filter((m) => m.statut !== "revue").flatMap((m) => produitsDuConcept(m.id)));
   if (!chemins.size) return trouves;
   const vus = new Set(trouves.map((t) => t.article.cle));
   // Une dimension tapée (« lite 27x40 ») reste une exigence : le lexique n'apporte que des articles qui la portent.
   const mesures = aPlat(propre).split(" ").filter((m) => /\d/.test(m));
   const duLexique = articles.filter((a) => !vus.has(a.cle) && chemins.has(`${a.metier} › ${a.famille} › ${a.produit}`) && mesures.every((m) => aPlat(a.designation).split(" ").includes(m)));
-  return [...trouves, ...duLexique.map((article) => ({ article, precisions: [], score: 0 }))].slice(0, max);
+  const lus = duLexique.map((article) => ({ article, precisions: [], score: 0 }));
+  // Un mot de métier seul (« jambon ») : ce qu'il désigne d'abord, puis ce qui s'écrit presque pareil (« jambonneau »).
+  const motSeul = !/\s/.test(propre) && !trouves.some((t) => aPlat(t.article.designation).split(" ").some((m) => m === aPlat(propre) || m === `${aPlat(propre)}s`));
+  return (motSeul ? [...lus, ...trouves] : [...trouves, ...lus]).slice(0, max);
 }
 
 export interface GroupeDeResultats<T> {

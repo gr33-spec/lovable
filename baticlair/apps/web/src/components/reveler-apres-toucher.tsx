@@ -140,7 +140,8 @@ export function RevelerApresToucher() {
     document.addEventListener("toggle", ouvert, true);
     const toucher = (ev: Event) => {
       const t = ev.target instanceof Element ? ev.target.closest(INTERACTIF) : null;
-      if (!t) return;
+      // Une mesure qu'on tape, un onglet : ce qui se recalcule dessous ne doit pas faire défiler ce que l'artisan regarde.
+      if (!t || t.closest("[data-sans-revelation]")) return;
       observe?.disconnect();
       ajoutes = [];
       observe = new MutationObserver((liste) => {

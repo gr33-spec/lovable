@@ -44,7 +44,7 @@ const outils = (page: Page, projet: string) => {
   };
 };
 
-test("une liste d'ardoise complète en 8 touchers : « Va avec », les cotes, « Tout ajouter », puis la liste telle quelle @safari", async ({ page }, info) => {
+test("une liste d'ardoise complète en 7 touchers : « Va avec », les cotes, « Tout ajouter », puis la liste telle quelle @safari", async ({ page }, info) => {
   test.setTimeout(120_000);
   const o = outils(page, info.project.name);
   await o.cap("01-accueil");
@@ -54,7 +54,6 @@ test("une liste d'ardoise complète en 8 touchers : « Va avec », les cotes, «
   await o.toucher(naturelle.getByRole("button", { name: "Ardoise naturelle", exact: true }));
   await o.cap("02-variantes");
   await o.toucher(naturelle.getByRole("button", { name: "Espagne 1er choix", exact: true }));
-  await o.toucher(o.ecran.getByRole("button", { name: "m² de toit", exact: true }));
   await o.taper(o.ecran.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix").first(), "80", true);
   await o.toucher(o.ecran.getByRole("button", { name: "Ajouter à la sélection" }));
   // 2. « Va avec » s'ouvre tout seul ; rien n'est coché ni ajouté sans un toucher.
@@ -66,6 +65,7 @@ test("une liste d'ardoise complète en 8 touchers : « Va avec », les cotes, «
   await o.sansDebordement();
   // Le faîtage et les rives attendent la longueur : elle se donne une fois, tout se calcule.
   await o.taper(feuille.getByLabel("Longueur en mètres"), "10");
+  await expect(feuille.getByText("3 613 pièces dans ta liste")).toBeVisible();
   await expect(feuille.getByRole("checkbox", { name: "Faîtières, 30 pièces" })).toBeVisible();
   await expect(feuille.getByRole("checkbox", { name: /^Bande de rive zinc.* 8 longueurs de 2 m$/ })).toBeVisible();
   await o.cap("04-va-avec-complet");
@@ -79,7 +79,7 @@ test("une liste d'ardoise complète en 8 touchers : « Va avec », les cotes, «
   await o.cap("05-ma-liste");
   const { touchers, caracteres } = o.compte();
   console.log(`APRÈS ${info.project.name} : ${touchers} touchers, ${caracteres} caractères, 10 lignes`);
-  expect(touchers).toBeLessThanOrEqual(8);
+  expect(touchers).toBeLessThanOrEqual(7);
   // 3. La liste part telle quelle : aucune question, mêmes quantités, rien en double ni en plus.
   await creer.click();
   await page.waitForURL(/\/chantiers\/[0-9a-f-]{36}/);
@@ -98,6 +98,7 @@ test("cocher une ligne, changer la longueur des crochets, « Plus tard », rouvr
   // Un seul article trouvé : sa carte est déjà ouverte sur ses choix.
   await o.ecran.getByRole("region", { name: "Ardoises" }).getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
   await o.ecran.getByLabel(/^Quantité de Ardoise naturelle 32×22/).first().fill("3470");
+  await o.ecran.getByRole("button", { name: "pièces", exact: true }).click();
   await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
   const feuille = page.getByRole("dialog", { name: "Va avec tes ardoises" });
   // En pièces, la surface du toit s'en déduit.
@@ -125,6 +126,86 @@ test("cocher une ligne, changer la longueur des crochets, « Plus tard », rouvr
   await expect(page.getByRole("button", { name: "Créer le quantitatif · 1 matériau" }).filter({ visible: true }).first()).toBeVisible();
 });
 
+test("l'artisan perdu : 80 pièces au lieu de 80 m², un double toucher, le toit qui change après coup, retirer et annuler", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const o = outils(page, info.project.name);
+  const creer = (n: number) => page.getByRole("button", { name: `Créer le quantitatif · ${n} matériau${n > 1 ? "x" : ""}` }).filter({ visible: true }).first();
+  await o.ecran.getByLabel("Rechercher un matériau").fill("ardoise 32x22");
+  await o.ecran.getByRole("button", { name: "Ardoise naturelle", exact: true }).click();
+  await o.ecran.getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
+  await o.ecran.getByRole("button", { name: "pièces", exact: true }).click();
+  const champ = o.ecran.getByLabel(/^Quantité de Ardoise naturelle 32×22/).first();
+  await champ.fill("-80a");
+  await expect(champ).toHaveValue("80"); // ni signe moins, ni lettre
+  await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).dblclick();
+  const feuille = page.getByRole("dialog", { name: "Va avec tes ardoises" });
+  await feuille.getByRole("button", { name: "Oui, 80 m² de toit" }).click();
+  await expect(feuille.getByText("3 470 pièces dans ta liste")).toBeVisible();
+  await o.cap("11-alerte");
+  // La case « Longueur » reste sous les yeux pendant qu'on tape ; vidée, le calcul ne part pas dans le décor.
+  const longueur = feuille.getByLabel("Longueur en mètres");
+  await longueur.click();
+  await longueur.pressSequentially("10", { delay: 300 });
+  await expect(feuille.getByRole("checkbox", { name: "Faîtières, 30 pièces" })).toBeVisible();
+  await expect(longueur).toBeInViewport({ ratio: 1 });
+  const toit = feuille.getByLabel("Surface du toit en m²");
+  await toit.fill("");
+  await longueur.click();
+  await expect(toit).toHaveValue("80");
+  // Deux touchers sur « Tout ajouter » : ajouté une fois, le quantitatif n'est pas créé dans son dos.
+  await feuille.getByRole("button", { name: "Tout ajouter · 9" }).dblclick();
+  await expect(creer(10)).toBeVisible();
+  await expect(o.ecran).toBeVisible();
+  // Le toit passe à 120 m² : les ardoises suivent, et tout ce qui va avec se remet à jour d'un toucher.
+  await o.ecran.getByRole("button", { name: "Voir ce qui va avec" }).filter({ visible: true }).first().click();
+  await toit.fill("120");
+  await expect(feuille.getByText(/À mettre à jour : 812 → 1\s21\d m/)).toBeVisible();
+  await o.cap("12-mettre-a-jour");
+  await feuille.getByRole("button", { name: /^Mettre à jour · \d$/ }).click();
+  await expect(o.ecran.getByText(/lignes mises à jour\./).filter({ visible: true }).first()).toBeVisible();
+  await expect(creer(10)).toBeVisible();
+  // L'ardoise retirée : ce qui allait avec se retire aussi, ou tout revient.
+  await o.ecran.getByRole("button", { name: /^Retirer Ardoise naturelle 32×22/ }).filter({ visible: true }).first().click();
+  await o.cap("13-retirer");
+  await o.ecran.getByRole("button", { name: "Retirer aussi ce qui allait avec" }).filter({ visible: true }).first().click();
+  await expect(page.getByRole("button", { name: "Ajoute un matériau pour créer le quantitatif" }).filter({ visible: true }).first()).toBeDisabled();
+  await o.ecran.getByRole("button", { name: "Annuler", exact: true }).filter({ visible: true }).first().click();
+  await expect(creer(10)).toBeVisible();
+});
+
+test("la gouttière en mètres, ses descentes et un Velux seul : la bonne pièce, le bon compte", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const o = outils(page, info.project.name);
+  await o.ecran.getByLabel("Rechercher un matériau").fill("gouttière zinc demi ronde 25 naturel");
+  const carte = o.ecran.getByRole("region", { name: "Gouttières et chéneaux" }).getByRole("listitem").first();
+  if ((await carte.getByRole("button").first().getAttribute("aria-expanded")) === "false") await carte.getByRole("button").first().click();
+  while (await carte.getByRole("list").count()) await carte.getByRole("list").getByRole("button").first().click();
+  await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
+  const feuille = page.getByRole("dialog", { name: "Va avec ta gouttière" });
+  await feuille.getByLabel("Longueur en mètres").fill("12");
+  await expect(feuille.getByText("4 longueurs de 4 m dans ta liste")).toBeVisible();
+  await feuille.getByLabel("Nombre de descentes").fill("2");
+  await feuille.getByLabel("Hauteur en mètres").fill("5");
+  await expect(feuille.getByRole("checkbox", { name: /^Tubes de descente zinc Ø80.* 5 tubes de 2 m$/ })).toBeVisible();
+  await feuille.getByRole("checkbox", { name: /^Dauphins/ }).click();
+  await expect(feuille.getByRole("checkbox", { name: /^Tubes de descente zinc Ø80.* 4 tubes de 2 m$/ })).toBeVisible();
+  await expect(feuille.getByRole("button", { name: "Juste 1" })).toBeVisible();
+  await o.cap("14-gouttiere");
+  await feuille.getByRole("button", { name: "Tout ajouter · 7" }).click();
+  await expect(page.getByRole("button", { name: "Créer le quantitatif · 8 matériaux" }).filter({ visible: true }).first()).toBeVisible();
+  // Une fenêtre de toit, et rien qui dise la couverture : « Ton toit est en quoi ? », sur la ligne du raccord.
+  await o.ecran.getByLabel("Rechercher un matériau").fill("3 velux mk04");
+  const velux = o.ecran.getByRole("region", { name: "Fenêtres et sorties de toit" }).getByRole("listitem").first();
+  await velux.getByRole("button").first().click();
+  while (await velux.getByRole("list").count()) await velux.getByRole("list").getByRole("button").first().click();
+  await o.ecran.getByLabel(/^Quantité de Fenêtre de toit à rotation/).first().fill("3");
+  await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
+  const fenetre = page.getByRole("dialog", { name: "Va avec ta fenêtre de toit" });
+  await o.cap("15-velux");
+  await fenetre.getByRole("group", { name: "Ton toit est en quoi ?" }).getByRole("button", { name: "Ardoises" }).click();
+  await expect(fenetre.getByRole("checkbox", { name: /^Raccords d'étanchéité pour ardoises \(type EDL\), MK04/ })).toBeVisible();
+});
+
 test("la recherche « crochet » : pour ton chantier d'abord, puis par famille, une carte par article ; « tel que je l'écris » en dernier @safari", async ({ page }, info) => {
   test.setTimeout(120_000);
   const o = outils(page, info.project.name);
@@ -146,6 +227,7 @@ test("la recherche « crochet » : pour ton chantier d'abord, puis par famille, 
   await o.ecran.getByRole("button", { name: "Ardoise naturelle", exact: true }).click();
   await o.ecran.getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
   await o.ecran.getByLabel(/^Quantité de Ardoise naturelle 32×22/).first().fill("3470");
+  await o.ecran.getByRole("button", { name: "pièces", exact: true }).click();
   await o.ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
   await page.getByRole("dialog", { name: "Va avec tes ardoises" }).getByRole("button", { name: "Plus tard" }).click();
   const chantier = resultats.getByRole("region", { name: "Pour ton chantier" });

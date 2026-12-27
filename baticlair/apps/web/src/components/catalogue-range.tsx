@@ -68,7 +68,7 @@ export function CarteProduit({ produit, onArticle, ouverte = false }: { produit:
 
 /** « Pour ton chantier » : les compléments de la liste en cours qui répondent à la recherche, ajoutés d'un toucher. */
 export function PourTonChantier({ q, liste, onAjouter, onVoir }: { q: string; liste: LigneEnvoyee[]; onAjouter: (a: ArticleVaAvec) => void; onVoir: (designation: string) => void }) {
-  const corps = JSON.stringify({ q, liste: liste.map((l) => ({ ...l, qte: l.qte || null, unite: l.unite || null })) });
+  const corps = JSON.stringify({ q, liste: liste.map(({ designation, qte, unite, cotes, reponses }) => ({ designation, qte: qte || null, unite: unite || null, ...(cotes ? { cotes } : {}), ...(reponses ? { reponses } : {}) })) });
   const { data } = useResource(useCallback((signal: AbortSignal) => api<{ articles: (ArticleVaAvec & { pour: string })[] }>("/v1/catalogue/pour-mon-chantier", { method: "POST", body: JSON.parse(corps) as object, signal }), [corps]));
   if (!data?.articles.length) return null;
   return (
@@ -92,6 +92,7 @@ export function PourTonChantier({ q, liste, onAjouter, onVoir }: { q: string; li
 }
 
 export function GroupesDeResultats({ groupes, onArticle }: { groupes: GroupeVue[]; onArticle: Choisir }) {
+  if (!groupes.length) return <p role="status" className="text-[15px] text-muted">Rien à ce nom dans le catalogue. Écris-le : il part tel quel.</p>;
   const seule = groupes.reduce((n, g) => n + g.produits.length, 0) === 1;
   return (
     <>
@@ -134,7 +135,7 @@ export function ParOuvrage({ ouvrages, chemin, onChemin, onArticle }: { ouvrages
         </button>
         <h4 aria-label="Tu es ici" className="text-[18px] font-extrabold">{ouvrage.libelle}</h4>
       </div>
-      <div role="tablist" aria-label={ouvrage.libelle} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+      <div role="tablist" data-sans-revelation aria-label={ouvrage.libelle} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
         {ouvrage.familles.map((f) => (
           <button key={f.libelle} type="button" role="tab" aria-selected={f === famille} onClick={(e) => { onChemin({ ouvrage: ouvrage.libelle, famille: f.libelle }); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`pressable min-h-11 shrink-0 rounded-full border px-4 text-[14px] font-semibold ${f === famille ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
             {f.libelle}

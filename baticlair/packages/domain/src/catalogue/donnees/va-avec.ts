@@ -80,7 +80,7 @@ const DESCENTES: ComplementDef[] = [
   c("tube", "Tuyaux de descente", "Descentes", false, DESCENTE_TUBE, { slot: "descente/tube", ligne: { designation: "Descente", cote: "descentes" } }),
   c("coude", "Coudes de descente", "Descentes", false, /^coudes?\b/, { slot: "descente/coude", ligne: { designation: "Descente", cote: "descentes" } }),
   c("collier", "Colliers de descente", "Descentes", false, /^colliers?\b/, { slot: "descente/collier", ligne: { designation: "Descente", cote: "descentes" } }),
-  c("dauphin", "Dauphins (pied de descente)", "Descentes", false, /^dauphins?\b/, { slot: "descente/dauphin", pourquoi: "1 m de tuyau en moins par dauphin", ligne: { designation: "Descente", cote: "descentes" } }),
+  c("dauphin", "Dauphins (pied de descente)", "Descentes", false, /^dauphins?\b/, { slot: "descente/dauphin", pourquoi: "Il remplace 1 m de tuyau", ligne: { designation: "Descente", cote: "descentes" } }),
 ];
 
 export const LIENS_VA_AVEC: readonly LienVaAvec[] = [
@@ -114,6 +114,7 @@ export const LIENS_VA_AVEC: readonly LienVaAvec[] = [
       c("crochet", "Crochets d'ardoise", "Fixations", true, /^crochets? (?:d['’ ]?)?ardoise/, { slot: "couverture-ardoises-crochet/crochet" }),
       ...support("couverture-ardoises-crochet"),
       c("faitiere", "Faîtières", "Faîtage et rives", true, /^faitieres?\b|^faitage|lignolet/, { slot: "couverture-ardoises-crochet/faitiere" }),
+      c("mortier", "Mortier de faîtage", "Accessoires", false, /^mortiers?\b/, { slot: "faitage/mortier", ligne: { designation: "Faîtières", cote: "faitage" }, pourquoi: "Pour un faîtage scellé" }),
       RIVES_ZINC,
       c("volige", "Voliges", "Support", false, VOLIGE, { slot: "voligeage/volige", ligne: { designation: "Voliges", cote: "surface" }, remplace: "À la place des liteaux" }),
       c("clou", "Clous d'ardoise", "Fixations", false, /^clous?\b/, { slot: "couverture-ardoises-crochet/clou", pourquoi: "Pour l'égout, les rives et le faîtage" }),
@@ -256,7 +257,7 @@ export const LIENS_VA_AVEC: readonly LienVaAvec[] = [
       c("coude", "Coudes de descente", "Accessoires", true, /^coudes?\b/, { slot: "descente/coude" }),
       c("naissance", "Naissances", "Accessoires", false, /^(?:naissances?|moignons?)\b/, { slot: "descente/naissance" }),
       c("cuvette", "Cuvettes (jambons)", "Accessoires", false, /^(?:cuvettes?|jambons?|boites? a eau)\b/, { slot: "descente/cuvette" }),
-      c("dauphin", "Dauphins (pied de descente)", "Accessoires", false, /^dauphins?\b/, { slot: "descente/dauphin", pourquoi: "1 m de tuyau en moins par dauphin" }),
+      c("dauphin", "Dauphins (pied de descente)", "Accessoires", false, /^dauphins?\b/, { slot: "descente/dauphin", pourquoi: "Il remplace 1 m de tuyau" }),
     ],
   },
   {
