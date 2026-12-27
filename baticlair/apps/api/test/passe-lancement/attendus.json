@@ -7876,5 +7876,251 @@
    "patte",
    "chati"
   ]
+ },
+ "E01": {
+  "titre": "Examen final (Greg, 27 décembre 2026) : tuiles plates, 13,50 m retenu, rives et cheminées en attente",
+  "attendu": [
+   {
+    "article": "Gouttière zinc demi-ronde",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 8,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?)\\b.*descente",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre de toit MK04",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK04",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccord tuiles plates",
+    "unite": "pièce",
+    "motif": "raccord.*MK04",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Naissances",
+    "unite": "pièce",
+    "motif": "^naissances?",
+    "quantite": 2,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "tuiles? de rive.*\\d"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim|zone de vent",
+   "recouvrement"
+  ],
+  "calcul": "Surface 13,50 × 5,20 × 2 = 140,4 m², moins 2 Velux 78×98. Gouttière 2 × 13,50 m, une longueur de chute par côté. Descentes 2 × 3,50 = 7 m → 4 tubes de 2 m.",
+  "ambigu": "Modèle de tuile plate non dit : demandé une fois, sinon à préciser."
+ },
+ "E02": {
+  "titre": "Examen final : ardoise 32×22, 17 × 6,10 × 2, près de la mer, noue et cheminée en attente",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "unite": "pièce",
+    "motif": "^ardoises?(?!.*fibres).*32",
+    "quantite": 8400,
+    "tolerance_pct": 8
+   },
+   {
+    "article": "Gouttière zinc demi-ronde",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 10,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre MK04",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK04",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre SK06",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*SK06",
+    "quantite": 1,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim|zone de vent",
+   "recouvrement"
+  ],
+  "calcul": "Surface 17 × 6,10 × 2 = 207,4 m², moins 2 × 0,7644 et 1,3452 m². Gouttière 2 × 17 m. Ardoises : à recalculer par le vérificateur.",
+  "ambigu": "Hauteur des descentes non dite."
+ },
+ "E03": {
+  "titre": "Examen final : tuiles mécaniques sans modèle, 110 m² (pas 120), zinc et pas PVC",
+  "attendu": [
+   {
+    "article": "Gouttière zinc demi-ronde",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 6,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?)\\b.*descente",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Colliers",
+    "unite": "pièce",
+    "motif": "^colliers?",
+    "quantite": 6,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Coudes",
+    "unite": "pièce",
+    "motif": "^coudes?",
+    "quantite": 4,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre MK06",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK06",
+    "quantite": 1,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "PVC"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim|zone de vent",
+   "recouvrement"
+  ],
+  "calcul": "Surface 10 × 5,50 × 2 = 110 m². Gouttière 2 × 10 m. Descentes 2 × 3 m = 6 m → 3 tubes.",
+  "ambigu": "Tuiles à préciser faute de modèle."
+ },
+ "E04": {
+  "titre": "Examen final : joint debout 17 × 5, un versant, voliges, 3 pointes par appui, pas de faîtage",
+  "attendu": [
+   {
+    "article": "Gouttière zinc demi-ronde",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 5,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?)\\b.*descente",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Colliers",
+    "unite": "pièce",
+    "motif": "^colliers?",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Coudes",
+    "unite": "pièce",
+    "motif": "^coudes?",
+    "quantite": 3,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "fa[iî]t"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim|zone de vent",
+   "recouvrement"
+  ],
+  "calcul": "Surface 17 × 5 = 85 m². Gouttière 17 m. Descente 3 m → 2 tubes.",
+  "ambigu": ""
+ },
+ "E05": {
+  "titre": "Examen final : zinc à tasseaux 8,40 × 4,20, un pan, un seul Velux, pente dite sans contrôle",
+  "attendu": [
+   {
+    "article": "Gouttière zinc demi-ronde",
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 3,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Tubes de descente",
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?)\\b.*descente",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtre MK06",
+    "unite": "pièce",
+    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK06",
+    "quantite": 1,
+    "tolerance_pct": 0
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "joint debout"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition|situation du chantier",
+   "DTU|zone clim|zone de vent",
+   "recouvrement"
+  ],
+  "calcul": "Surface 8,40 × 4,20 = 35,28 m². Gouttière 8,40 m → 3 longueurs. Descente 2,50 m → 2 tubes.",
+  "ambigu": "Développé non dit."
  }
 }
