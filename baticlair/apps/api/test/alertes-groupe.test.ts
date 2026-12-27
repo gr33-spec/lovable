@@ -1,13 +1,14 @@
 /**
- * LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026, « go pour coder ») : de bout en bout, sur une horloge fixée.
- * - A1 « Groupé ouvert dans le 22 » à l'activation, aux couvreurs du département (pas aux autres départements) ;
- * - au plus UNE alerte par jour et par artisan : la seconde du jour est perdue ;
- * - A2 « Un couvreur du 22 vient de s'ajouter » : jamais à l'auteur, jamais à qui n'est pas venu depuis 60 jours, au plus
- *   deux par session ; A3 « Le groupé part » au minimum atteint ; A4 « Clôture dans 48 h » ;
- * - heures calmes : rien la nuit ni le dimanche, l'alerte part le lundi à 7 h 30 ;
- * - l'e-mail : UNIQUEMENT « Ton groupé du jour », une fois par jour ;
- * - la notification du téléphone (Web Push, capturée), la cloche, la vignette (une à la fois, fermable) ;
- * - la grille de Profil › Notifications ; le bouton de l'admin du site de test ; jamais un nom d'entreprise.
+ * LES ALERTES DU GROUPÉ, VERSION FINALE (Greg, 27 décembre 2026 : « trois moments seulement : ajouté, envoyé, prix reçus ;
+ * plus un rappel la veille de l'envoi si des lignes "Dispo en groupé" ne sont pas ajoutées »), sur une horloge fixée.
+ * RÈGLE CHANGÉE : avant (9 décembre 2026), cinq alertes : « Groupé ouvert dans le 22 », « Un couvreur du 22 vient de
+ * s'ajouter », « Le groupé part », « Clôture dans 48 h », « Ton offre est arrivée ».
+ * - activer une famille, ajouter un article : AUCUNE alerte aux autres artisans (ancien supprimé) ;
+ * - « ajouté » : l'e-mail « Ajouté au groupé du … » à celui qui ajoute ;
+ * - le rappel de la veille : seulement à qui a une ligne du catalogue pas encore ajoutée, une fois par envoi, jamais aux
+ *   participants, jamais pour un chantier d'un autre département ;
+ * - « envoyé » : à chaque participant ; heures calmes : posé la nuit, parti le matin ;
+ * - la vignette (fermable, jamais celle d'un autre), l'e-mail du matin, le bouton de l'admin du site de test.
  */
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -75,8 +76,8 @@ async function entreprise(email: string, nom: string, adresse = "12 rue du Port,
 
 const alertesDe = (companyId: string, type?: string) => ctx.prisma.alerteGroupe.findMany({ where: { companyId, ...(type ? { type } : {}) }, orderBy: { createdAt: "asc" } });
 
-describe("les alertes du groupé, de bout en bout", () => {
-  it("ouverture, une par jour, s'ajoute (2 au plus, 60 jours), le groupé part, heures calmes, rappel 48 h, e-mail du matin, vignette, réglages", async () => {
+describe("les alertes du groupé : trois moments et le rappel de la veille", () => {
+  it("rien à l'ouverture ni à l'ajout d'un autre ; rappel la veille pour une ligne pas encore ajoutée ; « envoyé » aux participants, après la nuit", async () => {
     const g = await signUp(ctx.app, "greg@mobiiz.test", "Greg");
     await doubleAuthentification(ctx, g, "greg@mobiiz.test");
     const a = await entreprise("a@toitures.test", "Toitures Armor");
@@ -84,115 +85,81 @@ describe("les alertes du groupé, de bout en bout", () => {
     const c = await entreprise("c@toitures.test", "Charpente Côtes");
     const d = await entreprise("d@toitures.test", "Dormant SARL");
     const e = await entreprise("e@toitures.test", "Finistère Toits", "3 quai Est, 29200 Brest");
-    // D n'est pas venu depuis 90 jours.
-    await ctx.prisma.user.update({ where: { email: d.email }, data: { lastSeenAt: new Date(MERCREDI.getTime() - 90 * 86_400_000) } });
-    await ctx.prisma.user.update({ where: { email: c.email }, data: { lastSeenAt: new Date(MERCREDI.getTime() - 86_400_000) } });
-    expect((await a.agent.post("/v1/me/notifications/push").send(device(1))).body).toEqual({ subscribed: true });
+    expect((await d.agent.post("/v1/me/notifications/push").send(device(1))).body).toEqual({ subscribed: true });
 
-    // MERCREDI 10 h : la famille Ardoise est activée → A1 aux couvreurs du 22, tout de suite (téléphone, cloche, vignette).
+    // MERCREDI 10 h : la famille Ardoise est activée. Ancien supprimé : plus de « Groupé ouvert dans le 22 ».
     const ardoise = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Ardoise", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
     await g.post(`/v1/admin/ag/sessions/familles/${ardoise.id}/references`).send({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" }).expect(201);
     await g.patch(`/v1/admin/ag/sessions/familles/${ardoise.id}`).send({ actif: true }).expect(200);
+    await cron().expect(200);
+    expect(await ctx.prisma.alerteGroupe.count()).toBe(0);
+
+    // A, B et C ajoutent : « ajouté » à chacun (son e-mail), rien aux autres (plus de « Un couvreur vient de s'ajouter »,
+    // plus de « Le groupé part » au troisième).
+    for (const x of [a, b, c]) await confirmer(x.agent).expect(201);
+    for (const x of [a, b, c]) expect(ctx.emails.lastTo(x.email)?.subject).toMatch(/^Ajouté au groupé du \d+ \p{L}+$/u);
+    expect(await ctx.prisma.alerteGroupe.count()).toBe(0);
+    expect(push.sent).toEqual([]);
+
+    // D et E ont chacun une liste avec de l'ardoise du catalogue, pas encore ajoutée. E est dans le 29 (fermé).
+    const listeDe = async (x: { agent: Agent }) => (await x.agent.post("/v1/quantitatifs").send({ lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "1800", unite: "pièces" }] }).expect(201)).body.projetId as string;
+    const projetD = await listeDe(d);
+    await listeDe(e);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { familleId: ardoise.id, statut: "ouverte" } });
-    const jourCloture = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long" }).format(session.clotureLe);
-    for (const x of [a, b, c, d]) expect((await alertesDe(x.companyId, "ouverture"))[0]).toMatchObject({ titre: "Groupé ouvert dans le 22", texte: `Ardoise 32 × 22 : clôture le ${jourCloture}. Ajoute tes quantités.`, envoyeeLe: MERCREDI });
-    expect(await alertesDe(e.companyId)).toEqual([]);
-    const notif = push.sent.find((p) => p.target.endpoint === device(1).endpoint)!;
-    expect(notif.message).toMatchObject({ title: "Groupé ouvert dans le 22", body: `Ardoise 32 × 22 : clôture le ${jourCloture}. Ajoute tes quantités.` });
-    expect(notif.message.url).toBe("/achats-groupes?ajouter=1&type=ardoise&format=32x22&origine=espagne&qualite=1");
-    expect(await ctx.prisma.alerteCourte.count({ where: { companyId: a.companyId, titre: "Groupé ouvert dans le 22" } })).toBe(1);
-    const vignette = (await a.agent.get("/v1/ag/alerte").expect(200)).body.alerte;
-    expect(vignette).toMatchObject({ type: "ouverture", titre: "Groupé ouvert dans le 22", action: "Ajouter", clotureLe: session.clotureLe.toISOString() });
-    // Activer deux fois n'annonce jamais deux fois.
-    await g.patch(`/v1/admin/ag/sessions/familles/${ardoise.id}`).send({ actif: true }).expect(200);
-    expect(await ctx.prisma.alerteGroupe.count({ where: { type: "ouverture" } })).toBe(4);
 
-    // A s'ajoute (même jour) : B et C ont déjà eu leur alerte du jour, l'ajout est perdu ; D (90 jours) n'a rien ; A rien.
-    await confirmer(a.agent).expect(201);
-    expect((await alertesDe(b.companyId, "ajout"))[0]).toMatchObject({ titre: "Un couvreur du 22 vient de s'ajouter", envoyeeLe: null, perdueLe: expect.any(Date) });
-    expect(await alertesDe(d.companyId, "ajout")).toEqual([]);
-    expect(await alertesDe(a.companyId, "ajout")).toEqual([]);
-
-    // JEUDI 10 h : B s'ajoute : 2 artisans, le minimum (3 depuis le 26 décembre 2026) n'est pas atteint ; C reçoit l'ajout.
-    vi.setSystemTime(plus(1, 10));
-    await confirmer(b.agent).expect(201);
-    expect(await alertesDe(a.companyId, "depart")).toEqual([]);
-    const ajoutC = (await alertesDe(c.companyId, "ajout")).filter((x) => x.envoyeeLe);
-    expect(ajoutC).toHaveLength(1);
-    expect(ajoutC[0]!.texte).toMatch(/^Ardoise 32 × 22\. Toi aussi \? Clôture dans \d+ j\.$/);
-    // Jamais un nom d'entreprise dans une alerte.
-    expect(JSON.stringify(await ctx.prisma.alerteGroupe.findMany())).not.toMatch(/Toitures|Bréhat|Charpente|Dormant|Finistère/);
-
-    // VENDREDI puis SAMEDI : deux autres s'ajoutent ; C ne reçoit pas plus de deux « s'ajoute » dans la session.
-    const f = await entreprise("f@toitures.test", "Faîtage Fréhel");
-    vi.setSystemTime(plus(2, 10));
-    await confirmer(f.agent).expect(201);
-    // F est le troisième : « Le groupé part ».
-    expect((await alertesDe(a.companyId, "depart"))[0]).toMatchObject({ titre: "Le groupé part", texte: "Ardoise : 3 artisans dedans. Les négoces seront consultés à la clôture.", envoyeeLe: expect.any(Date) });
-    const h = await entreprise("h@toitures.test", "Hermine Couverture");
-    vi.setSystemTime(plus(3, 10));
-    await confirmer(h.agent).expect(201);
-    expect((await alertesDe(c.companyId, "ajout")).filter((x) => !x.perdueLe)).toHaveLength(2);
-
-    // B coupe « Nouveau groupé ouvert » sur tous les canaux ; l'offre reste toujours « Dans l'appli ».
-    const reglages = (await b.agent.get("/v1/alertes/reglages").expect(200)).body;
-    expect(reglages.groupeCanaux.ajout).toEqual({ telephone: true, appli: true, email: false });
-    const r = (await b.agent.put("/v1/alertes/reglages").send({ ...reglages, groupeCanaux: { ...reglages.groupeCanaux, ouverture: { telephone: false, appli: false, email: false }, offre: { telephone: true, appli: false, email: true } } }).expect(200)).body;
-    expect(r.groupeCanaux.ouverture).toEqual({ telephone: false, appli: false, email: false });
-    expect(r.groupeCanaux.offre.appli).toBe(true);
-
-    // SAMEDI 21 h : la famille Bois est activée. Heures calmes : rien ne part, ni le soir, ni le dimanche → lundi 7 h 30.
-    vi.setSystemTime(plus(3, 21));
-    await doubleAuthentification(ctx, g, "greg@mobiiz.test");
-    const bois = (await g.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Bois de couverture", departements: ["22"], rythmeJours: 15, minimumArtisans: 3 }).expect(201)).body;
-    await g.post(`/v1/admin/ag/sessions/familles/${bois.id}/references`).send({ type: "liteau", attributs: { format: "27x40" }, uniteComparaison: "m" }).expect(201);
-    await g.patch(`/v1/admin/ag/sessions/familles/${bois.id}`).send({ actif: true }).expect(200);
-    const boisA = (await alertesDe(a.companyId, "ouverture")).find((x) => x.titre === "Groupé ouvert dans le 22" && /^Liteau/.test(x.texte))!;
-    expect(boisA).toMatchObject({ envoyeeLe: null, prevueLe: plus(5, 7, 30) });
-    expect(await alertesDe(b.companyId, "ouverture")).toHaveLength(1);
-    vi.setSystemTime(plus(4, 12));
-    await a.agent.get("/v1/ag/alerte").expect(200);
+    // Cinq jours avant l'envoi : aucun rappel.
     await cron().expect(200);
-    expect((await ctx.prisma.alerteGroupe.findUniqueOrThrow({ where: { id: boisA.id } })).envoyeeLe).toBeNull();
+    expect(await ctx.prisma.alerteGroupe.count()).toBe(0);
 
-    // LUNDI 7 h 35 : la tâche du matin envoie l'alerte, puis UN e-mail « Ton groupé du jour » ; une seconde tâche : rien.
-    vi.setSystemTime(plus(5, 7, 35));
-    ctx.emails.sent.length = 0;
-    await cron().expect(200);
-    expect((await ctx.prisma.alerteGroupe.findUniqueOrThrow({ where: { id: boisA.id } })).envoyeeLe).toEqual(plus(5, 7, 35));
-    const mail = ctx.emails.lastTo(a.email)!;
-    expect(mail.subject).toBe("Ton groupé du jour");
-    expect(mail.text).toContain("Groupé ouvert dans le 22");
-    expect(mail.text).toContain("Ajoute tes quantités.");
-    expect(mail.html).toContain("Voir le groupé");
-    // Jamais un e-mail pour « s'ajoute » ni « le groupé part ».
-    expect(ctx.emails.sent.some((m) => /vient de s'ajouter|Le groupé part/.test(m.text))).toBe(false);
-    const avantMails = ctx.emails.sent.length;
-    await cron().expect(200);
-    expect(ctx.emails.sent.length).toBe(avantMails);
-
-    // MARDI 10 h : la clôture tombe dans 30 h → « Clôture dans 48 h » à chaque participant, sur son article.
+    // MARDI 10 h, LA VEILLE (l'envoi tombe dans 30 h) : le rappel part à D seulement, sur son chantier, une seule fois.
     vi.setSystemTime(plus(6, 10));
     await ctx.prisma.agSession.update({ where: { id: session.id }, data: { clotureLe: new Date(Date.now() + 30 * 3_600_000) } });
+    await ctx.prisma.project.updateMany({ data: { lastActivityAt: new Date() } });
     await cron().expect(200);
-    const rappel = (await alertesDe(f.companyId, "rappel"))[0]!;
-    expect(rappel).toMatchObject({ titre: "Clôture dans 48 h", envoyeeLe: expect.any(Date) });
-    expect(rappel.texte).toMatch(/^Vérifie ta quantité d'ardoise 32 × 22 avant le \d+ \p{L}+\.$/u);
-    expect(await alertesDe(c.companyId, "rappel")).toEqual([]);
+    await cron().expect(200);
+    const rappels = await alertesDe(d.companyId, "rappel");
+    expect(rappels).toHaveLength(1);
+    expect(rappels[0]).toMatchObject({ titre: "Le groupé part demain", href: `/chantiers/${projetD}`, envoyeeLe: expect.any(Date) });
+    expect(rappels[0]!.texte).toMatch(/^Ardoise 32 × 22 est dans ta liste : un toucher pour l'ajouter avant l'envoi du \d+ \p{L}+\.$/u);
+    for (const x of [a, b, c, e]) expect(await alertesDe(x.companyId)).toEqual([]);
+    // Le téléphone de D, la cloche, la vignette « Ajouter ».
+    expect(push.sent.map((n) => n.message.title)).toEqual(["Le groupé part demain"]);
+    expect(await ctx.prisma.alerteCourte.count({ where: { companyId: d.companyId, titre: "Le groupé part demain" } })).toBe(1);
+    const v = (await d.agent.get("/v1/ag/alerte").expect(200)).body.alerte;
+    expect(v).toMatchObject({ id: rappels[0]!.id, type: "rappel", action: "Ajouter", href: `/chantiers/${projetD}` });
+    // A ne ferme jamais la vignette d'une autre entreprise ; D la ferme pour de bon.
+    await a.agent.post(`/v1/ag/alerte/${v.id}/fermer`).expect(404);
+    await d.agent.post(`/v1/ag/alerte/${v.id}/fermer`).expect(200);
+    expect((await d.agent.get("/v1/ag/alerte").expect(200)).body.alerte).toBeNull();
 
-    // La vignette : la dernière alerte ; ✕ la ferme pour de bon.
-    const v = (await f.agent.get("/v1/ag/alerte").expect(200)).body.alerte;
-    expect(v).toMatchObject({ id: rappel.id, type: "rappel", action: "Voir", href: expect.stringMatching(/^\/achats-groupes\/besoins\//) });
-    await f.agent.post(`/v1/ag/alerte/${v.id}/fermer`).expect(200);
-    expect((await f.agent.get("/v1/ag/alerte").expect(200)).body.alerte?.id).not.toBe(v.id);
-    // F ne ferme jamais la vignette d'une autre entreprise.
-    const rappelA = (await alertesDe(a.companyId, "rappel"))[0]!;
-    await f.agent.post(`/v1/ag/alerte/${rappelA.id}/fermer`).expect(404);
-    expect((await ctx.prisma.alerteGroupe.findUniqueOrThrow({ where: { id: rappelA.id } })).vignetteFermeeLe).toBeNull();
+    // MARDI 23 h : l'admin lance l'envoi (A a invité son négoce). « Envoyé » est posé pour A, B et C, mais ne part pas
+    // la nuit ; il part au matin.
+    vi.setSystemTime(plus(6, 23));
+    const negoce = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
+    const besoinA = await ctx.prisma.besoinGroupeV1.findFirstOrThrow({ where: { companyId: a.companyId } });
+    await a.agent.put(`/v1/ag/besoins/${besoinA.id}/invitations`).send({ supplierIds: [negoce.id] }).expect(200);
+    await doubleAuthentification(ctx, g, "greg@mobiiz.test");
+    expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("consultation");
+    for (const x of [a, b, c]) expect((await alertesDe(x.companyId, "depart"))[0]).toMatchObject({ titre: "C'est envoyé aux négoces", texte: "Groupé ardoise : 3 couvreurs. Tes prix arrivent sous quelques jours.", envoyeeLe: null, perdueLe: null });
+    expect(await alertesDe(d.companyId, "depart")).toEqual([]);
+    vi.setSystemTime(plus(7, 7, 30));
+    await cron().expect(200);
+    // MERCREDI 7 h 30 : l'e-mail du matin de D reprend le rappel, une fois.
+    const mail = ctx.emails.lastTo(d.email)!;
+    expect(mail.text).toContain("Le groupé part demain");
+    const combien = ctx.emails.sent.length;
+    await cron().expect(200);
+    expect(ctx.emails.sent.length).toBe(combien);
+
+    for (const x of [a, b, c]) expect((await alertesDe(x.companyId, "depart"))[0]).toMatchObject({ envoyeeLe: expect.any(Date), perdueLe: null });
+    expect((await a.agent.get("/v1/ag/alerte").expect(200)).body.alerte).toMatchObject({ type: "depart", action: "Voir", href: "/achats-groupes" });
+    // Jamais un nom d'entreprise dans une alerte.
+    const tout = JSON.stringify(await ctx.prisma.alerteGroupe.findMany());
+    for (const nom of ["Armor", "Bréhat", "Côtes", "Dormant"]) expect(tout).not.toContain(nom);
 
     // Le bouton de l'admin du site de test.
     await doubleAuthentification(ctx, g, "greg@mobiiz.test");
     const maintenant = (await g.post("/v1/admin/ag/sessions/alertes/maintenant").expect(200)).body;
-    expect(maintenant).toMatchObject({ ouvertures: expect.any(Number), rappels: expect.any(Number), parties: expect.any(Number), emails: expect.any(Number) });
+    expect(maintenant).toMatchObject({ ouvertures: 0, rappels: expect.any(Number), parties: expect.any(Number), emails: expect.any(Number) });
   });
 });

@@ -56,6 +56,23 @@ import {
   type ProduitV1,
   referencesDuBesoin,
   referencesPossibles,
+  DEPARTEMENTS_GROUPE_BIENTOT,
+  LIBELLES_ETAPE_GROUPE,
+  PHRASE_RETIRE_DU_GROUPE,
+  articleCourt,
+  etapeDuGroupe,
+  ligneOuvertBientot,
+  nomDuDepartement,
+  phraseAjoute,
+  phraseBientotDans,
+  phraseManque,
+  phraseParticipants,
+  questionDeFin,
+  reboursEnvoi,
+  dateEnvoi,
+  titreDuGroupe,
+  unArtisanDuMetier,
+  type EtapeGroupe,
 } from "@baticlair/domain";
 import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -218,7 +235,8 @@ export class AchatsGroupesV1Service {
     // Le lieu tel qu'il sera gardé : « Brest (29200) » pour « 29200 ».
     const lieux = await Promise.all(besoins.map((b) => this.lieuComplet(tenant.companyId, b.lieu)));
     return {
-      sms: { actif: !!this.codeSms?.actif(), telephone: telephoneMasque(c?.phone) },
+      // RÈGLE CHANGÉE (27 décembre 2026) : le code SMS validé vaut 30 jours pour ce numéro ; `actif` dit s'il est à saisir.
+      sms: { actif: !!this.codeSms?.actif() && !(await this.codeSms.recent(tenant)), telephone: telephoneMasque(c?.phone) },
       lignes: besoins.map((b, i) => {
         const { p, nom } = this.produitValide(b.type, b.attributs);
         this.exigerQuantite(b.quantite, p.unite);
@@ -527,12 +545,15 @@ export class AchatsGroupesV1Service {
     const verif = await this.verification(tenant);
     if (!verif.complete) throw new DomainError("forbidden", "Company verification required", { reason: "verification_requise", verification: verif, ...(verif.emailJetable ? { message: PHRASE_EMAIL_JETABLE } : {}) });
     const zone = await this.zone(tenant.companyId);
-    if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue" });
-    // Une demande groupée ne part que d'un département ouvert, pour un chantier dans un département ouvert (Greg, 26 décembre 2026).
-    if (!(await this.zoneOuverte(zone.code))) throw new DomainError("forbidden", "Group purchases not open here", { reason: "groupe_ferme", message: PHRASE_GROUPE_FERME });
+    // ZONE AUTOMATIQUE (RÈGLE CHANGÉE, Greg, 27 décembre 2026) : la zone d'une ligne est le département de SON chantier
+    // (le code postal du lieu) ; sans lui, celui de l'entreprise. Un chantier dans un autre département ouvert rejoint le
+    // groupé de ce département ; un chantier dans un département fermé est refusé, où que soit l'entreprise.
+    // Avant : le département de l'entreprise décidait, et son groupé recevait toutes ses lignes.
+    const depDe = (b: BesoinSaisi) => departementDuLieu(b.lieu) ?? zone?.code ?? null;
     for (const b of input.besoins) {
-      const dep = departementDuLieu(b.lieu);
-      if (dep && !(await this.zoneOuverte(dep))) throw new DomainError("forbidden", "Group purchases not open at this place", { reason: "groupe_ferme", message: PHRASE_GROUPE_FERME });
+      const dep = depDe(b);
+      if (!dep) throw validationFailed("Company address required", { reason: "zone_inconnue" });
+      if (!(await this.zoneOuverte(dep))) throw new DomainError("forbidden", "Group purchases not open at this place", { reason: "groupe_ferme", departement: dep, message: PHRASE_GROUPE_FERME });
     }
     // Idempotence : la même confirmation renvoyée (double appui, réseau) rend les besoins déjà créés, sans doublon.
     const deja = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, cleIdempotence: { startsWith: `${input.cleIdempotence}:` } } });
@@ -554,7 +575,8 @@ export class AchatsGroupesV1Service {
     const aConfirmer = verdicts.map((v, i) => (v.inhabituelle && !prepares[i]!.b.quantiteInhabituelleConfirmee ? i : -1)).filter((i) => i >= 0);
     if (aConfirmer.length) throw conflit("quantite_inhabituelle", PHRASE_QUANTITE_INHABITUELLE, { lignes: aConfirmer });
     // LE CODE SMS (Greg, 18 décembre 2026) : chaque publication se valide par le code reçu sur le portable de l'entreprise.
-    if (this.codeSms?.actif()) await this.codeSms.verifier(tenant, "groupe", input.codeSms);
+    // RÈGLE CHANGÉE (27 décembre 2026, ajout en un toucher) : validé une fois, le code vaut 30 jours pour ce même numéro.
+    if (this.codeSms?.actif() && (input.codeSms || !(await this.codeSms.recent(tenant)))) await this.codeSms.verifier(tenant, "groupe", input.codeSms);
     // Deux lignes identiques dans la même confirmation ne divisent pas les volumes : refus, la quantité se met sur une seule.
     const vues = new Set<string>();
     for (const x of prepares) {
@@ -563,6 +585,7 @@ export class AchatsGroupesV1Service {
       vues.add(k);
     }
     const ids: string[] = [];
+    let envoiLe: Date | null = null;
     try {
       await this.prisma.$transaction(async (tx) => {
         // Le verrou de chaque chantier concerné (le même que l'envoi d'une demande), pris d'abord et dans un ordre fixe
@@ -572,13 +595,14 @@ export class AchatsGroupesV1Service {
         // Catalogue stable jusqu'à la confirmation, sans bloquer les confirmations d'autres artisans.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('ag-catalogue'))`;
         const routes = await Promise.all(prepares.map(async (x, i) => {
-          const ou = this.sessions ? await this.sessions.ouVaLeBesoin(tx, zone.code, { type: x.p.type, attributs: x.b.attributs }) : null;
+          const dep = depDe(x.b)!;
+          const ou = this.sessions ? await this.sessions.ouVaLeBesoin(tx, dep, { type: x.p.type, attributs: x.b.attributs }) : null;
           if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
-          return { x, i, famille: ou.famille, reference: ou.reference };
+          return { x, i, dep, famille: ou.famille, reference: ou.reference };
         }));
         // Les verrous de session sont toujours pris dans le même ordre pour les confirmations multi-matériaux.
-        routes.sort((a, b) => a.famille.id.localeCompare(b.famille.id));
-        for (const { i, x, famille, reference } of routes) {
+        routes.sort((a, b) => a.famille.id.localeCompare(b.famille.id) || a.dep.localeCompare(b.dep));
+        for (const { i, x, dep, famille, reference } of routes) {
           const { b, nom } = x;
           // Une ligne de quantitatif : elle doit appartenir à l'entreprise et être libre.
           if (b.projectId || b.articleKey) {
@@ -594,8 +618,9 @@ export class AchatsGroupesV1Service {
               throw conflit(`circuit_${r.raison}`, r.message, { articleKey: b.articleKey });
             }
           }
-          const session = await this.sessions!.sessionOuverte(tx, famille, zone.code);
+          const session = await this.sessions!.sessionOuverte(tx, famille, dep);
           const achat: AchatRow = await this.sessions!.groupement(tx, session, reference);
+          envoiLe = envoiLe && envoiLe <= session.clotureLe ? envoiLe : session.clotureLe;
           if ((b.achatId && b.achatId !== achat.id) || (b.clotureAttendue && b.clotureAttendue !== session.clotureLe.toISOString()))
             throw conflit("regroupement_modifie", "Ce groupé a changé ou a clôturé. Vérifie le nouvel aperçu avant de confirmer.");
           const besoin = await tx.besoinGroupeV1.create({
@@ -637,10 +662,204 @@ export class AchatsGroupesV1Service {
     }
     await this.surveiller(tenant, prepares.map((x, i) => ({ nom: x.nom, quantite: x.quantiteRef, unite: x.p.unite, verdict: verdicts[i]! })), maintenant).catch(() => undefined);
     // Le récapitulatif par e-mail (complémentaire : un échec ne change rien au besoin, ni à « À faire »).
-    await this.envoyer(tenant.companyId, `C'est ajouté au groupé`, ["Bonjour,", "", `${ids.length > 1 ? `${ids.length} articles sont ajoutés` : "Ton article est ajouté"} au prochain groupé.`, "Ce n'est pas une commande : tu décides quand l'offre arrive.", "", `Voir mes besoins : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
+    const date = envoiLe as Date | null;
+    await this.envoyer(tenant.companyId, date ? phraseAjoute(date).replace(/\.$/, "") : "Ajouté au groupé", ["Bonjour,", "", `${ids.length > 1 ? `${ids.length} articles sont ajoutés` : "Ton article est ajouté"} au groupé${date ? ` du ${dateEnvoi(date)}` : ""}.`, "Ce n'est pas une commande : tu décides quand tes prix arrivent.", "", `Voir ma part : ${this.options.webAppUrl}/achats-groupes`]).catch(() => undefined);
     // Les alertes du groupé (Greg, 9 décembre 2026) : « un couvreur du 22 vient de s'ajouter », « le groupé part ».
-    await this.sessions?.apresAjout(tenant.companyId, ids).catch(() => undefined);
+    await this.sessions?.inviterDOffice(tenant.companyId, ids).catch(() => undefined);
+    await this.sessions?.apresAjout().catch(() => undefined);
     return { besoins: await Promise.all(ids.map((id) => this.vueBesoin(tenant, id))) };
+  }
+
+  /* ---------------------------------------------------------------------- la version finale, simple */
+
+  /** Le lieu d'un chantier : « Paimpol (22500) » lu dans son nom ou son adresse ; sinon son code postal ; sinon rien. */
+  private async lieuDuChantier(tenant: TenantContext, projectId: string): Promise<string | null> {
+    if (!isUuid(projectId)) throw notFound("Project");
+    const p = await this.prisma.project.findFirst({ where: { id: projectId, companyId: tenant.companyId }, select: { name: true, address: true } });
+    if (!p) throw notFound("Project");
+    for (const t of [p.address, p.name]) {
+      const m = /([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ' -]*?) \((\d{5})\)/.exec((t ?? "").replace(/^Chantier\s+/i, ""));
+      if (m) return `${m[1]!.trim()} (${m[2]})`;
+    }
+    return codePostalDe(p.address) ?? null;
+  }
+
+  /** Le département d'un chantier : celui de son lieu ; sans lui, celui de l'entreprise (modifiable au moment d'ajouter). */
+  private async zoneDuChantier(tenant: TenantContext, projectId: string): Promise<{ code: string; nom: string } | null> {
+    const dep = departementDuLieu(await this.lieuDuChantier(tenant, projectId));
+    return dep ? { code: dep, nom: nomDuDepartement(dep) } : this.zone(tenant.companyId);
+  }
+
+  /**
+   * « AUSSI EN GROUPÉ » (Greg, 27 décembre 2026) : UN toucher sur une ligne ardoise ou bois du quantitatif l'ajoute au
+   * groupé du département de son chantier, un second la retire. Le serveur prend la quantité et le produit de la ligne,
+   * le lieu du chantier (sinon le dernier lieu connu de l'entreprise). Ce qui manque encore (entreprise à vérifier, code
+   * SMS de la première fois, quantité inhabituelle, article à préciser) est dit par sa raison : l'écran ouvre alors
+   * « Vérifie et valide », rien n'est ajouté à moitié.
+   */
+  async basculerLigne(tenant: TenantContext, projectId: string, key: string, input: { groupe: boolean; cleIdempotence: string }) {
+    this.exigerActif();
+    assertCanWrite(tenant);
+    if (!input.groupe) {
+      const b = await this.prisma.besoinGroupeV1.findFirst({ where: { companyId: tenant.companyId, projectId, articleKey: key, statut: { in: ["indicatif", "confirme", "reconfirme"] } }, select: { id: true, achatId: true } });
+      if (b) {
+        const autres = (await this.groupeActif(this.prisma, tenant.companyId, b.achatId)).filter((r) => r.id !== b.id);
+        if (autres.length) await this.retirerChantier(tenant, b.id);
+        else await this.retirer(tenant, b.id, "annule", null);
+      }
+      return { groupe: false as const, phrase: PHRASE_RETIRE_DU_GROUPE };
+    }
+    const { lignes } = await this.lignesDuQuantitatif(tenant, projectId);
+    const l = lignes.find((x) => x.key === key);
+    if (!l) throw notFound("Line");
+    if (l.auGroupe) return { groupe: true as const, envoiLe: l.auGroupe.cloture, phrase: l.auGroupe.cloture ? phraseAjoute(new Date(l.auGroupe.cloture)) : "Ajouté au groupé." };
+    if (l.opportunite === "bientot") throw new DomainError("forbidden", "Group purchases not open at this place", { reason: "groupe_ferme", message: PHRASE_GROUPE_FERME });
+    if ((l.opportunite !== "rejoindre" && l.opportunite !== "proposer") || !l.produit || !l.quantite || l.quantite.conditionnement) throw conflit("a_preciser", "Précise cet article pour l'ajouter au groupé.");
+    const lieu = (await this.lieuDuChantier(tenant, projectId)) ?? (await this.lieuConnu(tenant.companyId));
+    if (!lieu) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le code postal du chantier." });
+    const r = await this.confirmer(tenant, {
+      confirmation: true,
+      cleIdempotence: input.cleIdempotence,
+      codeSms: null,
+      besoins: [{ type: l.produit.type, attributs: l.produit.attributs as Record<string, string>, quantite: l.quantite.valeur, unite: l.quantite.unite, parUnite: null, conversionConfirmee: false, reception: "livraison", lieu, contraintes: null, dateBesoin: new Date(this.now().getTime() + 30 * 86_400_000), achatId: null, projectId, articleKey: key }],
+    });
+    const envoi = r.besoins[0]?.session?.clotureLe ?? null;
+    return { groupe: true as const, besoinId: r.besoins[0]?.id ?? null, envoiLe: envoi, phrase: envoi ? phraseAjoute(new Date(envoi)) : "Ajouté au groupé." };
+  }
+
+  /**
+   * L'ONGLET GROUPÉS (Greg, 27 décembre 2026) : une carte par groupé (département et date d'envoi), avec « Ma part » et
+   * « Le groupe ». Jamais « session » ni « clôture », jamais un nom ni la quantité d'un autre : seulement un nombre de
+   * participants et, à partir de 3 artisans, un total arrondi par produit.
+   */
+  async groupe(tenant: TenantContext) {
+    this.exigerActif();
+    const maintenant = this.now();
+    const zone = await this.zone(tenant.companyId);
+    const ouverts = this.ouverture ? await this.ouverture.departementsOuverts() : zone ? [zone.code] : [];
+    const { aFaire, enCours, termines } = await this.mesBesoins(tenant);
+    const miens = [...aFaire, ...enCours].filter((b) => b.session);
+    const artisan = "couvreur";
+    type Carte = {
+      cle: string; departement: { code: string; nom: string }; titre: string; envoiLe: string; envoi: string; rebours: string; etape: EtapeGroupe; etapes: { id: EtapeGroupe; libelle: string }[];
+      participants: number; phraseParticipants: string; minimum: number; manque: string | null;
+      maPart: { id: string; nom: string; quantite: number; unite: { code: string; singulier: string; pluriel: string }; lisible: string; lieu: string; chantiers: number; modifiable: boolean; retirable: boolean; famille: string; etape: EtapeGroupe; prix: boolean; commande: boolean; manque: string | null; reporte: "pas_assez" | "sans_negoce" | null; projectId: string | null; negoces: string[] }[];
+      groupe: { nom: string; total: string | null }[];
+      sessions: string[];
+    };
+    const cartes = new Map<string, Carte>();
+    const etapes = (["inscrit", "envoye", "prix"] as const).map((id) => ({ id, libelle: LIBELLES_ETAPE_GROUPE[id] }));
+    // Une carte par département, par date d'envoi et par étape : une famille déjà envoyée et une autre encore ouverte à la
+    // même date font deux cartes (« Envoyé aux négoces », « Prochain envoi »), jamais une carte qui dirait les deux.
+    const carteDe = (dep: string, envoi: Date, etape: EtapeGroupe = "inscrit"): Carte => {
+      const cle = `${dep}|${envoi.toISOString()}|${etape}`;
+      let c = cartes.get(cle);
+      if (!c) {
+        c = { cle, departement: { code: dep, nom: nomDuDepartement(dep) }, titre: titreDuGroupe(dep), envoiLe: envoi.toISOString(), envoi: dateEnvoi(envoi), rebours: reboursEnvoi(envoi, maintenant), etape, etapes, participants: 0, phraseParticipants: "", minimum: 3, manque: null, maPart: [], groupe: [], sessions: [] };
+        cartes.set(cle, c);
+      }
+      return c;
+    };
+    for (const b of miens) {
+      const s = b.session!;
+      const etape = etapeDuGroupe(s.statut);
+      const c = carteDe(b.achat.zone.code, new Date(s.clotureLe), etape);
+      c.etape = etape;
+      if (!c.sessions.includes(s.id)) c.sessions.push(s.id);
+      c.minimum = Math.max(c.minimum, s.minimum);
+      const manque = etape === "inscrit" ? phraseManque(s.artisans, s.minimum, artisan) : null;
+      c.maPart.push({
+        id: b.id, nom: articleCourt(b.nom), quantite: b.quantite.valeur, unite: b.quantite.reference, lisible: quantiteLisible(b.quantite.valeur, b.quantite.reference), lieu: b.lieu, chantiers: b.chantiers.length,
+        modifiable: b.actions.modifier, retirable: b.actions.retirer, famille: s.famille, etape, prix: !!s.offre || s.reponsesNegoces.length > 0, commande: !!s.commandeDeclaree, manque,
+        reporte: etape === "inscrit" && s.reporteDe ? s.reporteDe.motif : null, projectId: b.projectId, negoces: s.invitations.map((i) => i.nom),
+      });
+    }
+    // Le groupé de MON département, même sans part : la date du prochain envoi et le compte des participants.
+    if (zone && ouverts.includes(zone.code) && this.sessions) {
+      const familles = await this.sessions.catalogueArtisan(zone.code);
+      const prochaine = familles.map((f) => new Date(f.prochaineCloture)).sort((a, b) => a.getTime() - b.getTime())[0];
+      const dejaPartie = [...cartes.values()].some((c) => c.departement.code === zone.code && c.envoiLe === prochaine?.toISOString());
+      if (prochaine && !dejaPartie && ![...cartes.values()].some((c) => c.departement.code === zone.code && c.etape === "inscrit")) carteDe(zone.code, prochaine).etape = "inscrit";
+    }
+    for (const c of cartes.values()) {
+      // Toutes les familles du même département et du même envoi comptent dans la carte (ardoise et bois partent ensemble).
+      // Une carte encore ouverte compte tout le groupé ouvert du département à cette date (ardoise et bois partent ensemble).
+      if (c.etape === "inscrit") {
+        const sessions = await this.prisma.agSession.findMany({ where: { departement: c.departement.code, clotureLe: new Date(c.envoiLe), statut: "ouverte" }, select: { id: true } });
+        for (const s of sessions) if (!c.sessions.includes(s.id)) c.sessions.push(s.id);
+      }
+      const actifs = await this.prisma.besoinGroupeV1.findMany({ where: { achat: { sessionId: { in: c.sessions } }, statut: { in: ["indicatif", "confirme", "reconfirme"] } }, select: { companyId: true }, distinct: ["companyId"] });
+      c.participants = new Set((await lireLesArtisansReels(this.prisma, actifs.map((a) => a.companyId))).values()).size;
+      c.phraseParticipants = phraseParticipants(c.participants, artisan);
+      // Le minimum se compte par famille (l'ardoise et le bois partent chacun à 3 couvreurs) : la carte dit « Il manque… »
+      // quand TOUTES mes lignes attendent ; sinon chaque ligne qui attend le dit pour elle (« Bois : il manque 2 couvreurs »).
+      const tousAttendent = c.maPart.length > 0 && c.maPart.every((l) => l.manque);
+      c.manque = c.etape !== "inscrit" ? null : c.maPart.length ? (tousAttendent ? c.maPart[0]!.manque : null) : phraseManque(c.participants, c.minimum, artisan);
+      if (tousAttendent && new Set(c.maPart.map((l) => l.famille)).size === 1) for (const l of c.maPart) l.manque = null;
+      const achats = await this.prisma.achatGroupeV1.findMany({ where: { sessionId: { in: c.sessions } }, orderBy: { numero: "asc" } });
+      for (const a of achats) {
+        const v = await this.vuePublique(this.prisma, a);
+        if (v.resume.entreprises > 0) c.groupe.push({ nom: articleCourt(a.nom), total: v.resume.volume });
+      }
+    }
+    const attente = zone && !ouverts.includes(zone.code) && this.ouverture ? (await this.ouverture.etatPourArtisan(tenant.companyId)).attente : false;
+    const bientot = DEPARTEMENTS_GROUPE_BIENTOT.filter((c) => !ouverts.includes(c));
+    return {
+      // Les cartes : ce qui demande un geste d'abord (prix reçus), puis l'envoi le plus proche.
+      cartes: [...cartes.values()].map((c) => ({ ...c, sessions: undefined })).sort((a, b) => Number(b.etape === "prix" && b.maPart.some((l) => !l.commande)) - Number(a.etape === "prix" && a.maPart.some((l) => !l.commande)) || a.envoiLe.localeCompare(b.envoiLe)),
+      precedents: termines.map((b) => ({ id: b.id, nom: articleCourt(b.nom), lisible: quantiteLisible(b.quantite.valeur, b.quantite.reference), envoi: b.session ? dateEnvoi(new Date(b.session.clotureLe)) : null, issue: b.etat === "retire" ? "Retiré" : b.session?.commandeDeclaree ? "Commandé" : b.statut.libelle })),
+      monDepartement: zone ? { ...zone, ouvert: ouverts.includes(zone.code), attente, bientot: ouverts.includes(zone.code) ? null : phraseBientotDans(zone.code) } : null,
+      ouverts: ouverts.map((c) => ({ code: c, nom: nomDuDepartement(c) })),
+      bientot: bientot.map((c) => ({ code: c, nom: nomDuDepartement(c) })),
+      ligneZones: ligneOuvertBientot(ouverts, bientot),
+      lieuConnu: await this.lieuConnu(tenant.companyId),
+      artisan: unArtisanDuMetier("roofing"),
+    };
+  }
+
+  /**
+   * LE RAPPEL DE LA VEILLE : les entreprises qui ont, dans une liste travaillée depuis 45 jours, une ligne « Dispo en
+   * groupé » de cette famille pas encore ajoutée, pour un chantier de ce département. Une ligne par entreprise.
+   */
+  async lignesDispoNonAjoutees(s: { departement: string; familleId: string }): Promise<{ companyId: string; href: string; article: string }[]> {
+    if (!this.sessions) return [];
+    const famille = (await this.sessions.catalogueArtisan(s.departement)).find((f) => f.id === s.familleId);
+    if (!famille) return [];
+    const types = new Set(famille.references.map((r) => r.type));
+    const depuis = new Date(this.now().getTime() - 45 * 86_400_000);
+    const projets = await this.prisma.project.findMany({ where: { status: "active", demo: false, lastActivityAt: { gte: depuis }, company: { suspenduLe: null } }, orderBy: { lastActivityAt: "desc" }, take: 400, select: { id: true, companyId: true, company: { select: { trades: true, memberships: { take: 1, orderBy: { createdAt: "asc" }, select: { userId: true, role: true } } } } } });
+    const sorties: { companyId: string; href: string; article: string }[] = [];
+    const vus = new Set<string>();
+    for (const p of projets) {
+      const m = p.company.memberships[0];
+      if (!m || vus.has(p.companyId)) continue;
+      const tenant: TenantContext = { companyId: p.companyId, userId: m.userId, role: m.role, trades: p.company.trades };
+      try {
+        if ((await this.zoneDuChantier(tenant, p.id))?.code !== s.departement) continue;
+        const { lignes } = await this.lignesDuQuantitatif(tenant, p.id);
+        const l = lignes.find((x) => (x.opportunite === "rejoindre" || x.opportunite === "proposer") && x.produit && types.has(x.produit.type));
+        if (!l) continue;
+        vus.add(p.companyId);
+        sorties.push({ companyId: p.companyId, href: `/chantiers/${p.id}`, article: l.produit!.nom });
+      } catch {
+        // Une liste illisible ne bloque jamais le rappel des autres.
+      }
+    }
+    return sorties;
+  }
+
+  /** La question de fin du quantitatif : les familles de la liste qui peuvent partir, et la date. Rien n'est créé. */
+  async questionDuQuantitatif(tenant: TenantContext, projectId: string) {
+    const { lignes, familles } = await this.lignesDuQuantitatif(tenant, projectId);
+    const libres = lignes.filter((l) => l.opportunite === "rejoindre" || l.opportunite === "proposer");
+    if (!libres.length || !this.sessions) return { question: null, cles: [] as string[] };
+    const zone = await this.zoneDuChantier(tenant, projectId);
+    const catalogue = zone ? await this.sessions.catalogueArtisan(zone.code) : [];
+    const prochaine = catalogue.map((f) => new Date(f.prochaineCloture)).sort((a, b) => a.getTime() - b.getTime())[0];
+    if (!prochaine) return { question: null, cles: [] as string[] };
+    const types = new Set(libres.map((l) => l.produit?.type));
+    const noms = catalogue.filter((f) => f.references.some((r) => types.has(r.type))).map((f) => f.nom);
+    return { question: questionDeFin(noms.length ? noms : familles, prochaine), cles: libres.map((l) => l.key), envoiLe: prochaine.toISOString(), departement: zone };
   }
 
   /* ---------------------------------------------------------------------------------- mes besoins */
@@ -829,12 +1048,20 @@ export class AchatsGroupesV1Service {
     // le catalogue ACTIF du département (familles activées dans l'admin) apparaissent. Une ligne dont il manque une valeur
     // de la référence est « À préciser » : elle ne se coche qu'après « Préciser » (le choix d'une référence du catalogue).
     // Tout le reste n'apparaît pas : il reste dans le quantitatif, pour les négoces. Rien n'est écrit en dur.
-    const zone = await this.zone(tenant.companyId);
+    // ZONE AUTOMATIQUE (27 décembre 2026) : le département du chantier (son lieu) ; sans lui, celui de l'entreprise.
+    const zone = await this.zoneDuChantier(tenant, projectId);
     // Département fermé (Greg, 26 décembre 2026) : les lignes que le catalogue d'un département ouvert grouperait disent
     // « Groupé bientôt dans ton département » (discret, rien à toucher) ; rien n'est proposé à rejoindre.
     const bientot = !!zone && !(await this.zoneOuverte(zone.code));
-    const catalogueDe = bientot ? ((await this.ouverture?.departementsOuverts()) ?? [])[0] ?? null : zone?.code ?? null;
-    const catalogue = this.sessions && catalogueDe ? await this.sessions.catalogueActif(catalogueDe) : { familles: [], references: [] };
+    // Le catalogue d'un département fermé : celui du premier département ouvert QUI EN A UN (un département ouvert sans
+    // famille activée ne dit rien de ce qui se groupera ; avant, seul le premier ouvert était regardé).
+    let catalogue: Awaited<ReturnType<SessionsGroupeesService["catalogueActif"]>> = { familles: [], references: [] };
+    if (this.sessions) {
+      for (const dep of bientot ? ((await this.ouverture?.departementsOuverts()) ?? []) : zone ? [zone.code] : []) {
+        catalogue = await this.sessions.catalogueActif(dep);
+        if (catalogue.references.length) break;
+      }
+    }
     const maintenant = this.now();
     const referencesActives = catalogue.references.map((r) => r.id);
     const achats = zone && !bientot && referencesActives.length ? await this.prisma.achatGroupeV1.findMany({
@@ -870,7 +1097,7 @@ export class AchatsGroupesV1Service {
         : ref && c.selectionnable ? (groupesOuverts.has(ref.id) ? "rejoindre" : "proposer") : null;
       sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, opportunite, auGroupe: f.groupe ? { cloture: clotureDe.get(l.key) ?? null } : null, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
     }
-    return { projectId, nom, familles: bientot ? [] : catalogue.familles, lignes: bientot ? sorties.filter((l) => l.opportunite === "bientot").map((l) => ({ ...l, selectionnable: false, references: [] })) : sorties, ...(bientot ? { bientot: true } : {}) };
+    return { projectId, nom, zone, ...(bientot && zone ? { bientotDans: phraseBientotDans(zone.code) } : {}), familles: bientot ? [] : catalogue.familles, lignes: bientot ? sorties.filter((l) => l.opportunite === "bientot").map((l) => ({ ...l, selectionnable: false, references: [] })) : sorties, ...(bientot ? { bientot: true } : {}) };
   }
 
   /** « Lot : Couverture ▾ » : la correction d'UNE ligne, sans déplacer les autres. */

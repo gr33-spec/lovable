@@ -13,7 +13,7 @@ import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { proposerInstallation } from "@/lib/installation";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { lotsVisibles, useMetiersOuverts } from "@/lib/metiers-visibles";
-import { CASE_BESOIN_REEL, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /** La valeur d'une caractéristique recommandée laissée « à préciser » (même valeur que le serveur). */
@@ -107,7 +107,6 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   // Sessions (29 novembre 2026) : pas de date à choisir ; une date est envoyée, jamais montrée ni utilisée pour regrouper.
   const [dateBesoin] = useState(() => jourDans(30));
   const [compat, setCompat] = useState<Record<string, CompatibiliteV1 | "erreur">>({});
-  const [coche, setCoche] = useState(false);
   const [pending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [cleIdempotence] = useState(newActionKey);
@@ -495,10 +494,8 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
         })}
       </ul>
       {!etat.verification.complete ? <VerificationEntreprise etat={etat} onChange={setEtat} /> : null}
-      <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
-        <input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
-        <span className="text-[15px] leading-relaxed">{CASE_BESOIN_REEL}</span>
-      </label>
+      {/* La case « vrai besoin » n'existe plus (Greg, 27 décembre 2026, version finale) : une phrase le dit. */}
+      <p className="text-[14.5px] leading-snug text-muted">Tu ne commandes rien : tu décides quand tes prix arrivent.</p>
       {erreur ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">
           {erreur}
@@ -508,7 +505,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
           la place du ＋ (`--plus-space`), et la page la place de la barre (`--barre-action`). */}
       <div data-barre-action className="fixed inset-x-0 bottom-[calc(var(--nav-height)+var(--nav-gap))] z-20 flex flex-col gap-2 border-t border-line bg-ground px-4 pt-3 pb-[calc(var(--plus-space)-14px)] lg:static lg:border-t-0 lg:bg-transparent lg:p-0">
         {/* Greg, 7 novembre 2026 : la raison d'un bouton désactivé se lit tout de suite. */}
-        {!pret || !etat.verification.complete || !coche ? (
+        {!pret || !etat.verification.complete ? (
           <p role="status" className="text-center text-[14px] font-semibold text-ink">
             {!codePostalDuLieu(lieu) || !dateBesoin
               ? "Indique le code postal du chantier (5 chiffres)."
@@ -527,7 +524,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                   : "Coche la case pour confirmer."}
           </p>
         ) : null}
-        <Button className="w-full" pending={pending} disabled={!coche || !pret || !etat.verification.complete} onClick={() => confirmer()}>
+        <Button className="w-full" pending={pending} disabled={!pret || !etat.verification.complete} onClick={() => confirmer()}>
           {pending ? "Publication en cours…" : plusieurs ? `Publier mes ${choisies.length} articles` : "Publier mon besoin"}
         </Button>
         <button type="button" onClick={() => setEtape("selection")} className="min-h-11 self-center text-[15px] font-semibold underline underline-offset-4">

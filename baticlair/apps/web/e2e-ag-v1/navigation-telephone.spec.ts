@@ -126,7 +126,9 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   if (telephone()) {
     await expect(nav.getByRole("link", { name: "Groupés" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("button", { name: /Ajouter au groupé/ }).filter({ visible: true })).toHaveCount(0);
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026, version finale) : l'onglet porte lui-même le gros bouton « Ajouter au groupé »
+    // quand le département est ouvert (avant : aucun bouton sur téléphone, seulement le ＋).
+    await expect(page.getByTestId("onglet-groupe")).toBeVisible();
   }
 
   // Messages : une demande reçue sur mon site allume la pastille ; l'ouvrir l'éteint.

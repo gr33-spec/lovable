@@ -24,7 +24,7 @@ import { type DonneesQuantitatifEnCours } from "@/lib/quantitatifs-en-cours";
 import { metierInscriptionOuvert } from "../../../../packages/domain/src/inscription/metiers-ouverts";
 import { BandeauReprises } from "@/components/reprises";
 import { useGroupeActif } from "@/components/app-nav";
-import { lienAchat } from "@/components/ag-v1-accueil";
+import { lienAchat } from "@/lib/ag-v1";
 import { dateAbregee, nomDArticle, useOuvertureGroupe, type AchatV1, type BesoinV1, type OuvertureGroupe } from "@/lib/ag-v1";
 import { etatGroupeCourt } from "@baticlair/domain";
 import { api, type NextAction, type Project, type ProjectPage } from "@/lib/api";
@@ -983,21 +983,21 @@ function ZoneGroupes({
                 aria-live="off"
               >
                 {clos ? (
-                  "Clôturé"
+                  "Envoyé"
                 ) : (
                   <>
                     <span
                       className="size-2 rounded-full bg-accent"
                       aria-hidden="true"
                     />
-                    Clôture dans{" "}
+                    Envoi dans{" "}
                     <span className="tabular-nums">{chrono.texte}</span>
                   </>
                 )}
               </p>
             ) : (
               <p className="text-[14px] text-muted">
-                Clôture le {jourCourt(finDuJour(achat.ouvertJusquau))}
+                Envoi le {jourCourt(finDuJour(achat.ouvertJusquau))}
               </p>
             )}
             {clos ? null : (
@@ -1261,7 +1261,7 @@ function ZoneGroupesTelephone({ ouverts, metiers, etat = null }: { ouverts: { zo
         <div className="flex gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className={`self-start rounded-full px-2.5 py-1 text-[12px] font-extrabold tracking-[0.04em] uppercase ${proche ? "bg-[#111111] text-[#FED206]" : "bg-accent-soft text-ink"}`}>
-              {proche ? "Clôture proche" : "Groupé en cours"}
+              {proche ? "Envoi proche" : "Groupé en cours"}
             </span>
             <p className="mt-1 text-[20px] leading-tight font-extrabold break-words">{article.materiau}</p>
             {article.precision ? <p className="text-[15px] leading-snug text-muted">{article.precision}</p> : null}
@@ -1273,14 +1273,14 @@ function ZoneGroupesTelephone({ ouverts, metiers, etat = null }: { ouverts: { zo
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
           <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-bold" aria-live="off">
             {chrono?.clos ? (
-              "Clôturé"
+              "Envoyé"
             ) : proche && chrono ? (
               <>
                 <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                Clôture dans <span className="tabular-nums">{chrono.texte}</span>
+                Envoi dans <span className="tabular-nums">{chrono.texte}</span>
               </>
             ) : (
-              `Clôture le ${jourCourt(cloture)}`
+              `Envoi le ${jourCourt(cloture)}`
             )}
           </p>
           {chrono?.clos ? null : (

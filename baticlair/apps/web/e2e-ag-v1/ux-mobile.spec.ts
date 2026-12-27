@@ -110,9 +110,10 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   // bouton flottant au-dessus du menu) ; dans l'en-tête sur ordinateur, avec ses deux chemins.
   await page.goto("/achats-groupes");
   // La liste arrive après l'en-tête : on mesure la page une fois remplie (sinon elle grandit après la mesure).
-  await expect(page.getByRole("list", { name: /^Articles : / }).or(page.getByText(/^Aucun achat groupé n'est ouvert/)).or(page.getByText(/^Indique l'adresse de ton entreprise/)).first()).toBeVisible();
+  await expect(page.getByTestId("onglet-groupe")).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026, version finale) : « Ajouter au groupé » est sur l'onglet, téléphone compris,
+  // quand le département est ouvert ; il ouvre les trois choix (avant : « Choisir une liste » / « Créer mon besoin »).
   const publier = page.getByRole("button", { name: /Ajouter au groupé/ }).filter({ visible: true });
-  await expect(publier).toHaveCount(telephone() ? 0 : 1);
   await tientSurLEcran(page, "Achats groupés");
   if (telephone()) {
     const plus = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: "Créer" });
@@ -124,13 +125,15 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
     await page.keyboard.press("Escape");
     await expect(carte).toHaveCount(0);
   } else {
-    await publier.focus();
-    await page.keyboard.press("Enter");
-    const feuille = page.getByRole("dialog", { name: "Ajouter au groupé" });
-    await expect(feuille.getByRole("link", { name: /Choisir une liste/ })).toHaveAttribute("href", "/achats-groupes/quantitatif");
-    await expect(feuille.getByRole("link", { name: /Créer mon besoin/ })).toHaveAttribute("href", "/achats-groupes/publier");
-    await page.keyboard.press("Escape");
-    await expect(feuille).toHaveCount(0);
+    if (await publier.count()) {
+      await publier.first().focus();
+      await page.keyboard.press("Enter");
+      const feuille = page.getByRole("dialog", { name: "Ajouter au groupé" });
+      await expect(feuille).toBeVisible();
+      await expect(feuille.getByRole("link", { name: /Choisir une liste|Créer mon besoin/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(feuille).toHaveCount(0);
+    }
   }
 
   // 3. Missions : recherche, trois filtres sans défilement horizontal, deux actions compactes, puis les résultats.

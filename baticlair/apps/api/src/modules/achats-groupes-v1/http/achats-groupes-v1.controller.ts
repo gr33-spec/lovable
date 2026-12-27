@@ -53,6 +53,7 @@ const quantiteBody = z.object({ quantite: quantiteSaisie, parUnite: z.number().p
 const retraitBody = z.object({ motif: z.enum(["annule", "autrement", "autre"]), precision: z.string().trim().max(300).nullable().optional() });
 const habilitationBody = z.object({ role: z.enum(["dirigeant", "autorise"]) });
 const lotBody = z.object({ lot: z.string().min(1).max(30) });
+const basculeBody = z.object({ groupe: z.boolean(), cleIdempotence: z.string().min(8).max(120) });
 const propositionBody = z.object({ texte: z.string().trim().min(2).max(200) });
 
 /** ACHATS GROUPÉS V1 (V5.2), côté artisan : tout passe par l'entreprise courante (isolation stricte). */
@@ -160,6 +161,25 @@ export class AchatsGroupesV1Controller {
   @Idempotent()
   retraitChantier(@Tenant() t: TenantContext, @Param("id") id: string) {
     return this.ag.retirerChantier(t, id);
+  }
+
+  /** L'onglet Groupés, version finale (Greg, 27 décembre 2026) : mes cartes « Groupé [département] », ma part, le groupe. */
+  @Get("groupe")
+  groupe(@Tenant() t: TenantContext) {
+    return this.ag.groupe(t);
+  }
+
+  /** La question de fin du quantitatif : « Tu veux mettre ton ardoise en groupé ? Prochain envoi le 4 janvier. » */
+  @Get("projects/:projectId/question")
+  question(@Tenant() t: TenantContext, @Param("projectId") projectId: string) {
+    this.ag.exigerActif();
+    return this.ag.questionDuQuantitatif(t, projectId);
+  }
+
+  /** « Aussi en groupé » : un toucher ajoute la ligne, un second la retire. */
+  @Put("projects/:projectId/lignes/:key/groupe")
+  basculer(@Tenant() t: TenantContext, @Param("projectId") projectId: string, @Param("key") key: string, @Body(new ZodPipe(basculeBody)) b: z.infer<typeof basculeBody>) {
+    return this.ag.basculerLigne(t, projectId, key, { groupe: b.groupe, cleIdempotence: b.cleIdempotence });
   }
 
   @Get("projects/:projectId/lignes")

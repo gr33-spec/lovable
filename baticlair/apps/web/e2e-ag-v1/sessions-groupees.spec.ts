@@ -135,56 +135,36 @@ test("sessions : catalogue réglé par l'admin, trois artisans, le négoce invit
   expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: `autre-${unique()}@negoce-exemple.test`, specialites: [] })).status).toBe(201);
   expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce de la peinture", email: `peinture-${unique()}@negoce-exemple.test`, specialites: ["electricite"] })).status).toBe(201);
 
-  // L'accueil des achats groupés dit la session du département. COMPRENDRE ET SUIVRE (Greg, 15 décembre 2026) : à la
-  // première visite, « Comment ça marche » en plein écran (4 étapes, les vraies valeurs : 3 artisans, 3 jours ouvrés).
-  await a.page.evaluate(() => localStorage.removeItem("ag-comment-ca-marche-vu"));
+  // L'ONGLET, VERSION FINALE (Greg, 27 décembre 2026) : la carte du groupé, « 3 couvreurs participent », « Ma part ».
+  // Ancien supprimé : « Comment ça marche ? » en plein écran, « Prochain groupé · clôture dans… », « Mes besoins en cours ».
   await a.page.goto("/achats-groupes");
-  const explication = a.page.getByRole("dialog", { name: "Comment ça marche ?" });
-  await expect(explication).toBeVisible();
-  await expect(explication.getByText(/au moins 3 artisans différents/)).toBeVisible();
-  await expect(explication.getByText(/sous 3 jours ouvrés/)).toBeVisible();
-  await capture(a.page, "comment-ca-marche");
-  await explication.getByRole("button", { name: "J'ai compris" }).click();
-  await expect(explication).toHaveCount(0);
-  // Le compte à rebours en tête, et sur la carte l'état et la prochaine étape (jamais « Groupé du … » sans état).
-  await expect(a.page.getByTestId("rebours-groupe")).toContainText(/Prochain groupé · clôture dans \d+ j/);
-  const carteBesoin = a.page.getByRole("region", { name: "Mes besoins en cours" });
-  await expect(carteBesoin.getByTestId("etat-groupe")).toContainText(/Groupé du .* · ouvert/);
-  await expect(carteBesoin.getByTestId("prochaine-etape")).toContainText(/Clôture dans .* Le groupé part à la clôture\./);
-  // Rouvrir par le ⓘ ; une seconde visite ne le rouvre pas tout seul.
-  await a.page.reload();
-  await expect(a.page.getByTestId("rebours-groupe")).toBeVisible();
-  await expect(explication).toHaveCount(0);
-  await a.page.getByRole("button", { name: "Comment ça marche ?" }).click();
-  await expect(explication).toBeVisible();
-  await explication.getByRole("button", { name: "Fermer" }).click();
-  // Greg, 5 décembre 2026 : la liste des articles ; l'article de A dit « Déjà ajouté » et sa quantité, et ouvre sa fiche.
-  const articles = a.page.getByRole("list", { name: `Articles : Ardoise ${dep}` });
-  await expect(articles.getByRole("link", { name: /Déjà ajouté · 4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
+  await expect(a.page.getByRole("dialog", { name: "Comment ça marche ?" })).toHaveCount(0);
+  const carteGroupe = a.page.getByTestId("carte-groupe").first();
+  await expect(carteGroupe.getByTestId("participants")).toHaveText("3 couvreurs participent");
+  const part = carteGroupe.getByRole("group", { name: "Ma part" });
+  await expect(part.getByRole("link", { name: /Ardoise 32 × 22/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
   await capture(a.page, "groupes");
   // REJEU DU 25 DÉCEMBRE 2026 : « + » puis F5 dans la seconde ne perd plus la quantité (la requête part quand la page se
   // décharge) ; puis « − » et F5 : retour à 4 800.
   {
-    const quantite = carteBesoin.getByLabel("Quantité (ardoises)");
-    await carteBesoin.getByRole("button", { name: "Ajouter 100" }).click();
+    const quantite = part.getByLabel("Quantité (ardoises)");
+    await part.getByRole("button", { name: "Ajouter 100" }).click();
     await a.page.reload();
     await expect(quantite).toHaveValue(/^4\s900$/);
-    await carteBesoin.getByRole("button", { name: "Enlever 100" }).click();
+    await part.getByRole("button", { name: "Enlever 100" }).click();
     await a.page.reload();
     await expect(quantite).toHaveValue(/^4\s800$/);
   }
 
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  await expect(a.page.getByText("Session ouverte").first()).toBeVisible();
-  // Greg, 5 décembre 2026 : « Inviter mes négoces (facultatif) » est replié ; un négoce = une ligne (bug des doublons), et
-  // seulement ceux qui vendent la famille du besoin.
-  await a.page.getByRole("button", { name: "Inviter mes négoces (facultatif)" }).click();
-  const inviter = a.page.getByRole("region", { name: "Inviter mes négoces (facultatif)" });
+  await expect(a.page.getByTestId("ou-en-est")).toContainText(/^Envoi le \d+ \p{L}+ · (aujourd'hui|demain|dans \d+ jours) · 3 couvreurs$/u);
+  // « Mes négoces » : un négoce = une ligne (bug des doublons), et seulement ceux qui vendent la famille.
+  const inviter = a.page.getByRole("region", { name: "Mes négoces" });
   await expect(inviter.getByRole("checkbox", { name: "Négoce du Limousin" })).toHaveCount(1);
   await expect(inviter.getByRole("checkbox", { name: "Négoce de la peinture" })).toHaveCount(0);
   await inviter.getByRole("checkbox", { name: "Négoce du Limousin" }).check();
-  await inviter.getByRole("button", { name: "Inviter ces négoces" }).click();
-  await expect(inviter.getByText("C'est noté : ils seront consultés à la clôture.")).toBeVisible();
+  await inviter.getByRole("button", { name: "Enregistrer mes négoces" }).click();
+  await expect(inviter.getByText("C'est noté : ils seront consultés avec le groupe.")).toBeVisible();
   await capture(a.page, "besoin-ouvert");
 
   // L'admin clôture (geste d'essai) : le minimum de 3 artisans est atteint, le négoce est consulté.
@@ -196,34 +176,24 @@ test("sessions : catalogue réglé par l'admin, trois artisans, le négoce invit
   await g.page.getByRole("button", { name: "Clôturer la session maintenant (essai)" }).click();
   await expect(g.page.getByText(/Négoce du Limousin .* invité par 1 artisan · envoyé/)).toBeVisible();
 
-  // Le suivi de A : envoyé, le nombre de négoces, l'état de SON négoce. À mi-délai (relance d'essai), « regarde tes spams ».
-  await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  const suivi = a.page.getByRole("region", { name: "Suivi du groupé" });
-  await expect(suivi.getByText("Envoyé aux négoces")).toBeVisible();
-  await expect(suivi.getByTestId("prochaine-etape")).toContainText(/Devis attendus d'ici /);
-  await expect(suivi.getByText("pas encore répondu")).toBeVisible();
+  // La carte de A dit « Envoyé aux négoces » (deuxième des trois étapes). La relance d'essai de mi-délai part aux négoces.
+  await a.page.goto("/achats-groupes");
+  const envoyee = a.page.getByTestId("carte-groupe").filter({ hasText: "Envoyé aux négoces" });
+  await expect(envoyee.getByRole("list", { name: "Étapes du groupé" }).locator('[aria-current="step"]')).toHaveText("Envoyé");
   g.page.once("dialog", (d) => void d.accept());
   await g.page.getByRole("button", { name: "Relancer les négoces maintenant (essai)" }).click();
   await expect(g.page.getByText(/Négoces relancés le/)).toBeVisible();
-  await a.page.reload();
-  await expect(suivi.getByText("Ton fournisseur Négoce du Limousin n'a pas encore répondu. Demande-lui de regarder ses spams.")).toBeVisible();
   await capture(a.page, "suivi-relance");
-  await suivi.getByRole("button", { name: "Je l'ai appelé" }).click();
-  await expect(suivi.getByText("Tu l'as appelé.")).toBeVisible();
-  // REJEU DU 25 DÉCEMBRE 2026 : la session de A est partie chez les négoces. Son besoin reste dans « Mes besoins en
-  // cours » avec son état, mais l'article ne dit plus « Déjà ajouté » : il s'ajoute au groupé suivant.
-  await a.page.goto("/achats-groupes");
-  await expect(a.page.getByRole("region", { name: "Mes besoins en cours" }).getByTestId("etat-groupe")).toBeVisible();
-  await expect(articles.getByRole("link", { name: /Déjà ajouté/ })).toHaveCount(0);
-  await articles.getByRole("button", { name: /^Ajouter : / }).click();
+  // L'article s'ajoute au groupé suivant : l'ajout direct dit la raison d'une quantité refusée, sous la case.
+  await a.page.getByRole("button", { name: "Ajouter au groupé" }).last().click();
   {
-    // « 0 » et « 0,0001 » : la raison se lit sous la case, pas seulement un bouton grisé.
-    const feuille = a.page.getByRole("dialog", { name: /^Ajouter : / });
-    await feuille.getByLabel("Combien ?").fill("0");
+    const feuille = a.page.getByRole("dialog", { name: "Ajouter au groupé" });
+    const combien = feuille.getByLabel(/^Combien de /);
+    await combien.fill("0");
     await expect(feuille.getByRole("alert")).toHaveText("Il faut au moins 1 ardoise.");
-    await feuille.getByLabel("Combien ?").fill("0,0001");
+    await combien.fill("0,0001");
     await expect(feuille.getByRole("alert")).toHaveText("Il faut au moins 1 ardoise.");
-    await feuille.getByLabel("Combien ?").fill("12,5");
+    await combien.fill("12,5");
     await expect(feuille.getByRole("alert")).toHaveText("Écris un nombre entier d'ardoises, sans virgule.");
     await expect(feuille.getByRole("button", { name: "Ajouter au groupé" })).toBeDisabled();
     await capture(a.page, "ajout-quantite-refusee");
@@ -288,43 +258,39 @@ test("sessions : catalogue réglé par l'admin, trois artisans, le négoce invit
   await g.page.getByRole("button", { name: "Valider et transmettre : Négoce du Limousin" }).click();
   await expect(g.page.getByText(/^Transmise le /)).toBeVisible();
 
-  // A lit SON offre (4 800 ardoises = 4,8 mille × 900 + 50 de livraison), dit qu'il a commandé ; B a la sienne.
+  // « TES PRIX », un seul écran (Greg, 27 décembre 2026) : A lit SON prix (4 800 ardoises = 4,8 mille × 900 + 50 de
+  // livraison), « Commander », puis « J'ai commandé chez le négoce » ; B a le sien.
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  await expect(a.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
-  await expect(a.page.getByText("Mobiiz a obtenu une offre pour tes matériaux.", { exact: false })).toBeVisible();
-  await expect(a.page.getByText("Négoce du Limousin").first()).toBeVisible();
-  await expect(a.page.getByText(/4\s370/).first()).toBeVisible();
-  // L'historique parle français, jamais un code ; la quantité est figée, le retrait reste possible.
-  // L'historique est replié (Greg, 5 décembre 2026) : un toucher l'ouvre.
-  await a.page.getByRole("button", { name: "Historique", exact: true }).click();
-  await expect(a.page.getByRole("region", { name: "Historique" }).getByText("Offre groupée reçue")).toBeVisible();
+  const ecranA = a.page.getByTestId("ecran-prix");
+  await expect(ecranA.getByRole("heading", { name: "Tes prix" })).toBeVisible();
+  await expect(ecranA.getByTestId("offre-groupe").getByText("Meilleur prix du groupe")).toBeVisible();
+  await expect(ecranA.getByText("Négoce du Limousin").first()).toBeVisible();
+  await expect(ecranA.getByText(/4\s370/).first()).toBeVisible();
+  await expect(ecranA.getByText("Les autres prix restent confidentiels.")).toBeVisible();
   await expect(a.page.getByText("offre_session_transmise")).toHaveCount(0);
-  await expect(a.page.getByText("Date proche", { exact: false })).toHaveCount(0);
   await capture(a.page, "offre-artisan");
-  await a.page.getByRole("button", { name: /J'ai commandé/ }).click();
-  await expect(a.page.getByText("Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.")).toBeVisible();
+  await ecranA.getByRole("button", { name: "Commander", exact: true }).click();
+  await a.page.getByRole("dialog", { name: "Commander chez Négoce du Limousin" }).getByRole("button", { name: "J'ai commandé chez le négoce" }).click();
+  await expect(ecranA.getByText("Commandé. Merci !")).toBeVisible();
   const mailA = (await (await a.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(a.email)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
-  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : l'offre est l'alerte « Ton offre est arrivée », puis l'e-mail du matin
-  // « Ton groupé du jour » ; plus d'e-mail de message au moment de la validation.
   expect(mailA.emails.map((m) => m.subject)).not.toContain("Tu as un nouveau message du groupé sur Mobiiz");
   await b.page.goto(`/achats-groupes/besoins/${bb.id}`);
-  await expect(b.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
-  await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
-  // « Je viens chercher au dépôt » (Greg, 12 décembre 2026) : le négoce et sa ville se voient, la livraison sort de l'offre,
-  // le négoce est prévenu (boîte de test) ; possible jusqu'à la commande.
-  await expect(b.page.getByText("· Limoges")).toBeVisible();
-  await b.page.getByRole("button", { name: "Je viens chercher au dépôt" }).click();
-  await expect(b.page.getByText("C'est noté : le négoce retire la livraison de ta facture.")).toBeVisible();
-  await expect(b.page.getByText(/1\s728/).first()).toBeVisible();
-  await expect(b.page.getByText(/1\s778/)).toHaveCount(0);
-  // Le lieu reste le chantier : jamais « Retrait : <adresse du chantier> ».
-  await expect(b.page.getByText(/^Chantier : .* · visible par toi seul/)).toBeVisible();
-  await expect(b.page.getByText(/^Retrait : /)).toHaveCount(0);
+  const ecranB = b.page.getByTestId("ecran-prix");
+  await expect(ecranB.getByText(/1\s778/).first()).toBeVisible();
+  // « Je viens chercher au dépôt » (Greg, 12 décembre 2026), dans « Commander » : le négoce et sa ville se voient, la
+  // livraison sort du prix, le négoce est prévenu (boîte de test) ; possible jusqu'à la commande.
+  await expect(ecranB.getByText("· Limoges")).toBeVisible();
+  await ecranB.getByRole("button", { name: "Commander", exact: true }).click();
+  const commanderB = b.page.getByRole("dialog", { name: "Commander chez Négoce du Limousin" });
+  await commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ }).click();
+  await expect(commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ })).toBeChecked();
+  await expect(ecranB.getByTestId("offre-groupe").getByText(/1\s728/).first()).toBeVisible();
   await capture(b.page, "offre-retrait-depot");
   const mailsNegoce = (await (await b.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
   expect(mailsNegoce.emails.some((m) => /^Retrait au dépôt · MZ-/.test(m.subject))).toBe(true);
-  await b.page.getByRole("button", { name: "Finalement, je veux être livré" }).click();
-  await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
+  await commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ }).click();
+  await expect(commanderB.getByRole("checkbox", { name: /Je viens chercher au dépôt à Limoges/ })).not.toBeChecked();
+  await expect(ecranB.getByTestId("offre-groupe").getByText(/1\s778/).first()).toBeVisible();
   await Promise.all([a.ctx.close(), b.ctx.close(), g.ctx.close()]);
 });
 
@@ -366,56 +332,53 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   await g.page.request.post(`/v1/admin/ag/sessions/familles/${doublon.id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } });
   expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${doublon.id}`, { data: { actif: true } })).status()).toBe(409);
 
-  // L'ancienne adresse du parcours ouvre l'écran unique « Combien ? » sur l'article (Greg, 7 décembre 2026).
+  // L'ancienne adresse du parcours ouvre « Combien ? » sur l'article (l'ajout direct, version finale du 27 décembre 2026).
   await a.page.goto("/achats-groupes/nouveau?type=ardoise&format=40x25&origine=espagne&qualite=1&epaisseur=5");
   await expect(a.page).toHaveURL(/\/achats-groupes\?/);
-  const feuille = a.page.getByRole("dialog", { name: /^Ajouter : / });
-  await expect(feuille).toBeVisible();
-  const combien = feuille.getByLabel("Combien ?");
-  await combien.fill("7000");
-  await combien.blur();
-  // LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : un seul champ, le code postal ; plusieurs communes : un toucher.
-  await expect(feuille.getByRole("radio", { name: /Livré sur chantier|Retrait au dépôt/ })).toHaveCount(0);
+  const feuille = a.page.getByRole("dialog", { name: "Ajouter au groupé" });
+  await expect(feuille.getByRole("heading", { name: "Combien ?" })).toBeVisible();
+  await feuille.getByLabel(/^Combien de /).fill("7000");
+  // LA ZONE EST AUTOMATIQUE : le lieu est déjà rempli (l'adresse de l'entreprise) ; « Changer » ouvre le code postal.
+  await expect(feuille.getByText(/^Livraison :/)).toBeVisible();
+  await feuille.getByRole("button", { name: "Changer" }).click();
   const lieu = feuille.getByLabel("Code postal du chantier");
   const communes = feuille.getByRole("radiogroup", { name: "Commune du chantier" });
   // L'annuaire en panne : le code postal reste, rien ne bloque.
   await a.page.route("**/v1/communes?codePostal=22580", (route) => route.abort());
   await lieu.fill("22580");
-  await expect(feuille.getByRole("button", { name: /^Ajouter 7 000 ardoises/ })).toBeVisible();
+  await expect(feuille.getByRole("button", { name: "Ajouter au groupé" })).toBeEnabled();
+  // Plusieurs communes pour un code postal : un toucher.
   await lieu.fill("22500");
   await expect(communes.getByRole("radio", { name: "Paimpol" })).toBeVisible();
   await expect(communes.getByRole("radio", { name: "Kerfot" })).toBeVisible();
   await communes.getByRole("radio", { name: "Paimpol" }).click();
   await expect(feuille.getByText("22500 – Paimpol")).toBeVisible();
-  await lieu.blur();
   await capture(a.page, "paimpol-communes");
-  await feuille.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
-  await feuille.getByRole("button", { name: "Ajouter 7 000 ardoises" }).click();
+  // Le chantier est dans SON département : le code postal de l'entreprise (la zone suit le chantier).
+  await lieu.fill(`${dep}000`);
+  await lieu.blur();
+  await feuille.getByRole("button", { name: "Ajouter au groupé" }).click();
   await expect(feuille).toHaveCount(0);
-  await expect(a.page.getByRole("status").filter({ hasText: /Ajouté : 7 000 ardoises/ })).toBeVisible();
-  // Mes besoins, tout en haut : la ligne et sa quantité.
-  await expect(a.page.getByRole("region", { name: "Mes besoins en cours" })).toBeVisible();
+  await expect(a.page.getByRole("status").filter({ hasText: /Ajouté au groupé du / }).first()).toBeVisible();
+  // « Ma part » : la ligne et sa quantité.
+  await expect(a.page.getByRole("group", { name: "Ma part" }).getByLabel("Quantité (ardoises)").first()).toHaveValue(/^7\s000$/);
   const mes = await apiJson<{ aFaire: { id: string }[]; enCours: { id: string }[] }>(a.page, "GET", "/v1/ag/besoins");
   const idBesoin = [...mes.body.aFaire, ...mes.body.enCours][0]!.id;
   const besoin = await apiJson<{ quantite: { valeur: number }; lieu: string; reception: string; achat: { zone: { code: string } } }>(a.page, "GET", `/v1/ag/besoins/${idBesoin}`);
   expect(besoin.status).toBe(200);
-  expect(besoin.body).toMatchObject({ quantite: { valeur: 7000 }, lieu: "Paimpol (22500)", reception: "livraison", achat: { zone: { code: dep } } });
+  expect(besoin.body).toMatchObject({ quantite: { valeur: 7000 }, reception: "livraison", achat: { zone: { code: dep } } });
+  expect(besoin.body.lieu).toContain(`${dep}000`);
 
-  // PAS ASSEZ D'ARTISANS (Greg, 15 décembre 2026) : seul à la clôture, le besoin passe au groupé suivant, jamais perdu en
-  // silence ; deux choix : le garder, ou l'envoyer seul à ses négoces.
+  // PAS ASSEZ DE COUVREURS : seul à la date, sa part est gardée pour l'envoi suivant, jamais perdue en silence ; une
+  // phrase sur la ligne et « Envoyer ma part à mes négoces ».
   const liste = (await (await g.page.request.get("/v1/admin/ag/sessions")).json()) as { sessions: { id: string; famille: string; statut: string }[] };
   const saSession = liste.sessions.find((x) => JSON.stringify(x).includes(nomFamille) && x.statut === "ouverte")!;
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${saSession.id}/cloture`)).status()).toBe(200);
-  await a.page.goto(`/achats-groupes/besoins/${idBesoin}`);
-  const pasAssez = a.page.getByRole("region", { name: "Pas assez d'artisans cette fois." });
-  await expect(pasAssez).toBeVisible();
-  await expect(pasAssez.getByRole("button", { name: "Envoyer ma part à mes négoces" })).toBeVisible();
+  await a.page.goto("/achats-groupes");
+  const ligne = a.page.getByTestId("ligne-ma-part").filter({ hasText: "Ardoise 40 × 25" });
+  await expect(ligne.getByText(/^Pas assez de couvreurs cette fois : ta part est gardée pour l'envoi du /)).toBeVisible();
+  await expect(ligne.getByRole("button", { name: "Envoyer ma part à mes négoces" })).toBeVisible();
   await capture(a.page, "pas-assez");
-  await pasAssez.getByRole("button", { name: /^Garder pour le prochain groupé \(/ }).click();
-  await expect(pasAssez).toHaveCount(0);
-  await a.page.reload();
-  await expect(a.page.getByRole("region", { name: "Suivi du groupé" })).toBeVisible();
-  await expect(pasAssez).toHaveCount(0);
   await Promise.all([a.ctx.close(), g.ctx.close()]);
 });
 
@@ -432,14 +395,13 @@ test("« Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la ligne, l'é
   expect((await g.page.request.post("/v1/internal/test/code-sms", { headers: SECRET, data: { actif: true } })).status()).toBe(200);
   try {
     await a.page.goto("/achats-groupes/nouveau?type=ardoise&format=30x20&origine=espagne&qualite=1&epaisseur=5");
-    const ajout = a.page.getByRole("dialog", { name: /^Ajouter : / });
-    await ajout.getByLabel("Combien ?").fill("200000");
-    await ajout.getByLabel("Code postal du chantier").fill("22500");
-    await ajout.getByRole("radiogroup", { name: "Commune du chantier" }).getByRole("radio", { name: "Paimpol" }).click();
-    await ajout.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+    const ajout = a.page.getByRole("dialog", { name: "Ajouter au groupé" });
+    const combien = ajout.getByLabel(/^Combien de /);
+    await combien.fill("200000");
     // La feuille se valide ici à la main : on retire la validation automatique des autres parcours.
     await a.page.removeLocatorHandler(a.page.getByRole("dialog", { name: "Tu t'apprêtes à valider" }));
-    await ajout.getByRole("button", { name: /^Ajouter 200\s000 ardoises/ }).click();
+    // La première fois (portable pas encore validé) et pour une quantité inhabituelle : « Tu t'apprêtes à valider ».
+    await ajout.getByRole("button", { name: "Ajouter au groupé" }).click();
     const feuille = a.page.getByRole("dialog", { name: "Tu t'apprêtes à valider" });
     await expect(feuille).toBeVisible();
     await expect(feuille.getByText(/≈ 3\s480 à 4\s740 m² de toiture/)).toBeVisible();
@@ -455,9 +417,9 @@ test("« Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la ligne, l'é
     // Toucher la ligne pour corriger : la feuille se ferme, le champ s'ouvre, sélectionné.
     await feuille.getByRole("button", { name: /^Corriger : / }).click();
     await expect(feuille).toHaveCount(0);
-    await expect(ajout.getByLabel("Combien ?")).toBeFocused();
-    await ajout.getByLabel("Combien ?").fill("2500");
-    await ajout.getByRole("button", { name: /^Ajouter 2\s500 ardoises/ }).click();
+    await expect(combien).toBeFocused();
+    await combien.fill("2500");
+    await ajout.getByRole("button", { name: "Ajouter au groupé" }).click();
     await expect(feuille).toBeVisible();
     await expect(feuille.getByText("Quantité inhabituelle : c'est bien ça ?")).toHaveCount(0);
     // Un mauvais code : le serveur le dit, rien n'est publié.
@@ -468,7 +430,10 @@ test("« Tu t'apprêtes à valider » (Greg, 18 décembre 2026) : la ligne, l'é
     await capture(a.page, "validation-code");
     await valider.click();
     await expect(feuille).toHaveCount(0);
-    await expect(a.page.getByRole("status").filter({ hasText: /Ajouté : 2\s500 ardoises/ })).toBeVisible();
+    await expect(a.page.getByRole("status").filter({ hasText: /Ajouté au groupé du / }).first()).toBeVisible();
+    // RÈGLE CHANGÉE (27 décembre 2026) : le portable validé vaut 30 jours ; la feuille ne redemande plus le code.
+    const apercu = await apiJson<{ sms: { actif: boolean } }>(a.page, "POST", "/v1/ag/validation/apercu", { besoins: [{ ...ARDOISE(1000), attributs: { format: "30x20", origine: "espagne", qualite: "1", epaisseur: "5" } }] });
+    expect(apercu.body.sms.actif).toBe(false);
   } finally {
     await g.page.request.post("/v1/internal/test/code-sms", { headers: SECRET, data: { actif: false } });
     await Promise.all([a.ctx.close(), g.ctx.close()]);
@@ -495,8 +460,8 @@ test("moins de 3 artisans : envoyer sa part seul ; aucune offre complète : la r
   const a = await artisan(browser, "Denis", adresse);
   const ba = (await apiJson<{ besoins: { id: string }[] }>(a.page, "POST", "/v1/ag/besoins", { besoins: [besoin(4800)], confirmation: true, cleIdempotence: `seul-a-${unique()}` })).body.besoins[0]!;
   expect((await cloturer()).etat).toBe("reportee");
-  await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  await expect(a.page.getByText(/Il fallait 3 artisans différents : pas de demande groupée\. Tu peux envoyer ta part seule/)).toBeVisible();
+  await a.page.goto("/achats-groupes");
+  await expect(a.page.getByTestId("ligne-ma-part").getByText(/^Pas assez de couvreurs cette fois : ta part est gardée pour l'envoi du /)).toBeVisible();
   await capture(a.page, "pas-assez-envoyer-seul");
   await a.page.getByRole("button", { name: "Envoyer ma part à mes négoces" }).click();
   await expect(a.page).toHaveURL(/\/chantiers\/[0-9a-f-]+/);
@@ -527,11 +492,11 @@ test("moins de 3 artisans : envoyer sa part seul ; aucune offre complète : la r
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${s.id}/fin-du-delai`)).status()).toBe(200);
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${s.id}/validation`, { data: { offreId: null } })).status()).toBe(200);
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  const reponses = a.page.getByRole("region", { name: "Les réponses de tes négoces" });
+  // « Tes prix » : la réponse de SON négoce, dite partielle, avec « Commander ».
+  const reponses = a.page.getByTestId("ecran-prix").getByTestId("offre-negoce");
   await expect(reponses.getByText("Négoce des Causses")).toBeVisible();
-  await expect(reponses.getByText("partielle", { exact: true })).toBeVisible();
-  await expect(reponses.getByText("Livraison à voir avec lui.")).toBeVisible();
-  await reponses.scrollIntoViewIfNeeded();
+  await expect(reponses.getByText(/^Réponse partielle\. Livraison à voir avec lui\.$/)).toBeVisible();
+  await expect(reponses.getByRole("button", { name: "Commander", exact: true })).toBeVisible();
   await capture(a.page, "reponse-partielle");
   await Promise.all([a.ctx.close(), g.ctx.close()]);
 });

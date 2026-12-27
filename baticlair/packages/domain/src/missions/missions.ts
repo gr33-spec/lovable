@@ -491,8 +491,9 @@ export const CATEGORIES_ALERTE: { id: CategorieAlerte; titre: string; detail: st
  */
 /** La copie de `CANAUX_GROUPE_DEFAUT` (ce fichier n'importe rien : l'écran le lit tel quel) ; un test vérifie l'égalité. */
 const GROUPE_CANAUX_PAR_DEFAUT: ReglagesAlertes["groupeCanaux"] = {
-  ouverture: { telephone: true, appli: true, email: true },
-  ajout: { telephone: true, appli: true, email: false },
+  // Les deux alertes retirées le 27 décembre 2026 (« Groupé ouvert », « Un artisan vient de s'ajouter ») : éteintes.
+  ouverture: { telephone: false, appli: false, email: false },
+  ajout: { telephone: false, appli: false, email: false },
   depart: { telephone: true, appli: true, email: false },
   rappel: { telephone: true, appli: true, email: true },
   offre: { telephone: true, appli: true, email: true },

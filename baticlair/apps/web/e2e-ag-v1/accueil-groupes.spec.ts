@@ -88,7 +88,7 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   // La règle des 3 : sous 3 entreprises, jamais le volume ni le nombre d'entreprises.
   if ((montre.resume?.entreprises ?? 0) < 3) {
     // Sur téléphone, à 24 h de la clôture, la pastille dit « Clôture proche » (sinon « Groupé en cours »).
-    await expect(groupes.getByText(tel ? "Clôture proche" : "Groupé en cours", { exact: true })).toBeVisible();
+    await expect(groupes.getByText(tel ? "Envoi proche" : "Groupé en cours", { exact: true })).toBeVisible();
     await expect(groupes.getByText(/ au total|\d+ m\b|\d+ entreprises?/)).toHaveCount(0);
   } else await expect(groupes.getByText(/^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(groupes.getByRole("link", { name: "Rejoindre" })).toBeVisible();
@@ -103,7 +103,7 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   // Un saut d'horloge (sans rejouer chaque seconde), puis une seconde qui s'écoule.
   await b.page.clock.fastForward(24 * 3600 * 1000);
   await b.page.clock.runFor(5000);
-  await expect(groupes.getByText("Clôturé", { exact: true })).toBeVisible();
+  await expect(groupes.getByText("Envoyé", { exact: true })).toBeVisible();
   await expect(groupes.getByRole("link", { name: "Rejoindre" })).toHaveCount(0);
   // Il ne redémarre jamais : l'accueil rouvert, toujours « Clôturé » (le serveur, lui, peut ne plus le rendre).
   await b.page.reload();

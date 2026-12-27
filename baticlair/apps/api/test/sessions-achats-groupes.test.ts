@@ -41,7 +41,7 @@ afterAll(async () => {
  * d'offre complète » et « ton besoin passe à la session… » partaient sans lien de désinscription (seulement « Gérer tes
  * e-mails »). Chaque e-mail de ce genre envoyé par un test de ce fichier porte son lien en un clic.
  */
-const ALERTES_ARTISAN = /^C'est ajouté au groupé|^Groupé : (pas d'offre complète|ton besoin passe)/;
+const ALERTES_ARTISAN = /^Ajouté au groupé|^Groupé : (pas d'offre complète|ta part passe)/;
 const alertesVues = new Set<string>();
 afterEach(() => {
   for (const m of ctx.emails.sent.filter((e) => ALERTES_ARTISAN.test(e.subject))) {
@@ -50,7 +50,7 @@ afterEach(() => {
   }
 });
 afterAll(() => {
-  expect([...alertesVues].sort(), "les trois alertes ont été envoyées par ce fichier").toEqual(["C'est ajouté au groupé", "Groupé : pas d'offre complète", "Groupé : ton besoin passe"]);
+  expect([...alertesVues].sort(), "les trois alertes ont été envoyées par ce fichier").toEqual(["Ajouté au groupé", "Groupé : pas d'offre complète", "Groupé : ta part passe"]);
 });
 
 beforeEach(async () => {
@@ -150,8 +150,8 @@ describe("une session : un seul groupement par référence, le minimum par famil
     await catalogue(g);
     const a = await entreprise("a@toitures.fr", "Toitures A");
     const ba = (await confirmer(a.agent, [ARDOISE()]).expect(201)).body.besoins[0];
-    expect(ba.session).toMatchObject({ famille: "Ardoise", statut: "ouverte", libelle: "Session ouverte", peutInviter: true });
-    expect(ba.statut.libelle).toBe("Session ouverte");
+    expect(ba.session).toMatchObject({ famille: "Ardoise", statut: "ouverte", libelle: "Inscrit", peutInviter: true });
+    expect(ba.statut.libelle).toBe("Inscrit");
     expect(ba.achat.nom).toBe("Ardoise naturelle · 32 × 22 · Espagne · 1er choix");
     const session = await ctx.prisma.agSession.findFirstOrThrow();
     // Seul dans la famille : la clôture reporte (3 artisans différents sont nécessaires).
@@ -288,7 +288,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : l'offre est l'alerte A5 « Ton offre est arrivée » (téléphone, appli, puis
     // l'e-mail du matin « Ton groupé du jour ») ; plus d'e-mail de message à part au moment de la validation.
     expect(ctx.emails.sent.some((e) => e.to === "a@toitures.fr" && /nouveau message du groupé/.test(e.subject))).toBe(false);
-    expect(await ctx.prisma.alerteGroupe.findFirst({ where: { companyId: a.companyId, type: "offre" } })).toMatchObject({ titre: "Ton offre est arrivée", texte: "Groupé ardoise : regarde le prix et décide.", href: `/achats-groupes/besoins/${ba.id}` });
+    expect(await ctx.prisma.alerteGroupe.findFirst({ where: { companyId: a.companyId, type: "offre" } })).toMatchObject({ titre: "Tes prix sont arrivés", texte: "Groupé ardoise : regarde tes prix et décide.", href: `/achats-groupes/besoins/${ba.id}` });
     // Une seule transmission.
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: breizh.id })).status).toBe(409);
     // « J'ai commandé ✓ », facultatif, compté dans l'admin.
@@ -460,15 +460,18 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
       ["Négoce muet", "attente", true],
     ]);
     const cloche = async (companyId: string) => (await ctx.prisma.alerteCourte.findMany({ where: { companyId }, select: { titre: true, detail: true } })).map((x) => x.titre);
-    expect(await cloche(a.companyId)).toEqual(expect.arrayContaining(["Première offre reçue", "Un négoce n'a pas encore répondu"]));
-    expect((await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, titre: "Un négoce n'a pas encore répondu" } })).detail).toContain("Négoce muet");
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026) : trois moments seulement (ajouté, envoyé, prix reçus) ; plus de cloche
+    // « Première offre reçue » ni « Un négoce n'a pas encore répondu » (le suivi le dit, sur la fiche).
+    expect(await cloche(a.companyId)).not.toEqual(expect.arrayContaining(["Première offre reçue"]));
+    expect(await cloche(a.companyId)).not.toContain("Un négoce n'a pas encore répondu");
     // B n'a invité personne : il n'est pas prévenu des négoces de A (jamais un nom d'un autre artisan).
     expect(await cloche(b.companyId)).not.toContain("Un négoce n'a pas encore répondu");
     // Fin du délai : un seul message, le négoce muet « n'a pas répondu à temps ».
     await ctx.prisma.agSession.update({ where: { id: session.id }, data: { reponsesAvant: new Date(Date.now() - 1000) } });
     await cron().expect(200);
     await cron().expect(200);
-    expect((await ctx.prisma.alerteCourte.findMany({ where: { companyId: a.companyId, titre: "Fin du délai de réponse" } })).map((x) => x.detail)).toEqual([expect.stringContaining("2 offres sur 3")]);
+    // Plus de cloche « Fin du délai de réponse » (27 décembre 2026) : le suivi de la fiche le dit, sans notification.
+    expect(await ctx.prisma.alerteCourte.count({ where: { companyId: a.companyId, titre: "Fin du délai de réponse" } })).toBe(0);
     const fin = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session;
     expect(fin.mesNegoces.find((n: { nom: string }) => n.nom === "Négoce muet")).toMatchObject({ horsDelai: true, aRelancer: false });
     const vue = (await g.get(`/v1/admin/ag/sessions/${session.id}`).expect(200)).body;

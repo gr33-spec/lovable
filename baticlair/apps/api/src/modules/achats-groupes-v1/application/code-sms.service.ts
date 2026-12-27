@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { CODE_SMS, debutDuJourAParis, portableE164, telephoneMasque, texteCodeSms, type ObjetCodeSms } from "@baticlair/domain";
+import { CODE_SMS, CODE_SMS_GROUPE_VALIDITE_JOURS, debutDuJourAParis, portableE164, telephoneMasque, texteCodeSms, type ObjetCodeSms } from "@baticlair/domain";
 import { DomainError, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { SmsSender } from "../../../platform/sms/sms.js";
@@ -69,6 +69,18 @@ export class CodeSmsService {
     const parti = await this.sms.envoyer(telephone, texteCodeSms(code, objet, this.options.domaine));
     if (!parti) throw new DomainError("conflict", "SMS failed", { reason: "sms_echec", message: "Le SMS n'a pas pu partir. Réessaie dans une minute." });
     return { telephone: telephoneMasque(telephone), renvoiDansSecondes: CODE_SMS.renvoiSecondes, valideMinutes: CODE_SMS.validiteMinutes, ...(this.codeDeTest() ? { codeDeTest: this.codeDeTest() } : {}) };
+  }
+
+  /**
+   * RÈGLE CHANGÉE (Greg, 27 décembre 2026, ajout au groupé en un toucher) : le portable validé par code depuis moins de
+   * 30 jours, et toujours celui de l'entreprise, vaut sans nouveau code. Avant : un code à chaque publication. Un numéro
+   * changé, ou une validation de plus de 30 jours, redemande le code.
+   */
+  async recent(tenant: TenantContext): Promise<boolean> {
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { phone: true, telephoneVerifie: true, telephoneVerifieLe: true } });
+    if (!c?.telephoneVerifie || !c.telephoneVerifieLe) return false;
+    if (portableE164(c.phone) !== c.telephoneVerifie) return false;
+    return this.now().getTime() - c.telephoneVerifieLe.getTime() <= CODE_SMS_GROUPE_VALIDITE_JOURS * 86_400_000;
   }
 
   /** Vérifie et consomme le dernier code ; un mauvais code compte un essai (5 au plus). Rend le numéro validé. */

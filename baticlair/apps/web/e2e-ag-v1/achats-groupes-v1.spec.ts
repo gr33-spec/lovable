@@ -85,229 +85,183 @@ test.beforeEach(async ({ page }) => {
   await fermerLaFeuilleDInstallation(page);
 });
 
-/** « Publier un besoin groupé » : le ＋ de la barre du bas sur téléphone (Greg, 18 novembre 2026), l'en-tête sur ordinateur. */
+/** « Besoin groupé » : le ＋ de la barre du bas sur téléphone (Greg, 18 novembre 2026) ; sur ordinateur, son adresse. */
 async function ouvrirPublier(page: Page) {
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: "Créer" }).click();
     await page.getByRole("dialog", { name: "Créer" }).getByRole("button", { name: /^Besoin groupé/ }).click();
   } else {
-    await page.getByRole("button", { name: "Ajouter au groupé" }).click();
-    const ajout = page.getByRole("dialog", { name: "Ajouter au groupé" });
-    for (const nom of [/^Choisir une liste/, /^Créer mon besoin/]) await expect(ajout.getByRole("link", { name: nom })).toBeVisible();
-    await expect(ajout.getByRole("link")).toHaveCount(2);
-    await ajout.getByRole("link", { name: /^Créer mon besoin/ }).click();
+    await page.goto("/achats-groupes/publier");
   }
 }
 
-test("entrée directe : produit précis, quantité, aucun achat compatible, entreprise, confirmer ; une autre entreprise rejoint ; modifier, reconfirmer, offre à examiner, retirer", { tag: "@safari" }, async ({ page, browser }) => {
+/** « Ajouter au groupé » (version finale, 27 décembre 2026) : la famille s'il y en a plusieurs, puis le produit ; rend la feuille sur « Combien ? ». */
+async function ouvrirAjoutDirect(page: Page, produit: RegExp) {
+  await page.getByRole("button", { name: "Ajouter au groupé" }).filter({ visible: true }).first().click();
+  const feuille = page.getByRole("dialog", { name: "Ajouter au groupé" });
+  const familles = feuille.getByRole("list", { name: "Familles" });
+  const produits = feuille.getByRole("list", { name: /^Produits/ });
+  await expect(familles.or(produits).first()).toBeVisible();
+  if (await familles.isVisible()) await familles.getByRole("button", { name: /^Catalogue de test/ }).click();
+  await produits.getByRole("button", { name: produit }).first().click();
+  await expect(feuille.getByRole("heading", { name: "Combien ?" })).toBeVisible();
+  return feuille;
+}
+
+test("ajout direct (version finale) : la carte du groupé, « Ajouter au groupé » en trois choix, l'entreprise vérifiée dans la feuille ; une autre entreprise rejoint ; la quantité sur place ; deux chantiers sur une ligne", { tag: "@safari" }, async ({ page, browser }) => {
   test.setTimeout(240_000);
   await inscrire(page);
-  // Accueil des achats groupés.
   await page.goto("/achats-groupes");
   await expect(page.getByRole("heading", { name: "Achats groupés" })).toBeVisible();
-  // Onglet « Groupés » (Greg, 5 décembre 2026, « rendre les écrans simples ») : le prochain achat groupé, UNE phrase, la
-  // liste des articles du catalogue. Ancien supprimé : « Regroupements ouverts », le filtre « Métier », la recherche sous 15
-  // articles, la phrase sur l'adresse du profil.
-  await expect(page.getByRole("heading", { name: "Mes besoins", exact: true })).toHaveCount(0);
-  // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (nom en typographie, « Groupé du … »,
-  // « Ajouter »), le message honnête et « Proposer un article » ; le fonctionnement replié dans « Comment ça marche ? ».
-  await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
-  // Greg, 8 décembre 2026 : « Ajouter » partout, plus de « Publier un besoin ».
-  await expect(page.getByText(/Publier un besoin/)).toHaveCount(0);
-  await expect(page.getByText("On démarre avec l'ardoise et le bois. D'autres articles arrivent bientôt : dis-nous lesquels tu veux voir.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
-  // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
-  const articles = page.getByRole("list", { name: /^Articles : / }).first();
-  await expect(articles.locator("img, svg.lucide-package")).toHaveCount(0);
-  await expect(articles.getByText(/^Ardoise( \d+ × \d+)?$/).first()).toBeVisible();
-  await expect(articles.getByText(/^Groupé du \d+ \S+ · (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
-  // COMPRENDRE ET SUIVRE (Greg, 15 décembre 2026) : le compte à rebours et le rythme en tête ; « Comment ça marche » en 4
-  // étapes par le ⓘ (ANCIEN SUPPRIMÉ : le repli « Comment ça marche ? » en bas de la liste).
-  await expect(page.getByTestId("rebours-groupe")).toContainText("Il faut au moins 3 artisans différents pour une demande groupée ; sinon, tu peux envoyer ta part seule à tes négoces.");
-  await expect(page.getByText("Tu mets ta quantité. Personne ne voit ton nom, ni ta quantité.")).toHaveCount(0);
-  await page.getByRole("button", { name: "Comment ça marche ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Comment ça marche ?" }).getByText(/jours? ouvrés?/)).toBeVisible();
-  await page.getByRole("dialog", { name: "Comment ça marche ?" }).getByRole("button", { name: "J'ai compris" }).click();
-  await expect(page.getByText(zone().nom)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Regroupements ouverts" })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Filtrer par métier" })).toHaveCount(0);
-  await expect(page.getByText(/Pour en changer, change l'adresse/)).toHaveCount(0);
+  // L'ONGLET, VERSION FINALE (Greg, 27 décembre 2026) : la carte « Groupé [département] », « Prochain envoi », « Ma part ».
+  // ANCIEN SUPPRIMÉ : « Mes besoins en cours », le catalogue par famille, « Proposer un article » en carte, « Comment ça
+  // marche ? », « Prochain groupé · clôture dans… », les filtres, les mots « session » et « clôture ».
+  const carteGroupe = page.getByTestId("carte-groupe").first();
+  await expect(carteGroupe.getByRole("heading", { name: `Groupé ${zone().nom.replace(/ \(\d+\)$/, "")}` })).toBeVisible();
+  await expect(carteGroupe.getByTestId("envoi")).toHaveText(/^\d{1,2} \p{L}+$/u);
+  await expect(carteGroupe.getByTestId("rebours")).toHaveText(/^(aujourd'hui|demain|dans \d+ jours)$/);
+  for (const ancien of ["Mes besoins en cours", "Proposer un article", "Comment ça marche ?", "Regroupements ouverts"]) await expect(page.getByText(ancien, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: /^Articles : / })).toHaveCount(0);
+  await expect(page.getByTestId("rebours-groupe")).toHaveCount(0);
+  expect(await page.getByRole("main").first().innerText()).not.toMatch(/session|cl[oô]tur/i);
   for (const f of ["Couverture", "Zinguerie", "Isolation", "Bois", "Électricité"]) await expect(page.getByRole("button", { name: f, exact: true })).toHaveCount(0);
-  await expect(page.getByText("Mobiiz. Plus on est, moins on paie.")).toBeVisible();
-  // PUBLIER UN BESOIN : sur téléphone, le ＋ de la barre du bas, « Besoin groupé » (RÈGLE CHANGÉE le 18 novembre 2026 :
-  // avant, un bouton flottant) ; sur ordinateur, le bouton de l'en-tête et ses deux chemins.
-  const telephone = (page.viewportSize()?.width ?? 0) < 1024;
-  await expect(page.getByRole("button", { name: "Ajouter au groupé" }).filter({ visible: true })).toHaveCount(telephone ? 0 : 1);
-  await expect(page.getByRole("button", { name: "Ajouter un matériau sans quantitatif" })).toHaveCount(0);
+  await expect(page.getByTestId("ligne-zones")).toContainText(/^Ouvert : /);
+  // « Besoin groupé » du ＋ : le même outil que « Nouveau quantitatif » (Greg, 16 novembre 2026), sous « Achats groupés ».
   const brouillonsAvant = await page.evaluate(async () => (await (await fetch("/v1/brouillons", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).text()));
   await ouvrirPublier(page);
-  // UN SEUL OUTIL (Greg, 16 novembre 2026) : le même écran que « Nouveau quantitatif », ses deux mêmes choix. Lot E (15
-  // novembre 2026) : il vit sous « Achats groupés » : son adresse, son titre et l'onglet allumé le disent.
   await expect(page).toHaveURL(/\/achats-groupes\/publier$/);
   await expect(page.getByRole("heading", { name: "Ajouter au groupé", level: 1 })).toBeVisible();
-  await expect(page.getByText("Prépare les matériaux que tu souhaites acheter avec d'autres artisans. Tu vérifieras tout avant la publication.")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   await expect(nav.getByRole("link", { name: "Groupés", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "Demandes", exact: true })).not.toHaveAttribute("aria-current", "page");
-  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « Mobiiz m'aide » → « Déposer mon devis » et « À la voix ».
   for (const nom of [/^Je saisis ma liste/, /^Photo ou voix/]) await expect(page.getByRole("main").getByRole("link", { name: nom })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "Achats groupés", level: 1 })).toBeVisible();
+  await page.goto("/achats-groupes");
   expect(await page.evaluate(async () => (await (await fetch("/v1/brouillons", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).text()))).toBe(brouillonsAvant);
-  const menu = page.getByRole("navigation", { name: "Navigation principale" });
-  await expect(menu.getByRole("link", { name: "Groupés", exact: true })).toBeVisible();
-  // Sur téléphone, la création passe par le ＋ (Greg, 18 novembre 2026) ; sur ordinateur, « Créer un quantitatif » en tête.
-  if (test.info().project.name === "ordinateur") await expect(menu.getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
-  else await expect(menu.getByRole("link", { name: "Nouveau quantitatif" })).toHaveCount(0);
   for (const lien of await page.getByRole("link").all()) expect((await lien.innerText()).trim()).not.toBe("+");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await capture(page, "01-accueil");
-  // « Proposer un article » : quelques mots, « Merci ! », lu par l'admin.
-  await page.getByRole("button", { name: "Proposer un article" }).click();
-  const proposition = page.getByRole("dialog", { name: "Proposer un article" });
-  await proposition.getByLabel("Quel article aimerais-tu voir dans les prochains groupés ?").fill("Écran sous-toiture");
-  await proposition.getByRole("button", { name: "Envoyer" }).click();
-  await expect(proposition.getByText("Merci pour ton retour ! On s'en sert pour choisir les prochains articles.")).toBeVisible();
+
+  // « AJOUTER AU GROUPÉ », EN TROIS CHOIX : la famille, le produit (« Autre » = proposer un article), combien.
+  await page.getByRole("button", { name: "Ajouter au groupé" }).filter({ visible: true }).first().click();
+  const direct = page.getByRole("dialog", { name: "Ajouter au groupé" });
+  const familles = direct.getByRole("list", { name: "Familles" });
+  await expect(familles.or(direct.getByRole("list", { name: /^Produits/ })).first()).toBeVisible();
+  if (await familles.isVisible()) await familles.getByRole("button", { name: /^Catalogue de test/ }).click();
+  // « Autre » : quelques mots, lus par l'admin (avant : la carte « Proposer un article » de l'onglet).
+  await direct.getByRole("button", { name: "Autre", exact: true }).click();
+  await direct.getByLabel(/Dis-nous ce que tu voudrais y voir/).fill("Écran sous-toiture");
+  await direct.getByRole("button", { name: "Envoyer" }).click();
+  await expect(direct.getByRole("status")).toContainText("C'est noté.");
   await capture(page, "01b-proposer-un-article");
-  await proposition.getByRole("button", { name: "Fermer", exact: true }).last().click();
-  // AJOUTER, EN UN ÉCRAN (Greg, 7 décembre 2026) : combien, où, la case, « Ajouter ». Ancien supprimé : le parcours en
-  // cinq écrans (« Choisis précisément le produit », « Livraison ou retrait », « Aucun achat groupé compatible »…).
-  await page.getByRole("button", { name: /^Ajouter : Ardoise/ }).first().click();
-  const feuille = page.getByRole("dialog", { name: /^Ajouter : Ardoise/ });
-  await expect(feuille).toBeVisible();
+  await direct.getByRole("button", { name: "Retour" }).click();
+  await direct.getByRole("list", { name: /^Produits/ }).getByRole("button", { name: /^Ardoise/ }).first().click();
+  const feuille = direct;
   // Référence ouverte du catalogue de test : on choisit ce qui manque (le vrai catalogue fixe tout).
   await feuille.getByLabel("Format").selectOption("32x22");
   await feuille.getByLabel("Origine").selectOption("espagne");
   await feuille.getByLabel("Choix").selectOption("1");
   await feuille.getByLabel("Épaisseur").selectOption("5");
   await expect(feuille.getByText(/palette|\b480 /)).toHaveCount(0);
-  await feuille.getByLabel("Combien ?").fill("4800");
+  const combien = feuille.getByLabel(/^Combien de /);
+  await combien.fill("4800");
   await feuille.getByRole("button", { name: "Ajouter 100" }).click();
-  await expect(feuille.getByLabel("Combien ?")).toHaveValue("4 900");
+  await expect(combien).toHaveValue(/^4\s900$/);
   await feuille.getByRole("button", { name: "Enlever 100" }).click();
-  await feuille.getByLabel("Code postal du chantier").fill(zone().cp);
-  await feuille.getByLabel("Code postal du chantier").blur();
+  // La zone est automatique : le lieu est déjà là (l'adresse de l'entreprise), sans rien taper.
+  await expect(feuille.getByText(/^Livraison :/)).toBeVisible();
   await expect(feuille.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
+  // ANCIEN SUPPRIMÉ : la case « C'est un vrai besoin de mon entreprise », la case « Rester anonyme ».
+  await expect(feuille.getByRole("checkbox", { name: /vrai besoin|Rester anonyme/ })).toHaveCount(0);
   // La vérification de l'entreprise, la première fois seulement, dans le même écran.
+  await expect(feuille.getByRole("button", { name: "Ajouter au groupé" })).toBeDisabled();
   await feuille.getByText("Dirigeant", { exact: true }).click();
-  // Vérifiée : le bloc se referme, l'écran reste court.
   await expect(feuille.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
-  await expect(feuille.getByRole("button", { name: "Ajouter 4 800 ardoises" })).toBeDisabled();
-  await feuille.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
-  // ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026) : plus de case « Rester anonyme ».
-  await expect(feuille.getByRole("checkbox", { name: /Rester anonyme/ })).toHaveCount(0);
   await capture(page, "07-ajout-rapide");
-  await feuille.getByRole("button", { name: "Ajouter 4 800 ardoises" }).click();
+  await feuille.getByRole("button", { name: "Ajouter au groupé" }).click();
   await expect(feuille).toHaveCount(0);
-  await expect(page.getByRole("status").filter({ hasText: "Ajouté : 4 800 ardoises" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Mes besoins en cours" }).getByLabel("Quantité (ardoises)")).toHaveValue("4 800");
-  await page.getByRole("region", { name: "Mes besoins en cours" }).getByRole("link", { name: "Voir" }).first().click();
+  await expect(page.getByRole("status").filter({ hasText: /Ajouté au groupé du / }).first()).toBeVisible();
+  const maPart = page.getByRole("group", { name: "Ma part" }).first();
+  await expect(maPart.getByLabel("Quantité (ardoises)")).toHaveValue("4 800");
+  await maPart.getByRole("link", { name: /Ardoise 32 × 22/ }).click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
-  await expect(page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
-  // Sous 3 entreprises, « Groupé en cours » à la place du volume (les trois appareils partagent la base : à la
-  // troisième entreprise, le total s'affiche). ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre,
-  // les noms se voyaient) : jamais le nom d'une entreprise, ni de case « Rester anonyme ».
-  // Fiche en une carte (Greg, 5 décembre 2026) : la ligne d'avancement de la session ; ancien supprimé : « Entreprises
-  // vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 ».
-  await expect(page.getByText(/^Session du \d+ \S+ · clôture (dans \d+ jours|demain|aujourd'hui) · \d+ artisans? (inscrits? )?sur \d+ nécessaires/)).toBeVisible();
+  // La fiche : où en est le groupé en une ligne ; jamais un nom d'entreprise, jamais « session ».
+  await expect(page.getByTestId("ou-en-est")).toContainText(/^Envoi le \d+ \p{L}+ · /u);
   await expect(page.getByText(/^Avec : /)).toHaveCount(0);
-  await expect(page.getByRole("checkbox", { name: /Rester anonyme/ })).toHaveCount(0);
-  for (const ancien of ["Entreprises vérifiées", "Dernière évolution", "Comprendre les volumes", "L'achat groupé"]) await expect(page.getByText(ancien, { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/Le volume s'affiche à partir de/)).toHaveCount(0);
+  for (const ancien of ["Entreprises vérifiées", "Dernière évolution", "Comprendre les volumes", "L'achat groupé", "Session ouverte"]) await expect(page.getByText(ancien, { exact: true })).toHaveCount(0);
   await expect(page.getByText(/· visible par toi seul$/)).toBeVisible();
-  await expect(page.getByText(/à partir de 5 entreprises/)).toHaveCount(0);
   await capture(page, "08-besoin-confirme");
   const besoinUrl = page.url().split("?")[0]!;
 
-  // Une autre entreprise : l'achat correspond ; « ne me convient pas » ne propose pas la zone ; elle rejoint.
+  // Une autre entreprise : l'accueil lui montre le groupé, elle rejoint par le lien de l'article.
   const b = await nouvelArtisan(browser, "Paul");
-  // L'accueil de B (accueil premium, Greg, 20 novembre 2026) : un achat ouvert de son métier dans son département, avec
-  // « Rejoindre » ; aucune entreprise nommée ; la règle des 3 (sous 3 entreprises, jamais le volume).
   await b.page.goto("/");
-  // (La base des parcours est partagée : un autre achat du département peut se fermer plus tôt et passer devant.)
-  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Groupés près de toi », compact.
   const telB = (b.page.viewportSize()?.width ?? 1280) < 1024;
   const idees = b.page.getByRole("region", { name: telB ? "Groupés près de toi" : "Achats groupés" });
   if (!telB) await expect(idees.getByRole("link", { name: /^Rejoins les couvreurs /i })).toHaveAttribute("href", "/achats-groupes");
   await expect(idees.getByRole("link", { name: "Rejoindre", exact: true })).toBeVisible();
-  await expect(idees.getByText(/^Groupé en cours$|^Clôture proche$|^\d+ entreprises · .+ au total$/)).toBeVisible();
+  await expect(idees.getByText(/^Groupé en cours$|^Envoi proche$|^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(idees).not.toContainText("Toitures");
-  await expect(idees.getByRole("link", { name: "Voir tous les achats groupés" })).toHaveAttribute("href", "/achats-groupes");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await b.page.goto("/achats-groupes");
-  // Greg, 5 décembre 2026 : la liste des articles du catalogue, chacun avec « Ajouter » (un seul regroupement par article
-  // et par session : plus de liste « Regroupements ouverts » à part).
-  await expect(b.page.getByRole("list", { name: /^Articles : / }).getByRole("button", { name: /^Ajouter : / }).first()).toBeVisible();
-  await capture(b.page, "08b-liste-compacte");
-  // « Rejoindre » d'un achat ouvert (l'accueil) : l'écran unique s'ouvre sur SON produit, qu'on ne choisit pas.
   const achats = (await apiJson<{ achats: { id: string; type: string }[] }>(b.page, "GET", "/v1/ag/achats")).body.achats;
   const achatId = achats.find((a) => a.type === "ardoise")!.id;
   await b.page.goto(`/achats-groupes/nouveau?type=ardoise&format=32x22&origine=espagne&qualite=1&epaisseur=5&reception=livraison&achat=${achatId}`);
-  const feuilleB = b.page.getByRole("dialog", { name: /^Ajouter : Ardoise/ });
+  const feuilleB = b.page.getByRole("dialog", { name: "Ajouter au groupé" });
+  // Le lien d'un article du catalogue de test (référence ouverte) : la feuille s'ouvre ; on choisit le produit.
   await expect(feuilleB).toBeVisible();
-  await expect(feuilleB.getByLabel("Format")).toHaveValue("32x22");
+  const produitsB = feuilleB.getByRole("list", { name: /^Produits/ });
+  const famillesB = feuilleB.getByRole("list", { name: "Familles" });
+  await expect(famillesB.or(produitsB).or(feuilleB.getByRole("heading", { name: "Combien ?" })).first()).toBeVisible();
+  if (await famillesB.isVisible()) await famillesB.getByRole("button", { name: /^Catalogue de test/ }).click();
+  if (await produitsB.isVisible()) await produitsB.getByRole("button", { name: /^Ardoise/ }).first().click();
+  await feuilleB.getByLabel("Format").selectOption("32x22");
+  await feuilleB.getByLabel("Origine").selectOption("espagne");
+  await feuilleB.getByLabel("Choix").selectOption("1");
+  await feuilleB.getByLabel("Épaisseur").selectOption("5");
   await capture(b.page, "08c-rejoindre");
-  await feuilleB.getByLabel("Combien ?").fill("1920");
-  await feuilleB.getByLabel("Code postal du chantier").fill("22700");
-  await feuilleB.getByLabel("Code postal du chantier").blur();
+  await feuilleB.getByLabel(/^Combien de /).fill("1920");
   await feuilleB.getByText("Dirigeant", { exact: true }).click();
-  await feuilleB.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
-  await feuilleB.getByRole("button", { name: "Ajouter 1 920 ardoises" }).click();
+  await feuilleB.getByRole("button", { name: "Ajouter au groupé" }).click();
   await expect(feuilleB).toHaveCount(0);
-  // Les deux artisans sont dans le même regroupement (un seul par article et par session).
+  // Les deux artisans sont dans le même regroupement (un seul par article et par envoi).
   const mesB = (await apiJson<{ aFaire: { achat: { id: string } }[]; enCours: { achat: { id: string } }[] }>(b.page, "GET", "/v1/ag/besoins")).body;
   expect([...mesB.aFaire, ...mesB.enCours][0]!.achat.id).toBe(achatId);
-  await b.page.getByRole("region", { name: "Mes besoins en cours" }).getByRole("link", { name: "Voir" }).first().click();
-  await expect(b.page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
+  await expect(b.page.getByTestId("carte-groupe").first().getByTestId("participants")).toContainText(/couvreurs participent/);
 
-  // Modifier : la quantité, puis la date ; le besoin reste confirmé.
+  // La quantité se modifie SUR PLACE (Greg, 5 décembre 2026), à la hausse comme à la baisse, sans formulaire.
   await page.goto(besoinUrl);
-  // Greg, 5 décembre 2026 : la quantité se modifie SUR PLACE, à la hausse comme à la baisse, sans formulaire (– / + ou le
-  // nombre tapé). Ancien supprimé : « Retirer ou modifier », le motif à cocher, « Mettre à jour ma quantité ».
-  await expect(page.getByRole("button", { name: "Retirer ou modifier" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Mettre à jour ma quantité" })).toHaveCount(0);
-  const carteBesoin = page.getByRole("region", { name: "Mon besoin" });
+  const carteBesoin = page.getByRole("region", { name: "Ma part" });
   await carteBesoin.getByLabel("Quantité (ardoises)").fill("5760");
   await carteBesoin.getByLabel("Quantité (ardoises)").press("Enter");
   await expect(carteBesoin.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
   await capture(page, "11-modifier-quantite");
-  // À la baisse, d'un toucher : − 100, enregistré tout seul.
   await carteBesoin.getByRole("button", { name: "Enlever 100" }).click();
   await expect(carteBesoin.getByText("Enregistré : 5 660 ardoises.")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("region", { name: "Mon besoin" }).getByLabel("Quantité (ardoises)")).toHaveValue("5 660");
+  await expect(page.getByRole("region", { name: "Ma part" }).getByLabel("Quantité (ardoises)")).toHaveValue("5 660");
 
-  // MES BESOINS EN COURS, toujours en haut de « Groupés » (Greg, 5 décembre 2026) : une ligne par article, – / + sur place.
+  // « MA PART », dans la carte du groupé : – / + en jaune, enregistré tout seul.
   await page.goto("/achats-groupes");
-  const mesEnCours = page.getByRole("region", { name: "Mes besoins en cours" });
-  await expect(mesEnCours).toBeVisible();
-  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("On démarre avec l'ardoise et le bois. D'autres articles arrivent bientôt : dis-nous lesquels tu veux voir.").evaluate((el) => el.getBoundingClientRect().top));
-  // Greg, 12 décembre 2026 : « − / + » en jaune (des boutons d'action), une carte par article mise en valeur.
+  const mesEnCours = page.getByRole("group", { name: "Ma part" }).first();
   expect(await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(254, 210, 6)");
   await capture(page, "11a-mes-besoins-en-cours");
   await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
   await expect(mesEnCours.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
-  // « Ajouter depuis un autre chantier » : les ardoises d'un autre quantitatif s'additionnent sur la même ligne.
+  // UN AUTRE CHANTIER, par l'interrupteur « Aussi en groupé » de sa liste (avant : « Ajouter depuis un autre chantier ») :
+  // les ardoises s'additionnent sur la MÊME ligne (une ligne par article et par envoi).
   const autre = (await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "1200", unite: "pièces" }] })).body.projetId;
   expect((await apiJson(page, "PATCH", `/v1/projects/${autre}`, { name: "Chantier Lannion" })).status).toBe(200);
-  await mesEnCours.getByRole("button", { name: "Ajouter depuis un autre chantier" }).first().click();
-  const ajout = page.getByRole("dialog", { name: "Ajouter depuis un autre chantier" });
-  await ajout.getByRole("button", { name: "Chantier Lannion" }).click();
-  await expect(ajout.getByText(/1 200 ardoises dans « Chantier Lannion »/)).toBeVisible();
-  await capture(page, "11b-ajouter-depuis-un-chantier");
-  await ajout.getByRole("checkbox", { name: /vrai besoin de mon entreprise/ }).check();
-  await ajout.getByRole("button", { name: "Ajouter 1 200 ardoises" }).click();
-  await expect(mesEnCours.getByText("+ 1 200 ardoises ajoutées (chantier Lannion). Total : 6 960.")).toBeVisible();
-  // La même ligne (un seul article), le total des deux chantiers.
-  await expect(mesEnCours.getByRole("listitem")).toHaveCount(1);
+  const lignesAutre = (await apiJson<{ lignes: { key: string }[] }>(page, "GET", `/v1/ag/projects/${autre}/lignes`)).body.lignes;
+  const bascule = await apiJson<{ groupe: boolean; phrase: string }>(page, "PUT", `/v1/ag/projects/${autre}/lignes/${encodeURIComponent(lignesAutre[0]!.key)}/groupe`, { groupe: true, cleIdempotence: `e2e-autre-${unique()}` });
+  expect(bascule.status).toBe(200);
+  expect(bascule.body.phrase).toMatch(/^Ajouté au groupé du /);
+  await page.reload();
+  await expect(mesEnCours.getByTestId("ligne-ma-part")).toHaveCount(1);
   await expect(mesEnCours.getByLabel("Quantité (ardoises)")).toHaveValue("6 960");
+  await expect(mesEnCours.getByText(/· 2 chantiers$/)).toBeVisible();
   await capture(page, "11c-mes-besoins-en-cours");
-  // Greg, 5 décembre 2026 : UNE ligne au total (pas un besoin de plus) ; la quantité dite est le total ; la fiche détaille
-  // les chantiers (vus par l'artisan seul).
+  // La quantité dite est le total ; la fiche détaille les chantiers (vus par l'artisan seul).
   await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
   await expect(mesEnCours.getByText("Enregistré : 7 060 ardoises.")).toBeVisible();
-  await mesEnCours.getByRole("link", { name: "Voir" }).first().click();
-  const fiche = page.getByRole("region", { name: "Mon besoin" });
+  await mesEnCours.getByRole("link", { name: /Ardoise 32 × 22/ }).click();
+  const fiche = page.getByRole("region", { name: "Ma part" });
   await expect(fiche.getByLabel("Quantité (ardoises)")).toHaveValue("7 060");
   await expect(fiche.getByText(/^Tes 2 chantiers · visible par toi seul$/)).toBeVisible();
   await expect(fiche.getByRole("list", { name: "Mes chantiers" }).getByRole("listitem")).toHaveCount(2);
@@ -319,8 +273,6 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(fiche.getByLabel("Quantité (ardoises)")).toHaveValue("5 860");
   await expect(fiche.getByRole("list", { name: "Mes chantiers" })).toHaveCount(0);
   await expect(fiche.getByRole("button", { name: "Retirer", exact: true })).toBeVisible();
-  // Sessions (Greg, 29 novembre 2026) : plus de date à changer, plus de reconfirmation ni d'offre saisie à la main ;
-  // la suite (clôture, négoces, offre de session) est le parcours « sessions » (sessions-groupees.spec.ts).
   await b.ctx.close();
 });
 
@@ -362,20 +314,20 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
   await expect(page.getByRole("dialog", { name: "Ajouter un matériau en achat groupé" })).toHaveCount(0);
 });
 
-test("retirer un besoin : « Garder mon besoin » d'abord, puis « Confirmer le retrait »", async ({ page }) => {
+test("retirer sa part : « Garder ma part » d'abord, puis « Confirmer le retrait » (une confirmation, plus de motif à choisir)", async ({ page }) => {
   test.setTimeout(120_000);
   await inscrire(page);
   expect((await apiJson(page, "POST", "/v1/ag/habilitation", { role: "autorise" })).status).toBe(200);
-  const r = await apiJson<{ besoins: { id: string }[] }>(page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: `e2e-${unique()}`, besoins: [{ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", reception: "livraison", lieu: `${zone().ville} (${zone().cp})`, dateBesoin: jourDans(40) }] });
+  const r = await apiJson<{ besoins: { id: string }[] }>(page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: `e2e-${unique()}`, besoins: [{ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite: 1500, unite: "piece", reception: "livraison", lieu: zone().cp, dateBesoin: jourDans(30) }] });
   expect(r.status).toBe(201);
   await page.goto(`/achats-groupes/besoins/${r.body.besoins[0]!.id}`);
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
-  await page.getByText("Besoin annulé").click();
-  await expect(page.getByRole("button", { name: "Garder mon besoin" })).toBeVisible();
+  // ANCIEN SUPPRIMÉ (27 décembre 2026) : « Pourquoi le retirer ? » et ses quatre motifs.
+  await expect(page.getByText("Pourquoi le retirer ?")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Garder ma part" })).toBeVisible();
   await capture(page, "16-retirer");
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();
-  await expect(page.getByText("Besoin retiré. Ton historique est conservé.")).toBeVisible();
-  await expect(page.getByText("Besoin retiré", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Retiré du groupé.").first()).toBeVisible();
   await capture(page, "17-besoin-retire");
 });
 
@@ -403,8 +355,9 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   expect((await apiJson(page, "POST", `/v1/quantitatifs/${q.body.id}/validation`)).status).toBe(200);
   // Depuis la fiche du quantitatif, la carte du groupé (Greg, 7 décembre 2026) ; ici, l'écran de choix d'une liste.
   await page.goto(`/chantiers/${q.body.projetId}`);
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : la carte du groupé est remplacée par l'étiquette « Dispo en groupé ».
-  await expect(page.getByRole("link", { name: "Dispo en groupé" }).first()).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026) : l'étiquette « Dispo en groupé » devient l'interrupteur « Aussi en groupé ».
+  await expect(page.getByRole("switch", { name: /^Aussi en groupé/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dispo en groupé" })).toHaveCount(0);
   await page.goto(`/achats-groupes/quantitatif/${q.body.projetId}`);
   await expect(page.getByRole("heading", { name: "Quels articles grouper ?" })).toBeVisible();
   for (const lot of ["Couverture", "Zinguerie", "Électricité"]) await expect(page.getByRole("heading", { name: lot, exact: true })).toBeVisible();
@@ -475,13 +428,12 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await expect(page.getByText(/palette|Conditionnement/)).toHaveCount(0);
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await capture(page, "20-confirmer-2-besoins");
   await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
   // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées, avec la confirmation.
   await expect(page).toHaveURL(/\/demandes\?type=groupees&ajoutes=2/);
   await expect(page.getByRole("status").filter({ hasText: "Tes besoins sont confirmés" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "Groupées" }).getByText(/Session ouverte/)).toHaveCount(2);
+  await expect(page.getByRole("tabpanel", { name: "Groupées" }).getByText("Inscrit", { exact: true })).toHaveCount(2);
   await capture(page, "21-mes-besoins-2");
   // Ancien supprimé (Greg, 7 décembre 2026) : la carte « Articles déjà engagés » (« … ne partent pas chez tes négoces »).
   await page.goto(`/chantiers/${q.body.projetId}`);
@@ -528,12 +480,12 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   await expect(page.getByText("Précise pour l'ajouter au groupé")).toHaveCount(1);
   await expect(page.locator('[id^="ligne-"]').filter({ hasText: /Écran sous-toiture/ }).getByText("Précise pour l'ajouter au groupé")).toHaveCount(0);
   await expect(page.getByText(/regroupement/i)).toHaveCount(0);
-  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, liste allégée, discussion Quantitatif) : plus de carte du groupé sur la liste ;
-  // chaque ligne que le groupé prend a son étiquette « Dispo en groupé » (l'ardoise 32 × 22 et la volige, pas l'écran).
-  await expect(page.getByRole("region", { name: "Achat groupé" })).toHaveCount(0);
-  const dispo = (nom: RegExp) => page.getByRole("listitem").filter({ has: page.getByRole("button", { name: nom }) }).getByRole("link", { name: "Dispo en groupé" });
-  await expect(page.getByRole("link", { name: "Dispo en groupé" })).toHaveCount(2);
-  await expect(dispo(/^Modifier : Écran sous-toiture/)).toHaveCount(0);
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026, version finale) : l'étiquette « Dispo en groupé » devient l'interrupteur
+  // « Aussi en groupé » sur chaque ligne que le groupé prend (l'ardoise 32 × 22 et la volige, pas l'écran).
+  const interrupteur = (nom: RegExp) => page.getByRole("listitem").filter({ has: page.getByRole("button", { name: nom }) }).getByRole("switch", { name: /^Aussi en groupé/ });
+  await expect(page.getByRole("link", { name: "Dispo en groupé" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: /^Aussi en groupé/ })).toHaveCount(2);
+  await expect(interrupteur(/^Modifier : Écran sous-toiture/)).toHaveCount(0);
   await capture(page, "30-dispo-en-groupe");
   // Ancien supprimé : la question « … peuvent partir dans l'achat groupé. Tu les ajoutes ? » au clic sur « Demander les prix ».
   await demanderLesPrix(page);
@@ -541,28 +493,34 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toBeVisible();
   expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(0);
 
-  // Liste 2 : « Ajouter au groupé » : les deux lignes arrivent cochées, à « Vérifie et valide ».
+  // Liste 2 : l'interrupteur de chaque ligne. La toute première fois, il manque l'entreprise (et le lieu) : « Vérifie et
+  // valide » s'ouvre avec cette ligne ; ensuite, un toucher suffit.
   const q = await ouvrirListe();
-  // « Dispo en groupé » sur une ligne : « Vérifie et valide » avec cette ligne cochée, puis retour au chantier.
   for (const [nom, premier] of [[/^Modifier : Ardoise naturelle 32x22/, true], [/^Modifier : Volige/, false]] as const) {
-    await dispo(nom).click();
-    await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Besoins à confirmer" }).getByRole("listitem")).toHaveCount(1);
-    await page.getByLabel("Code postal du chantier").fill(zone().cp);
-    await page.getByLabel("Code postal du chantier").blur();
-    await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toHaveCount(1);
-    if (premier) {
-      // Le rôle se déclare une fois : au second article, il est déjà connu.
-      await page.getByText("Ton entreprise").waitFor();
-      await page.getByText("Dirigeant", { exact: true }).click();
+    await interrupteur(nom).click();
+    const valider = page.getByRole("heading", { name: "Vérifie et valide" });
+    // La phrase « Ajouté au groupé du … » ne vient qu'une fois le serveur d'accord (l'interrupteur, lui, bascule tout de suite).
+    await expect(valider.or(page.getByRole("listitem").filter({ has: page.getByRole("button", { name: nom }) }).getByText(/^Ajouté au groupé du /)).first()).toBeVisible();
+    if (await valider.isVisible()) {
+      await expect(page.getByRole("list", { name: "Besoins à confirmer" }).getByRole("listitem")).toHaveCount(1);
+      const cp = page.getByLabel("Code postal du chantier");
+      if (!(await cp.inputValue())) await cp.fill(zone().cp);
+      await cp.blur();
+      // Le rôle se déclare une fois (la page finit de charger l'entreprise : on réessaie tant que « Publier » est grisé).
+      const publier = page.getByRole("button", { name: "Publier mon besoin" });
+      await expect(async () => {
+        const dirigeant = page.getByRole("radio", { name: "Dirigeant" });
+        if ((await dirigeant.count()) && !(await dirigeant.isChecked())) await page.getByText("Dirigeant", { exact: true }).click();
+        await expect(publier).toBeEnabled({ timeout: 2000 });
+      }).toPass({ timeout: 20_000 });
+      await expect(page.getByRole("checkbox", { name: /vrai besoin/ })).toHaveCount(0);
+      if (premier) await capture(page, "31-verifie-et-valide");
+      await page.getByRole("button", { name: "Publier mon besoin" }).click();
+      await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
     }
-    await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
-    if (premier) await capture(page, "31-verifie-et-valide");
-    await page.getByRole("button", { name: "Publier mon besoin" }).click();
-    await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
+    await expect(interrupteur(nom)).toBeChecked();
   }
-  // Chaque ligne au groupé le dit dans la liste (Greg, 7 décembre 2026) : « Aussi dans le groupé du [date] ».
-  await expect(page.getByText(/^Aussi dans le groupé du \d{1,2} \S+$/)).toHaveCount(2);
+  await expect(page.getByRole("switch", { name: /^Aussi en groupé/, checked: true })).toHaveCount(2);
   await capture(page, "32-deja-au-groupe");
   expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(2);
   // La demande aux négoces part toujours, pour le reste : rien ne la bloque.
@@ -619,7 +577,6 @@ test("article déjà envoyé aux négoces : il se coche sans question et rejoint
   await page.getByLabel("Code postal du chantier").blur();
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await page.getByRole("button", { name: "Publier mon besoin", exact: true }).click();
   await expect(page).toHaveURL(/\/demandes\?type=groupees&ajoutes=1$/);
   // La ligne reste dans sa demande individuelle (toujours envoyée), et elle est dans le besoin groupé.
@@ -663,21 +620,20 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   // 11 décembre 2026) : « Groupés près de toi », la pastille et la date de clôture.
   const telN = (page.viewportSize()?.width ?? 1280) < 1024;
   const carte = page.getByRole("region", { name: telN ? "Groupés près de toi" : "Achats groupés" });
-  if (telN) await expect(carte.getByText(/^(Groupé en cours|Clôture proche)$/)).toBeVisible();
+  if (telN) await expect(carte.getByText(/^(Groupé en cours|Envoi proche)$/)).toBeVisible();
   else await expect(carte.getByText(/^Groupé du \d+ \S+$/).or(carte.getByText(/^Rejoins les couvreurs/)).first()).toBeVisible();
   await expect(carte.getByText(/Aucun achat groupé en cours|Publie ton besoin/)).toHaveCount(0);
   await capture(page, "neuf-2-accueil");
   await page.goto("/achats-groupes");
-  // Sur petit écran, le mois abrégé.
-  if ((page.viewportSize()?.width ?? 1000) <= 430) await expect(page.getByText(/^Groupé du \d+ \S+\. · /).first()).toBeVisible();
-  // « Ajouter » : la quantité et le lieu, puis l'entreprise à vérifier ; le bouton grisé dit ce qui manque.
-  await page.getByRole("list", { name: /^Articles : / }).first().getByRole("button", { name: /^Ajouter/ }).first().click();
-  const feuille = page.getByRole("dialog").last();
+  // « Ajouter au groupé » : le produit, combien, puis l'entreprise à vérifier ; le bouton grisé dit ce qui manque.
+  const feuille = await ouvrirAjoutDirect(page, /^Ardoise/);
   for (const sel of await feuille.locator("select").all()) await sel.selectOption({ index: 1 });
-  await feuille.getByRole("textbox", { name: /Combien/ }).or(feuille.getByRole("spinbutton")).first().fill("500");
-  await feuille.getByLabel("Code postal du chantier").fill(zone().cp);
-  await feuille.getByRole("checkbox").last().check();
-  const ajouter = feuille.getByRole("button", { name: /^Ajouter 500/ });
+  const combien = feuille.getByLabel(/^Combien de /);
+  await combien.fill("500");
+  const cp = feuille.getByLabel("Code postal du chantier");
+  if (await cp.isVisible()) await cp.fill(zone().cp);
+  await expect(feuille.getByRole("checkbox")).toHaveCount(0);
+  const ajouter = feuille.getByRole("button", { name: "Ajouter au groupé" });
   await expect(ajouter).toBeDisabled();
   await expect(feuille.getByRole("status").filter({ hasText: "Complète ton entreprise ci-dessus." })).toBeVisible();
   // Une seule étape (Greg, 8 décembre 2026) : le SIRET se tape tout de suite, sans « Vérifier mon SIRET » à ouvrir.
@@ -690,33 +646,29 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   await capture(page, "neuf-3-siret-dans-la-feuille");
   await feuille.getByRole("button", { name: /^C'est bien mon (entreprise|numéro)$/ }).click();
   await expect(feuille.getByText(/vérifié auprès de l'INSEE/)).toBeVisible({ timeout: 15_000 });
-  // Rien de perdu : la quantité et le lieu sont toujours là.
-  await expect(feuille.getByRole("textbox", { name: /Combien/ }).or(feuille.getByRole("spinbutton")).first()).toHaveValue("500");
-  await expect(feuille.getByLabel("Code postal du chantier")).toHaveValue(zone().cp);
+  // Rien de perdu : la quantité est toujours là.
+  await expect(combien).toHaveValue("500");
   // « Dirigeant » s'enregistre d'un toucher, sans bouton « Enregistrer ».
   await feuille.getByRole("radio", { name: "Dirigeant" }).check();
   await expect(feuille.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
   await expect(ajouter).toBeEnabled();
   await ajouter.click();
-  await expect(page.getByText("Ajouté : 500 ardoises", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /Ajouté au groupé du / }).first()).toBeVisible();
   await capture(page, "neuf-4-ajoute");
-  // Sur téléphone, le premier article ajouté propose d'installer Mobiiz, un court instant après : on la referme AVANT de
-  // changer d'écran (fermée après, elle retire son étape d'historique et ramènerait à l'écran d'avant).
+  // Sur téléphone, le premier article ajouté propose d'installer Mobiiz, un court instant après : on la referme.
   if (telN) {
     const installer = page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" });
     await installer.waitFor({ state: "visible", timeout: 3000 }).catch(() => undefined);
     if (await installer.isVisible()) await installer.getByRole("button", { name: /^(J'ai compris|Plus tard)$/ }).first().click();
     await expect(installer).toHaveCount(0);
   }
-  // Modifier sur place, puis retirer.
-  const mesBesoins = page.getByRole("region", { name: "Mes besoins en cours" });
-  await mesBesoins.getByRole("button", { name: /^Ajouter 100/ }).first().click();
-  await expect(mesBesoins.getByRole("textbox").first()).toHaveValue("600");
-  await mesBesoins.getByRole("link", { name: /^Voir/ }).first().click();
-  await page.getByRole("button", { name: "Retirer", exact: true }).click();
-  await page.getByText("Besoin annulé").click();
-  await page.getByRole("button", { name: "Confirmer le retrait" }).click();
-  await expect(page.getByText("Besoin retiré. Ton historique est conservé.")).toBeVisible();
+  // Modifier sur place, puis retirer d'un geste (une confirmation, sans motif à choisir).
+  const maPart = page.getByRole("group", { name: "Ma part" }).first();
+  await maPart.getByRole("button", { name: /^Ajouter 100/ }).first().click();
+  await expect(maPart.getByRole("textbox").first()).toHaveValue("600");
+  await maPart.getByRole("button", { name: /^Retirer / }).first().click();
+  await maPart.getByRole("button", { name: "Oui, retirer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Retiré du groupé." })).toBeVisible();
 });
 
 test("le bas de chaque page reste visible au-dessus de la barre et du « + » (Greg, 8 décembre 2026, iPhone dans Safari)", async ({ page }, info) => {

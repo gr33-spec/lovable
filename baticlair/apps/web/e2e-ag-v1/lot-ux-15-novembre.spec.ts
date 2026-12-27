@@ -134,7 +134,6 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   // Greg, 7 décembre 2026 (« trop de texte ») : plus de phrase « Pas de date à choisir » ; chaque article dit son groupé.
   await expect(page.getByText(/^Pas de date à choisir/)).toHaveCount(0);
   await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toBeVisible();
-  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   const publier = page.getByRole("button", { name: "Publier mon besoin", exact: true });
   await expect(publier).toBeEnabled();
   const clic = Date.now();
@@ -165,5 +164,5 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
   // Fiche en une carte (Greg, 5 décembre 2026) : « Entreprises vérifiées » retiré ; la quantité en gros, la ligne d'avancement.
   await expect(page.getByText("Entreprises vérifiées")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Mon besoin" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ma part" })).toBeVisible();
 });

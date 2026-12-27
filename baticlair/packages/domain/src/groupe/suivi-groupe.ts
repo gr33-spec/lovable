@@ -50,11 +50,11 @@ export const phraseMinimumGroupe = (minimum: number) => `Il faut au moins ${mini
 /** « COMMENT ÇA MARCHE » : 4 étapes, une phrase chacune (plein écran la première fois, ⓘ ensuite, et l'aide). */
 export function etapesExplication(r: { minimum: number; delaiJoursOuvres: number }): { titre: string; phrase: string }[] {
   return [
-    { titre: "Tu ajoutes tes besoins", phrase: "C'est gratuit. Tu dis ce qu'il te faut avant la clôture : le compte à rebours te dit le temps qui reste." },
+    { titre: "Tu ajoutes tes besoins", phrase: "C'est gratuit. Tu dis ce qu'il te faut avant l'envoi : le compte à rebours te dit le temps qui reste." },
     { titre: "Tu restes anonyme", phrase: `Les autres artisans ne voient jamais ton nom ni ta quantité. ${phraseMinimumGroupe(r.minimum)}` },
     {
       titre: "Mobiiz envoie la demande",
-      phrase: `À la clôture, Mobiiz envoie la demande groupée à tes négoces. Chaque négoce la reçoit une seule fois et répond sous ${delaiEnClair(r.delaiJoursOuvres)}.`,
+      phrase: `Le jour de l'envoi, Mobiiz envoie la demande groupée à tes négoces. Chaque négoce la reçoit une seule fois et répond sous ${delaiEnClair(r.delaiJoursOuvres)}.`,
     },
     { titre: "Tu reçois les réponses", phrase: "Tu reçois les réponses de tes négoces et la meilleure offre du groupe, livraison comprise. Tu commandes chez le négoce, si tu veux." },
   ];

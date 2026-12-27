@@ -28,8 +28,9 @@ export class OuvertureGroupeArtisanController {
 
   @Post("attente")
   @HttpCode(200)
-  attendre(@Tenant() t: TenantContext) {
-    return this.ouverture.attendre(t.companyId);
+  attendre(@Tenant() t: TenantContext, @Body() b?: { departement?: unknown }) {
+    const d = typeof b?.departement === "string" && codeDep.test(b.departement) ? b.departement : null;
+    return this.ouverture.attendre(t.companyId, d);
   }
 }
 

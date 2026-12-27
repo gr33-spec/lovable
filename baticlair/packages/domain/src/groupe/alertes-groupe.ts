@@ -29,23 +29,24 @@ export type CanauxGroupe = Record<TypeAlerteGroupe, CanauxDUnType>;
 
 /** La grille de Profil › Notifications : une ligne par alerte, dans l'ordre où elles arrivent dans une session. */
 export const LIGNES_REGLAGES_GROUPE: readonly { type: TypeAlerteGroupe; libelle: string; email: boolean; appliToujours: boolean }[] = [
-  { type: "ouverture", libelle: "Nouveau groupé ouvert", email: true, appliToujours: false },
-  { type: "ajout", libelle: "Un artisan vient de s'ajouter", email: false, appliToujours: false },
-  { type: "depart", libelle: "Le groupé part", email: false, appliToujours: false },
-  { type: "rappel", libelle: "Rappel 48 h avant la clôture", email: true, appliToujours: false },
-  // « Dans l'appli » ne se coupe pas pour l'offre : c'est le moment de décider.
-  { type: "offre", libelle: "Offres arrivées", email: true, appliToujours: true },
+  // Trois lignes depuis le 27 décembre 2026 : « Nouveau groupé ouvert » et « Un artisan vient de s'ajouter » n'existent plus.
+  { type: "depart", libelle: "Ma demande est envoyée", email: false, appliToujours: false },
+  { type: "rappel", libelle: "Rappel la veille de l'envoi", email: true, appliToujours: false },
+  // « Dans l'appli » ne se coupe pas pour les prix : c'est le moment de décider.
+  { type: "offre", libelle: "Prix reçus", email: true, appliToujours: true },
 ];
 
 /** Tout est allumé par défaut, sauf ce qui n'a pas d'e-mail (l'ajout et le départ, trop légers pour un e-mail). */
-export const CANAUX_GROUPE_DEFAUT: CanauxGroupe = Object.fromEntries(
-  LIGNES_REGLAGES_GROUPE.map((l) => [l.type, { telephone: true, appli: true, email: l.email }]),
-) as CanauxGroupe;
+export const CANAUX_GROUPE_DEFAUT: CanauxGroupe = Object.fromEntries([
+  // Les deux alertes retirées gardent une case (les réglages déjà enregistrés se relisent), mais plus rien ne les pose.
+  ...(["ouverture", "ajout"] as const).map((t) => [t, { telephone: false, appli: false, email: false }]),
+  ...LIGNES_REGLAGES_GROUPE.map((l) => [l.type, { telephone: true, appli: true, email: l.email }]),
+]) as CanauxGroupe;
 
 /** La grille enregistrée (JSON) lue avec prudence : une valeur absente prend la valeur par défaut ; les cases fixes restent fixes. */
 export function lireCanauxGroupe(brut: unknown): CanauxGroupe {
   const objet = brut && typeof brut === "object" ? (brut as Record<string, unknown>) : {};
-  const out = {} as CanauxGroupe;
+  const out = { ...CANAUX_GROUPE_DEFAUT } as CanauxGroupe;
   for (const l of LIGNES_REGLAGES_GROUPE) {
     const ligne = objet[l.type] && typeof objet[l.type] === "object" ? (objet[l.type] as Record<string, unknown>) : {};
     const lire = (c: CanalAlerte) => (typeof ligne[c] === "boolean" ? (ligne[c] as boolean) : CANAUX_GROUPE_DEFAUT[l.type][c]);
@@ -106,22 +107,25 @@ export function texteAlerteGroupe(type: TypeAlerteGroupe, d: DonneesAlerteGroupe
       return { titre: `Groupé ouvert dans le ${d.departement}`, texte: `${article} : clôture le ${jourMois(d.cloture)}. Ajoute tes quantités.` };
     case "ajout":
       return { titre: `Un ${unArtisanDuMetier(d.metier)} du ${d.departement} vient de s'ajouter`, texte: `${article}. Toi aussi ? ${delaiCloture(d.cloture, maintenant)}` };
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026, « version finale ») : trois moments seulement (ajouté, envoyé, prix reçus) et
+    // un rappel la veille de l'envoi pour une ligne « Dispo en groupé » pas encore ajoutée. Avant : cinq alertes, dont
+    // « Groupé ouvert », « Un couvreur vient de s'ajouter », « Le groupé part » et « Clôture dans 48 h ».
     case "depart":
-      return { titre: "Le groupé part", texte: `${d.famille} : ${d.artisans ?? 3} artisans dedans. Les négoces seront consultés à la clôture.` };
+      return { titre: "C'est envoyé aux négoces", texte: `Groupé ${minusculeDebut(d.famille)} : ${d.artisans ?? 3} ${unArtisanDuMetier(d.metier)}s. Tes prix arrivent sous quelques jours.` };
     case "rappel":
-      return { titre: "Clôture dans 48 h", texte: `Vérifie ta quantité ${de(minusculeDebut(article))} avant le ${jourMois(d.cloture)}.` };
+      return { titre: "Le groupé part demain", texte: `${article} est dans ta liste : un toucher pour l'ajouter avant l'envoi du ${jourMois(d.cloture)}.` };
     case "offre":
-      return { titre: "Ton offre est arrivée", texte: `Groupé ${minusculeDebut(d.famille)} : regarde le prix et décide.` };
+      return { titre: "Tes prix sont arrivés", texte: `Groupé ${minusculeDebut(d.famille)} : regarde tes prix et décide.` };
   }
 }
 
 /** Le bouton de la vignette : « Ajouter » pour qui n'est pas encore dedans, « Voir » sinon. */
-export const actionDeLAlerte = (type: TypeAlerteGroupe): "Ajouter" | "Voir" => (type === "ouverture" || type === "ajout" ? "Ajouter" : "Voir");
+export const actionDeLAlerte = (type: TypeAlerteGroupe): "Ajouter" | "Voir" => (type === "ouverture" || type === "ajout" || type === "rappel" ? "Ajouter" : "Voir");
 
 /** « 4 j 6 h », « 5 h 12 min », « Clôturé » : le petit chrono de la vignette. */
 export function chronoCloture(cloture: Date, maintenant: Date): string {
   const reste = cloture.getTime() - maintenant.getTime();
-  if (reste <= 0) return "Clôturé";
+  if (reste <= 0) return "Envoyé";
   const minutes = Math.floor(reste / 60_000);
   const j = Math.floor(minutes / 1440);
   const h = Math.floor((minutes % 1440) / 60);
@@ -198,7 +202,8 @@ export function peutRecevoirAjout(o: { ajoutsDejaRecusDansLaSession: number; der
 
 /** Une alerte qui a encore un sens au moment de partir : la session est ouverte (l'offre, elle, a toujours un sens). */
 export function encoreUtile(type: TypeAlerteGroupe, session: { statut: string; clotureLe: Date }, maintenant: Date): boolean {
-  if (type === "offre") return true;
+  // « Envoyé » part justement quand le groupé n'est plus ouvert ; les prix ont toujours un sens.
+  if (type === "offre" || type === "depart") return true;
   return session.statut === "ouverte" && session.clotureLe.getTime() > maintenant.getTime();
 }
 

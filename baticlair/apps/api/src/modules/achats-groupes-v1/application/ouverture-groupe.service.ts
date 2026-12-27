@@ -91,8 +91,9 @@ export class OuvertureGroupeService {
   }
 
   /** « Me prévenir à l'ouverture » : un toucher, une seule ligne par département ; rien dans un département ouvert. */
-  async attendre(companyId: string) {
-    const code = await this.departementDe(companyId);
+  async attendre(companyId: string, departement?: string | null) {
+    // Un chantier dans un département pas encore ouvert (27 décembre 2026) : « Me prévenir » vaut pour CE département.
+    const code = departement && departementConnu(departement) ? departement : await this.departementDe(companyId);
     if (!code) throw validationFailed("Company address required", { reason: "zone_inconnue", message: "Ajoute l'adresse de ton entreprise dans ton profil : c'est elle qui dit ton département." });
     if (!(await this.estOuvert(code)))
       await this.prisma.attenteGroupe.upsert({ where: { companyId_departement: { companyId, departement: code } }, create: { companyId, departement: code }, update: { prevenuLe: null } });

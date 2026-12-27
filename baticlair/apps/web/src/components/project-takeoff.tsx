@@ -26,7 +26,7 @@ import { ChoixEcrireParler } from "@/components/choix-ecrire-parler";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
-import { lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, lignesBientot, nomsDesLignes, useGroupeDeLaListe, type GroupeDeLaListe } from "@/components/proposition-groupe";
+import { basculerLigneGroupe, lienValider, lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, lignesBientot, nomsDesLignes, useGroupeDeLaListe, type GroupeDeLaListe } from "@/components/proposition-groupe";
 import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
@@ -266,7 +266,22 @@ export function ProjectTakeoff({
   }, [hasList, onHasList]);
 
   // Groupé depuis la liste (Greg, 5 décembre 2026) : les lignes que le catalogue actif du département peut prendre.
-  const groupe = useGroupeDeLaListe(projectId, data?.takeoff);
+  const [versionGroupe, setVersionGroupe] = useState(0);
+  const groupe = useGroupeDeLaListe(projectId, data?.takeoff, versionGroupe);
+  const routeurGroupe = useRouter();
+  // « Aussi en groupé » : un toucher. S'il reste quelque chose à confirmer (la première fois), « Vérifie et valide » s'ouvre.
+  const basculerGroupe = useCallback(
+    async (key: string, on: boolean): Promise<string | null> => {
+      const r = await basculerLigneGroupe(projectId, key, on);
+      if ("valider" in r) {
+        routeurGroupe.push(lienValider(projectId, [key]));
+        return null;
+      }
+      setVersionGroupe((v) => v + 1);
+      return "phrase" in r ? r.phrase : r.erreur;
+    },
+    [projectId, routeurGroupe],
+  );
   // Une discussion de questions finie (la liste calculée, ou envoyée) : son brouillon « Quantitatif en cours » s'efface, pour
   // que l'accueil ne propose jamais de reprendre ce qui est fini.
   const takeoffId = data?.takeoff?.id ?? null;
@@ -543,8 +558,10 @@ export function ProjectTakeoff({
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
         groupeBientot={archived ? undefined : lignesBientot(groupe)}
+        {...(groupe?.bientot ? { groupeBientotInfo: groupe.bientot } : {})}
         auGroupe={lignesAuGroupe(groupe)}
-        groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
+        groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, lienValider(projectId, [l.key])] as const))}
+        {...(archived ? {} : { onGroupe: basculerGroupe })}
         onMobiiz={
           editable && sent && quantitatif && !assistant
             ? // LA DISCUSSION RESTE APRÈS L'ENVOI (Greg, 24 décembre 2026) : elle rouvre le fil du chantier, à l'écrit.
@@ -771,6 +788,8 @@ export function ProjectTakeoff({
       {conversationAVoixHaute}
       {listShown ? (
         <section aria-label="Page des fournitures" className="flex flex-col gap-3">
+          {/* LA QUESTION DE FIN (Greg, 27 décembre 2026) : la liste vient d'être faite, pas encore envoyée ; en tête, une fois. */}
+          {!archived && !sent && !overview ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} onChange={() => setVersionGroupe((v) => v + 1)} /> : null}
           {sent || overview ? (
             <button
               type="button"
@@ -857,7 +876,7 @@ export function ProjectTakeoff({
               </button>
             ) : null}
           </section>
-          {!archived && !listShown ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} /> : null}
+          {!archived && !listShown ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} onChange={() => setVersionGroupe((v) => v + 1)} /> : null}
           <div className={sent ? "order-first" : undefined}>
             <ProjectPriceRequests projectId={projectId} archived={archived} canCreate={!draft} quantitatifId={quantitatif?.id ?? null} openSignal={sendSignal} refreshSignal={requestsSignal} onSentChange={setSent} onPreviewClosed={() => setOverview(false)} />
           </div>
@@ -1211,29 +1230,95 @@ function GrosDevis({ phrase, pending, disabled, onLancer, onAnnuler }: { phrase:
 }
 
 /**
- * « TON CHANTIER N'EST PAS PRESSÉ ? » (Greg, 7 décembre 2026) : une carte, seulement quand la liste a un article du
- * catalogue actif du département. « Ajouter au groupé » ouvre « Vérifie et valide » avec ces lignes cochées, puis revient au
- * chantier. La demande de prix aux négoces reste libre, avant comme après, pour toute la liste (une ligne au groupé part aussi
- * chez les négoces depuis le 7 décembre 2026). RÈGLE CHANGÉE : avant, la carte « Achats groupés »
- * (« N articles peuvent rejoindre… », « … ne partent pas chez tes négoces ») et la question au clic sur « Demander les prix ».
+ * LA QUESTION DE FIN DU QUANTITATIF (Greg, 27 décembre 2026) : seulement quand la liste a de l'ardoise ou du bois du catalogue
+ * et que le département du chantier est ouvert : « Tu veux mettre ton ardoise en groupé ? Prochain envoi le 4 janvier. »
+ * Oui / Non. « Oui » : c'est fait (les lignes sont ajoutées, sans autre écran, sauf la première fois où il reste à
+ * confirmer). « Non » : la question ne revient pas pour ce chantier ; l'interrupteur de chaque ligne reste là.
+ * RÈGLE CHANGÉE : avant, la carte « Ton chantier n'est pas pressé ? … » et « Ajouter au groupé », qui ouvrait « Vérifie et
+ * valide ». La demande de prix aux négoces reste libre, avant comme après, pour toute la liste.
  */
-function CarteGroupeDuChantier({ projectId, groupe }: { projectId: string; groupe: GroupeDeLaListe | null }) {
+function CarteGroupeDuChantier({ projectId, groupe, onChange }: { projectId: string; groupe: GroupeDeLaListe | null; onChange: () => void }) {
+  const router = useRouter();
   const aProposer = lignesAProposer(groupe);
   const dedans = (groupe?.lignes ?? []).filter((l) => l.mention === "deja_groupe");
   const date = groupe?.prochaine ? ` du ${dateCourte(groupe.prochaine)}` : "";
-  if (aProposer.length) {
-    const { texte } = nomsDesLignes(aProposer);
+  const cleNon = `groupe-non:${projectId}`;
+  const [non, setNon] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [dit, setDit] = useState<{ ok: boolean; texte: string } | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        setNon(window.localStorage.getItem(cleNon) === "1");
+      } catch {
+        // Stockage coupé : la question se repose, sans gêner.
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [cleNon]);
+  const { data: q } = useResource(
+    useCallback(
+      (s: AbortSignal) => (aProposer.length ? api<{ question: string | null; cles: string[] }>(`/v1/ag/projects/${encodeURIComponent(projectId)}/question`, { signal: s }).catch(() => null) : Promise.resolve(null)),
+      [projectId, aProposer.length],
+    ),
+  );
+  async function oui() {
+    if (!q?.cles.length || pending) return;
+    setPending(true);
+    let phrase: string | null = null;
+    for (const cle of q.cles) {
+      const r = await basculerLigneGroupe(projectId, cle, true);
+      if ("valider" in r) return router.push(lienValider(projectId, q.cles));
+      if ("erreur" in r) {
+        setDit({ ok: false, texte: r.erreur });
+        setPending(false);
+        onChange();
+        return;
+      }
+      phrase = r.phrase;
+    }
+    setDit({ ok: true, texte: phrase ?? "Ajouté au groupé." });
+    setPending(false);
+    onChange();
+  }
+  const pasMaintenant = () => {
+    setNon(true);
+    try {
+      window.localStorage.setItem(cleNon, "1");
+    } catch {
+      // Rien à garder : la question reviendra à la prochaine visite.
+    }
+  };
+  if (dit?.ok) {
     return (
-      <section aria-label="Achat groupé" className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-black">
-          <Users size={20} />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="text-[16px] leading-snug font-bold">{`Ton chantier n'est pas pressé ? Mets ${texte.charAt(0).toLowerCase()}${texte.slice(1)} dans le groupé${date}.`}</p>
-          <ButtonLink href={`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=chantier`} variant="secondary" className="self-start">
-            Ajouter au groupé
-          </ButtonLink>
+      <p role="status" className="flex items-center gap-2 rounded-2xl bg-ok-bg px-4 py-3 text-[15px] font-semibold text-ok" data-question-groupe="fait">
+        <Users size={18} aria-hidden="true" className="shrink-0" />
+        <span className="min-w-0 flex-1">{dit.texte}</span>
+        <Link href="/achats-groupes" className="shrink-0 underline underline-offset-4">
+          Voir
+        </Link>
+      </p>
+    );
+  }
+  if (aProposer.length && q?.question && !non) {
+    return (
+      <section aria-label="Achat groupé" data-question-groupe="ouverte" className="flex flex-col gap-3 rounded-[20px] border-2 border-accent bg-surface p-4">
+        <p className="text-[18px] leading-snug font-extrabold">{q.question}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button pending={pending} onClick={() => void oui()}>
+            Oui
+          </Button>
+          <Button variant="secondary" disabled={pending} onClick={pasMaintenant}>
+            Non
+          </Button>
         </div>
+        {dit ? (
+          <p role="alert" className="text-[14px] font-semibold text-danger">
+            {dit.texte}
+          </p>
+        ) : (
+          <p className="text-[13.5px] text-muted">Gratuit. Tu ne commandes rien : tu décides quand tes prix arrivent.</p>
+        )}
       </section>
     );
   }

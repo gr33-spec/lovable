@@ -1,19 +1,19 @@
 "use client";
 
-import { EtapesCommentCaMarche, PasAssez, SuiviComplet } from "@/components/ag-suivi";
+import { useMaintenant } from "@/components/ag-suivi";
+import { EcranPrix, offresDuBesoin } from "@/components/ag-prix";
 import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
-import { reveler } from "@/components/reveler-apres-toucher";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
-import { MINIMUM_ARTISANS_DEFAUT } from "@baticlair/domain";
-import { InviterNegoces, OffreDeLaSession, ReponsesDeMesNegoces } from "@/components/ag-sessions";
+import { phraseManque, reboursEnvoi } from "@baticlair/domain";
+import { InviterNegoces } from "@/components/ag-sessions";
 import { QuantiteEnLigne } from "@/components/ag-v1-mes-besoins";
-import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
+import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { dansNJours, dateAbregee, FAMILLES_NEGOCE, dateCourte, dateLongue, titreCourt, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { FAMILLES_NEGOCE, dateCourte, dateLongue, titreCourt, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 
@@ -28,7 +28,7 @@ function CarteBesoin({ b }: { b: BesoinV1 }) {
   const [menu, setMenu] = useState(false);
   const href = `/achats-groupes/besoins/${b.id}`;
   const e = echeance(b);
-  const bouton = b.statut.code === "offre_a_examiner" ? "Voir l'offre" : null;
+  const bouton = b.statut.code === "offre_a_examiner" ? "Voir mes prix" : null;
   return (
     <li className={`${CARTE} flex flex-col gap-2 p-4`}>
       <div className="flex items-start justify-between gap-2">
@@ -158,76 +158,40 @@ const LIBELLES_HISTORIQUE: Record<string, string> = {
   confirme: "Besoin confirmé",
   transmis: "Volume transmis aux négoces",
   retire: "Besoin retiré",
-  session: "Besoin ajouté à la session",
-  session_suivante: "Passé à la session suivante",
-  offre_session_transmise: "Offre groupée reçue",
+  session: "Ajouté au groupé",
+  session_suivante: "Gardé pour le prochain envoi",
+  offre_session_transmise: "Prix reçus",
   commande_declaree: "Commande déclarée",
   offre_commandee: "Commande envoyée",
   offre_refusee: "Offre refusée",
 };
 
 /**
- * La ligne d'avancement d'une session (Greg, 5 décembre 2026) : « Session du 15 déc. · clôture dans 11 jours · 1 artisan
- * inscrit sur 2 nécessaires », puis « 2 artisans sur 2 nécessaires · la session part ». Les artisans se comptent sur toute
- * la FAMILLE (le serveur le dit, un nombre seul), comme le minimum ; le volume total de l'article s'ajoute à partir de 3.
+ * MA LIGNE DU GROUPÉ (Greg, 27 décembre 2026, version finale). Dès que des prix sont là : UN SEUL ÉCRAN, « Tes prix »
+ * (`EcranPrix`). Avant les prix : le produit, la quantité sur place, où en est le groupé en une ligne (« Envoi le 4 janvier ·
+ * dans 8 jours · 3 couvreurs »), le lieu, « Retirer » (une confirmation, sans motif à choisir), puis « Mes négoces »
+ * (ceux qui seront consultés avec le groupe) et l'historique replié. Jamais « session » ni « clôture ».
+ * RÈGLE CHANGÉE : avant, la pastille d'état, la ligne « Session du … · clôture dans … », le suivi façon colis, « Pas assez
+ * d'artisans », « Passer à la session suivante », « Pourquoi le retirer ? » (quatre motifs), « Comment ça marche ? ».
  */
-export function ligneAvancement(b: BesoinV1, maintenant = new Date()): string | null {
-  const s = b.session;
-  if (!s) return null;
-  const morceaux = [`Session du ${dateAbregee(s.clotureLe)}`];
-  // L'état de la session est déjà sur la pastille : ici, seulement l'échéance qui compte.
-  if (s.statut === "ouverte") morceaux.push(`clôture ${dansNJours(s.clotureLe, maintenant)}`);
-  else if ((s.statut === "consultation" || s.statut === "analyse") && s.reponsesAvant) morceaux.push(`les négoces répondent avant le ${dateAbregee(s.reponsesAvant)}`);
-  const n = s.artisans ?? b.achat.resume?.entreprises ?? 0;
-  const min = s.minimum ?? null;
-  if (n > 0 && s.statut === "ouverte" && min) morceaux.push(n >= min ? `${n} artisans sur ${min} nécessaires · la session part` : `${n} artisan${n > 1 ? "s" : ""} inscrit${n > 1 ? "s" : ""} sur ${min} nécessaires`);
-  else if (n > 0) morceaux.push(`${n} artisan${n > 1 ? "s" : ""}`);
-  // Le volume total de l'article ne se dit qu'à partir de 3 entreprises sur cet article (le serveur ne l'envoie pas avant).
-  const surLArticle = b.achat.resume?.entreprises ?? 0;
-  if (surLArticle >= 3 && b.achat.resume?.volume) morceaux.push(`${b.achat.resume.volume} au total`);
-  return morceaux.join(" · ");
-}
-
-/**
- * MON BESOIN (Greg, 5 décembre 2026, captures iPhone : « rendre les écrans simples ») : UNE carte, dans cet ordre : le titre
- * court, la quantité en gros, la ligne d'avancement de la session, le lieu (« visible par toi seul »), « Modifier la
- * quantité » et « Retirer » ; puis, repliés : « Inviter mes négoces (facultatif) », « Comment ça marche ? », « Historique ».
- * RÈGLE CHANGÉE : avant, un grand titre, la carte du besoin, une carte « Session », une carte « L'achat groupé » (zone et date
- * redites, « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes ») et « Retirer ou modifier ».
- * L'offre de la session, quand elle arrive, vient sous la carte.
- */
-export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
-  const params = useSearchParams();
+export function BesoinV1Detail({ id }: { id: string; etat?: EtatV1 }) {
   const router = useRouter();
   const fetcher = useCallback((s: AbortSignal) => api<BesoinV1>(`/v1/ag/besoins/${id}`, { signal: s }), [id]);
   const { data: b, setData, error } = useResource(fetcher);
-  const [geste, setGeste] = useState<"retirer" | null>(params.get("geste") === "retirer" ? "retirer" : null);
-  const [motif, setMotif] = useState<string | null>(null);
-  const [precision, setPrecision] = useState("");
+  const [retirer, setRetirer] = useState(false);
   const [pending, setPending] = useState(false);
-  // « Pourquoi le retirer ? » ouvert : le retour le referme d'abord (Greg, 8 décembre 2026).
-  useFermerAuRetour(geste === "retirer", () => {
-    setGeste(null);
-    setMotif(null);
-  });
-  // Le motif choisi fait apparaître « Confirmer le retrait » sous « Garder mon besoin » : on l'amène en vue, au-dessus de la
-  // barre du bas (check UX du 8 décembre 2026 : il restait caché, on croyait ne pas pouvoir confirmer).
-  useEffect(() => {
-    if (!motif) return;
-    const b = document.getElementById("ag-confirmer-retrait");
-    if (b) reveler(b);
-  }, [motif]);
+  useFermerAuRetour(retirer, () => setRetirer(false));
   const [erreur, setErreur] = useState<string | null>(null);
-  const [fait, setFait] = useState<string | null>(params.get("nouveau") ? "Ton besoin est confirmé. Ce n'est pas encore une commande : tu décideras après réception d'une offre complète." : null);
+  const [fait, setFait] = useState<string | null>(null);
+  const maintenant = useMaintenant();
 
-  async function agir(chemin: string, body: unknown, message: string) {
+  async function confirmerRetrait() {
     setPending(true);
     setErreur(null);
     try {
-      setData(await api<BesoinV1>(`/v1/ag/besoins/${id}/${chemin}`, { method: "POST", body, idempotencyKey: newActionKey() }));
-      setFait(message);
-      setGeste(null);
-      setMotif(null);
+      setData(await api<BesoinV1>(`/v1/ag/besoins/${id}/retrait`, { method: "POST", body: { motif: "annule", precision: null }, idempotencyKey: newActionKey() }));
+      setFait("Retiré du groupé.");
+      setRetirer(false);
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
@@ -251,27 +215,16 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       setPending(false);
     }
   }
-  async function passerALaSuivante() {
-    setPending(true);
-    setErreur(null);
-    try {
-      await api(`/v1/ag/besoins/${id}/session-suivante`, { method: "POST" });
-      setData(await api<BesoinV1>(`/v1/ag/besoins/${id}`));
-      setFait("C'est fait : ton besoin est dans la session suivante.");
-    } catch (e) {
-      setErreur(messageErreur(e));
-    } finally {
-      setPending(false);
-    }
-  }
 
   if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
-  if (!b) return <Skeleton card="h-56" lines={2} label="Chargement de ton besoin…" />;
-  const m = etat.motifs.find((x) => x.id === motif) ?? null;
-  const avancement = ligneAvancement(b);
+  if (!b) return <Skeleton card="h-56" lines={2} label="Chargement…" />;
+  // PRIX REÇUS : un seul écran, rien d'autre.
+  if (b.session && b.etat !== "retire" && offresDuBesoin(b.session).length) return <EcranPrix b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} />;
   // Une ligne, plusieurs chantiers (Greg, 5 décembre 2026) : le détail des livraisons, vu par l'artisan seul.
   const chantiers = b.chantiers && b.chantiers.length > 1 ? b.chantiers : null;
   const famille = (FAMILLES_NEGOCE as readonly string[]).includes(b.lot) ? b.lot : null;
+  const s = b.session ?? null;
+  const ou = b.etat === "retire" ? "Retiré du groupé" : !s ? null : s.statut === "ouverte" ? [`Envoi le ${dateCourte(s.clotureLe)}`, reboursEnvoi(new Date(s.clotureLe), maintenant), s.artisans >= s.minimum ? `${s.artisans} couvreurs` : phraseManque(s.artisans, s.minimum)].filter(Boolean).join(" · ") : s.statut === "consultation" || s.statut === "analyse" ? `Envoyé aux négoces le ${dateCourte(s.clotureLe)}. Tes prix arrivent sous quelques jours.` : s.statut === "sans_offre" ? "Aucun prix complet cette fois." : s.libelle;
 
   return (
     <div className="flex flex-col gap-3 pb-6 lg:mx-auto lg:w-full lg:max-w-[40rem]">
@@ -281,25 +234,20 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
         </p>
       ) : null}
 
-      <section aria-label="Mon besoin" className={`${CARTE} flex flex-col gap-3 p-4`}>
-        <div className="flex flex-col gap-1.5">
-          <PastilleStatut code={b.statut.code} libelle={b.statut.libelle} />
-          <h1 className="text-[19px] leading-snug font-extrabold break-words">{titreCourt(b.nom)}</h1>
-        </div>
-        {/* Greg, 5 décembre 2026 : la quantité en gros, modifiable sur place jusqu'à la clôture (– / + ou le nombre). */}
+      <section aria-label="Ma part" className={`${CARTE} flex flex-col gap-3 p-4`}>
+        <h1 className="text-[22px] leading-snug font-extrabold tracking-[-0.01em] break-words">{titreCourt(b.nom)}</h1>
         <QuantiteEnLigne besoin={b} onChange={(x) => { setData(x); setFait(null); }} grand />
-        {avancement ? <p className="rounded-xl bg-ground px-3 py-2 text-[14px] leading-snug font-semibold">{avancement}</p> : null}
+        {ou ? <p className="rounded-xl bg-ground px-3 py-2 text-[14.5px] leading-snug font-semibold" data-testid="ou-en-est">{ou}</p> : null}
         {chantiers ? (
           <div className="flex flex-col gap-1">
             <p className="text-[14px] font-bold">Tes {chantiers.length} chantiers · visible par toi seul</p>
             <ul aria-label="Mes chantiers" className="flex flex-col gap-1">
               {chantiers.map((c) => (
-                <li key={c.besoinId} className="flex flex-col gap-1.5 border-t border-line py-2 first:border-t-0 first:pt-0 text-[14px] leading-snug text-muted">
+                <li key={c.besoinId} className="flex flex-col gap-1.5 border-t border-line py-2 text-[14px] leading-snug text-muted first:border-t-0 first:pt-0">
                   <p>
                     <span className="font-semibold text-ink">{c.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {c.quantite > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}</span>
                     {c.nom ? ` · ${c.nom}` : ""} · {libelleLieu(c.reception, !!b.session?.retraitDepot)} : {c.lieu}
                   </p>
-                  {/* « Retirer ce chantier » (Greg, 5 décembre 2026) : ce chantier seul sort, le total baisse d'autant. */}
                   {b.actions.retirer ? (
                     chantierARetirer === c.besoinId ? (
                       <div className="flex flex-wrap gap-2">
@@ -323,54 +271,43 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
         ) : (
           <p className="text-[14px] leading-snug text-muted">
             {libelleLieu(b.reception, !!b.session?.retraitDepot)} : {b.lieu} · visible par toi seul
-            {b.contraintes ? ` · ${b.contraintes}` : ""}
           </p>
         )}
-        {b.session?.peutPasserSuivante ? (
-          <Button pending={pending} className="w-full" onClick={() => void passerALaSuivante()}>
-            Passer à la session suivante
+        {s?.peutPasserSuivante ? (
+          <Button
+            pending={pending}
+            className="w-full"
+            onClick={() => {
+              setPending(true);
+              void api(`/v1/ag/besoins/${id}/session-suivante`, { method: "POST" })
+                .then(async () => {
+                  setData(await api<BesoinV1>(`/v1/ag/besoins/${id}`));
+                  setFait("C'est fait : ta part est gardée pour le prochain envoi.");
+                })
+                .catch((e) => setErreur(messageErreur(e)))
+                .finally(() => setPending(false));
+            }}
+          >
+            Garder ma part pour le prochain envoi
           </Button>
         ) : null}
-
-        {b.actions.retirer && geste === null ? (
-          <Button variant="secondary" onClick={() => { setGeste("retirer"); setMotif(null); }} className="w-full">
+        {b.actions.retirer && !retirer ? (
+          <Button variant="secondary" onClick={() => setRetirer(true)} className="w-full">
             Retirer
           </Button>
         ) : null}
-
-        {geste === "retirer" ? (
+        {retirer ? (
           <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <fieldset className="flex flex-col gap-2">
-              <legend className="pb-1 text-[15px] font-bold">Pourquoi le retirer ?</legend>
-              {etat.motifs
-                .filter((x) => x.geste === "retirer")
-                .map((x) => (
-                  <label key={x.id} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${motif === x.id ? "border-ink" : "border-line"}`}>
-                    <input type="radio" name="motif" checked={motif === x.id} onChange={() => setMotif(x.id)} className="size-5 accent-accent" />
-                    <span className="text-[16px]">{x.libelle}</span>
-                  </label>
-                ))}
-            </fieldset>
-            {m ? (
-              <>
-                <label htmlFor="ag-precision" className="text-[14px] font-semibold">
-                  Précision (facultatif)
-                </label>
-                <input id="ag-precision" value={precision} onChange={(e) => setPrecision(e.target.value)} className={INPUT} />
-                {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-ink">{b.avertissements.retrait}</p> : null}
-              </>
-            ) : null}
-            <Button onClick={() => { setGeste(null); setMotif(null); }} className="w-full">
-              Garder mon besoin
+            <p className="text-[16px] font-bold">Retirer du groupé ?</p>
+            {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-ink">{b.avertissements.retrait}</p> : null}
+            <Button onClick={() => setRetirer(false)} className="w-full">
+              Garder ma part
             </Button>
-            {m ? (
-              <Button id="ag-confirmer-retrait" variant="secondary" pending={pending} onClick={() => void agir("retrait", { motif, precision: precision || null }, "Besoin retiré. Ton historique est conservé.")} className="w-full">
-                Confirmer le retrait
-              </Button>
-            ) : null}
+            <Button id="ag-confirmer-retrait" variant="secondary" pending={pending} onClick={() => void confirmerRetrait()} className="w-full">
+              Confirmer le retrait
+            </Button>
           </div>
         ) : null}
-
         {erreur ? (
           <p role="alert" className="text-[15px] font-semibold text-danger">
             {erreur}
@@ -378,28 +315,20 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
         ) : null}
       </section>
 
-      {b.session ? <PasAssez besoin={b} session={b.session} /> : null}
-      {b.session && b.etat !== "retire" ? <SuiviComplet besoin={b} session={b.session} /> : null}
-
-      {b.session?.reponsesNegoces?.length ? <ReponsesDeMesNegoces reponses={b.session.reponsesNegoces} /> : null}
-      {b.session ? <OffreDeLaSession b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
+      {s && b.etat !== "retire" && (s.peutInviter || s.invitations.length > 0) ? (
+        <section id="negoces" aria-label="Mes négoces" className={`${CARTE} flex flex-col gap-2 p-4`}>
+          <h2 className="text-[18px] font-extrabold">Mes négoces</h2>
+          <InviterNegoces b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} famille={famille} />
+        </section>
+      ) : null}
 
       <div className={`${CARTE} flex flex-col divide-y divide-line`}>
-        {b.session && (b.session.peutInviter || b.session.invitations.length > 0) ? (
-          <Repli titre="Inviter mes négoces (facultatif)">
-            <InviterNegoces b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} famille={famille} />
-          </Repli>
-        ) : null}
-        <Repli titre="Comment ça marche ?">
-          <EtapesCommentCaMarche minimum={b.session?.minimum ?? MINIMUM_ARTISANS_DEFAUT} delaiJoursOuvres={b.session?.delaiJoursOuvres ?? 3} />
-        </Repli>
         <Repli titre="Historique" id="historique">
           <ol aria-label="Historique" className="flex flex-col gap-1 text-[14px]">
             {b.historique.map((h, i) => (
               <li key={i} className="flex flex-wrap gap-x-2">
                 <span className="text-muted">{dateLongue(h.le)}</span>
                 <span>{LIBELLES_HISTORIQUE[h.type] ?? h.type}</span>
-                {h.transmis ? <span className="text-muted">· transmis aux négoces concernés</span> : null}
               </li>
             ))}
           </ol>

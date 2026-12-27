@@ -30,7 +30,7 @@ function Chrono({ cloture }: { cloture: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[13px] font-bold tabular-nums text-white/90">
       <Clock3 size={14} aria-hidden="true" />
-      <span className="sr-only">Clôture dans </span>
+      <span className="sr-only">Envoi dans </span>
       {chronoCloture(new Date(cloture), maintenant)}
     </span>
   );

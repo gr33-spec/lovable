@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { api, type Takeoff } from "@/lib/api";
+import { api, ApiError, messageErreur, newActionKey, type Takeoff } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -24,27 +24,51 @@ export interface GroupeDeLaListe {
   lignes: LigneDuGroupe[];
   /** La prochaine clôture du groupé du département (ISO), ou null. */
   prochaine: string | null;
+  /** Le département du chantier n'est pas encore ouvert : « Groupé bientôt dans le Finistère », et son code pour « Me prévenir ». */
+  bientot?: { texte: string; departement: string } | null;
 }
 
 /** Lit les lignes de la liste que le groupé peut prendre, et la prochaine clôture du département. */
 export async function lireGroupeDeLaListe(projectId: string, signal?: AbortSignal): Promise<GroupeDeLaListe | null> {
   const [l, a] = await Promise.all([
-    api<{ lignes: LigneDuGroupe[] }>(`/v1/ag/projects/${projectId}/lignes`, signal ? { signal } : {}).catch(() => null),
+    api<{ lignes: LigneDuGroupe[]; bientotDans?: string; zone?: { code: string } | null }>(`/v1/ag/projects/${projectId}/lignes`, signal ? { signal } : {}).catch(() => null),
     api<{ sessions?: { prochaineCloture: string | null }[] }>("/v1/ag/achats", signal ? { signal } : {}).catch(() => null),
   ]);
   if (!l) return null;
   const prochaine = (a?.sessions ?? []).map((x) => x.prochaineCloture).filter((x): x is string => !!x).sort()[0] ?? null;
-  return { lignes: l.lignes, prochaine };
+  return { lignes: l.lignes, prochaine, bientot: l.bientotDans && l.zone ? { texte: l.bientotDans, departement: l.zone.code } : null };
 }
 
-export function useGroupeDeLaListe(projectId: string, takeoff: Takeoff | null | undefined): GroupeDeLaListe | null {
+export function useGroupeDeLaListe(projectId: string, takeoff: Takeoff | null | undefined, /** Change après un toucher sur « Aussi en groupé » : la liste est relue. */ version = 0): GroupeDeLaListe | null {
   const { data } = useResource(
     useCallback(
       async (s: AbortSignal): Promise<GroupeDeLaListe | null> => (takeoff?.purchase.toBuy.length ? lireGroupeDeLaListe(projectId, s) : null),
-      [projectId, takeoff],
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` relance la lecture, sans entrer dans le calcul
+      [projectId, takeoff, version],
     ),
   );
   return data ?? null;
+}
+
+/** Ce qu'il reste à confirmer avant d'ajouter : l'écran « Vérifie et valide » s'en charge (code de la première fois, entreprise, quantité inhabituelle, article à préciser). */
+const RAISONS_A_VALIDER = new Set(["code_sms_requis", "verification_requise", "quantite_inhabituelle", "a_preciser", "lieu_requis"]);
+
+/** L'écran « Vérifie et valide » d'un chantier, sur ces lignes, puis retour au chantier. */
+export const lienValider = (projectId: string, cles: readonly string[]) => `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(cles.join(","))}&puis=chantier`;
+
+/**
+ * « AUSSI EN GROUPÉ » (Greg, 27 décembre 2026) : UN toucher ajoute la ligne au groupé du département de son chantier, un
+ * second la retire. Rend la phrase à dire (« Ajouté au groupé du 4 janvier. », « Retiré du groupé. »), ou `valider` quand
+ * il reste quelque chose à confirmer (l'écran « Vérifie et valide » s'ouvre alors sur cette ligne), ou l'erreur.
+ */
+export async function basculerLigneGroupe(projectId: string, key: string, groupe: boolean): Promise<{ phrase: string } | { valider: true } | { erreur: string }> {
+  try {
+    const r = await api<{ phrase: string }>(`/v1/ag/projects/${encodeURIComponent(projectId)}/lignes/${encodeURIComponent(key)}/groupe`, { method: "PUT", body: { groupe, cleIdempotence: newActionKey() } });
+    return { phrase: r.phrase };
+  } catch (e) {
+    if (e instanceof ApiError && e.reason && RAISONS_A_VALIDER.has(e.reason)) return { valider: true };
+    return { erreur: messageErreur(e) };
+  }
 }
 
 /** Les lignes qu'on propose d'ajouter au groupé : prêtes à rejoindre ou à proposer (envoyées aux négoces ou non). */

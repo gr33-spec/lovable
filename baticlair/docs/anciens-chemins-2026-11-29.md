@@ -1179,6 +1179,20 @@ Ancien supprimé :
 - La relecture par l'IA d'une liste composée à la main (« Je saisis ma liste ») et ses questions : la liste part telle que l'artisan l'a faite.
 Preuve : `apps/web/e2e/va-avec.spec.ts`, `apps/api/test/va-avec.test.ts`, `packages/domain/test/va-avec.test.ts`.
 
+## 27 décembre 2026 : achats groupés, version finale
+
+Ancien supprimé (écrans, composants, textes, alertes) :
+
+- Onglet Groupés d'avant : « Mes besoins en cours », la phrase « Gratuit et anonyme… », « Prochain groupé · clôture dans… », « Proposer un article » en carte, le catalogue par famille avec « Ajouter » / « Déjà ajouté », « Ajouter depuis un autre chantier », « Comment ça marche ? » (ⓘ et plein écran). Fichiers supprimés : `ag-v1-accueil.tsx`, `ag-v1-ajout-rapide.tsx`, `groupe-bientot.tsx` ; `MesBesoinsEnCours`, `AjouterDepuisChantier` retirés de `ag-v1-mes-besoins.tsx`.
+- Feuille « Ajouter » d'avant : code postal toujours demandé, case « C'est un vrai besoin de mon entreprise », puis « Tu t'apprêtes à valider » à chaque fois (la feuille ne s'ouvre plus que la première fois, ou pour une quantité inhabituelle).
+- Dans le quantitatif : l'étiquette « Dispo en groupé » (lien vers « Vérifie et valide »), « Aussi dans le groupé du … », la carte « Ton chantier n'est pas pressé ? », l'étiquette « Groupé bientôt dans ton département » (remplacée par le nom du département et « Me prévenir à l'ouverture »).
+- Fiche d'un besoin : pastille d'état, « Session du … · clôture dans … », le suivi façon colis, « Pas assez d'artisans cette fois » (carte), « Passer à la session suivante », « Pourquoi le retirer ? » (quatre motifs), « Comment ça marche ? », « Ton offre groupée », « Les négoces que tu as invités », « J'ai commandé ✓ ». Remplacés par la carte du groupé, « Tes prix » et « Commander ».
+- Alertes : « Groupé ouvert dans le 22 », « Un couvreur du 22 vient de s'ajouter », « Le groupé part » (au minimum atteint), « Clôture dans 48 h » aux participants ; cloches « Session close : les négoces chiffrent », « Première offre reçue », « Toutes les offres sont arrivées », « Un négoce n'a pas encore répondu », « Fin du délai de réponse ». Profil › Notifications : les lignes « Nouveau groupé ouvert » et « Un artisan vient de s'ajouter ».
+- Mots : « session », « clôture », « Clôturé », « Clôture proche » (accueil, vignette, e-mails à l'artisan, historique).
+- Règle : la zone du groupé = le département de l'entreprise (remplacée par le département du chantier) ; un code SMS à chaque ajout (30 jours).
+
+Tests qui prouvent que l'ancien n'est plus là : `apps/api/test/alertes-groupe.test.ts` (aucune alerte à l'ouverture ni à l'ajout d'un autre), `apps/api/test/groupe-version-finale.test.ts` (jamais « session » ni « clôture » dans ce que reçoit l'onglet), `apps/web/e2e-ag-v1/groupe-version-finale.spec.ts` (plus de lien « Dispo en groupé », `sansJargon` sur chaque écran).
+
 ## 27 décembre 2026 : un retour = une sortie
 
 - Ancien supprimé : la fenêtre « Quitter la saisie ? » (« Rester », « Quitter ») de « Ma liste » ; l'étape d'historique à part de la carte du ＋ (`carteCreer`) ; la saisie vide rouverte par le retour après la création d'une liste.

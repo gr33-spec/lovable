@@ -88,22 +88,24 @@ test("la vignette du groupé : en haut de l'accueil et de l'onglet Groupés, le 
   await inscrire(page);
   expect((await page.request.post("/v1/internal/test/catalogue-groupe", { data: { departement: "22" }, headers: SECRET })).status()).toBe(200);
   const companyId = await page.evaluate(() => localStorage.getItem("baticlair.companyId"));
-  const r = await page.request.post("/v1/internal/test/alerte-groupe", { data: { companyId, departement: "22", type: "ouverture" }, headers: SECRET });
+  const r = await page.request.post("/v1/internal/test/alerte-groupe", { data: { companyId, departement: "22", type: "rappel" }, headers: SECRET });
   expect(r.status(), await r.text()).toBe(200);
   await page.goto("/");
   const vignette = page.getByRole("region", { name: "Alerte du groupé" });
   await expect(vignette).toBeVisible();
-  await expect(vignette.getByText("Groupé ouvert dans le 22")).toBeVisible();
-  await expect(vignette.getByText(/: clôture le \d+ \p{L}+\. Ajoute tes quantités\.$/u)).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026, version finale) : « Groupé ouvert dans le 22 » n'existe plus ; le rappel de la veille.
+  await expect(vignette.getByText("Le groupé part demain")).toBeVisible();
+  await expect(vignette.getByText(/est dans ta liste : un toucher pour l'ajouter avant l'envoi du \d+ \p{L}+\.$/u)).toBeVisible();
+  await expect(vignette.getByText(/cl[oô]tur|session/i)).toHaveCount(0);
   await expect(vignette.getByText(/\d+ j \d+ h$|\d+ h \d+ min$/)).toBeVisible();
-  await expect(vignette.getByRole("link", { name: "Ajouter" })).toHaveAttribute("href", /^\/achats-groupes\?ajouter=1&type=/);
+  await expect(vignette.getByRole("link", { name: "Ajouter" })).toHaveAttribute("href", /^\/(achats-groupes|chantiers)/);
   // Noir Mobiiz dans les deux thèmes, en haut de l'accueil (avant « Nouveau quantitatif »).
   expect(await vignette.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(20, 20, 20)");
   const haut = async (nom: string) => (await page.getByRole("region", { name: nom }).boundingBox())!.y;
   expect(await haut("Alerte du groupé")).toBeLessThan(await haut((page.viewportSize()?.width ?? 1280) < 1024 ? "Fais ton premier quantitatif" : "Nouveau quantitatif"));
   await capture(page, `${test.info().project.name}-01-vignette-accueil`);
   await page.goto("/achats-groupes");
-  await expect(vignette.getByText("Groupé ouvert dans le 22")).toBeVisible();
+  await expect(vignette.getByText("Le groupé part demain")).toBeVisible();
   await capture(page, `${test.info().project.name}-02-vignette-groupes`);
   await vignette.getByRole("button", { name: "Fermer l'alerte" }).click();
   await expect(vignette).toHaveCount(0);
@@ -118,16 +120,16 @@ test("Profil › Notifications : la grille des alertes du groupé, enregistrée 
   const grille = page.getByRole("table", { name: "Alertes du groupé, par canal" });
   await expect(grille).toBeVisible();
   await expect(grille.getByRole("columnheader")).toHaveText(["Alerte", "Téléphone", "Dans l'appli", "E-mail"]);
-  await expect(grille.getByRole("rowheader")).toHaveText(["Nouveau groupé ouvert", "Un artisan vient de s'ajouter", "Le groupé part", "Rappel 48 h avant la clôture", "Offres arrivées"]);
-  // Pas d'e-mail pour « s'ajoute » ni « le groupé part » ; l'offre reste toujours dans l'appli.
-  await expect(grille.getByLabel("Un artisan vient de s'ajouter : pas d'e-mail")).toBeVisible();
-  await expect(grille.getByRole("checkbox", { name: "Offres arrivées : Dans l'appli (toujours)" })).toBeDisabled();
-  const tel = grille.getByRole("checkbox", { name: "Nouveau groupé ouvert : Téléphone" });
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026, version finale) : trois moments seulement (avant : cinq lignes).
+  await expect(grille.getByRole("rowheader")).toHaveText(["Ma demande est envoyée", "Rappel la veille de l'envoi", "Prix reçus"]);
+  await expect(grille.getByLabel("Ma demande est envoyée : pas d'e-mail")).toBeVisible();
+  await expect(grille.getByRole("checkbox", { name: "Prix reçus : Dans l'appli (toujours)" })).toBeDisabled();
+  const tel = grille.getByRole("checkbox", { name: "Rappel la veille de l'envoi : Téléphone" });
   await expect(tel).toHaveAttribute("aria-checked", "true");
   await tel.click();
   await expect(tel).toHaveAttribute("aria-checked", "false");
   await page.reload();
-  await expect(grille.getByRole("checkbox", { name: "Nouveau groupé ouvert : Téléphone" })).toHaveAttribute("aria-checked", "false");
+  await expect(grille.getByRole("checkbox", { name: "Rappel la veille de l'envoi : Téléphone" })).toHaveAttribute("aria-checked", "false");
   // Sur ordinateur, la carte dit « Sur cet ordinateur » (recette « nouvel artisan », 25 décembre 2026).
   const surOrdinateur = test.info().project.name === "ordinateur";
   const ceTel = page.getByRole("region", { name: surOrdinateur ? "Sur cet ordinateur" : "Sur ce téléphone" });

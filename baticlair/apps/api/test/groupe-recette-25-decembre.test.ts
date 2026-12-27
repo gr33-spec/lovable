@@ -122,9 +122,9 @@ describe("assez d'artisans, aucun négoce à consulter", () => {
     expect(await ctx.prisma.agSession.count({ where: { statut: "consultation" } })).toBe(0);
     const alerte = await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, cle: `ags-report:${session.id}` } });
     expect(alerte.titre).toBe("Aucun négoce à consulter");
-    expect(alerte.detail).toMatch(/^Aucun négoce à consulter pour cette session : invite tes négoces, ton besoin passe au groupé du /);
+    expect(alerte.detail).toMatch(/^Aucun négoce à consulter cette fois : invite tes négoces, ta part passe à l'envoi du /);
     expect(alerte.href).toBe(`/achats-groupes/besoins/${ba.id}`);
-    expect(ctx.emails.lastTo("a@toitures.fr")?.text).toContain("Aucun négoce à consulter pour cette session : invite tes négoces");
+    expect(ctx.emails.lastTo("a@toitures.fr")?.text).toContain("Aucun négoce à consulter cette fois : invite tes négoces");
     expect(ctx.emails.lastTo("a@toitures.fr")?.text).not.toContain("Pas assez d'artisans");
     // Le besoin est dans la session suivante, ouverte ; l'écran sait pourquoi.
     const vue = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
@@ -141,7 +141,7 @@ describe("assez d'artisans, aucun négoce à consulter", () => {
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte", famille: { nom: "Ardoise" } } });
     await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200);
     expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.reporteDe).toMatchObject({ motif: "pas_assez" });
-    expect((await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, cle: `ags-report:${session.id}` } })).titre).toBe("Session reportée");
+    expect((await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, cle: `ags-report:${session.id}` } })).titre).toBe("Pas assez de couvreurs cette fois");
   });
 });
 
@@ -162,8 +162,11 @@ describe("la session part chez les négoces", () => {
     await troisiemeArtisan(ctx.prisma, actif.id);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte", famille: { nom: "Ardoise" } } });
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("consultation");
-    const alerte = await ctx.prisma.alerteCourte.findFirstOrThrow({ where: { companyId: a.companyId, cle: `ags-close:${session.id}` } });
-    expect(alerte.href).toBe(`/achats-groupes/besoins/${actif.id}`);
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026) : « Session close : les négoces chiffrent » (cloche) devient le moment
+    // « Envoyé » : une alerte du groupé, qui mène à l'onglet Groupés (la carte du groupé), jamais à un besoin retiré.
+    expect(await ctx.prisma.alerteCourte.count({ where: { companyId: a.companyId, cle: `ags-close:${session.id}` } })).toBe(0);
+    const alerte = await ctx.prisma.alerteGroupe.findFirstOrThrow({ where: { companyId: a.companyId, type: "depart", sessionId: session.id } });
+    expect(alerte).toMatchObject({ titre: "C'est envoyé aux négoces", href: "/achats-groupes" });
     // L'e-mail du négoce : une demande de prix (rien n'est commandé), 8 053 + 2 000 = 10 053 ardoises.
     const mail = ctx.emails.lastTo("devis@breizh-negoce.test")!;
     expect(mail.text).toContain("demande de prix regroupée");
@@ -183,6 +186,8 @@ describe("le lieu d'un chantier s'écrit toujours de la même façon (rejeu du 2
     const a = await entreprise("a@lieu.test", "Toitures A");
     // Le chantier de Brest : le Finistère ouvert au groupé (Greg, 26 décembre 2026 : département par département).
     await ctx.prisma.ouvertureGroupeDepartement.create({ data: { code: "29", ouvert: true } });
+    // ZONE AUTOMATIQUE (Greg, 27 décembre 2026) : un chantier du 29 rejoint le groupé du 29 ; ses familles y sont actives.
+    await ctx.prisma.agFamille.updateMany({ data: { departements: ["22", "29"] } });
     // Une seule commune pour 29200 dans l'annuaire : « Brest (29200) », à l'aperçu comme à la publication.
     const apercu = await a.agent.post("/v1/ag/validation/apercu").send({ besoins: [ARDOISE({ lieu: "29200" })] }).expect(200);
     expect(apercu.body.lignes[0].lieu).toBe("Brest (29200)");

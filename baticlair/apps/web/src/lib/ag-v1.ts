@@ -229,8 +229,6 @@ export const libelleLot = (id: string) => {
   return l.dans ? `${LOTS_V1.find((x) => x.id === l.dans)?.libelle ?? l.dans} › ${l.libelle}` : l.libelle;
 };
 
-/** La case « besoin réel », en une ligne (Greg, 7 décembre 2026 : « trop de texte ») ; le sens ne change pas. Avant : « Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale. » */
-export const CASE_BESOIN_REEL = "C'est un vrai besoin de mon entreprise. Pas encore une commande : je déciderai à l'offre.";
 /**
  * LA PLACE D'UNE PHOTO D'ARTICLE (Greg, 7 décembre 2026 : « plus aucune photo dans le catalogue du groupé, elles ne sont pas
  * assez belles, on verra plus tard »). RÈGLE CHANGÉE : avant, une photo ou une icône à gauche de chaque article → le nom seul,
@@ -315,3 +313,5 @@ export function useOuvertureGroupe(actif = true): OuvertureGroupe | null {
   const fetcher = useCallback((signal: AbortSignal) => (actif ? api<OuvertureGroupe>("/v1/ag/ouverture", { signal }).catch(() => null) : Promise.resolve(null)), [actif]);
   return useResource<OuvertureGroupe | null>(fetcher).data ?? null;
 }
+
+export const lienAchat = (a: AchatV1) => `/achats-groupes?ajouter=1&type=${encodeURIComponent(a.type)}&${Object.entries(a.attributs).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}&reception=${a.reception}&achat=${encodeURIComponent(a.id)}`;

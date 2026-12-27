@@ -87,6 +87,8 @@ import { OuvertureGroupeAdminController, OuvertureGroupeArtisanController, Ouver
         ag.brancherSecurite(codeSms, (m) => alerter.alert("groupe_surveillance", m, { cle: m }));
         // Le groupé s'ouvre département par département (Greg, 26 décembre 2026).
         ag.brancherOuverture(ouverture);
+        // Le rappel de la veille (27 décembre 2026) : les lignes « Dispo en groupé » pas encore ajoutées.
+        sessions.brancherLignesDispo((s) => ag.lignesDispoNonAjoutees(s));
         return ag;
       },
       inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER, ReglageMetiers, CodeSmsService, OuvertureGroupeService],

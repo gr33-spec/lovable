@@ -85,17 +85,18 @@ describe("assez d'artisans, aucun négoce", () => {
     expect(r.etapes.find((e) => e.cle === "envoye")!.detail).toBe("Aucun négoce à consulter");
   });
   it("la phrase du report dit la date du prochain groupé", () => {
-    expect(phraseReportSansNegoce(new Date("2027-01-04T17:00:00Z"))).toMatch(/^Aucun négoce à consulter pour cette session : invite tes négoces, ton besoin passe au groupé du .*4 janv/);
+    expect(phraseReportSansNegoce(new Date("2027-01-04T17:00:00Z"))).toMatch(/^Aucun négoce à consulter cette fois : invite tes négoces, ta part passe à l'envoi du .*4 janv/);
   });
 });
 
 describe("les textes du groupé", () => {
-  it("gratuit, anonyme, et ce qui se passe à la clôture", () => {
+  it("gratuit, anonyme, et ce qui se passe à l'envoi", () => {
     const e = etapesExplication({ minimum: 3, delaiJoursOuvres: 3 });
     const tout = e.map((x) => `${x.titre} ${x.phrase}`).join(" ");
     expect(tout).toContain("C'est gratuit");
     expect(tout).toContain("Les autres artisans ne voient jamais ton nom ni ta quantité");
-    expect(tout).toContain("À la clôture, Mobiiz envoie la demande groupée à tes négoces");
+    expect(tout).toContain("Le jour de l'envoi, Mobiiz envoie la demande groupée à tes négoces");
+    expect(tout).not.toMatch(/cl[oô]tur|session/i);
     expect(tout).toContain("la meilleure offre du groupe");
     expect(tout).not.toMatch(/n'en retient qu'un seul/);
     expect(PHRASE_GROUPE_EN_BREF).toMatch(/Gratuit et anonyme/);

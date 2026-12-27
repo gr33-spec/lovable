@@ -15,6 +15,7 @@ import {
   lendemainPermis,
   lireCanauxGroupe,
   REGLAGES_ALERTES_DEFAUT,
+  LIGNES_REGLAGES_GROUPE,
   peutRecevoirAjout,
   prochainCreneau,
   rappelDu,
@@ -26,23 +27,25 @@ const MERCREDI_10H = new Date("2026-12-16T09:00:00Z");
 const CLOTURE = new Date("2026-12-20T17:00:00Z");
 const D = { departement: "22", famille: "Ardoise", article: "Ardoise 32 × 22 · Espagne · 1er choix", metier: "roofing", cloture: CLOTURE };
 
-describe("les cinq textes, mot pour mot", () => {
-  it("A1 à A5", () => {
+// RÈGLE CHANGÉE (Greg, 27 décembre 2026) : trois moments (ajouté, envoyé, prix reçus) et le rappel de la veille. Les
+// textes « Groupé ouvert » et « vient de s'ajouter » restent lisibles (anciennes alertes en base), mais plus rien ne les pose.
+describe("les textes, mot pour mot", () => {
+  it("envoyé, rappel de la veille, prix reçus", () => {
     expect(texteAlerteGroupe("ouverture", D, MERCREDI_10H)).toEqual({ titre: "Groupé ouvert dans le 22", texte: "Ardoise 32 × 22 : clôture le 20 décembre. Ajoute tes quantités." });
     expect(texteAlerteGroupe("ajout", { ...D, cloture: new Date("2026-12-21T17:00:00Z") }, MERCREDI_10H)).toEqual({ titre: "Un couvreur du 22 vient de s'ajouter", texte: "Ardoise 32 × 22. Toi aussi ? Clôture dans 5 j." });
-    expect(texteAlerteGroupe("depart", { ...D, artisans: 2 }, MERCREDI_10H)).toEqual({ titre: "Le groupé part", texte: "Ardoise : 2 artisans dedans. Les négoces seront consultés à la clôture." });
-    expect(texteAlerteGroupe("rappel", D, MERCREDI_10H)).toEqual({ titre: "Clôture dans 48 h", texte: "Vérifie ta quantité d'ardoise 32 × 22 avant le 20 décembre." });
-    expect(texteAlerteGroupe("offre", D, MERCREDI_10H)).toEqual({ titre: "Ton offre est arrivée", texte: "Groupé ardoise : regarde le prix et décide." });
+    expect(texteAlerteGroupe("depart", { ...D, artisans: 2 }, MERCREDI_10H)).toEqual({ titre: "C'est envoyé aux négoces", texte: "Groupé ardoise : 2 couvreurs. Tes prix arrivent sous quelques jours." });
+    expect(texteAlerteGroupe("rappel", D, MERCREDI_10H)).toEqual({ titre: "Le groupé part demain", texte: "Ardoise 32 × 22 est dans ta liste : un toucher pour l'ajouter avant l'envoi du 20 décembre." });
+    expect(texteAlerteGroupe("offre", D, MERCREDI_10H)).toEqual({ titre: "Tes prix sont arrivés", texte: "Groupé ardoise : regarde tes prix et décide." });
   });
   it("jamais un nom ni un volume ; un métier sans mot dit « artisan » ; « de volige »", () => {
     expect(texteAlerteGroupe("ajout", { ...D, metier: "inconnu" }, MERCREDI_10H).titre).toBe("Un artisan du 22 vient de s'ajouter");
-    expect(texteAlerteGroupe("rappel", { ...D, article: "Volige 18 × 200" }, MERCREDI_10H).texte).toMatch(/^Vérifie ta quantité de volige 18 × 200/);
+    expect(texteAlerteGroupe("rappel", { ...D, article: "Volige 18 × 200" }, MERCREDI_10H).texte).toMatch(/^Volige 18 × 200 est dans ta liste : un toucher pour l'ajouter/);
     expect(articleCourt("Ardoise naturelle · 32 × 22 · Espagne")).toBe("Ardoise 32 × 22");
   });
   it("le chrono de la vignette", () => {
     expect(chronoCloture(new Date(MERCREDI_10H.getTime() + (4 * 24 + 6) * 3_600_000), MERCREDI_10H)).toBe("4 j 6 h");
     expect(chronoCloture(new Date(MERCREDI_10H.getTime() + 5 * 3_600_000 + 12 * 60_000), MERCREDI_10H)).toBe("5 h 12 min");
-    expect(chronoCloture(MERCREDI_10H, MERCREDI_10H)).toBe("Clôturé");
+    expect(chronoCloture(MERCREDI_10H, MERCREDI_10H)).toBe("Envoyé");
   });
 });
 
@@ -82,12 +85,16 @@ describe("une alerte par jour, la plus utile d'abord", () => {
 });
 
 describe("les réglages et l'e-mail du jour", () => {
-  it("par défaut tout est allumé ; pas d'e-mail pour l'ajout ni le départ ; l'offre reste dans l'appli", () => {
-    expect(CANAUX_GROUPE_DEFAUT.ajout).toEqual({ telephone: true, appli: true, email: false });
-    expect(lireCanauxGroupe({ offre: { appli: false, email: false }, ajout: { email: true }, ouverture: { telephone: false } })).toMatchObject({
+  it("par défaut les trois alertes sont allumées ; pas d'e-mail pour « envoyé » ; les prix restent dans l'appli ; les deux alertes retirées sont éteintes", () => {
+    expect(LIGNES_REGLAGES_GROUPE.map((l) => l.type)).toEqual(["depart", "rappel", "offre"]);
+    expect(CANAUX_GROUPE_DEFAUT.depart).toEqual({ telephone: true, appli: true, email: false });
+    expect(CANAUX_GROUPE_DEFAUT.ajout).toEqual({ telephone: false, appli: false, email: false });
+    expect(CANAUX_GROUPE_DEFAUT.ouverture).toEqual({ telephone: false, appli: false, email: false });
+    expect(lireCanauxGroupe({ offre: { appli: false, email: false }, depart: { email: true }, rappel: { telephone: false }, ouverture: { telephone: true } })).toMatchObject({
       offre: { appli: true, email: false },
-      ajout: { email: false },
-      ouverture: { telephone: false, appli: true, email: true },
+      depart: { email: false },
+      rappel: { telephone: false, appli: true, email: true },
+      ouverture: { telephone: false },
     });
     expect(lireCanauxGroupe("n'importe quoi")).toEqual(CANAUX_GROUPE_DEFAUT);
     // La copie de missions.ts (qui n'importe rien) reste la même.

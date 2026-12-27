@@ -66,7 +66,7 @@ test("le groupé par département : le 22 ouvert, le 56 « bientôt » ; l'admin
   const a = await artisan(browser, "12 rue du Port, 22300 Lannion");
   await a.page.goto("/achats-groupes");
   await expect(a.page.getByRole("heading", { name: "Achats groupés" })).toBeVisible();
-  await expect(a.page.getByTestId("groupe-en-bref")).toBeVisible();
+  await expect(a.page.getByTestId("carte-groupe").first()).toBeVisible();
   await expect(a.page.getByTestId("groupe-bientot")).toHaveCount(0);
   await a.page.screenshot({ path: `${dossier}/groupes-artisan-22.png`, fullPage: true });
   await a.page.goto("/");
@@ -76,10 +76,12 @@ test("le groupé par département : le 22 ouvert, le 56 « bientôt » ; l'admin
   const b = await artisan(browser, "4 place des Lices, 56000 Vannes");
   await b.page.goto("/achats-groupes");
   const bientot = b.page.getByTestId("groupe-bientot");
-  await expect(bientot.getByRole("heading", { name: "Les achats groupés arrivent bientôt dans ton département." })).toBeVisible();
-  await expect(bientot).toContainText("On ouvre département par département, dès qu'on est assez de couvreurs. Pour l'instant : Côtes-d'Armor.");
+  // RÈGLE CHANGÉE (Greg, 27 décembre 2026, version finale) : le département est nommé (avant : « … dans ton département »).
+  await expect(bientot.getByRole("heading", { name: "Groupé bientôt dans le Morbihan" })).toBeVisible();
+  await expect(bientot).toContainText("On ouvre département par département, dès qu'on est assez de couvreurs.");
+  await expect(b.page.getByTestId("ligne-zones")).toContainText(/^Ouvert : .*Côtes-d'Armor/);
   await expect(b.page.getByRole("button", { name: "Ajouter au groupé" })).toHaveCount(0);
-  await expect(bientot.getByRole("button", { name: "Invite un collègue couvreur" }).or(bientot.getByRole("link", { name: "Invite un collègue couvreur" }))).toBeVisible();
+  await expect(bientot.getByRole("button", { name: "Inviter un collègue" }).or(bientot.getByRole("link", { name: "Inviter un collègue" }))).toBeVisible();
   await bientot.getByRole("button", { name: "Me prévenir à l'ouverture" }).click();
   await expect(bientot.getByRole("status")).toHaveText("C'est noté : on te prévient dès l'ouverture.");
   const deborde = await b.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -109,7 +111,7 @@ test("le groupé par département : le 22 ouvert, le 56 « bientôt » ; l'admin
   // L'artisan du 56 : la cloche, et l'onglet Groupés ouvert.
   await b.page.goto("/achats-groupes");
   await expect(b.page.getByTestId("groupe-bientot")).toHaveCount(0);
-  await expect(b.page.getByTestId("groupe-en-bref")).toBeVisible();
+  await expect(b.page.getByTestId("onglet-groupe")).toBeVisible();
 
   // Fermer : refermé pour les parcours suivants, au journal.
   await ligne56.getByRole("button", { name: "Fermer" }).click();

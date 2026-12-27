@@ -129,7 +129,7 @@ describe("entrée directe par produit", () => {
     expect(c.produit.nom).toBe("Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm");
     expect(c.ouverture.possible).toBe(true);
     const r = (await confirmer(a.agent, [besoin()]).expect(201)).body;
-    expect(r.besoins[0]).toMatchObject({ statut: { libelle: "Session ouverte" }, quantite: { valeur: 4800, lisible: expect.stringMatching(/^4\s?800 ardoises$/u) } });
+    expect(r.besoins[0]).toMatchObject({ statut: { libelle: "Inscrit" }, quantite: { valeur: 4800, lisible: expect.stringMatching(/^4\s?800 ardoises$/u) } });
     const h = await ctx.prisma.historiqueBesoinGroupeV1.findMany();
     expect(h.map((x) => x.type)).toEqual(["session"]);
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { ETIQUETTE_GROUPE_BIENTOT } from "@baticlair/domain";
+import { api as apiGroupe } from "@/lib/api";
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import Link from "next/link";
@@ -49,7 +50,13 @@ export function SupplyList({
   auGroupe,
   groupeDispo,
   groupeBientot,
+  groupeBientotInfo,
+  onGroupe,
 }: {
+  /** Le texte de l'étiquette (« Groupé bientôt dans le Finistère ») et le département à prévenir. */
+  groupeBientotInfo?: { texte: string; departement: string };
+  /** « Aussi en groupé » (Greg, 27 décembre 2026) : un toucher ajoute la ligne au groupé, un second la retire ; rend la phrase à dire, ou null. */
+  onGroupe?: (key: string, groupe: boolean) => Promise<string | null>;
   /** Département pas encore ouvert au groupé (Greg, 26 décembre 2026) : « Groupé bientôt dans ton département », discret. */
   groupeBientot?: ReadonlySet<string>;
   /** Les lignes que le groupé du département peut prendre (Greg, 12 décembre 2026) : une étiquette « Dispo en groupé » sur
@@ -280,7 +287,8 @@ export function SupplyList({
             pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
             {...(r.itemKey && auGroupe?.has(r.itemKey) ? { auGroupe: auGroupe.get(r.itemKey) ?? null } : {})}
             {...(r.itemKey && !selecting && groupeDispo?.has(r.itemKey) ? { groupeDispo: groupeDispo.get(r.itemKey)! } : {})}
-            {...(r.itemKey && !selecting && groupeBientot?.has(r.itemKey) ? { groupeBientot: true } : {})}
+            {...(r.itemKey && !selecting && onGroupe ? { onGroupe: (on: boolean) => onGroupe(r.itemKey!, on) } : {})}
+            {...(r.itemKey && !selecting && groupeBientot?.has(r.itemKey) ? { groupeBientot: true, ...(groupeBientotInfo ? { groupeBientotInfo } : {}) } : {})}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
             {...(selecting
               ? {
@@ -892,6 +900,8 @@ function Row({
   auGroupe,
   groupeDispo,
   groupeBientot = false,
+  groupeBientotInfo,
+  onGroupe,
   ouvrir = false,
   onFerme,
   error = null,
@@ -911,8 +921,11 @@ function Row({
    * et choisit) : la date de clôture de sa session, ou null si elle n'est pas connue.
    */
   auGroupe?: string | null;
-  /** Le lien qui ajoute la ligne au groupé : étiquette « Dispo en groupé ». */
+  /** La ligne peut partir au groupé (catalogue actif du département du chantier) : elle porte l'interrupteur « Aussi en groupé ». */
   groupeDispo?: string;
+  groupeBientotInfo?: { texte: string; departement: string };
+  /** Le toucher de l'interrupteur : rend la phrase à dire (« Ajouté au groupé du 4 janvier. »), ou null. */
+  onGroupe?: (groupe: boolean) => Promise<string | null>;
   /** Département pas encore ouvert : « Groupé bientôt dans ton département », discret et sans geste. */
   groupeBientot?: boolean;
   /** §48.5 : mode sélection, une case à cocher à la place du point ; toucher la ligne la coche. */
@@ -1129,7 +1142,6 @@ function Row({
             <span className={`min-w-0 truncate ${sentTo ? "font-bold text-muted" : "font-bold text-warn"}`}>{sub}</span>
           </span>
         ) : null}
-        {auGroupe !== undefined ? <span className="text-[13px] leading-snug font-semibold text-muted">{auGroupe ? `Aussi dans le groupé du ${dateCourte(auGroupe)}` : "Aussi dans le groupé"}</span> : null}
       </span>
       {/* PROPOSITION 01 (validée par Greg, 11 décembre 2026) : la quantité en gros à droite, son unité dessous, en chiffres de
           largeur fixe (les colonnes s'alignent) ; le trait orange à gauche dit la ligne à préciser, toujours avec un texte. Avant :
@@ -1298,17 +1310,14 @@ function Row({
             <DetailDuCalcul label={label} postes={postes} total={item.quantity} defauts={[]} pending={pending} onChoix={(cle, v) => handlers.onAnswer(cle, v)} parLArtisan={Boolean(item.parLArtisan)} />
           </div>
         ) : null}
-        {groupeDispo && auGroupe === undefined ? (
-          <Link
-            href={groupeDispo}
-            className="ml-1 inline-flex min-h-8 self-start items-center rounded-full bg-accent px-3 text-[12.5px] font-bold text-black"
-          >
-            Dispo en groupé
-          </Link>
-        ) : groupeBientot && auGroupe === undefined ? (
-          <span className="ml-1 inline-flex min-h-7 self-start items-center rounded-full border border-line px-2.5 text-[12.5px] font-medium text-muted" data-groupe-bientot>
-            {ETIQUETTE_GROUPE_BIENTOT}
-          </span>
+        {(groupeDispo || auGroupe !== undefined) && onGroupe ? (
+          // « AUSSI EN GROUPÉ » (Greg, 27 décembre 2026) : un interrupteur sur la ligne, un toucher pour ajouter, un pour retirer.
+          // RÈGLE CHANGÉE : avant, l'étiquette « Dispo en groupé » ouvrait l'écran « Vérifie et valide » (lieu, case, code).
+          <InterrupteurGroupe actif={auGroupe !== undefined} date={auGroupe ?? null} onBasculer={onGroupe} />
+        ) : auGroupe !== undefined ? (
+          <span className="ml-1 text-[13px] leading-snug font-semibold text-muted">{auGroupe ? `Aussi en groupé · envoi le ${dateCourte(auGroupe)}` : "Aussi en groupé"}</span>
+        ) : groupeBientot ? (
+          <BientotGroupe info={groupeBientotInfo ?? null} />
         ) : null}
         {/* Check UX, point 6 (Greg, 8 décembre 2026) : une règle marquée visible (agrafe et pointe) se lit aussi sur une ligne
             prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}
@@ -2038,4 +2047,78 @@ function ModifierHypothese({ label, pending, onValider, onAnnuler, defauts = [],
 export function quantiteEnDeux(q: string): { nombre: string; unite: string } {
   const m = /^\s*(\d[\d\s  ]*(?:[.,]\d+)?)\s*(.*)$/.exec(q);
   return m ? { nombre: m[1]!.trim(), unite: m[2]!.trim() } : { nombre: q, unite: "" };
+}
+
+
+/** L'interrupteur « Aussi en groupé » d'une ligne : l'état, la date de l'envoi, et la confirmation dite juste dessous. */
+function InterrupteurGroupe({ actif, date, onBasculer }: { actif: boolean; date: string | null; onBasculer: (groupe: boolean) => Promise<string | null> }) {
+  const [pending, setPending] = useState(false);
+  const [dit, setDit] = useState<string | null>(null);
+  // L'état voulu se voit tout de suite ; le serveur confirme (ou la ligne revient à son état).
+  const [voulu, setVoulu] = useState<boolean | null>(null);
+  const coche = voulu ?? actif;
+  async function basculer() {
+    if (pending) return;
+    setPending(true);
+    setVoulu(!coche);
+    const phrase = await onBasculer(!coche);
+    setDit(phrase);
+    setVoulu(null);
+    setPending(false);
+  }
+  return (
+    <div className="ml-1 flex flex-col gap-1" data-interrupteur-groupe>
+      <button type="button" role="switch" aria-checked={coche} aria-busy={pending || undefined} onClick={() => void basculer()} className="pressable inline-flex min-h-11 items-center gap-2.5 self-start rounded-full pr-3 text-[14.5px] font-bold">
+        <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${coche ? "bg-accent" : "bg-line"}`}>
+          <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-[left] ${coche ? "left-[22px]" : "left-0.5"}`} />
+        </span>
+        <span className="text-left leading-snug">
+          Aussi en groupé
+          {coche && date ? <span className="font-semibold text-muted"> · envoi le {dateCourte(date)}</span> : null}
+        </span>
+      </button>
+      {dit ? (
+        <p role="status" className="text-[13.5px] font-semibold text-ok">
+          {dit}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+
+/**
+ * Le département du chantier n'est pas encore ouvert (Greg, 27 décembre 2026) : « Groupé bientôt dans le Finistère », et
+ * « Me prévenir à l'ouverture » en un toucher, pour CE département. Avant : « Groupé bientôt dans ton département », sans geste.
+ */
+function BientotGroupe({ info }: { info: { texte: string; departement: string } | null }) {
+  const [note, setNote] = useState(false);
+  if (!info) {
+    return (
+      <span className="ml-1 inline-flex min-h-7 self-start items-center rounded-full border border-line px-2.5 text-[12.5px] font-medium text-muted" data-groupe-bientot>
+        {ETIQUETTE_GROUPE_BIENTOT}
+      </span>
+    );
+  }
+  return (
+    <span className="ml-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted" data-groupe-bientot>
+      <span className="inline-flex min-h-7 items-center rounded-full border border-line px-2.5 font-medium">{info.texte}</span>
+      {note ? (
+        <span role="status" className="font-semibold text-ok">
+          On te prévient à l&apos;ouverture.
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setNote(true);
+            void apiGroupe("/v1/ag/ouverture/attente", { method: "POST", body: { departement: info.departement } }).catch(() => setNote(false));
+          }}
+          className="min-h-11 font-semibold text-ink underline underline-offset-4"
+        >
+          Me prévenir à l&apos;ouverture
+        </button>
+      )}
+    </span>
+  );
 }

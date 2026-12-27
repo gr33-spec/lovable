@@ -296,15 +296,15 @@ export function familleAtteintMinimum(participations: readonly { companyId: stri
 }
 
 export const phraseReport = (prochaine: Date) =>
-  `Pas assez d'artisans cette fois : pas de demande groupée. Tu peux envoyer ta part tout de suite à tes négoces, comme une demande normale. Sinon, ton besoin est gardé pour la session du ${dateCourte(prochaine)}.`;
+  `Pas assez d'artisans cette fois : pas de demande groupée. Tu peux envoyer ta part tout de suite à tes négoces, comme une demande normale. Sinon, ta part est gardée pour l'envoi du ${dateCourte(prochaine)}.`;
 
 /**
  * Assez d'artisans, mais AUCUN négoce à consulter (25 décembre 2026) : la vérité, et le besoin passe au groupé suivant,
  * comme quand il manque des artisans. Avant : la session partait « en consultation » chez 0 négoce, et l'écran disait
  * « Devis attendus d'ici … ».
  */
-export const PHRASE_AUCUN_NEGOCE = "Aucun négoce à consulter pour cette session.";
-export const phraseReportSansNegoce = (prochaine: Date) => `${PHRASE_AUCUN_NEGOCE.slice(0, -1)} : invite tes négoces, ton besoin passe au groupé du ${dateCourte(prochaine)}.`;
+export const PHRASE_AUCUN_NEGOCE = "Aucun négoce à consulter cette fois.";
+export const phraseReportSansNegoce = (prochaine: Date) => `${PHRASE_AUCUN_NEGOCE.slice(0, -1)} : invite tes négoces, ta part passe à l'envoi du ${dateCourte(prochaine)}.`;
 
 /* ------------------------------------------------------------------------------------- la liste des négoces */
 
@@ -654,20 +654,21 @@ export const INFORMATIONS_NEGOCE = [
   PHRASE_RETRAIT_FACTURE,
 ] as const;
 
-export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Les réponses de tes négoces restent visibles. Tu peux passer ton besoin à la session suivante d'un toucher.";
+export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Les réponses de tes négoces restent visibles. Tu peux garder ta part pour le prochain envoi, d'un toucher.";
 export const PHRASE_COMMANDE_DECLAREE = "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.";
 
 /** Les statuts d'une session et leur phrase pour l'artisan. */
 export const STATUTS_SESSION = ["ouverte", "reportee", "consultation", "analyse", "transmise", "sans_offre", "annulee"] as const;
 export type StatutSession = (typeof STATUTS_SESSION)[number];
 export const LIBELLES_SESSION: Readonly<Record<StatutSession, string>> = {
-  ouverte: "Session ouverte",
-  reportee: "Reportée à la session suivante",
-  consultation: "Négoces consultés",
-  analyse: "Offres en cours de comparaison",
-  transmise: "Offre disponible",
-  sans_offre: "Aucune offre complète",
-  annulee: "Session annulée",
+  // Les mots de l'artisan (27 décembre 2026) : jamais « session » ni « clôture ».
+  ouverte: "Inscrit",
+  reportee: "Gardé pour le prochain envoi",
+  consultation: "Envoyé aux négoces",
+  analyse: "Envoyé aux négoces",
+  transmise: "Prix reçus",
+  sans_offre: "Prix reçus",
+  annulee: "Groupé annulé",
 };
 
 export type { ProduitV1 };
