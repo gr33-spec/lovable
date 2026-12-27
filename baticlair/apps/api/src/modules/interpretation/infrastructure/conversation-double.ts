@@ -22,7 +22,7 @@ export class ConversationDouble implements ModeleConversation {
   async repondre(entree: Parameters<ModeleConversation["repondre"]>[0], surTexte: (morceau: string) => void): Promise<Replique> {
     const jouee = ConversationDouble.repliques.get(cle(entree.phrase)) ?? this.parLeCode(entree);
     const corrige = entree.message.includes("TES DERNIERS GESTES À CORRIGER");
-    const texte = corrige ? `${SEPARATEUR}\n` : `${jouee.dit}\n${SEPARATEUR}\n${jouee.gestes.map((g) => JSON.stringify(g)).join("\n")}\n`;
+    const texte = corrige ? `${SEPARATEUR}\n` : `${jouee.dit}\n${SEPARATEUR}\n${jouee.gestes.map((g) => JSON.stringify(g.g === "ajoute" && g.article ? { g: g.g, ...g.article } : g)).join("\n")}\n`;
     for (const morceau of texte.match(/[\s\S]{1,24}/g) ?? []) surTexte(morceau);
     return { usage: { inputTokens: 0, outputTokens: 0 }, status: "success", durationMs: 1, premierMs: 1, model: this.model };
   }

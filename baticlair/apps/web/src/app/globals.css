@@ -933,9 +933,10 @@ main:has(> [data-page-negoce]) { max-width: 45rem; }
 }
 
 /* LE TABLEAU EN DIRECT (Greg, 27 décembre 2026) : la case qui manque est jaune doux ; une ligne qui arrive ou se remplit s'allume un instant. */
-:root { --tableau-fond: rgba(251, 248, 243, 0.045); --case-vide: rgba(254, 210, 6, 0.2); }
+:root { --tableau-fond: rgba(251, 248, 243, 0.045); --case-vide: #ffe681; }
 html[data-theme="clair"] { --tableau-fond: #ffffff; --case-vide: #fff1a6; }
-.case-tableau.case-vide { background-color: var(--case-vide); }
+.case-tableau.case-vide { background-color: var(--case-vide); color: #111111; }
+.case-tableau.case-vide * { color: inherit; }
 @keyframes ligne-arrive { from { opacity: 0; transform: translateY(8px); } }
 @keyframes case-remplie { from { background-color: rgba(254, 210, 6, 0.55); } }
 @keyframes mot-du-tableau { 0% { opacity: 0; transform: translateY(6px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }

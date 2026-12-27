@@ -442,8 +442,13 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         {...parole}
         onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))}
         onListe={(id) => router.replace(id ? versListe(id) : "/chantiers")}
-        // Le chantier existe dès sa première phrase : recharger la page, ou y revenir, rouvre la conversation où elle en est.
-        surChantier={(q) => window.history.replaceState(window.history.state, "", `/chantiers/${q.projetId}?discussion=1`)}
+        // Le chantier existe dès sa première phrase : recharger la page, ou y revenir, rouvre la conversation où elle en est. L'adresse
+        // reste celle de cet écran (`chantier=…`, lu par la porte) : une autre adresse le ferait quitter au retour du téléphone.
+        surChantier={(q) => {
+          const u = new URL(window.location.href);
+          u.searchParams.set("chantier", q.projetId);
+          window.history.replaceState(window.history.state, "", u);
+        }}
         onDocument={(f) => {
           setParole(null);
           void fichiers([f]);

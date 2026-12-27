@@ -60,6 +60,10 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
     const cles = new Set([...waits.map((k) => k.replace(/^engine:/, "")), ...siennes]);
     return vides.filter((c) => cles.has(c.cle));
   };
+  const ditePour = (lineIds: readonly string[]) => {
+    const l = lineIds.length === 1 ? fiche.lecture.lignes.find((x) => x.ref === lineIds[0] && x.quantite) : undefined;
+    return l && l.unite && l.unite !== "u" ? enMetres(`${l.quantite!.replace(".", ",")} ${l.unite}`) : null;
+  };
   const lignes: LigneDuTableau[] = p.toBuy.map((b) => {
     const manquent = questionsDe(b.quantity === null ? b.lineIds : [], b.waitsOn ?? []);
     const cible = manquent.find((c) => c.cle === enCours) ?? manquent[0] ?? null;
@@ -68,7 +72,8 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
     return {
       id: b.key,
       nom: b.label,
-      quantite: enMetres(b.quantity),
+      // Pas encore calculée : ce qu'il a dit (« 100 m² ») se voit déjà, à côté de ce qui manque.
+      quantite: enMetres(b.quantity) ?? ditePour(b.lineIds),
       etat: cible ? "a_completer" : negoce ? "negoce" : "remplie",
       manque: cible ? enUnMot(cible.cle) : negoce ? (b.avecLeNegoce?.join(", ") || "quantité") : null,
       cle: cible?.cle ?? null,

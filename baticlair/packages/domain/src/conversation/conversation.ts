@@ -221,7 +221,10 @@ export function oublisProposes(ecran: EcranDuTour, donnees: Readonly<Record<stri
   const refuses = new Set(oublisRefuses(donnees));
   // Une réparation (« 30 ardoises cassées ») n'a pas de surface : ni liteaux, ni écran, ni faîtage à lui proposer.
   const sansSurface = new Set(ecran.plan.inputs.filter((i) => /^couverture-/.test(i.workItemId) && !Object.keys(i.params).some((k) => /^surface/.test(k))).map((i) => i.workItemId));
-  const libres = (ecran.suggestions ?? []).filter((s) => !refuses.has(s.key) && !(sansSurface.has(s.key.split("/")[0]!) && !s.quantite));
+  // Ce qu'il a déjà dans sa liste, avec ses mots (« crochets d'ardoise à agrafe »), ne se propose plus.
+  const deja = ecran.purchase.toBuy.map((b) => n(b.label));
+  const la = (label: string) => { const nom = n(label.replace(/\s*[(,].*$/, "")); return deja.some((d) => d === nom || d.startsWith(`${nom} `)); };
+  const libres = (ecran.suggestions ?? []).filter((s) => !refuses.has(s.key) && !la(s.label) && !(sansSurface.has(s.key.split("/")[0]!) && !s.quantite));
   // Ce qui manque presque toujours d'abord ; ce qui dépend du chantier (un angle, une sortie de VMC, un store) en dernier.
   const rang = (s: { label: string; quantite?: string }) => (/ventilation \(|angles?\b|jonction|store|habillage|volet|pare-vapeur|collerette|natte|clous d'ardoise|adhésif/i.test(s.label) ? 2 : s.quantite ? 0 : 1);
   return [...libres].map((s, i) => ({ s, i })).sort((a, b) => rang(a.s) - rang(b.s) || a.i - b.i).map(({ s }) => s).map((s) => ({ key: s.key, label: s.label, ...(s.quantite ? { quantite: s.quantite } : {}) }));
@@ -346,7 +349,7 @@ export function reponseSansModele(question: QuestionDeMobiiz | null, phrase: str
   if (p.split(" ").length > 6) return null;
   if (question.boutons.length === 0) {
     const m = /^(?:(?:oui|ben|bah|euh|environ|a peu pres|c est|il y a|ca fait|fait|il fait|elle fait|y en a)\s+)*(\d+(?:[ .,]\d{1,2})?)\s*(?:m2|m|ml|metres?|metres? carres?|m carres?|carres?|mm|cm)?$/.exec(n(nombresDits(phrase)).replace(/['’]/g, " ").replace(/²/g, "2").replace(/[!?.]+$/, "").trim());
-    if (!m || !question.unite) return null;
+    if (!m || !question.unite || (question.unite === "m" && /carre|m2|²/.test(n(phrase).replace(/²/g, "2")))) return null;
     const x = m[1]!.replace(/[ ,]/, ".");
     return question.cle.startsWith("mesure:") ? [{ g: "change", id: question.cle.slice(7), quantite: x, unite: question.unite }] : [{ g: "donnee", cle: question.cle, valeur: x }];
   }
@@ -393,20 +396,40 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
   const connus = [...fiche.lecture.lignes.map((l) => l.designation), ...dits.map((a) => a.article)];
   const formats = new Set(connus.filter((x) => /ardoise/i.test(x) && !/fibres?.?ciment/i.test(x)).flatMap((x) => /\b\d{2}\s*[x×]\s*\d{2}\b/.exec(x)?.[0] ?? []));
   const sortie: ArticleDit[] = [];
+  const auSol = new Set([...dit.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:m²|m2|m[èe]tres?\s+carr[ée]s?)\s+(?:au|de)\s+sol/gi)].map((m) => Number(m[1]!.replace(",", "."))));
+  const cote = (v: EngineAnswer | undefined) => (v && typeof v === "object" && "value" in v ? Number(v.value) : NaN);
+  const rampant = [Number(/rampants?\D{0,12}(\d+(?:[.,]\d+)?)/i.exec(dits.map((a) => `${a.article} ${a.quantite ?? ""}`).join(" ; "))?.[1]?.replace(",", ".")), cote(fiche.donnees["param:longueur_rampant"])].find((x) => x > 0) ?? null;
   const ensemble = /c[ôo]te [àa] c[ôo]te|jumel[ée]e?s|superpos[ée]e?s/i.exec(dit)?.[0]?.toLowerCase();
   for (const brut of dits) {
     const a = { ...brut };
     const t = n(a.article);
-    if (/\b(?:deja (?:en place|posee?s?|la|sur place)|existante?s?)\b/.test(t) && !/remplac/.test(t)) continue;
+    if (/\b(?:deja (?:posee?s?|la|sur place)|en place|existante?s?)\b/.test(t) && !/remplac/.test(t)) continue;
     // « Crochets standard » : c'est la valeur courante des crochets d'ardoise, pas un article de plus.
-    if (/^crochets? standards?$/.test(t) && connus.some((x) => /ardoise|crochets? (?!standard)/i.test(x))) continue;
+    if (/^crochets?(?: d.ardoises?)? standards?$/.test(t) && connus.some((x) => /ardoise|crochets? (?!standard)/i.test(x))) continue;
     // Un jeu de coudes : les deux du dévoiement ; s'il compte ses coudes à part, son compte suffit.
-    if (/^jeux? de coudes?\b/.test(t)) {
-      if (dits.some((x) => /^coudes?\b/.test(n(x.article)))) continue;
+    if (/^jeux? de coudes?\b/.test(t) || (/^coudes?\b/.test(t) && /^jeux?\b/i.test(a.unite ?? ""))) {
+      if (dits.some((x) => x !== brut && /^coudes?\b/.test(n(x.article)))) continue;
       Object.assign(a, { article: a.article.replace(/^\s*jeux?\s+de\s+coudes?/i, "Coudes"), quantite: String(2 * (Number(a.quantite) || 1)), unite: "pièces" });
     }
     if (/ardoise/.test(t) && !/\d{2}\s*[x×]\s*\d{2}/.test(a.article) && !/crochet|clou|fibres?.?ciment|chatiere|closoir/.test(t) && formats.size === 1) a.article = `${a.article} ${[...formats][0]}`;
     if (ensemble && /^(?:velux|fenetres? de toit)/.test(t) && Number(a.quantite) >= 2 && !/cote a cote|jumel|superpos/.test(t)) a.article = `${a.article}, ${ensemble}`;
+    // « Toit compliqué » dit à part : un mot du toit, pas un article.
+    if (/^(?:toit|toiture|couverture) (?:complique|simple)e?$/.test(t)) {
+      const toit = dits.find((x) => /^m(?:²|2)/.test(x.unite ?? "") && COUVERTURE_DITE.test(n(x.article)));
+      const la = sortie.find((x) => toit && n(x.article).startsWith(n(toit.article)));
+      if (la) la.article = `${la.article}, ${a.article.toLowerCase()}`;
+      if (toit) continue;
+    }
+    // Des feuilles comptées par lui : son nombre est le bon, et il les plie.
+    if (/^feuilles?\b.*\babergement de/.test(t) && !/abergement/i.test(dit)) a.article = a.article.replace(/abergement\s+de\s+(?:la\s+)?/i, "");
+    // « 4 rampants », « 2 rives de 5 m » : des longueurs.
+    const parBord = /^(?:rampants?|rives?|c[ôo]t[ée]s?|pans?)(?:\s+de\s+(\d+(?:[.,]\d+)?)\s*m?)?/i.exec((a.unite ?? "").trim());
+    if (parBord && a.quantite && /\brives?\b/.test(t)) {
+      const un = Number((parBord[1] ?? a.longueur ?? "").replace(",", ".")) || rampant;
+      Object.assign(a, un ? { quantite: String(Math.round(Number(a.quantite.replace(",", ".")) * un * 100) / 100), unite: "m", longueur: null } : { quantite: null, unite: null });
+    }
+    // « 40 m² au sol » : ce n'est pas la surface du toit, même quand le cerveau l'oublie.
+    if (a.quantite && /^m(?:²|2)$/.test((a.unite ?? "").trim()) && auSol.has(Number(a.quantite.replace(",", ".")))) a.unite = "m² au sol";
     if (/^feutre\b/.test(t)) {
       const bac = sortie.find((x) => /\bbac\b/.test(n(x.article)) && COUVERTURE_DITE.test(n(x.article)));
       if (bac) {
@@ -470,6 +493,15 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
       return true;
     }
     Object.assign(donnees, ficheDeLaDictee(ref, /^pans?$/.test(t) ? `${a.quantite ?? 1} pans` : ligne).donnees);
+    return true;
+  }
+  // « Surface au sol 100 m² », « Surface 80 m² » : la surface du toit déjà dit, jamais un article.
+  if (/^surface\b/.test(t) && valeur) {
+    if (/\bau sol\b/.test(`${t} ${a.unite ?? ""}`)) donnees["param:surface_au_sol"] = { value: valeur, unit: "m2" };
+    else {
+      const toit = tous.find((x) => COUVERTURE_DITE.test(n(x.article)) && !x.quantite);
+      if (toit) Object.assign(toit, { quantite: valeur, unite: "m²" });
+    }
     return true;
   }
   const lieu = /^\s*(?:le\s+)?chantier\s*:?\s*(?:est\s+)?(?:à|a|au|aux|sur|en|de)?\s*(\p{L}[\p{L}\s'’-]+?)\s*(?:\(?\d{5}\)?)?\s*$/iu.exec(ligne)?.[1];
@@ -569,19 +601,27 @@ function seCompte(ref: Referential, nom: string): boolean {
  * LES RIVES SUIVENT LE RAMPANT, LE FAÎTAGE LA LONGUEUR (Greg, 26 et 27 décembre 2026) : « habillage de rive gauche », « les habillages de
  * rive », « … sur la partie faîtage », sans leur longueur, sur un toit dont les cotes sont dites. Rien dans les données : rien d'inventé.
  */
-function longueurDuBord(nom: string, dit: string, donnees: Readonly<Record<string, EngineAnswer>>): string | null {
+function longueurDuBord(nom: string, dit: string, fiche: FicheDeChantier): string | null {
   const t = n(nom);
-  if (/tuile|ardoise|crochet/.test(t) || !/\brives?\b|faitage/.test(t)) return null;
+  const donnees = fiche.donnees;
+  if (/tuile|ardoise|crochet|collier|talon|naissance/.test(t) || !/\brives?\b|faitage|^gouttieres?\b/.test(t)) return null;
   const val = (k: string) => {
     const v = donnees[k];
     const x = v && typeof v === "object" && "value" in v ? Number(v.value) : NaN;
     return x > 0 ? x : null;
   };
-  if (/faitage/.test(t)) return val("param:longueur_toit") ? String(val("param:longueur_toit")) : null;
   const rampant = val("param:longueur_rampant");
+  const toits = fiche.lecture.lignes.filter((l) => COUVERTURE_DITE.test(n(l.designation)) && l.quantite && /^m(?:²|2)$/.test(l.unite ?? ""));
+  const surface = toits.length === 1 ? Number(toits[0]!.quantite!.replace(",", ".")) : null;
+  const longueur = val("param:longueur_toit");
+  // Surface, longueur et rampant dits : le nombre de pans tombe juste, il ne se devine pas.
+  const deduits = surface && rampant && longueur ? surface / rampant / longueur : null;
+  const pans = val("param:nb_pans") ?? (deduits && Math.abs(deduits - Math.round(deduits)) < 0.05 && deduits > 0.9 ? Math.round(deduits) : 1);
+  const duPan = longueur ?? (surface && rampant && val("param:nb_pans") ? Math.round((surface / rampant / pans) * 100) / 100 : null);
+  if (/faitage/.test(t) && !/\brives?\b.*(?:gauche|droite)/.test(t)) return duPan ? String(duPan) : null;
+  if (/^gouttiere/.test(t)) return duPan && toits.length === 1 ? String(/deux cotes|chaque cote|devant.*derriere/.test(t) || (/gouttieres\b/.test(t) && pans > 1) || /goutti[eè]res?[^.\n]{0,40}(?:deux|chaque)\s+c[ôo]t[ée]/i.test(dit) ? duPan * 2 : duPan) : null;
   if (!rampant) return null;
-  const pans = val("param:nb_pans") ?? 1;
-  const cotes = /deux cotes|chaque cote|gauche et (?:a )?droite|droite et (?:a )?gauche|\brives\b|^habillages/.test(t) || (!/gauche|droite|un cote/.test(t) && /\b(?:habillages de rives?|les rives|des rives|rives? (?:des deux|de chaque))\b/.test(n(dit))) ? 2 : /gauche|droite|un cote|une rive/.test(t) ? 1 : 0;
+  const cotes = /deux cotes|chaque cote|gauche et (?:a )?droite|droite et (?:a )?gauche|\brives\b|^habillages/.test(t) || (!/gauche|droite|un cote/.test(t) && /\b(?:habillages de rives?|les rives|des rives|rives?\b.{0,20}(?:des deux|de chaque|gauche et))\b/.test(n(dit))) ? 2 : /gauche|droite|un cote|une rive/.test(t) ? 1 : 0;
   return cotes ? String(Math.round(rampant * pans * cotes * 100) / 100) : null;
 }
 /** L'article dans les cases du moteur. Les longueurs s'additionnent (« 2 rives de 7 m » : 14 m), sauf une descente, qui garde sa hauteur. */
@@ -647,7 +687,7 @@ export function appliquerLesGestes(
   ref: Referential,
   avant: FicheDeChantier,
   gestes: readonly Geste[],
-  o: { /** Tout ce que l'artisan a dit depuis le début. */ dit: string; calculer: (f: FicheDeChantier) => Ecran; ecran?: Ecran },
+  o: { /** Tout ce que l'artisan a dit depuis le début. */ dit: string; calculer: (f: FicheDeChantier) => Ecran; ecran?: Ecran; /** Ce qu'il vient de dire. */ phrase?: string },
 ): ResultatDesGestes {
   let fiche: FicheDeChantier = { lecture: avant.lecture, donnees: { ...avant.donnees } };
   const refus: string[] = [];
@@ -695,6 +735,11 @@ export function appliquerLesGestes(
         const el = vue.elements.find((e) => net(e.id) === g.id);
         const article = vue.articles.find((a) => net(a.cle) === g.id);
         const cible = el?.id ?? article?.element;
+        // « 60 mètres carrés » n'est jamais une longueur de gouttière : c'est le toit.
+        if (el && g.quantite && EN_METRES.test(n(el.mots)) && new RegExp(`${g.quantite.replace(/[.,]/, "[.,]")}\\s*(?:m²|m2|m[èe]tres?\\s+carr)`, "i").test(o.phrase ?? "")) {
+          refus.push(`${g.g} ${g.id} : ${g.quantite} m² est une surface, pas la longueur de ${el.mots}`);
+          break;
+        }
         const mods: Modification[] = [];
         if (cible) {
           if (g.g === "change" && g.mots) mods.push({ type: "mots", element: cible, mots: g.mots });
@@ -762,6 +807,7 @@ export function appliquerLesGestes(
     dits.splice(0, dits.length, ...tous);
     // 1. LES DONNÉES DU CHANTIER (« Rampant 6 m », « Deux pans », « Chantier à Paimpol », « Je façonne ») : jamais un article.
     const donnees = { ...fiche.donnees };
+    if (dits.some((a) => /^feuilles? (?:de )?(?:zinc|cuivre)\b/.test(n(a.article)) && a.quantite)) donnees["param:faconnage"] ??= { value: "1", unit: "u" };
     const articles = dits.filter((a) => !noterLaLigneDeDonnee(ref, donnees, a, dits));
     poser({ ...fiche, donnees });
     // 2. UN ARTICLE = UNE LIGNE, avec ses cases telles que dites ; les ouvrages d'abord (ce qui les accompagne se range sur eux).
@@ -776,8 +822,10 @@ export function appliquerLesGestes(
           continue;
         }
       }
-      const bord = !a.quantite && !a.longueur ? longueurDuBord(a.article, o.dit, fiche.donnees) : null;
-      const m = enElement(ref, bord ? { ...a, quantite: bord, unite: "m" } : a);
+      // Une rive dont personne n'a dit la longueur suit le rampant, même quand le cerveau en propose une autre.
+      const libre = (!a.quantite && !a.longueur) || (/\brives?\b/.test(n(a.article)) && !/\d[^.,;\n]{0,28}\brives?\b|\brives?\b[^.,;\n]{0,28}\d/i.test(o.dit));
+      const bord = libre ? longueurDuBord(a.article, o.dit, fiche) : null;
+      const m = enElement(ref, bord ? { ...a, quantite: bord, unite: "m", longueur: null } : a);
       const plus = m.donnees;
       const deja = fiche.lecture.lignes.find((l) => n(l.designation) === n(m.mots));
       if (Object.keys(plus).length) poser({ ...fiche, donnees: { ...fiche.donnees, ...plus } });
@@ -820,6 +868,7 @@ export function toutLaisser(ref: Referential, fiche: FicheDeChantier, ecran: Ecr
 
 /** La réponse à une case : une question ouverte d'abord (ses boutons), sinon une donnée du chantier. Rend la raison d'un refus. */
 function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, cle: string, valeur: string, permis: (x: number) => boolean): FicheDeChantier | string {
+  if (cle === "param:nb_pans" && Object.keys(fiche.donnees).some((k) => k.startsWith("param:nb_pans@"))) return fiche;
   if (cle === COMMUNE_KEY) return nEstPasUneCommune(valeur) ? "ce n'est pas une commune" : { ...fiche, donnees: { ...fiche.donnees, [COMMUNE_KEY]: valeur.slice(0, 80) } };
   if (cle.startsWith("mesure:")) {
     const vue = vueDeLaFiche(ref, fiche, ecran);

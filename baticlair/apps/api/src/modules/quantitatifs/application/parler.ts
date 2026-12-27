@@ -104,7 +104,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   let question: QuestionDeMobiiz | null = null;
 
   const appliquer = (g: readonly Geste[], e: typeof ecran) => {
-    const r = appliquerLesGestes(ref, fiche, g, { dit, calculer, ecran: e });
+    const r = appliquerLesGestes(ref, fiche, g, { dit, calculer, ecran: e, phrase: d.phrase });
     fiche = r.fiche;
     sortie ||= r.sortie;
     refus = r.refus;
@@ -197,6 +197,8 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   if (question) dire(question.texte);
   else if (fini && (sortie || !deja || enCours?.cle === ETAPE_OUBLIS)) dire("Voilà ta liste.");
   else if (phrases.length === 0) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
+  // « Je dois refaire un toit », et rien d'autre : on enchaîne sur ce qui lance la liste, jamais un blanc.
+  if (!question && fiche.lecture.lignes.length === 0 && /toit|toiture|couverture|chantier|refaire/i.test(d.phrase) && !phrases.some((p) => /\?|dis[- ]moi|raconte/i.test(p))) dire("Il est en quoi : ardoise, tuile, zinc ? Et quelle surface ?");
   emettre({ type: "tableau", lignes: tableauDuChantier(ref, fiche, ecran), question, fini });
   return { fiche, message: phrases.join(" "), question, fini, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
 }

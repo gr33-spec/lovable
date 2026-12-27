@@ -41,10 +41,10 @@ test("LA CONVERSATION ET SON TABLEAU : une phrase, les lignes apparaissent, les 
   await compteCouvreur(page);
   await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
   await page.screenshot({ path: cap(`${info.project.name}-1-accueil.png`) });
-  await dire(page, "12 m de gouttière zinc demi-ronde dév. 25 et une descente Ø 80 de 3 m");
+  await dire(page, "12 m de gouttière zinc demi-ronde dév. 25 et une descente de 80 de 3 m");
   await expect(ecran(page).getByText(/Je t'ajoute aussi/)).toBeVisible({ timeout: 30_000 });
   // Le chantier existe dès sa première phrase : son adresse le dit.
-  await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/);
+  await expect(page).toHaveURL(/chantier=[0-9a-f-]{36}/);
   await page.screenshot({ path: cap(`${info.project.name}-2-question.png`) });
   let t = await tableau(page, tel);
   await expect(t.getByRole("listitem").filter({ hasText: /Gouttière zinc demi-ronde/ })).toContainText("4");
@@ -73,7 +73,7 @@ test("LA CONVERSATION ET SON TABLEAU : une phrase, les lignes apparaissent, les 
 
   // Recharger rouvre la conversation où elle en est.
   await page.reload();
-  await expect(ecran(page).getByText("12 m de gouttière zinc demi-ronde dév. 25 et une descente Ø 80 de 3 m")).toBeVisible({ timeout: 30_000 });
+  await expect(ecran(page).getByText("12 m de gouttière zinc demi-ronde dév. 25 et une descente de 80 de 3 m")).toBeVisible({ timeout: 30_000 });
   await ecran(page).getByRole("button", { name: "Voir ma liste", exact: true }).click();
   await expect(page.getByRole("region", { name: "Page des fournitures" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("region", { name: "Page des fournitures" })).toContainText(/Crochets de gouttière/);
@@ -89,6 +89,7 @@ test("UNE CASE QUI MANQUE EST JAUNE, « je sais pas » la laisse au négoce, « 
   await expect(ecran(page).getByText("Quel modèle de tuile ?")).toBeVisible({ timeout: 30_000 });
   let t = await tableau(page, tel);
   await expect(t.getByRole("button", { name: /Tuiles : modèle à donner/ })).toBeVisible();
+  await expect(t.getByRole("button", { name: /Tuiles : modèle à donner/ })).toContainText("100");
   await page.screenshot({ path: cap(`${info.project.name}-7-manque.png`) });
   if (tel) await page.getByRole("button", { name: "Revenir à la conversation" }).click();
   await dire(page, "je m'en fous, sors-moi la liste");

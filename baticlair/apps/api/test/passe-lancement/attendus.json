@@ -5704,7 +5704,8 @@
    "^contre.?liteaux",
    "^[ée]cran",
    "^crochets? de goutti",
-   "^feuilles? zinc"
+   "^feuilles? zinc",
+   "^pointes"
   ],
   "questions_max": 6,
   "questions_interdites": [

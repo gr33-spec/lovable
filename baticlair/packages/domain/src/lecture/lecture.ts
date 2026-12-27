@@ -1143,7 +1143,7 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return avecLesDemandesPerdues(sansPenteAffichee(laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation)), input), input.ref.trade);
+  return avecLesDemandesPerdues(sansPenteAffichee(sansVideEnDouble(laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation))), input), input.ref.trade);
 }
 
 /**
@@ -1177,6 +1177,12 @@ export function questionsLaissees(answers: Readonly<Record<string, unknown>>): s
   }
 }
 
+/** Une ligne qui attend tout (ni quantité, ni calcul) et la même, laissée au négoce, ne font qu'une ligne (Greg, 27 décembre 2026). */
+function sansVideEnDouble(e: EcranDeLecture): EcranDeLecture {
+  const laisses = new Set(e.purchase.toQuote.map((q) => normalizeText(q.label)));
+  const toBuy = e.purchase.toBuy.filter((b) => b.quantity !== null || !laisses.has(normalizeText(b.label)) || b.parLArtisan);
+  return toBuy.length === e.purchase.toBuy.length ? e : { ...e, purchase: { ...e.purchase, toBuy } };
+}
 const MATIERES = /\b(zinc|pvc|alu(?:minium)?|cuivre|inox|fonte)\b/i;
 /**
  * LA MATIÈRE DITE FERME LES AUTRES (Greg, 27 décembre 2026) : « gouttière en zinc » n'est plus en PVC. Les réponses d'une autre

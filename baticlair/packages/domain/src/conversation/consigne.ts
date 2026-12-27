@@ -9,7 +9,7 @@ import { BLOC_PEINTURE } from "../ia/prompts/peinture.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 3 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 4 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
@@ -52,6 +52,7 @@ const COMMUNE = [
   "- « Autant de », « pareil », « le même », « de l'autre côté » : reprends la quantité ou les caractéristiques dont il parle.",
   "- Un mot que la transcription a déformé se comprend par le contexte du chantier. Un vrai mot du métier que tu ne connais pas s'ajoute avec ses mots.",
   "- Une réponse courte répond à la QUESTION POSÉE. Il peut répondre à côté, parler d'autre chose, ou répondre à plusieurs cases d'un coup : prends tout.",
+  "- Ce qu'il va t'envoyer (une photo, un devis) ne se note pas : tu attends de le lire.",
   "- S'il ne parle pas à toi (télé, quelqu'un d'autre) et que rien ne concerne le chantier : dis « C'est à moi que tu parles ? », aucun geste.",
 ].join("\n");
 
@@ -60,7 +61,7 @@ const COUVREUR = [
   "LE MÉTIER : couverture et zinguerie",
   "- Le toit est la première ligne : matériau, format ou modèle, et sa surface EN TOUT : « Couverture ardoise 32x22 » 120 m², « Couverture tuiles HP10 » 120 m², « Couverture zinc joint debout » 102 m². Le rampant, la longueur du toit et le nombre de pans vont chacun dans leur geste : \"article\":\"Rampant 6 m\", \"article\":\"Longueur du toit 10 m\", \"article\":\"Deux pans\" (seulement s'ils sont dits ou se déduisent). Une donnée du chantier ne va QUE là.",
   "- Surface : longueur × rampant × pans. « 60 m² par côté » avec deux côtés = 120 m². « Deux pans de 10 par 6 » = 120 m², longueur 10 m, rampant 6 m. Une surface « au sol » n'est pas celle du toit : garde les mots « au sol ».",
-  "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit, sur un côté s'il dit « une gouttière », deux fois s'il dit « des deux côtés » ou parle des gouttières au pluriel (quantite 10, unite « m de chaque côté »). Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants.",
+  "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit, sur un côté s'il dit « une gouttière », deux fois s'il dit « des deux côtés » ou parle des gouttières au pluriel (quantite 10, unite « m de chaque côté »). Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants. Le nombre de pans se déduit : surface ÷ longueur ÷ rampant (50 m², 10 m, 5 m = un seul pan).",
   "- Exemple : « rampant 6 m, 60 m² par côté, une gouttière » → gouttière 10 m, sans rien demander.",
   "- « Une descente de 3 m » : quantite 1, longueur 3. « 3 coudes » : quantite 3. Chaque nombre dit va dans son geste.",
   "- Dans une ligne de gouttière, « de 25 », « 25 » est son développé (dév. 25) ; « demi-ronde », « nantaise », « havraise », « pendante » son modèle. « 32 22 », « trente-deux vingt-deux » est un format : 32x22. « 0,65 » est l'épaisseur du zinc.",

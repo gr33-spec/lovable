@@ -2,7 +2,7 @@
 
 import { useBack } from "@/lib/history";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ChoixCreation } from "@/components/choix-creation";
 import { NouveauQuantitatif } from "@/components/nouveau-quantitatif";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
@@ -29,6 +29,11 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   const params = useSearchParams();
   const router = useRouter();
   const mode = params.get("mode") ?? (params.get("liste") === "1" ? "manuel" : null);
+  // Une conversation commencée ici, puis la page rechargée : son chantier existe, on la rouvre où elle en est (27 décembre 2026).
+  const [commencee] = useState(() => (/^[0-9a-f-]{36}$/.test(params.get("chantier") ?? "") ? params.get("chantier") : null));
+  useEffect(() => {
+    if (commencee) router.replace(`/chantiers/${commencee}?discussion=1`);
+  }, [commencee, router]);
   const ancienne = !pour && params.get("pour") === "achat-groupe";
   useEffect(() => {
     if (ancienne) router.replace(`${PUBLIER_BESOIN}${mode ? `?mode=${mode}` : ""}`);
@@ -43,7 +48,7 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   const versChoix = useBack(retour);
   const fermer = params.get("depuis") === "accueil" ? versAccueil : versChoix;
   const ia = useIaOuverte();
-  if (ancienne) return null;
+  if (ancienne || commencee) return null;
   // Greg, 13 décembre 2026 : l'IA indisponible pendant une dictée ouvre la saisie à la main, avec la phrase qui le dit.
   const sansIa = params.get("ia");
   if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} avis={estCauseIaIndisponible(sansIa) ? phraseIaIndisponible(sansIa) : undefined} />;
