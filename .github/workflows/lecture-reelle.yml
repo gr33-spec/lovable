@@ -127,9 +127,29 @@ jobs:
     name: Deux vraies conversations à voix haute (site de test)
     if: ${{ inputs.voix }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_banc
+      NODE_ENV: test
+      PORT: "4000"
+      AUTH_SECRET: banc-secret-banc-secret-banc-secret-000
+      API_PUBLIC_URL: http://localhost:3000
+      WEB_APP_URL: http://localhost:3000
+      EMAIL_PROVIDER: capture
+      CRON_SECRET: banc-cron-secret-000000
+      EMAIL_DOMAINE: mobiiz.test
+      REPONSES_DOMAINE: reponses.example.com
+      AI_PROVIDER: anthropic
+      ASSISTANT_IA: "on"
+      RATE_LIMIT: "off"
+      LOG_LEVEL: warn
+      LECTURES_IA_GRATUIT_TOTAL: "1000"
+      BUDGET_IA_JOUR: ${{ inputs.budget || '0.5' }}
+      VOIX_CAS: ${{ inputs.chantiers || 'A,B,C,D,E,F' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -143,20 +163,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: baticlair/apps/web
-      # Les écrans de CETTE branche, avec le serveur du site de test : la voix s'essaie avant la mise en ligne.
-      - name: Site de la branche
+      # Les écrans, le cerveau et le moteur de CETTE branche, sur une base jetable ; seule la voix passe par le site de test.
+      - name: Serveur et site de la branche
         run: |
           pnpm --filter @baticlair/domain build
-          cd apps/web && pnpm build && (nohup pnpm exec next start -p 3000 > site.log 2>&1 &)
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/connexion && break; sleep 1; done
+          (cd apps/api && npx prisma migrate deploy >/dev/null && (nohup npx tsx src/main.ts > serveur.log 2>&1 &))
+          cd apps/web && NODE_ENV=production pnpm build >/dev/null && (NODE_ENV=production PORT=3000 nohup pnpm exec next start -p 3000 > site.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/v1/health && break; sleep 2; done
+          curl -sf http://localhost:3000/v1/health | head -c 200
         working-directory: baticlair
-      - name: iPhone simulé, la télé allumée
-        working-directory: baticlair/apps/web
-        run: SITE_LOCAL=http://localhost:3000 node scripts/conversation-reelle.mjs iphone tele
       - name: Ordinateur
-        if: always()
         working-directory: baticlair/apps/web
-        run: SITE_LOCAL=http://localhost:3000 node scripts/conversation-reelle.mjs ordinateur
+        run: node scripts/conversation-reelle.mjs ordinateur
+      - name: iPhone simulé, la télé allumée
+        if: ${{ !cancelled() && inputs.chantiers == '' }}
+        working-directory: baticlair/apps/web
+        run: VOIX_CAS=A,B node scripts/conversation-reelle.mjs iphone tele
       - uses: actions/upload-artifact@v4
         if: always()
         with:

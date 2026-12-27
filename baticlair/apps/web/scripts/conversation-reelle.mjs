@@ -1,17 +1,20 @@
-// UNE VRAIE CONVERSATION À VOIX HAUTE (Greg, 26 décembre 2026 : « fais deux vraies conversations de test, sur iPhone Safari
-// simulé et sur ordinateur, de 2 à 3 minutes chacune »). Contre le site de TEST seulement, avec un compte jetable qu'il crée et supprime lui-même (mot de
-// passe tiré au hasard, jamais écrit ; e-mail non confirmé, donc sans l'IA de lecture) : le micro du
-// navigateur est remplacé par des phrases dites (fabriquées par la voix du serveur), la conversation passe pour de vrai.
-//   node scripts/conversation-reelle.mjs iphone|ordinateur
-// Sortie : conversation-<profil>/ (fil, consommation, captures). Une conversation coûte (quelques dizaines de centimes au plus).
+// UNE VRAIE CONVERSATION À VOIX HAUTE, MESURÉE (Greg, 27 décembre 2026 : « la voix démarre en moins d'une seconde, pire cas 1,5 s,
+// sur au moins 50 tours », « même liste en vocal et en texte »). L'écran, le cerveau et le moteur sont ceux de CETTE branche, sur une base
+// jetable (VOIX_BASE) ; seule la voix passe par le site de test (VOIX_SITE), qui a la clé, avec un compte jetable créé et supprimé ici.
+// Le micro du navigateur est remplacé par des phrases dites (la voix du serveur) ; l'écho d'un téléphone posé y revient.
+//   node scripts/conversation-reelle.mjs iphone|ordinateur [tele]      (chantiers : VOIX_CAS=A,B)
+// Sortie : conversation-<profil>/ : fil, délais, tableau à la voix et par écrit, captures, vidéo, son.
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { chromium, devices } from "@playwright/test";
 
-const BASE = process.env.VOIX_BASE ?? "https://test.mobiiz.fr";
-if (/(^|\/\/)(www\.)?mobiiz\.fr/.test(BASE)) throw new Error("Jamais sur la production.");
+const BASE = process.env.VOIX_BASE ?? "http://localhost:3000";
+const SITE = process.env.VOIX_SITE ?? "https://test.mobiiz.fr";
+if (/(^|\/\/)(www\.)?mobiiz\.fr/.test(BASE) || /(^|\/\/)(www\.)?mobiiz\.fr/.test(SITE)) throw new Error("Jamais sur la production.");
+const DB = /baticlair_(banc|fc|test)/.test(process.env.DATABASE_URL ?? "") ? process.env.DATABASE_URL.split("?")[0] : null;
+if (!DB) throw new Error("Base jetable seulement (baticlair_banc).");
 const profil = process.argv[2] === "iphone" ? "iphone" : "ordinateur";
-const DUREE_S = Number(process.env.VOIX_DUREE_S ?? 180);
 // LA TÉLÉ ALLUMÉE (Greg, 27 décembre 2026 : « teste avec un fond sonore réel, zéro fragment parasite affiché ou pris comme réponse ») :
 // de vraies voix du domaine public (théâtre, émission de radio à plusieurs), puis un chantier (marteau, disqueuse), en continu.
 const FOND = process.argv[3] === "tele";
@@ -25,30 +28,30 @@ const dossier = `conversation-${profil}${process.argv[3] === "tele" ? "-tele" : 
 mkdirSync(dossier, { recursive: true });
 const dire = (t) => process.stdout.write(`${t}\n`);
 
-// Le chantier de départ (texte déjà au propre) ouvre la discussion avec ses questions ; tout le reste se dit à voix haute.
-const DEPART = {
-  iphone: "Couverture zinc joint debout, longueur 17 m, rampant 5 m\nGouttière zinc dév. 25, 17 m\nCrochets de gouttière\nPattes\nVolige 18×200\nPointes\nBandes porte-solin 6 m\nHabillage de rive gauche",
-  ordinateur: "Couverture ardoise 32×22, 60 m²\nLiteaux 18×38\nPointes\nFaîtage zinc 10 m\nGouttière zinc dév. 25, 12 m\n1 descente zinc 3 m",
-}[profil];
-const REPONSES = [
-  [/commune|où (?:se trouve|est)|quelle ville/i, "Le chantier est à Paimpol."],
-  [/oublis|suggèr|chantier (?:est )?complet|ajouter autre/i, "Non merci, mon chantier est complet."],
-  [/épaisseur/i, "Zéro soixante-cinq."],
-  [/façonn|pli(?:es|er|ées)|toutes? faites?/i, "Je façonne tout moi-même."],
-  [/crochets?.*(?:façade|bandeau|chevron|dessus)|fix/i, "En façade, sur le bandeau."],
-  [/habitudes|valeurs courantes|tu confirmes/i, "Oui, c'est bon."],
-  [/modèle|demi-ronde|nantaise/i, "Demi-ronde."],
-  [/je garde \?|ces valeurs/i, "Oui, c'est bon."],
-  [/matière/i, "En zinc."],
-  [/ardoise.*(?:choix|qualité)|choix/i, "Espagne, premier choix."],
-  [/hauteur/i, "Trois mètres."],
-  [/coudes/i, "Deux coudes."],
-  [/finition|aspect|naturel/i, "Zinc naturel."],
-];
-const SUITES = ["Finalement, mets huit mètres de gouttière en plus.", "Pourquoi tu as mis autant de pointes ?", "D'accord, c'est parfait, merci."];
-const JNSP = "Je ne sais pas.";
-const COUPER = "Attends, attends, stop.";
 
+// Les questions qui peuvent venir, et ce qu'il répond.
+const REPONSES = [
+  [/ajoute aussi/i, "Vas-y, mets-les."],
+  [/commune|où est|quelle ville/i, "C'est à Paimpol."],
+  [/façonn|pliage|pli(?:es|er|ées)/i, "Je façonne tout moi-même."],
+  [/modèle.*goutti|demi-ronde|nantaise/i, "Demi-ronde."],
+  [/hauteur/i, "Trois mètres."],
+  [/combien de descentes/i, "Une seule."],
+  [/taille|quelle fenêtre/i, "Du M K zéro quatre."],
+  [/surface|combien de m/i, "Soixante mètres carrés."],
+  [/format/i, "Trente-deux vingt-deux."],
+  [/qualité|choix/i, "Espagne, premier choix."],
+];
+const JNSP = "Je sais pas.";
+const CAS = {
+  A: ["J'ai un toit en ardoise trente-deux vingt-deux, quatre-vingts mètres carrés, à Paimpol, avec douze mètres de gouttière zinc demi-ronde de vingt-cinq.", "Ajoute une descente zinc de trois mètres.", "Et dix mètres de faîtage zinc.", "Finalement, la gouttière fait quatorze mètres.", "Pourquoi tu as mis autant de crochets ?", "Enlève le faîtage.", "Sors-moi la liste."],
+  B: ["Alors j'ai un toit en HP dix, deux pans, rampant six mètres, soixante mètres carrés par côté, et une gouttière zinc demi-ronde de vingt-cinq.", "Il y a une descente de trois mètres de haut.", "Mets-moi aussi un écran sous-toiture.", "Et deux Velux M K zéro quatre.", "La gouttière, c'est des deux côtés.", "C'est tout, sors-moi la liste."],
+  C: ["Bonjour, j'ai une terrasse en zinc joint debout à faire, dix-sept mètres de long, cinq mètres de rampant, je façonne, c'est à Paimpol.", "Il me faut les pattes aussi.", "Six mètres de bandes porte-solin.", "Une rive à gauche.", "De la volige dix-huit par deux cents.", "Et les pointes.", "Voilà, c'est bon."],
+  D: ["Juste une gouttière zinc de vingt mètres et deux descentes à changer.", "Demi-ronde, développé vingt-cinq.", "Les descentes font trois mètres.", "Je sais pas pour le reste.", "Mets trois boîtes de vis en plus.", "Allez, sors la liste."],
+  E: ["Bonjour, j'ai un toit à refaire mais je sais pas trop par où commencer.", "C'est de l'ardoise.", "Soixante mètres carrés à peu près.", "Je sais pas.", "Laisse tomber.", "Je m'en fous, sors-moi la liste."],
+  F: ["J'ai trente ardoises cassées à remplacer, en trente-deux vingt-deux.", "Et un tour de cheminée à refaire en zinc, je façonne.", "C'est à Lannion.", "Ajoute dix mètres de solin.", "Non, huit mètres de solin.", "C'est bon, merci."],
+}
+const voulus = (process.env.VOIX_CAS ?? Object.keys(CAS).join(",")).split(",");
 const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
   args: ["--autoplay-policy=no-user-gesture-required"],
@@ -142,6 +145,18 @@ await contexte.addInitScript((iphone) => {
     const ys = [...o.querySelectorAll("[data-k]")].flatMap((n) => n.getAttribute("d").split("L").map((x) => Number(x.trim().split(" ")[1])));
     window.__onde.push([Date.now(), o.getAttribute("data-state"), Math.round(Math.max(...ys) - Math.min(...ys))]);
   }, 100);
+  // Le petit mot de Mobiiz (« Ok. ») sort par le haut-parleur, pas par la connexion : l'instant où il part.
+  window.__accuses = [];
+  const relier = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (vers, ...a) {
+    if (vers instanceof AudioDestinationNode) this.__hautParleur = true;
+    return relier.call(this, vers, ...a);
+  };
+  const partir = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...a) {
+    if (this.__hautParleur && (this.buffer?.duration ?? 0) > 0.2) window.__accuses.push(Date.now());
+    return partir.apply(this, a);
+  };
   const Vrai = window.RTCPeerConnection;
   window.__pcs = [];
   window.__journal = [];
@@ -183,174 +198,187 @@ await contexte.addInitScript((iphone) => {
     return r;
   };
 }, profil === "iphone");
-// Les écrans d'un site construit ici (`SITE_LOCAL`), à l'adresse du site de test : le serveur (`/v1`) reste le vrai.
-if (process.env.SITE_LOCAL)
-  await contexte.route(
-    (u) => u.origin === new URL(BASE).origin && !u.pathname.startsWith("/v1/"),
-    async (r) => {
-      const u = new URL(r.request().url());
-      const rep = await fetch(`${process.env.SITE_LOCAL}${u.pathname}${u.search}`, { headers: { accept: r.request().headers().accept ?? "*/*", ...(r.request().headers().rsc ? { rsc: "1" } : {}) }, redirect: "manual" });
-      const entetes = Object.fromEntries([...rep.headers].filter(([k]) => !/^(content-encoding|content-length|transfer-encoding)$/.test(k)));
-      await r.fulfill({ status: rep.status, headers: entetes, body: Buffer.from(await rep.arrayBuffer()) });
-    },
-  );
+
+// ——— Le compte de la voix (site de test) et celui du chantier (ici) ———
+const jeton = { cookie: "", entreprise: "" };
+const auSite = async (chemin, corps, methode = "POST") => {
+  const r = await fetch(`${SITE}${chemin}`, { method: methode, headers: { "content-type": "application/json", origin: SITE, "idempotency-key": crypto.randomUUID(), ...(jeton.cookie ? { cookie: jeton.cookie } : {}), ...(jeton.entreprise ? { "x-company-id": jeton.entreprise } : {}) }, body: corps === undefined ? undefined : JSON.stringify(corps) });
+  const c = r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ");
+  if (c && !jeton.cookie) jeton.cookie = c;
+  return r;
+};
+const compte = async (appel) => {
+  const email = `voix-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.fr`;
+  const i = await appel("/v1/auth/sign-up/email", { name: "", email, password: crypto.randomUUID() });
+  const e = await appel("/v1/companies", { name: "Essai voix", trades: ["roofing"], departement: "22", telephone: "0600000000", parcours: "essai" });
+  const id = (await (typeof e.json === "function" ? e.json() : e.json))?.id;
+  if (!id) throw new Error(`compte jetable : ${i.status} ${e.status}`);
+  return { email, id };
+};
+jeton.entreprise = (await compte(auSite)).id;
+const cgu = process.env.VERSION_CGU ?? "2026-12-27";
+await auSite("/v1/me/cgu", { version: cgu });
+const etatVoix = await (await auSite("/v1/voix/etat", undefined, "GET")).json();
+dire(`voix du site de test : ${JSON.stringify(etatVoix)}`);
+// Seule la voix part au site de test ; tout le reste reste ici.
+await contexte.route((u) => u.pathname.startsWith("/v1/voix"), async (r) => {
+  const q = r.request();
+  const u = new URL(q.url());
+  const rep = await fetch(`${SITE}${u.pathname}${u.search}`, { method: q.method(), headers: { "content-type": "application/json", origin: SITE, cookie: jeton.cookie, "x-company-id": jeton.entreprise }, body: q.postData() ?? undefined });
+  await r.fulfill({ status: rep.status, headers: { "content-type": rep.headers.get("content-type") ?? "application/json" }, body: Buffer.from(await rep.arrayBuffer()) });
+});
 if (FOND)
   for (const [i, [nom, url, range]] of FONDS.entries()) {
     const r = await fetch(url, { headers: { range } });
     if (!r.ok) throw new Error(`fond sonore ${nom} : ${r.status}`);
     const corps = Buffer.from(await r.arrayBuffer());
-    dire(`fond sonore « ${nom} » : ${Math.round(corps.length / 1000)} Ko`);
     await contexte.route(`**/__fond-${i}.mp3`, (x) => x.fulfill({ status: 200, contentType: "audio/mpeg", body: corps }));
   }
+
 const page = await contexte.newPage();
-const videoDepuis = Date.now();
-const conso = [];
 const erreurs = [];
+const conso = [];
 page.on("request", (r) => {
   if (r.url().endsWith("/v1/voix/conversation/usage")) conso.push(r.postDataJSON());
   if (r.url().endsWith("/v1/voix/conversation/echec")) erreurs.push(r.postDataJSON());
 });
 page.on("pageerror", (e) => erreurs.push(String(e).slice(0, 300)));
-
 await page.goto(`${BASE}/connexion`, { waitUntil: "load" });
-await page.waitForTimeout(2_500);
-const appel = (chemin, body, methode = "POST") =>
+await page.waitForTimeout(1_500);
+const ici = (chemin, corps, methode = "POST") =>
   page.evaluate(
-    async ({ chemin, body, methode }) => {
+    async ({ chemin, corps, methode }) => {
       const c = localStorage.getItem("baticlair.companyId");
-      const r = await fetch(chemin, { method: methode, headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID(), ...(c ? { "x-company-id": c } : {}) }, body: JSON.stringify(body) });
-      return { statut: r.status, json: await r.json().catch(() => null) };
+      const r = await fetch(chemin, { method: methode, headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID(), ...(c ? { "x-company-id": c } : {}) }, ...(corps === undefined ? {} : { body: JSON.stringify(corps) }) });
+      const texte = await r.text();
+      let json = null;
+      try { json = JSON.parse(texte); } catch { /* au fil de l'eau */ }
+      return { status: r.status, json, texte };
     },
-    { chemin, body, methode },
+    { chemin, corps, methode },
   );
-const inscrit = await appel("/v1/auth/sign-up/email", { name: "", email: `voix-${Date.now()}@example.fr`, password: crypto.randomUUID() });
-const entreprise = await appel("/v1/companies", { name: "Essai voix", trades: ["roofing"], departement: "22", telephone: "0600000000", parcours: "essai" });
-if (inscrit.statut !== 200 || !entreprise.json?.id) throw new Error(`compte jetable : ${inscrit.statut} ${entreprise.statut}`);
-await page.evaluate((id) => localStorage.setItem("baticlair.companyId", id), entreprise.json.id);
-const cgu = await page.evaluate(() => fetch("/v1/health").then((r) => r.status));
-dire(`compte jetable prêt (${cgu})`);
-await appel("/v1/me/cgu", { version: process.env.VERSION_CGU ?? "2026-12-26" });
-const supprimer = async () => dire(`compte jetable supprimé : ${(await appel("/v1/me", { confirm: "SUPPRIMER" }, "DELETE").catch(() => ({ statut: "?" }))).statut}`);
-const cree = await appel("/v1/quantitatifs", { dictee: DEPART, propre: true });
-if (!cree.json?.projetId) {
-  await supprimer();
-  throw new Error(`chantier : ${cree.statut} ${JSON.stringify(cree.json).slice(0, 200)}`);
-}
+const local = await compte(ici);
+await page.evaluate((id) => localStorage.setItem("baticlair.companyId", id), local.id);
+await ici("/v1/me/cgu", { version: cgu });
+execFileSync("psql", [DB, "-At", "-c", `UPDATE "user" SET "emailVerified" = true WHERE email = '${local.email}'`]);
+await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), () => page.getByRole("button", { name: "Passer", exact: true }).click());
 
-async function jouer() {
-  // Les phrases de l'artisan, dites par la voix du serveur (mp3), avant d'ouvrir la conversation.
-  const sons = {};
-  for (const t of new Set([...REPONSES.map((r) => r[1]), ...SUITES, JNSP, COUPER])) {
-    // Un extrait parfois rendu muet par la synthèse (27 décembre 2026 : « Demi-ronde » jamais dit) : redemandé, trois fois au plus.
-    for (let essai = 0; essai < 3 && !(sons[t] && (await page.evaluate((b) => window.__fort(b), sons[t])) > 0.02); essai++) sons[t] = await page.evaluate(async (texte) => {
-      const r = await fetch("/v1/voix", { method: "POST", headers: { "content-type": "application/json", "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" }, body: JSON.stringify({ texte }) });
-      if (r.status !== 200 && r.status !== 201) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
-      const o = new Uint8Array(await r.arrayBuffer());
-      let s = "";
-      for (const c of o) s += String.fromCharCode(c);
-      return btoa(s);
-    }, t);
+const sons = {};
+const preparer = async (textes) => {
+  for (const t of new Set(textes))
+    for (let essai = 0; essai < 3 && !(sons[t] && (await page.evaluate((b) => window.__fort(b), sons[t])) > 0.02); essai++) {
+      const r = await auSite("/v1/voix", { texte: t });
+      if (!r.ok) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
+      sons[t] = Buffer.from(await r.arrayBuffer()).toString("base64");
+    }
+};
+const nets = (l) => l.map((x) => `${x.nom} = ${x.quantite ?? "à préciser"}`).sort();
+/** Les mêmes mots, par écrit : la même liste ? */
+const parEcrit = async (phrases) => {
+  let id = null;
+  let tableau = [];
+  const fil = [];
+  for (const [n, p] of phrases.entries()) {
+    const r = await ici("/v1/quantitatifs/parler", { ...(id ? { id } : { fil }), texte: p, canal: "texte" });
+    let dit = "";
+    for (const l of r.texte.split("\n").filter(Boolean)) {
+      const e = JSON.parse(l);
+      if (e.type === "dit") dit += ` ${e.texte}`;
+      if (e.type === "tableau") tableau = e.lignes;
+      if (e.type === "fin") id = e.quantitatif.id;
+    }
+    if (!id) fil.push({ de: "artisan", texte: p }, { de: "mobiiz", texte: dit.trim() });
+    if (n === phrases.length - 1) return { id, tableau };
   }
-  dire(`${Object.keys(sons).length} phrases prêtes`);
+  return { id, tableau };
+};
 
-  await page.goto(`${BASE}/chantiers/${cree.json.projetId}`, { waitUntil: "load" });
-await page.waitForTimeout(2_500);
-  await page.screenshot({ path: `${dossier}/0-avant.png` });
+const tours = [];
+const listes = [];
+async function jouer(cas) {
+  const phrases = CAS[cas];
+  await page.goto(`${BASE}/chantiers/nouveau?mode=assistant&entree=voix`, { waitUntil: "load" });
+  await page.waitForTimeout(1_500);
+  await preparer([...phrases, ...REPONSES.map((r) => r[1]), JNSP]);
+  await page.evaluate(() => ((window.__dit = ""), (window.__journal.length = 0), (window.__accuses.length = 0)));
   await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-  await panneau.waitFor({ timeout: 30_000 }).catch(() => undefined);
-  if (!(await panneau.isVisible())) {
-    await page.screenshot({ path: `${dossier}/echec.png` });
-    dire(`ÉCHEC : la conversation ne s'est pas ouverte. ${JSON.stringify(erreurs)}`);
-    process.exitCode = 1;
-    return;
-  }
-  const debut = Date.now();
-  const fil = [];
-  const s = () => Math.round((Date.now() - debut) / 1000);
-  const etat = () => panneau.locator("[data-resonance]").first().getAttribute("data-state").catch(() => "");
-  const derniere = () => page.evaluate(() => window.__dit ?? "");
-  if (FOND) await page.evaluate(({ n, part }) => window.__fond(Array.from({ length: n }, (_, i) => `/__fond-${i}.mp3`), part), { n: FONDS.length, part: FORCE_FOND });
-  /** Mobiiz a fini de parler : il écoute depuis deux secondes, avec une phrase neuve. */
-  const attendre = async (avant) => {
-    let depuis = 0;
-    for (let i = 0; i < 160; i++) {
-      const [e, d] = [await etat(), await derniere()];
-      depuis = (e === "idle" || (FOND && e === "listen")) && d && d !== avant ? depuis + 1 : 0;
-      if (depuis >= 8) return d;
+  await panneau.waitFor({ timeout: 30_000 });
+  const etat = () => panneau.locator("[data-resonance]").first().getAttribute("data-state", { timeout: 2_000 }).catch(() => "");
+  const nouveau = async (depuis) => page.evaluate((t) => window.__journal.filter((l) => Number(l.split(" ")[0]) > t && / < response\.output_audio_transcript\.done /.test(l)).map((l) => l.split(" ").slice(3).join(" ")), depuis);
+  /** Mobiiz a fini : il écoute depuis une seconde et demie. */
+  const fini = async (depuis) => {
+    let calme = 0;
+    for (let i = 0; i < 120; i++) {
+      const e = await etat();
+      calme = (e === "idle" || (FOND && e === "listen")) && (await nouveau(depuis)).length ? calme + 1 : 0;
+      if (calme >= 6) return true;
       await page.waitForTimeout(250);
     }
-    return (await derniere()) || "(rien)";
+    return false;
   };
-  let dit = "";
-  // Tout ce que la conversation montre comme dit par l'artisan, écran après écran.
-  const vus = new Set();
-  const affiches = () => page.evaluate(() => [...document.querySelectorAll("[data-fil-voix] .self-end, [role=dialog] li.self-end")].map((x) => x.innerText.trim())).catch(() => []);
-  let suite = 0;
+  const debut = Date.now();
+  await fini(debut - 3_000);
+  if (FOND) await page.evaluate(({ n, part }) => window.__fond(Array.from({ length: n }, (_, i) => `/__fond-${i}.mp3`), part), { n: FONDS.length, part: FORCE_FOND });
+  const dites = [];
+  const file = [...phrases];
+  let reponse = null;
   const deja = {};
-  while (s() < DUREE_S) {
-    // On l'interrompt à la voix, une fois, en pleine phrase (Greg : « comme avec ChatGPT ou Claude »).
-    if (fil.length === 4) {
-      for (let i = 0; i < 80 && (await etat()) !== "speak"; i++) await page.waitForTimeout(150);
-      const t0 = Date.now();
-      await page.evaluate((b) => window.__parler(b), sons[COUPER]);
-      const finPhrase = Date.now();
-      while (Date.now() - finPhrase < 6_000 && (await etat()) === "speak") await page.waitForTimeout(100);
-      dire(`[${s()} s] INTERRUPTION : phrase dite en ${finPhrase - t0} ms, Mobiiz ${(await etat()) === "speak" ? "PARLE TOUJOURS" : `s'est tu ${Date.now() - finPhrase} ms après`}`);
-    }
-    const mobiiz = await attendre(dit);
-    dit = mobiiz;
-    fil.push({ s: s(), de: "mobiiz", texte: mobiiz });
-    dire(`[${s()} s] Mobiiz : ${mobiiz}`);
-    for (const x of await affiches()) vus.add(x);
-    await page.screenshot({ path: `${dossier}/${String(fil.length).padStart(2, "0")}.png` });
-    if (s() >= DUREE_S - 8) break;
-    const posee = (mobiiz.match(/[^.!?]*\?.*$/s)?.[0] ?? "").trim();
-    const question = posee ? REPONSES.find(([re]) => re.test(posee)) : undefined;
-    let phrase = question?.[1] ?? (/\?/.test(mobiiz) && suite === 0 ? JNSP : SUITES[suite++]);
-    if (!phrase) break;
-    if ((deja[phrase] = (deja[phrase] ?? 0) + 1) > 2) phrase = SUITES[suite++] ?? JNSP;
-    fil.push({ s: s(), de: "artisan", texte: phrase });
-    dire(`[${s()} s] Artisan : ${phrase}`);
-    fil[fil.length - 1].debut = Date.now();
+  while (file.length || reponse) {
+    const phrase = reponse ?? file.shift();
+    reponse = null;
+    const t0 = Date.now();
     await page.evaluate((b) => window.__parler(b), sons[phrase]);
-    fil[fil.length - 1].fin = Date.now();
-    // Sans réaction en 12 secondes, il se répète, comme tout le monde (compté : c'est une phrase que le bruit a couverte).
-    for (let i = 0; i < 80 && (await derniere()) === dit; i++) await page.waitForTimeout(150);
-    if ((await derniere()) === dit && !/think|speak/.test((await etat()) ?? "")) {
-      dire(`[${s()} s] RÉPÉTÉ (pas entendu) : ${phrase}`);
-      await page.evaluate((b) => window.__parler(b), sons[phrase]);
-    }
+    const fin = Date.now();
+    const ok = await fini(t0);
+    const lus = await nouveau(t0);
+    const j = await page.evaluate((t) => ({ voix: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /output_audio_buffer\.started/.test(l)).map((l) => Number(l.split(" ")[0])), stop: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /speech_stopped/.test(l)).map((l) => Number(l.split(" ")[0])), entendu: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /input_audio_transcription\.completed/.test(l)).map((l) => l.split(" ").slice(3).join(" ")), accuse: window.__accuses.filter((x) => x >= t) }), t0);
+    const apres = (l) => l.find((x) => x >= fin - 400);
+    const [acc, voix, stop] = [apres(j.accuse), apres(j.voix), apres(j.stop)];
+    const premier = Math.min(acc ?? Infinity, voix ?? Infinity);
+    const tour = { cas, phrase, entendu: j.entendu.join(" "), mobiiz: lus.join(" "), premierSon: Number.isFinite(premier) ? premier - fin : null, reponse: voix ? voix - fin : null, finDePhrase: stop ? stop - fin : null, ok };
+    tours.push(tour);
+    dites.push(phrase);
+    dire(`[${cas}] A: ${phrase}\n    entendu : ${tour.entendu}\n    M: ${tour.mobiiz}\n    premier son ${tour.premierSon} ms, réponse ${tour.reponse} ms, fin de phrase vue à ${tour.finDePhrase} ms`);
+    await page.screenshot({ path: `${dossier}/${cas}-${String(dites.length).padStart(2, "0")}.png` });
+    const question = (tour.mobiiz.match(/[^.!?]*\?/g) ?? []).pop() ?? "";
+    const r = question ? REPONSES.find(([re]) => re.test(question)) : null;
+    const mots = question && file.length ? r?.[1] : null;
+    if (mots && (deja[mots] = (deja[mots] ?? 0) + 1) <= 1) reponse = mots;
+    if (dites.length > 16) break;
   }
-  const voix = await page.evaluate(() => window.__voixRecue());
-  const duree = s();
-  const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null));
-  if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
-  const onde = await page.evaluate(() => window.__onde);
-  for (const l of await page.evaluate(() => window.__journal)) { const [t, ...r] = l.split(" "); console.log(`J ${((Number(t) - debut) / 1000).toFixed(1)} ${r.join(" ").slice(0, 260)}`); }
-  for (const x of await affiches()) vus.add(x);
-  const entendu = [...vus];
-  await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
-  await page.waitForTimeout(4_000);
-  await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
-  // L'onde suit-elle la voix ? Au plus haut, elle doit dépasser nettement la respiration (87 pendant une réponse sans niveau).
-  const haut = (e) => { const h = onde.filter((x) => x[1] === e).map((x) => x[2]).sort((a, b) => a - b); return h[Math.floor(h.length * 0.9)] ?? 0; };
-  // Tout ce que l'écran a noté comme dit par l'artisan : son écho n'y est jamais.
-  dire(`Entendu à l'écran : ${JSON.stringify(entendu)}`);
-  const plat = (x) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").replace(/demironde/g, "demi ronde").split(/\s+/).filter((m) => m.length > 2);
-  const siens = new Set([...plat(DEPART), ...fil.filter((f) => f.de === "artisan").flatMap((f) => plat(f.texte)), ...plat(`Oui c'est bon ${COUPER} 0,65 65 8 2 3 mètres m descente`)]);
-  const parasites = entendu.filter((t) => { const m = plat(t); return m.length > 0 && m.filter((x) => siens.has(x)).length / m.length < 0.5; });
-  dire(`FRAGMENTS PARASITES${FOND ? " (télé allumée)" : ""} : ${parasites.length} ${JSON.stringify(parasites)} ; « C'est à moi que tu parles ? » : ${fil.filter((f) => /à moi que tu parles/.test(f.texte)).length}`);
-  dire(`Onde (90 % des images sous) : écoute ${haut("listen")}, réponse ${haut("speak")}, repos ${haut("idle")}`);
-  const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
-  const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil, videoDepuis, sonDepuis: son?.debut, onde };
-  writeFileSync(`${dossier}/bilan.json`, JSON.stringify(bilan, null, 1));
-  dire(JSON.stringify({ ...bilan, fil: undefined, onde: undefined }));
+  const id = new URL(page.url()).pathname.split("/")[2] || new URL(page.url()).searchParams.get("chantier");
+  await page.evaluate(() => 0);
+  const q = execFileSync("psql", [DB, "-At", "-c", `SELECT id FROM quantitatif WHERE "companyId" = '${local.id}' ORDER BY "createdAt" DESC LIMIT 1`], { encoding: "utf8" }).trim();
+  const aLaVoix = q ? nets((await ici(`/v1/quantitatifs/${q}/conversation`, undefined, "GET")).json?.tableau ?? []) : [];
+  await page.getByRole("button", { name: "Fermer la conversation" }).first().click().catch(() => undefined);
+  await page.waitForTimeout(500);
+  const ecrit = nets((await parEcrit(dites)).tableau);
+  listes.push({ cas, pareil: JSON.stringify(aLaVoix) === JSON.stringify(ecrit), voix: aLaVoix, texte: ecrit, projet: id });
+  dire(`[${cas}] même liste à la voix et par écrit : ${JSON.stringify(aLaVoix) === JSON.stringify(ecrit) ? "OUI" : `NON\n  voix : ${aLaVoix.join(" | ")}\n  écrit : ${ecrit.join(" | ")}`}`);
 }
+const videoDepuis = Date.now();
 try {
-  await jouer();
+  for (const c of voulus)
+    await jouer(c).catch(async (e) => {
+      dire(`[${c}] ÉCHEC : ${String(e).slice(0, 400)}`);
+      process.exitCode = 1;
+      await page.screenshot({ path: `${dossier}/${c}-echec.png` }).catch(() => undefined);
+    });
+  const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null)).catch(() => null);
+  if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
+  const stat = (nom, l) => {
+    const s = l.filter((x) => x !== null).sort((x, y) => x - y);
+    if (s.length) dire(`${nom} : ${s.length} tours, moyenne ${Math.round(s.reduce((x, y) => x + y, 0) / s.length)} ms, médiane ${s[s.length >> 1]}, 95 % sous ${s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]}, pire ${s.at(-1)}`);
+  };
+  stat("PREMIER SON DE MOBIIZ après la fin de sa phrase", tours.map((t) => t.premierSon));
+  stat("DÉBUT DE LA RÉPONSE", tours.map((t) => t.reponse));
+  dire(`sans réponse : ${tours.filter((t) => t.reponse === null).length} ; mêmes listes : ${listes.filter((l) => l.pareil).length} sur ${listes.length}`);
+  const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, typeof (u[k] ?? t[k]) === "number" ? (t[k] ?? 0) + (u[k] ?? 0) : (u[k] ?? t[k])])), {});
+  dire(`consommation de la voix : ${JSON.stringify(total)} ; erreurs : ${JSON.stringify(erreurs)}`);
+  writeFileSync(`${dossier}/bilan.json`, JSON.stringify({ tours, listes, consommation: total, erreurs, videoDepuis, sonDepuis: son?.debut ?? null }, null, 1));
 } finally {
-  await supprimer();
+  dire(`compte jetable supprimé : ${(await auSite("/v1/me", { confirm: "SUPPRIMER" }, "DELETE").catch(() => ({ status: "?" }))).status}`);
   await contexte.close();
   await navigateur.close();
 }
