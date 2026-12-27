@@ -3,13 +3,13 @@
 Écrit par `packages/domain/test/catalogues-par-metier.test.ts` (ne pas modifier à la main). Les articles ne changent pas :
 un catalogue est une vue sur les mêmes fiches (même clé, même désignation, même unité).
 
-Articles de l'amorce : 2276. Catalogues au sélecteur : 12.
+Articles de l'amorce : 2277. Catalogues au sélecteur : 12.
 
-## Couverture (1030 articles)
+## Couverture (1031 articles)
 
 | Famille | Sous-famille | Produits | Articles | Plus long produit | Caractéristiques à choisir |
 |---|---|---:|---:|---|---|
-| Ardoises | Ardoises | 6 | 190 | Ardoise naturelle CUPA (Cupa Pizarras) (117) | Format, Modèle, Finition, Gamme, Sélection |
+| Ardoises | Ardoises | 6 | 190 | Ardoise naturelle CUPA (Cupa Pizarras) (117) | Format, Provenance, Finition, Gamme, Sélection |
 | Tuiles en terre cuite | Tuiles canal | 15 | 67 | Tuile canal 50 Poudenx (14) | Modèle, Finition |
 | Tuiles en terre cuite | Tuiles plates | 10 | 41 | Tuile Plate 20×30 Huguenot (8) | Format, Finition, Modèle |
 | Tuiles en terre cuite | Emboîtement grand format (jusqu'à 12 au m²) | 21 | 111 | Tuile Oméga 10 Ste Foy (9) | Finition, Modèle |
@@ -26,7 +26,7 @@ Articles de l'amorce : 2276. Catalogues au sélecteur : 12.
 | Faîtage et ventilation | Faîtage et ventilation | 6 | 11 | Closoir ventilé souple (3) | Largeur, Finition, Modèle |
 | Fenêtres et sorties de toit | Fenêtres et sorties de toit | 14 | 177 | Raccord d'étanchéité fenêtre de toit (52) | Format, Modèle, Diamètre |
 | Solins et raccords | Solins et raccords | 4 | 8 | Plomb laminé (4) | Épaisseur, Largeur |
-| Fixations | Fixations | 17 | 39 | Crochet d'ardoise inox (7) | Modèle, Format, Finition, Épaisseur |
+| Fixations | Fixations | 17 | 40 | Crochet d'ardoise inox (8) | Modèle, Format, Finition, Épaisseur |
 | Sécurité, accès et entretien | Sécurité, accès et entretien | 12 | 20 | Échelle de couvreur (3) | Modèle, Longueur, Format, Conditionnement |
 
 Variantes qui étaient des produits à part, lues comme un produit : Ardoise fibres-ciment Cedral (7 anciens produits, 23 articles) ; Ardoise naturelle CUPA (Cupa Pizarras) (9 anciens produits, 117 articles).

@@ -157,7 +157,7 @@ test("Accueil : plusieurs brouillons, le plus récent d'abord ; « Voir 1 autre 
   }
   await premiere.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau\?liste=1$/);
-  await expect(page.getByRole("dialog", { name: "Saisir ma liste" }).getByRole("region", { name: "Ma liste en cours" }).getByLabel("Désignation")).toHaveValue("Liteaux 27×38 maison");
+  await expect(page.getByRole("dialog", { name: "Saisir ma liste" }).getByRole("region", { name: "Ma liste en cours" }).getByRole("button", { name: "Modifier Liteaux 27×38 maison" }).filter({ visible: true })).toBeVisible();
 });
 
 test("Mon activité : une demande envoyée se suit, la réponse reçue passe en tête, une seule carte ; rien ne part depuis l'accueil", async ({ page }) => {
