@@ -92,7 +92,9 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const choix = c.question.includes("?") ? plat(c.question.slice(c.question.indexOf("?") + 1)) : "";
   const parmi = (mot: string) => mot.length > 2 && !VIDES.has(mot) && ` ${choix} `.includes(` ${mot} `);
   const affirme = NOMBRE.test(t) || ORDRE.test(t) || A_LUI.test(t) || REPONSE.test(t) || /(?:^| )(?:pourquoi|combien|j ai|je|on)(?= |$)/.test(t) || mots.some(parmi) || (c.question.includes("?") && !choix.trim());
-  if (metier && !ailleurs && (!c.fond || affirme)) return "oui";
+  // Dit aussi fort que lui, c'est lui.
+  const pres = c.niveau !== null && c.niveau !== undefined && c.niveau >= 0.8;
+  if (metier && !ailleurs && (!c.fond || affirme || pres)) return "oui";
   if (metier && (NOMBRE.test(t) || ORDRE.test(t))) return "oui";
   if (/(?:^| )mobi+[sz]e?(?= |$)/.test(t)) return "oui";
   if (ailleurs) return "non";
