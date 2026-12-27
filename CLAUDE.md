@@ -2052,3 +2052,11 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : « je façonne » dit, avant les oublis acceptés du joint debout (faîtage, égout, rives) sortaient en longueurs toutes faites → en feuilles de zinc (règle du 13 décembre).
 - Banc permanent : `apps/api/test/passe-lancement` (149 cas), `scripts/banc-conversation.mjs`, workflow « lecture réelle » (case conversation, plafond vérifié avant chaque appel). État, mesures, choix du cerveau : `baticlair/docs/quantitatif-final-etat.md`.
 
+## Décisions du 27 décembre 2026 (nuit) : la conversation, vitesse et même liste, sans dépense
+
+- RÈGLE CHANGÉE (Greg) : avant, l'IA demandait un e-mail confirmé → un compte non confirmé a droit aux 3 analyses offertes, voix comprise ; 3 par appareil aussi, 10 par réseau et par 24 h, et un plafond par jour pour tous ces comptes (2 €, Admin › Réglages). La confirmation reste obligatoire pour l'envoi aux négoces.
+- RÈGLE CHANGÉE (Greg) : crédit d'IA vide, avant « Redis-le-moi » sans fin → « Mobiiz est momentanément indisponible, réessaie plus tard. » et une alerte à l'admin (une par jour) ; réessayé toutes les 5 minutes (`platform/ai/credit-ia.ts`).
+- RÈGLE CHANGÉE (vitesse) : la première phrase de Mobiiz arrive avec son son ; ses questions habituelles sont gardées toutes prêtes (`voix_phrase`, jamais une phrase propre à un chantier) ; après une question, sa réponse part après 0,42 s de silence (avant 0,6). Gains attendus, pas mesurés : 3,8 s → environ 2,6 s.
+- RÈGLE CHANGÉE (nombres) : ce que la transcription écorche est remis en mots de couvreur (`motsEntendus`) ; une surface qui ne tient pas avec la longueur ou le rampant se fait confirmer une fois (« Ton toit fait 80 ou 4 m² ? »), jamais calculée telle quelle. À la voix comme par écrit.
+- RÈGLE : une phrase de l'artisan a toujours une réponse ; illisible, « Je n'ai pas bien entendu. Tu me le redis ? ».
+- Cerveau gardé : Sonnet 5.5. Banc vocal complet prêt, NON LANCÉ (22 conversations, 153 phrases, 2,5 à 3,8 $) : `apps/web/scripts/banc-vocal/lancer.sh`, seulement avec l'accord de Greg. État : `baticlair/docs/quantitatif-final-etat.md`.

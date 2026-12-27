@@ -6,10 +6,29 @@
 // Sortie : conversation-<profil>/ : fil, délais, tableau à la voix et par écrit, captures, vidéo, son.
 import http from "node:http";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { chromium, devices } from "@playwright/test";
 
+// LE BANC COMPLET (27 décembre 2026) : 22 conversations, 150 phrases et plus, six timbres, avec et sans bruit (`banc-vocal/`). Son coût se lit
+// sans rien dépenser : node scripts/conversation-reelle.mjs cout ; il se lance en une commande : scripts/banc-vocal/lancer.sh
+const BANC = JSON.parse(readFileSync(new URL("./banc-vocal/conversations.json", import.meta.url), "utf8"));
+/** Dollars : mesurés le 27 décembre 2026 (0,38 $ de cerveau pour 50 phrases dites puis rejouées par écrit), tarifs OpenAI du même jour. */
+const PRIX = { cerveauParPhrase: 0.0076, transcriptionParMinute: 0.006, voixParCaractere: 15 / 1_000_000, reponsesEnPlus: 1.5, minutesParPhrase: 0.25, caracteresDeMobiiz: 75 };
+function coutDuBanc(cles) {
+  const phrases = cles.flatMap((k) => BANC[k].phrases);
+  const tours = Math.round(phrases.length * PRIX.reponsesEnPlus);
+  const cerveau = tours * PRIX.cerveauParPhrase;
+  const ecoute = tours * PRIX.minutesParPhrase * PRIX.transcriptionParMinute;
+  const voix = (tours * PRIX.caracteresDeMobiiz + (phrases.join("").length + cles.length * 250) * 1.2) * PRIX.voixParCaractere;
+  return { conversations: cles.length, avecBruit: cles.filter((k) => BANC[k].bruit).length, phrases: phrases.length, tours, cerveau, ecoute, voix, total: cerveau + ecoute + voix };
+}
+if (process.argv[2] === "cout") {
+  const c = coutDuBanc(Object.keys(BANC));
+  const usd = (x) => `${x.toFixed(2).replace(".", ",")} $`;
+  console.log(`${c.conversations} conversations (${c.avecBruit} avec du bruit), ${c.phrases} phrases écrites, environ ${c.tours} avec les réponses aux questions.\nCerveau (voix, puis les mêmes mots par écrit) : ${usd(c.cerveau)}\nÉcoute et transcription : ${usd(c.ecoute)}\nVoix de Mobiiz et des artisans simulés : ${usd(c.voix)}\nTOTAL ESTIMÉ : ${usd(c.total)} (compter jusqu'à ${usd(c.total * 1.5)})`);
+  process.exit(0);
+}
 const BASE = process.env.VOIX_BASE ?? "http://localhost:3000";
 const SITE = process.env.VOIX_SITE ?? "https://test.mobiiz.fr";
 if (/(^|\/\/)(www\.)?mobiiz\.fr/.test(BASE) || /(^|\/\/)(www\.)?mobiiz\.fr/.test(SITE)) throw new Error("Jamais sur la production.");
@@ -18,14 +37,17 @@ if (!DB) throw new Error("Base jetable seulement (baticlair_banc).");
 const profil = process.argv[2] === "iphone" ? "iphone" : "ordinateur";
 // LA TÉLÉ ALLUMÉE (Greg, 27 décembre 2026 : « teste avec un fond sonore réel, zéro fragment parasite affiché ou pris comme réponse ») :
 // de vraies voix du domaine public (théâtre, émission de radio à plusieurs), puis un chantier (marteau, disqueuse), en continu.
-const FOND = process.argv[3] === "tele";
+const PARTIE = /^(\d+)\/(\d+)$/.exec(process.env.VOIX_PARTIE ?? "");
+let FOND = process.argv[3] === "tele";
+/** Le bruit peut venir dans une des conversations de cette passe. */
+const BRUIT_POSSIBLE = FOND || !!PARTIE;
 const FONDS = [
   ["théâtre", "https://archive.org/download/collection_piecesen1acteetmonologues_001_0911_librivox/petiterevoltee_feydeau_ezwa_64kb.mp3", "bytes=300000-1500000"],
   ["radio", "https://archive.org/download/logopodcast_202001/RCC%232%20-%20Willow.mp3", "bytes=24000000-29000000"],
 ];
 /** La télé, au micro : cette part de la force de l'artisan (téléphone en main, télé à deux ou trois mètres). */
 const FORCE_FOND = Number(process.env.VOIX_FOND ?? 0.25);
-const dossier = `conversation-${profil}${process.argv[3] === "tele" ? "-tele" : ""}`;
+const dossier = `conversation-${profil}${process.argv[3] === "tele" ? "-tele" : ""}${PARTIE ? `-banc${PARTIE[1]}` : ""}`;
 mkdirSync(dossier, { recursive: true });
 const dire = (t) => process.stdout.write(`${t}\n`);
 
@@ -45,15 +67,12 @@ const REPONSES = [
   [/qualité|choix/i, "Espagne, premier choix."],
 ];
 const JNSP = "Je sais pas.";
-const CAS = {
-  A: ["J'ai un toit en ardoise trente-deux vingt-deux, quatre-vingts mètres carrés, à Paimpol, avec douze mètres de gouttière zinc demi-ronde de vingt-cinq.", "Ajoute une descente zinc de trois mètres.", "Et dix mètres de faîtage zinc.", "Finalement, la gouttière fait quatorze mètres.", "Pourquoi tu as mis autant de crochets ?", "Enlève le faîtage.", "Sors-moi la liste."],
-  B: ["Alors j'ai un toit en HP dix, deux pans, rampant six mètres, soixante mètres carrés par côté, et une gouttière zinc demi-ronde de vingt-cinq.", "Il y a une descente de trois mètres de haut.", "Mets-moi aussi un écran sous-toiture.", "Et deux Velux M K zéro quatre.", "La gouttière, c'est des deux côtés.", "C'est tout, sors-moi la liste."],
-  C: ["Bonjour, j'ai une terrasse en zinc joint debout à faire, dix-sept mètres de long, cinq mètres de rampant, je façonne, c'est à Paimpol.", "Il me faut les pattes aussi.", "Six mètres de bandes porte-solin.", "Une rive à gauche.", "De la volige dix-huit par deux cents.", "Et les pointes.", "Voilà, c'est bon."],
-  D: ["Juste une gouttière zinc de vingt mètres et deux descentes à changer.", "Demi-ronde, développé vingt-cinq.", "Les descentes font trois mètres.", "Je sais pas pour le reste.", "Mets trois boîtes de vis en plus.", "Allez, sors la liste."],
-  E: ["Bonjour, j'ai un toit à refaire mais je sais pas trop par où commencer.", "C'est de l'ardoise.", "Soixante mètres carrés à peu près.", "Je sais pas.", "Laisse tomber.", "Je m'en fous, sors-moi la liste."],
-  F: ["J'ai trente ardoises cassées à remplacer, en trente-deux vingt-deux.", "Et un tour de cheminée à refaire en zinc, je façonne.", "C'est à Lannion.", "Ajoute dix mètres de solin.", "Non, huit mètres de solin.", "C'est bon, merci."],
-}
-const voulus = (process.env.VOIX_CAS ?? Object.keys(CAS).join(",")).split(",");
+/** Les conversations du banc : ses phrases (`banc-vocal/conversations.json`). */
+const CAS = Object.fromEntries(Object.entries(BANC).map(([k, c]) => [k, c.phrases]));
+/** Six timbres tirés des deux voix du serveur : la vitesse change aussi la hauteur ; « telephone » n'a plus ni graves ni aigus. */
+const TIMBRES = { nette: {}, pressee: { vitesse: 1.13 }, posee: { vitesse: 0.94, conversation: true }, grave: { vitesse: 0.86 }, vive: { vitesse: 1.06, conversation: true }, telephone: { bande: true } };
+const voulus = PARTIE ? Object.keys(CAS).filter((_, i) => i % Number(PARTIE[2]) === Number(PARTIE[1]) - 1) : (process.env.VOIX_CAS || "A,B,C,D,E,F").split(",");
+const PLAFOND_USD = Number(process.env.VOIX_PLAFOND_USD ?? "1.5");
 const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
   args: ["--autoplay-policy=no-user-gesture-required"],
@@ -114,7 +133,7 @@ await contexte.addInitScript((iphone) => {
       quand += 60;
     }
   };
-  window.__parler = async (b64) => {
+  window.__parler = async (b64, timbre = {}) => {
     const octets = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     await flux();
     const son2 = await ctx.decodeAudioData(octets.buffer);
@@ -122,7 +141,14 @@ await contexte.addInitScript((iphone) => {
     const g = ctx.createGain();
     g.gain.value = 0.09 / Math.max(0.005, force(son2));
     s.buffer = son2;
-    s.connect(g).connect(sortie);
+    s.playbackRate.value = timbre.vitesse ?? 1;
+    if (timbre.bande) {
+      const f = ctx.createBiquadFilter();
+      f.type = "bandpass";
+      f.frequency.value = 1_100;
+      f.Q.value = 0.55;
+      s.connect(f).connect(g).connect(sortie);
+    } else s.connect(g).connect(sortie);
     s.start();
     await new Promise((ok) => (s.onended = ok));
     return son2.duration;
@@ -250,6 +276,24 @@ const relais = http.createServer(async (q, s) => {
 });
 await new Promise((ok) => relais.listen(0, "127.0.0.1", ok));
 relais.unref();
+// La voix part avec la phrase (serveur de la branche) : son « OpenAI » est ce relais, qui passe par le site de test.
+if (process.env.VOIX_SERVEUR)
+  http
+    .createServer(async (q, s) => {
+      const morceaux = [];
+      for await (const m of q) morceaux.push(m);
+      try {
+        const { input } = JSON.parse(Buffer.concat(morceaux).toString("utf8"));
+        const rep = await auSite("/v1/voix/phrase", { texte: input });
+        s.writeHead(rep.status === 200 ? 200 : 502, { "content-type": "application/octet-stream" });
+        if (rep.status === 200 && rep.body) for await (const m of rep.body) s.write(m);
+        s.end();
+      } catch {
+        s.writeHead(502).end();
+      }
+    })
+    .listen(Number(new URL(process.env.VOIX_SERVEUR).port), "127.0.0.1")
+    .unref();
 // Seule la voix part au site de test ; tout le reste reste ici.
 await contexte.route((u) => u.pathname.startsWith("/v1/voix"), async (r) => {
   const q = r.request();
@@ -258,7 +302,7 @@ await contexte.route((u) => u.pathname.startsWith("/v1/voix"), async (r) => {
   const rep = await fetch(`${SITE}${u.pathname}${u.search}`, { method: q.method(), headers: { "content-type": "application/json", origin: SITE, cookie: jeton.cookie, "x-company-id": jeton.entreprise }, body: q.postData() ?? undefined });
   await r.fulfill({ status: rep.status, headers: { "content-type": rep.headers.get("content-type") ?? "application/json" }, body: Buffer.from(await rep.arrayBuffer()) });
 });
-if (FOND)
+if (BRUIT_POSSIBLE)
   for (const [i, [nom, url, range]] of FONDS.entries()) {
     const r = await fetch(url, { headers: { range } });
     if (!r.ok) throw new Error(`fond sonore ${nom} : ${r.status}`);
@@ -299,10 +343,12 @@ execFileSync("psql", [DB, "-At", "-c", `UPDATE "user" SET "emailVerified" = true
 await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), () => page.getByRole("button", { name: "Passer", exact: true }).click());
 
 const sons = {};
-const preparer = async (textes) => {
+let caracteres = 0;
+const preparer = async (textes, conversation = false) => {
   for (const t of new Set(textes))
     for (let essai = 0; essai < 3 && !(sons[t] && (await page.evaluate((b) => window.__fort(b), sons[t])) > 0.02); essai++) {
-      const r = await auSite("/v1/voix", { texte: t });
+      const r = await auSite("/v1/voix", { texte: t, ...(conversation ? { conversation: true } : {}) });
+      caracteres += t.length;
       if (!r.ok) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
       sons[t] = Buffer.from(await r.arrayBuffer()).toString("base64");
     }
@@ -334,9 +380,12 @@ const listes = [];
 const journaux = [];
 async function jouer(cas) {
   const phrases = CAS[cas];
+  const timbre = PARTIE ? TIMBRES[BANC[cas].voix] : {};
+  if (PARTIE) FOND = BANC[cas].bruit;
+  if (PARTIE) for (const k of Object.keys(sons)) delete sons[k];
   await page.goto(`${BASE}/chantiers/nouveau?mode=assistant&entree=voix`, { waitUntil: "load" });
   await page.waitForTimeout(1_500);
-  await preparer([...phrases, ...REPONSES.map((r) => r[1]), JNSP]);
+  await preparer([...phrases, ...REPONSES.map((r) => r[1]), JNSP], timbre.conversation === true);
   await page.evaluate(() => ((window.__dit = ""), (window.__journal.length = 0), performance.clearMarks()));
   await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
@@ -368,7 +417,7 @@ async function jouer(cas) {
     const phrase = reponse ?? file.shift();
     reponse = null;
     const t0 = Date.now();
-    await page.evaluate((b) => window.__parler(b), sons[phrase]);
+    await page.evaluate(({ b, t }) => window.__parler(b, t), { b: sons[phrase], t: timbre });
     const fin = Date.now();
     const ok = await fini(t0);
     const lus = await nouveau(t0);
@@ -402,12 +451,20 @@ async function jouer(cas) {
 }
 const videoDepuis = Date.now();
 try {
-  for (const c of voulus)
+  for (const c of voulus) {
+    // LE PLAFOND SE VÉRIFIE AVANT CHAQUE CONVERSATION : ce qui est déjà dépensé, plus la plus chère possible.
+    const cerveau = Number(execFileSync("psql", [DB, "-At", "-c", `SELECT coalesce(sum("costMicroUsd"), 0) FROM ai_execution WHERE task <> 'voix'`], { encoding: "utf8" })) / 1e6;
+    const deja = cerveau + (caracteres + tours.reduce((n, t) => n + t.mobiiz.length, 0)) * PRIX.voixParCaractere + tours.length * PRIX.minutesParPhrase * PRIX.transcriptionParMinute;
+    if (deja + coutDuBanc([c]).total * 1.5 > PLAFOND_USD) {
+      dire(`PLAFOND : ${deja.toFixed(2)} $ dépensés sur ${PLAFOND_USD} $, la conversation ${c} et les suivantes ne partent pas.`);
+      break;
+    }
     await jouer(c).catch(async (e) => {
       dire(`[${c}] ÉCHEC : ${String(e).slice(0, 400)}`);
       process.exitCode = 1;
       await page.screenshot({ path: `${dossier}/${c}-echec.png` }).catch(() => undefined);
     });
+  }
   const son = await page.evaluate(async () => (window.__son ? { debut: window.__son.debut, b64: await window.__son.finir() } : null)).catch(() => null);
   if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
   const stat = (nom, l) => {
@@ -416,6 +473,7 @@ try {
   };
   stat("PREMIER SON DE MOBIIZ après la fin de sa phrase", tours.map((t) => t.premierSon));
   stat("DÉBUT DE LA RÉPONSE", tours.map((t) => t.reponse));
+  if (PARTIE) for (const b of [false, true]) stat(`  ${b ? "avec" : "sans"} bruit`, tours.filter((t) => BANC[t.cas].bruit === b).map((t) => t.reponse));
   dire(`sans réponse : ${tours.filter((t) => t.reponse === null).length} ; mêmes listes : ${listes.filter((l) => l.pareil).length} sur ${listes.length}`);
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, typeof (u[k] ?? t[k]) === "number" ? (t[k] ?? 0) + (u[k] ?? 0) : (u[k] ?? t[k])])), {});
   dire(`DÉPENSE DU CERVEAU : ${execFileSync("psql", [DB, "-At", "-c", `SELECT round(sum("costMicroUsd")::numeric / 1000000, 4) || ' $ en ' || count(*) || ' appels' FROM ai_execution`], { encoding: "utf8" }).trim()}`);

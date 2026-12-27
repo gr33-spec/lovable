@@ -100,6 +100,9 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const affirme = NOMBRE.test(t) || ORDRE.test(t) || A_LUI.test(t) || REPONSE.test(t) || /(?:^| )(?:pourquoi|combien|j ai|je|on)(?= |$)/.test(t) || mots.some(parmi) || (c.question.includes("?") && !choix.trim());
   // Dit aussi fort que lui, c'est lui.
   const pres = c.niveau !== null && c.niveau !== undefined && c.niveau >= 0.8;
+  // « Et les pointes ? », la télé allumée derrière, dit de près (27 décembre 2026) : c'est lui.
+  const proche = c.niveau !== null && c.niveau !== undefined && c.niveau >= 0.6;
+  if (!ailleurs && proche && ((metier && /^(?:et|avec|aussi|plutot|finalement) /.test(t) && n <= 7) || (METIER_FAIBLE.test(t) && /^(?:et|avec) (?:les?|la|des|pour) /.test(t) && n <= 5))) return "oui";
   if (metier && !ailleurs && (!c.fond || affirme || pres)) return "oui";
   if (metier && (NOMBRE.test(t) || ORDRE.test(t))) return "oui";
   if (/(?:^| )mobi+[sz]e?(?= |$)/.test(t)) return "oui";
@@ -154,4 +157,6 @@ export function sansLaTele(texte: string, c: Contexte): string {
 
 /** « C'est à moi que tu parles ? » : « oui » reprend ce qu'il avait dit. */
 export const estOui = (texte: string): boolean => /^(?:euh |ben |bah )*(?:oui|ouais|si|bien sur|evidemment|c est a toi|a toi)(?= |$)/.test(plat(texte)) && plat(texte).split(" ").length <= 6;
+/** Sa voix, des mots illisibles : on lui fait redire, jamais un silence. */
+export const PHRASE_REDIS = "Je n'ai pas bien entendu. Tu me le redis ?";
 export const PHRASE_DOUTE = "C'est à moi que tu parles ?";

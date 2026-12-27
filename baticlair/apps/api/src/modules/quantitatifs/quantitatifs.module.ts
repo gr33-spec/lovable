@@ -7,13 +7,14 @@ import { DocumentsModule, DocumentsService } from "../documents/index.js";
 import { ProjectsModule, ProjectsService } from "../projects/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
 import { TenancyModule } from "../tenancy/index.js";
+import { VoixModule } from "../voix/index.js";
 import { AssistantIaService, ConversationIa, InterpretationModule } from "../interpretation/index.js";
 import { QuantitatifsService } from "./application/quantitatifs.service.js";
 import { InfosChantierController, ListeExistanteController, DocumentDansLaListeController, QuantitatifsController } from "./http/quantitatifs.controller.js";
 
 /** La porte d'entrée unique /v1/quantitatifs (§38), au-dessus des modules existants. */
 @Module({
-  imports: [TenancyModule, AiUsageModule, ProjectsModule, DocumentsModule, TakeoffModule, CatalogueModule, InterpretationModule],
+  imports: [TenancyModule, AiUsageModule, ProjectsModule, DocumentsModule, TakeoffModule, CatalogueModule, InterpretationModule, VoixModule],
   controllers: [QuantitatifsController, InfosChantierController, ListeExistanteController, DocumentDansLaListeController],
   providers: [
     {

@@ -6,7 +6,8 @@ import { getActiveCompanyId, type Quantitatif } from "@/lib/api";
  * d'événements, un objet JSON par ligne, lue au fil de l'eau. La conversation et les boutons du contrôle avant l'envoi passent ici.
  */
 export type Evenement =
-  | { type: "dit"; texte: string }
+  | { type: "dit"; texte: string; /** La clé du son de cette phrase, quand il vient avec elle. */ son?: string }
+  | { type: "son"; cle: string; pcm?: string; fin?: true }
   | { type: "ligne"; texte: string }
   | { type: "tableau"; lignes: LigneDuTableau[]; question: QuestionDeMobiiz | null; fini: boolean }
   | { type: "fin"; quantitatif: Quantitatif }
@@ -16,6 +17,8 @@ export type CorpsParler = {
   id?: string;
   texte: string;
   canal?: "voix" | "texte";
+  /** La voix de Mobiiz part avec sa phrase (événements « son »). */
+  sonore?: boolean;
   touche?: { cle: string; valeur: string | null };
   ouvre?: boolean;
   projetId?: string;

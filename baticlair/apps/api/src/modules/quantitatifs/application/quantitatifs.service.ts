@@ -282,13 +282,16 @@ export class QuantitatifsService {
   ): Promise<void> {
     if (!this.conversation) throw new DomainError("ai_unavailable", "No conversation model", { reason: "ia_indisponible", cause: "panne" });
     const qui = { companyId: tenant.companyId, userId: tenant.userId };
+    // Ses droits se lisent pendant que son chantier s'ouvre : rien ne s'attend l'un l'autre avant la réponse.
+    const droits = this.conversation.pourquoiPas(d.id ? qui : { ...qui, nouveau: true });
+    droits.catch(() => undefined);
     let id = d.id;
     if (!id && d.ctx?.projetId) id = (await this.enCours(tenant, d.ctx.projetId, d.ctx))?.id ?? null;
     if (!id) {
       const trade = await this.tradeFor(tenant, d.ctx ?? {});
       const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, trade, null);
       const fil = [...(d.fil ?? [])];
-      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui: { ...qui, nouveau: true } }, emettre);
+      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui: { ...qui, nouveau: true }, droits }, emettre);
       if (t.fiche.lecture.lignes.length === 0) return;
       await this.assertQuota(tenant, d.ctx ?? {});
       const projectId = await this.project(tenant, d.ctx ?? {});
@@ -322,7 +325,7 @@ export class QuantitatifsService {
       return;
     }
     const depart = tranche?.fiche ?? fiche;
-    const tour = await unTourDeConversation(this.conversation, { ref, fiche: depart, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: tranche ? tranche.note : d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui }, emettre);
+    const tour = await unTourDeConversation(this.conversation, { ref, fiche: depart, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, accueil: tranche ? tranche.note : d.ouvre ? accueilDuDocument(fiche.lecture.lignes.length) : undefined, qui, ...(d.id ? { droits } : {}) }, emettre);
     const t = this.leConflitRepose(ref, tour, calculer, emettre);
     // « Annuler la dernière modification » : la fiche d'avant ce tour, quand il a changé la lecture ou une donnée du chantier.
     const change = JSON.stringify([fiche.lecture, sansConversation(fiche.donnees)]) !== JSON.stringify([t.fiche.lecture, sansConversation(t.fiche.donnees)]);

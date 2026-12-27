@@ -95,9 +95,6 @@ export function taireLAccuse(): void {
 }
 
 /** « Ok, je note… » juste après « Ok. » : le mot n'est pas redit. */
-export function sansLAccuse(phrase: string): string {
-  const reste = phrase.replace(/^\s*(?:ok(?:ay)?|d['’]accord|bien|très bien|alors|parfait|entendu|c['’]est noté)\s*[,.!:…]+\s*/i, "");
-  return reste.length > 2 ? reste.charAt(0).toUpperCase() + reste.slice(1) : phrase;
-}
+export { sansPetitMot as sansLAccuse } from "@baticlair/domain";
 /** Son propre petit mot, revenu par le micro. */
 export const estUnAccuse = (texte: string): boolean => /^(?:mm+h?[ ,.]*)?(?:ok(?:ay)?|d accord|alors|je regarde|mm+h?)?$/.test(texte.toLowerCase().replace(/[’']/g, " ").replace(/[.,!…]+/g, " ").replace(/\s+/g, " ").trim());

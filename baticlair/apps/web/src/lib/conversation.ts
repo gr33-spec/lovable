@@ -5,6 +5,7 @@ import type { LigneDuTableau, QuestionDeMobiiz } from "@baticlair/domain";
 import { api, ApiError, type Quantitatif } from "@/lib/api";
 import { parlerAuServeur, PhraseNonPassee, type Evenement } from "@/lib/parler";
 import type { MessageDuChantier } from "@/lib/discussion-chantier";
+import { sonAnnonce, sonRecu, voixSonore } from "@/lib/lecteur-voix";
 
 /**
  * LA CONVERSATION D'UN CHANTIER (Greg, 27 décembre 2026 : « le tableau se remplit sous ses yeux »). UN SEUL CHEMIN pour la voix,
@@ -90,8 +91,14 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
         };
         try {
           const fil = etat.current.bulles.filter((b) => b.texte !== p.texte).slice(-40).map((b) => ({ de: b.de, texte: b.texte }));
+          let enregistre = () => {};
+          const range = new Promise<void>((ok) => (enregistre = ok));
           const recevoir = (e: Evenement) => {
-            if (e.type === "dit") dire(e.texte);
+            if (e.type === "son") sonRecu(e.cle, e.pcm, e.fin === true);
+            else if (e.type === "dit") {
+              if (e.son) sonAnnonce(e.son);
+              dire(e.texte);
+            }
             else if (e.type === "ligne") {
               // Dès qu'il est dit, l'article a sa ligne ; le calcul la remplit un instant après.
               if (etat.current.lignes.some((l) => memeNom(l.nom) === memeNom(e.texte))) return;
@@ -104,13 +111,17 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
               dire(e.phrase);
             }
             else if (e.type === "fin") {
+              enregistre();
               const nouveau = etat.current.id !== e.quantitatif.id;
               etat.current.id = e.quantitatif.id;
               setId(e.quantitatif.id);
               if (nouveau || e.quantitatif.phase) surChantier.current?.(e.quantitatif);
             }
           };
-          await parlerAuServeur({ ...(etat.current.id ? { id: etat.current.id } : { fil, ...(depart.projetId ? { projetId: depart.projetId } : {}) }), texte: p.texte, canal: p.canal ?? "texte", ...(p.touche ? { touche: p.touche } : {}), ...(p.ouvre ? { ouvre: true } : {}) }, recevoir);
+          const lecture = parlerAuServeur({ ...(etat.current.id ? { id: etat.current.id } : { fil, ...(depart.projetId ? { projetId: depart.projetId } : {}) }), texte: p.texte, canal: p.canal ?? "texte", ...(p.canal === "voix" && voixSonore() ? { sonore: true } : {}), ...(p.touche ? { touche: p.touche } : {}), ...(p.ouvre ? { ouvre: true } : {}) }, recevoir);
+          lecture.catch(() => undefined);
+          // Le chantier est rangé : la phrase suivante peut partir, la fin du son arrive derrière.
+          await Promise.race([lecture, range]);
         } catch (e) {
           dire(e instanceof PhraseNonPassee ? e.message : "Le réseau a coupé. Redis-le-moi, rien n'est perdu.");
         } finally {

@@ -155,7 +155,7 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
     await entendre(page, "Une toiture en tuiles de cent mètres carrés.", 0.5);
     await expect(page.getByText(/Quel modèle de tuile/).first()).toBeVisible({ timeout: 30_000 });
     await finiDeParler(page);
-    await expect.poll(ecoute).toBe("server_vad 600");
+    await expect.poll(ecoute).toBe("server_vad 420");
   });
 
   test("une réponse courte mal entendue n'est jamais oubliée en silence : il redemande", async ({ page }) => {
@@ -167,8 +167,24 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
     await entendre(page, "La gouttière zinc demi-ronde de 25.", 0.5);
     await expect(page.getByText(/Combien de mètres de gouttière/).first()).toBeVisible({ timeout: 30_000 });
     await finiDeParler(page);
-    await entendre(page, "Une salle.", 0.5);
-    await expect.poll(async () => (await lues(page)).join(" ")).toContain("C'est à moi que tu parles ?");
+    await entendre(page, "Elle est bluffeuse.", 0.5);
+    await expect.poll(async () => (await lues(page)).join(" ")).toContain("Je n'ai pas bien entendu. Tu me le redis ?");
+    await finiDeParler(page);
+    // Le service n'a pas su écrire sa voix du tout : même chose, jamais un silence.
+    await page.evaluate(() => {
+      const w = window as unknown as { voix: number; recevoir: (e: Record<string, unknown>) => void };
+      w.voix = 0.5;
+      w.recevoir({ type: "input_audio_buffer.speech_started" });
+    });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => {
+      const w = window as unknown as { voix: number; recevoir: (e: Record<string, unknown>) => void };
+      w.voix = 0;
+      w.recevoir({ type: "input_audio_buffer.speech_stopped" });
+      w.recevoir({ type: "input_audio_buffer.committed", item_id: "perdu" });
+      w.recevoir({ type: "conversation.item.input_audio_transcription.failed", item_id: "perdu" });
+    });
+    await expect.poll(async () => (await lues(page)).filter((x) => x.startsWith("Je n'ai pas bien entendu")).length).toBe(2);
   });
 
   test("la télé derrière lui : rien d'affiché, aucune réponse ; ses mots à lui passent @safari", async ({ page }) => {
