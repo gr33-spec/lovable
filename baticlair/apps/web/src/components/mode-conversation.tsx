@@ -602,7 +602,7 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
 /** La conversation reste ouverte d'un écran à l'autre (les questions, puis la liste) le temps de l'onglet. */
 export const CONVERSATION_OUVERTE = "mobiiz-conversation";
 
-type PropsConversation = { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean };
+type PropsConversation = { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean; /** L'écran n'a pas de conversation à lui (la liste, les suggestions) : le dernier échange se lit au-dessus de la barre. */ echange?: boolean };
 
 /**
  * LA CONVERSATION (Greg, 24 décembre 2026 : « comme une conversation avec ChatGPT ») : d'abord la conversation en direct
@@ -638,16 +638,16 @@ export function ModeConversation(props: PropsConversation) {
     direLeRepli();
     repli();
   }, [mode, repli]);
-  if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} attente={props.attente ?? "silence"} listeADroite={props.listeADroite ?? false} />;
+  if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} attente={props.attente ?? "silence"} listeADroite={props.listeADroite ?? false} echange={props.echange ?? false} />;
   if (mode === "classique" && repli) return null;
   if (mode === "classique") return <ModeConversationClassique {...props} />;
   return (
-    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] flex flex-col rounded-t-[28px] px-3 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] lg:inset-x-auto lg:right-4 lg:bottom-4 lg:w-[400px] lg:rounded-[28px] ${clair ? "border border-[#111111]/10 bg-white text-[#111111]" : "bg-[#111111] text-white"}`}>
-      <div className="flex justify-center">
-        <Resonance etat="idle" theme={clair ? "clair" : "sombre"} />
-      </div>
-      <div className="flex items-center gap-3 px-2">
-        <p className="min-w-0 flex-1 text-[16px] font-semibold">Je me connecte… Autorise le micro si ton téléphone le demande.</p>
+    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] border-t pb-[env(safe-area-inset-bottom)] ${props.listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px]" : props.echange ? "lg:inset-x-auto lg:right-0 lg:w-[400px]" : ""} ${clair ? "border-[#111111]/12 bg-white text-[#111111]" : "border-white/12 bg-[#111111] text-white"}`}>
+      <div className="mx-auto flex h-16 w-full max-w-2xl items-center gap-2 px-3">
+        <span className="grid h-14 shrink-0 place-items-center" style={{ width: "clamp(62px, calc(100vw - 278px), 150px)" }}>
+          <Resonance etat="idle" theme={clair ? "clair" : "sombre"} />
+        </span>
+        <p className="min-w-0 flex-1 text-[14px] leading-tight font-semibold">Je me connecte… Autorise le micro.</p>
         <button type="button" onClick={props.onFermer} aria-label="Fermer la conversation" className={`pressable grid h-11 w-11 shrink-0 place-items-center rounded-full ${clair ? "bg-[#F1EDE6]" : "bg-[#2c2c2c]"}`}>
           <X size={20} aria-hidden="true" />
         </button>

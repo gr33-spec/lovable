@@ -570,4 +570,46 @@ export const CONVERSATIONS: Conversation[] = [
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
     ],
   },
+  {
+    id: "C40",
+    titre: "La liste de Greg du 27 décembre : « Descente 3 m de hauteur », c'est UNE descente de 3 m ; aucune donnée dite n'est redemandée",
+    entree: { texte: `Couverture ardoise 32x22 premier choix, 70 m², rampant 7 m
+Crochets inox 11 cm
+Rives zinc façonnées, 2 feuilles de zinc
+Bande de zinc au faîtage façonnée, 1 feuille en plus
+Bandes porte-solin 2 m toutes faites
+1 sac de ciment
+Liteaux, contre-liteaux, écran
+Descente 3 m de hauteur, 3 coudes, 1 dauphin, colliers
+Gouttière pendante zinc dév. 25 de 10 m` },
+    tours: [],
+    // « toutes faites » vaut pour ses bandes porte-solin ; l'appli ne le redemande pas (`descente-au-singulier.test.ts`).
+    reponses: [[/faconnage/, { value: "2", unit: "u" }]],
+    direct: { entree: { texte: `Couverture ardoise 32x22 premier choix, 70 m², rampant 7 m
+Crochets inox 11 cm
+Rives zinc façonnées, 2 feuilles de zinc
+Bande de zinc au faîtage façonnée, 1 feuille en plus
+Bandes porte-solin 2 m toutes faites
+1 sac de ciment
+Liteaux, contre-liteaux, écran
+1 descente zinc hauteur 3 m avec 3 coudes par descente, 1 dauphin, colliers
+Gouttière pendante zinc dév. 25 de 10 m` } },
+    jamais: [/nb_descentes/, /hauteur_descente/, /coudes_par_descente/, /longueur_gouttiere/, /developpe/, /surface/, /longueur_rampant/, /longueur_crochet/, /feuilles_/, /longueur_faitiere/, /longueur_bande/, /qualite_ardoise/],
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 3 084 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 11 cm = 5 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 11 cm = 2 boîtes de 500",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 3 pièces",
+      "Bandes porte-solin zinc naturel 0,65 mm = 1 pièce",
+      "Ciment = 1 sac",
+      "Liteaux 18×40 = 710 ml",
+      "Contre-liteaux 27×40 = 123 ml",
+      "Écran HPV, rouleau 1,50 × 50 m = 2 rouleaux",
+      "Tubes de descente zinc Ø80, longueur 2 m = 1 tube de 2 m",
+      "Coudes de descente zinc Ø80 = 3 pièces",
+      "Colliers de descente zinc Ø80 = 3 pièces",
+      "Dauphins Ø80, 1 m = 1 pièce",
+      "Gouttière zinc demi-ronde dév. 25 = 3 longueurs de 4 m",
+    ],
+  },
 ];

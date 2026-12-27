@@ -522,6 +522,12 @@ export function uneLigneUnArticle(ligne: string): string {
     .replace(/(\d\s*(?:m²|m2|ml|m)\s+(?:de|d['’])\s*)(\p{Lu})/u, (_, a: string, b: string) => a + b.toLowerCase());
 }
 
+/**
+ * DITE AU SINGULIER AVEC SA MESURE, C'EST UNE (Greg, 27 décembre 2026 : « Descente 3 m de hauteur, 3 coudes, 1 dauphin, colliers »,
+ * puis « Combien de descentes ? » et « Hauteur d'une descente ? ») : une descente de 3 m. RÈGLE CHANGÉE : avant, 3 m de descente, sans
+ * nombre ni hauteur. « 6 m de descente » et « descentes 3 m » gardent leur sens.
+ */
+const UNE_DESCENTE = /(^|[\n,;.]\s*)(?:(?:et|avec|puis|plus)\s+)?(?:une\s+|la\s+)?descente(?!\p{L})(?=[^\n,;.]*?(?<![\d,.])\d+(?:[.,]\d+)?\s*(?:m|m[eè]tres?)(?![\p{L}\d²]))/giu;
 /** « trois descentes PVC de 100 de 5 mètres » : le nombre sans unité qui suit la descente est son diamètre (recette de lancement, V10). */
 const DIAMETRE_DIT = /\b(descentes?|tuyaux?|tubes?)((?:\s+(?:de\s+descente|en\s+zinc|en\s+pvc|zinc|pvc|alu|grise?s?|blanche?s?))*)\s+de\s+(\d{2,3})(?![\d,.]|\s*(?:m|cm|mm|ml|mètres?|metres?|%|°)(?![\p{L}]))/giu;
 
@@ -607,6 +613,9 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
     .replace(/(\b(?:descentes?|tuyaux?|tubes?|naissances?|coudes?|dauphins?)\b[^\n,;.]*?)[\s,]+(?:de\s+|en\s+)?diam[eè]tre\s+(?:de\s+)?(\d{2,3})(?:\s*mm)?(?![\d\p{L}])/giu, "$1 Ø$2")
     .replace(/(\bdescentes?\b[^\n;.]*?)[\s,]+(?:de\s+|sur\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|m[eè]tres?)\s+de\s+haut(?:eur)?(?![\p{L}])/giu, "$1 hauteur $2 m")
     .replace(DIAMETRE_DIT, "$1$2 Ø$3")
+    .replace(UNE_DESCENTE, "$11 descente")
+    // Une seule descente : « 3 coudes » dits avec elle sont les siens.
+    .replace(/(?<=(?:^|[\n,;.]\s*)1\s+descente(?!\p{L})[^\n;.]{0,60}?)\s*,?\s*(?:avec\s+|et\s+)?(\d+|deux|trois|quatre)\s+coudes?(?!\p{L}|\s+(?:par|chac))/giu, " avec $1 coudes par descente")
     // « 80 m² d'ardoise avec quatre Velux SK06 » (Greg, 26 décembre 2026) : les fenêtres de toit sont un article à part, à leur
     // ligne ; avant, elles restaient dans le nom de l'ardoise et leur surface n'était pas retirée.
     .replace(/[ \t]*,?[ \t]*\bavec[ \t]+(?=(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d{1,2})[ \t]+(?:v[ée]lux|fen[êe]tres?[ \t]+de[ \t]+toit|ch[âa]ssis[ \t]+de[ \t]+toit|vasistas)(?![\p{L}\d]))/giu, /\n[^\n]*\p{L}/u.test(texteDit.trim()) ? "\n" : ", ")
@@ -669,10 +678,10 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
     // (feuilles, longueurs, boîtes…) et ce qui la suit (« je façonne ») restent à l'ouvrage d'avant, jamais une ligne à part.
     .reduce<string[]>((acc, s) => {
       const avant = acc[acc.length - 1];
-      const quantiteSeule = /^(?:il (?:me|m['’]en) faut\s+|j['’]ai besoin de\s+)?\d+(?:[.,]\d+)?\s+(?:demi[-\s])?(?:feuilles?|longueurs?(?:\s+de\s+\d+(?:[.,]\d+)?\s*m)?|bo[iî]tes?|rouleaux?|sacs?)$/iu.test(s);
+      const quantiteSeule = /^(?:il (?:me|m['’]en) faut\s+|j['’]ai besoin de\s+)?\d+(?:[.,]\d+)?\s+(?:demi[-\s])?(?:feuilles?(?:\s+de\s+(?:zinc|cuivre))?|longueurs?(?:\s+de\s+\d+(?:[.,]\d+)?\s*m)?|bo[iî]tes?|rouleaux?|sacs?)(?:\s+(?:en|de)\s+plus)?$/iu.test(s);
       const faconnage = /^je\s+(?:les\s+|le\s+|la\s+)?(?:fa[cç]onne|plie)\b/i.test(s);
       if (avant && (quantiteSeule || (faconnage && /\d+\s+(?:feuilles?|longueurs?)/i.test(avant))) && /\p{L}{3,}/u.test(avant)) {
-        acc[acc.length - 1] = `${avant} ${s.replace(/^(?:il (?:me|m['’]en) faut|j['’]ai besoin de)\s+/i, "")}`;
+        acc[acc.length - 1] = `${avant} ${s.replace(/^(?:il (?:me|m['’]en) faut|j['’]ai besoin de)\s+/i, "").replace(/\s+(?:en|de)\s+plus$/i, "")}`;
         return acc;
       }
       return [...acc, s];
@@ -715,8 +724,9 @@ export function lectureDeLaDictee(ref: Referential, dicteeBrute: string): Lectur
       continue;
     }
     // « arêtiers 4 de 6 m » (Greg, 13 décembre 2026) : le nombre dit après le nom est celui des pièces, comme « 4 arêtiers de
-    // 6 m » (24 m) ; avant, 6 m seulement.
-    const parle = seg.replace(DEBUT_PARLE, "").replace(/^(\p{L}[\p{L}\s'’-]*?)\s+(\d{1,2})\s+(de\s+\d+(?:[.,]\d+)?\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²]).*)$/iu, "$2 $1 $3");
+    // 6 m » (24 m) ; avant, 6 m seulement. « Gouttière dév. 25 de 10 m » : 25 est son développé, jamais 25 gouttières de 10 m (Greg,
+    // 27 décembre 2026 : 250 m).
+    const parle = seg.replace(DEBUT_PARLE, "").replace(/^(\p{L}[\p{L}\s'’-]*?(?<!(?:^|\s)(?:d[ée]v|d[ée]velopp[ée]|diam|diam[eè]tre|[ée]p|[ée]paisseur|largeur|larg|format|de)))\s+(\d{1,2})\s+(de\s+\d+(?:[.,]\d+)?\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²]).*)$/iu, "$2 $1 $3");
     // « sortie de toit zinc Ø 125 » (dictée remise au propre, sans article) : un nom au singulier en vaut un aussi.
     const unSeul = /^(?:une|un|l['’]|le|la)\s*(?=\p{L})/iu.test(parle) || /^\p{L}*[^sx\s\d]\s+(?:de|du|en|zinc|ø)\b/iu.test(parle);
     let lu = quantiteDite(parle.replace(/^(?:une|un)\s+(?=\p{L})/iu, ""));

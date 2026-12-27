@@ -11,8 +11,17 @@ import { chromium, devices } from "@playwright/test";
 const BASE = process.env.VOIX_BASE ?? "https://test.mobiiz.fr";
 if (/(^|\/\/)(www\.)?mobiiz\.fr/.test(BASE)) throw new Error("Jamais sur la production.");
 const profil = process.argv[2] === "iphone" ? "iphone" : "ordinateur";
-const DUREE_S = Number(process.env.VOIX_DUREE_S ?? 160);
-const dossier = `conversation-${profil}`;
+const DUREE_S = Number(process.env.VOIX_DUREE_S ?? 180);
+// LA TÉLÉ ALLUMÉE (Greg, 27 décembre 2026 : « teste avec un fond sonore réel, zéro fragment parasite affiché ou pris comme réponse ») :
+// de vraies voix du domaine public (théâtre, émission de radio à plusieurs), puis un chantier (marteau, disqueuse), en continu.
+const FOND = process.argv[3] === "tele";
+const FONDS = [
+  ["théâtre", "https://archive.org/download/collection_piecesen1acteetmonologues_001_0911_librivox/petiterevoltee_feydeau_ezwa_64kb.mp3", "bytes=300000-1500000"],
+  ["radio", "https://archive.org/download/logopodcast_202001/RCC%232%20-%20Willow.mp3", "bytes=24000000-29000000"],
+];
+/** La télé, au micro : cette part de la force de l'artisan (téléphone en main, télé à deux ou trois mètres). */
+const FORCE_FOND = Number(process.env.VOIX_FOND ?? 0.25);
+const dossier = `conversation-${profil}${process.argv[3] === "tele" ? "-tele" : ""}`;
 mkdirSync(dossier, { recursive: true });
 const dire = (t) => process.stdout.write(`${t}\n`);
 
@@ -69,13 +78,45 @@ await contexte.addInitScript((iphone) => {
     return sortie.stream.clone();
   };
   Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: flux, enumerateDevices: async () => [], addEventListener() {}, removeEventListener() {} }, configurable: true });
+  const force = (son) => { const d = son.getChannelData(0); let e = 0; for (let i = 0; i < d.length; i += 7) e += d[i] * d[i]; return Math.sqrt((e * 7) / d.length); };
+  window.__fond = async (urls, part) => {
+    await flux();
+    const volume = ctx.createGain();
+    volume.connect(sortie);
+    const pistes = [];
+    for (const u of urls) pistes.push(await ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()));
+    // Le chantier : coups de marteau et disqueuse.
+    const c = ctx.createBuffer(1, ctx.sampleRate * 20, ctx.sampleRate);
+    const d = c.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / ctx.sampleRate;
+      d[i] = (Math.random() - 0.5) * Math.exp(-((t * 1.7) % 1) * 30) * 0.9 + (t % 10 > 6 ? Math.sin(t * 2 * Math.PI * 730 + 3 * Math.sin(t * 40)) * 0.12 + (Math.random() - 0.5) * 0.2 : 0);
+    }
+    pistes.push(c);
+    let quand = ctx.currentTime;
+    // Une minute de chaque, en boucle.
+    for (let k = 0; k < 6; k++) {
+      const son = pistes[k % pistes.length];
+      const s = ctx.createBufferSource();
+      const g = ctx.createGain();
+      g.gain.value = (0.09 * part) / Math.max(0.005, force(son));
+      s.buffer = son;
+      s.loop = true;
+      s.connect(g).connect(volume);
+      s.start(quand, 0);
+      s.stop(quand + 60);
+      quand += 60;
+    }
+  };
   window.__parler = async (b64) => {
     const octets = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     await flux();
     const son2 = await ctx.decodeAudioData(octets.buffer);
     const s = ctx.createBufferSource();
+    const g = ctx.createGain();
+    g.gain.value = 0.09 / Math.max(0.005, force(son2));
     s.buffer = son2;
-    s.connect(sortie);
+    s.connect(g).connect(sortie);
     s.start();
     await new Promise((ok) => (s.onended = ok));
     return son2.duration;
@@ -124,6 +165,7 @@ await contexte.addInitScript((iphone) => {
       const canal = super.createDataChannel(...a);
       const noter = (sens, brut) => {
         const e = JSON.parse(brut);
+        if (e.type === "response.output_audio_transcript.done" && e.transcript) window.__dit = e.transcript;
         if (/delta|content_part|output_item|rate_limits|conversation\.item\.(added|done|created)/.test(e.type)) return;
         const td = e.session?.audio?.input?.turn_detection;
         window.__journal.push([Date.now(), sens, e.type, e.transcript ?? e.error?.message ?? e.response?.status_details?.reason ?? e.response?.status ?? (td ? `interrompt=${td.interrupt_response} répond=${td.create_response}` : "") ?? ""].join(" "));
@@ -151,6 +193,14 @@ if (process.env.SITE_LOCAL)
       await r.fulfill({ status: rep.status, headers: entetes, body: Buffer.from(await rep.arrayBuffer()) });
     },
   );
+if (FOND)
+  for (const [i, [nom, url, range]] of FONDS.entries()) {
+    const r = await fetch(url, { headers: { range } });
+    if (!r.ok) throw new Error(`fond sonore ${nom} : ${r.status}`);
+    const corps = Buffer.from(await r.arrayBuffer());
+    dire(`fond sonore « ${nom} » : ${Math.round(corps.length / 1000)} Ko`);
+    await contexte.route(`**/__fond-${i}.mp3`, (x) => x.fulfill({ status: 200, contentType: "audio/mpeg", body: corps }));
+  }
 const page = await contexte.newPage();
 const videoDepuis = Date.now();
 const conso = [];
@@ -216,14 +266,15 @@ await page.waitForTimeout(2_500);
   const debut = Date.now();
   const fil = [];
   const s = () => Math.round((Date.now() - debut) / 1000);
-  const etat = () => panneau.locator("p[aria-live=polite]").first().innerText().catch(() => "");
-  const derniere = () => panneau.getByLabel("Ce que dit Mobiiz").last().innerText().catch(() => "");
-  /** Mobiiz a fini de parler : « À l'écoute » tenu deux secondes, avec une phrase neuve. */
+  const etat = () => panneau.locator("[data-resonance]").first().getAttribute("data-state").catch(() => "");
+  const derniere = () => page.evaluate(() => window.__dit ?? "");
+  if (FOND) await page.evaluate(({ n, part }) => window.__fond(Array.from({ length: n }, (_, i) => `/__fond-${i}.mp3`), part), { n: FONDS.length, part: FORCE_FOND });
+  /** Mobiiz a fini de parler : il écoute depuis deux secondes, avec une phrase neuve. */
   const attendre = async (avant) => {
     let depuis = 0;
     for (let i = 0; i < 160; i++) {
       const [e, d] = [await etat(), await derniere()];
-      depuis = e.trim() === "À l'écoute" && d && d !== avant ? depuis + 1 : 0;
+      depuis = (e === "idle" || (FOND && e === "listen")) && d && d !== avant ? depuis + 1 : 0;
       if (depuis >= 8) return d;
       await page.waitForTimeout(250);
     }
@@ -235,12 +286,12 @@ await page.waitForTimeout(2_500);
   while (s() < DUREE_S) {
     // On l'interrompt à la voix, une fois, en pleine phrase (Greg : « comme avec ChatGPT ou Claude »).
     if (fil.length === 4) {
-      for (let i = 0; i < 80 && (await etat()).trim() !== "Je te réponds"; i++) await page.waitForTimeout(150);
+      for (let i = 0; i < 80 && (await etat()) !== "speak"; i++) await page.waitForTimeout(150);
       const t0 = Date.now();
       await page.evaluate((b) => window.__parler(b), sons[COUPER]);
       const finPhrase = Date.now();
-      while (Date.now() - finPhrase < 6_000 && (await etat()).trim() === "Je te réponds") await page.waitForTimeout(100);
-      dire(`[${s()} s] INTERRUPTION : phrase dite en ${finPhrase - t0} ms, Mobiiz ${(await etat()).trim() === "Je te réponds" ? "PARLE TOUJOURS" : `s'est tu ${Date.now() - finPhrase} ms après`}`);
+      while (Date.now() - finPhrase < 6_000 && (await etat()) === "speak") await page.waitForTimeout(100);
+      dire(`[${s()} s] INTERRUPTION : phrase dite en ${finPhrase - t0} ms, Mobiiz ${(await etat()) === "speak" ? "PARLE TOUJOURS" : `s'est tu ${Date.now() - finPhrase} ms après`}`);
     }
     const mobiiz = await attendre(dit);
     dit = mobiiz;
@@ -264,7 +315,8 @@ await page.waitForTimeout(2_500);
   if (son) writeFileSync(`${dossier}/son.webm`, Buffer.from(son.b64, "base64"));
   const onde = await page.evaluate(() => window.__onde);
   for (const l of await page.evaluate(() => window.__journal)) { const [t, ...r] = l.split(" "); console.log(`J ${((Number(t) - debut) / 1000).toFixed(1)} ${r.join(" ").slice(0, 260)}`); }
-  const entendu = await panneau.locator("li.self-end").allInnerTexts().catch(() => []);
+  // Tout ce que la conversation montre comme dit par l'artisan (le chantier de départ mis à part).
+  const entendu = await page.evaluate(() => [...document.querySelectorAll("[data-fil-voix] .self-end, [role=dialog] li.self-end")].map((x) => x.innerText.trim()));
   await page.getByRole("button", { name: "Fermer la conversation" }).click().catch(() => undefined);
   await page.waitForTimeout(4_000);
   await page.screenshot({ path: `${dossier}/fin.png`, fullPage: true });
@@ -272,6 +324,10 @@ await page.waitForTimeout(2_500);
   const haut = (e) => { const h = onde.filter((x) => x[1] === e).map((x) => x[2]).sort((a, b) => a - b); return h[Math.floor(h.length * 0.9)] ?? 0; };
   // Tout ce que l'écran a noté comme dit par l'artisan : son écho n'y est jamais.
   dire(`Entendu à l'écran : ${JSON.stringify(entendu)}`);
+  const plat = (x) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((m) => m.length > 2);
+  const siens = new Set([...plat(DEPART), ...fil.filter((f) => f.de === "artisan").flatMap((f) => plat(f.texte)), ...plat(`${COUPER} 0,65 65 8 2 3 mètres m descente`)]);
+  const parasites = entendu.filter((t) => { const m = plat(t); return m.length > 0 && m.filter((x) => siens.has(x)).length / m.length < 0.5; });
+  dire(`FRAGMENTS PARASITES${FOND ? " (télé allumée)" : ""} : ${parasites.length} ${JSON.stringify(parasites)} ; « C'est à moi que tu parles ? » : ${fil.filter((f) => /à moi que tu parles/.test(f.texte)).length}`);
   dire(`Onde (90 % des images sous) : écoute ${haut("listen")}, réponse ${haut("speak")}, repos ${haut("idle")}`);
   const total = conso.reduce((t, u) => Object.fromEntries(Object.keys({ ...t, ...u }).map((k) => [k, (t[k] ?? 0) + (u[k] ?? 0)])), {});
   const bilan = { profil, duree, voixRecue: voix, consommation: total, reponses: conso.length, erreurs, url: page.url(), ecran: (await page.locator("main").innerText().catch(() => "")).slice(0, 4000), fil, videoDepuis, sonDepuis: son?.debut, onde };

@@ -617,7 +617,7 @@ test("un couvreur dépose son devis client (lecture sans IA)", { tag: "@safari" 
   // Compte : la formule en mots simples (essai, chantiers utilisés), jamais de coûts techniques.
   await page.goto("/compte/abonnement");
   // L'abonnement (24 octobre 2026). L'ancienne limite de chantiers ne s'affiche plus jamais (14 novembre 2026).
-  await expect(page.getByText("Gratuit", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Gratuit", { exact: true })).toHaveCount(1);
   await expect(page.getByText(/chantiers? sur 3/)).toHaveCount(0);
   await expect(page.getByText(/Consommation IA|tokens|jetons/i)).toHaveCount(0);
 
@@ -3757,23 +3757,22 @@ const ditsEnDirect = (page: Page) =>
       .map((e) => e.response?.instructions?.match(/« ([\s\S]+) »$/)?.[1] ?? (e.item?.type === "function_call_output" ? (JSON.parse(e.item.output ?? "{}") as { resultat?: string }).resultat ?? "" : ""))
       .filter((t) => t.trim()),
   );
-/** L'artisan dit une phrase : le modèle l'entend et appelle l'outil `agir` ; rend le résultat reparti au modèle. */
-async function direEnDirect(page: Page, appel: string, texte: string, reformule = texte): Promise<string> {
+/** L'artisan dit une phrase : sa transcription, jugée par l'écran, va droit au moteur (Greg, 27 décembre 2026) ; rend ce que Mobiiz lit ensuite. */
+async function direEnDirect(page: Page, id: string, texte: string): Promise<string> {
+  const avant = (await ditsEnDirect(page)).length;
   await page.evaluate(
-    ({ appel, texte, reformule }) => {
+    ({ id, texte }) => {
       const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+      // Mobiiz a fini de lire ; il parle, puis se tait.
       w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
-      w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: `dit-${appel}` });
-      // Le modèle appelle l'outil AVANT que la transcription n'arrive, avec ses mots à lui (`reformule`) : ceux de l'artisan comptent.
-      w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: appel, name: "agir", arguments: JSON.stringify({ texte: reformule }) });
-      window.setTimeout(() => w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: `dit-${appel}`, transcript: texte }), 200);
+      w.recevoirVoix({ type: "input_audio_buffer.speech_stopped" });
+      w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: `dit-${id}` });
+      window.setTimeout(() => w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: `dit-${id}`, transcript: texte }), 200);
     },
-    { appel, texte, reformule },
+    { id, texte },
   );
-  const sortie = () =>
-    page.evaluate((appel) => (window as unknown as { envoyesVoix: EnvoiVoix[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output" && e.item.call_id === appel)?.item?.output ?? "", appel);
-  await expect.poll(sortie, { timeout: 60_000 }).not.toBe("");
-  return (JSON.parse(await sortie()) as { resultat: string }).resultat;
+  await expect.poll(async () => (await ditsEnDirect(page)).length, { timeout: 60_000 }).toBeGreaterThan(avant);
+  return (await ditsEnDirect(page))[avant]!;
 }
 
 test.describe("la conversation à voix haute pendant les questions", () => {
@@ -3796,7 +3795,7 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
     const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
     await expect(conv).toBeVisible();
-    await expect(conv.getByLabel("Écrire à Mobiiz")).toBeVisible();
+    await expect(conv.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
     // Aucune dictée ne part à côté : la conversation a le micro.
     await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0);
     // La première chose dite : la question en cours, avec ses choix.
@@ -3843,7 +3842,6 @@ test.describe("la conversation à voix haute pendant les questions", () => {
       const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
       w.recevoirVoix({ type: "input_audio_buffer.committed", item_id: "echo" });
       w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", item_id: "echo", transcript: lue });
-      w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: "echo", name: "agir", arguments: JSON.stringify({ texte: lue }) });
     }, lue);
     await page.waitForTimeout(1_500);
     expect((await ditsEnDirect(page)).length).toBe(avant);
@@ -3873,26 +3871,30 @@ test.describe("la conversation à voix haute pendant les questions", () => {
       for (let i = 0; i < 6; i++) (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "response.output_audio_transcript.done", transcript: "Une phrase de Mobiiz assez longue pour prendre deux lignes à l'écran du téléphone." });
     });
     expect(Math.abs((await onde.boundingBox())!.y - haut)).toBeLessThan(2);
+    // Un toucher sur l'onde ouvre le grand mode ; là, un toucher sur l'onde le coupe ; un geste vers le bas referme.
+    await conv.getByRole("button", { name: "Agrandir la conversation" }).click();
     await conv.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
+    await conv.getByRole("button", { name: "Réduire la conversation" }).click();
     expect(await micro()).not.toBe(false);
     expect(await entendre("bruit", "This banging punished.")).not.toContain("response.create");
     await expect(conv.getByText("This banging punished.")).toHaveCount(0);
     const arret = await entendre("arret", "Attends deux secondes");
     expect(arret).toContain("output_audio_buffer.clear");
     expect(arret).not.toContain("response.create");
-    expect(await entendre("coupe", "Non, mets plutôt du PVC")).toEqual(expect.arrayContaining(["output_audio_buffer.clear", "response.create"]));
-    await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "conversation.item.input_audio_transcription.failed", item_id: "coupe" }));
     // Le service n'écoute pas de lui-même pendant qu'il parle.
     const reglages = await page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: { type: string }[] }).envoyesVoix.filter((e) => e.type === "session.update")));
     expect(reglages).toContain('"turn_detection":null');
     // Pendant sa voix et juste après une coupure, aucun indice : un bruit deviendrait une réponse que personne n'a dite.
     expect(reglages).not.toMatch(/"turn_detection":null[^}]*On vient de lui demander/);
     expect(reglages.split('"type":"session.update"').at(-1)).toContain('"prompt":""');
-    // IL NE RADOTE PAS : « oui » reformulé par la voix (« On garde les lignes… ») reste un oui ; « C'est noté », puis la suite.
-    const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.", "On garde les lignes de gouttière : 1 côté, espacement des crochets : tous les 50 cm.");
+    // IL NE RADOTE PAS : « C'est noté », puis la suite.
+    const suite = await direEnDirect(page, "appel-1", "Oui, c'est bon.");
     expect(suite).toMatch(/^C'est noté\. .*(\?|calcule)/s);
     expect(suite).not.toMatch(/Je prends|d'habitude|pour ces valeurs/);
     await expect(discussion.getByRole("button", { name: "Oui, c'est bon", exact: true })).toHaveCount(0);
+    // Une vraie phrase par-dessus sa voix : il se tait, et elle s'écrit dans la conversation.
+    expect(await entendre("coupe", "Non, mets plutôt du PVC")).toContain("output_audio_buffer.clear");
+    await expect(discussion.getByText("Non, mets plutôt du PVC", { exact: true })).toHaveCount(1);
   });
 
   test("un chantier dit en plusieurs fois, « je me suis planté », un autre chantier (essai de Greg, 26 décembre 2026) : rien ne se perd, un seul chantier s'ouvre", { tag: "@safari" }, async ({ page }) => {
@@ -3904,17 +3906,16 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     await page.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
     const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
     await expect(conv).toBeVisible();
-    const vague = "Il décrit un chantier.";
-    expect(await direEnDirect(page, "a1", "Bonjour, alors j'ai un chantier en membrane.", vague)).toBe("D'accord. Quelle surface, ou quelles longueurs ?");
-    expect(await direEnDirect(page, "a2", "Ah non, je me suis planté.", vague)).toMatch(/on repart de zéro/);
-    expect(await direEnDirect(page, "a3", "C'est un chantier en ardoise 32x22 à Paimpol.", vague)).toMatch(/Quelle surface/);
+    expect(await direEnDirect(page, "a1", "Bonjour, alors j'ai un chantier en membrane.")).toBe("D'accord. Quelle surface, ou quelles longueurs ?");
+    expect(await direEnDirect(page, "a2", "Ah non, je me suis planté.")).toMatch(/on repart de zéro/);
+    expect(await direEnDirect(page, "a3", "C'est un chantier en ardoise 32x22 à Paimpol.")).toMatch(/Quelle surface/);
     const creees: string[] = [];
     page.on("request", (r) => {
       if (r.method() === "POST" && /\/v1\/quantitatifs\?ecran=1$/.test(r.url())) creees.push(r.postData() ?? "");
     });
-    expect(await direEnDirect(page, "a4", "Il y a 60 m², avec 12 m de gouttière zinc.", vague)).toBe("C'est noté, j'ouvre ton chantier.");
+    expect(await direEnDirect(page, "a4", "Il y a 60 m², avec 12 m de gouttière zinc.")).toBe("C'est noté, j'ouvre ton chantier.");
     // Dit pendant que le chantier s'ouvre : la phrase attend l'écran suivant, jamais un second chantier.
-    const pendant = await direEnDirect(page, "a5", "Et 10 m de faîtage zinc.", vague);
+    const pendant = await direEnDirect(page, "a5", "Et 10 m de faîtage zinc.");
     expect(pendant).not.toMatch(/j'ouvre ton chantier|mets du temps/);
     await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/);
     expect(creees).toHaveLength(1);
@@ -3937,10 +3938,11 @@ test.describe("la conversation à voix haute pendant les questions", () => {
     await discussion.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     // La conversation à voix haute s'ouvre ; rien n'est dicté dans la case.
     const conv = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-    await expect(conv.getByLabel("Écrire à Mobiiz")).toBeVisible();
+    await expect(conv.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
     await expect.poll(async () => (await ditsEnDirect(page))[0] ?? "").toMatch(/^On y va\. /);
     await expect(discussion.getByRole("button", { name: "Arrêter la dictée" })).toHaveCount(0);
-    await expect(discussion.getByRole("textbox", { name: "Ton message" })).toHaveValue("");
+    await expect(discussion.locator("[data-barre-questions] textarea")).toHaveValue("");
+    await expect(discussion.locator("[data-barre-questions]")).toBeHidden();
     expect(await dicteeEntendue(page)).toBeFalsy();
     // Fermée : le micro jaune est de nouveau là, seul.
     await conv.getByRole("button", { name: "Fermer la conversation" }).click();

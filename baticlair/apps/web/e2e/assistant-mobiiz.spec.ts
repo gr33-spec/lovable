@@ -724,10 +724,10 @@ test.describe("la conversation en direct depuis « Photo ou voix »", () => {
     await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
     await page.getByRole("button", { name: "Parler avec Mobiiz" }).click();
     const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-    await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
+    await expect(panneau.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
     const p = (await panneau.boundingBox())!;
     const vue = page.viewportSize()!;
-    expect(p.height).toBeLessThanOrEqual(vue.height * 0.55);
+    expect(p.height).toBeLessThanOrEqual(110);
     if (vue.width >= 1024) {
       const l = (await page.getByRole("complementary", { name: "Mon chantier" }).boundingBox())!;
       expect(p.x + p.width).toBeLessThanOrEqual(l.x + 1);
@@ -831,6 +831,9 @@ test.describe("la conversation à voix haute avec la règle du micro de Safari",
  * liste (fiche chantier, moteur), la liste change en direct DERRIÈRE un panneau compact, puis le résultat repart au modèle.
  * Une phrase écrite dans la case suit le même fil. Rien n'est calculé par le modèle.
  */
+/** Ce que Mobiiz a fait lire à la voix, mot pour mot, dans l'ordre. */
+const phrasesLues = (page: Page) =>
+  page.evaluate(() => (window as unknown as { envoyesVoix: { response?: { instructions?: string } }[] }).envoyesVoix.flatMap((e) => e.response?.instructions?.match(/« ([\s\S]+) »$/)?.[1] ?? []));
 test("Conversation en direct sur la liste : un panneau compact, « ajoute deux descentes en zinc » passe par le moteur, la liste suit, le résultat repart", async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
@@ -854,32 +857,30 @@ test("Conversation en direct sur la liste : un panneau compact, « ajoute deux d
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await expect(panneau).toBeVisible();
   // Compact : la liste reste visible au-dessus du panneau.
-  await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
+  await expect(panneau.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
   const boite = await panneau.boundingBox();
   const vue = page.viewportSize()!;
-  if (vue.width < 1024) expect(boite!.height).toBeLessThanOrEqual(vue.height * 0.55);
+  if (vue.width < 1024) expect(boite!.height).toBeLessThanOrEqual(vue.height * 0.36);
   // L'ouverture est dite par la voix du modèle (la phrase de Mobiiz, à lire mot pour mot), et l'écran est annoncé.
   await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toMatch(/\[Écran\].*MOT POUR MOT/s);
   // Le modèle « entend » une phrase et appelle l'outil.
   await page.evaluate(() => {
     const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
     w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+    w.recevoirVoix({ type: "input_audio_buffer.speech_stopped" });
     w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: "Ajoute-moi deux descentes en zinc de 3 mètres" });
-    w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: "appel-1", name: "agir", arguments: JSON.stringify({ texte: "Ajoute-moi deux descentes en zinc de 3 mètres" }) });
   });
-  await expect(panneau.getByText("Ajoute-moi deux descentes en zinc de 3 mètres")).toBeVisible();
-  // Le résultat du moteur repart au modèle, puis une nouvelle réponse est demandée.
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { envoyesVoix: { type: string; item?: { type?: string; call_id?: string; output?: string } }[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output")?.item?.output ?? ""), { timeout: 30_000 })
-    .not.toBe("");
-  const sortie = await page.evaluate(() => (window as unknown as { envoyesVoix: { item?: { type?: string; call_id?: string; output?: string } }[] }).envoyesVoix.find((e) => e.item?.type === "function_call_output")!.item!);
-  expect(sortie.call_id).toBe("appel-1");
+  await expect(panneau.getByText("Ajoute-moi deux descentes en zinc de 3 mètres").filter({ visible: true })).toHaveCount(1);
+  // Le résultat du moteur est lu, mot pour mot.
+  await expect.poll(() => phrasesLues(page).then((x) => x.length), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
   // La liste a changé (le moteur, pas le modèle) : une descente est là.
   await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/descente|tube/i);
   // Le texte écrit suit le même fil (une seule conversation).
+  await panneau.getByRole("button", { name: "Agrandir la conversation" }).click();
   await panneau.getByLabel("Écrire à Mobiiz").fill("finalement prévois six coudes");
   await panneau.getByRole("button", { name: "Envoyer à Mobiiz" }).click();
   await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { envoyesVoix: unknown[] }).envoyesVoix))).toContain("finalement prévois six coudes");
+  await panneau.getByRole("button", { name: "Réduire la conversation" }).click();
   // Pause : le micro se coupe, sans fermer ; « Reprendre » le rend.
   await panneau.getByRole("button", { name: "Mettre la conversation en pause" }).click();
   expect(await page.evaluate(() => (window as unknown as { microOuvert: boolean }).microOuvert)).toBe(false);
@@ -923,32 +924,25 @@ test("Conversation en direct sur la liste : deux phrases dites à la suite vont 
   await page.goto(`/chantiers/${projetId}`);
   await parlerDepuisLaListe(page);
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
-  await expect(panneau.getByLabel("Écrire à Mobiiz")).toBeVisible();
-  const sorties = () =>
-    page.evaluate(() =>
-      (window as unknown as { envoyesVoix: { item?: { type?: string; call_id?: string; output?: string } }[] }).envoyesVoix.filter((e) => e.item?.type === "function_call_output").map((e) => ({ appel: e.item!.call_id, sortie: e.item!.output })),
-    );
-  const dire = (appel: string, texte: string) =>
-    page.evaluate(
-      ({ appel, texte }) => {
-        const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
-        w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
-        w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: texte });
-        w.recevoirVoix({ type: "response.function_call_arguments.done", call_id: appel, name: "agir", arguments: JSON.stringify({ texte }) });
-      },
-      { appel, texte },
-    );
-  await dire("appel-1", "Ajoute-moi deux descentes en zinc de 3 mètres");
+  await expect(panneau.getByRole("button", { name: "Mettre la conversation en pause" })).toBeVisible();
+  await expect.poll(() => phrasesLues(page).then((x) => x.length)).toBe(1);
+  const sorties = async () => (await phrasesLues(page)).slice(1);
+  const dire = (texte: string) =>
+    page.evaluate((texte) => {
+      const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+      w.recevoirVoix({ type: "input_audio_buffer.speech_started" });
+      w.recevoirVoix({ type: "input_audio_buffer.speech_stopped" });
+      w.recevoirVoix({ type: "conversation.item.input_audio_transcription.completed", transcript: texte });
+    }, texte);
+  await dire("Ajoute-moi deux descentes en zinc de 3 mètres");
   await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBe(1);
-  await dire("appel-2", "Ajoute aussi deux fenêtres de toit 78x98");
+  await dire("Ajoute aussi deux fenêtres de toit 78x98");
   await expect.poll(async () => (await sorties()).length, { timeout: 30_000 }).toBe(2);
   const [une, deux] = await sorties();
-  expect(une!.appel).toBe("appel-1");
-  expect(deux!.appel).toBe("appel-2");
   // Chaque phrase est partie telle quelle, une fois ; la deuxième réponse parle de la deuxième demande.
   expect(dites).toEqual(["Ajoute-moi deux descentes en zinc de 3 mètres", "Ajoute aussi deux fenêtres de toit 78x98"]);
-  expect(deux!.sortie).not.toBe(une!.sortie);
-  expect(deux!.sortie).toMatch(/fenêtres? de toit/i);
+  expect(deux).not.toBe(une);
+  expect(deux).toMatch(/fenêtres? de toit/i);
   await expect.poll(async () => (await ecran(page, id)).purchase.toBuy.map((b) => b.label).join(" | "), { timeout: 30_000 }).toMatch(/(descente|tube).*fenêtres? de toit/i);
 });
 
@@ -1044,28 +1038,35 @@ for (const theme of ["sombre", "clair"] as const)
       }
     };
     // Ouverte : Mobiiz prépare sa première phrase.
-    await etat("think", "Un instant…");
+    await etat("think", "Je réfléchis");
     await expect(onde).toHaveAttribute("data-theme-resonance", theme);
     await expect(onde).toHaveAttribute("data-dessin", "soie");
     await expect(onde.locator("canvas")).toHaveCount(1);
     await expect(onde.locator("svg")).toHaveCount(0);
     // Il répond ; la réponse est « finie » pour le serveur bien avant que sa voix se taise : l'animation reste sur la réponse.
     await recevoir("output_audio_buffer.started", "response.done");
-    await etat("speak", "Je te réponds");
+    await etat("speak", "Je réponds");
     await recevoir("output_audio_buffer.stopped");
-    await etat("idle", "À l'écoute");
+    await etat("idle", "Je t'écoute");
     // L'artisan parle (Mobiiz s'est tu), puis se tait.
     await page.waitForTimeout(500);
     await recevoir("input_audio_buffer.speech_started");
     await etat("listen", "Je t'écoute");
     await recevoir("input_audio_buffer.speech_stopped");
-    await etat("think", "Un instant…");
+    await etat("think", "Je réfléchis");
     // Un toucher sur l'onde coupe Mobiiz ; puis l'artisan parle.
     const derniereDemande = () => page.evaluate(() => (window as unknown as { demandes: string[] }).demandes.at(-1));
     await recevoir("output_audio_buffer.started");
     await expect.poll(derniereDemande).toBe("mobiiz");
+    await panneau.getByRole("button", { name: "Agrandir la conversation" }).click();
+    await expect(onde).toHaveAttribute("data-state", "speak");
+    if (process.env.CAPTURES_RESONANCE) {
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: path.join(process.env.CAPTURES_RESONANCE, `${process.env.APPAREIL ?? info.project.name}-${theme}-grand.png`) });
+    }
     await panneau.getByRole("button", { name: "Couper Mobiiz et parler" }).click();
-    await etat("idle", "À l'écoute");
+    await panneau.getByRole("button", { name: "Réduire la conversation" }).click();
+    await etat("idle", "Je t'écoute");
     await recevoir("input_audio_buffer.speech_started", "output_audio_buffer.cleared", "response.done");
     await expect(onde).toHaveAttribute("data-state", "listen");
     // L'intensité demandée est celle de la voix qui parle : Mobiiz, puis l'artisan ; rien au repos ni pendant la réflexion.
@@ -1108,13 +1109,14 @@ for (const theme of ["sombre", "clair"] as const)
     expect(o.x + o.width).toBeLessThanOrEqual(largeur + 0.5);
     expect(o.width / o.height).toBeCloseTo(720 / 280, 1);
     expect(o.y).toBeGreaterThanOrEqual(p.y);
-    // (L'onde est elle-même un bouton : elle coupe Mobiiz.)
+    // Sur la même rangée que les boutons, jamais dessus. (L'onde est elle-même un bouton : elle ouvre le grand mode.)
     for (const b of await panneau.locator("button:not(:has([data-resonance]))").all()) {
       const r = (await b.boundingBox())!;
-      expect(r.y + r.height <= o.y + 1 || r.y >= o.y + o.height - 1).toBe(true);
+      expect(r.x).toBeGreaterThanOrEqual(o.x + o.width - 1);
+      expect(r.x + r.width).toBeLessThanOrEqual(largeur);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    if (page.viewportSize()!.width < 1024) expect(p.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.55);
+    if (page.viewportSize()!.width < 1024) expect(p.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.36);
     // La page laisse sa place au panneau : aucun bouton de la liste dessous (ordinateur) ; tout en bas, le dernier est au-dessus.
     if (largeur >= 1024) {
       for (const b of await page.locator("main button:not([role=dialog] button)").all()) {

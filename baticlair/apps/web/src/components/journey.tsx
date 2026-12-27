@@ -918,7 +918,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   };
 
   /** Une phrase (ou un bouton de doute) qui part à la fiche chantier ; la phrase de Mobiiz revient, avec ses boutons. */
-  const parler = async (texte: string) => {
+  /** `dejaEcrit` : sa phrase est déjà dans la conversation (jamais deux bulles pareilles, Greg, 27 décembre 2026). */
+  const parler = async (texte: string, dejaEcrit = false) => {
     if (!onDire) return;
     // L'ARTISAN PARLE À MOBIIZ (Greg, 21 décembre 2026) : « tu m'entends ? », bonjour, merci reçoivent une réponse écrite par le
     // code (aucun appel au modèle), puis la question en cours ; s'il insiste, recadré, puis « je raccroche ».
@@ -927,10 +928,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const p = perimetreDuMessage(texte, { deja: horsPerimetreALaSuite(messages.filter((x) => x.de === "moi").map((x) => x.texte)) });
     const parle = p.dans ? null : p.reponse;
     if (parle) {
-      setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: parle }]);
+      setMessages((m) => [...m, ...(dejaEcrit ? [] : [{ de: "moi" as const, texte }]), { de: "mobiiz", texte: parle }]);
       return;
     }
-    setMessages((m) => [...m, { de: "moi", texte }]);
+    if (!dejaEcrit) setMessages((m) => [...m, { de: "moi", texte }]);
     setReflexion(true);
     const fait = await onDire(texte).catch(() => null);
     setReflexion(false);
@@ -1097,7 +1098,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const nonRanges = morceauxDe(texte) - compris(lues);
     if (notee && onDire && ((changeDeSujet && texte.split(/\s+/).length > 3) || (nonRanges > 0 && texte.split(/\s+/).length > 6))) {
       setMessages((m) => [...m, { de: "mobiiz", texte: notee }]);
-      await parler(texte);
+      await parler(texte, true);
       return;
     }
     const suite = notee
@@ -1212,10 +1213,16 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // LES SUGGESTIONS SE RÈGLENT À LA VOIX (Greg, 24 décembre 2026) : « rien », « continue » = aucune ; « toutes » ;
     // sinon les cases dont l'artisan dit le nom.
     const cases = suggestionsVues.current;
+    // CE QUI SE DIT SE LIT DANS LA CONVERSATION (Greg, 27 décembre 2026) : les phrases que l'écran réglait sans les écrire.
+    const auFil = (reponse: string): string => {
+      setMessages((m) => [...m, { de: "moi", texte }, { de: "mobiiz", texte: reponse }]);
+      return reponse;
+    };
     if (cases && !questionVue.current && onReponses) {
       const e = etapeSuggestions(texte, cases, suggestionsListees.current);
       suggestionsListees.current = e.lister;
       if (e.choix) {
+        setMessages((m) => [...m, { de: "moi", texte }]);
         onReponses([{ question: CLE_SUGGESTIONS, valeur: e.choix }]);
         return await apresLeServeur(messagesVus.current.length, null, e.choix === AUCUNE_SUGGESTION ? "Parfait, je calcule ta liste." : "C'est noté, je calcule ta liste.");
       }
@@ -1224,7 +1231,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         await envoyer(texte);
         return `${await apresLeServeur(avant, null, "C'est noté.")} Autre chose dans les oublis, ou on calcule ?`.replace(PHRASE_PROPOSER_SUGGESTIONS, "").trim();
       }
-      return e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS;
+      return auFil(e.phrase ?? PHRASE_PROPOSER_SUGGESTIONS);
     }
     const avant = messagesVus.current.length;
     const avantQuestion = questionVue.current?.key ?? null;
@@ -1237,11 +1244,11 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const posee = questionVue.current;
     if (posee && !carteEnAttente && !autre && reponseMalEntendue(texte, { numero: 1, cle: posee.key, texte: posee.simple.texte, options: posee.simple.options, unite: posee.unit ?? null, libre: "text" })) {
       // Deux fois de suite : les boutons sont à l'écran, un toucher suffit.
-      if (redemandee.current === posee.key) return "Je n'entends pas bien. Touche ta réponse à l'écran.";
+      if (redemandee.current === posee.key) return auFil("Je n'entends pas bien. Touche ta réponse à l'écran.");
       redemandee.current = posee.key;
-      return `Je n'ai pas bien entendu. ${questionParlee(posee)}`;
+      return auFil(`Je n'ai pas bien entendu. ${questionParlee(posee)}`);
     }
-    if (carteEnAttente && /^(?:non|nan|pas (?:tout|bon)|je (?:veux )?(?:change|modifie)r?)[\s.!,]*$/iu.test(texte.trim())) return "Tu changes quoi ?";
+    if (carteEnAttente && /^(?:non|nan|pas (?:tout|bon)|je (?:veux )?(?:change|modifie)r?)[\s.!,]*$/iu.test(texte.trim())) return auFil("Tu changes quoi ?");
     await envoyer(texte);
     return await apresLeServeur(avant, avantQuestion, "C'est noté.");
   };
@@ -1254,15 +1261,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       <EnTeteChat
         onFermer={retourDuChat}
         apres={
-          <>
-          {/* Revue UX du 22 décembre 2026 : un couvreur pressé sait s'il en a pour 30 secondes ou 3 minutes. */}
-          {restantes.length > 0 ? (
-            <span className="shrink-0 text-[14px] font-semibold whitespace-nowrap text-[var(--chat-texte)]/80">
-              {restantes.length === 1 ? "Dernière question" : `Encore ${restantes.length} questions`}
-            </span>
-          ) : null}
           <BoutonMonChantier court nombre={lignesDeListe} onOuvrir={() => setListeOuverte(true)} />
-          </>
         }
       />
       {listeOuverte ? <FeuilleMonChantier {...chantier} onFermer={() => setListeOuverte(false)} /> : null}
@@ -1329,6 +1328,11 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               </Bulle>
             ),
           )}
+          {/* Revue UX du 22 décembre 2026 : un couvreur pressé sait s'il en a pour 30 secondes ou 3 minutes. RÈGLE CHANGÉE (Greg, 27
+              décembre 2026) : avant, dans l'en-tête, où « Mon chantier » sortait de l'écran → juste au-dessus de la question. */}
+          {restantes.length > 0 ? (
+            <p className="-mb-1 pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/80">{restantes.length === 1 ? "Dernière question" : `Encore ${restantes.length} questions`}</p>
+          ) : null}
           {reflexion || verification || envoiDePiece ? (
             <Reflexion phrases={verification ? PHRASES_REFLEXION.verification : PHRASES_REFLEXION.reponse} />
           ) : carteEnAttente && !doute ? (
@@ -1583,6 +1587,7 @@ export function ConversationSuggestions({ options, onContinuer, onDire }: { opti
   if (!ouverte) return null;
   return (
     <ModeConversation
+      echange
       ouverture={`J'ai compris ton chantier. ${PHRASE_PROPOSER_SUGGESTIONS}`}
       onDire={async (texte) => {
         const e = etapeSuggestions(texte, options, listees.current);

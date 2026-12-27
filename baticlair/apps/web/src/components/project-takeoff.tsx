@@ -704,6 +704,7 @@ export function ProjectTakeoff({
   };
   const conversationAVoixHaute = choix && editable && quantitatif && !assistant ? <ChoixEcrireParler onEcrire={ecrireDepuisLaListe} onParler={parlerDepuisLaListe} onFermer={() => setChoix(false)} /> : conversation && editable && quantitatif ? (
         <ModeConversation
+          echange
           attente="fin-dite"
           {...(depuisLeMicro
             ? {

@@ -243,7 +243,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     // PAS DE TEMPS MORT (Greg, 5 décembre 2026) : ce qui est dit s'affiche aussitôt en bulle, puis ce que fait Mobiiz
     // (« Je lis ton chantier… », « Je calcule ta liste… ») ; passé 5 s, « J'analyse ton chantier, encore un instant… » ;
     // en cas d'échec, la raison et « Réessayer ». Le serveur lit puis calcule dans le même appel.
-    if (!dejaAuPropre || !texteDejaDit.current.has(propre.texte)) {
+    // À la voix, ses mots sont déjà dans la conversation, un par un.
+    if (!aLaVoix && (!dejaAuPropre || !texteDejaDit.current.has(propre.texte))) {
       texteDejaDit.current.add(propre.texte);
       ajouterElement({ de: "moi", texte: propre.texte });
     }
@@ -558,18 +559,24 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
             : {})}
           ouverture={`Bonjour${prenom ? ` ${prenom}` : ""} ! Décris-moi ton chantier, prends ton temps.${simple ? "" : " Quand tu as fini, dis : c'est tout."}`}
           onDire={async (texte) => {
+            // Ce qu'il dit, puis la réponse, en messages normaux dans la conversation (Greg, 27 décembre 2026).
+            ajouterElement({ de: "moi", texte });
+            const repondre = (r: string): string => {
+              dire(r);
+              return r;
+            };
             // « Tu m'entends ? », « bonjour » : la réponse du code, sans IA, puis on revient au chantier.
             const hors = reponseHorsSujet(texte, { prenom });
-            if (hors) return hors;
+            if (hors) return repondre(hors);
             // RIEN DE CE QUI EST DIT NE SE PERD : une description dite en plusieurs fois s'additionne (avant : chaque morceau
             // était jugé seul, puis « Je n'ai pas trouvé de chantier dans ce que tu as dit »).
             dejaDit.current = [cequiSuitLeRecommencement([...dejaDit.current, texte].join(". ").replace(/([.!?])\. /g, "$1 ")).slice(-1900)];
             const tout = dejaDit.current[0]!;
             if (/(?:tromp|plant|gour)[ée]e?[\s.!]*$/iu.test(tout)) {
               dejaDit.current = [];
-              return "Pas de souci, on repart de zéro. C'est quoi, ton chantier ?";
+              return repondre("Pas de souci, on repart de zéro. C'est quoi, ton chantier ?");
             }
-            if (!uneMesureEstDite(tout)) return "D'accord. Quelle surface, ou quelles longueurs ?";
+            if (!uneMesureEstDite(tout)) return repondre("D'accord. Quelle surface, ou quelles longueurs ?");
             // La conversation continue sur les questions, puis sur la liste.
             window.sessionStorage.setItem(CONVERSATION_OUVERTE, "1");
             const parti = await versLeMoteur(tout, false, false, true);
@@ -585,7 +592,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
               return "C'est noté, j'ouvre ton chantier.";
             }
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-            return "Je garde ce que tu m'as dit. C'est pour quel ouvrage : ardoise, tuile, zinc, gouttière ?";
+            return repondre("Je garde ce que tu m'as dit. C'est pour quel ouvrage : ardoise, tuile, zinc, gouttière ?");
           }}
           onFermer={() => {
             window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
@@ -597,7 +604,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           }}
         />
       ) : null}
-      <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} apres={simple && !liste ? <BoutonMonChantier nombre={enDirect.length} onOuvrir={() => setListeOuverte(true)} /> : undefined} />
+      <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} apres={simple && !liste ? <BoutonMonChantier court nombre={enDirect.length} onOuvrir={() => setListeOuverte(true)} /> : undefined} />
       {listeOuverte ? <FeuilleMonChantier articles={enDirect} onFermer={() => setListeOuverte(false)} /> : null}
       <div className="flex min-h-0 w-full flex-1">
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
@@ -712,6 +719,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           {lecture === "liste" ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/70">J&apos;envoie ton document… la lecture continue sur ta liste.</p> : null}
           {lecture === "devis" ? <AnalysisScreen /> : null}
         </div>
+        <div data-barre-questions>
         {simple ? (
           <BarreConversation
             valeur={champ.saisie}
@@ -784,6 +792,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           }
         />
         )}
+        </div>
       </div>
       {simple ? <PanneauMonChantier articles={enDirect} modifiable={false} /> : null}
       </div>

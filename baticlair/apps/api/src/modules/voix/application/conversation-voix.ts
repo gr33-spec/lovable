@@ -147,11 +147,13 @@ export class ConversationVoixService {
             instructions: CONSIGNES_CONVERSATION,
             audio: {
               input: {
-                // Le téléphone est posé, haut-parleur allumé : le bruit et l'écho sont filtrés, et la transcription sait à quoi s'attendre
-                // (Greg, 26 décembre 2026 : « This banging punished. » écrit à sa place).
-                noise_reduction: { type: "far_field" },
+                // Le téléphone est tenu près de la bouche (Greg, 27 décembre 2026, un dessin animé derrière lui) : la voix proche est gardée, la
+                // télé et la pièce sont filtrées. RÈGLE CHANGÉE : avant, « far_field » (téléphone posé), qui gardait aussi la télé.
+                noise_reduction: { type: "near_field" },
                 transcription: { model: "gpt-4o-transcribe", language: "fr", prompt: "Un artisan couvreur français parle de son chantier." },
-                turn_detection: { type: "semantic_vad", eagerness: "low", interrupt_response: true, create_response: true } },
+                // La fin d'une phrase au sens, pas au silence ; rien ne part tout seul : l'écran juge d'abord si c'est l'artisan qui parle
+                // (`pour-mobiiz.ts`), puis envoie ses mots au moteur.
+                turn_detection: { type: "semantic_vad", eagerness: "low", interrupt_response: false, create_response: false } },
               // Un peu plus vite que la normale (Greg, 26 décembre 2026 : « il faut aller vite »).
               output: { voice: this.env.voix, speed: 1.1 },
             },

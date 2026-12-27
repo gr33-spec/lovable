@@ -292,6 +292,9 @@ function lesPansDeSonToit(ref: Referential, lecture: LectureDevis, ligneDesPans:
  * chaque morceau commence par un article connu de la fiche du métier (emplacement ou famille) ; sinon la ligne reste entière.
  */
 export function deuxArticlesSansQuantite(ref: Referential, ligne: string): string[] {
+  // « Liteaux, contre-liteaux, écran » sur une ligne (Greg, 27 décembre 2026) : trois articles ; avant, seul le deuxième sortait.
+  const bois = ligne.split(/\s*,\s*|\s+et\s+/i).map((m) => m.trim()).filter(Boolean);
+  if (bois.length >= 2 && bois.every((m) => /^(?:(?:les?|des?|l['’])\s*)?(?:contre[- ]?(?:liteaux?|lattes?)|liteaux?|voliges?|[ée]cran(?:\s+(?:de\s+)?sous[- ]?toiture)?)$/iu.test(m))) return bois.map((m) => m.charAt(0).toUpperCase() + m.slice(1));
   if (/\d/.test(ligne) || !/\s+et\s+/i.test(ligne)) return [ligne];
   const morceaux = ligne.split(/\s+et\s+/i).map((m) => m.trim()).filter(Boolean);
   if (morceaux.length < 2) return [ligne];
@@ -326,7 +329,7 @@ export function lesMentionsAbsorbees(lignes: readonly string[], aPart: (ligne: s
   const mots = (t: string) => t.split(/[^\p{L}\d'’]+/u).filter((w) => w.length >= 2).map(cle).filter((w) => !/^(?:de|du|des|la|le|les|en|et|un|une|a|au|aux|pour|avec|sur)$/.test(w));
   const mesuree = (t: string) => {
     const sans = t.replace(/\d+(?:[.,]\d+)?\s*[x×*]\s*\d+(?:[.,]\d+)?/gi, " ").replace(/\b\d+\s*(?:er|e|ère|eme|ème)\b/gi, " ").replace(/Ø\s*\d+/g, " ");
-    return /^\s*\d/.test(sans) || /\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m\b|mètres?|metres?|pièces?|pieces?|boîtes?|boites?|longueurs?|u\b)/i.test(sans);
+    return /^\s*\d/.test(sans) || /\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m\b|mètres?|metres?|pièces?|pieces?|boîtes?|boites?|longueurs?|feuilles?|sacs?|rouleaux?|tubes?|kg|u\b)/i.test(sans);
   };
   // Le nom d'une mention et son complément (« crochets d'ardoise » → crochet, ardoise).
   const tete = (t: string) => {

@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
+import { estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -133,7 +134,27 @@ export class SessionVoix {
    */
   private dits: { id: string; texte: string | null }[] = [];
   private echo = false;
-  private malEntendu = false;
+  /**
+   * SA VOIX À LUI, PAS LA TÉLÉ (Greg, 27 décembre 2026) : la force habituelle de sa voix, apprise sur ce qu'il a vraiment dit du
+   * chantier. Un son bien plus faible n'interrompt pas Mobiiz, ne tient pas sa phrase ouverte et ne compte pas pour une réponse.
+   */
+  private saVoix: number | null = null;
+  private micros: { quand: number; fort: number }[] = [];
+  private forceEntre(debut: number, fin = Date.now()): number | null {
+    const x = this.micros.filter((m) => m.quand >= debut && m.quand <= fin && m.fort > 0.012).map((m) => m.fort).sort((a, b) => a - b);
+    return x.length ? x[Math.floor(x.length * 0.8)]! : null;
+  }
+  /** Le seuil d'une voix proche : une part de la sienne, ou de la plus forte entendue ces dernières secondes. */
+  private seuilProche(): number {
+    const repere = this.saVoix ?? this.forceEntre(Date.now() - 8_000) ?? 0;
+    return Math.max(0.03, repere * 0.4);
+  }
+  /** « C'est à moi que tu parles ? » : ce qu'il avait dit, gardé le temps de sa réponse ; demandé une fois par minute au plus. */
+  private doute: { texte: string; quand: number } | null = null;
+  private dernierDoute = 0;
+  private courteEcartee: { texte: string; quand: number } | null = null;
+  /** La question en cours (« C'est à moi que tu parles ? » n'en est pas une). */
+  private question = "";
   private transcritUneFois = false;
   private derniereLecture = "";
   private transcrit: (() => void) | null = null;
@@ -201,8 +222,8 @@ export class SessionVoix {
   private tours() {
     // PENDANT SA RÉPONSE, LE SERVICE N'ÉCOUTE PLUS LUI-MÊME (vraies conversations du 26 décembre 2026, écho simulé) : même avec
     // `interrupt_response: false`, il vidait la voix de Mobiiz au premier son capté, le sien compris : des phrases coupées net.
-    const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "low", interrupt_response: true, create_response: true };
-    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection, transcription: this.transcription() } } } });
+    const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "auto" : "low", interrupt_response: false, create_response: false };
+    this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { noise_reduction: { type: "near_field" }, turn_detection, transcription: this.transcription() } } } });
   }
   /**
    * LA QUESTION EN INDICE, JAMAIS UNE RÉPONSE SOUFFLÉE (vraies conversations du 26 décembre 2026). Sans indice, « En zinc » s'écrit
@@ -211,7 +232,7 @@ export class SessionVoix {
    */
   private transcription() {
     if (this.enLecture || this.coupee) return { model: "gpt-4o-transcribe", language: "fr", prompt: "" };
-    const demande = this.derniereLecture.slice(-300).trim();
+    const demande = this.question.slice(-300).trim();
     return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
   private coupee = false;
@@ -243,7 +264,9 @@ export class SessionVoix {
       this.sien.push({ quand: t, fort: this.transport.force("mobiiz") ?? 0 });
       while (this.sien[0] && t - this.sien[0].quand > 700) this.sien.shift();
       const micro = this.transport.force("artisan") ?? 0;
-      if (parleParDessus(micro, Math.max(...this.sien.map((x) => x.fort)))) this.forts.push(t);
+      this.micros.push({ quand: t, fort: micro });
+      while (this.micros[0] && t - this.micros[0].quand > 60_000) this.micros.shift();
+      if (micro > this.seuilProche() && parleParDessus(micro, Math.max(...this.sien.map((x) => x.fort)))) this.forts.push(t);
       while (this.forts[0] !== undefined && t - this.forts[0] > 450) this.forts.shift();
       if (!this.parole && this.forts.length >= 2) this.parole = { debut: t, fin: t, n: 0 };
       if (this.parole && this.forts.length) this.parole.fin = t;
@@ -267,19 +290,31 @@ export class SessionVoix {
    */
   private filet(t: number) {
     if (!this.parole || this.forts.length) return;
-    if (this.parleDepuis || this.entenduParLeService >= this.parole.debut - 800) this.parole = null;
-    else if (t - this.parole.fin > 1_000) this.finDeParole(false);
+    const tu = t - this.parole.fin;
+    // LA TÉLÉ NE TIENT PAS SA PHRASE OUVERTE (Greg, 27 décembre 2026) : il s'est tu, un fond sonore continue et le service attend
+    // toujours une fin qui ne vient pas : sa phrase part.
+    if (this.parleDepuis) {
+      if (this.parole.n >= 3 && tu > (this.attente === "silence" ? 1_500 : 3_500)) {
+        this.parleDepuis = 0;
+        this.finDeParole(false);
+      }
+      return;
+    }
+    if (this.entenduParLeService >= this.parole.debut - 800) this.parole = null;
+    else if (tu > 1_000) this.finDeParole(false);
   }
   private finDeParole(enLecture: boolean) {
-    this.committes.push({ enLecture, franche: (this.parole?.n ?? 0) >= 8 });
+    this.committes.push({ enLecture, niveau: this.parole ? this.forceEntre(this.parole.debut - 200, this.parole.fin + 80) : null });
     this.parole = null;
     this.transport.envoyer({ type: "input_audio_buffer.commit" });
   }
-  private committes: { enLecture: boolean; franche: boolean }[] = [];
+  private committes: { enLecture: boolean; niveau: number | null }[] = [];
   /** Il parle encore, maintenant : on attend la fin de sa phrase. */
   private parleEncore() {
     const dernier = this.forts[this.forts.length - 1];
-    return this.parleDepuis > 0 || (dernier !== undefined && Date.now() - dernier < 300);
+    if (dernier !== undefined && Date.now() - dernier < 300) return true;
+    // Le service entend encore quelque chose : sans mesure du volume, on le croit ; avec, c'est peut-être la télé.
+    return this.parleDepuis > 0 && (!this.transport.force || Date.now() - this.parleDepuis < 1_200);
   }
   /** Les phrases commencées pendant que Mobiiz parlait, et celles que la session n'enverra pas d'elle-même. */
   private commenceeEnLecture = false;
@@ -289,53 +324,93 @@ export class SessionVoix {
     if (ms > 300) this.mesureFiable = true;
     return this.mesureFiable ? ms : undefined;
   }
-  private captees = new Map<string, { enLecture: boolean; aLancer: boolean; franche?: boolean; voixMs?: number }>();
+  private captees = new Map<string, { enLecture: boolean; niveau: number | null; voixMs?: number }>();
+  private oublierSansUnMot(id: string) {
+    if (id) this.transport.envoyer({ type: "conversation.item.delete", item_id: id });
+    this.oublierDit(id);
+    if (this.dits.length) this.lancer();
+    else this.auRepos();
+  }
   private entendu(id: string, transcrit: string) {
-    const t = sansEcho(transcrit, this.derniereLecture);
-    this.transcritUneFois = true;
-    const c = this.captees.get(id) ?? { enLecture: false, aLancer: false, franche: false, voixMs: undefined };
+    const c = this.captees.get(id) ?? { enLecture: false, niveau: null, voixMs: undefined };
     this.captees.delete(id);
+    let t = sansEcho(transcrit, this.derniereLecture);
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
     const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
-    const inventee = !echo && c.voixMs !== undefined && this.attente === "silence" && voixTropCourte(t, c.voixMs);
-    const bruit = !echo && !coupe && (inventee || pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)));
-    // « Stop » fini de dire après l'avoir coupé : il écoute déjà, il n'y a rien à répondre.
-    const dejaTu = !c.aLancer && justeUnArret(t);
-    // Une voix franche par-dessus la sienne, mais des mots illisibles : il se tait et il écoute, rien n'est noté.
-    const coupeSansMots = bruit && c.enLecture && !!c.franche && this.enLecture;
-    if (coupeSansMots) this.couper();
-    if ((echo && !coupe) || bruit || dejaTu) {
-      if (echo || c.enLecture || dejaTu) this.echo = true;
-      else this.malEntendu = true;
-      if (id) this.transport.envoyer({ type: "conversation.item.delete", item_id: id });
-      this.oublierDit(id);
-      return;
+    const inventee = c.voixMs !== undefined && this.attente === "silence" && voixTropCourte(t, c.voixMs);
+    if (!coupe && (echo || inventee || pasDuFrancais(t) || (c.enLecture && !uneVraieInterruption(t)))) {
+      this.echo = true;
+      return this.oublierSansUnMot(id);
     }
-    const arret = c.aLancer && (justeUnArret(t) || (coupe && (pasDuFrancais(t) || t.split(/\s+/).length <= 3)));
-    this.emettre({ type: "artisan", texte: arret ? "Stop." : t });
-    if (!c.aLancer) return this.noterDit(id, t);
-    // Une vraie phrase par-dessus sa voix : il se tait.
-    this.transport.envoyer({ type: "response.cancel" });
-    this.transport.envoyer({ type: "output_audio_buffer.clear" });
-    this.sonne = false;
-    this.coupee = true;
-    const encore = this.parleEncore();
-    this.rouvrir();
+    // « C'est à moi que tu parles ? » : « oui » reprend sa phrase, « non » l'oublie.
+    const garde = this.doute && Date.now() - this.doute.quand < 15_000 ? this.doute : null;
+    const niveau = c.niveau !== null && this.saVoix ? c.niveau / this.saVoix : null;
+    if (garde && (estOui(t) || /^\s*non\b/i.test(t)) && (niveau === null || niveau >= 0.45)) {
+      this.doute = null;
+      if (!estOui(t)) return this.oublierSansUnMot(id);
+      t = garde.texte;
+    } else if (!coupe) {
+      const verdict = pourMobiiz(t, { question: this.question, niveau, insiste: niveau !== null && niveau > 0.3 && this.courteEcartee?.texte === t.toLowerCase() && Date.now() - this.courteEcartee.quand < 10_000 });
+      if (verdict !== "oui") {
+        if (niveau !== null && niveau < 0.45 && t.split(/\s+/).length <= 4) {
+          // Il a peut-être posé son téléphone : le repère descend doucement, et la même réponse redite passe.
+          this.courteEcartee = { texte: t.toLowerCase(), quand: Date.now() };
+          this.saVoix = this.saVoix! * 0.93;
+        }
+        this.oublierSansUnMot(id);
+        // Un vrai doute, dit aussi fort que lui : une question, jamais une réponse à côté.
+        if (verdict === "doute" && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (niveau === null || niveau >= 0.6) && Date.now() - this.dernierDoute > 60_000) {
+          this.dernierDoute = Date.now();
+          this.doute = { texte: t, quand: Date.now() };
+          this.dire(PHRASE_DOUTE);
+        }
+        return;
+      }
+      this.doute = null;
+    }
+    this.courteEcartee = null;
+    if (c.niveau !== null && !c.enLecture && (this.saVoix === null || c.niveau > this.saVoix * 0.5)) this.saVoix = this.saVoix === null ? c.niveau : this.saVoix * 0.7 + c.niveau * 0.3;
+    const arret = justeUnArret(t) || (coupe && (pasDuFrancais(t) || t.split(/\s+/).length <= 3));
+    if (c.enLecture && this.enLecture) {
+      // Une vraie phrase par-dessus sa voix : il se tait.
+      this.transport.envoyer({ type: "response.cancel" });
+      this.transport.envoyer({ type: "output_audio_buffer.clear" });
+      this.sonne = false;
+      this.coupee = true;
+      this.rouvrir();
+    }
     // « Attends », « stop » : il écoute, il n'y a rien à répondre.
-    if (arret) {
-      this.oublierDit(id);
-      return this.auRepos();
-    }
+    if (arret) return this.oublierSansUnMot(id);
+    this.emettre({ type: "artisan", texte: t });
     this.noterDit(id, t);
-    if (encore) {
-      // La suite de sa phrase est prise par l'écoute normale, qui répondra à l'ensemble ; s'il s'arrête là, on répond.
-      window.setTimeout(() => {
-        if (!this.ferme && !this.parleDepuis && this.dits.some((d) => d.id === id)) this.repondre();
-      }, 1_500);
-      return;
-    }
-    this.repondre();
+    this.lancer();
+  }
+
+  /**
+   * CE QU'IL A DIT PART AU CHANTIER, TOUT DE SUITE. RÈGLE CHANGÉE (Greg, 27 décembre 2026) : avant, le service répondait à chaque son
+   * capté (un appel du modèle de voix, la télé comprise), et une autre voix pouvait couper cette réponse en route → rien ne part tant
+   * que la phrase n'est pas reconnue comme la sienne ; elle va alors droit au moteur, sans passer par le modèle. S'il parle encore, ou
+   * si sa phrase est en suspens (« dix mètres de »), la suite est attendue et part avec.
+   */
+  private minuterie: number | null = null;
+  private lancer() {
+    if (this.minuterie) window.clearTimeout(this.minuterie);
+    const depuis = Date.now();
+    const essayer = () => {
+      this.minuterie = null;
+      if (this.ferme || !this.dits.length) return;
+      const dernier = this.dits[this.dits.length - 1]!.texte;
+      const passe = Date.now() - depuis;
+      const suspens = dernier !== null && phraseEnSuspens(dernier) ? 3_000 : 0;
+      if ((this.parleEncore() && passe < 20_000) || (this.dits.some((d) => d.texte === null) && passe < 6_000) || passe < suspens) {
+        this.minuterie = window.setTimeout(essayer, 120);
+        return;
+      }
+      if (this.photoMontree) return this.repondre();
+      this.executer("agir", "", null);
+    };
+    essayer();
   }
   private repondre() {
     this.prepare();
@@ -343,29 +418,24 @@ export class SessionVoix {
   }
   /** `null` : rien n'a été dit (Mobiiz s'est entendu lui-même) : il se tait et écoute. */
   private async cequiAEteDit(duModele: string): Promise<string | null> {
-    const pris = this.dits.length;
     if (this.dits.some((d) => d.texte === null))
       await new Promise<void>((ok) => {
         this.transcrit = ok;
         window.setTimeout(ok, 5_000);
       });
     this.transcrit = null;
-    const dits = this.dits.splice(0, Math.max(pris, this.dits.length));
+    const dits = this.dits.splice(0);
     const echo = this.echo;
-    const mal = this.malEntendu;
     this.echo = false;
-    this.malEntendu = false;
-    if (dits.length === 0) {
-      if (mal && !/pas bien entendu/.test(this.derniereLecture)) return "";
-      // Rien de neuf : son écho, ou une phrase déjà partie avec l'appel d'avant.
-      if (echo || mal || this.transcritUneFois) return null;
-    }
+    // Rien de neuf : son écho, ou une phrase déjà partie.
+    if (dits.length === 0 && (echo || this.transcritUneFois)) return null;
     // Après une photo, le modèle joint ce qu'il a vu à l'accord de l'artisan : son texte est le bon.
-    if (this.photoMontree) {
+    if (this.photoMontree && duModele) {
       this.photoMontree = false;
       return duModele;
     }
-    if (dits.length === 0 || dits.some((d) => d.texte === null)) return [...dits.flatMap((d) => (d.texte ? [d.texte] : [])), duModele].filter(Boolean).join(" ");
+    if (dits.length === 0 || dits.some((d) => d.texte === null)) return [...dits.flatMap((d) => (d.texte ? [d.texte] : [])), duModele].filter(Boolean).join(" ") || null;
+    this.transcritUneFois = true;
     return dits.map((d) => d.texte!.trim()).filter(Boolean).join(" ");
   }
 
@@ -394,6 +464,7 @@ export class SessionVoix {
    */
   private lire(texte: string) {
     this.derniereLecture = texte;
+    if (texte !== PHRASE_DOUTE) this.question = texte;
     this.commencerLecture();
     this.transport.envoyer({
       type: "response.create",
@@ -420,10 +491,11 @@ export class SessionVoix {
     const t = texte.trim();
     if (!t || this.ferme) return;
     this.emettre({ type: "artisan", texte: t });
+    this.doute = null;
+    if (this.sonne) this.couper();
     this.noterDit("", t);
-    this.prepare();
     this.transport.envoyer({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: t }] } });
-    this.transport.envoyer({ type: "response.create" });
+    this.lancer();
   }
 
   /** Ce que Mobiiz voit sur une photo : proposé, l'artisan confirme avant tout ajout. */
@@ -467,6 +539,10 @@ export class SessionVoix {
     if (this.ferme) return;
     this.ferme = true;
     if (this.surveillance) window.clearInterval(this.surveillance);
+    if (this.minuterie) window.clearTimeout(this.minuterie);
+    // Ce qui a été transcrit sans réponse (la télé) est compté aussi.
+    if (this.secondes > 0) this.noterUsage({ audioEntree: 0, audioEntreeCache: 0, texteEntree: 0, texteEntreeCache: 0, audioSortie: 0, texteSortie: 0, secondesTranscrites: this.secondes });
+    this.secondes = 0;
     this.transport.fermer();
     if (actuelle === this) actuelle = null;
   }
@@ -487,17 +563,20 @@ export class SessionVoix {
       if (this.debutDuSon) this.secondes += (Date.now() - this.debutDuSon) / 1000;
       this.debutDuSon = 0;
       this.parleDepuis = 0;
-      if (!this.commenceeEnLecture) this.emettre({ type: "etat", etat: "reflechit" });
+      // Un fond sonore s'est tu : il écoute toujours, il ne réfléchit pas.
+      const force = this.forceEntre(this.debutEcoute - 300);
+      const lui = force === null || this.saVoix === null || force >= this.saVoix * 0.45;
+      if (!this.commenceeEnLecture) this.emettre({ type: "etat", etat: lui ? "reflechit" : "ecoute" });
     } else if (type === "conversation.item.input_audio_transcription.completed") {
       this.entendu(String(e.item_id ?? ""), String(e.transcript ?? "").trim());
     } else if (type === "input_audio_buffer.committed") {
       const id = String(e.item_id ?? "");
       const notre = this.committes.shift();
-      this.captees.set(id, { enLecture: notre?.enLecture ?? (this.enLecture || this.commenceeEnLecture), aLancer: notre !== undefined || this.enLecture, franche: notre?.franche, voixMs: notre ? undefined : this.voixCaptee() });
+      this.captees.set(id, { enLecture: notre?.enLecture ?? (this.enLecture || this.commenceeEnLecture), niveau: notre ? notre.niveau : this.forceEntre(this.debutEcoute - 300), voixMs: notre ? undefined : this.voixCaptee() });
       this.noterDit(id, null);
     } else if (type === "conversation.item.input_audio_transcription.failed") {
-      this.transcritUneFois = false;
-      this.oublierDit(String(e.item_id ?? ""));
+      this.captees.delete(String(e.item_id ?? ""));
+      this.oublierSansUnMot(String(e.item_id ?? ""));
     } else if (type === "response.output_audio_transcript.delta" || type === "response.output_text.delta") {
       this.morceau += String(e.delta ?? "");
       this.emettre({ type: "mobiiz", texte: this.morceau, fini: false });
@@ -506,6 +585,7 @@ export class SessionVoix {
       this.morceau = "";
       if (t) {
         this.derniereLecture = t;
+        if (t !== PHRASE_DOUTE && /\?/.test(t)) this.question = t;
         this.emettre({ type: "mobiiz", texte: t, fini: true });
       }
     } else if (type === "output_audio_buffer.started") {
@@ -521,7 +601,13 @@ export class SessionVoix {
       if (/commit_empty|committing input audio buffer/i.test(JSON.stringify(e.error ?? ""))) this.committes.pop();
       if (!this.sonne) this.terminerLecture();
     } else if (type === "response.function_call_arguments.done") {
-      this.appeler(String(e.call_id ?? ""), String(e.name ?? ""), String(e.arguments ?? "{}"));
+      let texte = "";
+      try {
+        texte = String((JSON.parse(String(e.arguments ?? "{}")) as { texte?: unknown }).texte ?? "").trim();
+      } catch {
+        // arguments illisibles : ses mots transcrits suffisent
+      }
+      this.executer(String(e.name ?? ""), texte, String(e.call_id ?? ""));
     } else if (type === "response.done") {
       const u = usageDeLaReponse((e as { response?: unknown }).response);
       const secondes = this.secondes;
@@ -539,14 +625,14 @@ export class SessionVoix {
   private secondes = 0;
   private debutDuSon = 0;
 
-  /** L'outil `agir` : un appel à la fois, dans l'ordre (jamais deux changements qui se croisent sur le chantier). */
-  private appeler(callId: string, nom: string, args: string) {
+  /** Au chantier : un appel à la fois, dans l'ordre (jamais deux changements qui se croisent). `callId` : le modèle l'a demandé (après une photo). */
+  private executer(nom: string, duModele: string, callId: string | null) {
     this.enAttente += 1;
     this.prepare();
     this.file = this.file.then(async () => {
       let sortie: string | null;
       try {
-        const texte = await this.cequiAEteDit(String((JSON.parse(args) as { texte?: unknown }).texte ?? "").trim());
+        const texte = await this.cequiAEteDit(duModele);
         const agir = await this.cheminDeLEcran();
         // Ces phrases sont LUES telles quelles à l'artisan (avant : « redemande à l'artisan ce qu'il veut », dit à voix haute).
         if (texte === null) sortie = null;
@@ -558,7 +644,7 @@ export class SessionVoix {
       }
       this.enAttente -= 1;
       if (this.ferme) return;
-      this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie ?? "" }) } });
+      if (callId) this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie ?? "" }) } });
       if (sortie === null) this.auRepos();
       else this.lire(sortie);
     });
@@ -592,7 +678,7 @@ async function leMicro(): Promise<MediaStream> {
   relache = null;
   modeDuSon("play-and-record");
   if (micro && micro.getAudioTracks().some((t) => t.readyState === "live")) return micro;
-  micro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  micro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, ...({ voiceIsolation: true } as MediaTrackConstraints) } });
   return micro;
 }
 function relacherLeMicro() {
