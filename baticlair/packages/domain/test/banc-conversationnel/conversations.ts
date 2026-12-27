@@ -383,7 +383,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 5 340 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 9 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 3 boîtes de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 3 pièces",
     ],
   },
   {
@@ -477,7 +477,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 4 306 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 500",
-      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 3 pièces",
     ],
   },
   {

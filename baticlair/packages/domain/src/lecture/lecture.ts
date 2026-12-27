@@ -754,7 +754,7 @@ export interface EcranDeLecture {
 }
 
 /** La validation d'une ligne issue de la lecture : rien à relire, le modèle a lu le devis entier. */
-export function validationDeLecture(trade: string, lignes: readonly LigneLecture[], plan: QuotePlan, confirmed: ReadonlySet<string> = new Set()): TakeoffValidation {
+export function validationDeLecture(trade: string, lignes: readonly LigneLecture[], plan: QuotePlan, confirmed: ReadonlySet<string> = new Set(), duDevis = true): TakeoffValidation {
   const lines: LineValidation[] = lignes.map((l) => {
     if (!l.fourniture) return { lineId: l.id, kind: "labor", family: null, familyLabel: null, unit: null, quantity: null, basis: "purchase", status: "certain", issues: [] };
     const planned = plan.lines.find((p) => p.ref === l.id);
@@ -778,6 +778,11 @@ export function validationDeLecture(trade: string, lignes: readonly LigneLecture
     const b = lignes[i]!;
     // Une ligne gardée par l'artisan (« C'est bon ») n'est plus un doute.
     if (!a.fourniture || !b.fourniture || a.ligne === b.ligne || confirmed.has(a.id) || confirmed.has(b.id)) continue;
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026) : la question ne vaut que pour des lignes LUES sur un devis (PDF, photo), où un
+    // doublon est possible ; une dictée, un texte ou une ligne que Mobiiz a écrite lui-même (« dit… », « voix… ») ne la pose
+    // jamais : ses lignes identiques sont un seul article, que le calcul réunit en une ligne.
+    const deMobiiz = (x: LigneLecture) => /^(?:voix|dit)/.test(x.id) || /^(?:voix|dit)/.test(x.ligne.ref);
+    if (!duDevis || deMobiiz(a) || deMobiiz(b)) continue;
     if (normalizeText(a.designation) !== normalizeText(b.designation) || (a.quantity ?? "").replace(/\s/g, "") !== (b.quantity ?? "").replace(/\s/g, "") || normalizeText(a.unit ?? "") !== normalizeText(b.unit ?? "")) continue;
     const last = issues.at(-1);
     if (last && last.lineIds?.at(-1) === a.id) last.lineIds.push(b.id);
@@ -1484,6 +1489,21 @@ function ecranDeLectureBrut(input: {
     if (parcours) taillesADemander.push(...fenetres.aDemander);
     for (const f of fenetres.dits) direSur(f.toit, { texte: f.texte, cle: f.cle, sur: /^(?:Ardoises (?!pour)|Tuiles (?!de rive))/i });
   }
+  // LE SOLIN DU CATALOGUE (Greg, 27 décembre 2026 : « développé courant des catalogues, inscrit une fois, jamais demandé ») :
+  // une ligne de solin de zinc (pas un porte-solin) sans développé dit prend la bande de solin à biseau des fabricants,
+  // développé 100 mm (Rheinzink, VMZINC, Edilians), sur TOUS les chemins ; avant, seulement dans le parcours de l'appli.
+  if (ref.trade === "roofing") {
+    const SOLIN = /(?<!porte[\s-])\bsolins?\b/i;
+    for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "bandes-zinc" && !x.params.developpe)) {
+      if (["param:developpe", `param:developpe@${i.workItemId}`, `param:developpe@${baseOf(i.workItemId)}`].some((k) => k in answers)) continue;
+      const sesLignes = plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? "");
+      if (!sesLignes.some((t) => SOLIN.test(t))) continue;
+      const texte = "Solin en bande de 10 cm, celle des catalogues (développé 100)";
+      i.params.developpe = { value: "100", unit: "mm", origin: "artisan", evidence: texte };
+      if (i.askInstead?.includes("developpe")) i.askInstead = i.askInstead.filter((k) => k !== "developpe");
+      direSur(i.workItemId, { texte, cle: "param:developpe", sur: /solin|^Feuilles/i });
+    }
+  }
   if (ref.trade === "roofing" && parcours) {
     const repondu = (k: string) => Object.keys(answers).some((a) => a === `param:${k}` || a.startsWith(`param:${k}@`));
     // La zone que la commune (ou une réponse) donne vraiment ; inconnue : 0, jamais la zone 3 prise par prudence.
@@ -1548,13 +1568,10 @@ function ecranDeLectureBrut(input: {
         valeur: () => (Number(plan.inputs.find((x) => baseOf(x.workItemId) === "gouttiere" || baseOf(x.workItemId) === "gouttiere-pvc-alu")?.params.developpe_gouttiere?.value ?? "25") >= 33 ? "100" : "80"),
         texte: (v) => `Descente Ø ${v}, par défaut${v === "80" ? " avec une gouttière de 25" : " avec une gouttière de 33"}`,
       },
-      // Un solin de zinc dit sans développé : la bande de solin du comptoir, développé 100 mm (référentiel §36.4, « bande de
-      // solin à biseau, développé 100 mm »). Une bande porte-solin, elle, garde sa question (aucune valeur sourcée).
-      { cle: "developpe", sur: /solin|^Feuilles/i, ouvrages: /^bandes-zinc/, ligne: /(?<!porte[\s-])\bsolins?\b/i, valeur: () => "100", texte: () => "Solin en bande de 10 cm, par défaut" },
       // RIVES ET BANDES ZINC (Greg, 13 décembre 2026, soir : « 33 cm de développé par défaut ; même logique pour tous les
       // développés de zinc ») : avant, « Développé de la bande zinc ? » (250 à 400 mm au référentiel §7) → 33 cm, la bande du
       // comptoir, ⓘ « Calculé avec un développé de 33 cm » ; « Modifier » le change d'un toucher et les feuilles se recalculent.
-      { cle: "developpe", sur: /^(?!Mortier)[^]*(?:bande|rive|solin)|^Feuilles/i, ouvrages: /^(bandes-zinc|bande-porte-solin)/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
+      { cle: "developpe", sur: /^(?!Mortier)[^]*(?:bande|rive|solin)|^Feuilles/i, ouvrages: /^bandes-zinc/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
       // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
       // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
       // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.
@@ -1581,7 +1598,7 @@ function ecranDeLectureBrut(input: {
       { cle: "nb_rives_jd", sur: /^Bandes de rive/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
       // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
       // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
-      { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
+      { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, celle des catalogues, modifiable" },
       // 4 QUESTIONS AU PLUS (Greg, 13 décembre 2026 : « tout ce qui a une valeur par défaut sûre part directement avec une ⓘ
       // modifiable ; on ne pose que ce qui change vraiment la liste »). Avant : la pente, le rampant de l'ardoise et « Agrafe ou
       // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). Les crochets : à agrafe avec 1 à pointe
@@ -1670,7 +1687,7 @@ function ecranDeLectureBrut(input: {
     if (rendues.length > 0) i.askInstead = i.askInstead!.filter((cle) => !rendues.includes(cle));
   }
   basculerLesOuvrages(ref, plan, answers);
-  const validation = validationDeLecture(ref.trade, generiques(), plan, new Set([...(input.lines ?? new Map())].filter(([, v]) => v.confirmed).map(([k]) => k)));
+  const validation = validationDeLecture(ref.trade, generiques(), plan, new Set([...(input.lines ?? new Map())].filter(([, v]) => v.confirmed).map(([k]) => k)), lecture.source !== "dictee");
   const roles = new Map<string, RoleProposal>();
   for (const l of lignes) {
     if (!l.fourniture) continue;

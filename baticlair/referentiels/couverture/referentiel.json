@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.26-120",
+  "version": "roofing-2026.12.27-121",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -186,6 +186,20 @@
       "documentRef": "referentiels/couverture/recherche/accessoires-tuiles.json",
       "retrievedAt": "2026-11-20",
       "note": "1/5000 de la surface projetée (comble perdu ou au-dessus d'un écran, 2 cm² par m²) ; 1/3000 sans écran (3,3 cm² par m²). HP 10 et PV 10 : 50 cm² ; Signy 33 ; Actua 26 ; Alpha 10 : 19 ; Romane Canal 18 ; Volnay PV (613 VPV) : 35 cm² avec grille (catalogue Terreal, DTA CSTB 5.1/17-2546_V3), recherche du 23/11/2026 (`recherche/chatiere-volnay-et-clous-2026-11-23.md`)."
+    },
+    {
+      "id": "vmzinc-bande-faitage-333-2026-12-27",
+      "kind": "manufacturer",
+      "title": "Bande de faîtage VMZINC : largeur 333 mm, longueur 1 ou 2 m, épaisseur 0,65 mm ; la même bande couvre l'arêtier",
+      "url": "https://www.batiproduits.com/fiche/produits/bandes-de-faitage-en-zinc-bandes-de-faitage-p68907858.html",
+      "retrievedAt": "2026-12-27"
+    },
+    {
+      "id": "rheinzink-vmzinc-lahera-solin-100-2026-12-27",
+      "kind": "manufacturer",
+      "title": "Bande de solin à biseau zinc, développé 100 mm, 2 m, 0,65 mm (Rheinzink, VMZINC, Edilians) ; porte-solin avec pli zinc, développé 100, 2 m (LAHERA)",
+      "url": "https://www.pointp.fr/p/couverture/bande-solin-a-biseau-zinc-naturel-devt-100mm-epaiss-0-65-long-A1121817",
+      "retrievedAt": "2026-12-27"
     },
     {
       "id": "rheinzink-edilians-bande-333-2026-12-26",
@@ -13922,12 +13936,12 @@
           "question": "Développé de la bande zinc ?",
           "default": {
             "value": "330",
-            "note": "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)",
-            "source": "rheinzink-edilians-bande-333-2026-12-26",
+            "note": "bande de faîtage de 33 cm, celle des catalogues (VMZINC 333 mm)",
+            "source": "vmzinc-bande-faitage-333-2026-12-27",
             "verification": {
               "status": "verified",
-              "verifiedAt": "2026-12-26",
-              "verifiedBy": "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes"
+              "verifiedAt": "2026-12-27",
+              "verifiedBy": "Catalogues fabricants et négoces (Point.P, Chausson, Batiproduits) : au moins deux références"
             },
             "version": 1
           },
@@ -15719,6 +15733,17 @@
           "kind": "site_data",
           "question": "Arêtier zinc : bande de 25 ou de 33 ?",
           "hint": "Le développé : la largeur de la feuille avant façonnage.",
+          "default": {
+            "value": "330",
+            "note": "bande de 33 cm, celle du faîtage dans les catalogues (VMZINC 333 mm)",
+            "source": "vmzinc-bande-faitage-333-2026-12-27",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-27",
+              "verifiedBy": "Catalogues fabricants et négoces (Point.P, Chausson, Batiproduits) : au moins deux références"
+            },
+            "version": 1
+          },
           "choices": [
             {
               "label": "De 25",
@@ -19088,13 +19113,13 @@
           "kind": "site_data",
           "question": "Développé de la bande zinc ?",
           "default": {
-            "value": "330",
-            "note": "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)",
-            "source": "rheinzink-edilians-bande-333-2026-12-26",
+            "value": "100",
+            "note": "porte-solin de 10 cm, celui des catalogues (développé 100)",
+            "source": "rheinzink-vmzinc-lahera-solin-100-2026-12-27",
             "verification": {
               "status": "verified",
-              "verifiedAt": "2026-12-26",
-              "verifiedBy": "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes"
+              "verifiedAt": "2026-12-27",
+              "verifiedBy": "Catalogues fabricants et négoces (Point.P, Chausson, Batiproduits) : au moins deux références"
             },
             "version": 1
           },
@@ -26709,7 +26734,10 @@
           "unit": "ml",
           "core": true,
           "exclusions": "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
-          "hypothese": "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
+          "hypothese": [
+            "Calculé sur {= nb_lignes} × {= longueur_gouttiere / si(nb_lignes > 1, nb_lignes, 0)} m = {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
+            "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus"
+          ],
           "hypotheseCle": "longueur_gouttiere",
           "covers": "longueur_gouttiere",
           "postes": [

@@ -1956,3 +1956,8 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : avant, « Pointes associées » donnait « Combien de boîtes de pointes ? », puis « À chiffrer » → les pointes de liteaux de la couverture, calculées par la table des fixations (une par croisement liteau / chevron).
 - Règle générale : aucune question sur une quantité que le moteur sait calculer ou qui a sa valeur standard dans la base. Test permanent dans le banc conversationnel ; sur les 179 lectures réelles, 42 questions en moins.
 - Fiche couverture `roofing-2026.12.26-120`.
+
+## Décisions du 27 décembre 2026 : doublons et développés (Greg)
+
+- RÈGLE CHANGÉE : avant, « Deux lignes identiques se suivent : ce sont bien deux quantités ? » se posait aussi sur une dictée ou une ligne écrite par Mobiiz → seulement sur des lignes LUES sur un devis (PDF, photo). Une dictée, un texte ou une ligne « dit… » / « voix… » ne la pose jamais ; ses lignes identiques sont un seul article. La gouttière sur deux côtés est une seule ligne, ⓘ « Calculé sur 2 × 10 m = 20 m de gouttière ». Test `packages/domain/test/doublons-de-mobiiz.test.ts`.
+- RÈGLE CHANGÉE : développé de chaque bande de zinc pris dans les catalogues, inscrit une fois dans la base avec sa source, modifiable sur la ligne, jamais demandé : rive et bandes 33 cm (Rheinzink, Edilians), faîtage 33 cm (VMZINC 333 mm), arêtier 33 cm (la bande de faîtage VMZINC ; avant « Arêtier zinc : bande de 25 ou de 33 ? »), solin 10 cm sur tous les chemins (bande de solin à biseau dév. 100, Rheinzink, VMZINC, Edilians ; avant, seulement dans le parcours de l'appli), porte-solin 10 cm (LAHERA DEV100 ; avant 33 cm). Noue 50 cm et abergement 33 cm inchangés. Fiche `roofing-2026.12.27-121`.
