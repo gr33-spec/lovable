@@ -702,6 +702,10 @@ describe("3 artisans distincts, un négoce n'en est jamais un, les réponses par
     const va = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session;
     expect(va.statut).toBe("sans_offre");
     expect(va.reponsesNegoces).toMatchObject([{ nom: "Négoce Breizh", partielle: true, manques: ["Livraison à voir avec lui"], offre: { lignes: [{ quantite: 4.8, prixUnitaireHt: 900 }] } }]);
+    // Greg, 27 décembre 2026 (« avertir sans imposer ») : une réponse partielle se commande quand même. Avant : refusée.
+    const dans10 = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "Négoce Breizh", livraisonSouhaitee: dans10 }).expect(200);
+    expect(ctx.emails.sent.filter((e) => e.to === "devis@breizh-negoce.test" && /^Bon de commande de /.test(e.subject))).toHaveLength(1);
     const vb = (await b.agent.get(`/v1/ag/besoins/${bb.id}`).expect(200)).body;
     expect(vb.session.reponsesNegoces).toEqual([]);
     expect(JSON.stringify(vb)).not.toContain("Négoce Breizh");

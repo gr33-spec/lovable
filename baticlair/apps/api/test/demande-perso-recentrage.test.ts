@@ -251,6 +251,23 @@ describe("la demande perso", () => {
     expect(mailsVers(ctx, "a@toitures.fr").some((m) => /Où en es-tu/.test(m.subject))).toBe(false);
   });
 
+  // Greg, 27 décembre 2026 (« avertir sans imposer »). RÈGLE CHANGÉE : avant, une ligne sans prix sortait de la commande.
+  it("il manque un prix : la commande part quand même, la ligne est sur le bon « prix à confirmer », hors du total", async () => {
+    const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
+    const envoi = (await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "commander", accord: true, articles: a.articles, dateBesoin: "2099-12-01", negoces: [{ nom: "Négoce B", email: "b@negoce.fr" }] }).expect(201)).body;
+    const jeton = lien(mailsVers(ctx, "b@negoce.fr").at(-1)!.text);
+    const lignes = (await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.lignes as { cle: string }[];
+    expect(lignes.length).toBeGreaterThan(1);
+    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: { [lignes[0]!.cle]: 1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
+    const vue = (await a.agent.get(`/v1/demandes-perso/${envoi.id}`).expect(200)).body;
+    expect(vue.offres[0].lignesManquantes.length).toBe(lignes.length - 1);
+    await a.agent.post(`/v1/demandes-perso/${envoi.id}/commander`).send({ recipientId: vue.offres[0].recipientId, livraisonSouhaitee: "2099-12-03" }).expect(200);
+    const bon = mailsVers(ctx, "b@negoce.fr").at(-1)!;
+    expect(bon.subject).toMatch(/^Bon de commande de Toitures A/);
+    expect(bon.text.match(/\(prix à confirmer\)/g)).toHaveLength(lignes.length - 1);
+    expect(bon.text).toMatch(/Total : .* HT livré, hors (la ligne|les \d+ lignes) à confirmer\./);
+  });
+
   it("relance à 48 h ouvrées, une seule fois ; clôture à la date de besoin", async () => {
     const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
     const envoi = (await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: a.articles, dateBesoin: "2099-12-01", negoces: [{ nom: "Négoce B", email: "b@negoce.fr" }] }).expect(201)).body;

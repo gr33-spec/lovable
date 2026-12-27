@@ -797,7 +797,7 @@ function DevisRecus({
                 </p>
                 {o.lignesManquantes.length > 0 ? (
                   <p className="text-[14px] font-semibold text-warn">
-                    {o.lignesManquantes.length} ligne{o.lignesManquantes.length > 1 ? "s" : ""} non chiffrée{o.lignesManquantes.length > 1 ? "s" : ""} : {o.lignesManquantes.length > 1 ? "elles ne sont" : "elle n'est"} pas dans la commande.
+                    Il manque des prix sur {o.lignesManquantes.length} ligne{o.lignesManquantes.length > 1 ? "s" : ""} : le négoce te les confirmera.
                   </p>
                 ) : null}
                 <PrixAVerifier offre={o} />

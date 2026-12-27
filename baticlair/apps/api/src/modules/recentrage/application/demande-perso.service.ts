@@ -456,7 +456,11 @@ export class DemandePersoService {
     if (chiffre && !offreValide(r.reponduLe!, r.validiteJours ?? VALIDITE_MIN_JOURS, maintenant)) throw new DomainError("conflict", "Offer expired", { reason: "offre_expiree" });
     const prix = (chiffre ? r.prix : {}) as Record<string, number>;
     const toutes = this.lignes(d.lines).filter((l) => l.quantite > 0);
-    const lignes = chiffre ? toutes.filter((l) => prix[l.cle] !== undefined) : toutes;
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026, « avertir sans imposer ») : avant, une ligne que le négoce n'avait pas chiffrée
+    // sortait de la commande → elle y reste, marquée « prix à confirmer », hors du total.
+    const lignes = toutes;
+    const aConfirmer = chiffre ? toutes.filter((l) => prix[l.cle] === undefined).length : 0;
+    const sansPrix = (l: { cle: string }) => chiffre && prix[l.cle] === undefined;
     // Le total est la somme des lignes arrondies au centime, comme à l'écran de comparaison.
     const centimes = (n: number) => Math.round(Number((n * 100).toPrecision(12))) / 100;
     const prixUnitaire = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).replace(/\u202f|\u00a0/g, " ")} €`;
@@ -485,12 +489,12 @@ export class DemandePersoService {
         designation: l.designation,
         quantite: String(l.quantite).replace(".", ","),
         unite: l.unite,
-        prixHt: chiffre ? prixUnitaire(prix[l.cle]!) : "selon devis",
-        totalHt: chiffre ? euros(centimes(prix[l.cle]! * l.quantite)) : "",
+        prixHt: sansPrix(l) ? "prix à confirmer" : chiffre ? prixUnitaire(prix[l.cle]!) : "selon devis",
+        totalHt: sansPrix(l) ? "" : chiffre ? euros(centimes(prix[l.cle]! * l.quantite)) : "",
       })),
       livraisonHt: chiffre ? (livraison > 0 ? euros(livraison) : "offerte") : "selon devis",
       totalHt: chiffre ? euros(totalLignes + livraison) : "selon devis",
-      mentions: [...(livraisonLe ? [`Livraison souhaitée le ${livraisonLe}. On s'appelle pour caler les détails.`] : []), `Sur ${reference}. Facturation et paiement comme d'habitude, sur le compte du client chez vous.`],
+      mentions: [...(aConfirmer ? [`${aConfirmer} ligne${aConfirmer > 1 ? "s" : ""} sans prix : prix à confirmer, hors total.`] : []), ...(livraisonLe ? [`Livraison souhaitée le ${livraisonLe}. On s'appelle pour caler les détails.`] : []), `Sur ${reference}. Facturation et paiement comme d'habitude, sur le compte du client chez vous.`],
     });
     // Le lien pour confirmer : écrit avant le mail (le mail le porte). La commande, elle, n'est notée qu'UNE FOIS LE MAIL
     // PARTI : jamais « commandé » sans bon de commande réellement envoyé au négoce.
@@ -507,10 +511,10 @@ export class DemandePersoService {
         "",
         `${company?.name ?? "Votre client"} commande sur ${reference} :`,
         "",
-        ...lignes.map((l) => `- ${l.designation} : ${String(l.quantite).replace(".", ",")} ${l.unite}${chiffre ? ` × ${prixUnitaire(prix[l.cle]!)} HT` : ""}`),
+        ...lignes.map((l) => `- ${l.designation} : ${String(l.quantite).replace(".", ",")} ${l.unite}${sansPrix(l) ? " (prix à confirmer)" : chiffre ? ` × ${prixUnitaire(prix[l.cle]!)} HT` : ""}`),
         chiffre ? `- Livraison : ${livraison > 0 ? `${euros(livraison)} HT` : "offerte"}` : "",
         "",
-        total ? `Total : ${total}.` : "Prix et livraison : ceux de votre devis.",
+        total ? `Total : ${total}${aConfirmer ? `, hors ${aConfirmer > 1 ? `les ${aConfirmer} lignes` : "la ligne"} à confirmer` : ""}.` : "Prix et livraison : ceux de votre devis.",
         project?.address ? `Livraison : ${project.address}.` : "",
         // Greg, 16 novembre 2026, mot pour mot : le négoce retenu sait quand livrer, et que l'artisan l'appelle.
         livraisonLe ? `C'est OK pour moi, livraison souhaitée le ${livraisonLe}, on s'appelle pour caler les détails.` : "",
