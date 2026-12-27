@@ -49,6 +49,23 @@ export function versionIos(ua: string = typeof navigator === "undefined" ? "" : 
   return Number(m[1]) + Number(m[2]) / 10;
 }
 
+/**
+ * OÙ EST « PARTAGER » DANS SAFARI (Greg, 27 décembre 2026 : la flèche du guide, au bon endroit). La version de Safari se
+ * lit dans « Version/NN » (depuis Safari 26 le numéro d'iOS de l'adresse reste figé à 18) :
+ * - iPad, ou iPhone couché : la barre est en haut, Partager en haut à droite ;
+ * - iPhone, Safari 15 à 18 : Partager est au milieu de la barre du bas, que l'adresse soit en haut ou en bas ;
+ * - iPhone, Safari 26 et plus : la barre du bas est compacte, Partager est derrière « ··· », en bas à droite.
+ */
+export type CiblePartager = "bas-centre" | "bas-droite" | "haut-droite";
+export function versionSafari(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): number | null {
+  const m = /Version\/(\d+)/.exec(ua);
+  return m ? Number(m[1]) : null;
+}
+export function ciblePartager(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent, couche: boolean = typeof window !== "undefined" && window.innerWidth > window.innerHeight): CiblePartager {
+  if (/iPad/.test(ua) || (!/iPhone|iPod/.test(ua) && estIphone(ua)) || couche) return "haut-droite";
+  return (versionSafari(ua) ?? 0) >= 26 ? "bas-droite" : "bas-centre";
+}
+
 /** Les notifications marchent sur ce téléphone une fois Mobiiz installé (iPhone : iOS 16.4 au moins). */
 export function notificationsPossiblesUneFoisInstallee(ua?: string): boolean {
   const v = versionIos(ua);
@@ -66,8 +83,10 @@ interface Memoire {
   nonMerci: number;
   nonMerciLe: number | null;
   installee: boolean;
+  /** La croix de la carte de l'accueil (27 décembre 2026) : cachée 30 jours, pas pour toujours. */
+  carteCacheeLe: number | null;
 }
-const VIDE: Memoire = { plusTard: 0, plusTardLe: null, feuilleProposee: false, nonMerci: 0, nonMerciLe: null, installee: false };
+const VIDE: Memoire = { plusTard: 0, plusTardLe: null, feuilleProposee: false, nonMerci: 0, nonMerciLe: null, installee: false, carteCacheeLe: null };
 
 function lire(): Memoire {
   try {
@@ -90,7 +109,20 @@ export function direPlusTard(): void {
   ecrire({ plusTard: m.plusTard + 1, plusTardLe: Date.now() });
 }
 
-/** La carte de l'accueil et la feuille automatique : pas après 3 « Plus tard », pas dans les 7 jours qui suivent un « Plus tard ». */
+/**
+ * LA CARTE DE L'ACCUEIL (Greg, 27 décembre 2026). RÈGLE CHANGÉE : avant, sa croix valait un « Plus tard » (7 jours, et plus
+ * jamais après trois) → la croix la cache 30 jours, puis elle revient ; jamais « pour toujours », sauf Mobiiz installé.
+ */
+export const CARTE_CACHEE_JOURS = 30;
+export function cacherLaCarte(): void {
+  ecrire({ carteCacheeLe: Date.now() });
+}
+export function carteVisible(maintenant = Date.now()): boolean {
+  const le = lire().carteCacheeLe;
+  return !le || maintenant - le >= CARTE_CACHEE_JOURS * JOUR;
+}
+
+/** La feuille automatique : pas après 3 « Plus tard », pas dans les 7 jours qui suivent un « Plus tard ». */
 export function peutProposer(maintenant = Date.now()): boolean {
   const m = lire();
   if (m.plusTard >= 3) return false;

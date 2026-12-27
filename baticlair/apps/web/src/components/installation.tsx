@@ -1,12 +1,15 @@
 "use client";
 
-import { BellRing, Check, Ellipsis, ExternalLink, Menu, Share, Smartphone, SquarePlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, BookOpen, Check, ChevronLeft, ChevronRight, Copy, Ellipsis, ExternalLink, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import {
   appareil as lireAppareil,
   appareilAProposer,
+  cacherLaCarte,
+  carteVisible,
+  ciblePartager,
   direNonMerci,
   direPlusTard,
   ecouterLInstallation,
@@ -16,18 +19,22 @@ import {
   notificationsPossiblesUneFoisInstallee,
   ouvrirLaFenetreDInstallation,
   peutDemanderNotifications,
-  peutProposer,
   estIphoneNavigateur,
   proposerInstallation,
   type Appareil,
+  type CiblePartager,
 } from "@/lib/installation";
 import { askPush, ensurePush, pushSupport } from "@/lib/push";
 
 /**
- * INSTALLER MOBIIZ ET ÊTRE PRÉVENU (Greg, 9 décembre 2026). Une feuille qui monte du bas après la première action utile
- * (une fois), une petite carte sur l'accueil, et un bloc dans Profil › Notifications. Le contenu suit l'appareil : la vraie
- * fenêtre d'installation sur Android, deux étapes écrites pour le vrai navigateur de l'iPhone (Safari, Chrome, Firefox ; un
- * autre : « ouvre dans Safari »), « Ouvre d'abord dans Safari » dans Facebook ou Instagram. Aucune flèche (11 décembre 2026). Jamais un mot sur les magasins.
+ * INSTALLER MOBIIZ ET ÊTRE PRÉVENU (Greg, 9 décembre 2026 ; « le plus direct possible », 27 décembre 2026). « Installer » :
+ * - Android (Chrome, Edge, Samsung Internet) : la vraie fenêtre d'installation du téléphone, tout de suite ; si le
+ *   navigateur ne la donne pas, les deux étapes du menu ⋮ ;
+ * - iPhone, Safari : un guide en 2 étapes par-dessus l'écran, une flèche animée vers Partager (placée d'après la version
+ *   de Safari), une mini-capture par étape ; il se ferme d'un toucher ;
+ * - iPhone, un autre navigateur : « Ouvre Mobiiz dans Safari pour l'installer » et « Copier le lien » ;
+ * - Facebook ou Instagram : « Ouvre d'abord dans Safari » (iPhone), le lien vers Chrome (Android).
+ * Jamais un mot sur les magasins d'applications.
  */
 
 const TITRE = "Mobiiz sur ton écran d'accueil";
@@ -47,14 +54,16 @@ function useAppareil(): Appareil | null {
 }
 
 /** Une étape numérotée (c'est une vraie suite : 1, puis 2). */
-function Etape({ n, children }: { n: number; children: React.ReactNode }) {
+function Etape({ n, children, dansUneLigne = false }: { n: number; children: React.ReactNode; dansUneLigne?: boolean }) {
+  // `dansUneLigne` : l'étape est déjà dans un élément de liste (le guide de Safari, avec sa mini-capture dessous).
+  const Balise = dansUneLigne ? "div" : "li";
   return (
-    <li className="flex items-center gap-3 text-[16px] leading-snug">
+    <Balise className="flex items-center gap-3 text-[16px] leading-snug">
       <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-extrabold text-on-accent">
         {n}
       </span>
       <span className="min-w-0">{children}</span>
-    </li>
+    </Balise>
   );
 }
 
@@ -91,7 +100,20 @@ export function FeuilleInstallation() {
   }, [chemin, ouvrirQuandLibre]);
   useEffect(() => {
     ecouterLInstallation();
-    const ouvrir = () => ouvrirQuandLibre();
+    // Android, « Installer » touché (carte, Profil) : la fenêtre du téléphone, directement ; la feuille seulement si le
+    // navigateur ne la donne pas (elle montre alors les deux étapes du menu).
+    const ouvrir = (e: Event) => {
+      const origine = (e as CustomEvent<{ origine?: string }>).detail?.origine;
+      if (origine !== "premiere-action" && lireAppareil() === "android") {
+        void ouvrirLaFenetreDInstallation().then((r) => {
+          if (r !== "indisponible") return;
+          setSansFenetre(true);
+          ouvrirQuandLibre();
+        });
+        return;
+      }
+      ouvrirQuandLibre();
+    };
     window.addEventListener("mobiiz:installer", ouvrir);
     const fermer = () => setOuverte(false);
     window.addEventListener("mobiiz:installee", fermer);
@@ -111,6 +133,11 @@ export function FeuilleInstallation() {
   const facebook = a === "facebook-android" || a === "facebook-iphone";
   const iphone = estIphoneNavigateur(a) || a === "facebook-iphone";
   const androidEtapes = a === "android" && sansFenetre;
+  // iPhone, autre que Safari (Chrome, Firefox, Edge…) : seul Safari installe sans détour ; on y envoie, lien copié.
+  const autreNavigateur = a === "iphone-chrome" || a === "iphone-firefox" || a === "iphone-autre";
+  const titre = a === "facebook-iphone" ? "Ouvre d'abord dans Safari" : facebook ? "Ouvre Mobiiz dans ton navigateur" : autreNavigateur ? "Ouvre Mobiiz dans Safari pour l'installer" : TITRE;
+  // Fermer le guide vaut « Plus tard » : la feuille automatique ne revient pas tout de suite.
+  if (a === "iphone-safari") return <GuideSafari onFermer={plusTard} />;
   async function installer() {
     const r = await ouvrirLaFenetreDInstallation();
     if (r === "indisponible") setSansFenetre(true);
@@ -118,12 +145,10 @@ export function FeuilleInstallation() {
   }
   return (
     <div className="voile-fondu fixed top-0 left-0 z-[70] flex h-[100dvh] w-full items-end justify-center bg-black/55" onClick={plusTard}>
-      {/* Plus aucune flèche (Greg, 11 décembre 2026, iPhone + Chrome : elle montrait la cloche de Mobiiz). Le bouton du
-          navigateur est hors de la page et sa place change d'une version à l'autre : deux étapes écrites, rien d'autre. */}
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={a === "facebook-iphone" ? "Ouvre d'abord dans Safari" : facebook ? "Ouvre Mobiiz dans ton navigateur" : TITRE}
+        aria-label={titre}
         data-appareil={a}
         onClick={(e) => e.stopPropagation()}
         className={`feuille-monte flex w-full max-w-lg flex-col gap-4 rounded-t-[28px] bg-ground p-5 text-ink pb-[calc(20px+env(safe-area-inset-bottom))]`}
@@ -131,51 +156,11 @@ export function FeuilleInstallation() {
         <div className="flex items-start gap-3">
           <img src="/icon-192.png" alt="" width={56} height={56} className="size-14 shrink-0 rounded-[14px] shadow-[0_4px_14px_rgba(0,0,0,0.18)]" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-[-0.01em]">{a === "facebook-iphone" ? "Ouvre d'abord dans Safari" : facebook ? "Ouvre Mobiiz dans ton navigateur" : TITRE}</h2>
-            <p className="text-[15px] leading-snug text-muted">{facebook ? "Ici, Mobiiz ne peut pas s'installer." : TEXTE(notifs)}</p>
+            <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-[-0.01em]">{titre}</h2>
+            <p className="text-[15px] leading-snug text-muted">{facebook ? "Ici, Mobiiz ne peut pas s'installer." : autreNavigateur ? "Sur iPhone, c'est Safari qui met Mobiiz sur l'écran d'accueil." : TEXTE(notifs)}</p>
           </div>
         </div>
-        {a === "iphone-safari" ? (
-          <ol className="flex flex-col gap-3">
-            <Etape n={1}>
-              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>Partager</strong>, dans la barre de Safari
-              <span className="block text-[14px] text-muted">En bas de l&apos;écran. Pas de Partager ? Touche <span className="whitespace-nowrap">« ··· »</span>, puis Partager.</span>
-            </Etape>
-            <Etape n={2}>
-              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong> (fais défiler si besoin)
-            </Etape>
-          </ol>
-        ) : null}
-        {a === "iphone-chrome" ? (
-          <ol className="flex flex-col gap-3">
-            <Etape n={1}>
-              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>à côté de l&apos;adresse</strong>, en haut
-            </Etape>
-            <Etape n={2}>
-              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong> (fais défiler si besoin)
-            </Etape>
-          </ol>
-        ) : null}
-        {a === "iphone-firefox" ? (
-          <ol className="flex flex-col gap-3">
-            <Etape n={1}>
-              Touche le menu <Menu size={18} aria-label="le menu" className="-mt-1 inline" /> de Firefox, puis <Share size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Partager</strong>
-            </Etape>
-            <Etape n={2}>
-              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong> (fais défiler si besoin)
-            </Etape>
-          </ol>
-        ) : null}
-        {a === "iphone-autre" ? (
-          <ol className="flex flex-col gap-3">
-            <Etape n={1}>
-              Ouvre <strong>{window.location.host}</strong> dans <strong>Safari</strong>
-            </Etape>
-            <Etape n={2}>
-              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>Partager</strong>, puis <strong>Sur l&apos;écran d&apos;accueil</strong>
-            </Etape>
-          </ol>
-        ) : null}
+        {autreNavigateur ? <CopierLeLien /> : null}
         {a === "facebook-iphone" ? (
           <ol className="flex flex-col gap-3">
             <Etape n={1}>
@@ -222,13 +207,148 @@ export function FeuilleInstallation() {
   );
 }
 
-/** Sur l'accueil, sous « Mon activité » : discrète, fermable (✕ = « Plus tard »), jamais sur ordinateur ni installée. */
+/** iPhone hors Safari : le lien de Mobiiz, à coller dans Safari. */
+function CopierLeLien() {
+  const [copie, setCopie] = useState(false);
+  const [lien, setLien] = useState("");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLien(window.location.origin);
+  }, []);
+  async function copier() {
+    try {
+      await navigator.clipboard.writeText(lien);
+      setCopie(true);
+    } catch {
+      // Presse-papiers refusé : le lien reste écrit, il se sélectionne au doigt.
+      setCopie(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-[16px] font-bold break-all select-all" data-testid="lien-a-copier">
+        {lien.replace(/^https?:\/\//, "")}
+      </p>
+      <button type="button" onClick={() => void copier()} className="pressable flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-[17px] font-extrabold text-on-accent">
+        {copie ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />} {copie ? "Lien copié" : "Copier le lien"}
+      </button>
+      <p role="status" className="min-h-5 text-center text-[14.5px] text-muted">
+        {copie ? "Ouvre Safari, colle le lien, puis touche « Installer »." : ""}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * LE GUIDE DE SAFARI (Greg, 27 décembre 2026). Apple ne laisse pas un site ouvrir la fenêtre d'installation : deux étapes,
+ * par-dessus l'écran, avec une mini-capture chacune et une flèche animée vers le bouton Partager de Safari. RÈGLE
+ * CHANGÉE : avant (11 décembre 2026), plus aucune flèche, parce qu'elle était posée pour tous les navigateurs et tombait
+ * à côté dans Chrome ; elle ne vaut maintenant que pour Safari, placée d'après sa version. Un toucher n'importe où ferme.
+ */
+function GuideSafari({ onFermer }: { onFermer: () => void }) {
+  const [cible, setCible] = useState<CiblePartager>("bas-centre");
+  useEffect(() => {
+    const lire = () => setCible(ciblePartager());
+    lire();
+    window.addEventListener("resize", lire);
+    return () => window.removeEventListener("resize", lire);
+  }, []);
+  const enHaut = cible === "haut-droite";
+  const points = cible === "bas-droite";
+  const Fleche = enHaut ? ArrowUp : ArrowDown;
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={TITRE}
+      data-appareil="iphone-safari"
+      data-cible={cible}
+      onClick={onFermer}
+      className={`voile-fondu fixed top-0 left-0 z-[70] flex h-[100dvh] w-full flex-col items-center bg-black/70 px-4 ${enHaut ? "justify-start pt-24" : "justify-end pb-[calc(92px+env(safe-area-inset-bottom))]"}`}
+    >
+      <div className="flex w-full max-w-sm flex-col gap-3 rounded-[24px] bg-ground p-4 text-ink shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
+        <div className="flex items-center gap-3">
+          <img src="/icon-192.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-[10px]" />
+          <h2 className="min-w-0 flex-1 font-display text-[19px] leading-tight font-extrabold tracking-[-0.01em]">{TITRE}</h2>
+          <button type="button" aria-label="Fermer" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <ol className="flex flex-col gap-3">
+          <li className="flex flex-col gap-2">
+            <Etape n={1} dansUneLigne>
+              {points ? (
+                <>
+                  Touche <strong className="whitespace-nowrap">« ··· »</strong> en bas à droite, puis <strong>Partager</strong>
+                </>
+              ) : (
+                <>
+                  Touche <Share size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Partager</strong>, {enHaut ? "en haut à droite" : "en bas de l'écran"}
+                </>
+              )}
+            </Etape>
+            {/* Mini-capture : la barre de Safari, le bon bouton entouré. */}
+            <div aria-hidden="true" data-testid="capture-etape-1" className="ml-11 flex h-11 items-center justify-between rounded-xl border border-line bg-surface px-3 text-muted">
+              <ChevronLeft size={18} />
+              {points ? <span className="h-6 flex-1 mx-2 rounded-full bg-line/70" /> : <ChevronRight size={18} />}
+              {points ? null : (
+                <span className="flex size-9 items-center justify-center rounded-full bg-accent text-on-accent ring-2 ring-accent/40">
+                  <Share size={18} />
+                </span>
+              )}
+              {points ? null : <BookOpen size={18} />}
+              {points ? (
+                <span className="flex size-9 items-center justify-center rounded-full bg-accent text-on-accent ring-2 ring-accent/40">
+                  <Ellipsis size={18} />
+                </span>
+              ) : (
+                <Copy size={18} />
+              )}
+            </div>
+          </li>
+          <li className="flex flex-col gap-2">
+            <Etape n={2} dansUneLigne>
+              Touche <strong>« Sur l&apos;écran d&apos;accueil »</strong>, puis <strong>« Ajouter »</strong>
+            </Etape>
+            {/* Mini-capture : la ligne du menu de partage, puis « Ajouter » en haut à droite. */}
+            <div aria-hidden="true" data-testid="capture-etape-2" className="ml-11 flex flex-col gap-1.5">
+              <div className="flex h-11 items-center justify-between rounded-xl border-2 border-accent bg-surface px-3 text-[15px] font-semibold">
+                Sur l&apos;écran d&apos;accueil <SquarePlus size={19} />
+              </div>
+              <div className="flex h-9 items-center justify-between rounded-xl border border-line bg-surface px-3 text-[14px] text-muted">
+                Annuler <span className="rounded-full bg-accent px-3 py-0.5 font-extrabold text-on-accent">Ajouter</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <button type="button" className="min-h-11 self-center text-[15px] font-bold text-muted">
+          J&apos;ai compris
+        </button>
+      </div>
+      {/* La flèche : vers le bouton de Safari, hors de la page (au bord de l'écran). */}
+      <span
+        aria-hidden="true"
+        data-testid="fleche-partager"
+        className={`fleche-guide pointer-events-none fixed flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_rgba(0,0,0,0.4)] motion-safe:animate-bounce ${
+          enHaut ? "top-3 right-4" : points ? "right-4 bottom-[calc(14px+env(safe-area-inset-bottom))]" : "bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2"
+        }`}
+      >
+        <Fleche size={30} strokeWidth={3} />
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Sur l'accueil : discrète, jamais sur ordinateur ni une fois Mobiiz installé. La croix la cache 30 jours, pas pour
+ * toujours (Greg, 27 décembre 2026 ; avant : un « Plus tard » de 7 jours, et plus jamais après trois).
+ */
 export function CarteInstallation() {
   const a = useAppareil();
   const [masquee, setMasquee] = useState(true);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMasquee(!peutProposer());
+    setMasquee(!carteVisible());
   }, []);
   if (!a || !appareilAProposer(a) || masquee) return null;
   const facebook = a === "facebook-android" || a === "facebook-iphone";
@@ -241,9 +361,9 @@ export function CarteInstallation() {
       </button>
       <button
         type="button"
-        aria-label="Plus tard"
+        aria-label="Masquer pour 30 jours"
         onClick={() => {
-          direPlusTard();
+          cacherLaCarte();
           setMasquee(true);
         }}
         className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted"

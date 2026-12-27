@@ -36,7 +36,6 @@ import {
   phraseReport,
   phraseReportSansNegoce,
   quantiteDemandeeEnClair,
-  PHRASE_COMMANDE_DECLAREE,
   PHRASE_SANS_OFFRE,
   premiereCloture,
   produitV1,
@@ -64,6 +63,7 @@ import type { TransactionalEmailSender } from "../../../platform/email/email.por
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import { isUuid } from "../../../platform/validation/ids.js";
+import { bonDeCommandePdf } from "../../../platform/pdf/bon-de-commande.js";
 import { lireLesArtisans, lireLesArtisansReels, siretsDeTest } from "./artisans-distincts.js";
 import type { AlertesGroupeService, SessionPourAlerte } from "./alertes-groupe.service.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
@@ -556,10 +556,11 @@ export class SessionsGroupeesService {
       peutInviter: statut === "ouverte" && BESOIN_ACTIF.includes(b.statut),
       offre,
       commandeDeclaree: b.offreDecision === "commandee" ? (b.offreDecideeLe?.toISOString() ?? null) : null,
+      // Chez qui et pour quand (le même suivi que la commande d'un devis) ; nul pour une commande d'avant le 27 décembre 2026.
+      commande: b.offreDecision === "commandee" ? await this.commandePassee(b.id) : null,
       retraitDepot: offre?.retraitDepot ? offre.retraitDepot.le : null,
       // Le choix du dépôt reste possible jusqu'à la commande (Greg, 12 décembre 2026).
       peutChoisirDepot: !!offre && b.offreDecision !== "commandee",
-      peutDeclarerCommande: !!offre && b.offreDecision !== "commandee",
       peutPasserSuivante: statut === "sans_offre" && BESOIN_ACTIF.includes(b.statut),
     };
   }
@@ -652,16 +653,100 @@ export class SessionsGroupeesService {
     }
   }
 
-  /** « J'ai commandé ✓ » : facultatif, pour mesurer le succès des groupés ; rien ne part chez le négoce. */
-  async declarerCommande(tenant: TenantContext, besoinId: string) {
+  private async commandePassee(besoinId: string): Promise<{ chez: string; livraisonSouhaitee: string } | null> {
+    const b = await this.prisma.besoinGroupeV1.findUnique({ where: { id: besoinId }, select: { achatId: true, companyId: true } });
+    if (!b) return null;
+    const h = await this.prisma.historiqueBesoinGroupeV1.findFirst({ where: { companyId: b.companyId, type: "commande_declaree", besoin: { achatId: b.achatId } }, orderBy: { le: "desc" }, select: { detail: true } });
+    const d = h?.detail as { chez?: unknown; livraisonSouhaitee?: unknown } | null | undefined;
+    return typeof d?.chez === "string" && typeof d.livraisonSouhaitee === "string" ? { chez: d.chez, livraisonSouhaitee: d.livraisonSouhaitee } : null;
+  }
+
+  /**
+   * « COMMANDER » DANS LE GROUPÉ (Greg, 27 décembre 2026) : le MÊME parcours que la commande d'un devis (une confirmation,
+   * la date de livraison souhaitée, le bon de commande en PDF qui part par e-mail au négoce, avec le mot de Greg). RÈGLE
+   * CHANGÉE : avant, « Commander » donnait le téléphone du négoce et « J'ai commandé » ne lui envoyait rien. La commande
+   * n'est notée qu'UNE FOIS LE MAIL PARTI (jamais « commandé » sans bon de commande réellement envoyé). `chez` : « groupe »
+   * (la meilleure offre du groupe) ou le nom d'un des négoces que CET artisan a invités, s'il a chiffré tous ses articles.
+   */
+  async commander(tenant: TenantContext, besoinId: string, choix: { chez: string; livraisonSouhaitee: string }) {
     assertCanWrite(tenant);
     const b = await this.besoinEnSession(tenant, besoinId);
-    if (!b.offreSession) throw conflit("sans_offre", "Il n'y a pas encore d'offre sur ce besoin.");
+    if (b.offreDecision === "commandee") throw conflit("deja_commande", "Tu as déjà commandé pour ce groupé.");
     const maintenant = this.now();
-    // Une ligne par article : tous les chantiers de la ligne sont déclarés commandés.
+    if (choix.livraisonSouhaitee < new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(maintenant))
+      throw validationFailed("Delivery date in the past", { reason: "date_passee", message: "La date de livraison souhaitée est déjà passée. Choisis une date à venir." });
+    const figee = b.offreSession as unknown as OffreSessionFigee | null;
+    const s = await this.prisma.agSession.findUnique({ where: { id: b.achat.sessionId } });
+    if (!s) throw notFound("Session");
+    let vendeur: { nom: string; email: string };
+    let offre: OffrePerso;
+    let validite: string;
+    if (choix.chez === "groupe") {
+      if (!figee?.negoce.email) throw conflit("sans_offre", "Il n'y a pas encore d'offre sur ce besoin.");
+      vendeur = { nom: figee.negoce.nom, email: figee.negoce.email };
+      offre = figee.offre;
+      validite = figee.validiteJusquau;
+    } else {
+      // Un de SES négoces : son adresse vient de l'invitation de cet artisan, jamais d'un autre.
+      const invitation = (await this.prisma.agInvitation.findMany({ where: { sessionId: s.id, companyId: tenant.companyId } })).find((i) => i.nom === choix.chez);
+      const reponse = [...(figee?.comparatives ?? []), ...(await this.reponsesDeMesNegoces(s as SessionRow, tenant.companyId))].find((r) => r.nom === choix.chez);
+      if (!invitation || !reponse?.offre) throw conflit("sans_offre", "Ce négoce n'a pas d'offre pour toi.");
+      if ((reponse as { partielle?: boolean }).partielle) throw conflit("offre_partielle", "Ce négoce n'a pas chiffré tous tes articles : vois avec lui avant de commander.");
+      vendeur = { nom: invitation.nom, email: invitation.email };
+      offre = reponse.offre;
+      validite = reponse.validiteJusquau;
+    }
+    if (validite < maintenant.toISOString().slice(0, 10)) throw conflit("offre_expiree", "Cette offre n'est plus valable : vois avec le négoce.");
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true, phone: true, address: true, contactEmail: true } });
+    const rangees = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, companyId: tenant.companyId, statut: { in: BESOIN_ACTIF } }, select: { lieu: true } });
+    const lieux = [...new Set(rangees.map((r) => r.lieu).filter((l): l is string => !!l))].join(" ; ") || null;
+    const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, " ")} €`;
+    const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 3 }).replace(/\u202f|\u00a0/g, " ");
+    const livraisonLe = new Date(`${choix.livraisonSouhaitee}T12:00:00.000Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const depot = offre.reception !== "livraison";
+    const reference = figee?.referenceMobiiz ?? `MZ-${String(s.numero).padStart(4, "0")}`;
+    const numero = b.id.slice(0, 8).toUpperCase();
+    const livraisonHt = depot ? "retrait au dépôt" : offre.livraisonHt === null ? "selon votre offre" : offre.livraisonHt > 0 ? euros(offre.livraisonHt) : "offerte";
+    const mot = depot ? `C'est OK pour moi, retrait souhaité le ${livraisonLe}, on s'appelle pour caler les détails.` : `C'est OK pour moi, livraison souhaitée le ${livraisonLe}, on s'appelle pour caler les détails.`;
+    const pdf = await bonDeCommandePdf({
+      numero,
+      date: maintenant.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }),
+      acheteur: { nom: c?.name ?? "", adresse: c?.address ?? null, telephone: c?.phone ?? null, email: c?.contactEmail ?? null },
+      vendeur,
+      livraison: depot ? null : lieux,
+      lignes: offre.lignes.map((l) => ({ designation: l.libelle, quantite: nombre(l.quantite), unite: uniteComparaison(l.uniteComparaison)?.libelle ?? l.uniteComparaison, prixHt: euros(l.prixUnitaireHt), totalHt: euros(l.totalHt) })),
+      livraisonHt,
+      totalHt: euros(offre.totalHt),
+      mentions: [`${depot ? "Retrait" : "Livraison"} souhaité${depot ? "" : "e"} le ${livraisonLe}. On s'appelle pour caler les détails.`, `Sur votre offre ${reference}. Facturation et paiement directement entre vous et votre client.`],
+    });
+    const texte = [
+      "Bonjour,",
+      "",
+      `${c?.name ?? "Votre client"} commande sur votre offre ${reference} :`,
+      "",
+      ...offre.lignes.map((l) => `- ${l.libelle} : ${nombre(l.quantite)} ${uniteComparaison(l.uniteComparaison)?.libelle ?? l.uniteComparaison} × ${euros(l.prixUnitaireHt)} HT`),
+      `- Livraison : ${livraisonHt}${offre.livraisonHt && !depot ? " HT" : ""}`,
+      "",
+      `Total : ${euros(offre.totalHt)} HT.`,
+      !depot && lieux ? `Livraison : ${lieux}.` : "",
+      mot,
+      c?.phone ? `Son téléphone : ${c.phone}.` : "",
+      "",
+      "Le bon de commande est joint.",
+      "",
+      "Bien cordialement,",
+      "Mobiiz",
+    ].filter((l, i, t) => l !== "" || t[i - 1] !== "");
+    // Le mail d'abord : s'il ne part pas, rien n'est noté et l'artisan le lit.
+    await this.email.send({
+      to: vendeur.email,
+      subject: `Bon de commande de ${c?.name ?? "votre client"} (${euros(offre.totalHt)} HT)`,
+      text: (await this.avecStop(vendeur.email, texte)).join("\n"),
+      attachments: [{ filename: `bon-de-commande-${numero}.pdf`, contentType: "application/pdf", contentBase64: Buffer.from(pdf).toString("base64") }],
+    });
     const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { achatId: b.achatId, companyId: tenant.companyId, offreDecision: null, statut: { in: BESOIN_ACTIF } }, data: { offreDecision: "commandee", offreDecideeLe: maintenant } });
-    if (fait.count) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "commande_declaree" } });
-    return { message: PHRASE_COMMANDE_DECLAREE };
+    if (fait.count) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "commande_declaree", detail: { chez: vendeur.nom, livraisonSouhaitee: choix.livraisonSouhaitee } } });
+    return { message: `Commande envoyée à ${vendeur.nom}.`, chez: vendeur.nom };
   }
 
   /**

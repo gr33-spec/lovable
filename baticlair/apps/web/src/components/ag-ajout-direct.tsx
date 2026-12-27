@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 import { ArrowLeft, Check, Minus, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { AgCodePostal, codePostalDuLieu } from "@/components/ag-code-postal";
@@ -168,7 +169,7 @@ export function AjoutDirect({ etat: etat0, familles, lieuConnu, initial = null, 
               <label htmlFor="ag-autre" className="text-[16px] leading-snug">
                 Pour l&apos;instant, le groupé prend l&apos;ardoise et le bois. Dis-nous ce que tu voudrais y voir.
               </label>
-              <textarea id="ag-autre" value={texteAutre} onChange={(e) => setTexteAutre(e.target.value)} rows={3} maxLength={300} placeholder="Par exemple : écran sous-toiture, zinc en feuilles…" className="w-full rounded-2xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-accent" />
+              <textarea {...TEXTE_LIBRE} id="ag-autre" value={texteAutre} onChange={(e) => setTexteAutre(e.target.value)} rows={3} maxLength={300} placeholder="Par exemple : écran sous-toiture, zinc en feuilles…" className="w-full rounded-2xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-accent" />
               <Button className="w-full" pending={pending} disabled={texteAutre.trim().length < 3} onClick={() => void proposer()}>
                 Envoyer
               </Button>

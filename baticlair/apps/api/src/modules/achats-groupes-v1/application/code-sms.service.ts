@@ -2,6 +2,7 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { CODE_SMS, CODE_SMS_GROUPE_VALIDITE_JOURS, debutDuJourAParis, portableE164, telephoneMasque, texteCodeSms, type ObjetCodeSms } from "@baticlair/domain";
 import { DomainError, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
+import { currentRequestContext } from "../../../platform/logging/request-context.js";
 import type { SmsSender } from "../../../platform/sms/sms.js";
 import type { TenantContext } from "../../tenancy/index.js";
 
@@ -71,16 +72,25 @@ export class CodeSmsService {
     return { telephone: telephoneMasque(telephone), renvoiDansSecondes: CODE_SMS.renvoiSecondes, valideMinutes: CODE_SMS.validiteMinutes, ...(this.codeDeTest() ? { codeDeTest: this.codeDeTest() } : {}) };
   }
 
+  /** L'appareil : l'empreinte de la connexion en cours (une connexion = un appareil), jamais son identifiant en clair. */
+  private appareil(): string | null {
+    const id = currentRequestContext()?.sessionId;
+    return id ? createHash("sha256").update(`${this.options.secret}:appareil:${id}`).digest("hex") : null;
+  }
+
   /**
-   * RÈGLE CHANGÉE (Greg, 27 décembre 2026, ajout au groupé en un toucher) : le portable validé par code depuis moins de
-   * 30 jours, et toujours celui de l'entreprise, vaut sans nouveau code. Avant : un code à chaque publication. Un numéro
-   * changé, ou une validation de plus de 30 jours, redemande le code.
+   * UNE FOIS TOUS LES 30 JOURS, PAR APPAREIL (décision de Greg, 27 décembre 2026). RÈGLE CHANGÉE : avant, un code à chaque
+   * publication. Le code validé sur CET appareil depuis moins de 30 jours, pour le portable qui est toujours celui de
+   * l'entreprise, vaut sans nouveau code ; un autre téléphone, un autre ordinateur, une nouvelle connexion ou un numéro
+   * changé redemandent le code.
    */
   async recent(tenant: TenantContext): Promise<boolean> {
-    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { phone: true, telephoneVerifie: true, telephoneVerifieLe: true } });
-    if (!c?.telephoneVerifie || !c.telephoneVerifieLe) return false;
-    if (portableE164(c.phone) !== c.telephoneVerifie) return false;
-    return this.now().getTime() - c.telephoneVerifieLe.getTime() <= CODE_SMS_GROUPE_VALIDITE_JOURS * 86_400_000;
+    const appareil = this.appareil();
+    if (!appareil) return false;
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { phone: true, telephoneVerifie: true } });
+    if (!c?.telephoneVerifie || portableE164(c.phone) !== c.telephoneVerifie) return false;
+    const depuis = new Date(this.now().getTime() - CODE_SMS_GROUPE_VALIDITE_JOURS * 86_400_000);
+    return !!(await this.prisma.codeSms.findFirst({ where: { companyId: tenant.companyId, userId: tenant.userId, appareil, telephone: c.telephoneVerifie, valideLe: { gte: depuis } }, select: { id: true } }));
   }
 
   /** Vérifie et consomme le dernier code ; un mauvais code compte un essai (5 au plus). Rend le numéro validé. */
@@ -100,7 +110,7 @@ export class CodeSmsService {
       throw validationFailed("Wrong SMS code", { reason: "code_sms_faux", restants, message: restants > 0 ? `Ce n'est pas le bon code. Encore ${restants} essai${restants > 1 ? "s" : ""}.` : "Trop d'essais : demande un nouveau code." });
     }
     // Consommé une seule fois, même si deux validations arrivent au même instant.
-    const pris = await this.prisma.codeSms.updateMany({ where: { id: c.id, valideLe: null }, data: { valideLe: maintenant } });
+    const pris = await this.prisma.codeSms.updateMany({ where: { id: c.id, valideLe: null }, data: { valideLe: maintenant, appareil: this.appareil() } });
     if (pris.count === 0) throw validationFailed("SMS code used", { reason: "code_sms_expire", message: "Ce code a déjà servi : demande un nouveau code." });
     await this.prisma.company.update({ where: { id: tenant.companyId }, data: { telephoneVerifie: c.telephone, telephoneVerifieLe: maintenant, ...(objet === "telephone" ? { phone: `0${c.telephone.slice(3)}` } : {}) } });
     return c.telephone;

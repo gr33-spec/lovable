@@ -655,7 +655,6 @@ export const INFORMATIONS_NEGOCE = [
 ] as const;
 
 export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Les réponses de tes négoces restent visibles. Tu peux garder ta part pour le prochain envoi, d'un toucher.";
-export const PHRASE_COMMANDE_DECLAREE = "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.";
 
 /** Les statuts d'une session et leur phrase pour l'artisan. */
 export const STATUTS_SESSION = ["ouverte", "reportee", "consultation", "analyse", "transmise", "sans_offre", "annulee"] as const;

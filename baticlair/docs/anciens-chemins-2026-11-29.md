@@ -1197,3 +1197,24 @@ Tests qui prouvent que l'ancien n'est plus là : `apps/api/test/alertes-groupe.t
 
 - Ancien supprimé : la fenêtre « Quitter la saisie ? » (« Rester », « Quitter ») de « Ma liste » ; l'étape d'historique à part de la carte du ＋ (`carteCreer`) ; la saisie vide rouverte par le retour après la création d'une liste.
 - Test : `apps/web/e2e/un-retour-une-sortie.spec.ts`.
+
+## 27 décembre 2026 (soir) : achats groupés, les derniers points
+
+Ancien supprimé :
+
+- « Rien n'est commandé ici : tu appelles le négoce. » sous « Commander » (écran « Tes prix »).
+- La feuille « Commander chez X » : « Appelle ou écris au négoce, et donne-lui ta référence », « Appeler », « Écrire au négoce », « J'ai commandé chez le négoce », « Tu commandes chez le négoce, sur ton compte… », « C'est ton négoce : appelle-le comme d'habitude… ».
+- « Commandé. Merci ! » et la phrase « Merci ! Ça nous aide à mesurer… » (`PHRASE_COMMANDE_DECLAREE`).
+- La route `POST /v1/ag/besoins/:id/commande-declaree` et `declarerCommande` (une commande déclarée sans rien envoyer au négoce) ; `peutDeclarerCommande`. Test : la route répond 404 (`apps/api/test/sessions-achats-groupes.test.ts`).
+- « Commander » sur une réponse partielle d'un négoce.
+- Le code SMS dispensé 30 jours par compte (`telephoneVerifieLe` lu par `recent`) : remplacé par la dispense par appareil.
+- La phrase « Tes négoces consultés aussi : … » et « Aucun de tes négoces n'est consulté. » ; « Livraison : <lieu> » sous le nom d'une part.
+
+## 27 décembre 2026 (soir) : « Installer », le plus direct possible
+
+Ancien supprimé :
+
+- Android : la feuille intermédiaire « Mobiiz sur ton écran d'accueil » avec son bouton « Installer Mobiiz » quand « Installer » est touché (elle ne reste que pour la proposition automatique après la première action).
+- iPhone Safari : la feuille aux deux étapes écrites (« Partager, dans la barre de Safari… », « Choisis Sur l'écran d'accueil (fais défiler si besoin) ») et « J'ai compris ».
+- iPhone Chrome, Firefox et autres : leurs guides propres (« à côté de l'adresse, en haut », « le menu de Firefox », « Ouvre … dans Safari » en étapes).
+- La croix de la carte comptée comme un « Plus tard » (7 jours, plus jamais après trois) ; son nom « Plus tard ».

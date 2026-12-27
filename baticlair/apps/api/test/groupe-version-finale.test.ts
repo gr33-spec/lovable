@@ -13,6 +13,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { doubleAuthentification } from "./support/admin.js";
 import { SIRET_ARTISAN } from "./support/cycle.js";
+import request from "supertest";
 import { createTestApp, resetDatabase, signUp, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
@@ -231,8 +232,8 @@ describe("un artisan du 22 avec un chantier dans un autre département", () => {
   });
 });
 
-describe("le code SMS vaut 30 jours (RÈGLE CHANGÉE : avant, un code à chaque ajout)", () => {
-  it("demandé la première fois ; plus redemandé pendant 30 jours pour le même numéro ; redemandé après, ou si le numéro change", async () => {
+describe("le code SMS vaut 30 jours par appareil (RÈGLE CHANGÉE : avant, un code à chaque ajout)", () => {
+  it("demandé la première fois ; plus redemandé pendant 30 jours sur cet appareil ; redemandé sur un autre appareil ; redemandé après, ou si le numéro change", async () => {
     process.env.CODE_SMS_GROUPE = "on";
     const g = await admin();
     await catalogue(g);
@@ -251,12 +252,24 @@ describe("le code SMS vaut 30 jours (RÈGLE CHANGÉE : avant, un code à chaque 
     // Validé : un toucher suffit, sans code.
     expect((await apercu()).actif).toBe(false);
     await a.agent.put(`/v1/ag/projects/${projectId}/lignes/${encodeURIComponent(key)}/groupe`).send({ groupe: true, cleIdempotence: cle() }).expect(200);
+    // PAR APPAREIL (décision de Greg, 27 décembre 2026) : le même compte, connecté sur un AUTRE appareil (une autre
+    // connexion), doit valider son code là aussi ; le premier appareil reste dispensé.
+    const autre = request.agent(ctx.app.getHttpServer());
+    expect((await autre.post("/v1/auth/sign-in/email").set("origin", "http://localhost:3000").send({ email: "a@toitures.fr", password: "motdepasse-solide" })).status).toBe(200);
+    expect((await autre.post("/v1/ag/validation/apercu").send({ besoins: [ARDOISE()] }).expect(200)).body.sms.actif).toBe(true);
+    expect((await autre.post("/v1/ag/besoins").send({ besoins: [ARDOISE({ lieu: "Paimpol (22500)" })], confirmation: true, cleIdempotence: cle() })).body.error.details.reason).toBe("code_sms_requis");
+    expect((await apercu()).actif).toBe(false);
+    // Jamais l'identifiant de la connexion en clair : une empreinte.
+    const valide = await ctx.prisma.codeSms.findFirstOrThrow({ where: { companyId: a.companyId, valideLe: { not: null } } });
+    expect(valide.appareil).toMatch(/^[0-9a-f]{64}$/);
     // 31 jours plus tard : le code est redemandé.
-    await ctx.prisma.company.update({ where: { id: a.companyId }, data: { telephoneVerifieLe: new Date(Date.now() - 31 * 86_400_000) } });
+    await ctx.prisma.codeSms.updateMany({ where: { companyId: a.companyId }, data: { valideLe: new Date(Date.now() - 31 * 86_400_000) } });
     expect((await apercu()).actif).toBe(true);
     expect((await confirmer(a.agent, [ARDOISE({ lieu: "Paimpol (22500)" })])).body.error.details.reason).toBe("code_sms_requis");
     // Validé hier, mais le numéro de l'entreprise a changé : redemandé aussi.
-    await ctx.prisma.company.update({ where: { id: a.companyId }, data: { telephoneVerifieLe: new Date(Date.now() - 86_400_000), phone: "0711223344" } });
+    await ctx.prisma.codeSms.updateMany({ where: { companyId: a.companyId }, data: { valideLe: new Date(Date.now() - 86_400_000) } });
+    expect((await apercu()).actif).toBe(false);
+    await ctx.prisma.company.update({ where: { id: a.companyId }, data: { phone: "0711223344" } });
     expect((await apercu()).actif).toBe(true);
   });
 });

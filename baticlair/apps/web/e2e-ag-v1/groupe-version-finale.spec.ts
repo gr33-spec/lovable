@@ -191,7 +191,13 @@ test("1. trois couvreurs : la question de fin en UN toucher, l'interrupteur, l'o
   await expect(c.getByRole("link", { name: "Inviter un collègue" }).or(c.getByRole("button", { name: "Inviter un collègue" })).first()).toBeVisible();
   await expect(c.getByRole("group", { name: "Le groupe" }).getByText("total affiché à partir de 3 couvreurs").first()).toBeVisible();
   await expect(c.getByText("Les autres participants restent anonymes.")).toBeVisible();
-  await expect(part.getByText(/Tes négoces consultés aussi : Négoce de l'Ouest\./).first()).toBeVisible();
+  // AVANT L'ENVOI (Greg, 27 décembre 2026) : la liste de SES négoces qui seront consultés, sur sa part, avec « Changer » ;
+  // et chaque part dit de quel chantier elle vient (« Chantier de … »).
+  const consultes = part.getByTestId("negoces-consultes").first();
+  await expect(consultes.getByText(/^Tes négoces consultés le /)).toBeVisible();
+  await expect(consultes.getByRole("listitem")).toHaveText(["Négoce de l'Ouest"]);
+  await expect(consultes.getByRole("link", { name: "Changer" })).toBeVisible();
+  await expect(part.getByTestId("chantier-de-la-part").first()).toHaveText(/^Chantiers? (de |d'|du |des )/);
   // Modifier sa part : « + » sur l'ardoise, enregistré tout seul.
   const ligneArdoise = part.getByTestId("ligne-ma-part").filter({ hasText: "Ardoise 32 × 22" });
   await ligneArdoise.getByRole("button", { name: "Ajouter 100" }).click();
@@ -275,11 +281,34 @@ test("1. trois couvreurs : la question de fin en UN toucher, l'interrupteur, l'o
   await sansJargon(a.page);
   await capture(a.page, "08-tes-prix");
   await offre.getByRole("button", { name: "Commander", exact: true }).click();
-  const commander = a.page.getByRole("dialog", { name: "Commander chez Négoce de l'Ouest" });
-  await expect(commander.getByText(/donne-lui ta référence/)).toBeVisible();
+  // « COMMANDER », COMME POUR UN DEVIS (Greg, 27 décembre 2026) : la même confirmation (le négoce, le total, la date de
+  // livraison souhaitée, « Confirmer la commande » / « Annuler »), puis le bon de commande part au négoce par e-mail.
+  // RÈGLE CHANGÉE : avant, « Rien n'est commandé ici : tu appelles le négoce » et « J'ai commandé chez le négoce ».
+  await expect(a.page.getByText(/tu appelles le négoce/)).toHaveCount(0);
+  const commander = a.page.getByRole("dialog", { name: "Confirmer la commande" });
+  await expect(commander.getByText("Tu commandes chez Négoce de l'Ouest.")).toBeVisible();
+  await expect(commander.getByRole("button", { name: "J'ai commandé chez le négoce" })).toHaveCount(0);
+  await expect(commander.getByRole("button", { name: "Confirmer la commande" })).toBeDisabled();
+  // « Annuler » ramène aux prix, rien n'est parti.
+  await commander.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(commander).toBeHidden();
+  await offre.getByRole("button", { name: "Commander", exact: true }).click();
+  const dans10j = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  await commander.getByLabel("Date de livraison souhaitée").fill(dans10j);
+  await expect(commander.getByText(/Le bon de commande part tout de suite par e-mail à Négoce de l'Ouest, avec ce mot : « C'est OK pour moi, livraison souhaitée le /)).toBeVisible();
   await capture(a.page, "09-commander");
-  await commander.getByRole("button", { name: "J'ai commandé chez le négoce" }).click();
-  await expect(ecran.getByText("Commandé. Merci !")).toBeVisible();
+  await commander.getByRole("button", { name: "Confirmer la commande" }).click();
+  const fait = ecran.getByRole("status", { name: "Commandé" });
+  await expect(fait).toContainText("Commandé chez Négoce de l'Ouest.");
+  await expect(fait).toContainText("Bon de commande envoyé le");
+  await expect(fait).toContainText("Livraison souhaitée le");
+  await expect(ecran.getByRole("button", { name: "Commander", exact: true })).toHaveCount(0);
+  // Le bon de commande est vraiment parti chez le négoce (boîte de test), avec son PDF ; jamais de slogan.
+  const bons = (await (await a.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { subject: string; text: string }[] };
+  const bon = bons.emails.find((m) => /^Bon de commande de /.test(m.subject));
+  expect(bon?.text).toMatch(/C'est OK pour moi, livraison souhaitée le /);
+  expect(bon?.text ?? "").not.toMatch(/plus on est/i);
+  await capture(a.page, "10-commande");
   await a.ctx.close();
   await b.ctx.close();
   await g.ctx.close();
