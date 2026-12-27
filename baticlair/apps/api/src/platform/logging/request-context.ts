@@ -9,6 +9,9 @@ export interface RequestContext {
   sessionId?: string;
   /** L'adresse IP du client (derrière le relais Vercel, `trust proxy`), pour le journal de l'admin. */
   ip?: string;
+  /** L'identifiant au hasard de l'appareil (témoin de connexion) et son navigateur : la limite des comptes sans e-mail confirmé. */
+  appareil?: string;
+  navigateur?: string;
   /** Un visiteur de l'accès démo (Greg, 7 novembre 2026) : aucun e-mail, aucun appel IA, aucun paiement. */
   demo?: boolean;
 }

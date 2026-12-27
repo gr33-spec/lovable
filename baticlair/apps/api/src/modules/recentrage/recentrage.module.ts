@@ -108,8 +108,8 @@ export class RecentrageModule implements OnModuleInit {
     this.droits.brancherAnalysesFaites((companyId) => this.meter.compter(companyId, false));
     this.meter.brancherPlafond((companyId) => this.droits.verifierPlafond(companyId));
     this.droits.brancherAlerte((m) => this.alerter.alert("conso_ia", m));
-    this.meter.brancherEmail((userId) => this.droits.verifierEmail(userId));
-    this.meter.brancherDroitIa((companyId, userId) => this.droits.assistantPermis(companyId, userId));
+    this.meter.brancherEmail((userId, companyId) => this.droits.verifierEmail(userId, companyId));
+    this.meter.brancherDroitIa((companyId, userId, nouveau) => this.droits.assistantPermis(companyId, userId, nouveau));
     this.meter.brancherScan((companyId) => this.droits.verifierScan(companyId));
     // Greg, 11 décembre 2026 : métier pas encore ouvert, le quantitatif avec l'IA (devis, photo, voix) est refusé.
     this.meter.brancherMetiersVisibles((companyId) => this.droits.metiersVisibles(companyId));

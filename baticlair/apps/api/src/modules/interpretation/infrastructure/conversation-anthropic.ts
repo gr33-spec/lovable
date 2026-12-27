@@ -1,5 +1,6 @@
 import { Anthropic, APIConnectionTimeoutError, APIError } from "@anthropic-ai/sdk";
 import type { AiUsage } from "@baticlair/domain";
+import { motifAnthropic } from "../../../platform/ai/anthropic-document-reader.js";
 import type { ModeleConversation, Replique } from "../application/conversation.service.js";
 
 /**
@@ -9,15 +10,15 @@ import type { ModeleConversation, Replique } from "../application/conversation.s
 export class ConversationAnthropic implements ModeleConversation {
   readonly provider = "anthropic";
   private readonly client: Anthropic;
-  constructor(apiKey: string, readonly model: string, private readonly echeanceMs = 25_000) {
-    this.client = new Anthropic({ apiKey, maxRetries: 1, timeout: echeanceMs });
+  constructor(apiKey: string, readonly model: string, private readonly echeanceMs = 25_000, fetchImpl?: typeof fetch) {
+    this.client = new Anthropic({ apiKey, maxRetries: 1, timeout: echeanceMs, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
   }
 
   async repondre(entree: Parameters<ModeleConversation["repondre"]>[0], surTexte: (morceau: string) => void): Promise<Replique> {
     const debut = Date.now();
     let premierMs: number | null = null;
     let usage: AiUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0 };
-    const fin = (status: Replique["status"]): Replique => ({ usage, status, durationMs: Date.now() - debut, premierMs, model: this.model });
+    const fin = (status: Replique["status"], motif?: string): Replique => ({ ...(motif ? { motif } : {}), usage, status, durationMs: Date.now() - debut, premierMs, model: this.model });
     const sansReflexion = /^claude-sonnet-5-5/.test(this.model);
     try {
       const flux = this.client.messages.stream(
@@ -42,7 +43,7 @@ export class ConversationAnthropic implements ModeleConversation {
       if (error instanceof APIConnectionTimeoutError) return fin("timeout");
       if (error instanceof APIError) {
         console.error("conversation : refus du fournisseur", error.status, String(error.message).slice(0, 200));
-        return fin("provider_error");
+        return fin("provider_error", `http_${error.status}${motifAnthropic(error)}`);
       }
       throw error;
     }

@@ -2,6 +2,7 @@ import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { Module } from "@nestjs/common";
 import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, CONSIGNE_CONVERSATION, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
+import { creditIa } from "../../platform/ai/credit-ia.js";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -31,15 +32,14 @@ import { FakeInterpreteur } from "./infrastructure/fake-interpreteur.js";
 import { IaInterpreteur } from "./infrastructure/ia-interpreteur.js";
 
 export const TACHE_INTERPRETATION = "interpretation_reponses";
-const CREDIT_EPUISE = /credit|balance|billing|quota|402/i;
 
 /**
  * LE BUDGET D'UN APPEL IA : LE BUDGET DU JOUR, ET RIEN D'AUTRE (audit du 18 décembre 2026, paquet 1, point 3). RÈGLE
  * CHANGÉE : avant, chaque tâche avait en plus son plafond caché (2 $ et 300 appels par jour pour l'assistant, la
  * compréhension et le cerveau ; 1 $ et 500 appels DEPUIS TOUJOURS pour l'interprète ; 1 $ et 200 appels pour « Pose ta
  * question ») → seul compte le budget global du jour (`VeilleBudgetIa`, 20 € par défaut, réglable dans Admin › Réglages,
- * alerte à 80 %), lu AVANT l'appel avec son coût probable. Un crédit épuisé chez le fournisseur coupe la tâche jusqu'au
- * redémarrage et le signale à l'admin ; rien n'est jamais acheté ni rechargé.
+ * alerte à 80 %), lu AVANT l'appel avec son coût probable. Un crédit épuisé chez le fournisseur coupe toute l'IA cinq
+ * minutes, puis elle réessaie, et l'admin est prévenu (`credit-ia.ts`) ; rien n'est jamais acheté ni rechargé.
  */
 export function budgetInterpretation(
   prisma: PrismaService,
@@ -54,11 +54,10 @@ export function budgetInterpretation(
     titre: "Crédit IA indisponible : l'interprète des réponses libres est coupé",
   },
 ): BudgetInterpretation {
-  let creditEpuise = false;
   return {
     async autorise() {
       // Accès démo (Greg, 7 novembre 2026) : un visiteur fictif ne consomme jamais d'IA ; le code seul répond.
-      if (creditEpuise || estRequeteDemo()) return false;
+      if (estRequeteDemo() || (await creditIa.epuise())) return false;
       // Greg, 8 décembre 2026 : le jour de Paris ; alerte à 80 %, puis au dépassement ; au-delà, le code seul jusqu'à minuit.
       return jour.autorise(tache.nom);
     },
@@ -80,8 +79,8 @@ export function budgetInterpretation(
         errorCode: attempt?.errorCode ?? (attempt ? null : "exception"),
         durationMs: attempt?.durationMs ?? 0,
       });
-      if (attempt && attempt.status !== "success" && CREDIT_EPUISE.test(attempt.errorCode ?? "")) {
-        creditEpuise = true;
+      if (attempt?.status === "success") await creditIa.revenu(provider);
+      else if (attempt && (await creditIa.noter(provider, attempt.errorCode))) {
         await signalerException(prisma, { type: "autre", cle: tache.cle, titre: tache.titre, detail: `Erreur du fournisseur : ${attempt.errorCode}. Le code seul répond ; aucun achat ni rechargement sans l'accord de Greg.` });
       }
     },
@@ -152,7 +151,7 @@ export function budgetInterpretation(
           }),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
-          (userId) => meter.emailAConfirmer(userId),
+          (qui) => meter.emailAConfirmer(qui.userId, qui.companyId),
         );
       },
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
@@ -176,8 +175,8 @@ export function budgetInterpretation(
             titre: "Crédit IA indisponible : la conversation du quantitatif répond sans l'IA",
           }),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
-          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
-          (userId) => meter.emailAConfirmer(userId),
+          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId, qui.nouveau)),
+          (qui) => meter.emailAConfirmer(qui.userId, qui.companyId),
           () => interrupteur.actif(),
         );
       },

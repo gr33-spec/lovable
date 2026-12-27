@@ -381,6 +381,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         if (err.code === "abonnement_requis") ajouterElement({ de: "mobiiz", texte: `${err.phrase ?? "Tes analyses offertes sont utilisées."} Ta liste en cours n'a pas bougé : tu peux continuer à la main.`, choix: [], lien: { href: "/abonnement", texte: "Voir les formules" } });
         else if (err.reason === "nothing_read" && queDesPhotos(fs)) photoSansRienDeLisible();
         else if (err.reason === "nothing_read") dire("Je n'ai rien lu sur ce document. Reprends la photo bien à plat, bien éclairée, ou envoie un PDF. Ta liste en cours n'a pas bougé.");
+        else if (err.reason === "credit_epuise") dire("Mobiiz est momentanément indisponible, réessaie plus tard. Ta liste en cours n'a pas bougé, et rien n'a été décompté.");
         else if (err.code === "ai_unavailable" || err.code === "analysis_failed") dire("La lecture de document n'est pas disponible pour le moment. Ta liste en cours n'a pas bougé : continue à la main, ou réessaie plus tard. Rien n'a été décompté.");
         else if (err.code === "unauthenticated") ajouterElement({ de: "mobiiz", texte: `Le document n'est pas lu : ${messageErreur(err)}`, reconnecter: true });
         else dire(`Je n'ai pas pu lire ce document : ${messageErreur(err)} Ta liste en cours n'a pas bougé, et rien n'a été décompté.`);

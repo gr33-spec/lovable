@@ -117,6 +117,8 @@ const reasonMessages: Record<string, string> = {
   // Une liste que la lecture n'a pas pu lire deux fois de suite (Greg, 12 décembre 2026) : rien n'est créé, l'équipe est prévenue.
   // Le budget IA du jour est atteint (Greg, 12 décembre 2026) : l'appel n'est pas parti, rien n'est dépensé.
   budget_ia_jour: "Mobiiz a atteint sa limite de lecture pour aujourd'hui. Réessaie demain, ou saisis ta liste à la main. L'équipe Mobiiz est prévenue.",
+  // Le crédit d'IA de Mobiiz est vide (Greg, 27 décembre 2026) : ni panne, ni faute de l'artisan ; l'admin est prévenu.
+  credit_epuise: "Mobiiz est momentanément indisponible, réessaie plus tard. Rien n'est perdu.",
   liste_non_lue: "Je n'ai pas pu lire ta liste. Rien n'est perdu : réessaie dans un instant. L'équipe Mobiiz est prévenue.",
   refused: "Le service de lecture a refusé ce document. Écris-nous par « Contact » en bas de page.",
   email_taken: "Ce fournisseur est déjà dans ton carnet (même adresse e-mail).",

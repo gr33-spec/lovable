@@ -29,8 +29,9 @@ export class ConversationOpenAI implements ModeleConversation {
         signal: AbortSignal.timeout(entree.echeanceMs ?? this.echeanceMs),
       })) as unknown as Reponse;
       if (!r.ok || !r.body) {
-        console.error("conversation : refus du fournisseur", r.status, (await r.text().catch(() => "")).slice(0, 200));
-        return fin("provider_error");
+        const motif = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+        console.error("conversation : refus du fournisseur", r.status, motif);
+        return { ...fin("provider_error"), motif: `http_${r.status}: ${motif}` };
       }
       const lire = new TextDecoder();
       let tampon = "";

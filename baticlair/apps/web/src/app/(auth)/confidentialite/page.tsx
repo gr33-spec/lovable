@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "26/12/2026";
+const VERSION = "28/12/2026";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -279,7 +279,7 @@ export default function ConfidentialitePage() {
       <section className="flex flex-col gap-2">
         <h2 className={s.h2}>Cookies</h2>
         <p className={s.p}>
-          Seulement ceux qui sont nécessaires : le cookie qui te garde connecté (artisan ou négoce), et quelques réglages gardés dans ton navigateur
+          Seulement ceux qui sont nécessaires : le cookie qui te garde connecté (artisan ou négoce), un identifiant au hasard de ton appareil (contre les comptes créés à la chaîne pendant l&apos;essai gratuit, effacé de nos fichiers après 30 jours), et quelques réglages gardés dans ton navigateur
           (l&apos;entreprise choisie, une aide déjà vue). Aucun cookie de publicité ni de mesure d&apos;audience, rien à accepter : la mesure d&apos;audience de Mobiiz est anonyme et sans cookie. Seule exception, quand elle
           est activée : la vérification anti-robots de Cloudflare (Turnstile) à l&apos;inscription et sur les pages négoce, qui ne dépose pas de cookie
           publicitaire. Tu peux les effacer depuis les réglages de ton navigateur ; il faudra alors te reconnecter.

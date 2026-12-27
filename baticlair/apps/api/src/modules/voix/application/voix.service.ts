@@ -1,6 +1,7 @@
 import { debutDuMoisAParis } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { VeilleBudgetIa } from "../../../platform/reglages/veille-budget-ia.js";
+import { creditIa } from "../../../platform/ai/credit-ia.js";
 import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 
 /**
@@ -33,7 +34,29 @@ export class VoixService {
     private readonly env: { cle?: string; plafondEur: number; voix: string; voixConversation?: string },
     private readonly lire: LireHttp = fetch as unknown as LireHttp,
     private readonly now: () => Date = () => new Date(),
+    /** Ce compte peut-il faire parler Mobiiz (e-mail pas confirmé : ses garde-fous, `DroitsService.refusSansEmail`) ? */
+    private readonly permis: (companyId: string, userId: string | null) => Promise<boolean> = async () => true,
   ) {}
+
+  /**
+   * LES DROITS D'UNE PHRASE, RELUS TOUTES LES 20 SECONDES PAR COMPTE (vitesse, 27 décembre 2026) : trois lectures en base avant chaque
+   * phrase retardaient sa voix ; une phrase coûte moins d'un dixième de centime, les plafonds se relisent assez souvent.
+   */
+  private droits = new Map<string, { le: number; restant: number }>();
+  private async autorise(companyId: string, userId: string | null, cout: number): Promise<boolean> {
+    const t = Date.now();
+    const d = this.droits.get(companyId);
+    if (d && t - d.le < 20_000 && d.restant > cout) {
+      d.restant -= cout;
+      return true;
+    }
+    const [depense, veille, permis, vide] = await Promise.all([this.depenseDuMois(), this.veille.autorise(TACHE_VOIX), this.permis(companyId, userId).catch(() => false), creditIa.epuise("openai")]);
+    const ok = depense + cout <= this.env.plafondEur && veille && permis && !vide;
+    if (this.droits.size > 500) this.droits.clear();
+    if (ok) this.droits.set(companyId, { le: t, restant: Math.min(0.05, this.env.plafondEur - depense - cout) });
+    else this.droits.delete(companyId);
+    return ok;
+  }
 
   get allumee(): boolean {
     return !!this.env.cle && this.env.plafondEur > 0;
@@ -53,8 +76,7 @@ export class VoixService {
     const phrase = texte.trim().slice(0, TEXTE_MAX);
     if (!this.allumee || !phrase) return { ok: false, raison: "coupee" };
     const cout = new CoutsIa(this.prisma, this.usdToEur).eur(phrase.length * MICRO_USD_PAR_CARACTERE);
-    const [depense, permis] = await Promise.all([this.depenseDuMois(), this.veille.autorise(TACHE_VOIX)]);
-    if (depense + cout > this.env.plafondEur || !permis) return { ok: false, raison: "plafond" };
+    if (!(await this.autorise(companyId, userId, cout))) return { ok: false, raison: "plafond" };
     const debut = Date.now();
     let recus = 0;
     try {
@@ -64,6 +86,7 @@ export class VoixService {
         body: JSON.stringify({ model: MODELE_VOIX_CONVERSATION, voice: this.env.voixConversation ?? this.env.voix, input: phrase, response_format: "pcm", instructions: TON_DE_COLLEGUE }),
         signal: AbortSignal.timeout(20_000),
       });
+      if (!r.ok) await this.refus(r);
       if (r.ok && r.body)
         for await (const m of r.body as unknown as AsyncIterable<Uint8Array>) {
           recus += m.length;
@@ -80,8 +103,7 @@ export class VoixService {
     const phrase = texte.trim().slice(0, TEXTE_MAX);
     if (!this.allumee || !phrase) return { ok: false, raison: "coupee" };
     const cout = new CoutsIa(this.prisma, this.usdToEur).eur(phrase.length * MICRO_USD_PAR_CARACTERE);
-    if ((await this.depenseDuMois()) + cout > this.env.plafondEur) return { ok: false, raison: "plafond" };
-    if (!(await this.veille.autorise(TACHE_VOIX))) return { ok: false, raison: "plafond" };
+    if (!(await this.autorise(companyId, userId, cout))) return { ok: false, raison: "plafond" };
     const modele = conversation ? MODELE_VOIX_CONVERSATION : MODELE_VOIX;
     const debut = Date.now();
     let audio: Buffer | null = null;
@@ -93,11 +115,18 @@ export class VoixService {
         signal: AbortSignal.timeout(15_000),
       });
       if (r.ok) audio = Buffer.from(await r.arrayBuffer());
+      else await this.refus(r);
     } catch {
       audio = null;
     }
     await this.noter(companyId, userId, modele, phrase, !!audio, debut);
     return audio && audio.length > 0 ? { ok: true, audio } : { ok: false, raison: "panne" };
+  }
+
+  /** Le compte OpenAI est vide : l'admin est prévenu, la voix du téléphone prend le relais (`credit-ia.ts`). */
+  private async refus(r: { arrayBuffer(): Promise<ArrayBuffer> }) {
+    const motif = Buffer.from(await r.arrayBuffer().catch(() => new ArrayBuffer(0))).toString("utf8").slice(0, 300);
+    if (await creditIa.noter("openai", motif)) this.droits.clear();
   }
 
   private async noter(companyId: string, userId: string | null, modele: string, phrase: string, dite: boolean, debut: number) {

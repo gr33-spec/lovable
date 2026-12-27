@@ -858,7 +858,7 @@ export function rendreLeMicro() {
 }
 
 /** Pourquoi la conversation ne s'est pas ouverte : écrit dans les journaux du serveur (jamais plus un échec muet). */
-export type EtapeEchec = "webrtc" | "micro_refuse" | "micro" | "coupee" | "plafond" | "panne" | "reseau" | "canal" | "trop_long";
+export type EtapeEchec = "webrtc" | "micro_refuse" | "micro" | "coupee" | "plafond" | "credit" | "panne" | "reseau" | "canal" | "trop_long";
 class EchecVoix extends Error {
   constructor(
     readonly etape: EtapeEchec,
@@ -875,10 +875,12 @@ function signalerEchec(etape: EtapeEchec, detail: string) {
 export const AVIS_REPLI = "Conversation vocale indisponible, je passe en dictée.";
 export const EVENEMENT_REPLI = "mobiiz:voix-indisponible";
 let avisDonne = false;
+/** Le crédit d'IA est vide : la phrase de Greg, pas « je passe en dictée » (la dictée ne serait pas comprise non plus). */
+let sansCredit = false;
 export function direLeRepli() {
   if (avisDonne || typeof window === "undefined") return;
   avisDonne = true;
-  window.dispatchEvent(new Event(EVENEMENT_REPLI));
+  window.dispatchEvent(new CustomEvent(EVENEMENT_REPLI, { detail: sansCredit ? "Mobiiz est momentanément indisponible, réessaie plus tard." : AVIS_REPLI }));
 }
 
 /** Le transport WebRTC : le micro part chez OpenAI, sa voix revient dans le lecteur débloqué au toucher. */
@@ -918,7 +920,7 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
   await pc.setLocalDescription(await pc.createOffer());
   const r = await api<{ sdp?: string; raison?: string }>("/v1/voix/conversation", { method: "POST", body: { sdp: pc.localDescription?.sdp } }).catch(() => null);
   if (!r) return rater("reseau");
-  if (!r.sdp) return rater(r.raison === "coupee" || r.raison === "plafond" ? r.raison : "panne");
+  if (!r.sdp) return rater(r.raison === "coupee" || r.raison === "plafond" || r.raison === "credit" ? r.raison : "panne");
   await pc.setRemoteDescription({ type: "answer", sdp: r.sdp });
   const attente: Record<string, unknown>[] = [];
   const recevoirs: ((e: Record<string, unknown>) => void)[] = [];
@@ -1029,6 +1031,7 @@ export async function ouvrirSessionVoix(lecteur: HTMLAudioElement | null): Promi
       return actuelle;
     } catch (e) {
       const echec = e instanceof EchecVoix ? e : new EchecVoix("panne", (e as Error)?.message ?? "");
+      sansCredit = echec.etape === "credit";
       signalerEchec(echec.etape, echec.detail);
       rendreLeMicro();
       return null;

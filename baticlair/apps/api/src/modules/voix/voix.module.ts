@@ -15,12 +15,12 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
   providers: [
     {
       provide: VoixService,
-      useFactory: (p: PrismaService, c: AppConfig, v: VeilleBudgetIa) => {
+      useFactory: (p: PrismaService, c: AppConfig, v: VeilleBudgetIa, d: DroitsService) => {
         const plafond = Number(process.env.VOIX_PLAFOND_EUR ?? "10");
         const cle = process.env.OPENAI_API_KEY?.trim();
-        return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT, voixConversation: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT });
+        return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT, voixConversation: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT }, undefined, undefined, async (companyId, userId) => (await d.refusSansEmail(userId, companyId, false)) === null);
       },
-      inject: [PrismaService, CONFIG, VeilleBudgetIa],
+      inject: [PrismaService, CONFIG, VeilleBudgetIa, DroitsService],
     },
     {
       provide: ConversationVoixService,
@@ -31,6 +31,9 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
           p, v, Number(c.aiCost.usdToEur),
           { ...(cle ? { cle } : {}), plafondEur: nombre(process.env.VOIX_PLAFOND_EUR, 10), gratuitEur: nombre(process.env.VOIX_GRATUIT_EUR, CONVERSATION_GRATUIT_EUR_DEFAUT), modele: process.env.VOIX_REALTIME_MODELE?.trim() || MODELE_CONVERSATION_DEFAUT, voix: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT },
           async (companyId) => ((await d.sansPlafond(companyId)) ? "sans" : d.etatPlafond(companyId)),
+          undefined,
+          undefined,
+          async (companyId, userId) => (await d.refusSansEmail(userId, companyId, false)) === null,
         );
       },
       inject: [PrismaService, CONFIG, VeilleBudgetIa, DroitsService],

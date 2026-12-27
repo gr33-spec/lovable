@@ -9,6 +9,10 @@ export type PlafondsIa = Record<FormulePayante, number>;
 /** La clé du budget IA du jour (`{ eur }`), toutes dépenses confondues, réglé dans l'admin. */
 export const CLE_BUDGET_IA_JOUR = "ia:budget_jour";
 
+/** Le plafond du jour des comptes sans e-mail confirmé (`{ eur }`), réglé dans l'admin ; 2 € au départ : une vingtaine d'essais par jour. */
+export const CLE_SANS_EMAIL_JOUR = "ia:sans_email_jour";
+export const SANS_EMAIL_JOUR_EUR_DEFAUT = 2;
+
 /**
  * LES PLAFONDS CACHÉS DES ABONNÉS, DANS L'ADMIN (Greg, 15 novembre 2026 : « Plafond IA caché par mois et par abonné, en
  * euros (pour commencer : environ 5 € pour Pro, 20 € pour Pro Max, réglables dans l'admin) »). Le choix vit en base
@@ -43,6 +47,24 @@ export class ReglagePlafondsIa {
 
   async reglerBudgetJour(eur: number): Promise<{ eur: number; source: "admin" }> {
     await this.prisma.parametreGroupe.upsert({ where: { cle: CLE_BUDGET_IA_JOUR }, create: { cle: CLE_BUDGET_IA_JOUR, valeur: { eur } }, update: { valeur: { eur } } });
+    return { eur, source: "admin" };
+  }
+
+  /**
+   * LE PLAFOND DU JOUR DES COMPTES SANS E-MAIL CONFIRMÉ (Greg, 27 décembre 2026 : « bas, modifiable dans l'admin ») : ce que tous ces
+   * comptes réunis peuvent coûter en un jour. Compris dans le budget du jour, jamais en plus.
+   */
+  async sansEmailJour(): Promise<number> {
+    const p = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE_SANS_EMAIL_JOUR } });
+    const v = (p?.valeur as { eur?: unknown } | null)?.eur;
+    return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : SANS_EMAIL_JOUR_EUR_DEFAUT;
+  }
+  async etatSansEmailJour(): Promise<{ eur: number; source: "admin" | "defaut" }> {
+    const p = await this.prisma.parametreGroupe.findUnique({ where: { cle: CLE_SANS_EMAIL_JOUR } });
+    return { eur: await this.sansEmailJour(), source: p ? "admin" : "defaut" };
+  }
+  async reglerSansEmailJour(eur: number): Promise<{ eur: number; source: "admin" }> {
+    await this.prisma.parametreGroupe.upsert({ where: { cle: CLE_SANS_EMAIL_JOUR }, create: { cle: CLE_SANS_EMAIL_JOUR, valeur: { eur } }, update: { valeur: { eur } } });
     return { eur, source: "admin" };
   }
 

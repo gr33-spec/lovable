@@ -1,5 +1,6 @@
 "use client";
 
+import { RenvoyerLeLien } from "@/components/renvoyer-le-lien";
 import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -192,6 +193,11 @@ export function Conversation({
                     <button type="button" onClick={() => setVu(null)} className={BOUTON} style={{ borderColor: "var(--chat-trait-fort)" }}>
                       Non, je te dis
                     </button>
+                  </div>
+                ) : null}
+                {c.sansIa === "email" ? (
+                  <div className="ml-10 flex max-w-sm flex-col gap-2">
+                    <RenvoyerLeLien ensuite="redis ta phrase" />
                   </div>
                 ) : null}
                 {c.sansIa ? (

@@ -9,7 +9,7 @@ import type { EffortIa, LecteurIa, ReadRequest } from "./lecteur-ia.js";
  * en entrée, sortie imposée par le schéma (JSON Schema strict), relue par le code. Pas encore branché en ligne : aucune clé
  * posée, et le PDF en image n'est pas transmis (une page scannée part en « provider_error »). Testé avec un faux réseau.
  */
-type Post = (url: string, init: { method: "POST"; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+type Post = (url: string, init: { method: "POST"; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; text?(): Promise<string> }>;
 
 const NO_USAGE: AiUsage = { inputTokens: 0, outputTokens: 0 };
 const EFFORTS: Record<EffortIa, "low" | "medium" | "high"> = { low: "low", medium: "medium", high: "high", xhigh: "high", max: "high" };
@@ -53,7 +53,7 @@ export class OpenAiDocumentReader implements LecteurIa {
       return { ...base, usage: NO_USAGE, status: timeout ? "timeout" : "provider_error", output: null, errorCode: timeout ? "timeout" : "connection", durationMs };
     }
     const durationMs = Date.now() - started;
-    if (!res.ok) return { ...base, usage: NO_USAGE, status: "provider_error", output: null, errorCode: `http_${res.status}`, durationMs };
+    if (!res.ok) return { ...base, usage: NO_USAGE, status: "provider_error", output: null, errorCode: `http_${res.status}${(await (res.text?.() ?? Promise.resolve("")).catch(() => "")).replace(/\s+/g, " ").slice(0, 120).replace(/^(?=.)/, ": ")}`, durationMs };
     const corps = (await res.json()) as { model?: string; output_text?: string; output?: { content?: { type?: string; text?: string }[] }[]; usage?: { input_tokens?: number; output_tokens?: number } };
     const usage: AiUsage = { inputTokens: corps.usage?.input_tokens ?? 0, outputTokens: corps.usage?.output_tokens ?? 0 };
     const attempt = { ...base, model: corps.model ?? this.model, usage, durationMs };

@@ -1,4 +1,6 @@
-import { METIERS_OUVERTS_AU_LANCEMENT, quantitatifOuvertPour, tradesVisibles, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
+import { createHash } from "node:crypto";
+import { currentRequestContext } from "../../../platform/logging/request-context.js";
+import { debutDuJourAParis, METIERS_OUVERTS_AU_LANCEMENT, quantitatifOuvertPour, tradesVisibles, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, PHRASE_ANALYSES_OFFERTES_UTILISEES, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
@@ -33,7 +35,10 @@ export interface ReglagesDroits {
   sansPlafond?: string[];
 }
 
-export const PHRASE_EMAIL_A_VERIFIER = "Confirme d'abord ton adresse e-mail : on t'a envoyé un lien à l'inscription. Ensuite, tu pourras faire analyser tes documents.";
+export const PHRASE_EMAIL_A_VERIFIER = "Confirme ton adresse e-mail pour continuer : le lien est dans ta boîte de réception.";
+
+/** Les analyses qu'un même réseau peut faire en 24 heures sans e-mail confirmé, tous comptes confondus : large (un bureau, un opérateur mobile). */
+export const ANALYSES_PAR_RESEAU_ET_JOUR = 10;
 
 
 
@@ -229,11 +234,65 @@ export class DroitsService {
     await this.signaler(`conso-ia:${companyId}:${jour}`, "Un compte consomme anormalement des analyses", `${cout.toFixed(2).replace(".", ",")} € d'analyses le ${jour} (seuil : ${String(seuil).replace(".", ",")} € par jour et par compte).`, companyId);
   }
 
-  /** Garde-fou : pas d'analyse payante pour une adresse e-mail jamais vérifiée (comptes créés à la chaîne). */
-  async verifierEmail(userId: string | null): Promise<void> {
-    if (!this.reglages.emailVerifieExige || !userId) return;
+  /**
+   * L'IA SANS E-MAIL CONFIRMÉ (Greg, 27 décembre 2026). RÈGLE CHANGÉE : avant, aucune analyse tant que l'e-mail n'était pas confirmé →
+   * les 3 analyses offertes sont ouvertes tout de suite (devis, photo, chantier raconté à la voix ou par écrit), avec trois garde-fous
+   * contre les comptes créés à la chaîne : 3 analyses par APPAREIL, tous comptes sans e-mail confirmé confondus ; 10 par réseau et par
+   * jour ; et un plafond du jour pour l'ensemble de ces comptes, réglé dans l'admin. Confirmer son e-mail lève les trois. L'envoi aux
+   * négoces, lui, demande toujours l'e-mail confirmé (`EmailConfirmeGuard`).
+   */
+  async verifierEmail(userId: string | null, companyId: string, nouveau = true): Promise<void> {
+    const refus = await this.refusSansEmail(userId, companyId, nouveau);
+    if (refus === "analyses") throw new DomainError("abonnement_requis", "Free analyses used", { action: "lecture", refus: "lectures", phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES });
+    if (refus) throw new DomainError("validation_failed", "Email not verified", { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER });
+  }
+
+  /** Pourquoi ce compte sans e-mail confirmé est arrêté ; `null` : il passe (ou son e-mail est confirmé). */
+  async refusSansEmail(userId: string | null, companyId: string, nouveau = true): Promise<"analyses" | "appareil" | "reseau" | "jour" | null> {
+    if (!this.reglages.emailVerifieExige || !userId) return null;
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true } });
-    if (u && !u.emailVerified) throw new DomainError("validation_failed", "Email not verified", { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER });
+    if (!u || u.emailVerified || (await this.sansPlafond(companyId))) return null;
+    const reglage = await new ReglagePlafondsIa(this.prisma).sansEmailJour();
+    if ((await this.depenseSansEmail()) >= reglage) return "jour";
+    const ctx = currentRequestContext();
+    const empreinte = (x: string) => createHash("sha256").update(`appareil|${process.env.AUTH_SECRET ?? ""}|${x}`).digest("hex");
+    const appareil = ctx?.appareil ? empreinte(ctx.appareil) : null;
+    const reseau = ctx?.ip ? empreinte(`${ctx.ip}|${ctx.navigateur ?? ""}`) : null;
+    if (appareil || reseau) await this.prisma.appareilEssai.upsert({ where: { appareil_companyId: { appareil: appareil ?? `sans:${companyId}`, companyId } }, create: { appareil: appareil ?? `sans:${companyId}`, companyId, reseau }, update: { reseau } });
+    // Un chantier déjà commencé se finit toujours : seul un nouveau compte pour une analyse de plus.
+    if (!nouveau) return null;
+    if ((await this.analysesSansEmail([companyId])) >= this.reglages.lecturesIaGratuitTotal) return "analyses";
+    if (appareil) {
+      const c = await this.prisma.appareilEssai.findMany({ where: { appareil }, select: { companyId: true } });
+      if ((await this.analysesSansEmail(c.map((x) => x.companyId))) >= this.reglages.lecturesIaGratuitTotal) return "appareil";
+    }
+    if (reseau) {
+      const c = await this.prisma.appareilEssai.findMany({ where: { reseau, createdAt: { gte: new Date(this.now().getTime() - 86_400_000) } }, select: { companyId: true } });
+      if ((await this.analysesSansEmail(c.map((x) => x.companyId))) >= ANALYSES_PAR_RESEAU_ET_JOUR) return "reseau";
+    }
+    return null;
+  }
+
+  /** Les analyses de ces comptes : documents, listes en photo, et chantiers racontés à Mobiiz (un chantier compte une fois). */
+  private async analysesSansEmail(companyIds: string[]): Promise<number> {
+    const ids = [...new Set(companyIds)];
+    const [docs, scans, racontes] = await Promise.all([
+      Promise.all(ids.map((id) => this.analysesFaites(id))),
+      Promise.all(ids.map((id) => this.scansFaits(id))),
+      ids.length ? this.prisma.$queryRaw<{ n: bigint }[]>`SELECT count(DISTINCT t.takeoff_id) AS n FROM tour_cerveau t JOIN quantitatif q ON q."takeoffId" = t.takeoff_id WHERE t.ia AND q.source = 'lignes' AND t.company_id = ANY(${ids}::uuid[])` : Promise.resolve([{ n: 0n }]),
+    ]);
+    return [...docs, ...scans].reduce((a, b) => a + b, 0) + Number(racontes[0]?.n ?? 0);
+  }
+
+  /** Ce que tous les comptes sans e-mail confirmé ont coûté aujourd'hui (Paris), en euros ; relu au plus toutes les 15 secondes. */
+  private sansEmail: { le: number; eur: number } | null = null;
+  async depenseSansEmail(): Promise<number> {
+    const t = this.now().getTime();
+    if (this.sansEmail && t - this.sansEmail.le < 15_000) return this.sansEmail.eur;
+    const r = await this.prisma.$queryRaw<{ n: bigint | null }[]>`SELECT sum(a."costMicroUsd")::bigint AS n FROM ai_execution a JOIN "user" u ON u.id = a."userId" WHERE NOT u."emailVerified" AND a."createdAt" >= ${debutDuJourAParis(this.now())}`;
+    const eur = new CoutsIa(this.prisma, this.reglages.usdToEur ?? 1).eur(r[0]?.n ?? 0n);
+    this.sansEmail = { le: t, eur };
+    return eur;
   }
 
   /** Les métiers que cette entreprise voit (`MetiersDuCompte`, branché par le module). Sans branchement : la couverture seule. */
@@ -256,9 +315,9 @@ export class DroitsService {
   }
 
   /** L'assistant connecté appelle-t-il le modèle pour ce compte ? Sinon le code seul répond (rien n'est refusé à l'écran). */
-  async assistantPermis(companyId: string, userId: string | null, maintenant = this.now()): Promise<boolean> {
+  async assistantPermis(companyId: string, userId: string | null, nouveau = false, maintenant = this.now()): Promise<boolean> {
     try {
-      await this.verifierEmail(userId);
+      await this.verifierEmail(userId, companyId, nouveau);
       await this.verifierMetier(companyId);
     } catch {
       return false;

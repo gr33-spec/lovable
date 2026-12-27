@@ -8,7 +8,7 @@ import { NOM_APP } from "@baticlair/domain";
  * Au plus une alerte par sorte toutes les 10 minutes (une panne ne noie pas la messagerie) ;
  * jamais de donnée de client dans le message (pas de devis, pas de nom de chantier).
  */
-export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose" | "depot_devis_negoce" | "groupe_surveillance" | "groupe_ouverture";
+export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose" | "depot_devis_negoce" | "groupe_surveillance" | "groupe_ouverture" | "credit_ia";
 
 export interface Alerter {
   readonly enabled: boolean;
@@ -59,6 +59,8 @@ const TITLES: Record<AlertKind, string> = {
   /** Greg, 18 décembre 2026 : première participation à un groupé, quantité inhabituelle confirmée, SIRET refusé. */
   groupe_surveillance: "Achats groupés : à regarder",
   groupe_ouverture: "Achats groupés : un département atteint le seuil",
+  /** Greg, 27 décembre 2026 : le compte chez Anthropic ou OpenAI est vide. */
+  credit_ia: "Crédit IA épuisé",
 };
 
 export const ALERT_QUIET_MS = 10 * 60 * 1000;

@@ -52,7 +52,7 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
   const [fini, setFini] = useState(false);
   const [reflechit, setReflechit] = useState(false);
   /** L'IA n'est pas là (limite du mois, panne) : la phrase est dite, la saisie à la main se propose. */
-  const [sansIa, setSansIa] = useState(false);
+  const [sansIa, setSansIa] = useState<string | null>(null);
   const [mot, setMot] = useState<{ cle: number; texte: string } | null>(null);
   const [chargee, setChargee] = useState(!depart.quantitatifId);
   const etat = useRef({ id, lignes, bulles });
@@ -84,7 +84,7 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
       if (p.texte) setBulles((b) => [...b, { id: cle(), de: "artisan", texte: p.texte }]);
       const tour = async () => {
         setReflechit(true);
-        setSansIa(false);
+        setSansIa(null);
         setQuestion(null);
         const sienne = cle();
         let dit = "";
@@ -120,7 +120,7 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
               setLignes(etat.current.lignes);
             } else if (e.type === "tableau") poser(e);
             else if (e.type === "erreur") {
-              setSansIa(true);
+              setSansIa(e.raison);
               dire(e.phrase);
             }
             else if (e.type === "fin") {

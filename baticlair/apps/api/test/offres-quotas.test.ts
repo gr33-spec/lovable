@@ -1,3 +1,4 @@
+import { runWithRequestContext } from "../src/platform/logging/request-context.js";
 import { randomUUID } from "node:crypto";
 import { PHRASE_ANALYSES_OFFERTES_UTILISEES, phrasePlafondAtteint } from "@baticlair/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -137,19 +138,63 @@ describe("les formules et leurs garde-fous", () => {
     expect(e[0]!.detail).toMatch(/^1,20 € d'analyses le \d{4}-\d{2}-\d{2} \(seuil : 1 € par jour et par compte\)\.$/);
   });
 
-  it("une analyse demande une adresse e-mail vérifiée dès qu'un vrai fournisseur est branché ; sinon le code seul répond à l'assistant", async () => {
-    const a = await compte("a@toitures.fr");
-    const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: "a@toitures.fr" } });
-    const abo = { actif: true, etat: async () => ({ acces: "essai" }) } as never;
-    const strict = new DroitsService(ctx.prisma, abo, { zonesActives: null, seuilZoneActive: 20, lecturesIaGratuitTotal: 3, emailVerifieExige: true });
-    await ctx.prisma.user.update({ where: { id: user.id }, data: { emailVerified: false } });
-    await expect(strict.verifierEmail(user.id)).rejects.toMatchObject({ details: { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER } });
-    expect(await strict.assistantPermis(a.companyId, user.id)).toBe(false);
-    await ctx.prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
-    await expect(strict.verifierEmail(user.id)).resolves.toBeUndefined();
-    // En test (faux fournisseur, aucun coût), rien n'est exigé.
-    await ctx.prisma.user.update({ where: { id: user.id }, data: { emailVerified: false } });
-    await expect(ctx.app.get(DroitsService).verifierEmail(user.id)).resolves.toBeUndefined();
+  /** RÈGLE CHANGÉE (Greg, 27 décembre 2026) : avant, aucune analyse sans e-mail confirmé. */
+  describe("L'IA SANS E-MAIL CONFIRMÉ : 3 analyses offertes, une limite par appareil, un plafond du jour", () => {
+    const abo = { actif: true, etat: async () => ({ acces: "gratuit" }) } as never;
+    const strict = (faites: Record<string, number> = {}) => {
+      const d = new DroitsService(ctx.prisma, abo, { zonesActives: null, seuilZoneActive: 20, lecturesIaGratuitTotal: 3, emailVerifieExige: true });
+      d.brancherAnalysesFaites(async (id) => faites[id] ?? 0);
+      return d;
+    };
+    const sur = <T,>(appareil: string | undefined, ip: string, f: () => Promise<T>) => runWithRequestContext({ requestId: "test", ip, navigateur: "iPhone", ...(appareil ? { appareil } : {}) }, f);
+    const sansEmail = async (email: string) => {
+      const a = await compte(email);
+      const u = await ctx.prisma.user.update({ where: { email }, data: { emailVerified: false } });
+      return { ...a, userId: u.id };
+    };
+
+    it("un compte neuf passe ; la quatrième analyse non ; un chantier commencé se finit ; confirmer lève tout", async () => {
+      const a = await sansEmail("a@toitures.fr");
+      await sur("app-1", "1.1.1.1", () => expect(strict().verifierEmail(a.userId, a.companyId)).resolves.toBeUndefined());
+      expect(await sur("app-1", "1.1.1.1", () => strict({ [a.companyId]: 3 }).refusSansEmail(a.userId, a.companyId))).toBe("analyses");
+      expect(await sur("app-1", "1.1.1.1", () => strict({ [a.companyId]: 3 }).refusSansEmail(a.userId, a.companyId, false))).toBeNull();
+      await ctx.prisma.user.update({ where: { id: a.userId }, data: { emailVerified: true } });
+      expect(await sur("app-1", "1.1.1.1", () => strict({ [a.companyId]: 3 }).refusSansEmail(a.userId, a.companyId))).toBeNull();
+      // En test (faux fournisseur, aucun coût), rien n'est exigé.
+      await ctx.prisma.user.update({ where: { id: a.userId }, data: { emailVerified: false } });
+      await expect(ctx.app.get(DroitsService).verifierEmail(a.userId, a.companyId)).resolves.toBeUndefined();
+    });
+
+    it("le même appareil, un second compte : ses analyses s'ajoutent ; un autre appareil passe ; un réseau s'arrête à 10 par jour", async () => {
+      const a = await sansEmail("a@toitures.fr");
+      const b = await sansEmail("b@toitures.fr");
+      const c = await sansEmail("c@toitures.fr");
+      const d = strict({ [a.companyId]: 2, [b.companyId]: 1 });
+      await sur("app-1", "1.1.1.1", () => d.refusSansEmail(a.userId, a.companyId));
+      expect(await sur("app-1", "2.2.2.2", () => d.refusSansEmail(b.userId, b.companyId))).toBe("appareil");
+      await sur("app-1", "2.2.2.2", () => expect(d.verifierEmail(b.userId, b.companyId)).rejects.toMatchObject({ details: { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER } }));
+      expect(await sur("app-2", "3.3.3.3", () => d.refusSansEmail(c.userId, c.companyId))).toBeNull();
+      const e = strict({ [a.companyId]: 10 });
+      await sur("app-3", "4.4.4.4", () => e.refusSansEmail(a.userId, a.companyId));
+      expect(await sur("app-4", "4.4.4.4", () => e.refusSansEmail(c.userId, c.companyId))).toBe("reseau");
+      // Rien de lisible en base : ni l'appareil, ni l'adresse.
+      expect(JSON.stringify(await ctx.prisma.appareilEssai.findMany())).not.toMatch(/app-1|1\.1\.1\.1/);
+    });
+
+    it("le plafond du jour de tous ces comptes réunis (2 € au départ) se règle dans l'admin ; un compte confirmé n'est pas touché", async () => {
+      const a = await sansEmail("a@toitures.fr");
+      const b = await sansEmail("b@toitures.fr");
+      const depenser = (eur: number) => ctx.prisma.aiExecution.create({ data: { companyId: a.companyId, userId: a.userId, task: "conversation", route: "text", provider: "anthropic", model: "x", promptId: "x", promptVersion: 1, inputTokens: 1, costMicroUsd: BigInt(Math.round(eur * 1_000_000)), priceTableVersion: "x", status: "success", durationMs: 1 } });
+      await depenser(1.9);
+      expect(await strict().refusSansEmail(b.userId, b.companyId)).toBeNull();
+      await depenser(0.2);
+      expect(await strict().refusSansEmail(b.userId, b.companyId)).toBe("jour");
+      await ctx.app.get(ReglagePlafondsIa).reglerSansEmailJour(5);
+      expect(await strict().refusSansEmail(b.userId, b.companyId)).toBeNull();
+      await ctx.app.get(ReglagePlafondsIa).reglerSansEmailJour(0);
+      await ctx.prisma.user.update({ where: { id: b.userId }, data: { emailVerified: true } });
+      expect(await strict().refusSansEmail(b.userId, b.companyId)).toBeNull();
+    });
   });
 
   it("un gros devis (plus de 150 lignes) : un compte gratuit le voit AVANT la lecture, rien n'est décompté ; « Lancer » le lit, il compte pour 2 ; un abonné n'a pas la question", async () => {

@@ -2,6 +2,7 @@ import type { AppConfig } from "../config/config.js";
 import { AnthropicDocumentReader } from "./anthropic-document-reader.js";
 import type { FabriqueIa, LecteurIa } from "./lecteur-ia.js";
 import { estRequeteDemo } from "../logging/request-context.js";
+import { CODE_CREDIT_EPUISE, creditIa } from "./credit-ia.js";
 import { LecteurEnregistre, type Enregistrements } from "./lecteur-enregistre.js";
 import { OpenAiDocumentReader } from "./openai-document-reader.js";
 
@@ -11,7 +12,22 @@ import { OpenAiDocumentReader } from "./openai-document-reader.js";
  */
 export function fabriqueIa(config: AppConfig, options: { fetchImpl?: typeof fetch; enregistrements?: Enregistrements } = {}): FabriqueIa | null {
   const fabrique = fabriqueDuFournisseur(config, options);
-  return fabrique ? (choix) => sansIaEnDemo(fabrique(choix)) : null;
+  return fabrique ? (choix) => sansIaEnDemo(sousCredit(fabrique(choix))) : null;
+}
+
+/** LE CRÉDIT VIDE (Greg, 27 décembre 2026) : pas d'appel tant qu'il l'est, et le premier refus prévient l'admin (`credit-ia.ts`). */
+export function sousCredit(lecteur: LecteurIa): LecteurIa {
+  return {
+    provider: lecteur.provider,
+    model: lecteur.model,
+    read: async (request) => {
+      if (await creditIa.epuise(lecteur.provider)) return { provider: lecteur.provider, model: lecteur.model, usage: { inputTokens: 0, outputTokens: 0 }, status: "refused" as const, output: null, errorCode: CODE_CREDIT_EPUISE, durationMs: 0 };
+      const r = await lecteur.read(request);
+      if (r.status === "success") await creditIa.revenu(lecteur.provider);
+      else if (await creditIa.noter(lecteur.provider, r.errorCode)) return { ...r, status: "refused" as const, output: null, errorCode: CODE_CREDIT_EPUISE };
+      return r;
+    },
+  };
 }
 
 /**

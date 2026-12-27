@@ -87,6 +87,7 @@ function Reglages() {
       <ReglageMissions />
       <ReglageFixations />
       <ReglageBudgetIaJour />
+      <ReglageIaSansEmail />
       <ReglagePlafonds />
     </>
   );
@@ -550,6 +551,63 @@ function ReglageBudgetIaJour() {
           </label>
           <BarreEnregistrer type="submit" change={change} pending={occupe} message={message}>
             Enregistrer le budget
+          </BarreEnregistrer>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * L'IA SANS E-MAIL CONFIRMÉ (Greg, 27 décembre 2026) : ce que tous les comptes à l'e-mail pas encore confirmé peuvent coûter par
+ * jour, réunis (3 analyses offertes chacun, 3 par appareil). Au-delà, on leur demande de confirmer leur e-mail.
+ */
+function ReglageIaSansEmail() {
+  const charger = useCallback((signal: AbortSignal) => api<{ eur: number; source: "admin" | "defaut" }>("/v1/admin/vue/reglages/ia-sans-email", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [saisie, setSaisie] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const valeur = saisie ?? (data ? String(data.eur).replace(".", ",") : null);
+  const nombre = (v: string) => Number(v.trim().replace(",", "."));
+  const change = saisie !== null && !!data && nombre(saisie) !== data.eur;
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault();
+    if (occupe || valeur === null) return;
+    const eur = nombre(valeur);
+    if (!Number.isFinite(eur) || eur < 0 || eur > 500) {
+      setMessage({ ok: false, texte: "Écris un montant en euros, entre 0 et 500." });
+      return;
+    }
+    if (!window.confirm(`Changer ce plafond à ${eur.toLocaleString("fr-FR")} € par jour ? Il s'applique tout de suite à tous les comptes sans e-mail confirmé.`)) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await api("/v1/admin/vue/reglages/ia-sans-email", { method: "POST", body: { eur } });
+      setMessage({ ok: true, texte: "Enregistré : le nouveau plafond s'applique tout de suite." });
+      setSaisie(null);
+      reload();
+    } catch (x) {
+      setMessage({ ok: false, texte: `Rien n'est changé : ${messageErreur(x)}` });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>IA des comptes sans e-mail confirmé</SectionTitle>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : valeur === null ? <Spinner /> : (
+        <form onSubmit={(e) => void enregistrer(e)} className="flex flex-col gap-3">
+          <p className="text-[15px] text-muted">
+            Un nouvel inscrit essaie Mobiiz avant d&apos;avoir confirmé son e-mail : 3 analyses offertes, 3 par appareil. Voici ce que tous ces comptes réunis peuvent coûter par jour ; au-delà, on leur demande de confirmer leur e-mail.
+            {data?.source === "defaut" ? " C'est la valeur de départ." : ""}
+          </p>
+          <label className="flex flex-col gap-1 text-[15px] font-semibold">
+            Plafond (€ par jour)
+            <input inputMode="decimal" required value={valeur} onChange={(e) => setSaisie(e.target.value)} className={INPUT} />
+          </label>
+          <BarreEnregistrer type="submit" change={change} pending={occupe} message={message}>
+            Enregistrer le plafond
           </BarreEnregistrer>
         </form>
       )}

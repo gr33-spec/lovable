@@ -191,6 +191,9 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
   // Les codes SMS du groupé (Greg, 18 décembre 2026) : 30 jours, puis effacés (registre ligne 35).
   const codesSms = await prisma.codeSms.deleteMany({ where: { envoyeLe: { lt: ilYa(maintenant, { jours: 30 }) } } });
 
+  // Les appareils des comptes sans e-mail confirmé (Greg, 27 décembre 2026) : 30 jours (registre ligne 41).
+  await prisma.appareilEssai.deleteMany({ where: { createdAt: { lt: ilYa(maintenant, { jours: 30 }) } } });
+
   // La mesure d'audience (Greg, 18 décembre 2026) : sels et empreintes d'avant aujourd'hui effacés chaque nuit ; les
   // compteurs (des nombres, rien sur personne) gardés 25 mois.
   const aujourdhui = new Date(`${jourAParis(maintenant)}T00:00:00Z`);

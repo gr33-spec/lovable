@@ -374,6 +374,22 @@ export class AdminVueController {
     return this.plafonds.reglerBudgetJour(b.eur);
   }
 
+  /** Le plafond du jour des comptes sans e-mail confirmé (Greg, 27 décembre 2026) : 2 € par défaut. */
+  @Get("reglages/ia-sans-email")
+  async etatIaSansEmail(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    return this.plafonds.etatSansEmailJour();
+  }
+
+  @Throttle({ default: HOURLY(30) })
+  @Post("reglages/ia-sans-email")
+  @HttpCode(200)
+  async reglerIaSansEmail(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(budgetJourBody)) b: z.infer<typeof budgetJourBody>) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, "ia_sans_email_regle", `${b.eur} €`);
+    return this.plafonds.reglerSansEmailJour(b.eur);
+  }
+
   /**
    * LE PARRAINAGE (Greg, 29 novembre 2026) : le réglage en service, ses versions, et le registre des paiements des filleuls.
    * Programme fermé par défaut : rien ne se calcule, ne s'affiche à un artisan, ne s'envoie ni ne se verse.

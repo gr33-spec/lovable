@@ -1,4 +1,5 @@
-import { CERVEAU_PROMPT, PRICE_TABLES, computeAiCost, type AiUsage, type OUTILS_CERVEAU } from "@baticlair/domain";
+import { type CauseIaIndisponible, CERVEAU_PROMPT, PRICE_TABLES, computeAiCost, type AiUsage, type OUTILS_CERVEAU } from "@baticlair/domain";
+import { creditIa } from "../../../platform/ai/credit-ia.js";
 import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { BudgetInterpretation } from "./interpretation.service.js";
 
@@ -40,9 +41,9 @@ export class CerveauService {
     private readonly modele: ModeleCerveau | null,
     private readonly journal: (e: { provider: string; model: string; status: string; microUsd: number | null; appels: number; durationMs: number }) => void = () => undefined,
     private readonly budget: BudgetInterpretation | null = null,
-    private readonly droit: (qui: { companyId: string; userId: string | null }) => Promise<boolean> = async () => true,
+    private readonly droit: (qui: { companyId: string; userId: string | null; nouveau?: boolean }) => Promise<boolean> = async () => true,
     /** Le refus vient-il d'un e-mail pas encore confirmé ? On le dit alors, jamais « tes analyses du mois ». */
-    private readonly emailAConfirmer: (userId: string | null) => Promise<boolean> = async () => false,
+    private readonly emailAConfirmer: (qui: { companyId: string; userId: string | null }) => Promise<boolean> = async () => false,
     private readonly allumee: () => Promise<boolean> = async () => true,
   ) {}
 
@@ -56,11 +57,12 @@ export class CerveauService {
   }
 
   /** Pourquoi l'IA ne répondra pas, AVANT de traiter (Greg, 13 décembre 2026) ; null quand elle peut répondre. */
-  async pourquoiPas(qui: { companyId: string; userId: string | null }): Promise<"compte" | "email" | "budget" | "panne" | null> {
+  async pourquoiPas(qui: { companyId: string; userId: string | null; nouveau?: boolean }): Promise<CauseIaIndisponible | null> {
     // Coupée dans l'admin : ce n'est pas le compte de l'artisan qui est en cause (avant : « tu as utilisé toutes tes analyses »).
     if (!(await this.allumee().catch(() => true))) return "panne";
+    if (await creditIa.epuise()) return "credit";
     if (this.budget && !(await this.budget.autorise().catch(() => false))) return "budget";
-    if (!(await this.droit(qui).catch(() => false))) return (await this.emailAConfirmer(qui.userId)) ? "email" : "compte";
+    if (!(await this.droit(qui).catch(() => false))) return (await this.emailAConfirmer(qui)) ? "email" : "compte";
     return null;
   }
 

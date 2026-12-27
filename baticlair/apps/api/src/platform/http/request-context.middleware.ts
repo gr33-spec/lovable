@@ -25,6 +25,22 @@ export function cheminJournalise(url: string): string {
 }
 
 /**
+ * L'APPAREIL, POUR LA LIMITE DES COMPTES SANS E-MAIL CONFIRMÉ (Greg, 27 décembre 2026) : un identifiant au hasard, posé à la création du
+ * compte et au premier usage de l'IA, lisible par le serveur seul, rien d'autre dedans. Strictement nécessaire (contre les comptes créés à
+ * la chaîne), jamais lu pour autre chose.
+ */
+const TEMOIN = "mobiiz_appareil";
+const IA = /^\/v1\/(?:companies|quantitatifs|assistant|voix|projects)(?:\/|\?|$)/;
+function lAppareil(req: Request, res: Response): string | null {
+  const lu = /(?:^|;\s*)mobiiz_appareil=([0-9a-f-]{36})(?:;|$)/.exec(req.header("cookie") ?? "")?.[1];
+  if (lu) return lu;
+  if (req.method !== "POST" || !IA.test(req.originalUrl)) return null;
+  const neuf = randomUUID();
+  res.cookie(TEMOIN, neuf, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" || !!process.env.VERCEL, path: "/v1", maxAge: 365 * 86_400_000 });
+  return neuf;
+}
+
+/**
  * Attribue un requestId (repris de `x-request-id` s'il est sûr), le renvoie
  * dans la réponse et journalise chaque requête terminée.
  */
@@ -35,7 +51,9 @@ export function requestContextMiddleware(logger: AppLogger) {
     res.setHeader("x-request-id", requestId);
     const startedAt = process.hrtime.bigint();
 
-    runWithRequestContext({ requestId, ...(req.ip ? { ip: req.ip } : {}) }, () => {
+    const appareil = lAppareil(req, res);
+    const navigateur = req.header("user-agent")?.slice(0, 300);
+    runWithRequestContext({ requestId, ...(req.ip ? { ip: req.ip } : {}), ...(appareil ? { appareil } : {}), ...(navigateur ? { navigateur } : {}) }, () => {
       res.on("finish", () => {
         logger.info(
           {

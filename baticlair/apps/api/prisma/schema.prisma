@@ -283,6 +283,8 @@ model Company {
   noteAdmin                 NoteAdminArtisan?
   emailsMobiiz              EmailMobiiz[]
 
+  appareilsEssai AppareilEssai[]
+
   @@map("company")
 }
 
@@ -4126,6 +4128,21 @@ model CodeSms {
 
   @@index([userId, objet, envoyeLe])
   @@map("code_sms")
+}
+
+/// L'IA SANS E-MAIL CONFIRMÉ (Greg, 27 décembre 2026) : les comptes essayés depuis un même appareil (un identifiant au hasard, haché)
+/// et un même réseau (empreinte). Sert à la limite par appareil, puis effacé à 30 jours.
+model AppareilEssai {
+  appareil  String
+  companyId String   @map("company_id") @db.Uuid
+  reseau    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([appareil, companyId])
+  @@index([reseau, createdAt])
+  @@index([createdAt])
+  @@map("appareil_essai")
 }
 
 /// LE GROUPÉ S'OUVRE DÉPARTEMENT PAR DÉPARTEMENT (Greg, 26 décembre 2026) : la décision de l'admin pour un département

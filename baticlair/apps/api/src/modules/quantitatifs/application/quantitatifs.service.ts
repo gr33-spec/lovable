@@ -347,7 +347,7 @@ export class QuantitatifsService {
       const trade = await this.tradeFor(tenant, d.ctx ?? {});
       const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, trade, null);
       const fil = [...(d.fil ?? [])];
-      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui }, emettre);
+      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui: { ...qui, nouveau: true } }, emettre);
       if (t.fiche.lecture.lignes.length === 0) return;
       await this.assertQuota(tenant, d.ctx ?? {});
       const projectId = await this.project(tenant, d.ctx ?? {});

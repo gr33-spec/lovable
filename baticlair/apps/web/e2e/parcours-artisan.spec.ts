@@ -1625,7 +1625,7 @@ test("e-mail pas encore confirmé (ami de Greg, 23 novembre 2026) : la vraie phr
   await createProject(page, "Toiture Le Goff", "M. Le Goff", "3 rue du Port, Lorient");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
   const lecture = page.getByRole("region", { name: "Lecture du devis" });
-  await expect(lecture.getByRole("alert")).toHaveText(/^Confirme d'abord ton adresse e-mail/, { timeout: 30_000 });
+  await expect(lecture.getByRole("alert")).toHaveText(/^Confirme (?:d'abord )?ton adresse e-mail/, { timeout: 30_000 });
   await expect(page.getByText("Un champ n'est pas correctement rempli.")).toHaveCount(0);
   await lecture.getByRole("button", { name: "Renvoyer le lien de confirmation" }).click();
   await expect(lecture.getByRole("status")).toContainText("C'est envoyé.");

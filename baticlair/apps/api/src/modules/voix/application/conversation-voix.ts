@@ -1,6 +1,7 @@
 import { debutDuMoisAParis } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { VeilleBudgetIa } from "../../../platform/reglages/veille-budget-ia.js";
+import { creditIa } from "../../../platform/ai/credit-ia.js";
 import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
 
 /**
@@ -96,7 +97,7 @@ export type LireJson = (url: string, init: { method: string; headers: Record<str
 /** Ce que devient une déclaration d'usage : comptée (en entier ou jusqu'au plafond), ou refusée sans rien compter. */
 export type UsageNote = { compte: true; microUsd: number } | { compte: false; raison: "coupee" | "sans_conversation" | "plafond" | "vide" };
 
-export type OuvertureConversation = { ok: true; sdp: string; modele: string } | { ok: false; raison: "coupee" | "plafond" | "panne" };
+export type OuvertureConversation = { ok: true; sdp: string; modele: string } | { ok: false; raison: "coupee" | "plafond" | "panne" | "credit" };
 
 export class ConversationVoixService {
   constructor(
@@ -112,6 +113,7 @@ export class ConversationVoixService {
     private readonly plafondAbonne: (companyId: string) => Promise<{ atteint: boolean } | "sans" | null>,
     private readonly lire: LireJson = fetch as unknown as LireJson,
     private readonly now: () => Date = () => new Date(),
+    private readonly permis: (companyId: string, userId: string | null) => Promise<boolean> = async () => true,
   ) {}
 
   get allumee(): boolean {
@@ -129,6 +131,10 @@ export class ConversationVoixService {
    */
   async ouvrir(companyId: string, offre: string, userId: string | null = null): Promise<OuvertureConversation> {
     if (!this.allumee) return { ok: false, raison: "coupee" };
+    // Le cerveau ou la voix n'a plus de crédit : on n'ouvre pas une conversation qui ne pourrait pas répondre (Greg, 27 décembre 2026).
+    if (await creditIa.epuise("anthropic")) return { ok: false, raison: "credit" };
+    if (await creditIa.epuise("openai")) return { ok: false, raison: "panne" };
+    if (!(await this.permis(companyId, userId).catch(() => false))) return { ok: false, raison: "plafond" };
     const mois = debutDuMoisAParis(this.now());
     if ((await this.depense(mois)) + COUT_PROBABLE_EUR > this.env.plafondEur) return { ok: false, raison: "plafond" };
     const abonne = await this.plafondAbonne(companyId).catch(() => null);
@@ -170,6 +176,7 @@ export class ConversationVoixService {
       const texte = await r.text();
       if (!r.ok) {
         // La raison d'OpenAI dans les journaux (jamais la clé) : pour réparer vite.
+        await creditIa.noter("openai", texte);
         console.error(`conversation voix refusée par OpenAI (${r.status}) : ${texte.slice(0, 400)}`);
         return { ok: false, raison: "panne" };
       }

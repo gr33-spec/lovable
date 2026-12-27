@@ -89,6 +89,7 @@ import {
   phraseGrosDevis,
   poidsAnalyse,
 } from "@baticlair/domain";
+import { CODE_CREDIT_EPUISE } from "../../../platform/ai/credit-ia.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { DocumentInput, ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { AiUsageRecorder, AnalysisMeter } from "../../ai-usage/index.js";
@@ -893,7 +894,7 @@ export class TakeoffService {
       // Une panne passagère (fournisseur indisponible, trop lent, 429) repart seule ; un refus (crédit épuisé, requête
       // refusée) ou une réponse illisible attend l'artisan. `essaiAuto` le dit à l'écran.
       const essaiAuto = result.status === "timeout" || (result.status === "provider_error" && !/^http_4(?!29)/.test(result.errorCode ?? ""));
-      throw new DomainError("analysis_failed", "The AI could not read this quote", { reason: result.errorCode === "budget_ia_jour" ? "budget_ia_jour" : result.status, essaiAuto });
+      throw new DomainError("analysis_failed", "The AI could not read this quote", { reason: result.errorCode === "budget_ia_jour" || result.errorCode === CODE_CREDIT_EPUISE ? result.errorCode : result.status, essaiAuto });
     }
     // Le même devis donne toujours la même liste (Greg, 20 novembre 2026) : la désignation de chaque ligne est reprise du
     // texte du devis, jamais des mots du modèle (titre seul, « : », « — », « . » selon la lecture).
@@ -1349,7 +1350,7 @@ export class TakeoffService {
     if (!attempt || attempt.status !== "success" || !attempt.output) {
       this.reading.onReadingFailed?.(attempt?.status ?? "no_reader");
       // Le motif du prestataire (« http_400: invalid_request_error, … », jamais la clé) suit, pour le journal du serveur.
-      throw new DomainError("analysis_failed", "The AI could not read this list", { reason: attempt?.status ?? "no_reader", ...(attempt?.errorCode ? { motif: attempt.errorCode } : {}) });
+      throw new DomainError("analysis_failed", "The AI could not read this list", { reason: attempt?.errorCode === CODE_CREDIT_EPUISE ? CODE_CREDIT_EPUISE : (attempt?.status ?? "no_reader"), ...(attempt?.errorCode ? { motif: attempt.errorCode } : {}) });
     }
     const lignes = attempt.output.lignes;
     if (lignes.length === 0) throw new DomainError("analysis_failed", "Nothing was read in this list", { reason: "nothing_read" });

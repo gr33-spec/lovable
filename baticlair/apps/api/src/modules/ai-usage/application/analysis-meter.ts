@@ -60,7 +60,7 @@ export class AnalysisMeter {
     this.scanPermis = f;
   }
   async verifierScan(companyId: string, userId: string | null = null): Promise<void> {
-    await this.emailPermis(userId);
+    await this.emailPermis(userId, companyId);
     return this.scanPermis(companyId);
   }
   /** Métier pas encore ouvert (Greg, 11 décembre 2026) : devis, photo et voix refusés avant tout appel ; branché par les droits. */
@@ -86,25 +86,26 @@ export class AnalysisMeter {
       () => false,
     );
   }
-  /** Garde-fou (Greg, 15 novembre 2026) : une analyse demande une adresse e-mail vérifiée ; branché par le module des droits. */
-  private emailPermis: (userId: string | null) => Promise<void> = async () => undefined;
-  brancherEmail(f: (userId: string | null) => Promise<void>): void {
+  /** Garde-fou : ce qu'un compte sans e-mail confirmé peut encore analyser (Greg, 27 décembre 2026) ; branché par le module des droits. */
+  private emailPermis: (userId: string | null, companyId: string) => Promise<void> = async () => undefined;
+  brancherEmail(f: (userId: string | null, companyId: string) => Promise<void>): void {
     this.emailPermis = f;
   }
-  /** L'adresse e-mail du compte bloque-t-elle l'IA (pas encore confirmée) ? */
-  emailAConfirmer(userId: string | null): Promise<boolean> {
-    return this.emailPermis(userId).then(() => false, () => true);
+  /** Est-ce l'e-mail pas encore confirmé qui arrête ce compte (et non ses analyses offertes, déjà prises) ? */
+  emailAConfirmer(userId: string | null, companyId: string): Promise<boolean> {
+    return this.emailPermis(userId, companyId).then(() => false, (e: unknown) => ((e as { details?: { reason?: string } })?.details?.reason) === "email_non_verifie");
   }
   /**
    * L'assistant connecté peut-il appeler le modèle pour ce compte ? Non quand les analyses offertes sont prises, le plafond
    * de l'abonné atteint ou l'e-mail pas vérifié : le code seul répond alors, sans rien dépenser. Jamais bloquant.
    */
-  private droitIa: (companyId: string, userId: string | null) => Promise<boolean> = async () => true;
-  brancherDroitIa(f: (companyId: string, userId: string | null) => Promise<boolean>): void {
+  private droitIa: (companyId: string, userId: string | null, nouveau: boolean) => Promise<boolean> = async () => true;
+  brancherDroitIa(f: (companyId: string, userId: string | null, nouveau: boolean) => Promise<boolean>): void {
     this.droitIa = f;
   }
-  iaPermise(companyId: string, userId: string | null): Promise<boolean> {
-    return this.droitIa(companyId, userId).catch(() => false);
+  /** `nouveau` : un chantier commence (il compte dans les analyses offertes d'un compte sans e-mail confirmé). */
+  iaPermise(companyId: string, userId: string | null, nouveau = false): Promise<boolean> {
+    return this.droitIa(companyId, userId, nouveau).catch(() => false);
   }
   /** Les analyses déjà décomptées (poids compris) : le mois en cours, ou toutes. */
   compter(companyId: string, parMois: boolean): Promise<number> {
@@ -117,7 +118,7 @@ export class AnalysisMeter {
 
     const month = currentMonth(this.now());
     await this.metierPermis(input.companyId);
-    await this.emailPermis(input.userId);
+    await this.emailPermis(input.userId, input.companyId);
     await this.plafondPermis(input.companyId);
     const gratuit = await this.limiteGratuite(input.companyId);
     const poids = input.poids ?? 1;

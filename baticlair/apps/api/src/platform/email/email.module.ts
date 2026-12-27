@@ -1,5 +1,5 @@
 import { gardeAlertesEnBase } from "../alerts/garde-alertes.js";
-import { Global, Module } from "@nestjs/common";
+import { Inject, Global, Module } from "@nestjs/common";
 import type { AppConfig } from "../config/config.js";
 import type { AppLogger } from "../logging/logger.js";
 import { AdresseAlerte } from "../alerts/adresse-alerte.js";
@@ -11,6 +11,7 @@ import { MetiersDuCompte } from "../reglages/metiers-du-compte.js";
 import { ReglageMissions } from "../reglages/reglage-missions.js";
 import { RegistreParrainage } from "../reglages/registre-parrainage.js";
 import { ReglageFixations } from "../reglages/reglage-fixations.js";
+import { creditIa } from "../ai/credit-ia.js";
 import { ReglagePlafondsIa } from "../reglages/reglage-plafonds-ia.js";
 import { ChannelAlerter } from "../alerts/alerter.js";
 import { PrismaService } from "../database/prisma.service.js";
@@ -107,4 +108,8 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
   ],
   exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglageAssistantIa, VeilleBudgetIa, ReglageMetiers, ReglagePacks, MetiersDuCompte, ReglagePlafondsIa, ReglageFixations, RegistreParrainage, JournalEntrants],
 })
-export class EmailModule {}
+export class EmailModule {
+  constructor(@Inject(PrismaService) prisma: PrismaService, @Inject(ALERTER) alerter: Alerter) {
+    creditIa.brancher(prisma, alerter);
+  }
+}

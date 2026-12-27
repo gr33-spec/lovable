@@ -52,7 +52,7 @@ export interface TourDemande {
   touche?: { cle: string; valeur: string | null } | undefined;
   /** Rien n'est dit encore : Mobiiz ouvre la conversation sur un document lu (sa phrase d'accueil, puis la première question). */
   accueil?: string | undefined;
-  qui: { companyId: string; userId: string | null };
+  qui: { companyId: string; userId: string | null; nouveau?: boolean };
 }
 
 export interface TourFait {
@@ -164,8 +164,10 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
       premierMs ??= r?.premierMs ?? null;
       if (!r || (r.status !== "success" && recus.length === 0 && phrases.length === 0)) {
         if (essai > 0) break;
-        const phrase = "Je n'ai pas eu de réponse. Redis-le-moi, rien n'est perdu.";
-        emettre({ type: "erreur", raison: r?.status ?? "panne", phrase });
+        // LE CRÉDIT VIENT DE SE VIDER (Greg, 27 décembre 2026) : la même phrase claire que si on le savait déjà, jamais « redis-le-moi » sans fin.
+        const vide = (await ia.pourquoiPas(d.qui)) === "credit";
+        const phrase = vide ? phraseIaIndisponible("credit") : "Je n'ai pas eu de réponse. Redis-le-moi, rien n'est perdu.";
+        emettre({ type: "erreur", raison: vide ? "credit" : (r?.status ?? "panne"), phrase });
         return { fiche: d.fiche, message: phrase, question: enCours, fini: false, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
       }
       gestes.push(...recus);
