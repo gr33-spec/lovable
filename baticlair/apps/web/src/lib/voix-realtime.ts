@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
-import { estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
+import { sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
 /**
@@ -315,7 +315,7 @@ export class SessionVoix {
     // LA TÉLÉ NE TIENT PAS SA PHRASE OUVERTE (Greg, 27 décembre 2026) : il s'est tu, un fond sonore continue et le service attend
     // toujours une fin qui ne vient pas : sa phrase part.
     if (this.parleDepuis) {
-      if (this.parole.n >= 3 && tu > (this.attente === "silence" ? 1_500 : 3_500)) {
+      if (this.parole.n >= 3 && tu > (this.attente !== "silence" ? 3_500 : this.fondSonore() ? 900 : 1_500)) {
         this.parleDepuis = 0;
         this.finDeParole(false);
       }
@@ -394,6 +394,7 @@ export class SessionVoix {
       }
       this.doute = null;
     }
+    if (this.fondSonore() && !coupe && !garde) t = sansLaTele(t, { question: this.question });
     this.courteEcartee = null;
     if (c.niveau !== null && !c.enLecture && (this.saVoix === null || c.niveau > this.saVoix * 0.5)) this.saVoix = this.saVoix === null ? c.niveau : this.saVoix * 0.7 + c.niveau * 0.3;
     const arret = justeUnArret(t) || (coupe && (pasDuFrancais(t) || t.split(/\s+/).length <= 3));

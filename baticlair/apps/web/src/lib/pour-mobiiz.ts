@@ -107,6 +107,18 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   return "doute";
 }
 
+/**
+ * La télé collée devant sa phrase (« Bien ostoir, et tiens-toi bien, en façade sur le bandeau. ») : les morceaux du début qui, seuls,
+ * ne sont pas pour Mobiiz sont retirés ; « non », « finalement » restent.
+ */
+export function sansLaTele(texte: string, c: Contexte): string {
+  const morceaux = texte.match(/[^.!?,]+[.!?,]*\s*/g) ?? [texte];
+  let i = 0;
+  while (i < morceaux.length - 1 && pourMobiiz(morceaux[i]!, c) !== "oui" && !ORDRE.test(plat(morceaux[i]!)) && !REPONSE.test(plat(morceaux[i]!))) i++;
+  const reste = morceaux.slice(i).join("").trim();
+  return i > 0 && pourMobiiz(reste, c) === "oui" ? reste.charAt(0).toUpperCase() + reste.slice(1) : texte;
+}
+
 /** « C'est à moi que tu parles ? » : « oui » reprend ce qu'il avait dit. */
 export const estOui = (texte: string): boolean => /^(?:euh |ben |bah )*(?:oui|ouais|si|bien sur|evidemment|c est a toi|a toi)(?= |$)/.test(plat(texte)) && plat(texte).split(" ").length <= 6;
 export const PHRASE_DOUTE = "C'est à moi que tu parles ?";

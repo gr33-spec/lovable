@@ -47,7 +47,8 @@ function echoEcorche(dits: readonly string[], lus: readonly string[]): boolean {
   const pesent = dits.filter((m) => m.length > 3);
   const siens = lus.filter((m) => m.length > 5).map((m) => m.replace(/s$/, ""));
   const repris = pesent.filter((m) => lus.includes(m) || siens.some((l) => m.includes(l))).length;
-  return repris >= 2 && repris / pesent.length > 0.5;
+  // « Une passion des crochet ? » : une phrase courte, pour moitié la sienne.
+  return repris >= 1 && (pesent.length <= 3 ? repris / pesent.length >= 0.5 : repris / pesent.length > 0.5);
 }
 
 /**
