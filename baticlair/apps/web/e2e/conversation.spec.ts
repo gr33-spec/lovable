@@ -102,3 +102,37 @@ test("UNE CASE QUI MANQUE EST JAUNE, « je sais pas » la laisse au négoce, « 
   await dire(page, "ajoute 4 chatières");
   await expect(ecran(page).getByText("Quel modèle de tuile ?")).toHaveCount(1);
 });
+
+test("« VOIR MA LISTE » TOUCHÉ AUSSITÔT : la liste n'ouvre qu'une fois enregistrée, le suivi la dit prête", async ({ page }) => {
+  test.setTimeout(90_000);
+  // La fin du tour (l'enregistrement) arrive une seconde et demie après le tableau, comme sur un réseau lent.
+  await page.addInitScript(() => {
+    const vrai = window.fetch.bind(window);
+    window.fetch = async (...a: Parameters<typeof fetch>) => {
+      const r = await vrai(...a);
+      if (!String(a[0]).endsWith("/v1/quantitatifs/parler") || !r.body) return r;
+      const lent = new TransformStream<Uint8Array, Uint8Array>({
+        async transform(m, c) {
+          const t = new TextDecoder().decode(m);
+          const i = t.indexOf('{"type":"fin"');
+          if (i < 0) return c.enqueue(m);
+          c.enqueue(new TextEncoder().encode(t.slice(0, i)));
+          await new Promise((ok) => setTimeout(ok, 1_500));
+          (window as unknown as { __enregistre: boolean }).__enregistre = true;
+          c.enqueue(new TextEncoder().encode(t.slice(i)));
+        },
+      });
+      return new Response(r.body.pipeThrough(lent), { status: r.status, headers: r.headers });
+    };
+  });
+  await compteCouvreur(page);
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  await dire(page, "une toiture tuile de 100 m²");
+  await expect(ecran(page).getByText(/Quel modèle de tuile/)).toBeVisible({ timeout: 30_000 });
+  await dire(page, "sors-moi la liste");
+  await page.evaluate(() => ((window as unknown as { __enregistre: boolean }).__enregistre = false));
+  await ecran(page).getByRole("button", { name: "Voir ma liste" }).click({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Page des fournitures" })).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { __enregistre?: boolean }).__enregistre !== false)).toBe(true);
+  await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/Ta liste est (là|prête)/, { timeout: 5_000 });
+});

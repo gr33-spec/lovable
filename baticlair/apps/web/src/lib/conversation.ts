@@ -181,5 +181,5 @@ export function useConversation(depart: { quantitatifId?: string | null; projetI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [depart.quantitatifId]);
 
-  return { id, bulles, lignes, question, fini, reflechit, mot, sansIa, chargee, parler, reprendre, ajouterBulle: (b: Omit<Bulle, "id">) => setBulles((x) => [...x, { ...b, id: cle() }]) };
+  return { id, bulles, lignes, question, fini, reflechit, mot, sansIa, chargee, parler, reprendre, enregistre: () => file.current, ajouterBulle: (b: Omit<Bulle, "id">) => setBulles((x) => [...x, { ...b, id: cle() }]) };
 }

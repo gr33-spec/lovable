@@ -81,6 +81,7 @@ export function Conversation({
   const { fil, enBas } = useFil([c.bulles.length, c.bulles.at(-1)?.texte ?? "", c.question?.cle ?? "", c.reflechit, vu]);
   const zone = useZoneVisible(enBas);
   useFondInerte(zone);
+  const [ouvre, setOuvre] = useState(false);
   const { parler } = c;
 
   const dire = useCallback((p: Parole, surDit?: (t: string) => void) => (setVu(null), parler(p, surDit)), [parler]);
@@ -131,6 +132,15 @@ export function Conversation({
     }
   };
 
+  // La liste s'affiche avant d'être enregistrée (CI du 27 décembre 2026 : un doigt rapide lisait l'ancien état, « Ta liste se
+  // prépare » au-dessus d'elle) : on attend la fin du tour, puis on ouvre.
+  const voirMaListe = () => {
+    setOuvre(true);
+    void c.enregistre().finally(() => {
+      setOuvre(false);
+      onListe(projet.current);
+    });
+  };
   const accueil = c.bulles.length === 0 && !c.id && !voix && !c.reflechit;
   const derniere = c.bulles.at(-1);
   const enAttente = (c.reflechit && derniere?.de !== "mobiiz") || regarde || !c.chargee;
@@ -214,7 +224,7 @@ export function Conversation({
             ) : null}
             {c.fini && c.lignes.length && !c.reflechit ? (
               <div className="px-3 pt-1 lg:px-5" data-fin-conversation="">
-                <button type="button" onClick={() => onListe(projet.current)} className="pressable flex min-h-[54px] w-full items-center justify-center rounded-[18px] bg-[#FED206] text-[17px] font-extrabold text-[#111111]">
+                <button type="button" disabled={ouvre} onClick={voirMaListe} className="pressable flex min-h-[54px] w-full items-center justify-center rounded-[18px] bg-[#FED206] text-[17px] font-extrabold text-[#111111]">
                   Voir ma liste
                 </button>
               </div>
