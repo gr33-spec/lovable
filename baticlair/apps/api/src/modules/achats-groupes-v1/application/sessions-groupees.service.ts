@@ -691,7 +691,6 @@ export class SessionsGroupeesService {
       const invitation = (await this.prisma.agInvitation.findMany({ where: { sessionId: s.id, companyId: tenant.companyId } })).find((i) => i.nom === choix.chez);
       const reponse = [...(figee?.comparatives ?? []), ...(await this.reponsesDeMesNegoces(s as SessionRow, tenant.companyId))].find((r) => r.nom === choix.chez);
       if (!invitation || !reponse?.offre) throw conflit("sans_offre", "Ce négoce n'a pas d'offre pour toi.");
-      if ((reponse as { partielle?: boolean }).partielle) throw conflit("offre_partielle", "Ce négoce n'a pas chiffré tous tes articles : vois avec lui avant de commander.");
       vendeur = { nom: invitation.nom, email: invitation.email };
       offre = reponse.offre;
       validite = reponse.validiteJusquau;
@@ -708,16 +707,25 @@ export class SessionsGroupeesService {
     const numero = b.id.slice(0, 8).toUpperCase();
     const livraisonHt = depot ? "retrait au dépôt" : offre.livraisonHt === null ? "selon votre offre" : offre.livraisonHt > 0 ? euros(offre.livraisonHt) : "offerte";
     const mot = depot ? `C'est OK pour moi, retrait souhaité le ${livraisonLe}, on s'appelle pour caler les détails.` : `C'est OK pour moi, livraison souhaitée le ${livraisonLe}, on s'appelle pour caler les détails.`;
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026, « avertir sans imposer ») : avant, une réponse où il manquait des prix ne se
+    // commandait pas → elle se commande ; les articles sans prix sont sur le bon, « prix à confirmer », hors du total.
+    const miens = new Map<string, { libelle: string; quantite: number; unite: string }>();
+    for (const l of await this.lignesDeLEntreprise(s.id, tenant.companyId)) {
+      const deja = miens.get(l.referenceId);
+      miens.set(l.referenceId, { libelle: l.libelle, quantite: (deja?.quantite ?? 0) + l.quantiteComparee, unite: l.uniteComparaison });
+    }
+    const aConfirmer = [...miens].filter(([id]) => !offre.lignes.some((l) => l.referenceId === id)).map(([, l]) => l);
+    const hors = aConfirmer.length ? `, hors ${aConfirmer.length > 1 ? `les ${aConfirmer.length} lignes` : "la ligne"} à confirmer` : "";
     const pdf = await bonDeCommandePdf({
       numero,
       date: maintenant.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }),
       acheteur: { nom: c?.name ?? "", adresse: c?.address ?? null, telephone: c?.phone ?? null, email: c?.contactEmail ?? null },
       vendeur,
       livraison: depot ? null : lieux,
-      lignes: offre.lignes.map((l) => ({ designation: l.libelle, quantite: nombre(l.quantite), unite: uniteComparaison(l.uniteComparaison)?.libelle ?? l.uniteComparaison, prixHt: euros(l.prixUnitaireHt), totalHt: euros(l.totalHt) })),
+      lignes: offre.lignes.map((l) => ({ designation: l.libelle, quantite: nombre(l.quantite), unite: uniteComparaison(l.uniteComparaison)?.libelle ?? l.uniteComparaison, prixHt: euros(l.prixUnitaireHt), totalHt: euros(l.totalHt) })).concat(aConfirmer.map((l) => ({ designation: l.libelle, quantite: nombre(l.quantite), unite: uniteComparaison(l.unite)?.libelle ?? l.unite, prixHt: "prix à confirmer", totalHt: "" }))),
       livraisonHt,
       totalHt: euros(offre.totalHt),
-      mentions: [`${depot ? "Retrait" : "Livraison"} souhaité${depot ? "" : "e"} le ${livraisonLe}. On s'appelle pour caler les détails.`, `Sur votre offre ${reference}. Facturation et paiement directement entre vous et votre client.`],
+      mentions: [...(aConfirmer.length ? [`${aConfirmer.length} ligne${aConfirmer.length > 1 ? "s" : ""} sans prix : prix à confirmer, hors total.`] : []), `${depot ? "Retrait" : "Livraison"} souhaité${depot ? "" : "e"} le ${livraisonLe}. On s'appelle pour caler les détails.`, `Sur votre offre ${reference}. Facturation et paiement directement entre vous et votre client.`],
     });
     const texte = [
       "Bonjour,",
@@ -725,9 +733,10 @@ export class SessionsGroupeesService {
       `${c?.name ?? "Votre client"} commande sur votre offre ${reference} :`,
       "",
       ...offre.lignes.map((l) => `- ${l.libelle} : ${nombre(l.quantite)} ${uniteComparaison(l.uniteComparaison)?.libelle ?? l.uniteComparaison} × ${euros(l.prixUnitaireHt)} HT`),
+      ...aConfirmer.map((l) => `- ${l.libelle} : ${nombre(l.quantite)} ${uniteComparaison(l.unite)?.libelle ?? l.unite} (prix à confirmer)`),
       `- Livraison : ${livraisonHt}${offre.livraisonHt && !depot ? " HT" : ""}`,
       "",
-      `Total : ${euros(offre.totalHt)} HT.`,
+      `Total : ${euros(offre.totalHt)} HT${hors}.`,
       !depot && lieux ? `Livraison : ${lieux}.` : "",
       mot,
       c?.phone ? `Son téléphone : ${c.phone}.` : "",

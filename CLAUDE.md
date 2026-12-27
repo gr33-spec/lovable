@@ -2032,6 +2032,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (croix de la carte) : avant, un « Plus tard » de 7 jours, et plus jamais après trois → cachée 30 jours, puis elle revient (`cacherLaCarte`, `carteVisible`). La feuille automatique après la première action garde son « Plus tard ».
 - Code : `lib/installation.ts`, `components/installation.tsx`. Test : `e2e/alertes-installation.spec.ts` (Android, iPhone Safari 17 et 26, Chrome, Firefox, Edge, Facebook, Instagram, appli installée). PAS ESSAYÉ SUR UN VRAI TÉLÉPHONE.
 
+## Décisions du 27 décembre 2026 (nuit) : commander quand il manque des prix
+
+- RÈGLE CHANGÉE (Greg, « avertir sans imposer ») : avant, en groupé, une réponse où il manquait des prix ne se commandait pas (« vois avec ce négoce avant de commander ») ; hors groupé, les lignes non chiffrées sortaient de la commande (« elles ne sont pas dans la commande ») → on ne bloque pas : avant la confirmation, « Il manque des prix sur N lignes : le négoce te les confirmera. » ; le bon de commande (PDF et e-mail) garde ces lignes, marquées « prix à confirmer », hors du total (« Total : … HT, hors la ligne à confirmer »). Même règle pour la commande d'un devis et celle d'un groupé. Une réponse sans aucun prix ne se commande toujours pas (il n'y a pas d'offre).
+- Confirmé par Greg : commander en groupé ne marque pas le chantier d'origine comme terminé.
+- Tests : API `demande-perso-recentrage` (« il manque un prix »), `sessions-achats-groupes` ; e2e `sessions-groupees.spec.ts`.
+
 ## Décisions du 27 décembre 2026 : le quantitatif conversationnel, refait (« cette fois, c'est la bonne »)
 
 - RÈGLE CHANGÉE (Greg) : avant, dictée remise au propre, puis écran de questions, puis liste → UN SEUL ÉCRAN : la conversation à gauche, le tableau du chantier en direct à droite (téléphone : « Mon chantier · N ») ; voix, texte, photo et devis passent par le même chemin (`POST /v1/quantitatifs/parler`, `packages/domain/src/conversation/`, `components/conversation.tsx`, `tableau-chantier.tsx`).

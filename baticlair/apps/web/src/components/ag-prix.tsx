@@ -105,13 +105,12 @@ export function EcranPrix({ b, onChange }: { b: BesoinV1 & { session: SessionBes
             {o.partielle ? <p className="rounded-xl bg-warn-bg px-3 py-2 text-[14.5px] font-semibold">Réponse partielle. {o.manques.map((m) => m.replace(/\.$/, "")).join(". ")}{o.manques.length ? "." : ""}</p> : null}
             <p className="text-[13.5px] text-muted">Valable jusqu&apos;au {dateCourte(o.validite)}.</p>
             {/* « Commander » : le même parcours que pour un devis (confirmation, bon de commande au négoce). Une réponse
-                partielle ne se commande pas d'ici : il manque des prix. */}
-            {!s.commandeDeclaree && o.offre && !o.partielle ? (
+                partielle se commande aussi (avertir sans imposer) : la confirmation dit ce qui manque. */}
+            {!s.commandeDeclaree && o.offre ? (
               <Button className="w-full" variant={o.duGroupe ? "primary" : "secondary"} onClick={() => setCommander(o)}>
                 Commander
               </Button>
             ) : null}
-            {!s.commandeDeclaree && o.partielle ? <p className="text-[14.5px] leading-snug text-muted">Il manque des prix : vois avec ce négoce avant de commander.</p> : null}
           </li>
         ))}
       </ul>
@@ -195,6 +194,7 @@ function FeuilleCommander({ o, depot, pending, erreur, onDepot, onFermer, onComm
   const [livraison, setLivraison] = useState("");
   const valable = !!livraison && livraison >= aujourdhui;
   const auDepot = !!depot?.choisi;
+  const sansPrix = o.manques.filter((m) => m.startsWith("Prix manquant")).length;
   const jour = valable ? new Date(`${livraison}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
   return (
     <div ref={feuille} role="dialog" aria-modal="true" aria-label="Confirmer la commande" className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground">
@@ -207,6 +207,11 @@ function FeuilleCommander({ o, depot, pending, erreur, onDepot, onFermer, onComm
       <div className="mx-auto flex min-h-0 w-full max-w-2xl grow flex-col gap-3 overflow-y-auto px-3 pb-[max(16px,env(safe-area-inset-bottom))]">
         <div className="flex flex-col gap-2.5 rounded-[20px] bg-surface p-4 shadow-card">
           <p className="text-[17px] font-extrabold">Tu commandes chez {o.nom}.</p>
+          {sansPrix > 0 ? (
+            <p data-testid="prix-a-confirmer" className="rounded-xl bg-warn-bg px-3 py-2 text-[15px] font-semibold">
+              Il manque des prix sur {sansPrix} ligne{sansPrix > 1 ? "s" : ""} : le négoce te les confirmera.
+            </p>
+          ) : null}
           {o.offre ? (
             <>
               <p className="text-[18px] font-extrabold tabular-nums">

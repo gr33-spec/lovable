@@ -498,13 +498,13 @@ test("moins de 3 artisans : envoyer sa part seul ; aucune offre complète : la r
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${s.id}/fin-du-delai`)).status()).toBe(200);
   expect((await g.page.request.post(`/v1/admin/ag/sessions/${s.id}/validation`, { data: { offreId: null } })).status()).toBe(200);
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
-  // « Tes prix » : la réponse de SON négoce, dite partielle ; une réponse partielle ne se commande pas d'ici (il manque
-  // des prix : le bon de commande serait faux), l'écran le dit.
+  // « Tes prix » : la réponse de SON négoce, dite partielle ; elle se commande quand même.
   const reponses = a.page.getByTestId("ecran-prix").getByTestId("offre-negoce");
   await expect(reponses.getByText("Négoce des Causses")).toBeVisible();
   await expect(reponses.getByText(/^Réponse partielle\. Livraison à voir avec lui\.$/)).toBeVisible();
-  await expect(reponses.getByRole("button", { name: "Commander", exact: true })).toHaveCount(0);
-  await expect(reponses.getByText("Il manque des prix : vois avec ce négoce avant de commander.")).toBeVisible();
+  // Greg, 27 décembre 2026 (« avertir sans imposer ») : une réponse partielle se commande quand même.
+  await expect(reponses.getByRole("button", { name: "Commander", exact: true })).toBeVisible();
+  await expect(a.page.getByText("Il manque des prix : vois avec ce négoce avant de commander.")).toHaveCount(0);
   await capture(a.page, "reponse-partielle");
   await Promise.all([a.ctx.close(), g.ctx.close()]);
 });

@@ -1219,6 +1219,9 @@ Ancien supprimé :
 - iPhone Chrome, Firefox et autres : leurs guides propres (« à côté de l'adresse, en haut », « le menu de Firefox », « Ouvre … dans Safari » en étapes).
 - La croix de la carte comptée comme un « Plus tard » (7 jours, plus jamais après trois) ; son nom « Plus tard ».
 
+## 27 décembre 2026 (nuit) : commander quand il manque des prix
+
+- Ancien supprimé : le refus `offre_partielle` de la commande d'un groupé et la phrase « Il manque des prix : vois avec ce négoce avant de commander. » ; hors groupé, la phrase « N lignes non chiffrées : elles ne sont pas dans la commande. » et le retrait de ces lignes du bon de commande. Test : API `sessions-achats-groupes` (une réponse partielle se commande), `demande-perso-recentrage` (« prix à confirmer »).
 ## 27 décembre 2026 : quantitatif conversationnel, un seul écran
 
 - Écrans supprimés : la discussion des questions (« Encore N questions », carte des habitudes, carte « Suggestions »), « Ce que j'ai compris », la dictée à relire, l'écran « Calcul », le mode conversation à part. Remplacés par la conversation du chantier et son tableau en direct.
