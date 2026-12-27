@@ -178,6 +178,8 @@ export const QUESTION_EN_COURS = "conversation:question";
 export const OUBLIS_REFUSES = "conversation:refuses";
 /** « Sors-moi la liste » : tout ce qui restait est laissé. */
 export const LISTE_SORTIE = "conversation:sortie";
+/** Les oublis dits à l'artisan : « mets-les » ne prend que ceux-là. */
+const OUBLIS_DITS = "conversation:offerts";
 export const ETAPE_OUBLIS = "oublis";
 
 export interface QuestionDeMobiiz {
@@ -187,6 +189,8 @@ export interface QuestionDeMobiiz {
   unite: string | null;
   /** Une réponse écrite est attendue (un nom, un nombre) : la case dit quoi. */
   libre: boolean;
+  /** Les oublis que cette question propose (clés de la fiche). */
+  offerts?: string[];
 }
 
 function listeGardee(donnees: Readonly<Record<string, unknown>>, cle: string): string[] {
@@ -311,7 +315,7 @@ export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecra
   if (oublis.length === 0) return null;
   const noms = oublis.map((o) => o.label.replace(/\s*\(.*$/, "").replace(/,\s.*$/, "").replace(/\s+\d.*$/, "").toLowerCase());
   const enPhrase = noms.length === 1 ? noms[0]! : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
-  return { cle: ETAPE_OUBLIS, texte: `Je t'ajoute aussi : ${enPhrase} ?`, boutons: [{ label: "Oui, ajoute tout", valeur: "tout" }, { label: "Non, c'est bon", valeur: "rien" }], unite: null, libre: false };
+  return { cle: ETAPE_OUBLIS, texte: `Je t'ajoute aussi : ${enPhrase} ?`, boutons: [{ label: "Oui, ajoute tout", valeur: "tout" }, { label: "Non, c'est bon", valeur: "rien" }], unite: null, libre: false, offerts: oublis.map((o) => o.key) };
 }
 
 /** La question est posée : au carnet, et en attente de sa réponse. `null` : plus rien n'est attendu. */
@@ -320,6 +324,7 @@ export function poserLaQuestion(fiche: FicheDeChantier, question: QuestionDeMobi
   if (question) {
     avecDans(donnees, QUESTIONS_POSEES, question.cle);
     donnees[QUESTION_EN_COURS] = JSON.stringify(question);
+    if (question.offerts) donnees[OUBLIS_DITS] = JSON.stringify(question.offerts);
   } else delete donnees[QUESTION_EN_COURS];
   return { ...fiche, donnees };
 }
@@ -328,6 +333,7 @@ export function poserLaQuestion(fiche: FicheDeChantier, question: QuestionDeMobi
 
 const SAIS_PAS = /^(?:(?:ben|bah|euh|non|oh|ah|alors|bon)\s+)*(?:(?:j(?:e|')?\s*)?(?:ne\s+|n')?(?:sais|sait)\s+(?:pas|plus|rien)(?:\s+(?:moi|trop|du tout))?|aucune idee|(?:on\s+)?laisse(?:r|z)?(?:\s+(?:tomber|ca|la))?|passe(?:\s+(?:a\s+la\s+suite|celle la))?|on\s+s\s?en\s+fou(?:t|s)|(?:je\s+)?m\s?en\s+fou(?:t|s)|peu importe|(?:c\s?est\s+)?pas\s+grave|(?:question\s+)?suivante?|on verra(?:\s+(?:plus tard|apres))?|n\s?importe)\s*$/;
 const SORS_LA_LISTE = /\b(?:sor[st]?|donne|balance|envoie|fai[st]?|montre|file|crache)[ -]*(?:moi|nous)?\s+(?:donc\s+|juste\s+|vite\s+|maintenant\s+)?(?:la|le|ma|mon|cette|ce)\s+(?:liste|quantitatif|quantitative|commande)\b|\b(?:je\s+veux|je\s+voudrais)\s+(?:juste\s+)?(?:la|ma|le|mon)\s+(?:liste|quantitatif)\b/;
+const PIECES_NOMMEES = /\b(?:descentes?|gouttieres?|faitages?|rives?|noues?|aretiers?|velux|fenetres?|cheminees?|crochets?|liteaux|ecran|voliges?|solins?|coudes?|colliers?|dauphins?|naissances?|angles?|talons?|pattes?|pointes?|tuiles?|ardoises?|rampants?|pans?|toits?|toitures?|surface|egouts?|chatieres?|bacs?|bandes?)\b/g;
 const propre = (t: string) => n(t).replace(/['’]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 export const neSaitPas = (phrase: string): boolean => SAIS_PAS.test(propre(phrase));
 /** « Sors-moi la liste » : même au milieu d'une phrase (« je m'en fous, sors-moi le quantitatif, c'est de la HP10 »). */
@@ -349,11 +355,20 @@ export function reponseSansModele(question: QuestionDeMobiiz | null, phrase: str
   }
   if (exact) return [{ g: "donnee", cle: question.cle, valeur: exact.valeur }];
   if (p.split(" ").length > 6) return null;
+  // IL PARLE D'AUTRE CHOSE (rejeu du 27 décembre 2026 : « Les descentes font trois mètres », répondu à « Combien d'angles ? », notait trois
+  // angles) : une phrase qui nomme une pièce dont la question ne parle pas va au cerveau.
+  if ((p.match(PIECES_NOMMEES) ?? []).some((m) => !propre(question.texte).includes(m.replace(/[sx]$/, "")) && !question.boutons.some((b) => propre(b.label).includes(m)))) return null;
   if (question.boutons.length === 0) {
     const m = /^(?:(?:oui|ben|bah|euh|environ|a peu pres|c est|il y a|ca fait|fait|il fait|elle fait|y en a)\s+)*(\d+(?:[ .,]\d{1,2})?)\s*(?:m2|m|ml|metres?|metres? carres?|m carres?|carres?|mm|cm)?$/.exec(n(nombresDits(phrase)).replace(/['’]/g, " ").replace(/²/g, "2").replace(/[!?.]+$/, "").trim());
     if (!m || !question.unite || (question.unite === "m" && /carre|m2|²/.test(n(phrase).replace(/²/g, "2")))) return null;
     const x = m[1]!.replace(/[ ,]/, ".");
     return question.cle.startsWith("mesure:") ? [{ g: "change", id: question.cle.slice(7), quantite: x, unite: question.unite }] : [{ g: "donnee", cle: question.cle, valeur: x }];
+  }
+  // « Trois. », « trois angles » : le nombre dit en lettres trouve son bouton.
+  const seul = /^(?:(?:oui|ben|bah|euh|c est|il y en a|y en a|j en ai)\s+)*(\d+)(?:\s+([a-z]+))?$/.exec(p.split(" ").map((m) => (Number.isInteger(LETTRES[m]) && !/aine$/.test(m) ? String(LETTRES[m]) : m)).join(" "));
+  if (seul && (!seul[2] || propre(question.texte).includes(seul[2]))) {
+    const b = question.boutons.find((x) => x.valeur === seul[1] || propre(x.label) === seul[1]);
+    if (b) return [{ g: "donnee", cle: question.cle, valeur: b.valeur }];
   }
   const q: QuestionNumerotee = { numero: 1, cle: question.cle, texte: question.texte, options: question.boutons.map((b) => ({ label: b.label, value: b.valeur })), unite: question.unite };
   try {
@@ -807,8 +822,13 @@ export function appliquerLesGestes(
       }
       case "suggestions": {
         const proposes = oublisProposes(ecran(), fiche.donnees);
-        const premiers = proposes.slice(0, OUBLIS_PROPOSES).map((s) => s.key);
-        const cles = (l: string[]) => [...new Set(l.flatMap((k) => (k === "*" ? premiers : proposes.filter((s) => s.key === k || n(s.label) === n(k)).map((s) => s.key))))];
+        // « METS-LES » NE PREND QUE CE QUI LUI A ÉTÉ DIT (rejeu du 27 décembre 2026 : angles et cuvettes ajoutés en plus des six proposés) ;
+        // un autre oubli n'entre que s'il l'a nommé.
+        const dits = listeGardee(fiche.donnees, OUBLIS_DITS);
+        const premiers = dits.length ? proposes.map((s) => s.key).filter((k) => dits.includes(k)) : proposes.slice(0, OUBLIS_PROPOSES).map((s) => s.key);
+        const nomme = (label: string) => (n(label).match(/[a-z]{4,}/g) ?? []).slice(0, 1).some((m) => n(o.dit).includes(m.replace(/[sx]$/, "")));
+        const permisDe = (s: { key: string; label: string }) => !dits.length || dits.includes(s.key) || nomme(s.label);
+        const cles = (l: string[]) => [...new Set(l.flatMap((k) => (k === "*" ? premiers : proposes.filter((s) => (s.key === k || n(s.label) === n(k)) && permisDe(s)).map((s) => s.key))))];
         const prend = cles(g.prend);
         const laisse = cles(g.laisse).filter((k) => !prend.includes(k));
         const donnees = { ...fiche.donnees };
@@ -965,6 +985,7 @@ export function dossierDuTour(ref: Referential, fiche: FicheDeChantier, ecran: E
   const ouvertes = new Set(cases.map((c) => c.cle));
   const donnees = vue.donnees.filter((d) => !cachees.test(d.nom) && !ouvertes.has(net(d.cle)) && (d.valeur !== null || ["longueur_rampant", "nb_pans", "longueur_toit"].includes(d.nom)));
   const oublis = oublisProposes(ecran, fiche.donnees);
+  const offerts = listeGardee(fiche.donnees, OUBLIS_DITS);
   const partie = (titre: string, lignes: string[]) => (lignes.length ? [titre, ...lignes, ""] : []);
   return [
     ...partie("LA CONVERSATION JUSQU'ICI", messages.map((m) => `${m.de === "artisan" ? "Lui" : "Toi"} : ${m.texte.replace(/\s+/g, " ")}`)),
@@ -978,7 +999,7 @@ export function dossierDuTour(ref: Referential, fiche: FicheDeChantier, ecran: E
       ],
     ),
     ...partie("CASES VIDES (cle · question · réponses)", cases.map((c) => `${c.cle} · ${c.texte}${choix(c.boutons)}${c.unite ? ` · en ${c.unite}` : ""}`)),
-    ...partie("OUBLIS PROPOSÉS (clé · article · quantité)", oublis.map((s, i) => `${s.key} · ${s.label}${s.quantite ? ` · ${s.quantite}` : ""}${questionsPosees(fiche.donnees).includes(ETAPE_OUBLIS) && i < OUBLIS_PROPOSES ? "" : " (pas encore dit)"}`)),
+    ...partie("OUBLIS PROPOSÉS (clé · article · quantité)", oublis.map((s) => `${s.key} · ${s.label}${s.quantite ? ` · ${s.quantite}` : ""}${offerts.includes(s.key) ? "" : " (pas encore dit)"}`)),
     ...(doute ? [`QUESTION POSÉE : ${doute.question} (${doute.boutons.map((b) => b.label).join(" / ")})`, ""] : enCours ? [`QUESTION POSÉE : ${enCours.cle} · ${enCours.texte}${choix(enCours.boutons)}`, ""] : []),
     ...(refus.length ? ["TES DERNIERS GESTES À CORRIGER (n'écris que les gestes qui manquent, ne dis rien ; rien si c'est voulu) :", ...refus.map((r) => `- ${r}`), ""] : []),
     `IL DIT : ${phrase.trim()}`,

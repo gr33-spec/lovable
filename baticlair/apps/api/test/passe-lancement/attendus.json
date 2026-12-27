@@ -7570,5 +7570,304 @@
    "dauphin",
    "cuvette|jambon"
   ]
+ },
+ "K01": {
+  "titre": "Conversation mesurée : ardoise à Paimpol, corrections, « enlève le faîtage »",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "tolerance_pct": 12,
+    "unite": "pièce",
+    "motif": "^ardoises?.*32",
+    "quantite": 3500
+   },
+   {
+    "article": "Gouttière zinc",
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 4
+   },
+   {
+    "article": "Tubes de descente",
+    "tolerance_pct": 100,
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))",
+    "quantite": 1
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b",
+   "^feuilles? zinc|fa[iî]t"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition",
+   "DTU|zone clim",
+   "recouvrement",
+   "c'est quoi"
+  ],
+  "calcul": "Phrases de la conversation mesurée à la voix (scripts/conversation-reelle.mjs).",
+  "admis": [
+   "crochet",
+   "naissance",
+   "talon|fond",
+   "coude",
+   "dauphin",
+   "cuvette|jambon",
+   "collier",
+   "liteau",
+   "pointe",
+   "closoir",
+   "fa[iî]t",
+   "raccord",
+   "solin",
+   "feuille",
+   "bobine",
+   "patte",
+   "chati"
+  ]
+ },
+ "K02": {
+  "titre": "Conversation mesurée : HP10 de Greg, deux pans, gouttière des deux côtés, Velux",
+  "attendu": [
+   {
+    "article": "Tuiles HP10",
+    "tolerance_pct": 8,
+    "unite": "pièce",
+    "motif": "^tuiles?.*hp ?10",
+    "quantite": 1386
+   },
+   {
+    "article": "Gouttière zinc",
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re",
+    "quantite": 6
+   },
+   {
+    "article": "Écran sous-toiture",
+    "tolerance_pct": 40,
+    "unite": "rouleau",
+    "motif": "^[ée]cran",
+    "quantite": 3
+   },
+   {
+    "article": "Fenêtres MK04",
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "velux|fen[êe]tre",
+    "quantite": 2
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition",
+   "DTU|zone clim",
+   "recouvrement",
+   "c'est quoi"
+  ],
+  "calcul": "Phrases de la conversation mesurée à la voix (scripts/conversation-reelle.mjs).",
+  "admis": [
+   "crochet",
+   "naissance",
+   "talon|fond",
+   "coude",
+   "dauphin",
+   "cuvette|jambon",
+   "collier",
+   "liteau",
+   "pointe",
+   "closoir",
+   "fa[iî]t",
+   "raccord",
+   "solin",
+   "feuille",
+   "bobine",
+   "patte",
+   "chati"
+  ]
+ },
+ "K03": {
+  "titre": "Conversation mesurée : terrasse zinc joint debout dite morceau par morceau",
+  "attendu": [
+   {
+    "article": "Bobine zinc 650",
+    "tolerance_pct": 6,
+    "unite": "m",
+    "motif": "^bobine",
+    "quantite": 155
+   },
+   {
+    "article": "Pattes coulissantes",
+    "tolerance_pct": 6,
+    "unite": "pièce",
+    "motif": "^pattes coulissantes",
+    "quantite": 323
+   },
+   {
+    "article": "Pattes fixes",
+    "tolerance_pct": 6,
+    "unite": "pièce",
+    "motif": "^pattes fixes",
+    "quantite": 187
+   },
+   {
+    "article": "Feuilles zinc",
+    "tolerance_pct": 50,
+    "unite": "pièce",
+    "motif": "^feuilles? zinc",
+    "quantite": 2
+   },
+   {
+    "article": "Volige 18×200",
+    "tolerance_pct": 8,
+    "unite": "m²",
+    "motif": "^voliges?",
+    "quantite": 90
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition",
+   "DTU|zone clim",
+   "recouvrement",
+   "c'est quoi"
+  ],
+  "calcul": "Phrases de la conversation mesurée à la voix (scripts/conversation-reelle.mjs).",
+  "admis": [
+   "crochet",
+   "naissance",
+   "talon|fond",
+   "coude",
+   "dauphin",
+   "cuvette|jambon",
+   "collier",
+   "liteau",
+   "pointe",
+   "closoir",
+   "fa[iî]t",
+   "raccord",
+   "solin",
+   "feuille",
+   "bobine",
+   "patte",
+   "chati"
+  ]
+ },
+ "K05": {
+  "titre": "Conversation mesurée : perdu puis agacé, « laisse tomber », « je m'en fous, sors-moi la liste »",
+  "attendu": [
+   {
+    "article": "Ardoises",
+    "tolerance_pct": 0,
+    "unite": "",
+    "motif": "^(ardoises?|couverture).*"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition",
+   "DTU|zone clim",
+   "recouvrement",
+   "c'est quoi"
+  ],
+  "calcul": "Phrases de la conversation mesurée à la voix (scripts/conversation-reelle.mjs).",
+  "admis": [
+   "crochet",
+   "naissance",
+   "talon|fond",
+   "coude",
+   "dauphin",
+   "cuvette|jambon",
+   "collier",
+   "liteau",
+   "pointe",
+   "closoir",
+   "fa[iî]t",
+   "raccord",
+   "solin",
+   "feuille",
+   "bobine",
+   "patte",
+   "chati"
+  ]
+ },
+ "K06": {
+  "titre": "Conversation mesurée : trente ardoises cassées, cheminée, « non, huit mètres »",
+  "attendu": [
+   {
+    "article": "Ardoises 32×22",
+    "tolerance_pct": 10,
+    "unite": "pièce",
+    "motif": "^ardoises?.*32",
+    "quantite": 30
+   },
+   {
+    "article": "Feuilles zinc",
+    "tolerance_pct": 0,
+    "unite": "pièce",
+    "motif": "^feuilles? zinc"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 6,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition",
+   "DTU|zone clim",
+   "recouvrement",
+   "c'est quoi"
+  ],
+  "calcul": "Phrases de la conversation mesurée à la voix (scripts/conversation-reelle.mjs).",
+  "admis": [
+   "crochet",
+   "naissance",
+   "talon|fond",
+   "coude",
+   "dauphin",
+   "cuvette|jambon",
+   "collier",
+   "liteau",
+   "pointe",
+   "closoir",
+   "fa[iî]t",
+   "raccord",
+   "solin",
+   "feuille",
+   "bobine",
+   "patte",
+   "chati"
+  ]
  }
 }

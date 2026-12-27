@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appliquerLesGestes, calculerLaFiche, ficheVide, gesteLu, prochaineQuestion, refermer, ROOFING_REFERENTIAL as REF, tableauDuChantier, type FicheDeChantier } from "../src/index.js";
+import { ETAPE_OUBLIS, oublisProposes, poserLaQuestion, reponseSansModele, appliquerLesGestes, calculerLaFiche, ficheVide, gesteLu, prochaineQuestion, refermer, ROOFING_REFERENTIAL as REF, tableauDuChantier, type FicheDeChantier } from "../src/index.js";
 
 /**
  * CHAQUE DÉFAUT VU AU BANC, REJOUÉ SANS IA (Greg, 27 décembre 2026 : « plus jamais un défaut déjà signalé ne doit revenir »). Les gestes
@@ -54,4 +54,30 @@ describe("un tour de conversation : la liste, juste et entière", () => {
       for (const j of c.jamais ?? []) expect(r.fermee.join("\n")).not.toMatch(new RegExp(j.source, `${j.flags}m`));
       if (c.question) expect(r.question).toMatch(c.question);
     });
+});
+
+describe("ses mots vont au bon endroit (rejeu du 27 décembre 2026)", () => {
+  const angles = { cle: "param:nb_angles@gouttiere", texte: "Combien d'angles sur cette gouttière ?", boutons: ["0", "1", "2", "3"].map((v) => ({ label: v, valeur: v })), unite: null, libre: false };
+  it("« Les descentes font trois mètres » ne répond pas à « Combien d'angles ? »", () => {
+    expect(reponseSansModele(angles, "Les descentes font trois mètres.")).toBeNull();
+    expect(reponseSansModele(angles, "Trois.")).toEqual([{ g: "donnee", cle: angles.cle, valeur: "3" }]);
+    expect(reponseSansModele(angles, "Trois angles.")).toEqual([{ g: "donnee", cle: angles.cle, valeur: "3" }]);
+  });
+  it("« mets-les » ne prend que les oublis dits ; un autre n'entre que s'il l'a nommé", () => {
+    const g = (o: object) => gesteLu(o)!;
+    const dit = "une gouttière zinc demi-ronde dév. 25 de 20 mètres et deux descentes de 3 m";
+    const depart = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Gouttière zinc demi-ronde dév. 25", quantite: "20", unite: "m" }), g({ g: "ajoute", article: "Descente zinc", quantite: "2", unite: "pièces", longueur: "3" })], { dit, calculer }).fiche;
+    const proposes = oublisProposes(calculer(depart), depart.donnees);
+    const offerts = proposes.slice(0, 3).map((s) => s.key);
+    expect(proposes.length).toBeGreaterThan(4);
+    const posee = poserLaQuestion(depart, { cle: ETAPE_OUBLIS, texte: "Je t'ajoute aussi : … ?", boutons: [], unite: null, libre: false, offerts });
+    const restent = (prend: string[], phrase: string) => {
+      const f = appliquerLesGestes(REF, posee, [g({ g: "suggestions", prend, laisse: [] })], { dit: `${dit}\n${phrase}`, calculer }).fiche;
+      return oublisProposes(calculer(f), f.donnees).map((s) => s.key);
+    };
+    expect(restent(["*"], "vas-y mets-les").filter((k) => offerts.includes(k))).toEqual([]);
+    const autre = proposes.at(-1)!;
+    expect(restent(proposes.map((s) => s.key), "vas-y mets-les")).toContain(autre.key);
+    expect(restent([autre.key], `et mets ${autre.label}`)).not.toContain(autre.key);
+  });
 });

@@ -1,0 +1,65 @@
+{
+ "id": "K06",
+ "genre": "dictee",
+ "canal": "texte",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "fa[çc]onn|pliage|plie",
+   "dire": "Je façonne tout moi-même."
+  },
+  {
+   "si": "mod[èe]le.*goutti|demi-ronde",
+   "dire": "Demi-ronde."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres."
+  },
+  {
+   "si": "combien de descentes",
+   "dire": "Une seule."
+  },
+  {
+   "si": "taille",
+   "dire": "Du MK04."
+  },
+  {
+   "si": "surface|combien de m",
+   "dire": "Soixante mètres carrés."
+  },
+  {
+   "si": "format",
+   "dire": "Trente-deux vingt-deux."
+  },
+  {
+   "si": "qualit|choix",
+   "dire": "Espagne, premier choix."
+  },
+  {
+   "si": "commune",
+   "dire": "C'est à Paimpol."
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "J'ai trente ardoises cassées à remplacer, en trente-deux vingt-deux."
+  },
+  {
+   "texte": "Et un tour de cheminée à refaire en zinc, je façonne."
+  },
+  {
+   "texte": "C'est à Lannion."
+  },
+  {
+   "texte": "Ajoute dix mètres de solin."
+  },
+  {
+   "texte": "Non, huit mètres de solin."
+  },
+  {
+   "texte": "C'est bon, merci."
+  }
+ ]
+}

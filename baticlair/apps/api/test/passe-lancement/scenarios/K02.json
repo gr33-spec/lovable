@@ -1,0 +1,65 @@
+{
+ "id": "K02",
+ "genre": "dictee",
+ "canal": "texte",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "fa[çc]onn|pliage|plie",
+   "dire": "Je façonne tout moi-même."
+  },
+  {
+   "si": "mod[èe]le.*goutti|demi-ronde",
+   "dire": "Demi-ronde."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres."
+  },
+  {
+   "si": "combien de descentes",
+   "dire": "Une seule."
+  },
+  {
+   "si": "taille",
+   "dire": "Du MK04."
+  },
+  {
+   "si": "surface|combien de m",
+   "dire": "Soixante mètres carrés."
+  },
+  {
+   "si": "format",
+   "dire": "Trente-deux vingt-deux."
+  },
+  {
+   "si": "qualit|choix",
+   "dire": "Espagne, premier choix."
+  },
+  {
+   "si": "commune",
+   "dire": "C'est à Paimpol."
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "Alors j'ai un toit en HP dix, deux pans, rampant six mètres, soixante mètres carrés par côté, et une gouttière zinc demi-ronde de vingt-cinq."
+  },
+  {
+   "texte": "Il y a une descente de trois mètres de haut."
+  },
+  {
+   "texte": "Mets-moi aussi un écran sous-toiture."
+  },
+  {
+   "texte": "Et deux Velux MK zéro quatre."
+  },
+  {
+   "texte": "La gouttière, c'est des deux côtés."
+  },
+  {
+   "texte": "C'est tout, sors-moi la liste."
+  }
+ ]
+}
