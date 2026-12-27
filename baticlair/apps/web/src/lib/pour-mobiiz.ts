@@ -43,11 +43,11 @@ const UNITE = /(?:\d|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|qu
 const ORDRE = /(?:^| )(?:ajoutes?|rajoutes?|ajouter|enleves?|enlever|retires?|retirer|supprimes?|vires?|mets|mettre|remplaces?|changes?|changer|modifies?|corriges?|gardes?|il me faut|il faut|j ai besoin|prends|prevois|finalement|plutot|au lieu)(?= |$)/;
 /** Ce qui se dit à Mobiiz, sans parler d'un matériau. */
 const A_LUI =
-  /(?:^| )(?:mobi+[sz]e?|tu m entends|tu m ecoutes?|tu me comprends|tu m as (?:pas )?(?:compris|entendu)|tu peux repeter|repetes?|redis(?: moi)?|calcules?|recalcules?|annules?|c est tout(?: ce que| bon)?|j ai fini|je me suis (?:trompe|plante|goure)\w*|on recommence|on repart|reviens (?:en arriere|sur)|question (?:d avant|suivante)|derniere (?:ligne|modification)|(?:pourquoi|combien|comment) (?:tu |t |il |t en )?(?:en )?(?:as|a|mets|comptes?|calcules?|y a)|envoie|bonjour mobi\w*)(?= |$)/;
+  /(?:^| )(?:(?:donne|sors|fais|envoie|montre)(?: moi)? (?:la|ma|le|mon) (?:liste|quantitatif)|(?:arrete|stop)(?: avec| tes)? (?:tes |les )?questions|comment ca marche|(?:je m|on s) en (?:fous|fiche|fout|moque)|laisse tomber|je sais pas (?:trop )?(?:comment|par ou)|mobi+[sz]e?|tu m entends|tu m ecoutes?|tu me comprends|tu m as (?:pas )?(?:compris|entendu)|tu peux repeter|repetes?|redis(?: moi)?|calcules?|recalcules?|annules?|c est tout(?: ce que| bon)?|j ai fini|je me suis (?:trompe|plante|goure)\w*|on recommence|on repart|reviens (?:en arriere|sur)|question (?:d avant|suivante)|derniere (?:ligne|modification)|(?:pourquoi|combien|comment) (?:tu |t |il |t en )?(?:en )?(?:as|a|mets|comptes?|calcules?|y a)|envoie|bonjour mobi\w*)(?= |$)/;
 const REPONSE =
   /^(?:euh |ben |bah |alors |bon |ah |mais )*(?:oui|ouais|non|nan|ok|okay|d accord|c est (?:bon|ca|parfait|note)|je (?:ne )?sais (?:pas|plus)|aucune? idee|rien|aucune?s?|tout(?:es?)?|tous|les deux|l un|l autre|(?:la|le) (?:premiere?|deuxieme|seconde?|troisieme|derniere?)|parfait|nickel|impeccable|vas y|comme d habitude|pareil|normale?|standard|protege|expose|passe|garde|je garde|je prends|j (?:en |les |l )?(?:achete|commande)|je (?:les |le |la |l |tout )?(?:achete|commande|fais|fabrique)|tout(?:es?)? (?:fait|faites?|prets?|pretes?)|moi meme|sur place|zero)(?= |$)/;
 /** Une réponse entière, sans rien autour. */
-const NETTE = /^(?:(?:je (?:ne )?sais pas|comme d habitude|tout(?:es?)?|aucune?|rien|les deux|la meme(?: chose)?|pareil|(?:la|le) (?:premiere?|deuxieme|troisieme|derniere?)|je (?:les |le |la )?(?:achete|commande|fais|fabrique|prends|garde)(?: tout)?|j (?:en |les |l )?(?:achete|commande)|tout(?:es?)? (?:fait|faites?|pretes?)|moi meme|sur place) ?)+$/;
+const NETTE = /^(?:(?:je (?:les |la |le )?(?:prends|veux|commande|achete) tout(?:es?)? faite?s?|je (?:ne )?sais pas|comme d habitude|tout(?:es?)?|aucune?|rien|les deux|la meme(?: chose)?|pareil|(?:la|le) (?:premiere?|deuxieme|troisieme|derniere?)|je (?:les |le |la )?(?:achete|commande|fais|fabrique|prends|garde)(?: tout)?|j (?:en |les |l )?(?:achete|commande)|tout(?:es?)? (?:fait|faites?|pretes?)|moi meme|sur place) ?)+$/;
 const CONFIRME = /^(?:(?:oui|ouais|non|nan|ok|okay|d accord|c est|bon|ca|rien|parfait|nickel|impeccable|note|merci|vas y|normale?|standard|protege|expose|passe|je garde|garde|zero|euh|ben|bah|alors|ah) ?)+$/;
 /** « Je sais pas, faut que je retourne voir », « non c'est la même, je voulais vérifier ». */
 const REPONSE_LONGUE = /^(?:euh |ben |bah )*(?:je (?:ne )?sais (?:pas|plus)|(?:ah )?non (?:c est|plutot|finalement|mets|prends))(?= |$)/;
@@ -109,9 +109,12 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   }
   const q = plat(c.question);
   const demande = /\?/.test(c.question);
+  // « Au fait, c'est à Paimpol » : le lieu du chantier (hors du bruit).
+  if (!c.fond && n <= 7 && /(?:^|\s)(?:c['’]est|on est|je suis) (?:à|a|sur|en) \p{Lu}\p{L}{2,}/u.test(texte)) return "oui";
   if (A_LUI.test(t) && n <= 14) return "oui";
   // Dans le bruit, une réponse entière ou rien : « Non, tout va bien », « tout à la porte l'on sonne » venaient d'une pièce de théâtre.
   const repond = REPONSE.test(t) && (!(c.fond || (n > 4 && /^(?:tout|aucun|rien|les deux|l un|l autre)/.test(t))) || NETTE.test(t) || CONFIRME.test(t));
+  if (NETTE.test(t) && /tout(?:es?)? faite?s?$/.test(t) && n <= 7) return "oui";
   if (seul || (demande && ((n <= 7 && repond) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
   if ((UNITE.test(t) || FORMAT.test(t)) && n <= 14) return "oui";
   if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t) || /(?:^| )(?:pourquoi|combien|autant)(?= |$)/.test(t))) return "oui";

@@ -18,7 +18,7 @@ import { VOIX_PAR_DEFAUT, VoixService } from "./application/voix.service.js";
       useFactory: (p: PrismaService, c: AppConfig, v: VeilleBudgetIa) => {
         const plafond = Number(process.env.VOIX_PLAFOND_EUR ?? "10");
         const cle = process.env.OPENAI_API_KEY?.trim();
-        return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT });
+        return new VoixService(p, v, Number(c.aiCost.usdToEur), { ...(cle ? { cle } : {}), plafondEur: Number.isFinite(plafond) ? plafond : 10, voix: process.env.VOIX_OPENAI?.trim() || VOIX_PAR_DEFAUT, voixConversation: process.env.VOIX_REALTIME?.trim() || VOIX_CONVERSATION_DEFAUT });
       },
       inject: [PrismaService, CONFIG, VeilleBudgetIa],
     },

@@ -98,6 +98,8 @@ export function ProjectTakeoff({
   const [commune, setCommune] = useState("");
   // LA CONVERSATION (Greg, 27 décembre 2026) : ouverte sur le chantier, elle le reste jusqu'à « Voir ma liste » ou « Retour ».
   const [assistant, setAssistant] = useState(false);
+  /** « C'est parti : la version 2… » : la phrase reste, le bouton disparaît avec la mise à jour. */
+  const [majPartie, setMajPartie] = useState<string | null>(null);
   /** Ouverte depuis la liste (« Modifier », « Reprendre la discussion ») : « Retour » y revient ; sinon il mène à ses quantitatifs. */
   const [depuisLaListe, setDepuisLaListe] = useState(false);
   const ouvrirDepuisLaListe = () => {
@@ -755,7 +757,7 @@ export function ProjectTakeoff({
                 <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
               </button>
             ) : null}
-            {sent && dit?.version?.modifieeDepuisEnvoi && dit.version.negoces?.length ? <MiseAJourAuxNegoces envoyer={envoyerLaMiseAJour} /> : null}
+            {sent && dit?.version?.modifieeDepuisEnvoi && dit.version.negoces?.length ? <MiseAJourAuxNegoces envoyer={envoyerLaMiseAJour} surParti={setMajPartie} /> : majPartie ? <p role="status" className="text-[14px] leading-snug font-semibold">{majPartie}</p> : null}
           </section>
           {!archived && !listShown ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} onChange={() => setVersionGroupe((v) => v + 1)} /> : null}
           <div className={sent ? "order-first" : undefined}>
@@ -1027,7 +1029,7 @@ function LineForm({
 }
 
 /** La liste a changé depuis l'envoi : la nouvelle version part chez les négoces qui ont déjà reçu la demande. */
-function MiseAJourAuxNegoces({ envoyer }: { envoyer: () => Promise<string> }) {
+function MiseAJourAuxNegoces({ envoyer, surParti }: { envoyer: () => Promise<string>; surParti: (phrase: string) => void }) {
   const [etat, setEtat] = useState<"" | "envoi" | string>("");
   return (
     <div className="flex flex-col gap-1.5">
@@ -1035,7 +1037,7 @@ function MiseAJourAuxNegoces({ envoyer }: { envoyer: () => Promise<string> }) {
         disabled={etat === "envoi"}
         onClick={() => {
           setEtat("envoi");
-          envoyer().then(setEtat, (e: unknown) => setEtat(messageErreur(e)));
+          envoyer().then((x) => (setEtat(x), surParti(x)), (e: unknown) => setEtat(messageErreur(e)));
         }}
       >
         {etat === "envoi" ? "Envoi en cours…" : "Envoyer la mise à jour aux négoces"}

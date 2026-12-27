@@ -71,6 +71,7 @@ const lues = (page: Page) => page.evaluate(() => (window as unknown as { envoyes
 const finiDeParler = async (page: Page) => {
   for (let avant = -1, n = (await lues(page)).length; avant !== n; ) {
     avant = n;
+    await page.evaluate(() => (window as unknown as { recevoir: (e: Record<string, unknown>) => void }).recevoir({ type: "response.done", response: { output: [] } }));
     await page.evaluate(() => (window as unknown as { recevoir: (e: Record<string, unknown>) => void }).recevoir({ type: "output_audio_buffer.stopped" }));
     await page.waitForTimeout(900);
     n = (await lues(page)).length;

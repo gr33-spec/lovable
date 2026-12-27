@@ -592,7 +592,11 @@ const phrasesLues = (page: Page) =>
 const seTait = async (page: Page) => {
   for (let avant = -1, n = (await phrasesLues(page)).length; avant !== n; ) {
     avant = n;
-    await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.stopped" }));
+    await page.evaluate(() => {
+      const w = window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void };
+      w.recevoirVoix({ type: "response.done", response: { output: [] } });
+      w.recevoirVoix({ type: "output_audio_buffer.stopped" });
+    });
     await page.waitForTimeout(900);
     n = (await phrasesLues(page)).length;
   }

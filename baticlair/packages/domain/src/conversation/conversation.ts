@@ -224,7 +224,9 @@ export function oublisProposes(ecran: EcranDuTour, donnees: Readonly<Record<stri
   // Ce qu'il a déjà dans sa liste, avec ses mots (« crochets d'ardoise à agrafe »), ne se propose plus.
   const deja = ecran.purchase.toBuy.map((b) => n(b.label));
   const la = (label: string) => { const nom = n(label.replace(/\s*[(,].*$/, "")); return deja.some((d) => d === nom || d.startsWith(`${nom} `)); };
-  const libres = (ecran.suggestions ?? []).filter((s) => !refuses.has(s.key) && !la(s.label) && !(sansSurface.has(s.key.split("/")[0]!) && !s.quantite));
+  // Posée sur volige, l'ardoise n'a ni liteaux ni contre-liteaux.
+  const surVolige = deja.some((d) => /^voliges?\b/.test(d)) && deja.some((d) => /^ardoises?\b/.test(d));
+  const libres = (ecran.suggestions ?? []).filter((s) => !(surVolige && /^(?:contre-)?liteaux/i.test(s.label)) && !refuses.has(s.key) && !la(s.label) && !(sansSurface.has(s.key.split("/")[0]!) && !s.quantite));
   // Ce qui manque presque toujours d'abord ; ce qui dépend du chantier (un angle, une sortie de VMC, un store) en dernier.
   const rang = (s: { label: string; quantite?: string }) => (/ventilation \(|angles?\b|jonction|store|habillage|volet|pare-vapeur|collerette|natte|clous d'ardoise|adhésif/i.test(s.label) ? 2 : s.quantite ? 0 : 1);
   return [...libres].map((s, i) => ({ s, i })).sort((a, b) => rang(a.s) - rang(b.s) || a.i - b.i).map(({ s }) => s).map((s) => ({ key: s.key, label: s.label, ...(s.quantite ? { quantite: s.quantite } : {}) }));
@@ -461,10 +463,10 @@ function toitDe(ref: Referential, a: ArticleDit, tous: readonly ArticleDit[]): s
  * Deux toits dits ensemble : les pans restent au plus grand ; la longueur et le rampant, à celui dont ils donnent la surface
  * (« la toiture, deux pans, 120 m² d'ardoise, et la petite terrasse en zinc, 3 m de rampant par 4 m » : la terrasse n'a qu'un pan).
  */
-function chacunSonToit(ref: Referential, donnees: Record<string, EngineAnswer>, avant: Readonly<Record<string, EngineAnswer>>, tous: readonly ArticleDit[]): void {
-  const toits = tous.flatMap((x) => {
+function chacunSonToit(ref: Referential, donnees: Record<string, EngineAnswer>, avant: Readonly<Record<string, EngineAnswer>>, lignes: FicheDeChantier["lecture"]["lignes"]): void {
+  const toits = lignes.flatMap((x) => {
     const m2 = Number((x.quantite ?? "").replace(",", "."));
-    const w = COUVERTURE_DITE.test(n(x.article)) && /^m(?:²|2)/.test(x.unite ?? "") && m2 > 0 ? ouvrageNomme(ref, x.article) : null;
+    const w = COUVERTURE_DITE.test(n(x.designation)) && /^m(?:²|2)/.test(x.unite ?? "") && m2 > 0 ? ouvrageNomme(ref, x.designation) : null;
     return w ? [{ w, m2 }] : [];
   });
   if (new Set(toits.map((x) => x.w.id)).size < 2) return;
@@ -853,7 +855,9 @@ export function appliquerLesGestes(
       // Une rive dont personne n'a dit la longueur suit le rampant, même quand le cerveau en propose une autre.
       const libre = (!a.quantite && !a.longueur) || (/\brives?\b/.test(n(a.article)) && !/\d[^.,;\n]{0,28}\brives?\b|\brives?\b[^.,;\n]{0,28}\d/i.test(o.dit));
       const bord = libre ? longueurDuBord(a.article, o.dit, fiche) : null;
-      const m = enElement(ref, bord ? { ...a, quantite: bord, unite: "m", longueur: null } : a);
+      // « Sur volige de 18 » : elle couvre le toit ; sa surface est celle de la couverture dite (un seul toit).
+      const toits = libre && /^voliges?\b/.test(n(a.article)) ? fiche.lecture.lignes.filter((l) => COUVERTURE_DITE.test(n(l.designation)) && !/zinc|cuivre|joint debout|tasseau/.test(n(l.designation)) && /^m(?:²|2)/.test(l.unite ?? "") && l.quantite) : [];
+      const m = enElement(ref, bord ? { ...a, quantite: bord, unite: "m", longueur: null } : toits.length === 1 ? { ...a, quantite: toits[0]!.quantite, unite: "m²" } : a);
       const plus = m.donnees;
       const deja = fiche.lecture.lignes.find((l) => n(l.designation) === n(m.mots));
       if (Object.keys(plus).length) poser({ ...fiche, donnees: { ...fiche.donnees, ...plus } });
@@ -864,8 +868,10 @@ export function appliquerLesGestes(
       }
       poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots: m.mots, quantite: m.quantite, unite: m.unite }]));
     }
+  }
+  {
     const donneesDesToits = { ...fiche.donnees };
-    chacunSonToit(ref, donneesDesToits, avant.donnees, dits);
+    chacunSonToit(ref, donneesDesToits, avant.donnees, fiche.lecture.lignes);
     if (Object.keys(donneesDesToits).length !== Object.keys(fiche.donnees).length || donneesDesToits["param:nb_pans"] !== fiche.donnees["param:nb_pans"]) poser({ ...fiche, donnees: donneesDesToits });
   }
   if (doute) {

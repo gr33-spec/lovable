@@ -51,6 +51,8 @@ test("sorti d'une conversation, on la retrouve en un toucher : Retour, « Repren
   const questions = conversation(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
 
+  await expect(page).toHaveURL(/chantier=/, { timeout: 60_000 });
+
   // 2. De la conversation, « Retour » mène à la liste ; le retour du téléphone ramène dans la conversation, à l'identique.
   await questions.getByRole("button", { name: /^(Retour|Fermer|Quitter)/ }).first().click();
   await expect(page).toHaveURL(/\/demandes$/);

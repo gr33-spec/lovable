@@ -8,7 +8,7 @@ import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js"
 import { TEXTE_MAX, VoixService } from "../application/voix.service.js";
 import { ConversationVoixService } from "../application/conversation-voix.js";
 
-const corps = z.object({ texte: z.string().trim().min(1).max(TEXTE_MAX) });
+const corps = z.object({ texte: z.string().trim().min(1).max(TEXTE_MAX), conversation: z.boolean().default(false) });
 const offre = z.object({ sdp: z.string().min(20).max(40_000).startsWith("v=") });
 const n = z.number().min(0).max(5_000_000).default(0);
 const usage = z.object({ audioEntree: n, audioEntreeCache: n, texteEntree: n, texteEntreeCache: n, audioSortie: n, texteSortie: n, secondesTranscrites: z.number().min(0).max(7200).default(0) });
@@ -65,7 +65,7 @@ export class VoixController {
   @Throttle({ default: HOURLY(300) })
   @Post()
   async dire(@Tenant() tenant: TenantContext, @Body(new ZodPipe(corps)) b: z.infer<typeof corps>, @Res() res: Response) {
-    const r = await this.voix.dire(tenant.companyId, tenant.userId, b.texte);
+    const r = await this.voix.dire(tenant.companyId, tenant.userId, b.texte ?? "", b.conversation ?? false);
     if (!("audio" in r)) {
       res.setHeader("X-Voix", r.raison);
       res.status(204).end();

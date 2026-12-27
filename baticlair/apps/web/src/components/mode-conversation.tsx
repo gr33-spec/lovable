@@ -6,6 +6,7 @@ import { useDictee } from "@/lib/dictee";
 import { getActiveCompanyId } from "@/lib/api";
 import { figerLaPage } from "@/lib/figer-page";
 import { ConversationEnDirect } from "@/components/conversation-en-direct";
+import { deverrouillerLesAccuses } from "@/lib/accuses-voix";
 import { direLeRepli, ouvrirSessionVoix, type SessionVoix } from "@/lib/voix-realtime";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
 import { useTheme } from "@/lib/theme";
@@ -69,6 +70,7 @@ export function sonMediaEteint() {
 
 /** La voix du téléphone se débloque au toucher (Safari) : à appeler dans le geste qui ouvre la conversation. */
 export function deverrouillerLaVoix() {
+  deverrouillerLesAccuses();
   sonMediaAllume();
   try {
     if (!lecteur) {

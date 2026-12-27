@@ -12,6 +12,8 @@ import { CoutsIa } from "../../../platform/couts-ia/couts-ia.js";
  */
 export const TACHE_VOIX = "voix";
 export const MODELE_VOIX = "tts-1";
+/** Le petit « Ok. » de la conversation : la même voix qu'elle (27 décembre 2026), que `tts-1` n'a pas. Compté au même tarif, arrondi au-dessus. */
+export const MODELE_VOIX_CONVERSATION = "gpt-4o-mini-tts";
 /** 15 $ le million de caractères = 15 micro-dollars par caractère. */
 export const MICRO_USD_PAR_CARACTERE = 15;
 export const VOIX_PAR_DEFAUT = "nova";
@@ -27,7 +29,7 @@ export class VoixService {
     private readonly prisma: PrismaService,
     private readonly veille: Pick<VeilleBudgetIa, "autorise" | "oublier">,
     private readonly usdToEur: number,
-    private readonly env: { cle?: string; plafondEur: number; voix: string },
+    private readonly env: { cle?: string; plafondEur: number; voix: string; voixConversation?: string },
     private readonly lire: LireHttp = fetch as unknown as LireHttp,
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -42,19 +44,20 @@ export class VoixService {
     return new CoutsIa(this.prisma, this.usdToEur).eur(agg._sum.costMicroUsd);
   }
 
-  async dire(companyId: string, userId: string | null, texte: string): Promise<ResultatVoix> {
+  async dire(companyId: string, userId: string | null, texte: string, conversation = false): Promise<ResultatVoix> {
     const phrase = texte.trim().slice(0, TEXTE_MAX);
     if (!this.allumee || !phrase) return { ok: false, raison: "coupee" };
     const cout = new CoutsIa(this.prisma, this.usdToEur).eur(phrase.length * MICRO_USD_PAR_CARACTERE);
     if ((await this.depenseDuMois()) + cout > this.env.plafondEur) return { ok: false, raison: "plafond" };
     if (!(await this.veille.autorise(TACHE_VOIX))) return { ok: false, raison: "plafond" };
+    const modele = conversation ? MODELE_VOIX_CONVERSATION : MODELE_VOIX;
     const debut = Date.now();
     let audio: Buffer | null = null;
     try {
       const r = await this.lire("https://api.openai.com/v1/audio/speech", {
         method: "POST",
         headers: { Authorization: `Bearer ${this.env.cle}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: MODELE_VOIX, voice: this.env.voix, input: phrase, response_format: "mp3" }),
+        body: JSON.stringify({ model: modele, voice: conversation ? (this.env.voixConversation ?? this.env.voix) : this.env.voix, input: phrase, response_format: "mp3", ...(conversation ? { instructions: "Un collègue couvreur au téléphone : naturel, vif, bref." } : {}) }),
         signal: AbortSignal.timeout(15_000),
       });
       if (r.ok) audio = Buffer.from(await r.arrayBuffer());
@@ -64,7 +67,7 @@ export class VoixService {
     await this.prisma.aiExecution
       .create({
         data: {
-          companyId, userId, task: TACHE_VOIX, route: "text", provider: "openai", model: MODELE_VOIX, promptId: "voix", promptVersion: 1,
+          companyId, userId, task: TACHE_VOIX, route: "text", provider: "openai", model: modele, promptId: "voix", promptVersion: 1,
           inputTokens: phrase.length, costMicroUsd: BigInt(audio ? phrase.length * MICRO_USD_PAR_CARACTERE : 0), priceTableVersion: "openai-tts-2026-12",
           status: audio ? "success" : "provider_error", errorCode: audio ? null : "voix_panne", durationMs: Date.now() - debut,
         },

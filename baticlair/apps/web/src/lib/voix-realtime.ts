@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
+import { direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
 import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau } from "@/lib/resonance";
 
@@ -225,7 +226,7 @@ export class SessionVoix {
   private tours() {
     // PENDANT SA RÉPONSE, LE SERVICE N'ÉCOUTE PLUS LUI-MÊME (vraies conversations du 26 décembre 2026, écho simulé) : même avec
     // `interrupt_response: false`, il vidait la voix de Mobiiz au premier son capté, le sien compris : des phrases coupées net.
-    const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "auto" : "low", interrupt_response: false, create_response: false };
+    const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "auto", interrupt_response: false, create_response: false };
     this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { noise_reduction: { type: "near_field" }, turn_detection, transcription: this.transcription() } } } });
   }
   /**
@@ -368,6 +369,8 @@ export class SessionVoix {
       return this.oublierSansUnMot(id);
     }
     // « C'est à moi que tu parles ? » : « oui » reprend sa phrase, « non » l'oublie.
+    // Son propre « Ok. », revenu par le haut-parleur : ce n'est pas l'artisan qui dit oui.
+    if (this.accuse && this.debutEcoute >= this.accuse.quand - 100 && this.debutEcoute < this.accuse.quand + this.accuse.ms + 500 && estUnAccuse(t)) return this.oublierSansUnMot(id);
     const garde = this.doute && Date.now() - this.doute.quand < 15_000 ? this.doute : null;
     const niveau = c.niveau !== null && this.saVoix ? c.niveau / this.saVoix : null;
     if (garde && (estOui(t) || /^\s*non\b/i.test(t)) && (niveau === null || niveau >= 0.45)) {
@@ -420,7 +423,18 @@ export class SessionVoix {
     }
     this.emettre({ type: "artisan", texte: t });
     this.noterDit(id, t);
+    if (this.fondSonore()) this.accuser();
     this.lancer();
+  }
+
+  /** « Ok. », avec sa voix, dès que l'artisan se tait (`accuses-voix.ts`). Jamais deux de suite sans réponse entre les deux. */
+  private accuse: { quand: number; ms: number; sert: boolean } | null = null;
+  private accuser() {
+    if (this.ferme || this.pause || this.muette || this.enLecture || this.sonne || this.parleDepuis || (this.accuse?.sert && Date.now() - this.accuse.quand < 6_000)) return;
+    const dit = direUnAccuse(() => this.auRepos());
+    if (!dit) return;
+    this.accuse = { quand: Date.now(), ms: dit.ms, sert: true };
+    this.emettre({ type: "etat", etat: "parle" });
   }
 
   /**
@@ -507,7 +521,8 @@ export class SessionVoix {
   private enFabrication = false;
   /** @internal */
   lireALaSuite(texte: string) {
-    this.aLire.push(texte);
+    this.aLire.push(this.accuse?.sert ? sansLAccuse(texte) : texte);
+    if (this.accuse) this.accuse.sert = false;
     this.suivante();
   }
   private suivante() {
@@ -595,6 +610,7 @@ export class SessionVoix {
     this.ferme = true;
     if (this.surveillance) window.clearInterval(this.surveillance);
     if (this.minuterie) window.clearTimeout(this.minuterie);
+    taireLAccuse();
     // Ce qui a été transcrit sans réponse (la télé) est compté aussi.
     if (this.secondes > 0) this.noterUsage({ audioEntree: 0, audioEntreeCache: 0, texteEntree: 0, texteEntreeCache: 0, audioSortie: 0, texteSortie: 0, secondesTranscrites: this.secondes });
     this.secondes = 0;
@@ -622,6 +638,9 @@ export class SessionVoix {
       const force = this.forceEntre(this.debutEcoute - 300);
       const lui = force === null || this.saVoix === null || force >= this.saVoix * 0.45;
       if (!this.commenceeEnLecture) this.emettre({ type: "etat", etat: lui ? "reflechit" : "ecoute" });
+      // Dans le calme, sa voix à lui, assez longue pour une vraie phrase : un petit mot tout de suite. Une télé est allumée : pas avant
+      // d'avoir reconnu ses mots (`entendu`).
+      if (lui && !this.commenceeEnLecture && !this.fondSonore() && Date.now() - this.debutEcoute > 350) this.accuser();
     } else if (type === "conversation.item.input_audio_transcription.completed") {
       this.entendu(String(e.item_id ?? ""), String(e.transcript ?? "").trim());
     } else if (type === "input_audio_buffer.committed") {
@@ -929,6 +948,7 @@ export async function ouvrirSessionVoix(lecteur: HTMLAudioElement | null): Promi
       }
       if (!t) return null;
       actuelle = new SessionVoix(t);
+      if (!double) void preparerLesAccuses();
       return actuelle;
     } catch (e) {
       const echec = e instanceof EchecVoix ? e : new EchecVoix("panne", (e as Error)?.message ?? "");
