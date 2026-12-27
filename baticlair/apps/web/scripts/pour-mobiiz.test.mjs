@@ -18,7 +18,7 @@ const TELE = [
 ];
 test("par-dessus la voix de Mobiiz, l'écho mêlé à la télé ne passe jamais ; une vraie phrase, oui (vraie conversation, 27 décembre 2026)", () => {
   const c = { question: "Je prends : Lignes de gouttière 1 côté. C'est bon, ou tu changes quoi ?", niveau: null, parDessus: true };
-  for (const t of ["Ligne de basses américaine", "Aucun point.", "Tout ce qui est commencé est garanti.", "Ça dépend.", "Le chat dort sur le canapé."]) assert.notEqual(pourMobiiz(t, c), "oui", t);
+  for (const t of ["Ligne de basses américaine", "Aucun point.", "Tout ce qui est commencé est garanti.", "Ça dépend.", "C'est", "Très bien c'est", "Le chat dort sur le canapé."]) assert.notEqual(pourMobiiz(t, c), "oui", t);
   for (const t of ["Oui, c'est bon.", "Non !", "Stop", "Ajoute deux descentes de trois mètres.", "Mets-en quarante mètres", "En zinc.", "J'achète tout fait.", "Je ne sais pas."]) assert.equal(pourMobiiz(t, c), "oui", t);
 });
 

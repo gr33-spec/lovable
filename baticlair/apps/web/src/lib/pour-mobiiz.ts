@@ -14,6 +14,8 @@ export interface Contexte {
   insiste?: boolean;
   /** Dit pendant que Mobiiz parle : seules une vraie phrase de chantier ou une réponse nette l'interrompent. */
   parDessus?: boolean;
+  /** La télé (ou une autre voix) vient d'être écartée : bien plus faible que la sienne, une voix n'est pas la sienne, chantier compris. */
+  fond?: boolean;
 }
 
 const plat = (x: string) =>
@@ -70,8 +72,11 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const mots = t.split(" ");
   const n = mots.length;
   const loin = c.niveau !== null && c.niveau !== undefined && c.niveau < 0.45;
+  // « C'est » tout court est un bout de télé ; « c'est parfait, merci », c'est lui.
+  const seul = SEUL.test(t) && !/^(?:c est|tres|bien|beaucoup| )+$/.test(t);
   const metier = METIER.test(t);
   const ailleurs = AILLEURS.test(t);
+  if (c.fond && loin && !c.insiste) return "non";
   // Le chantier en toutes lettres : c'est lui, même s'il a posé son téléphone plus loin.
   if (metier && !ailleurs) return "oui";
   if (metier && (NOMBRE.test(t) || ORDRE.test(t))) return "oui";
@@ -82,13 +87,13 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   // Par-dessus sa voix, l'écho et la télé se mêlent (« Ligne de basses américaine », « Aucun point ») : rien d'approchant ne passe.
   if (c.parDessus) {
     if (c.niveau !== null && c.niveau !== undefined && c.niveau < 0.6) return "non";
-    if (SEUL.test(t) || (A_LUI.test(t) && n <= 14) || (n <= 4 && /^(?:euh |ben |bah )*(?:oui|ouais|non|nan|ok|d accord|c est (?:bon|ca|parfait))(?= |$)/.test(t))) return "oui";
+    if (seul || (A_LUI.test(t) && n <= 14) || (n <= 4 && /^(?:euh |ben |bah )*(?:oui|ouais|non|nan|ok|d accord|c est (?:bon|ca|parfait))(?= |$)/.test(t))) return "oui";
     return (UNITE.test(t) || FORMAT.test(t) || METIER_FAIBLE.test(t)) && (NOMBRE.test(t) || ORDRE.test(t)) && n <= 14 ? "oui" : n <= 7 && NETTE.test(t) ? "oui" : "non";
   }
   const q = plat(c.question);
   const demande = /\?/.test(c.question);
   if (A_LUI.test(t) && n <= 14) return "oui";
-  if (SEUL.test(t) || (demande && ((n <= 7 && REPONSE.test(t)) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
+  if (seul || (demande && ((n <= 7 && REPONSE.test(t)) || (n <= 12 && REPONSE_LONGUE.test(t))))) return "oui";
   if ((UNITE.test(t) || FORMAT.test(t)) && n <= 14) return "oui";
   if (METIER_FAIBLE.test(t) && (NOMBRE.test(t) || ORDRE.test(t) || /(?:^| )(?:pourquoi|combien|autant)(?= |$)/.test(t))) return "oui";
   if (demande) {

@@ -231,11 +231,13 @@ export class SessionVoix {
    * sa voix, ni juste après l'avoir coupé, et ce qui est écrit doit tenir dans la voix captée (`voixTropCourte`).
    */
   private transcription() {
-    // Dans le bruit, pas même le sujet : « On va refaire la toiture en ardoise » a été écrit sur une émission de cinéma.
-    if (this.enLecture || this.coupee || this.fondSonore()) return { model: "gpt-4o-transcribe", language: "fr", prompt: "" };
+    // Dans le bruit, rien tant qu'une voix proche ne parle pas : « On va refaire la toiture en ardoise » a été écrit sur une
+    // émission de cinéma. Sans aucun indice, ses mots à lui se perdaient (« Je ne sais pas » écrit « Elle ne bougeait pas »).
+    const bruit = this.fondSonore();
+    if (this.enLecture || this.coupee || (bruit && !this.parole)) return { model: "gpt-4o-transcribe", language: "fr", prompt: "" };
     // DANS LE BRUIT, AUCUN CHOIX SOUFFLÉ (vraie conversation du 27 décembre 2026, une radio derrière : « Demi-ronde » dit, « Zinc
-    // nantaise » écrit, pris dans la question donnée en indice).
-    const demande = this.question.slice(-300).trim();
+    // nantaise » écrit, pris dans la question donnée en indice) : la question seule, sans ses réponses.
+    const demande = bruit ? (/[^.!?]*\?/.exec(this.question)?.[0] ?? "").trim() : this.question.slice(-300).trim();
     return { model: "gpt-4o-transcribe", language: "fr", prompt: `${CONTEXTE_TRANSCRIPTION}${demande ? ` On vient de lui demander : ${demande}` : ""}` };
   }
   private coupee = false;
@@ -275,7 +277,10 @@ export class SessionVoix {
       while (this.micros[0] && t - this.micros[0].quand > 60_000) this.micros.shift();
       if (micro > this.seuilProche() && parleParDessus(micro, Math.max(...this.sien.map((x) => x.fort)))) this.forts.push(t);
       while (this.forts[0] !== undefined && t - this.forts[0] > 450) this.forts.shift();
-      if (!this.parole && this.forts.length >= 2) this.parole = { debut: t, fin: t, n: 0 };
+      if (!this.parole && this.forts.length >= 2) {
+        this.parole = { debut: t, fin: t, n: 0 };
+        if (!this.enLecture && !this.coupee && this.fondSonore()) this.tours();
+      }
       if (this.parole && this.forts.length) this.parole.fin = t;
       if (this.parole && this.forts.at(-1) === t) this.parole.n += 1;
       if (!this.enLecture && micro > 0.012) this.voix.push(t);
@@ -367,7 +372,7 @@ export class SessionVoix {
       if (!estOui(t)) return this.oublierSansUnMot(id);
       t = garde.texte;
     } else if (!coupe) {
-      const verdict = pourMobiiz(t, { question: this.question, niveau, parDessus: c.enLecture, insiste: niveau !== null && niveau > 0.3 && this.courteEcartee?.texte === t.toLowerCase() && Date.now() - this.courteEcartee.quand < 10_000 });
+      const verdict = pourMobiiz(t, { question: this.question, niveau, fond: this.fondSonore(), parDessus: c.enLecture, insiste: niveau !== null && niveau > 0.3 && this.courteEcartee?.texte === t.toLowerCase() && Date.now() - this.courteEcartee.quand < 10_000 });
       if (verdict !== "oui") {
         if (niveau !== null && niveau < 0.45 && t.split(/\s+/).length <= 4) {
           // Il a peut-être posé son téléphone : le repère descend doucement, et la même réponse redite passe.
