@@ -403,7 +403,7 @@ export function nombresPermis(dit: string): (x: number) => boolean {
 
 /** Ce qui porte le chantier, et les pièces qui vont avec : leur ordre d'entrée dans la fiche. */
 const OUVRAGE = /^(?:couverture|toit|toiture|ardoises?|tuiles? (?!de rive|a rabat|a douille)|bac acier|zinc|gouttieres?|cheneau|(?:tubes?|tuyaux?) de descente|descentes?)\b/;
-const POINTES = /^(?:les |des )?pointes?(?: (?:associees?|galva\w*|qui vont avec|annelees?|torsadees?))*$/;
+const POINTES = /^(?:les |des )?pointes?(?: (?:associees?|galva\w*|qui vont avec|annelees?|torsadees?))*(?: (?:pour|de|des) (?:les? |la )?(voliges?|liteaux|contre ?liteaux|bois))?$/;
 const COUVERTURE_DITE = /^(?:couverture|toit|toiture)\b/;
 /**
  * SES MOTS, REMIS À LEUR PLACE avant d'entrer dans la liste (Greg, 27 décembre 2026) : ce qui est déjà posé ne se commande pas ; les
@@ -446,6 +446,9 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
       sortie.push({ ...a, article: "Bande de rive zinc", quantite: m ? String(m) : null, unite: m ? "m" : null, longueur: null });
       continue;
     }
+    // « Dix mètres de solin », sur un chantier où il est question de zinc : du zinc (vraie conversation du 27 décembre 2026 : « Solin »
+    // seul ne se comptait pas, et faisait sortir les bandes porte-solin déjà acceptées).
+    if (/^solins?$/.test(t) && /zinc/i.test([dit, ...connus].join(" "))) a.article = "Solin zinc";
     // Des feuilles comptées par lui : son nombre est le bon, et il les plie.
     if (/^feuilles?\b.*\babergement de/.test(t) && !/abergement/i.test(dit)) a.article = a.article.replace(/abergement\s+de\s+(?:la\s+)?/i, "");
     // « 4 rampants », « 2 rives de 5 m » : des longueurs.
@@ -883,7 +886,9 @@ export function appliquerLesGestes(
     for (const a of [...articles].sort((x, y) => rang(x) - rang(y))) {
       // « Les pointes » : celles de tout le bois et des pattes de la liste, chacune comptée ; pas de bois, l'article tel que dit.
       if (POINTES.test(n(a.article)) && !a.quantite) {
-        const cles = (ecran().suggestions ?? []).filter((s) => /^bois\/pointes-|\/(?:fixation_patte)$/.test(s.key)).map((s) => s.key);
+        // « Les pointes pour la volige » (vraie conversation du 27 décembre 2026 : le mot collé aux pointes des pattes) : celles-là seules.
+        const bois = POINTES.exec(n(a.article))?.[1]?.replace(/s$/, "").replace("liteaux", "liteau").replace(" ", "-");
+        const cles = (ecran().suggestions ?? []).filter((s) => (bois && bois !== "boi" ? new RegExp(`^bois/pointes-${bois}(?:-|$)`).test(s.key) : /^bois\/pointes-|\/(?:fixation_patte)$/.test(s.key))).map((s) => s.key);
         if (cles.length) {
           poser({ ...fiche, donnees: { ...fiche.donnees, [SUGGESTIONS_DITES]: [...new Set([...suggestionsChoisies(fiche.donnees[SUGGESTIONS_DITES]), ...cles])].join(",") } });
           continue;

@@ -4,6 +4,7 @@
  * mot, avec LA MÊME VOIX, déjà prêt sur le téléphone (fabriqué une fois par le serveur, gardé dans le navigateur). Il ne promet rien.
  */
 export const ACCUSES = ["Ok.", "D'accord.", "Alors…", "Mmh, ok."] as const;
+const JE_REGARDE = "Je regarde…";
 const RESERVE = "mobiiz-accuses-v1";
 
 let ctx: AudioContext | null = null;
@@ -45,7 +46,7 @@ export function preparerLesAccuses(): Promise<void> {
   prets ??= (async () => {
     if (!ctx) return;
     const c = ctx;
-    const lus = await Promise.all(ACCUSES.map(async (mot) => ({ mot, octets: await charger(mot).catch(() => null) })));
+    const lus = await Promise.all([...ACCUSES, JE_REGARDE].map(async (mot) => ({ mot, octets: await charger(mot).catch(() => null) })));
     sons = (await Promise.all(lus.map(async ({ mot, octets }) => (octets && octets.byteLength ? { mot, son: await c.decodeAudioData(octets.slice(0)).catch(() => null) } : null)))).flatMap((x) => (x?.son ? [{ mot: x.mot, son: x.son }] : []));
     if (!sons.length) prets = null;
   })().catch(() => {
@@ -56,8 +57,16 @@ export function preparerLesAccuses(): Promise<void> {
 
 /** Joue le suivant, tout de suite ; rend le mot dit et sa durée, ou `null` quand rien n'est prêt. */
 export function direUnAccuse(fini: () => void): { mot: string; ms: number } | null {
-  if (!ctx || ctx.state !== "running" || !sons.length) return null;
-  const { mot, son } = sons[rang++ % sons.length]!;
+  const petits = sons.filter((s) => s.mot !== JE_REGARDE);
+  return petits.length ? jouer(petits[rang++ % petits.length]!, fini) : null;
+}
+/** Quand la réponse tarde. */
+export const direJeRegarde = (fini: () => void): boolean => {
+  const s = sons.find((x) => x.mot === JE_REGARDE);
+  return s ? jouer(s, fini) !== null : false;
+};
+function jouer({ mot, son }: { mot: string; son: AudioBuffer }, fini: () => void): { mot: string; ms: number } | null {
+  if (!ctx || ctx.state !== "running") return null;
   try {
     taireLAccuse();
     const n = ctx.createBufferSource();
@@ -91,4 +100,4 @@ export function sansLAccuse(phrase: string): string {
   return reste.length > 2 ? reste.charAt(0).toUpperCase() + reste.slice(1) : phrase;
 }
 /** Son propre petit mot, revenu par le micro. */
-export const estUnAccuse = (texte: string): boolean => /^(?:mm+h?[ ,.]*)?(?:ok(?:ay)?|d accord|alors|mm+h?)?$/.test(texte.toLowerCase().replace(/[’']/g, " ").replace(/[.,!…]+/g, " ").replace(/\s+/g, " ").trim());
+export const estUnAccuse = (texte: string): boolean => /^(?:mm+h?[ ,.]*)?(?:ok(?:ay)?|d accord|alors|je regarde|mm+h?)?$/.test(texte.toLowerCase().replace(/[’']/g, " ").replace(/[.,!…]+/g, " ").replace(/\s+/g, " ").trim());

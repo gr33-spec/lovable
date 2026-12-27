@@ -101,4 +101,22 @@ describe("ses mots vont au bon endroit (rejeu du 27 décembre 2026)", () => {
     });
     expect(noms[0]).toEqual(noms[1]);
   });
+  it("« les pointes pour la volige » : celles de la volige, jamais collées aux pointes des pattes ; « solin » garde les bandes porte-solin", () => {
+    const g = (o: object) => gesteLu(o)!;
+    const lignes = (f: FicheDeChantier) => tableauDuChantier(REF, f, calculer(f)).map((x) => `${x.nom} = ${x.quantite}`).join("\n");
+    const dit = "une terrasse en zinc joint debout 85 m² rampant cinq mètres, volige 18 par 200 et les pointes";
+    const zinc = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Couverture zinc joint debout", quantite: "85", unite: "m²" }), g({ g: "ajoute", article: "Rampant 5 m" }), g({ g: "ajoute", article: "Volige 18 x 200" })], { dit, calculer }).fiche;
+    for (const article of ["Pointes pour voliges", "Pointes pour la volige"]) {
+      const l = lignes(appliquerLesGestes(REF, zinc, [g({ g: "ajoute", article })], { dit, calculer }).fiche);
+      expect(l).toMatch(/^Pointes 50 mm pour voliges/m);
+      expect(l).not.toMatch(/debout voliges/);
+    }
+    const dit2 = "un tour de cheminée en zinc, je façonne, dix mètres de solin";
+    const chem = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Abergement de cheminée zinc" }), g({ g: "ajoute", article: "Je façonne" })], { dit: dit2, calculer }).fiche;
+    const oui = appliquerLesGestes(REF, chem, [g({ g: "suggestions", prend: ["*"], laisse: [] })], { dit: dit2, calculer }).fiche;
+    expect(lignes(oui)).toMatch(/^Bandes porte-solin/m);
+    const l = lignes(appliquerLesGestes(REF, oui, [g({ g: "ajoute", article: "Solin", quantite: "10", unite: "m" })], { dit: dit2, calculer }).fiche);
+    expect(l).toMatch(/^Bandes porte-solin/m);
+    expect(l).not.toMatch(/^Solin = /m);
+  });
 });

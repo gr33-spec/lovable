@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
-import { direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
+import { direJeRegarde, direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
 import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau, niveauDeVoix } from "@/lib/resonance";
 import { LecteurVoix } from "@/lib/lecteur-voix";
@@ -67,6 +67,9 @@ export function usageDeLaReponse(r: unknown): Omit<Usage, "secondesTranscrites">
 const CONTEXTE_TRANSCRIPTION = "Un artisan couvreur français parle de son chantier.";
 /** Les mots que la transcription écorche sans indice (« bandes funnel pain » pour « bandes porte-solin »). */
 const MOTS_DU_COUVREUR = "Ses mots : porte-solin, solin, rive, noue, faîtage, arêtier, liteaux, volige, naissance, dauphin, abergement, closoir, chatière, joint debout, Velux MK04, HP10.";
+
+/** Une réponse ordinaire arrive avant : ce mot ne se dit que lorsqu'elle tarde vraiment. */
+const JE_REGARDE_APRES_MS = 2_600;
 
 export class SessionVoix {
   private ecouteurs = new Set<(e: EvenementVoix) => void>();
@@ -233,7 +236,12 @@ export class SessionVoix {
   private tours() {
     // PENDANT SA RÉPONSE, LE SERVICE N'ÉCOUTE PLUS LUI-MÊME (vraies conversations du 26 décembre 2026, écho simulé) : même avec
     // `interrupt_response: false`, il vidait la voix de Mobiiz au premier son capté, le sien compris : des phrases coupées net.
-    const turn_detection = this.enLecture ? null : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "auto", interrupt_response: false, create_response: false };
+    // LA FIN DE SA PHRASE (52 réponses mesurées le 27 décembre 2026) : la détection sémantique attendait parfois quatre secondes après
+    // « Vas-y, mets-les ». Au calme, une réponse finit après 0,6 s de silence, toujours ; un chantier raconté, et le bruit (une télé ne
+    // se tait jamais), gardent la détection sémantique.
+    const calme = this.attente === "silence" && !this.fondSonore();
+    const regle = { interrupt_response: false, create_response: false };
+    const turn_detection = this.enLecture ? null : calme ? { type: "server_vad", threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 600, ...regle } : { type: "semantic_vad", eagerness: this.attente === "silence" ? "high" : "auto", ...regle };
     this.transport.envoyer({ type: "session.update", session: { type: "realtime", audio: { input: { noise_reduction: { type: "near_field" }, turn_detection, transcription: this.transcription() } } } });
   }
   /**
@@ -445,8 +453,14 @@ export class SessionVoix {
     if (this.ferme || this.pause || this.muette || this.enLecture || this.sonne || this.parleDepuis || (this.accuse?.sert && Date.now() - this.accuse.quand < 6_000)) return;
     const dit = direUnAccuse(() => this.auRepos());
     if (!dit) return;
-    this.accuse = { quand: Date.now(), ms: dit.ms, sert: true };
+    const accuse = { quand: Date.now(), ms: dit.ms, sert: true };
+    this.accuse = accuse;
     this.emettre({ type: "etat", etat: "parle" });
+    // JAMAIS DE SILENCE (Greg : « au besoin, « Je regarde… » ») : la réponse tarde et le chantier travaille encore.
+    window.setTimeout(() => {
+      if (this.accuse !== accuse || !accuse.sert || !this.occupe || this.ferme || this.pause || this.muette || this.enLecture || this.sonne || this.parleDepuis) return;
+      if (direJeRegarde(() => this.auRepos())) this.emettre({ type: "etat", etat: "parle" });
+    }, JE_REGARDE_APRES_MS);
   }
 
   /**

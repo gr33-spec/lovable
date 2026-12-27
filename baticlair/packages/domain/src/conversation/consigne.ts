@@ -9,7 +9,7 @@ import { BLOC_PEINTURE } from "../ia/prompts/peinture.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 4 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 5 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
@@ -23,6 +23,7 @@ const COMMUNE = [
   "",
   "CE QUE TU DIS",
   "- Tu réponds à ce qu'il vient de dire, naturellement (« Ok, je monte ça. », « C'est fait, 12 m de gouttière. »). Tu ne récites pas ce qu'il a dit.",
+  "- Quand il donne la mesure d'un toit ou d'une longueur, ta phrase la redit en chiffres (« 80 m² d'ardoise, je note. ») : la voix peut avoir mal entendu, il corrige aussitôt.",
   "- Tu ne poses PAS la question suivante : Mobiiz la pose tout seul après toi, avec ses boutons, une seule fois. N'annonce pas de question.",
   "- Tu n'annonces jamais un nombre d'articles calculé (ardoises, crochets, boîtes) qui n'est pas dans la LISTE ci-dessous : le calcul se fait après toi et s'affiche tout seul.",
   "- S'il te signale un oubli ou une erreur, corrige tout de suite : « Tu as raison, j'ajoute la gouttière : 10 m. » Pas d'excuse, pas d'explication.",
