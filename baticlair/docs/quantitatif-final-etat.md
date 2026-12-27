@@ -24,9 +24,9 @@
 2. [fait] Route en continu `POST /v1/quantitatifs/parler`, un seul chemin (voix, texte, photo, devis).
 3. [fait] Règles de Greg : zone de vent jamais, tuiles, arrondis, mots du métier, phrases interdites.
 4. [fait] Écran : conversation à gauche, tableau en direct à droite ; « Mon chantier » sur téléphone.
-5. [codé, à mesurer sur le site de test] Voix : un petit mot de la même voix dès qu'il se tait (`lib/accuses-voix.ts`), réponse lue phrase par phrase.
+5. [en ligne, mesuré ; l'objectif d'une seconde n'est tenu que par le premier petit mot] Voix : un petit mot de la même voix dès qu'il se tait (`lib/accuses-voix.ts`), réponse lue phrase par phrase.
 6. [texte fait] Banc : 10/10 partout au dernier passage sauf T09 et L13 (corrigés, testés sans IA) ; S01 à S11 rejoués sans IA, 10/10. Reste : la voix et GPT, sur le site de test.
-7. [ ] CI verte, mise en ligne, mesures vocales, vidéo, compte rendu.
+7. [fait] CI verte, en ligne (6e346013), mesures vocales, vidéo. Reste : comparer GPT (sa clé n'est pas sur GitHub), remesurer la voix après les dernières corrections (budget de 10 $ presque atteint).
 
 ## Les cerveaux comparés (32 cas : T01 à T19, N01 à N04, G01 à G09)
 
@@ -35,7 +35,7 @@
 | Sonnet 5.5 (gardé) | 9,9 | T09 (corrigé) | 0,94 s, 3,5 s | environ 0,35 $ |
 | Opus 5.6 | 9,59 | T17, G01 | 1,24 s, 8,9 s | 0,58 $ |
 | Sonnet 5.6 | 9,34 | T17, G01, G08 | 1,95 s, 7,1 s | 0,36 $ |
-| GPT | à mesurer sur le site de test (la clé n'est que là) | | | |
+| GPT | pas comparé : sa clé n'est que dans Vercel, le banc tourne sur GitHub | | | |
 
 ## Dépense réelle (plafond 10 $)
 
