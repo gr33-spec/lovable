@@ -36,6 +36,11 @@ function suiteLue(dits: readonly string[], lus: readonly string[]): number {
   return max;
 }
 
+/** « Tous les 50 cm » lu à voix haute s'écrit « cinquante centimètres » : les deux écritures sont les siennes. */
+const NOMBRES: Record<string, string> = { "1": "un", "2": "deux", "3": "trois", "4": "quatre", "5": "cinq", "6": "six", "7": "sept", "8": "huit", "9": "neuf", "10": "dix", "11": "onze", "12": "douze", "20": "vingt", "25": "vingt cinq", "30": "trente", "33": "trente trois", "40": "quarante", "50": "cinquante", "60": "soixante", "80": "quatre vingt" };
+const enToutesLettres = (lecture: string): string =>
+  `${lecture} ${(lecture.match(/\d+|cm|mm|\bm\b/g) ?? []).map((x) => NOMBRES[x] ?? ({ cm: "centimètres", mm: "millimètres", m: "mètres" } as Record<string, string>)[x] ?? "").join(" ")}`;
+
 /**
  * Sa phrase mêlée à la télé (vraie conversation du 27 décembre 2026, une radio derrière : « Espacement des crochets » devenait « Un
  * couteau, et espacement décrochet. ») : la plupart des mots qui comptent sont les siens, à peu près. Un ordre (« change l'espacement
@@ -59,7 +64,7 @@ function echoEcorche(dits: readonly string[], lus: readonly string[]): boolean {
 export function estUnEcho(texte: string, lecture: string, pendantLaLecture: boolean): boolean {
   const dits = mots(texte);
   if (dits.length === 0) return true;
-  const lus = new Set(mots(lecture));
+  const lus = new Set(mots(enToutesLettres(lecture)));
   const part = dits.filter((x) => lus.has(x)).length / dits.length;
   if (pendantLaLecture) return part >= 0.5 || echoEcorche(dits, [...lus]);
   return dits.length >= 5 && part >= 0.8 && suiteLue(dits, mots(lecture)) >= Math.max(4, dits.length * 0.6);

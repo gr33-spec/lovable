@@ -83,6 +83,7 @@ export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const loin = c.niveau !== null && c.niveau !== undefined && c.niveau < 0.45;
   // « C'est » tout court est un bout de télé ; « c'est parfait, merci », c'est lui.
   const seul = SEUL.test(t) && !/^(?:c est|tres|bien|beaucoup| )+$/.test(t);
+  if (c.fond && t === "merci") return "non";
   const metier = METIER.test(t);
   const ailleurs = AILLEURS.test(t);
   if (c.fond && loin && !c.insiste) return "non";
