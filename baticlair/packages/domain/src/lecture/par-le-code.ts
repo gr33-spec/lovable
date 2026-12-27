@@ -65,8 +65,14 @@ function lesFeuillesDitesSurLesLignes(ref: Referential, lignes: readonly Lecture
       // UNE LIGNE PAR RÉFÉRENCE (Greg, 17 novembre et 13 décembre 2026) : la pièce passe par le même calcul que les feuilles de
       // Mobiiz, avec le nombre dit en réponse (développé et longueur à 0) : les feuilles identiques se réunissent sur une ligne,
       // le détail par pièce sous la flèche, chaque pièce modifiable.
-      const w = f.ouvrage ? ref.workItems.find((x) => x.id === baseOuvrage(f.ouvrage!)) : undefined;
-      const regle = w?.needs.find((n) => n.slot === "feuille" && w.params.some((p) => p.key.startsWith("feuilles_") && n.formula.includes(p.key)));
+      const compteDesFeuilles = (x: Referential["workItems"][number] | undefined) => x?.needs.find((n) => n.slot === "feuille" && x.params.some((p) => p.key.startsWith("feuilles_") && n.formula.includes(p.key)));
+      const sien = f.ouvrage ? ref.workItems.find((x) => x.id === baseOuvrage(f.ouvrage!)) : undefined;
+      // « Rives zinc façonnées, 2 feuilles », « bande de zinc au faîtage, 1 feuille » (Greg, 27 décembre 2026) : une pièce de zinc que
+      // rien ne range compte ses feuilles comme une bande : trois feuilles sur une ligne, jamais deux lignes pareilles.
+      const bandes = !compteDesFeuilles(sien) && /\bzinc\b/i.test(l.designation) && !/^\s*feuilles?\b/i.test(l.designation) ? ref.workItems.find((x) => x.id === "bandes-zinc") : undefined;
+      const w = compteDesFeuilles(bandes) ? bandes : sien;
+      if (w && w === bandes) f = { ...f, ouvrage: w.id };
+      const regle = compteDesFeuilles(w);
       const dites = regle && w!.params.find((p) => p.key.startsWith("feuilles_") && regle.formula.includes(p.key))?.key;
       const dev = regle && /si\((\w+) \/ regle\.largeur_feuille/.exec(regle.formula)?.[1];
       const len = regle && /arrondi_sup\((\w+) \/ longueur_pieces\)/.exec(regle.formula)?.[1];
@@ -505,6 +511,8 @@ function laMatiereDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]
   };
   return lignes.map((l) => {
     const dansLaLigne = matieres(l.designation);
+    // Sans matière sur la ligne : « Coudes de descente », jamais « Coudes descente ».
+    if (dansLaLigne.length === 0 && l.dite && l.fournitures.some((f) => f.emplacement === "coude" && /^coudes?$/i.test(f.nom ?? ""))) return { ...l, fournitures: l.fournitures.map((f) => (f.emplacement === "coude" && /^coudes?$/i.test(f.nom ?? "") ? { ...f, nom: "Coudes de descente" } : f)) };
     if (dansLaLigne.length !== 1) return l;
     const mot = p.display?.[dansLaLigne[0]!.value];
     if (!mot) return l;

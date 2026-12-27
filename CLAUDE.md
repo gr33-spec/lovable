@@ -1957,11 +1957,25 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Règle générale : aucune question sur une quantité que le moteur sait calculer ou qui a sa valeur standard dans la base. Test permanent dans le banc conversationnel ; sur les 179 lectures réelles, 42 questions en moins.
 - Fiche couverture `roofing-2026.12.26-120`.
 
+## Décisions du 27 décembre 2026 : doublons et développés (Greg)
+
+- RÈGLE CHANGÉE : avant, « Deux lignes identiques se suivent : ce sont bien deux quantités ? » se posait aussi sur une dictée ou une ligne écrite par Mobiiz → seulement sur des lignes LUES sur un devis (PDF, photo). Une dictée, un texte ou une ligne « dit… » / « voix… » ne la pose jamais ; ses lignes identiques sont un seul article. La gouttière sur deux côtés est une seule ligne, ⓘ « Calculé sur 2 × 10 m = 20 m de gouttière ». Test `packages/domain/test/doublons-de-mobiiz.test.ts`.
+- RÈGLE CHANGÉE : développé de chaque bande de zinc pris dans les catalogues, inscrit une fois dans la base avec sa source, modifiable sur la ligne, jamais demandé : rive et bandes 33 cm (Rheinzink, Edilians), faîtage 33 cm (VMZINC 333 mm), arêtier 33 cm (la bande de faîtage VMZINC ; avant « Arêtier zinc : bande de 25 ou de 33 ? »), solin 10 cm sur tous les chemins (bande de solin à biseau dév. 100, Rheinzink, VMZINC, Edilians ; avant, seulement dans le parcours de l'appli), porte-solin 10 cm (LAHERA DEV100 ; avant 33 cm). Noue 50 cm et abergement 33 cm inchangés. Fiche `roofing-2026.12.27-121`.
+
 ## Décisions du 27 décembre 2026 : l'onde en soie dorée de la conversation vocale
 
 - RÈGLE CHANGÉE (Greg : « Lets go » sur la maquette) : avant, les 35 filaments de « Résonance » → des voiles de soie dorée translucides au bord lumineux : onde calme (« À l'écoute »), voiles qui s'ouvrent avec la vraie voix (« Je t'écoute »), anneau qui tourne (« Un instant… »), onde ample traversée par une lumière (« Je te réponds »). Même place, mêmes textes, mêmes états, même mouvement (`lib/resonance.ts`), thème jour et nuit.
 - Dessinée par la puce graphique du téléphone (WebGL, `lib/resonance-soie.ts`, aucune dépendance), 60 images par seconde. Secours automatique : pas de puce graphique, puce qui lâche, ou moins de 22 images par seconde (d'abord un dessin plus léger) → les 35 filaments d'origine reprennent au même état. Immobile sous « réduire les animations ».
 - Tests : `apps/web/scripts/resonance.test.mjs`, e2e « Résonance » (`assistant-mobiiz.spec.ts`, @safari). Pas mesurée sur un vrai iPhone.
+
+## Décisions du 27 décembre 2026 : la conversation vocale comme ChatGPT (bruit de fond, barre, descente)
+
+- RÈGLE CHANGÉE (Greg, un dessin animé derrière lui : « Oh merde ! », « Voici le contexte. » écrits comme ses messages) : avant, toute phrase transcrite comptait → l'écran juge d'abord si c'est lui qui parle (`apps/web/src/lib/pour-mobiiz.ts`, code seul) : le chantier, une réponse à la question posée, ou Mobiiz par son nom. Le reste est ignoré sans un mot, jamais affiché. Une phrase entière sans rapport, dite aussi fort que lui : « C'est à moi que tu parles ? », une fois par minute au plus. La force de sa voix s'apprend : un son bien plus faible ne coupe pas Mobiiz, ne tient pas sa phrase ouverte et ne compte pas comme un « oui ».
+- RÈGLE CHANGÉE : avant, le service vocal répondait tout seul à chaque son capté et passait par le modèle de voix → rien ne part seul (`create_response`, `interrupt_response` à non) ; ses mots, une fois reconnus, vont droit au moteur. Réduction de bruit « champ proche » (avant : champ lointain), fin de phrase sémantique, écho, bruit et gain réglés par le téléphone.
+- RÈGLE CHANGÉE : avant, un panneau d'un tiers de l'écran avec son propre fil → une barre d'une rangée tout en bas, à la place de la saisie (l'onde en petit, « Je t'écoute », « Je réfléchis », « Je réponds », pause, son, croix). Un toucher sur l'onde ouvre le grand mode (écrire, photo), refermé d'un geste vers le bas ou au retour. Ce qui se dit s'écrit dans la conversation, en messages normaux ; sur la liste, qui n'a pas de conversation, le dernier échange se lit au-dessus de la barre.
+- En-tête : « Encore N questions » passe au-dessus de la question ; « Mon chantier » tient dès 320 px.
+- RÈGLE CHANGÉE : « Descente 3 m de hauteur », avant 3 m de descente sans nombre (« Combien de descentes ? », « Hauteur ? ») → UNE descente de 3 m, avec ses coudes, son dauphin, ses colliers. Corrigés aussi : « gouttière dév. 25 de 10 m » lue 250 m ; « 2 feuilles de zinc », « 1 feuille en plus » perdues ; « Liteaux, contre-liteaux, écran » sur une ligne. Banc conversationnel C40, API `descente-au-singulier`.
+- Tests : `scripts/pour-mobiiz.test.mjs`, e2e `barre-vocale.spec.ts` (@safari) ; essai réel : `conversation-reelle.mjs iphone tele` (théâtre et radio du domaine public, puis bruits de chantier).
 
 ## Décisions du 27 décembre 2026 : « Je saisis ma liste », Mobiiz propose ce qui va avec
 

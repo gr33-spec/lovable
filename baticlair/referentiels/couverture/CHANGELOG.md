@@ -1,5 +1,16 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.27-121 — Développés des catalogues, doublons de Mobiiz (Greg, 27 décembre 2026)
+
+| Quoi | Avant | Après | Source |
+|---|---|---|---|
+| Faîtage zinc | 33 cm (base commune) | 33 cm, source propre | VMZINC, bande de faîtage 333 mm (Batiproduits) |
+| Arêtier zinc | « Arêtier zinc : bande de 25 ou de 33 ? » | 33 cm, jamais demandé, modifiable | la même bande de faîtage VMZINC (aucune référence d'arêtier à part) |
+| Porte-solin zinc | 33 cm (base commune), demandé dans l'appli | 10 cm, jamais demandé, modifiable | LAHERA, porte-solin avec pli zinc DEV100 (Point.P) |
+| Solin zinc | 10 cm dans le parcours de l'appli seulement | 10 cm sur tous les chemins | bande de solin à biseau dév. 100 (Rheinzink, VMZINC, Edilians, Point.P, Chausson) |
+| Gouttière sur deux côtés | ⓘ « Calculé sur 20 m de gouttière » | ⓘ « Calculé sur 2 × 10 m = 20 m de gouttière », une seule ligne | règle de Greg du 27 décembre 2026 |
+| « Deux lignes identiques se suivent… » | posée aussi sur une dictée ou une ligne de Mobiiz | seulement sur des lignes lues sur un devis (PDF, photo) | règle de Greg du 27 décembre 2026 |
+
 ## roofing-2026.12.26-120 — Le moteur calcule : zinc des rives, coudes, pointes (Greg, 26 décembre 2026)
 
 | Quoi | Avant | Après | Source |

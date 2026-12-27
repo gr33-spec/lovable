@@ -95,19 +95,22 @@ export function EnTeteChat({
       </button>
       {/* Greg, 6 décembre 2026 (iPhone) : « Assist… » était coupé. RÈGLE CHANGÉE : avant, le logo, un trait et « Assistant
           Mobiiz » → le logo seul (il dit déjà « Mobiiz ») ; le titre reste pour les lecteurs d'écran. */}
-      <Logo fond={theme === "clair" ? "clair" : "sombre"} hauteur={19} className="shrink-0" />
+      {/* TOUT TIENT DANS LA LARGEUR (Greg, 27 décembre 2026, iPhone : « Mon chantier » coupé à droite) : à côté de « Voir PDF » et de
+          « Mon chantier », le logo laisse la place sur un petit téléphone ; sous 360 px, « Voir PDF » n'est plus que son œil. */}
+      <Logo fond={theme === "clair" ? "clair" : "sombre"} hauteur={19} className={`shrink-0 ${onVoirPdf && apres ? "max-[479px]:hidden" : ""}`} />
       <Titre className="sr-only">Mobiiz</Titre>
-      <span className="flex-1" />
+      <span className="min-w-0 flex-1" />
       {apres}
       {onVoirPdf ? (
         <button
           type="button"
           onClick={onVoirPdf}
+          aria-label="Voir PDF"
           className={`pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--chat-texte)] ${pdfJusquAuGrandEcran ? "xl:hidden" : "lg:hidden"}`}
           style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: "var(--chat-voile)" }}
         >
           <Eye size={16} aria-hidden="true" className="text-[var(--chat-jaune-texte)]" />
-          Voir PDF
+          <span className="max-[359px]:hidden">Voir PDF</span>
         </button>
       ) : null}
     </header>

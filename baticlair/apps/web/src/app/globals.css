@@ -872,10 +872,16 @@ select {
   --gold-soft: #c49a00;
 }
 
-/* Le panneau de la conversation vocale a sa place : rien de la page n'est caché dessous. */
+/* LA BARRE VOCALE (Greg, 27 décembre 2026) : elle prend la place de la saisie et du menu du bas ; rien de la page n'est caché dessous. */
+html[data-voix] [data-barre-questions] {
+  display: none;
+}
 @media (max-width: 63.99rem) {
-  html[data-voix] main {
-    padding-bottom: calc(var(--panneau-voix) + 16px);
+  html[data-voix] {
+    --nav-space: var(--panneau-voix);
+  }
+  html[data-voix] nav[aria-label="Navigation principale"] {
+    visibility: hidden;
   }
 }
 @media (min-width: 64rem) {
@@ -894,7 +900,7 @@ select {
   }
 }
 html[data-voix] [data-fil-voix] {
-  padding-bottom: var(--panneau-voix);
+  padding-bottom: calc(var(--panneau-voix) + 14px);
 }
 
 /* « Mon chantier » (Greg, 24 décembre 2026) : une ligne dont la quantité vient de changer s'allume un instant. */
