@@ -79,6 +79,8 @@ export interface PurchaseItem {
    * cheminée même pour la pente ou le rampant.
    */
   defautsModifiables?: { texte: string; cle: string; choix: { label: string; value: string }[] }[];
+  /** « À préciser avec ton négoce » (Greg, 27 décembre 2026) : ce que l'artisan a laissé de côté (« qualité », « quantité »). */
+  avecLeNegoce?: string[];
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
   waitsOn?: string[];
   /**

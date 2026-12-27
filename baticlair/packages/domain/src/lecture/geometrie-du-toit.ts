@@ -82,5 +82,14 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
       if (answers[`param:${cle}@${w.id}`] === undefined && answers[`param:${cle}`] === undefined) plus[`param:${cle}@${w.id}`] = { value: v.value, unit: "m" };
     }
   }
+  // LES RIVES D'UN TOIT SIMPLE (Greg, 27 décembre 2026 : tuiles de rive acceptées, jamais comptées faute de longueur) : deux par
+  // pan, chacune fait un rampant. Une longueur de rives dite l'emporte ; elle ne sert qu'à l'ouvrage qui la connaît.
+  if (rampant && surfaces.length === 1 && !lignes.some((l) => /\brives?\b/.test(normalizeText(l.designation)) && l.quantite !== null)) {
+    for (const l of lignes) {
+      const w = ouvrageDe(ref, l);
+      if (!w || w.section !== "principal" || !w.params.some((p) => p.key === "longueur_rives")) continue;
+      if (answers[`param:longueur_rives@${w.id}`] === undefined && answers["param:longueur_rives"] === undefined) plus[`param:longueur_rives@${w.id}`] = { value: String(Math.round(2 * pans * rampant * 100) / 100), unit: "m" };
+    }
+  }
   return Object.keys(plus).length ? { ...answers, ...plus } : answers;
 }

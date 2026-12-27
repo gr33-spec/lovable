@@ -157,3 +157,6 @@ export * from "./temps/paris.js";
 export * from "./audience/audience.js";
 /** Les packs métier (Greg, 24 décembre 2026) : dans leur espace de noms, pour ne rien mêler au moteur de la couverture. */
 export * as Packs from "./packs/index.js";
+export * from "./conversation/consigne.js";
+export * from "./conversation/conversation.js";
+export * from "./conversation/tableau.js";

@@ -1956,7 +1956,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.27-121",
+  version: "roofing-2026.12.27-122",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3254,7 +3254,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           // Greg, 12 décembre 2026 : « la ⓘ de la ligne dit : Moyenne de la fiche [fabricant] (de 9,9 à 12 au m²). Ajuste selon
           // ton pureau. » Seulement quand le pureau est celui de la fiche (`{sidefaut:pureau}`) ; « Modifier » rouvre le pureau.
-          hypothese: "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_max)} à {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_min)} au m²). Ajuste selon ton pureau.",
+          hypothese: "{sidefaut:pureau}Moyenne du modèle : {~ regle.un_m2 / (tuile.largeur_utile * pureau)} tuiles au m² ({fiche:tuile}, de {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_max)} à {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_min)}). Ajoute quelques paquets si besoin.",
           hypotheseCle: "pureau",
           hypotheseVisible: true,
           exclusions: "Hors tuiles de rive, faîtières et accessoires (calculés à part).",

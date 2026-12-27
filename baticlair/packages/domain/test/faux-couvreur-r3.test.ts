@@ -184,12 +184,12 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026, « 4 questions au plus ») : avant (9 décembre), l'exposition se demandait en trois
   // boutons et bloquait l'envoi → jamais demandée : site exposé par défaut (le plus prudent), ⓘ sur les ardoises, « Modifier »
   // rouvre les trois choix ; la zone vient toujours de la commune.
-  it("Greg, 13 décembre : l'exposition ne se demande plus ; site exposé par défaut (ⓘ modifiable), la zone vient de la commune", () => {
+  it("Greg, 13 décembre : l'exposition ne se demande plus ; bord de mer ou intérieur des terres d'après la commune (ⓘ modifiable)", () => {
     expect(exposition(ardoise())).toBeUndefined();
     const p = calc(ardoise()).purchase;
     expect(p.canValidate).toBe(true);
     const ardoises = p.toBuy.find((b) => /^Ardoises/.test(b.label))!;
-    expect(ardoises.hypotheses?.join(" ")).toMatch(/Site exposé, le plus prudent, par défaut/);
+    expect(ardoises.hypotheses?.join(" ")).toMatch(/Intérieur des terres, d'après Rostrenen/); // RÈGLE CHANGÉE (Greg, 27 décembre 2026) : déduite de la commune
     expect(ardoises.defautsModifiables?.find((d) => d.cle === EXPOSITION_KEY)?.choix.map((c) => c.value)).toEqual(["protegee", "normale", "exposee"]);
     const regles = calc(ardoise({ [EXPOSITION_KEY]: "normale" })).purchase.toBuy.flatMap((b) => [...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]).join(" ");
     expect(regles).toMatch(/d.après Rostrenen/);

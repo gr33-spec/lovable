@@ -5,7 +5,7 @@ import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
-import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
+import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, MOTS_DES_OUBLIS, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { BORDS_DU_TOIT, bordsTiresDuToit, surfaceAuSol, surfaceParSesCotes, toitDitCommeAUnCollegue } from "../lecture/toit-dit.js";
 import { neDitQueLaPente, sansPente } from "../lecture/sans-pente.js";
 import { dejaLaAPart, ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, leMemeArticleRedit } from "../lecture/dictee.js";
@@ -696,8 +696,17 @@ function cocherLesSuggestionsDites(ref: Referential, fiche: FicheDeChantier, tex
     // « clous pour la couverture ardoise », « l'écran sous les liteaux » : le complément ne nomme pas la case.
     const m = mots(morceau.replace(/\s+(?:pour|sur|sous|avec|de la|du|des)\s.*$/i, ""));
     const c = /\d/.test(morceau) || m.length === 0 || m.length > 4 ? undefined : cases.find((x) => debut(m, mots(x.label)) || debut(mots(x.label), m));
-    if (c) choisies.add(c.key);
-    else reste.push(morceau);
+    if (c) {
+      choisies.add(c.key);
+      // « Tuiles de rive à rabat » : ce que l'artisan précise reste écrit sur la ligne (Greg, 27 décembre 2026).
+      const nomDuCas = c.label.replace(/\s*\(.*$/, "").replace(/,.*$/, "");
+      const connus = new Set([...mots(nomDuCas), "chaque", "neuf", "neuve", "bon", "bonne", "avec", "tout", "toute"]);
+      const plus = morceau.split(/\s+/).filter((w, i, tous) => !connus.has(mots(w)[0] ?? "") && (mots(w).length > 0 || (i + 1 < tous.length && !connus.has(mots(tous[i + 1]!)[0] ?? "")))).join(" ").replace(/^(?:les?|la|des?|du|mes?|moi|aussi|et|\s)+/i, "").trim();
+      if (plus && mots(plus).length) {
+        const deja = typeof donnees[MOTS_DES_OUBLIS] === "string" ? (JSON.parse(donnees[MOTS_DES_OUBLIS] as string) as Record<string, string>) : {};
+        donnees[MOTS_DES_OUBLIS] = JSON.stringify({ ...deja, [c.key]: plus });
+      }
+    } else reste.push(morceau);
   }
   if (choisies.size > 0) donnees[SUGGESTIONS_DITES] = [...choisies].join(",");
   return reste.join(", ");

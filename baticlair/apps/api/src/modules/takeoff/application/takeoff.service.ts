@@ -67,6 +67,7 @@ import {
   lignesDeLecture,
   ajouterALaLecture,
   ficheDeLaDictee,
+  calculerLaFiche,
   communeDeLaDictee,
   COMMUNE_KEY,
   nEstPasUneCommune,
@@ -1060,6 +1061,54 @@ export class TakeoffService {
   }
 
   /**
+   * LE MOTEUR, POUR LA CONVERSATION (Greg, 27 décembre 2026) : le même calcul que l'écran (lieu du chantier, habitudes de
+   * l'entreprise, lignes ajoutées à la main), sur une fiche en train de se remplir, sans rien enregistrer.
+   */
+  async calculPourLaConversation(tenant: TenantContext, trade: string, projectId: string | null, aLaMain: readonly TakeoffRecord["lines"][number][] = []): Promise<{ ref: Referential; calculer: (f: FicheDeChantier) => ReturnType<typeof calculerLaFiche> }> {
+    const ref = referentialFor(trade) ?? ROOFING_REFERENTIAL;
+    const [extraFacts, preferences] = await Promise.all([projectId ? this.faitsDuLieu(tenant, projectId) : Promise.resolve([] as SiteFact[]), this.memory.forEngine(tenant)]);
+    const manuelles = lectureDepuisLignes(aLaMain.map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })), { alaMain: true }).lignes;
+    return {
+      ref,
+      calculer: (f) => calculerLaFiche(ref, manuelles.length ? { ...f, lecture: { ...f.lecture, lignes: [...f.lecture.lignes, ...manuelles] } } : f, { extraFacts, preferences, options: { acceptDraft: true }, demanderLaCommune: true }),
+    };
+  }
+
+  /** La fiche telle qu'enregistrée, sans rien calculer (la conversation fait son propre calcul). */
+  async ficheSansCalcul(tenant: TenantContext, takeoffId: string): Promise<{ takeoff: TakeoffRecord; fiche: FicheDeChantier }> {
+    const takeoff = await this.takeoffs.findById(tenant, takeoffId);
+    if (!takeoff) throw notFound("Takeoff");
+    const lecture = takeoff.lecture ?? lectureDepuisLignes(takeoff.lines.filter((l) => l.origin !== "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
+    return { takeoff, fiche: { lecture, donnees: { ...takeoff.answers } } };
+  }
+
+  /** Un chantier né de la conversation : sa fiche, telle que le premier tour l'a remplie. */
+  async fromFiche(tenant: TenantContext, projectId: string, trade: string, fiche: FicheDeChantier): Promise<ReviewedTakeoff> {
+    assertCanWrite(tenant);
+    const ref = referentialFor(trade) ?? ROOFING_REFERENTIAL;
+    await this.reading.referentials?.ensure(ref);
+    const { lecture, donnees } = communeDeLaDictee(fiche);
+    const takeoff = await this.takeoffs.create(tenant, {
+      projectId,
+      documentId: null,
+      source: "lignes",
+      referentialVersion: ref.version,
+      analysisId: null,
+      trade: referentialFor(trade) ? trade : "roofing",
+      calculated: false,
+      promptId: "conversation",
+      promptVersion: 1,
+      model: "aucun",
+      notes: [],
+      fiche: lecture.fiche,
+      lecture,
+      lines: lignesDeLecture(lecture).map((l) => ({ designation: l.designation, quantityRaw: l.quantity, unitRaw: l.unit, reference: null, sourceRefs: [l.id], sourcePages: [], section: [], aiDoubt: null, priceRaw: null, origin: "partner" as const })),
+    });
+    await this.takeoffs.remplacerLesReponses(tenant, takeoff.id, donnees);
+    return this.reload(tenant, takeoff.id);
+  }
+
+  /**
    * LA FICHE CHANTIER D'UN QUANTITATIF (Greg, 29 novembre 2026) : sa lecture (ou ses lignes reprises), ses données (les
    * réponses), et le repère de chaque élément vers sa ligne enregistrée. C'est d'elle que la liste se calcule, en entier.
    */
@@ -1082,7 +1131,7 @@ export class TakeoffService {
    * La fiche après une phrase de l'artisan, enregistrée : la lecture (éléments ajoutés, retirés, remesurés), les lignes
    * enregistrées qui vont avec, et les données changées. Le calcul repart de la fiche, en entier.
    */
-  async enregistrerLaFiche(tenant: TenantContext, takeoffId: string, avant: FicheDeChantier, apresDit: FicheDeChantier): Promise<ReviewedTakeoff> {
+  async enregistrerLaFiche(tenant: TenantContext, takeoffId: string, avant: FicheDeChantier, apresDit: FicheDeChantier, options: { /** La conversation (27 décembre 2026) : toutes les données du tour, en une seule écriture. */ dUnCoup?: boolean } = {}): Promise<ReviewedTakeoff> {
     // « à Paimpol » dit dans une phrase va à la commune du chantier, jamais sur une ligne (Greg, 5 décembre 2026).
     const apres = communeDeLaDictee(apresDit);
     const takeoff = await this.editable(tenant, await this.takeoffs.findById(tenant, takeoffId));
@@ -1119,6 +1168,20 @@ export class TakeoffService {
           reference: stored.reference,
         });
       }
+    }
+    if (options.dUnCoup) {
+      await this.takeoffs.remplacerLesReponses(tenant, takeoff.id, apres.donnees);
+      // La mémoire de l'entreprise et le journal, pour ce que l'artisan vient de choisir (jamais ce qu'il a laissé de côté).
+      await Promise.all(Object.entries(apres.donnees).filter(([k, v]) => /^(?:param|product):/.test(k) && v !== null && v !== undefined && JSON.stringify(avant.donnees[k]) !== JSON.stringify(v)).map(([k, v]) => this.noterLeChoix(tenant, takeoff, k, v, takeoff.answers[k]).catch(() => undefined)));
+      const apresTour = await this.reload(tenant, takeoff.id);
+      // La liste déjà sortie reste à l'écran : la conversation continue à côté.
+      if (takeoff.calculatedAt && !apresTour.takeoff.calculatedAt) {
+        const at = new Date();
+        await this.takeoffs.startCalcul(tenant, takeoff.id, at, at);
+        await this.takeoffs.finishCalcul(tenant, takeoff.id, at);
+        return this.reload(tenant, takeoff.id);
+      }
+      return apresTour;
     }
     // Les questions du moteur encore ouvertes : le cerveau peut y répondre (Greg, 29 novembre 2026), comme l'écran.
     const revuAvant = (await this.review(tenant, takeoff)).purchase;
@@ -1687,6 +1750,11 @@ export class TakeoffService {
   /** Une réponse simple enregistrée : la réponse, la mémoire de l'entreprise (habitudes), le journal. */
   private async ecrire(tenant: TenantContext, takeoff: TakeoffRecord, key: string, value: EngineAnswer, previous: EngineAnswer | undefined): Promise<void> {
     await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+    await this.noterLeChoix(tenant, takeoff, key, value, previous);
+  }
+
+  /** Ce que la réponse apprend (l'habitude de l'entreprise) et sa trace au journal. */
+  private async noterLeChoix(tenant: TenantContext, takeoff: TakeoffRecord, key: string, value: EngineAnswer, previous: EngineAnswer | undefined): Promise<void> {
     // Mémoire de l'entreprise : un produit choisi, ou une réponse d'habitude (« je façonne », épaisseur du zinc),
     // compte pour SON entreprise ; établie au deuxième chantier différent, elle n'est plus demandée (dite, modifiable).
     // « param:faconnage@noue » (§48.2, pièce par pièce) : l'habitude reste celle du chantier entier (« je façonne »).

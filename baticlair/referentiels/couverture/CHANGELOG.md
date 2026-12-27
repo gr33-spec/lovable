@@ -1,5 +1,15 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.27-122 — La conversation : plus de question sans effet (Greg, 27 décembre 2026)
+
+| Quoi | Avant | Après | Source |
+|---|---|---|---|
+| Tuiles d'un modèle connu, ⓘ | « Moyenne de la fiche … (de 9,9 à 12 au m²). Ajuste selon ton pureau. » | « Moyenne du modèle : 11 tuiles au m² (fiche, de 9,9 à 12). Ajoute quelques paquets si besoin. » (même calcul) | fiches fabricants déjà citées |
+| Zone de vent (fixation des tuiles) | demandée | jamais : la plus sûre (3), ⓘ modifiable | règle de Greg du 27 décembre 2026 |
+| Exposition (crochets d'ardoise) | site exposé tant que l'artisan ne dit rien | bord de mer ou intérieur des terres d'après la commune ; sinon la plus sûre | carte des communes (moins de 5 km de la mer) |
+| Épaisseur du zinc | demandée | 0,65 mm, ⓘ modifiable | VMZINC, Rheinzink (épaisseur courante) |
+| Pose des crochets de gouttière | demandée | sur chevrons, ⓘ modifiable | règle de Greg du 27 décembre 2026 |
+
 ## roofing-2026.12.27-121 — Développés des catalogues, doublons de Mobiiz (Greg, 27 décembre 2026)
 
 | Quoi | Avant | Après | Source |

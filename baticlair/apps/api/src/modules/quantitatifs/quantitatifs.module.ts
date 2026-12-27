@@ -7,7 +7,7 @@ import { DocumentsModule, DocumentsService } from "../documents/index.js";
 import { ProjectsModule, ProjectsService } from "../projects/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
 import { TenancyModule } from "../tenancy/index.js";
-import { AssistantIaService, CerveauService, ComprehensionService, InterpretationModule } from "../interpretation/index.js";
+import { AssistantIaService, CerveauService, ComprehensionService, ConversationIa, InterpretationModule } from "../interpretation/index.js";
 import { QuantitatifsService } from "./application/quantitatifs.service.js";
 import { InfosChantierController, ListeExistanteController, DocumentDansLaListeController, QuantitatifsController } from "./http/quantitatifs.controller.js";
 
@@ -18,7 +18,7 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
   providers: [
     {
       provide: QuantitatifsService,
-      useFactory: (prisma: PrismaService, projects: ProjectsService, documents: DocumentsService, takeoffs: TakeoffService, comprehension: ComprehensionService, cerveau: CerveauService, modules: ModuleRef) =>
+      useFactory: (prisma: PrismaService, projects: ProjectsService, documents: DocumentsService, takeoffs: TakeoffService, comprehension: ComprehensionService, cerveau: CerveauService, modules: ModuleRef, conversation: ConversationIa) =>
         new QuantitatifsService(
           prisma,
           projects,
@@ -36,8 +36,9 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
             const r = await assistant.decrire([{ de: "artisan", texte: "Voici une photo." }], { companyId: tenant.companyId, userId: tenant.userId ?? null }, [photo]);
             return r.ia ? { nature: r.nature, vus: r.lignes.map((l) => l.libelle) } : null;
           },
+          conversation,
         ),
-      inject: [PrismaService, ProjectsService, DocumentsService, TakeoffService, ComprehensionService, CerveauService, ModuleRef],
+      inject: [PrismaService, ProjectsService, DocumentsService, TakeoffService, ComprehensionService, CerveauService, ModuleRef, ConversationIa],
     },
   ],
 })

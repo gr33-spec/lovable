@@ -86,7 +86,7 @@ describe("les quantités viennent du moteur", () => {
 
   it("gouttière : crochets, talons ; les descentes attendent leur nombre et leur hauteur ; un dauphin ne raccourcit pas le tube", () => {
     const g = { designation: "Gouttière demi-ronde zinc dév. 25 · naturel", qte: "3", unite: "longueurs de 4 m" };
-    expect(lignes(vaAvec(g))).toMatchObject({ "Crochets de gouttière dév. 25": "25 pièces", "Talons de gouttière zinc demi-ronde dév. 25": "2 pièces" });
+    expect(lignes(vaAvec(g))).toMatchObject({ "Crochets de gouttière sur chevron dév. 25": "25 pièces", "Talons de gouttière zinc demi-ronde dév. 25": "2 pièces" });
     const d = lignes(vaAvec(g, [], { descentes: 2, hauteur: 5 }));
     expect(d).toMatchObject({ "Tubes de descente zinc Ø80, longueur 2 m": "5 tubes de 2 m", "Dauphins Ø80": "2 pièces", "Colliers de descente zinc Ø80": "8 pièces" });
   });
@@ -157,7 +157,7 @@ describe("la recherche rangée", () => {
   });
   it("« pour ton chantier » : les crochets de l'ardoise et de la gouttière de la liste, dimensionnés ; rien sans liste", () => {
     const liste = [ardoise({ qte: "3470", unite: "pièces" }), { designation: "Gouttière demi-ronde zinc dév. 25 · naturel", qte: "3", unite: "longueurs de 4 m" }];
-    expect(pourTonChantier("crochet", liste).map((a) => a.designation)).toEqual(["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "Crochets d'ardoise inox à pointe standard, longueur 11 cm", "Crochets de gouttière dév. 25"]);
+    expect(pourTonChantier("crochet", liste).map((a) => a.designation)).toEqual(["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "Crochets d'ardoise inox à pointe standard, longueur 11 cm", "Crochets de gouttière sur chevron dév. 25"]);
     expect(pourTonChantier("crochet", [])).toEqual([]);
     expect(pourTonChantier("peinture", liste)).toEqual([]);
   });

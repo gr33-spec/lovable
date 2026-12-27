@@ -926,20 +926,31 @@ function communeNommeeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier(
 
 /** La zone que donne la commune du chantier (réponse, adresse dite, devis ou dictée), avec son nom tel qu'il est dit. */
 export function zoneDuChantier(answers: Readonly<Record<string, unknown>>, lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): SiteFact | null {
+  const c = communeDuChantier(answers, lecture, carte);
+  return c ? zoneDeLaCommuneDite(c.z, c.nom) : null;
+}
+/**
+ * BORD DE MER OU INTÉRIEUR DES TERRES, D'APRÈS LA COMMUNE (Greg, 27 décembre 2026 ; RÈGLE CHANGÉE, avant : toujours « site exposé »).
+ * La carte des communes dit lesquelles sont à moins de 5 km de la mer. Jamais demandé ; commune inconnue : le plus sûr.
+ */
+function expositionDeLaCommune(c: { z: ZoneCommune; nom: string } | null): SiteFact | null {
+  return c ? { key: "situation", value: c.z.exposee ? "2" : "1", unit: "u", evidence: c.z.exposee ? `Bord de mer, d'après ${c.nom}` : `Intérieur des terres, d'après ${c.nom}`, origin: "artisan" } : null;
+}
+function communeDuChantier(answers: Readonly<Record<string, unknown>>, lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): { z: ZoneCommune; nom: string } | null {
   const joli = (t: string) => t.trim().replace(/\s*\(\d{5}\)\s*$/, "").replace(/(^|[\s-])(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase());
   const dite = answers[COMMUNE_KEY];
   if (typeof dite === "string" && dite.trim()) {
     const nom = dite.replace(/\s*\(\d{5}\)\s*$/, "").trim();
     const z = zoneDeLaCommune(carte, nom) ?? zoneDeLAdresse(carte, dite);
-    if (z) return zoneDeLaCommuneDite(z, joli(nom));
+    if (z) return { z, nom: joli(nom) };
   }
   const adresse = answers["chantier:adresse"];
   if (typeof adresse === "string" && adresse.trim()) {
     const z = zoneDeLAdresse(carte, adresse);
-    if (z) return zoneDeLaCommuneDite(z, joli(z.nom));
+    if (z) return { z, nom: joli(z.nom) };
   }
   const lue = communeNommeeDansLaLecture(lecture, carte);
-  return lue ? zoneDeLaCommuneDite(lue.z, joli(lue.nom)) : null;
+  return lue ? { z: lue.z, nom: joli(lue.nom) } : null;
 }
 
 export const SUGGESTIONS_AUCUNE = "aucune";
@@ -1129,7 +1140,7 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return avecLesDemandesPerdues(sansPenteAffichee(lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input), input), input.ref.trade);
+  return avecLesDemandesPerdues(sansPenteAffichee(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input), input.ref.trade);
 }
 
 /**
@@ -1174,6 +1185,23 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
   if (cles.length === 0) return e;
   const defs = input.ref.workItems.flatMap((w) => w.params);
   let touche = false;
+  // CE QUI NE CHANGE PAS LE NOMBRE NE L'EFFACE PAS (Greg, 27 décembre 2026 : « sort TOUJOURS un quantitatif complet ») : la qualité
+  // d'une ardoise ou le modèle d'une gouttière laissés de côté gardent leur quantité ; la ligne dit seulement ce qui reste à
+  // voir avec le négoce. Le moteur est rejoué avec chaque réponse : même compte partout, la question ne règle que le nom.
+  const nomDeLaCase = (k: string) => defs.find((p) => p.key === (scopedParam(k)?.name ?? k.replace(/^param:/, "")));
+  const memo = new Map<string, Map<string, string>[] | null>();
+  const essais = (k: string) => {
+    if (!memo.has(k)) {
+      const def = nomDeLaCase(k);
+      const choix = def?.choices ?? [];
+      memo.set(k, choix.length < 2 || choix.length > 6 ? null : choix.map((c) => new Map(ecranDeLectureBrutSansDoublon({ ...input, answers: { ...answers, [k]: { value: c.value, unit: def!.unit } } }).purchase.toBuy.flatMap((b) => b.needIds.map((id) => [id, `${b.order?.count ?? "?"}`] as const)))));
+    }
+    return memo.get(k)!;
+  };
+  const sansEffet = (k: string, b: PurchaseItem) => {
+    const l = essais(k);
+    return !!l && b.order !== null && b.needIds.length > 0 && l.every((m) => b.needIds.every((id) => m.get(id) === b.order!.count));
+  };
   const toBuy = e.purchase.toBuy.map((b) => {
     if (b.quantity === null || b.parLArtisan || b.kind === "direct") return b;
     const siennes = cles.filter((k) => {
@@ -1181,6 +1209,12 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
       return (b.waitsOn ?? []).includes(k) || b.assumptionKeys.some((a) => a === k || a === `param:${nom}`) || (b.rules ?? []).some((r) => new RegExp(`/(?:inconnu|defaut):${nom}$`).test(r.key));
     });
     if (siennes.length === 0) return b;
+    if (siennes.every((k) => sansEffet(k, b))) {
+      const waitsOn = (b.waitsOn ?? []).filter((k) => !siennes.includes(k));
+      const { waitsOn: _w, asks: _q, ...reste } = b;
+      const asks = (b.asks ?? []).filter((a) => !siennes.includes(a.key));
+      return { ...reste, ...(waitsOn.length ? { waitsOn } : { state: b.toConfirm?.length ? b.state : ("ready" as const) }), ...(asks.length ? { asks } : {}), avecLeNegoce: siennes.map((k) => nomDeLaCase(k)?.label.toLowerCase() ?? k) };
+    }
     touche = true;
     const { approx: _a, postes: _p, rules: _r, hypotheses: _h, hypotheseVisible: _v, toConfirm: _t, ...reste } = b;
     const asks = siennes.flatMap((k) => {
@@ -1189,7 +1223,62 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
     });
     return { ...reste, quantity: null, order: null, approx: null, state: "to_confirm" as const, waitsOn: [...new Set([...(b.waitsOn ?? []), ...siennes])], ...(asks.length ? { asks: [...(b.asks ?? []).filter((x) => !siennes.includes(x.key)), ...asks] } : {}) };
   });
-  return touche ? { ...e, purchase: { ...e.purchase, toBuy, canValidate: false } } : e;
+  // L'OUVRAGE QUE LE MOTEUR NE PEUT PAS COMPTER SANS CETTE CASE (le modèle de la tuile, bobine ou bacs) part quand même, avec les
+  // mots de l'artisan et sa surface : « à préciser avec ton négoce » (Greg, 27 décembre 2026 ; avant : une ligne vide).
+  const enAttente = toBuy.filter((b) => b.quantity === null && (b.waitsOn ?? []).length > 0 && b.waitsOn!.every((k) => cles.includes(k)) && b.lineIds.length > 0);
+  const mesurees = new Map<string, PurchaseView["toQuote"][number]>();
+  for (const b of enAttente) {
+    const l = e.lignes.find((x) => b.lineIds.includes(x.id) && x.quantity);
+    if (l && !mesurees.has(l.id)) mesurees.set(l.id, { key: b.key, label: l.designation.charAt(0).toUpperCase() + l.designation.slice(1), measure: `${l.quantity} ${l.unit ?? ""}`.trim(), reason: AVEC_LE_NEGOCE, lineIds: [l.id] });
+  }
+  if (mesurees.size === 0 && toBuy.every((b, i) => b === e.purchase.toBuy[i])) return e;
+  const partis = new Set(enAttente.filter((b) => b.lineIds.some((id) => mesurees.has(id))).map((b) => b.key));
+  return { ...e, purchase: { ...e.purchase, toBuy: toBuy.filter((b) => !partis.has(b.key)), toQuote: [...e.purchase.toQuote.filter((q) => !q.lineIds.some((id) => mesurees.has(id))), ...mesurees.values()], ...(touche ? { canValidate: false } : {}) } };
+}
+export const AVEC_LE_NEGOCE = "À préciser avec ton négoce";
+
+/**
+ * UN OUBLI ACCEPTÉ EST DANS LA LISTE (Greg, 27 décembre 2026 : « suggestions acceptées, seulement énoncées, pas ajoutées »). La
+ * cause : une case cochée dont il manque une longueur (les tuiles de rive) ne donnait ni ligne, ni question. Elle a maintenant
+ * toujours sa ligne : comptée, sinon « à préciser avec ton négoce ». Les mots de l'artisan (« à rabat ») y restent.
+ */
+export const MOTS_DES_OUBLIS = "conversation:mots";
+function lesOublisAcceptes(input: EntreeDeLEcran, e: EcranDeLecture): EcranDeLecture {
+  const answers = input.answers ?? {};
+  const cles = [...suggestionsDeLaFiche(answers)];
+  if (cles.length === 0) return e;
+  let dits: Record<string, string> = {};
+  try {
+    dits = JSON.parse(String(answers[MOTS_DES_OUBLIS] ?? "{}")) as Record<string, string>;
+  } catch {
+    dits = {};
+  }
+  const besoins = new Map(e.view.items.flatMap((i) => (i.kind === "need" && i.need ? [[i.id, `${baseOf((i.need as unknown as { workItemId: string }).workItemId)}/${i.need.slot}`] as const] : [])));
+  const slotDe = (id: string) => besoins.get(id) ?? "";
+  // Un oubli peut donner deux articles (les tuiles de rive : gauches et droites) : `rive` compte pour `rive_gauche`.
+  const couvre = (cle: string, slot: string) => slot === cle || slot.startsWith(`${cle}_`);
+  const racines = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((w) => w.length > 3).map((w) => w.replace(/[sx]$/, ""));
+  let toBuy = e.purchase.toBuy.map((b) => {
+    const cle = Object.keys(dits).find((k) => b.needIds.some((id) => couvre(k, slotDe(id))));
+    if (!cle) return b;
+    const deja = new Set(racines(b.label));
+    const plus = dits[cle]!.split(/\s+/).filter((m) => m.length > 0 && !deja.has(racines(m)[0] ?? "")).join(" ").replace(/^(?:de|en|pour)$/i, "").trim();
+    return plus && racines(plus).length ? { ...b, label: `${b.label} ${plus}` } : b;
+  });
+  const retires = new Set(Object.keys(answers).filter((k) => k.startsWith("retire:")).map((k) => k.slice(7)));
+  const enQuestion = e.purchase.questions.some((q) => q.question);
+  for (const cle of cles) {
+    if (retires.has(`oubli:${cle}`) || toBuy.some((b) => b.needIds.some((id) => couvre(cle, slotDe(id)))) || e.plan.inputs.some((i) => i.mentioned.some((m) => couvre(cle, `${baseOf(i.workItemId)}/${m}`)) && e.plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId && l.slot && couvre(cle, `${baseOf(i.workItemId)}/${l.slot}`)))) continue;
+    const [ouvrage, emplacement] = cle.split("/");
+    // Une case d'un ouvrage qui n'est pas au chantier n'ajoute rien, sauf dite par l'artisan dans la conversation.
+    if (!e.plan.inputs.some((i) => baseOf(i.workItemId) === ouvrage) && answers["conversation:posees"] === undefined && !suggestionsChoisies(answers[SUGGESTIONS_DITES]).has(cle)) continue;
+    const slot = input.ref.workItems.find((w) => w.id === ouvrage)?.slots.find((x) => x.key === emplacement);
+    if (!slot) continue;
+    const label = `${(slot.suggested?.label ?? slot.label).replace(/\s*\(.*$/, "").replace(/,.*$/, "")}${dits[cle] ? ` ${dits[cle]}` : ""}`;
+    if (toBuy.some((b) => racines(b.label).join(" ").startsWith(racines(label).join(" ")))) continue;
+    toBuy = [...toBuy, { key: `oubli:${cle}`, label, quantity: null, order: null, approx: null, kind: "computed", needIds: [], lineIds: [], state: enQuestion ? "ready" : "to_confirm", assumptionKeys: [], avecLeNegoce: ["quantité"] }];
+  }
+  return { ...e, purchase: { ...e.purchase, toBuy } };
 }
 
 type EntreeDeLEcran = Parameters<typeof ecranDeLecture>[0];
@@ -1469,7 +1558,10 @@ function ecranDeLectureBrut(input: {
   // Un devis qui écrit la zone ou la situation la donne : la valeur prudente ne s'y substitue jamais.
   const devisDitLExposition = plan.inputs.some((i) => EXPO.some((k) => i.params[k]?.origin === "devis"));
   const prudenceEnAttente = expositionEnAttente && !devisDitLExposition;
-  if (prudenceEnAttente) plan = planDeLecture(ref, lecture, generiques(), avecFaits(faitsDeLExposition(null)), suggestionsDeLaFiche(answers), parcours);
+  const nomParLAdresse = /d'après (.+)$/.exec(zoneDApresLAdresse?.evidence ?? "")?.[1];
+  const communeDeLExposition = !prudenceEnAttente ? null : (communeDuChantier(answers, lecture) ?? (nomParLAdresse ? communeDuChantier({ [COMMUNE_KEY]: nomParLAdresse }, lecture) : null));
+  const expositionDeduite = expositionDeLaCommune(communeDeLExposition);
+  if (prudenceEnAttente) plan = planDeLecture(ref, lecture, generiques(), avecFaits(expositionDeduite ? [expositionDeduite] : faitsDeLExposition(null)), suggestionsDeLaFiche(answers), parcours);
   // VALEURS PAR DÉFAUT DITES (Greg, 9 décembre 2026, §3 des questions restantes et crochets standard) : avant, une question
   // (égout compris, matière des descentes, largeur des bacs, rives du pan) ou « Valeur par défaut à confirmer : crochets
   // standard » → la valeur courante, une ⓘ sur la ligne, « Modifier » rouvre la question. Ce que le devis, la voix ou
@@ -1604,6 +1696,13 @@ function ecranDeLectureBrut(input: {
       // La règle de Greg du 9 décembre, rappelée le 25 : 650 par défaut, 500 seulement quand la commune est en zone 3 (avant :
       // 500 aussi tant que la commune n'était pas dite, la zone 3 « par prudence »).
       { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, memeInconnu: true, valeur: () => (zoneConnue >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
+      // RÈGLES CHANGÉES (Greg, 27 décembre 2026 : « une question seulement pour une case qui change vraiment une quantité », « zone
+      // de vent jamais demandée ») : avant, trois questions → l'épaisseur courante du zinc (0,65 mm, VMZINC et Rheinzink), les
+      // crochets sur chevrons, et, pour fixer les tuiles, le vent le plus fort (la valeur la plus sûre) sauf commune connue.
+      { cle: "epaisseur_zinc", sur: /^(Bobine|Bacs|Feuilles|Tasseau|Couvre)/i, ouvrages: /^couverture-zinc/, memeInconnu: true, valeur: () => "0.65", texte: () => "Zinc de 0,65 mm, l'épaisseur courante" },
+      { cle: "fixation_crochet", sur: /^Crochets de gouttière/i, memeInconnu: true, valeur: () => "1", texte: () => "Crochets sur chevrons, par défaut" },
+      { cle: "zone_vent", sur: /^Crochets de fixation de tuile/i, valeur: () => "3", texte: () => "Fixation pour un site venté, le plus sûr" },
+      { cle: "ecran_sous_toiture", sur: /^Crochets de fixation de tuile/i, valeur: () => (plan.inputs.some((i) => i.mentioned.includes("ecran")) ? "1" : "2"), texte: (v) => (v === "1" ? "Avec l'écran sous-toiture de ta liste" : "Sans écran sous-toiture") },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
       // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
@@ -2191,7 +2290,7 @@ function ecranDeLectureBrut(input: {
   // Les valeurs par défaut dites et la zone de la commune : une ⓘ sur la ligne, « Modifier » rouvre leur question.
   const zoneDite =
     ref.trade === "roofing" && parcours && !dejaDite?.some((f) => f.key === "zone") && !zoneParLAdresse && !devisDitLExposition
-      ? { texte: zoneDeLaCommuneConnue?.evidence ?? "Zone 3 par prudence, tant que la commune n'est pas dite", cle: COMMUNE_KEY, sur: /^(Ardoises (?!pour)|Tuiles)/i }
+      ? { texte: zoneDeLaCommuneConnue?.evidence ?? "Zone 3 par prudence, tant que la commune n'est pas dite", cle: COMMUNE_KEY, sur: /^Ardoises (?!pour)/i }
       : null;
   const avecLesDefautsDits = <T extends typeof avecExposition>(e: T): T => ({
     ...e,
@@ -2204,7 +2303,8 @@ function ecranDeLectureBrut(input: {
     }),
   });
   const expositionParDefaut = prudenceEnAttente && answers[EXPOSITION_KEY] === undefined;
-  const ditExposition = { texte: "Site exposé, le plus prudent, par défaut", cle: EXPOSITION_KEY, sur: /^(Ardoises (?!pour)|Tuiles)/i };
+  // Les tuiles se comptent d'après leur modèle : ni le vent ni la zone n'y changent rien, leur ligne n'en parle plus.
+  const ditExposition = { texte: expositionDeduite?.evidence ?? "Site exposé, le plus prudent, par défaut", cle: EXPOSITION_KEY, sur: /^Ardoises (?!pour)/i };
   // Les choix d'une valeur par défaut : ceux de sa donnée dans la fiche du métier, ou les trois expositions.
   function choixDuDefaut(cle: string): { label: string; value: string }[] {
     if (cle === EXPOSITION_KEY) return CHOIX_EXPOSITION.map((c) => ({ label: c.label.replace(/ \(.*$/, ""), value: c.value }));

@@ -1,0 +1,93 @@
+import type { Referential } from "../referential/model.js";
+import { normalizeText } from "../trades/trade-profile.js";
+import type { PurchaseView } from "../trust/purchase-view.js";
+import type { FicheDeChantier } from "../fiche-chantier/fiche-de-chantier.js";
+import { casesVides, questionEnCours, type EcranDuTour } from "./conversation.js";
+import { AVEC_LE_NEGOCE, questionsLaissees } from "../lecture/lecture.js";
+
+/**
+ * LE TABLEAU DU CHANTIER (Greg, 27 décembre 2026 : « le tableau se remplit sous ses yeux ») : une ligne par article, dès qu'il est
+ * dit. Chaque ligne dit son état : remplie, déduite ou par défaut (une ⓘ dit d'où vient le chiffre), ce qui manque encore, ou
+ * « à préciser avec ton négoce » quand l'artisan l'a laissé.
+ */
+export interface LigneDuTableau {
+  id: string;
+  nom: string;
+  /** « 1 386 pièces », « 120 m² » ; `null` : pas encore. */
+  quantite: string | null;
+  etat: "remplie" | "a_completer" | "negoce";
+  /** Ce qui manque, en un ou deux mots (« longueur », « modèle ») : la case jaune. */
+  manque: string | null;
+  /** La question qui la remplit (un toucher la rouvre). */
+  cle: string | null;
+  /** D'où vient le chiffre, ce qui est supposé (la ⓘ). */
+  infos: { texte: string; cle: string | null; choix: { label: string; value: string }[] }[];
+}
+
+const COURT: readonly [RegExp, string][] = [
+  [/^product:/, "modèle"],
+  [/^mesure:/, "surface"],
+  [/modele/, "modèle"],
+  [/qualite/, "qualité"],
+  [/faconnage/, "façonnage"],
+  [/hauteur/, "hauteur"],
+  [/longueur|rampant/, "longueur"],
+  [/surface/, "surface"],
+  [/^mot:matiere|matiere/, "matière"],
+  [/^param:nb_|combien/, "nombre"],
+  [/diametre/, "diamètre"],
+  [/taille/, "taille"],
+  [/developpe/, "développé"],
+];
+const enUnMot = (cle: string) => COURT.find(([re]) => re.test(cle))?.[1] ?? "précision";
+const enMetres = (t: string | null | undefined) => (t ? t.replace(/(\d)\s*ml\b/g, "$1 m").replace(/(\d)\s*m2\b/g, "$1 m²").replace(/(\d)\s*u\b/g, "$1") : null);
+
+export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecran: EcranDuTour & { purchase: PurchaseView }): LigneDuTableau[] {
+  const laissees = new Set(questionsLaissees(fiche.donnees).map((k) => k.replace(/^engine:/, "")));
+  const vides = casesVides(ref, fiche, ecran).filter((c) => !laissees.has(c.cle));
+  const enCours = questionEnCours(fiche.donnees)?.cle ?? null;
+  const p = ecran.purchase;
+  const questionsDe = (lineIds: readonly string[], waits: readonly string[]) => {
+    const siennes = p.questions.filter((q) => q.question && lineIds.length > 0 && q.lineIds.some((id) => lineIds.includes(id))).map((q) => q.question!.key.replace(/^engine:/, ""));
+    const cles = new Set([...waits.map((k) => k.replace(/^engine:/, "")), ...siennes]);
+    return vides.filter((c) => cles.has(c.cle));
+  };
+  const lignes: LigneDuTableau[] = p.toBuy.map((b) => {
+    const manquent = questionsDe(b.quantity === null ? b.lineIds : [], b.waitsOn ?? []);
+    const cible = manquent.find((c) => c.cle === enCours) ?? manquent[0] ?? null;
+    const negoce = !cible && (b.quantity === null || (b.avecLeNegoce?.length ?? 0) > 0 || (b.waitsOn?.length ?? 0) > 0);
+    const choix = new Map((b.defautsModifiables ?? []).map((d) => [d.texte, d]));
+    return {
+      id: b.key,
+      nom: b.label,
+      quantite: enMetres(b.quantity),
+      etat: cible ? "a_completer" : negoce ? "negoce" : "remplie",
+      manque: cible ? enUnMot(cible.cle) : negoce ? (b.avecLeNegoce?.join(", ") || "quantité") : null,
+      cle: cible?.cle ?? null,
+      infos: (b.hypotheses ?? []).map((texte) => ({ texte, cle: choix.get(texte)?.cle ?? null, choix: choix.get(texte)?.choix ?? [] })),
+    };
+  });
+  for (const q of p.toQuote) {
+    const elements = vides.filter((c) => p.questions.some((x) => x.question?.key.replace(/^engine:/, "") === c.cle && x.lineIds.some((id) => q.lineIds.includes(id))) || (c.cle.startsWith("mot:") && normalizeText(c.texte).startsWith(normalizeText(q.label))));
+    const cible = elements.find((c) => c.cle === enCours) ?? elements[0] ?? null;
+    const mesure = enMetres(q.measure)?.trim() ?? "";
+    lignes.push({
+      id: q.key,
+      nom: q.label,
+      quantite: /\d/.test(mesure) ? mesure : null,
+      etat: cible ? "a_completer" : "negoce",
+      manque: cible ? enUnMot(cible.cle) : q.reason === AVEC_LE_NEGOCE ? "modèle" : /\d/.test(mesure) ? "référence" : "quantité",
+      cle: cible?.cle ?? null,
+      infos: [],
+    });
+  }
+  // La couverture dite sans sa surface : sa ligne attend, même si le moteur n'a rien à en dire.
+  for (const c of vides.filter((x) => x.cle.startsWith("mesure:"))) {
+    const e = fiche.lecture.lignes.find((l) => l.ref === c.cle.slice(7));
+    const tete = normalizeText(e?.designation ?? "").split(/\s+/).find((m) => /ardois|tuile|zinc|bac/.test(m))?.replace(/s$/, "") ?? "";
+    const la = lignes.find((l) => l.quantite === null && tete && normalizeText(l.nom).includes(tete));
+    if (la) Object.assign(la, { etat: "a_completer", manque: "surface", cle: c.cle });
+    else if (e) lignes.unshift({ id: c.cle, nom: e.designation, quantite: null, etat: "a_completer", manque: "surface", cle: c.cle, infos: [] });
+  }
+  return lignes;
+}

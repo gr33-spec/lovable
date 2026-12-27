@@ -246,6 +246,11 @@ export class PrismaTakeoffRepository implements TakeoffRepository {
     });
   }
 
+  /** Toutes les données du chantier, en une écriture (la conversation du 27 décembre 2026). */
+  async remplacerLesReponses(tenant: TenantContext, id: string, donnees: Readonly<Record<string, string | { value: string; unit: string } | null | undefined>>): Promise<void> {
+    await this.prisma.takeoff.updateMany({ where: { id, companyId: tenant.companyId }, data: { answers: Object.fromEntries(Object.entries(donnees).filter(([, v]) => v !== undefined)) as never } });
+  }
+
   async removeAnswers(tenant: TenantContext, id: string, keys: readonly string[]): Promise<void> {
     if (keys.length === 0) return;
     const row = await this.prisma.takeoff.findFirst({ where: { id, companyId: tenant.companyId }, select: { answers: true } });

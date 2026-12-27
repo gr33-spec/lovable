@@ -1,0 +1,605 @@
+import type { Referential } from "../referential/model.js";
+import { normalizeText } from "../trades/trade-profile.js";
+import type { EngineAnswer } from "../trust/artisan-view.js";
+import type { PurchaseView } from "../trust/purchase-view.js";
+import { COMMUNE_KEY, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
+import { nombresDits, nombresPossibles } from "../lecture/nombres-dits.js";
+import { nEstPasUneCommune } from "../lecture/dictee.js";
+import { parleDePente } from "../lecture/sans-pente.js";
+import { termesPerdus } from "../lexique/lexique.js";
+import { ficheDeCalcul } from "../referential/fiches/index.js";
+import { interpreterReponsesNumerotees, type QuestionNumerotee } from "../assistant/reponses-libres-numerotees.js";
+import { questionEnMotsSimples } from "../assistant/questions-simples.js";
+import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
+import { douteDesParties } from "../fiche-chantier/parties.js";
+import { SEPARATEUR } from "./consigne.js";
+
+/**
+ * LA CONVERSATION (Greg, 27 décembre 2026 : « l'artisan parle à Mobiiz comme à un collègue couvreur au téléphone »).
+ * Un tour, un seul chemin pour la voix, le clavier, la photo et le devis :
+ *  1. le cerveau reçoit ses mots, toute la conversation, ce qui est noté, la liste et les cases vides (`dossierDuTour`) ;
+ *  2. il parle, puis écrit ses gestes, lus au fil de l'eau (`LecteurDuFlux`) ;
+ *  3. le code vérifie chaque geste (`appliquerLesGestes` : aucun nombre inventé, une clé qui existe) et le moteur recalcule ;
+ *  4. le code choisit LA question suivante (`prochaineQuestion`) : une case vide que rien ne donne, posée une seule fois.
+ */
+export type Geste =
+  | { g: "ajoute"; ligne: string }
+  | { g: "change"; id: string; mots?: string | null; quantite?: string | null; unite?: string | null }
+  | { g: "donnee"; cle: string; valeur: string }
+  | { g: "retire"; id: string }
+  | { g: "quantite"; id: string; quantite: string; unite?: string | null }
+  | { g: "suggestions"; prend: string[]; laisse: string[] }
+  | { g: "laisse"; cle: string }
+  | { g: "liste" }
+  | { g: "recommence" }
+  | { g: "doute"; question: string; choix: string[] };
+
+const n = (t: string) => normalizeText(t);
+const net = (k: string) => k.trim().replace(/^\[|\]$/g, "").replace(/^engine:/, "");
+const enM = (u: string | null | undefined) => (u === "ml" ? "m" : u === "m2" ? "m²" : u === "u" ? "" : (u ?? ""));
+const txt = (x: unknown): string => (typeof x === "string" ? x.trim() : typeof x === "number" ? String(x) : "");
+
+/** Un objet JSON du modèle, rendu geste ou écarté : jamais une erreur qui arrête la conversation. */
+export function gesteLu(o: unknown): Geste | null {
+  if (!o || typeof o !== "object") return null;
+  const x = o as Record<string, unknown>;
+  const liste = (v: unknown) => (Array.isArray(v) ? v.map(txt).filter(Boolean) : txt(v) ? [txt(v)] : []);
+  switch (txt(x.g)) {
+    case "ajoute":
+      return txt(x.ligne) ? { g: "ajoute", ligne: txt(x.ligne).slice(0, 300) } : null;
+    case "change":
+      return txt(x.id) && (txt(x.mots) || txt(x.quantite)) ? { g: "change", id: net(txt(x.id)), mots: txt(x.mots) || null, quantite: txt(x.quantite) || null, unite: txt(x.unite) || null } : null;
+    case "donnee":
+      return txt(x.cle) && txt(x.valeur) ? { g: "donnee", cle: net(txt(x.cle)), valeur: txt(x.valeur).slice(0, 200) } : null;
+    case "retire":
+      return txt(x.id) ? { g: "retire", id: net(txt(x.id)) } : null;
+    case "quantite":
+      return txt(x.id) && txt(x.quantite) ? { g: "quantite", id: net(txt(x.id)), quantite: txt(x.quantite), unite: txt(x.unite) || null } : null;
+    case "suggestions":
+      return { g: "suggestions", prend: liste(x.prend), laisse: liste(x.laisse) };
+    case "laisse":
+      return txt(x.cle) ? { g: "laisse", cle: net(txt(x.cle)) } : null;
+    case "liste":
+      return { g: "liste" };
+    case "recommence":
+      return { g: "recommence" };
+    case "doute":
+      return txt(x.question) ? { g: "doute", question: txt(x.question).slice(0, 200), choix: liste(x.choix).slice(0, 4) } : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * CE QU'IL ÉCRIT, LU AU FIL DE L'EAU : la parole phrase par phrase, puis un geste par ligne. Un bloc de code, une ligne coupée,
+ * un tableau JSON ou l'oubli du séparateur ne font rien perdre.
+ */
+export class LecteurDuFlux {
+  private tampon = "";
+  private parle = true;
+  private phrases = 0;
+  constructor(private readonly surPhrase: (phrase: string) => void, private readonly surGeste: (geste: Geste) => void) {}
+
+  recevoir(morceau: string): void {
+    this.tampon += morceau;
+    if (this.parle) this.laParole(false);
+    if (!this.parle) this.lesGestes(false);
+  }
+
+  finir(): void {
+    if (this.parle) this.laParole(true);
+    if (!this.parle) this.lesGestes(true);
+  }
+
+  private laParole(fin: boolean): void {
+    const debut = /(?:^|\n)\s*(?:#{2,}|```|\{\s*"g")/.exec(this.tampon) ?? /#{3}/.exec(this.tampon) ?? /\{\s*"g"/.exec(this.tampon);
+    const zone = debut ? this.tampon.slice(0, debut.index) : this.tampon;
+    // Une phrase part dès que la suivante commence : jamais au milieu de « 5.50 m », ni juste avant un séparateur.
+    const re = /[^.!?…]*(?:[.!?…](?!\s|$)[^.!?…]*)*[.!?…]+(?=\s|$)/g;
+    let lu = 0;
+    for (const m of zone.matchAll(re)) {
+      if (!debut && !fin && m.index + m[0].length >= zone.length) break;
+      this.dire(m[0]);
+      lu = m.index + m[0].length;
+    }
+    if (debut || fin) {
+      this.dire(zone.slice(lu));
+      this.tampon = debut ? this.tampon.slice(debut.index) : "";
+      this.parle = false;
+      return;
+    }
+    this.tampon = this.tampon.slice(lu);
+  }
+
+  private dire(brut: string): void {
+    const p = brut.replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim();
+    if (!/[\p{L}\d]/u.test(p) || this.phrases >= 4) return;
+    this.phrases += 1;
+    this.surPhrase(p);
+  }
+
+  private lesGestes(fin: boolean): void {
+    for (;;) {
+      const debut = this.tampon.indexOf("{");
+      if (debut < 0) {
+        this.tampon = "";
+        return;
+      }
+      let profondeur = 0;
+      let dansTexte = false;
+      let bout = -1;
+      for (let i = debut; i < this.tampon.length; i += 1) {
+        const c = this.tampon[i];
+        if (dansTexte) {
+          if (c === "\\") i += 1;
+          else if (c === '"') dansTexte = false;
+        } else if (c === '"') dansTexte = true;
+        else if (c === "{") profondeur += 1;
+        else if (c === "}" && --profondeur === 0) {
+          bout = i;
+          break;
+        }
+      }
+      if (bout < 0) {
+        this.tampon = fin ? "" : this.tampon.slice(debut);
+        return;
+      }
+      try {
+        const g = gesteLu(JSON.parse(this.tampon.slice(debut, bout + 1)));
+        if (g) this.surGeste(g);
+      } catch {
+        // Une ligne illisible est sautée : les autres comptent.
+      }
+      this.tampon = this.tampon.slice(bout + 1);
+    }
+  }
+}
+
+/** Les phrases que Greg ne veut plus jamais entendre, et ce dont Mobiiz ne parle pas. */
+const INTERDITES = [/les oublis,? (?:c['’ ]?est|ca|ça) arrive/i, /je ne peux pas|je peux pas/i, /il me faut absolument/i, /c['’ ]?est quoi[^?]*\?/i, /zone de vent|\bexposition\b|\bDTU\b/i, /\b(?:fiche chantier|moteur|geste|séparateur)\b/i];
+export function phrasePermise(phrase: string): boolean {
+  return !INTERDITES.some((r) => r.test(phrase)) && !parleDePente(phrase) && !phrase.includes(SEPARATEUR);
+}
+
+// ── CE QUI EST GARDÉ DE LA CONVERSATION (dans les données du chantier, comme le reste) ──────────────────────────────────────
+
+/** LE CARNET DES QUESTIONS : chaque question posée, une fois pour toutes. */
+export const QUESTIONS_POSEES = "conversation:posees";
+/** La question que Mobiiz vient de poser, avec ses réponses toutes prêtes. */
+export const QUESTION_EN_COURS = "conversation:question";
+/** Les oublis dont il ne veut pas. */
+export const OUBLIS_REFUSES = "conversation:refuses";
+/** « Sors-moi la liste » : tout ce qui restait est laissé. */
+export const LISTE_SORTIE = "conversation:sortie";
+export const ETAPE_OUBLIS = "oublis";
+
+export interface QuestionDeMobiiz {
+  cle: string;
+  texte: string;
+  boutons: { label: string; valeur: string }[];
+  unite: string | null;
+  /** Une réponse écrite est attendue (un nom, un nombre) : la case dit quoi. */
+  libre: boolean;
+}
+
+function listeGardee(donnees: Readonly<Record<string, unknown>>, cle: string): string[] {
+  try {
+    const l = JSON.parse(String(donnees[cle] ?? "[]")) as unknown;
+    return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+const avecDans = (donnees: Record<string, EngineAnswer>, cle: string, ...plus: string[]) => {
+  donnees[cle] = JSON.stringify([...new Set([...listeGardee(donnees, cle), ...plus])]);
+};
+export const questionsPosees = (donnees: Readonly<Record<string, unknown>>): string[] => listeGardee(donnees, QUESTIONS_POSEES);
+export const oublisRefuses = (donnees: Readonly<Record<string, unknown>>): string[] => listeGardee(donnees, OUBLIS_REFUSES);
+export function questionEnCours(donnees: Readonly<Record<string, unknown>>): QuestionDeMobiiz | null {
+  try {
+    const q = JSON.parse(String(donnees[QUESTION_EN_COURS] ?? "null")) as QuestionDeMobiiz | null;
+    return q && typeof q.cle === "string" && Array.isArray(q.boutons) ? q : null;
+  } catch {
+    return null;
+  }
+}
+
+/** L'écran d'un chantier (la liste, ses questions, les oublis possibles), tel que le moteur vient de le calculer. */
+export type EcranDuTour = Pick<EcranDeLecture, "purchase" | "plan"> & Partial<Pick<EcranDeLecture, "suggestions">>;
+type Ecran = EcranDuTour & { purchase: PurchaseView };
+
+/** Les oublis proposés : comptés d'abord, six au plus ; jamais ceux qu'il a refusés. */
+export const OUBLIS_PROPOSES = 6;
+export function oublisProposes(ecran: EcranDuTour, donnees: Readonly<Record<string, unknown>>): { key: string; label: string; quantite?: string }[] {
+  const refuses = new Set(oublisRefuses(donnees));
+  const libres = (ecran.suggestions ?? []).filter((s) => !refuses.has(s.key));
+  // Ce qui manque presque toujours d'abord ; ce qui dépend du chantier (un angle, une sortie de VMC, un store) en dernier.
+  const rang = (s: { label: string; quantite?: string }) => (/ventilation \(|angles?\b|jonction|store|habillage|volet|pare-vapeur|collerette|natte|clous d'ardoise|adhésif/i.test(s.label) ? 2 : s.quantite ? 0 : 1);
+  return [...libres].map((s, i) => ({ s, i })).sort((a, b) => rang(a.s) - rang(b.s) || a.i - b.i).map(({ s }) => s).map((s) => ({ key: s.key, label: s.label, ...(s.quantite ? { quantite: s.quantite } : {}) }));
+}
+
+/** Un mot de l'ouvrage, court, pour la question de sa surface (« ta couverture ardoise »). */
+const motsCourts = (t: string) => t.replace(/\s*[,(].*$/, "").trim().toLowerCase();
+
+/** Les cases vides qui changent la commande et que rien ne donne : les seules que Mobiiz a le droit de demander. */
+export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, vue: VueDeFiche = vueDeLaFiche(ref, fiche, ecran)): QuestionDeMobiiz[] {
+  const vides: QuestionDeMobiiz[] = [];
+  // Une couverture dite sans sa surface : rien ne se calcule, et le moteur n'en dit rien.
+  for (const e of vue.elements) {
+    if (e.quantite || !e.ouvrage) continue;
+    const mesure = ref.workItems.find((w) => w.id === e.ouvrage)?.params.find((p) => p.fromLineQuantity);
+    if (mesure?.unit !== "m2" || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
+    const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;
+    vides.push({ cle: `mesure:${e.id}`, texte: seul && /^(?:couverture|toit|toiture|ardoises?|tuiles?)\b/i.test(e.mots) ? "Quelle surface, ton toit ?" : `Quelle surface, ${motsCourts(e.mots)} ?`, boutons: [], unite: "m²", libre: true });
+  }
+  for (const q of ecran.purchase.questions) {
+    if (!q.question) continue;
+    const cle = net(q.question.key);
+    if (cle === COMMUNE_KEY || /^(?:param:(?:zone|situation|zone_vent|region_ardoise|pente|consommables)(?:@|$)|chantier:|ratio:|orthographe:|lexique:|a-preciser:)/.test(cle)) continue;
+    const simple = questionEnMotsSimples(q.question.key, q.question.text, q.question.options ?? [], q.title);
+    // Un mot dit par l'artisan se garde, il ne se demande pas (Greg : jamais « c'est quoi ? » pour un mot du métier).
+    if (cle.startsWith("mot:") && (q.question.options ?? []).some((o) => o.value === "garder")) continue;
+    vides.push({
+      cle,
+      texte: simple.texte,
+      boutons: simple.options.map((o) => ({ label: o.label, valeur: o.value })),
+      unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
+      libre: simple.options.length === 0 || !!q.question.named,
+    });
+  }
+  return vides;
+}
+
+/**
+ * LA PROCHAINE QUESTION, CHOISIE PAR LE CODE. Jamais une question déjà posée, même restée sans réponse ; jamais une case laissée ;
+ * rien après « sors-moi la liste ». Quand il ne reste rien, les oublis possibles, une fois. Puis plus rien : la liste est prête.
+ */
+export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecran: Ecran): QuestionDeMobiiz | null {
+  const d = fiche.donnees;
+  if (d[LISTE_SORTIE] || (fiche.lecture.lignes.length === 0)) return null;
+  const posees = new Set(questionsPosees(d));
+  const laissees = new Set(questionsLaissees(d).map(net));
+  const vide = casesVides(ref, fiche, ecran).find((q) => !posees.has(q.cle) && !laissees.has(q.cle));
+  if (vide) return vide;
+  if (posees.has(ETAPE_OUBLIS)) return null;
+  const oublis = oublisProposes(ecran, d).slice(0, OUBLIS_PROPOSES);
+  if (oublis.length === 0) return null;
+  const noms = oublis.map((o) => o.label.replace(/\s*\(.*$/, "").replace(/,.*$/, "").toLowerCase());
+  const enPhrase = noms.length === 1 ? noms[0]! : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
+  return { cle: ETAPE_OUBLIS, texte: `Je t'ajoute aussi : ${enPhrase} ?`, boutons: [{ label: "Oui, ajoute tout", valeur: "tout" }, { label: "Non, c'est bon", valeur: "rien" }], unite: null, libre: false };
+}
+
+/** La question est posée : au carnet, et en attente de sa réponse. `null` : plus rien n'est attendu. */
+export function poserLaQuestion(fiche: FicheDeChantier, question: QuestionDeMobiiz | null): FicheDeChantier {
+  const donnees = { ...fiche.donnees };
+  if (question) {
+    avecDans(donnees, QUESTIONS_POSEES, question.cle);
+    donnees[QUESTION_EN_COURS] = JSON.stringify(question);
+  } else delete donnees[QUESTION_EN_COURS];
+  return { ...fiche, donnees };
+}
+
+// ── LES RÉPONSES QUE LE CODE COMPREND SEUL (sans modèle : instantané) ─────────────────────────────────────────────────────────
+
+const SAIS_PAS = /^(?:(?:ben|bah|euh|non|oh|ah|alors|bon)\s+)*(?:(?:j(?:e|')?\s*)?(?:ne\s+|n')?(?:sais|sait)\s+(?:pas|plus|rien)(?:\s+(?:moi|trop|du tout))?|aucune idee|(?:on\s+)?laisse(?:r|z)?(?:\s+(?:tomber|ca|la))?|passe(?:\s+(?:a\s+la\s+suite|celle la))?|on\s+s\s?en\s+fou(?:t|s)|(?:je\s+)?m\s?en\s+fou(?:t|s)|peu importe|(?:c\s?est\s+)?pas\s+grave|(?:question\s+)?suivante?|on verra(?:\s+(?:plus tard|apres))?|n\s?importe)\s*$/;
+const SORS_LA_LISTE = /\b(?:sor[st]?|donne|balance|envoie|fai[st]?|montre|file|crache)[ -]*(?:moi|nous)?\s+(?:donc\s+|juste\s+|vite\s+|maintenant\s+)?(?:la|le|ma|mon|cette|ce)\s+(?:liste|quantitatif|quantitative|commande)\b|\b(?:je\s+veux|je\s+voudrais)\s+(?:juste\s+)?(?:la|ma|le|mon)\s+(?:liste|quantitatif)\b/;
+const propre = (t: string) => n(t).replace(/['’]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+export const neSaitPas = (phrase: string): boolean => SAIS_PAS.test(propre(phrase));
+/** « Sors-moi la liste » : même au milieu d'une phrase (« je m'en fous, sors-moi le quantitatif, c'est de la HP10 »). */
+export const veutSaListe = (phrase: string): boolean => SORS_LA_LISTE.test(propre(phrase));
+
+/** Une réponse courte qui désigne sans doute un bouton, ou un nombre seul pour une mesure : le geste, sans modèle. */
+export function reponseSansModele(question: QuestionDeMobiiz | null, phrase: string): Geste[] | null {
+  const p = propre(phrase);
+  if (!p) return null;
+  if (veutSaListe(phrase) && p.split(" ").length <= 7) return [{ g: "liste" }];
+  if (!question) return null;
+  if (neSaitPas(phrase)) return question.cle === ETAPE_OUBLIS ? [{ g: "suggestions", prend: [], laisse: ["*"] }] : [{ g: "laisse", cle: question.cle }];
+  const exact = question.boutons.find((b) => propre(b.label) === p || n(b.valeur) === p);
+  if (question.cle === ETAPE_OUBLIS) {
+    if (exact?.valeur === "tout" || /^(?:(?:oui|ouais|ok|allez|vas y|go|ajoute|mets|met|prends|je prends|banco|carrement|parfait|nickel|tout|tous|toutes|les|ca|le|moi|bien sur|d accord|c est bon)\s*)+$/.test(p)) return [{ g: "suggestions", prend: ["*"], laisse: [] }];
+    if (exact?.valeur === "rien" || /^(?:non|nan|rien|aucune?|pas besoin|ca ira)(?:\s+(?:merci|c est bon|ca ira|rien|pas besoin))*$/.test(p)) return [{ g: "suggestions", prend: [], laisse: ["*"] }];
+    return null;
+  }
+  if (exact) return [{ g: "donnee", cle: question.cle, valeur: exact.valeur }];
+  if (p.split(" ").length > 6) return null;
+  if (question.boutons.length === 0) {
+    const m = /^(?:(?:oui|ben|bah|euh|environ|a peu pres|c est|il y a|ca fait|fait|il fait|elle fait|y en a)\s+)*(\d+(?:[ .,]\d{1,2})?)\s*(?:m2|m|ml|metres?|metres? carres?|m carres?|carres?|mm|cm)?$/.exec(n(nombresDits(phrase)).replace(/['’]/g, " ").replace(/²/g, "2").replace(/[!?.]+$/, "").trim());
+    if (!m || !question.unite) return null;
+    const x = m[1]!.replace(/[ ,]/, ".");
+    return question.cle.startsWith("mesure:") ? [{ g: "change", id: question.cle.slice(7), quantite: x, unite: question.unite }] : [{ g: "donnee", cle: question.cle, valeur: x }];
+  }
+  const q: QuestionNumerotee = { numero: 1, cle: question.cle, texte: question.texte, options: question.boutons.map((b) => ({ label: b.label, value: b.valeur })), unite: question.unite };
+  try {
+    const [r] = interpreterReponsesNumerotees([q], phrase);
+    const b = r?.statut === "compris" ? question.boutons.find((x) => x.valeur === r.valeur) : undefined;
+    return b ? [{ g: "donnee", cle: question.cle, valeur: b.valeur }] : null;
+  } catch {
+    return null;
+  }
+}
+
+// ── LES GESTES, VÉRIFIÉS ET APPLIQUÉS ─────────────────────────────────────────────────────────────────────────────────────────
+
+const LETTRES: Record<string, number> = { un: 1, une: 1, seul: 1, seule: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, douze: 12, quinze: 15, vingt: 20, trente: 30, demi: 0.5, dizaine: 10, douzaine: 12, quinzaine: 15, vingtaine: 20, trentaine: 30, quarantaine: 40, cinquantaine: 50, centaine: 100 };
+const nombresDe = (t: string) => [...t.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, "$1").replace(/(\d)\s*[x×/]\s*(?=\d)/gi, "$1 ").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", ".")));
+
+/**
+ * AUCUN NOMBRE INVENTÉ : un nombre écrit par le cerveau est un nombre dit, ou se tire de ce qui est dit (longueur × rampant × pans,
+ * surface ÷ rampant, deux côtés, le reste d'une soustraction).
+ */
+export function nombresPermis(dit: string): (x: number) => boolean {
+  const dits = new Set<number>([...nombresDe(dit), ...nombresDe(nombresDits(dit)), ...nombresPossibles(dit), 1, 2]);
+  for (const mot of dit.toLowerCase().split(/[^\p{L}]+/u)) if (LETTRES[mot] !== undefined) dits.add(LETTRES[mot]!);
+  const base = [...dits].filter((x) => x > 0).slice(-60);
+  const un = new Set<number>(base);
+  for (const a of base) for (const b of base) for (const v of [a * b, a + b, a - b, a / b]) if (v > 0) un.add(Math.round(v * 100) / 100);
+  const deux = new Set<number>(un);
+  for (const a of un) for (const k of [2, 3, 4]) deux.add(Math.round(a * k * 100) / 100).add(Math.round((a / k) * 100) / 100);
+  for (const a of base) for (const b of base) for (const c of base.filter((x) => x <= 12)) deux.add(Math.round(a * b * c * 100) / 100);
+  return (x) => [...deux].some((d) => Math.abs(d - x) < 0.011 + d * 0.005);
+}
+
+export interface ResultatDesGestes {
+  fiche: FicheDeChantier;
+  /** Ce que le code n'a pas pris, dit au cerveau pour qu'il corrige (une fois, sans parler). */
+  refus: string[];
+  /** Un vrai doute, posé avec ses boutons. */
+  doute: { question: string; boutons: { label: string; modifications: Modification[] }[] } | null;
+  /** « Sors-moi la liste ». */
+  sortie: boolean;
+  change: boolean;
+}
+
+export function appliquerLesGestes(
+  ref: Referential,
+  avant: FicheDeChantier,
+  gestes: readonly Geste[],
+  o: { /** Tout ce que l'artisan a dit depuis le début. */ dit: string; calculer: (f: FicheDeChantier) => Ecran; ecran?: Ecran },
+): ResultatDesGestes {
+  let fiche: FicheDeChantier = { lecture: avant.lecture, donnees: { ...avant.donnees } };
+  const refus: string[] = [];
+  let doute: ResultatDesGestes["doute"] = null;
+  let sortie = false;
+  if (fiche.donnees[DOUTE_EN_ATTENTE] !== undefined && gestes.length > 0) delete fiche.donnees[DOUTE_EN_ATTENTE];
+  let ecranAJour: Ecran | null = o.ecran ?? null;
+  const ecran = () => (ecranAJour ??= o.calculer(fiche));
+  const poser = (f: FicheDeChantier) => {
+    fiche = f;
+    ecranAJour = null;
+  };
+  const permis = nombresPermis(o.dit);
+  const invente = (t: string) => nombresDe(t).find((x) => !permis(x));
+
+  if (gestes.some((g) => g.g === "recommence")) {
+    poser({ lecture: { ...fiche.lecture, lignes: [] }, donnees: {} });
+  }
+  // LES RETRAITS D'ABORD, sur la fiche d'avant ; puis les corrections ; puis les ajouts, d'un bloc (l'un éclaire l'autre).
+  const suite = [...gestes].sort((a, b) => ORDRE.indexOf(a.g) - ORDRE.indexOf(b.g));
+  const ajouts: string[] = [];
+  for (const g of suite) {
+    switch (g.g) {
+      case "retire": {
+        const vue = vueDeLaFiche(ref, fiche, ecran());
+        const el = vue.elements.find((e) => net(e.id) === g.id);
+        const article = vue.articles.find((a) => net(a.cle) === g.id);
+        const m: Modification | null = el ? { type: "retirer", element: el.id } : article ? (article.element ? { type: "retirer", element: article.element } : { type: "retirer_article", article: article.cle }) : null;
+        const { valides } = m ? validerModifications(ref, vue, [m]) : { valides: [] };
+        if (valides.length) poser(appliquerALaFiche(ref, fiche, valides));
+        else refus.push(`retire ${g.id} : cet identifiant n'existe pas`);
+        break;
+      }
+      case "change":
+      case "quantite": {
+        const vue = vueDeLaFiche(ref, fiche, ecran());
+        const x = g.quantite ? invente(g.quantite) : g.g === "change" && g.mots ? invente(g.mots) : undefined;
+        if (x !== undefined) {
+          refus.push(`${g.g} ${g.id} : ${x} n'a pas été dit et ne se déduit pas`);
+          break;
+        }
+        const el = vue.elements.find((e) => net(e.id) === g.id);
+        const article = vue.articles.find((a) => net(a.cle) === g.id);
+        const cible = el?.id ?? article?.element;
+        const mods: Modification[] = [];
+        if (cible) {
+          if (g.g === "change" && g.mots) mods.push({ type: "mots", element: cible, mots: g.mots });
+          if (g.quantite) mods.push({ type: "mesure", element: cible, quantite: g.quantite.replace(",", "."), unite: g.unite ?? null });
+        } else if (article && g.quantite) mods.push({ type: "quantite_article", article: article.cle, quantite: g.quantite.replace(",", "."), unite: g.unite ?? null });
+        const parties = douteDesParties(ref, vue, mods);
+        if (parties) {
+          doute = { question: parties.question, boutons: parties.boutons };
+          break;
+        }
+        const { valides } = validerModifications(ref, vue, mods);
+        if (valides.length) poser(appliquerALaFiche(ref, fiche, valides));
+        else if (!(g.g === "change" && el && g.mots && n(el.mots) === n(g.mots))) refus.push(`${g.g} ${g.id} : cet identifiant n'existe pas, ou la valeur n'est pas lisible`);
+        break;
+      }
+      case "ajoute": {
+        const x = invente(g.ligne);
+        if (x !== undefined) refus.push(`ajoute « ${g.ligne} » : ${x} n'a pas été dit et ne se déduit pas ; redonne la ligne sans ce nombre`);
+        else ajouts.push(g.ligne);
+        break;
+      }
+      case "donnee": {
+        const r = noterLaDonnee(ref, fiche, ecran(), g.cle, g.valeur, permis);
+        if (typeof r === "string") refus.push(`donnee ${g.cle} : ${r}`);
+        else poser(r);
+        break;
+      }
+      case "suggestions": {
+        const proposes = oublisProposes(ecran(), fiche.donnees);
+        const premiers = proposes.slice(0, OUBLIS_PROPOSES).map((s) => s.key);
+        const cles = (l: string[]) => [...new Set(l.flatMap((k) => (k === "*" ? premiers : proposes.filter((s) => s.key === k || n(s.label) === n(k)).map((s) => s.key))))];
+        const prend = cles(g.prend);
+        const laisse = cles(g.laisse).filter((k) => !prend.includes(k));
+        const donnees = { ...fiche.donnees };
+        if (prend.length) donnees[SUGGESTIONS_DITES] = [...new Set([...suggestionsChoisies(donnees[SUGGESTIONS_DITES]), ...prend.flatMap((k) => k.split("+"))])].join(",");
+        if (laisse.length) avecDans(donnees, OUBLIS_REFUSES, ...laisse);
+        avecDans(donnees, QUESTIONS_POSEES, ETAPE_OUBLIS);
+        if (g.prend.length && !prend.length) refus.push("suggestions : aucune de ces clés n'est proposée");
+        poser({ ...fiche, donnees });
+        break;
+      }
+      case "laisse":
+        poser(laisserLaCase(fiche, g.cle));
+        break;
+      case "liste":
+        sortie = true;
+        break;
+      case "doute":
+        if (!doute && !questionsPosees(fiche.donnees).includes(`doute:${n(g.question)}`)) doute = { question: g.question, boutons: g.choix.map((label) => ({ label, modifications: [] })) };
+        break;
+      case "recommence":
+        break;
+    }
+  }
+  if (ajouts.length) {
+    const texte = ajouts.join("\n");
+    if (fiche.lecture.lignes.length === 0) {
+      const dite = ficheDeLaDictee(ref, texte);
+      poser({ lecture: { ...dite.lecture, notes: fiche.lecture.notes ?? dite.lecture.notes }, donnees: { ...fiche.donnees, ...dite.donnees } });
+    } else {
+      const vue = vueDeLaFiche(ref, fiche, ecran());
+      const { valides, refusees } = validerModifications(ref, vue, [{ type: "ajouter", texte }]);
+      if (refusees.length) refus.push("ajoute : lignes illisibles");
+      poser(appliquerALaFiche(ref, fiche, valides));
+    }
+  }
+  if (doute) {
+    const donnees = { ...fiche.donnees, [DOUTE_EN_ATTENTE]: JSON.stringify({ ...doute, cerveau: true }) };
+    avecDans(donnees, QUESTIONS_POSEES, `doute:${n(doute.question)}`);
+    poser({ ...fiche, donnees });
+  }
+  if (sortie) poser(toutLaisser(ref, fiche, ecran()));
+  return { fiche, refus, doute, sortie, change: JSON.stringify(avant) !== JSON.stringify(fiche) };
+}
+const ORDRE: Geste["g"][] = ["recommence", "retire", "change", "quantite", "ajoute", "donnee", "suggestions", "laisse", "doute", "liste"];
+
+/** Une case laissée l'est pour toujours : sa ligne dit « à préciser avec ton négoce ». */
+export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChantier {
+  const donnees = { ...fiche.donnees };
+  avecDans(donnees, QUESTIONS_LAISSEES, net(cle));
+  avecDans(donnees, QUESTIONS_POSEES, net(cle));
+  if (/^(?:param|product):/.test(net(cle)) && donnees[net(cle)] === undefined) donnees[net(cle)] = null;
+  return { ...fiche, donnees };
+}
+
+/** « Sors-moi la liste » : tout ce qui reste est laissé, une question qui en cache une autre comprise. */
+export function toutLaisser(ref: Referential, fiche: FicheDeChantier, ecran: Ecran): FicheDeChantier {
+  let f = fiche;
+  for (const q of casesVides(ref, fiche, ecran)) f = laisserLaCase(f, q.cle);
+  return { ...f, donnees: { ...f.donnees, [LISTE_SORTIE]: "oui" } };
+}
+
+/** La réponse à une case : une question ouverte d'abord (ses boutons), sinon une donnée du chantier. Rend la raison d'un refus. */
+function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, cle: string, valeur: string, permis: (x: number) => boolean): FicheDeChantier | string {
+  if (cle === COMMUNE_KEY) return nEstPasUneCommune(valeur) ? "ce n'est pas une commune" : { ...fiche, donnees: { ...fiche.donnees, [COMMUNE_KEY]: valeur.slice(0, 80) } };
+  if (cle.startsWith("mesure:")) {
+    const vue = vueDeLaFiche(ref, fiche, ecran);
+    const { valides } = validerModifications(ref, vue, [{ type: "mesure", element: cle.slice(7), quantite: valeur.replace(",", ".").replace(/[^\d.]/g, ""), unite: "m²" }]);
+    return valides.length ? appliquerALaFiche(ref, fiche, valides) : "la surface n'est pas lisible";
+  }
+  const nombre = /^\d+(?:[.,]\d+)?/.exec(valeur)?.[0]?.replace(",", ".") ?? null;
+  const q = ecran.purchase.questions.find((x) => x.question && net(x.question.key) === cle)?.question;
+  if (q) {
+    const options = q.options ?? [];
+    const b = options.find((x) => x.value === valeur) ?? options.find((x) => n(x.label) === n(valeur)) ?? options.find((x) => (x as { dit?: string[] }).dit?.some((m) => n(m) === n(valeur)));
+    const unite = q.unit || "u";
+    if (!b && nombre && !permis(Number(nombre))) return `${nombre} n'a pas été dit`;
+    if (!b && !nombre && options.length > 0 && !q.named) return `réponses possibles : ${options.map((x) => x.value).join(", ")}`;
+    const reponse: EngineAnswer = b ? (cle.startsWith("param:") ? { value: b.value, unit: unite } : b.value) : nombre && q.unit && !q.named ? { value: nombre, unit: unite } : valeur;
+    const donnees = { ...fiche.donnees, [cle]: reponse };
+    donnees[QUESTIONS_LAISSEES] = JSON.stringify(questionsLaissees(donnees).filter((k) => net(k) !== cle));
+    return { ...fiche, donnees };
+  }
+  const vue = vueDeLaFiche(ref, fiche, ecran);
+  const nom = cle.replace(/^param:/, "").replace(/@.*$/, "");
+  if (/^(?:zone|zone_vent|situation|region_ardoise|pente)$/.test(nom)) return "Mobiiz n'en a pas besoin";
+  const { valides } = validerModifications(ref, vue, [{ type: "donnee", cle, valeur: nombre && !/[a-z]/i.test(valeur.replace(/\s*(?:m|mm|cm|ml|m²|m2)$/i, "")) ? nombre : valeur, unite: null }]);
+  if (!valides.length) return "cette case n'existe pas pour ce chantier, ou la valeur n'est pas permise";
+  if (nombre && !vue.donnees.some((d) => d.nom === nom && d.choix.some((c) => c.value === valeur || n(c.label) === n(valeur))) && !permis(Number(nombre))) return `${nombre} n'a pas été dit`;
+  return appliquerALaFiche(ref, fiche, valides);
+}
+
+/**
+ * RIEN DE DIT NE SE PERD : les articles du métier qu'il vient de nommer et qui ne sont nulle part (ni noté, ni dans la liste, ni
+ * proposé). Dits au cerveau, qui les ajoute sans parler. Une question, un refus ou une reprise ne commande rien.
+ */
+export function oubliesParLeTour(phrase: string, ecran: Ecran, vue: VueDeFiche): string[] {
+  if (/\?|\b(?:pourquoi|comment|c['’ ]?est quoi|enl[èe]ve|retire|vire|supprime|pas de|pas d['’]|sans|aucune?|non|plut[ôo]t|tromp[ée]|d[ée]j[àa])\b/i.test(phrase)) return [];
+  const tout = [
+    ...vue.elements.map((e) => e.mots),
+    ...ecran.purchase.toBuy.map((b) => `${b.label} ${b.precision ?? ""} ${(b.hypotheses ?? []).join(" ")}`),
+    ...ecran.purchase.toQuote.map((q) => q.label),
+    ...vue.donnees.filter((d) => d.origine === "dite").map((d) => `${d.libelle} ${d.valeur}`),
+    ...(ecran.suggestions ?? []).map((s) => s.label),
+  ].join(" ; ");
+  return termesPerdus(phrase, tout);
+}
+
+// ── CE QUE LE CERVEAU REÇOIT ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type MessageDeLaConversation = { de: "artisan" | "mobiiz"; texte: string };
+
+/** Le dossier d'un tour : toute la conversation, ce qui est noté, la liste, les cases vides, la question posée. */
+export function dossierDuTour(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, messages: readonly MessageDeLaConversation[], phrase: string, refus: readonly string[] = []): string {
+  const vue = vueDeLaFiche(ref, fiche, ecran);
+  const cases = casesVides(ref, fiche, ecran, vue);
+  const enCours = questionEnCours(fiche.donnees);
+  const doute = fiche.donnees[DOUTE_EN_ATTENTE] ? (JSON.parse(String(fiche.donnees[DOUTE_EN_ATTENTE])) as { question: string; boutons: { label: string }[] }) : null;
+  const choix = (l: readonly { label: string; valeur: string }[]) => (l.length ? ` · ${l.map((b) => (n(b.label) === n(b.valeur) ? b.valeur : `${b.valeur}=${b.label}`)).join(" / ")}` : "");
+  const cachees = /^(?:zone|zone_vent|situation|region_ardoise|pente|consommables)$/;
+  const ouvertes = new Set(cases.map((c) => c.cle));
+  const donnees = vue.donnees.filter((d) => !cachees.test(d.nom) && !ouvertes.has(net(d.cle)) && (d.valeur !== null || ["longueur_rampant", "nb_pans", "longueur_toit"].includes(d.nom)));
+  const oublis = oublisProposes(ecran, fiche.donnees);
+  const partie = (titre: string, lignes: string[]) => (lignes.length ? [titre, ...lignes, ""] : []);
+  return [
+    ...partie("LA CONVERSATION JUSQU'ICI", messages.map((m) => `${m.de === "artisan" ? "Lui" : "Toi"} : ${m.texte.replace(/\s+/g, " ")}`)),
+    ...partie("NOTÉ (id · mots · quantité)", vue.elements.map((e) => `${e.id} · ${e.mots} · ${e.quantite ? `${e.quantite.replace(".", ",")} ${enM(e.unite)}`.trim() : "sans quantité"}`)),
+    ...partie("DONNÉES (cle · nom · valeur · choix)", donnees.map((d) => `${net(d.cle)} · ${d.libelle} · ${d.valeur ? `${d.valeur}${d.origine === "hypothese" ? " (par défaut)" : ""}` : "pas dit"}${choix(d.choix.map((c) => ({ label: c.label, valeur: c.value })))}`)),
+    ...partie(
+      "LISTE CALCULÉE (id · article · quantité · calcul)",
+      [
+        ...ecran.purchase.toBuy.map((b) => `${b.key} · ${b.label} · ${b.quantity ?? "à compter"}${b.approx ? ` (${b.approx})` : ""}${b.postes?.length ? ` · ${b.postes.map((x) => x.texte).join(" ; ").slice(0, 240)}` : ""}`),
+        ...ecran.purchase.toQuote.map((q) => `${q.key} · ${q.label} · ${q.measure || "sans quantité"}`),
+      ],
+    ),
+    ...partie("CASES VIDES (cle · question · réponses)", cases.map((c) => `${c.cle} · ${c.texte}${choix(c.boutons)}${c.unite ? ` · en ${c.unite}` : ""}`)),
+    ...partie("OUBLIS PROPOSÉS (clé · article · quantité)", oublis.map((s, i) => `${s.key} · ${s.label}${s.quantite ? ` · ${s.quantite}` : ""}${questionsPosees(fiche.donnees).includes(ETAPE_OUBLIS) && i < OUBLIS_PROPOSES ? "" : " (pas encore dit)"}`)),
+    ...(doute ? [`QUESTION POSÉE : ${doute.question} (${doute.boutons.map((b) => b.label).join(" / ")})`, ""] : enCours ? [`QUESTION POSÉE : ${enCours.cle} · ${enCours.texte}${choix(enCours.boutons)}`, ""] : []),
+    ...(refus.length ? ["TES DERNIERS GESTES À CORRIGER (n'écris que les gestes qui manquent, ne dis rien ; rien si c'est voulu) :", ...refus.map((r) => `- ${r}`), ""] : []),
+    `IL DIT : ${phrase.trim()}`,
+  ].join("\n");
+}
+
+/** Un chantier dont rien n'est encore dit. */
+export const ficheVide = (metier: string): FicheDeChantier => ({ lecture: { ...lectureDepuisLignes([]), metier, lignes: [] }, donnees: {} });
+
+/** Le métier est-il calculé par une fiche (peinture, plomberie…) plutôt que par un tiroir d'ouvrages ? */
+export const metierAFiche = (ref: Referential): boolean => ref.workItems.length === 0 && ficheDeCalcul(ref.trade) !== null;
+export { LIGNE_GARDEE };
+
+/** Plus rien à demander : ce qui restait ouvert est refermé, ses mots gardés, sa ligne « à préciser avec ton négoce ». */
+export function refermer(ref: Referential, fiche: FicheDeChantier, ecran: Ecran): FicheDeChantier {
+  let f = fiche;
+  for (const q of ecran.purchase.questions) {
+    if (!q.question) continue;
+    const cle = net(q.question.key);
+    if (f.donnees[cle] !== undefined) continue;
+    if ((q.question.options ?? []).some((o) => o.value === "garder")) f = { ...f, donnees: { ...f.donnees, [cle]: "garder" } };
+    else if (/^(?:param|product|mot):/.test(cle)) f = laisserLaCase(f, cle);
+  }
+  for (const q of casesVides(ref, f, ecran)) f = laisserLaCase(f, q.cle);
+  return f;
+}
+
+/** Ce qui vient d'entrer dans la liste, dit en une phrase courte (« C'est ajouté : crochets de gouttière et naissances. »). */
+export function phraseDesAjouts(avant: PurchaseView | null, apres: PurchaseView): string | null {
+  const deja = new Set([...(avant?.toBuy ?? []), ...(avant?.toQuote ?? [])].map((b) => b.key));
+  const noms = [...apres.toBuy, ...apres.toQuote].filter((b) => !deja.has(b.key)).map((b) => b.label.replace(/\s*(?:,|\bdév\.|Ø|\binox\b|\bstandard\b).*$/i, "").trim().toLowerCase());
+  const uniques = [...new Set(noms)];
+  if (uniques.length === 0) return null;
+  if (uniques.length > 5) return `C'est ajouté : ${uniques.length} articles.`;
+  return `C'est ajouté : ${uniques.length === 1 ? uniques[0] : `${uniques.slice(0, -1).join(", ")} et ${uniques[uniques.length - 1]}`}.`;
+}

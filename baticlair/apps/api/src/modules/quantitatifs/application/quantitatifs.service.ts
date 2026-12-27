@@ -62,6 +62,9 @@ import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
+import { unTourDeConversation, type EvenementDeConversation, type TourFait } from "./parler.js";
+import type { ConversationIa } from "../../interpretation/index.js";
+import { ficheVide, type MessageDeLaConversation } from "@baticlair/domain";
 import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nEstPasUneCommune, nomDApresLeContenu, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
@@ -136,6 +139,8 @@ export class QuantitatifsService {
     private readonly garderLeTour: (t: { companyId: string; takeoffId: string; phrase: string; reponse: string; appels: unknown[]; fiche: unknown; ia: boolean; modele: string | null; coutMicroUsd: number | null; dureeMs: number }) => Promise<void> = async () => undefined,
     /** Ce qu'une photo ajoutée à la discussion montre (chantier, liste, devis) ; absent : toute photo est lue comme un document. */
     private readonly voirLaPhoto: VoirLaPhoto | null = null,
+    /** Le cerveau de la conversation (Greg, 27 décembre 2026) : un appel par phrase, au fil de l'eau. */
+    private readonly conversation: ConversationIa | null = null,
   ) {}
 
   /** La discussion du chantier gardée en base, et l'origine de chaque donnée de sa fiche (Greg, 24 décembre 2026). */
@@ -320,6 +325,62 @@ export class QuantitatifsService {
       { de: "mobiiz", canal: "systeme", texte: r.message ?? "" },
     ]);
     return r;
+  }
+
+  /**
+   * LA CONVERSATION (Greg, 27 décembre 2026) : UN SEUL CHEMIN pour la voix, le clavier et les boutons. Sans chantier encore, la
+   * première phrase qui en dit un le crée. Chaque étape part au fil de l'eau (`emettre`) : ce qu'il dit, la ligne qui apparaît,
+   * le tableau recalculé, la question ; puis tout est enregistré.
+   */
+  async parler(
+    tenant: TenantContext,
+    d: { id: string | null; texte: string; touche?: { cle: string; valeur: string | null } | undefined; canal: "voix" | "texte"; ctx?: Contexte; fil?: readonly MessageDeLaConversation[] },
+    emettre: (e: EvenementDeConversation) => void,
+  ): Promise<void> {
+    if (!this.conversation) throw new DomainError("ai_unavailable", "No conversation model", { reason: "ia_indisponible", cause: "panne" });
+    const qui = { companyId: tenant.companyId, userId: tenant.userId };
+    let id = d.id;
+    if (!id && d.ctx?.projetId) id = (await this.enCours(tenant, d.ctx.projetId, d.ctx))?.id ?? null;
+    if (!id) {
+      const trade = await this.tradeFor(tenant, d.ctx ?? {});
+      const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, trade, null);
+      const fil = [...(d.fil ?? [])];
+      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui }, emettre);
+      if (t.fiche.lecture.lignes.length === 0) return;
+      await this.assertQuota(tenant, d.ctx ?? {});
+      const projectId = await this.project(tenant, d.ctx ?? {});
+      const reviewed = await this.takeoffs.fromFiche(tenant, projectId, trade, t.fiche);
+      const row = await this.prisma.quantitatif.create({ data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: d.ctx?.reference ?? null, apiKeyId: null } });
+      await this.tracer(row, null, d.canal, [...fil.map((m) => ({ de: m.de, canal: m.de === "artisan" ? d.canal : ("systeme" as const), texte: m.texte })), ...this.messagesDuTour(d, t)]);
+      await this.garderLeTourDit(tenant, row, d.texte, t);
+      if (t.fini) await this.takeoffs.calculate(tenant, reviewed.takeoff.id);
+      emettre({ type: "fin", quantitatif: await this.get(tenant, row.id, { ecran: true }) });
+      return;
+    }
+    const row = await this.row(tenant, id);
+    if (!row.takeoffId) await this.ready(tenant, row);
+    const takeoffId = row.takeoffId ?? (await this.row(tenant, id)).takeoffId!;
+    const [{ takeoff, fiche }, { messages }, avant] = await Promise.all([this.takeoffs.ficheSansCalcul(tenant, takeoffId), this.discussion.lire(row, { limite: 200 }), this.avantLeGeste({ ...row, takeoffId })]);
+    const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, takeoff.trade, row.projectId, takeoff.lines.filter((l) => l.origin === "manual"));
+    const t = await unTourDeConversation(this.conversation, { ref, fiche, calculer, messages: messages.map((m) => ({ de: m.de, texte: m.piece ? `${m.texte} (${m.piece.nom})` : m.texte })), phrase: d.texte, touche: d.touche, qui }, emettre);
+    await this.takeoffs.enregistrerLaFiche(tenant, takeoffId, fiche, t.fiche, { dUnCoup: true });
+    if (t.fini) await this.takeoffs.calculate(tenant, takeoffId);
+    await this.tracer({ ...row, takeoffId }, avant, d.canal, this.messagesDuTour(d, t));
+    await this.garderLeTourDit(tenant, { ...row, takeoffId }, d.texte, t);
+    emettre({ type: "fin", quantitatif: await this.get(tenant, row.id, { ecran: true }) });
+  }
+
+  private messagesDuTour(d: { texte: string; canal: "voix" | "texte" }, t: TourFait): MessageANoter[] {
+    return [
+      { de: "artisan", canal: d.canal, texte: d.texte },
+      { de: "mobiiz", canal: "systeme", texte: t.message },
+    ];
+  }
+
+  /** Le journal d'un tour (débogage) : ses mots, la réponse, les gestes, la durée ; jamais bloquant. */
+  private async garderLeTourDit(tenant: TenantContext, row: Row, phrase: string, t: TourFait): Promise<void> {
+    if (!row.takeoffId) return;
+    await this.garderLeTour({ companyId: tenant.companyId, takeoffId: row.takeoffId, phrase: phrase.slice(0, 2000), reponse: t.message, appels: [...t.gestes, ...(t.refus.length ? [{ refus: t.refus }] : []), { premierMs: t.premierMs }], fiche: { lecture: t.fiche.lecture, donnees: sansConversation(t.fiche.donnees) }, ia: t.modele !== null, modele: t.modele, coutMicroUsd: t.microUsd, dureeMs: t.dureeMs }).catch(() => undefined);
   }
 
   /** La première question du moteur encore ouverte (celles laissées de côté exceptées), ou `null`. */

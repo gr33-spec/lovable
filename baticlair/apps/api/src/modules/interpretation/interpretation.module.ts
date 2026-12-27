@@ -1,7 +1,7 @@
 import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
 import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { Module } from "@nestjs/common";
-import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
+import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, CONSIGNE_CONVERSATION, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -18,6 +18,10 @@ import { ComprehensionService, TACHE_COMPREHENSION } from "./application/compreh
 import { CerveauService, TACHE_CERVEAU } from "./application/cerveau.service.js";
 import { AnthropicCerveau } from "./infrastructure/anthropic-cerveau.js";
 import { FakeCerveau } from "./infrastructure/fake-cerveau.js";
+import { ConversationIa, TACHE_CONVERSATION } from "./application/conversation.service.js";
+import { ConversationAnthropic } from "./infrastructure/conversation-anthropic.js";
+import { ConversationOpenAI } from "./infrastructure/conversation-openai.js";
+import { ConversationDouble } from "./infrastructure/conversation-double.js";
 import { RelaisCerveau } from "./infrastructure/relais-cerveau.js";
 import { FakeComprehenseur } from "./infrastructure/fake-comprehenseur.js";
 import { IaComprehenseur } from "./infrastructure/ia-comprehenseur.js";
@@ -88,7 +92,7 @@ export function budgetInterpretation(
 @Module({
   imports: [TenancyModule, AiUsageModule],
   controllers: [InterpretationController],
-  exports: [ComprehensionService, CerveauService],
+  exports: [ComprehensionService, CerveauService, ConversationIa],
   providers: [
     {
       provide: InterpretationService,
@@ -177,6 +181,22 @@ export function budgetInterpretation(
         );
       },
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
+    },
+    {
+      // LE CERVEAU DE LA CONVERSATION (Greg, 27 décembre 2026) : un grand modèle, un appel par phrase, au fil de l'eau
+      // (`CONVERSATION_MODEL` : Claude ou GPT, comparés sur le même banc). Budget du jour et droits de l'assistant.
+      provide: ConversationIa,
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, veille: VeilleBudgetIa, cerveau: CerveauService) => {
+        const nom = config.ai.conversationModel;
+        const modele = config.ai.provider === "fake" ? new ConversationDouble() : /^gpt-/.test(nom) ? (config.ai.openaiKey ? new ConversationOpenAI(config.ai.openaiKey, nom) : null) : config.ai.provider === "anthropic" && config.ai.apiKey ? new ConversationAnthropic(config.ai.apiKey, nom) : null;
+        return new ConversationIa(
+          modele,
+          cerveau,
+          budgetInterpretation(prisma, recorder, veille, { nom: TACHE_CONVERSATION, prompt: CONSIGNE_CONVERSATION, modele: nom, cle: "credit-ia-conversation", titre: "Crédit IA indisponible : la conversation du quantitatif ne répond plus" }),
+          (e) => logger.info({ conversation: e }, "conversation : un tour"),
+        );
+      },
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, VeilleBudgetIa, CerveauService],
     },
   ],
 })

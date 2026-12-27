@@ -1,0 +1,198 @@
+import {
+  appliquerALaFiche,
+  appliquerLesGestes,
+  consigneDuCerveau,
+  DOUTE_EN_ATTENTE,
+  douteEnAttente,
+  dossierDuTour,
+  ETAPE_OUBLIS,
+  LecteurDuFlux,
+  LISTE_SORTIE,
+  oubliesParLeTour,
+  phraseDesAjouts,
+  phraseIaIndisponible,
+  phrasePermise,
+  poserLaQuestion,
+  prochaineQuestion,
+  questionEnCours,
+  refermer,
+  reponseSansModele,
+  tableauDuChantier,
+  validerModifications,
+  vueDeLaFiche,
+  type calculerLaFiche,
+  type FicheDeChantier,
+  type Geste,
+  type LigneDuTableau,
+  type MessageDeLaConversation,
+  type Modification,
+  type QuestionDeMobiiz,
+  type Referential,
+} from "@baticlair/domain";
+import type { ConversationIa } from "../../interpretation/index.js";
+
+/** Ce que l'écran et la voix reçoivent, dans l'ordre, au fil de l'eau. */
+export type EvenementDeConversation =
+  /** Une phrase à dire et à écrire. */
+  | { type: "dit"; texte: string }
+  /** Un article vient d'être dit : sa ligne apparaît tout de suite, avant même le calcul. */
+  | { type: "ligne"; texte: string }
+  /** Le tableau recalculé, et la question suivante s'il y en a une. */
+  | { type: "tableau"; lignes: LigneDuTableau[]; question: QuestionDeMobiiz | null; fini: boolean }
+  | { type: "fin"; quantitatif: unknown }
+  | { type: "erreur"; raison: string; phrase: string };
+
+export interface TourDemande {
+  ref: Referential;
+  fiche: FicheDeChantier;
+  calculer: (f: FicheDeChantier) => ReturnType<typeof calculerLaFiche>;
+  messages: readonly MessageDeLaConversation[];
+  /** Ses mots, ou une réponse touchée (un bouton, une case du tableau). */
+  phrase: string;
+  touche?: { cle: string; valeur: string | null } | undefined;
+  qui: { companyId: string; userId: string | null };
+}
+
+export interface TourFait {
+  fiche: FicheDeChantier;
+  /** Ce que Mobiiz a dit, la question suivante comprise. */
+  message: string;
+  question: QuestionDeMobiiz | null;
+  fini: boolean;
+  gestes: Geste[];
+  refus: string[];
+  modele: string | null;
+  microUsd: number | null;
+  premierMs: number | null;
+  dureeMs: number;
+}
+
+/** Un appel, plus une correction silencieuse quand quelque chose de dit manque encore. */
+const COMBIEN = 2;
+
+const appliquerLeBouton = (ref: Referential, fiche: FicheDeChantier, modifications: readonly Modification[]): FicheDeChantier => appliquerALaFiche(ref, fiche, validerModifications(ref, vueDeLaFiche(ref, fiche), modifications).valides);
+
+/**
+ * UN TOUR DE CONVERSATION (Greg, 27 décembre 2026), le même pour la voix, le clavier, un bouton, une photo ou un devis :
+ * le code répond seul à ce qu'il comprend sans hésiter (un bouton, « je sais pas », « sors-moi la liste ») ; sinon le cerveau parle
+ * et remplit, en un appel. Le code vérifie, le moteur calcule, et la question suivante est posée une seule fois.
+ * Rien n'est enregistré ici : la fiche rendue l'est par l'appelant.
+ */
+export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, emettre: (e: EvenementDeConversation) => void): Promise<TourFait> {
+  const debut = Date.now();
+  const { ref, calculer } = d;
+  let ecran = calculer(d.fiche);
+  const depart = ecran;
+  const enCours = questionEnCours(d.fiche.donnees);
+  const doute = douteEnAttente(d.fiche);
+  const dit = [...d.messages.filter((m) => m.de === "artisan").map((m) => m.texte), d.phrase, enCours?.texte ?? "", doute?.question ?? "", ...d.fiche.lecture.lignes.map((l) => `${l.designation} ${l.quantite ?? ""}`)].join(" \n ");
+  const phrases: string[] = [];
+  const dire = (texte: string) => {
+    if (!texte) return;
+    phrases.push(texte);
+    emettre({ type: "dit", texte });
+  };
+  const gestes: Geste[] = [];
+  let refus: string[] = [];
+  let fiche = d.fiche;
+  let modele: string | null = null;
+  let microUsd: number | null = null;
+  let premierMs: number | null = null;
+  let sortie = false;
+  let question: QuestionDeMobiiz | null = null;
+
+  const appliquer = (g: readonly Geste[], e: typeof ecran) => {
+    const r = appliquerLesGestes(ref, fiche, g, { dit, calculer, ecran: e });
+    fiche = r.fiche;
+    sortie ||= r.sortie;
+    refus = r.refus;
+    ecran = calculer(fiche);
+    return r;
+  };
+
+  // Un doute posé par le code (« 140 m², ou la somme de tes pans ? ») : son bouton vaut ses modifications.
+  const bouton = doute?.boutons.find((b) => b.modifications.length > 0 && b.label.toLowerCase() === (d.touche?.valeur ?? d.phrase).trim().toLowerCase());
+  const direct: Geste[] | null = d.touche ? gestesDuToucher(d.touche, enCours) : doute ? null : reponseSansModele(enCours, d.phrase);
+  if (bouton) {
+    const donnees = { ...fiche.donnees };
+    delete donnees[DOUTE_EN_ATTENTE];
+    fiche = appliquerLeBouton(ref, { ...fiche, donnees }, bouton.modifications);
+    ecran = calculer(fiche);
+  } else if (direct) {
+    gestes.push(...direct);
+    appliquer(direct, ecran);
+    const ajoute = direct.some((g) => g.g === "suggestions" && g.prend.length > 0);
+    if (ajoute) dire(phraseDesAjouts(depart.purchase, ecran.purchase) ?? "C'est ajouté.");
+  } else {
+    const cause = await ia.pourquoiPas(d.qui);
+    if (cause) {
+      const phrase = phraseIaIndisponible(cause);
+      emettre({ type: "erreur", raison: cause, phrase });
+      return { fiche: d.fiche, message: phrase, question: enCours, fini: false, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
+    }
+    const entendre = (parler: boolean) => {
+      const recus: Geste[] = [];
+      const lecteur = new LecteurDuFlux(
+        (p) => {
+          if (parler && phrasePermise(p) && !/\?\s*$/.test(p.replace(/c['’ ]est à moi que tu parles \?/i, ""))) dire(p);
+        },
+        (g) => {
+          recus.push(g);
+          if (g.g === "ajoute") emettre({ type: "ligne", texte: g.ligne });
+        },
+      );
+      return { recus, lecteur };
+    };
+    for (let essai = 0; essai < COMBIEN; essai += 1) {
+      const { recus, lecteur } = entendre(essai === 0);
+      const r = await ia.repondre(d.qui, { systeme: consigneDuCerveau(ref.trade), message: dossierDuTour(ref, fiche, ecran, d.messages, d.phrase, refus), phrase: d.phrase, contexte: { ref, vue: vueDeLaFiche(ref, fiche, ecran) } }, (t) => lecteur.recevoir(t));
+      lecteur.finir();
+      modele = r?.model ?? modele;
+      microUsd = (microUsd ?? 0) + (r?.microUsd ?? 0);
+      premierMs ??= r?.premierMs ?? null;
+      if (!r || (r.status !== "success" && recus.length === 0 && phrases.length === 0)) {
+        if (essai > 0) break;
+        const phrase = "Je n'ai pas eu de réponse. Redis-le-moi, rien n'est perdu.";
+        emettre({ type: "erreur", raison: r?.status ?? "panne", phrase });
+        return { fiche: d.fiche, message: phrase, question: enCours, fini: false, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
+      }
+      gestes.push(...recus);
+      const fait = recus.length > 0 ? appliquer(recus, ecran) : null;
+      if (fait === null) refus = [];
+      if (fait?.doute) break;
+      // RIEN DE DIT NE SE PERD : ce que le code n'a pas pris, et les articles nommés qui ne sont nulle part, une fois, sans parler.
+      const oublies = essai === 0 ? oubliesParLeTour(d.phrase, ecran, vueDeLaFiche(ref, fiche, ecran)) : [];
+      refus = [...refus, ...oublies.map((o) => `il a dit « ${o} » et ce n'est noté nulle part`)];
+      if (refus.length === 0) break;
+    }
+  }
+
+  // LA QUESTION SUIVANTE, choisie par le code : jamais deux fois la même.
+  const douteApres = douteEnAttente(fiche);
+  let fini = false;
+  if (douteApres) {
+    question = { cle: "doute", texte: douteApres.question, boutons: douteApres.boutons.map((b) => ({ label: b.label, valeur: b.label })), unite: null, libre: true };
+  } else {
+    question = prochaineQuestion(ref, fiche, ecran);
+    if (!question && fiche.lecture.lignes.length > 0) {
+      fiche = refermer(ref, fiche, ecran);
+      ecran = calculer(fiche);
+      fini = true;
+    }
+    fiche = poserLaQuestion(fiche, question);
+  }
+  const deja = d.fiche.donnees[LISTE_SORTIE] !== undefined || enCours === null;
+  if (question) dire(question.texte);
+  else if (fini && (sortie || !deja || enCours?.cle === ETAPE_OUBLIS)) dire("Voilà ta liste.");
+  else if (phrases.length === 0) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
+  emettre({ type: "tableau", lignes: tableauDuChantier(ref, fiche, ecran), question, fini });
+  return { fiche, message: phrases.join(" "), question, fini, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
+}
+
+function gestesDuToucher(t: { cle: string; valeur: string | null }, enCours: QuestionDeMobiiz | null): Geste[] {
+  if (t.cle === ETAPE_OUBLIS) return [{ g: "suggestions", prend: t.valeur === "tout" ? ["*"] : t.valeur && t.valeur !== "rien" ? t.valeur.split(",") : [], laisse: t.valeur === "tout" ? [] : ["*"] }];
+  if (t.cle === "liste") return [{ g: "liste" }];
+  if (t.valeur === null) return [{ g: "laisse", cle: t.cle }];
+  if (t.cle.startsWith("mesure:")) return [{ g: "change", id: t.cle.slice(7), quantite: t.valeur, unite: enCours?.unite ?? "m²" }];
+  return [{ g: "donnee", cle: t.cle, valeur: t.valeur }];
+}

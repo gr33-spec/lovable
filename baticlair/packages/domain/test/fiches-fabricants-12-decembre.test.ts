@@ -46,7 +46,8 @@ describe("fiches fabricants : un même devis, une même liste", () => {
   it("une fourchette de la fiche : le milieu, dit sur la ligne, sauf si le pureau est dit ; le rampant n'y change rien", () => {
     const { e } = liste(brut);
     const tuiles = e.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
-    expect(tuiles.hypotheses?.[0]).toBe("Moyenne de la fiche Edilians (de 9,9 à 12 au m²). Ajuste selon ton pureau.");
+    // RÈGLE CHANGÉE (Greg, 27 décembre 2026) : avant, « Moyenne de la fiche Edilians (…). Ajuste selon ton pureau. »
+    expect(tuiles.hypotheses?.[0]).toMatch(/^Moyenne du modèle : 11 tuiles au m² \(.*Edilians, de 9,9 à 12\)\. Ajoute quelques paquets si besoin\.$/);
     expect(tuiles.hypotheseCle).toBe("param:pureau");
     const liteaux = e.purchase.toBuy.find((b) => /^Liteaux 27×40/.test(b.label))!;
     expect(liteaux.hypotheses?.[0]).toBe("Moyenne de la fiche Edilians (de 2,7 à 3,2 ml au m²). Ajuste selon ton pureau.");

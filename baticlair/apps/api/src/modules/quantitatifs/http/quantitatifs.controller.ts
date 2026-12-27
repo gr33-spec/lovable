@@ -5,7 +5,7 @@ import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { memoryStorage } from "multer";
 import { z } from "zod";
-import { validationFailed } from "../../../platform/errors/domain-error.js";
+import { DomainError, validationFailed } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { Idempotent } from "../../../platform/http/idempotency.interceptor.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
@@ -14,9 +14,19 @@ import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js"
 import { assembleQuote, chunkedFields, MAX_PHOTOS_PAR_ENVOI, UploadParts } from "../../documents/index.js";
 import { CatalogueService } from "../../catalogue/index.js";
 import { QuantitatifsService } from "../application/quantitatifs.service.js";
+import type { EvenementDeConversation } from "../application/parler.js";
 
 type LigneRecue = { libelle: string; quantite?: string | null; unite?: string | null; prix?: string | null; reference?: string | null };
 const ligneEntree = (l: LigneRecue) => ({ libelle: l.libelle, quantite: l.quantite ?? null, unite: l.unite ?? null, prix: l.prix ?? null, reference: l.reference ?? null });
+
+const parole = z.object({
+  id: z.string().uuid().nullish(),
+  texte: z.string().trim().min(1).max(4000),
+  touche: z.object({ cle: z.string().max(200), valeur: z.string().max(400).nullable() }).optional(),
+  canal: z.enum(["voix", "texte"]).optional(),
+  projetId: z.string().uuid().optional(),
+  fil: z.array(z.object({ de: z.enum(["artisan", "mobiiz"]), texte: z.string().max(4000) })).max(60).optional(),
+});
 
 interface UploadedPdf {
   originalname: string;
@@ -181,6 +191,37 @@ export class QuantitatifsController {
     }
     res.status(result.etat === "en_cours" ? 202 : 201);
     return result;
+  }
+
+  /**
+   * LA CONVERSATION, AU FIL DE L'EAU (Greg, 27 décembre 2026) : ses mots (dits ou écrits) ou une réponse touchée. La réponse est
+   * une suite d'événements, un objet JSON par ligne : ce que Mobiiz dit, la ligne qui apparaît, le tableau, puis la fin.
+   */
+  @Throttle({ default: HOURLY(600) })
+  @Post("parler")
+  @HttpCode(200)
+  async parler(@Tenant() tenant: TenantContext, @Body(new ZodPipe(parole)) b: z.infer<typeof parole>, @Res() res: Response): Promise<void> {
+    if (!b.id) await this.meter.verifierMetier(tenant.companyId);
+    res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, no-transform");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders();
+    const emettre = (e: EvenementDeConversation) => void res.write(`${JSON.stringify(e)}\n`);
+    try {
+      await this.quantitatifs.parler(
+        tenant,
+        { id: b.id ?? null, texte: b.texte, canal: b.canal === "voix" ? "voix" : "texte", ...(b.touche ? { touche: { cle: b.touche.cle, valeur: b.touche.valeur ?? null } } : {}), ctx: { projetId: b.projetId }, fil: (b.fil ?? []).map((m) => ({ de: m.de, texte: m.texte })) },
+        emettre,
+      );
+    } catch (error) {
+      // La réponse a déjà commencé : l'erreur se dit dans le fil, jamais une coupure sans un mot.
+      const d = error instanceof DomainError ? error : null;
+      if (!d) console.error("conversation : un tour a échoué", error);
+      const details = (d?.details ?? {}) as { phrase?: unknown; reason?: unknown };
+      const phrase = typeof details.phrase === "string" ? details.phrase : "Un souci de mon côté. Redis-le-moi, rien n'est perdu.";
+      emettre({ type: "erreur", raison: typeof details.reason === "string" ? details.reason : "panne", phrase });
+    }
+    res.end();
   }
 
   /** « Ajoute un Velux », « retire les chatières », « mets 3 descentes » : à tout moment, écrit ou dicté (Greg, 28 novembre 2026). */
