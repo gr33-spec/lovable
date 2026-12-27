@@ -61,10 +61,8 @@ export class LecteurVoix {
     const garde = await reserve?.match(cle);
     if (garde) p.morceaux.push(new Uint8Array(await garde.arrayBuffer()));
     else {
-      const entreprise = getActiveCompanyId();
-      const r = await fetch("/v1/voix/phrase", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", ...(entreprise ? { "x-company-id": entreprise } : {}) }, body: JSON.stringify({ texte }), signal: AbortSignal.timeout(12_000) });
-      if (!r.ok || r.status === 204 || !r.body) throw new Error(`voix ${r.status}`);
-      const lecture = r.body.getReader();
+      const r = await this.laPlusRapide(texte);
+      const lecture = r.getReader();
       for (;;) {
         const { value, done } = await lecture.read();
         if (value?.length) {
@@ -78,6 +76,31 @@ export class LecteurVoix {
     if (!p.morceaux.length) throw new Error("voix vide");
     p.finie = true;
     p.prevenir?.();
+  }
+
+  /**
+   * UNE DEMANDE QUI TRAÎNE EST DOUBLÉE (50 réponses mesurées le 27 décembre 2026 : une sur dix attendait quatre secondes un serveur qui se
+   * réveille) : passé 1,2 s sans un son, une seconde part ; la première à répondre est lue, l'autre est abandonnée.
+   */
+  private async laPlusRapide(texte: string): Promise<ReadableStream<Uint8Array>> {
+    const entreprise = getActiveCompanyId();
+    const coupes: AbortController[] = [];
+    const demander = async () => {
+      const coupe = new AbortController();
+      coupes.push(coupe);
+      setTimeout(() => coupe.abort(), 12_000);
+      const r = await fetch("/v1/voix/phrase", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", ...(entreprise ? { "x-company-id": entreprise } : {}) }, body: JSON.stringify({ texte }), signal: coupe.signal });
+      if (!r.ok || r.status === 204 || !r.body) throw new Error(`voix ${r.status}`);
+      return { coupe, son: r.body };
+    };
+    const premiere = demander();
+    let tard: ReturnType<typeof setTimeout> | undefined;
+    const seconde = new Promise<void>((ok) => (tard = setTimeout(ok, 1_200))).then(demander);
+    seconde.catch(() => undefined);
+    // Un refus net (plafond, panne) ne se redemande pas : la première réponse décide.
+    const gagne = await Promise.race([premiere, seconde.catch(() => premiere)]).finally(() => clearTimeout(tard));
+    for (const c of coupes) if (c !== gagne.coupe) c.abort();
+    return gagne.son;
   }
 
   /** Dit cette phrase, après le petit mot s'il sonne encore. */

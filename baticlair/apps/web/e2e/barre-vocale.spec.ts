@@ -154,6 +154,19 @@ test.describe("la conversation à voix haute, comme ChatGPT", () => {
     await expect.poll(ecoute).toBe("server_vad 600");
   });
 
+  test("une réponse courte mal entendue n'est jamais oubliée en silence : il redemande", async ({ page }) => {
+    await ouvrirLesQuestions(page);
+    await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+    await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
+    await expect(page.getByRole("dialog", { name: "Conversation avec Mobiiz" })).toBeVisible();
+    await finiDeParler(page);
+    await entendre(page, "La gouttière zinc demi-ronde de 25.", 0.5);
+    await expect(page.getByText(/Combien de mètres de gouttière/).first()).toBeVisible({ timeout: 30_000 });
+    await finiDeParler(page);
+    await entendre(page, "Une salle.", 0.5);
+    await expect.poll(async () => (await lues(page)).join(" ")).toContain("C'est à moi que tu parles ?");
+  });
+
   test("la télé derrière lui : rien d'affiché, aucune réponse ; ses mots à lui passent @safari", async ({ page }) => {
     test.setTimeout(120_000);
     const discussion = await ouvrirLesQuestions(page);

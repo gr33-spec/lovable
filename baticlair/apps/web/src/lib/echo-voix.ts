@@ -128,3 +128,12 @@ export function veutLeCouper(texte: string, lecture: string): boolean {
 
 /** Trop de mots pour si peu de voix : la transcription a recopié son indice sur un bruit (« Espagne 1er choix » sur une fin de « stop »). */
 export const voixTropCourte = (texte: string, voixMs: number): boolean => mots(texte).join("").length * 32 > voixMs + 200;
+
+/** La question donnée en indice à la transcription, recopiée derrière ses mots (« Mets-moi un écran. Combien de descentes ? ») : retirée. */
+export const sansLIndice = (texte: string, question: string): string => {
+  const net = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const indices = new Set((question.match(/[^.!?]+[.!?]+/g) ?? [question]).map(net).filter((x) => x.split(" ").length >= 3));
+  if (!indices.size) return texte;
+  const reste = (texte.match(/[^.!?]+[.!?]*/g) ?? [texte]).filter((x) => !indices.has(net(x))).join("").trim();
+  return reste || texte;
+};

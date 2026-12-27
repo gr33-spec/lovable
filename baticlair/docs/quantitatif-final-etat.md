@@ -46,7 +46,8 @@
 | 27/12 | Opus 5.6 et Sonnet 5.6, 32 cas chacun | 0,94 $ |
 | 27/12 | Première mesure vocale (8 tours) | 0,1 $ |
 | 27/12 | Conversations K01 à K06 | 0,33 $ |
-| Total | | 8,0 $ |
+| 27/12 | Quatre mesures vocales de plus (6 conversations, environ 50 tours chacune, et une seule rejouée) | 1,2 $, plus environ 0,2 $ de transcription et de lecture |
+| Total | | environ 9,4 $ (plafond 10 $ : plus de rejeu réel sans l'accord de Greg) |
 
 ## Trouvé et corrigé en rejouant
 
@@ -59,6 +60,18 @@
 - « Vas-y, mets-les » ajoutait aussi des oublis jamais dits (angles, cuvettes) : seulement ceux qu'il a entendus.
 - « Les descentes font trois mètres » répondait à « Combien d'angles ? » (3 angles) : une phrase qui parle d'une autre pièce va au cerveau.
 - « Trois boîtes de vis » s'écrivait « Boîtes de vis · 3 boîtes » : « Vis · 3 boîtes ».
+
+## Le délai mesuré à la voix (dernier passage, 50 tours, vrai navigateur, vraie voix, site de test)
+
+| | Moyenne | Médiane | 95 % sous | Pire |
+|---|---|---|---|---|
+| Premier son de Mobiiz (« Ok. », « D'accord. ») | 0,64 s | 0,64 s | 1,42 s | 2,38 s |
+| Début de la vraie réponse | 3,8 s | 3,5 s | 7,2 s | 7,5 s |
+
+- Le délai d'une réponse : fin de phrase vue 0,6 s, écrite 1,1 s, cerveau 1,1 à 1,4 s, voix 0,7 à 0,9 s. L'objectif d'une seconde n'est tenu que par le premier petit mot.
+- Même liste à la voix et par écrit : 3 conversations sur 6. Les autres viennent d'un mot mal transcrit d'une voix de synthèse (« 4 m² » pour « quatre-vingts », « lucarnes marocains » pour « Velux MK zéro quatre »).
+- Corrigé APRÈS ce passage, pas encore remesuré à la vraie voix : une voix qui tarde plus de 1,2 s est demandée une seconde fois ; son propre « D'accord. » ne retient plus la réponse ; la question soufflée à la transcription est retirée de ses mots ; une réponse courte mal entendue (« Une salle » pour « Une seule ») est redemandée au lieu d'être oubliée.
+- Rythme : le chantier se raconte sans être coupé ; dès qu'une question est posée, sa réponse part après 0,6 s de silence.
 
 ## Reste après la mise en ligne
 

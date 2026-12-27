@@ -1228,3 +1228,12 @@ Ancien supprimé :
 - Tests des écrans disparus : `e2e/deux-parcours.spec.ts`, `e2e/recette-profils.spec.ts`, 34 parcours de `parcours-artisan` et `assistant-mobiiz`. Remplacés par `e2e/conversation.spec.ts`, `packages/domain/test/conversation-*.test.ts`, `apps/api/test/conversation-un-seul-chemin.test.ts` et les 149 cas du banc.
 - Encore dans le serveur, sans écran : `/v1/quantitatifs/:id/dire`, `/v1/quantitatifs/dictee/au-propre` (retrait prévu juste après la mise en ligne).
 - La réponse de Mobiiz lue par le modèle de conversation vocale (il en ajoutait) : remplacée par une voix de lecture, qui ne dit que le texte écrit (`lecteur-voix.ts`) ; l'ancienne lecture ne reste qu'en secours, si la nouvelle est en panne.
+
+## 27 décembre 2026 (soir) : la voix, dernières corrections
+
+| Ancien | Remplacé par | Preuve |
+|---|---|---|
+| La patience d'un chantier raconté gardée toute la conversation | 0,6 s de silence après une question | e2e `barre-vocale.spec.ts`, « le rythme suit la conversation » |
+| Une réponse courte mal entendue oubliée sans un mot | « C'est à moi que tu parles ? » | e2e `barre-vocale.spec.ts`, « mal entendue » |
+| Faîtage, égout et rives acceptés en longueurs toutes faites après « je façonne » | Feuilles de zinc | domaine `conversation-un-tour` |
+| Les mètres de la gouttière affichés sur des naissances sans nombre | La case jaune « nombre ? » seule | domaine `conversation-un-tour` |

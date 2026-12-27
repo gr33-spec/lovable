@@ -77,6 +77,9 @@ export const enClair = (texte: string): string =>
     .replace(/demi[ -]?rondes?/gi, "demi-ronde")
     .replace(/^demi-ronde/, "Demi-ronde");
 
+/** Un mot qu'on ne dit pas à son téléphone (« Oh merde ! », « à table »). */
+export const vientDAilleurs = (texte: string): boolean => AILLEURS.test(plat(texte));
+
 export function pourMobiiz(texte: string, c: Contexte): Verdict {
   const t = plat(enClair(texte));
   if (!t) return "non";

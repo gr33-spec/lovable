@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
-import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
+import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, sansLIndice, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
 import { direJeRegarde, direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
-import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
+import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz, vientDAilleurs } from "@/lib/pour-mobiiz";
 import { lecteurDeNiveau, niveauDeVoix } from "@/lib/resonance";
 import { LecteurVoix } from "@/lib/lecteur-voix";
 
@@ -354,6 +354,8 @@ export class SessionVoix {
   private parleEncore() {
     const dernier = this.forts[this.forts.length - 1];
     if (dernier !== undefined && Date.now() - dernier < 300) return true;
+    // Son propre « D'accord. », revenu par le haut-parleur (27 décembre 2026 : une seconde d'attente de plus à chaque réponse).
+    if (this.transport.force && this.accuse && this.debutEcoute >= this.accuse.quand - 100 && this.debutEcoute < this.accuse.quand + this.accuse.ms + 500) return false;
     // Le service entend encore quelque chose : sans mesure du volume, on le croit ; avec, c'est peut-être la télé.
     return this.parleDepuis > 0 && (!this.transport.force || Date.now() - this.parleDepuis < 1_200);
   }
@@ -375,7 +377,7 @@ export class SessionVoix {
   private entendu(id: string, transcrit: string) {
     const c = this.captees.get(id) ?? { enLecture: false, niveau: null, voixMs: undefined };
     this.captees.delete(id);
-    let t = enClair(sansEcho(transcrit, this.derniereLecture));
+    let t = enClair(sansEcho(sansLIndice(transcrit, this.question), this.derniereLecture));
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
     const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|^ses mots\b|porte-solin, solin/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);
@@ -411,7 +413,11 @@ export class SessionVoix {
         this.oublierSansUnMot(id);
         if (calme && this.fondSonore() && !this.enLecture) this.tours();
         // Un vrai doute, dit aussi fort que lui : une question, jamais une réponse à côté.
-        if (verdict === "doute" && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (calme ? niveau === null || niveau >= 0.6 : niveau !== null && niveau >= 0.8) && Date.now() - this.dernierDoute > 60_000) {
+        // UNE RÉPONSE MAL ENTENDUE N'EST PAS UN SILENCE (27 décembre 2026 : « Une seule » écrit « Une salle », oublié sans un mot) : au calme,
+        // avec sa force à lui, juste après une question.
+        const nMots = t.split(/\s+/).length;
+        const malEntendue = verdict === "non" && calme && niveau !== null && niveau >= 0.7 && nMots >= 2 && nMots <= 5 && /\?/.test(this.question) && !vientDAilleurs(t);
+        if ((verdict === "doute" || malEntendue) && !c.enLecture && !this.enLecture && !this.enAttente && !this.dits.length && (calme ? niveau === null || niveau >= 0.6 : niveau !== null && niveau >= 0.8) && Date.now() - this.dernierDoute > 60_000) {
           this.dernierDoute = Date.now();
           this.doute = { texte: t, quand: Date.now() };
           this.dire(PHRASE_DOUTE);

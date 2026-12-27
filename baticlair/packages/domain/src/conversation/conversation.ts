@@ -1075,7 +1075,7 @@ export function refermer(ref: Referential, fiche: FicheDeChantier, ecran: Ecran)
 /** Ce qui vient d'entrer dans la liste, dit en une phrase courte (« C'est ajouté : crochets de gouttière et naissances. »). */
 export function phraseDesAjouts(avant: PurchaseView | null, apres: PurchaseView): string | null {
   const deja = new Set([...(avant?.toBuy ?? []), ...(avant?.toQuote ?? [])].map((b) => b.key));
-  const noms = [...apres.toBuy, ...apres.toQuote].filter((b) => !deja.has(b.key)).map((b) => b.label.replace(/\s*(?:,|\bdév\.|Ø|\binox\b|\bstandard\b).*$/i, "").trim().toLowerCase());
+  const noms = [...apres.toBuy, ...apres.toQuote].filter((b) => !deja.has(b.key)).map((b) => b.label.replace(/\s*(?:,|\bdév\.|Ø|\binox\b|\bstandard\b|\s\d).*$/i, "").trim().toLowerCase());
   const uniques = [...new Set(noms)];
   if (uniques.length === 0) return null;
   if (uniques.length > 5) return `C'est ajouté : ${uniques.length} articles.`;

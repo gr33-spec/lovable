@@ -93,6 +93,14 @@ describe("ses mots vont au bon endroit (rejeu du 27 décembre 2026)", () => {
       expect(l).toMatch(/^Feuilles zinc.* = 7 pièces/m);
     }
   });
+  it("des naissances sans nombre ne montrent jamais les mètres de la gouttière (vidéo du 27 décembre 2026)", () => {
+    const g = (o: object) => gesteLu(o)!;
+    const depart = appliquerLesGestes(REF, ficheVide("roofing"), [g({ g: "ajoute", article: "Gouttière zinc demi-ronde dév. 25", quantite: "10", unite: "m" })], { dit: "10 m de gouttière zinc demi-ronde de 25", calculer }).fiche;
+    const f = appliquerLesGestes(REF, depart, [g({ g: "suggestions", prend: ["*"], laisse: [] })], { dit: "10 m de gouttière zinc demi-ronde de 25\nmets-les", calculer }).fiche;
+    const l = tableauDuChantier(REF, f, calculer(f)).filter((x) => /naissance/i.test(x.nom));
+    expect(l).toHaveLength(1);
+    expect(l[0]).toMatchObject({ quantite: null, manque: "nombre" });
+  });
   it("« deux Velux » et « deux fenêtres de toit Velux » : le même nom", () => {
     const g = (o: object) => gesteLu(o)!;
     const noms = ["Velux MK04", "Fenêtre de toit Velux MK04"].map((article) => {

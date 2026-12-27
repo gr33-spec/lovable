@@ -2042,5 +2042,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLES CHANGÉES (plus jamais demandés) : zone de vent et exposition (commune, sinon le plus sûr, ⓘ) ; recouvrement des tuiles canal (15 cm, ⓘ) ; pose des crochets de gouttière ; qualité de l'ardoise (choisie sur sa ligne).
 - Modèle de tuile connu : la moyenne au m² de la fiche, ⓘ. Tout s'arrondit au-dessus, au conditionnement.
 - Phrases interdites : « les oublis, ça arrive », « je ne peux pas », « il me faut absolument ».
+- RÈGLE CHANGÉE (voix) : avant, la fin d'une phrase se jugeait de la même façon toute la conversation (jusqu'à 4 s d'attente sur « vas-y ») → un chantier se raconte sans être coupé ; après une question, la réponse part après 0,6 s de silence. Au-delà de 2,6 s sans réponse, « Je regarde… ». Une réponse courte mal entendue est redemandée, jamais oubliée en silence.
+- RÈGLE CHANGÉE : « je façonne » dit, avant les oublis acceptés du joint debout (faîtage, égout, rives) sortaient en longueurs toutes faites → en feuilles de zinc (règle du 13 décembre).
 - Banc permanent : `apps/api/test/passe-lancement` (149 cas), `scripts/banc-conversation.mjs`, workflow « lecture réelle » (case conversation, plafond vérifié avant chaque appel). État, mesures, choix du cerveau : `baticlair/docs/quantitatif-final-etat.md`.
 

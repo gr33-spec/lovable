@@ -71,3 +71,11 @@ test("sa phrase mêlée à la télé (27 décembre 2026) : un écho, jamais une 
   assert.equal(estUnEcho("Ajoute deux descentes de trois mètres.", lu, true), false);
   assert.equal(estUnEcho("Bonjour, alors j'ai un chantier en membrane.", "Bonjour. Décris-moi ton chantier : la surface, les longueurs, la commune.", true), false);
 });
+
+test("la question soufflée à la transcription, recopiée derrière ses mots, est retirée ; ses mots restent", async () => {
+  const { sansLIndice } = await import("../src/lib/echo-voix.ts");
+  const q = "C'est ajouté : 7 articles. Combien de descentes ?";
+  assert.equal(sansLIndice("Mets-moi aussi un écran sous-toiture. Combien de descentes?", q), "Mets-moi aussi un écran sous-toiture.");
+  assert.equal(sansLIndice("Une seule.", q), "Une seule.");
+  assert.equal(sansLIndice("Combien de descentes ?", q), "Combien de descentes ?");
+});
