@@ -19113,13 +19113,13 @@
           "kind": "site_data",
           "question": "Développé de la bande zinc ?",
           "default": {
-            "value": "100",
-            "note": "porte-solin de 10 cm, celui des catalogues (développé 100)",
-            "source": "rheinzink-vmzinc-lahera-solin-100-2026-12-27",
+            "value": "330",
+            "note": "bande de 33 cm, la bande courante du comptoir (3 par feuille de 1 m)",
+            "source": "rheinzink-edilians-bande-333-2026-12-26",
             "verification": {
               "status": "verified",
-              "verifiedAt": "2026-12-27",
-              "verifiedBy": "Catalogues fabricants et négoces (Point.P, Chausson, Batiproduits) : au moins deux références"
+              "verifiedAt": "2026-12-26",
+              "verifiedBy": "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes"
             },
             "version": 1
           },

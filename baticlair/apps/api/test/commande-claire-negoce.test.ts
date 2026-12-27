@@ -89,7 +89,8 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       ["Naissances zinc havraise dév. 25 Ø80", "2 pièces"],
       ["Crochets de gouttière havraise, acier galvanisé ou zinc", "20 pièces"],
       // Point 3 : une seule ligne par article identique, avec le total (rive, faîtage et porte-solin : 1 + 1 + 1 feuille).
-      ["Feuilles zinc naturel 2 × 1 m, 0,65 mm", "3 pièces"],
+      // Greg, 27 décembre 2026 : le porte-solin prend le développé des catalogues (10 cm) au lieu de 33 : 3 → 2 feuilles.
+      ["Feuilles zinc naturel 2 × 1 m, 0,65 mm", "2 pièces"],
       // Point 7 : « mortier de ciment » reste « mortier de ciment ».
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
       // Point 8 : l'unité de vente, la même dans l'app et dans le document.
@@ -113,7 +114,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     expect(estimees.map((i) => i.label)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm"]);
     expect((await agent.post(`/v1/quantitatifs/${id}/corrections`).send({ action: "fixer_quantite", id: estimees[0]!.key, quantite: "4", unite: "pièces" })).status).toBeLessThan(300);
     expect((await ecran()).find((i) => i.estimation)?.quantity).toBe("4 pièces");
-    expect((await agent.post(`/v1/quantitatifs/${id}/corrections`).send({ action: "fixer_quantite", id: estimees[0]!.key, quantite: "3", unite: "pièces" })).status).toBeLessThan(300);
+    expect((await agent.post(`/v1/quantitatifs/${id}/corrections`).send({ action: "fixer_quantite", id: estimees[0]!.key, quantite: "2", unite: "pièces" })).status).toBeLessThan(300);
     expect((await agent.post(`/v1/quantitatifs/${id}/validation`)).status).toBe(200);
     const supplier = (await agent.post("/v1/suppliers").send({ name: "Point.P", email: "devis@pointp.fr", contactName: "Paul" })).body;
     const res = await agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [supplier.id] });

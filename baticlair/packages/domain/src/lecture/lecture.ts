@@ -1497,8 +1497,20 @@ function ecranDeLectureBrut(input: {
     for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "bandes-zinc" && !x.params.developpe)) {
       if (["param:developpe", `param:developpe@${i.workItemId}`, `param:developpe@${baseOf(i.workItemId)}`].some((k) => k in answers)) continue;
       const sesLignes = plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? "");
-      if (!sesLignes.some((t) => SOLIN.test(t))) continue;
+      // Une ligne qui nomme un porte-solin n'est pas un solin, même si elle dit « réalisation du solin » (D-2026-020).
+      if (sesLignes.some((t) => /porte[\s-]?solin/i.test(t)) || !sesLignes.some((t) => SOLIN.test(t))) continue;
       const texte = "Solin en bande de 10 cm, celle des catalogues (développé 100)";
+      i.params.developpe = { value: "100", unit: "mm", origin: "artisan", evidence: texte };
+      if (i.askInstead?.includes("developpe")) i.askInstead = i.askInstead.filter((k) => k !== "developpe");
+      direSur(i.workItemId, { texte, cle: "param:developpe", sur: /solin|^Feuilles/i });
+    }
+    // Le porte-solin du catalogue (porte-solin avec pli zinc, développé 100, LAHERA) : seulement quand toutes les lignes de
+    // l'ouvrage sont des porte-solins (une autre pièce rangée avec lui, le faîtage de D-2026-020, garde sa bande de 33 cm).
+    for (const i of plan.inputs.filter((x) => baseOf(x.workItemId) === "bande-porte-solin" && !x.params.developpe)) {
+      if (["param:developpe", `param:developpe@${i.workItemId}`, `param:developpe@${baseOf(i.workItemId)}`].some((k) => k in answers)) continue;
+      const sesLignes = plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId).map((x) => lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? "");
+      if (sesLignes.length === 0 || !sesLignes.every((t) => /porte[\s-]?solin/i.test(t) && !/fa[iî]t|rive|ar[eê]ti|noue|goutti/i.test(t))) continue;
+      const texte = "Porte-solin de 10 cm, celui des catalogues (développé 100)";
       i.params.developpe = { value: "100", unit: "mm", origin: "artisan", evidence: texte };
       if (i.askInstead?.includes("developpe")) i.askInstead = i.askInstead.filter((k) => k !== "developpe");
       direSur(i.workItemId, { texte, cle: "param:developpe", sur: /solin|^Feuilles/i });
@@ -1571,7 +1583,7 @@ function ecranDeLectureBrut(input: {
       // RIVES ET BANDES ZINC (Greg, 13 décembre 2026, soir : « 33 cm de développé par défaut ; même logique pour tous les
       // développés de zinc ») : avant, « Développé de la bande zinc ? » (250 à 400 mm au référentiel §7) → 33 cm, la bande du
       // comptoir, ⓘ « Calculé avec un développé de 33 cm » ; « Modifier » le change d'un toucher et les feuilles se recalculent.
-      { cle: "developpe", sur: /^(?!Mortier)[^]*(?:bande|rive|solin)|^Feuilles/i, ouvrages: /^bandes-zinc/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
+      { cle: "developpe", sur: /^(?!Mortier)[^]*(?:bande|rive|solin)|^Feuilles/i, ouvrages: /^(bandes-zinc|bande-porte-solin)/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
       // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
       // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
       // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.

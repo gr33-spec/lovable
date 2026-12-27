@@ -4738,8 +4738,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       params: [
         LONGUEUR_PIECES_PARAM, feuillesDites("le porte-solin", "feuilles_porte_solin"),
         { key: "longueur_bande", label: "Longueur de bande", unit: "m", kind: "site_data", question: "Longueur de bande porte-solin ?", fromLineQuantity: true, ownOnly: true },
-        // Greg, 27 décembre 2026 : le porte-solin du catalogue (LAHERA, développé 100), jamais demandé, modifiable.
-        { ...DEVELOPPE_PARAM, default: { value: "100", note: "porte-solin de 10 cm, celui des catalogues (développé 100)", source: SOLIN_100, verification: CATALOGUES_VERIFIES, version: 1 } },
+        // Greg, 27 décembre 2026 : le porte-solin du catalogue (LAHERA, développé 100) est posé par la lecture sur une ligne de
+        // porte-solin seule (`lecture.ts`, « le solin du catalogue ») ; une autre pièce rangée ici garde la bande de 33 cm.
+        DEVELOPPE_PARAM,
         FACONNAGE_BANDES_PARAM,
         EPAISSEUR_ZINC_PARAM,
         ASPECT_ZINC_PARAM,
