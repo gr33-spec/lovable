@@ -11,11 +11,17 @@ let sons: { mot: string; son: AudioBuffer }[] = [];
 let prets: Promise<void> | null = null;
 let rang = 0;
 let enCours: AudioBufferSourceNode | null = null;
+let finPrevue = 0;
+/** Le son de la page, débloqué au toucher ; `null` : pas prêt. */
+export const contexteDuSon = (): AudioContext | null => (ctx?.state === "running" ? ctx : null);
+/** L'instant où le petit mot se termine (0 : rien ne sonne) : la phrase vient juste après. */
+export const finDeLAccuse = (): number => (enCours ? finPrevue : 0);
 
 /** Au toucher qui ouvre la conversation : Safari n'autorise le son qu'à ce moment. */
 export function deverrouillerLesAccuses(): void {
   try {
-    ctx ??= new AudioContext();
+    // 24 kHz : la fréquence de la voix, ses morceaux s'enchaînent sans un clic.
+    ctx ??= new AudioContext({ sampleRate: 24_000 });
     void ctx.resume().catch(() => undefined);
   } catch {
     ctx = null;
@@ -62,6 +68,8 @@ export function direUnAccuse(fini: () => void): { mot: string; ms: number } | nu
       fini();
     };
     n.start();
+    performance.mark("mobiiz:accuse");
+    finPrevue = ctx.currentTime + son.duration;
     enCours = n;
     return { mot, ms: son.duration * 1000 };
   } catch {

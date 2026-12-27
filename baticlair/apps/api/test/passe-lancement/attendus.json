@@ -7509,5 +7509,66 @@
    "qualit"
   ],
   "admis": []
+ },
+ "K04": {
+  "titre": "Conversation vocale mesurée : gouttière et deux descentes, « mets-les », « je sais pas pour le reste »",
+  "attendu": [
+   {
+    "article": "Gouttière zinc demi-ronde dév. 25",
+    "quantite": 6,
+    "tolerance_pct": 0,
+    "unite": "longueur de 4 m",
+    "motif": "^goutti[eè]re"
+   },
+   {
+    "article": "Tubes de descente",
+    "quantite": 2,
+    "tolerance_pct": 50,
+    "unite": "tube de 2 m",
+    "motif": "^(tubes?|tuyaux?|descentes?)\\b(?!.*(coude|collier|cuvette|dauphin))"
+   },
+   {
+    "article": "Crochets de gouttière",
+    "quantite": 41,
+    "tolerance_pct": 5,
+    "unite": "pièce",
+    "motif": "^crochets?.*goutti"
+   },
+   {
+    "article": "Colliers de descente",
+    "quantite": 6,
+    "tolerance_pct": 40,
+    "unite": "pièce",
+    "motif": "^colliers?"
+   },
+   {
+    "article": "Vis",
+    "quantite": 3,
+    "tolerance_pct": 0,
+    "unite": "boîte",
+    "motif": "^vis"
+   }
+  ],
+  "interdits": [
+   "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
+   "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
+   "\\b(euh|finalement|du coup|bonjour|autant|pareil)\\b"
+  ],
+  "questions_max": 4,
+  "questions_interdites": [
+   "pureau",
+   "\\bpente\\b",
+   "exposition",
+   "DTU|zone clim",
+   "recouvrement"
+  ],
+  "calcul": "20 m tombe juste = 6 longueurs ; 2 descentes de 3 m, dauphins déduits = 2 tubes ; colliers 3 par descente.",
+  "admis": [
+   "naissance",
+   "talon|fond",
+   "coude",
+   "dauphin",
+   "cuvette|jambon"
+  ]
  }
 }

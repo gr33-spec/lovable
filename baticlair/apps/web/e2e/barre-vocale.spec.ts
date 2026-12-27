@@ -81,6 +81,59 @@ const finiDeParler = async (page: Page) => {
 test.describe("la conversation à voix haute, comme ChatGPT", () => {
   test.use({ serviceWorkers: "block" });
 
+  test("la voix n'est qu'un lecteur : elle dit le texte écrit, et lui seul ; pause et son coupé ne la bloquent jamais @safari", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __transportVoix: () => Record<string, unknown>; __lus: string[]; __finir?: () => void; __double?: boolean };
+      w.__lus = [];
+      let base: () => Record<string, unknown>;
+      Object.defineProperty(w, "__transportVoix", {
+        configurable: true,
+        set: (f: typeof base) => (base = f),
+        get: () => () => ({
+          ...base(),
+          lire: (texte: string, s: { debut: () => void; fin: () => void }) => {
+            w.__lus.push(texte);
+            w.__finir = s.fin;
+            setTimeout(s.debut, 50);
+          },
+        }),
+      });
+    });
+    const discussion = await ouvrirLesQuestions(page);
+    await discussion.getByRole("button", { name: "Parler avec Mobiiz", exact: true }).click();
+    const barre = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
+    const dits = () => page.evaluate(() => (window as unknown as { __lus: string[] }).__lus);
+    const finir = async () => {
+      for (let n = -1; n !== (await dits()).length; ) {
+        n = (await dits()).length;
+        await page.evaluate(() => (window as unknown as { __finir?: () => void }).__finir?.());
+        await page.waitForTimeout(900);
+      }
+    };
+    await expect.poll(() => dits().then((x) => x.length)).toBe(1);
+    await finir();
+    await expect(barre.getByText("Je t'écoute", { exact: true })).toBeVisible();
+    await entendre(page, "Ajoute deux descentes en zinc de 3 mètres.", 0.5);
+    await expect.poll(() => dits().then((x) => x.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+    await finir();
+    // Ce qui est dit est ce qui est écrit dans la conversation ; le modèle de voix n'est jamais sollicité.
+    const ecrit = (await discussion.locator("[data-fil-voix]").innerText()).replace(/\s+/g, " ");
+    for (const t of (await dits()).slice(1)) expect(ecrit).toContain(t.replace(/\s+/g, " "));
+    expect(await lues(page)).toEqual([]);
+    // En pleine phrase : pause, puis reprise ; il répond toujours.
+    const n = (await dits()).length;
+    await entendre(page, "Ajoute aussi un écran sous-toiture.", 0.5);
+    await expect.poll(() => dits().then((x) => x.length), { timeout: 20_000 }).toBeGreaterThan(n);
+    await barre.getByRole("button", { name: "Mettre la conversation en pause" }).click();
+    await barre.getByRole("button", { name: "Reprendre la conversation" }).click();
+    await barre.getByRole("button", { name: "Couper la voix de Mobiiz" }).click();
+    await barre.getByRole("button", { name: "Rendre la voix de Mobiiz" }).click();
+    await page.waitForTimeout(700);
+    const m = (await dits()).length;
+    await entendre(page, "Et dix mètres de faîtage zinc.", 0.5);
+    await expect.poll(() => dits().then((x) => x.length), { timeout: 20_000 }).toBeGreaterThan(m);
+  });
+
   test("la télé derrière lui : rien d'affiché, aucune réponse ; ses mots à lui passent @safari", async ({ page }) => {
     test.setTimeout(120_000);
     const discussion = await ouvrirLesQuestions(page);

@@ -145,18 +145,6 @@ await contexte.addInitScript((iphone) => {
     const ys = [...o.querySelectorAll("[data-k]")].flatMap((n) => n.getAttribute("d").split("L").map((x) => Number(x.trim().split(" ")[1])));
     window.__onde.push([Date.now(), o.getAttribute("data-state"), Math.round(Math.max(...ys) - Math.min(...ys))]);
   }, 100);
-  // Le petit mot de Mobiiz (« Ok. ») sort par le haut-parleur, pas par la connexion : l'instant où il part.
-  window.__accuses = [];
-  const relier = AudioNode.prototype.connect;
-  AudioNode.prototype.connect = function (vers, ...a) {
-    if (vers instanceof AudioDestinationNode) this.__hautParleur = true;
-    return relier.call(this, vers, ...a);
-  };
-  const partir = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function (...a) {
-    if (this.__hautParleur && (this.buffer?.duration ?? 0) > 0.2) window.__accuses.push(Date.now());
-    return partir.apply(this, a);
-  };
   const Vrai = window.RTCPeerConnection;
   window.__pcs = [];
   window.__journal = [];
@@ -300,12 +288,15 @@ async function jouer(cas) {
   await page.goto(`${BASE}/chantiers/nouveau?mode=assistant&entree=voix`, { waitUntil: "load" });
   await page.waitForTimeout(1_500);
   await preparer([...phrases, ...REPONSES.map((r) => r[1]), JNSP]);
-  await page.evaluate(() => ((window.__dit = ""), (window.__journal.length = 0), (window.__accuses.length = 0)));
+  await page.evaluate(() => ((window.__dit = ""), (window.__journal.length = 0), performance.clearMarks()));
   await page.getByRole("button", { name: "Parler avec Mobiiz" }).last().click();
   const panneau = page.getByRole("dialog", { name: "Conversation avec Mobiiz" });
   await panneau.waitFor({ timeout: 30_000 });
   const etat = () => panneau.locator("[data-resonance]").first().getAttribute("data-state", { timeout: 2_000 }).catch(() => "");
-  const nouveau = async (depuis) => page.evaluate((t) => window.__journal.filter((l) => Number(l.split(" ")[0]) > t && / < response\.output_audio_transcript\.done /.test(l)).map((l) => l.split(" ").slice(3).join(" ")), depuis);
+  // Ce que Mobiiz dit et quand : marqué par l'appli elle-même (`lecteur-voix.ts`, `accuses-voix.ts`), à l'instant où le son part.
+  const marques = async (nom, depuis) => page.evaluate(({ nom, depuis }) => performance.getEntriesByName(nom).map((m) => ({ quand: Math.round(performance.timeOrigin + m.startTime), texte: m.detail ?? "" })).filter((m) => m.quand >= depuis), { nom, depuis });
+  const secours = async (depuis) => page.evaluate((t) => window.__journal.filter((l) => Number(l.split(" ")[0]) > t && / < response\.output_audio_transcript\.done /.test(l)).map((l) => l.split(" ").slice(3).join(" ")), depuis);
+  const nouveau = async (depuis) => [...(await marques("mobiiz:voix", depuis)).map((m) => m.texte), ...(await secours(depuis))];
   /** Mobiiz a fini : il écoute depuis une seconde et demie. */
   const fini = async (depuis) => {
     let calme = 0;
@@ -332,14 +323,16 @@ async function jouer(cas) {
     const fin = Date.now();
     const ok = await fini(t0);
     const lus = await nouveau(t0);
-    const j = await page.evaluate((t) => ({ voix: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /output_audio_buffer\.started/.test(l)).map((l) => Number(l.split(" ")[0])), stop: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /speech_stopped/.test(l)).map((l) => Number(l.split(" ")[0])), entendu: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /input_audio_transcription\.completed/.test(l)).map((l) => l.split(" ").slice(3).join(" ")), accuse: window.__accuses.filter((x) => x >= t) }), t0);
+    const j = await page.evaluate((t) => ({ voix: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /output_audio_buffer\.started/.test(l)).map((l) => Number(l.split(" ")[0])), stop: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /speech_stopped/.test(l)).map((l) => Number(l.split(" ")[0])), ecrit: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /input_audio_transcription\.completed/.test(l)).map((l) => Number(l.split(" ")[0])), entendu: window.__journal.filter((l) => Number(l.split(" ")[0]) >= t && /input_audio_transcription\.completed/.test(l)).map((l) => l.split(" ").slice(3).join(" ")) }), t0);
+    j.voix = [...j.voix, ...(await marques("mobiiz:voix", t0)).map((m) => m.quand)].sort((x, y) => x - y);
+    j.accuse = (await marques("mobiiz:accuse", t0)).map((m) => m.quand);
     const apres = (l) => l.find((x) => x >= fin - 400);
-    const [acc, voix, stop] = [apres(j.accuse), apres(j.voix), apres(j.stop)];
+    const [acc, voix, stop, ecrit] = [apres(j.accuse), apres(j.voix), apres(j.stop), apres(j.ecrit)];
     const premier = Math.min(acc ?? Infinity, voix ?? Infinity);
-    const tour = { cas, phrase, entendu: j.entendu.join(" "), mobiiz: lus.join(" "), premierSon: Number.isFinite(premier) ? premier - fin : null, reponse: voix ? voix - fin : null, finDePhrase: stop ? stop - fin : null, ok };
+    const tour = { cas, phrase, entendu: j.entendu.join(" "), mobiiz: lus.join(" "), premierSon: Number.isFinite(premier) ? premier - fin : null, reponse: voix ? voix - fin : null, finDePhrase: stop ? stop - fin : null, transcrit: ecrit ? ecrit - fin : null, ok };
     tours.push(tour);
     dites.push(phrase);
-    dire(`[${cas}] A: ${phrase}\n    entendu : ${tour.entendu}\n    M: ${tour.mobiiz}\n    premier son ${tour.premierSon} ms, réponse ${tour.reponse} ms, fin de phrase vue à ${tour.finDePhrase} ms`);
+    dire(`[${cas}] A: ${phrase}\n    entendu : ${tour.entendu}\n    M: ${tour.mobiiz}\n    premier son ${tour.premierSon} ms, réponse ${tour.reponse} ms, fin de phrase vue à ${tour.finDePhrase} ms, écrite à ${tour.transcrit} ms`);
     await page.screenshot({ path: `${dossier}/${cas}-${String(dites.length).padStart(2, "0")}.png` });
     const question = (tour.mobiiz.match(/[^.!?]*\?/g) ?? []).pop() ?? "";
     const r = question ? REPONSES.find(([re]) => re.test(question)) : null;

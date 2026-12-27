@@ -58,4 +58,19 @@ describe("la voix naturelle de Mobiiz", () => {
     expect(notes[0]).toMatchObject({ status: "provider_error" });
     expect(Number(notes[0]!.costMicroUsd)).toBe(0);
   });
+
+  it("la conversation : le texte de Mobiiz et lui seul, morceau par morceau, coût noté une fois (Greg, 27 décembre 2026)", async () => {
+    const flux = new ReadableStream<Uint8Array>({ start: (c) => (c.enqueue(new Uint8Array([1, 2])), c.enqueue(new Uint8Array([3, 4])), c.close()) });
+    const { v, appels, notes } = monter({ reponse: async () => new Response(flux, { status: 200 }) });
+    const recus: number[] = [];
+    expect(await v.phrase("c1", "u1", "Modèle de gouttière ?", (m) => recus.push(...m))).toEqual({ ok: true });
+    expect(recus).toEqual([1, 2, 3, 4]);
+    expect(JSON.parse(appels[0]!.corps)).toMatchObject({ model: "gpt-4o-mini-tts", input: "Modèle de gouttière ?", response_format: "pcm" });
+    expect(notes).toHaveLength(1);
+  });
+
+  it("la conversation : plafond atteint ou panne, rien ne part et l'écran reprend l'autre voix", async () => {
+    expect(await monter({ plafondEur: 10, dejaUsd: 10 }).v.phrase("c1", null, "Bonjour", () => undefined)).toEqual({ ok: false, raison: "plafond" });
+    expect(await monter({ reponse: async () => new Response("non", { status: 500 }) }).v.phrase("c1", null, "Bonjour", () => undefined)).toEqual({ ok: false, raison: "panne" });
+  });
 });

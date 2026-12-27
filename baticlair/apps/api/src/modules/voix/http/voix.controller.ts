@@ -62,6 +62,26 @@ export class VoixController {
     if (note.compte === false) res.setHeader("X-Voix", note.raison);
   }
 
+  /** Une phrase de la conversation, au fil de l'eau (PCM 24 kHz) ; 204 : l'écran reprend une autre voix. */
+  @Throttle({ default: HOURLY(1500) })
+  @Post("phrase")
+  async phrase(@Tenant() tenant: TenantContext, @Body(new ZodPipe(corps)) b: z.infer<typeof corps>, @Res() res: Response) {
+    const r = await this.voix.phrase(tenant.companyId, tenant.userId, b.texte ?? "", (m) => {
+      if (!res.headersSent) {
+        res.status(200).setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("Cache-Control", "no-store, no-transform");
+        res.setHeader("X-Accel-Buffering", "no");
+        res.flushHeaders();
+      }
+      if (!res.writableEnded) res.write(m);
+    });
+    if (!res.headersSent) {
+      if ("raison" in r) res.setHeader("X-Voix", r.raison);
+      res.status(204);
+    }
+    res.end();
+  }
+
   @Throttle({ default: HOURLY(300) })
   @Post()
   async dire(@Tenant() tenant: TenantContext, @Body(new ZodPipe(corps)) b: z.infer<typeof corps>, @Res() res: Response) {

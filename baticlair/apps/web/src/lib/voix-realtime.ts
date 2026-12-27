@@ -2,7 +2,8 @@ import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
 import { direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
 import { enClair, sansLaTele, estOui, phraseEnSuspens, PHRASE_DOUTE, pourMobiiz } from "@/lib/pour-mobiiz";
-import { lecteurDeNiveau } from "@/lib/resonance";
+import { lecteurDeNiveau, niveauDeVoix } from "@/lib/resonance";
+import { LecteurVoix } from "@/lib/lecteur-voix";
 
 /**
  * LA CONVERSATION À VOIX HAUTE, COMME CHATGPT (Greg, 24 décembre 2026 : « un compagnon de travail », « l'autorisation du
@@ -34,6 +35,10 @@ export interface Transport {
   niveau?(de: "artisan" | "mobiiz"): number | null;
   /** Le volume brut (0 à 1), pour savoir qui parle ; absent ou `null` : pas de mesure. */
   force?(de: "artisan" | "mobiiz"): number | null;
+  /** Lit ce texte, et lui seul (`lecteur-voix.ts`) ; absent : la voix de la conversation le lit. */
+  lire?(texte: string, suite: { debut: () => void; fin: () => void; echec: () => void }): void;
+  /** Cette phrase sera lue bientôt : son audio se prépare. */
+  preparer?(texte: string): void;
   fermer(): void;
 }
 
@@ -521,7 +526,9 @@ export class SessionVoix {
   private enFabrication = false;
   /** @internal */
   lireALaSuite(texte: string) {
-    this.aLire.push(this.accuse?.sert ? sansLAccuse(texte) : texte);
+    const phrase = this.accuse?.sert ? sansLAccuse(texte) : texte;
+    this.aLire.push(phrase);
+    if (!this.muette) this.transport.preparer?.(phrase);
     if (this.accuse) this.accuse.sert = false;
     this.suivante();
   }
@@ -536,6 +543,29 @@ export class SessionVoix {
     this.derniereLecture = suite && this.enLecture ? `${this.derniereLecture} ${texte}`.slice(-600) : texte;
     if (texte !== PHRASE_DOUTE && (!suite || /\?/.test(texte))) this.question = texte;
     this.commencerLecture();
+    if (!this.transport.lire) return this.lireParLaConversation(texte);
+    const ecrite = () => this.recevoir({ type: "response.output_audio_transcript.done", transcript: texte });
+    const finie = () => {
+      this.enFabrication = false;
+      // La suivante s'enchaîne sans rouvrir l'écoute entre les deux.
+      if (this.aLire.length) this.suivante();
+      else this.recevoir({ type: "output_audio_buffer.stopped" });
+    };
+    if (this.muette) {
+      ecrite();
+      return finie();
+    }
+    this.transport.lire(texte, {
+      debut: () => {
+        this.recevoir({ type: "output_audio_buffer.started" });
+        ecrite();
+      },
+      fin: finie,
+      echec: () => this.lireParLaConversation(texte),
+    });
+  }
+  /** En secours seulement (la lecture est en panne) : la voix de la conversation lit le texte. */
+  private lireParLaConversation(texte: string) {
     this.transport.envoyer({
       type: "response.create",
       response: { input: [], tool_choice: "none", max_output_tokens: 1500, instructions: `Tu es la voix de Mobiiz. Dis en français, d'un ton naturel et d'un bon rythme, ce texte et lui seul, sans l'annoncer ni le commenter. Ton tout premier mot est "${texte.split(/\s+/)[0]}". MOT POUR MOT : « ${texte} »` },
@@ -585,6 +615,11 @@ export class SessionVoix {
     this.pause = oui;
     this.transport.micro(!oui);
     if (oui) this.transport.envoyer({ type: "response.cancel" });
+    if (oui && this.transport.lire && this.enLecture) {
+      this.aLire = [];
+      this.enFabrication = false;
+      this.recevoir({ type: "output_audio_buffer.stopped" });
+    }
     this.emettre({ type: "etat", etat: oui ? "coupee" : "ecoute" });
   }
 
@@ -596,7 +631,17 @@ export class SessionVoix {
   couperLaVoix(oui: boolean) {
     this.muette = oui;
     this.transport.son?.(!oui);
-    if (oui) this.transport.envoyer({ type: "output_audio_buffer.clear" });
+    if (oui) {
+      this.transport.envoyer({ type: "output_audio_buffer.clear" });
+      if (this.transport.lire && this.enLecture) {
+        // La phrase coupée ne finira pas : ce qui restait à dire est écrit, il écoute de nouveau.
+        const reste = this.aLire;
+        this.aLire = [];
+        this.enFabrication = false;
+        for (const t of reste) this.recevoir({ type: "response.output_audio_transcript.done", transcript: t });
+        this.recevoir({ type: "output_audio_buffer.stopped" });
+      }
+    }
     this.transport.envoyer({ type: "session.update", session: { type: "realtime", output_modalities: [oui ? "text" : "audio"] } });
   }
 
@@ -866,8 +911,10 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
       // message illisible : ignoré
     }
   };
+  const lit = LecteurVoix.ouvrir();
   return {
     envoyer: (e) => {
+      if (e.type === "response.cancel" || e.type === "output_audio_buffer.clear") lit?.taire();
       if (canal.readyState === "open") canal.send(JSON.stringify(e));
       else attente.push(e);
     },
@@ -877,10 +924,13 @@ async function transportWebRtc(lecteur: HTMLAudioElement | null, microPret: () =
     },
     son: (ouvert) => {
       sortie.muted = !ouvert;
+      lit?.son(ouvert);
     },
-    niveau: (de) => niveaux[de](),
-    force: (de) => forces[de](),
+    ...(lit ? { lire: (texte: string, suite: Parameters<LecteurVoix["lire"]>[1]) => lit.lire(texte, suite), preparer: (texte: string) => void lit.preparer(texte) } : {}),
+    niveau: (de) => (de === "mobiiz" && lit ? Math.max(niveaux.mobiiz() ?? 0, niveauDeVoix(lit.force()) ?? 0) : niveaux[de]()),
+    force: (de) => (de === "mobiiz" && lit ? Math.max(forces.mobiiz() ?? 0, lit.force()) : forces[de]()),
     fermer: () => {
+      lit?.fermer();
       try {
         canal.close();
       } catch {
