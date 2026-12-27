@@ -1,28 +1,49 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { creerResonance, DEPART, FILAMENTS, image, type EtatResonance, type Resonance as Moteur } from "@/lib/resonance";
+import { creerSoie } from "@/lib/resonance-soie";
 
 const depart = image(DEPART);
 const COEUR = depart(0);
 const TRACES = FILAMENTS.map((f) => ({ ...f, d: depart(f.k) }));
 
+type Dessin = "soie" | "fils";
+/** La puce graphique n'a pas suivi : on ne la redemande plus avant le prochain chargement de l'appli. */
+let sansSoie = false;
+/** Pour les tests : le dessin voulu, sans regarder la puce graphique ni la vitesse. */
+const impose = () => (window as unknown as { __dessinOnde?: Dessin }).__dessinOnde;
+
 /**
- * L'ANIMATION DE LA CONVERSATION VOCALE, « RÉSONANCE » (Greg, 26 décembre 2026) : le dessin du fichier de Greg, à l'identique
- * (35 filaments, cœur, halo, lueur, dégradés dorés, deux jeux de couleurs) ; le mouvement est dans `lib/resonance.ts`.
- * `niveau` : l'intensité réelle de la voix en cours (0 à 1), `null` quand on ne la connaît pas.
+ * L'ANIMATION DE LA CONVERSATION VOCALE, « RÉSONANCE » : l'onde en soie dorée (Greg, 27 décembre 2026, `lib/resonance-soie.ts`) ;
+ * en secours, quand le téléphone ne suit pas, le dessin d'origine de Greg (35 filaments, 26 décembre). Le mouvement est dans
+ * `lib/resonance.ts`. `niveau` : l'intensité réelle de la voix en cours (0 à 1), `null` quand on ne la connaît pas.
  */
 export function Resonance({ etat, niveau, theme, className = "" }: { etat: EtatResonance; niveau?: () => number | null; theme: "sombre" | "clair"; className?: string }) {
-  const id = useId().replace(/[^\w-]/g, "");
-  const svg = useRef<SVGSVGElement>(null);
+  const [dessin, setDessin] = useState<Dessin>("soie");
+  const place = useRef<HTMLSpanElement>(null);
   const moteur = useRef<Moteur | null>(null);
   const etatVu = useRef(etat);
   const mesure = useRef(niveau);
   useEffect(() => {
     mesure.current = niveau;
   });
-  useEffect(() => {
-    const r = creerResonance(svg.current!, { state: etatVu.current });
+  // Avant le premier affichage : jamais les filaments un instant, puis la soie.
+  useLayoutEffect(() => {
+    const enFils = () => {
+      sansSoie = true;
+      setDessin("fils");
+    };
+    const voulu = impose();
+    const soie = dessin === "soie" && voulu !== "fils" && (voulu === "soie" || !sansSoie) ? creerSoie(place.current!, { clair: theme === "clair", force: voulu === "soie", surPerte: enFils }) : null;
+    if (dessin === "soie" && !soie) {
+      setDessin("fils");
+      return;
+    }
+    const r = creerResonance(place.current!, {
+      state: etatVu.current,
+      ...(soie ? { dessin: soie.dessiner, ...(voulu ? {} : { onLenteur: () => void (soie.alleger() || enFils()) }) } : {}),
+    });
     moteur.current = r;
     const suivre = window.setInterval(() => {
       if (document.hidden) return;
@@ -32,15 +53,26 @@ export function Resonance({ etat, niveau, theme, className = "" }: { etat: EtatR
     return () => {
       window.clearInterval(suivre);
       r.destroy();
+      soie?.detruire();
       moteur.current = null;
     };
-  }, []);
+  }, [dessin, theme]);
   useEffect(() => {
     etatVu.current = etat;
     moteur.current?.setState(etat);
   }, [etat]);
   return (
-    <svg ref={svg} viewBox="0 0 720 280" aria-hidden="true" data-resonance="" data-theme-resonance={theme} className={`resonance ${className}`}>
+    <span ref={place} aria-hidden="true" data-resonance="" data-dessin={dessin} data-theme-resonance={theme} className={`resonance ${className}`}>
+      {dessin === "fils" ? <Filaments /> : null}
+    </span>
+  );
+}
+
+/** Le secours : le dessin du fichier de Greg, à l'identique (35 filaments, cœur, halo, lueur, dégradés dorés). */
+function Filaments() {
+  const id = useId().replace(/[^\w-]/g, "");
+  return (
+    <svg viewBox="0 0 720 280" className="block h-full w-full overflow-visible">
       <defs>
         <linearGradient id={`${id}-fil`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0" stopColor="var(--gold-outer)" stopOpacity="0" />

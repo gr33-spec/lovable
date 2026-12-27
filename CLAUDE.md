@@ -1901,7 +1901,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 
 ## Décisions du 26 décembre 2026 (soir) : l'animation « Résonance » de la conversation vocale
 
-- RÈGLE CHANGÉE (fichier de Greg « MOBIIZ — Résonance Premium ») : avant, une boule jaune (et le logo qui tourne pendant la mise à jour, 23 décembre) → l'onde dorée « Résonance », dans toute la conversation vocale. Le dessin de Greg fait foi (35 filaments, cœur, halo, lueur, deux jeux de couleurs) : on n'y touche pas. Mouvement : `lib/resonance.ts` (même tracé que son fichier, calcul regroupé), dessin : `components/resonance.tsx`.
+- RÈGLE CHANGÉE (fichier de Greg « MOBIIZ — Résonance Premium ») : avant, une boule jaune (et le logo qui tourne pendant la mise à jour, 23 décembre) → l'onde dorée « Résonance », dans toute la conversation vocale. Le dessin de Greg fait foi (35 filaments, cœur, halo, lueur, deux jeux de couleurs) : on n'y touche pas. Mouvement : `lib/resonance.ts` (même tracé que son fichier, calcul regroupé), dessin : `components/resonance.tsx`. (Dessin REMPLACÉ le 27 décembre 2026 par la soie dorée ; les filaments restent en secours.)
 - Quatre états, sur les vrais événements : « À l'écoute » (repos), « Je t'écoute », « Un instant… », « Je te réponds ». L'état « réponse » dure jusqu'au dernier mot entendu (avant : jusqu'à la fin du texte).
 - L'ampleur suit la vraie voix (`SessionVoix.niveau`, lue sur la connexion WebRTC) : ni second micro, ni AudioContext ; pas de mesure = respiration calme, jamais une fausse parole.
 - RÈGLE CHANGÉE : le panneau vocal suit le thème de l'appli (avant : toujours noir) et ne recouvre plus la liste ni ses boutons (la page lui laisse sa place).
@@ -1956,6 +1956,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : avant, « Pointes associées » donnait « Combien de boîtes de pointes ? », puis « À chiffrer » → les pointes de liteaux de la couverture, calculées par la table des fixations (une par croisement liteau / chevron).
 - Règle générale : aucune question sur une quantité que le moteur sait calculer ou qui a sa valeur standard dans la base. Test permanent dans le banc conversationnel ; sur les 179 lectures réelles, 42 questions en moins.
 - Fiche couverture `roofing-2026.12.26-120`.
+
+## Décisions du 27 décembre 2026 : l'onde en soie dorée de la conversation vocale
+
+- RÈGLE CHANGÉE (Greg : « Lets go » sur la maquette) : avant, les 35 filaments de « Résonance » → des voiles de soie dorée translucides au bord lumineux : onde calme (« À l'écoute »), voiles qui s'ouvrent avec la vraie voix (« Je t'écoute »), anneau qui tourne (« Un instant… »), onde ample traversée par une lumière (« Je te réponds »). Même place, mêmes textes, mêmes états, même mouvement (`lib/resonance.ts`), thème jour et nuit.
+- Dessinée par la puce graphique du téléphone (WebGL, `lib/resonance-soie.ts`, aucune dépendance), 60 images par seconde. Secours automatique : pas de puce graphique, puce qui lâche, ou moins de 22 images par seconde (d'abord un dessin plus léger) → les 35 filaments d'origine reprennent au même état. Immobile sous « réduire les animations ».
+- Tests : `apps/web/scripts/resonance.test.mjs`, e2e « Résonance » (`assistant-mobiiz.spec.ts`, @safari). Pas mesurée sur un vrai iPhone.
 
 ## Décisions du 27 décembre 2026 : « Je saisis ma liste », Mobiiz propose ce qui va avec
 

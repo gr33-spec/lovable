@@ -1014,6 +1014,8 @@ for (const theme of ["sombre", "clair"] as const)
       const w = window as unknown as { recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown; demandes: string[]; force: number };
       w.demandes = [];
       w.force = 0.6;
+      // L'onde en soie dorée, même sans carte graphique (le navigateur des tests).
+      (window as unknown as { __dessinOnde: string }).__dessinOnde = "soie";
       w.__transportVoix = () => ({
         envoyer: () => undefined,
         surEvenement: (f: (e: Record<string, unknown>) => void) => {
@@ -1044,7 +1046,9 @@ for (const theme of ["sombre", "clair"] as const)
     // Ouverte : Mobiiz prépare sa première phrase.
     await etat("think", "Un instant…");
     await expect(onde).toHaveAttribute("data-theme-resonance", theme);
-    await expect(onde.locator("[data-k]")).toHaveCount(35);
+    await expect(onde).toHaveAttribute("data-dessin", "soie");
+    await expect(onde.locator("canvas")).toHaveCount(1);
+    await expect(onde.locator("svg")).toHaveCount(0);
     // Il répond ; la réponse est « finie » pour le serveur bien avant que sa voix se taise : l'animation reste sur la réponse.
     await recevoir("output_audio_buffer.started", "response.done");
     await etat("speak", "Je te réponds");
@@ -1070,12 +1074,27 @@ for (const theme of ["sombre", "clair"] as const)
     const hauteur = async (force: number) => {
       await page.evaluate((f) => void ((window as unknown as { force: number }).force = f), force);
       await page.waitForTimeout(700);
+      // Ce qui est vraiment à l'écran : les lignes de points où l'onde se voit (le fond du panneau est uni).
       let somme = 0;
       for (let i = 0; i < 8; i++) {
-        somme += await onde.locator("[data-k]").evaluateAll((l) => {
-          const ys = l.flatMap((n) => (n.getAttribute("d") ?? "").split("L").map((x) => Number(x.trim().split(" ")[1])));
-          return Math.max(...ys) - Math.min(...ys);
-        });
+        const photo = (await onde.screenshot()).toString("base64");
+        somme += await page.evaluate(async (b64) => {
+          const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]));
+          const c = new OffscreenCanvas(img.width, img.height).getContext("2d")!;
+          c.drawImage(img, 0, 0);
+          const { data } = c.getImageData(0, 0, img.width, img.height);
+          let vues = 0;
+          for (let y = 0; y < img.height; y++) {
+            for (let x = 0; x < img.width; x++) {
+              const k = (y * img.width + x) * 4;
+              if (Math.max(data[k]!, data[k + 1]!) - data[k + 2]! > 110) {
+                vues++;
+                break;
+              }
+            }
+          }
+          return vues;
+        }, photo);
         await page.waitForTimeout(90);
       }
       return somme / 8;
@@ -1121,7 +1140,9 @@ for (const theme of ["sombre", "clair"] as const)
  */
 test("Résonance reste fluide pendant une réponse, même sur un petit téléphone @safari", async ({ page, browserName }, info) => {
   test.setTimeout(120_000);
+  // Le navigateur des tests n'a pas de carte graphique : on mesure les filaments de secours, le dessin des téléphones lents.
   await page.addInitScript(() => {
+    (window as unknown as { __dessinOnde: string }).__dessinOnde = "fils";
     const w = window as unknown as { recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
     w.__transportVoix = () => ({ envoyer: () => undefined, surEvenement: (f: (e: Record<string, unknown>) => void) => void (w.recevoirVoix = f), micro: () => undefined, niveau: () => 0.5 + 0.5 * Math.sin(performance.now() / 180), fermer: () => undefined });
   });
@@ -1154,4 +1175,27 @@ test("Résonance reste fluide pendant une réponse, même sur un petit télépho
     console.log(`MESURE ${info.project.name} · ${appareil} : ${((m.images * 1000) / m.duree).toFixed(0)} images/s, une image toutes les ${m.median.toFixed(0)} ms (95 % sous ${m.p95.toFixed(0)} ms)${cdp ? `, processeur ${part("TaskDuration")} % dont calcul ${part("ScriptDuration")} %` : ""}`);
     expect((m.images * 1000) / m.duree).toBeGreaterThan(cdp && frein === 1 ? 15 : 6);
   }
+});
+
+test("Résonance : la puce graphique lâche en pleine conversation, les 35 filaments reprennent au même état @safari", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __dessinOnde: string; recevoirVoix?: (e: Record<string, unknown>) => void; __transportVoix: () => unknown };
+    w.__dessinOnde = "soie";
+    w.__transportVoix = () => ({ envoyer: () => undefined, surEvenement: (f: (e: Record<string, unknown>) => void) => void (w.recevoirVoix = f), micro: () => undefined, niveau: () => 0.6, fermer: () => undefined });
+  });
+  const { projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  await parlerDepuisLaListe(page);
+  const onde = page.locator("[data-resonance]");
+  await expect(onde).toHaveAttribute("data-dessin", "soie");
+  await page.evaluate(() => (window as unknown as { recevoirVoix: (e: Record<string, unknown>) => void }).recevoirVoix({ type: "output_audio_buffer.started" }));
+  await expect(onde).toHaveAttribute("data-state", "speak");
+  await onde.locator("canvas").evaluate((c) => (c as HTMLCanvasElement).getContext("webgl")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(onde).toHaveAttribute("data-dessin", "fils");
+  await expect(onde.locator("canvas")).toHaveCount(0);
+  await expect(onde.locator("[data-k]")).toHaveCount(35);
+  await expect(onde).toHaveAttribute("data-state", "speak");
+  const trace = () => onde.locator("[data-k]").first().getAttribute("d");
+  const avant = await trace();
+  await expect.poll(trace).not.toBe(avant);
 });
