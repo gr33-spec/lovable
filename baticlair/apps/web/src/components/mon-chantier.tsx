@@ -420,5 +420,3 @@ export function PanneauMonChantier({ className = "", ...chantier }: ChantierEnDi
     </aside>
   );
 }
-
-export const lignesDuChantier = lignesDe;

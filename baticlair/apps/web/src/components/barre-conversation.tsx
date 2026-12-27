@@ -2,14 +2,10 @@
 
 import { ArrowUp, Camera, Mic } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api } from "@/lib/api";
 import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
 import { conversationDisponible, direLeRepli } from "@/lib/voix-realtime";
 import { AideMicroBloque, COULEURS_CHAT, EcouteEnCours } from "./chat-mobiiz";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
-
-/** Ce que rend la remise au propre d'une dictée ; `iaIndisponible` : la saisie à la main s'ouvre (Greg, 13 décembre 2026). */
-export type AuPropre = { texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string };
 
 const LIGNES_MAX = 14;
 
@@ -18,7 +14,7 @@ const LIGNES_MAX = 14;
  * téléphone propose les deux), le champ « Écris ou parle… » et UN gros micro jaune. Le micro ouvre la conversation à voix
  * haute ; si elle n'est pas disponible, la dictée part toute seule, au même endroit. RÈGLE CHANGÉE : avant, six boutons
  * (Parler avec Mobiiz, Dicter, Écrire plutôt, Prendre une photo, Ma galerie, Voir un exemple) et deux micros.
- * La dictée s'écrit dans le champ, remise au propre, à corriger ; rien ne part sans « Envoyer ».
+ * La dictée s'écrit dans le champ, telle que dite, à corriger ; rien ne part sans « Envoyer ».
  */
 export function BarreConversation({
   valeur,
@@ -28,19 +24,17 @@ export function BarreConversation({
   idPhoto,
   parler,
   onParlerFini,
-  onSansIa,
   avant,
 }: {
   valeur: string;
   onChange: (v: string) => void;
-  onEnvoyer: (texte: string, propre?: AuPropre) => void;
+  onEnvoyer: (texte: string) => void;
   occupe: boolean;
   idPhoto: string;
   /** Ouvre la conversation à voix haute ; absente (ajout à une liste en cours) : le micro dicte. */
   parler?: (() => void) | undefined;
   /** La conversation n'a pas pu s'ouvrir : ce nombre change, la dictée part. */
   onParlerFini: number;
-  onSansIa: (cause: unknown) => void;
   avant?: React.ReactNode;
 }) {
   const champ = useRef<HTMLTextAreaElement>(null);
@@ -67,9 +61,7 @@ export function BarreConversation({
   const [entendu, setEntendu] = useState("");
   const [enPause, setEnPause] = useState(false);
   const [dicte, setDicte] = useState(false);
-  const [transcrit, setTranscrit] = useState(false);
   const [rien, setRien] = useState(false);
-  const [propre, setPropre] = useState<AuPropre | null>(null);
   const dictee = useDictee(
     useCallback((t: string) => {
       dit.current = t;
@@ -90,16 +82,7 @@ export function BarreConversation({
     setDicte(false);
     if (!brut) return setRien(true);
     onChange(brut);
-    setTranscrit(true);
-    void api<AuPropre>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
-      .then((r) => {
-        if (r.iaIndisponible) return onSansIa(r.cause);
-        setPropre(r);
-        onChange(r.texte);
-      })
-      .catch(() => undefined)
-      .finally(() => setTranscrit(false));
-  }, [onChange, onSansIa]);
+  }, [onChange]);
 
   useEffect(() => {
     if (dictee.ecoute) {
@@ -128,7 +111,6 @@ export function BarreConversation({
     setRelance(false);
     relances.current = 0;
     setRien(false);
-    setPropre(null);
     setDicte(true);
     dictee.demarrer();
   }, [dictee]);
@@ -149,14 +131,12 @@ export function BarreConversation({
     el.style.height = "auto";
     const s = getComputedStyle(el);
     el.style.height = `${Math.min(el.scrollHeight, (Number.parseFloat(s.lineHeight) || 22) * LIGNES_MAX + Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom))}px`;
-  }, [valeur, dicte, transcrit]);
+  }, [valeur, dicte]);
 
   const plein = valeur.trim().length > 0;
   const envoyer = () => {
-    if (!plein || occupe || transcrit) return;
-    const p = propre;
-    setPropre(null);
-    onEnvoyer(valeur.trim(), p ?? undefined);
+    if (!plein || occupe) return;
+    onEnvoyer(valeur.trim());
   };
   const probleme = dictee.probleme && dictee.probleme !== PHRASES_DICTEE.rien ? dictee.probleme : null;
   const bas = "shrink-0 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] lg:px-6";
@@ -207,13 +187,6 @@ export function BarreConversation({
           {probleme ?? "Je n'ai rien entendu. Réessaie en parlant près du téléphone, ou écris."}
         </p>
       ) : null}
-      {transcrit ? (
-        <p role="status" className="animate-pulse px-2 pb-2 text-[15px] font-semibold">
-          Je transcris…
-        </p>
-      ) : propre && plein ? (
-        <p className="px-2 pb-2 text-[14px] font-semibold text-[var(--chat-texte)]/80">{propre.parLIa ? "Ce que j'ai compris. Corrige au doigt si besoin." : "Relis et corrige si besoin."}</p>
-      ) : null}
       <form
         className="flex items-end gap-1.5 rounded-[34px] p-1.5"
         style={{ backgroundColor: "var(--chat-carte)" }}
@@ -247,7 +220,7 @@ export function BarreConversation({
           />
         </label>
         {plein ? (
-          <button type="submit" aria-label="Envoyer le message" disabled={occupe || transcrit} className="pressable grid size-14 shrink-0 place-items-center rounded-full text-[#111111] disabled:opacity-40" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+          <button type="submit" aria-label="Envoyer le message" disabled={occupe} className="pressable grid size-14 shrink-0 place-items-center rounded-full text-[#111111] disabled:opacity-40" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
             <ArrowUp size={26} strokeWidth={2.6} aria-hidden="true" />
           </button>
         ) : (

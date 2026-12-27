@@ -33,7 +33,7 @@ export class ConversationDouble implements ModeleConversation {
     if (!ref) return { dit: "Ok, je note.", gestes: phrase.split(/\n+/).map((ligne) => ({ g: "ajoute" as const, ligne })) };
     if (!vue || vue.elements.length === 0) {
       if (!/\d|ardois|tuile|zinc|goutti|velux/i.test(phrase)) return { dit: "Ok, je note.", gestes: [] };
-      const f = ficheDeLaDictee(ref, dicteeAuPropre(phrase).texte);
+      const f = ficheDeLaDictee(ref, dicteeAuPropre(ref, phrase).texte);
       const valeur = (v: unknown) => (typeof v === "string" ? v : v && typeof v === "object" && "value" in v ? String(v.value) : null);
       return {
         dit: "Ok, je note.",

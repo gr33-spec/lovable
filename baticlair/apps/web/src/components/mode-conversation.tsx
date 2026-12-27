@@ -99,8 +99,6 @@ const aDire = (t: string) => t.replace(/[«»*_#]/g, "").replace(/\s+·\s+/g, ",
  * toucher qui ouvre la conversation (Safari refuse un son lancé plus tard par un nouveau lecteur).
  */
 let lecteur: HTMLAudioElement | null = null;
-/** Le lecteur débloqué au toucher : la voix de la conversation en direct y passe aussi. */
-export const lecteurDeVoix = () => lecteur;
 let voixServeurCoupee = false;
 const sonsDejaFaits = new Map<string, string>();
 
@@ -241,7 +239,7 @@ export const RELANCES_DU_MICRO = 3;
  * « C'est tout ? » : « oui » (« c'est tout », « vas-y »…) envoie tout ce qui a été dit ; « non » ou de nouveaux mots
  * continuent la description, rien n'est perdu ; « c'est tout » dit à la fin, ou « J'ai fini », envoie aussi.
  */
-function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, attente = "silence", annonce }: { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite"; /** Ce que l'écran montre de neuf (une question arrivée du serveur, le calcul) : dit à voix haute dès que Mobiiz écoute sans que rien n'ait été dit. */ annonce?: { cle: string; texte: string } | null }) {
+function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, attente = "silence", annonce }: { ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; /** Écrire dans la discussion écrite de l'écran (la liste, les questions) au lieu de la case d'ici. */ onEcrire?: () => void; attente?: "silence" | "fin-dite"; /** Ce que l'écran montre de neuf (une question arrivée du serveur, le calcul) : dit à voix haute dès que Mobiiz écoute sans que rien n'ait été dit. */ annonce?: { cle: string; texte: string } | null }) {
   const [etat, setEtat] = useState<Etat>("parle");
   const [phrase, setPhrase] = useState(ouverture);
   const [entendu, setEntendu] = useState("");
@@ -602,7 +600,7 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
 /** La conversation reste ouverte d'un écran à l'autre (les questions, puis la liste) le temps de l'onglet. */
 export const CONVERSATION_OUVERTE = "mobiiz-conversation";
 
-type PropsConversation = { ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean; /** L'écran n'a pas de conversation à lui (la liste, les suggestions) : le dernier échange se lit au-dessus de la barre. */ echange?: boolean };
+type PropsConversation = { ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean; /** L'écran n'a pas de conversation à lui (la liste, les suggestions) : le dernier échange se lit au-dessus de la barre. */ echange?: boolean };
 
 /**
  * LA CONVERSATION (Greg, 24 décembre 2026 : « comme une conversation avec ChatGPT ») : d'abord la conversation en direct
@@ -642,7 +640,7 @@ export function ModeConversation(props: PropsConversation) {
   if (mode === "classique" && repli) return null;
   if (mode === "classique") return <ModeConversationClassique {...props} />;
   return (
-    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] border-t pb-[env(safe-area-inset-bottom)] ${props.listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px]" : props.echange ? "lg:inset-x-auto lg:right-0 lg:w-[400px]" : ""} ${clair ? "border-[#111111]/12 bg-white text-[#111111]" : "border-white/12 bg-[#111111] text-white"}`}>
+    <div role="dialog" aria-modal="false" aria-label="Conversation avec Mobiiz" className={`fixed inset-x-0 bottom-0 z-[60] border-t pb-[env(safe-area-inset-bottom)] ${props.listeADroite ? "lg:right-[58%]" : props.echange ? "lg:inset-x-auto lg:right-0 lg:w-[400px]" : ""} ${clair ? "border-[#111111]/12 bg-white text-[#111111]" : "border-white/12 bg-[#111111] text-white"}`}>
       <div className="mx-auto flex h-16 w-full max-w-2xl items-center gap-2 px-3">
         <span className="grid h-14 shrink-0 place-items-center" style={{ width: "clamp(62px, calc(100vw - 278px), 150px)" }}>
           <Resonance etat="idle" theme={clair ? "clair" : "sombre"} />

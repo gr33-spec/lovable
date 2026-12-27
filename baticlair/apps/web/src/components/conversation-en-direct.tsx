@@ -56,7 +56,7 @@ export function descriptionDePhoto(v: VuePhoto): string {
   return `La photo ne montre pas de toit lisible. ${v.message}`;
 }
 
-export function ConversationEnDirect({ session, ouverture, onDire, onFermer, annonce, attente = "silence", listeADroite = false, echange = false }: { echange?: boolean; attente?: "silence" | "fin-dite"; listeADroite?: boolean; session: SessionVoix; ouverture: string; onDire: (texte: string) => Promise<string | null>; onFermer: () => void; annonce: { cle: string; texte: string } | null }) {
+export function ConversationEnDirect({ session, ouverture, onDire, onFermer, annonce, attente = "silence", listeADroite = false, echange = false }: { echange?: boolean; attente?: "silence" | "fin-dite"; listeADroite?: boolean; session: SessionVoix; ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; annonce: { cle: string; texte: string } | null }) {
   const [etat, setEtat] = useState<Etat>("reflechit");
   const clair = useTheme() === "clair";
   const [fil, setFil] = useState<Ligne[]>([]);
@@ -83,10 +83,15 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
   });
   // L'écran branche son chemin, puis Mobiiz dit la phrase d'ouverture de cet écran.
   useEffect(() => {
-    session.brancher(async (texte) => {
-      const r = (await dernierDire.current(texte)) ?? "C'est noté.";
-      dernierResultat.current = r;
-      return r;
+    session.brancher(async (texte, surDit) => {
+      let dit = "";
+      const r = await dernierDire.current(texte, (p) => {
+        dit = `${dit} ${p}`;
+        surDit(p);
+      });
+      const reste = r ?? (dit ? null : "C'est noté.");
+      dernierResultat.current = `${dit} ${reste ?? ""}`;
+      return reste;
     }, ouverture);
     session.rythme(attente);
     if (annonce) annonceDite.current = annonce.cle;
@@ -278,7 +283,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
       role="dialog"
       aria-modal="false"
       aria-label="Conversation avec Mobiiz"
-      className={`fixed inset-x-0 bottom-0 z-[60] flex flex-col border-t ${clair ? "border-[#111111]/12" : "border-white/12"} ${fond} ${listeADroite ? "lg:right-[420px] min-[1440px]:right-[460px]" : echange ? "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:w-[400px] lg:border-t-0 lg:border-l" : ""}`}
+      className={`fixed inset-x-0 bottom-0 z-[60] flex flex-col border-t ${clair ? "border-[#111111]/12" : "border-white/12"} ${fond} ${listeADroite ? "lg:right-[58%]" : echange ? "lg:inset-x-auto lg:top-0 lg:right-0 lg:bottom-0 lg:w-[400px] lg:border-t-0 lg:border-l" : ""}`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {/* La liste n'a pas de conversation à elle : ce qui vient de se dire, en messages normaux (toute la conversation, sur ordinateur). */}

@@ -12,17 +12,13 @@ import { useVersMesQuantitatifs } from "@/lib/history";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
 import { COMMENCER_LES_POINTS, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
-import { AnalysisScreen, CalculScreen, ConversationSuggestions, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
+import { AnalysisScreen, CalculScreen, lectureAnnoncee, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/lib/quantitatifs-en-cours";
-import { AssistantMobiiz } from "@/components/assistant-mobiiz";
-import { CONVERSATION_OUVERTE, deverrouillerLaVoix, direAVoixHaute, ModeConversation } from "@/components/mode-conversation";
-import { flushSync } from "react-dom";
-import { sessionVoixOuverte } from "@/lib/voix-realtime";
-import { ChoixEcrireParler } from "@/components/choix-ecrire-parler";
+import { Conversation } from "@/components/conversation";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -31,7 +27,7 @@ import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
-import { api, ApiError, type PriceRequest, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
+import { api, ApiError, messageErreur, type PriceRequest, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
 import { corrigerUnArticle, retirerUneLigne } from "@/lib/corrections-liste";
 import type { QuantitatifDit } from "@/lib/discussion-chantier";
 import { unreadableMessage } from "@/lib/fr";
@@ -42,7 +38,6 @@ import { useResource } from "@/lib/use-resource";
 export function canPrepareTakeoff(doc: ProjectDocument): boolean {
   return doc.status === "read" || doc.reading?.errorCode === "read_failed";
 }
-
 
 /**
  * LE CHAT DU CHANTIER, après le dépôt du devis (référentiel §21) :
@@ -101,19 +96,8 @@ export function ProjectTakeoff({
   const [previewing, setPreviewing] = useState(false);
   const [communeDemandee, setCommuneDemandee] = useState(false);
   const [commune, setCommune] = useState("");
-  // Assistant Mobiiz (Greg, 31 octobre 2026) : la conversation et le PDF, par-dessus « Ton chantier ».
+  // LA CONVERSATION (Greg, 27 décembre 2026) : ouverte sur le chantier, elle le reste jusqu'à « Voir ma liste » ou « Retour ».
   const [assistant, setAssistant] = useState(false);
-  // PARLER À MOBIIZ (Greg, 21 décembre 2026) : modifier la liste d'un devis à la voix, avec l'onde, pause et reprise.
-  // LE MODE CONVERSATION (Greg, 21 décembre 2026) : ouvert pendant les questions, il reprend sur la liste.
-  // Le drapeau ne sert qu'une fois (passage des questions à la liste) : lu puis effacé, il ne rouvre jamais
-  // la conversation sur un autre écran.
-  const [conversation, setConversation] = useState(false);
-  const [choix, setChoix] = useState(false);
-  // LE MICRO JAUNE DE LA DISCUSSION ÉCRITE (24 décembre 2026) : touché avant que le serveur ait dit si la conversation à voix
-  // haute existe, il l'ouvrait quand même ; sans elle, on tombait sur l'ancienne conversation plein écran. Maintenant, comme
-  // aux questions et au départ d'un quantitatif : la discussion écrite revient et la dictée part (`repli`).
-  const [depuisLeMicro, setDepuisLeMicro] = useState(false);
-  const [dicter, setDicter] = useState(false);
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -208,7 +192,7 @@ export function ProjectTakeoff({
   // JAMAIS PERDU AU MILIEU (Greg, 14 décembre 2026, iPhone) : quand la discussion, les suggestions, le calcul ou l'assistant
   // se ferment, et après chaque phrase qui recalcule la liste, l'écran remonte en douceur en haut de la liste (le titre du
   // chantier et la première ligne visibles).
-  const ecranPlein = Boolean(data?.takeoff) && (phase === "questions" || phase === "calcul" || assistant || (data?.takeoff?.status === "draft" && !archived && !lotsAConfirmer(data.takeoff) && suggestionsAProposer(data.takeoff) !== null));
+  const ecranPlein = Boolean(data?.takeoff) && (phase === "questions" || phase === "calcul" || assistant);
   const [recalculs, setRecalculs] = useState(0);
   const etaitPlein = useRef(ecranPlein);
   const recalculsVus = useRef(0);
@@ -233,14 +217,13 @@ export function ProjectTakeoff({
       setApresDiscussion(true);
     }
   }, [phase, data?.takeoff]);
-  useFermerAuRetour(apresDiscussion && !ecranPlein && !conversation, () => {
+  useFermerAuRetour(apresDiscussion && !ecranPlein, () => {
     setApresDiscussion(false);
     setAssistant(true);
   });
   // « REPRENDRE » (`?discussion=1`, Greg, 24 décembre 2026) : la conversation se rouvre directement. Pendant les questions elle
   // est déjà à l'écran ; sur une liste prête, la discussion s'ouvre par-dessus. Le paramètre ne sert qu'une fois.
   const versMesQuantitatifs = useVersMesQuantitatifs();
-  const [parReprise, setParReprise] = useState(false);
   const pretPourReprise = Boolean(data?.takeoff) && phase === "resultat" && Boolean(quantitatif) && !archived;
   const repriseVoulue = useRef(false);
   useEffect(() => {
@@ -255,11 +238,17 @@ export function ProjectTakeoff({
     if (!repriseVoulue.current || !pretPourReprise) return;
     const id = window.setTimeout(() => {
       repriseVoulue.current = false;
-      setParReprise(true);
       setAssistant(true);
     }, 0);
     return () => window.clearTimeout(id);
   }, [data?.takeoff, phase, pretPourReprise]);
+  // Un devis lu ouvre la conversation ; elle ne se ferme pas toute seule quand la liste devient prête derrière.
+  const aFinir = phase === "questions" && data?.takeoff?.status === "draft" && !archived && !lotsAConfirmer(data.takeoff);
+  useEffect(() => {
+    if (!aFinir) return;
+    const id = window.setTimeout(() => setAssistant(true), 0);
+    return () => window.clearTimeout(id);
+  }, [aFinir]);
   const hasList = Boolean(data?.takeoff);
   useEffect(() => {
     onHasList?.(hasList);
@@ -296,7 +285,6 @@ export function ProjectTakeoff({
     started.current = true;
     prepare();
   }, [autoStart, data, readable, archived, prepare]);
-
 
   if (error && !data) return <ErrorNotice error={error} onRetry={reload} />;
   if (!data) return lectureAnnoncee() ? <AnalysisScreen /> : <Spinner />;
@@ -347,14 +335,6 @@ export function ProjectTakeoff({
 
   // §48 ÉTAPE 3 : les questions de comptoir, toutes d'un coup, AVANT le calcul. Puis ÉTAPE 4 : le calcul.
   const qid0 = encodeURIComponent(quantitatif!.id);
-  // Un refus du serveur (une réponse qui ne passe pas) : l'écran reprend l'état enregistré, pour ne jamais renvoyer une
-  // réponse déjà prise ni reposer une question déjà réglée (recette en ligne du 16 novembre 2026).
-  const relu = <T,>(appel: Promise<T>) =>
-    appel.catch((e: unknown) => {
-      reload();
-      throw e;
-    });
-  const repondre = (reponses: NonNullable<CounterAnswers["reponses"]>) => run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/reponses?ecran=1`, { method: "POST", body: { reponses } })), update);
   // « Ajoute un Velux » à tout moment (Greg, 28 novembre 2026) : l'article passe par le moteur ; la phrase de ce qui est fait revient.
   const dire = async (texte: string): Promise<ReponseDire | null> => {
     const q = await api<Quantitatif & { message?: string; boutons?: string[] }>(`/v1/quantitatifs/${qid0}/dire?ecran=1`, { method: "POST", body: { texte } });
@@ -365,26 +345,6 @@ export function ProjectTakeoff({
     // Un doute de la fiche chantier : ses choix sont de vrais boutons, comme les autres questions (Greg, 29 novembre 2026).
     return q.message ? { texte: q.message, boutons: q.boutons ?? [] } : null;
   };
-  const calculate = (answers: CounterAnswers) =>
-    // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « on passe directement à la liste ») : l'assistant de la liste ne se rouvre
-    // jamais tout seul derrière la discussion.
-    run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), update);
-  // Étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases, « Continuer », dès qu'il y a une suggestion.
-  // Règle changée (Greg, 18 novembre 2026, soir) : elle arrive À LA FIN, après les questions et juste avant le quantitatif.
-  // Avant : après la lecture, avant les questions. Tant qu'une question reste à poser, la discussion la pose et montre les
-  // cases après la dernière réponse ; sans aucune question, la carte seule, avant la liste. Un devis de plusieurs lots
-  // passe d'abord par sa carte « Parties du devis ».
-  const suggestions = takeoff.status === "draft" && !archived && phase !== "calcul" && !lotsAConfirmer(takeoff) ? suggestionsAProposer(takeoff) : null;
-  // Pendant les questions, c'est la discussion qui montre les cases (sans jamais se fermer) ; ici, seulement une liste déjà
-  // calculée dont l'étape n'est pas passée.
-  // Venu en parlant (la conversation suit), les suggestions se proposent à voix haute (Greg, 24 décembre 2026).
-  if (suggestions && phase !== "questions")
-    return (
-      <>
-        <SuggestionsCard options={suggestions} devisLu={takeoff.devisLu !== false} pending={pending} error={actionError} onContinuer={(valeur) => void repondre([{ question: CLE_SUGGESTIONS, valeur }])} />
-        {typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1" ? <ConversationSuggestions options={suggestions} onContinuer={(valeur) => repondre([{ question: CLE_SUGGESTIONS, valeur }])} onDire={dire} /> : null}
-      </>
-    );
   if (phase === "questions" && takeoff.status === "draft" && !archived) {
     // §52 : un devis de plus d'un lot passe d'abord par la carte « Lots repérés » ; « C'est bon » ouvre les questions.
     if (lotsAConfirmer(takeoff)) {
@@ -395,24 +355,26 @@ export function ProjectTakeoff({
         );
       return <LotsCard takeoff={takeoff} pending={pending} error={actionError} onConfirm={(m) => void confirmLots(m)} />;
     }
+  }
+  // LA CONVERSATION (Greg, 27 décembre 2026) : un seul écran pour compléter un devis lu, finir une description ou changer la liste.
+  // RÈGLE CHANGÉE : avant, les questions une par une, la carte des suggestions, puis l'assistant de la liste, chacun le sien.
+  // Elle reste ouverte jusqu'à « Voir ma liste », même quand la liste est prête derrière.
+  if (quantitatif && !archived && (assistant || (phase === "questions" && takeoff.status === "draft")))
     return (
-      <QuestionsStep
-        projectId={projectId}
-        takeoff={takeoff}
-        pending={pending}
-        error={actionError}
-        onSubmit={calculate}
-        onReponses={(r) => void repondre(r)}
-        onDire={dire}
-        {...(quantitatif ? { quantitatifId: quantitatif.id, onMaj: update } : {})}
-        {...(quantitatif?.message_mobiiz
-          ? { ouverture: { message: quantitatif.message_mobiiz, boutons: quantitatif.doute?.cerveau ? quantitatif.doute.boutons : [] } }
-          : (quantitatif as QuantitatifDit | null)?.conflit
-            ? { ouverture: { message: (quantitatif as QuantitatifDit).conflit!.question, boutons: (quantitatif as QuantitatifDit).conflit!.boutons } }
-            : {})}
+      <Conversation
+        quantitatifId={quantitatif.id}
+        projetId={projectId}
+        onFermer={() => {
+          if (phase === "questions") return versMesQuantitatifs();
+          setAssistant(false);
+          reload();
+        }}
+        onListe={() => {
+          setAssistant(false);
+          reload();
+        }}
       />
     );
-  }
   if (phase === "calcul") return <CalculScreen />;
 
   // Une liste lue avant la règle « rien ne part vide » et restée sans ligne : jamais de bouton d'envoi ; on repart du dépôt.
@@ -425,17 +387,6 @@ export function ProjectTakeoff({
   // LE MODE CONVERSATION SUIT JUSQU'À LA LISTE (Greg, 21 décembre 2026 : « le truc s'est arrêté tout seul ») : le drapeau
   // posé par la dictée ou les questions est lu ICI, quand la liste s'affiche (avant : lu dès l'ouverture du chantier, il
   // était effacé avant les questions, qui perdaient la conversation). La conversation l'efface en s'ouvrant.
-  // RÈGLE CHANGÉE (Greg, 24 décembre 2026 : « ça m'a remis l'IA conversationnelle comme si j'avais rien dit, alors que le
-  // quantitatif était caché derrière ») : avant, la conversation se rouvrait en plein écran sur la liste ; maintenant la
-  // liste s'affiche, Mobiiz le dit une fois à voix haute, et « Parler avec Mobiiz » reprend la conversation.
-  if (editable && quantitatif && typeof window !== "undefined" && window.sessionStorage.getItem(CONVERSATION_OUVERTE) === "1") {
-    window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-    // La conversation en direct (un panneau compact, la liste visible au-dessus) continue sur la liste ; la conversation
-    // d'avant (plein écran) ne s'y rouvre pas : une phrase dite, puis « Modifier ».
-    if (!sent && sessionVoixOuverte()) {
-      if (!conversation) setConversation(true);
-    } else if (!sent) void direAVoixHaute("Voilà ta liste. Si tu veux changer quelque chose, touche Modifier.");
-  }
   // Toutes les actions passent par la porte : réponses, corrections, validation.
   const qid = encodeURIComponent(quantitatif!.id);
   const call = (path: "reponses" | "corrections" | "validation", body?: unknown) =>
@@ -568,7 +519,7 @@ export function ProjectTakeoff({
               () => setAssistant(true)
             : editable && !sent && quantitatif && !assistant
             ? // ÉCRIRE OU PARLER, IL CHOISIT (Greg, 26 décembre 2026). RÈGLE CHANGÉE : avant (23 décembre), la voix partait d'office.
-              () => setChoix(true)
+              () => setAssistant(true)
             : null
         }
         error={actionError}
@@ -702,81 +653,6 @@ export function ProjectTakeoff({
     const n = demande.recipients.length;
     return `C'est parti : la version ${dit?.version?.numero ?? ""} est envoyée à ${n} négoce${n > 1 ? "s" : ""}.`.replace("  ", " ");
   };
-  // LA VOIX RESTE APRÈS L'ENVOI (24 décembre 2026) : le serveur garde la discussion ouverte une fois la demande partie ; la
-  // conversation à voix haute aussi. RÈGLE CHANGÉE : avant, elle vivait dans l'écran de la liste, avant l'envoi seulement.
-  const parlerDepuisLaListe = () => {
-    setChoix(false);
-    // Le même micro que dans la conversation (Greg, 25 décembre 2026) : indisponible, il bascule seul en dictée.
-    deverrouillerLaVoix();
-    setDicter(false);
-    setDepuisLeMicro(true);
-    setConversation(true);
-  };
-  const ecrireDepuisLaListe = () => {
-    setChoix(false);
-    setDicter(false);
-    // Affiché tout de suite, dans le toucher : l'iPhone n'ouvre le clavier qu'à cette condition.
-    flushSync(() => setAssistant(true));
-    document.querySelector<HTMLTextAreaElement>("[data-barre-assistant] textarea")?.focus();
-  };
-  const conversationAVoixHaute = choix && editable && quantitatif && !assistant ? <ChoixEcrireParler onEcrire={ecrireDepuisLaListe} onParler={parlerDepuisLaListe} onFermer={() => setChoix(false)} /> : conversation && editable && quantitatif ? (
-        <ModeConversation
-          echange
-          attente="fin-dite"
-          {...(depuisLeMicro
-            ? {
-                repli: () => {
-                  window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-                  setConversation(false);
-                  setDepuisLeMicro(false);
-                  setDicter(true);
-                  setAssistant(true);
-                },
-              }
-            : {})}
-          ouverture="Ta liste est prête. Tu veux changer quelque chose ? Dis-le-moi."
-          onDire={async (texte) => (await dire(texte))?.texte ?? "C'est noté, ta liste est à jour. Autre chose ?"}
-          onFermer={() => {
-            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-            setConversation(false);
-          }}
-          onEcrire={() => {
-            window.sessionStorage.removeItem(CONVERSATION_OUVERTE);
-            setConversation(false);
-            setAssistant(true);
-          }}
-        />
-      ) : null;
-  const discussionDuChantier =
-    assistant && quantitatif && editable ? (
-      <AssistantMobiiz
-        takeoff={takeoff}
-        projectId={projectId}
-        quantitatifId={quantitatif.id}
-        onUpdated={update}
-        onClose={() => {
-          setParReprise(false);
-          setAssistant(false);
-          setDicter(false);
-        }}
-        onRetour={parReprise ? versMesQuantitatifs : undefined}
-        onSend={send}
-        envoyee={sent}
-        version={dit?.version ?? null}
-        conflit={dit?.conflit ?? null}
-        {...(sent && dit?.version?.negoces?.length ? { onMiseAJour: envoyerLaMiseAJour } : {})}
-        onConversation={
-          () => {
-            setAssistant(false);
-            setDicter(false);
-            setDepuisLeMicro(true);
-            deverrouillerLaVoix();
-            setConversation(true);
-          }
-        }
-        dicterALOuverture={dicter}
-      />
-    ) : null;
   const persoEtGroupe = quantitatif ? (
     <div className="flex flex-col gap-4">
       <DemandesPerso projectId={projectId} articles={aAcheter} lots={lotsEnvoi} canCreate archived={archived} dejaEnvoye={sent} principal={!listShown} bouton={false} />
@@ -784,8 +660,6 @@ export function ProjectTakeoff({
   ) : null;
   return (
     <>
-      {discussionDuChantier}
-      {conversationAVoixHaute}
       {listShown ? (
         <section aria-label="Page des fournitures" className="flex flex-col gap-3">
           {/* LA QUESTION DE FIN (Greg, 27 décembre 2026) : la liste vient d'être faite, pas encore envoyée ; en tête, une fois. */}
@@ -875,6 +749,7 @@ export function ProjectTakeoff({
                 <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
               </button>
             ) : null}
+            {sent && dit?.version?.modifieeDepuisEnvoi && dit.version.negoces?.length ? <MiseAJourAuxNegoces envoyer={envoyerLaMiseAJour} /> : null}
           </section>
           {!archived && !listShown ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} onChange={() => setVersionGroupe((v) => v + 1)} /> : null}
           <div className={sent ? "order-first" : undefined}>
@@ -1145,6 +1020,25 @@ function LineForm({
   );
 }
 
+/** La liste a changé depuis l'envoi : la nouvelle version part chez les négoces qui ont déjà reçu la demande. */
+function MiseAJourAuxNegoces({ envoyer }: { envoyer: () => Promise<string> }) {
+  const [etat, setEtat] = useState<"" | "envoi" | string>("");
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Button
+        disabled={etat === "envoi"}
+        onClick={() => {
+          setEtat("envoi");
+          envoyer().then(setEtat, (e: unknown) => setEtat(messageErreur(e)));
+        }}
+      >
+        {etat === "envoi" ? "Envoi en cours…" : "Envoyer la mise à jour aux négoces"}
+      </Button>
+      <p role="status" className="text-[14px] leading-snug text-muted">{etat && etat !== "envoi" ? etat : "Elle part chez les négoces qui ont déjà reçu ta demande, avec la liste des changements."}</p>
+    </div>
+  );
+}
+
 /** §50.1 : un échec de lecture se dit en une phrase, avec « Réessayer ». Rien d'autre. */
 function ReadFailure({ sentence, onRetry, disabled, renvoyerLien = false }: { sentence: string; onRetry?: () => void; disabled: boolean; renvoyerLien?: boolean }) {
   return (
@@ -1336,4 +1230,3 @@ function CarteGroupeDuChantier({ projectId, groupe, onChange }: { projectId: str
   }
   return null;
 }
-

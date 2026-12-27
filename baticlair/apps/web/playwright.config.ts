@@ -40,8 +40,8 @@ export const apiEnv = {
   FACTURE_EMETTEUR_ADRESSE: "1 rue de l'Exemple, 22000 Ville",
   FACTURE_EMETTEUR_TVA: "FR00000000000",
   AI_PROVIDER: "fake",
-  // Allumé par défaut depuis le 7 décembre 2026 : les parcours d'avant le gardent éteint (les parcours activés l'allument).
-  ASSISTANT_IA: "off",
+  // La conversation est le seul chemin du quantitatif (Greg, 27 décembre 2026) : allumée, avec son double de test (aucun appel payant).
+  ASSISTANT_IA: "on",
   // L'accès démo « Découvrir l'application » (Greg, 7 novembre 2026) : allumé ici comme sur test.mobiiz.fr.
   ACCES_DEMO: "on",
   // Le chantier fictif d'un vrai compte est retiré de l'interface (Greg, 15 novembre 2026) : coupé par défaut. Il reste

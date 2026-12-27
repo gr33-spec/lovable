@@ -18,7 +18,8 @@ export type EvenementVoix =
   | { type: "artisan"; texte: string }
   | { type: "mobiiz"; texte: string; fini: boolean };
 
-export type Agir = (texte: string) => Promise<string>;
+/** Ses mots partent au chantier ; `dire` lit chaque phrase de Mobiiz dès qu'elle arrive. Rend ce qui reste à lire (`null` : tout est dit). */
+export type Agir = (texte: string, dire: (phrase: string) => void) => Promise<string | null>;
 
 /** Le transport (WebRTC en vrai, un double en test) : envoyer un événement, être prévenu des siens. */
 export interface Transport {
@@ -207,6 +208,8 @@ export class SessionVoix {
   /** Couper Mobiiz d'un toucher sur l'onde (à la voix, une vraie phrase suffit : `entendu`). */
   couper() {
     if (!this.enLecture || this.ferme) return;
+    this.aLire = [];
+    this.enFabrication = false;
     this.transport.envoyer({ type: "response.cancel" });
     this.transport.envoyer({ type: "output_audio_buffer.clear" });
     this.sonne = false;
@@ -400,6 +403,8 @@ export class SessionVoix {
     const arret = justeUnArret(t) || (coupe && (pasDuFrancais(t) || t.split(/\s+/).length <= 3));
     if (c.enLecture && this.enLecture) {
       // Une vraie phrase par-dessus sa voix : il se tait.
+      this.aLire = [];
+      this.enFabrication = false;
       this.transport.envoyer({ type: "response.cancel" });
       this.transport.envoyer({ type: "output_audio_buffer.clear" });
       this.sonne = false;
@@ -444,6 +449,7 @@ export class SessionVoix {
     essayer();
   }
   private repondre() {
+    this.enFabrication = true;
     this.prepare();
     this.transport.envoyer({ type: "response.create" });
   }
@@ -493,9 +499,27 @@ export class SessionVoix {
    * serveur avait refusé, « l'artisan demande… » au lieu de lui parler). Le texte vient de Mobiiz, mot pour mot, sans l'historique
    * (`input: []`) : rien à raconter à sa façon.
    */
-  private lire(texte: string) {
-    this.derniereLecture = texte;
-    if (texte !== PHRASE_DOUTE) this.question = texte;
+  /**
+   * PHRASE PAR PHRASE (Greg, 27 décembre 2026 : « la voix démarre en moins d'une seconde ») : la première part dès que le cerveau l'a
+   * écrite ; les suivantes attendent leur tour (le service n'en fabrique qu'une à la fois), leur son s'enchaîne sans blanc.
+   */
+  private aLire: string[] = [];
+  private enFabrication = false;
+  /** @internal */
+  lireALaSuite(texte: string) {
+    this.aLire.push(texte);
+    this.suivante();
+  }
+  private suivante() {
+    if (this.enFabrication || this.ferme) return;
+    const t = this.aLire.shift();
+    if (t) this.lire(t, true);
+  }
+  private lire(texte: string, suite = false) {
+    this.enFabrication = true;
+    // Son écho se juge sur tout ce qu'il vient de dire, pas sur la seule dernière phrase.
+    this.derniereLecture = suite && this.enLecture ? `${this.derniereLecture} ${texte}`.slice(-600) : texte;
+    if (texte !== PHRASE_DOUTE && (!suite || /\?/.test(texte))) this.question = texte;
     this.commencerLecture();
     this.transport.envoyer({
       type: "response.create",
@@ -616,7 +640,7 @@ export class SessionVoix {
       const t = String(e.transcript ?? e.text ?? this.morceau).trim();
       this.morceau = "";
       if (t) {
-        this.derniereLecture = t;
+        if (!this.derniereLecture.includes(t)) this.derniereLecture = t;
         if (t !== PHRASE_DOUTE && /\?/.test(t)) this.question = t;
         this.emettre({ type: "mobiiz", texte: t, fini: true });
       }
@@ -626,9 +650,11 @@ export class SessionVoix {
       if (!this.pause) this.emettre({ type: "etat", etat: "parle" });
     } else if (type === "output_audio_buffer.stopped" || type === "output_audio_buffer.cleared") {
       this.sonne = false;
+      if (this.aLire.length || this.enFabrication) return;
       this.terminerLecture();
       this.auRepos();
     } else if (type === "error") {
+      this.enFabrication = false;
       // Un envoi refusé (rien à transcrire) ne compte pas : sinon sa réponse suivante passerait pour une interruption.
       if (/commit_empty|committing input audio buffer/i.test(JSON.stringify(e.error ?? ""))) this.committes.pop();
       if (!this.sonne) this.terminerLecture();
@@ -641,12 +667,14 @@ export class SessionVoix {
       }
       this.executer(String(e.name ?? ""), texte, String(e.call_id ?? ""));
     } else if (type === "response.done") {
+      this.enFabrication = false;
       const u = usageDeLaReponse((e as { response?: unknown }).response);
       const secondes = this.secondes;
       this.secondes = 0;
       if (Object.values(u).some((x) => x > 0) || secondes > 0) this.noterUsage({ ...u, secondesTranscrites: secondes });
       const sortie = (((e as { response?: { output?: { type?: string }[] } }).response?.output ?? []) as { type?: string }[]).some((o) => o.type === "function_call");
       // La réponse est écrite, sa voix s'entend encore : l'état reste « il répond » jusqu'à son dernier mot.
+      if (!sortie && this.aLire.length) return this.suivante();
       if (!sortie) {
         if (!this.sonne) this.terminerLecture();
         this.auRepos();
@@ -663,6 +691,7 @@ export class SessionVoix {
     this.prepare();
     this.file = this.file.then(async () => {
       let sortie: string | null;
+      const suite = new FileDeLecture(this);
       try {
         const texte = await this.cequiAEteDit(duModele);
         const agir = await this.cheminDeLEcran();
@@ -670,16 +699,27 @@ export class SessionVoix {
         if (texte === null) sortie = null;
         else if (nom !== "agir" || !texte) sortie = "Je n'ai pas bien entendu. Tu peux me le redire ?";
         else if (!agir) sortie = "Ton chantier met du temps à s'ouvrir. Redis-moi ça dans un instant.";
-        else sortie = await agir(texte);
+        else sortie = await agir(texte, (p) => suite.dire(p));
       } catch {
         sortie = "Ça n'est pas passé de mon côté. Tu peux me le redire ?";
       }
       this.enAttente -= 1;
       if (this.ferme) return;
       if (callId) this.transport.envoyer({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ resultat: sortie ?? "" }) } });
-      if (sortie === null) this.auRepos();
-      else this.lire(sortie);
+      if (sortie !== null) suite.dire(sortie);
+      else if (!suite.aParle) this.auRepos();
     });
+  }
+}
+
+/** Les phrases d'un même tour, lues l'une après l'autre. */
+class FileDeLecture {
+  aParle = false;
+  constructor(private readonly session: SessionVoix) {}
+  dire(phrase: string) {
+    if (!phrase.trim()) return;
+    this.aParle = true;
+    this.session.lireALaSuite(phrase.trim());
   }
 }
 
