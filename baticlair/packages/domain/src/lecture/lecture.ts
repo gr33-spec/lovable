@@ -1226,7 +1226,7 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
   const essais = (k: string) => {
     if (!memo.has(k)) {
       const def = nomDeLaCase(k);
-      const choix = choixPossibles(def?.choices ?? [], e.lignes.map((l) => l.designation), def?.label ?? "");
+      const choix = choixPossibles(def?.choices ?? [], input.lecture.lignes.map((l) => l.designation), def?.label ?? "");
       memo.set(k, choix.length < 2 || choix.length > 6 ? null : choix.map((c) => new Map(ecranDeLectureBrutSansDoublon({ ...input, answers: { ...answers, [k]: { value: c.value, unit: def!.unit } } }).purchase.toBuy.flatMap((b) => b.needIds.map((id) => [id, `${b.order?.count ?? "?"}`] as const)))));
     }
     return memo.get(k)!;
@@ -1262,7 +1262,7 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
   const mesurees = new Map<string, PurchaseView["toQuote"][number]>();
   for (const b of enAttente) {
     const l = e.lignes.find((x) => b.lineIds.includes(x.id) && x.quantity);
-    if (l && !mesurees.has(l.id)) mesurees.set(l.id, { key: b.key, label: l.designation.charAt(0).toUpperCase() + l.designation.slice(1), measure: `${l.quantity} ${l.unit ?? ""}`.trim(), reason: AVEC_LE_NEGOCE, lineIds: [l.id] });
+    if (l && !mesurees.has(l.id)) mesurees.set(l.id, { key: b.key, label: l.designation.charAt(0).toUpperCase() + l.designation.slice(1), measure: `${l.quantity} ${l.unit ?? ""}`.trim(), reason: AVEC_LE_NEGOCE, manque: b.waitsOn![0]!, lineIds: [l.id] });
   }
   if (mesurees.size === 0 && toBuy.every((b, i) => b === e.purchase.toBuy[i])) return e;
   const partis = new Set(enAttente.filter((b) => b.lineIds.some((id) => mesurees.has(id))).map((b) => b.key));

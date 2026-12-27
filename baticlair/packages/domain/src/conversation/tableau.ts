@@ -85,19 +85,20 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
       nom: q.label,
       quantite: /\d/.test(mesure) ? mesure : null,
       etat: cible ? "a_completer" : "negoce",
-      manque: cible ? enUnMot(cible.cle) : q.reason === AVEC_LE_NEGOCE ? "modèle" : /\d/.test(mesure) ? "référence" : "quantité",
+      manque: cible ? enUnMot(cible.cle) : q.reason === AVEC_LE_NEGOCE ? enUnMot((q.manque ?? "modele").replace(/^engine:/, "")) : /\d/.test(mesure) ? "référence" : "quantité",
       cle: cible?.cle ?? null,
       ...caseDe(cible),
       infos: [],
     });
   }
-  // La couverture dite sans sa surface : sa ligne attend, même si le moteur n'a rien à en dire.
+  // Un ouvrage dit sans sa surface ou sa longueur : sa ligne attend, même si le moteur n'a rien à en dire.
   for (const c of vides.filter((x) => x.cle.startsWith("mesure:"))) {
     const e = fiche.lecture.lignes.find((l) => l.ref === c.cle.slice(7));
-    const tete = normalizeText(e?.designation ?? "").split(/\s+/).find((m) => /ardois|tuile|zinc|bac/.test(m))?.replace(/s$/, "") ?? "";
+    const manque = c.unite === "m" ? "longueur" : "surface";
+    const tete = normalizeText(e?.designation ?? "").split(/\s+/).find((m) => (c.unite === "m" ? m.length > 3 : /ardois|tuile|zinc|bac/.test(m)))?.replace(/s$/, "") ?? "";
     const la = lignes.find((l) => l.quantite === null && tete && normalizeText(l.nom).includes(tete));
-    if (la) Object.assign(la, { etat: "a_completer", manque: "surface", cle: c.cle, ...caseDe(c) });
-    else if (e) lignes.unshift({ id: c.cle, nom: e.designation, quantite: null, etat: "a_completer", manque: "surface", cle: c.cle, ...caseDe(c), infos: [] });
+    if (la) Object.assign(la, { etat: "a_completer", manque, cle: c.cle, ...caseDe(c) });
+    else if (e) lignes.unshift({ id: c.cle, nom: e.designation, quantite: null, etat: "a_completer", manque, cle: c.cle, ...caseDe(c), infos: [] });
   }
   return lignes;
 }

@@ -6075,7 +6075,9 @@
    "longueur",
    "combien de m"
   ],
-  "admis": []
+  "admis": [
+   "^tuiles? de rive"
+  ]
  },
  "C04": {
   "titre": "Suggestions acceptées : « vas-y »",

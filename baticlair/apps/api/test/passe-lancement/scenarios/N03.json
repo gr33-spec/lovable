@@ -9,6 +9,11 @@
  ],
  "reponses": [
   {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "je façonne"
+  },
+  {
    "si": "commune",
    "valeur": "Paimpol"
   },

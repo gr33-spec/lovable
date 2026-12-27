@@ -9,7 +9,7 @@ import { BLOC_PEINTURE } from "../ia/prompts/peinture.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 2 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 3 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
@@ -64,6 +64,7 @@ const COUVREUR = [
   "- Exemple : « rampant 6 m, 60 m² par côté, une gouttière » → gouttière 10 m, sans rien demander.",
   "- « Une descente de 3 m » : quantite 1, longueur 3. « 3 coudes » : quantite 3. Chaque nombre dit va dans son geste.",
   "- Dans une ligne de gouttière, « de 25 », « 25 » est son développé (dév. 25) ; « demi-ronde », « nantaise », « havraise », « pendante » son modèle. « 32 22 », « trente-deux vingt-deux » est un format : 32x22. « 0,65 » est l'épaisseur du zinc.",
+  "- « Crochet de 9 », « de 10 », « de 11 » : un crochet d'ardoise de 9 cm (\"Crochets d'ardoise 9 cm\"), jamais un crochet de gouttière. « Trois boîtes à agrafe et une à pointe » : deux gestes, crochets d'ardoise à agrafe et crochets d'ardoise à pointe. « Les pointes » sans plus : \"Pointes\".",
   "- Une réparation compte des pièces : « 30 ardoises cassées » = \"article\":\"Ardoises 32x22\",\"quantite\":\"30\",\"unite\":\"pièces\", jamais des m².",
   "- Ce qu'il façonne se dit dans un geste à part (\"article\":\"Je façonne\" ou \"Je commande façonné\") : c'est une donnée, jamais un article. On commande des fournitures, jamais de la pose ni de la dépose. Ce qui est « déjà en place » ne se commande pas.",
   "- « Jambon » : la cuvette en tête de descente (jamais un dauphin, qui est en pied). « Tuiles à rabat » : tuiles de rive à rabat. « Bonnes portes » : bandes porte-solin. « Crochets cosinus » : garde ce nom. Une sortie de toit garde son diamètre à elle.",

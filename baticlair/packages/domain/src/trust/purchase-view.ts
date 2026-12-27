@@ -101,6 +101,8 @@ export interface ToQuoteItem {
   lineIds: string[];
   /** Un modèle écrit par l'artisan (« Autre ») : la ligne part sous son nom, le fournisseur compte les pièces. */
   custom?: boolean;
+  /** La case laissée par l'artisan (« hauteur de la descente ») : ce qui reste à voir avec le négoce. */
+  manque?: string;
 }
 
 /** Les articles d'un même ouvrage, pour la carte du quantitatif (« Couverture ardoises · 200 m² »). */

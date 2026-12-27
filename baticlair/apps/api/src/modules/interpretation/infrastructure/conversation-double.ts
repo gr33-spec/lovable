@@ -1,4 +1,4 @@
-import { comprendreEnCode, normalizeText, SEPARATEUR, type Geste, type Modification, type Referential, type VueDeFiche } from "@baticlair/domain";
+import { comprendreEnCode, dicteeAuPropre, ficheDeLaDictee, normalizeText, SEPARATEUR, type Geste, type Modification, type Referential, type VueDeFiche } from "@baticlair/domain";
 import type { ModeleConversation, Replique } from "../application/conversation.service.js";
 
 /** Ce que le double joue pour une phrase : ce qu'il dit, ses gestes. */
@@ -30,7 +30,19 @@ export class ConversationDouble implements ModeleConversation {
   private parLeCode(entree: Parameters<ModeleConversation["repondre"]>[0]): RepliqueJouee {
     const { ref, vue } = entree.contexte ?? {};
     const phrase = entree.phrase.trim();
-    if (!ref || !vue || vue.elements.length === 0) return { dit: "Ok, je note.", gestes: /\d|ardois|tuile|zinc|goutti|velux/i.test(phrase) ? phrase.split(/\n+/).map((ligne) => ({ g: "ajoute" as const, ligne })) : [] };
+    if (!ref) return { dit: "Ok, je note.", gestes: phrase.split(/\n+/).map((ligne) => ({ g: "ajoute" as const, ligne })) };
+    if (!vue || vue.elements.length === 0) {
+      if (!/\d|ardois|tuile|zinc|goutti|velux/i.test(phrase)) return { dit: "Ok, je note.", gestes: [] };
+      const f = ficheDeLaDictee(ref, dicteeAuPropre(phrase).texte);
+      const valeur = (v: unknown) => (typeof v === "string" ? v : v && typeof v === "object" && "value" in v ? String(v.value) : null);
+      return {
+        dit: "Ok, je note.",
+        gestes: [
+          ...f.lecture.lignes.map((l): Geste => { const a = { article: l.designation, quantite: l.quantite, unite: l.unite, longueur: null }; return { g: "ajoute", ligne: l.designation, article: a }; }),
+          ...Object.entries(f.donnees).flatMap(([k, v]): Geste[] => { const x = valeur(v); return x && /^(?:param|chantier):/.test(k) ? [{ g: "donnee", cle: k, valeur: x }] : []; }),
+        ],
+      };
+    }
     const { modifications } = comprendreEnCode(ref, vue, phrase);
     return { dit: modifications.length ? "C'est fait." : "Je n'ai rien changé.", gestes: modifications.flatMap(geste) };
   }

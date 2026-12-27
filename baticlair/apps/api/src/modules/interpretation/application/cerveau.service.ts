@@ -43,6 +43,7 @@ export class CerveauService {
     private readonly droit: (qui: { companyId: string; userId: string | null }) => Promise<boolean> = async () => true,
     /** Le refus vient-il d'un e-mail pas encore confirmé ? On le dit alors, jamais « tes analyses du mois ». */
     private readonly emailAConfirmer: (userId: string | null) => Promise<boolean> = async () => false,
+    private readonly allumee: () => Promise<boolean> = async () => true,
   ) {}
 
   get actif(): boolean {
@@ -55,7 +56,9 @@ export class CerveauService {
   }
 
   /** Pourquoi l'IA ne répondra pas, AVANT de traiter (Greg, 13 décembre 2026) ; null quand elle peut répondre. */
-  async pourquoiPas(qui: { companyId: string; userId: string | null }): Promise<"compte" | "email" | "budget" | null> {
+  async pourquoiPas(qui: { companyId: string; userId: string | null }): Promise<"compte" | "email" | "budget" | "panne" | null> {
+    // Coupée dans l'admin : ce n'est pas le compte de l'artisan qui est en cause (avant : « tu as utilisé toutes tes analyses »).
+    if (!(await this.allumee().catch(() => true))) return "panne";
     if (this.budget && !(await this.budget.autorise().catch(() => false))) return "budget";
     if (!(await this.droit(qui).catch(() => false))) return (await this.emailAConfirmer(qui.userId)) ? "email" : "compte";
     return null;
