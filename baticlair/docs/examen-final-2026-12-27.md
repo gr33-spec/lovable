@@ -2,6 +2,21 @@
 
 Passage 1 : texte, vraie IA, chemin conversationnel réel (`POST /v1/quantitatifs/parler`), run GitHub 52176054301, 0,1753 $. Réponses simulées de l'artisan : « je sais pas » partout, « non c'est bon » aux oublis. Cas du banc : `apps/api/test/passe-lancement/scenarios/E01` à `E05`. Vérificateur indépendant : calculs refaits à la main, sans voir le code ni les résultats.
 
+## Résultats après correction (28 décembre 2026, en ligne : 65924313)
+
+Cinq passages en texte à la vraie IA (0,18 $ chacun), un passage en voix de synthèse (environ 0,60 $). Total : environ 1,50 $ sur 3 $.
+Note moyenne du banc : 4,0 (2e passage, avant les corrections du rendu), 8,8, 6,2, puis 8,8 au dernier.
+Constat principal : d'un passage à l'autre, le cerveau redit la même dictée avec d'autres mots ; chaque variante vue est figée dans
+`packages/domain/test/examen-final-27-decembre.test.ts` (quatre jeux de gestes réels).
+
+Reste au dernier passage :
+- Test 2 : faîtières comptées deux fois (102 au lieu de 51) quand le cerveau écrit le faîtage d'une autre façon ; « Souche de cheminée (pas mesurée) » en plus.
+- Test 1 : les abergements rendus en une ligne « Deux cheminées, abergements zinc je façonne », à préciser.
+- Test 4 : une ligne « Fermettes espacées de 60 cm », à préciser (la consigne est prise, la ligne est en trop).
+- Voix : la dictée est bien entendue (transcription fidèle), mais elle est traitée phrase par phrase ; la liste est moins bonne qu'en texte
+  (surface perdue au test 1, bacs au lieu de bobine au test 4, articles non demandés aux tests 4 et 5). Pas corrigé.
+- À trancher par Greg : tuile plate sans modèle, écran par lés, faîtières sans modèle, abergements sans dimensions.
+
 ## Anomalies prouvées (Mobiiz vs vérificateur)
 E01 tuiles plates
 - A1 rives « à confirmer » sorties avec quantité (106+106) → doivent rester en attente sans quantité.
