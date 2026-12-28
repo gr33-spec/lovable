@@ -600,7 +600,7 @@ export class TakeoffService {
     const lignes = lignesDuTexte(prepared.input.numberedText);
     const poids = poidsAnalyse(lignes);
     // Un gros devis compte pour deux analyses OFFERTES : la question ne se pose qu'à un compte gratuit (un abonné n'a pas de nombre).
-    const jauge = poids === 2 && options.confirmeGros === false ? await this.meter.jauge(tenant.companyId) : null;
+    const jauge = poids === 2 && options.confirmeGros === false ? await this.meter.jauge(tenant.companyId, doc.projectId) : null;
     if (jauge) {
       throw new DomainError("conflict", "Large quote: counts as two analyses", { reason: "gros_devis", lignes, poids, restantes: jauge.restantes, message: phraseGrosDevis(lignes, jauge.restantes) });
     }
@@ -1240,7 +1240,7 @@ export class TakeoffService {
   /**
    * LA LECTURE SEULE d'une liste, d'un bon ou d'un devis de négoce (Greg, 12 novembre 2026 : « importer un document depuis
    * une liste en cours ») : le quota vérifié, l'appel journalisé, les lignes RENDUES telles qu'écrites. Rien n'est créé ici :
-   * ni chantier, ni quantitatif, ni fichier. Un scan ne compte que s'il a réussi (`scansFaits` lit le journal).
+   * ni chantier, ni quantitatif, ni fichier. Un scan ne compte que s'il a réussi, une fois par chantier (`chantiersCommences`).
    */
   async lireListe(tenant: TenantContext, projectId: string | null, trade: string, file: { name: string; bytes: Uint8Array }): Promise<{ lignes: ListeLigne[]; model: string }> {
     assertCanWrite(tenant);
@@ -1248,7 +1248,7 @@ export class TakeoffService {
     if (!listeur) throw new DomainError("ai_unavailable", "AI reading is not configured");
     // Greg, 15 novembre 2026 : un scan compte dans les analyses offertes (compte gratuit) ou dans le plafond caché (abonné) ;
     // au-delà, rien n'est lu ni dépensé.
-    await this.meter.verifierScan(tenant.companyId, tenant.userId);
+    await this.meter.verifierScan(tenant.companyId, tenant.userId, projectId);
     if (file.bytes.byteLength === 0) throw new DomainError("unreadable_document", "Empty file", { reason: "empty" });
     const mediaType = imageMimeType(file.bytes);
     if (!mediaType && !looksLikePdf(file.bytes)) throw new DomainError("unreadable_document", "Not an image or a PDF", { reason: "not_pdf" });

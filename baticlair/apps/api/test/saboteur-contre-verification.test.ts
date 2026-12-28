@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import request from "supertest";
@@ -343,27 +343,28 @@ describe("3. analyses offertes : nouvelles attaques", () => {
     expect(go).toBe(1);
   });
 
+  // Un chantier par devis : une analyse offerte = un chantier commencé (Greg, 28 décembre 2026).
   it("dix lectures simultanées sur DIX documents dont deux déjà pris : une seule passe (quota 3)", async () => {
     const { companyId, userId } = await gratuit();
-    const { projectId, ids } = await docs(companyId, 12);
+    const { ids } = await docs(companyId, 12);
     const meter = ctx.app.get(AnalysisMeter);
     for (const id of ids.slice(0, 2)) {
-      const b = await meter.begin({ companyId, userId, projectId, documentId: id, kind: "client_quote" });
+      const b = await meter.begin({ companyId, userId, projectId: randomUUID(), documentId: id, kind: "client_quote" });
       if (b.status === "go") await meter.complete(b.analysis.id);
     }
-    const rs = await Promise.allSettled(ids.slice(2).map((documentId) => meter.begin({ companyId, userId, projectId, documentId, kind: "client_quote" })));
+    const rs = await Promise.allSettled(ids.slice(2).map((documentId) => meter.begin({ companyId, userId, projectId: randomUUID(), documentId, kind: "client_quote" })));
     expect(rs.filter((r) => r.status === "fulfilled").length).toBe(1);
   });
 
   it("gros devis (poids 2) lancés ensemble avec une seule place : aucun ne passe", async () => {
     const { companyId, userId } = await gratuit();
-    const { projectId, ids } = await docs(companyId, 6);
+    const { ids } = await docs(companyId, 6);
     const meter = ctx.app.get(AnalysisMeter);
     for (const id of ids.slice(0, 2)) {
-      const b = await meter.begin({ companyId, userId, projectId, documentId: id, kind: "client_quote" });
+      const b = await meter.begin({ companyId, userId, projectId: randomUUID(), documentId: id, kind: "client_quote" });
       if (b.status === "go") await meter.complete(b.analysis.id);
     }
-    const rs = await Promise.allSettled(ids.slice(2).map((documentId) => meter.begin({ companyId, userId, projectId, documentId, kind: "client_quote", poids: 2 })));
+    const rs = await Promise.allSettled(ids.slice(2).map((documentId) => meter.begin({ companyId, userId, projectId: randomUUID(), documentId, kind: "client_quote", poids: 2 })));
     expect(rs.filter((r) => r.status === "fulfilled").length).toBe(0);
   });
 

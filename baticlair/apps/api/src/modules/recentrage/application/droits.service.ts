@@ -7,6 +7,7 @@ import { signalerException } from "../../../platform/supervision/exceptions.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
 import type { AbonnementService } from "../../abonnement/index.js";
+import type { ChantierDeLIa, ChantiersCommences } from "../../ai-usage/index.js";
 
 /**
  * LES DROITS DE L'ARTISAN (Greg, 25 octobre 2026, recentrage) : gratuit ou payant, d'après l'abonnement (payé, en essai,
@@ -116,7 +117,7 @@ export class DroitsService {
     const [etat, offre, lectures] = await Promise.all([
       this.abonnement.actif ? this.abonnement.etat(companyId, maintenant) : Promise.resolve(null),
       this.offreDeZone(zone, maintenant),
-      this.analysesFaites(companyId),
+      this.chantiers(companyId),
     ]);
     // Sans abonnement artisan (`ABONNEMENT=off`), tout est ouvert : payant pour tous.
     const abonne = etat === null || etat.acces === "abonne" || etat.acces === "grace";
@@ -124,7 +125,7 @@ export class DroitsService {
     // de temps, 3 analyses en tout. (L'ancien mode des regroupements, qui les gardait, est supprimé le 30 novembre 2026.)
     void offre;
     const d = droitsDe({ abonne, essai: false, zoneOfferte: false, zoneActive: this.zoneActive(zone) }, { analysesOffertes: this.reglages.lecturesIaGratuitTotal });
-    return { ...d, zone, zoneActive: this.zoneActive(zone), preavis: zone ? phrasePreavis(zone, offre.preavisJusquau) : null, analysesFaites: lectures };
+    return { ...d, zone, zoneActive: this.zoneActive(zone), preavis: zone ? phrasePreavis(zone, offre.preavisJusquau) : null, analysesFaites: lectures.total };
   }
 
   /** Au-delà de 5 négoces par demande : une limite pour tous (400), jamais un paywall (Greg, 11 novembre 2026). */
@@ -142,14 +143,6 @@ export class DroitsService {
     if (!(await this.abonnePayant(companyId, maintenant))) return "gratuit";
     const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { formule: true } });
     return formuleDuCompte({ actif: true, formule: a?.formule ?? null });
-  }
-
-  /**
-   * Les scans de liste réussis (journal des appels IA), depuis toujours : ils comptent dans les analyses offertes. « Mobiiz
-   * m'aide à l'écrire » (Ma page, Greg, 16 novembre 2026 : « compte comme une analyse IA ») aussi, quand l'IA a écrit.
-   */
-  private scansFaits(companyId: string): Promise<number> {
-    return this.prisma.aiExecution.count({ where: { companyId, task: { in: ["lecture_liste", "aide_ecriture_page"] }, status: "success" } });
   }
 
   /** Les plafonds des abonnés (euros par mois d'abonnement) : UNE source, le réglage de l'admin (`ReglagePlafondsIa`). */
@@ -273,15 +266,10 @@ export class DroitsService {
     return null;
   }
 
-  /** Les analyses de ces comptes : documents, listes en photo, et chantiers racontés à Mobiiz (un chantier compte une fois). */
+  /** Les chantiers commencés avec l'IA par ces comptes réunis. */
   private async analysesSansEmail(companyIds: string[]): Promise<number> {
-    const ids = [...new Set(companyIds)];
-    const [docs, scans, racontes] = await Promise.all([
-      Promise.all(ids.map((id) => this.analysesFaites(id))),
-      Promise.all(ids.map((id) => this.scansFaits(id))),
-      ids.length ? this.prisma.$queryRaw<{ n: bigint }[]>`SELECT count(DISTINCT t.takeoff_id) AS n FROM tour_cerveau t JOIN quantitatif q ON q."takeoffId" = t.takeoff_id WHERE t.ia AND q.source = 'lignes' AND t.company_id = ANY(${ids}::uuid[])` : Promise.resolve([{ n: 0n }]),
-    ]);
-    return [...docs, ...scans].reduce((a, b) => a + b, 0) + Number(racontes[0]?.n ?? 0);
+    const c = await Promise.all([...new Set(companyIds)].map((id) => this.chantiers(id)));
+    return c.reduce((n, x) => n + x.total, 0);
   }
 
   /** Ce que tous les comptes sans e-mail confirmé ont coûté aujourd'hui (Paris), en euros ; relu au plus toutes les 15 secondes. */
@@ -314,8 +302,15 @@ export class DroitsService {
     }
   }
 
-  /** L'assistant connecté appelle-t-il le modèle pour ce compte ? Sinon le code seul répond (rien n'est refusé à l'écran). */
-  async assistantPermis(companyId: string, userId: string | null, nouveau = false, maintenant = this.now()): Promise<boolean> {
+  /** Ce chantier a-t-il déjà l'IA ? Un quantitatif se lit par son projet. */
+  private async commence(companyId: string, chantier: ChantierDeLIa): Promise<boolean> {
+    const projet = chantier.projetId ?? (chantier.quantitatifId ? (await this.prisma.quantitatif.findFirst({ where: { id: chantier.quantitatifId, companyId }, select: { projectId: true } }))?.projectId : null);
+    return !!projet && (await this.chantiers(companyId)).projets.has(projet);
+  }
+
+  /** L'assistant connecté appelle-t-il le modèle pour ce compte et ce chantier ? Un chantier commencé va jusqu'au bout. */
+  async assistantPermis(companyId: string, userId: string | null, chantier: ChantierDeLIa = {}, maintenant = this.now()): Promise<boolean> {
+    const nouveau = !(await this.commence(companyId, chantier));
     try {
       await this.verifierEmail(userId, companyId, nouveau);
       await this.verifierMetier(companyId);
@@ -326,36 +321,37 @@ export class DroitsService {
     if (!f || (await this.sansPlafond(companyId))) return true;
     if (f !== "gratuit") {
       const e = await this.etatPlafond(companyId, maintenant);
-        return !e?.atteint;
+      return !e?.atteint;
     }
-    const l = await this.limiteGratuite(companyId);
-    return !l || (await this.analysesFaites(companyId)) < l.limite;
+    return !nouveau || (await this.chantiers(companyId)).total < this.reglages.lecturesIaGratuitTotal;
   }
 
-  /** Le scan d'une liste est-il permis ? Compte gratuit : il compte dans les analyses offertes ; abonné : le plafond caché. */
-  async verifierScan(companyId: string, maintenant = this.now()): Promise<void> {
+  /** Les analyses offertes sont-elles toutes prises (compte gratuit) ? Pour dire la bonne phrase quand un nouveau chantier est refusé. */
+  async analysesOffertesPrises(companyId: string): Promise<boolean> {
+    const l = await this.limiteGratuite(companyId);
+    return !!l && (await this.chantiers(companyId)).total >= l.limite;
+  }
+
+  /** Le scan d'une liste est-il permis ? Compte gratuit : seulement pour commencer un chantier de plus ; abonné : son plafond. */
+  async verifierScan(companyId: string, nouveau = true, maintenant = this.now()): Promise<void> {
     await this.verifierMetier(companyId);
     const f = await this.formule(companyId, maintenant);
     if (!f || (await this.sansPlafond(companyId))) return;
     if (f !== "gratuit") return this.verifierPlafond(companyId, maintenant);
-    const l = await this.limiteGratuite(companyId);
-    if (l && (await this.analysesFaites(companyId)) >= l.limite) throw new DomainError("abonnement_requis", "Free analyses used", { action: "scan", refus: "scans", phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES });
+    if (nouveau && (await this.analysesOffertesPrises(companyId))) throw new DomainError("abonnement_requis", "Free analyses used", { action: "scan", refus: "scans", phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES });
   }
 
-  /** Branché par le compteur : les analyses de documents déjà décomptées, depuis toujours. */
-  private analysesFaites: (companyId: string) => Promise<number> = async () => 0;
-  brancherAnalysesFaites(f: (companyId: string) => Promise<number>): void {
-    this.analysesFaites = f;
+  /** Branché par le compteur : les chantiers commencés avec l'IA, depuis toujours. */
+  private chantiers: (companyId: string) => Promise<ChantiersCommences> = async () => ({ total: 0, projets: new Set() });
+  brancherChantiers(f: (companyId: string) => Promise<ChantiersCommences>): void {
+    this.chantiers = f;
   }
 
-  /**
-   * Pour le compteur des analyses : un compte gratuit a `lecturesIaGratuitTotal` analyses EN TOUT, scans de liste compris
-   * (la limite rendue est ce qui reste aux analyses de documents) ; un abonné n'a pas de nombre (plafond caché) : null.
-   */
-  async limiteGratuite(companyId: string): Promise<{ limite: number; phrase: (n: number) => string; total?: boolean } | null> {
+  /** Un compte gratuit a `lecturesIaGratuitTotal` chantiers EN TOUT avec l'IA ; un abonné n'a pas de nombre (plafond en euros) : null. */
+  async limiteGratuite(companyId: string): Promise<{ limite: number; phrase: string } | null> {
     const f = await this.formule(companyId);
     if (f !== "gratuit" || (await this.sansPlafond(companyId))) return null;
-    return { limite: Math.max(0, this.reglages.lecturesIaGratuitTotal - (await this.scansFaits(companyId))), total: true, phrase: () => PHRASE_ANALYSES_OFFERTES_UTILISEES };
+    return { limite: this.reglages.lecturesIaGratuitTotal, phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES };
   }
 
   /** Pour l'abonnement : le payant offert dans la zone de l'entreprise. */

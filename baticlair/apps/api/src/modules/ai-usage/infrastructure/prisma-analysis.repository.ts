@@ -1,7 +1,7 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
-import { EN_COURS_COMPTEES_MS, type AnalysisKind, type AnalysisRecord, type AnalysisRepository } from "../application/analysis.repository.js";
+import { EN_COURS_COMPTEES_MS, type AnalysisKind, type AnalysisRecord, type AnalysisRepository, type ChantiersCommences } from "../application/analysis.repository.js";
 
 const FIELDS = {
   id: true,
@@ -18,8 +18,28 @@ const FIELDS = {
   readingStats: true,
 } as const;
 
+/**
+ * Un chantier compte UNE fois, quel que soit le nombre de devis, de photos et de phrases : ses documents lus (ou en lecture), ses listes
+ * photographiées, sa conversation (`chantier_commence`). Une lecture sans chantier (d'avant) compte pour une.
+ */
+async function lesChantiers(db: Pick<Prisma.TransactionClient, "$queryRaw">, companyId: string, sauf: string | null = null): Promise<ChantiersCommences> {
+  const depuis = new Date(Date.now() - EN_COURS_COMPTEES_MS);
+  const lignes = await db.$queryRaw<{ projet: string | null; n: number }[]>`
+    SELECT projet::text AS projet, max(n)::int AS n FROM (
+      SELECT "projectId" AS projet, "poids" AS n FROM "ai_analysis" WHERE "companyId" = ${companyId}::uuid AND ("billable" OR ("status" = 'started' AND "startedAt" >= ${depuis})) AND (${sauf}::uuid IS NULL OR "id" <> ${sauf}::uuid)
+      UNION ALL SELECT "project_id", 1 FROM "chantier_commence" WHERE "company_id" = ${companyId}::uuid
+      UNION ALL SELECT "projectId", 1 FROM "ai_execution" WHERE "companyId" = ${companyId}::uuid AND "task" = 'lecture_liste' AND "status" = 'success' AND "projectId" IS NOT NULL
+    ) c GROUP BY projet
+    UNION ALL SELECT NULL, count(*)::int FROM "ai_execution" WHERE "companyId" = ${companyId}::uuid AND "status" = 'success' AND ("task" = 'aide_ecriture_page' OR ("task" = 'lecture_liste' AND "projectId" IS NULL))`;
+  return { total: lignes.reduce((t, l) => t + l.n, 0), projets: new Set(lignes.flatMap((l) => (l.projet ? [l.projet] : []))) };
+}
+
 export class PrismaAnalysisRepository implements AnalysisRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  chantiersCommences(companyId: string): Promise<ChantiersCommences> {
+    return lesChantiers(this.prisma, companyId);
+  }
 
   findByDocument(companyId: string, documentId: string): Promise<AnalysisRecord | null> {
     return this.prisma.aiAnalysis.findFirst({ where: { companyId, documentId }, select: FIELDS });
@@ -30,11 +50,6 @@ export class PrismaAnalysisRepository implements AnalysisRepository {
     return c?.monthlyAnalysisLimit ?? null;
   }
 
-  async countBillable(companyId: string, billingMonth: string | null): Promise<number> {
-    const r = await this.prisma.aiAnalysis.aggregate({ where: { companyId, ...(billingMonth ? { billingMonth } : {}), billable: true }, _sum: { poids: true } });
-    return r._sum.poids ?? 0;
-  }
-
   create(data: { companyId: string; userId: string | null; projectId: string; documentId: string; kind: AnalysisKind; poids?: number }): Promise<AnalysisRecord> {
     return this.prisma.aiAnalysis.create({ data: { ...data, status: "started" }, select: FIELDS });
   }
@@ -43,7 +58,7 @@ export class PrismaAnalysisRepository implements AnalysisRepository {
     data: { companyId: string; userId: string | null; projectId: string; documentId: string; kind: AnalysisKind; poids: number },
     existante: AnalysisRecord | null,
     mois: string,
-    verifier: (prises: { total: number; mois: number }) => void,
+    verifier: (prises: { mois: number; chantiers: ChantiersCommences }) => void,
   ): Promise<AnalysisRecord> {
     return this.prisma.$transaction(async (tx) => {
       // Un verrou par entreprise, relâché en fin de transaction : deux réservations de la même entreprise passent l'une après l'autre.
@@ -53,13 +68,13 @@ export class PrismaAnalysisRepository implements AnalysisRepository {
       // relancée une seconde fois, même par dix appuis au même instant (dix appels IA pour une analyse).
       const actuelle = existante ? await tx.aiAnalysis.findUnique({ where: { id: existante.id }, select: { status: true, startedAt: true } }) : null;
       if (actuelle?.status === "started" && actuelle.startedAt >= depuis) throw new DomainError("request_in_progress", "Reading already in progress", { raison: "lecture_en_cours" });
-      const [total, duMois, enCours] = await Promise.all([
-        tx.aiAnalysis.aggregate({ where: { companyId: data.companyId, billable: true }, _sum: { poids: true } }),
+      const [chantiers, duMois, enCours] = await Promise.all([
+        lesChantiers(tx, data.companyId, existante?.id ?? null),
         tx.aiAnalysis.aggregate({ where: { companyId: data.companyId, billingMonth: mois, billable: true }, _sum: { poids: true } }),
         tx.aiAnalysis.aggregate({ where: { companyId: data.companyId, status: "started", startedAt: { gte: depuis }, ...(existante ? { id: { not: existante.id } } : {}) }, _sum: { poids: true } }),
       ]);
       const enCoursPoids = enCours._sum.poids ?? 0;
-      verifier({ total: (total._sum.poids ?? 0) + enCoursPoids, mois: (duMois._sum.poids ?? 0) + enCoursPoids });
+      verifier({ chantiers, mois: (duMois._sum.poids ?? 0) + enCoursPoids });
       return existante
         ? tx.aiAnalysis.update({ where: { id: existante.id }, data: { status: "started", userId: data.userId, completedAt: null, startedAt: new Date(), poids: data.poids }, select: FIELDS })
         : tx.aiAnalysis.create({ data: { ...data, status: "started" }, select: FIELDS });

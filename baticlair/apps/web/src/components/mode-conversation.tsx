@@ -602,7 +602,7 @@ function ModeConversationClassique({ ouverture, onDire, onFermer, onEcrire, atte
 /** La conversation reste ouverte d'un écran à l'autre (les questions, puis la liste) le temps de l'onglet. */
 export const CONVERSATION_OUVERTE = "mobiiz-conversation";
 
-type PropsConversation = { ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean; /** L'écran n'a pas de conversation à lui (la liste, les suggestions) : le dernier échange se lit au-dessus de la barre. */ echange?: boolean };
+type PropsConversation = { /** Le chantier en cours : une photo envoyée pendant qu'on parle lui appartient. */ quantitatif?: string | null; ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; onEcrire?: () => void; attente?: "silence" | "fin-dite"; annonce?: { cle: string; texte: string } | null; /** Écran « Photo ou voix » (Greg, 24 décembre 2026) : la conversation en direct, sinon CECI (la dictée, sans rien demander), jamais l'écran plein à la boule. */ repli?: () => void; /** Ordinateur : la liste est à droite, le panneau reste sous la conversation. */ listeADroite?: boolean; /** L'écran n'a pas de conversation à lui (la liste, les suggestions) : le dernier échange se lit au-dessus de la barre. */ echange?: boolean };
 
 /**
  * LA CONVERSATION (Greg, 24 décembre 2026 : « comme une conversation avec ChatGPT ») : d'abord la conversation en direct
@@ -638,7 +638,7 @@ export function ModeConversation(props: PropsConversation) {
     direLeRepli();
     repli();
   }, [mode, repli]);
-  if (mode === "direct" && session) return <ConversationEnDirect session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} attente={props.attente ?? "silence"} listeADroite={props.listeADroite ?? false} echange={props.echange ?? false} />;
+  if (mode === "direct" && session) return <ConversationEnDirect quantitatif={props.quantitatif ?? null} session={session} ouverture={props.ouverture} onDire={props.onDire} onFermer={props.onFermer} annonce={props.annonce ?? null} attente={props.attente ?? "silence"} listeADroite={props.listeADroite ?? false} echange={props.echange ?? false} />;
   if (mode === "classique" && repli) return null;
   if (mode === "classique") return <ModeConversationClassique {...props} />;
   return (

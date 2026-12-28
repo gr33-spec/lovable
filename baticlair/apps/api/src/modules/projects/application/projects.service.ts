@@ -5,6 +5,8 @@ import { normalizeOptionalText, normalizeProjectName, type Project, type Project
 import type { ProjectListQuery, ProjectPage, ProjectPatch, ProjectRepository } from "./project.repository.js";
 
 export interface CreateProjectInput {
+  /** L'identifiant de la liste en brouillon dont il naît (jamais lu d'une requête de création de chantier). */
+  id?: string;
   name: string;
   clientName?: string | null | undefined;
   address?: string | null | undefined;
@@ -30,6 +32,7 @@ export class ProjectsService {
   create(tenant: TenantContext, input: CreateProjectInput): Promise<Project> {
     assertCanWrite(tenant);
     return this.projects.create(tenant, {
+      ...(input.id ? { id: input.id } : {}),
       name: normalizeProjectName(input.name),
       clientName: normalizeOptionalText(input.clientName, "clientName"),
       address: normalizeOptionalText(input.address, "address"),

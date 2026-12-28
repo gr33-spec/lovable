@@ -106,8 +106,9 @@ function queDesPhotos(fs: File[]): boolean {
   return fs.length > 0 && fs.every((f) => f.type.startsWith("image/"));
 }
 
-async function voirLesPhotos(images: File[], echanges: { de: string; texte: string }[]): Promise<VuePhoto> {
+async function voirLesPhotos(images: File[], echanges: { de: string; texte: string }[], brouillon?: string): Promise<VuePhoto> {
   const form = new FormData();
+  if (brouillon) form.append("brouillon", brouillon);
   for (const f of images) form.append("file", await reduirePhoto(f), f.name.replace(/\.[^.]+$/, "") + ".jpg");
   form.append("echanges", JSON.stringify(echanges.slice(-18)));
   return api<VuePhoto>("/v1/assistant/photo", { method: "POST", body: form });
@@ -121,7 +122,7 @@ const nombreFr = (q: string) => (/^\d+$/.test(q) ? Number(q).toLocaleString("fr-
  */
 const PAS_DE_RESEAU = "Pas de réseau : ton message reste dans la case. Renvoie-le dès que le réseau revient.";
 
-export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versListe = (id) => `/chantiers/${id}` }: { onFermer?: () => void; surAjout?: (lignes: LigneDecrite[]) => void; existantes?: readonly string[]; /** Où mène la liste une fois créée (16 novembre 2026 : depuis « Publier un besoin », l'écran où l'on coche les lignes à grouper). */ versListe?: (projetId: string) => string } = {}) {
+export function NouveauQuantitatif({ onFermer, surAjout, brouillon, existantes = [], versListe = (id) => `/chantiers/${id}` }: { onFermer?: () => void; surAjout?: (lignes: LigneDecrite[]) => void; /** La liste en brouillon (son identifiant) : tout ce qui y est lu compte pour UNE analyse offerte. */ brouillon?: string; existantes?: readonly string[]; /** Où mène la liste une fois créée (16 novembre 2026 : depuis « Publier un besoin », l'écran où l'on coche les lignes à grouper). */ versListe?: (projetId: string) => string } = {}) {
   const [ajoutes, setAjoutes] = useState(0);
   const router = useRouter();
   const { me, company } = useSession();
@@ -203,7 +204,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     // simple répond comme avant.
     type ReponseIa = { ia: boolean; horsSujet?: boolean; lignes: LigneDecrite[]; questions: { texte: string; choix: string[]; ligne?: number | null }[]; message: string };
     const idEtapes = ajouterElement({ de: "etapes", etapes: [], fini: false });
-    const corps = { echanges: echanges.slice(-20) };
+    const corps = { ...(brouillon ? { brouillon } : {}), ...(liste ? { quantitatif: liste.id } : {}), echanges: echanges.slice(-20) };
     let ia: ReponseIa | "reseau" | null = await apiEnDirect<{ etape?: EtapeIa; fin?: ReponseIa }>("/v1/assistant/description/flux", corps, (e) => {
       if (e.etape) setElements((xs) => xs.map((x) => (x.id === idEtapes && x.de === "etapes" ? { ...x, etapes: [...x.etapes, e.etape!] } : x)));
     })
@@ -319,7 +320,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     // la phrase du serveur (`PHRASE_PHOTO_CHANTIER`), puis la saisie à la voix (ou au clavier) s'ouvre.
     if (!liste && pdfs.length === 0 && images.length > 0 && images.length <= 3) {
       setOccupe(true);
-      const vue = await voirLesPhotos(images, conversation.current.echanges).catch(() => null);
+      const vue = await voirLesPhotos(images, conversation.current.echanges, brouillon).catch(() => null);
       setOccupe(false);
       // RÈGLE CHANGÉE (Greg, 21 décembre 2026) : avant, une photo de toit ne donnait rien (« Je lis les devis et les notes »)
       // → ce que Mobiiz voit (matériaux, fenêtres de toit, chatières, faîtage…), à cocher et à corriger, puis la question de
@@ -369,6 +370,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         const form = new FormData();
         if (fs.length === 1) await attachFile(form, fs[0]!);
         else for (const f of fs) form.append("file", f);
+        if (brouillon) form.append("brouillon", brouillon);
         // Une clé par document choisi : un double clic ou un nouvel essai ne relit pas et ne décompte pas deux fois.
         const r = await api<{ nature: string; lignes: LigneDecrite[] }>("/v1/assistant/document", { method: "POST", body: form, idempotencyKey: newActionKey() });
         const rangees = rangerLesQuestions(r.lignes.map(avecUnite), [], existantes);
@@ -607,6 +609,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       {feuille ? <FeuilleAjouter liste={liste !== null} ids={ids} onListe={liste ? () => router.push(versListe(liste.projetId)) : undefined} onFermer={() => setFeuille(false)} /> : null}
       {aConfirmer ? (
         <ConfirmerAnalyse
+          brouillon={brouillon}
           nature={aConfirmer.nature}
           nombre={aConfirmer.fichiers.length}
           onChanger={() => setAConfirmer((c) => (c ? { ...c, nature: c.nature === "devis" ? "liste" : "devis" } : c))}
@@ -850,21 +853,21 @@ function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids
 }
 
 /** Avant de consommer une analyse (Greg, 1er novembre 2026) : le type reconnu et son coût ; « Annuler » ne décompte rien. */
-function ConfirmerAnalyse({ nature, nombre, onChanger, onAnnuler, onAnalyser }: { nature: "devis" | "liste"; nombre: number; onChanger: () => void; onAnnuler: () => void; onAnalyser: () => void }) {
+function ConfirmerAnalyse({ brouillon, nature, nombre, onChanger, onAnnuler, onAnalyser }: { brouillon?: string | undefined; nature: "devis" | "liste"; nombre: number; onChanger: () => void; onAnnuler: () => void; onAnalyser: () => void }) {
   useFermerAuRetour(true, onAnnuler);
   const devis = nature === "devis";
   // Greg, 15 novembre 2026 : ni compteur ni barre. Seul un compte GRATUIT lit ici ce qui reste de ses analyses offertes,
-  // au moment où l'une d'elles va servir ; un abonné n'a aucun nombre (`jauge` nulle).
+  // au moment où l'une d'elles va servir (jamais pour un chantier commencé) ; un abonné n'a aucun nombre (`jauge` nulle).
   const [jauge, setJauge] = useState<{ restantes: number } | null>(null);
   useEffect(() => {
     let vivant = true;
-    api<{ jauge?: { restantes: number } | null }>("/v1/ai-usage/jauge")
+    api<{ jauge?: { restantes: number } | null }>(`/v1/ai-usage/jauge${brouillon ? `?chantier=${brouillon}` : ""}`)
       .then((r) => (vivant ? setJauge(r.jauge ?? null) : undefined))
       .catch(() => undefined);
     return () => {
       vivant = false;
     };
-  }, []);
+  }, [brouillon]);
   const restantes = jauge ? jauge.restantes : null;
   const cout = restantes !== null ? " Son analyse utilisera 1 de tes analyses offertes." : "";
   return (

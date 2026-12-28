@@ -2,6 +2,8 @@ import type { TenantContext } from "../../tenancy/index.js";
 import type { Project, ProjectStatus } from "../domain/project.js";
 
 export interface NewProject {
+  /** Son identifiant, quand la liste existait déjà en brouillon. */
+  id?: string;
   name: string;
   clientName: string | null;
   address: string | null;

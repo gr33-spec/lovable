@@ -1,3 +1,4 @@
+import type { ChantierDeLIa } from "../../ai-usage/index.js";
 import {
   appliquerALaFiche,
   demandeUnControle,
@@ -57,7 +58,7 @@ export interface TourDemande {
   touche?: { cle: string; valeur: string | null } | undefined;
   /** Rien n'est dit encore : Mobiiz ouvre la conversation sur un document lu (sa phrase d'accueil, puis la première question). */
   accueil?: string | undefined;
-  qui: { companyId: string; userId: string | null; nouveau?: boolean };
+  qui: { companyId: string; userId: string | null; chantier?: ChantierDeLIa };
   /** Les droits, demandés pendant que la fiche se lisait (vitesse, 27 décembre 2026) ; sinon relus ici. */
   droits?: ReturnType<ConversationIa["pourquoiPas"]>;
 }

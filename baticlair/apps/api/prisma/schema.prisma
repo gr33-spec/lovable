@@ -284,6 +284,7 @@ model Company {
   emailsMobiiz              EmailMobiiz[]
 
   appareilsEssai AppareilEssai[]
+  chantiersCommences ChantierCommence[]
 
   @@map("company")
 }
@@ -4132,6 +4133,16 @@ model CodeSms {
 
 /// L'IA SANS E-MAIL CONFIRMÉ (Greg, 27 décembre 2026) : les comptes essayés depuis un même appareil (un identifiant au hasard, haché)
 /// et un même réseau (empreinte). Sert à la limite par appareil, puis effacé à 30 jours.
+model ChantierCommence {
+  projectId String   @id @map("project_id") @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@map("chantier_commence")
+}
+
 model AppareilEssai {
   appareil  String
   companyId String   @map("company_id") @db.Uuid

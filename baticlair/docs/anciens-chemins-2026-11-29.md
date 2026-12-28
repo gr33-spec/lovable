@@ -1278,3 +1278,11 @@ Encore dans le domaine, plus appelé par l'application : `cerveau/cerveau.ts` et
 | Aucune réponse à « si la pente pose problème, tu me le dis » | `PHRASE_SANS_CONTROLE`, une fois | même test (test 5) |
 | « Tuiles de rive gauches (Tuiles) · 110 m² » dans la liste et le PDF ; « Tuiles de rive » et « Fixation des tuiles » en double | Le nom seul, sans la surface du toit, une fois | même test (test 3), `passe-fin-25-decembre` |
 | Un zinc « naturel 0,65 à tasseaux » rangé en joint debout ; « (autre côté) » en seconde ligne ; une ligne « (à contrôler) » tirée de la pente ; « 4 m ou 5 m ? » sur la noue en attente ; « Raccord pour quelle couverture ? » sur des tuiles plates | Tasseaux ; une seule rive ; aucune ligne ; aucune question | même test (« second passage ») |
+
+## 28 décembre 2026 : une analyse offerte = un chantier commencé
+
+| Ancien supprimé | Remplacé par | Preuve |
+|---|---|---|
+| Le décompte par document et par photo d'un compte gratuit (`countBillable`, `scansFaits`, `analysesFaites`), et celui, à part, des comptes sans e-mail confirmé | Un seul décompte, les chantiers commencés avec l'IA (`chantiersCommences`), le même pour les deux | `un-chantier-commence-se-finit.test.ts`, `offres-quotas.test.ts` |
+| L'IA coupée au milieu d'un chantier dès la 3e analyse prise | Refus au seul démarrage d'un 4e chantier | mêmes tests |
+| « Tu as utilisé toutes tes analyses IA du mois » dit à un compte gratuit | « Tes 3 analyses offertes sont utilisées. Tes chantiers commencés vont jusqu'au bout… », bouton « Passer à Pro » | mêmes tests |

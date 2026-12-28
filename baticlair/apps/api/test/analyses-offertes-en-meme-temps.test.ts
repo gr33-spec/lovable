@@ -23,13 +23,16 @@ beforeEach(async () => {
 });
 
 async function documents(companyId: string, n: number) {
-  const projet = await ctx.prisma.project.create({ data: { companyId, name: "Chantier test" } });
+  // Un chantier par devis (28 décembre 2026 : une analyse offerte = un chantier commencé).
   const ids: string[] = [];
+  const chantiers = new Map<string, string>();
   for (let i = 0; i < n; i++) {
+    const projet = await ctx.prisma.project.create({ data: { companyId, name: `Chantier ${i}` } });
     const d = await ctx.prisma.document.create({ data: { companyId, projectId: projet.id, purpose: "client_quote", originalName: `devis-${i}.pdf`, mimeType: "application/pdf", sizeBytes: 100, sha256: `s${i}` } });
     ids.push(d.id);
+    chantiers.set(d.id, projet.id);
   }
-  return { projectId: projet.id, ids };
+  return { projectId: (id: string) => chantiers.get(id)!, ids };
 }
 
 describe("analyses offertes d'un compte gratuit", () => {
@@ -38,7 +41,7 @@ describe("analyses offertes d'un compte gratuit", () => {
     const userId = (await ctx.prisma.user.update({ where: { email: "gratuit@example.fr" }, data: { emailVerified: true } })).id;
     const { projectId, ids } = await documents(companyId, 10);
     const meter = ctx.app.get(AnalysisMeter);
-    const resultats = await Promise.allSettled(ids.map((documentId) => meter.begin({ companyId, userId, projectId, documentId, kind: "client_quote" })));
+    const resultats = await Promise.allSettled(ids.map((documentId) => meter.begin({ companyId, userId, projectId: projectId(documentId), documentId, kind: "client_quote" })));
     const passees = resultats.filter((r) => r.status === "fulfilled" && r.value.status === "go");
     const refusees = resultats.filter((r) => r.status === "rejected");
     expect(passees).toHaveLength(3);
@@ -52,15 +55,15 @@ describe("analyses offertes d'un compte gratuit", () => {
     const userId = (await ctx.prisma.user.update({ where: { email: "gratuit@example.fr" }, data: { emailVerified: true } })).id;
     const { projectId, ids } = await documents(companyId, 5);
     const meter = ctx.app.get(AnalysisMeter);
-    const a = await meter.begin({ companyId, userId, projectId, documentId: ids[0]!, kind: "client_quote" });
-    const b = await meter.begin({ companyId, userId, projectId, documentId: ids[1]!, kind: "client_quote" });
-    const c = await meter.begin({ companyId, userId, projectId, documentId: ids[2]!, kind: "client_quote" });
-    await expect(meter.begin({ companyId, userId, projectId, documentId: ids[3]!, kind: "client_quote" })).rejects.toMatchObject({ code: "abonnement_requis" });
+    const a = await meter.begin({ companyId, userId, projectId: projectId(ids[0]!), documentId: ids[0]!, kind: "client_quote" });
+    const b = await meter.begin({ companyId, userId, projectId: projectId(ids[1]!), documentId: ids[1]!, kind: "client_quote" });
+    const c = await meter.begin({ companyId, userId, projectId: projectId(ids[2]!), documentId: ids[2]!, kind: "client_quote" });
+    await expect(meter.begin({ companyId, userId, projectId: projectId(ids[3]!), documentId: ids[3]!, kind: "client_quote" })).rejects.toMatchObject({ code: "abonnement_requis" });
     if (a.status !== "go" || b.status !== "go" || c.status !== "go") throw new Error("attendu : go");
     await meter.complete(a.analysis.id);
     await meter.fail(b.analysis.id);
     // b a échoué : sa place revient ; a (terminée) et c (en cours) comptent toujours.
-    expect((await meter.begin({ companyId, userId, projectId, documentId: ids[3]!, kind: "client_quote" })).status).toBe("go");
-    await expect(meter.begin({ companyId, userId, projectId, documentId: ids[4]!, kind: "client_quote" })).rejects.toMatchObject({ code: "abonnement_requis" });
+    expect((await meter.begin({ companyId, userId, projectId: projectId(ids[3]!), documentId: ids[3]!, kind: "client_quote" })).status).toBe("go");
+    await expect(meter.begin({ companyId, userId, projectId: projectId(ids[4]!), documentId: ids[4]!, kind: "client_quote" })).rejects.toMatchObject({ code: "abonnement_requis" });
   });
 });

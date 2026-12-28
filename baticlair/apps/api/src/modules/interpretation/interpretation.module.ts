@@ -121,7 +121,7 @@ export function budgetInterpretation(
           }),
           // Greg, 15 novembre 2026 : analyses offertes prises, plafond de l'abonné atteint ou e-mail non vérifié : le code seul.
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
-          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
+          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId, qui.chantier)),
         );
       },
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
@@ -139,9 +139,10 @@ export function budgetInterpretation(
           new DroitsDeLaConversation(
             budget,
             // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
-            async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId, qui.nouveau)),
+            async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId, qui.chantier)),
             (qui) => meter.emailAConfirmer(qui.userId, qui.companyId),
             () => interrupteur.actif(),
+            async (qui) => (await meter.jauge(qui.companyId))?.restantes === 0,
           ),
           budget,
           (e) => logger.info({ conversation: e }, "conversation : un tour"),

@@ -59,6 +59,7 @@ const ligne = z.object({
 
 const contexte = {
   projetId: z.string().uuid().optional(),
+  brouillon: z.string().uuid().optional(),
   reference: z.string().trim().max(200).optional(),
   adresse: z.string().trim().max(300).optional(),
   /** Infos chantier facultatives (texte libre) : mesures nommées et contexte, lues sans IA. */
@@ -163,7 +164,7 @@ export class QuantitatifsController {
     @Res({ passthrough: true }) res: Response,
     @Req() req: RequestWithUser,
   ) {
-    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
+    const ctx = { projetId: body.projetId, brouillon: req.apiKey ? undefined : body.brouillon, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
     const r = { ecran: query.ecran === "1" };
     if ([file, body.lignes, body.documentId].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
     // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis refusé avant tout ; la liste écrite passe toujours.
@@ -456,14 +457,14 @@ export class DocumentDansLaListeController {
   async lire(
     @Tenant() tenant: TenantContext,
     @UploadedFiles() files: (UploadedPdf & { size: number })[] | undefined,
-    @Body(new ZodPipe(z.object({ ...chunkedFields }))) body: z.infer<z.ZodObject<typeof chunkedFields>>,
+    @Body(new ZodPipe(z.object({ ...chunkedFields, brouillon: z.string().uuid().optional() }))) body: z.infer<z.ZodObject<typeof chunkedFields>> & { brouillon?: string | undefined },
   ) {
     if ((files?.length ?? 0) > 1) {
       const recus = await Promise.all(files!.map((f) => this.uploads.fileOf(tenant, f, {})));
       const pdf = await assembleQuote(recus.map((r) => ({ fileName: r.name, bytes: r.bytes })));
-      return this.quantitatifs.lireDocument(tenant, { name: pdf.fileName, bytes: pdf.bytes });
+      return this.quantitatifs.lireDocument(tenant, { name: pdf.fileName, bytes: pdf.bytes }, body.brouillon ?? null);
     }
     const received = await this.uploads.fileOf(tenant, files?.[0], body);
-    return this.quantitatifs.lireDocument(tenant, { name: received.name, bytes: received.bytes });
+    return this.quantitatifs.lireDocument(tenant, { name: received.name, bytes: received.bytes }, body.brouillon ?? null);
   }
 }

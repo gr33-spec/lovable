@@ -30,7 +30,7 @@ export class AiUsageController {
    * novembre 2026 : ni compteur ni barre, le plafond est caché) et quand rien n'est limité.
    */
   @Get("jauge")
-  async jauge(@Tenant() tenant: TenantContext) {
-    return { jauge: await this.meter.jauge(tenant.companyId), quotas: null };
+  async jauge(@Tenant() tenant: TenantContext, @Query(new ZodPipe(z.object({ chantier: z.string().uuid().optional() }))) q: { chantier?: string | undefined }) {
+    return { jauge: await this.meter.jauge(tenant.companyId, q.chantier ?? null), quotas: null };
   }
 }

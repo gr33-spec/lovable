@@ -1,3 +1,4 @@
+import type { ChantierDeLIa } from "../../ai-usage/index.js";
 import { type CauseIaIndisponible, CONSIGNE_CONVERSATION, PRICE_TABLES, computeAiCost, type AiUsage, type Referential, type VueDeFiche } from "@baticlair/domain";
 import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { BudgetInterpretation } from "./interpretation.service.js";
@@ -46,7 +47,7 @@ export class ConversationIa {
   }
 
   /** Pourquoi il ne répondra pas, dit AVANT de traiter ; `null` : il répond. */
-  async pourquoiPas(qui: { companyId: string; userId: string | null; /** Un chantier commence. */ nouveau?: boolean }): Promise<CauseIaIndisponible | null> {
+  async pourquoiPas(qui: { companyId: string; userId: string | null; /** Le chantier dont on parle ; rien : il commence. */ chantier?: ChantierDeLIa }): Promise<CauseIaIndisponible | null> {
     return this.modele ? this.droits.pourquoiPas(qui) : "panne";
   }
 

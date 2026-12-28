@@ -62,7 +62,7 @@ describe("les offres", () => {
     expect(phrasePlafondAtteint("pro", le)).toBe("Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le 12 décembre ; d'ici là, note ta liste à la main.");
     expect(phrasePlafondAtteint("promax", le)).toBe("Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le 12 décembre ; d'ici là, note ta liste à la main.");
     expect(phrasePlafondAtteint("pro", le) + phrasePlafondAtteint("promax", le)).not.toMatch(/€|\d+ %|sur \d/);
-    expect(PHRASE_ANALYSES_OFFERTES_UTILISEES).toBe("Tes 3 analyses offertes sont utilisées. Note ta liste à la main, c'est gratuit, ou passe à Pro : les analyses sont incluses.");
+    expect(PHRASE_ANALYSES_OFFERTES_UTILISEES).toBe("Tes 3 analyses offertes sont utilisées. Tes chantiers commencés vont jusqu'au bout. Pour en démarrer un autre avec Mobiiz, passe à Pro, ou note ta liste à la main : c'est gratuit.");
   });
 
   it("achats groupés 100 % gratuits (Greg, 28 novembre 2026) : participer et voir le négoce retenu, sans abonnement, toujours", () => {

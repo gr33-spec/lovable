@@ -2352,11 +2352,10 @@ test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran 
     await expect(liste).toBeVisible({ timeout: 60_000 });
     await expect(liste.getByRole("button", { name: /^Modifier : / }).first()).toBeVisible();
   }
-  // Jamais une analyse de devis (« utilisees » ne bouge pas) ; RÈGLE du 15 novembre 2026 : un compte gratuit a 3 analyses
-  // EN TOUT, scans de photo compris : après deux photos lues, il en reste une (l'ancien mode les comptait à part).
+  // Un compte gratuit a 3 analyses EN TOUT, une par chantier commencé (28 décembre 2026) : deux photos, deux chantiers, il en reste une.
   const apres = (await apiJson<{ jauge: { utilisees: number; limite: number; restantes: number } }>(page, "GET", "/v1/ai-usage/jauge")).body;
-  expect(apres.jauge.utilisees).toBe((avant as { jauge: { utilisees: number } }).jauge.utilisees);
-  expect(apres.jauge).toMatchObject({ limite: 1, restantes: 1 });
+  expect(avant).toMatchObject({ jauge: { utilisees: 0 } });
+  expect(apres.jauge).toMatchObject({ limite: 3, utilisees: 2, restantes: 1 });
 });
 
 test.describe("analyses épuisées", () => {

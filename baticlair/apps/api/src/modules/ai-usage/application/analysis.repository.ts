@@ -18,12 +18,20 @@ export interface AnalysisRecord {
   readingStats?: unknown;
 }
 
+/**
+ * LES CHANTIERS COMMENCÉS AVEC L'IA (Greg, 28 décembre 2026 : « une analyse offerte = un chantier commencé, pas un message ») :
+ * leur nombre (un devis de plus de 150 lignes qui ouvre un chantier compte pour 2) et lesquels.
+ */
+export interface ChantiersCommences {
+  total: number;
+  projets: ReadonlySet<string>;
+}
+
 export interface AnalysisRepository {
+  chantiersCommences(companyId: string): Promise<ChantiersCommences>;
   findByDocument(companyId: string, documentId: string): Promise<AnalysisRecord | null>;
   /** Palier de l'entreprise (nul = pas de plafond). */
   monthlyLimit(companyId: string): Promise<number | null>;
-  /** `billingMonth` null : toutes les lectures décomptées. Chacune compte pour son poids (2 au-delà de 150 lignes). */
-  countBillable(companyId: string, billingMonth: string | null): Promise<number>;
   create(data: { companyId: string; userId: string | null; projectId: string; documentId: string; kind: AnalysisKind; poids?: number }): Promise<AnalysisRecord>;
   restart(id: string, userId: string | null, poids?: number): Promise<AnalysisRecord>;
   /**
@@ -35,7 +43,7 @@ export interface AnalysisRepository {
     data: { companyId: string; userId: string | null; projectId: string; documentId: string; kind: AnalysisKind; poids: number },
     existante: AnalysisRecord | null,
     mois: string,
-    verifier: (prises: { total: number; mois: number }) => void,
+    verifier: (prises: { mois: number; chantiers: ChantiersCommences }) => void,
   ): Promise<AnalysisRecord>;
   /** Réussite : décomptée dans le mois donné (sauf si elle l'était déjà). */
   /** `billable: false` : lecture faite dans un lot déjà décompté (devis fournisseurs lus ensemble). */

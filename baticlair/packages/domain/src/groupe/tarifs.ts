@@ -144,11 +144,13 @@ const jourEtMois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eu
  * ou un message libre (limite du compte, budget du jour, panne, crédit vide), Mobiiz le dit AVANT de traiter, en une phrase,
  * et propose la saisie à la main ; il ne fait jamais semblant de comprendre avec le code seul.
  */
-export type CauseIaIndisponible = "compte" | "email" | "budget" | "credit" | "panne";
+/** `offertes` : un compte gratuit a commencé ses 3 chantiers ; seul un NOUVEAU chantier est refusé (Greg, 28 décembre 2026). */
+export type CauseIaIndisponible = "offertes" | "compte" | "email" | "budget" | "credit" | "panne";
 export const SAISIE_A_LA_MAIN = "Ta liste commencée est gardée : complète-la à la main.";
 /** Le crédit d'IA de Mobiiz est vide (Greg, 27 décembre 2026) : ni panne, ni faute de l'artisan. Les mots de Greg. */
 export const PHRASE_MOMENTANEMENT_INDISPONIBLE = "Mobiiz est momentanément indisponible, réessaie plus tard.";
 export function phraseIaIndisponible(cause: CauseIaIndisponible): string {
+  if (cause === "offertes") return PHRASE_ANALYSES_OFFERTES_UTILISEES;
   const pourquoi = {
     compte: "Tu as utilisé toutes tes analyses IA du mois.",
     // Greg, 24 décembre 2026 : un compte neuf dont l'e-mail n'est pas confirmé lisait « toutes tes analyses du mois ».
@@ -159,7 +161,7 @@ export function phraseIaIndisponible(cause: CauseIaIndisponible): string {
   }[cause];
   return `${pourquoi} ${SAISIE_A_LA_MAIN}`;
 }
-export const estCauseIaIndisponible = (x: unknown): x is CauseIaIndisponible => x === "compte" || x === "email" || x === "budget" || x === "credit" || x === "panne";
+export const estCauseIaIndisponible = (x: unknown): x is CauseIaIndisponible => x === "offertes" || x === "compte" || x === "email" || x === "budget" || x === "credit" || x === "panne";
 
 /** LE PLAFOND VISIBLE (Greg, 13 décembre 2026, comme chez Claude) : la barre du quantitatif n'apparaît qu'à partir de 80 %. */
 export const SEUIL_BARRE_ANALYSES = 80;
@@ -174,8 +176,11 @@ export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Da
     : `Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le ${le} ; d'ici là, note ta liste à la main.`;
 }
 
-/** Les analyses offertes d'un compte gratuit sont toutes utilisées : ce qui reste gratuit, et la formule au-dessus. */
-export const PHRASE_ANALYSES_OFFERTES_UTILISEES = `Tes ${ANALYSES_OFFERTES} analyses offertes sont utilisées. Note ta liste à la main, c'est gratuit, ou passe à ${OFFRES.pro.nom} : les analyses sont incluses.`;
+/**
+ * Un compte gratuit démarre un 4e chantier avec l'IA (RÈGLE CHANGÉE, Greg, 28 décembre 2026 ; avant, l'IA s'arrêtait dès la 3e analyse prise,
+ * même au milieu d'un chantier) : une analyse offerte = un chantier commencé, et un chantier commencé se finit toujours.
+ */
+export const PHRASE_ANALYSES_OFFERTES_UTILISEES = `Tes ${ANALYSES_OFFERTES} analyses offertes sont utilisées. Tes chantiers commencés vont jusqu'au bout. Pour en démarrer un autre avec Mobiiz, passe à ${OFFRES.pro.nom}, ou note ta liste à la main : c'est gratuit.`;
 
 /**
  * ACHATS GROUPÉS 100 % GRATUITS (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : avant, la première commande groupée était

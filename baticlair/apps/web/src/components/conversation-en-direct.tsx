@@ -56,7 +56,7 @@ export function descriptionDePhoto(v: VuePhoto): string {
   return `La photo ne montre pas de toit lisible. ${v.message}`;
 }
 
-export function ConversationEnDirect({ session, ouverture, onDire, onFermer, annonce, attente = "silence", listeADroite = false, echange = false }: { echange?: boolean; attente?: "silence" | "fin-dite"; listeADroite?: boolean; session: SessionVoix; ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; annonce: { cle: string; texte: string } | null }) {
+export function ConversationEnDirect({ quantitatif = null, session, ouverture, onDire, onFermer, annonce, attente = "silence", listeADroite = false, echange = false }: { quantitatif?: string | null; echange?: boolean; attente?: "silence" | "fin-dite"; listeADroite?: boolean; session: SessionVoix; ouverture: string; onDire: (texte: string, surDit?: (phrase: string) => void) => Promise<string | null>; onFermer: () => void; annonce: { cle: string; texte: string } | null }) {
   const [etat, setEtat] = useState<Etat>("reflechit");
   const clair = useTheme() === "clair";
   const [fil, setFil] = useState<Ligne[]>([]);
@@ -174,6 +174,7 @@ export function ConversationEnDirect({ session, ouverture, onDire, onFermer, ann
       const form = new FormData();
       form.append("file", await reduire(f), "photo.jpg");
       form.append("echanges", JSON.stringify([{ de: "artisan", texte: "Voici une photo de mon chantier." }]));
+      if (quantitatif) form.append("quantitatif", quantitatif);
       const v = await api<VuePhoto>("/v1/assistant/photo", { method: "POST", body: form });
       setFil((x) => [...x, { de: "moi" as const, texte: "📷 Photo envoyée" }]);
       session.photo(descriptionDePhoto(v));

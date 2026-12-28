@@ -24,7 +24,10 @@ const question = z.object({
 const body = z.object({ questions: z.array(question).min(1).max(30), texte: z.string().max(2000) });
 /** La conversation en cours de l'assistant : ce que l'artisan a dit et les questions posées, dans l'ordre ; le dernier est de l'artisan. */
 const echange = z.object({ de: z.enum(["artisan", "assistant"]), texte: z.string().min(1).max(2000) });
-const description = z.object({ echanges: z.array(echange).min(1).max(20) }).refine((d) => d.echanges[d.echanges.length - 1]!.de === "artisan", { message: "Le dernier message est celui de l'artisan." });
+/** Le chantier dont on parle, ou la liste en brouillon : un chantier commencé va jusqu'au bout (Greg, 28 décembre 2026). */
+const chantier = { quantitatif: z.string().uuid().optional(), brouillon: z.string().uuid().optional() };
+const duChantier = (b: { quantitatif?: string | undefined; brouillon?: string | undefined }) => ({ quantitatifId: b.quantitatif, projetId: b.brouillon });
+const description = z.object({ ...chantier, echanges: z.array(echange).min(1).max(20) }).refine((d) => d.echanges[d.echanges.length - 1]!.de === "artisan", { message: "Le dernier message est celui de l'artisan." });
 
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_BYTES = 4_000_000;
@@ -58,7 +61,7 @@ export class InterpretationController {
   @Post("description")
   @HttpCode(200)
   decrire(@Tenant() tenant: TenantContext, @Body(new ZodPipe(description)) b: z.infer<typeof description>) {
-    return this.assistant.decrire(b.echanges, { companyId: tenant.companyId, userId: tenant.userId ?? null });
+    return this.assistant.decrire(b.echanges, { companyId: tenant.companyId, userId: tenant.userId ?? null, chantier: duChantier(b) });
   }
 
   /**
@@ -76,7 +79,7 @@ export class InterpretationController {
     res.flushHeaders?.();
     const ecrire = (o: unknown) => void res.write(`${JSON.stringify(o)}\n`);
     try {
-      const fin = await this.assistant.decrire(b.echanges, { companyId: tenant.companyId, userId: tenant.userId ?? null }, [], (etape) => ecrire({ etape }));
+      const fin = await this.assistant.decrire(b.echanges, { companyId: tenant.companyId, userId: tenant.userId ?? null, chantier: duChantier(b) }, [], (etape) => ecrire({ etape }));
       ecrire({ fin });
     } catch {
       ecrire({ erreur: true });
@@ -95,7 +98,7 @@ export class InterpretationController {
   @Post("photo")
   @HttpCode(200)
   @UseInterceptors(FilesInterceptor("file", MAX_PHOTOS, { storage: memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: MAX_PHOTOS } }))
-  async photo(@Tenant() tenant: TenantContext, @UploadedFiles() files: { originalname: string; buffer: Buffer }[] | undefined, @Body(new ZodPipe(z.object({ echanges: z.string().max(60_000).optional() }))) b: { echanges?: string | undefined }) {
+  async photo(@Tenant() tenant: TenantContext, @UploadedFiles() files: { originalname: string; buffer: Buffer }[] | undefined, @Body(new ZodPipe(z.object({ ...chantier, echanges: z.string().max(60_000).optional() }))) b: { quantitatif?: string | undefined; brouillon?: string | undefined; echanges?: string | undefined }) {
     if (!files?.length) throw validationFailed("A photo is required", { reason: "photo_absente" });
     // Métier pas encore ouvert (Greg, 11 décembre 2026) : la photo est réservée aux couvreurs au lancement.
     await this.meter.verifierMetier(tenant.companyId);
@@ -112,7 +115,7 @@ export class InterpretationController {
     }
     // La photo est le message de l'artisan : s'il n'a rien écrit avec, une phrase neutre le dit au modèle.
     const echanges = avant.length && avant[avant.length - 1]!.de === "artisan" ? avant : [...avant, { de: "artisan" as const, texte: "Voici une photo." }];
-    return this.assistant.decrire(echanges, { companyId: tenant.companyId, userId: tenant.userId ?? null }, photos);
+    return this.assistant.decrire(echanges, { companyId: tenant.companyId, userId: tenant.userId ?? null, chantier: duChantier(b) }, photos);
   }
 
   @Throttle({ default: HOURLY(120) })

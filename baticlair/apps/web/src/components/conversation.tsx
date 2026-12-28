@@ -5,7 +5,7 @@ import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { phraseDesConstats } from "@baticlair/domain";
-import { api, messageErreur, type Quantitatif } from "@/lib/api";
+import { api, EVENEMENT_ABONNEMENT_REQUIS, messageErreur, type Quantitatif } from "@/lib/api";
 import { envoyerUnePiece } from "@/lib/discussion-chantier";
 import { useConversation, type Parole } from "@/lib/conversation";
 import { useFondInerte } from "@/lib/fond-inerte";
@@ -117,8 +117,10 @@ export function Conversation({
       const form = new FormData();
       form.append("file", await reduire(f), "photo.jpg");
       form.append("echanges", JSON.stringify([{ de: "artisan", texte: "Voici une photo de mon chantier." }]));
+      if (c.id) form.append("quantitatif", c.id);
       const v = await api<Vue>("/v1/assistant/photo", { method: "POST", body: form });
-      if (v.nature === "devis" || v.nature === "liste") {
+      // `null` : la photo n'a pas été regardée ; elle est lue comme un document (et le serveur dit pourquoi s'il refuse).
+      if (v.nature === "devis" || v.nature === "liste" || v.nature === null) {
         if (c.id) return await completer(c.id, f);
         if (onDocument) return onDocument(f);
       }
@@ -200,6 +202,11 @@ export function Conversation({
                     <RenvoyerLeLien ensuite="redis ta phrase" />
                   </div>
                 ) : null}
+                {c.sansIa === "offertes" ? (
+                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(EVENEMENT_ABONNEMENT_REQUIS, { detail: { phrase: null } }))} className="pressable ml-10 min-h-[52px] self-start rounded-full bg-[#FED206] px-6 text-[16px] font-extrabold text-[#111111]">
+                    Passer à Pro
+                  </button>
+                ) : null}
                 {c.sansIa ? (
                   <Link href={c.id ? "#" : "/chantiers/nouveau?mode=manuel"} onClick={(e) => c.id && (e.preventDefault(), onListe(projet.current))} className="pressable ml-10 inline-flex min-h-[52px] items-center self-start rounded-[18px] bg-[#FED206] px-5 text-[16px] font-bold text-[#111111]">
                     {c.id ? "Compléter ma liste à la main" : "Je saisis ma liste"}
@@ -271,6 +278,7 @@ export function Conversation({
       ) : null}
       {voix ? (
         <ModeConversation
+          quantitatif={c.id}
           attente={c.question || c.lignes.length ? "silence" : "fin-dite"}
           listeADroite
           ouverture={c.bulles.length ? (c.question?.texte ?? "Je t'écoute.") : `Salut${prenom ? ` ${prenom}` : ""} ! Raconte-moi ton chantier.`}

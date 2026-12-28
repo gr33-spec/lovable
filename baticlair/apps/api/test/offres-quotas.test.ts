@@ -59,7 +59,8 @@ async function compte(email: string) {
 }
 
 describe("les formules et leurs garde-fous", () => {
-  const nouvelle = (a: { companyId: string; projet: string }) => ({ companyId: a.companyId, userId: null, projectId: a.projet, documentId: randomUUID(), kind: "client_quote" as const });
+  /** Un devis sur un NOUVEAU chantier. */
+  const nouvelle = (a: { companyId: string; projet: string }) => ({ companyId: a.companyId, userId: null, projectId: randomUUID() as string, documentId: randomUUID(), kind: "client_quote" as const });
 
   it("Gratuit : 3 analyses offertes en tout, scans de liste compris ; la jauge le dit avant le dépôt, puis le paywall, sans rien dépenser", async () => {
     const a = await compte("a@toitures.fr");
@@ -67,7 +68,7 @@ describe("les formules et leurs garde-fous", () => {
     expect((await a.agent.get("/v1/ai-usage/jauge").expect(200)).body).toEqual({ jauge: { limite: 3, utilisees: 0, restantes: 3, parMois: false }, quotas: null });
     const meter = ctx.app.get(AnalysisMeter);
     // Une analyse de devis (même ancienne) et un scan de liste : il en reste une.
-    await analyse(a.companyId, a.projet, "2026-07");
+    await analyse(a.companyId, randomUUID(), "2026-07");
     await scan(a.companyId);
     expect((await a.agent.get("/v1/ai-usage/jauge").expect(200)).body.jauge).toMatchObject({ restantes: 1 });
     await expect(meter.begin(nouvelle(a))).resolves.toMatchObject({ status: "go" });
@@ -78,10 +79,40 @@ describe("les formules et leurs garde-fous", () => {
     const avant = await ctx.prisma.aiExecution.count({ where: { companyId: a.companyId } });
     const r = await a.agent.post(`/v1/projects/${a.projet}/liste?ecran=1`).attach("file", PNG, { filename: "liste.png", contentType: "image/png" });
     expect(r.status).toBe(402);
-    expect(r.body.error.details).toMatchObject({ refus: "scans", phrase: "Tes 3 analyses offertes sont utilisées. Note ta liste à la main, c'est gratuit, ou passe à Pro : les analyses sont incluses." });
+    expect(r.body.error.details).toMatchObject({ refus: "scans", phrase: "Tes 3 analyses offertes sont utilisées. Tes chantiers commencés vont jusqu'au bout. Pour en démarrer un autre avec Mobiiz, passe à Pro, ou note ta liste à la main : c'est gratuit." });
     expect(await ctx.prisma.aiExecution.count({ where: { companyId: a.companyId } })).toBe(avant);
     // L'assistant connecté ne coûte plus rien non plus : le code seul répond.
     expect(await meter.iaPermise(a.companyId, null)).toBe(false);
+  });
+
+  it("UNE ANALYSE OFFERTE = UN CHANTIER COMMENCÉ (Greg, 28 décembre 2026) : le 3e va jusqu'au bout (devis, photo, conversation), le 4e est refusé", async () => {
+    const a = await compte("a@toitures.fr");
+    const meter = ctx.app.get(AnalysisMeter);
+    await analyse(a.companyId, randomUUID(), ceMois());
+    await analyse(a.companyId, randomUUID(), ceMois());
+    // Le 3e chantier commence par un devis.
+    const surLe3e = () => ({ ...nouvelle(a), projectId: a.projet });
+    const premier = await meter.begin(surLe3e());
+    await meter.complete(premier.analysis.id);
+    expect((await a.agent.get("/v1/ai-usage/jauge").expect(200)).body.jauge).toMatchObject({ utilisees: 3, restantes: 0 });
+    // Un devis de plus, même gros, une photo de liste, sa conversation : tout passe, rien ne se décompte.
+    const gros = await meter.begin({ ...surLe3e(), poids: 2 });
+    expect((await ctx.prisma.aiAnalysis.findUniqueOrThrow({ where: { id: gros.analysis.id } })).poids).toBe(1);
+    await meter.complete(gros.analysis.id);
+    await expect(meter.verifierScan(a.companyId, null, a.projet)).resolves.toBeUndefined();
+    await a.agent.post(`/v1/projects/${a.projet}/liste?ecran=1`).attach("file", PNG, { filename: "liste.png", contentType: "image/png" }).expect((r) => expect(r.status).toBeLessThan(300));
+    expect(await meter.iaPermise(a.companyId, null, { projetId: a.projet })).toBe(true);
+    expect((await a.agent.get(`/v1/ai-usage/jauge?chantier=${a.projet}`).expect(200)).body.jauge).toBeNull();
+    expect((await a.agent.get("/v1/ai-usage/jauge").expect(200)).body.jauge).toMatchObject({ utilisees: 3 });
+    // Un 4e chantier : ni devis, ni photo, ni conversation.
+    await expect(meter.begin(nouvelle(a))).rejects.toMatchObject({ code: "abonnement_requis", details: { phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES } });
+    await expect(meter.verifierScan(a.companyId, null, randomUUID())).rejects.toMatchObject({ code: "abonnement_requis" });
+    expect(await meter.iaPermise(a.companyId, null)).toBe(false);
+    expect(await meter.iaPermise(a.companyId, null, { projetId: randomUUID() })).toBe(false);
+    // Le chantier d'une autre entreprise n'ouvre rien.
+    const b = await compte("b@toitures.fr");
+    for (let i = 0; i < 3; i++) await analyse(b.companyId, randomUUID(), ceMois());
+    expect(await meter.iaPermise(b.companyId, null, { projetId: a.projet })).toBe(false);
   });
 
   it("Pro : aucun compteur ; le plafond (10 € par mois d'abonnement, Greg, 18 décembre 2026) refuse avant tout appel, avec la date du renouvellement ; Pro Max passe", async () => {
@@ -143,7 +174,7 @@ describe("les formules et leurs garde-fous", () => {
     const abo = { actif: true, etat: async () => ({ acces: "gratuit" }) } as never;
     const strict = (faites: Record<string, number> = {}) => {
       const d = new DroitsService(ctx.prisma, abo, { zonesActives: null, seuilZoneActive: 20, lecturesIaGratuitTotal: 3, emailVerifieExige: true });
-      d.brancherAnalysesFaites(async (id) => faites[id] ?? 0);
+      d.brancherChantiers(async (id) => ({ total: faites[id] ?? 0, projets: new Set() }));
       return d;
     };
     const sur = <T,>(appareil: string | undefined, ip: string, f: () => Promise<T>) => runWithRequestContext({ requestId: "test", ip, navigateur: "iPhone", ...(appareil ? { appareil } : {}) }, f);
@@ -163,6 +194,22 @@ describe("les formules et leurs garde-fous", () => {
       // En test (faux fournisseur, aucun coût), rien n'est exigé.
       await ctx.prisma.user.update({ where: { id: a.userId }, data: { emailVerified: false } });
       await expect(ctx.app.get(DroitsService).verifierEmail(a.userId, a.companyId)).resolves.toBeUndefined();
+    });
+
+    it("ses trois chantiers commencés vont jusqu'au bout, un quatrième non ; le plafond du jour, lui, vaut toujours", async () => {
+      const a = await sansEmail("a@toitures.fr");
+      const enCours = randomUUID();
+      const d = strict();
+      d.brancherChantiers(async () => ({ total: 3, projets: new Set([enCours]) }));
+      await sur("app-1", "1.1.1.1", async () => {
+        expect(await d.assistantPermis(a.companyId, a.userId, { projetId: enCours })).toBe(true);
+        await expect(d.verifierEmail(a.userId, a.companyId, false)).resolves.toBeUndefined();
+        expect(await d.assistantPermis(a.companyId, a.userId)).toBe(false);
+        expect(await d.assistantPermis(a.companyId, a.userId, { projetId: randomUUID() })).toBe(false);
+        await expect(d.verifierEmail(a.userId, a.companyId)).rejects.toMatchObject({ code: "abonnement_requis", details: { phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES } });
+        await ctx.app.get(ReglagePlafondsIa).reglerSansEmailJour(0);
+        expect(await d.assistantPermis(a.companyId, a.userId, { projetId: enCours })).toBe(false);
+      });
     });
 
     it("le même appareil, un second compte : ses analyses s'ajoutent ; un autre appareil passe ; un réseau s'arrête à 10 par jour", async () => {

@@ -1,3 +1,4 @@
+import type { ChantierDeLIa } from "../../ai-usage/index.js";
 import {
   ASSISTANT_IA_PROMPT,
   PRICE_TABLES,
@@ -69,7 +70,7 @@ export class AssistantIaService {
     private readonly journal: (e: { provider: string; model: string; status: string; microUsd: number | null; lignes: number; ecartees: number }) => void = () => undefined,
     private readonly budget: BudgetInterpretation | null = null,
     /** Le compte a-t-il encore droit au modèle (analyses offertes, plafond caché, e-mail vérifié) ? Sinon le code seul répond. */
-    private readonly droit: (qui: { companyId: string; userId: string | null }) => Promise<boolean> = async () => true,
+    private readonly droit: (qui: { companyId: string; userId: string | null; chantier?: ChantierDeLIa }) => Promise<boolean> = async () => true,
   ) {}
 
   get actif(): boolean {
@@ -85,7 +86,7 @@ export class AssistantIaService {
     return { ia: false, nature: "texte", lignes: [...r.lignes, ...r.aConfirmer], questions: [], message: "" };
   }
 
-  async decrire(echanges: readonly EchangeAssistant[], qui: { companyId: string; userId: string | null }, photos: readonly PhotoAssistant[] = [], surEtape: (e: EtapeAssistant) => void = () => undefined): Promise<ReponseAssistantIa> {
+  async decrire(echanges: readonly EchangeAssistant[], qui: { companyId: string; userId: string | null; chantier?: ChantierDeLIa }, photos: readonly PhotoAssistant[] = [], surEtape: (e: EtapeAssistant) => void = () => undefined): Promise<ReponseAssistantIa> {
     const photo = photos.length > 0;
     const fini = (r: ReponseAssistantIa, detail: string): ReponseAssistantIa => {
       surEtape({ cle: "termine", titre: "Terminé", detail });

@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronDown, List, ListChecks, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, ApiError, type Quantitatif } from "@/lib/api";
+import { api, ApiError, newActionKey, type Quantitatif } from "@/lib/api";
 import { useBrouillon } from "@/lib/brouillon";
 import { CatalogueListes, chiffres, M2_DE_TOIT, type LigneChoisie } from "./catalogue-listes";
 import { NouveauQuantitatif } from "./nouveau-quantitatif";
@@ -86,13 +86,16 @@ export function boutonSaisie(n: number, pourGroupe = false): string {
 
 export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`, pourGroupe = false, avis }: { onFermer: () => void; /** Une phrase en tête (l'IA indisponible, Greg, 13 décembre 2026). */ avis?: string; /** Où mène la liste une fois créée (par défaut, sa fiche). */ versListe?: (projetId: string) => string; /** Le chemin « Publier un besoin groupé ». */ pourGroupe?: boolean }) {
   const router = useRouter();
-  const b = useBrouillon<{ lignes: LigneSaisie[] }>(
+  const b = useBrouillon<{ lignes: LigneSaisie[]; id?: string }>(
     "liste:saisie",
     { type: "liste", url: "/chantiers/nouveau?liste=1", titre: (d) => `Ta liste · ${d.lignes.length} matériau${d.lignes.length > 1 ? "x" : ""}`, vide: (d) => d.lignes.length === 0 },
     { lignes: [] },
   );
   const lignes = b.donnees.lignes;
-  const setLignes = (f: (l: LigneSaisie[]) => LigneSaisie[]) => b.modifier((d) => ({ ...d, lignes: f(d.lignes) }));
+  // L'identifiant de cette liste, gardé avec elle : ses photos et ses documents lus comptent pour une seule analyse offerte.
+  const [idNeuf] = useState(newActionKey);
+  const idListe = b.donnees.id ?? idNeuf;
+  const setLignes = (f: (l: LigneSaisie[]) => LigneSaisie[]) => b.modifier((d) => ({ ...d, id: d.id ?? idNeuf, lignes: f(d.lignes) }));
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState<Annonce | null>(null);
@@ -224,7 +227,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
       const finales = pourGroupe ? lignes : await Promise.all(lignes.map(compter));
       const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", {
         method: "POST",
-        body: { ...(!pourGroupe && listeFinale(finales) ? { telleQuelle: true } : {}), lignes: finales.map((l) => ({ libelle: l.designation.trim(), quantite: positif(l.qte) ? l.qte.trim() : null, unite: l.unite.trim() || null, ...(l.cle || l.complement ? { duCatalogue: true } : {}) })) },
+        body: { brouillon: idListe, ...(!pourGroupe && listeFinale(finales) ? { telleQuelle: true } : {}), lignes: finales.map((l) => ({ libelle: l.designation.trim(), quantite: positif(l.qte) ? l.qte.trim() : null, unite: l.unite.trim() || null, ...(l.cle || l.complement ? { duCatalogue: true } : {}) })) },
       });
       // Les caractéristiques et précisions : sur la ligne, comme une précision de la liste (rien d'inventé).
       const aPreciser = lignes.some((l) => l.precision.trim());
@@ -430,6 +433,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
       {bouclier ? <div aria-hidden="true" className="fixed inset-0 z-[90]" /> : null}
       {aide ? (
         <NouveauQuantitatif
+          brouillon={idListe}
           existantes={lignes.map((l) => l.designation)}
           onFermer={() => setAide(false)}
           surAjout={(ls) => {

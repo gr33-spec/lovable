@@ -104,13 +104,13 @@ export class RecentrageModule implements OnModuleInit {
     this.priceRequests.brancherComplement((requestId, recipientId) => this.demandes.complement(requestId, recipientId));
     this.abonnement.brancherOffert((companyId) => this.droits.offertPour(companyId));
     this.meter.brancherLimiteGratuite((companyId) => this.droits.limiteGratuite(companyId));
-    // Greg, 15 novembre 2026 : 3 analyses offertes en tout (scans compris) pour un compte gratuit ; plafond caché pour un abonné.
-    this.droits.brancherAnalysesFaites((companyId) => this.meter.compter(companyId, false));
+    // Greg, 15 novembre 2026 : 3 analyses offertes en tout (une par chantier commencé, 28 décembre 2026) pour un compte gratuit ; plafond caché pour un abonné.
+    this.droits.brancherChantiers((companyId) => this.meter.chantiersCommences(companyId));
     this.meter.brancherPlafond((companyId) => this.droits.verifierPlafond(companyId));
     this.droits.brancherAlerte((m) => this.alerter.alert("conso_ia", m));
-    this.meter.brancherEmail((userId, companyId) => this.droits.verifierEmail(userId, companyId));
-    this.meter.brancherDroitIa((companyId, userId, nouveau) => this.droits.assistantPermis(companyId, userId, nouveau));
-    this.meter.brancherScan((companyId) => this.droits.verifierScan(companyId));
+    this.meter.brancherEmail((userId, companyId, nouveau) => this.droits.verifierEmail(userId, companyId, nouveau));
+    this.meter.brancherDroitIa((companyId, userId, chantier) => this.droits.assistantPermis(companyId, userId, chantier));
+    this.meter.brancherScan((companyId, nouveau) => this.droits.verifierScan(companyId, nouveau));
     // Greg, 11 décembre 2026 : métier pas encore ouvert, le quantitatif avec l'IA (devis, photo, voix) est refusé.
     this.meter.brancherMetiersVisibles((companyId) => this.droits.metiersVisibles(companyId));
     this.meter.brancherMetier((companyId) => this.droits.verifierMetier(companyId));

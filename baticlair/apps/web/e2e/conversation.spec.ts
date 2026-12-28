@@ -136,3 +136,23 @@ test("« VOIR MA LISTE » TOUCHÉ AUSSITÔT : la liste n'ouvre qu'une fois enreg
   expect(await page.evaluate(() => (window as unknown as { __enregistre?: boolean }).__enregistre !== false)).toBe(true);
   await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/Ta liste est (là|prête)/, { timeout: 5_000 });
 });
+
+test("ON LAISSE FINIR LE CHANTIER EN COURS (Greg, 28 décembre 2026) : le 3e chantier continue, le 4e est refusé avec « Passer à Pro »", async ({ page }) => {
+  test.setTimeout(120_000);
+  await compteCouvreur(page);
+  for (let i = 1; i <= 3; i++) {
+    await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+    await dire(page, `${i}2 m de gouttière zinc demi-ronde dév. 25`);
+    await expect(page).toHaveURL(/chantier=[0-9a-f-]{36}/, { timeout: 30_000 });
+  }
+  await dire(page, "ajoute 20 crochets de gouttière");
+  await expect(ecran(page).getByText("ajoute 20 crochets de gouttière")).toBeVisible();
+  await expect(ecran(page).getByText(/analyses offertes sont utilisées/)).toHaveCount(0);
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  await dire(page, "10 m de gouttière zinc demi-ronde dév. 25");
+  await expect(ecran(page).getByText(/^Tes 3 analyses offertes sont utilisées\. Tes chantiers commencés vont jusqu'au bout\./)).toBeVisible({ timeout: 30_000 });
+  await expect(ecran(page).getByRole("link", { name: "Je saisis ma liste" })).toBeVisible();
+  await page.screenshot({ path: cap("quatrieme-chantier.png") });
+  await ecran(page).getByRole("button", { name: "Passer à Pro" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Passer en Pro" })).toBeVisible();
+});

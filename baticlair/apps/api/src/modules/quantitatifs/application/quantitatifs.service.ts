@@ -23,7 +23,7 @@ function conflitsEnFile(donnees: Readonly<Record<string, EngineAnswer>>): DouteD
 }
 
 /** Ce qu'une photo montre, dit par l'assistant (éteint ou en panne : `null`, la photo est lue comme un document). */
-export type VoirLaPhoto = (tenant: TenantContext, photo: { nom: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; bytes: Uint8Array }) => Promise<{ nature: string | null; vus: string[] } | null>;
+export type VoirLaPhoto = (tenant: TenantContext, photo: { nom: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; bytes: Uint8Array }, projetId: string) => Promise<{ nature: string | null; vus: string[] } | null>;
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
 const FICHE_AVANT = "conversation:avant";
@@ -55,6 +55,8 @@ export interface LigneEntree {
 
 export interface Contexte {
   projetId?: string | undefined;
+  /** L'identifiant de la liste en brouillon dont ce chantier naît. */
+  brouillon?: string | undefined;
   reference?: string | undefined;
   /** Adresse ou code postal du chantier : la zone climatique en dépend (jamais demandée). */
   adresse?: string | undefined;
@@ -219,12 +221,13 @@ export class QuantitatifsService {
   /**
    * UN DOCUMENT DANS LA LISTE EN COURS (Greg, 12 novembre 2026) : la liste, le bon ou le devis de négoce est LU, ses lignes
    * sont rendues à l'écran, qui les propose à part ; rien n'est créé ni gardé. Format générique (`nature`, `lignes`) : un
-   * devis client ou un plan pourront plus tard alimenter le même brouillon par la même route.
+   * devis client ou un plan pourront plus tard alimenter le même brouillon par la même route. `brouillon` : l'identifiant de cette liste, qui
+   * deviendra celui de son chantier : plusieurs photos de la même liste comptent pour une seule analyse offerte.
    */
-  async lireDocument(tenant: TenantContext, file: { name: string; bytes: Uint8Array }) {
+  async lireDocument(tenant: TenantContext, file: { name: string; bytes: Uint8Array }, brouillon: string | null = null) {
     assertCanWrite(tenant);
     const trade = tenant.trades.find((t) => referentialFor(t)) ?? tenant.trades[0] ?? "roofing";
-    const { lignes } = await this.takeoffs.lireListe(tenant, null, trade, file);
+    const { lignes } = await this.takeoffs.lireListe(tenant, brouillon, trade, file);
     return { nature: "liste" as const, lignes: lignes.map((l) => ({ libelle: l.designation.slice(0, 160), quantite: l.quantite, unite: l.unite })) };
   }
 
@@ -281,9 +284,10 @@ export class QuantitatifsService {
     emettre: (e: EvenementDeConversation) => void,
   ): Promise<void> {
     if (!this.conversation) throw new DomainError("ai_unavailable", "No conversation model", { reason: "ia_indisponible", cause: "panne" });
-    const qui = { companyId: tenant.companyId, userId: tenant.userId };
+    // Un chantier commencé va jusqu'au bout (Greg, 28 décembre 2026) : les droits se lisent pour CE chantier.
+    const qui = { companyId: tenant.companyId, userId: tenant.userId, chantier: { quantitatifId: d.id, projetId: d.id ? null : (d.ctx?.projetId ?? null) } };
     // Ses droits se lisent pendant que son chantier s'ouvre : rien ne s'attend l'un l'autre avant la réponse.
-    const droits = this.conversation.pourquoiPas(d.id ? qui : { ...qui, nouveau: true });
+    const droits = this.conversation.pourquoiPas(qui);
     droits.catch(() => undefined);
     let id = d.id;
     if (!id && d.ctx?.projetId) id = (await this.enCours(tenant, d.ctx.projetId, d.ctx))?.id ?? null;
@@ -291,7 +295,7 @@ export class QuantitatifsService {
       const trade = await this.tradeFor(tenant, d.ctx ?? {});
       const { ref, calculer } = await this.takeoffs.calculPourLaConversation(tenant, trade, null);
       const fil = [...(d.fil ?? [])];
-      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui: { ...qui, nouveau: true }, droits }, emettre);
+      const t = await unTourDeConversation(this.conversation, { ref, fiche: ficheVide(ref.trade), calculer, messages: fil, phrase: d.texte, touche: d.touche, qui, droits }, emettre);
       if (t.fiche.lecture.lignes.length === 0) return;
       await this.assertQuota(tenant, d.ctx ?? {});
       const projectId = await this.project(tenant, d.ctx ?? {});
@@ -366,6 +370,7 @@ export class QuantitatifsService {
   /** Le journal d'un tour (débogage) : ses mots, la réponse, les gestes, la durée ; jamais bloquant. */
   private async garderLeTourDit(tenant: TenantContext, row: Row, phrase: string, t: TourFait): Promise<void> {
     if (!row.takeoffId) return;
+    if (t.modele !== null) await this.prisma.chantierCommence.createMany({ data: [{ projectId: row.projectId, companyId: tenant.companyId }], skipDuplicates: true });
     await this.garderLeTour({ companyId: tenant.companyId, takeoffId: row.takeoffId, phrase: phrase.slice(0, 2000), reponse: t.message, appels: [...t.gestes, ...(t.refus.length ? [{ refus: t.refus }] : []), { premierMs: t.premierMs }], fiche: { lecture: t.fiche.lecture, donnees: sansConversation(t.fiche.donnees) }, ia: t.modele !== null, modele: t.modele, coutMicroUsd: t.microUsd, dureeMs: t.dureeMs }).catch(() => undefined);
   }
 
@@ -416,7 +421,7 @@ export class QuantitatifsService {
       // LA RÈGLE DE LA PHOTO RESTE (Greg, 12 novembre et 21 décembre 2026) : une photo ne mesure rien. Une photo de chantier
       // donne ce qui s'y voit, à confirmer, jamais une quantité ni une dimension ; une photo de devis ou de liste est lue
       // comme un document. Sans l'assistant (éteint, budget, panne) : lue comme un document, comme « Importer un document ».
-      const vu = this.voirLaPhoto ? await this.voirLaPhoto(tenant, { nom: file.name, mediaType: image, bytes: bytes! }).catch(() => null) : null;
+      const vu = this.voirLaPhoto ? await this.voirLaPhoto(tenant, { nom: file.name, mediaType: image, bytes: bytes! }, row.projectId).catch(() => null) : null;
       if (vu?.nature === "chantier") {
         nature = "chantier";
         vus = vu.vus;
@@ -1087,7 +1092,9 @@ export class QuantitatifsService {
     }
     // Un quantitatif sans chantier en crée un.
     // Point 7 (28 octobre 2026) : « Liste du 28 octobre », jamais « Devis du 2026-10-28 ».
-    const project = await this.projects.create(tenant, { name: ctx.reference?.trim() || nomDeListe(new Date()), address: ctx.adresse ?? null });
+    // Une liste commencée en brouillon garde son identifiant : ce qui y a été lu et ce chantier ne font qu'un.
+    const id = ctx.brouillon && !(await this.prisma.project.findUnique({ where: { id: ctx.brouillon }, select: { id: true } })) ? ctx.brouillon : undefined;
+    const project = await this.projects.create(tenant, { ...(id ? { id } : {}), name: ctx.reference?.trim() || nomDeListe(new Date()), address: ctx.adresse ?? null });
     return project.id;
   }
 

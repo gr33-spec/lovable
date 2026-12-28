@@ -30,9 +30,9 @@ import { InfosChantierController, ListeExistanteController, DocumentDansLaListeC
           },
           // Une photo ajoutée à la discussion : le même assistant que `POST /v1/assistant/photo` dit ce qu'elle montre (son
           // interrupteur, son budget du jour et son journal valent). Lu à la demande : il vit dans un autre module.
-          async (tenant, photo) => {
+          async (tenant, photo, projetId) => {
             const assistant = modules.get(AssistantIaService, { strict: false });
-            const r = await assistant.decrire([{ de: "artisan", texte: "Voici une photo." }], { companyId: tenant.companyId, userId: tenant.userId ?? null }, [photo]);
+            const r = await assistant.decrire([{ de: "artisan", texte: "Voici une photo." }], { companyId: tenant.companyId, userId: tenant.userId ?? null, chantier: { projetId } }, [photo]);
             return r.ia ? { nature: r.nature, vus: r.lignes.map((l) => l.libelle) } : null;
           },
           conversation,
