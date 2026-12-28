@@ -481,15 +481,18 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
   const pointesDites = combien ? String(LETTRES[combien] ?? combien) : undefined;
   const consignes: ArticleDit[] = [];
   if (entraxeDit && !dits.some((x) => /^(?:chevrons?|entraxe|fermettes?)\b/.test(n(x.article)))) consignes.push({ article: `Chevrons entraxe ${entraxeDit} cm`, quantite: null, unite: null, longueur: null });
+  // « Je pars sur du zinc en bobines » dit, et le cerveau n'en fait pas un article : il profile lui-même ses bacs.
+  if (/\b(?:en|les|des|mes|du zinc en) bobines?\b/iu.test(dit) && dits.some((x) => /joint debout/i.test(x.article) && COUVERTURE_DITE.test(n(x.article))) && !dits.some((x) => /^bobines?\b/.test(n(x.article))))
+    consignes.push({ article: "Bobines du joint debout", quantite: null, unite: null, longueur: null });
   if (pointesDites) consignes.push({ article: `Pointes par volige ${pointesDites}`, quantite: null, unite: null, longueur: null });
   const enAttente = piecesEnAttente(dit);
   // « Rive zinc (autre côté), 4,2 m » après « Rive zinc, 4,2 m » : la même pièce, les deux côtés ensemble.
   const lesDeuxCotes: ArticleDit[] = [];
   for (const x of dits.flatMap(gouttiereEtCrochets)) {
-    const nu = x.article.replace(/\s*\((?:de )?l?['’ ]?autre c[oô]t[ée]\)\s*$/iu, "").trim();
-    const premier = nu !== x.article.trim() ? lesDeuxCotes.find((y) => n(y.article) === n(nu) && y.quantite && x.quantite && (y.unite ?? "") === (x.unite ?? "")) : undefined;
+    const nu = x.article.replace(/\s*\((?:de )?l?['’ ]?autre c[oô]t[ée]\)\s*$/iu, "").replace(/\s+\(?c[oô]t[ée] (?:gauche|droite?)\)?\s*$/iu, "").trim();
+    const premier = nu !== x.article.trim() && !/^tuiles?\b/.test(n(nu)) ? lesDeuxCotes.find((y) => n(y.article) === n(nu) && y.quantite && x.quantite && (y.unite ?? "") === (x.unite ?? "")) : undefined;
     if (premier) premier.quantite = String(Math.round((Number(premier.quantite!.replace(",", ".")) + Number(x.quantite!.replace(",", "."))) * 100) / 100);
-    else lesDeuxCotes.push({ ...x, article: nu });
+    else lesDeuxCotes.push({ ...x, article: /^tuiles?\b/.test(n(nu)) ? x.article : nu });
   }
   // « Un Velux de 78 par 118, avec son raccord » rendu par le seul raccord : la fenêtre dite n'est jamais perdue.
   const raccordSeul = lesDeuxCotes.find((x) => /^raccords?\b.*\b(?:velux|fenetres?)\b/.test(n(x.article)) && /\d{2,3}\s?[x×]\s?\d{2,3}/.test(x.article));
@@ -497,6 +500,13 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
     lesDeuxCotes.push({ article: `Fenêtre de toit ${/\d{2,3}\s?[x×]\s?\d{2,3}/.exec(raccordSeul.article)![0]}`, quantite: raccordSeul.quantite ?? "1", unite: "pièces", longueur: null });
   for (const brut of [...consignes, ...lesDeuxCotes]) {
     const a = { ...brut };
+    // « Un seul versant » : un pan. Un écran dit avec la surface du toit (« Écran HPV, 140 m² ») suit le toit : le moteur le compte.
+    if (/^(?:un|une|deux|trois|quatre|\d+)(?: seule?)? versants?$/.test(n(a.article))) a.article = a.article.replace(/versant/iu, "pan");
+    const toitDit = lesDeuxCotes.find((x) => COUVERTURE_DITE.test(n(x.article)) && x.quantite && /^m(?:²|2)$/.test((x.unite ?? "").trim()));
+    if (/^ecrans?\b/.test(n(a.article)) && a.quantite && /^m(?:²|2)$/.test((a.unite ?? "").trim()) && toitDit && Math.abs(Number(a.quantite.replace(",", ".")) - Number(toitDit.quantite!.replace(",", "."))) / Number(toitDit.quantite!.replace(",", ".")) < 0.02) {
+      a.quantite = null;
+      a.unite = null;
+    }
     // La pente n'est jamais une ligne (« Pente environ 5 degrés (à contrôler) ») : Mobiiz ne la contrôle pas et ne s'en sert pas.
     if (/^pente\b/.test(n(a.article))) continue;
     // « Couverture zinc naturel 0,65 à tasseaux » : des tasseaux, jamais un joint debout ; « Solin contre mur » : un solin.
@@ -507,7 +517,7 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
       a.article = a.article
         .replace(/,?\s*(?:(?:espacement|entraxe)\s+(?:des\s+)?)?(?:fermettes?|chevrons?)\s+(?:(?:tous\s+les|espac\p{L}+\s+de|[àa])\s+)?\d+(?:[.,]\d+)?\s*c?m\b/iu, "")
         .replace(/,?\s*\d+\s+pointes?\s+par\s+volige(?:\s+[àa]\s+chaque\s+\p{L}+)?/iu, "")
-        .replace(/,?\s*\d+\s+par\s+(?:appui|volige|chevron|fermette)s?\b/iu, "")
+        .replace(/,?\s*\d+\s+par\s+(?:appui|volige|chevron|fermette)s?\b(?:\s+[àa]\s+chaque\s+\p{L}+)?/iu, "")
         .replace(/,?\s*compatibles?\b[^,\d]*/iu, " ")
         .replace(/\s+/g, " ")
         .trim();

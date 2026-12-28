@@ -12,6 +12,8 @@ const CAS = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau.js
 const CAS2 = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau-2.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
 /** Le troisième passage (run 52204710515). */
 const CAS3 = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau-3.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
+/** Le quatrième passage (run 52210242866). */
+const CAS4 = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau-4.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
 const calculer = (f: FicheDeChantier) => calculerLaFiche(REF, f, { demanderLaCommune: true }) as never;
 function jouer(id: string, cas = CAS) {
   const c = cas[id]!;
@@ -184,5 +186,26 @@ describe("examen final, troisième passage", () => {
     const r = jouer("E05", CAS3);
     expect(r.texte).toMatch(/^Fenêtre de toit 78x118 = 1 pièce$/m);
     expect(r.liste.filter((l) => /raccord|profil[ée]s de dormant/i.test(l))).toHaveLength(1);
+  });
+});
+
+describe("examen final, quatrième passage", () => {
+  it("test 1 : « Écran de sous-toiture HPV, 140 m² » ne fait pas redemander la surface du toit", () => {
+    const r = jouer("E01", CAS4);
+    expect(r.questions.join(" ")).not.toMatch(/surface/i);
+    expect(r.texte).toMatch(/^Tuiles plates 17×27 = 9 158 pièces$/m);
+    expect(r.texte).toMatch(/^Contre-liteaux 27×40 = 244 m$/m);
+    expect(r.texte).toMatch(/^Pointes 70 mm pour contre-liteaux 27×40 = 4 boîtes de 1 kg$/m);
+  });
+  it("test 4 : « les bobines » dites mais pas rendues par le cerveau, « Un seul versant », « 3 par volige à chaque appui »", () => {
+    const r = jouer("E04", CAS4);
+    expect(r.texte).toMatch(/^Bobine zinc naturel 0,65 mm, largeur 650 mm = 155 m$/m);
+    expect(r.texte).not.toMatch(/^Bacs|versant/m);
+    expect(r.texte).toMatch(/^Pointes 50 mm pour voliges 18 mm = 5 boîtes de 1 kg$/m);
+    expect(r.questions.join(" ")).not.toMatch(/façonnes tes bacs/i);
+  });
+  it("test 5 : « Rive zinc côté gauche » et « côté droit » : une seule rive, les deux côtés", () => {
+    const r = jouer("E05", CAS4);
+    expect(r.liste.filter((l) => /^Rive zinc/.test(l))).toEqual(["Rive zinc, zinc naturel 0,65 mm, dév. 33 cm = 5 longueurs de 2 m"]);
   });
 });
