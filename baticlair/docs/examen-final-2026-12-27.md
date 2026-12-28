@@ -407,3 +407,21 @@ Hypothèse centrale, à afficher comme **non confirmée** : largeur de bande **6
 | 3 | 110 m² (pas 120), 109,08 net ; zinc (pas PVC) ; 6 longueurs de gouttière ; 6 colliers ; 4 coudes ; 3 ou 4 tubes ; 1 raccord ; 1 sortie de ventilation | tuiles, liteaux, pointes, faîtières, rives (à signaler), contre-liteaux (entraxe) |
 | 4 | 85 m² ; 30 bacs à 580 mm ; ≈ 155 ml de bande ; 145 à 155 pattes fixes, 348 à 372 coulissantes ; 2 250 à 2 550 pointes de 50 mm ; 5 longueurs de gouttière ; 35 crochets ; 2 tubes ; 3 colliers ; 3 coudes ; 6 m de porte-solin | faîtage (aucune ligne), nombre de bobines, rouleaux de natte |
 | 5 | 35,28 m² ; 1 Velux ; 2 rives de 4,20 ; solin 8,40 ; gouttière 8,40 = 3 longueurs ; 1 descente = 2 tubes ; tasseaux (pas joint debout) | développé (valeur par défaut affichée), largeur de volige, pointes de volige, compatibilité du raccord |
+
+## Suite du 28 décembre 2026 : le quantitatif stable
+
+Ce qui a changé : le cerveau ne rédige plus de lignes. Il remplit la fiche par deux gestes structurés (`pose` : un article du catalogue fermé, ses champs, son état ; `chantier` : mesures et consignes). Le code écrit les lignes, regroupe par identifiant, range dans l'ordre du catalogue. Détail : CLAUDE.md, « Décisions du 28 décembre 2026 ».
+
+Preuve à la vraie IA : PAS FAITE. Le crédit Anthropic du banc est épuisé (« credit balance is too low », exécution 52250137661) ; 0 $ dépensé. À rejouer dès que le crédit est rechargé : workflow « Vraie lecture », conversation, chantiers `E*`, 5 fois.
+
+Preuve sur réponses enregistrées (notées par `noter-passe.mjs`) :
+
+| Dictée | Fiche structurée, 5 passages (ordre d'origine, 3 ordres mélangés, tout dit deux fois) | Listes identiques | Anciennes réponses réelles du cerveau (4 passages du 27, ancien format), rejouées dans le code d'aujourd'hui |
+|---|---|---|---|
+| E01 tuiles plates | 10 · 10 · 10 · 10 · 10 | oui, ligne pour ligne | 10 · 10 · 10 · 10 |
+| E02 ardoise | 10 · 10 · 10 · 10 · 10 | oui | 10 · 10 · 10 · 10 |
+| E03 tuiles mécaniques | 10 · 10 · 10 · 10 · 10 | oui | 10 · 10 · 10 · 8 |
+| E04 joint debout | 10 · 10 · 10 · 10 · 10 | oui | 10 · 10 · 10 · 10 |
+| E05 zinc à tasseaux | 10 · 10 · 10 · 10 · 10 | oui | 10 · 10 · 9 · 9 |
+
+Limite à dire : les fiches structurées des 5 dictées ont été écrites à la main en suivant la nouvelle consigne (`packages/domain/test/examen-final/gestes-structures.json`), pas par le cerveau. Ce qui est prouvé : une même fiche donne toujours la même liste, zéro doublon, zéro ligne en trop. Ce qui reste à prouver avec du crédit : que le vrai cerveau remplit bien la même fiche à chaque passage. Les anciennes réponses (texte libre) donnent encore 2 à 4 listes différentes par dictée : c'est le défaut que le nouveau format retire.
