@@ -1264,3 +1264,15 @@ Ancien supprimé :
 | Le faux couvreur et ses relais (`couvreur-api.mjs`, `banc-vraie-ia.mjs`, `faux-couvreur-rejeu.mjs`, `relais-cerveau.mjs`, `cerveau-cli.ts`) | `scripts/banc-conversation.mjs` | workflow « Vraie lecture », case conversation |
 
 Encore dans le domaine, plus appelé par l'application : `cerveau/cerveau.ts` et `ia/prompts/dictee.ts` (des bancs du domaine rejouent leurs règles avec eux).
+
+## 27 décembre 2026 (nuit) : examen final du quantitatif
+
+| Ancien supprimé | Remplacé par | Preuve |
+|---|---|---|
+| Une pièce « à confirmer » ou « en attente » chiffrée (tuiles de rive 106 + 106) ou redemandée (la noue, deux fois) | Ligne « … (à confirmer) » sans quantité, jamais demandée ni proposée | domaine `examen-final-27-decembre` (tests 1 et 2) |
+| Les pointes de volige toujours à 2 par appui ; la consigne collée au nom (« Volige 18x200 espacement fermettes 60 cm, 3 pointes… ») | Le nombre dit (`param:pointes_par_volige`), nom propre | même test (test 4) |
+| « Rampant 6,10 m » lu 6 m ; « 140 m² » dit à la place de 140,4 | La virgule gardée ; la surface exacte | même test (tests 1, 2, 5) |
+| Faîtage terre cuite en double (faîtières + « Faîtage 17 m ») ; « Souche de cheminée » en plus de l'abergement | Une seule ligne | même test (test 2) |
+| « Combien de m² de volige ? » sous des tasseaux ; « Bobines ? » en plus des bacs ; ⓘ « Bacs de 650 mm, par défaut » quand 650 est dit ; raccord « compatible zinc à tasseaux » | Volige = surface du toit ; bobine seule ; aucune ⓘ ; un raccord sans « compatible » | même test (tests 4 et 5) |
+| « Tuiles de rive gauches (Tuiles) = 110 m² », « Liteaux 27×40 (Liteaux) », doublons « Tuiles de rive », « Fixation des tuiles » | « Tuiles de rive gauches = ? », manque : modèle | même test (test 3) |
+| Aucune réponse à « si la pente pose problème, tu me le dis » | `PHRASE_SANS_CONTROLE`, une fois | même test (test 5) |

@@ -13,15 +13,19 @@ import { chromium, devices } from "@playwright/test";
 // LE BANC COMPLET (27 décembre 2026) : 22 conversations, 150 phrases et plus, six timbres, avec et sans bruit (`banc-vocal/`). Son coût se lit
 // sans rien dépenser : node scripts/conversation-reelle.mjs cout ; il se lance en une commande : scripts/banc-vocal/lancer.sh
 const BANC = JSON.parse(readFileSync(new URL("./banc-vocal/conversations.json", import.meta.url), "utf8"));
+// L'EXAMEN FINAL (Greg, 27 décembre 2026) : les cinq dictées réelles du banc écrit (E01 à E05), dites à voix haute (VOIX_CAS=X1,…,X5).
+// Hors du banc complet : elles ne partent que nommées.
+const EXAMEN = Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`X${i}`, { voix: "nette", bruit: false, phrases: JSON.parse(readFileSync(new URL(`../../api/test/passe-lancement/scenarios/E0${i}.json`, import.meta.url), "utf8")).phrases.map((x) => x.texte ?? x) }]));
+const TOUS = { ...BANC, ...EXAMEN };
 /** Dollars : mesurés le 27 décembre 2026 (0,38 $ de cerveau pour 50 phrases dites puis rejouées par écrit), tarifs OpenAI du même jour. */
 const PRIX = { cerveauParPhrase: 0.0076, transcriptionParMinute: 0.006, voixParCaractere: 15 / 1_000_000, reponsesEnPlus: 1.5, minutesParPhrase: 0.25, caracteresDeMobiiz: 75 };
 function coutDuBanc(cles) {
-  const phrases = cles.flatMap((k) => BANC[k].phrases);
+  const phrases = cles.flatMap((k) => TOUS[k].phrases);
   const tours = Math.round(phrases.length * PRIX.reponsesEnPlus);
   const cerveau = tours * PRIX.cerveauParPhrase;
   const ecoute = tours * PRIX.minutesParPhrase * PRIX.transcriptionParMinute;
   const voix = (tours * PRIX.caracteresDeMobiiz + (phrases.join("").length + cles.length * 250) * 1.2) * PRIX.voixParCaractere;
-  return { conversations: cles.length, avecBruit: cles.filter((k) => BANC[k].bruit).length, phrases: phrases.length, tours, cerveau, ecoute, voix, total: cerveau + ecoute + voix };
+  return { conversations: cles.length, avecBruit: cles.filter((k) => TOUS[k].bruit).length, phrases: phrases.length, tours, cerveau, ecoute, voix, total: cerveau + ecoute + voix };
 }
 if (process.argv[2] === "cout") {
   const c = coutDuBanc(Object.keys(BANC));
@@ -68,10 +72,10 @@ const REPONSES = [
 ];
 const JNSP = "Je sais pas.";
 /** Les conversations du banc : ses phrases (`banc-vocal/conversations.json`). */
-const CAS = Object.fromEntries(Object.entries(BANC).map(([k, c]) => [k, c.phrases]));
+const CAS = Object.fromEntries(Object.entries(TOUS).map(([k, c]) => [k, c.phrases]));
 /** Six timbres tirés des deux voix du serveur : la vitesse change aussi la hauteur ; « telephone » n'a plus ni graves ni aigus. */
 const TIMBRES = { nette: {}, pressee: { vitesse: 1.13 }, posee: { vitesse: 0.94, conversation: true }, grave: { vitesse: 0.86 }, vive: { vitesse: 1.06, conversation: true }, telephone: { bande: true } };
-const voulus = PARTIE ? Object.keys(CAS).filter((_, i) => i % Number(PARTIE[2]) === Number(PARTIE[1]) - 1) : (process.env.VOIX_CAS || "A,B,C,D,E,F").split(",");
+const voulus = PARTIE ? Object.keys(BANC).filter((_, i) => i % Number(PARTIE[2]) === Number(PARTIE[1]) - 1) : (process.env.VOIX_CAS || "A,B,C,D,E,F").split(",");
 const PLAFOND_USD = Number(process.env.VOIX_PLAFOND_USD ?? "1.5");
 const navigateur = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),

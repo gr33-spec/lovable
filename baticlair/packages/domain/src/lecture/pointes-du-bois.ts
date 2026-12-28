@@ -14,6 +14,7 @@ import type { EcranDeLecture, LectureDevis } from "./lecture.js";
  */
 const CLE = "bois/pointes-";
 const ENTRAXE = "param:entraxe_supports";
+const PAR_VOLIGE = "param:pointes_par_volige";
 const NOMS: Record<PieceDeBois, { un: string; des: string; mots: RegExp }> = {
   liteau: { un: "liteau", des: "liteaux", mots: /^(?:liteaux?|litelages?|lattages?|lattes?)\b/ },
   "contre-liteau": { un: "contre-liteau", des: "contre-liteaux", mots: /^contre[ -]?(?:liteaux?|lattes?|lattages?)\b/ },
@@ -80,6 +81,9 @@ export function lesPointesDuBois(e: EcranDeLecture, lecture: LectureDevis, answe
   const regle = val(answers[ENTRAXE]);
   const dit = regle ? Number(regle.replace(",", ".")) : entraxeDit(lecture);
   const entraxe = dit && dit > 0 ? dit : 60;
+  // « Trois pointes par volige à chaque appui » (examen final, Greg, 27 décembre 2026) : sa consigne remplace les 2 par défaut.
+  const consigne = Number(val(answers[PAR_VOLIGE]));
+  const parVolige = consigne >= 1 && consigne <= 6 ? consigne : 2;
   const lignesDites = e.lignes.filter((l) => sansCompte.some((d) => d.ref === l.ligne.ref)).map((l) => l.id);
   const nouvelles: PurchaseItem[] = [];
   const cases: EcranDeLecture["suggestions"] = [];
@@ -95,7 +99,7 @@ export function lesPointesDuBois(e: EcranDeLecture, lecture: LectureDevis, answe
   for (const [cle, g] of groupes) {
     const key = `${CLE}${g.piece}`;
     const largeur = g.section?.largeur ?? 200;
-    const brut = g.piece === "volige" ? (2 * g.mesure) / ((largeur / 1000) * (entraxe / 100)) : g.piece === "liteau" ? g.mesure / (entraxe / 100) : g.mesure / 0.3;
+    const brut = g.piece === "volige" ? (parVolige * g.mesure) / ((largeur / 1000) * (entraxe / 100)) : g.piece === "liteau" ? g.mesure / (entraxe / 100) : g.mesure / 0.3;
     const utiles = Math.ceil(Math.round(brut * 100) / 100);
     const r = g.section ? fixationsDuBois().find((x) => x.piece === g.piece && x.epaisseur === g.section!.epaisseur) : undefined;
     const boites = r ? Math.ceil(utiles / r.parKg) : 0;
@@ -106,7 +110,7 @@ export function lesPointesDuBois(e: EcranDeLecture, lecture: LectureDevis, answe
       continue;
     }
     const chevrons = `chevrons tous les ${String(entraxe).replace(".", ",")} cm${dit ? "" : ", par défaut"}`;
-    const compte = g.piece === "volige" ? `2 par volige${g.section?.largeur ? "" : " de 200 mm"} à chaque chevron, ${chevrons}` : g.piece === "liteau" ? `une à chaque croisement, ${chevrons}` : "une tous les 30 cm";
+    const compte = g.piece === "volige" ? `${parVolige} par volige${g.section?.largeur ? "" : " de 200 mm"} à chaque chevron${consigne === parVolige ? ", comme tu l'as dit" : ""}, ${chevrons}` : g.piece === "liteau" ? `une à chaque croisement, ${chevrons}` : "une tous les 30 cm";
     const phrase = `${utiles.toLocaleString("fr-FR").replace(/\s/g, " ")} pointes utiles : ${compte}`;
     nouvelles.push({
       key: `need:${CLE}${cle}`,

@@ -1,5 +1,7 @@
 import {
   appliquerALaFiche,
+  demandeUnControle,
+  PHRASE_SANS_CONTROLE,
   appliquerLesGestes,
   boutonDuNombre,
   consigneDuCerveau,
@@ -185,6 +187,9 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
       if (refus.length === 0) break;
     }
   }
+
+  // « Si la pente pose problème, tu me le dis » : une phrase, une fois ; la liste sort quand même (examen final, 27 décembre 2026).
+  if (demandeUnControle(d.phrase) && !d.messages.some((m) => m.de === "mobiiz" && m.texte.includes(PHRASE_SANS_CONTROLE))) dire(PHRASE_SANS_CONTROLE);
 
   // LA QUESTION SUIVANTE, choisie par le code : jamais deux fois la même.
   const douteApres = douteEnAttente(fiche);

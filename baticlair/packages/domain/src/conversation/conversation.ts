@@ -2,7 +2,7 @@ import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { EngineAnswer } from "../trust/artisan-view.js";
 import type { PurchaseView } from "../trust/purchase-view.js";
-import { COMMUNE_KEY, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, choixPossibles, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
+import { COMMUNE_KEY, cleDuMotInconnu, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, choixPossibles, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
 import { nombresDits, nombresPossibles } from "../lecture/nombres-dits.js";
 import { nombreIncoherent } from "./nombre-incoherent.js";
 import { nEstPasUneCommune } from "../lecture/dictee.js";
@@ -427,6 +427,30 @@ function pieceDuJointDebout(cle: string, fiche: FicheDeChantier): { cle: string;
 const RIVE_D_UN_COTE = /^(?:une |la |1 )?(?:seule )?rives?(?: zinc)? (?:a |de |du cote )?(?:la )?(?:gauche|droite)\b/;
 const toitEnZinc = (connus: readonly string[]) => connus.some((x) => /zinc/i.test(x) && COUVERTURE_DITE.test(n(x))) && !connus.some((x) => /ardoise|tuile|bac acier/i.test(x));
 /**
+ * « SI LA PENTE POSE PROBLÈME, TU ME LE DIS » (examen final, Greg, 27 décembre 2026) : Mobiiz prépare une commande, il ne contrôle ni
+ * la pente ni la compatibilité. Il le dit en une phrase, une fois, puis la liste sort quand même.
+ */
+export const PHRASE_SANS_CONTROLE = "Je ne contrôle pas la conformité de la pose : pour ça, vois la documentation du fabricant. Je te prépare quand même ta liste.";
+export function demandeUnControle(phrase: string): boolean {
+  const t = n(phrase);
+  return /\b(?:pente|compatibles?|compatibilite|conformes?|conformite|aux normes|dtu)\b/.test(t) && /\b(?:pose (?:un |des )?(?:probleme|souci)s?|tu me (?:le )?dis|dis[- ]moi|verifie|tu me (?:le )?signales?|ca (?:passe|va|ira)|c est (?:bon|possible))\b/.test(t);
+}
+/**
+ * « LAISSE LES RIVES À CONFIRMER », « METS-LA EN ATTENTE, JE TE CONFIRMERAI » (examen final, Greg, 27 décembre 2026) : la pièce dont il
+ * parle (la dernière nommée avant ces mots) reste dans la liste sans quantité, et sa question ne se pose pas.
+ */
+const PIECE_EN_ATTENTE = /\b(noue|rive|faitage|aretier|cheminee|abergement|gouttiere|descente|solin|egout|velux|fenetre|chatiere|liteau|ecran)s?\b/g;
+export function piecesEnAttente(dit: string): string[] {
+  const t = n(dit);
+  const mots = new Set<string>();
+  for (const m of t.matchAll(/\b(?:en attente|a confirmer|je te (?:le |la |les )?confirmerai)\b/g)) {
+    const avant = t.slice(Math.max(0, m.index - 260), m.index);
+    const dernier = [...avant.matchAll(PIECE_EN_ATTENTE)].at(-1)?.[1];
+    if (dernier) mots.add(dernier);
+  }
+  return [...mots];
+}
+/**
  * « GOUTTIÈRE BANDEAU AVEC LES CROCHETS, gouttière bandeau de 25 » (la dictée de Greg, 27 décembre 2026) : sur un toit d'ardoises, ses
  * crochets étaient pris pour ceux de l'ardoise, et la gouttière disparaissait de la liste → la gouttière une fois, avec sa mention la plus
  * complète, et ses crochets à elle.
@@ -448,9 +472,47 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
   const cote = (v: EngineAnswer | undefined) => (v && typeof v === "object" && "value" in v ? Number(v.value) : NaN);
   const rampant = [Number(/rampants?\D{0,12}(\d+(?:[.,]\d+)?)/i.exec(dits.map((a) => `${a.article} ${a.quantite ?? ""}`).join(" ; "))?.[1]?.replace(",", ".")), cote(fiche.donnees["param:longueur_rampant"])].find((x) => x > 0) ?? null;
   const ensemble = /c[ôo]te [àa] c[ôo]te|jumel[ée]e?s|superpos[ée]e?s/i.exec(dit)?.[0]?.toLowerCase();
-  for (const brut of dits.flatMap(gouttiereEtCrochets)) {
+  // EXAMEN FINAL (Greg, 27 décembre 2026, cinq dictées réelles). Une consigne de pose n'est pas le nom d'un article (« Volige 18x200
+  // espacement fermettes 60 cm, 3 pointes par volige à chaque appui ») : elle va à sa case. Dite et oubliée par le cerveau (« les
+  // chevrons sont tous les cinquante centimètres »), le code la relit dans ses mots. Rien n'est « compatible » sur parole.
+  const enChiffres = nombresDits(dit);
+  const entraxeDit = /\b(?:chevrons?|fermettes?)\b[^.;\n]{0,45}?(\d{2,3})\s*(?:cm|centim[èe]tres?)\b/iu.exec(enChiffres)?.[1];
+  const combien = /\b(\d|une?|deux|trois|quatre|cinq|six)\s+pointes?\s+par\s+volige/iu.exec(enChiffres)?.[1]?.toLowerCase();
+  const pointesDites = combien ? String(LETTRES[combien] ?? combien) : undefined;
+  const consignes: ArticleDit[] = [];
+  if (entraxeDit && !dits.some((x) => /^(?:chevrons?|entraxe|fermettes?)\b/.test(n(x.article)))) consignes.push({ article: `Chevrons entraxe ${entraxeDit} cm`, quantite: null, unite: null, longueur: null });
+  if (pointesDites) consignes.push({ article: `Pointes par volige ${pointesDites}`, quantite: null, unite: null, longueur: null });
+  const enAttente = piecesEnAttente(dit);
+  for (const brut of [...consignes, ...dits.flatMap(gouttiereEtCrochets)]) {
     const a = { ...brut };
+    if (!/^(?:chevrons?|entraxe|fermettes?|pointes? par volige)\b/.test(n(a.article))) {
+      a.article = a.article
+        .replace(/,?\s*(?:(?:espacement|entraxe)\s+(?:des\s+)?)?(?:fermettes?|chevrons?)\s+(?:(?:tous\s+les|espac\p{L}+\s+de|[àa])\s+)?\d+(?:[.,]\d+)?\s*c?m\b/iu, "")
+        .replace(/,?\s*\d+\s+pointes?\s+par\s+volige(?:\s+[àa]\s+chaque\s+\p{L}+)?/iu, "")
+        .replace(/,?\s*compatibles?\b[^,\d]*/iu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      // « Les bobines » d'un joint debout : il profile lui-même ; ce n'est pas un article de plus à côté des bacs.
+      if (/^bobines?\b/.test(n(a.article)) && !a.quantite && connus.some((x) => /joint debout/i.test(x) && COUVERTURE_DITE.test(n(x)))) a.article = "Bobines du joint debout";
+      if (/\b(?:a confirmer|en attente)\b/.test(n(a.article)) || (!a.quantite && !a.longueur && enAttente.some((mot) => new RegExp(`\\b${mot}s?\\b`).test(n(a.article))))) {
+        a.attente = true;
+        a.article = a.article.replace(/,?\s*\(?(?:[àa] confirmer|en attente)\)?/giu, "").trim();
+        Object.assign(a, { quantite: null, unite: null, longueur: null });
+      }
+    }
     const t = n(a.article);
+    // « Faîtage terre cuite, faîtières et accessoires » ET « Faîtière terre cuite, 17 m » : le même faîtage, compté une fois.
+    if (/^faitages?\b/.test(t) && !a.quantite && dits.some((x) => x !== brut && /^faitieres?\b/.test(n(x.article)) && x.quantite)) continue;
+    // La souche est celle de l'abergement déjà dit : pas une ligne de plus.
+    if (/^souches?(?: de cheminee)?$/.test(t) && !a.quantite && dits.some((x) => x !== brut && /abergement|entourage/.test(n(x.article)))) continue;
+    // « Zinc en 650 de développé » sur un joint debout ou des tasseaux : c'est la largeur de sa bobine, dite, pas une valeur par défaut.
+    if (COUVERTURE_DITE.test(t) && /joint debout|tasseau/.test(t)) a.article = a.article.replace(/\bd[ée]v(?:elopp[ée])?\.?\s*(?:de\s+)?(500|650)\b/iu, "bobine $1");
+    // « Pointes pour liteaux et contre-liteaux » : les pointes de chacun.
+    const deuxBois = !a.quantite ? /^pointes? (?:pour|de|des) (?:les? )?(voliges?|liteaux|contre[ -]?liteaux) et (?:les? |des? )?(voliges?|liteaux|contre[ -]?liteaux)$/.exec(t) : null;
+    if (deuxBois) {
+      for (const b of [deuxBois[1]!, deuxBois[2]!]) sortie.push({ ...a, article: `Pointes pour ${b.replace(/^contre /, "contre-")}` });
+      continue;
+    }
     if (/\b(?:deja (?:posee?s?|la|sur place)|en place|existante?s?)\b/.test(t) && !/remplac/.test(t)) continue;
     // « Crochets standard » : c'est la valeur courante des crochets d'ardoise, pas un article de plus.
     if (/^crochets?(?: d.ardoises?)? standards?$/.test(t) && connus.some((x) => /ardoise|crochets? (?!standard)/i.test(x))) continue;
@@ -547,7 +609,8 @@ function chacunSonToit(ref: Referential, donnees: Record<string, EngineAnswer>, 
 function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAnswer>, a: ArticleDit, tous: readonly ArticleDit[]): boolean {
   if (ref.workItems.length === 0) return false;
   const nom = a.article.trim();
-  const t = n(nom).replace(/[,:]/g, " ").replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
+  // « Rampant 6,10 m » (examen final, 27 décembre 2026 : lu 6 m, la virgule prise pour une pause) : la virgule d'un nombre reste.
+  const t = n(nom).replace(/(?<!\d),|,(?!\d)|:/g, " ").replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
   const connus = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
   const dite = /(\d+(?:[.,]\d+)?) ?(?:m|ml|metres?)?\b/.exec(t)?.[1] ?? a.quantite ?? a.longueur;
   const valeur = dite?.replace(",", ".") ?? null;
@@ -561,6 +624,15 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
     const w = reste.length ? ref.workItems.find((x) => x.section === "principal" && x.params.some((p) => p.key === mesure) && ["joint debout", "ardoise", "tuile", "bac", "zinc"].some((m) => matiere.includes(m) && n(x.label).includes(m)) && (!/zinc|joint/.test(matiere) || /joint-debout/.test(x.id) || /tasseau/.test(matiere))) : undefined;
     const id = w?.id ?? toitDe(ref, a, tous);
     donnees[id && mesure === "longueur_rampant" ? `param:${mesure}@${id}` : `param:${mesure}`] = { value: valeur, unit: "m" };
+    return true;
+  }
+  const parVolige = /^pointes? par volige (\d)$/.exec(t)?.[1];
+  if (parVolige) {
+    donnees["param:pointes_par_volige"] = { value: parVolige, unit: "u" };
+    return true;
+  }
+  if (t === "bobines du joint debout") {
+    donnees["param:faconnage@couverture-zinc-joint-debout"] ??= { value: "1", unit: "u" };
     return true;
   }
   const ligne = nom;
@@ -619,6 +691,8 @@ export interface ArticleDit {
   unite: string | null;
   /** La longueur de chacun (« 2 descentes de 3 m »). */
   longueur: string | null;
+  /** « Laisse les rives à confirmer », « mets-la en attente » : la ligne reste, sans quantité, et rien ne se demande. */
+  attente?: boolean;
 }
 const COMPTE = "(?:pi[èe]ces?|pcs?|u|unit[ée]s?)";
 const METRES = "(?:ml|m[èe]tres?(?! ?carr)|m(?![²2\\p{L}\\d]))";
@@ -937,13 +1011,43 @@ export function appliquerLesGestes(
           continue;
         }
       }
+      // EN ATTENTE (« laisse les rives à confirmer », « mets la noue en attente ») : la ligne reste avec ses mots, sans quantité ;
+      // rien n'est calculé ni demandé pour elle.
+      if (a.attente) {
+        // Des tuiles de rive « à confirmer » ne citent pas les rives du toit : sinon le moteur les compterait quand même.
+        const mots = `${/^tuiles? (?:de rives?|a rabat)/.test(n(a.article)) ? "Rives" : nomDuComptoir(a.article)} (à confirmer)`;
+        if (!fiche.lecture.lignes.some((l) => n(l.designation) === n(mots))) {
+          poser({ ...fiche, donnees: { ...fiche.donnees, [cleDuMotInconnu(mots)]: "garder" } });
+          poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots, quantite: null, unite: null }]));
+          // Ni proposée dans les oublis, ni demandée : elle attend.
+          const racine = (n(mots).match(/[a-z]{4,}/g) ?? []).find((w) => !/^tuile/.test(w))?.replace(/s$/, "");
+          if (racine) {
+            const donnees = { ...fiche.donnees };
+            const cles = (ecran().suggestions ?? []).filter((x) => new RegExp(`\\b${racine}s?\\b`).test(n(x.label))).map((x) => x.key);
+            if (cles.length) avecDans(donnees, OUBLIS_REFUSES, ...cles);
+            poser({ ...fiche, donnees });
+            for (let i = 0; i < 4; i += 1) {
+              const q = casesVides(ref, fiche, ecran()).find((x) => new RegExp(`\\b${racine}s?\\b`).test(n(`${x.cle} ${x.texte}`)));
+              if (!q) break;
+              poser(laisserLaCase(fiche, q.cle));
+            }
+          }
+        }
+        continue;
+      }
       // Une rive dont personne n'a dit la longueur suit le rampant, même quand le cerveau en propose une autre.
       // « Rives zinc, 2 feuilles » : ses feuilles sont finales, jamais remplacées par la longueur calculée (27 décembre 2026).
       const enPieces = !!a.quantite && /feuill|pi[eè]ce|bo[iî]te|rouleau|tube|longueur/i.test(a.unite ?? "");
       const libre = (!a.quantite && !a.longueur) || (!enPieces && /\brives?\b/.test(n(a.article)) && !/\d[^.,;\n]{0,28}\brives?\b|\brives?\b[^.,;\n]{0,28}\d/i.test(o.dit));
       const bord = libre ? longueurDuBord(a.article, o.dit, fiche) : null;
       // « Sur volige de 18 » : elle couvre le toit ; sa surface est celle de la couverture dite (un seul toit).
-      const toits = libre && /^voliges?\b/.test(n(a.article)) ? fiche.lecture.lignes.filter((l) => COUVERTURE_DITE.test(n(l.designation)) && !/zinc|cuivre|joint debout|tasseau/.test(n(l.designation)) && /^m(?:²|2)/.test(l.unite ?? "") && l.quantite) : [];
+      const toits = libre && /^voliges?\b/.test(n(a.article)) ? fiche.lecture.lignes.filter((l) => COUVERTURE_DITE.test(n(l.designation)) && (!/zinc|cuivre|joint debout/.test(n(l.designation)) || /tasseau/.test(n(l.designation))) && /^m(?:²|2)/.test(l.unite ?? "") && l.quantite) : [];
+      // « 13,50 m de long, deux rampants de 5,20 m » : 140,4 m², pas les « 140 » arrondis en parlant (examen final, 27 décembre 2026).
+      if (COUVERTURE_DITE.test(n(a.article)) && a.quantite && /^m(?:²|2)$/.test((a.unite ?? "").trim()) && articles.filter((x) => COUVERTURE_DITE.test(n(x.article)) && /^m(?:²|2)$/.test((x.unite ?? "").trim())).length === 1) {
+        const exacte = Math.round(nombreDe(fiche.donnees["param:longueur_toit"]) * nombreDe(fiche.donnees["param:longueur_rampant"]) * nombreDe(fiche.donnees["param:nb_pans"]) * 100) / 100;
+        const dite = Number(a.quantite.replace(",", "."));
+        if (exacte > 0 && dite !== exacte && Math.abs(dite - exacte) / exacte < 0.01) a.quantite = String(exacte);
+      }
       const m = enElement(ref, bord ? { ...a, quantite: bord, unite: "m", longueur: null } : toits.length === 1 ? { ...a, quantite: toits[0]!.quantite, unite: "m²" } : a);
       const plus = m.donnees;
       const deja = fiche.lecture.lignes.find((l) => n(l.designation) === n(m.mots));

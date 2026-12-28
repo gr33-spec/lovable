@@ -7881,7 +7881,7 @@
   "titre": "Examen final (Greg, 27 décembre 2026) : tuiles plates, 13,50 m retenu, rives et cheminées en attente",
   "attendu": [
    {
-    "article": "Gouttière zinc demi-ronde",
+    "article": "Gouttière zinc",
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re",
     "quantite": 8,
@@ -7895,18 +7895,11 @@
     "tolerance_pct": 0
    },
    {
-    "article": "Fenêtre de toit MK04",
+    "article": "Crochets de gouttière",
     "unite": "pièce",
-    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK04",
-    "quantite": 2,
-    "tolerance_pct": 0
-   },
-   {
-    "article": "Raccord tuiles plates",
-    "unite": "pièce",
-    "motif": "raccord.*MK04",
-    "quantite": 2,
-    "tolerance_pct": 0
+    "motif": "^crochets? de goutti",
+    "quantite": 56,
+    "tolerance_pct": 5
    },
    {
     "article": "Naissances",
@@ -7914,12 +7907,49 @@
     "motif": "^naissances?",
     "quantite": 2,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtres de toit 78x98",
+    "unite": "pièce",
+    "motif": "^fen[êe]tres? de toit.*78\\s?[x×]\\s?98",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Raccords tuiles plates",
+    "unite": "pièce",
+    "motif": "^raccords?.*78\\s?[x×]\\s?98",
+    "quantite": 2,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Contre-liteaux",
+    "unite": "m",
+    "motif": "^contre-liteaux",
+    "quantite": 249,
+    "tolerance_pct": 4
+   },
+   {
+    "article": "Pointes des contre-liteaux 70 mm",
+    "unite": "boîte",
+    "motif": "^pointes 70 mm pour contre-liteaux",
+    "quantite": 4,
+    "tolerance_pct": 25
+   },
+   {
+    "article": "Pointes des liteaux 70 mm",
+    "unite": "boîte",
+    "motif": "^pointes 70 mm pour liteaux",
+    "quantite": 11,
+    "tolerance_pct": 15
    }
   ],
   "interdits": [
    "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
-   "tuiles? de rive.*\\d"
+   "tuiles? de rive.*\\d",
+   "^tuiles? de rive.*\\d",
+   "pointes 50 mm"
   ],
   "questions_max": 4,
   "questions_interdites": [
@@ -7936,30 +7966,51 @@
   "titre": "Examen final : ardoise 32×22, 17 × 6,10 × 2, près de la mer, noue et cheminée en attente",
   "attendu": [
    {
-    "article": "Ardoises 32×22",
-    "unite": "pièce",
-    "motif": "^ardoises?(?!.*fibres).*32",
-    "quantite": 8400,
-    "tolerance_pct": 8
-   },
-   {
-    "article": "Gouttière zinc demi-ronde",
+    "article": "Gouttière zinc",
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re",
     "quantite": 10,
     "tolerance_pct": 0
    },
    {
-    "article": "Fenêtre MK04",
+    "article": "Ardoises 32×22",
     "unite": "pièce",
-    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK04",
+    "motif": "^ardoises?.*32\\s?[x×]\\s?22",
+    "quantite": 9200,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Contre-liteaux",
+    "unite": "m",
+    "motif": "^contre-liteaux",
+    "quantite": 427,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Faîtières",
+    "unite": "pièce",
+    "motif": "^fa[iî]ti[èe]res",
+    "quantite": 51,
+    "tolerance_pct": 5
+   },
+   {
+    "article": "Rives zinc",
+    "unite": "longueur de 2 m",
+    "motif": "^(bandes? de )?rives? zinc",
+    "quantite": 13,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Fenêtres 78x98",
+    "unite": "pièce",
+    "motif": "^fen[êe]tres? de toit.*78\\s?[x×]\\s?98",
     "quantite": 2,
     "tolerance_pct": 0
    },
    {
-    "article": "Fenêtre SK06",
+    "article": "Fenêtre 114x118",
     "unite": "pièce",
-    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*SK06",
+    "motif": "^fen[êe]tres? de toit.*114\\s?[x×]\\s?118",
     "quantite": 1,
     "tolerance_pct": 0
    }
@@ -7974,7 +8025,8 @@
    "\\bpente\\b",
    "exposition|situation du chantier",
    "DTU|zone clim|zone de vent",
-   "recouvrement"
+   "recouvrement",
+   "noue"
   ],
   "calcul": "Surface 17 × 6,10 × 2 = 207,4 m², moins 2 × 0,7644 et 1,3452 m². Gouttière 2 × 17 m. Ardoises : à recalculer par le vérificateur.",
   "ambigu": "Hauteur des descentes non dite."
@@ -7983,7 +8035,7 @@
   "titre": "Examen final : tuiles mécaniques sans modèle, 110 m² (pas 120), zinc et pas PVC",
   "attendu": [
    {
-    "article": "Gouttière zinc demi-ronde",
+    "article": "Gouttière zinc",
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re",
     "quantite": 6,
@@ -8011,9 +8063,9 @@
     "tolerance_pct": 0
    },
    {
-    "article": "Fenêtre MK06",
+    "article": "Fenêtre 78x118",
     "unite": "pièce",
-    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK06",
+    "motif": "^fen[êe]tres? de toit.*78\\s?[x×]\\s?118",
     "quantite": 1,
     "tolerance_pct": 0
    }
@@ -8021,7 +8073,9 @@
   "interdits": [
    "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
-   "PVC"
+   "PVC",
+   "PVC",
+   "\\((Tuiles|Liteaux)\\)"
   ],
   "questions_max": 4,
   "questions_interdites": [
@@ -8038,7 +8092,7 @@
   "titre": "Examen final : joint debout 17 × 5, un versant, voliges, 3 pointes par appui, pas de faîtage",
   "attendu": [
    {
-    "article": "Gouttière zinc demi-ronde",
+    "article": "Gouttière zinc",
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re",
     "quantite": 5,
@@ -8064,12 +8118,42 @@
     "motif": "^coudes?",
     "quantite": 3,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Crochets de gouttière",
+    "unite": "pièce",
+    "motif": "^crochets? de goutti",
+    "quantite": 35,
+    "tolerance_pct": 5
+   },
+   {
+    "article": "Bobine zinc 650",
+    "unite": "m",
+    "motif": "^bobines? zinc.*650",
+    "quantite": 155,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Pointes de volige 50 mm",
+    "unite": "boîte",
+    "motif": "^pointes 50 mm pour voliges",
+    "quantite": 5,
+    "tolerance_pct": 20
+   },
+   {
+    "article": "Porte-solin",
+    "unite": "pièce",
+    "motif": "^bandes? porte-solin",
+    "quantite": 3,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
    "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
-   "fa[iî]t"
+   "fa[iî]t",
+   "^bacs",
+   "espacement|par volige"
   ],
   "questions_max": 4,
   "questions_interdites": [
@@ -8086,7 +8170,7 @@
   "titre": "Examen final : zinc à tasseaux 8,40 × 4,20, un pan, un seul Velux, pente dite sans contrôle",
   "attendu": [
    {
-    "article": "Gouttière zinc demi-ronde",
+    "article": "Gouttière zinc",
     "unite": "longueur de 4 m",
     "motif": "^goutti[eè]re",
     "quantite": 3,
@@ -8100,17 +8184,40 @@
     "tolerance_pct": 0
    },
    {
-    "article": "Fenêtre MK06",
+    "article": "Bobine zinc 650",
+    "unite": "m",
+    "motif": "^bobines? zinc.*650",
+    "quantite": 61,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Tasseaux",
+    "unite": "m",
+    "motif": "^tasseaux",
+    "quantite": 63,
+    "tolerance_pct": 3
+   },
+   {
+    "article": "Fenêtre 78x118",
     "unite": "pièce",
-    "motif": "^(?!.*raccord).*(fen[êe]tre|velux).*MK06",
+    "motif": "^fen[êe]tres? de toit.*78\\s?[x×]\\s?118",
     "quantite": 1,
+    "tolerance_pct": 0
+   },
+   {
+    "article": "Rives zinc",
+    "unite": "longueur de 2 m",
+    "motif": "^(bandes? de )?rives? zinc",
+    "quantite": 5,
     "tolerance_pct": 0
    }
   ],
   "interdits": [
    "d[ée]pose|[ée]chafaud|benne|[ée]vacuation|installation de chantier|nettoyage",
    "main.d.(œ|oe)uvre|fa[cç]onnage|à fa[cç]onner",
-   "joint debout"
+   "joint debout",
+   "joint debout",
+   "compatible"
   ],
   "questions_max": 4,
   "questions_interdites": [
@@ -8118,7 +8225,8 @@
    "\\bpente\\b",
    "exposition|situation du chantier",
    "DTU|zone clim|zone de vent",
-   "recouvrement"
+   "recouvrement",
+   "volige"
   ],
   "calcul": "Surface 8,40 × 4,20 = 35,28 m². Gouttière 8,40 m → 3 longueurs. Descente 2,50 m → 2 tubes.",
   "ambigu": "Développé non dit."

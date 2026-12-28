@@ -176,9 +176,10 @@ jobs:
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/v1/health && break; sleep 2; done
           curl -sf http://localhost:3000/v1/health | head -c 200
         working-directory: baticlair
+      # `chantiers` nomme les conversations (X1,X2… : les dictées de l'examen final) ; vide : A à F.
       - name: Ordinateur
         working-directory: baticlair/apps/web
-        run: node scripts/conversation-reelle.mjs ordinateur
+        run: VOIX_CAS="${{ inputs.chantiers }}" VOIX_PLAFOND_USD="${{ inputs.budget || '1.5' }}" node scripts/conversation-reelle.mjs ordinateur
       - name: iPhone simulé, la télé allumée
         if: ${{ !cancelled() && inputs.chantiers == '' }}
         working-directory: baticlair/apps/web
