@@ -34,6 +34,12 @@ export function avecLaGeometrieDuToit(ref: Referential, lignes: readonly Lecture
   const cles = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
   if (!cles.has("gouttiere_du_toit") && !cles.has("faitage_du_toit")) return answers;
   const rampant = nombre(answers, "param:longueur_rampant");
+  // L'ÉCRAN PAR LÉS ENTIERS (Greg, 28 décembre 2026) : le rampant et la longueur d'égout en tout, dès que le toit est dit par ses
+  // côtés (longueur, rampant, pans), même avec une noue ou une croupe.
+  const lDite = nombre(answers, "param:longueur_toit");
+  const pDits = nombre(answers, PANS_DITS_KEY) ?? nombre(answers, "param:nb_pans");
+  if (cles.has("ecran_rampant") && rampant && lDite && pDits && answers["param:ecran_rampant"] === undefined)
+    answers = { ...answers, "param:ecran_rampant": { value: String(rampant), unit: "m" }, "param:ecran_longueur": { value: String(Math.round(lDite * pDits * 100) / 100), unit: "m" } };
   const textes = lignes.map((l) => normalizeText(l.designation));
   if (textes.some((t) => /\b(croupes?|aretiers?|noues?|quatre pans|trois pans|4 pans|3 pans)\b/.test(t))) return answers;
   const surfaces = lignes.flatMap((l) => {

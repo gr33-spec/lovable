@@ -111,8 +111,10 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   let sortie = false;
   let question: QuestionDeMobiiz | null = null;
 
-  const appliquer = (g: readonly Geste[], e: typeof ecran) => {
-    const r = appliquerLesGestes(ref, fiche, g, { dit, calculer, ecran: e, phrase: d.phrase });
+  // LE CERVEAU REMPLIT LA FICHE, IL N'ÉCRIT PLUS DE LIGNES (Greg, 28 décembre 2026) : du vrai cerveau du couvreur, seuls les gestes
+  // structurés (`pose`, `chantier`) entrent ; une ligne libre est refusée et il la refait. Le double des tests garde ses lignes.
+  const appliquer = (g: readonly Geste[], e: typeof ecran, duCerveau = false) => {
+    const r = appliquerLesGestes(ref, fiche, g, { dit, calculer, ecran: e, phrase: d.phrase, ...(duCerveau && ref.trade === "roofing" && modele !== null && modele !== "fake-conversation" ? { structure: true } : {}) });
     fiche = r.fiche;
     sortie ||= r.sortie;
     refus = r.refus;
@@ -179,7 +181,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
         return { fiche: d.fiche, message: phrase, question: enCours, fini: false, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
       }
       gestes.push(...recus);
-      const fait = recus.length > 0 ? appliquer(recus, ecran) : null;
+      const fait = recus.length > 0 ? appliquer(recus, ecran, true) : null;
       if (fait === null) refus = [];
       if (fait?.doute) break;
       // RIEN DE DIT NE SE PERD : ce que le code n'a pas pris, et les articles nommés qui ne sont nulle part, une fois, sans parler.

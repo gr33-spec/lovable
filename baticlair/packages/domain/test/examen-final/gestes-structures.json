@@ -1,0 +1,472 @@
+{
+ "E01": {
+  "dit": "Bon, écoute, j'ai une couverture à refaire là, c'est une maison ancienne, on va repartir sur de la tuile plate terre cuite, de la petite tuile traditionnelle quoi. Alors attends, la maison fait douze mètres cinquante de long… non, excuse-moi, treize mètres cinquante, voilà. Et j'ai deux versants, les rampants font cinq mètres vingt chacun. La pente, on doit être à quarante-cinq degrés à peu près. Tu me prévois les tuiles, les liteaux, les contre-liteaux, l'écran sous-toiture HPV, tout ce qu'il faut pour faire ça proprement. Pour les liteaux, pars sur du vingt-sept par quarante, et les chevrons sont espacés de soixante centimètres. Il y a deux Velux, des soixante-dix-huit par quatre-vingt-dix-huit, avec les raccords adaptés aux tuiles plates. Ah oui, j'ai aussi deux cheminées, mais les abergements, je les ferai en zinc. Tu me prévois ce qu'il faut, enfin attends, je n'ai pas les dimensions des cheminées sous la main. Il me faut les faîtières aussi, et les tuiles de rive. Enfin, les rives, on va peut-être les faire au mortier… non, laisse les rives à confirmer. Pour les gouttières, j'ai treize mètres cinquante de chaque côté, en zinc demi-rond, avec deux descentes de trois mètres cinquante. Prévois les crochets, les colliers, les coudes et les naissances. Et surtout, oublie pas les pointes pour les liteaux et les contre-liteaux, avec les bonnes longueurs, hein. Voilà, tu me sors une liste complète, et si tu as besoin de précisions, tu me demandes.",
+  "gestes": [
+   {
+    "g": "chantier",
+    "longueur": "13.5",
+    "rampant": "5.2",
+    "pans": "2",
+    "entraxe_cm": "60"
+   },
+   {
+    "g": "pose",
+    "id": "toit_tuile_plate",
+    "quantite": "140.4",
+    "unite": "m²",
+    "etat": "deduit"
+   },
+   {
+    "g": "pose",
+    "id": "liteaux",
+    "section": "27x40"
+   },
+   {
+    "g": "pose",
+    "id": "contre_liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "ecran",
+    "modele": "HPV"
+   },
+   {
+    "g": "pose",
+    "id": "pointes_liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "pointes_contre_liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "fenetre",
+    "taille": "78x98",
+    "quantite": "2",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "abergement",
+    "quantite": "2",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "faitage",
+    "quantite": "13.5",
+    "unite": "m",
+    "etat": "deduit"
+   },
+   {
+    "g": "pose",
+    "id": "tuiles_de_rive",
+    "etat": "attente"
+   },
+   {
+    "g": "pose",
+    "id": "gouttiere",
+    "matiere": "zinc",
+    "modele": "demi-ronde",
+    "quantite": "13.5",
+    "unite": "m de chaque côté"
+   },
+   {
+    "g": "pose",
+    "id": "descente",
+    "matiere": "zinc",
+    "quantite": "2",
+    "unite": "pièces",
+    "longueur": "3.5"
+   },
+   {
+    "g": "pose",
+    "id": "crochets_gouttiere"
+   },
+   {
+    "g": "pose",
+    "id": "collier"
+   },
+   {
+    "g": "pose",
+    "id": "coude"
+   },
+   {
+    "g": "pose",
+    "id": "naissance"
+   }
+  ]
+ },
+ "E02": {
+  "dit": "Alors là, j'ai un chantier en ardoise naturelle, c'est une longère, un truc assez classique chez nous en Bretagne. Je vais te donner les dimensions parce que j'ai pas calculé la surface. La toiture fait dix-sept mètres de long, et les rampants font six mètres dix. Il y a deux côtés pareils. On est sur une pente de quarante degrés, enfin je crois, faudra que je revérifie. Je voudrais partir sur de l'ardoise naturelle, format trente-deux par vingt-deux, avec des crochets inox. Pour les crochets, tu me calcules la longueur qu'il faut par rapport au recouvrement, à la pente et à l'exposition. Le chantier est pas loin de la mer, donc fais attention. Les chevrons sont tous les cinquante centimètres. Il me faut les liteaux, les pointes, l'écran sous-toiture et les contre-liteaux. Ah, attends, il y a trois Velux sur le versant arrière. Deux en soixante-dix-huit par quatre-vingt-dix-huit, et un en cent quatorze par cent dix-huit. J'ai aussi une cheminée, avec un abergement zinc, mais j'ai pas mesuré la souche. Pour les rives, tu me prévois des bandes de rive zinc, et le faîtage, on va faire ça en terre cuite, avec les accessoires adaptés. Et puis il y a une noue sur le versant arrière… attends, je sais plus si elle fait quatre mètres ou cinq mètres. Mets-la en attente, je te confirmerai. Ah oui, il me faut une gouttière de chaque côté, sur toute la longueur, et deux descentes. Tu me calcules tout ça, mais me mets pas des quantités au hasard.",
+  "gestes": [
+   {
+    "g": "chantier",
+    "longueur": "17",
+    "rampant": "6.1",
+    "pans": "2",
+    "entraxe_cm": "50"
+   },
+   {
+    "g": "pose",
+    "id": "toit_ardoise",
+    "format": "32x22",
+    "quantite": "207.4",
+    "unite": "m²",
+    "etat": "deduit"
+   },
+   {
+    "g": "pose",
+    "id": "crochets_ardoise",
+    "matiere": "inox"
+   },
+   {
+    "g": "pose",
+    "id": "liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "pointes_liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "ecran"
+   },
+   {
+    "g": "pose",
+    "id": "contre_liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "fenetre",
+    "taille": "78x98",
+    "quantite": "2",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "fenetre",
+    "taille": "114x118",
+    "quantite": "1",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "abergement",
+    "quantite": "1",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "rive_zinc",
+    "quantite": "24.4",
+    "unite": "m",
+    "etat": "deduit"
+   },
+   {
+    "g": "pose",
+    "id": "faitage",
+    "matiere": "terre cuite",
+    "quantite": "17",
+    "unite": "m"
+   },
+   {
+    "g": "pose",
+    "id": "faitage",
+    "matiere": "terre cuite",
+    "quantite": "17",
+    "unite": "m"
+   },
+   {
+    "g": "pose",
+    "id": "noue",
+    "etat": "attente"
+   },
+   {
+    "g": "pose",
+    "id": "gouttiere",
+    "matiere": "zinc",
+    "quantite": "17",
+    "unite": "m de chaque côté"
+   },
+   {
+    "g": "pose",
+    "id": "descente",
+    "matiere": "zinc",
+    "quantite": "2",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "autre",
+    "nom": "Souche de cheminée"
+   }
+  ]
+ },
+ "E03": {
+  "dit": "Bon, alors, je vais te faire bosser un peu. J'ai un pavillon à refaire, couverture en tuiles mécaniques, de la tuile à emboîtement classique. Alors la toiture… attends… elle fait cent vingt mètres carrés, à peu près. Non, en fait, je vais te donner les dimensions, ce sera mieux. Le bâtiment fait dix mètres de long, et j'ai deux rampants de cinq mètres cinquante. Tu prends les dimensions plutôt que les cent vingt mètres carrés que je viens de te dire. La pente, c'est trente-cinq degrés. Je veux des tuiles mécaniques terre cuite, mais j'ai pas encore choisi la marque ni le modèle. Tu me prévois les liteaux, les contre-liteaux, l'écran sous-toiture, les fixations, les faîtières, les rives, tout le bazar. Il y a un Velux de soixante-dix-huit par cent dix-huit sur le devant. Ah, et j'ai une sortie de ventilation aussi, une seule. Les gouttières, je voulais du PVC… non, finalement, mets du zinc demi-rond. Dix mètres de chaque côté. Pour les descentes, j'en veux deux, avec trois mètres de hauteur chacune, trois colliers par descente et deux coudes par descente. Les tuiles de rive, je sais pas encore si le modèle en propose. Tu me le signales. Et puis fais attention au nombre de tuiles, parce que d'un modèle à l'autre ça change complètement. Voilà, prépare-moi la liste et dis-moi ce qu'il te manque.",
+  "gestes": [
+   {
+    "g": "chantier",
+    "longueur": "10",
+    "rampant": "5.5",
+    "pans": "2"
+   },
+   {
+    "g": "pose",
+    "id": "toit_tuile",
+    "quantite": "110",
+    "unite": "m²"
+   },
+   {
+    "g": "pose",
+    "id": "liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "contre_liteaux"
+   },
+   {
+    "g": "pose",
+    "id": "ecran"
+   },
+   {
+    "g": "pose",
+    "id": "fixations_tuiles"
+   },
+   {
+    "g": "pose",
+    "id": "faitage"
+   },
+   {
+    "g": "pose",
+    "id": "tuiles_de_rive"
+   },
+   {
+    "g": "pose",
+    "id": "fenetre",
+    "taille": "78x118",
+    "quantite": "1",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "sortie_ventilation",
+    "quantite": "1",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "gouttiere",
+    "matiere": "zinc",
+    "modele": "demi-ronde",
+    "quantite": "10",
+    "unite": "m de chaque côté"
+   },
+   {
+    "g": "pose",
+    "id": "descente",
+    "matiere": "zinc",
+    "quantite": "2",
+    "unite": "pièces",
+    "longueur": "3"
+   },
+   {
+    "g": "pose",
+    "id": "collier",
+    "quantite": "6",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "coude",
+    "quantite": "4",
+    "unite": "pièces"
+   }
+  ]
+ },
+ "E04": {
+  "dit": "Bon, écoute, j'ai une couverture en zinc à joint debout à faire. Le bâtiment fait dix-sept mètres de long, avec un rampant de cinq mètres. C'est un seul versant, hein, pas deux. Je pars sur du zinc naturel en six cent cinquante de développé, épaisseur zéro soixante-cinq. Je veux que tu me calcules les bobines, les pattes fixes et les pattes coulissantes. Fais bien attention aux pattes, je veux pas un chiffre sorti de nulle part. En dessous, je mets de la volige sapin de dix-huit par deux cents. Les fermettes sont espacées de soixante centimètres, et je veux trois pointes par volige à chaque appui. Les pointes, tu me mets des dimensions adaptées, pas des petites pointes qui tiennent rien. Il me faut aussi la natte structurée, la bande d'égout et les accessoires de finition. Pour la gouttière, dix-sept mètres de demi-ronde en zinc, avec les crochets. J'ai une descente de trois mètres, trois colliers et trois coudes. Ah oui, il me faut six mètres de bande porte-solin aussi, tu me les oublies pas. Et le faîtage… attends… non, laisse tomber le faîtage pour l'instant, je vais voir comment je termine en haut. Tu me fais le quantitatif, et tu me signales s'il te manque des renseignements pour les fixations.",
+  "gestes": [
+   {
+    "g": "chantier",
+    "longueur": "17",
+    "rampant": "5",
+    "pans": "1",
+    "entraxe_cm": "60",
+    "pointes_par_volige": "3"
+   },
+   {
+    "g": "pose",
+    "id": "toit_zinc_joint_debout",
+    "aspect": "naturel",
+    "largeur": "650",
+    "epaisseur": "0,65",
+    "quantite": "85",
+    "unite": "m²",
+    "etat": "deduit"
+   },
+   {
+    "g": "pose",
+    "id": "bobine"
+   },
+   {
+    "g": "pose",
+    "id": "pattes_fixes"
+   },
+   {
+    "g": "pose",
+    "id": "pattes_coulissantes"
+   },
+   {
+    "g": "pose",
+    "id": "volige",
+    "essence": "sapin",
+    "section": "18x200"
+   },
+   {
+    "g": "pose",
+    "id": "pointes_volige"
+   },
+   {
+    "g": "pose",
+    "id": "natte"
+   },
+   {
+    "g": "pose",
+    "id": "egout"
+   },
+   {
+    "g": "pose",
+    "id": "gouttiere",
+    "matiere": "zinc",
+    "modele": "demi-ronde",
+    "quantite": "17",
+    "unite": "m"
+   },
+   {
+    "g": "pose",
+    "id": "crochets_gouttiere"
+   },
+   {
+    "g": "pose",
+    "id": "descente",
+    "matiere": "zinc",
+    "quantite": "1",
+    "unite": "pièces",
+    "longueur": "3"
+   },
+   {
+    "g": "pose",
+    "id": "collier",
+    "quantite": "3",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "coude",
+    "quantite": "3",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "porte_solin",
+    "quantite": "6",
+    "unite": "m"
+   },
+   {
+    "g": "pose",
+    "id": "autre",
+    "nom": "Accessoires de finition"
+   }
+  ]
+ },
+ "E05": {
+  "dit": "Alors, j'ai une toiture à faire en zinc à tasseaux, tu sais, le système traditionnel avec les couvre-joints. C'est une petite extension avec un toit assez peu pentu. Alors attends, elle fait huit mètres quarante de long, et le rampant… quatre mètres vingt, voilà. Il n'y a qu'un seul pan. Je voudrais du zinc naturel en zéro soixante-cinq, et pour le développé, je sais pas encore, faut voir ce qui est adapté. Tu me prévois les feuilles de zinc, les tasseaux bois, les couvre-joints, les pattes de fixation, les fixations des tasseaux et tout ce qui va avec. En dessous, on va voliger, avec de la volige de dix-huit millimètres. La largeur, je sais plus, je regarderai. Les chevrons, ils sont espacés de cinquante centimètres. Il y a deux Velux… enfin non, attends, un seul Velux, un soixante-dix-huit par cent dix-huit. Il me faut le raccord qui va avec le zinc, mais vérifie bien que c'est compatible avec le système à tasseaux. Sur le côté gauche, j'ai une rive de quatre mètres vingt, et de l'autre côté pareil. J'ai aussi un raccord contre un mur sur huit mètres quarante, donc il me faudra un solin adapté. Pour la gouttière, huit mètres quarante en zinc, avec une descente de deux mètres cinquante. Ah oui, j'ai oublié la pente, je dois être à cinq degrés, enfin je crois. Faut que je contrôle. Tu me calcules tout ça, mais si la pente pose problème pour le zinc à tasseaux, tu me le dis avant de me sortir une liste définitive. Et n'oublie pas les pointes de volige, les fixations des tasseaux et les accessoires de finition.",
+  "gestes": [
+   {
+    "g": "chantier",
+    "longueur": "8.4",
+    "rampant": "4.2",
+    "pans": "1",
+    "entraxe_cm": "50"
+   },
+   {
+    "g": "pose",
+    "id": "toit_zinc_tasseaux",
+    "aspect": "naturel",
+    "epaisseur": "0,65",
+    "quantite": "35.28",
+    "unite": "m²",
+    "etat": "deduit"
+   },
+   {
+    "g": "pose",
+    "id": "tasseaux"
+   },
+   {
+    "g": "pose",
+    "id": "couvre_joints"
+   },
+   {
+    "g": "pose",
+    "id": "pattes_zinc"
+   },
+   {
+    "g": "pose",
+    "id": "fixations_tasseaux"
+   },
+   {
+    "g": "pose",
+    "id": "volige",
+    "section": "18 mm"
+   },
+   {
+    "g": "pose",
+    "id": "pointes_volige"
+   },
+   {
+    "g": "pose",
+    "id": "fenetre",
+    "taille": "78x118",
+    "quantite": "1",
+    "unite": "pièces"
+   },
+   {
+    "g": "pose",
+    "id": "rive_zinc",
+    "quantite": "4.2",
+    "unite": "m",
+    "cote": "gauche"
+   },
+   {
+    "g": "pose",
+    "id": "rive_zinc",
+    "quantite": "4.2",
+    "unite": "m",
+    "cote": "droite"
+   },
+   {
+    "g": "pose",
+    "id": "solin",
+    "quantite": "8.4",
+    "unite": "m"
+   },
+   {
+    "g": "pose",
+    "id": "gouttiere",
+    "matiere": "zinc",
+    "quantite": "8.4",
+    "unite": "m"
+   },
+   {
+    "g": "pose",
+    "id": "descente",
+    "matiere": "zinc",
+    "quantite": "1",
+    "unite": "pièces",
+    "longueur": "2.5"
+   }
+  ]
+ }
+}

@@ -1286,3 +1286,13 @@ Encore dans le domaine, plus appelé par l'application : `cerveau/cerveau.ts` et
 | Le décompte par document et par photo d'un compte gratuit (`countBillable`, `scansFaits`, `analysesFaites`), et celui, à part, des comptes sans e-mail confirmé | Un seul décompte, les chantiers commencés avec l'IA (`chantiersCommences`), le même pour les deux | `un-chantier-commence-se-finit.test.ts`, `offres-quotas.test.ts` |
 | L'IA coupée au milieu d'un chantier dès la 3e analyse prise | Refus au seul démarrage d'un 4e chantier | mêmes tests |
 | « Tu as utilisé toutes tes analyses IA du mois » dit à un compte gratuit | « Tes 3 analyses offertes sont utilisées. Tes chantiers commencés vont jusqu'au bout… », bouton « Passer à Pro » | mêmes tests |
+
+## 28 décembre 2026 : le quantitatif stable
+
+Ancien supprimé :
+
+- Le geste `ajoute` (ligne en texte libre) pour le vrai cerveau du couvreur : retiré de sa consigne (version 6), refusé par le code s'il l'écrit quand même (`structure`, `appliquerLesGestes`). Test : domaine `quantitatif-stable-28-decembre` (« une ligne libre du vrai cerveau est refusée »).
+- Les lignes de consigne écrites par le cerveau (« Rampant 6 m », « Je façonne », « Chantier à Paimpol », « Chevrons entraxe 60 cm ») : remplacées par le geste `chantier`.
+- Les lignes sans article (« Souche de cheminée », « Fermettes espacées de 60 cm », « Accessoires de finition ») : plus jamais dans la liste.
+- Une feuille de zinc par cheminée quand les dimensions ne sont pas dites (règle du 24 décembre) : remplacée par « N abergements de cheminée, dimensions à préciser ».
+- L'écran sous-toiture compté seulement à la surface + 10 % quand le toit est dit par ses côtés : remplacé par les lés entiers.

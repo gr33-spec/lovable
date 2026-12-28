@@ -96,8 +96,9 @@ describe("la quantité de l'artisan est finale : « N feuilles », une ligne par
     expect(questions(t)).toEqual([]);
     expect(achats(t)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces"]);
   });
-  it("l'abergement de cheminée sans nombre ne demande rien : une feuille, avec une ⓘ", () => {
+  // RÈGLE CHANGÉE (Greg, 28 décembre 2026) : avant, une feuille → « dimensions à préciser », toujours sans question.
+  it("l'abergement de cheminée sans nombre ne demande rien : « dimensions à préciser »", () => {
     expect(questions("abergement de cheminée en zinc, je façonne")).toEqual([]);
-    expect(achats("abergement de cheminée en zinc, je façonne")).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 pièce"]);
+    expect(achats("abergement de cheminée en zinc, je façonne").join(" | ")).toMatch(/^1 abergement de cheminée, dimensions à préciser/);
   });
 });

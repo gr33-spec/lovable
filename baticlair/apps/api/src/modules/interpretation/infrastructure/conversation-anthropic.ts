@@ -10,6 +10,7 @@ import type { ModeleConversation, Replique } from "../application/conversation.s
 export class ConversationAnthropic implements ModeleConversation {
   readonly provider = "anthropic";
   private readonly client: Anthropic;
+  private sansTemperature = false;
   constructor(apiKey: string, readonly model: string, private readonly echeanceMs = 25_000, fetchImpl?: typeof fetch) {
     this.client = new Anthropic({ apiKey, maxRetries: 1, timeout: echeanceMs, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
   }
@@ -20,11 +21,14 @@ export class ConversationAnthropic implements ModeleConversation {
     let usage: AiUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0 };
     const fin = (status: Replique["status"], motif?: string): Replique => ({ ...(motif ? { motif } : {}), usage, status, durationMs: Date.now() - debut, premierMs, model: this.model });
     const sansReflexion = /^claude-sonnet-5-5/.test(this.model);
-    try {
+    // LA MÊME DICTÉE, LA MÊME FICHE (Greg, 28 décembre 2026) : température basse. Un modèle qui la refuse (400) est rappelé sans
+    // elle, une fois, et on s'en souvient.
+    for (;;) try {
       const flux = this.client.messages.stream(
         {
           model: this.model,
           max_tokens: 3_000,
+          ...(this.sansTemperature ? {} : { temperature: 0 }),
           system: [{ type: "text", text: entree.systeme, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: entree.message }],
           ...(sansReflexion ? { thinking: { type: "between_tools" as const } } : { output_config: { effort: "low" as const } }),
@@ -41,6 +45,10 @@ export class ConversationAnthropic implements ModeleConversation {
       return fin(m.stop_reason === "max_tokens" ? "invalid_output" : "success");
     } catch (error) {
       if (error instanceof APIConnectionTimeoutError) return fin("timeout");
+      if (error instanceof APIError && error.status === 400 && !this.sansTemperature && /temperature/i.test(String(error.message))) {
+        this.sansTemperature = true;
+        continue;
+      }
       if (error instanceof APIError) {
         console.error("conversation : refus du fournisseur", error.status, String(error.message).slice(0, 200));
         return fin("provider_error", `http_${error.status}${motifAnthropic(error)}`);

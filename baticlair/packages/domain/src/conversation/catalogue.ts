@@ -1,0 +1,155 @@
+/**
+ * LE CATALOGUE DU CERVEAU (Greg, 28 décembre 2026 : « le cerveau ne doit plus écrire de lignes en texte libre pour le moteur »).
+ * La même dictée donnait 4,0, 8,8, 6,2 puis 8,8 sur 10 : le cerveau écrivait ses lignes avec d'autres mots à chaque passage, et le
+ * moteur relisait ce texte. RÈGLE CHANGÉE : il choisit un IDENTIFIANT dans cette liste fermée et remplit des champs nommés ; le
+ * code écrit lui-même la ligne que le moteur lit (toujours la même pour le même identifiant et les mêmes champs).
+ * Un identifiant inconnu ou un champ inconnu est refusé, et le cerveau recommence.
+ */
+export type EtatDePose = "dit" | "deduit" | "defaut" | "attente";
+
+export interface PoseDuCerveau {
+  id: string;
+  quantite: string | null;
+  unite: string | null;
+  /** La longueur de chacun (« deux descentes de 3 m »). */
+  longueur: string | null;
+  etat: EtatDePose;
+  /** « gauche », « droite », « avant », « arrière » : deux poses du même article sur deux côtés s'additionnent. */
+  cote: string | null;
+  champs: Record<string, string>;
+}
+
+interface Entree {
+  /** La ligne que lit le moteur ; `{champ}` est remplacé par sa valeur, ou retiré avec ce qui l'entoure dans les crochets. */
+  ligne: string;
+  /** Ce que le cerveau lit pour choisir. */
+  quoi: string;
+  unites: readonly string[];
+}
+
+const M2 = ["m²"] as const;
+const M = ["m", "m de chaque côté"] as const;
+const PIECES = ["pièces", "boîtes"] as const;
+const LIBRE = ["m²", "m", "m de chaque côté", "pièces", "boîtes", "rouleaux", "kg", "longueurs", "feuilles"] as const;
+
+/** Les identifiants de la couverture et de la zinguerie. L'ordre est celui du comptoir. */
+export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
+  toit_ardoise: { ligne: "Couverture ardoise naturelle[ {format}]", quoi: "toit en ardoise naturelle (format : 32x22…)", unites: M2 },
+  toit_ardoise_fibro: { ligne: "Couverture ardoise fibres-ciment[ {format}]", quoi: "toit en ardoise fibres-ciment", unites: M2 },
+  toit_tuile_plate: { ligne: "Couverture tuiles plates terre cuite[ {modele}]", quoi: "toit en tuiles plates (petite tuile traditionnelle)", unites: M2 },
+  toit_tuile: { ligne: "Couverture tuiles mécaniques à emboîtement terre cuite[ {modele}]", quoi: "toit en tuiles mécaniques, à emboîtement (modele : HP10, Volnay… seulement s'il est dit)", unites: M2 },
+  toit_tuile_canal: { ligne: "Couverture tuiles canal[ {modele}]", quoi: "toit en tuiles canal", unites: M2 },
+  toit_zinc_joint_debout: { ligne: "Couverture zinc joint debout[ {aspect}][ bobine {largeur}][ ép. {epaisseur}]", quoi: "toit en zinc à joint debout (aspect : naturel… ; largeur de bobine : 650 ou 500 ; epaisseur : 0,65…)", unites: M2 },
+  toit_zinc_tasseaux: { ligne: "Couverture zinc à tasseaux[ {aspect}][ bobine {largeur}][ ép. {epaisseur}]", quoi: "toit en zinc à tasseaux, avec couvre-joints", unites: M2 },
+  toit_bac_acier: { ligne: "Couverture bac acier[ {modele}]", quoi: "toit en bac acier", unites: M2 },
+  ardoises_piece: { ligne: "Ardoises[ {format}]", quoi: "des ardoises comptées à la pièce (réparation)", unites: PIECES },
+  liteaux: { ligne: "Liteaux[ {section}]", quoi: "liteaux (section : 27x40…)", unites: M },
+  contre_liteaux: { ligne: "Contre-liteaux[ {section}]", quoi: "contre-liteaux, contre-lattes", unites: M },
+  ecran: { ligne: "Écran de sous-toiture[ {modele}]", quoi: "écran sous-toiture (modele : HPV…)", unites: ["m²", "rouleaux"] },
+  volige: { ligne: "Volige[ {essence}][ {section}]", quoi: "volige (essence : sapin… ; section : 18x200, 18 mm…)", unites: M2 },
+  natte: { ligne: "Natte structurée sous zinc", quoi: "natte sous le zinc", unites: M2 },
+  faitage: { ligne: "Faîtières[ {matiere}]", quoi: "faîtage en faîtières (matiere : terre cuite…) : UNE seule pose pour tout le faîtage", unites: M },
+  faitage_zinc: { ligne: "Faîtage zinc", quoi: "faîtage en zinc", unites: M },
+  tuiles_de_rive: { ligne: "Tuiles de rive", quoi: "tuiles de rive, tuiles à rabat", unites: M },
+  rive_zinc: { ligne: "Bande de rive zinc", quoi: "rives en zinc : UNE seule pose, tous les côtés ensemble", unites: M },
+  noue: { ligne: "Noue zinc", quoi: "noue", unites: M },
+  aretier: { ligne: "Arêtier[ {matiere}]", quoi: "arêtier (matiere : zinc, ardoise)", unites: M },
+  egout: { ligne: "Bande d'égout zinc", quoi: "bande d'égout", unites: M },
+  solin: { ligne: "Solin zinc", quoi: "solin contre un mur", unites: M },
+  porte_solin: { ligne: "Bande porte-solin", quoi: "bande porte-solin", unites: M },
+  abergement: { ligne: "Abergement de cheminée en zinc", quoi: "abergement, entourage de cheminée (quantite : le nombre de cheminées)", unites: ["pièces"] },
+  gouttiere: { ligne: "Gouttière[ {matiere}][ {modele}][ dév. {developpe}]", quoi: "gouttière (matiere : zinc, PVC… ; modele : demi-ronde, nantaise, havraise ; developpe : 25, 33)", unites: M },
+  crochets_gouttiere: { ligne: "Crochets de gouttière", quoi: "crochets de gouttière", unites: PIECES },
+  naissance: { ligne: "Naissances de gouttière", quoi: "naissances", unites: ["pièces"] },
+  talon: { ligne: "Talons de gouttière", quoi: "talons, fonds de gouttière", unites: ["pièces"] },
+  descente: { ligne: "Descente[ {matiere}][ Ø{diametre}]", quoi: "descentes (quantite : leur nombre ; longueur : la hauteur de chacune ; matiere ; diametre : 80, 100)", unites: ["pièces"] },
+  coude: { ligne: "Coudes de descente", quoi: "coudes de descente", unites: ["pièces"] },
+  collier: { ligne: "Colliers de descente", quoi: "colliers de descente", unites: ["pièces"] },
+  cuvette: { ligne: "Cuvettes de descente", quoi: "cuvette, jambon en tête de descente", unites: ["pièces"] },
+  dauphin: { ligne: "Dauphins", quoi: "dauphin en pied de descente", unites: ["pièces"] },
+  fenetre: { ligne: "Fenêtre de toit[ {taille}]", quoi: "fenêtre de toit, Velux (taille : 78x98, MK04…) ; son raccord vient avec elle, ne le pose pas", unites: ["pièces"] },
+  sortie_ventilation: { ligne: "Sortie de ventilation[ Ø{diametre}]", quoi: "sortie de toit, sortie de ventilation", unites: ["pièces"] },
+  chatiere: { ligne: "Chatières", quoi: "chatières", unites: ["pièces"] },
+  crochets_ardoise: { ligne: "Crochets d'ardoise[ {matiere}][ {type}][ {taille} cm]", quoi: "crochets d'ardoise (matiere : inox… ; type : à agrafe, à pointe ; taille : 9, 10, 11)", unites: PIECES },
+  fixations_tuiles: { ligne: "Fixations de tuiles", quoi: "fixations, crochets de tuiles", unites: PIECES },
+  pointes_liteaux: { ligne: "Pointes pour liteaux", quoi: "pointes des liteaux", unites: ["boîtes", "kg"] },
+  pointes_contre_liteaux: { ligne: "Pointes pour contre-liteaux", quoi: "pointes des contre-liteaux", unites: ["boîtes", "kg"] },
+  pointes_volige: { ligne: "Pointes pour voliges", quoi: "pointes de volige", unites: ["boîtes", "kg"] },
+  bobine: { ligne: "Bobines du joint debout", quoi: "il veut le zinc du joint debout en bobines (il profile lui-même)", unites: [] },
+  pattes_fixes: { ligne: "Pattes fixes zinc joint debout", quoi: "pattes fixes du joint debout", unites: PIECES },
+  pattes_coulissantes: { ligne: "Pattes coulissantes zinc joint debout", quoi: "pattes coulissantes du joint debout", unites: PIECES },
+  tasseaux: { ligne: "Tasseaux bois pour zinc à tasseaux", quoi: "tasseaux du zinc à tasseaux", unites: M },
+  couvre_joints: { ligne: "Couvre-joints zinc pour tasseaux", quoi: "couvre-joints", unites: M },
+  fixations_tasseaux: { ligne: "Fixations des tasseaux", quoi: "fixations des tasseaux", unites: PIECES },
+  pattes_zinc: { ligne: "Pattes de fixation zinc", quoi: "pattes de fixation du zinc (tasseaux)", unites: PIECES },
+  feuilles_zinc: { ligne: "Feuilles de zinc", quoi: "feuilles de zinc 2 × 1 m", unites: ["feuilles", "pièces"] },
+  autre: { ligne: "{nom}", quoi: "un VRAI article à commander qui n'est pas dans cette liste (nom : ses mots). Jamais une consigne, une mesure, une pièce du bâtiment ni « accessoires »", unites: LIBRE },
+};
+
+const ETATS: readonly EtatDePose[] = ["dit", "deduit", "defaut", "attente"];
+const CHAMPS_COMMUNS = ["g", "id", "quantite", "unite", "longueur", "etat", "cote"];
+const champsDe = (e: Entree) => [...e.ligne.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+const txt = (x: unknown): string => (typeof x === "string" ? x.trim() : typeof x === "number" ? String(x) : "");
+/** Ce qui n'est jamais un article (examen final : « Souche de cheminée », « Fermettes espacées de 60 cm », « Accessoires de finition »). */
+const PAS_UN_ARTICLE = /\b(?:accessoires?|finitions?|divers|fermettes?|chevrons?|entraxe|souches?|pente|versants?|pans?|rampants?|dimensions?|chantier|maison|batiment|b[âa]timent)\b/i;
+
+/** Un geste `pose` du cerveau, validé : l'identifiant existe, chaque champ est connu. Sinon la raison du refus, qu'il relira. */
+export function poseLue(x: Record<string, unknown>): PoseDuCerveau | { refus: string } {
+  const id = txt(x.id);
+  const e = CATALOGUE_COUVERTURE[id];
+  if (!e) return { refus: `pose « ${id || "?"} » : cet identifiant n'est pas dans le catalogue (prends-en un de la liste, ou "autre" avec "nom")` };
+  const permis = champsDe(e);
+  const inconnus = Object.keys(x).filter((k) => !CHAMPS_COMMUNS.includes(k) && !permis.includes(k));
+  if (inconnus.length) return { refus: `pose ${id} : champ inconnu « ${inconnus.join(", ")} » (champs de ${id} : ${permis.join(", ") || "aucun"})` };
+  const etat = (txt(x.etat) || "dit") as EtatDePose;
+  if (!ETATS.includes(etat)) return { refus: `pose ${id} : état « ${txt(x.etat)} » inconnu (dit, deduit, defaut, attente)` };
+  const unite = txt(x.unite) || null;
+  if (unite && e.unites.length > 0 && !e.unites.includes(unite)) return { refus: `pose ${id} : unité « ${unite} » refusée (${e.unites.join(", ")})` };
+  const champs: Record<string, string> = {};
+  for (const k of permis) if (txt(x[k])) champs[k] = txt(x[k]).slice(0, 80);
+  if (id === "autre" && (!champs.nom || PAS_UN_ARTICLE.test(champs.nom))) return { refus: `pose autre « ${champs.nom ?? ""} » : ce n'est pas un article à commander (une consigne va dans le geste "chantier", le reste ne se note pas)` };
+  return { id, quantite: etat === "attente" ? null : txt(x.quantite) || null, unite: etat === "attente" ? null : unite, longueur: txt(x.longueur).replace(/\s*m[èe]?t?r?e?s?$/i, "") || null, etat, cote: txt(x.cote).toLowerCase() || null, champs };
+}
+
+/** La ligne que lit le moteur : toujours la même pour le même identifiant et les mêmes champs. */
+export function ligneDeLaPose(p: PoseDuCerveau): string {
+  const e = CATALOGUE_COUVERTURE[p.id]!;
+  return e.ligne
+    .replace(/\[([^\]]*)\]/g, (_, bloc: string) => {
+      const k = /\{(\w+)\}/.exec(bloc)?.[1];
+      return k && p.champs[k] ? bloc.replace(`{${k}}`, p.champs[k]!) : "";
+    })
+    .replace(/\{(\w+)\}/g, (_, k: string) => p.champs[k] ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Le même article : même identifiant, mêmes champs (le regroupement se fait là, jamais sur les mots). */
+export const cleDeLaPose = (p: PoseDuCerveau): string => `${p.id}|${Object.keys(p.champs).sort().map((k) => `${k}=${p.champs[k]!.toLowerCase()}`).join("|")}`;
+
+/** LES CASES DU CHANTIER : ses mesures et ses consignes, jamais des lignes de la liste. */
+export interface ChantierDuCerveau {
+  longueur: string | null;
+  rampant: string | null;
+  pans: string | null;
+  entraxe_cm: string | null;
+  pointes_par_volige: string | null;
+  commune: string | null;
+  faconnage: "je_faconne" | "tout_fait" | null;
+}
+const CHAMPS_CHANTIER = ["g", "longueur", "rampant", "pans", "entraxe_cm", "pointes_par_volige", "commune", "faconnage"];
+export function chantierLu(x: Record<string, unknown>): ChantierDuCerveau | { refus: string } {
+  const inconnus = Object.keys(x).filter((k) => !CHAMPS_CHANTIER.includes(k));
+  if (inconnus.length) return { refus: `chantier : champ inconnu « ${inconnus.join(", ")} » (${CHAMPS_CHANTIER.slice(1).join(", ")})` };
+  const f = txt(x.faconnage);
+  if (f && f !== "je_faconne" && f !== "tout_fait") return { refus: `chantier : faconnage « ${f} » inconnu (je_faconne, tout_fait)` };
+  const nombre = (k: string) => txt(x[k]).replace(/\s*(?:m[èe]?t?r?e?s?|cm)$/i, "") || null;
+  return { longueur: nombre("longueur"), rampant: nombre("rampant"), pans: nombre("pans"), entraxe_cm: nombre("entraxe_cm"), pointes_par_volige: nombre("pointes_par_volige"), commune: txt(x.commune) || null, faconnage: (f || null) as ChantierDuCerveau["faconnage"] };
+}
+
+/** Le catalogue, dans la consigne. */
+export function blocCatalogue(): string {
+  return Object.entries(CATALOGUE_COUVERTURE)
+    .map(([id, e]) => `- ${id}${champsDe(e).length ? ` [${champsDe(e).join(", ")}]` : ""} : ${e.quoi}${e.unites.length ? ` · ${e.unites.join(" | ")}` : ""}`)
+    .join("\n");
+}

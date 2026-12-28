@@ -1,5 +1,19 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.28-123 — Les quatre décisions de l'examen final (Greg, 28 décembre 2026)
+
+- **Écran sous-toiture, par lés entiers.** Avant : surface du toit + 10 %, puis rouleaux. Après : quand la longueur du toit, le
+  rampant et le nombre de pans sont connus, lés entiers par versant (rampant ÷ 1,40 m utile, arrondi au-dessus) × longueur d'égout
+  en tout, puis rouleaux entiers. Chantier 17 × 6,10 m, deux pans : 3 → 4 rouleaux. Sans ces mesures : surface + 10 %, comme avant.
+  Nouvelle condition `recouvrement_le_ecran` (10 cm entre lés ; valeur du vérificateur de l'examen, validée par Greg, à recouper sur
+  la fiche du fabricant). Données `ecran_rampant`, `ecran_longueur` (posées par le code, jamais demandées, 0 = au m²).
+- **Faîtières sans modèle de tuile.** Même quantité (moyenne de la base, 3 au mètre), la ligne dit maintenant « Moyenne, à ajuster
+  selon le modèle » ; rien quand la tuile est une HP 10.
+- **Tuile plate sans modèle** : 17×27 par défaut (inchangé), la ligne dit « Petite tuile plate traditionnelle : 17×27 par défaut,
+  modifiable ».
+- **Abergements de cheminée sans dimensions.** Avant (24 décembre) : une feuille de zinc par cheminée. Après : aucune feuille
+  comptée, la ligne « N abergements de cheminée, dimensions à préciser ». Des dimensions ou un nombre de feuilles dits : comme avant.
+
 ## roofing-2026.12.27-122 — La conversation : plus de question sans effet (Greg, 27 décembre 2026)
 
 | Quoi | Avant | Après | Source |

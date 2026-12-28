@@ -151,8 +151,8 @@ describe("référentiel couverture", () => {
     ]);
     expect(tuiles.manufacturerSpecs.map((s) => s.key).sort()).toEqual(["largeur_utile", "pureau_max", "pureau_min"]);
     const ecran = requiredInputs(REFERENTIEL_COMPLET, "couverture-tuiles-emboitement", "ecran");
-    expect(ecran.params.map((p) => p.key)).toEqual(["surface", "surface_fenetres"]);
-    expect(ecran.installationConditions.sort()).toEqual(["coef_ecran"]);
+    expect(ecran.params.map((p) => p.key)).toEqual(["surface", "surface_fenetres", "ecran_rampant", "ecran_longueur"]);
+    expect(ecran.installationConditions.sort()).toEqual(["coef_ecran", "largeur_le_ecran", "recouvrement_le_ecran"]);
   });
 
   it("refuse une donnée incohérente plutôt que de la corriger", () => {

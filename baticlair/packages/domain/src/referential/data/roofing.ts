@@ -1850,7 +1850,10 @@ const PANS_TOIT_PARAM: ParamDef = {
   key: "pans_du_toit", label: "Pans du toit", unit: "u", kind: "site_data", question: "Combien de pans ?",
   choices: [{ label: "Un pan", value: "1" }, { label: "Deux pans", value: "2" }],
 };
-const D_APRES_LE_SOL = [SURFACE_AU_SOL_PARAM, LONGUEUR_TOIT_PARAM, PANS_TOIT_PARAM];
+/** Le rampant et la longueur d'égout en tout (longueur × pans), posés par le code quand le toit est dit par ses côtés (`geometrie-du-toit`). */
+const ECRAN_RAMPANT_PARAM: ParamDef = { key: "ecran_rampant", label: "Rampant (lés d'écran)", unit: "m", kind: "site_data", question: "Longueur du rampant ?", neverAsk: true, default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "toit dit par sa surface", sur: true } };
+const ECRAN_LONGUEUR_PARAM: ParamDef = { key: "ecran_longueur", label: "Longueur d'égout en tout (lés d'écran)", unit: "m", kind: "site_data", question: "Longueur du toit ?", neverAsk: true, default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "toit dit par sa surface", sur: true } };
+const D_APRES_LE_SOL = [SURFACE_AU_SOL_PARAM, LONGUEUR_TOIT_PARAM, PANS_TOIT_PARAM, ECRAN_RAMPANT_PARAM, ECRAN_LONGUEUR_PARAM];
 const SURFACE_PARAM: ParamDef = {
   key: "surface",
   label: "Surface de toiture",
@@ -1875,6 +1878,9 @@ const USUAL_ECRAN = { text: "Écran HPV courant en rouleau de 1,5 × 50 m (75 m�
 const ECRAN_CONSTANTS = {
   coef_ecran: condition("1.10", "u", F, FOUNDER_DOC, "Écran : la surface du toit + 10 % (règle du fondateur : recouvrement des lés, abouts et faîtage)."),
   largeur_le_ecran: condition("1.5", "m", "soprema-sop-ecran-hpv-r2", FOUNDER_CHECKED, "Lé de 1,5 m (fiche Soprema)."),
+  // RÈGLE CHANGÉE (Greg, 28 décembre 2026, examen final : « par rouleaux entiers, en arrondissant au-dessus, 4 rouleaux au test 2 ») :
+  // quand la longueur du toit et le rampant sont connus, l'écran se compte par lés entiers (1,40 m utile), plus à la surface + 10 %.
+  recouvrement_le_ecran: condition("0.10", "m", "soprema-sop-ecran-hpv-r2", FOUNDER_DOC, "Recouvrement de 10 cm entre lés (valeur du vérificateur de l'examen final, validée par Greg le 28 décembre 2026 ; à recouper sur la fiche du fabricant)."),
 };
 /** Adhésif d'écran : une bande par jonction de lés, m² d'écran ÷ largeur du lé (1,5 m, fiche Soprema). */
 const ADHESIF_ECRAN_NEED = {
@@ -1889,7 +1895,7 @@ const ADHESIF_ECRAN_NEED = {
   verification: FICHES_RELEVEES_14_DEC,
   version: 1,
 };
-const ECRAN_FORMULA = "surface_couverte * regle.coef_ecran";
+const ECRAN_FORMULA = "si(ecran_rampant / regle.largeur_le_ecran > 0, arrondi_sup(ecran_rampant / (regle.largeur_le_ecran - regle.recouvrement_le_ecran)) * ecran_longueur * regle.largeur_le_ecran, surface_couverte * regle.coef_ecran)";
 // Le comptoir sert l'écran en rouleaux entiers (§40, test du fournisseur) ; les m² à couvrir se disent sur la ligne.
 
 /** Formats d'ardoise naturelle (hauteur × largeur, cm) du tableau du référentiel du fondateur (§3). */
@@ -1956,7 +1962,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.27-122",
+  version: "roofing-2026.12.28-123",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3988,6 +3994,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "faitage_sur_fc < 1",
           // Le ratio « pièces au mètre » du fabricant, appliqué à la longueur : c'est sa définition.
           formula: "longueur_faitage * si(tuile_hp10 > 0, faitiere.pieces_par_ml_hp10, faitiere.pieces_par_ml)",
+          // Greg, 28 décembre 2026 : sans modèle de tuile, les faîtières se chiffrent avec la moyenne de la base, et la ligne le dit.
+          hypothese: "{sidefaut:tuile_hp10}Moyenne, à ajuster selon le modèle",
+          hypotheseVisible: true,
           unit: "u",
           core: true,
           exclusions: "Hors abouts (comptés à part) et rencontres d'arêtiers.",
@@ -4029,6 +4038,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "fixation_faitiere",
           when: "faitage_sur_fc < 1",
           formula: "longueur_faitage * si(tuile_hp10 > 0, faitiere.pieces_par_ml_hp10, faitiere.pieces_par_ml)",
+          // Greg, 28 décembre 2026 : sans modèle de tuile, les faîtières se chiffrent avec la moyenne de la base, et la ligne le dit.
+          hypothese: "{sidefaut:tuile_hp10}Moyenne, à ajuster selon le modèle",
+          hypotheseVisible: true,
           unit: "u",
           core: true,
           exclusions: "Un crochet par faîtière (faîtage à sec).",

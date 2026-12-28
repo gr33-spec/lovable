@@ -13,7 +13,7 @@ export function sansHypotheses(ref: Referential): Referential {
     wasteRules: [],
     workItems: ref.workItems.map((w) => ({
       ...w,
-      params: w.params.map(({ default: d, ...p }) => (p.key === "surface_fenetres" && d ? { ...p, default: d } : p)),
+      params: w.params.map(({ default: d, ...p }) => ((p.key === "surface_fenetres" || p.key === "ecran_rampant" || p.key === "ecran_longueur") && d ? { ...p, default: d } : p)),
       slots: w.slots.map((s) => (s.usual?.productId ? { ...s, usual: { text: s.usual.text, source: s.usual.source, ...(s.usual.productShort ? { productShort: s.usual.productShort } : {}) } } : s)),
     })),
   };

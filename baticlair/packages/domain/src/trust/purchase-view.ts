@@ -986,6 +986,12 @@ export function purchaseView(
     if (asks.length === 0) continue;
     toBuy[i] = { ...item, asks: [...new Map(asks.map((q) => [q.key, { key: q.key, text: q.text.replace(/\s*\?$/, "").replace(/ Cela change la commande :.*$/, ""), unit: q.unit ?? null, options: q.options! }])).values()] };
   }
+  // DÉCISIONS DE GREG (28 décembre 2026, examen final). La petite tuile plate sans format dit : 17×27 par défaut, et la ligne le dit.
+  const ecrits = view.ouvrages.map((o) => normalizeText(o.designation)).join(" | ");
+  for (let k = 0; k < toBuy.length; k += 1) {
+    const x = toBuy[k]!;
+    if (/^Tuiles plates 17×27/.test(x.label) && !/17 ?[x×] ?27|petit moule/.test(ecrits)) toBuy[k] = { ...x, hypotheses: ["Petite tuile plate traditionnelle : 17×27 par défaut, modifiable", ...(x.hypotheses ?? [])] };
+  }
   // Une ligne dite sans quantité (« Tuiles de rive ») qui redit ce qui attend déjà le modèle (« Tuiles de rive gauches », « droites ») :
   // une seule fois dans la liste (examen final, 27 décembre 2026).
   const motsDe = (t: string) => (normalizeText(t).match(/[a-z]{4,}/g) ?? []).map((w) => w.replace(/s$/, ""));

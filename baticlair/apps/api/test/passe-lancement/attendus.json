@@ -7942,6 +7942,13 @@
     "motif": "^pointes 70 mm pour liteaux",
     "quantite": 11,
     "tolerance_pct": 15
+   },
+   {
+    "article": "Écran sous-toiture",
+    "unite": "rouleau",
+    "motif": "^[ée]cran",
+    "quantite": 3,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -7977,7 +7984,8 @@
    "^tubes? de descente",
    "^fen[êe]tres?",
    "^tuiles? plates",
-   "^rives? \\(à confirmer\\)"
+   "^rives? \\(à confirmer\\)",
+   "^\\d+ abergements? de cheminée, dimensions à préciser"
   ]
  },
  "E02": {
@@ -8031,6 +8039,13 @@
     "motif": "^fen[êe]tres? de toit.*114\\s?[x×]\\s?118",
     "quantite": 1,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Écran sous-toiture",
+    "unite": "rouleau",
+    "motif": "^[ée]cran",
+    "quantite": 4,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -8065,7 +8080,8 @@
    "^fen[êe]tres?",
    "^crochets? d.ardoise",
    "^noue.*\\(à confirmer\\)",
-   "^(bandes? de )?rives?"
+   "^(bandes? de )?rives?",
+   "^\\d+ abergements? de cheminée, dimensions à préciser"
   ]
  },
  "E03": {
@@ -8105,6 +8121,13 @@
     "motif": "^fen[êe]tres? de toit.*78\\s?[x×]\\s?118",
     "quantite": 1,
     "tolerance_pct": 0
+   },
+   {
+    "article": "Écran sous-toiture",
+    "unite": "rouleau",
+    "motif": "^[ée]cran",
+    "quantite": 2,
+    "tolerance_pct": 0
    }
   ],
   "interdits": [
@@ -8142,7 +8165,8 @@
    "^tuiles",
    "^crochets? de fixation",
    "^sortie de ventilation",
-   "^tuile à douille"
+   "^tuile à douille",
+   "^\\d+ abergements? de cheminée, dimensions à préciser"
   ]
  },
  "E04": {
@@ -8242,7 +8266,8 @@
    "^natte",
    "^voliges?",
    "^accessoires de finition",
-   "^bandes? porte-solin"
+   "^bandes? porte-solin",
+   "^\\d+ abergements? de cheminée, dimensions à préciser"
   ]
  },
  "E05": {
@@ -8330,7 +8355,8 @@
    "^bandes? porte-solin",
    "^fixations? des? tasseaux",
    "^pattes de fixation",
-   "^(bandes? de )?rives?"
+   "^(bandes? de )?rives?",
+   "^\\d+ abergements? de cheminée, dimensions à préciser"
   ]
  }
 }

@@ -69,13 +69,17 @@ describe("les huit décisions du 24 décembre 2026", () => {
     expect(quantite("Gouttière PVC grise de 25, 12 m de chaque côté", /^gouttière/i)).toEqual(["6 longueurs de 4 m"]);
   });
 
-  it("6. tour de cheminée : une feuille, jamais demandée, ⓘ", () => {
+  // RÈGLE CHANGÉE (Greg, 28 décembre 2026) : avant, une feuille par cheminée → sans dimensions, « N abergements de cheminée,
+  // dimensions à préciser », aucune feuille comptée, toujours aucune question.
+  it("6. tour de cheminée sans dimensions : jamais demandé, « dimensions à préciser », aucune feuille", () => {
     const e = ecran("Entourage de cheminée zinc\nJe façonne\nChantier à Paimpol");
-    const [f] = article(e, /^feuilles/i);
-    expect(f!.order!.count).toBe("1");
-    expect(f!.hypotheses).toContain("Selon la taille de la cheminée, ajuste si besoin");
+    expect(article(e, /^feuilles/i)).toEqual([]);
+    expect(article(e, /abergement/i).map((b) => b.label)).toEqual(["1 abergement de cheminée, dimensions à préciser"]);
     expect(e.questions.map((q) => q.text).join(" ")).not.toMatch(/feuilles/);
-    expect(quantite("2 entourages de cheminée zinc\nJe façonne\nChantier à Paimpol", /^feuilles/i)).toEqual(["2 pièces"]);
+    const deux = ecran("2 entourages de cheminée zinc\nJe façonne\nChantier à Paimpol");
+    expect(article(deux, /abergement/i).map((b) => b.label)).toEqual(["2 abergements de cheminée, dimensions à préciser"]);
+    // Le nombre de feuilles dit reste final.
+    expect(quantite("Entourage de cheminée zinc 3 feuilles\nJe façonne\nChantier à Paimpol", /^feuilles/i)).toEqual(["3 pièces"]);
   });
 
   it("7. les dauphins de 1 m se retirent des tubes, et « Voir le calcul » le dit", () => {

@@ -1084,6 +1084,7 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
   }
   // UN TOUR DE CHEMINÉE = 1 FEUILLE (Greg, 24 décembre 2026) : « combien de feuilles ? » ne se demande plus ; une feuille par
   // cheminée, ⓘ « Selon la taille de la cheminée, ajuste si besoin », et le + / − de la ligne. Avant : une question à boutons.
+  const aPreciser: { cle: string; n: number; lignes: string[] }[] = [];
   if (input.demanderLaCommune === true) {
     for (const q of brut.purchase.questions) {
       const k = q.question?.key ?? "";
@@ -1095,15 +1096,35 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
         const compte = /^(?:u|unites?|pieces?|pce|ens|ensembles?|)$/.test(normalizeText(l.unite ?? "")) ? Number(String(l.quantite ?? "").replace(",", ".")) : NaN;
         return Math.max(t, Number.isInteger(compte) && compte > 0 ? compte : dit > 0 ? dit : 1);
       }, 1);
-      ajouts[k] = { value: String(n), unit: "u" };
+      // RÈGLE CHANGÉE (Greg, 28 décembre 2026, examen final) : avant, une feuille par cheminée → des abergements sans dimensions ne
+      // se chiffrent pas : aucune feuille comptée pour eux, et la ligne « N abergements de cheminée, dimensions à préciser ».
+      ajouts[k] = { value: "0", unit: "u" };
+      aPreciser.push({ cle: k, n, lignes: cheminees.map((l) => l.ref) });
       for (const w of input.ref.workItems) for (const p of w.params) if (p.parDefautAvec?.param === "feuilles_cheminee" && answers[`param:${p.key}${m[1] ?? ""}`] === undefined && answers[`param:${p.key}`] === undefined) ajouts[`param:${p.key}${m[1] ?? ""}`] = { value: p.parDefautAvec.valeur, unit: p.unit };
     }
   }
-  const e = Object.keys(ajouts).length ? ecranDeLectureBrut({ ...input, answers: { ...answers, ...ajouts } }) : brut;
-  if (input.demanderLaCommune !== true || Object.keys(answers).some((k) => /^param:feuilles_cheminee/.test(k) && answers[k] != null)) return e;
-  if (input.lecture.lignes.some((l) => /\b(?:cheminees?|souches?)\b/.test(normalizeText(l.designation)) && (/\d\s*(?:demi )?feuilles?\b/.test(normalizeText(l.designation)) || /^feuilles?$/.test(normalizeText(l.unite ?? ""))))) return e;
-  const texte = "Selon la taille de la cheminée, ajuste si besoin";
-  return { ...e, purchase: { ...e.purchase, toBuy: e.purchase.toBuy.map((b) => (/^feuilles\b/i.test(b.label) && b.needIds.some((id) => /abergement/.test(id)) ? { ...b, hypotheses: [...(b.hypotheses ?? []), texte], hypotheseVisible: true as const } : b)) } };
+  const e0 = Object.keys(ajouts).length ? ecranDeLectureBrut({ ...input, answers: { ...answers, ...ajouts } }) : brut;
+  if (input.demanderLaCommune !== true) return e0;
+  // Des dimensions ou un nombre de feuilles dits (réponse, ligne) : l'abergement se chiffre comme avant.
+  const dimensionne = Object.keys(answers).some((k) => /^param:(?:feuilles_cheminee|largeur_cheminee|profondeur_cheminee)/.test(k) && answers[k] != null)
+    || input.lecture.lignes.some((l) => /\b(?:cheminees?|souches?|abergements?)\b/.test(normalizeText(l.designation)) && (/\d\s*(?:demi )?feuilles?\b|\d\s?(?:cm|m)\b|\d\s?[x×]\s?\d/.test(normalizeText(l.designation)) || /^feuilles?$/.test(normalizeText(l.unite ?? ""))));
+  if (dimensionne) return e0;
+  const libelle = (n: number) => `${n} abergement${n > 1 ? "s" : ""} de cheminée, dimensions à préciser`;
+  let fait = false;
+  let toBuy = e0.purchase.toBuy.flatMap((b) => {
+    if (/^feuilles\b/i.test(b.label) && b.order !== null && Number(b.order.count) === 0) return [];
+    const nb = /^(\d+) pièces?$/.exec(b.quantity ?? "")?.[1];
+    if (b.kind === "direct" && nb && /^abergements?\b.*\bchemin/i.test(b.label)) {
+      fait = true;
+      return [{ ...b, label: libelle(Number(nb)), quantity: null, order: null, avecLeNegoce: ["dimensions"] }];
+    }
+    return [b];
+  });
+  if (!fait && aPreciser.length > 0) {
+    const n = aPreciser.reduce((t, x) => t + x.n, 0);
+    toBuy = [...toBuy, { key: "abergements:a-preciser", label: libelle(n), quantity: null, order: null, approx: null, kind: "direct" as const, needIds: [], lineIds: aPreciser.flatMap((x) => x.lignes), state: "ready" as const, assumptionKeys: [], avecLeNegoce: ["dimensions"] }];
+  }
+  return { ...e0, purchase: { ...e0.purchase, toBuy } };
 }
 
 export function ecranDeLecture(input: {

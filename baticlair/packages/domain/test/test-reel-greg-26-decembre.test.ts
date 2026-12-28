@@ -92,7 +92,7 @@ describe("les mots du métier, d'abord grâce au chantier", () => {
     expect(deux.e.purchase.toBuy.find((b) => /cuvette|jambon/i.test(b.label))?.quantity).toBe("2 pièces");
     const t09 = jouer("au total la toiture les deux pans ça fait 120 m² en ardoise 30x20 et la petite terrasse en zinc joint debout elle fait 3 mètres de rampant par 4 mètres de largeur en bobine de 650 je façonne");
     expect(t09.liste.find((l) => /^Bobine/.test(l))).toMatch(/largeur 650 mm · 23 ml$/);
-    expect(jouer("Tour de cheminée en zinc, le toit est en ardoise déjà en place\nJe façonne tout").liste).toEqual([expect.stringMatching(/^Feuilles zinc .* · 1 pièce$/)]);
+    expect(jouer("Tour de cheminée en zinc, le toit est en ardoise déjà en place\nJe façonne tout").liste).toEqual([expect.stringMatching(/^1 abergement de cheminée, dimensions à préciser/)]);
   });
   it("PVC ou alu : la ligne part avec sa longueur, jamais une gouttière ni une question de zinc", () => {
     expect(jouer("Couverture ardoise 32x22 Espagne 1er choix 60 m²\nHabillage PVC de rive 12 m").liste).toContain("Habillage PVC de rive · 12 ml");

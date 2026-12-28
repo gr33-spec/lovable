@@ -1422,7 +1422,7 @@ function computeNeed(
           // « {fiche:tuile} » nomme la fiche du produit (« de la fiche Edilians », « des fiches » pour la moyenne de la famille) ;
           // « {~ formule} » dit un nombre au dixième (« 9,9 »).
           const texte = modele
-            .replace(/\{sidefaut:([a-z_]+)\}/g, (_m, k: string) => {
+            .replace(/\{sidefaut:([a-z0-9_]+)\}/g, (_m, k: string) => {
               if (input.params[k]) inconnu = true;
               return "";
             })

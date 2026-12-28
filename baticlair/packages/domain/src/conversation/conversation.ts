@@ -26,7 +26,9 @@ import { SEPARATEUR } from "./consigne.js";
  *  4. le code choisit LA question suivante (`prochaineQuestion`) : une case vide que rien ne donne, posée une seule fois.
  */
 export type Geste =
-  | { g: "ajoute"; ligne: string; article?: ArticleDit }
+  | { g: "ajoute"; ligne: string; article?: ArticleDit; /** Posé par son identifiant du catalogue (`pose`) : sa clé de regroupement, son côté. */ cle?: string; cote?: string | null }
+  | ({ g: "chantier" } & ChantierDuCerveau)
+  | { g: "invalide"; raison: string }
   | { g: "change"; id: string; mots?: string | null; quantite?: string | null; unite?: string | null }
   | { g: "donnee"; cle: string; valeur: string }
   | { g: "retire"; id: string }
@@ -36,6 +38,8 @@ export type Geste =
   | { g: "liste" }
   | { g: "recommence" }
   | { g: "doute"; question: string; choix: string[] };
+
+import { chantierLu, cleDeLaPose, ligneDeLaPose, poseLue, type ChantierDuCerveau, CATALOGUE_COUVERTURE } from "./catalogue.js";
 
 const n = (t: string) => normalizeText(t);
 const net = (k: string) => k.trim().replace(/^\[|\]$/g, "").replace(/^engine:/, "");
@@ -48,6 +52,18 @@ export function gesteLu(o: unknown): Geste | null {
   const x = o as Record<string, unknown>;
   const liste = (v: unknown) => (Array.isArray(v) ? v.map(txt).filter(Boolean) : txt(v) ? [txt(v)] : []);
   switch (txt(x.g)) {
+    // LE GESTE STRUCTURÉ (28 décembre 2026) : un identifiant du catalogue et des champs nommés ; le code écrit la ligne du moteur.
+    case "pose": {
+      const p = poseLue(x);
+      // Ce qui n'est pas un article (« accessoires de finition », la souche) ne se note pas, sans rien redemander au cerveau.
+      if ("refus" in p) return /^pose autre /.test(p.refus) ? null : { g: "invalide", raison: p.refus };
+      const a: ArticleDit = { article: ligneDeLaPose(p), quantite: p.quantite, unite: p.unite, longueur: p.longueur, ...(p.etat === "attente" ? { attente: true } : {}) };
+      return { g: "ajoute", ligne: ligneDuComptoir(a), article: a, cle: cleDeLaPose(p), cote: p.cote };
+    }
+    case "chantier": {
+      const c = chantierLu(x);
+      return "refus" in c ? { g: "invalide", raison: c.refus } : { g: "chantier", ...c };
+    }
     case "ajoute":
       // Ses cases à part (article, quantité, unité, longueur de chacun) ; une ligne écrite d'un trait se lit aussi.
       if (txt(x.article)) {
@@ -889,9 +905,25 @@ export interface ResultatDesGestes {
 export function appliquerLesGestes(
   ref: Referential,
   avant: FicheDeChantier,
-  gestes: readonly Geste[],
-  o: { /** Tout ce que l'artisan a dit depuis le début. */ dit: string; calculer: (f: FicheDeChantier) => Ecran; ecran?: Ecran; /** Ce qu'il vient de dire. */ phrase?: string },
+  gestesBruts: readonly Geste[],
+  o: { /** Tout ce que l'artisan a dit depuis le début. */ dit: string; calculer: (f: FicheDeChantier) => Ecran; ecran?: Ecran; /** Ce qu'il vient de dire. */ phrase?: string; /** Le vrai cerveau du couvreur : une ligne libre (`ajoute` sans identifiant) est refusée, il recommence avec `pose`. */ structure?: boolean },
 ): ResultatDesGestes {
+  // LES CASES DU CHANTIER deviennent les lignes de données que le code sait déjà ranger, écrites par lui (jamais par le cerveau).
+  const PANS = ["", "Un pan", "Deux pans", "Trois pans", "Quatre pans"];
+  const donneeDuChantier = (article: string): Geste => ({ g: "ajoute", ligne: article, article: { article, quantite: null, unite: null, longueur: null } });
+  const gestes = gestesBruts.flatMap((g): Geste[] => {
+    if (g.g !== "chantier") return [g];
+    const fr = (x: string) => x.replace(".", ",");
+    return [
+      ...(g.longueur ? [donneeDuChantier(`Longueur du toit ${fr(g.longueur)} m`)] : []),
+      ...(g.rampant ? [donneeDuChantier(`Rampant ${fr(g.rampant)} m`)] : []),
+      ...(g.pans && PANS[Number(g.pans)] ? [donneeDuChantier(PANS[Number(g.pans)]!)] : []),
+      ...(g.entraxe_cm ? [donneeDuChantier(`Chevrons entraxe ${g.entraxe_cm} cm`)] : []),
+      ...(g.pointes_par_volige ? [donneeDuChantier(`Pointes par volige ${g.pointes_par_volige}`)] : []),
+      ...(g.commune ? [donneeDuChantier(`Chantier à ${g.commune}`)] : []),
+      ...(g.faconnage ? [donneeDuChantier(g.faconnage === "je_faconne" ? "Je façonne" : "Je commande façonné")] : []),
+    ];
+  });
   let fiche: FicheDeChantier = { lecture: avant.lecture, donnees: { ...avant.donnees } };
   const refus: string[] = [];
   let doute: ResultatDesGestes["doute"] = null;
@@ -913,8 +945,13 @@ export function appliquerLesGestes(
   // Une donnée du toit dite deux fois dans la même réponse (« Deux pans », puis sa case) : l'article, qui sait de quel toit il parle, suffit.
   const enArticle = (re: RegExp) => gestes.some((g) => g.g === "ajoute" && re.test(n(g.article?.article ?? g.ligne)));
   const double = (g: Geste) => g.g === "donnee" && ((/^param:nb_pans$/.test(g.cle) && enArticle(/^(?:un|une|deux|trois|quatre|\d)?\s*(?:seul )?pans?\b/)) || (/^param:longueur_rampant$/.test(g.cle) && enArticle(/^(?:longueur (?:du |de )?)?rampants?\b/)) || (/^param:longueur_toit$/.test(g.cle) && enArticle(/^longueur\b/)));
-  const suite = gestes.filter((g) => !double(g)).sort((a, b) => ORDRE.indexOf(a.g) - ORDRE.indexOf(b.g));
+  // LA MÊME FICHE DANS N'IMPORTE QUEL ORDRE (Greg, 28 décembre 2026) : les articles posés par leur identifiant se rangent dans
+  // l'ordre du catalogue, puis de leur clé ; l'ordre où le cerveau les écrit ne change plus la liste.
+  const rang = (g: Geste): number => (g.g === "ajoute" && g.cle ? Math.max(0, IDS_DU_CATALOGUE.indexOf(g.cle.split("|")[0]!)) : -1);
+  const cleDe = (g: Geste): string => (g.g === "ajoute" && g.cle ? `${g.cle}|${g.cote ?? ""}` : "");
+  const suite = gestes.filter((g) => !double(g)).sort((a, b) => ORDRE.indexOf(a.g) - ORDRE.indexOf(b.g) || rang(a) - rang(b) || (rang(a) >= 0 ? cleDe(a).localeCompare(cleDe(b)) : 0));
   const dits: ArticleDit[] = [];
+  const posees = new Map<string, { article: ArticleDit; cote: string | null }>();
   for (const g of suite) {
     switch (g.g) {
       case "retire": {
@@ -960,7 +997,24 @@ export function appliquerLesGestes(
       }
       case "ajoute": {
         // UN NOMBRE JAMAIS DIT TOMBE, L'ARTICLE RESTE : la ligne entre sans lui, sa case se demandera (jamais perdue, jamais inventée).
+        if (o.structure && !g.cle && !/^(?:longueur du toit|rampant|(?:un|deux|trois|quatre) pans?|chevrons entraxe|pointes par volige|chantier a|je faconne|je commande faconne)\b/.test(n(g.article?.article ?? g.ligne))) {
+          refus.push(`ajoute « ${g.ligne.slice(0, 60)} » : ce geste n'existe plus, écris {"g":"pose","id":…} avec un identifiant du catalogue`);
+          break;
+        }
+        // UN MÊME ARTICLE NE PARAÎT PAS DEUX FOIS : même identifiant, mêmes champs. Deux côtés nommés s'additionnent ; sinon le premier suffit.
+        if (g.cle) {
+          const deja = posees.get(g.cle);
+          if (deja) {
+            const a = g.article!;
+            if (g.cote && deja.cote && !deja.cote.split("+").includes(g.cote) && a.quantite && deja.article.quantite && (a.unite ?? "") === (deja.article.unite ?? "")) {
+              deja.article.quantite = String(Math.round((Number(deja.article.quantite.replace(",", ".")) + Number(a.quantite.replace(",", "."))) * 100) / 100);
+              deja.cote = `${deja.cote}+${g.cote}`;
+            } else if (!deja.article.quantite && a.quantite) Object.assign(deja.article, { quantite: a.quantite, unite: a.unite, longueur: a.longueur });
+            break;
+          }
+        }
         const dite = g.article ? { ...g.article } : lireLArticle(g.ligne);
+        if (g.cle) posees.set(g.cle, { article: dite, cote: g.cote ?? null });
         if (g.article) for (const k of ["quantite", "longueur"] as const) if (dite[k] && invente(dite[k]!) !== undefined) dite[k] = null;
         if (sansRedite([...dits, dite]).length === dits.length) {
           const fondues = sansRedite([...dits, dite]);
@@ -1014,6 +1068,11 @@ export function appliquerLesGestes(
         if (!doute && !questionsPosees(fiche.donnees).includes(`doute:${n(g.question)}`)) doute = { question: g.question, boutons: g.choix.map((label) => ({ label, modifications: [] })) };
         break;
       case "recommence":
+        break;
+      case "invalide":
+        refus.push(g.raison);
+        break;
+      case "chantier":
         break;
     }
   }
@@ -1132,7 +1191,8 @@ export function appliquerLesGestes(
   if (sortie) poser(toutLaisser(ref, fiche, ecran()));
   return { fiche, refus, doute, sortie, change: JSON.stringify(avant) !== JSON.stringify(fiche) };
 }
-const ORDRE: Geste["g"][] = ["recommence", "retire", "change", "quantite", "ajoute", "donnee", "suggestions", "laisse", "doute", "liste"];
+const IDS_DU_CATALOGUE = Object.keys(CATALOGUE_COUVERTURE);
+const ORDRE: Geste["g"][] = ["recommence", "invalide", "chantier", "retire", "change", "quantite", "ajoute", "donnee", "suggestions", "laisse", "doute", "liste"];
 
 /** Une case laissée l'est pour toujours : sa ligne dit « à préciser avec ton négoce ». */
 export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChantier {

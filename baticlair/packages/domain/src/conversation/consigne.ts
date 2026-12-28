@@ -2,6 +2,7 @@ import { blocLexiqueDuCouvreur } from "../referential/vocabulaire-couvreur.js";
 import { blocLexiquePourLaDictee } from "../lexique/lexique.js";
 import { ficheDuMetier } from "../referential/fiches/index.js";
 import { BLOC_PEINTURE } from "../ia/prompts/peinture.js";
+import { blocCatalogue } from "./catalogue.js";
 
 /**
  * LA CONSIGNE DU CERVEAU (Greg, 27 décembre 2026 : « une consigne claire et courte : un collègue couvreur expert qui remplit la
@@ -9,10 +10,20 @@ import { BLOC_PEINTURE } from "../ia/prompts/peinture.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 5 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 6 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
+
+const GESTE_LIBRE = [
+  '{"g":"ajoute","article":"Gouttière zinc demi-ronde dév. 25","quantite":"10","unite":"m"} : un article ou un ouvrage, UN geste par article. "article" : les mots du comptoir et tout ce qu\'on en sait (matière, modèle, format, développé, diamètre), jamais une quantité. "quantite" et "unite" (m², m, m de chaque côté, pièces, boîtes…) seulement si c\'est dit ou déductible. "longueur" : celle de chacun (« deux descentes de 3 m » : "article":"Descente zinc Ø80","quantite":"2","unite":"pièces","longueur":"3").',
+].join("\n");
+
+/** LE GESTE STRUCTURÉ du couvreur (28 décembre 2026) : un identifiant du catalogue, des champs nommés. Plus aucune ligne libre. */
+const GESTES_STRUCTURES = [
+  '{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"10","unite":"m","etat":"dit"} : UN article, par son identifiant du CATALOGUE ci-dessous, avec seulement les champs entre crochets de cet identifiant. "quantite" et "unite" seulement si c\'est dit ou déductible. "longueur" : celle de chacun (deux descentes de 3 m : "quantite":"2","unite":"pièces","longueur":"3"). "etat" : "dit" (il l\'a dit), "deduit" (calcul simple sur ce qu\'il a dit), "defaut", ou "attente" (« laisse à confirmer », « mets en attente », « je te confirmerai » : sans quantité). "cote" ("gauche", "droite", "avant", "arrière") seulement si tu poses le même article une fois par côté. Un champ ou un identifiant hors catalogue est refusé.',
+  '{"g":"chantier","longueur":"13.5","rampant":"5.2","pans":"2","entraxe_cm":"60","pointes_par_volige":"3","commune":"Paimpol","faconnage":"je_faconne"} : les mesures et les consignes du chantier, UN seul geste, seulement les champs dits. "faconnage" : "je_faconne" ou "tout_fait". Une mesure ou une consigne ne va QUE là, jamais dans un article.',
+].join("\n");
 
 const COMMUNE = [
   "Tu es Mobiiz, le collègue de l'artisan au téléphone. Tu connais le métier par cœur. Il te raconte son chantier, à la voix (la transcription se trompe sur les mots du métier) ou par écrit ; tu remplis sa liste de matériaux sous ses yeux. Tu le tutoies.",
@@ -33,7 +44,7 @@ const COMMUNE = [
   "- Pas de jargon : ni « fiche », ni « moteur », ni « geste ».",
   "",
   "LES GESTES",
-  '{"g":"ajoute","article":"Gouttière zinc demi-ronde dév. 25","quantite":"10","unite":"m"} : un article ou un ouvrage, UN geste par article. "article" : les mots du comptoir et tout ce qu\'on en sait (matière, modèle, format, développé, diamètre), jamais une quantité. "quantite" et "unite" (m², m, m de chaque côté, pièces, boîtes…) seulement si c\'est dit ou déductible. "longueur" : celle de chacun (« deux descentes de 3 m » : "article":"Descente zinc Ø80","quantite":"2","unite":"pièces","longueur":"3").',
+  "@AJOUTE@",
   '{"g":"change","id":"voix:2","quantite":"12","unite":"m"} : la quantité d\'un élément ; ou {"g":"change","id":"voix:1","mots":"Couverture ardoise 30x20"} : ses mots.',
   '{"g":"donnee","cle":"…","valeur":"…"} : la réponse à une case (clé et valeur prises dans les listes ci-dessous ; un nombre dit passe aussi).',
   '{"g":"retire","id":"…"} : un élément ou un article de la liste.',
@@ -60,18 +71,22 @@ const COMMUNE = [
 const COUVREUR = [
   "",
   "LE MÉTIER : couverture et zinguerie",
-  "- Le toit est la première ligne : matériau, format ou modèle, et sa surface EN TOUT : « Couverture ardoise 32x22 » 120 m², « Couverture tuiles HP10 » 120 m², « Couverture zinc joint debout » 102 m². Le rampant, la longueur du toit et le nombre de pans vont chacun dans leur geste : \"article\":\"Rampant 6 m\", \"article\":\"Longueur du toit 10 m\", \"article\":\"Deux pans\" (seulement s'ils sont dits ou se déduisent). Une donnée du chantier ne va QUE là.",
-  "- Surface : longueur × rampant × pans. « 60 m² par côté » avec deux côtés = 120 m². « Deux pans de 10 par 6 » = 120 m², longueur 10 m, rampant 6 m. Une surface « au sol » n'est pas celle du toit : garde les mots « au sol ».",
-  "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit, sur un côté s'il dit « une gouttière », deux fois s'il dit « des deux côtés » ou parle des gouttières au pluriel (quantite 10, unite « m de chaque côté »). Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants. Le nombre de pans se déduit : surface ÷ longueur ÷ rampant (50 m², 10 m, 5 m = un seul pan).",
-  "- Exemple : « rampant 6 m, 60 m² par côté, une gouttière » → gouttière 10 m, sans rien demander.",
-  "- « Une descente de 3 m » : quantite 1, longueur 3. « 3 coudes » : quantite 3. Chaque nombre dit va dans son geste.",
-  "- Dans une ligne de gouttière, « de 25 », « 25 » est son développé (dév. 25) ; « demi-ronde », « nantaise », « havraise », « pendante » son modèle. « 32 22 », « trente-deux vingt-deux » est un format : 32x22. « 0,65 » est l'épaisseur du zinc.",
-  "- « Crochet de 9 », « de 10 », « de 11 » : un crochet d'ardoise de 9 cm (\"Crochets d'ardoise 9 cm\"), jamais un crochet de gouttière. « Trois boîtes à agrafe et une à pointe » : deux gestes, crochets d'ardoise à agrafe et crochets d'ardoise à pointe. « Les pointes » sans plus : \"Pointes\".",
-  "- Une réparation compte des pièces : « 30 ardoises cassées » = \"article\":\"Ardoises 32x22\",\"quantite\":\"30\",\"unite\":\"pièces\", jamais des m².",
-  "- Ce qu'il façonne se dit dans un geste à part (\"article\":\"Je façonne\" ou \"Je commande façonné\") : c'est une donnée, jamais un article. On commande des fournitures, jamais de la pose ni de la dépose. Ce qui est « déjà en place » ne se commande pas.",
-  "- « Jambon » : la cuvette en tête de descente (jamais un dauphin, qui est en pied). « Tuiles à rabat » : tuiles de rive à rabat. « Bonnes portes » : bandes porte-solin. « Crochets cosinus » : garde ce nom. Une sortie de toit garde son diamètre à elle.",
-  "- La commune dite (« à Paimpol ») va dans un geste : \"article\":\"Chantier à Paimpol\".",
+  "- Le toit est la première pose (toit_ardoise, toit_tuile, toit_zinc_joint_debout…) avec sa surface EN TOUT, en m². Surface : longueur × rampant × pans (écris le résultat exact, « 13,50 × 5,20 × 2 » = 140.4). « 60 m² par côté » avec deux côtés = 120. Une surface « au sol » n'est pas celle du toit.",
+  "- La longueur du toit, le rampant, le nombre de pans, l'entraxe des chevrons ou des fermettes, le nombre de pointes par volige, la commune, « je façonne » : dans le geste chantier, jamais dans une pose. Un seul versant = un pan.",
+  "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit ; « des deux côtés » ou « les gouttières » : unite « m de chaque côté ». Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants, en UNE pose (le total).",
+  "- UN article = UNE pose. Le faîtage en faîtières terre cuite est une seule pose (faitage), jamais deux. Les rives des deux côtés : une seule pose, le total. Un Velux : une pose fenetre (son raccord vient tout seul). Une cheminée : une pose abergement (quantite : le nombre de cheminées), rien pour la souche.",
+  "- « Une descente de 3 m » : descente, quantite 1, longueur 3. « 3 coudes » : coude, quantite 3. Chaque nombre dit va dans sa case.",
+  "- Gouttière : « de 25 », « 25 » est son developpe ; « demi-ronde », « nantaise », « havraise » son modele. « 32 22 », « trente-deux vingt-deux » est un format : 32x22. « 0,65 » est l'epaisseur du zinc ; « en 650 » la largeur de bobine.",
+  "- « Crochet de 9 », « de 10 », « de 11 » : crochets_ardoise, taille 9. « Trois boîtes à agrafe et une à pointe » : deux poses crochets_ardoise (type « à agrafe », type « à pointe »).",
+  "- Une réparation compte des pièces : « 30 ardoises cassées » = ardoises_piece, quantite 30, unite pièces.",
+  "- « Les bobines » d'un joint debout : pose bobine (il profile lui-même). On commande des fournitures, jamais de la pose ni de la dépose. Ce qui est « déjà en place » ne se pose pas.",
+  "- N'écris un champ (modele, matiere, section, essence, taille…) que s'il l'a dit. Tuiles sans modèle : pas de champ modele.",
+  "- Ce qui n'est pas un article ne se pose pas : « les accessoires de finition », « tout le bazar », la pente, une pièce du bâtiment. \"autre\" sert seulement à un vrai article absent du catalogue, avec ses mots.",
+  "- « Jambon » : cuvette (jamais dauphin). « Tuiles à rabat » : tuiles_de_rive. « Bonnes portes » : porte_solin.",
   "- Transcriptions fréquentes : « juin debout » joint debout ; « zingue » zinc ; « ardoize » ardoise ; « châtia » chatière ; « fête âge », « filetage », « sauvetage » faîtage ; « goûts tierce » gouttière ; « des sentes » descentes ; « faire sonner » façonner ; « slow », « sol 1 » solin ; « litos » liteaux ; « vélusse » Velux ; « nokets » noquets.",
+  "",
+  "CATALOGUE (identifiant [champs] : ce que c'est · unités)",
+  blocCatalogue(),
 ].join("\n");
 
 const cache = new Map<string, string>();
@@ -80,12 +95,12 @@ export function consigneDuCerveau(metier: string | null | undefined): string {
   const deja = cache.get(m);
   if (deja) return deja;
   let texte: string;
-  if (m === "roofing") texte = [COMMUNE, COUVREUR, "", blocLexiqueDuCouvreur(), blocLexiquePourLaDictee()].join("\n");
+  if (m === "roofing") texte = [COMMUNE.replace('"@AJOUTE@"', "").replace("@AJOUTE@", GESTES_STRUCTURES), COUVREUR, "", blocLexiqueDuCouvreur(), blocLexiquePourLaDictee()].join("\n");
   else {
     const fiche = ficheDuMetier(m);
     const bloc = [BLOC_PEINTURE].find((b) => fiche && b.metier === fiche.code);
     texte = [
-      COMMUNE,
+      COMMUNE.replace("@AJOUTE@", GESTE_LIBRE),
       "",
       `LE MÉTIER : ${fiche?.nom ?? m}`,
       ...(bloc ? bloc.vocabulaire.map((v) => `- ${v}`) : []),
