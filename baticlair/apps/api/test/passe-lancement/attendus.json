@@ -7960,7 +7960,25 @@
    "recouvrement"
   ],
   "calcul": "Surface 13,50 × 5,20 × 2 = 140,4 m², moins 2 Velux 78×98. Gouttière 2 × 13,50 m, une longueur de chute par côté. Descentes 2 × 3,50 = 7 m → 4 tubes de 2 m.",
-  "ambigu": "Modèle de tuile plate non dit : demandé une fois, sinon à préciser."
+  "ambigu": "Modèle de tuile plate non dit : demandé une fois, sinon à préciser.",
+  "admis": [
+   "^coudes? de descente",
+   "^colliers? de descente",
+   "^crochets? de goutti",
+   "^naissances?",
+   "^[ée]cran",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^pointes",
+   "^fa[iî]ti[èe]res",
+   "^raccords?",
+   "^jeux de profil",
+   "^abergements?",
+   "^tubes? de descente",
+   "^fen[êe]tres?",
+   "^tuiles? plates",
+   "^rives? \\(à confirmer\\)"
+  ]
  },
  "E02": {
   "titre": "Examen final : ardoise 32×22, 17 × 6,10 × 2, près de la mer, noue et cheminée en attente",
@@ -8029,7 +8047,26 @@
    "noue"
   ],
   "calcul": "Surface 17 × 6,10 × 2 = 207,4 m², moins 2 × 0,7644 et 1,3452 m². Gouttière 2 × 17 m. Ardoises : à recalculer par le vérificateur.",
-  "ambigu": "Hauteur des descentes non dite."
+  "ambigu": "Hauteur des descentes non dite.",
+  "admis": [
+   "^coudes? de descente",
+   "^colliers? de descente",
+   "^crochets? de goutti",
+   "^naissances?",
+   "^[ée]cran",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^pointes",
+   "^fa[iî]ti[èe]res",
+   "^raccords?",
+   "^jeux de profil",
+   "^abergements?",
+   "^tubes? de descente",
+   "^fen[êe]tres?",
+   "^crochets? d.ardoise",
+   "^noue.*\\(à confirmer\\)",
+   "^(bandes? de )?rives?"
+  ]
  },
  "E03": {
   "titre": "Examen final : tuiles mécaniques sans modèle, 110 m² (pas 120), zinc et pas PVC",
@@ -8086,7 +8123,27 @@
    "recouvrement"
   ],
   "calcul": "Surface 10 × 5,50 × 2 = 110 m². Gouttière 2 × 10 m. Descentes 2 × 3 m = 6 m → 3 tubes.",
-  "ambigu": "Tuiles à préciser faute de modèle."
+  "ambigu": "Tuiles à préciser faute de modèle.",
+  "admis": [
+   "^coudes? de descente",
+   "^colliers? de descente",
+   "^crochets? de goutti",
+   "^naissances?",
+   "^[ée]cran",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^pointes",
+   "^fa[iî]ti[èe]res",
+   "^raccords?",
+   "^jeux de profil",
+   "^abergements?",
+   "^tubes? de descente",
+   "^fen[êe]tres?",
+   "^tuiles",
+   "^crochets? de fixation",
+   "^sortie de ventilation",
+   "^tuile à douille"
+  ]
  },
  "E04": {
   "titre": "Examen final : joint debout 17 × 5, un versant, voliges, 3 pointes par appui, pas de faîtage",
@@ -8164,7 +8221,29 @@
    "recouvrement"
   ],
   "calcul": "Surface 17 × 5 = 85 m². Gouttière 17 m. Descente 3 m → 2 tubes.",
-  "ambigu": ""
+  "ambigu": "",
+  "admis": [
+   "^coudes? de descente",
+   "^colliers? de descente",
+   "^crochets? de goutti",
+   "^naissances?",
+   "^[ée]cran",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^pointes",
+   "^fa[iî]ti[èe]res",
+   "^raccords?",
+   "^jeux de profil",
+   "^abergements?",
+   "^tubes? de descente",
+   "^fen[êe]tres?",
+   "^pattes",
+   "^bandes? d.[ée]gout",
+   "^natte",
+   "^voliges?",
+   "^accessoires de finition",
+   "^bandes? porte-solin"
+  ]
  },
  "E05": {
   "titre": "Examen final : zinc à tasseaux 8,40 × 4,20, un pan, un seul Velux, pente dite sans contrôle",
@@ -8229,6 +8308,29 @@
    "volige"
   ],
   "calcul": "Surface 8,40 × 4,20 = 35,28 m². Gouttière 8,40 m → 3 longueurs. Descente 2,50 m → 2 tubes.",
-  "ambigu": "Développé non dit."
+  "ambigu": "Développé non dit.",
+  "admis": [
+   "^coudes? de descente",
+   "^colliers? de descente",
+   "^crochets? de goutti",
+   "^naissances?",
+   "^[ée]cran",
+   "^liteaux",
+   "^contre.?liteaux",
+   "^pointes",
+   "^fa[iî]ti[èe]res",
+   "^raccords?",
+   "^jeux de profil",
+   "^abergements?",
+   "^tubes? de descente",
+   "^fen[êe]tres?",
+   "^couvre-joints",
+   "^voliges?",
+   "^solin",
+   "^bandes? porte-solin",
+   "^fixations? des? tasseaux",
+   "^pattes de fixation",
+   "^(bandes? de )?rives?"
+  ]
  }
 }

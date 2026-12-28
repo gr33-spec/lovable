@@ -9,6 +9,7 @@ import { parseRefUnit, sameDim } from "../referential/units.js";
 import type { TakeoffValidation } from "../takeoff/validation.js";
 import type { ArtisanView, Decision, OuvrageLevels } from "./artisan-view.js";
 import { withoutLabour } from "./marchandise.js";
+import { normalizeText } from "../trades/trade-profile.js";
 
 /**
  * LA LISTE D'ACHATS : ce que l'artisan voit, et rien d'autre.
@@ -940,7 +941,12 @@ export function purchaseView(
       const computed = engine.needs.find((x) => x.needId === n.needId);
       if (computed?.consumable) continue;
       if (computed?.status === "question" && computed.question && !engine.declined?.includes(computed.question.key)) continue;
-      toQuote.push({ key: `need:${n.needId}`, label: `${n.label} (${withoutLabour(o.designation)})`, measure, reason: n.missing ?? "À faire chiffrer.", lineIds: [o.lineId] });
+      // EXAMEN FINAL (Greg, 27 décembre 2026, tuiles sans modèle) : « Tuiles de rive gauches (Tuiles) · 110 m² » se lisait comme une
+      // quantité. Le nom de la ligne n'est redit que s'il apporte quelque chose, et ce qui attend le modèle ne porte pas la surface du toit.
+      const ligne = withoutLabour(o.designation);
+      const redite = normalizeText(n.label).includes(normalizeText(ligne));
+      const attendLeModele = /^À préciser avec ton négoce : le nombre dépend du modèle/.test(n.missing ?? "");
+      toQuote.push({ key: `need:${n.needId}`, label: redite ? n.label : `${n.label} (${ligne})`, measure: attendLeModele ? "" : measure, reason: n.missing ?? "À faire chiffrer.", lineIds: [o.lineId] });
     }
   }
   // Les hypothèses dites à l'artisan : les données (pente, zone, pureau…), et un produit par défaut seulement
@@ -979,6 +985,15 @@ export function purchaseView(
     ];
     if (asks.length === 0) continue;
     toBuy[i] = { ...item, asks: [...new Map(asks.map((q) => [q.key, { key: q.key, text: q.text.replace(/\s*\?$/, "").replace(/ Cela change la commande :.*$/, ""), unit: q.unit ?? null, options: q.options! }])).values()] };
+  }
+  // Une ligne dite sans quantité (« Tuiles de rive ») qui redit ce qui attend déjà le modèle (« Tuiles de rive gauches », « droites ») :
+  // une seule fois dans la liste (examen final, 27 décembre 2026).
+  const motsDe = (t: string) => (normalizeText(t).match(/[a-z]{4,}/g) ?? []).map((w) => w.replace(/s$/, ""));
+  const attendent = toQuote.filter((q) => q.key.startsWith("need:") && /dépend du modèle/.test(q.reason ?? ""));
+  for (let k = toQuote.length - 1; k >= 0; k -= 1) {
+    const q = toQuote[k]!;
+    const m = motsDe(q.label);
+    if (q.key.startsWith("line:") && !/\d/.test(q.measure ?? "") && m.length > 0 && attendent.some((d) => m.every((w) => motsDe(d.label).includes(w)))) toQuote.splice(k, 1);
   }
   const canValidate = sendable(toBuy, toQuote, questions);
   const groups = groupsOf(toBuy, engine.needs, view, link.plan, link.ref);

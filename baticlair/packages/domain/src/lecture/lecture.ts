@@ -1320,6 +1320,8 @@ function lesOublisAcceptes(input: EntreeDeLEcran, e: EcranDeLecture): EcranDeLec
     if (!slot) continue;
     const label = `${(slot.suggested?.label ?? slot.label).replace(/\s*\(.*$/, "").replace(/,.*$/, "")}${dits[cle] ? ` ${dits[cle]}` : ""}`;
     if (toBuy.some((b) => racines(b.label).join(" ").startsWith(racines(label).join(" ")))) continue;
+    // Déjà dans la liste, en attente du modèle (« Tuiles de rive gauches », « droites ») : pas une ligne « Tuiles de rive » de plus.
+    if (e.purchase.toQuote.some((q) => q.key.startsWith("need:") && /dépend du modèle/.test(q.reason ?? "") && racines(label).every((r) => racines(q.label).includes(r)))) continue;
     toBuy = [...toBuy, { key: `oubli:${cle}`, label, quantity: null, order: null, approx: null, kind: "computed", needIds: [], lineIds: [], state: enQuestion ? "ready" : "to_confirm", assumptionKeys: [], avecLeNegoce: ["quantité"] }];
   }
   return { ...e, purchase: { ...e.purchase, toBuy } };

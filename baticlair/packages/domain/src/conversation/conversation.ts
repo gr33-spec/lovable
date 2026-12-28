@@ -483,8 +483,22 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
   if (entraxeDit && !dits.some((x) => /^(?:chevrons?|entraxe|fermettes?)\b/.test(n(x.article)))) consignes.push({ article: `Chevrons entraxe ${entraxeDit} cm`, quantite: null, unite: null, longueur: null });
   if (pointesDites) consignes.push({ article: `Pointes par volige ${pointesDites}`, quantite: null, unite: null, longueur: null });
   const enAttente = piecesEnAttente(dit);
-  for (const brut of [...consignes, ...dits.flatMap(gouttiereEtCrochets)]) {
+  // « Rive zinc (autre côté), 4,2 m » après « Rive zinc, 4,2 m » : la même pièce, les deux côtés ensemble.
+  const lesDeuxCotes: ArticleDit[] = [];
+  for (const x of dits.flatMap(gouttiereEtCrochets)) {
+    const nu = x.article.replace(/\s*\((?:de )?l?['’ ]?autre c[oô]t[ée]\)\s*$/iu, "").trim();
+    const premier = nu !== x.article.trim() ? lesDeuxCotes.find((y) => n(y.article) === n(nu) && y.quantite && x.quantite && (y.unite ?? "") === (x.unite ?? "")) : undefined;
+    if (premier) premier.quantite = String(Math.round((Number(premier.quantite!.replace(",", ".")) + Number(x.quantite!.replace(",", "."))) * 100) / 100);
+    else lesDeuxCotes.push({ ...x, article: nu });
+  }
+  for (const brut of [...consignes, ...lesDeuxCotes]) {
     const a = { ...brut };
+    // La pente n'est jamais une ligne (« Pente environ 5 degrés (à contrôler) ») : Mobiiz ne la contrôle pas et ne s'en sert pas.
+    if (/^pente\b/.test(n(a.article))) continue;
+    // « Couverture zinc naturel 0,65 à tasseaux » : des tasseaux, jamais un joint debout ; « Solin contre mur » : un solin.
+    if (COUVERTURE_DITE.test(n(a.article)) && /\btasseaux?\b/.test(n(a.article)) && !/\bzinc (?:a|sur) tasseaux\b/.test(n(a.article)))
+      a.article = a.article.replace(/\s*(?:[àa]|sur)\s+tasseaux?\b/iu, "").replace(/\bzinc\b/iu, "zinc à tasseaux");
+    a.article = a.article.replace(/^(solins?)\s+contre\s+(?:le\s+|un\s+)?murs?\b/iu, "$1");
     if (!/^(?:chevrons?|entraxe|fermettes?|pointes? par volige)\b/.test(n(a.article))) {
       a.article = a.article
         .replace(/,?\s*(?:(?:espacement|entraxe)\s+(?:des\s+)?)?(?:fermettes?|chevrons?)\s+(?:(?:tous\s+les|espac\p{L}+\s+de|[àa])\s+)?\d+(?:[.,]\d+)?\s*c?m\b/iu, "")
@@ -980,6 +994,8 @@ export function appliquerLesGestes(
         sortie = true;
         break;
       case "doute":
+        // « Quatre ou cinq mètres, mets-la en attente » : pas de « 4 m ou 5 m ? » sur une pièce qu'il a laissée (examen final).
+        if (piecesEnAttente(o.dit).some((mot) => new RegExp(`\\b${mot}s?\\b`).test(n(g.question)))) break;
         if (!doute && !questionsPosees(fiche.donnees).includes(`doute:${n(g.question)}`)) doute = { question: g.question, boutons: g.choix.map((label) => ({ label, modifications: [] })) };
         break;
       case "recommence":

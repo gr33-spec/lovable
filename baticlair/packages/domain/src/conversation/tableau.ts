@@ -82,18 +82,12 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
       infos: (b.hypotheses ?? []).map((texte) => ({ texte, cle: choix.get(texte)?.cle ?? null, choix: choix.get(texte)?.choix ?? [] })),
     };
   });
-  // EXAMEN FINAL (Greg, 27 décembre 2026, tuiles sans modèle) : ce qui dépend du modèle (« Tuiles de rive gauches (Tuiles) ») attend le
-  // modèle, sans afficher la surface du toit à sa place ; une ligne dite qui dit la même chose (« Tuiles de rive ») ne fait pas doublon.
-  const mots = (t: string) => (normalizeText(t).match(/[a-z]{4,}/g) ?? []).map((w) => w.replace(/s$/, ""));
-  const DERIVE = / \((?!à confirmer)([^)]+)\)$/;
-  const derives = p.toQuote.filter((q) => DERIVE.test(q.label));
+  // EXAMEN FINAL (Greg, 27 décembre 2026, tuiles sans modèle) : ce qui dépend du modèle (« Tuiles de rive gauches ») attend le modèle.
   for (const q of p.toQuote) {
-    const derive = DERIVE.exec(q.label);
-    if (derive) {
-      lignes.push({ id: q.key, nom: q.label.slice(0, derive.index), quantite: null, etat: "negoce", manque: "modèle", cle: null, infos: [] });
+    if (q.key.startsWith("need:") && /dépend du modèle/.test(q.reason ?? "")) {
+      lignes.push({ id: q.key, nom: q.label, quantite: null, etat: "negoce", manque: "modèle", cle: null, infos: [] });
       continue;
     }
-    if (!/\d/.test(q.measure ?? "") && derives.some((d) => mots(q.label).length > 0 && mots(q.label).every((w) => mots(d.label).includes(w)))) continue;
     const elements = vides.filter((c) => p.questions.some((x) => x.question?.key.replace(/^engine:/, "") === c.cle && x.lineIds.some((id) => q.lineIds.includes(id))) || (c.cle.startsWith("mot:") && normalizeText(c.texte).startsWith(normalizeText(q.label))));
     const cible = elements.find((c) => c.cle === enCours) ?? elements[0] ?? null;
     const mesure = enMetres(q.measure)?.trim() ?? "";
@@ -117,6 +111,5 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
     if (la) Object.assign(la, { etat: "a_completer", manque, cle: c.cle, ...caseDe(c) });
     else if (e) lignes.unshift({ id: c.cle, nom: e.designation, quantite: null, etat: "a_completer", manque, cle: c.cle, ...caseDe(c), infos: [] });
   }
-  const redite = (l: LigneDuTableau) => l.quantite === null && l.etat === "negoce" && !derives.some((d) => d.key === l.id) && mots(l.nom).length > 0 && derives.some((d) => mots(l.nom).every((w) => mots(d.label).includes(w)));
-  return derives.length ? lignes.filter((l) => !redite(l)) : lignes;
+  return lignes;
 }

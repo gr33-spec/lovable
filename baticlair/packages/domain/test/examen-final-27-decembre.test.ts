@@ -8,10 +8,15 @@ import { appliquerLesGestes, calculerLaFiche, demandeUnControle, ficheVide, gest
  * pas » à tout. Chaque défaut prouvé par le vérificateur indépendant est figé ici (`docs/examen-final-2026-12-27.md`).
  */
 const CAS = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
+/** Le second passage à la vraie IA (run 52197609830) : les mêmes dictées, rendues avec d'autres mots par le cerveau. */
+const CAS2 = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau-2.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
 const calculer = (f: FicheDeChantier) => calculerLaFiche(REF, f, { demanderLaCommune: true }) as never;
-function jouer(id: string) {
-  const c = CAS[id]!;
-  let fiche = appliquerLesGestes(REF, ficheVide("roofing"), c.gestes.map((g) => gesteLu(g)!).filter(Boolean), { dit: c.dit, calculer, phrase: c.dit }).fiche;
+function jouer(id: string, cas = CAS) {
+  const c = cas[id]!;
+  // Le premier passage garde les gestes bruts du cerveau, le second ceux que le serveur a déjà lus.
+  const gestes = c.gestes.map((g) => ((g as { article?: unknown }).article && typeof (g as { article?: unknown }).article === "object" ? (g as never) : gesteLu(g)!)).filter(Boolean);
+  const premier = appliquerLesGestes(REF, ficheVide("roofing"), gestes, { dit: c.dit, calculer, phrase: c.dit });
+  let fiche = premier.fiche;
   const questions: string[] = [];
   for (let i = 0; i < 12; i += 1) {
     const q = prochaineQuestion(REF, fiche, calculer(fiche), calculer);
@@ -24,7 +29,7 @@ function jouer(id: string) {
   const tableau = tableauDuChantier(REF, fiche, ecran as never);
   const liste = tableau.map((l) => `${l.nom} = ${(l.quantite ?? "?").replace(/\s/g, " ")}`);
   const info = (motif: RegExp) => (ecran.purchase.toBuy.find((b) => motif.test(b.label))?.hypotheses ?? []).join(" | ");
-  return { liste, texte: liste.join("\n"), questions, info, dit: c.dit };
+  return { liste, texte: liste.join("\n"), questions, info, dit: c.dit, doute: premier.doute };
 }
 
 describe("examen final, test 1 : tuiles plates", () => {
@@ -129,5 +134,32 @@ describe("examen final, test 5 : zinc à tasseaux", () => {
     expect(demandeUnControle("la pente, on doit être à quarante-cinq degrés à peu près")).toBe(false);
     expect(PHRASE_SANS_CONTROLE).not.toMatch(/pente|DTU/i);
     expect(r.liste.length).toBeGreaterThan(8);
+  });
+});
+
+describe("examen final, second passage : les mêmes dictées, dites autrement par le cerveau", () => {
+  it("test 1 : « fenêtres avec raccords tuiles plates », puis des contre-liteaux : le raccord EDP, sans question", () => {
+    const r = jouer("E01", CAS2);
+    expect(r.texte).toMatch(/^Raccords d'étanchéité pour tuiles plates \(type EDP\), MK04 \(78 × 98\) = 2 pièces$/m);
+    expect(r.questions.join(" ")).not.toMatch(/raccord/i);
+  });
+  it("test 2 : « la noue : 4 m ou 5 m ? » ne se demande pas sur une pièce mise en attente", () => {
+    const r = jouer("E02", CAS2);
+    expect(r.doute).toBeNull();
+    expect(r.texte).toMatch(/^Noue zinc \(à confirmer\) = \?$/m);
+  });
+  it("test 4 : « Bobines de zinc naturel développé 650 épaisseur 0,65 » : la bobine, sans bacs ni ligne en plus", () => {
+    const r = jouer("E04", CAS2);
+    expect(r.texte).toMatch(/^Bobine zinc naturel 0,65 mm, largeur 650 mm = 155 m$/m);
+    expect(r.texte).not.toMatch(/^Bacs|^Bobines/m);
+  });
+  it("test 5 : « Couverture zinc naturel 0,65 à tasseaux » reste des tasseaux ; rive « (autre côté) » ; la pente n'est pas une ligne", () => {
+    const r = jouer("E05", CAS2);
+    expect(r.texte).not.toMatch(/joint debout|contr[ôo]ler|pente/i);
+    expect(r.texte).toMatch(/^Bobine zinc naturel 0,65 mm, largeur 650 mm = 61 m$/m);
+    expect(r.texte).toMatch(/^Tasseaux bois.* = 63 m$/m);
+    expect(r.liste.filter((l) => /^Rive zinc/.test(l))).toEqual(["Rive zinc, zinc naturel 0,65 mm, dév. 33 cm = 5 longueurs de 2 m"]);
+    expect(r.texte).toMatch(/^Solin zinc.* = 5 longueurs de 2 m$/m);
+    expect(r.questions.join(" ")).not.toMatch(/tasseaux|couvre-joints|bacs/i);
   });
 });

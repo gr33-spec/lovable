@@ -138,6 +138,15 @@ await contexte.addInitScript((iphone) => {
     }
   };
   window.__parler = async (b64, timbre = {}) => {
+    // Une longue dictée : ses morceaux à la suite, avec la respiration d'une fin de phrase (0,25 s).
+    if (Array.isArray(b64)) {
+      let duree = 0;
+      for (const [i, un] of b64.entries()) {
+        duree += await window.__parler(un, timbre);
+        if (i < b64.length - 1) await new Promise((ok) => setTimeout(ok, 250));
+      }
+      return duree;
+    }
     const octets = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     await flux();
     const son2 = await ctx.decodeAudioData(octets.buffer);
@@ -348,14 +357,32 @@ await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mob
 
 const sons = {};
 let caracteres = 0;
+/** Une longue dictée (l'examen final : une minute et plus) se dit phrase après phrase, d'une traite : la voix n'en lit que 600 caractères à la fois. */
+const morceaux = (t) => {
+  if (t.length <= 550) return [t];
+  const out = [];
+  for (const ph of t.match(/[^.!?…]+[.!?…]+\s*|[^.!?…]+$/g) ?? [t]) {
+    if (out.length && (out.at(-1) + ph).length <= 550) out[out.length - 1] += ph;
+    else out.push(ph);
+  }
+  return out.map((x) => x.trim()).filter(Boolean);
+};
 const preparer = async (textes, conversation = false) => {
-  for (const t of new Set(textes))
-    for (let essai = 0; essai < 3 && !(sons[t] && (await page.evaluate((b) => window.__fort(b), sons[t])) > 0.02); essai++) {
-      const r = await auSite("/v1/voix", { texte: t, ...(conversation ? { conversation: true } : {}) });
-      caracteres += t.length;
-      if (!r.ok) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
-      sons[t] = Buffer.from(await r.arrayBuffer()).toString("base64");
+  for (const t of new Set(textes)) {
+    const parts = morceaux(t);
+    const faits = [];
+    for (const part of parts) {
+      let son = parts.length === 1 ? sons[t] : null;
+      for (let essai = 0; essai < 3 && !(son && (await page.evaluate((b) => window.__fort(b), son)) > 0.02); essai++) {
+        const r = await auSite("/v1/voix", { texte: part, ...(conversation ? { conversation: true } : {}) });
+        caracteres += part.length;
+        if (!r.ok) throw new Error(`voix de l'artisan : ${r.status} ${r.headers.get("x-voix") ?? ""}`);
+        son = Buffer.from(await r.arrayBuffer()).toString("base64");
+      }
+      faits.push(son);
     }
+    sons[t] = faits.length === 1 ? faits[0] : faits;
+  }
 };
 const nets = (l) => l.map((x) => `${x.nom} = ${x.quantite ?? "à préciser"}`).sort();
 /** Les mêmes mots, par écrit : la même liste ? */

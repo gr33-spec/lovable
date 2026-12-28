@@ -1002,7 +1002,15 @@ function donneesDesAutresOuvrages(ref: Referential, lignes: readonly LectureLign
       // Seule la ligne de la couverture elle-même (ses tuiles, ses ardoises) dit sa sorte, jamais un accessoire.
       const w2 = ref.workItems.find((x) => x.id === f2.ouvrage);
       const famille = w2?.slots.find((sl) => sl.key === f2.emplacement)?.family;
-      if (!w2 || !famille || !w2.triggers.includes(famille)) return [parOuvrage.value];
+      // Un accessoire (contre-liteaux, écran) suit la sorte dite par la ligne de sa couverture : « tuiles plates » dit une fois,
+      // jamais « Raccord pour quelle couverture ? » (examen final, 27 décembre 2026).
+      if (!w2 || !famille || !w2.triggers.includes(famille)) {
+        const sorte = lignes
+          .filter((l3) => l3.fournitures.some((f3) => f3.ouvrage === f2.ouvrage && w2?.triggers.includes(w2.slots.find((sl) => sl.key === f3.emplacement)?.family ?? "")))
+          .map((l3) => (p.textValues ?? []).find((v) => !p.fromWorks!.some((x) => x.value === v.value) && v.keywords.some((k) => contient(motsDeLaFiche(l3.designation), motsDeLaFiche(k)))))
+          .find(Boolean);
+        return [sorte?.value ?? parOuvrage.value];
+      }
       const t2 = motsDeLaFiche(l2.designation);
       // Une sorte que nul ouvrage ne donne (« tuiles plates ») ; jamais une teinte (« HP10 ardoisé ») prise pour une matière.
       const precise = (p.textValues ?? []).find((v) => !p.fromWorks!.some((x) => x.value === v.value) && v.keywords.some((k) => contient(t2, motsDeLaFiche(k))));
