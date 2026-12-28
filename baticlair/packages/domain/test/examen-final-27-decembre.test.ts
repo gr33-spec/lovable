@@ -10,6 +10,8 @@ import { appliquerLesGestes, calculerLaFiche, demandeUnControle, ficheVide, gest
 const CAS = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
 /** Le second passage à la vraie IA (run 52197609830) : les mêmes dictées, rendues avec d'autres mots par le cerveau. */
 const CAS2 = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau-2.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
+/** Le troisième passage (run 52204710515). */
+const CAS3 = JSON.parse(readFileSync(new URL("./examen-final/gestes-du-cerveau-3.json", import.meta.url), "utf8")) as Record<string, { dit: string; gestes: object[] }>;
 const calculer = (f: FicheDeChantier) => calculerLaFiche(REF, f, { demanderLaCommune: true }) as never;
 function jouer(id: string, cas = CAS) {
   const c = cas[id]!;
@@ -161,5 +163,26 @@ describe("examen final, second passage : les mêmes dictées, dites autrement pa
     expect(r.liste.filter((l) => /^Rive zinc/.test(l))).toEqual(["Rive zinc, zinc naturel 0,65 mm, dév. 33 cm = 5 longueurs de 2 m"]);
     expect(r.texte).toMatch(/^Solin zinc.* = 5 longueurs de 2 m$/m);
     expect(r.questions.join(" ")).not.toMatch(/tasseaux|couvre-joints|bacs/i);
+  });
+});
+
+describe("examen final, troisième passage", () => {
+  it("test 2 : « Souche de cheminée à mesurer » n'est pas une ligne de plus à côté de l'abergement", () => {
+    expect(jouer("E02", CAS3).texte).not.toMatch(/^Souche/m);
+  });
+  it("test 3 : « Faîtières » sans longueur sur un toit de 10 m à deux pans : 10 m de faîtage, jamais demandé", () => {
+    const r = jouer("E03", CAS3);
+    expect(r.questions.join(" ")).not.toMatch(/fa[iî]tage/i);
+    expect(r.texte).toMatch(/^Faîtières = 30 pièces$/m);
+  });
+  it("test 4 : « Pointes pour volige, 3 par appui, fermettes espacées de 60 cm » : les pointes de volige, en 50 mm", () => {
+    const r = jouer("E04", CAS3);
+    expect(r.texte).toMatch(/^Pointes 50 mm pour voliges 18 mm = 5 boîtes de 1 kg$/m);
+    expect(r.texte).not.toMatch(/pattes de joint debout volige/);
+  });
+  it("test 5 : le cerveau ne rend que le raccord du Velux : la fenêtre dite n'est pas perdue", () => {
+    const r = jouer("E05", CAS3);
+    expect(r.texte).toMatch(/^Fenêtre de toit 78x118 = 1 pièce$/m);
+    expect(r.liste.filter((l) => /raccord|profil[ée]s de dormant/i.test(l))).toHaveLength(1);
   });
 });

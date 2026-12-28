@@ -491,6 +491,10 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
     if (premier) premier.quantite = String(Math.round((Number(premier.quantite!.replace(",", ".")) + Number(x.quantite!.replace(",", "."))) * 100) / 100);
     else lesDeuxCotes.push({ ...x, article: nu });
   }
+  // « Un Velux de 78 par 118, avec son raccord » rendu par le seul raccord : la fenêtre dite n'est jamais perdue.
+  const raccordSeul = lesDeuxCotes.find((x) => /^raccords?\b.*\b(?:velux|fenetres?)\b/.test(n(x.article)) && /\d{2,3}\s?[x×]\s?\d{2,3}/.test(x.article));
+  if (raccordSeul && /\b(?:velux|fenetres? de toit)\b/.test(n(dit)) && !lesDeuxCotes.some((x) => /^(?:fenetres?|velux)\b/.test(n(x.article))))
+    lesDeuxCotes.push({ article: `Fenêtre de toit ${/\d{2,3}\s?[x×]\s?\d{2,3}/.exec(raccordSeul.article)![0]}`, quantite: raccordSeul.quantite ?? "1", unite: "pièces", longueur: null });
   for (const brut of [...consignes, ...lesDeuxCotes]) {
     const a = { ...brut };
     // La pente n'est jamais une ligne (« Pente environ 5 degrés (à contrôler) ») : Mobiiz ne la contrôle pas et ne s'en sert pas.
@@ -503,6 +507,7 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
       a.article = a.article
         .replace(/,?\s*(?:(?:espacement|entraxe)\s+(?:des\s+)?)?(?:fermettes?|chevrons?)\s+(?:(?:tous\s+les|espac\p{L}+\s+de|[àa])\s+)?\d+(?:[.,]\d+)?\s*c?m\b/iu, "")
         .replace(/,?\s*\d+\s+pointes?\s+par\s+volige(?:\s+[àa]\s+chaque\s+\p{L}+)?/iu, "")
+        .replace(/,?\s*\d+\s+par\s+(?:appui|volige|chevron|fermette)s?\b/iu, "")
         .replace(/,?\s*compatibles?\b[^,\d]*/iu, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -518,7 +523,7 @@ function commeAuComptoir(dits: readonly ArticleDit[], dit: string, fiche: FicheD
     // « Faîtage terre cuite, faîtières et accessoires » ET « Faîtière terre cuite, 17 m » : le même faîtage, compté une fois.
     if (/^faitages?\b/.test(t) && !a.quantite && dits.some((x) => x !== brut && /^faitieres?\b/.test(n(x.article)) && x.quantite)) continue;
     // La souche est celle de l'abergement déjà dit : pas une ligne de plus.
-    if (/^souches?(?: de cheminee)?$/.test(t) && !a.quantite && dits.some((x) => x !== brut && /abergement|entourage/.test(n(x.article)))) continue;
+    if (/^souches?\b/.test(t) && !a.quantite && dits.some((x) => x !== brut && /abergement|entourage/.test(n(x.article)))) continue;
     // « Zinc en 650 de développé » sur un joint debout ou des tasseaux : c'est la largeur de sa bobine, dite, pas une valeur par défaut.
     if (COUVERTURE_DITE.test(t) && /joint debout|tasseau/.test(t)) a.article = a.article.replace(/\bd[ée]v(?:elopp[ée])?\.?\s*(?:de\s+)?(500|650)\b/iu, "bobine $1");
     // « Pointes pour liteaux et contre-liteaux » : les pointes de chacun.
@@ -790,7 +795,7 @@ function bordsDeduits(donnees: FicheDeChantier["donnees"]): Record<string, { nom
 function longueurDuBord(nom: string, dit: string, fiche: FicheDeChantier): string | null {
   const t = n(nom);
   const donnees = fiche.donnees;
-  if (/tuile|ardoise|crochet|collier|talon|naissance/.test(t) || !/\brives?\b|faitage|^gouttieres?\b/.test(t)) return null;
+  if (/tuile|ardoise|crochet|collier|talon|naissance/.test(t) || !/\brives?\b|faitage|^faitieres?$|^gouttieres?\b/.test(t)) return null;
   const val = (k: string) => {
     const v = donnees[k];
     const x = v && typeof v === "object" && "value" in v ? Number(v.value) : NaN;
@@ -804,7 +809,7 @@ function longueurDuBord(nom: string, dit: string, fiche: FicheDeChantier): strin
   const deduits = surface && rampant && longueur ? surface / rampant / longueur : null;
   const pans = val("param:nb_pans") ?? (deduits && Math.abs(deduits - Math.round(deduits)) < 0.05 && deduits > 0.9 ? Math.round(deduits) : 1);
   const duPan = longueur ?? (surface && rampant && val("param:nb_pans") ? Math.round((surface / rampant / pans) * 100) / 100 : null);
-  if (/faitage/.test(t) && !/\brives?\b.*(?:gauche|droite)/.test(t)) return duPan ? String(duPan) : null;
+  if (/faitage|^faitieres?$/.test(t) && !/\brives?\b.*(?:gauche|droite)/.test(t)) return duPan ? String(duPan) : null;
   if (/^gouttiere/.test(t)) return duPan && toits.length === 1 ? String(/deux cotes|chaque cote|devant.*derriere/.test(t) || (/gouttieres\b/.test(t) && pans > 1) || /goutti[eè]res?[^.\n]{0,40}(?:deux|chaque)\s+c[ôo]t[ée]/i.test(dit) ? duPan * 2 : duPan) : null;
   if (!rampant) return null;
   const cotes = /deux cotes|chaque cote|gauche et (?:a )?droite|droite et (?:a )?gauche|\brives\b|^habillages/.test(t) || (!/gauche|droite|un cote/.test(t) && /\b(?:habillages de rives?|les rives|des rives|rives?\b.{0,20}(?:des deux|de chaque|gauche et))\b/.test(n(dit))) ? 2 : /gauche|droite|un cote|une rive/.test(t) ? 1 : 0;
