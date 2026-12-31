@@ -94,7 +94,7 @@ faibles rejoués une fois après les dernières corrections.
 13. Second appel au cerveau évité pour souche, versant, rampant, développé, pan, pente.
 
 Tests permanents : `packages/domain/test/passe-mieux-faire-31-decembre.test.ts` (12 cas, gestes réels du banc).
-Suites : moteur 2 893 tests verts ; serveur 1 314 verts (avant les quatre dernières corrections du moteur, puis tests de conversation rejoués).
+Suites : moteur 2 893 tests verts ; serveur 1 314 verts, sur le code final.
 
 ## Décisions produit en attente (rien n'est fait)
 
