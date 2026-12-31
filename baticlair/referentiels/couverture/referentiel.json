@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.28-123",
+  "version": "roofing-2026.12.31-124",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -601,6 +601,20 @@
         "tasseaux trapezoidaux",
         "tasseau zinc",
         "tasseaux bois"
+      ]
+    },
+    {
+      "code": "zinc_batten_fixing",
+      "label": "Fixation de tasseau (couverture zinc)",
+      "needUnit": "u",
+      "attributes": [],
+      "keyAttributes": [],
+      "keywords": [
+        "fixations des tasseaux",
+        "fixation des tasseaux",
+        "fixations de tasseaux",
+        "vis de tasseaux",
+        "pointes de tasseaux"
       ]
     },
     {
@@ -7854,6 +7868,37 @@
             "verification": {
               "status": "verified",
               "verifiedAt": "2026-10-03",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "fixation-tasseau-80",
+      "family": "zinc_batten_fixing",
+      "label": "Pointes Ø 3,4 ou vis Ø 4 de 80 mm pour tasseaux de 50 mm (couverture zinc à tasseaux)",
+      "shortLabel": "Fixations des tasseaux, pointes Ø 3,4 ou vis Ø 4 de 80 mm",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
               "verifiedBy": "BatiClair (définition)"
             },
             "version": 1
@@ -22966,6 +23011,23 @@
           }
         },
         {
+          "key": "fixation_tasseau",
+          "family": "zinc_batten_fixing",
+          "label": "Fixations des tasseaux",
+          "keywords": [
+            "fixations des tasseaux",
+            "fixation des tasseaux",
+            "fixations de tasseaux",
+            "vis de tasseaux",
+            "pointes de tasseaux"
+          ],
+          "usual": {
+            "text": "Une fixation tous les 50 cm sur chaque tasseau, au droit de chaque patte (VMZINC).",
+            "source": "vmzinc-tasseaux",
+            "productId": "fixation-tasseau-80"
+          }
+        },
+        {
           "key": "couvre_joint",
           "family": "batten_cap",
           "label": "Couvre-joints zinc",
@@ -23030,6 +23092,20 @@
           },
           "version": 1,
           "note": "« entraxe 62 » (Greg) ; VMZINC : 620 mm pour une bobine de 650 et des tasseaux de 50."
+        },
+        "pas_fixation_tasseau": {
+          "kind": "installation_condition",
+          "value": "0.5",
+          "unit": "m",
+          "source": "vmzinc-tasseaux",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-11-20",
+            "verifiedBy": "BatiClair (trois guides de pose recoupés : RHEINZINK, VMZINC, NedZink)",
+            "note": "Une rive a son tasseau de rive, coiffé d'un couvre-joint ; contre un mur, le bac se relève (90 mm), sans tasseau."
+          },
+          "version": 1,
+          "note": "VMZINC : pattes à tasseaux tous les 50 cm, le tasseau fixé au droit de chaque patte."
         },
         "entraxe_500": {
           "kind": "installation_condition",
@@ -23178,6 +23254,24 @@
             "note": "Une rive a son tasseau de rive, coiffé d'un couvre-joint ; contre un mur, le bac se relève (90 mm), sans tasseau."
           },
           "version": 2
+        },
+        {
+          "id": "fixations-tasseaux",
+          "slot": "fixation_tasseau",
+          "formula": "nb_rangs * (arrondi_sup(longueur_rampant / regle.pas_fixation_tasseau) + 1)",
+          "unit": "u",
+          "core": false,
+          "exclusions": "Une fixation tous les 50 cm sur chaque rang de tasseaux, plus une en bout ; pointes ou vis au choix du couvreur.",
+          "precision": "{nb_rangs} rangs × une tous les 50 cm",
+          "hypothese": "Une fixation tous les 50 cm sur chaque tasseau (VMZINC), plus une en bout de rang",
+          "source": "vmzinc-tasseaux",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-11-20",
+            "verifiedBy": "BatiClair (trois guides de pose recoupés : RHEINZINK, VMZINC, NedZink)",
+            "note": "Une rive a son tasseau de rive, coiffé d'un couvre-joint ; contre un mur, le bac se relève (90 mm), sans tasseau."
+          },
+          "version": 1
         },
         {
           "id": "couvre-joints-tasseaux",

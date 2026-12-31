@@ -1296,3 +1296,16 @@ Ancien supprimé :
 - Les lignes sans article (« Souche de cheminée », « Fermettes espacées de 60 cm », « Accessoires de finition ») : plus jamais dans la liste.
 - Une feuille de zinc par cheminée quand les dimensions ne sont pas dites (règle du 24 décembre) : remplacée par « N abergements de cheminée, dimensions à préciser ».
 - L'écran sous-toiture compté seulement à la surface + 10 % quand le toit est dit par ses côtés : remplacé par les lés entiers.
+
+## 31 décembre 2026 : passe « peut-on faire mieux ? » (quantitatif)
+
+Ancien supprimé :
+
+- Le premier façonnage dit qui restait pour toujours (`??=` sur `param:faconnage`) : le dernier dit l'emporte.
+- « Surface du toit ? » posée (deux fois) quand l'artisan donne sa surface au sol.
+- Le rampant d'un second toit en zinc redemandé alors qu'il venait d'être dit.
+- « Gouttière · 34 m » sans longueurs après « je sais pas » au modèle.
+- Les lignes vides « Feuilles de zinc · ? », « Pattes de fixation zinc » (à chiffrer) et « Fixations des tasseaux · ? » d'un toit à tasseaux.
+- Le solin au mortier pris pour un solin zinc ; le rang d'égout posé comme des ardoises à la pièce ; le closoir posé en « autre ».
+- La longueur du faîtage comptée deux fois quand le closoir est dit avec lui.
+- Le second appel au cerveau pour « souche », « versant », « rampant », « développé », « pan », « pente ».

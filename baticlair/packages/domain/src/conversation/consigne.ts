@@ -10,7 +10,7 @@ import { blocCatalogue } from "./catalogue.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 6 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 7 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
@@ -22,7 +22,7 @@ const GESTE_LIBRE = [
 /** LE GESTE STRUCTURÉ du couvreur (28 décembre 2026) : un identifiant du catalogue, des champs nommés. Plus aucune ligne libre. */
 const GESTES_STRUCTURES = [
   '{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"10","unite":"m","etat":"dit"} : UN article, par son identifiant du CATALOGUE ci-dessous, avec seulement les champs entre crochets de cet identifiant. "quantite" et "unite" seulement si c\'est dit ou déductible. "longueur" : celle de chacun (deux descentes de 3 m : "quantite":"2","unite":"pièces","longueur":"3"). "etat" : "dit" (il l\'a dit), "deduit" (calcul simple sur ce qu\'il a dit), "defaut", ou "attente" (« laisse à confirmer », « mets en attente », « je te confirmerai » : sans quantité). "cote" ("gauche", "droite", "avant", "arrière") seulement si tu poses le même article une fois par côté. Un champ ou un identifiant hors catalogue est refusé.',
-  '{"g":"chantier","longueur":"13.5","rampant":"5.2","pans":"2","entraxe_cm":"60","pointes_par_volige":"3","commune":"Paimpol","faconnage":"je_faconne"} : les mesures et les consignes du chantier, UN seul geste, seulement les champs dits. "faconnage" : "je_faconne" ou "tout_fait". Une mesure ou une consigne ne va QUE là, jamais dans un article.',
+  '{"g":"chantier","longueur":"13.5","rampant":"5.2","pans":"2","surface_sol":"90","entraxe_cm":"60","pointes_par_volige":"3","commune":"Paimpol","faconnage":"je_faconne"} : les mesures et les consignes du chantier, UN seul geste, seulement les champs dits. "faconnage" : "je_faconne" ou "tout_fait". "surface_sol" : seulement quand il donne la surface AU SOL (« 90 m² au sol », « son emprise ») : elle va là, JAMAIS dans la quantité du toit, que tu poses alors sans quantité. Une mesure ou une consigne ne va QUE là, jamais dans un article.',
 ].join("\n");
 
 const COMMUNE = [

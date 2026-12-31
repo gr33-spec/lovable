@@ -1962,7 +1962,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.28-123",
+  version: "roofing-2026.12.31-124",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2370,6 +2370,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     // bobine au mètre linéaire, et, quand le devis les écrit, les tasseaux de bois et les couvre-joints.
     { code: "batten_seam", label: "Couverture zinc à tasseaux", needUnit: "m2", attributes: [], keyAttributes: [], keywords: ["zinc a tasseaux", "couverture a tasseaux", "zinc sur tasseaux", "a tasseaux", "sur tasseaux"] },
     { code: "zinc_batten", label: "Tasseau bois pour couverture zinc", needUnit: "m", attributes: [], keyAttributes: [], keywords: ["tasseau trapezoidal", "tasseaux trapezoidaux", "tasseau zinc", "tasseaux bois"] },
+    { code: "zinc_batten_fixing", label: "Fixation de tasseau (couverture zinc)", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["fixations des tasseaux", "fixation des tasseaux", "fixations de tasseaux", "vis de tasseaux", "pointes de tasseaux"] },
     { code: "batten_cap", label: "Couvre-joint zinc de tasseau", needUnit: "m", attributes: [], keyAttributes: [], keywords: ["couvre-joint de tasseau", "couvre-joints de tasseaux", "couvre joint tasseau"] },
     { code: "zinc_coil", label: "Bobine de zinc", needUnit: "m", attributes: [], keyAttributes: [], keywords: ["bobine de zinc", "bobine zinc", "zinc en bobine"] },
     { code: "zinc_panel", label: "Bac joint debout", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["bac joint debout", "bac zinc", "bacs zinc"] },
@@ -3140,6 +3141,8 @@ export const ROOFING_REFERENTIAL: Referential = {
     generic("tasseau-zinc-50", "zinc_batten", "Tasseau bois trapézoïdal de 50 mm pour couverture zinc, au mètre linéaire", "Tasseaux bois trapézoïdaux de 50 mm", {
       sellingUnits: [{ id: "ml", label: { one: "ml", many: "ml" }, contains: ONE_METRE, primary: true }],
     }),
+    // VMZINC, « Couverture à tasseaux » : pointes Ø 3,4 ou vis Ø 4, longueur 80 mm pour des tasseaux de 50 (70 mm pour ceux de 40).
+    generic("fixation-tasseau-80", "zinc_batten_fixing", "Pointes Ø 3,4 ou vis Ø 4 de 80 mm pour tasseaux de 50 mm (couverture zinc à tasseaux)", "Fixations des tasseaux, pointes Ø 3,4 ou vis Ø 4 de 80 mm"),
     generic("couvre-joint-tasseau-zinc", "batten_cap", "Couvre-joint zinc pour tasseau de 50 mm, au mètre linéaire (aspect et épaisseur du chantier)", "Couvre-joints zinc de tasseaux", {
       sellingUnits: [{ id: "ml", label: { one: "ml", many: "ml" }, contains: ONE_METRE, primary: true }],
     }),
@@ -5344,11 +5347,14 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "couverture", family: "batten_seam", label: "Couverture zinc à tasseaux", measureOnly: true },
         { key: "bobine", family: "zinc_coil", label: "Zinc en bobine", keywords: ["bobine"], usual: { text: "Zinc en bobine de 650 mm (500 mm parfois), commandé au mètre linéaire.", source: FR_REPLY_TASSEAUX, productId: "bobine-zinc-standard", sur: true }, formOf: "couverture" },
         { key: "tasseau", family: "zinc_batten", label: "Tasseaux bois", keywords: ["tasseau", "tasseaux"], usual: { text: "Tasseaux de bois trapézoïdaux de 50 mm, un rang entre deux bacs.", source: FR_REPLY_TASSEAUX, productId: "tasseau-zinc-50" } },
+        // Passe du 31 décembre 2026 (examen E05 : « Fixations des tasseaux = ? ») : seulement quand l'artisan les dit (règle numéro un).
+        { key: "fixation_tasseau", family: "zinc_batten_fixing", label: "Fixations des tasseaux", keywords: ["fixations des tasseaux", "fixation des tasseaux", "fixations de tasseaux", "vis de tasseaux", "pointes de tasseaux"], usual: { text: "Une fixation tous les 50 cm sur chaque tasseau, au droit de chaque patte (VMZINC).", source: "vmzinc-tasseaux", productId: "fixation-tasseau-80" } },
         { key: "couvre_joint", family: "batten_cap", label: "Couvre-joints zinc", keywords: ["couvre-joint", "couvre-joints", "couvre joint", "couvre joints"], usual: { text: "Un couvre-joint zinc sur chaque rang de tasseaux, en éléments de 1 m (VMZINC).", source: "vmzinc-tasseaux", productId: "couvre-joint-tasseau-zinc" } },
       ],
       constants: {
         largeur_etroite: condition("500", "mm", "vmzinc-tasseaux", FOUNDER_REPLY_TASSEAUX, "Bobine de 500 : « parfois » (Greg) ; imposée en région 3 site exposé et en région 4 (VMZINC)."),
         entraxe_650: condition("620", "mm", FR_REPLY_TASSEAUX, FOUNDER_REPLY_TASSEAUX, "« entraxe 62 » (Greg) ; VMZINC : 620 mm pour une bobine de 650 et des tasseaux de 50."),
+        pas_fixation_tasseau: condition("0.5", "m", "vmzinc-tasseaux", GUIDES_TASSEAUX, "VMZINC : pattes à tasseaux tous les 50 cm, le tasseau fixé au droit de chaque patte."),
         entraxe_500: condition("470", "mm", "vmzinc-tasseaux", FOUNDER_REPLY_TASSEAUX, "VMZINC : 470 mm pour une bobine de 500 et des tasseaux de 50."),
         seuil_070: ZINC_PLAT_CONSTANTS.seuil_070,
         surlongueur_bac: condition("0.15", "m", FR_REPLY, FOUNDER_REPLY, "Comme le joint debout : « 15 cm par bac (10 en égout, 5 en faîtage) » (réponse du fondateur, 2026-10-04)."),
@@ -5390,6 +5396,20 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           source: "rheinzink-tasseau-pose-pliage",
           verification: GUIDES_TASSEAUX,
           version: 2,
+        },
+        {
+          id: "fixations-tasseaux",
+          slot: "fixation_tasseau",
+          // VMZINC : une patte à tasseau tous les 50 cm, prise sous le tasseau ; une fixation du tasseau à chaque patte, plus une en bout de rang.
+          formula: "nb_rangs * (arrondi_sup(longueur_rampant / regle.pas_fixation_tasseau) + 1)",
+          unit: "u",
+          core: false,
+          exclusions: "Une fixation tous les 50 cm sur chaque rang de tasseaux, plus une en bout ; pointes ou vis au choix du couvreur.",
+          precision: "{nb_rangs} rangs × une tous les 50 cm",
+          hypothese: "Une fixation tous les 50 cm sur chaque tasseau (VMZINC), plus une en bout de rang",
+          source: "vmzinc-tasseaux",
+          verification: GUIDES_TASSEAUX,
+          version: 1,
         },
         {
           id: "couvre-joints-tasseaux",

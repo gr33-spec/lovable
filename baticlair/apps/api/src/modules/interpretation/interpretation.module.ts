@@ -19,6 +19,7 @@ import { DroitsDeLaConversation } from "./application/droits-de-la-conversation.
 import { ConversationIa, TACHE_CONVERSATION } from "./application/conversation.service.js";
 import { ConversationAnthropic } from "./infrastructure/conversation-anthropic.js";
 import { ConversationOpenAI } from "./infrastructure/conversation-openai.js";
+import { ConversationParFichiers } from "./infrastructure/conversation-par-fichiers.js";
 import { ConversationDouble } from "./infrastructure/conversation-double.js";
 import { FakeDecoupeur } from "./infrastructure/fake-decoupeur.js";
 import { IaDecoupeur } from "./infrastructure/ia-decoupeur.js";
@@ -132,7 +133,7 @@ export function budgetInterpretation(
       provide: ConversationIa,
       useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         const nom = config.ai.conversationModel;
-        const modele = config.ai.provider === "fake" ? new ConversationDouble() : /^gpt-/.test(nom) ? (config.ai.openaiKey ? new ConversationOpenAI(config.ai.openaiKey, nom) : null) : config.ai.provider === "anthropic" && config.ai.apiKey ? new ConversationAnthropic(config.ai.apiKey, nom) : null;
+        const modele = config.ai.provider === "fake" ? (process.env.CERVEAU_FICHIERS && process.env.NODE_ENV === "test" ? new ConversationParFichiers(process.env.CERVEAU_FICHIERS) : new ConversationDouble()) : /^gpt-/.test(nom) ? (config.ai.openaiKey ? new ConversationOpenAI(config.ai.openaiKey, nom) : null) : config.ai.provider === "anthropic" && config.ai.apiKey ? new ConversationAnthropic(config.ai.apiKey, nom) : null;
         const budget = budgetInterpretation(prisma, recorder, veille, { nom: TACHE_CONVERSATION, prompt: CONSIGNE_CONVERSATION, modele: nom, cle: "credit-ia-conversation", titre: "Crédit IA indisponible : la conversation du quantitatif ne répond plus" });
         return new ConversationIa(
           modele,

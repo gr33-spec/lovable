@@ -667,7 +667,10 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
     const sien = reste.length ? tous.find((x) => x !== a && /^m(?:²|2)/.test(x.unite ?? "") && reste.some((w) => n(x.article).includes(w.replace(/s$/, "")))) : undefined;
     const matiere = sien ? n(sien.article) : reste.join(" ");
     const w = reste.length ? ref.workItems.find((x) => x.section === "principal" && x.params.some((p) => p.key === mesure) && ["joint debout", "ardoise", "tuile", "bac", "zinc"].some((m) => matiere.includes(m) && n(x.label).includes(m)) && (!/zinc|joint/.test(matiere) || /joint-debout/.test(x.id) || /tasseau/.test(matiere))) : undefined;
-    const id = w?.id ?? toitDe(ref, a, tous);
+    // DEUX TOITS, un rampant dit sans nommer le sien (« 90 m² de HP10, et un appentis en joint debout de 15 m², 3 m de rampant ») :
+    // il va au toit dont le calcul en dépend (la longueur des bacs), quand il n'y en a qu'un ; tuiles et ardoises se comptent sans lui.
+    const enBacs = mesure === "longueur_rampant" && !w ? tous.filter((x) => COUVERTURE_DITE.test(n(x.article)) && /^m(?:²|2)/.test(x.unite ?? "")).map((x) => ouvrageNomme(ref, x.article)?.id).filter((x): x is string => !!x && /joint-debout|tasseaux|bac-acier/.test(x)) : [];
+    const id = w?.id ?? (toitDe(ref, a, tous) && enBacs.length === 1 ? enBacs[0]! : toitDe(ref, a, tous));
     donnees[id && mesure === "longueur_rampant" ? `param:${mesure}@${id}` : `param:${mesure}`] = { value: valeur, unit: "m" };
     return true;
   }
@@ -724,7 +727,13 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
   if (/^(?:tout |je |on |c est )?(?:les? |la )?(?:faconne|plie)\b/.test(t) || /^(?:je |on )?(?:commande|prends|achete)\b.*\b(?:faconnee?s?|faite?s?)\b/.test(t)) {
     const moi = !/^(?:je |on )?(?:commande|prends|achete)\b/.test(t);
     for (const p of ref.workItems.flatMap((w) => w.params.filter((x) => x.key === "faconnage" && x.choices)))
-      for (const c of p.choices!) if (moi === /^je (?:faconne|plie)/.test(n(c.label))) donnees["param:faconnage"] ??= { value: c.value, unit: "u" };
+      for (const c of p.choices!)
+        if (moi === /^je (?:faconne|plie)/.test(n(c.label))) {
+          // IL CHANGE D'AVIS (« je plie moi », puis « finalement je les prends toutes faites ») : le dernier dit l'emporte, pour toutes les pièces.
+          const deja = donnees["param:faconnage"];
+          if (deja && (typeof deja === "string" ? deja : deja.value) !== c.value) for (const k of Object.keys(donnees)) if (/^param:faconnage@/.test(k)) delete donnees[k];
+          donnees["param:faconnage"] = { value: c.value, unit: "u" };
+        }
     return true;
   }
   return false;
@@ -911,13 +920,46 @@ export function appliquerLesGestes(
   // LES CASES DU CHANTIER deviennent les lignes de données que le code sait déjà ranger, écrites par lui (jamais par le cerveau).
   const PANS = ["", "Un pan", "Deux pans", "Trois pans", "Quatre pans"];
   const donneeDuChantier = (article: string): Geste => ({ g: "ajoute", ligne: article, article: { article, quantite: null, unite: null, longueur: null } });
-  const gestes = gestesBruts.flatMap((g): Geste[] => {
+  // FILET : « 100 m² au sol » dit, et le cerveau n'a pas rempli la case : le code la remplit (sinon la donnée se perd et la surface est redemandée).
+  const auSol = /(\d+(?:[.,]\d+)?)\s*(?:m2|m²|m[èe]tres? carr[ée]s?)\s+au sol\b/iu.exec(o.phrase ?? "")?.[1];
+  const avecLeSol: readonly Geste[] = o.structure && auSol && avant.donnees["param:surface_au_sol"] === undefined && !gestesBruts.some((g) => g.g === "chantier" && g.surface_sol) ? [...gestesBruts, { g: "chantier", longueur: null, rampant: null, pans: null, surface_sol: auSol, entraxe_cm: null, pointes_par_volige: null, commune: null, faconnage: null }] : gestesBruts;
+  // LE TOIT EN ZINC PORTE DÉJÀ SON ZINC (examen E05, passe du 31 décembre 2026 : « Feuilles de zinc = ? », « Pattes de fixation zinc »
+  // à chiffrer) : sur un toit à tasseaux ou à joint debout, « le zinc » dit sans quantité est la bobine du toit, déjà comptée ; les
+  // pattes à tasseaux se font dans les chutes (VMZINC). Ni l'un ni l'autre ne fait une ligne vide. Une quantité dite reste la sienne.
+  const motsDesToits = [...avant.lecture.lignes.map((l) => l.designation), ...avecLeSol.flatMap((g) => (g.g === "ajoute" ? [g.article?.article ?? g.ligne] : []))].map(n);
+  const toitATasseaux = motsDesToits.some((m) => /^couverture zinc\b.*tasseaux/.test(m));
+  const toitEnZinc = toitATasseaux || motsDesToits.some((m) => /^couverture zinc\b.*joint debout/.test(m));
+  const dejaDansLeToit = (g: Geste) => o.structure && g.g === "ajoute" && !g.article?.quantite && ((toitATasseaux && /^pattes_zinc\b/.test(g.cle ?? "")) || (toitEnZinc && /^feuilles_zinc\b/.test(g.cle ?? "")));
+  // LE CLOSOIR SUIT SON FAÎTAGE (A08, passe du 31 décembre 2026 : « 10 m de faîtage avec closoir » donnait 50 faîtières, la longueur
+  // comptée deux fois). Quand le faîtage est dit avec sa longueur, le closoir se pose sans mesure : le moteur le compte sur le faîtage.
+  const faitageMesure = [...avant.lecture.lignes.map((l) => ({ nom: l.designation, q: l.quantite })), ...avecLeSol.flatMap((g) => (g.g === "ajoute" ? [{ nom: g.article?.article ?? g.ligne, q: g.article?.quantite ?? null }] : []))].some((x) => /^fa[iî]t(?:i[eè]res|age)\b/i.test(x.nom) && !!x.q);
+  const sansDoubleMesure = (g: Geste): Geste => {
+    if (!o.structure || g.g !== "ajoute" || !g.article || !faitageMesure || !/^closoirs?\b/i.test(g.article.article) || !/^m(?:l|[èe]tres?)?$/i.test(g.article.unite ?? "")) return g;
+    const article = { ...g.article, quantite: null, unite: null, longueur: null };
+    return { ...g, article, ligne: ligneDuComptoir(article) };
+  };
+  // LES RIVES D'UN BAC ACIER SONT CELLES DU BAC (T11, passe du 31 décembre 2026 : « bac acier… la faîtière et les rives », posées en
+  // bandes de rive zinc). Tous les toits du chantier sont en bac acier et il n'a pas dit « zinc » : la rive du bac, en longueurs de 2 m.
+  const toitsDits = motsDesToits.filter((m) => /^couverture\b/.test(m));
+  const toutEnBac = toitsDits.length > 0 && toitsDits.every((m) => /bac acier/.test(m)) && !/\bzinc\b/i.test(o.dit);
+  const riveDuBac = (g: Geste): Geste => {
+    if (!o.structure || !toutEnBac || g.g !== "ajoute" || !g.article || !/^rive_zinc\b/.test(g.cle ?? "")) return g;
+    const article = { ...g.article, article: "Rives bac acier" };
+    return { ...g, article, ligne: ligneDuComptoir(article), cle: "rive_bac" };
+  };
+  // « LAISSE TOMBER LE FAÎTAGE » n'est pas « mets-le en attente » (E04, passe du 31 décembre 2026) : la pièce abandonnée ne fait pas de
+  // ligne « à confirmer ». Seul « laisse à confirmer », « mets en attente », « je te confirmerai » gardent la ligne (27 décembre).
+  const abandonnees = [...n(o.phrase ?? "").matchAll(/\blaisse tomber (?:pour )?(?:le |la |les |l |l'|ce |cette )?([a-z]{4,})/g)].map((m) => m[1]!.replace(/s$/, ""));
+  const laisseTomber = (g: Geste) => o.structure && g.g === "ajoute" && !!g.article?.attente && !g.article.quantite && abandonnees.some((mot) => n(g.article!.article).includes(mot));
+  const gestes = avecLeSol.map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
+    if (dejaDansLeToit(g) || laisseTomber(g)) return [];
     if (g.g !== "chantier") return [g];
     const fr = (x: string) => x.replace(".", ",");
     return [
       ...(g.longueur ? [donneeDuChantier(`Longueur du toit ${fr(g.longueur)} m`)] : []),
       ...(g.rampant ? [donneeDuChantier(`Rampant ${fr(g.rampant)} m`)] : []),
       ...(g.pans && PANS[Number(g.pans)] ? [donneeDuChantier(PANS[Number(g.pans)]!)] : []),
+      ...(g.surface_sol ? [{ g: "ajoute", ligne: `Surface au sol ${fr(g.surface_sol)} m²`, article: { article: "Surface au sol", quantite: fr(g.surface_sol), unite: "m²", longueur: null } } as Geste] : []),
       ...(g.entraxe_cm ? [donneeDuChantier(`Chevrons entraxe ${g.entraxe_cm} cm`)] : []),
       ...(g.pointes_par_volige ? [donneeDuChantier(`Pointes par volige ${g.pointes_par_volige}`)] : []),
       ...(g.commune ? [donneeDuChantier(`Chantier à ${g.commune}`)] : []),
@@ -997,7 +1039,7 @@ export function appliquerLesGestes(
       }
       case "ajoute": {
         // UN NOMBRE JAMAIS DIT TOMBE, L'ARTICLE RESTE : la ligne entre sans lui, sa case se demandera (jamais perdue, jamais inventée).
-        if (o.structure && !g.cle && !/^(?:longueur du toit|rampant|(?:un|deux|trois|quatre) pans?|chevrons entraxe|pointes par volige|chantier a|je faconne|je commande faconne)\b/.test(n(g.article?.article ?? g.ligne))) {
+        if (o.structure && !g.cle && !/^(?:longueur du toit|rampant|surface au sol|(?:un|deux|trois|quatre) pans?|chevrons entraxe|pointes par volige|chantier a|je faconne|je commande faconne)\b/.test(n(g.article?.article ?? g.ligne))) {
           refus.push(`ajoute « ${g.ligne.slice(0, 60)} » : ce geste n'existe plus, écris {"g":"pose","id":…} avec un identifiant du catalogue`);
           break;
         }
@@ -1202,6 +1244,10 @@ export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChant
   // « Je sais pas » au pliage : les pièces se commandent toutes faites, le négoce peut les servir telles quelles (modifiable).
   const toutFait = /^param:faconnage(?:@|$)/.test(net(cle));
   if (toutFait) donnees[QUESTIONS_LAISSEES] = JSON.stringify(questionsLaissees(donnees).filter((k) => net(k) !== net(cle)));
+  // « Je sais pas » au MODÈLE ou au DÉVELOPPÉ de la gouttière : elles se vendent toutes en longueurs de 4 m, le compte n'en dépend
+  // pas. La case reste vide, sans être fermée à « rien » : le moteur garde ses longueurs, la ligne dit ce qui reste à voir avec le
+  // négoce (`lesQuestionsAbandonnees`). Avant (passe du 31 décembre 2026, E02) : « Gouttière · 34 m », sans longueurs.
+  if (/^param:(?:modele|developpe)_gouttiere(?:@|$)/.test(net(cle))) return { ...fiche, donnees };
   if (/^(?:param|product):/.test(net(cle)) && donnees[net(cle)] === undefined) donnees[net(cle)] = toutFait ? { value: "2", unit: "u" } : null;
   return { ...fiche, donnees };
 }
@@ -1257,7 +1303,9 @@ export function oubliesParLeTour(phrase: string, ecran: Ecran, vue: VueDeFiche):
     ...vue.donnees.filter((d) => d.origine === "dite").map((d) => `${d.libelle} ${d.valeur}`),
     ...(ecran.suggestions ?? []).map((s) => s.label),
   ].join(" ; ");
-  return termesPerdus(phrase, tout);
+  // Un mot du lexique qui n'est pas un article (une cote, une partie du bâtiment) ne se « perd » pas : avant, « souche » ou
+  // « rampant » rappelaient le cerveau pour rien, et une longue dictée coûtait deux appels (passe du 31 décembre 2026).
+  return termesPerdus(phrase, tout).filter((id) => !/^(?:souche|versant|rampant|developpe|pan|pente)$/.test(id));
 }
 
 // ── CE QUE LE CERVEAU REÇOIT ──────────────────────────────────────────────────────────────────────────────────────────────────

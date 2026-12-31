@@ -211,9 +211,11 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   const deja = d.fiche.donnees[LISTE_SORTIE] !== undefined || enCours === null;
   if (question) dire(question.texte);
   else if (fini && (sortie || !deja || enCours?.cle === ETAPE_OUBLIS)) dire("Voilà ta liste.");
-  else if (phrases.length === 0) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
+  // « Je dois refaire un toit » et rien d'autre, quand le cerveau n'a fait que poser une question (jamais dite : les questions sont
+  // celles du code) : la relance du toit, pas « Raconte-moi ton chantier » qui la masquait (passe du 31 décembre 2026, L04).
+  else if (phrases.length === 0 && !(fiche.lecture.lignes.length === 0 && /toit|toiture|couverture|chantier|refaire/i.test(d.phrase))) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
   // « Je dois refaire un toit », et rien d'autre : on enchaîne sur ce qui lance la liste, jamais un blanc.
-  if (!question && fiche.lecture.lignes.length === 0 && /toit|toiture|couverture|chantier|refaire/i.test(d.phrase) && !phrases.some((p) => /\?|dis[- ]moi|raconte/i.test(p))) dire("Il est en quoi : ardoise, tuile, zinc ? Et quelle surface ?");
+  if (!question && fiche.lecture.lignes.length === 0 && /toit|toiture|couverture|chantier|refaire/i.test(d.phrase) && !phrases.some((p) => /ardoise|tuile|zinc|en quoi|surface/i.test(p))) dire("Il est en quoi : ardoise, tuile, zinc ? Et quelle surface ?");
   emettre({ type: "tableau", lignes: tableauDuChantier(ref, fiche, ecran), question, fini });
   return { fiche, message: phrases.join(" "), question, fini, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
 }

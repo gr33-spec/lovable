@@ -285,6 +285,9 @@ export function choixDuConflit(d: DouteDeConflit, phrase: string): DouteDeFiche[
   const [piece, fiche] = d.boutons as [DouteDeFiche["boutons"][number], DouteDeFiche["boutons"][number]];
   const p = n(phrase);
   const s = serre(phrase);
+  // « JE SAIS PAS », « LAISSE TOMBER », « ON VERRA » : la case est abandonnée pour toujours ; la fiche reste comme elle est (rien de la
+  // pièce n'entre sans son accord). Avant (passe du 31 décembre 2026, L12) : la même question reposée sans fin.
+  if (/^(?:je (?:ne )?sais pas|j en sais rien|sais pas|aucune idee|laisse tomber|on verra|passe|on passe|plus tard|mets en attente)\b/.test(p)) return fiche;
   if (d.nouvelle && d.ancienne) {
     const aNouvelle = s.includes(serre(d.nouvelle));
     const aAncienne = s.includes(serre(d.ancienne));

@@ -1157,11 +1157,11 @@
   "titre": "Entourage de cheminée façonné, puis « il y a deux cheminées »",
   "attendu": [
    {
-    "article": "Feuilles de zinc 2 × 1 m (tout ce qui est plié, sur une ligne)",
-    "quantite": 2,
-    "tolerance_pct": 50,
-    "unite": "feuille",
-    "motif": "^feuilles?.*zinc"
+    "article": "Abergement de cheminée (dimensions à préciser, règle du 28 décembre 2026)",
+    "quantite": null,
+    "tolerance_pct": 0,
+    "unite": "",
+    "motif": "abergement|entourage"
    }
   ],
   "interdits": [
@@ -2668,7 +2668,7 @@
     "quantite": 10,
     "tolerance_pct": 0,
     "unite": "longueur de 2 m",
-    "motif": "^rives?.*zinc"
+    "motif": "^(bandes? de )?rives?.*zinc"
    }
   ],
   "interdits": [
@@ -2867,11 +2867,11 @@
   "titre": "Décision 6 : tour de cheminée, une feuille",
   "attendu": [
    {
-    "article": "Feuilles de zinc 2 × 1 m",
-    "quantite": 1,
+    "article": "Abergement de cheminée (dimensions à préciser, règle du 28 décembre 2026)",
+    "quantite": null,
     "tolerance_pct": 0,
-    "unite": "feuille",
-    "motif": "^feuilles?.*zinc"
+    "unite": "",
+    "motif": "abergement|entourage"
    }
   ],
   "interdits": [
@@ -7028,9 +7028,9 @@
   "titre": "Entourage de cheminée façonné",
   "attendu": [
    {
-    "article": "Feuilles de zinc",
-    "motif": "feuille",
-    "quantite": 1,
+    "article": "Abergement de cheminée (dimensions à préciser, règle du 28 décembre 2026)",
+    "motif": "abergement|entourage",
+    "quantite": null,
     "tolerance_pct": 0,
     "unite": ""
    }

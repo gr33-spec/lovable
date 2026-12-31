@@ -1254,7 +1254,9 @@ function lesQuestionsAbandonnees(e: EcranDeLecture, input: EntreeDeLEcran): Ecra
   const essais = (k: string) => {
     if (!memo.has(k)) {
       const def = nomDeLaCase(k);
-      const choix = choixPossibles(def?.choices ?? [], input.lecture.lignes.map((l) => l.designation), def?.label ?? "");
+      // Un choix qui passe l'article à un AUTRE ouvrage (« PVC » : la gouttière PVC a sa propre fiche) ne se compare pas : sans
+      // réponse, l'article reste celui de son ouvrage (passe du 31 décembre 2026, E02 : « Gouttière · 34 m » au lieu de 10 longueurs).
+      const choix = choixPossibles(def?.choices ?? [], input.lecture.lignes.map((l) => l.designation), def?.label ?? "").filter((c) => c.value !== def?.basculeVers?.valeur);
       memo.set(k, choix.length < 2 || choix.length > 6 ? null : choix.map((c) => new Map(ecranDeLectureBrutSansDoublon({ ...input, answers: { ...answers, [k]: { value: c.value, unit: def!.unit } } }).purchase.toBuy.flatMap((b) => b.needIds.map((id) => [id, `${b.order?.count ?? "?"}`] as const)))));
     }
     return memo.get(k)!;

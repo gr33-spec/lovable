@@ -1212,7 +1212,13 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   for (const p of w.params.filter((x) => x.textValues?.length && !x.named && !x.ownOnly && !x.onlyFromPrincipal)) {
     // Un diamètre écrit sur la ligne d'un AUTRE ouvrage qui a le sien (« sortie de toit Ø 125 ») n'est jamais celui de la
     // descente ni de la naissance (Greg, 12 décembre 2026, dictée zinc : « Tubes de descente Ø125 », « Naissances Ø125 »).
-    const preteuse = (o: LectureLigne) => !/^diametre_/.test(p.key) || !ouvrageNomme(ref, o.designation) || ouvrageNomme(ref, o.designation)!.params.some((x) => x.key === p.key);
+    // De même la « Sortie de ventilation Ø 125 » posée par le cerveau (passe du 31 décembre 2026, G01) : elle n'est l'ouvrage de personne.
+    const preteuse = (o: LectureLigne) => {
+      if (!/^diametre_/.test(p.key)) return true;
+      if (/^sorties? de (?:toit|ventilation)\b/i.test(o.designation.trim())) return false;
+      const nomme = ouvrageNomme(ref, o.designation);
+      return !nomme || nomme.params.some((x) => x.key === p.key);
+    };
     const ailleurs = toutes.filter((o) => o.ref !== l.ref && preteuse(o)).map((o) => donneesEcrites([p], o.designation)[p.key]).filter((v): v is string => v !== undefined);
     if (new Set(ailleurs).size === 1) donnees[p.key] = ailleurs[0]!;
   }

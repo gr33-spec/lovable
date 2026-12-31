@@ -43,6 +43,8 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   toit_zinc_tasseaux: { ligne: "Couverture zinc à tasseaux[ {aspect}][ bobine {largeur}][ ép. {epaisseur}]", quoi: "toit en zinc à tasseaux, avec couvre-joints", unites: M2 },
   toit_bac_acier: { ligne: "Couverture bac acier[ {modele}]", quoi: "toit en bac acier", unites: M2 },
   ardoises_piece: { ligne: "Ardoises[ {format}]", quoi: "des ardoises comptées à la pièce (réparation)", unites: PIECES },
+  // Passe du 31 décembre 2026 (T21, T07, E01) : trois articles courants que le cerveau ne savait pas poser (il prenait le plus proche).
+  rang_egout: { ligne: "Ardoises pour reprise du rang d'égout[ {format}]", quoi: "reprise du rang d'égout, doublis en ardoises (quantite : la longueur d'égout)", unites: M },
   liteaux: { ligne: "Liteaux[ {section}]", quoi: "liteaux (section : 27x40…)", unites: M },
   contre_liteaux: { ligne: "Contre-liteaux[ {section}]", quoi: "contre-liteaux, contre-lattes", unites: M },
   ecran: { ligne: "Écran de sous-toiture[ {modele}]", quoi: "écran sous-toiture (modele : HPV…)", unites: ["m²", "rouleaux"] },
@@ -56,6 +58,8 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   aretier: { ligne: "Arêtier[ {matiere}]", quoi: "arêtier (matiere : zinc, ardoise)", unites: M },
   egout: { ligne: "Bande d'égout zinc", quoi: "bande d'égout", unites: M },
   solin: { ligne: "Solin zinc", quoi: "solin contre un mur", unites: M },
+  solin_mortier: { ligne: "Mortier pour solin", quoi: "solin AU MORTIER (jamais un solin zinc ; quantite : la longueur du solin)", unites: M },
+  closoir: { ligne: "Closoir ventilé", quoi: "closoir de faîtage ou d'arêtier", unites: M },
   porte_solin: { ligne: "Bande porte-solin", quoi: "bande porte-solin", unites: M },
   abergement: { ligne: "Abergement de cheminée en zinc", quoi: "abergement, entourage de cheminée (quantite : le nombre de cheminées)", unites: ["pièces"] },
   gouttiere: { ligne: "Gouttière[ {matiere}][ {modele}][ dév. {developpe}]", quoi: "gouttière (matiere : zinc, PVC… ; modele : demi-ronde, nantaise, havraise ; developpe : 25, 33)", unites: M },
@@ -74,6 +78,7 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   fixations_tuiles: { ligne: "Fixations de tuiles", quoi: "fixations, crochets de tuiles", unites: PIECES },
   pointes_liteaux: { ligne: "Pointes pour liteaux", quoi: "pointes des liteaux", unites: ["boîtes", "kg"] },
   pointes_contre_liteaux: { ligne: "Pointes pour contre-liteaux", quoi: "pointes des contre-liteaux", unites: ["boîtes", "kg"] },
+  pointes_pattes: { ligne: "Pointes annelées pour pattes de joint debout", quoi: "pointes des pattes du joint debout (« les pointes » dites avec les pattes)", unites: ["pièces", "boîtes", "kg"] },
   pointes_volige: { ligne: "Pointes pour voliges", quoi: "pointes de volige", unites: ["boîtes", "kg"] },
   bobine: { ligne: "Bobines du joint debout", quoi: "il veut le zinc du joint debout en bobines (il profile lui-même)", unites: [] },
   pattes_fixes: { ligne: "Pattes fixes zinc joint debout", quoi: "pattes fixes du joint debout", unites: PIECES },
@@ -132,19 +137,21 @@ export interface ChantierDuCerveau {
   longueur: string | null;
   rampant: string | null;
   pans: string | null;
+  /** La surface AU SOL (l'emprise de la maison), quand il ne connaît que celle-là : jamais la surface du toit. */
+  surface_sol?: string | null;
   entraxe_cm: string | null;
   pointes_par_volige: string | null;
   commune: string | null;
   faconnage: "je_faconne" | "tout_fait" | null;
 }
-const CHAMPS_CHANTIER = ["g", "longueur", "rampant", "pans", "entraxe_cm", "pointes_par_volige", "commune", "faconnage"];
+const CHAMPS_CHANTIER = ["g", "longueur", "rampant", "pans", "surface_sol", "entraxe_cm", "pointes_par_volige", "commune", "faconnage"];
 export function chantierLu(x: Record<string, unknown>): ChantierDuCerveau | { refus: string } {
   const inconnus = Object.keys(x).filter((k) => !CHAMPS_CHANTIER.includes(k));
   if (inconnus.length) return { refus: `chantier : champ inconnu « ${inconnus.join(", ")} » (${CHAMPS_CHANTIER.slice(1).join(", ")})` };
   const f = txt(x.faconnage);
   if (f && f !== "je_faconne" && f !== "tout_fait") return { refus: `chantier : faconnage « ${f} » inconnu (je_faconne, tout_fait)` };
-  const nombre = (k: string) => txt(x[k]).replace(/\s*(?:m[èe]?t?r?e?s?|cm)$/i, "") || null;
-  return { longueur: nombre("longueur"), rampant: nombre("rampant"), pans: nombre("pans"), entraxe_cm: nombre("entraxe_cm"), pointes_par_volige: nombre("pointes_par_volige"), commune: txt(x.commune) || null, faconnage: (f || null) as ChantierDuCerveau["faconnage"] };
+  const nombre = (k: string) => txt(x[k]).replace(/\s*(?:m[èe]?t?r?e?s?|m²|m2|cm)$/i, "") || null;
+  return { longueur: nombre("longueur"), rampant: nombre("rampant"), pans: nombre("pans"), surface_sol: nombre("surface_sol"), entraxe_cm: nombre("entraxe_cm"), pointes_par_volige: nombre("pointes_par_volige"), commune: txt(x.commune) || null, faconnage: (f || null) as ChantierDuCerveau["faconnage"] };
 }
 
 /** Le catalogue, dans la consigne. */

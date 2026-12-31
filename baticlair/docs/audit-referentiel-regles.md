@@ -1,8 +1,8 @@
 # Audit du référentiel couverture : une règle, une section, un test
 
-Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.28-123`.
+Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.31-124`.
 
-266 règles de calcul : 103 constantes, 6 tables, 29 valeurs intermédiaires, 128 besoins. Règles sans test qui les cite : 6.
+268 règles de calcul : 104 constantes, 6 tables, 29 valeurs intermédiaires, 129 besoins. Règles sans test qui les cite : 6.
 
 Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à défaut, ceux qui citent sa section (« par §x »).
 
@@ -33,6 +33,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | 3 u/m | Pattes de bande zinc (§1, §3) et vis de rive du bac acier (§8). |
 | 4 m | Barre de gouttière zinc (§25.2) et profil PVC ou alu (§15). |
 | 0,05 m | Recouvrement de 50 mm entre deux bandes d'égout ou de rive (VMZINC G3) et débord de la couverture au-delà du rampant (§8) : deux règles sans lien. |
+| 0,5 m | Espacement des crochets de gouttière (50 cm, fondateur) et pas de fixation d'un tasseau (50 cm, VMZINC) : deux ouvrages, deux sources. |
 | 0,5 m2/m | Ardoise de l'arêtier en bande zinc et ardoise de la noue (0,50 m² par mètre, Greg, 22 novembre 2026) : deux ouvrages. |
 
 ## Règle / section / test
@@ -103,6 +104,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Constante | `mortier_solin_par_ml` | 2 kg/m | §49.7 | bandes-zinc, bande-porte-solin | devis-d2026-020.test.ts (par §49.7), recette-lancement-12-decembre.test.ts (par §49.7) |
 | Constante | `noue_m2_par_ml` | 0,50 m2/m | §3, §34 | couverture-ardoises-crochet | ardoise-cupa.test.ts (par §3, §34), clous-ardoise.test.ts (par §3, §34), couvreur-ardoises-ouvrages-comptes.test.ts (par §3, §34) |
 | Constante | `part_crochets_pointe` | 0,2 u | §3, §34 | couverture-ardoises-crochet | ardoise-cupa.test.ts (par §3, §34), clous-ardoise.test.ts (par §3, §34), couvreur-ardoises-ouvrages-comptes.test.ts (par §3, §34) |
+| Constante | `pas_fixation_tasseau` | 0,5 m | §7 | couverture-zinc-tasseaux | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Constante | `pattes_par_metre` | 3 u/m | §1, §3 | faitage-zinc, aretier | ardoise-cupa.test.ts (par §1, §3), chantier-test-45-5.test.ts (par §1, §3), chatieres.test.ts (par §1, §3) |
 | Constante | `poids_065` | 5,5 kg/m2 | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Constante | `poids_070` | 6 kg/m2 | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
@@ -198,7 +200,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `bobineau-cheneau` | `arrondi_sup(ml_zinc / longueur_bobineau)` | §7, §36 | cheneau-encaisse | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Besoin | `chapeau-sortie` | `nb_sorties` | §25 | sortie-de-toit | regles-sans-test-audit.test.ts |
 | Besoin | `chatieres` | `2 * arrondi_sup(surface_couverte * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))` | §5, §35 | couverture-tuiles-emboitement | hypotheses-par-defaut.test.ts, referential.test.ts, repere-libre-apres-un-retrait.test.ts, fiche-chantier-conversation.test.ts |
-| Besoin | `closoir` | `longueur_faitage` | §5 | faitage | chantier-paimpol-gpt.test.ts, characteristics.test.ts, lot-couverture-1.test.ts, retours-couvreur-testeur-29-novembre.test.ts, test-reel-greg-26-decembre.test.ts, platform.test.ts, retours-couvreur-testeur-29-novembre.test.ts |
+| Besoin | `closoir` | `longueur_faitage` | §5 | faitage | chantier-paimpol-gpt.test.ts, characteristics.test.ts, lot-couverture-1.test.ts, passe-mieux-faire-31-decembre.test.ts, retours-couvreur-testeur-29-novembre.test.ts, test-reel-greg-26-decembre.test.ts, platform.test.ts, retours-couvreur-testeur-29-novembre.test.ts |
 | Besoin | `closoir-aretier` | `longueur_aretier` | §7 | aretier | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Besoin | `closoirs` | `nb_pans * arrondi_sup(largeur_pan / regle.largeur_utile) * regle.closoirs_par_plaque` | §8 | couverture-bac-acier | lot-couverture-4.test.ts |
 | Besoin | `clous` | `commande.ardoises * regle.clous_par_ardoise` | §4 | couverture-ardoises-fibres-ciment | assistant-ia.test.ts, clous-ardoise.test.ts, dictee-losange-40x40.test.ts, etape-suggestions.test.ts, faux-couvreur-d46-r12.test.ts, faux-couvreur-g2-r8.test.ts, hypotheses-par-defaut.test.ts, lot-couverture-5.test.ts, reprise-4-decembre.test.ts, test-reel-greg-26-decembre.test.ts, z-greg-1.test.ts, etape-suggestions.test.ts, suggestion-cochee-ses-questions.test.ts |
@@ -241,6 +243,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `feuilles-sortie` | `nb_sorties * regle.feuille_par_sortie` | §25 | sortie-de-toit | lecture-de00000071.test.ts (par §25), regles-sans-test-audit.test.ts (par §25) |
 | Besoin | `fixation-tuiles` | `arrondi_sup((surface_couverte / (tuile.largeur_utile * pureau) - surface / longueur_rampant / tuile.largeur_utile) * si(zone_vent > 2.5, si(ecran_sous_toiture < 2, 1 / 5, si(situation > 1, 1, 1 / 3)), si(ecran_sous_toiture < 2, si(situation > 1, 1 / 5, 0), si(situation > 1, 1 / 3, 1 / 5)))) + surface / longueur_rampant / tuile.largeur_utile + longueur_rives / pureau` | §5, §35 | couverture-tuiles-emboitement | hypotheses-par-defaut.test.ts, referential.test.ts |
 | Besoin | `fixations-pattes-joint-debout` | `(commande.pattes_coulissantes + commande.pattes_fixes) * regle.fixations_par_patte` | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
+| Besoin | `fixations-tasseaux` | `nb_rangs * (arrondi_sup(longueur_rampant / regle.pas_fixation_tasseau) + 1)` | §7 | couverture-zinc-tasseaux | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Besoin | `habillage-fenetre-toit` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
 | Besoin | `jonctions` | `nb_lignes * (arrondi_sup(longueur_gouttiere / nb_lignes / regle.longueur_profil) - 1)` | §15 | gouttiere-pvc-alu | etape-suggestions.test.ts, lot-couverture-3.test.ts |
 | Besoin | `kit-isolation-fenetre` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
