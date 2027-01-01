@@ -23,7 +23,14 @@ import { DEVIS_MAX_OCTETS, DEVIS_MORCEAU_OCTETS, DemandePersoService } from "../
 const nomDuFichier = (brut: string | undefined): string => {
   if (!brut) return "devis";
   const relu = Buffer.from(brut, "latin1").toString("utf8");
-  return relu.includes("\uFFFD") ? brut : relu;
+  // Par précaution : ni caractère de contrôle, ni séparateur de chemin, 120 caractères au plus.
+  const propre = (relu.includes("\uFFFD") ? brut : relu)
+    .replace(/\p{Cc}/gu, " ")
+    .replace(/[\\/]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+  return propre || "devis";
 };
 import { DroitsService } from "../application/droits.service.js";
 import { HypothesesService } from "../application/hypotheses.service.js";
