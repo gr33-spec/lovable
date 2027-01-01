@@ -1,0 +1,5 @@
+Ok, 60 m² d'ardoise 30x20 et deux Velux SK06 à Guingamp.
+###
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"60","unite":"m²","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"SK06","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"chantier","commune":"Guingamp"}

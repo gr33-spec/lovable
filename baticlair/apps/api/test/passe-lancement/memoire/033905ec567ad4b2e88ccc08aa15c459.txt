@@ -1,0 +1,3 @@
+Ok, liteaux 18x40, j'ajoute.
+###
+{"g":"pose","id":"liteaux","section":"18x40","etat":"dit"}

@@ -1,0 +1,5 @@
+80 m² d'ardoise 32x22 à Paimpol avec 4 Velux SK06, je note.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"SK06","quantite":"4","unite":"pièces","etat":"dit"}

@@ -1,0 +1,5 @@
+Ok, 110 m² de tuiles, une gouttière et deux descentes, je note.
+###
+{"g":"pose","id":"toit_tuile","quantite":"110","unite":"m²","etat":"dit"}
+{"g":"pose","id":"gouttiere"}
+{"g":"pose","id":"descente","quantite":"2","unite":"pièces","etat":"dit"}

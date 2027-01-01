@@ -1,0 +1,4 @@
+50 m² d'ardoise et 12 m² de zinc pour l'auvent, je note.
+###
+{"g":"pose","id":"toit_ardoise","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"pose","id":"autre","nom":"couverture zinc (auvent)","quantite":"12","unite":"m²","etat":"dit"}

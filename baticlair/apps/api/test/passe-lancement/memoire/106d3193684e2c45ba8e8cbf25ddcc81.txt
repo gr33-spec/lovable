@@ -1,0 +1,4 @@
+Ok, 120 m² de bac acier, deux pans et 6 m de rampant, je note.
+###
+{"g":"chantier","rampant":"6","pans":"2"}
+{"g":"pose","id":"toit_bac_acier","quantite":"120","unite":"m²","etat":"dit"}

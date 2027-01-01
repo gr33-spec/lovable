@@ -1,0 +1,7 @@
+110 m² d'ardoise 32x22 à Tréguier, 24 m d'arêtiers, 42 m de gouttière et trois descentes de 3 m, je monte ça.
+###
+{"g":"chantier","commune":"Tréguier"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"110","unite":"m²","etat":"dit"}
+{"g":"pose","id":"aretier","quantite":"24","unite":"m","etat":"deduit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"nantaise","developpe":"33","quantite":"42","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"100","quantite":"3","unite":"pièces","longueur":"3","etat":"dit"}

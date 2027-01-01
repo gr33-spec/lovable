@@ -1,0 +1,4 @@
+Ok, 15 tuiles HP10 et 3 faîtières pour la réparation.
+###
+{"g":"pose","id":"autre","nom":"Tuiles HP10","quantite":"15","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"autre","nom":"Faîtières","quantite":"3","unite":"pièces","etat":"dit"}

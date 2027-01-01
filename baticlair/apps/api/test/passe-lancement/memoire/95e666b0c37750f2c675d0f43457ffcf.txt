@@ -1,0 +1,4 @@
+Ok, six Velux au lieu de quatre.
+###
+{"g":"change","id":"ia2:1","quantite":"6","unite":"pièces"}
+{"g":"donnee","cle":"param:qualite_ardoise","valeur":"1"}

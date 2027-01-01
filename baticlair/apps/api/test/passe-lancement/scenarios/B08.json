@@ -1,0 +1,45 @@
+{
+ "id": "B08",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Saint-Brieuc",
+ "tours_max": 12,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Saint-Brieuc",
+   "dire": "Saint-Brieuc"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "J'ai cent quarante mètres carrés de tuiles Volnay à poser, à Saint-Brieuc."
+  },
+  {
+   "dire": "Le rampant fait sept mètres."
+  },
+  {
+   "dire": "Le faîtage fait dix mètres."
+  },
+  {
+   "dire": "Écran sous-toiture et contre-liteaux."
+  },
+  {
+   "dire": "Des rives des deux côtés."
+  },
+  {
+   "dire": "Non, enlève l'écran."
+  },
+  {
+   "dire": "Remets l'écran."
+  },
+  {
+   "dire": "C'est tout."
+  }
+ ]
+}

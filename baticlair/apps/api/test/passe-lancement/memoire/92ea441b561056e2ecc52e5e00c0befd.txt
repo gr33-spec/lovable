@@ -1,0 +1,4 @@
+100 m² d'ardoise en 32x22 à Tréguier, je monte ça.
+###
+{"g":"chantier","longueur":"10","rampant":"5","pans":"2","commune":"Tréguier"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"100","unite":"m²","etat":"deduit"}

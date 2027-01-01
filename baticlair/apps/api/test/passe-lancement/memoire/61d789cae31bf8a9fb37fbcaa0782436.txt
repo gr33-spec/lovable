@@ -1,0 +1,5 @@
+50 m² d'ardoise 32x22 et 10 m de faîtage zinc, je note.
+###
+{"g":"chantier","longueur":"10","rampant":"2.5","pans":"2"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"pose","id":"faitage_zinc","quantite":"10","unite":"m","etat":"deduit"}

@@ -1,0 +1,4 @@
+Ça marche, voilà ta liste avec les coudes et les cuvettes.
+###
+{"g":"suggestions","prend":["descente/coude","descente/cuvette"],"laisse":[]}
+{"g":"liste"}

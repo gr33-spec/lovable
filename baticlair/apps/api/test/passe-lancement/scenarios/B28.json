@@ -1,0 +1,21 @@
+{
+ "id": "B28",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 6,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Couverture en zinc joint debout sur un appentis, avec un solin contre le mur et une descente."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

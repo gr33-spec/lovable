@@ -1,0 +1,3 @@
+Deux pans de 12 m de long, je note.
+###
+{"g":"chantier","longueur":"12","pans":"2"}

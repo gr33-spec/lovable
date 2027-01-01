@@ -1,0 +1,3 @@
+Ok, je passe en 0,70.
+###
+{"g":"donnee","cle":"param:epaisseur_zinc","valeur":"0.7"}

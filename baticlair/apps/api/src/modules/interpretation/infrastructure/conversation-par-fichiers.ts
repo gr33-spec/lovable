@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { ModeleConversation, Replique } from "../application/conversation.service.js";
@@ -17,6 +17,8 @@ export class ConversationParFichiers implements ModeleConversation {
   private n = 0;
   constructor(private readonly dossier: string, private readonly attenteMs = 15 * 60_000) {
     mkdirSync(dossier, { recursive: true });
+    // Un serveur relancé sur le même dossier reprend la numérotation après les demandes déjà là (jamais une vieille réponse relue).
+    this.n = Math.max(0, ...readdirSync(dossier).map((f) => Number(/^(\d+)\.demande\.json$/.exec(f)?.[1] ?? 0)));
   }
 
   async repondre(entree: Parameters<ModeleConversation["repondre"]>[0], surTexte: (morceau: string) => void): Promise<Replique> {
@@ -29,6 +31,12 @@ export class ConversationParFichiers implements ModeleConversation {
     if (memoire && existsSync(memoire)) {
       surTexte(readFileSync(memoire, "utf8"));
       return { usage: { inputTokens: 0, outputTokens: 0 }, status: "success", durationMs: 1, premierMs: 1, model: this.model };
+    }
+    // LE REJEU STRICT (passe avant lancement, 1er janvier 2027 : `CERVEAU_REJEU=1`) : le banc rejoue les réponses gardées dans le dépôt,
+    // sans agent. Une réponse absente n'attend personne : elle est notée dans `manques.jsonl` et le tour échoue tout de suite.
+    if (process.env.CERVEAU_REJEU === "1") {
+      appendFileSync(join(this.dossier, "manques.jsonl"), `${JSON.stringify({ phrase: entree.phrase, cle: memoire ? memoire.split("/").pop() : null })}\n`);
+      return { usage: { inputTokens: 0, outputTokens: 0 }, status: "timeout", durationMs: 1, premierMs: null, model: this.model };
     }
     writeFileSync(join(this.dossier, `${nom}.demande.json`), JSON.stringify({ phrase: entree.phrase, message: entree.message }, null, 1));
     while (!existsSync(reponse)) {

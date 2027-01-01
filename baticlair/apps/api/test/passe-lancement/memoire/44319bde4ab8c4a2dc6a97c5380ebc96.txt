@@ -1,0 +1,7 @@
+18 m de gouttière havraise zinc de 25 à Perros-Guirec et deux descentes de 5 m, je note.
+###
+{"g":"chantier","commune":"Perros-Guirec"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"havraise","developpe":"25","quantite":"18","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","matiere":"zinc","diametre":"80","quantite":"2","unite":"pièces","longueur":"5","etat":"dit"}
+{"g":"pose","id":"cuvette","quantite":"2","unite":"pièces","etat":"deduit"}
+{"g":"pose","id":"dauphin","quantite":"2","unite":"pièces","etat":"deduit"}

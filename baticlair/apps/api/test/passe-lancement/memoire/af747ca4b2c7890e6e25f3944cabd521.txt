@@ -1,0 +1,4 @@
+Ok, 40 m² de volige 18x200 et les pointes.
+###
+{"g":"pose","id":"volige","section":"18x200","quantite":"40","unite":"m²","etat":"dit"}
+{"g":"pose","id":"pointes_volige"}

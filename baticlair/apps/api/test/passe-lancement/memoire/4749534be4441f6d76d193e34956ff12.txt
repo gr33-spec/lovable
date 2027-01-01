@@ -1,0 +1,4 @@
+Ok, gouttière zinc demi-ronde de 25 à Plouha, je note.
+###
+{"g":"chantier","commune":"Plouha"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25"}

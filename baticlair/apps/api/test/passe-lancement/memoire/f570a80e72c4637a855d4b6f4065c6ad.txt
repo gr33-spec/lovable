@@ -1,0 +1,5 @@
+2 pans de 8 m de long : je mets 8 m de gouttière de chaque côté et 8 m de faîtage.
+###
+{"g":"chantier","longueur":"8","pans":"2"}
+{"g":"change","id":"ia1:1","quantite":"8","unite":"m de chaque côté"}
+{"g":"change","id":"ia3:1","quantite":"8","unite":"m"}

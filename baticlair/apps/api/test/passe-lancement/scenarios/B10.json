@@ -1,0 +1,49 @@
+{
+ "id": "B10",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Tréguier",
+ "tours_max": 12,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  },
+  {
+   "si": "raccord|quelle couverture",
+   "dire": "Le Velux, c'est pour de l'ardoise."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Une couverture en ardoise trente vingt, quatre-vingt-dix mètres carrés, à Tréguier."
+  },
+  {
+   "dire": "Il y a deux noues de six mètres."
+  },
+  {
+   "dire": "Et un Velux M K zéro six."
+  },
+  {
+   "dire": "Le faîtage en terre cuite, onze mètres."
+  },
+  {
+   "dire": "Le Velux, c'est pour de l'ardoise."
+  },
+  {
+   "dire": "Ajoute quinze mètres de gouttière zinc."
+  },
+  {
+   "dire": "Finalement, seize mètres."
+  },
+  {
+   "dire": "C'est bon, sors-moi la liste."
+  }
+ ]
+}

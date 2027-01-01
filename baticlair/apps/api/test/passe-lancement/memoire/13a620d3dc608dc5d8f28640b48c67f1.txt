@@ -1,0 +1,3 @@
+Ok, des descentes de 3 m.
+###
+{"g":"donnee","cle":"param:hauteur_descente","valeur":"3"}

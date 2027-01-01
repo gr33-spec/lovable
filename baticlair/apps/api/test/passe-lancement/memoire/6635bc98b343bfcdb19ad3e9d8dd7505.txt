@@ -1,0 +1,6 @@
+Ok, une descente zinc de 80 sur 3 m, avec 3 coudes, un dauphin et les colliers.
+###
+{"g":"pose","id":"descente","matiere":"zinc","diametre":"80","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"3","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"dauphin","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"collier","etat":"dit"}

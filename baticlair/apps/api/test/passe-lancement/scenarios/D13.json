@@ -1,0 +1,47 @@
+{
+ "id": "D13",
+ "genre": "devis",
+ "entete": "Paimpol",
+ "commune": "Paimpol",
+ "lignes": [
+  {
+   "libelle": "12m gout 1/2 ronde 25",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "2 desc zinc 80 de 3m",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "4 coudes 80",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "2 naiss",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "1 boite crochets gout",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "soudure etain 2 bag",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Paimpol",
+   "dire": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

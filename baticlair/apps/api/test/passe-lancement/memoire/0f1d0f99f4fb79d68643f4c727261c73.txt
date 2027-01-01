@@ -1,0 +1,3 @@
+Ok, j'ajoute 2 angles de gouttière.
+###
+{"g":"pose","id":"autre","nom":"angles de gouttière","quantite":"2","unite":"pièces","etat":"dit"}

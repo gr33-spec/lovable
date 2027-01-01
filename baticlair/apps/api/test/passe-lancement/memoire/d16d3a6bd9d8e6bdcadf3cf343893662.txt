@@ -1,0 +1,4 @@
+Ok, 300 m de liteaux 27x40 et leurs pointes.
+###
+{"g":"pose","id":"liteaux","section":"27x40","quantite":"300","unite":"m","etat":"dit"}
+{"g":"pose","id":"pointes_liteaux"}

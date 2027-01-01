@@ -1,0 +1,6 @@
+90 m² de HP10 avec écran, contre-lattes et liteaux, je note.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"90","unite":"m²","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"liteaux","etat":"dit"}

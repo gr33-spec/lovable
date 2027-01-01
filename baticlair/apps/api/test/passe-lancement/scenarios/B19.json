@@ -1,0 +1,39 @@
+{
+ "id": "B19",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lannion",
+ "tours_max": 10,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Une réparation, quinze tuiles HP dix cassées et trois faîtières."
+  },
+  {
+   "dire": "Deux sacs de mortier."
+  },
+  {
+   "dire": "Un closoir de cinq mètres."
+  },
+  {
+   "dire": "Non, dix mètres de closoir."
+  },
+  {
+   "dire": "C'est à Lannion."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

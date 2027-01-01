@@ -1,0 +1,19 @@
+Ok, je monte ça : 140,4 m² de tuile plate, 13,50 m de long sur 2 versants de 5,20 m, et les rives restent à confirmer.
+###
+{"g":"chantier","longueur":"13.5","rampant":"5.2","pans":"2","entraxe_cm":"60"}
+{"g":"pose","id":"toit_tuile_plate","quantite":"140.4","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"liteaux","section":"27x40","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"ecran","modele":"HPV","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"78x98","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"abergement","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"faitage","quantite":"13.5","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","etat":"attente"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":"13.5","unite":"m de chaque côté","etat":"dit"}
+{"g":"pose","id":"descente","matiere":"zinc","quantite":"2","unite":"pièces","longueur":"3.5","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}
+{"g":"pose","id":"collier","etat":"dit"}
+{"g":"pose","id":"coude","etat":"dit"}
+{"g":"pose","id":"naissance","etat":"dit"}
+{"g":"pose","id":"pointes_liteaux","etat":"dit"}
+{"g":"pose","id":"pointes_contre_liteaux","etat":"dit"}

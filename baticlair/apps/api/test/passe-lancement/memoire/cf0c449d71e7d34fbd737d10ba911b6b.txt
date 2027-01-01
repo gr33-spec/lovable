@@ -1,0 +1,3 @@
+C'est ajouté, un Velux 78x98.
+###
+{"g":"pose","id":"fenetre","taille":"78x98","quantite":"1","unite":"pièces","etat":"dit"}

@@ -1,0 +1,4 @@
+60 m² d'ardoise 32x22 à Paimpol, je note.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"60","unite":"m²","etat":"dit"}

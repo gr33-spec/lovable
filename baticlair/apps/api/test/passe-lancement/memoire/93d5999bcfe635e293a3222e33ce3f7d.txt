@@ -1,0 +1,3 @@
+Ok, un seul Velux.
+###
+{"g":"change","id":"ia5:1","quantite":"1","unite":"pièces"}

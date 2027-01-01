@@ -1,0 +1,3 @@
+C'est ajouté, 3 boîtes de vis.
+###
+{"g":"pose","id":"autre","nom":"vis","quantite":"3","unite":"boîtes","etat":"dit"}

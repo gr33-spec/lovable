@@ -1,0 +1,67 @@
+{
+ "id": "D07",
+ "genre": "devis",
+ "entete": "Chantier : 22260 Pontrieux",
+ "commune": "Pontrieux",
+ "lignes": [
+  {
+   "libelle": "Dép. anc. goutt. et DEP",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "F. et P. goutt. zn 1/2 rde dév. 33",
+   "quantite": "22",
+   "unite": "ml"
+  },
+  {
+   "libelle": "F. et P. DEP Ø100 zn ht 6 m",
+   "quantite": "3",
+   "unite": "u"
+  },
+  {
+   "libelle": "coudes zn Ø100",
+   "quantite": "6",
+   "unite": "u"
+  },
+  {
+   "libelle": "dauphins fte 1 m Ø100",
+   "quantite": "3",
+   "unite": "u"
+  },
+  {
+   "libelle": "naiss. zn Ø100",
+   "quantite": "3",
+   "unite": "u"
+  },
+  {
+   "libelle": "bde de rive zn préfaç. dév. 33",
+   "quantite": "12",
+   "unite": "ml"
+  },
+  {
+   "libelle": "M.O. zingueur",
+   "quantite": "14",
+   "unite": "h"
+  },
+  {
+   "libelle": "dépl.",
+   "quantite": "2",
+   "unite": "u"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Pontrieux",
+   "dire": "Pontrieux"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  }
+ ],
+ "suggestions": "aucune"
+}

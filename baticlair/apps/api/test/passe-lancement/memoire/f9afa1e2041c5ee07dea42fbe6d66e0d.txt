@@ -1,0 +1,4 @@
+Ok, du joint debout sur un pan, je note.
+###
+{"g":"chantier","pans":"1"}
+{"g":"pose","id":"toit_zinc_joint_debout","etat":"dit"}

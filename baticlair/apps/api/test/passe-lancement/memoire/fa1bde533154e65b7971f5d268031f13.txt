@@ -1,0 +1,4 @@
+Ok, du joint debout et tu façonnes tout, je note.
+###
+{"g":"chantier","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","etat":"dit"}

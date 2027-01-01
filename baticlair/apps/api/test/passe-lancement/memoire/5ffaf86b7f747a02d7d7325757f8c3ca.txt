@@ -1,0 +1,3 @@
+Ok, de la 32x22.
+###
+{"g":"donnee","cle":"product:ardoise","valeur":"ardoise-32x22"}

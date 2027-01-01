@@ -1,0 +1,14 @@
+120 m² de HP10 à Lamballe, 400 m de liteaux et 20 m de gouttière, je monte tout ça.
+###
+{"g":"chantier","commune":"Lamballe"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"120","unite":"m²","etat":"dit"}
+{"g":"pose","id":"ecran","quantite":"2","unite":"rouleaux","etat":"dit"}
+{"g":"pose","id":"liteaux","quantite":"400","unite":"m","etat":"dit"}
+{"g":"pose","id":"autre","nom":"Faîtières","quantite":"30","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"chatiere","quantite":"6","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"MK04","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"20","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","matiere":"zinc","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"4","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"dauphin","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"autre","nom":"Sacs de mortier","quantite":"3","unite":"pièces","etat":"dit"}

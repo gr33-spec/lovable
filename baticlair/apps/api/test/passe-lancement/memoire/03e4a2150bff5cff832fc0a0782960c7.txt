@@ -1,0 +1,14 @@
+50 m² d'ardoise 32x22, 10 m sur 5 m de rampant, je monte ça avec 10 m de gouttière.
+###
+{"g":"chantier","longueur":"10","rampant":"5","pans":"1"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","taille":"11","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","developpe":"25","quantite":"10","unite":"m","etat":"deduit"}
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"coude","etat":"dit"}
+{"g":"pose","id":"dauphin","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"liteaux","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"pointes","etat":"dit"}

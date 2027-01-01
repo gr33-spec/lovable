@@ -1,0 +1,42 @@
+{
+ "id": "B18",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 11,
+ "reponses": [
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "La rive, je la plie moi-même."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Ardoise fibres-ciment quarante vingt-quatre, cent mètres carrés."
+  },
+  {
+   "dire": "Couleur noire."
+  },
+  {
+   "dire": "Avec les crochets."
+  },
+  {
+   "dire": "Douze mètres de faîtage."
+  },
+  {
+   "dire": "Et dix-huit mètres de rive."
+  },
+  {
+   "dire": "La rive, je la plie moi-même."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

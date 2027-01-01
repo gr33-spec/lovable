@@ -1,0 +1,4 @@
+Ok, 40 m² de zinc à tasseaux avec des bacs de 4 m.
+###
+{"g":"chantier","rampant":"4"}
+{"g":"pose","id":"toit_zinc_tasseaux","quantite":"40","unite":"m²","etat":"dit"}

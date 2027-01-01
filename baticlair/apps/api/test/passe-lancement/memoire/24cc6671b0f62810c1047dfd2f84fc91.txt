@@ -1,0 +1,6 @@
+Ok, 240 m² de bac acier à Rostrenen, 20 m de faîtière et 24 m de rives.
+###
+{"g":"chantier","longueur":"20","rampant":"6","pans":"2","commune":"Rostrenen"}
+{"g":"pose","id":"toit_bac_acier","modele":"gris anthracite, feutre anti-condensation","quantite":"240","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"faitage","quantite":"20","unite":"m","etat":"deduit"}
+{"g":"pose","id":"autre","nom":"rives pour bac acier gris anthracite","quantite":"24","unite":"m","etat":"deduit"}

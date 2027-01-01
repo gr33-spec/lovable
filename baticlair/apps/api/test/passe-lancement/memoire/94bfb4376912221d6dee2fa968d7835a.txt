@@ -1,0 +1,5 @@
+Gouttière zinc et 2 descentes à Pontrieux, je note.
+###
+{"g":"chantier","commune":"Pontrieux"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"2","unite":"pièces","etat":"dit"}

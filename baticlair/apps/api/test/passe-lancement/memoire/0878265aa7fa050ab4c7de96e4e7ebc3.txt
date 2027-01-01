@@ -1,0 +1,3 @@
+C'est fait, 2 baguettes de soudure étain en plus.
+###
+{"g":"pose","id":"autre","nom":"Baguettes de soudure étain","quantite":"2","unite":"pièces","etat":"dit"}

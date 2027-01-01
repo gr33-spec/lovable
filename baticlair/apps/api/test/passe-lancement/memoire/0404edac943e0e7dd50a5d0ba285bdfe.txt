@@ -1,0 +1,3 @@
+Ok, faîtage en terre cuite sur 22 m.
+###
+{"g":"pose","id":"faitage","matiere":"terre cuite","quantite":"22","unite":"m","etat":"deduit"}

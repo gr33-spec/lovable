@@ -1,0 +1,14 @@
+100 m² d'ardoise 32x22 à Lannion, 20 m de gouttière et 4 m de solin, je monte tout ça.
+###
+{"g":"chantier","commune":"Lannion"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"100","unite":"m²","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"liteaux","section":"18x40","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"20","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"80","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"dauphin","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"4","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"MK04","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"chatiere","quantite":"6","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"solin","quantite":"4","unite":"m","etat":"dit"}

@@ -1,0 +1,4 @@
+Gris anthracite avec les vis, c'est noté.
+###
+{"g":"donnee","cle":"param:teinte_bac","valeur":"7016"}
+{"g":"pose","id":"autre","nom":"vis pour bac acier","etat":"dit"}

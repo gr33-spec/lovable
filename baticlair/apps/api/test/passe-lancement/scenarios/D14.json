@@ -1,0 +1,77 @@
+{
+ "id": "D14",
+ "genre": "devis",
+ "entete": "chantier Tréguier",
+ "commune": "Tréguier",
+ "lignes": [
+  {
+   "libelle": "ardoise 32x22 85m2",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "crochets inox 10",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "ecran hpv",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "liteaux 18x38",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "faitage zinc 9m50 tt fait",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "2 velux 78x98 + raccords",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "gout zinc 25 : 15m",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "desc 80 : 2 de 3m",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "modele_gouttiere|ta gouttière|(mod[èe]le|forme|type|profil) de (la |ta )?gouttière|demi-ronde.*(nantaise|havraise)",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  }
+ ],
+ "suggestions": "aucune"
+}

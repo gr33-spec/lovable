@@ -1,0 +1,50 @@
+{
+ "id": "D11",
+ "genre": "devis",
+ "entete": "Chantier : 22520 Binic",
+ "commune": "Binic",
+ "lignes": [
+  {
+   "libelle": "Fourn. et pose ardoises nat. 32x22 crochet inox 10",
+   "quantite": "58",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage zinc préfaçonné",
+   "quantite": "7",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Goutt??re z?nc demi-r?nde 25",
+   "quantite": "",
+   "unite": "ml"
+  },
+  {
+   "libelle": "F. et P. ??? zinc dév ??",
+   "quantite": "12",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Velux GGL ?K0? + raccord",
+   "quantite": "1",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Binic",
+   "dire": "Binic"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas, je regarderai sur le devis"
+ },
+ "suggestions": "aucune"
+}

@@ -1,0 +1,3 @@
+C'est ajouté, 12 m de gouttière zinc demi-ronde de 25.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"12","unite":"m","etat":"dit"}

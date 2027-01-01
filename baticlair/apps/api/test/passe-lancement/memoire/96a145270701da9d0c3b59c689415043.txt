@@ -1,0 +1,5 @@
+10 m de gouttière et 2 descentes de 3 m à Paimpol, je note.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"10","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"80","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}

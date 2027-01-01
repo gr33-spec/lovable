@@ -1,0 +1,4 @@
+6 m de gouttière et une descente de 1,80 m, je note.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"6","unite":"m","etat":"deduit"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"1.8","etat":"dit"}

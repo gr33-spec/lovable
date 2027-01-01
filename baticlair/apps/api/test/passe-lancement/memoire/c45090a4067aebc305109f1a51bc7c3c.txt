@@ -1,0 +1,4 @@
+Ok, 90 m² de tuiles HP10 à Lannion, je note.
+###
+{"g":"chantier","commune":"Lannion"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"90","unite":"m²","etat":"dit"}

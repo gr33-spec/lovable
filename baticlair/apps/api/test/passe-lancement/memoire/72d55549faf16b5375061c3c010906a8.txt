@@ -1,0 +1,3 @@
+Oui, j'ai bien la 32x22.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22"}

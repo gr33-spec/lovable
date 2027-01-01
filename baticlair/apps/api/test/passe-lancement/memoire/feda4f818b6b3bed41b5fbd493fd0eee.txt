@@ -1,0 +1,4 @@
+C'est corrigé : rampant 4,50 m, soit 36 m² de zinc.
+###
+{"g":"chantier","rampant":"4.5"}
+{"g":"change","id":"ia1:1","quantite":"36","unite":"m²"}

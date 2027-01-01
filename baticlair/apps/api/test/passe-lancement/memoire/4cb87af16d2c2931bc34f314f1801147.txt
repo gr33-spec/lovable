@@ -1,0 +1,3 @@
+Ok, un entourage de cheminée que tu façonnes, c'est noté.
+###
+{"g":"pose","id":"abergement","quantite":"1","unite":"pièces","facon":"je_faconne","etat":"dit"}

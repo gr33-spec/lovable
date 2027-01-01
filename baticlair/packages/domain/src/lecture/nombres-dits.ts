@@ -70,6 +70,12 @@ function valeur(mots: string[]): number | null {
 
 export function nombresDits(texte: string): string {
   const enChiffres = lettresEnChiffres(texte)
+    // « un mètre quatre-vingts », « un mètre et demi » (passe avant lancement, 1er janvier 2027) : « un » seul reste en lettres partout
+    // ailleurs (« un toit »), mais devant « mètre » suivi de centimètres ou de « et demi », c'est une mesure.
+    .replace(/(?<![\p{L}\d])une?(?=\s+m[eè]tres?\s+(?:\d{2}(?!\d)|et\s+demie?(?![\p{L}])))/giu, "1")
+    // « deux mètres et demi », « 8 m et demi » → 2,5 m ; « 2 et demi » → 2,5 (jamais « un rouleau et demi » : il faut un chiffre).
+    .replace(/(?<![\d,.])(\d+)\s*(m[eè]tres?|m|ml)\s+et\s+demie?(?![\p{L}])/giu, "$1,5 m")
+    .replace(/(?<![\d,.])(\d+)\s+et\s+demie?(?![\p{L}])/giu, "$1,5")
     // « zéro 65 », « 0 virgule 65 », « 5 virgule 5 » : la décimale du comptoir.
     .replace(/(?<![\p{L}\d])(?:z[ée]ro|0)(?:\s+virgule)?\s+(\d{2})(?!\d|[.,]\d)/giu, "0,$1")
     // « 065 » : la transcription de « zéro soixante-cinq » (26 décembre 2026), jamais 65 mm.

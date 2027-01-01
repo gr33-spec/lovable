@@ -1,0 +1,55 @@
+{
+ "id": "D12",
+ "genre": "devis",
+ "entete": "Chantier : 22580 Plouha",
+ "commune": "Plouha",
+ "lignes": [
+  {
+   "libelle": "Écran HPV",
+   "quantite": "88",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Tuiles ??10 Edilians rouge",
+   "quantite": "88",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtières demi-rondes (quantité floue, lue « 1?,5 »)",
+   "quantite": "",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Chatières (quantité illisible)",
+   "quantite": "",
+   "unite": "U"
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde 25 (quantité floue, lue « 2? »)",
+   "quantite": "",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descentes zinc Ø80 haut. 3 m",
+   "quantite": "2",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Plouha",
+   "dire": "Plouha"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas, je regarderai sur le devis"
+ },
+ "suggestions": "aucune"
+}

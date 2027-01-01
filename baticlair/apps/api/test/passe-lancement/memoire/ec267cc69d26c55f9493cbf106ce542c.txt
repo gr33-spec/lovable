@@ -1,0 +1,4 @@
+80 m² d'ardoise et une gouttière, je note.
+###
+{"g":"pose","id":"toit_ardoise","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"pose","id":"gouttiere","etat":"dit"}

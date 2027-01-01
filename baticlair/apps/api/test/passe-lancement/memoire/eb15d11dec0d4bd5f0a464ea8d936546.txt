@@ -1,0 +1,7 @@
+Ok, noquets, moignons, crapaudines, la besace et 8 m de demi-ronde zinc de 25, c'est noté.
+###
+{"g":"pose","id":"autre","nom":"noquets zinc","quantite":"12","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"autre","nom":"moignons zinc","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"autre","nom":"crapaudines","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"autre","nom":"besace zinc","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"8","unite":"m","etat":"dit"}

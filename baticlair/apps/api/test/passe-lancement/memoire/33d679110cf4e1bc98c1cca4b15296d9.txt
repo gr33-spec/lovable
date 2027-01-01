@@ -1,0 +1,3 @@
+Ok, j'ajoute l'abergement de la cheminée, que tu façonnes.
+###
+{"g":"pose","id":"abergement","quantite":"1","unite":"pièces","facon":"je_faconne","etat":"dit"}

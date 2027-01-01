@@ -1,0 +1,62 @@
+{
+ "id": "B16",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 14,
+ "reponses": [
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres chacune."
+  },
+  {
+   "si": "combien de descentes",
+   "dire": "Quatre descentes."
+  },
+  {
+   "si": "ajoute|oubli|je (te )?les (mets|ajoute)",
+   "dire": "Vas-y, mets-les."
+  },
+  {
+   "si": "format|quelle ardoise",
+   "dire": "Trente-deux vingt-deux."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "J'ai une longère à refaire, vingt-deux mètres de long, rampant cinq mètres cinquante, deux pans."
+  },
+  {
+   "dire": "En ardoise d'Espagne, trente-deux vingt-deux."
+  },
+  {
+   "dire": "Quatre Velux cinquante-cinq soixante-dix-huit."
+  },
+  {
+   "dire": "Gouttières zinc des deux côtés."
+  },
+  {
+   "dire": "Quatre descentes."
+  },
+  {
+   "dire": "Trois mètres chacune."
+  },
+  {
+   "dire": "Faîtage en terre cuite."
+  },
+  {
+   "dire": "Tu as oublié quelque chose ?"
+  },
+  {
+   "dire": "Vas-y, mets-les."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

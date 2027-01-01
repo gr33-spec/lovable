@@ -1,0 +1,5 @@
+60 m² d'ardoise 32x22 et 12 m d'habillage de rive PVC, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"60","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","type":"à agrafe","etat":"dit"}
+{"g":"pose","id":"autre","nom":"Habillage de rive PVC","quantite":"12","unite":"m","etat":"dit"}

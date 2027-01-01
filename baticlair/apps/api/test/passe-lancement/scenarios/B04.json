@@ -1,0 +1,43 @@
+{
+ "id": "B04",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 10,
+ "reponses": [
+  {
+   "si": "mod[èe]le|demi-ronde|d[ée]velopp[ée]|ta goutti",
+   "valeur": "1",
+   "dire": "Demi-ronde, développé vingt-cinq."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Les descentes font trois mètres."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Juste une gouttière zinc de vingt mètres et deux descentes à changer."
+  },
+  {
+   "dire": "Demi-ronde, développé vingt-cinq."
+  },
+  {
+   "dire": "Les descentes font trois mètres."
+  },
+  {
+   "dire": "Je sais pas pour le reste."
+  },
+  {
+   "dire": "Mets trois boîtes de vis en plus."
+  },
+  {
+   "dire": "Allez, sors la liste."
+  }
+ ]
+}

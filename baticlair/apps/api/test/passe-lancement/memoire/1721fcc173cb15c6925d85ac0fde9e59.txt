@@ -1,0 +1,3 @@
+Ok, j'ajoute 2 descentes de 80, 3 m chacune.
+###
+{"g":"pose","id":"descente","diametre":"80","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}

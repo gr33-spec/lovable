@@ -1,0 +1,27 @@
+{
+ "id": "B24",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 8,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Toiture en ardoise trente vingt, soixante-dix mètres carrés, attention la palette !"
+  },
+  {
+   "dire": "Passe-moi la disqueuse, non pas celle-là, la grosse."
+  },
+  {
+   "dire": "Et douze mètres de gouttière zinc demi-ronde de vingt-cinq avec une descente de trois mètres, recule le camion Kévin !"
+  },
+  {
+   "dire": "C'est bon, sors la liste."
+  }
+ ]
+}

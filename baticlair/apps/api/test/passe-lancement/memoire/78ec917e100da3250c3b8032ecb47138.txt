@@ -1,0 +1,3 @@
+100 m² d'ardoise fibres-ciment 40x24, je note.
+###
+{"g":"pose","id":"toit_ardoise_fibro","format":"40x24","quantite":"100","unite":"m²","etat":"dit"}

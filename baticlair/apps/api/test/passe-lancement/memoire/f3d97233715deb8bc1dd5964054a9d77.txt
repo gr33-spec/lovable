@@ -1,0 +1,4 @@
+C'est ajouté, l'écran sous-toiture et les contre-liteaux.
+###
+{"g":"pose","id":"ecran"}
+{"g":"pose","id":"contre_liteaux"}

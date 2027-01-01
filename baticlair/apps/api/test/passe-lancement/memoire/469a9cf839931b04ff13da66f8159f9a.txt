@@ -1,0 +1,4 @@
+Ok, deux pans : ça fait 81 m² de zinc.
+###
+{"g":"chantier","pans":"2"}
+{"g":"change","id":"ia1:1","quantite":"81","unite":"m²"}

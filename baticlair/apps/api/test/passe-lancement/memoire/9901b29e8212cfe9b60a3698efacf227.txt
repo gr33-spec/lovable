@@ -1,0 +1,6 @@
+Ok, l'abergement de la cheminée, 24,40 m de bandes de rive zinc, 17 m de faîtage terre cuite et la noue arrière.
+###
+{"g":"pose","id":"abergement","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"rive_zinc","quantite":"24.4","unite":"m","etat":"deduit"}
+{"g":"pose","id":"faitage","matiere":"terre cuite","quantite":"17","unite":"m","etat":"deduit"}
+{"g":"pose","id":"noue"}

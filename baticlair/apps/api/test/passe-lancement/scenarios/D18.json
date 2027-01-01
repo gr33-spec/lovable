@@ -1,0 +1,96 @@
+{
+ "id": "D18",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "canal": "texte",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur|descentes?.*(combien|quelle).*(haut|m[èe]tre|long)|longueur.*descente",
+   "valeur": "3",
+   "dire": "3 mètres"
+  },
+  {
+   "si": "modele_gouttiere|ta gouttière|(mod[èe]le|forme|type|profil) de (la |ta )?gouttière|demi-ronde.*(nantaise|havraise)",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "developpe_gouttiere|développé",
+   "valeur": "25",
+   "dire": "de 25"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Paimpol",
+   "dire": "Paimpol"
+  }
+ ],
+ "etapes": [
+  {
+   "dire": "ardoise 32 22 au crochet de 10 sur 74 m² à Paimpol",
+   "canal": "texte"
+  },
+  {
+   "dire": "ajoute 15 mètres de gouttière zinc demi-ronde de 25",
+   "canal": "texte"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 3150,
+      "tolerance_pct": 6
+     },
+     {
+      "motif": "^goutti[eè]re.*zinc",
+      "quantite": 4
+     }
+    ],
+    "absents": [
+     "velux|fen[êe]tres? de toit",
+     "^raccord"
+    ],
+    "sansDoublon": true
+   }
+  },
+  {
+   "piece": "../pieces/devis-velux.pdf"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "velux|fen[êe]tres? de toit",
+      "quantite": 2
+     },
+     {
+      "motif": "^raccord",
+      "quantite": 2
+     },
+     {
+      "motif": "^goutti[eè]re.*zinc",
+      "quantite": 4
+     }
+    ],
+    "sansDoublon": true
+   }
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,5 @@
+###
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}
+{"g":"pose","id":"naissance","etat":"dit"}
+{"g":"pose","id":"coude","etat":"dit"}
+{"g":"pose","id":"collier","etat":"dit"}

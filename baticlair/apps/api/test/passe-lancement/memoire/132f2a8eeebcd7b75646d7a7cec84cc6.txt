@@ -1,0 +1,3 @@
+Ok, j'ajoute la volige de 18.
+###
+{"g":"pose","id":"volige","section":"18 mm","etat":"dit"}

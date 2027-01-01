@@ -1,0 +1,3 @@
+Ok, 10 m de faîtage, je l'ajoute.
+###
+{"g":"pose","id":"faitage","quantite":"10","unite":"m","etat":"dit"}

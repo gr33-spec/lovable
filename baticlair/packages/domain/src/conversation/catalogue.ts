@@ -88,6 +88,7 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   pointes_pattes: { ligne: "Pointes annelées pour pattes de joint debout", quoi: "pointes des pattes du joint debout (« les pointes » dites avec les pattes)", unites: ["pièces", "boîtes", "kg"] },
   pointes_volige: { ligne: "Pointes pour voliges", quoi: "pointes de volige", unites: ["boîtes", "kg"] },
   bobine: { ligne: "Bobines du joint debout", quoi: "il veut le zinc du joint debout en bobines (il profile lui-même)", unites: [] },
+  pattes: { ligne: "Pattes", quoi: "« les pattes », « 300 pattes », sans dire fixes ni coulissantes : une seule pose, son nombre remplace le calcul", unites: PIECES },
   pattes_fixes: { ligne: "Pattes fixes zinc joint debout", quoi: "pattes fixes du joint debout", unites: PIECES },
   pattes_coulissantes: { ligne: "Pattes coulissantes zinc joint debout", quoi: "pattes coulissantes du joint debout", unites: PIECES },
   tasseaux: { ligne: "Tasseaux bois pour zinc à tasseaux", quoi: "tasseaux du zinc à tasseaux", unites: M },
@@ -107,8 +108,16 @@ const txt = (x: unknown): string => (typeof x === "string" ? x.trim() : typeof x
 /** Ce qui n'est jamais un article (examen final : « Souche de cheminée », « Fermettes espacées de 60 cm », « Accessoires de finition »). */
 const PAS_UN_ARTICLE = /\b(?:accessoires?|finitions?|divers|fermettes?|chevrons?|entraxe|souches?|pente|versants?|pans?|rampants?|dimensions?|chantier|maison|batiment|b[âa]timent)\b/i;
 
+const PATTES_SEULES = /^(?:les |des )?pattes?(?: (?:pour|de|du|a|au) (?:le |la |du )?(?:joint debout|zinc|toit|toiture|bac|bacs))?$/i;
+
 /** Un geste `pose` du cerveau, validé : l'identifiant existe, chaque champ est connu. Sinon la raison du refus, qu'il relira. */
 export function poseLue(x: Record<string, unknown>): PoseDuCerveau | { refus: string } {
+  // « 300 pattes » posées en « autre » (banc G08, 1er janvier 2027 : « pattes pour joint debout » faisait une ligne EN PLUS des pattes
+  // calculées) : c'est l'article « pattes », dont le nombre dit remplace le calcul.
+  if (txt(x.id) === "autre" && PATTES_SEULES.test(txt(x.nom).normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) {
+    const { nom: _nom, ...reste } = x;
+    x = { ...reste, id: "pattes" };
+  }
   const id = txt(x.id);
   const e = CATALOGUE_COUVERTURE[id];
   if (!e) return { refus: `pose « ${id || "?"} » : cet identifiant n'est pas dans le catalogue (prends-en un de la liste, ou "autre" avec "nom")` };

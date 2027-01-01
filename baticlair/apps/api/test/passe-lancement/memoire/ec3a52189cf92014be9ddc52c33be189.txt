@@ -1,0 +1,4 @@
+50 m² d'ardoise, je te sors ça.
+###
+{"g":"pose","id":"toit_ardoise","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"liste"}

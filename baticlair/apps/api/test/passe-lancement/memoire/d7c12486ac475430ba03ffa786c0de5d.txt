@@ -1,0 +1,4 @@
+Ok, 12 m de gouttière PVC grise de chaque côté et deux descentes de 4 m.
+###
+{"g":"pose","id":"gouttiere","matiere":"PVC","developpe":"25","quantite":"12","unite":"m de chaque côté","etat":"dit"}
+{"g":"pose","id":"descente","matiere":"PVC","diametre":"80","quantite":"2","unite":"pièces","longueur":"4","etat":"dit"}

@@ -1,0 +1,3 @@
+Ok, 2 sacs de mortier en plus.
+###
+{"g":"pose","id":"autre","nom":"Sacs de mortier","quantite":"2","unite":"pièces","etat":"dit"}

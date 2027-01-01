@@ -1,0 +1,4 @@
+Ok, ardoise naturelle 32x22 avec des crochets inox, c'est noté.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","etat":"dit"}

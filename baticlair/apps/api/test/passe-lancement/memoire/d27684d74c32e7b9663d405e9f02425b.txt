@@ -1,0 +1,3 @@
+C'est fait, deux descentes de 80 en 3 m.
+###
+{"g":"pose","id":"descente","diametre":"80","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}

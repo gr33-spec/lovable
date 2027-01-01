@@ -1,0 +1,4 @@
+85 m² de joint debout à Paimpol, 17 m de long par 5 m de rampant, et tu façonnes, je note.
+###
+{"g":"chantier","longueur":"17","rampant":"5","pans":"1","commune":"Paimpol","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"85","unite":"m²","etat":"deduit"}

@@ -1,0 +1,4 @@
+Tu as raison, j'ajoute la gouttière : 10 m, et les tuiles à rabat des deux côtés : 24 m.
+###
+{"g":"pose","id":"gouttiere","quantite":"10","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","quantite":"24","unite":"m","etat":"deduit"}

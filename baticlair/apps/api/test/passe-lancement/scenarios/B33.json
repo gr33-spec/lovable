@@ -1,0 +1,21 @@
+{
+ "id": "B33",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 5,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Quatre-vingts mètres carrés de tuiles HP dix, avec huit mètres et demi de gouttière zinc demi-ronde de vingt-cinq."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+Ok, j'ajoute les liteaux et l'écran sous-toiture.
+###
+{"g":"pose","id":"liteaux"}
+{"g":"pose","id":"ecran"}

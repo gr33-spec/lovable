@@ -1,0 +1,27 @@
+{
+ "id": "B37",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 5,
+ "reponses": [
+  {
+   "si": "\\b80\\b|\\b4 ?m|quatre-vingts?|surface|m²|m2|mètres carrés|confirm",
+   "valeur": "80",
+   "dire": "Quatre-vingts mètres carrés."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Toit en ardoise trente-deux vingt-deux, deux pans de dix mètres de long et quatre mètres de rampant, ça fait quatre mètres carrés."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

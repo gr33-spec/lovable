@@ -1,0 +1,8 @@
+Ok, liteaux, contre-liteaux, écran, pointes et 3 Velux, je monte ça.
+###
+{"g":"pose","id":"liteaux","etat":"dit"}
+{"g":"pose","id":"pointes","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"78x98","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"114x118","quantite":"1","unite":"pièces","etat":"dit"}

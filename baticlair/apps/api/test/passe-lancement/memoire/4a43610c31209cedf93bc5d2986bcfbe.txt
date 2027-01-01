@@ -1,0 +1,3 @@
+Ok, une longère de 22 m, 5,50 m de rampant sur 2 pans, je note.
+###
+{"g":"chantier","longueur":"22","rampant":"5.5","pans":"2"}

@@ -1,0 +1,3 @@
+Ok, j'ajoute les crochets et la naissance, je laisse le reste.
+###
+{"g":"suggestions","prend":["gouttiere/crochet","gouttiere/naissance"],"laisse":["gouttiere/talon","descente/coude","descente/collier","descente/cuvette"]}

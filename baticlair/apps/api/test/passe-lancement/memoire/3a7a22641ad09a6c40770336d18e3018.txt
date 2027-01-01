@@ -1,0 +1,16 @@
+Ok, 110 m² de tuiles (10 m × 5,50 m × 2 pans), zinc demi-rond 10 m de chaque côté et deux descentes de 3 m, je monte ça. Les tuiles de rive dépendent du modèle, vérifie-le quand tu l'auras choisi.
+###
+{"g":"chantier","longueur":"10","rampant":"5.5","pans":"2"}
+{"g":"pose","id":"toit_tuile","quantite":"110","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"liteaux","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"fixations_tuiles","etat":"dit"}
+{"g":"pose","id":"faitage","quantite":"10","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","quantite":"22","unite":"m","etat":"deduit"}
+{"g":"pose","id":"fenetre","taille":"78x118","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"sortie_ventilation","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":"10","unite":"m de chaque côté","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"collier","quantite":"6","unite":"pièces","etat":"deduit"}
+{"g":"pose","id":"coude","quantite":"4","unite":"pièces","etat":"deduit"}

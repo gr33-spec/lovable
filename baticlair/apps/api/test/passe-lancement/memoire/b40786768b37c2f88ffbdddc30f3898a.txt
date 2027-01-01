@@ -1,0 +1,3 @@
+Ok, une descente de 2,50 m.
+###
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"2.5","etat":"dit"}

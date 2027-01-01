@@ -1,0 +1,6 @@
+100 m² de HP10 avec liteaux et contre-liteaux en 27x40, je monte ça.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"100","unite":"m²","etat":"dit"}
+{"g":"pose","id":"liteaux","section":"27x40","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","section":"27x40","etat":"dit"}
+{"g":"pose","id":"pointes","etat":"dit"}

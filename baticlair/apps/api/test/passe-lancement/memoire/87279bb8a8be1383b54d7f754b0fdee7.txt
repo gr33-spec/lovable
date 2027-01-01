@@ -1,0 +1,5 @@
+Ok, joint debout sur l'appentis, avec un solin et une descente.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","etat":"dit"}
+{"g":"pose","id":"solin","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","etat":"dit"}

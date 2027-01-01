@@ -1,0 +1,5 @@
+60 m² de joint debout en 0,65, rampant 6 m, tu façonnes, et 300 pattes, je note.
+###
+{"g":"chantier","rampant":"6","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","epaisseur":"0,65","quantite":"60","unite":"m²","etat":"dit"}
+{"g":"pose","id":"autre","nom":"pattes pour joint debout","quantite":"300","unite":"pièces","etat":"dit"}

@@ -1,0 +1,3 @@
+Tu as raison, j'ajoute les pointes.
+###
+{"g":"pose","id":"pointes","etat":"dit"}

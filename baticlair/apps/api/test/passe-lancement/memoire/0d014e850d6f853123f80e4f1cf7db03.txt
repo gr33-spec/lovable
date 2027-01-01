@@ -1,0 +1,3 @@
+Ok, je passe la gouttière à 30 m.
+###
+{"g":"change","id":"4","quantite":"30","unite":"m"}

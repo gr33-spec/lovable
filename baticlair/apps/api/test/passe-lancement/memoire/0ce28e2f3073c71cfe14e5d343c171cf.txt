@@ -1,0 +1,5 @@
+Ok, ardoise 32x22 Espagne premier choix, crochets inox de 11, à Paimpol.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","taille":"11","etat":"dit"}

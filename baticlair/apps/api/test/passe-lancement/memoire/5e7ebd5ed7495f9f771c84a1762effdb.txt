@@ -1,0 +1,4 @@
+Elles y sont : 247 pattes fixes et 442 coulissantes.
+###
+{"g":"pose","id":"pattes_fixes","etat":"dit"}
+{"g":"pose","id":"pattes_coulissantes","etat":"dit"}

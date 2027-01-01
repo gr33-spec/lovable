@@ -1,0 +1,17 @@
+Ok, joint debout de 17 m par 5 m de rampant, soit 85 m², avec 17 m de gouttière et 6 m de porte-solin.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"85","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"17","rampant":"5","pans":"1"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"17","unite":"m","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere"}
+{"g":"pose","id":"pattes_fixes"}
+{"g":"pose","id":"pattes_coulissantes"}
+{"g":"pose","id":"volige","section":"18x200"}
+{"g":"pose","id":"sortie_toit","diametre":"125","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"pointes"}
+{"g":"pose","id":"porte_solin","quantite":"6","unite":"m","etat":"dit"}
+{"g":"pose","id":"habillage","partie":"côté faîtage","quantite":"17","unite":"m","etat":"deduit"}
+{"g":"pose","id":"habillage","partie":"rive gauche","quantite":"5","unite":"m","etat":"deduit"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"3","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"collier","quantite":"3","unite":"pièces","etat":"dit"}

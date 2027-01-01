@@ -1,0 +1,10 @@
+420 m² d'ardoise 32x22 à Saint-Brieuc, 35 m de faîtage tout fait et 80 m de gouttière, je monte ça.
+###
+{"g":"chantier","commune":"Saint-Brieuc"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"420","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","taille":"10","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"liteaux","section":"18x38","etat":"dit"}
+{"g":"pose","id":"faitage_zinc","quantite":"35","unite":"m","facon":"tout_fait","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"nantaise","developpe":"33","quantite":"80","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"100","quantite":"6","unite":"pièces","longueur":"6","etat":"dit"}

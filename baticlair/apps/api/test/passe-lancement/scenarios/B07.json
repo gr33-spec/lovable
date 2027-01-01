@@ -1,0 +1,45 @@
+{
+ "id": "B07",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Guingamp",
+ "tours_max": 12,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Guingamp",
+   "dire": "Guingamp"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Toiture ardoise quarante vingt-deux, cent vingt mètres carrés, à Guingamp."
+  },
+  {
+   "dire": "Deux pans, douze mètres de long."
+  },
+  {
+   "dire": "Gouttière des deux côtés, en zinc nantaise."
+  },
+  {
+   "dire": "Deux descentes de cinq mètres."
+  },
+  {
+   "dire": "Mets quatre chatières."
+  },
+  {
+   "dire": "Enlève une chatière."
+  },
+  {
+   "dire": "Et les pointes ?"
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

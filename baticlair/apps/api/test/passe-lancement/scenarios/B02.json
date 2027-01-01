@@ -1,0 +1,51 @@
+{
+ "id": "B02",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 10,
+ "reponses": [
+  {
+   "si": "c[oô]t[ée]s?",
+   "dire": "La gouttière, c'est des deux côtés."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres de haut."
+  },
+  {
+   "si": "taille|mod[èe]le.*(velux|fen[êe]tre)",
+   "dire": "M K zéro quatre."
+  },
+  {
+   "si": "mod[èe]le.*goutti|demi-ronde|ta goutti",
+   "valeur": "1",
+   "dire": "Demi-ronde de vingt-cinq."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Alors j'ai un toit en HP dix, deux pans, rampant six mètres, soixante mètres carrés par côté, et une gouttière zinc demi-ronde de vingt-cinq."
+  },
+  {
+   "dire": "Il y a une descente de trois mètres de haut."
+  },
+  {
+   "dire": "Mets-moi aussi un écran sous-toiture."
+  },
+  {
+   "dire": "Et deux Velux M K zéro quatre."
+  },
+  {
+   "dire": "La gouttière, c'est des deux côtés."
+  },
+  {
+   "dire": "C'est tout, sors-moi la liste."
+  }
+ ]
+}

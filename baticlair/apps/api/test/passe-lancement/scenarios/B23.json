@@ -1,0 +1,33 @@
+{
+ "id": "B23",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Plérin",
+ "tours_max": 8,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Plérin",
+   "dire": "Plérin"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Alors j'ai cent mètres carrés de tuiles HP dix à poser à Plérin."
+  },
+  {
+   "dire": "Et maintenant la météo sur France Bleu Armorique, des averses sur le Trégor et quatorze degrés à Saint-Brieuc cet après-midi."
+  },
+  {
+   "dire": "Vingt mètres de gouttière zinc demi-ronde de vingt-cinq, dix mètres de chaque côté, restez avec nous, dans un instant le journal des sports."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

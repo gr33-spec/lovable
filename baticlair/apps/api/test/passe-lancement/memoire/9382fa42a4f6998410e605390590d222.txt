@@ -1,0 +1,3 @@
+Ok, 24 m de gouttière zinc en 33.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","developpe":"33","quantite":"24","unite":"m","etat":"dit"}

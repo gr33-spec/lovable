@@ -1,0 +1,5 @@
+60 m² d'ardoise 30x20 à Tréguier avec des crochets de 11, je note.
+###
+{"g":"chantier","commune":"Tréguier"}
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"60","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","taille":"11","etat":"dit"}

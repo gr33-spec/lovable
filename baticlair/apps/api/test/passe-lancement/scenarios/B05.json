@@ -1,0 +1,33 @@
+{
+ "id": "B05",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 10,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Bonjour, j'ai un toit à refaire mais je sais pas trop par où commencer."
+  },
+  {
+   "dire": "C'est de l'ardoise."
+  },
+  {
+   "dire": "Soixante mètres carrés à peu près."
+  },
+  {
+   "dire": "Je sais pas."
+  },
+  {
+   "dire": "Laisse tomber."
+  },
+  {
+   "dire": "Je m'en fous, sors-moi la liste."
+  }
+ ]
+}

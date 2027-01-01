@@ -1,0 +1,3 @@
+Pas de souci, on laisse le reste.
+###
+{"g":"suggestions","prend":[],"laisse":["descente/cuvette","gouttiere/angle"]}

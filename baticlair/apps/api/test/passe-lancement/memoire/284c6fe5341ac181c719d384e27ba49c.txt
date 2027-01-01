@@ -1,0 +1,4 @@
+120 m² de HP10, 2 pans avec 6 m de rampant, je note.
+###
+{"g":"chantier","rampant":"6","pans":"2"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"120","unite":"m²","etat":"deduit"}

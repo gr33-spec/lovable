@@ -1,0 +1,3 @@
+Ok, 80 m² de tuiles HP10, je note.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"80","unite":"m²","etat":"dit"}

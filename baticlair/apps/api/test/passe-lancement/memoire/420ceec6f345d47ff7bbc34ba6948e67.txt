@@ -1,0 +1,4 @@
+Ok, 2 boîtes de crochets d'ardoise et 50 ardoises 32x22.
+###
+{"g":"pose","id":"crochets_ardoise","quantite":"2","unite":"boîtes","etat":"dit"}
+{"g":"pose","id":"ardoises_piece","format":"32x22","quantite":"50","unite":"pièces","etat":"dit"}

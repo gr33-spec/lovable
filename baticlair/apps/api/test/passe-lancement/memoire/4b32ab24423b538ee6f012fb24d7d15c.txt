@@ -1,0 +1,5 @@
+Ok, 6 m de rampant : 60 m² de joint debout et 12 m de rives.
+###
+{"g":"chantier","rampant":"6"}
+{"g":"change","id":"ia1:1","quantite":"60","unite":"m²"}
+{"g":"change","id":"ia2:1","quantite":"12","unite":"m"}

@@ -1,0 +1,3 @@
+C'est fait, j'enlève les liteaux.
+###
+{"g":"retire","id":"1:005"}

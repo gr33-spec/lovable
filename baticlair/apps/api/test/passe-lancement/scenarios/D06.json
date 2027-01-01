@@ -1,0 +1,82 @@
+{
+ "id": "D06",
+ "genre": "devis",
+ "entete": "Chantier : 22700 Perros-Guirec",
+ "commune": "Perros-Guirec",
+ "lignes": [
+  {
+   "libelle": "Dép. couv. exist. + évac.",
+   "quantite": "72",
+   "unite": "m2"
+  },
+  {
+   "libelle": "F. et P. écran s/toit. HPV",
+   "quantite": "72",
+   "unite": "m2"
+  },
+  {
+   "libelle": "liteaux sap. tr. 18x38",
+   "quantite": "72",
+   "unite": "m2"
+  },
+  {
+   "libelle": "couv. ard. nat. 32x22 croch. inox",
+   "quantite": "72",
+   "unite": "m2"
+  },
+  {
+   "libelle": "faitage zn préfaç. dév. 33",
+   "quantite": "8,5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "noquets zn",
+   "quantite": "18",
+   "unite": "u"
+  },
+  {
+   "libelle": "goutt. zn 1/2 rde dév. 25",
+   "quantite": "14",
+   "unite": "ml"
+  },
+  {
+   "libelle": "DEP Ø80 zn",
+   "quantite": "2",
+   "unite": "u"
+  },
+  {
+   "libelle": "ens. access. zing. (naiss., talons, coudes)",
+   "quantite": "1",
+   "unite": "ens."
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Perros-Guirec",
+   "dire": "Perros-Guirec"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur|descentes?.*(combien|quelle).*(haut|m[èe]tre|long)|longueur.*descente",
+   "valeur": "3",
+   "dire": "3 mètres"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

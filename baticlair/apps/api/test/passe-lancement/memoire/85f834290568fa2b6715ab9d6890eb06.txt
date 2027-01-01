@@ -1,0 +1,5 @@
+110 m² d'ardoise 32x22 à Saint-Brieuc avec crochets de 11, je note.
+###
+{"g":"chantier","commune":"Saint-Brieuc"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"110","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","taille":"11","etat":"dit"}

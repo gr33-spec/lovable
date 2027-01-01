@@ -1,0 +1,5 @@
+Ok, 40 ardoises 32x22 et 3 m de faîtage zinc à Perros-Guirec, tu le façonnes.
+###
+{"g":"chantier","commune":"Perros-Guirec","faconnage":"je_faconne"}
+{"g":"pose","id":"ardoises_piece","format":"32x22","quantite":"40","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"faitage_zinc","quantite":"3","unite":"m","etat":"dit"}

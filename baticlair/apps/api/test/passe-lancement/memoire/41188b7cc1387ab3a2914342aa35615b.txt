@@ -1,0 +1,3 @@
+Ok, une descente, je l'ajoute.
+###
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","etat":"dit"}

@@ -1,0 +1,52 @@
+{
+ "id": "B21",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 12,
+ "reponses": [
+  {
+   "si": "format|quelle ardoise",
+   "dire": "Trente-deux vingt-deux."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Deux mètres cinquante de haut."
+  },
+  {
+   "si": "combien de descentes",
+   "dire": "Une descente."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Attends, je réfléchis. J'ai un garage, trente-cinq mètres carrés, en ardoise."
+  },
+  {
+   "dire": "Trente-deux vingt-deux."
+  },
+  {
+   "dire": "Six mètres de gouttière zinc."
+  },
+  {
+   "dire": "Je me suis trompé, sept mètres."
+  },
+  {
+   "dire": "Une descente."
+  },
+  {
+   "dire": "Deux mètres cinquante de haut."
+  },
+  {
+   "dire": "C'est combien les crochets ?"
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

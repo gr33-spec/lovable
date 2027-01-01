@@ -1,0 +1,30 @@
+{
+ "id": "B25",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 9,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Hangar en bac acier, un seul pan, quinze mètres de long et six mètres de rampant."
+  },
+  {
+   "dire": "Papa, t'as vu mes clés ? Non, regarde sur le frigo."
+  },
+  {
+   "dire": "Gris anthracite, avec les vis, et maman elle rentre à quelle heure ?"
+  },
+  {
+   "dire": "Quinze mètres de gouttière PVC et deux descentes de quatre mètres."
+  },
+  {
+   "dire": "Voilà, sors-moi la liste."
+  }
+ ]
+}

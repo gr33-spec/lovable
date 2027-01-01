@@ -1,0 +1,21 @@
+{
+ "id": "B35",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 5,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Trois fois deux mètres de gouttière zinc demi-ronde de vingt-cinq sur un abri, avec une descente d'un mètre quatre-vingts."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

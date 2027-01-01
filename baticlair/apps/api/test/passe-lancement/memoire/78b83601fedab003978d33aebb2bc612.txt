@@ -1,0 +1,4 @@
+C'est ajouté, l'écran sous-toiture et 6 chatières.
+###
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"chatiere","quantite":"6","unite":"pièces","etat":"dit"}

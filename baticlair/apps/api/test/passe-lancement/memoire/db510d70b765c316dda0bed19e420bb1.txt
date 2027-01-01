@@ -1,0 +1,3 @@
+Ok, 8 m de gouttière sur le grand toit.
+###
+{"g":"pose","id":"gouttiere","quantite":"8","unite":"m","etat":"dit"}

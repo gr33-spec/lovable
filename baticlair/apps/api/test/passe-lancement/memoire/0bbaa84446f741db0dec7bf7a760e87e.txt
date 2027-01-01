@@ -1,0 +1,4 @@
+120 m² d'ardoise 40x22 à Guingamp, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"40x22","quantite":"120","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Guingamp"}

@@ -1,0 +1,4 @@
+Ok, un entourage de cheminée 80x60 en zinc à Lannion, que tu façonnes.
+###
+{"g":"chantier","commune":"Lannion","faconnage":"je_faconne"}
+{"g":"pose","id":"abergement","dimensions":"80x60","quantite":"1","unite":"pièces","etat":"dit"}

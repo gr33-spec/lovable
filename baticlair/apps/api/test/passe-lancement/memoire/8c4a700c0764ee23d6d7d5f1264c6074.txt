@@ -1,0 +1,6 @@
+Ok : liteaux 27x40, chevrons à 60 cm, 2 Velux 78x98 et 2 cheminées.
+###
+{"g":"chantier","entraxe_cm":"60"}
+{"g":"pose","id":"liteaux","section":"27x40","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"78x98","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"abergement","quantite":"2","unite":"pièces","etat":"dit"}

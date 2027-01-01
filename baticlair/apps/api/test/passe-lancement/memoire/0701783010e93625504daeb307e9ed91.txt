@@ -1,0 +1,3 @@
+Ok, 1,80 m de solin contre le mur.
+###
+{"g":"pose","id":"solin","quantite":"1.8","unite":"m","etat":"dit"}

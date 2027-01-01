@@ -1,0 +1,36 @@
+{
+ "id": "B14",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 11,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Toit en tuiles canal, soixante-dix mètres carrés."
+  },
+  {
+   "dire": "Neuf mètres de faîtage."
+  },
+  {
+   "dire": "Trois mètres de solin."
+  },
+  {
+   "dire": "Ajoute cent mètres de liteaux."
+  },
+  {
+   "dire": "Non, quatre-vingts mètres."
+  },
+  {
+   "dire": "Je sais pas."
+  },
+  {
+   "dire": "C'est bon."
+  }
+ ]
+}

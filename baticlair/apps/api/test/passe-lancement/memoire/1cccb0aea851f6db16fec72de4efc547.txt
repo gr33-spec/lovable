@@ -1,0 +1,4 @@
+Ok, deux pans de 10 m sur 4 m, ça fait 80 m² d'ardoise 32x22 et pas 4.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"80","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"10","rampant":"4","pans":"2"}

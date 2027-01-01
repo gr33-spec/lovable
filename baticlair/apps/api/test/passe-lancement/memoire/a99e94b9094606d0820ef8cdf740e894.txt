@@ -1,0 +1,4 @@
+18 ardoises 30x20 à remplacer à Pontrieux, je note.
+###
+{"g":"chantier","commune":"Pontrieux"}
+{"g":"pose","id":"ardoises_piece","format":"30x20","quantite":"18","unite":"pièces","etat":"dit"}

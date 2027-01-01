@@ -1,0 +1,4 @@
+Ok, longère en ardoise, 17 m de long et 6,10 m de rampant des deux côtés, soit 207,4 m².
+###
+{"g":"chantier","longueur":"17","rampant":"6.1","pans":"2"}
+{"g":"pose","id":"toit_ardoise","quantite":"207.4","unite":"m²","etat":"deduit"}

@@ -1,0 +1,4 @@
+30 m² de joint debout en zinc naturel à Dinan, rampant de 4 m, et tu façonnes : je note.
+###
+{"g":"chantier","rampant":"4","commune":"Dinan","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","quantite":"30","unite":"m²","etat":"dit"}

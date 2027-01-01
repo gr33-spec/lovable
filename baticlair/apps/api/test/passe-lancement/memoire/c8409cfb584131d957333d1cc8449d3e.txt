@@ -1,0 +1,7 @@
+Ok, j'ajoute les feuilles de zinc, tasseaux, couvre-joints, pattes, fixations des tasseaux et la volige de 18 mm.
+###
+{"g":"pose","id":"feuilles_zinc","etat":"dit"}
+{"g":"pose","id":"tasseaux","etat":"dit"}
+{"g":"pose","id":"pattes_zinc","etat":"dit"}
+{"g":"pose","id":"fixations_tasseaux","etat":"dit"}
+{"g":"pose","id":"volige","section":"18 mm","etat":"dit"}

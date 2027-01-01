@@ -1,0 +1,4 @@
+Ok, 4 coudes et 4 colliers en tout.
+###
+{"g":"pose","id":"coude","quantite":"4","unite":"pièces","etat":"deduit"}
+{"g":"pose","id":"collier","quantite":"4","unite":"pièces","etat":"deduit"}

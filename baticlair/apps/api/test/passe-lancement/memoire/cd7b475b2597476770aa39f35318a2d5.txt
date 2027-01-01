@@ -1,0 +1,5 @@
+Ok, 70 m² d'ardoise 30x20, Espagne premier choix, et quatre Velux MK04 à Lannion.
+###
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"70","unite":"m²","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"MK04","quantite":"4","unite":"pièces","etat":"dit"}
+{"g":"chantier","commune":"Lannion"}

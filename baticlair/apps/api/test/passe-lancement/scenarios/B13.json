@@ -1,0 +1,42 @@
+{
+ "id": "B13",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Perros-Guirec",
+ "tours_max": 11,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Perros-Guirec",
+   "dire": "Perros-Guirec"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Salut, soixante-quinze mètres carrés d'ardoise trente-deux vingt-deux, crochets inox de neuf."
+  },
+  {
+   "dire": "C'est à Perros-Guirec."
+  },
+  {
+   "dire": "Liteaux dix-huit quarante."
+  },
+  {
+   "dire": "Quatorze mètres de faîtage zinc."
+  },
+  {
+   "dire": "Une cheminée d'un mètre sur un mètre."
+  },
+  {
+   "dire": "Combien d'ardoises ça fait ?"
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

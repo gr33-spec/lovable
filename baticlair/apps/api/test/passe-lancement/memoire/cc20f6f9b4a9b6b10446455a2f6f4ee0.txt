@@ -1,0 +1,4 @@
+Ok, bac acier gris anthracite RAL 7016 en 1 m utile, à Rostrenen.
+###
+{"g":"chantier","commune":"Rostrenen"}
+{"g":"pose","id":"toit_bac_acier","modele":"gris anthracite RAL 7016, 1 m utile"}

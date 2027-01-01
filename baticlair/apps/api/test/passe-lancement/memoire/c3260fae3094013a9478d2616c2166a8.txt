@@ -1,0 +1,4 @@
+5 m de rampant, ça fait 40 m² de zinc.
+###
+{"g":"chantier","rampant":"5"}
+{"g":"change","id":"ia1:1","quantite":"40","unite":"m²"}

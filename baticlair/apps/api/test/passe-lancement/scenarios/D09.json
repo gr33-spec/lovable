@@ -1,0 +1,70 @@
+{
+ "id": "D09",
+ "genre": "devis",
+ "entete": "Chantier : 22190 Plérin",
+ "commune": "Plérin",
+ "lignes": [
+  {
+   "libelle": "Installation de chantier et mise en sécurité",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Remplacement d'ardoises cassées ou glissées 32x22",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Révision générale de la couverture",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Reprise des solins au mortier sur souche",
+   "quantite": "1",
+   "unite": "lot"
+  },
+  {
+   "libelle": "Remplacement de liteaux défectueux",
+   "quantite": "PM",
+   "unite": ""
+  },
+  {
+   "libelle": "Remplacement de chevrons si nécessaire",
+   "quantite": "PM",
+   "unite": ""
+  },
+  {
+   "libelle": "Nettoyage et démoussage de la toiture",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Fourniture et pose gouttière zinc demi-ronde dév. 25",
+   "quantite": "14",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Crochets de gouttière et accessoires",
+   "quantite": "1",
+   "unite": "lot"
+  },
+  {
+   "libelle": "Remise en état des descentes existantes",
+   "quantite": "1",
+   "unite": "forfait"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Plérin",
+   "dire": "Plérin"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune"
+}

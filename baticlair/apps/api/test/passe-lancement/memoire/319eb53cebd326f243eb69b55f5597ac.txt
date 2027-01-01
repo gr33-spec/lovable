@@ -1,0 +1,8 @@
+9 m de long, 5 m de rampant, deux pans : 90 m² d'ardoise, 9 m de gouttière de chaque côté et 20 m de rives.
+###
+{"g":"chantier","longueur":"9","rampant":"5","pans":"2","commune":"Paimpol"}
+{"g":"change","id":"ia4:1","quantite":"90","unite":"m²"}
+{"g":"change","id":"ia1:1","quantite":"9","unite":"m de chaque côté"}
+{"g":"change","id":"ia3:1","quantite":"20","unite":"m"}
+{"g":"pose","id":"rive_zinc","facon":"tout_fait","etat":"dit"}
+{"g":"donnee","cle":"param:qualite_ardoise","valeur":"1"}

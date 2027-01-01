@@ -1,0 +1,8 @@
+121 m² de HP10 à Loudéac, 11 m par 5,50 m de rampant, deux pans, je monte ça.
+###
+{"g":"chantier","longueur":"11","rampant":"5.5","pans":"2","commune":"Loudéac"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"121","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"liteaux","etat":"dit"}
+{"g":"pose","id":"faitage","quantite":"11","unite":"m","etat":"deduit"}

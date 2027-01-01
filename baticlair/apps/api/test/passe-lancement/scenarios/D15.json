@@ -1,0 +1,132 @@
+{
+ "id": "D15",
+ "genre": "devis",
+ "entete": "Chantier : 22300 Lannion",
+ "commune": "Lannion",
+ "lignes": [
+  {
+   "libelle": "MAÇONNERIE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Démolition de la souche de cheminée hors toiture",
+   "quantite": "1",
+   "unite": "U"
+  },
+  {
+   "libelle": "Reprise de tête de mur en parpaings 20x20x50",
+   "quantite": "6",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Enduit ciment sur pignon",
+   "quantite": "24",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Sacs de ciment 35 kg",
+   "quantite": "12",
+   "unite": "U"
+  },
+  {
+   "libelle": "CHARPENTE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Remplacement de pannes sapin 8x23",
+   "quantite": "18",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Chevrons sapin 6x8 entraxe 50",
+   "quantite": "210",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Traitement insecticide de la charpente",
+   "quantite": "95",
+   "unite": "m²"
+  },
+  {
+   "libelle": "COUVERTURE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Écran sous-toiture HPV",
+   "quantite": "95",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux sapin 18x38",
+   "quantite": "95",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises naturelles Espagne 1er choix 32x22 crochet inox 10 cm",
+   "quantite": "95",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage zinc préfaçonné",
+   "quantite": "10,5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "ZINGUERIE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde 25",
+   "quantite": "21",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descentes zinc Ø80 hauteur 3 m",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "ÉCHAFAUDAGE ET MAIN-D'ŒUVRE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Échafaudage de pied",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Main-d'œuvre : 2 compagnons",
+   "quantite": "80",
+   "unite": "h"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "m[ée]tier|lots?\\b|couverture",
+   "valeur": "Couverture",
+   "dire": "la couverture"
+  }
+ ],
+ "suggestions": "aucune"
+}

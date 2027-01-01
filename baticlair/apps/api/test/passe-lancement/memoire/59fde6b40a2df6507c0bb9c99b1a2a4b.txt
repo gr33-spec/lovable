@@ -1,0 +1,4 @@
+Ok, l'auvent en joint debout, 12 m².
+###
+{"g":"retire","id":"ia2:1"}
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"12","unite":"m²","etat":"dit"}

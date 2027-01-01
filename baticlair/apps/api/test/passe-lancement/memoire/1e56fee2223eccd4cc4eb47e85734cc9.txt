@@ -1,0 +1,3 @@
+Ok, j'ajoute les dauphins.
+###
+{"g":"pose","id":"dauphin","quantite":"4","unite":"pièces","etat":"deduit"}

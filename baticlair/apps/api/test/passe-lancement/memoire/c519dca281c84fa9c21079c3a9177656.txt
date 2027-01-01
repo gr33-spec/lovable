@@ -1,0 +1,4 @@
+32 m², 8 m de large sur 4 m de rampant, je note.
+###
+{"g":"chantier","longueur":"8","rampant":"4"}
+{"g":"change","id":"ia1:1","quantite":"32","unite":"m²"}

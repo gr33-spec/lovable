@@ -1,0 +1,92 @@
+{
+ "id": "D17",
+ "genre": "devis",
+ "entete": "Chantier : 22430 Erquy",
+ "commune": "Erquy",
+ "lignes": [
+  {
+   "libelle": "Échafaudage roulant",
+   "quantite": "2",
+   "unite": "jours"
+  },
+  {
+   "libelle": "Main-d'œuvre couvreur-zingueur",
+   "quantite": "16",
+   "unite": "h"
+  },
+  {
+   "libelle": "Main-d'œuvre aide",
+   "quantite": "16",
+   "unite": "h"
+  },
+  {
+   "libelle": "Déplacement",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Plomberie : remplacement du robinet extérieur",
+   "quantite": "1",
+   "unite": "U"
+  },
+  {
+   "libelle": "Tube cuivre Ø14",
+   "quantite": "6",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Peinture antirouille sur les crochets existants",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Remplacement d'ardoises cassées 30x20, fourniture et pose",
+   "quantite": "35",
+   "unite": "U"
+  },
+  {
+   "libelle": "Bande porte-solin zinc",
+   "quantite": "5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde 25",
+   "quantite": "7",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Tuyau de descente zinc Ø80",
+   "quantite": "5",
+   "unite": "ml"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Erquy",
+   "dire": "Erquy"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "m[ée]tier|lots?\\b",
+   "valeur": "Couverture",
+   "dire": "la couverture"
+  }
+ ],
+ "suggestions": "aucune"
+}

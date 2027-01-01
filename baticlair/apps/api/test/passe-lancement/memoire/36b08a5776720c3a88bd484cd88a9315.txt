@@ -1,0 +1,4 @@
+100 m² de HP10, je note.
+###
+{"g":"donnee","cle":"param:surface","valeur":"100"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","etat":"dit"}

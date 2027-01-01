@@ -1,0 +1,4 @@
+Zinc naturel 0,65 en bobine de 650, et tu profiles tes bacs : je note.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","epaisseur":"0,65","largeur":"650","facon":"je_faconne","etat":"dit"}
+{"g":"pose","id":"bobine","facon":"je_faconne","etat":"dit"}

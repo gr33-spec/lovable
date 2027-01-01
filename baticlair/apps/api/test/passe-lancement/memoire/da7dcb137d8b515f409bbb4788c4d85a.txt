@@ -1,0 +1,4 @@
+Ok, l'abergement de la cheminée en zinc à Paimpol, que tu façonnes.
+###
+{"g":"pose","id":"abergement","quantite":"1","unite":"pièces","etat":"deduit"}
+{"g":"chantier","commune":"Paimpol","faconnage":"je_faconne"}

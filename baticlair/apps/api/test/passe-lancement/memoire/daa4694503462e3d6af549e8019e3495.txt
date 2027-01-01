@@ -1,0 +1,5 @@
+Ok, à Trégastel : 12 m de rive zinc pour les deux côtés et 10 m de faîtage zinc, tu plies tout.
+###
+{"g":"chantier","commune":"Trégastel","faconnage":"je_faconne"}
+{"g":"pose","id":"rive_zinc","quantite":"12","unite":"m","etat":"deduit"}
+{"g":"pose","id":"faitage_zinc","quantite":"10","unite":"m","etat":"dit"}

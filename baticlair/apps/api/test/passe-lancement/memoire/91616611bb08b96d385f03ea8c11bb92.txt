@@ -1,0 +1,5 @@
+80 m² d'ardoise 32x22 Espagne premier choix à Paimpol et 3 Velux, je note.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"pose","id":"fenetre","quantite":"3","unite":"pièces","etat":"dit"}

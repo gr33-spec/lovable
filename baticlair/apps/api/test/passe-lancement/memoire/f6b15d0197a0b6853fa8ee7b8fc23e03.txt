@@ -1,0 +1,3 @@
+Vas-y, je note les tuiles mécaniques.
+###
+{"g":"pose","id":"toit_tuile","etat":"dit"}

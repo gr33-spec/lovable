@@ -1,0 +1,4 @@
+Ok, 96 m² de tuiles HP10 à Plérin, je note.
+###
+{"g":"chantier","commune":"Plérin"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"96","unite":"m²","etat":"dit"}

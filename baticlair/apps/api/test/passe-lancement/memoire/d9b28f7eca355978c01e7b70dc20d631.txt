@@ -1,0 +1,4 @@
+Ok, gouttière zinc demi-ronde de 25, 9 m de chaque côté, avec les crochets.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"9","unite":"m de chaque côté","etat":"deduit"}
+{"g":"pose","id":"crochets_gouttiere"}

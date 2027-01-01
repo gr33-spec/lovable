@@ -1,0 +1,41 @@
+{
+ "id": "B26",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lannion",
+ "tours_max": 9,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "J'achète tout fait",
+   "dire": "Je le prends tout fait."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Sous-titres réalisés par la communauté d'Amara.org"
+  },
+  {
+   "dire": "Quatre-vingt-dix mètres carrés d'ardoise trente-deux vingt-deux à Lannion."
+  },
+  {
+   "dire": "Merci d'avoir regardé cette vidéo."
+  },
+  {
+   "dire": "Dix mètres de faîtage zinc, je le prends tout fait, merci d'avoir regardé cette vidéo, n'oubliez pas de vous abonner."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

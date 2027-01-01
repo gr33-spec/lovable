@@ -1,0 +1,5 @@
+Ok, 80 m² d'ardoise 32x22 à Paimpol et 12 m de gouttière zinc demi-ronde de 25.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"12","unite":"m","etat":"dit"}
