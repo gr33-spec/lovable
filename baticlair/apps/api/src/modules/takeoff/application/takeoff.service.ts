@@ -64,6 +64,7 @@ import {
   lectureDepuisLignes,
   MOT_INCONNU_KEY,
   lectureRecaleeSurLesLignes,
+  lectureDeDevisPropre,
   lignesDeLecture,
   calculerLaFiche,
   communeDeLaDictee,
@@ -652,7 +653,8 @@ export class TakeoffService {
   ): Promise<{ result: ReadAttempt<LectureDevis>; trade: string } | null> {
     // Greg, 25 décembre 2026 : un métier fermé n'est jamais calculé par l'ancien moteur (`metiers-fermes.ts`).
     let trade = metierDeLecture(tradeDonne.split(","), ouverts);
-    const sansFermes = (r: ReadAttempt<LectureDevis>): ReadAttempt<LectureDevis> => (r.status === "success" && r.output ? { ...r, output: sansLesMetiersFermes(r.output, ouverts) } : r);
+    // Puis le devis est remis au propre par le code (titres, pages, forfaits, autres métiers : `devis-propre.ts`, 1er janvier 2027).
+    const sansFermes = (r: ReadAttempt<LectureDevis>): ReadAttempt<LectureDevis> => (r.status === "success" && r.output ? { ...r, output: lectureDeDevisPropre(sansLesMetiersFermes(r.output, ouverts), ouverts) } : r);
     const referentielsDe = (metiers: readonly string[]) =>
       metiers.map((m) => referentialFor(m)).filter((r): r is Referential => r !== null).map((r) => `=== Référentiel ${tradeProfile(r.trade).label} (${r.trade}) ===\n${exportPourLecture(r)}`).join("\n\n");
     const lire = (t: string, metiers: readonly string[]) => {
@@ -685,7 +687,10 @@ export class TakeoffService {
     const dejaLus = vus.length > 1 ? [principal, ...vus.filter((m) => m !== principal)] : [principal];
     // Décision du fondateur (24 octobre 2026, « option 1 ») : un GROS devis de plusieurs métiers est lu en UN APPEL PAR
     // MÉTIER, en parallèle, chacun avec son référentiel ; un appel unique avec tous les référentiels était coupé (7954).
-    if (lectureParLots(dejaLus, document.numberedText)) return this.lireParLots(lecteur, document, dejaLus, reperage.sections, siteNotes, compter);
+    if (lectureParLots(dejaLus, document.numberedText)) {
+      const parLots = await this.lireParLots(lecteur, document, dejaLus, reperage.sections, siteNotes, compter);
+      return parLots ? { ...parLots, result: sansFermes(parLots.result) } : parLots;
+    }
     let result = await lire(trade, dejaLus);
     if (result === null) return null;
     await compter(1, result, LECTURE_PROMPT);
@@ -978,7 +983,9 @@ export class TakeoffService {
       const lireUneFois = async () => {
         const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, compter, ouverts);
         const r = lu?.result ?? null;
-        const recalee = r && r.status === "success" && r.output ? lectureRecaleeSurLesLignes(r.output, lines) : null;
+        // Recalée sur les lignes envoyées, puis relue par le code avec ses titres (les parties d'un autre métier se lisent à leur titre).
+        const calee = r && r.status === "success" && r.output ? lectureRecaleeSurLesLignes(r.output, lines) : null;
+        const recalee = calee ? lectureDeDevisPropre(calee, ouverts) : null;
         return { lu, recalee, raison: !r ? "no_lecture" : r.status !== "success" ? String(r.errorCode ?? r.status) : !r.output ? "invalid_output" : "lignes_non_recalees" };
       };
       let essai = await lireUneFois();

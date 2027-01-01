@@ -31,6 +31,7 @@ import { avecLesDemandesPerdues, CLE_DEMANDE_PERDUE, texteDuChoix } from "./rien
 import { lesAccessoiresDeDescente } from "./accessoires-de-descente.js";
 import { lesPointesDuBois } from "./pointes-du-bois.js";
 import { sansAccent } from "./sans-accent.js";
+import { jamaisUnArticle } from "./devis-propre.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -81,6 +82,8 @@ export interface LectureLigne {
   role: LectureRole;
   /** Vide : la ligne est sans fourniture (main-d'œuvre, accès, dépose). */
   fournitures: LectureFourniture[];
+  /** La suite d'une désignation coupée sur deux lignes, recollée à la ligne du dessus : jamais une ligne à elle seule. */
+  suite?: true;
 }
 
 export interface LectureQuestion {
@@ -3237,17 +3240,41 @@ export function lectureRecaleeSurLesLignes(
   if (lecture.lignes.length > lines.length || lecture.lignes.length === 0) return null;
   const places = placesParRepere(lecture.lignes, lines) ?? placesParOrdre(lecture.lignes, lines);
   if (!places) return null;
-  const lignes = lines.map((l, i): LectureLigne => {
+  // LE DEVIS, PAS SA MISE EN PAGE (passe avant lancement, 1er janvier 2027, D01 à D05). RÈGLE CHANGÉE : avant, toute ligne
+  // sautée sans quantité qui n'était pas un en-tête « Libellé : valeur » devenait une fourniture « à préciser » ; un titre
+  // (« 2. COUVERTURE TUILES »), « Page 2/3 », « Report page 1 », un montant seul (« 14 208,00 »), une lettre de lot et la
+  // suite d'une désignation coupée sur deux lignes sortaient dans la liste. Maintenant : ces lignes ne sont jamais des
+  // articles (`jamaisUnArticle`), et la suite d'une désignation est recollée à la ligne du dessus, jamais une ligne à elle seule.
+  const lignes: LectureLigne[] = [];
+  lines.forEach((l, i) => {
     const lue = places.get(i + 1);
-    if (lue) return lue;
-    const quantite = l.quantity?.trim() || null;
+    if (lue) {
+      lignes.push(lue);
+      return;
+    }
+    const designation = l.designation.trim();
+    const quantite = /\d/.test(l.quantity ?? "") ? l.quantity!.trim() : null;
+    const repliee = (): LectureLigne => ({ ref: String(i + 1), designation, quantite, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] });
+    if (jamaisUnArticle(designation, quantite)) {
+      lignes.push(repliee());
+      return;
+    }
     // SUGGÉRER SANS OUBLIER (Greg, 13 décembre 2026) : seul un EN-TÊTE sauté sans quantité (« Chantier : 51100 Reims »,
     // « Référence du devis… », une ligne en « Libellé : valeur ») est hors quantitatif. Une fourniture écrite sans quantité
     // (« Closoir ventilé ») reste, telle qu'écrite, « quantité à préciser » ; avant, elle disparaissait aussi.
-    const enTete = /:|^\s*(?:chantier|r[ée]f[ée]rence|r[ée]f\.?|devis|client|adresse|date|total|tva|sous-total|lot|objet)\b/i.test(l.designation);
-    if (!quantite && enTete) return { ref: String(i + 1), designation: l.designation.trim(), quantite: null, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] };
-    if (!quantite) return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: null, unit: l.unit?.trim() || null }]).lignes[0]!;
-    return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!;
+    const enTete = /:|^\s*(?:chantier|r[ée]f[ée]rence|r[ée]f\.?|devis|client|adresse|date|total|tva|sous-total|lot|objet)\b/i.test(designation);
+    if (!quantite && enTete) {
+      lignes.push(repliee());
+      return;
+    }
+    const dessus = lignes[lignes.length - 1];
+    if (!quantite && dessus && suiteDeDesignation(designation, lines[i - 1]?.designation ?? "", dessus)) {
+      // Recollée : la ligne du dessus porte toute la désignation (le modèle l'a souvent déjà recollée lui-même).
+      if (!contientLesMots(dessus.designation, designation)) lignes[lignes.length - 1] = { ...dessus, designation: `${dessus.designation} ${designation}` };
+      lignes.push({ ...repliee(), suite: true });
+      return;
+    }
+    lignes.push(lectureDepuisLignes([{ id: String(i + 1), designation, quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!);
   });
   // Un repère en double après le recalage (une ligne lue « 2 » et une ligne remise « 2 ») : chaque ligne garde le sien.
   if (new Set(lignes.map((l) => l.ref)).size !== lignes.length) return null;
@@ -3255,6 +3282,24 @@ export function lectureRecaleeSurLesLignes(
 }
 
 const motsDe = (t: string) => new Set(sansAccent(t).toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 3));
+/** Tous les mots de `partie` (ou presque : quatre sur cinq) se lisent dans `tout`. */
+function contientLesMots(tout: string, partie: string): boolean {
+  const a = motsDe(tout);
+  const b = [...motsDe(partie)];
+  return b.length > 0 && b.filter((m) => a.has(m)).length / b.length >= 0.8;
+}
+/**
+ * La suite d'une désignation coupée par la mise en page (« Gouttière zinc demi-ronde développé » / « 25, pose sur crochets ») :
+ * une ligne sans quantité, sous une ligne lue, que le modèle a déjà recollée à celle du dessus (ses mots s'y lisent), ou qui
+ * commence en minuscule ou par un chiffre, ou dont la ligne du dessus finit sur un mot de liaison ou une virgule.
+ */
+function suiteDeDesignation(ligne: string, ecriteAuDessus: string, dessus: LectureLigne): boolean {
+  if (dessus.role === "hors_quantitatif" && !dessus.suite && dessus.quantite === null) return false;
+  const texteLu = [dessus.designation, ...dessus.fournitures.flatMap((f) => [f.nom, f.precision ?? ""])].join(" ");
+  if (contientLesMots(texteLu, ligne) && !contientLesMots(ecriteAuDessus, ligne)) return true;
+  if (/^[\p{Ll}\d(]/u.test(ligne)) return true;
+  return /(?:[,;:]|\b(?:et|ou|de|du|des|d|en|sur|sous|par|pour|avec|sans|compris|y compris|à|a|au|aux|la|le|les|y)\s*['’]?)\s*$/iu.test(ecriteAuDessus.trim());
+}
 /** Une ligne lue est bien celle envoyée : la moitié au moins de ses mots (ou de ceux de l'envoi) s'y retrouvent. */
 function memeLigne(lue: string, envoyee: string): boolean {
   const a = motsDe(lue);

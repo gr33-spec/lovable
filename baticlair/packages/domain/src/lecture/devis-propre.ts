@@ -1,0 +1,178 @@
+import { tradeIdOf } from "../referential/registry.js";
+import { normalizeText } from "../trades/trade-profile.js";
+import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js";
+
+/**
+ * UN DEVIS LU N'EST JAMAIS PRIS AU MOT (passe avant lancement, 1er janvier 2027, banc « devis difficiles » D01 à D20).
+ * Le lecteur (le modèle) lit ; le CODE garde quatre règles, quelle que soit la lecture rendue :
+ *  1. un titre (« 2. COUVERTURE TUILES »), un numéro de page, un report, un sous-total, un montant seul ou une lettre de
+ *     lot ne sont JAMAIS des articles ;
+ *  2. « 1 forfait », « 1 ens », « 1 lot » et « PM » ne sont JAMAIS une quantité : l'article nommé reste, sans nombre ;
+ *  3. seules la couverture, la zinguerie et l'étanchéité sortent dans la liste : une ligne d'un autre métier (maçonnerie,
+ *     peinture, électricité, plomberie, menuiserie, charpente lourde) reste repliée, jamais chiffrée, jamais demandée ;
+ *  4. ce qui n'a pas été lu en entier (« ??? », un code à trous) n'est jamais deviné : « à vérifier sur ton devis ».
+ * Code pur, sans IA : la même lecture donne toujours la même liste.
+ */
+
+const nu = (t: string) => normalizeText(t).replace(/[^a-z0-9%€]+/g, " ").trim();
+
+/** « Page 2/3 », « Page 1 sur 2 », « - 2 - », « 2/3 ». */
+const PAGE = /^(?:page|p|pg|folio|feuille)\s*(?:n\s*)?\d+(?:\s*(?:\/|sur|de)\s*\d+)?$|^-\s*\d+\s*-$|^\d+\s*\/\s*\d+$/i;
+/** « Report page 1 », « Montant à reporter : 5 412,00 € », « À reporter ». */
+const REPORT = /^(?:report\b|a reporter\b|montant a reporter\b|montant reporte\b|reporte\b|suite (?:de la )?page\b|suite du devis\b)/;
+/** « Sous-total 2 : 19 870,50 € HT », « TOTAL HT », « TVA 10 % », « NET À PAYER TTC », « Acompte ». */
+const TOTAL = /^(?:sous total|total|tva|t v a|net a payer|montant (?:ht|ttc|total|tva|general|du devis)|acompte|remise|solde|arrete le present|devis valable|conditions? de (?:paiement|reglement)|bon pour accord)\b/;
+/** Un montant seul (« 14 208,00 », « 20 245,00 € HT »). */
+const MONTANT = /^[\d\s\u00a0\u202f.,]+(?:€|eur(?:os?)?)?\s*(?:h\.?t\.?|t\.?t\.?c\.?)?$/i;
+
+/** Une ligne qui n'est jamais un article, même avec une quantité lue à côté : page, report, total, montant seul. */
+export function ligneDeMiseEnPage(designation: string): boolean {
+  const brut = designation.trim();
+  if (!brut) return true;
+  const t = nu(brut);
+  return PAGE.test(brut) || PAGE.test(t) || REPORT.test(t) || TOTAL.test(t) || MONTANT.test(brut);
+}
+
+/**
+ * Un titre de partie : tout en capitales (« MAÇONNERIE », « A - MAISON D'HABITATION », « 2. COUVERTURE TUILES », « LOT 1 -
+ * INSTALLATION DE CHANTIER »), ou une lettre de lot seule (« A »). Seulement sans quantité : « ZINC 12 ml » reste un article.
+ */
+export function titreDePartie(designation: string): boolean {
+  const brut = designation.trim();
+  if (/^(?:[A-Z]|[IVX]{1,4}|\d{1,2})\s*[-.)]?$/.test(brut)) return true;
+  const lettres = brut.replace(/[^\p{L}]/gu, "");
+  if (lettres.length < 3) return false;
+  // Une cote écrite (« 32x22 », « Ø80 », « 18 mm ») : un article écrit en capitales, pas un titre.
+  if (/\d\s*[x×]\s*\d|[Øø]\s*\d|\d\s*(?:mm|cm|ml|m2|m²|kg)\b/i.test(brut)) return false;
+  return lettres === lettres.toLocaleUpperCase("fr") && lettres !== lettres.toLocaleLowerCase("fr");
+}
+
+/** Jamais un article : la mise en page toujours, un titre seulement quand la ligne n'a pas de quantité. */
+export function jamaisUnArticle(designation: string, quantite: string | null | undefined): boolean {
+  if (ligneDeMiseEnPage(designation)) return true;
+  return !aUneQuantite(quantite) && titreDePartie(designation);
+}
+
+const aUneQuantite = (q: string | null | undefined): boolean => /\d/.test(q ?? "");
+
+/** « forfait », « ens », « lot », « PM » : l'unité (ou la quantité) dit qu'il n'y a PAS de mesure. */
+const SANS_MESURE = /^(?:forfaits?|fft?|ft|f|ens|ensembles?|lots?|global|pm|p m|pour memoire|memoire|selon besoin|sur devis)$/;
+const POUR_MEMOIRE = /^(?:pm|p m|pour memoire|memoire)$/;
+export function sansMesure(quantite: string | null | undefined, unite: string | null | undefined): boolean {
+  return SANS_MESURE.test(nu(unite ?? "")) || SANS_MESURE.test(nu(quantite ?? ""));
+}
+/** « PM » dans la quantité, l'unité, ou écrit dans la désignation (« - PM, selon état »). */
+export function pourMemoire(l: { designation: string; quantite: string | null; unite: string | null }): boolean {
+  return POUR_MEMOIRE.test(nu(l.quantite ?? "")) || POUR_MEMOIRE.test(nu(l.unite ?? "")) || /(?:^|[\s(,;:-])(?:P\.?M\.?|pour mémoire)(?=$|[\s),;:.-])/.test(l.designation);
+}
+
+/** Ce qui n'est pas une caractéristique de l'article : « selon existant », « à l'identique ». */
+const SELON = /\s*[,(-]?\s*\b(?:selon|suivant|idem|comme)\s+(?:l[’'])?existant(?:e|s|es)?\)?|\s*[,(-]?\s*\bà l[’']identique\)?/giu;
+const sansSelon = (nom: string): string => nom.replace(SELON, "").replace(/\s{2,}/g, " ").trim() || nom;
+
+/**
+ * LES AUTRES MÉTIERS (Greg : « seule la couverture, avec la zinguerie et l'étanchéité, est calculée »). `titre` : les mots
+ * d'un titre de partie ; `mots` : ce qui, sur une ligne que le référentiel de couverture ne sait pas ranger, nomme ce métier.
+ * La charpente n'a pas de titre fermé : le bois du couvreur (voliges, liteaux, tasseaux) reste chez lui ; seule la
+ * charpente lourde (chevrons, pannes, fermes, traitement du bois) sort.
+ */
+const AUTRES_METIERS: readonly { id: string; libelle: string; titre: RegExp | null; mots: RegExp }[] = [
+  { id: "masonry", libelle: "Maçonnerie", titre: /\b(?:maconnerie|gros oeuvre|demolition|terrassement|ravalement)\b/, mots: /\b(?:parpaings?|agglos?|moellons?|chape|demolition|dalle beton|beton arme)\b|\benduits?\s+(?:ciment|de facade|monocouche|a la chaux|platre|sur)\b/ },
+  { id: "carpentry", libelle: "Charpente", titre: null, mots: /\b(?:pannes?|fermes?|fermettes?|entraits?|arbaletriers?|poutres?|solives?|solivage|madriers?|bastaings?|insecticide|fongicide|xylophene)\b|\btraitement\b.*\b(?:charpente|bois)\b|\bcharpente\b.*\btraitement\b|(?<!\b(?:sur|entre|aux|sous|par)\s(?:les?\s)?)\bchevrons?\b/ },
+  { id: "painting", libelle: "Peinture", titre: /\bpeintures?\b/, mots: /\b(?:peintures?|lasures?|vernis|acrylique|glycero|antirouille)\b/ },
+  { id: "electrical", libelle: "Électricité", titre: /\b(?:electricite|courants? (?:forts?|faibles?))\b/, mots: /\b(?:cables?|spots?|interrupteurs?|disjoncteurs?|parafoudres?|antennes?|luminaires?|tableau electrique|prises? (?:de courant|electriques?))\b/ },
+  { id: "plumbing", libelle: "Plomberie", titre: /\b(?:plomberie|sanitaires?|chauffage)\b/, mots: /\b(?:plomberie|robinets?|robinetterie|lavabos?|wc|chauffe eau|radiateurs?|siphons?|multicouche)\b|\b(?:tubes?|tuyaux?)\s+(?:en\s+)?(?:cuivre|per)\b(?!.*\bdescente)/ },
+  { id: "joinery", libelle: "Menuiserie", titre: /\bmenuiseries?\b/, mots: /\bportes?\b(?! solin)|\b(?:portails?|vitrages?|baies? vitrees?|parquets?|plinthes?)\b|\bfenetres?\s+(?:en\s+)?(?:pvc|alu|aluminium|bois)\b|\bvolets?\b(?! roulant)/ },
+  { id: "drywall", libelle: "Plâtrerie", titre: /\b(?:platrerie|cloisons?|doublages?)\b/, mots: /\b(?:placo|placoplatre|plaques? de platre|ba ?13)\b/ },
+  { id: "tiling", libelle: "Carrelage", titre: /\b(?:carrelages?|faiences?)\b/, mots: /\b(?:carrelages?|faiences?)\b/ },
+];
+/** Un titre qui nomme la couverture (« COUVERTURE - ÉTANCHÉITÉ », « CHARPENTE - COUVERTURE ») : la partie reste au couvreur. */
+const TITRE_DU_COUVREUR = /\b(?:couvertures?|toitures?|toits?|zinguerie|etancheite|ardoises?|tuiles?|zinc|gouttieres?|eaux pluviales|fenetres? de toit|velux|bardages?)\b/;
+/** Le bois du couvreur : jamais de la charpente lourde. */
+const BOIS_DU_COUVREUR = /\b(?:voliges?|voligeage|liteaux?|lattes?|lattage|contre ?lattes?|contre ?liteaux?|tasseaux?|chanlattes?|bandeaux?|planches? de rive)\b/;
+
+const ferme = (id: string, ouverts: readonly string[]): boolean => !ouverts.includes("other") && !ouverts.includes(id);
+
+/** Le métier fermé que nomme un titre de partie, ou null (partie du couvreur, ou titre neutre : « DIVERS », « GARAGE »). */
+export function metierDuTitre(titre: string, ouverts: readonly string[]): { id: string; libelle: string } | null {
+  const t = nu(titre);
+  if (TITRE_DU_COUVREUR.test(t)) return null;
+  const m = AUTRES_METIERS.find((x) => x.titre?.test(t) && ferme(x.id, ouverts));
+  return m ? { id: m.id, libelle: m.libelle } : null;
+}
+
+/** Le métier fermé que nomme une ligne que le référentiel de couverture n'a pas su ranger, ou null. */
+export function metierDeLaLigne(designation: string, noms: readonly string[], ouverts: readonly string[]): { id: string; libelle: string } | null {
+  const textes = [nu(designation), ...noms.map(nu)];
+  for (const m of AUTRES_METIERS) {
+    if (!ferme(m.id, ouverts)) continue;
+    if (!textes.some((t) => m.mots.test(t))) continue;
+    if (m.id === "carpentry" && noms.length > 0 && noms.every((n) => BOIS_DU_COUVREUR.test(nu(n)))) continue;
+    return { id: m.id, libelle: m.libelle };
+  }
+  return null;
+}
+
+/** Un nom qui n'a pas été lu en entier : « ??? », « GGL ?K0? », « [illisible] ». */
+export const nomIllisible = (nom: string): boolean => /\?|\billisibles?\b|\bnon lisibles?\b|…{2,}|\.{4,}|_{3,}/i.test(nom);
+
+const COUVREUR = new Set(["roofing", "waterproofing", "zinguerie", "cladding", "carpentry", ""]);
+
+/**
+ * La lecture d'un devis, remise au propre par le code (règles 1 à 3 de l'en-tête). `ouverts` : les métiers de ce compte.
+ * Ne touche ni à une dictée ni à une ligne écrite à la main ; ne retire aucune ligne (l'ordre et le compte du devis ne
+ * changent pas) : une ligne écartée reste repliée, sans fourniture.
+ */
+export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly string[] = ["roofing"]): LectureDevis {
+  if (lecture.source === "dictee") return lecture;
+  const duCouvreur = COUVREUR.has(tradeIdOf(lecture.metier ?? "")) || tradeIdOf(lecture.metier ?? "") === "roofing";
+  const dansUnLot = new Set(lecture.lots.length > 1 ? lecture.lots.filter((l) => tradeIdOf(l.metier) !== tradeIdOf(lecture.metier ?? "roofing")).flatMap((l) => l.lignes) : []);
+  const sorties = new Set<string>();
+  const metiersSortis = new Map<string, string>();
+  let partie: { id: string; libelle: string } | null = null;
+  const lignes = lecture.lignes.map((l): LectureLigne => {
+    if (l.dite || l.alaMain) return l;
+    const replie = (): LectureLigne => ({ ...l, role: "hors_quantitatif", fournitures: [] });
+    if (jamaisUnArticle(l.designation, l.quantite)) {
+      if (titreDePartie(l.designation) && !ligneDeMiseEnPage(l.designation)) partie = metierDuTitre(l.designation, ouverts);
+      sorties.add(l.ref);
+      return replie();
+    }
+    if (duCouvreur && !dansUnLot.has(l.ref) && !dansUnLot.has(l.ref.split(/[.:]/)[0]!)) {
+      // Dans une partie d'un autre métier, ou une ligne que la couverture ne sait pas ranger et qui nomme un autre métier.
+      const sansOuvrage = l.fournitures.filter((f) => !f.ouvrage);
+      const aucunOuvrage = sansOuvrage.length === l.fournitures.length;
+      const metier = aucunOuvrage ? (partie ?? metierDeLaLigne(l.designation, l.fournitures.map((f) => f.nom), ouverts)) : null;
+      if (metier) {
+        metiersSortis.set(metier.id, metier.libelle);
+        sorties.add(l.ref);
+        return replie();
+      }
+      // Une ligne du couvreur qui cite AUSSI un article d'un autre métier : seul cet article sort.
+      if (!aucunOuvrage && sansOuvrage.some((f) => metierDeLaLigne("", [f.nom], ouverts))) {
+        l = { ...l, fournitures: l.fournitures.filter((f) => f.ouvrage || !metierDeLaLigne("", [f.nom], ouverts)) };
+      }
+    }
+    if (l.fournitures.length === 0) return l;
+    const pm = pourMemoire(l);
+    const vide = sansMesure(l.quantite, l.unite) || pm;
+    const fournitures = l.fournitures.map((f): LectureFourniture => {
+      const nom = sansSelon(f.nom);
+      // « 1 forfait » n'est jamais « 1 ardoise » : un nombre ne reste que s'il est écrit en chiffres dans la désignation.
+      const ecrit = f.quantite !== null && !sansMesure(f.quantite, f.unite) && new RegExp(`(?<![\\d,.])${f.quantite.replace(/[.,]/g, "[.,]")}(?![\\d,.])`).test(l.designation.replace(/\s/g, " "));
+      if (pm) return { ...f, nom, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [] };
+      if (vide) return { ...f, nom, quantite: ecrit ? f.quantite : null, unite: ecrit ? f.unite : sansMesure(null, f.unite) ? null : f.unite };
+      return nom === f.nom ? f : { ...f, nom };
+    });
+    // Sans mesure : chaque article nommé est une ligne à son nom, sans nombre (jamais la quantité « 1 » du forfait).
+    return vide ? { ...l, quantite: null, unite: pm ? null : l.unite, role: "fourniture", fournitures } : { ...l, fournitures };
+  });
+  const attendues = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
+  const avant = new Set(lecture.lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
+  const horsListe = (ref: string | null) => ref !== null && (sorties.has(ref) || sorties.has(ref.replace(/^L/i, "")) || sorties.has(`L${ref}`));
+  // Une question posée pour une ligne écartée, ou que seule une ligne écartée attendait, ne se pose plus.
+  const questions = lecture.questions.filter((q) => !horsListe(q.ligne) && !(avant.has(q.cle) && !attendues.has(q.cle)));
+  const dits = new Set((lecture.lotsNonLus ?? []).map((x) => x.libelle));
+  const nonLus = [...(lecture.lotsNonLus ?? []), ...[...metiersSortis].filter(([id, libelle]) => id !== "carpentry" && !dits.has(libelle)).map(([id, libelle]) => ({ metier: id, libelle, ferme: true as const }))];
+  return { ...lecture, lignes, questions, ...(nonLus.length > 0 ? { lotsNonLus: nonLus } : {}) };
+}
