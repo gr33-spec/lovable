@@ -30,7 +30,7 @@ describe("la configuration des e-mails", () => {
     expect(() => loadConfig({ ...base, VERCEL_ENV: "preview", RESEND_API_KEY: "re_test", EMAIL_DOMAINE: "mobiiz.fr" })).toThrow(/EMAILS_AUTORISES/);
     const preview = loadConfig({ ...base, VERCEL_ENV: "preview", RESEND_API_KEY: "re_test", EMAIL_DOMAINE: "mobiiz.fr", EMAILS_AUTORISES: "Greg@Exemple.fr, @demo.fr" });
     expect(preview.emailGarde).toEqual({ autorises: ["greg@exemple.fr", "@demo.fr"], redirigerVers: "greg@exemple.fr" });
-    expect(loadConfig({ ...base, VERCEL_ENV: "production", RESEND_API_KEY: "re_test", EMAIL_DOMAINE: "mobiiz.fr", EMAILS_AUTORISES: "greg@exemple.fr", ABONNEMENT: "off" }).emailGarde).toBeNull();
+    expect(loadConfig({ ...base, VERCEL_ENV: "production", RESEND_API_KEY: "re_test", EMAIL_DOMAINE: "mobiiz.fr", EMAILS_AUTORISES: "greg@exemple.fr", ABONNEMENT: "off", CRON_SECRET: "secret-des-taches-0000" }).emailGarde).toBeNull();
   });
 });
 

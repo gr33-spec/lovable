@@ -10,7 +10,11 @@ import { empreinteEmail } from "../application/exclusion.js";
 export const INACTIVE_YEARS = 3;
 
 export class AccountData {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** Ce qui doit s'arrêter dehors avant d'effacer une entreprise (l'abonnement Stripe) ; un refus annule la suppression. */
+    private readonly avantDeSupprimer: ((companyId: string) => Promise<void>) | null = null,
+  ) {}
 
   /** Tout ce que BatiClair garde, lisible : profil, entreprises, chantiers, devis (sans le fichier), listes, fournisseurs, demandes, offres. */
   async export(userId: string) {
@@ -78,8 +82,17 @@ export class AccountData {
     const cutoff = new Date(now);
     cutoff.setFullYear(cutoff.getFullYear() - INACTIVE_YEARS);
     const stale = await this.prisma.user.findMany({ where: { lastSeenAt: { lt: cutoff } }, select: { id: true }, take: 200 });
-    for (const u of stale) await this.delete(u.id);
-    return { usersDeleted: stale.length };
+    // Un compte dont l'abonnement ne s'arrête pas chez Stripe reste là (repris à la purge suivante) ; les autres partent.
+    let usersDeleted = 0;
+    for (const u of stale) {
+      try {
+        await this.delete(u.id);
+        usersDeleted += 1;
+      } catch {
+        /* repris la nuit suivante */
+      }
+    }
+    return { usersDeleted };
   }
 
   /**
@@ -88,6 +101,12 @@ export class AccountData {
    * d'usage). Entreprise partagée : l'artisan en est retiré, ses traces nominatives sont anonymisées.
    */
   async delete(userId: string): Promise<{ companiesDeleted: number; companiesLeft: number }> {
+    // L'abonnement payant s'arrête chez Stripe AVANT l'effacement (sinon la carte reste prélevée) ; un refus arrête tout.
+    if (this.avantDeSupprimer) {
+      for (const { companyId } of await this.prisma.membership.findMany({ where: { userId }, select: { companyId: true } })) {
+        if ((await this.prisma.membership.count({ where: { companyId, userId: { not: userId } } })) === 0) await this.avantDeSupprimer(companyId);
+      }
+    }
     return this.prisma.$transaction(async (tx) => {
       const memberships = await tx.membership.findMany({ where: { userId }, select: { companyId: true } });
       let companiesDeleted = 0;

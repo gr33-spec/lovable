@@ -41,7 +41,7 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...base, SIRET_VERIFICATION: "forme", VERCEL_ENV: "preview" }).groupe.siretVerification).toBe("forme");
     // L'abonnement (24 octobre 2026) : le paiement simulé est refusé en production ; Stripe demande ses trois clés.
     expect(() => loadConfig({ ...base, VERCEL_ENV: "production" })).toThrow(/PAIEMENT : « simule »/);
-    expect(loadConfig({ ...base, VERCEL_ENV: "production", ABONNEMENT: "off" }).abonnement.actif).toBe(false);
+    expect(loadConfig({ ...base, VERCEL_ENV: "production", ABONNEMENT: "off", CRON_SECRET: "secret-des-taches-0000" }).abonnement.actif).toBe(false);
     expect(() => loadConfig({ ...base, PAIEMENT: "stripe", STRIPE_SECRET_KEY: "sk_test_x" })).toThrow(/STRIPE_WEBHOOK_SECRET/);
   });
 

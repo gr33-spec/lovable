@@ -14,18 +14,15 @@ Toutes les variables se posent dans Vercel, Settings, Environment Variables, env
 
 ## À corriger avant (par Claude Code, pas par toi)
 
-> **1. Le prix Pro Max est exigé alors que Pro Max est masqué.**
-> Avec `PAIEMENT=stripe` en production, l'API refuse de démarrer sans `STRIPE_PRIX_PROMAX`
-> (`apps/api/src/platform/config/config.ts`, ligne 574). Et même en dehors de ce refus, sans ce prix tout Stripe est
-> coupé, Pro compris (même fichier, ligne 657 : la configuration Stripe vaut « rien » s'il manque).
-> Tant que ce n'est pas corrigé : il faut créer un prix Pro Max chez Stripe et poser `STRIPE_PRIX_PROMAX`, même s'il
-> ne sera jamais vendu (`PRO_MAX` reste absent, donc Pro Max reste masqué et refusé au paiement).
+> **1. Corrigé le 1er janvier 2027 : le prix Pro Max n'est plus exigé.**
+> Tant que `PRO_MAX` reste absent (Pro Max masqué), tu n'as rien à créer chez Stripe pour Pro Max.
 
-> **2. Supprimer son compte ne résilie pas l'abonnement chez Stripe.**
-> `DELETE /v1/me` efface le compte et la ligne d'abonnement en base (`apps/api/src/modules/privacy/infrastructure/account-data.ts`,
-> lignes 90 à 120), sans aucun appel à Stripe. La carte continuerait d'être prélevée. Les CGU (article 15.6) disent
-> le contraire : « La suppression met fin à l'abonnement ». À corriger avant d'ouvrir le paiement réel.
-> Détail dans `docs/rgpd-constat-2027-01-01.md`, écart 1.
+> **2. Corrigé le 1er janvier 2027 : supprimer son compte arrête l'abonnement chez Stripe.**
+> L'abonnement est arrêté chez Stripe AVANT l'effacement ; si Stripe ne répond pas, rien n'est effacé et la
+> personne peut réessayer. Plus aucun prélèvement après une suppression.
+
+> **2 bis. Changé le 1er janvier 2027 : `CRON_SECRET` est obligatoire en production.**
+> Sans lui, l'API refuse de démarrer (avant : elle démarrait, et aucune tâche de nuit ne tournait, sans rien dire).
 
 > **3. La sauvegarde prévient encore l'API du site de test.**
 > `MOBIIZ_API` vaut l'adresse de l'API de test dans `.github/workflows/sauvegarde-base.yml` (ligne 47) et
@@ -66,8 +63,8 @@ Toutes les variables se posent dans Vercel, Settings, Environment Variables, env
 
 Chacun est une suite au hasard que tu fabriques toi-même (commande `openssl rand -base64 32`) :
 - `AUTH_SECRET` : signe les sessions et les liens. Obligatoire, 32 caractères au moins, sinon l'API ne démarre pas.
-- `CRON_SECRET` : le mot de passe des tâches planifiées. **Sans lui, aucune tâche de nuit ne tourne** (purges RGPD,
-  rappels, achats groupés) : le code les refuse toutes.
+- `CRON_SECRET` : le mot de passe des tâches planifiées (purges RGPD, rappels, achats groupés). **Obligatoire :
+  sans lui, l'API ne démarre pas en production.**
 - `CHIFFREMENT_CLE` : chiffre les fichiers gardés en base. Facultative, mais si tu la poses, **garde-en une copie
   hors de Vercel** : perdue, les fichiers sont illisibles.
 - Comment vérifier : le lendemain, dans Vercel, onglet Cron Jobs, les tâches répondent 200.
@@ -155,7 +152,7 @@ Chacun est une suite au hasard que tu fabriques toi-même (commande `openssl ran
   2. créer les prix de Pro et poser leurs identifiants : `STRIPE_PRIX_PRO` et `STRIPE_PRIX_PRO_ANNUEL` (prix normal),
      `STRIPE_PRIX_PRO_LANCEMENT` et `STRIPE_PRIX_PRO_LANCEMENT_ANNUEL` (offre de lancement). Sans les deux prix de
      lancement, le paiement de Pro est refusé pendant l'offre (jamais le prix normal à la place) ;
-  3. `STRIPE_PRIX_PROMAX` : voir l'encadré « À corriger avant », point 1 ;
+  3. `STRIPE_PRIX_PROMAX` : rien à poser (Pro Max est masqué) ;
   4. créer le taux de TVA à 20 %, non inclus, et poser son identifiant dans `STRIPE_TAX_RATE_ID` ;
   5. poser la clé secrète réelle dans `STRIPE_SECRET_KEY` ;
   6. créer le webhook vers `https://<ton API>/v1/abonnement/stripe/webhook` avec ces six événements :
@@ -317,8 +314,6 @@ Chacun est une suite au hasard que tu fabriques toi-même (commande `openssl ran
 
 - **Le plafond de la voix** : 10 € par mois pour tous les comptes réunis, c'est vite atteint avec de vrais
   couvreurs. Une fois atteint, plus personne n'a la voix jusqu'au mois suivant. À toi de dire le montant.
-- **Pro Max** : soit on corrige le code pour ne plus exiger son prix (recommandé), soit tu crées un prix chez
-  Stripe pour rien.
 - **Connexion Google au lancement** : oui ou non.
 - **Garder la sauvegarde du site de test** après le lancement : oui ou non.
 

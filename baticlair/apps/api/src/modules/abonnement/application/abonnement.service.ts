@@ -521,6 +521,23 @@ export class AbonnementService {
     return this.vue(tenant, maintenant);
   }
 
+  /**
+   * LE COMPTE EST SUPPRIMÉ (passe avant lancement, 1er janvier 2027 ; CGU, article 15.6). RÈGLE CHANGÉE : avant, supprimer son compte
+   * effaçait l'abonnement en base sans rien dire à Stripe, et la carte continuait d'être prélevée → l'abonnement Stripe est arrêté
+   * tout de suite, AVANT l'effacement. Stripe ne répond pas : la suppression s'arrête là (rien n'est effacé), l'artisan réessaie.
+   */
+  async arreterAvantSuppression(companyId: string): Promise<void> {
+    const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { fournisseur: true, stripeSubscriptionId: true, statut: true } });
+    if (!a || a.fournisseur !== "stripe" || !a.stripeSubscriptionId || a.statut === "aucun") return;
+    if (!this.stripe?.resilierToutDeSuite) throw new Error("abonnement Stripe actif, mais Stripe n'est pas branché : le compte n'est pas supprimé");
+    try {
+      await this.stripe.resilierToutDeSuite(a.stripeSubscriptionId);
+    } catch (e) {
+      // Déjà arrêté chez Stripe (abonnement introuvable) : rien à arrêter.
+      if (!/\b404\b|No such subscription/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    }
+  }
+
   /** Résilier (deux clics à l'écran) : effet en fin de période payée, confirmation par e-mail. */
   async resilier(tenant: TenantContext, maintenant = this.now()) {
     assertCanWrite(tenant);

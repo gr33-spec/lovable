@@ -22,11 +22,11 @@ function formulaire(params: Record<string, string | number | boolean | null | un
 
 export class HttpStripeClient implements StripeClient {
   constructor(
-    private readonly cfg: { secretKey: string; prix: { pro: string; promax: string }; /** Les prix annuels (Greg, 12 novembre 2026) : facultatifs ; absents, l'annuel n'est pas proposé. */ prixAnnuel?: { pro: string | null; promax: string | null } | null; /** L'offre de lancement (28 novembre 2026). */ prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null },
+    private readonly cfg: { secretKey: string; prix: { pro: string; promax: string | null }; /** Les prix annuels (Greg, 12 novembre 2026) : facultatifs ; absents, l'annuel n'est pas proposé. */ prixAnnuel?: { pro: string | null; promax: string | null } | null; /** L'offre de lancement (28 novembre 2026). */ prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null },
     private readonly fetcher: Fetch = fetch as unknown as Fetch,
   ) {}
 
-  private async appel<T>(chemin: string, params: Record<string, string | number | boolean | null | undefined>, method: "POST" | "GET" = "POST"): Promise<T> {
+  private async appel<T>(chemin: string, params: Record<string, string | number | boolean | null | undefined>, method: "POST" | "GET" | "DELETE" = "POST"): Promise<T> {
     const corpsForm = formulaire(params);
     const res = await this.fetcher(`https://api.stripe.com/v1/${chemin}${method === "GET" && corpsForm ? `?${corpsForm}` : ""}`, {
       method,
@@ -42,7 +42,7 @@ export class HttpStripeClient implements StripeClient {
     if (!priceId) return null;
     const a = this.cfg.prixAnnuel;
     const l = this.cfg.prixLancement;
-    if (priceId === this.cfg.prix.promax || (!!a?.promax && priceId === a.promax)) return "promax";
+    if ((!!this.cfg.prix.promax && priceId === this.cfg.prix.promax) || (!!a?.promax && priceId === a.promax)) return "promax";
     return priceId === this.cfg.prix.pro || (!!a?.pro && priceId === a.pro) || (!!l?.mensuel && priceId === l.mensuel) || (!!l?.annuel && priceId === l.annuel) ? "pro" : null;
   }
 
@@ -51,7 +51,7 @@ export class HttpStripeClient implements StripeClient {
     const a = this.cfg.prixAnnuel;
     const l = this.cfg.prixLancement;
     if ((!!a?.promax && priceId === a.promax) || (!!a?.pro && priceId === a.pro) || (!!l?.annuel && priceId === l.annuel)) return "annuel";
-    return priceId === this.cfg.prix.promax || priceId === this.cfg.prix.pro || (!!l?.mensuel && priceId === l.mensuel) ? "mensuel" : null;
+    return (!!this.cfg.prix.promax && priceId === this.cfg.prix.promax) || priceId === this.cfg.prix.pro || (!!l?.mensuel && priceId === l.mensuel) ? "mensuel" : null;
   }
 
   tarifDuPrix(priceId: string | null): TarifPro | null {
@@ -116,6 +116,7 @@ export class HttpStripeClient implements StripeClient {
     const abo = await this.appel<{ items?: { data?: { id: string }[] } }>(`subscriptions/${encodeURIComponent(subscriptionId)}`, {}, "GET");
     const item = abo.items?.data?.[0]?.id;
     if (!item) throw new Error("Stripe : abonnement sans ligne de prix");
+    if (!this.cfg.prix.promax) throw new Error("Stripe : le prix Pro Max n'est pas réglé (Pro Max masqué)");
     // De Pro à Pro Max : Stripe recommence la période le jour même, déduit ce qui reste du mois et facture tout de suite.
     await this.appel(`subscriptions/${encodeURIComponent(subscriptionId)}`, {
       "items[0][id]": item,
@@ -150,6 +151,11 @@ export class HttpStripeClient implements StripeClient {
 
   async resilierEnFinDePeriode(subscriptionId: string) {
     await this.appel(`subscriptions/${encodeURIComponent(subscriptionId)}`, { cancel_at_period_end: true });
+  }
+
+  /** Le compte est supprimé (RGPD) : l'abonnement s'arrête tout de suite chez Stripe, plus aucun prélèvement. */
+  async resilierToutDeSuite(subscriptionId: string) {
+    await this.appel(`subscriptions/${encodeURIComponent(subscriptionId)}`, {}, "DELETE");
   }
 
   /** « Annuler la résiliation » : l'abonnement continue tel quel (même prix, aucun nouveau paiement). */

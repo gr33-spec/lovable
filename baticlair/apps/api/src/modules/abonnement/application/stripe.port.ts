@@ -12,6 +12,8 @@ export interface StripeClient {
   /** Le passage de Pro à Pro Max : le prix de l'abonnement change, Stripe facture tout de suite Pro Max moins ce qui reste du mois. */
   passerProMax(subscriptionId: string): Promise<void>;
   resilierEnFinDePeriode(subscriptionId: string): Promise<void>;
+  /** Suppression du compte : l'abonnement s'arrête tout de suite, plus aucun prélèvement. Facultatif (doubles de test). */
+  resilierToutDeSuite?(subscriptionId: string): Promise<void>;
   /** « Annuler la résiliation » : cancel_at_period_end = false. */
   reprendre(subscriptionId: string): Promise<void>;
   /** La formule d'un identifiant de prix Stripe (webhooks) ; null pour un prix inconnu. */

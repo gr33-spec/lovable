@@ -482,7 +482,7 @@ export interface AppConfig {
     paiement: "simule" | "stripe";
     /** Pro Max proposé (`PRO_MAX=on`) ; masqué au lancement. */
     proMaxPropose: boolean;
-    stripe: { secretKey: string; webhookSecret: string; prix: { pro: string; promax: string }; prixAnnuel?: { pro: string | null; promax: string | null } | null; prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null } | null;
+    stripe: { secretKey: string; webhookSecret: string; prix: { pro: string; promax: string | null }; prixAnnuel?: { pro: string | null; promax: string | null } | null; prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null } | null;
   };
   /** BatiClair Groupé : désactivé par défaut (`GROUPE=on` l'ouvre). */
   groupe: {
@@ -571,9 +571,15 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   // absents ne coupent pas le site : le paiement répond « pas encore ouvert » (15 novembre 2026, nouveaux prix à créer).
   if (e.PAIEMENT === "stripe" && !(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET)) {
     problemes.push("PAIEMENT : « stripe » demande STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET");
-  } else if (e.PAIEMENT === "stripe" && e.VERCEL_ENV === "production" && !(e.STRIPE_PRIX_PRO && e.STRIPE_PRIX_PROMAX)) {
-    problemes.push("PAIEMENT : « stripe » demande STRIPE_PRIX_PRO et STRIPE_PRIX_PROMAX (les prix des formules Pro et Pro Max)");
+  } else if (e.PAIEMENT === "stripe" && e.VERCEL_ENV === "production" && !(e.STRIPE_PRIX_PRO && (e.STRIPE_PRIX_PROMAX || e.PRO_MAX !== "on"))) {
+    // PASSE AVANT LANCEMENT (1er janvier 2027) : Pro Max est masqué au lancement (`PRO_MAX` éteint). RÈGLE CHANGÉE : avant, la
+    // production refusait de démarrer sans le prix Pro Max, et Pro était coupé avec lui → le prix Pro Max n'est exigé que si
+    // Pro Max est proposé.
+    problemes.push(e.PRO_MAX === "on" ? "PAIEMENT : « stripe » demande STRIPE_PRIX_PRO et STRIPE_PRIX_PROMAX (les prix des formules Pro et Pro Max)" : "PAIEMENT : « stripe » demande STRIPE_PRIX_PRO (le prix de la formule Pro)");
   }
+  // PASSE AVANT LANCEMENT (1er janvier 2027) : sans le secret des tâches, aucune tâche planifiée ne tourne (purges RGPD, rappels,
+  // envois du groupé) et rien ne le signalait. RÈGLE CHANGÉE : facultatif partout → exigé en production.
+  if (e.VERCEL_ENV === "production" && !e.CRON_SECRET) problemes.push("CRON_SECRET : exigé en production (sans lui, aucune tâche planifiée ne tourne : purges, rappels, envois du groupé)");
   // La prévisualisation ne touche jamais la base de production (Greg, 24 octobre 2026).
   if (e.VERCEL_ENV === "preview" && e.BASE_PRODUCTION_HOTE && e.DATABASE_URL.includes(e.BASE_PRODUCTION_HOTE)) {
     problemes.push("DATABASE_URL : cette prévisualisation pointe sur la base de production (BASE_PRODUCTION_HOTE)");
@@ -654,8 +660,8 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       paiement: e.PAIEMENT,
       proMaxPropose: e.PRO_MAX === "on",
       stripe:
-        e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET && e.STRIPE_PRIX_PRO && e.STRIPE_PRIX_PROMAX
-          ? { secretKey: e.STRIPE_SECRET_KEY, webhookSecret: e.STRIPE_WEBHOOK_SECRET, prix: { pro: e.STRIPE_PRIX_PRO, promax: e.STRIPE_PRIX_PROMAX }, prixAnnuel: { pro: e.STRIPE_PRIX_PRO_ANNUEL ?? null, promax: e.STRIPE_PRIX_PROMAX_ANNUEL ?? null }, prixLancement: { mensuel: e.STRIPE_PRIX_PRO_LANCEMENT ?? null, annuel: e.STRIPE_PRIX_PRO_LANCEMENT_ANNUEL ?? null }, taxRateId: e.STRIPE_TAX_RATE_ID ?? null }
+        e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET && e.STRIPE_PRIX_PRO && (e.STRIPE_PRIX_PROMAX || e.PRO_MAX !== "on")
+          ? { secretKey: e.STRIPE_SECRET_KEY, webhookSecret: e.STRIPE_WEBHOOK_SECRET, prix: { pro: e.STRIPE_PRIX_PRO, promax: e.STRIPE_PRIX_PROMAX ?? null }, prixAnnuel: { pro: e.STRIPE_PRIX_PRO_ANNUEL ?? null, promax: e.STRIPE_PRIX_PROMAX_ANNUEL ?? null }, prixLancement: { mensuel: e.STRIPE_PRIX_PRO_LANCEMENT ?? null, annuel: e.STRIPE_PRIX_PRO_LANCEMENT_ANNUEL ?? null }, taxRateId: e.STRIPE_TAX_RATE_ID ?? null }
           : null,
     },
     groupe: {

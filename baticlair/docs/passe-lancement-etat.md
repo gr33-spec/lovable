@@ -87,3 +87,29 @@ Avant l'envoi : `controleFinal` (`fiche-chantier/controle-final.ts`).
 4. Banc rejouable sans IA : `apps/api/test/passe-lancement/outils/serveur-banc.sh` (`rejeu` ou `agents`), réponses du cerveau
    gardées dans `apps/api/test/passe-lancement/memoire/` ; rejeu strict `CERVEAU_REJEU=1` (une réponse absente = échec noté).
 5. Check « Boutique » : dépendances à failles montées (`@vercel/blob` 3, `zod`), audit à 0, 103 tests verts.
+
+## Journal, suite (1er janvier 2027, après-midi)
+
+Mesures du banc, cerveau et lecteur de devis JOUÉS PAR DES AGENTS (pas la vraie IA), avant corrections :
+
+| Banc | Cas | Note |
+|---|---|---|
+| Historique (anciens attendus T25, T29, C25 gardés) | 179 | 9,61 |
+| Historique, cas avec devis relus par un lecteur joué | 28 | 9,68 |
+| Voix B01 à B40 (nouveau, vérificateur indépendant) | 40 | 9,15 |
+| Devis difficiles D01 à D20 (nouveau) | 20 | 4,50 |
+
+Outils ajoutés : `apps/api/test/passe-lancement/outils/serveur-banc.sh` (`rejeu` ou `agents`),
+`cerveau-suivant.sh`, lecteur de devis par fichiers (`src/platform/ai/lecteur-par-fichiers.ts`, tests seulement),
+mémoire des réponses dans `test/passe-lancement/memoire/` (rejeu strict : `CERVEAU_REJEU=1`).
+
+En cours : deux développeurs (agents) dans des copies du dépôt (`.claude/worktrees/`), l'un sur la voix et la
+conversation, l'autre sur les devis ; à fusionner ici quand ils rendent leur branche, puis rejouer tout le banc.
+
+Défauts réels corrigés hors quantitatif (tests `passe-lancement-stripe-sans-pro-max`, `passe-lancement-suppression-arrete-stripe`) :
+- Règle changée : prix Stripe Pro Max exigé en production → exigé seulement si `PRO_MAX=on`.
+- Règle changée : supprimer son compte n'arrêtait pas l'abonnement Stripe → arrêté chez Stripe avant l'effacement.
+- Règle changée : `CRON_SECRET` facultatif en production → obligatoire (l'API refuse de démarrer sans lui).
+- Boutique : vérification GitHub rouge (npm audit) → `@vercel/blob` 3, `zod` 4.6.
+
+Pas encore fait : étapes 3, 4, 5 ; vérificateur ligne par ligne ; preuve à la vraie IA (à préparer, jamais lancée).
