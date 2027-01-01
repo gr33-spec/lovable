@@ -1,4 +1,4 @@
-import { DOUTE_EN_ATTENTE, LOTS_KEY, lotsRetenus, METIER_NAMES, phraseDHypothese, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, questionsLaissees, LOTS_KEY, lotsRetenus, METIER_NAMES, phraseDHypothese, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -122,7 +122,11 @@ export function quantitatifView(
             : { phrase: `${b.quantity ?? "?"} = repris tel quel du devis`, morceaux: [{ texte: "repris tel quel du devis", confiance: "devis" as const }] },
     };
   });
-  const questions = purchase.questions.map((d) => {
+  // UNE CASE ABANDONNÉE L'EST POUR TOUJOURS (banc vocal B27 et B28, 1er janvier 2027 : « je sais pas » à tout, « Voilà ta liste », et
+  // l'écran de la liste reposait les mêmes questions, sans jamais passer à « prêt »). La question laissée dans la conversation ne
+  // revient pas en question de l'écran : sa ligne dit « à préciser avec ton négoce » et se règle d'un toucher.
+  const laissees = new Set(questionsLaissees(takeoff.answers).map((k) => k.replace(/^engine:/, "")).filter((k) => (takeoff.answers[k] ?? null) === null));
+  const questions = purchase.questions.filter((d) => !laissees.has((d.question?.key ?? d.key).replace(/^engine:/, ""))).map((d) => {
     const q = d.question;
     const boutons = q?.options?.length
       ? q.options.map((o) => ({ label: o.label, valeur: o.value }))

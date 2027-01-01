@@ -208,6 +208,8 @@ export interface QuestionDeMobiiz {
   libre: boolean;
   /** Les oublis que cette question propose (clés de la fiche). */
   offerts?: string[];
+  /** LA MÊME CASE SOUS UNE AUTRE CLÉ (la longueur d'une ligne et la question du moteur sur son mot ; la surface du toit) : posée une fois pour toutes. */
+  memes?: string[];
 }
 
 function listeGardee(donnees: Readonly<Record<string, unknown>>, cle: string): string[] {
@@ -260,6 +262,7 @@ const motsCourts = (t: string) => t.replace(/\s*[,(].*$/, "").trim().toLowerCase
 /** Les cases vides qui changent la commande et que rien ne donne : les seules que Mobiiz a le droit de demander. */
 export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, vue: VueDeFiche = vueDeLaFiche(ref, fiche, ecran)): QuestionDeMobiiz[] {
   const vides: QuestionDeMobiiz[] = [];
+  const doubles = new Set<string>();
   // Une couverture dite sans sa surface : rien ne se calcule, et le moteur n'en dit rien.
   for (const e of vue.elements) {
     if (e.quantite || !e.ouvrage) continue;
@@ -268,7 +271,14 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     if (mesure && /^ml?$/.test(mesure.unit) && EN_METRES.test(n(e.mots))) {
       const sienne = (b: { lineIds: readonly string[] }) => b.lineIds.includes(e.id);
       const attendue = ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key));
-      if (!attendue && !ecran.purchase.toBuy.some((b) => sienne(b) && (b.quantity !== null || (b.waitsOn?.length ?? 0) > 0)) && ecran.purchase.toQuote.some(sienne)) vides.push({ cle: `mesure:${e.id}`, texte: `Combien de mètres de ${motsCourts(e.mots).split(/\s+/)[0]} ?`, boutons: [], unite: "m", libre: true });
+      if (!attendue && !ecran.purchase.toBuy.some((b) => sienne(b) && (b.quantity !== null || (b.waitsOn?.length ?? 0) > 0)) && ecran.purchase.toQuote.some(sienne)) {
+        // UNE CASE, UNE QUESTION (banc vocal B28 et B18, 1er janvier 2027 : « Combien de mètres de solin ? » posée deux fois, puis « de
+        // bande ? » et « de bande de rive ? ») : le moteur demande aussi la longueur de ce mot (`mot:solin zinc`). C'est la même case :
+        // sa phrase, plus précise, est gardée ; sa clé ne se pose plus à part.
+        const duMoteur = ecran.purchase.questions.find((q) => q.question && net(q.question.key) === cleDuMotInconnu(e.mots) && /^m(?:l|2|²)?$/.test(q.question.unit ?? ""))?.question;
+        if (duMoteur) doubles.add(net(duMoteur.key));
+        vides.push({ cle: `mesure:${e.id}`, texte: duMoteur ? questionEnMotsSimples(duMoteur.key, duMoteur.text, duMoteur.options ?? []).texte : `Combien de mètres de ${motsCourts(e.mots).split(/\s+/)[0]} ?`, boutons: [], unite: "m", libre: true, memes: [cleDuMotInconnu(e.mots)] });
+      }
       continue;
     }
     if (fiche.donnees["param:surface_au_sol"] !== undefined) continue;
@@ -276,19 +286,23 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     // « Volige 200×18 », « crochets à agrafe » nommés avec un toit déjà mesuré : le toit donne leur compte.
     if (vue.elements.some((x) => x !== e && x.quantite && x.ouvrage && /^m(?:²|2)$/.test(x.unite ?? "") && ref.workItems.find((w) => w.id === x.ouvrage)?.section === "principal") && (!OUVRAGE.test(n(e.mots)) || vue.elements.some((x) => x !== e && x.ouvrage === e.ouvrage && x.quantite))) continue;
     const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;
-    vides.push({ cle: `mesure:${e.id}`, texte: seul && /^(?:couverture|toit|toiture|ardoises?|tuiles?)\b/i.test(e.mots) ? "Quelle surface, ton toit ?" : `Quelle surface, ${motsCourts(e.mots)} ?`, boutons: [], unite: "m²", libre: true });
+    vides.push({ cle: `mesure:${e.id}`, texte: seul && /^(?:couverture|toit|toiture|ardoises?|tuiles?)\b/i.test(e.mots) ? "Quelle surface, ton toit ?" : `Quelle surface, ${motsCourts(e.mots)} ?`, boutons: [], unite: "m²", libre: true, memes: [`param:${mesure.key}`, `param:${mesure.key}@${e.ouvrage}`] });
   }
   for (const q of ecran.purchase.questions) {
     if (!q.question) continue;
     const cle = net(q.question.key);
+    if (doubles.has(cle)) continue;
     if (cle === COMMUNE_KEY || /^(?:param:(?:zone|situation|zone_vent|region_ardoise|pente|consommables)(?:@|$)|chantier:|ratio:|orthographe:|lexique:|a-preciser:)/.test(cle)) continue;
     // Un chantier tout en bac acier : « ardoise, tuile ou zinc ? » n'a pas de sens, sa sortie de toit part avec ses mots.
     if (/^param:support_sortie(?:@|$)/.test(cle) && vue.elements.some((e) => /^couverture-bac/.test(e.ouvrage ?? ""))) continue;
     const simple = questionEnMotsSimples(q.question.key, q.question.text, q.question.options ?? [], q.title);
     // Un mot dit par l'artisan se garde, il ne se demande pas (Greg : jamais « c'est quoi ? » pour un mot du métier).
     if (cle.startsWith("mot:") && (q.question.options ?? []).some((o) => o.value === "garder")) continue;
+    // La surface que le moteur demande lui-même (« Surface du toit ? ») : la même case que la mesure de la ligne du toit.
+    const toitSansSurface = /^param:surface(?:@|$)/.test(cle) ? vue.elements.filter((e) => !e.quantite && e.ouvrage && ref.workItems.find((w) => w.id === e.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2" && `param:${p.key}` === cle.replace(/@.*$/, ""))) : [];
     vides.push({
       cle,
+      ...(toitSansSurface.length ? { memes: toitSansSurface.map((e) => `mesure:${e.id}`) } : {}),
       texte: simple.texte,
       boutons: choixPossibles(simple.options, vue.elements.map((e) => e.mots), simple.texte).map((o) => ({ label: o.label, valeur: o.value })),
       unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
@@ -305,17 +319,38 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
  */
 function changeLaCommande(fiche: FicheDeChantier, q: QuestionDeMobiiz, calculer?: (f: FicheDeChantier) => Ecran): boolean {
   if (q.cle.startsWith("mesure:")) return true;
+  // LA SURFACE DU TOIT CHANGE TOUJOURS LA COMMANDE (banc vocal B28, 1er janvier 2027) : rejouée seule, avec le pliage et le rampant
+  // encore inconnus, elle ne donnait aucun nombre et passait pour inutile ; elle arrivait en dernier, après quatre autres questions.
+  if (/^param:surface(?:@|$)/.test(q.cle)) return true;
   if (q.boutons.length === 1) return false;
   if (q.boutons.length === 0) return q.unite !== null || q.cle.startsWith("product:");
   if (!calculer || q.boutons.length > 6 || !/^(?:param|fiche):/.test(q.cle)) return true;
   const commande = (valeur: string) =>
     JSON.stringify(
       calculer({ ...fiche, donnees: { ...fiche.donnees, [q.cle]: q.cle.startsWith("param:") ? { value: valeur, unit: q.unite ?? "u" } : valeur } })
-        .purchase.toBuy.map((b) => [b.needIds.join("+") || b.key, b.order?.count ?? b.quantity, b.order?.unit ?? null])
+        // Un article sans nombre ne change pas la commande : une réponse qui ne fait que renommer une ligne vide ne se demande pas.
+        .purchase.toBuy.filter((b) => (b.order?.count ?? b.quantity) !== null).map((b) => [b.needIds.join("+") || b.key, b.order?.count ?? b.quantity, b.order?.unit ?? null])
         .sort(),
     );
   const premiere = commande(q.boutons[0]!.valeur);
   return q.boutons.slice(1).some((b) => commande(b.valeur) !== premiere);
+}
+
+/**
+ * UNE CASE ABANDONNÉE EMPORTE CE QUI NE SERVAIT QU'À ELLE (banc vocal B28, 1er janvier 2027 : « je sais pas » à la surface du toit, puis
+ * « Longueur du rampant ? » et « Pliage ? », six questions pour une liste sans un seul nombre). Une donnée du calcul (rampant, pliage,
+ * modèle) dont tous les ouvrages notés ont leur mesure laissée ne change plus rien : elle ne se demande pas.
+ */
+export function sansObjet(ref: Referential, vue: VueDeFiche, q: QuestionDeMobiiz, laissees: ReadonlySet<string>): boolean {
+  const m = /^param:([^@]+)(?:@(.+))?$/.exec(q.cle);
+  if (!m || /^surface/.test(m[1]!)) return false;
+  const ouvrage = (id: string) => ref.workItems.find((w) => w.id === id || id.startsWith(`${w.id}__`));
+  const siens = vue.elements.filter((e) => e.ouvrage && (!m[2] || e.ouvrage === m[2] || e.ouvrage.startsWith(`${m[2]}__`)) && ouvrage(e.ouvrage)?.params.some((p) => p.key === m[1]));
+  const mesureLaissee = (e: VueDeFiche["elements"][number]) => {
+    const mesure = ouvrage(e.ouvrage!)?.params.find((p) => p.fromLineQuantity);
+    return !e.quantite && !!mesure && [`mesure:${e.id}`, `param:${mesure.key}`, `param:${mesure.key}@${e.ouvrage}`, cleDuMotInconnu(e.mots)].some((k) => laissees.has(k));
+  };
+  return siens.length > 0 && siens.every(mesureLaissee);
 }
 
 /**
@@ -327,7 +362,12 @@ export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecra
   if (d[LISTE_SORTIE] || (fiche.lecture.lignes.length === 0)) return null;
   const posees = new Set(questionsPosees(d));
   const laissees = new Set(questionsLaissees(d).map(net));
-  const vide = casesVides(ref, fiche, ecran).find((q) => !posees.has(q.cle) && !laissees.has(q.cle) && changeLaCommande(fiche, q, calculer));
+  const vue = vueDeLaFiche(ref, fiche, ecran);
+  const fermee = (cle: string) => posees.has(cle) || laissees.has(cle);
+  const ouvertes = casesVides(ref, fiche, ecran, vue).filter((q) => !fermee(q.cle) && !(q.memes ?? []).some(fermee) && !posees.has(`texte:${n(q.texte)}`) && !sansObjet(ref, vue, q, laissees));
+  // LE PLUS GROS LEVIER D'ABORD : la surface d'un toit, dont tout le reste dépend, avant la longueur d'un solin ou la hauteur d'une descente.
+  const surface = (q: QuestionDeMobiiz) => (q.unite === "m²" && (q.cle.startsWith("mesure:") || /^param:surface(?:@|$)/.test(q.cle)) ? 0 : 1);
+  const vide = [...ouvertes].sort((a, b) => surface(a) - surface(b)).find((q) => changeLaCommande(fiche, q, calculer));
   if (vide) return vide;
   if (posees.has(ETAPE_OUBLIS)) return null;
   const oublis = oublisProposes(ecran, d).slice(0, OUBLIS_PROPOSES);
@@ -341,7 +381,8 @@ export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecra
 export function poserLaQuestion(fiche: FicheDeChantier, question: QuestionDeMobiiz | null): FicheDeChantier {
   const donnees = { ...fiche.donnees };
   if (question) {
-    avecDans(donnees, QUESTIONS_POSEES, question.cle);
+    // JAMAIS DEUX FOIS : sa clé, les autres clés de la même case, et sa phrase (deux clés qui diraient la même chose).
+    avecDans(donnees, QUESTIONS_POSEES, question.cle, ...(question.memes ?? []), ...(question.cle === ETAPE_OUBLIS ? [] : [`texte:${n(question.texte)}`]));
     donnees[QUESTION_EN_COURS] = JSON.stringify(question);
     if (question.offerts) donnees[OUBLIS_DITS] = JSON.stringify(question.offerts);
   } else delete donnees[QUESTION_EN_COURS];
@@ -986,7 +1027,22 @@ export function appliquerLesGestes(
     const article = { ...g.article, quantite: null, unite: null };
     return { ...g, article, ligne: ligneDuComptoir(article) };
   };
-  const gestes = avecLeSol.map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
+  // « TUILES VOLNAY » EST LA VOLNAY PV (banc vocal B08, 1er janvier 2027 : la ligne restait « Tuiles · 140 m² », non comptée, et « Quel
+  // modèle de tuile ? » était posée alors qu'il venait de le dire). Le modèle dit par un seul mot (« Volnay », « Alegra ») prend le nom
+  // du seul produit du référentiel qui porte ce nom ; deux produits possibles, ou aucun : ses mots restent.
+  const modeleConnu = (g: Geste): Geste => {
+    const id = g.g === "ajoute" && g.cle ? g.cle.split("|")[0]! : "";
+    if (!o.structure || g.g !== "ajoute" || !g.article || !/^toit_tuile/.test(id)) return g;
+    const champs = champsDeLaLigne(id, g.article.article);
+    const dit = champs?.modele ? n(champs.modele).replace(/^tuiles? /, "") : "";
+    if (!champs || !dit) return g;
+    const produits = ref.products.filter((p) => /^roof_tile(?:_canal)?$/.test(p.family) && (p.aliases.some((a) => n(a) === dit) || n(p.shortLabel ?? "").replace(/^tuiles? /, "") === dit));
+    const nom = produits.length === 1 ? (produits[0]!.shortLabel ?? "").replace(/^tuiles?\s+/i, "") : "";
+    if (!nom || n(nom) === dit) return g;
+    const article = { ...g.article, article: ligneDesChamps(id, { ...champs, modele: nom }) };
+    return { ...g, article, ligne: ligneDuComptoir(article), cle: `${id}|modele=${nom.toLowerCase()}` };
+  };
+  const gestes = avecLeSol.map(modeleConnu).map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
     if (dejaDansLeToit(g) || laisseTomber(g)) return [];
     if (o.structure && g.g === "donnee" && /^param:faconnage(?:@|$)/.test(g.cle) && !faconneDit) return [];
     // « Gouttière sur bandeau » (N01) : le bandeau est le support, pas un habillage à commander.
@@ -1122,7 +1178,12 @@ export function appliquerLesGestes(
         const mods: Modification[] = [];
         if (cible) {
           if (g.g === "change" && g.mots) mods.push({ type: "mots", element: cible, mots: g.mots });
-          if (g.quantite) mods.push({ type: "mesure", element: cible, quantite: g.quantite.replace(",", "."), unite: g.unite ?? null });
+          // « 8 M DE CHAQUE CÔTÉ » SE CHANGE COMME IL SE POSE (banc vocal B39, 1er janvier 2027 : la gouttière sortait « 8 m de chaqu »,
+          // l'unité prise telle quelle, sans longueurs ni crochets) : le total en mètres, et deux lignes de gouttière.
+          const chaque = /c[ôo]t[ée]/iu.test(g.unite ?? "") && /^(?:m|ml|m[èe]tres?)(?!\p{L})/iu.test((g.unite ?? "").trim());
+          const unite = chaque || /^(?:m|m[èe]tres?)$/iu.test((g.unite ?? "").trim()) ? "ml" : (g.unite ?? null);
+          if (g.quantite) mods.push({ type: "mesure", element: cible, quantite: chaque ? String(Math.round(Number(g.quantite.replace(",", ".")) * 200) / 100) : g.quantite.replace(",", "."), unite });
+          if (g.quantite && chaque && el && /^goutti/.test(n(el.mots))) poser({ ...fiche, donnees: { ...fiche.donnees, "param:nb_lignes": { value: "2", unit: "u" } } });
         } else if (article && g.quantite) mods.push({ type: "quantite_article", article: article.cle, quantite: g.quantite.replace(",", "."), unite: g.unite ?? null });
         const parties = douteDesParties(ref, vue, mods);
         if (parties) {
