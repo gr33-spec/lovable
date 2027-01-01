@@ -155,3 +155,4 @@ Gardées : une tous les 50 cm, confirmée par RHEINZINK (« Pose et pliage tasse
 2022, p. 7). Sources notées dans la fiche couverture, ⓘ modifiable.
 
 Tests permanents : `packages/domain/test/dix-sur-dix-1er-janvier.test.ts`, `apps/api/test/conversation-un-seul-chemin.test.ts` (débutant).
+Suites complètes sur le code final : moteur 2 907 tests verts, serveur 1 315 verts (1 sauté, comme avant).
