@@ -206,6 +206,8 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   const douteApres = douteEnAttente(fiche);
   let fini = false;
   if (douteApres) {
+    // Un conflit avec le devis né de ce tour : rien n'est encore changé, « Ok, je passe la gouttière à 30 m » ne se dit pas avant sa question.
+    if ((douteApres as { dit?: boolean }).dit === true && d.fiche.donnees[DOUTE_EN_ATTENTE] === undefined) phrases.length = 0;
     question = { cle: "doute", texte: douteApres.question, boutons: douteApres.boutons.map((b) => ({ label: b.label, valeur: b.label })), unite: null, libre: true };
   } else if (fiche.lecture.lignes.length === 0 && ref.trade === "roofing") {
     // « Je dois refaire un toit », et rien d'autre : UNE question, des réponses toutes prêtes ; jamais deux fois.

@@ -273,6 +273,12 @@ export interface ParamDef {
    */
   neverAsk?: true;
   /**
+   * JAMAIS DÉDUITE PAR LA LECTURE (devis difficiles, P12, 1er janvier 2027) : la valeur que la lecture d'un devis donne à
+   * cette donnée n'est gardée que si le devis l'écrit (un de ses mots-clés). « Crochet inox 100 mm » posé sur volige ne dit
+   * pas « à pointe » : la valeur par défaut de la fiche reste, avec sa ⓘ modifiable.
+   */
+  jamaisDeduite?: true;
+  /**
    * AVERTIR SANS IMPOSER (Greg, 13 décembre 2026, corrigé le même jour) : quand la valeur par défaut de cette donnée sort
    * des bornes d'une table (pente sous le premier seuil du NF DTU), elle n'arrête plus l'ouvrage et NE SE DEMANDE PAS :
    * elle se déduit d'une autre donnée quand celle-ci est dite (`depuis` : le crochet écrit au devis), sinon de la valeur la

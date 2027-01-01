@@ -754,7 +754,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
                   fournitures: l.fournitures.map((f) => {
                     const ancienne = l.quantite !== null && /^\d+(?:[.,]\d+)?$/.test(l.quantite.trim()) ? Number(num(l.quantite)) : null;
                     const params = f.ouvrage ? (ref.workItems.find((w) => w.id === f.ouvrage!.split("#")[0]!.split("@")[0])?.params ?? []) : [];
-                    const mesure = (k: string) => params.some((x) => x.key === k && (x.fromLineQuantity || /^(?:m|ml|m2|m²|u)$/.test(x.unit)));
+                    const mesure = (k: string) => params.some((x) => x.key === k && !x.choices?.length && !x.textValues?.length && (x.fromLineQuantity || /^(?:m|ml|m2|m²|u)$/.test(x.unit)));
                     const donnees = ancienne === null ? f.donnees : Object.fromEntries(Object.entries(f.donnees).map(([k, v]) => [k, mesure(k) && /^\d+(?:[.,]\d+)?$/.test(v.trim()) && Number(num(v)) === ancienne ? m.quantite : v]));
                     const suit = f.quantite !== null && (f.ouvrage || l.fournitures.length === 1 || normalizeText(f.nom) === normalizeText(l.designation));
                     return suit ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite, donnees } : JSON.stringify(donnees) === JSON.stringify(f.donnees) ? f : { ...f, donnees };

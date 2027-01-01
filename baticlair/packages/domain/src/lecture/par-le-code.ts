@@ -33,6 +33,10 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   if (ref.workItems.some((w) => w.id === "aretier") && lecture.lignes.some((l) => l.fournitures.length === 0 && estAretierArdoise(l))) {
     return lectureParLeCode(ref, { ...lecture, lignes: lecture.lignes.map((l) => (l.fournitures.length === 0 && estAretierArdoise(l) ? { ...l, role: "fourniture_et_pose" as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: "aretier", emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] } : l)) });
   }
+  if (lecture.source !== "dictee") {
+    const sans = sansDonneesDeduites(ref, lecture);
+    if (sans !== lecture) return lectureParLeCode(ref, sans);
+  }
   const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRangsDEgout(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true, lecture.metier !== null && lecture.source !== "dictee"))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
@@ -1286,4 +1290,28 @@ function abregeDe(ecrit: string, nom: string): boolean {
   const a = mots(ecrit);
   const b = mots(nom);
   return a.length > 0 && a.some((m) => !b.includes(m)) && a.every((m) => b.some((x) => x === m || (m.length >= 3 && x.startsWith(m))));
+}
+
+/**
+ * UNE DONNÉE QUE LA LECTURE N'A PAS LE DROIT DE DÉDUIRE (`jamaisDeduite` dans la fiche du métier) n'est gardée que si le devis
+ * l'écrit, sur sa ligne ou ailleurs : « rien n'est inventé, l'IA ne fait que remplir ». Jamais pour une ligne dite par l'artisan.
+ */
+function sansDonneesDeduites(ref: Referential, lecture: LectureDevis): LectureDevis {
+  const texte = lecture.lignes.filter((l) => !l.dite).map((l) => l.designation).join(" \n ");
+  let change = false;
+  const lignes = lecture.lignes.map((l) => {
+    if (l.dite || l.alaMain) return l;
+    const fournitures = l.fournitures.map((f) => {
+      const params = f.ouvrage ? (ref.workItems.find((w) => w.id === baseOuvrage(f.ouvrage!))?.params ?? []) : [];
+      const deduites = Object.keys(f.donnees).filter((k) => {
+        const p = params.find((x) => x.key === k && x.jamaisDeduite);
+        return !!p && donneesEcrites([p], texte)[k] !== f.donnees[k];
+      });
+      if (deduites.length === 0) return f;
+      change = true;
+      return { ...f, donnees: Object.fromEntries(Object.entries(f.donnees).filter(([k]) => !deduites.includes(k))) };
+    });
+    return fournitures.some((f, i) => f !== l.fournitures[i]) ? { ...l, fournitures } : l;
+  });
+  return change ? { ...lecture, lignes } : lecture;
 }

@@ -1164,7 +1164,10 @@ export function appliquerLesGestes(
         // CONFLIT DEVIS / ARTISAN (devis difficiles, D20 : le devis écrit 22 ml de gouttière, l'artisan dit ensuite « j'ai mesuré
         // 30 mètres »). RÈGLE CHANGÉE : avant, la mesure dite remplaçait en silence celle du devis (ou, pire, ne changeait
         // rien) → UNE question à deux boutons, une seule fois ; s'il le redit, sa mesure est prise.
-        const conflit = el && g.quantite ? conflitAvecLeDevis(fiche, el, valides) : null;
+        // « Finalement deux Velux au lieu d'un », « en fait c'est 30, pas 22 » : il corrige en connaissance de cause, c'est
+        // déjà son arbitrage ; la question ne se pose que quand sa phrase ne dit rien de la valeur du devis (P13, D20).
+        const corrige = /\b(?:finalement|en fait|au lieu|plutot|remplace|corrige|rectifie|change|trompe|erreur|c est pas|ce n est pas|non pas)\b/.test(n(o.phrase ?? ""));
+        const conflit = el && g.quantite && !corrige ? conflitAvecLeDevis(fiche, el, valides) : null;
         if (conflit && !doute && !questionsPosees(fiche.donnees).includes(`doute:${n(conflit.question)}`)) {
           doute = conflit;
           break;

@@ -1215,6 +1215,9 @@ const TYPE_CROCHET_PARAM: ParamDef = {
   label: "Type de crochet",
   unit: "u",
   kind: "site_data",
+  // La lecture d'un devis ne choisit pas le crochet à la place de l'artisan (P12 : « à pointe » déduit de « sur volige »,
+  // 17 boîtes à pointe et aucune à agrafe) : seulement ce que le devis écrit ; sinon la valeur par défaut, ⓘ modifiable.
+  jamaisDeduite: true,
   question: "Agrafe ou pointe ?",
   hint: "À agrafe : le crochet s'agrafe sur le liteau. À pointe : il se plante (volige, ou au droit des chevrons).",
   // Une seule réponse pour tout le devis (le toit et ses jouées de lucarne), comme le pliage ; elle se change par pièce.
