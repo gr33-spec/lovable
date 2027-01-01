@@ -137,3 +137,12 @@ Outil du rejeu : script de la session (`rejeu-complet.sh`, à ranger dans `test/
 Sécurité (agent attaquant, local) : aucune faille bloquante ni importante. Mineur corrigé : nom de fichier d'un devis déposé. Non prouvé en local : limites de débit (coupées sur le banc).
 
 En cours : étape 3 (deux testeurs sur une pile locale, ports 3000 et 4000, base `baticlair_recette`) ; vérificateur indépendant (45 cas recalculés à la main, rapport dans le scratchpad).
+
+## Reprise (1er janvier 2027, 19 h 20 UTC)
+
+- En ligne : 4bf40acc (site et API). À revérifier : parcours e2e parts 2 et 4 du check GitHub.
+- En local, pas poussé : d546083a (journal, `outils/rejeu-complet.sh`) et ce point de reprise.
+- Pas encore relu ni committé : les modifications RGPD dans `apps/api/src/modules/privacy/` et `test/rgpd-droits.test.ts` (agent juriste arrêté en route). Relire, lancer le test, puis committer.
+- Agents arrêtés par la limite d'usage, à relancer : recette artisan, recette négoce et admin, vérificateur indépendant, juriste RGPD.
+- Reste : étape 3 (rapports des testeurs, corrections), étape 4 (code mort), étape 5 (RGPD, limites de débit, vitesse, accessibilité), étape 6 (checklist), LIBRE dans COORDINATION.md, rapport final.
+- Serveurs locaux de recette (ports 3000 et 4000) à arrêter à la fin.
