@@ -1,3 +1,5 @@
+import { zoneDeLaCommune } from "../referential/base/base.js";
+import { baseDuMetier } from "../referential/base/index.js";
 import { tradeIdOf } from "../referential/registry.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js";
@@ -113,8 +115,66 @@ export function metierDeLaLigne(designation: string, noms: readonly string[], ou
   return null;
 }
 
-/** Un nom qui n'a pas été lu en entier : « ??? », « GGL ?K0? », « [illisible] ». */
-export const nomIllisible = (nom: string): boolean => /\?|\billisibles?\b|\bnon lisibles?\b|…{2,}|\.{4,}|_{3,}/i.test(nom);
+/**
+ * CE QUI EST ILLISIBLE EST SIGNALÉ, JAMAIS DEVINÉ (devis difficiles, D11 : une photo de travers). Une désignation à trous
+ * (« Goutt??re z?nc », « Velux GGL ?K0? », « ??? zinc dév ?? ») : un mot à moitié lu reprend le mot entier que la lecture en
+ * a tiré quand il tient dans les lettres lues ; un mot ou un code perdu tombe, sans rien à sa place ; la ligne dit
+ * « à vérifier sur ton devis ». Jamais un « ? » dans un nom qui part au négoce.
+ */
+export const MENTION_A_VERIFIER = "à vérifier sur ton devis";
+const A_TROUS = /\?{2,}|[\p{L}\d]\?|\?[\p{L}\d]|\[illisibles?\]/iu;
+export const nomIllisible = (nom: string): boolean => A_TROUS.test(nom);
+const POSE_EN_TETE = /^(?:f\.?|p\.?|et|fourn\.?|fourniture|pose|de|d')$/i;
+/** La désignation sans ses trous : `texte` (mention comprise), et `inconnu` quand son premier mot (l'article) n'a pas été lu. */
+export function designationSansTrous(designation: string, noms: readonly string[]): { texte: string; inconnu: boolean } {
+  const sansAcc = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const mots = noms.flatMap((n) => n.split(/[\s,;()]+/)).filter((m) => m && !m.includes("?"));
+  let inconnu = false;
+  let premier = true;
+  const gardes: string[] = [];
+  for (const t of designation.replace(/\[illisibles?\]/gi, "???").split(/\s+/).filter(Boolean)) {
+    if (!t.includes("?")) {
+      gardes.push(t);
+      if (!POSE_EN_TETE.test(t)) premier = false;
+      continue;
+    }
+    const lu = t.replace(/[?.,;:]/g, "");
+    const forme = new RegExp(`^${sansAcc(t.replace(/[,;:]+$/, "")).replace(/[.*+^${}()|[\]\\]/g, "\\$&").replace(/\?+/g, "\\p{L}{1,3}")}$`, "u");
+    const entier = lu.length >= 2 && !/\d/.test(lu) ? mots.find((m) => forme.test(sansAcc(m))) : undefined;
+    if (entier) gardes.push(entier);
+    else if (premier) inconnu = true;
+    premier = false;
+  }
+  const propre = gardes.join(" ").replace(/\s+([,;:])/g, "$1").replace(/[\s,;:+-]+$/g, "").trim();
+  // « Velux GGL ?K0? + raccord » : la mention va à la fenêtre, avant son raccord (que le calcul compte à part).
+  const queue = /\s*(?:\+|\bavec\b)\s*(?:(?:son|leur|le|un|ses|leurs)\s+)?raccords?\b.*$/i.exec(propre);
+  const tete = queue ? propre.slice(0, queue.index) : propre;
+  return { texte: `${tete} (${MENTION_A_VERIFIER})${queue ? queue[0] : ""}`.trim(), inconnu };
+}
+
+/** La quantité écrite en tête de la désignation (notes manuscrites : « 2 velux 78x98 », « 1 boite crochets gout »). */
+function sansLeCompteEnTete(l: LectureLigne): LectureLigne {
+  const m = /^(\d+(?:[.,]\d+)?)\s+(?=\p{L})/u.exec(l.designation);
+  if (!m || !l.quantite || Number(m[1]!.replace(",", ".")) !== Number(l.quantite.replace(",", "."))) return l;
+  let reste = l.designation.slice(m[0].length);
+  const unite = nu(l.unite ?? "");
+  if (unite && !/^(?:u|unite|unites|pieces?|pce|pc)$/.test(unite)) {
+    // « 1 boite crochets gout », unité « boite » : le contenant tombe avec le nombre, l'article est ce qui suit.
+    const contenant = new RegExp(`^${unite.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\s+(?:de\\s+|d['’])?`, "i").exec(nu(reste));
+    if (!contenant) return l;
+    reste = reste.slice(contenant[0].length);
+  }
+  reste = reste.trim();
+  if (reste.length < 3) return l;
+  return { ...l, designation: reste.charAt(0).toUpperCase() + reste.slice(1), unite: l.unite?.trim() ? l.unite : "u" };
+}
+
+/** Une ligne qui n'est que le lieu du chantier (« Paimpol », « chantier Tréguier », « 22500 Paimpol ») : le nom de la commune. */
+function communeSeule(designation: string): string | null {
+  const m = /^(?:chantier\s*:?\s*(?:de\s+|à\s+|a\s+)?)?(?:\d{5}\s+)?(\p{Lu}[\p{L}'’]+(?:[-\s][\p{L}'’]+){0,4}?)(?:\s+\(?\d{5}\)?)?$/iu.exec(designation.trim());
+  if (!m) return null;
+  return zoneDeLaCommune(baseDuMetier("couverture")?.carte ?? null, m[1]!) ? m[1]! : null;
+}
 
 const COUVREUR = new Set(["roofing", "waterproofing", "zinguerie", "cladding", "carpentry", ""]);
 
@@ -130,10 +190,32 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
   const sorties = new Set<string>();
   const metiersSortis = new Map<string, string>();
   let partie: { id: string; libelle: string } | null = null;
+  let commune: string | null = null;
   const lignes = lecture.lignes.map((l): LectureLigne => {
     if (l.dite || (l.alaMain && !l.pourMemoire)) return l;
     if (l.pourMemoire) return l;
     const replie = (): LectureLigne => ({ ...l, role: "hors_quantitatif", fournitures: [] });
+    if (l.illisible) return l;
+    // Le lieu du chantier écrit seul sur sa ligne (« Paimpol » en tête de notes) : jamais un article ; la commune est notée.
+    if (!l.quantite?.trim() && l.fournitures.every((f) => !f.ouvrage)) {
+      const ville = communeSeule(l.designation);
+      if (ville) {
+        commune ??= ville;
+        sorties.add(l.ref);
+        return replie();
+      }
+    }
+    l = sansLeCompteEnTete(l);
+    if (nomIllisible(l.designation)) {
+      const { texte, inconnu } = designationSansTrous(l.designation, l.fournitures.map((f) => f.nom));
+      // L'article lui-même n'a pas été lu, ou la lecture ne l'a rangé nulle part : la ligne reste, signalée, sans article deviné.
+      if (inconnu || l.fournitures.every((f) => !f.ouvrage)) {
+        sorties.add(l.ref);
+        const nom = withoutPose(texte);
+        return { ...l, designation: nom.charAt(0).toUpperCase() + nom.slice(1), role: "fourniture", illisible: true as const, fournitures: [] };
+      }
+      l = { ...l, designation: texte, fournitures: l.fournitures.map((f) => (f.nom.includes("?") ? { ...f, nom: f.nom.split(/\s+/).filter((t) => !t.includes("?")).join(" ") || f.nom.replace(/\?/g, "") } : f)) };
+    }
     if (jamaisUnArticle(l.designation, l.quantite)) {
       if (titreDePartie(l.designation) && !ligneDeMiseEnPage(l.designation)) partie = metierDuTitre(l.designation, ouverts);
       sorties.add(l.ref);
@@ -178,5 +260,13 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
   const questions = lecture.questions.filter((q) => !horsListe(q.ligne) && !(avant.has(q.cle) && !attendues.has(q.cle)));
   const dits = new Set((lecture.lotsNonLus ?? []).map((x) => x.libelle));
   const nonLus = [...(lecture.lotsNonLus ?? []), ...[...metiersSortis].filter(([id, libelle]) => id !== "carpentry" && !dits.has(libelle)).map(([id, libelle]) => ({ metier: id, libelle, ferme: true as const }))];
-  return { ...lecture, lignes, questions, ...(nonLus.length > 0 ? { lotsNonLus: nonLus } : {}) };
+  // La commune écrite seule sur une ligne du devis : notée dans le contexte de la lecture (elle ne se redemande pas).
+  const villeNotee = Object.keys(lecture.contexte ?? {}).some((k) => /ville|commune/i.test(k));
+  const contexte = commune && !villeNotee ? { ...(lecture.contexte ?? {}), "ville du chantier": commune } : lecture.contexte;
+  return { ...lecture, lignes, questions, ...(contexte ? { contexte } : {}), ...(nonLus.length > 0 ? { lotsNonLus: nonLus } : {}) };
+}
+
+/** « F. et P. zinc dév » : sans les mots de la pose en tête. */
+function withoutPose(texte: string): string {
+  return texte.replace(/^(?:(?:f\.?|p\.?|fourn\.?|fourniture|pose)\s+(?:et\s+|de\s+|d['’])?)+/i, "").trim() || texte;
 }
