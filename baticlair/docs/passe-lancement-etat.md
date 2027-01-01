@@ -113,3 +113,27 @@ Défauts réels corrigés hors quantitatif (tests `passe-lancement-stripe-sans-p
 - Boutique : vérification GitHub rouge (npm audit) → `@vercel/blob` 3, `zod` 4.6.
 
 Pas encore fait : étapes 3, 4, 5 ; vérificateur ligne par ligne ; preuve à la vraie IA (à préparer, jamais lancée).
+
+## Journal, suite (1er janvier 2027, soir) : étape 2 fusionnée et mesurée
+
+Les deux développeurs ont rendu leur travail, fusionné et poussé (commit 4bf40acc, suites moteur 2 976, serveur 1 325, site construit).
+
+Banc complet rejoué en REJEU STRICT (aucune IA, aucune réponse manquante ; cerveau et lecteur joués par des agents lors de l'enregistrement) :
+
+| Banc | Avant | Après |
+|---|---|---|
+| 239 cas | environ 9,2 | 9,90 (justesse 9,90, guidage 10,00) |
+| Devis difficiles D01 à D20 | 4,50 | 9,85 (18 à 10 ; D02 à 9, D09 à 8) |
+| Voix B01 à B40 | 9,15 | 9,80 (35 à 10 ; B08, B13, B14, B22 à 9, B10 à 6) |
+
+Contrôles durs : 0 blocage, 0 doublon, 0 pente, 0 liste changée au retour. Deux passages de suite : mêmes notes, sauf W04 tombé une fois en « panne » (délai de 20 s dépassé, machine chargée par les testeurs) ; rejoué seul quatre fois : stable. À repasser machine au calme.
+
+Cas sous 10, tous sur leur attendu (AUCUN attendu modifié) :
+- Anciens attendus gardés à la demande de Greg : T25, T29, C25 ; même contradiction pour G07, K06, P06 (abergement sans dimensions : règle du 28 décembre contre « une feuille par cheminée »). À trancher par Greg.
+- Attendus jugés faux, preuve : B10 (attendu 4 650 ardoises ; moteur 5 054 = (89,08 m² × 49,2 + noues 12 m × 0,5 m² × 49,2 + faîtage 55 + égout 80) × 1,05 ; l'attendu oublie noues et rang de faîtage) ; B08, D02 (rives droites ET gauches : deux lignes, l'attendu n'en admet qu'une) ; B13 (crochets à agrafe et à pointe) ; B14 (tuiles canal courants et couverts) ; B22 (question du format interdite par l'attendu, exigée par B17) ; D09 (l'interdit « chevron » attrape le nom du produit « crochets de gouttière sur chevron »).
+
+Outil du rejeu : script de la session (`rejeu-complet.sh`, à ranger dans `test/passe-lancement/outils/`). Attention : un ancien serveur de banc resté ouvert sur le même port fausse le rejeu (cas à 0, « relation user does not exist »).
+
+Sécurité (agent attaquant, local) : aucune faille bloquante ni importante. Mineur corrigé : nom de fichier d'un devis déposé. Non prouvé en local : limites de débit (coupées sur le banc).
+
+En cours : étape 3 (deux testeurs sur une pile locale, ports 3000 et 4000, base `baticlair_recette`) ; vérificateur indépendant (45 cas recalculés à la main, rapport dans le scratchpad).
