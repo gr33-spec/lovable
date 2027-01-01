@@ -10,6 +10,4 @@ export const NOM_COMMANDE_COMMUNE_PLURIEL = "Regroupements";
 
 /** Le nom dans une phrase (« le regroupement »). Le nom choisi est MASCULIN : « le », « au », « du » ; s'il change de genre, revoir ces lignes. */
 export const nomCommun = (): string => NOM_COMMANDE_COMMUNE.toLowerCase();
-export const leNom = (): string => `le ${nomCommun()}`;
-export const auNom = (): string => `au ${nomCommun()}`;
 export const duNom = (): string => `du ${nomCommun()}`;

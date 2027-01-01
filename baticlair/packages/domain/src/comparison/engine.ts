@@ -49,7 +49,6 @@ export function compareOffers(
   config: ComparisonConfig = DEFAULT_COMPARISON_CONFIG,
 ): ComparisonResult {
   const findings: Finding[] = [];
-  const offersById = new Map(input.offers.map((o) => [o.supplierId, o]));
 
   // 1. Chaque besoin × chaque fournisseur, sur les données du fournisseur seul.
   const items: ItemComparison[] = input.items.map((item) => ({

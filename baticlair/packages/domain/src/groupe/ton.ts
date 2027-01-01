@@ -19,13 +19,6 @@ export function phraseCarteGroupe(n: number, volume: string, seuilAnonymat: numb
   return n >= seuilAnonymat ? `${n} artisans du secteur · ${volume} au total` : `${volume} au total`;
 }
 
-/** Après la commande, seulement si l'économie est réelle et calculée (sinon, rien). */
-export function phraseEconomieGroupe(economieHt: number | null): string | null {
-  if (economieHt === null || !(economieHt >= 1)) return null;
-  const m = Math.round(economieHt).toLocaleString("fr-FR").replace(/ | /g, " ");
-  return `Ensemble, vous avez payé ${m} € HT de moins.`;
-}
-
 /** La relance de l'artisan quand un négoce n'a pas répondu (lot final, point 6). */
 export function phraseRelanceArtisan(negoce: string): string {
   return `${negoce} n'a pas encore répondu. Appelle ton commercial : ta demande est peut-être dans ses spams.`;

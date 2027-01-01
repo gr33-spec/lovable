@@ -16,7 +16,6 @@ export const PHRASE_OFFRE_NON_RETENUE = "Votre offre n'a pas été retenue pour 
 
 export const BUTS_DEMANDE = ["chiffrer", "commander"] as const;
 export type ButDemande = (typeof BUTS_DEMANDE)[number];
-export const LIBELLES_BUT: Readonly<Record<ButDemande, string>> = { chiffrer: "Chiffrer un chantier", commander: "Commander" };
 
 /** La phrase que l'artisan coche avant l'envoi (son identité part chez le négoce). */
 export const ACCORD_IDENTITE = "J'accepte que mon nom, mon entreprise et mes coordonnées soient transmis aux négoces choisis pour qu'ils me répondent.";
@@ -46,13 +45,6 @@ export function plusHeuresOuvrees(depuis: Date, heures: number): Date {
   return d;
 }
 
-/** Faut-il relancer ce négoce ? Une seule relance, à 48 h ouvrées, sans réponse, demande encore ouverte. */
-export function relanceDue(r: { envoyeLe: Date; reponduLe: Date | null; relanceLe: Date | null }, maintenant: Date, closLe: Date | null): boolean {
-  if (r.reponduLe || r.relanceLe) return false;
-  if (closLe && maintenant >= closLe) return false;
-  return maintenant >= plusHeuresOuvrees(r.envoyeLe, HEURES_OUVREES_RELANCE);
-}
-
 /** La demande se clôt à la date de besoin (minuit, heure de Paris, le lendemain) ; sans date, 30 jours après l'envoi. */
 export function clotureDeLaDemande(envoyeLe: Date, dateBesoin: Date | null): Date {
   if (dateBesoin) return new Date(dateBesoin.getTime() + 86_400_000);
@@ -78,24 +70,6 @@ export function blocLienChiffrage(m: { but: ButDemande; lien: string; nomApp: st
     m.lien,
     `Lien envoyé par ${m.nomApp} pour mon entreprise. Vos prix ne sont vus que par moi.`,
   ].join("\n");
-}
-
-/**
- * Le lien de chiffrage du mail de la LISTE (« Demander les prix à mes négoces », Greg, 28 octobre 2026, points 7 et 8) :
- * le mail du §45 reste celui de l'artisan, sans le nom de l'application (§45.7) ; le négoce peut chiffrer ligne par ligne
- * et sa réponse se compare d'office. `lien` vaut « …/chiffrer/… » dans l'aperçu, le lien propre au négoce à l'envoi.
- */
-export function blocLienChiffrageListe(lien: string): string {
-  // Sans le mot « prix » ni le nom de l'application : le test du §42.2 et du §45.7 vaut pour tout le mail.
-  return ["Vous pouvez aussi déposer votre devis PDF sur cette page, sans compte :", lien, "Votre offre n'est vue que par moi."].join("\n");
-}
-
-/** La relance à 48 h ouvrées (vouvoiement). */
-export function mailRelanceDemandePerso(m: { entreprise: string; lien: string }): { objet: string; texte: string } {
-  return {
-    objet: `Rappel : la demande de prix de ${m.entreprise} attend votre réponse`,
-    texte: ["Bonjour,", "", `${m.entreprise} attend toujours votre prix. Le lien reste ouvert jusqu'à la date de besoin :`, m.lien, "", "Le plus simple : répondez à cet e-mail avec votre devis PDF en pièce jointe. Si vous ne pouvez pas chiffrer, dites-le sur la page en un clic."].join("\n"),
-  };
 }
 
 /** Après la première réponse : l'invitation à créer son compte pour recevoir les regroupements de sa zone. */
@@ -168,9 +142,6 @@ export function comparerLesReponses(lignes: readonly LigneDemandee[], reponses: 
   for (const o of offres) if (meilleure && o.complete && o.valide) o.ecartHt = arrondi2(o.totalLivreHt - meilleure.totalLivreHt);
   return offres;
 }
-
-/** « 2 lignes non chiffrées », « Valable jusqu'au 2 novembre ». */
-export const phraseLignesManquantes = (n: number) => `${n} ligne${n > 1 ? "s" : ""} non chiffrée${n > 1 ? "s" : ""}`;
 
 /* ---------------------------------------------------------------------------------------------------------------------
  * « MES PRIX » (Greg : « ce qui fait rester ») : l'historique des prix reçus et payés PAR CET ARTISAN, par article :

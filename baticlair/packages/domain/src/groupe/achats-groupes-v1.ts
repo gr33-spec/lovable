@@ -866,11 +866,8 @@ export function phrasesVolumesV1(v: VolumesV1, achat: { statut: EtatAchatV1 }, a
     return { principale: `environ ${q(v.confirmes)} de besoins confirmés par ${v.entreprises} entreprise${v.entreprises > 1 ? "s" : ""}`, sous: "À reconfirmer avant consultation", indicatif };
   return { principale: `environ ${q(v.reconfirmes)} confirmé${e} pour la consultation`, sous: null, indicatif };
 }
-const DELAI_CONSEILLE_JOURS = 21;
 /** La date de besoin est-elle proche (moins de 21 jours) ? L'achat s'ouvre quand même. */
 
-const JOUR = 86_400_000;
-const jour = (d: Date) => Math.floor(d.getTime() / JOUR);
 export const RAISONS_NE_CONVIENT_PAS = [
   { id: "date", libelle: "Ma date de besoin est différente" },
   { id: "reception", libelle: "Livraison ou retrait différent" },

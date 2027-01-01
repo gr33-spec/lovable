@@ -199,13 +199,6 @@ const FAMILLE_DE_METIER: Readonly<Record<string, string>> = {
   plomberie: "plomberie", menuiserie: "menuiserie", charpente: "charpente", etancheite: "étanchéité", bardage: "bardage",
 };
 
-/** Lot final, point 3 : la réponse souhaitée trois jours après la demande, à midi (heure du serveur). */
-export function dateLimiteParDefaut(maintenant: Date): Date {
-  const d = new Date(maintenant.getTime() + 3 * 86_400_000);
-  d.setUTCHours(12, 0, 0, 0);
-  return d;
-}
-
 export class PriceRequestsService {
   constructor(
     private readonly requests: PriceRequestRepository,

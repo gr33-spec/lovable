@@ -52,9 +52,6 @@ export const HEBERGEUR = { nom: "Vercel Inc.", adresse: "440 N Barranca Ave #413
  */
 export const HEBERGEUR_BASE = { nom: "Neon, LLC (groupe Databricks, Inc.)", adresse: "160 Spear Street, Suite 1300, San Francisco, CA 94105, États-Unis", site: "neon.com", serveurs: "Francfort (Allemagne, Union européenne)" };
 
-/** Le tribunal compétent (CGU et conditions négoces, Greg, 24 octobre 2026). */
-export const TRIBUNAL = "tribunal de commerce de Saint-Brieuc";
-
 /** Le pied de toutes les pages : les quatre documents et le contact. */
 export const PAGES_LEGALES: readonly { href: string; label: string }[] = [
   { href: "/mentions-legales", label: "Mentions légales" },

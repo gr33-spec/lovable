@@ -33,7 +33,6 @@ export const apiEnv = {
   RESEND_WEBHOOK_SECRET: "whsec_ZTJlLXNlY3JldC1kdS13ZWJob29rLTAwMDA=",
   // R7 : les adresses Mobiiz des artisans (`toitures-martin@mobiiz.test`), reçues par le même webhook.
   EMAIL_DOMAINE: "mobiiz.test",
-  REPONSES_DOMAINE: "reponses.example.com",
   FACTURE_EMETTEUR_NOM: "Société Émettrice",
   FACTURE_EMETTEUR_FORME: "SARL",
   FACTURE_EMETTEUR_SIRET: "000 000 000 00000",
@@ -60,12 +59,10 @@ export const apiEnv = {
   // Étape 9 : l'admin du groupé (journal, lots, factures) pour ce seul compte des parcours.
   GROUPE_ADMINS: "admin-groupe@example.fr",
   // Recentrage (25 octobre 2026) : les regroupements ouverts dans toute la métropole sauf Paris (75), qui sert au parcours
-  // « hors zone active » ; des prix repères de TEST (pas des prix réels) et le volume minimum de la couverture.
+  // « hors zone active ».
   ZONES_ACTIVES: Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0"))
     .filter((z) => z !== "75" && z !== "20")
     .join(","),
-  PRIX_REPERES: "ardoise:pieces=1.2,liteau:m=0.5",
-  SEUIL_VOLUME_MIN: "couverture=3000",
   // Les packs métier, cachés (24 décembre 2026) : ouverts ici pour les seuls comptes de test de `essai-metiers-intrus.spec.ts`.
   PACKS_METIERS: "on",
   COMPTES_TEST_METIERS: "essai-metiers-telephone@example.fr,essai-metiers-ordinateur@example.fr,essai-metiers-safari@example.fr",

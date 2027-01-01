@@ -6,21 +6,6 @@ import { type PaliersLivraison } from "./espace-negoce.js";
  */
 export type Mois = string;
 
-const MOIS_NOMS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] as const;
-
-/** « 15 octobre », « 1er novembre » pour « 2026-10-15 », « 2026-11-01 ». */
-function moisEnLettres(cle: Mois): string {
-  const nom = MOIS_NOMS[Number(cle.slice(5, 7)) - 1] ?? cle;
-  const jour = Number(cle.slice(8, 10));
-  if (!jour) return nom;
-  return `${jour === 1 ? "1er" : jour} ${nom}`;
-}
-
-/** « du 15 octobre », « du 1er novembre » : le complément de « Commande ». */
-export function deMois(cle: Mois): string {
-  return `du ${moisEnLettres(cle)}`;
-}
-
 /** « Clôture dans 9 j 4 h » : le temps qui reste, en mots courts (jamais négatif). */
 export function chrono(maintenant: Date, echeance: Date): string {
   const minutes = Math.max(0, Math.floor((echeance.getTime() - maintenant.getTime()) / 60_000));

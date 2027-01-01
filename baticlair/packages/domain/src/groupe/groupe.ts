@@ -104,12 +104,6 @@ export function zoneDuCodePostal(codePostal: string | null | undefined): string 
   return cp.slice(0, 2);
 }
 
-/** Une fenêtre de livraison : la date la plus tôt et la date limite (incluses). */
-export interface FenetreLivraison {
-  tot: Date;
-  tard: Date;
-}
-
 /**
  * La quantité d'un besoin, prise sur la ligne de la liste d'achats (« 31 », « bacs ») : le nombre en point décimal, sans
  * séparateur de milliers. `null` quand la ligne n'a pas de quantité établie : elle n'entre pas au groupé.

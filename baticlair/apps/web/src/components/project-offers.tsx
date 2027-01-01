@@ -13,16 +13,6 @@ function toError(e: unknown): ApiError {
   return e instanceof ApiError ? e : new ApiError("internal_error", 500);
 }
 
-/** Ce qu'on retient d'un devis lu, en une ligne : articles chiffrés, manques, points à vérifier. */
-export function offerFacts(offer: Offer): { text: string; toCheck: boolean } {
-  const doubts = offer.lines.filter((l) => l.aiDoubt && !l.edited).length + (offer.arithmetic.status === "inconsistent" ? 1 : 0);
-  const missing = offer.requestedCount - offer.answeredCount;
-  const parts = [`${offer.answeredCount}/${offer.requestedCount} articles chiffrés`];
-  if (missing > 0) parts.push(`${missing} manquant${missing > 1 ? "s" : ""}`);
-  if (doubts > 0) parts.push(`${doubts} à vérifier`);
-  return { text: parts.join(" · "), toCheck: doubts > 0 };
-}
-
 const KIND_LABEL: Partial<Record<OfferLine["kind"], string>> = {
   substitution: "Produit remplacé",
   variant: "Variante",

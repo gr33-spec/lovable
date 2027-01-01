@@ -182,7 +182,7 @@ input.outline-none:focus-visible,
 textarea.outline-none:focus-visible {
   outline: none;
 }
-/* Les titres et les grands chiffres en Bricolage Grotesque. */
+/* Les titres et les grands chiffres (Plus Jakarta Sans très grasse). */
 h1,
 h2,
 .font-display {
@@ -795,15 +795,6 @@ select {
 }
 .fiche-monte {
   animation: fiche-monte 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-/* « À la voix » (Greg, 11 décembre 2026) : le gros micro jaune pulse doucement ; à l'arrêt sous « réduire les animations ». */
-@keyframes micro-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(254, 210, 6, 0.35), 0 0 0 0 rgba(254, 210, 6, 0.18); }
-  50% { box-shadow: 0 0 0 16px rgba(254, 210, 6, 0.22), 0 0 0 34px rgba(254, 210, 6, 0.1); }
-}
-.micro-pulse {
-  animation: micro-pulse 2.4s ease-in-out infinite;
 }
 
 /* Mobiiz réfléchit (Greg, 12 décembre 2026) : trois points qui respirent, la phrase qui arrive en douceur. */

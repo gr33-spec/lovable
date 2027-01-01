@@ -1,12 +1,3 @@
-/**
- * Le contraste de « Ma page » : fond ivoire fixe (comme la landing de Mobiiz), quatre teintes sobres, bouton d'appel jaune
- * à texte noir. Ces fonctions servent aux tests qui GARANTISSENT la lisibilité (4,5:1 au moins pour chaque texte).
- */
-const HEX = /^#[0-9a-f]{6}$/i;
-
-export function estCouleur(hex: string | null | undefined): hex is string {
-  return typeof hex === "string" && HEX.test(hex);
-}
 
 function rgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16);

@@ -101,9 +101,6 @@ export function squelette(texte: string): string {
     .replace(/[^a-z]/g, "");
 }
 
-/** Le domaine d'une adresse (« negoce.fr »), sinon « ». */
-export const domaineDe = (adresse: string): string => adresseNueEntrante(adresse).split("@")[1] ?? "";
-
 /** Vrai quand le domaine est celui de l'application ou un de ses sous-domaines. */
 export const estDuDomaine = (domaine: string, domaineApp: string): boolean => !!domaineApp && (domaine === domaineApp || domaine.endsWith(`.${domaineApp}`));
 

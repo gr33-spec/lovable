@@ -1020,17 +1020,3 @@ function CarteVuSurLaPhoto({ lignes, questions, envoye, occupe, onChanger, onCon
   );
 }
 
-/**
- * Une création longue (dictée lue puis calculée) : une coupure ou un « encore en cours » ne vaut pas un échec. On redemande
- * avec la même clé (le serveur rend ce qu'il a créé, jamais un doublon), toutes les 3 s pendant 2 minutes au plus.
- */
-export async function creerAvecLaMemeCle<T>(appel: () => Promise<T>, attente = 3000, essais = 40): Promise<T> {
-  for (let n = 0; ; n++) {
-    try {
-      return await appel();
-    } catch (e) {
-      if (!(e instanceof ApiError) || !e.retryable || n >= essais) throw e;
-      await new Promise((ok) => setTimeout(ok, attente));
-    }
-  }
-}

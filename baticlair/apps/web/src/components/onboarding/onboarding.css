@@ -214,15 +214,6 @@
   width: 52px;
   height: 52px;
 }
-.mzo .mzo-rodage {
-  border-radius: 18px;
-  padding: 14px 16px;
-  border: 1px solid rgba(254, 210, 6, 0.55);
-  background: rgba(254, 210, 6, 0.1);
-  font-size: 15.5px;
-  line-height: 1.5;
-  font-weight: 600;
-}
 @media (max-width: 640px) {
   /* Sur téléphone, les noms des régions sont trop petits sur la carte : la liste dessous les dit. */
   .mzo .mzo-nom-region {

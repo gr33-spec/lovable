@@ -14,7 +14,6 @@ import { normalizeText } from "../trades/trade-profile.js";
 
 /** « reponse » : la réponse d'un artisan à une question de choix (Greg, 30 novembre 2026, `regles-apprises.ts`). */
 export type ChampAppris = "libelle" | "precision" | "quantite" | "reponse";
-export const CHAMPS_APPRIS: readonly ChampAppris[] = ["libelle", "precision", "quantite"];
 
 export const SEUIL_HABITUDE = 2;
 export const SEUIL_REGLE_GLOBALE = 3;

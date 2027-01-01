@@ -63,9 +63,6 @@ export function indicateursDuMois(c: ComptesDuMois): IndicateursDuMois {
   };
 }
 
-/** « 62 % » ; « – » sans donnée. */
-export const enPourcent = (t: number | null) => (t === null ? "–" : `${Math.round(t * 100)} %`);
-
 /** Le coût IA d'un compte gratuit dépasse-t-il l'alerte (3 $ par mois par défaut) ? */
 export const ALERTE_COUT_IA_GRATUIT_USD = 3;
 export const coutIaTropHaut = (coutUsd: number, seuil = ALERTE_COUT_IA_GRATUIT_USD) => coutUsd > seuil;

@@ -11,8 +11,6 @@ import { NOM_APP } from "@/lib/nom";
 export const messageInvitation = (lien: string) =>
   `Je me suis inscrit sur ${NOM_APP}, on regroupe nos commandes de matériaux pour payer moins cher. Plus on est nombreux, plus on négocie. Rejoins-nous : ${lien}`;
 
-const bouton = "pressable inline-flex min-h-12 items-center justify-center rounded-full px-5 text-[15px] font-semibold";
-
 /**
  * Le lien à partager : l'adresse du site lue dans le navigateur ; côté serveur, celle de la requête quand la page la donne
  * (`origine`). Avant (26 octobre 2026), le serveur écrivait « Rejoins-nous : / » dans la page.
@@ -22,43 +20,6 @@ export function useLienInvitation(origine?: string): string {
     () => () => undefined,
     () => `${window.location.origin}/`,
     () => (origine ? `${origine}/` : ""),
-  );
-}
-
-export function InviterCollegue({ titre = "Inviter un collègue", texte, grand = false }: { titre?: string; texte?: string; grand?: boolean }) {
-  const lien = useLienInvitation();
-  const [copie, setCopie] = useState(false);
-  const message = messageInvitation(lien);
-
-  async function copier() {
-    try {
-      await navigator.clipboard.writeText(lien);
-      setCopie(true);
-      setTimeout(() => setCopie(false), 2500);
-    } catch {
-      setCopie(false);
-    }
-  }
-
-  return (
-    <section aria-label={titre} className={grand ? "flex flex-col gap-8 rounded-2xl bg-night-2 p-6 text-white ring-1 ring-white/10 sm:p-12 lg:p-16" : "flex flex-col gap-4 rounded-xl border border-line bg-surface p-4"}>
-      <div className="flex flex-col gap-2">
-        <h2 className={grand ? "font-display max-w-[20ch] text-[40px] leading-[0.98] font-extrabold tracking-[-0.03em] sm:text-[64px]" : "text-[18px] font-extrabold tracking-[-0.01em]"}>{titre}</h2>
-        {texte ? <p className={grand ? "max-w-[48ch] text-[18px] leading-relaxed text-white/75" : "text-[14px] leading-relaxed text-muted"}>{texte}</p> : null}
-      </div>
-      <p className={grand ? "max-w-[64ch] rounded-xl bg-white/10 px-4 py-3 text-[15px] leading-relaxed text-white/90" : "rounded-xl bg-ground px-4 py-3 text-[14px] leading-relaxed"}>{message}</p>
-      <div className="flex flex-wrap gap-3">
-        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className={`${bouton} bg-accent text-on-accent hover:bg-accent-hover`}>
-          Envoyer sur WhatsApp
-        </a>
-        <a href={`sms:?&body=${encodeURIComponent(message)}`} className={`${bouton} ${grand ? "border border-white/40 text-white hover:border-white" : "border border-line bg-surface text-ink hover:border-ink"}`}>
-          Envoyer par SMS
-        </a>
-        <button type="button" onClick={copier} className={`${bouton} ${grand ? "border border-white/40 text-white hover:border-white" : "border border-line bg-surface text-ink hover:border-ink"}`}>
-          {copie ? "Lien copié" : "Copier le lien"}
-        </button>
-      </div>
-    </section>
   );
 }
 

@@ -36,5 +36,3 @@ export interface CompteNegoce {
 export const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`.replace(/ /g, " ");
 export const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 
-/** « 22 », « 2A », « 974 » : un département bien formé. */
-export const departementValide = (d: string) => /^(\d{2}|2A|2B|97\d|98\d)$/.test(d.trim());

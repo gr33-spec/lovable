@@ -58,9 +58,6 @@ export function etatParticipation(b: { statut: string; livre: boolean; achat: "o
   return "engagee";
 }
 
-/** Une participation qui tient encore des lignes (elles ne peuvent pas partir ailleurs). */
-export const PARTICIPATION_ACTIVE: readonly string[] = ["declare", "accepte"];
-
 /* ------------------------------------------------------------------------------------------ la ligne d'une liste */
 
 export const ETATS_LIGNE = ["libre", "demande_envoyee", "en_recherche", "dans_un_groupe", "commandee_seule", "commandee_en_groupe"] as const;
@@ -88,15 +85,6 @@ export function etatLigne(f: FaitsLigne): EtatLigne {
   if (f.enRecherche) return "en_recherche";
   return f.demandeEnvoyee ? "demande_envoyee" : "libre";
 }
-
-export const LIBELLES_ETAT_LIGNE: Readonly<Record<EtatLigne, string>> = {
-  libre: "À envoyer",
-  demande_envoyee: "Demande envoyée",
-  en_recherche: "En recherche",
-  dans_un_groupe: "Dans un achat groupé",
-  commandee_seule: "Commandée seule",
-  commandee_en_groupe: "Commandée en groupe",
-};
 
 export type Verdict =
   | { permis: true }

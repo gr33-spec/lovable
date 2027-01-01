@@ -50,9 +50,6 @@ export function etatCarte(
 
 /* -------------------------------------------------------------------------------------- les alertes (point 2) */
 
-const REGLAGES_ALERTES = ["toutes", "resume", "aucune"] as const;
-export type ReglageAlertes = (typeof REGLAGES_ALERTES)[number];
-
 /* -------------------------------------------------------------------------- l'anti-fraude (point 9) */
 
 /** Les codes d'activité du bâtiment (section F de la NAF : 41, 42, 43). */
