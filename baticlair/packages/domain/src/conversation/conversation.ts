@@ -13,6 +13,7 @@ import { termesPerdus } from "../lexique/lexique.js";
 import { ficheDeCalcul } from "../referential/fiches/index.js";
 import { interpreterReponsesNumerotees, type QuestionNumerotee } from "../assistant/reponses-libres-numerotees.js";
 import { questionEnMotsSimples } from "../assistant/questions-simples.js";
+import { reponsesDuRectangle } from "../referential/rectangle.js";
 import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type DouteDeFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
 import { douteDesParties } from "../fiche-chantier/parties.js";
 import { SEPARATEUR } from "./consigne.js";
@@ -213,6 +214,8 @@ export interface QuestionDeMobiiz {
   offerts?: string[];
   /** LA MÊME CASE SOUS UNE AUTRE CLÉ (la longueur d'une ligne et la question du moteur sur son mot ; la surface du toit) : posée une fois pour toutes. */
   memes?: string[];
+  /** Toujours posée (`rectangle.tailles` de la fiche : les dimensions d'une souche), sans rejouer le calcul bouton par bouton. */
+  toujours?: true;
 }
 
 function listeGardee(donnees: Readonly<Record<string, unknown>>, cle: string): string[] {
@@ -349,6 +352,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
       boutons: choixPossibles(simple.options, vue.elements.map((e) => e.mots), simple.texte).map((o) => ({ label: o.label, valeur: o.value })),
       unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
       libre: simple.options.length === 0 || !!q.question.named,
+      ...(donneeDe(ref, cle)?.rectangle?.tailles ? { toujours: true as const } : {}),
     });
   }
   return vides;
@@ -364,6 +368,8 @@ function changeLaCommande(fiche: FicheDeChantier, q: QuestionDeMobiiz, calculer?
   // LA SURFACE DU TOIT CHANGE TOUJOURS LA COMMANDE (banc vocal B28, 1er janvier 2027) : rejouée seule, avec le pliage et le rampant
   // encore inconnus, elle ne donnait aucun nombre et passait pour inutile ; elle arrivait en dernier, après quatre autres questions.
   if (/^param:surface(?:@|$)/.test(q.cle)) return true;
+  // Une question « toujours posée » de la fiche (les dimensions d'une souche : « Autre » peut tout changer) ne se rejoue pas bouton par bouton.
+  if (q.toujours) return true;
   if (q.boutons.length === 1) return false;
   if (q.boutons.length === 0) return q.unite !== null || q.cle.startsWith("product:");
   if (!calculer || q.boutons.length > 6 || !/^(?:param|fiche):/.test(q.cle)) return true;
@@ -1558,6 +1564,12 @@ export function toutLaisser(ref: Referential, fiche: FicheDeChantier, ecran: Ecr
   return { ...f, donnees: { ...f.donnees, [LISTE_SORTIE]: "oui" } };
 }
 
+/** La donnée de la fiche derrière une case (« param:souche_cheminee@… »). */
+const donneeDe = (ref: Referential, cle: string) => {
+  const nom = /^param:([^@]+)/.exec(cle)?.[1];
+  return nom ? ref.workItems.flatMap((w) => w.params).find((p) => p.key === nom) : undefined;
+};
+
 /** La réponse à une case : une question ouverte d'abord (ses boutons), sinon une donnée du chantier. Rend la raison d'un refus. */
 function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, cle: string, valeur: string, permis: (x: number) => boolean): FicheDeChantier | string {
   if (cle === "param:nb_pans" && Object.keys(fiche.donnees).some((k) => k.startsWith("param:nb_pans@"))) return fiche;
@@ -1572,6 +1584,16 @@ function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, c
   if (q) {
     const options = q.options ?? [];
     const b = options.find((x) => x.value === valeur) ?? options.find((x) => n(x.label) === n(valeur)) ?? options.find((x) => (x as { dit?: string[] }).dit?.some((m) => n(m) === n(valeur)));
+    // Les dimensions d'une souche (« 40 × 40 cm » en bouton, « 80 par 60 » dit) : le périmètre, la largeur et la profondeur, d'un coup.
+    const def = donneeDe(ref, cle);
+    if (def?.rectangle?.tailles) {
+      const cotes = reponsesDuRectangle(def, b?.value ?? valeur.replace(/\s*cm\s*$/i, "").trim());
+      if (!cotes) return "dimensions attendues : largeur × profondeur, par exemple 50 × 40";
+      const donnees: Record<string, unknown> = { ...fiche.donnees };
+      for (const [k, v] of Object.entries(cotes)) donnees[k === def.key ? cle : `param:${k}`] = { value: v, unit: "m" };
+      donnees[QUESTIONS_LAISSEES] = JSON.stringify(questionsLaissees(donnees).filter((k) => net(k) !== cle));
+      return { ...fiche, donnees } as FicheDeChantier;
+    }
     const unite = q.unit || "u";
     if (!b && nombre && !permis(Number(nombre))) return `${nombre} n'a pas été dit`;
     if (!b && !nombre && options.length > 0 && !q.named) return `réponses possibles : ${options.map((x) => x.value).join(", ")}`;

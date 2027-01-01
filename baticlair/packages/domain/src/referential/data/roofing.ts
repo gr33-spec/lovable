@@ -533,6 +533,9 @@ const CATALOGUES_VERIFIES = { status: "verified", verifiedAt: "2026-12-27", veri
 const BANDE_COMPTOIR_VERIFIEE = { status: "verified", verifiedAt: "2026-12-26", verifiedBy: "Rheinzink (fiche bande de doublis, cdn.chausson.fr) et Edilians (bande doublis 333, 2 m, 0,65 mm) : deux sources indépendantes" } as const;
 const RECH_ACCESSOIRES_TUILES = "recherche-accessoires-tuiles-2026-11-20";
 const RECH_ABERGEMENT = "recherche-abergement-cheminee-2026-11-23";
+/** Fiche technique Edilians « Abergements de cheminée, fixes et réglables » (2024) : les cotes extérieures courantes des souches. */
+const EDILIANS_ABERGEMENTS = "edilians-abergements-cheminee-2024";
+const EDILIANS_ABERGEMENTS_VERIFIE = { status: "verified", verifiedAt: "2027-01-01", verifiedBy: "Fiche technique Edilians lue le 1er janvier 2027 (cotes extérieures des boisseaux, 26 × 26 à 60 × 40 cm) ; la feuille par cheminée est déduite de ces cotes et de celles de la recherche du 23 novembre 2026" } as const;
 /** Cotes déduites des minimums des règles de l'art : la ligne reste une estimation (orange, − / +), à confirmer par Greg. */
 const ABERGEMENT_DEDUIT = { status: "verified", verifiedAt: "2026-11-23", verifiedBy: "Recherche base couverture : valeur déduite des minimums (DTU, guides du ministère de la Culture), à confirmer par Greg" } as const;
 const ACCESSOIRES_TUILES_VERIFIE = { status: "verified", verifiedAt: "2026-11-20", verifiedBy: "Recherche base couverture (accessoires-tuiles.json) : fiches fabricant 2025-2026" } as const;
@@ -1965,7 +1968,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2027.01.01-125",
+  version: "roofing-2027.01.01-126",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2125,6 +2128,14 @@ export const ROOFING_REFERENTIAL: Referential = {
       documentRef: "referentiels/couverture/recherche/abergement-cheminee-2026-11-23.md",
       retrievedAt: "2026-11-23",
       note: "Aucune source ne chiffre la consommation de zinc ni le développé complet d'une pièce. Devant L + 10 à 12 cm de chaque côté, relevé 90 mm min. ; derrière L + 12 à 15 cm de chaque côté, relevé 90 mm min. ; couloir latéral 10 cm min., relevé 9 cm ; noquets un tous les deux rangs. Développés déduits, à confirmer.",
+    },
+    {
+      id: EDILIANS_ABERGEMENTS,
+      kind: "manufacturer",
+      title: "Edilians, « Abergements de cheminée, fixes et réglables » (fiche technique, 2024)",
+      url: "https://edilians.eu/media/productattach/f/t/ft_-_abergements_-_cheminee.pdf",
+      retrievedAt: "2027-01-01",
+      note: "Abergements fixes, cotes extérieures du boisseau : 26 × 26, 30 × 30, 30 × 50, 35 × 35, 35 × 60, 38 × 38, 40 × 40, 40 × 60, 43 × 43, 45 × 45, 50 × 30, 60 × 35, 60 × 40 cm ; réglables : 30 à 60 cm et 60 à 110 cm. La fiche ne chiffre pas le zinc à plat. Déduit : avec les cotes de la recherche du 23 novembre 2026 (devant, derrière, deux côtés), la plus grande souche standard (60 × 40) demande environ 1 m² de zinc, soit une feuille de 2 × 1 m.",
     },
     {
       id: RECH_ACCESSOIRES_TUILES,
@@ -5010,6 +5021,39 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           parDefautAvec: { param: "feuilles_cheminee", valeur: "4" },
           hint: "Largeur × profondeur de la souche, par exemple 1,2 × 0,8.",
         },
+        {
+          // UNE VALEUR TECHNIQUE SE CHERCHE, UN DOUTE SE DEMANDE (Greg, 1er janvier 2027) : l'entourage que l'artisan façonne, dit sans
+          // dimensions, fait UNE question à boutons pour toutes les cheminées. Les boutons sont des cotes de la fiche Edilians ; une
+          // taille donnée est comptée par la règle des feuilles (devant, derrière, côtés) ; « Je ne sais pas » ou question passée :
+          // une feuille par cheminée (`regle.feuilles_par_cheminee`), dite sur la ligne et modifiable. Jamais demandée par le
+          // moteur lui-même : posée par l'écran de lecture, à la place de « combien de feuilles ? ».
+          key: "souche_cheminee",
+          label: "Dimensions de la souche de cheminée",
+          unit: "m",
+          kind: "site_data",
+          question: "Souche de cheminée : quelles dimensions ?",
+          hint: "Largeur × profondeur de la souche, par exemple 50 × 40.",
+          choices: [
+            { label: "30 × 30 cm", value: "1.2", dit: ["30 par 30", "30 x 30", "30 sur 30"] },
+            { label: "40 × 40 cm", value: "1.6", dit: ["40 par 40", "40 x 40", "40 sur 40"] },
+            { label: "45 × 45 cm", value: "1.8", dit: ["45 par 45", "45 x 45", "45 sur 45"] },
+            { label: "60 × 40 cm", value: "2", dit: ["60 par 40", "60 x 40", "60 sur 40"] },
+          ],
+          autre: "Autre",
+          rectangle: {
+            largeur: "largeur_cheminee",
+            profondeur: "profondeur_cheminee",
+            oui: { perimetre: "1.6", largeur: "0.4", profondeur: "0.4" },
+            tailles: [
+              { perimetre: "1.2", largeur: "0.3", profondeur: "0.3" },
+              { perimetre: "1.8", largeur: "0.45", profondeur: "0.45" },
+              { perimetre: "2", largeur: "0.6", profondeur: "0.4" },
+            ],
+            inconnu: { param: "feuilles_cheminee", regle: "feuilles_par_cheminee", dire: "1 feuille par cheminée, par défaut : ajuste selon la taille de la souche" },
+          },
+          toujoursDemandee: true,
+          neverAsk: true,
+        },
         LONGUEUR_PIECES_PARAM, feuillesDites("l'entourage de ta cheminée", "feuilles_cheminee"),
         // Greg, 23 novembre 2026 : « c'est du sur-mesure (un devant, un derrière, des noquets) ». La taille de la souche se lit
         // au devis ; sans elle, ni calcul ni question de taille : « combien de feuilles de zinc te faut-il ? ».
@@ -5030,6 +5074,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       constants: {
         ...ZINC_PLAT_CONSTANTS,
         coef_abergement: condition("1.3", "u", F, FOUNDER_DOC, "« périmètre cheminée × 1,3 en ml de zinc » (§7)."),
+        // Greg, 1er janvier 2027 : taille de la souche inconnue (« Je ne sais pas »), une feuille de 2 × 1 m par cheminée.
+        feuilles_par_cheminee: condition("1", "u", EDILIANS_ABERGEMENTS, EDILIANS_ABERGEMENTS_VERIFIE, "Souches standard de 26 × 26 à 60 × 40 cm (Edilians) : devant, derrière et deux côtés tiennent dans une feuille de 2 × 1 m (environ 1 m² pour une 60 × 40)."),
         // Abergement sur mesure (Greg, 23 novembre 2026 ; recherche `recherche/abergement-cheminee-2026-11-23.md`). Aucune source
         // ne chiffre la consommation : les cotes sont déduites des minimums des règles de l'art, à confirmer par Greg.
         retour_devant: condition("0.11", "m", RECH_ABERGEMENT, ABERGEMENT_DEDUIT, "Devant : largeur de la souche + 10 à 12 cm de chaque côté (guides du ministère de la Culture, ardoises et tuiles plates)."),

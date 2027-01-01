@@ -1098,6 +1098,14 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
   // UN TOUR DE CHEMINÉE = 1 FEUILLE (Greg, 24 décembre 2026) : « combien de feuilles ? » ne se demande plus ; une feuille par
   // cheminée, ⓘ « Selon la taille de la cheminée, ajuste si besoin », et le + / − de la ligne. Avant : une question à boutons.
   const aPreciser: { cle: string; n: number; lignes: string[] }[] = [];
+  // UNE VALEUR TECHNIQUE SE CHERCHE, UN DOUTE SE DEMANDE (Greg, 1er janvier 2027). RÈGLE CHANGÉE : avant (28 décembre 2026), l'entourage
+  // de cheminée que l'artisan façonne, dit sans dimensions, restait « dimensions à préciser » sans rien demander → UNE question à
+  // boutons (les cotes courantes de la fiche, « Autre », « Je ne sais pas »), pour toutes les cheminées ; « Je ne sais pas » ou
+  // question passée : la valeur de la fiche (une feuille par cheminée), dite sur la ligne et modifiable. La liste n'attend jamais.
+  const aDemander: { cle: string; def: ParamDef; decision: (typeof brut.purchase.questions)[number] }[] = [];
+  const parDefaut: { cle: string; def: ParamDef; dire: string }[] = [];
+  const laissees = new Set(questionsLaissees(answers).map((k) => k.replace(/^engine:/, "")));
+  const faconnageDit = !brut.purchase.questions.some((x) => /^param:faconnage(?:@|$)/.test(x.question?.key ?? ""));
   if (input.demanderLaCommune === true) {
     for (const q of brut.purchase.questions) {
       const k = q.question?.key ?? "";
@@ -1117,6 +1125,21 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
         for (const [cle, v] of Object.entries(cotes)) ajouts[`param:${cle}${m[1] ?? ""}`] = { value: v, unit: "m" };
         continue;
       }
+      const taisees = () => {
+        for (const w of input.ref.workItems) for (const p of w.params) if (p.parDefautAvec?.param === "feuilles_cheminee" && answers[`param:${p.key}${m[1] ?? ""}`] === undefined && answers[`param:${p.key}`] === undefined) ajouts[`param:${p.key}${m[1] ?? ""}`] = { value: p.parDefautAvec.valeur, unit: p.unit };
+      };
+      const souche = faconnageDit ? input.ref.workItems.flatMap((w) => w.params.flatMap((p) => (p.rectangle?.inconnu?.param === "feuilles_cheminee" ? [{ w, p, inconnu: p.rectangle.inconnu }] : [])))[0] : undefined;
+      if (souche) {
+        const cleSouche = `param:${souche.p.key}${m[1] ?? ""}`;
+        const regle = Number(souche.w.constants?.[souche.inconnu.regle]?.value ?? NaN);
+        if ([cleSouche, `param:${souche.p.key}`].some((c) => answers[c] === null || laissees.has(c)) && regle > 0) {
+          ajouts[k] = { value: String(n * regle), unit: "u" };
+          parDefaut.push({ cle: cleSouche, def: souche.p, dire: souche.inconnu.dire });
+          taisees();
+          continue;
+        }
+        aDemander.push({ cle: cleSouche, def: souche.p, decision: q });
+      }
       // RÈGLE CHANGÉE (Greg, 28 décembre 2026, examen final) : avant, une feuille par cheminée → des abergements sans dimensions ne
       // se chiffrent pas : aucune feuille comptée pour eux, et la ligne « N abergements de cheminée, dimensions à préciser ».
       ajouts[k] = { value: "0", unit: "u" };
@@ -1130,6 +1153,15 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
   const dimensionne = Object.keys(answers).some((k) => /^param:(?:feuilles_cheminee|largeur_cheminee|profondeur_cheminee)/.test(k) && answers[k] != null)
     || input.lecture.lignes.some((l) => /\b(?:cheminees?|souches?|abergements?)\b/.test(normalizeText(l.designation)) && (/\d\s*(?:demi )?feuilles?\b|\d\s?(?:cm|m)\b|\d\s?[x×]\s?\d/.test(normalizeText(l.designation)) || /^feuilles?$/.test(normalizeText(l.unite ?? ""))));
   if (dimensionne) return e0;
+  if (parDefaut.length > 0 && aPreciser.length === 0) {
+    // La valeur par défaut se dit sur la ligne des feuilles, et « Modifier » rouvre les dimensions de la souche.
+    const toBuy = e0.purchase.toBuy.map((b) => {
+      if (!/^feuilles\b/i.test(b.label) || !b.needIds.some((id) => /abergement/.test(id))) return b;
+      const d = parDefaut[0]!;
+      return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), d.dire])], hypotheseVisible: true as const, defautsModifiables: [...(b.defautsModifiables ?? []), { texte: d.dire, cle: d.cle, choix: (d.def.choices ?? []).map((c) => ({ label: c.label, value: c.value })) }] };
+    });
+    return { ...e0, purchase: { ...e0.purchase, toBuy } };
+  }
   const libelle = (n: number) => `${n} abergement${n > 1 ? "s" : ""} de cheminée, dimensions à préciser`;
   let fait = false;
   let toBuy = e0.purchase.toBuy.flatMap((b) => {
@@ -1145,7 +1177,11 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
     const n = aPreciser.reduce((t, x) => t + x.n, 0);
     toBuy = [...toBuy, { key: "abergements:a-preciser", label: libelle(n), quantity: null, order: null, approx: null, kind: "direct" as const, needIds: [], lineIds: aPreciser.flatMap((x) => x.lignes), state: "ready" as const, assumptionKeys: [], avecLeNegoce: ["dimensions"] }];
   }
-  return { ...e0, purchase: { ...e0.purchase, toBuy } };
+  // La question des dimensions, une seule pour toutes les cheminées ; la ligne reste « dimensions à préciser » en attendant.
+  const questions = aDemander.length === 0 || e0.purchase.questions.some((x) => x.question?.key === aDemander[0]!.cle)
+    ? e0.purchase.questions
+    : [...e0.purchase.questions, (({ cle, def, decision }) => ({ ...decision, key: `engine:${cle}`, title: def.question.replace(/\s*\?$/, ""), text: def.question, question: { key: cle, kind: "param" as const, text: def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.autre ? { autre: def.autre } : {}) } }))(aDemander[0]!)];
+  return { ...e0, purchase: { ...e0.purchase, toBuy, questions } };
 }
 
 export function ecranDeLecture(input: {

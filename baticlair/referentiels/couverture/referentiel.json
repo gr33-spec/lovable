@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2027.01.01-125",
+  "version": "roofing-2027.01.01-126",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -178,6 +178,14 @@
       "documentRef": "referentiels/couverture/recherche/abergement-cheminee-2026-11-23.md",
       "retrievedAt": "2026-11-23",
       "note": "Aucune source ne chiffre la consommation de zinc ni le développé complet d'une pièce. Devant L + 10 à 12 cm de chaque côté, relevé 90 mm min. ; derrière L + 12 à 15 cm de chaque côté, relevé 90 mm min. ; couloir latéral 10 cm min., relevé 9 cm ; noquets un tous les deux rangs. Développés déduits, à confirmer."
+    },
+    {
+      "id": "edilians-abergements-cheminee-2024",
+      "kind": "manufacturer",
+      "title": "Edilians, « Abergements de cheminée, fixes et réglables » (fiche technique, 2024)",
+      "url": "https://edilians.eu/media/productattach/f/t/ft_-_abergements_-_cheminee.pdf",
+      "retrievedAt": "2027-01-01",
+      "note": "Abergements fixes, cotes extérieures du boisseau : 26 × 26, 30 × 30, 30 × 50, 35 × 35, 35 × 60, 38 × 38, 40 × 40, 40 × 60, 43 × 43, 45 × 45, 50 × 30, 60 × 35, 60 × 40 cm ; réglables : 30 à 60 cm et 60 à 110 cm. La fiche ne chiffre pas le zinc à plat. Déduit : avec les cotes de la recherche du 23 novembre 2026 (devant, derrière, deux côtés), la plus grande souche standard (60 × 40) demande environ 1 m² de zinc, soit une feuille de 2 × 1 m."
     },
     {
       "id": "recherche-accessoires-tuiles-2026-11-20",
@@ -20974,6 +20982,86 @@
           "hint": "Largeur × profondeur de la souche, par exemple 1,2 × 0,8."
         },
         {
+          "key": "souche_cheminee",
+          "label": "Dimensions de la souche de cheminée",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Souche de cheminée : quelles dimensions ?",
+          "hint": "Largeur × profondeur de la souche, par exemple 50 × 40.",
+          "choices": [
+            {
+              "label": "30 × 30 cm",
+              "value": "1.2",
+              "dit": [
+                "30 par 30",
+                "30 x 30",
+                "30 sur 30"
+              ]
+            },
+            {
+              "label": "40 × 40 cm",
+              "value": "1.6",
+              "dit": [
+                "40 par 40",
+                "40 x 40",
+                "40 sur 40"
+              ]
+            },
+            {
+              "label": "45 × 45 cm",
+              "value": "1.8",
+              "dit": [
+                "45 par 45",
+                "45 x 45",
+                "45 sur 45"
+              ]
+            },
+            {
+              "label": "60 × 40 cm",
+              "value": "2",
+              "dit": [
+                "60 par 40",
+                "60 x 40",
+                "60 sur 40"
+              ]
+            }
+          ],
+          "autre": "Autre",
+          "rectangle": {
+            "largeur": "largeur_cheminee",
+            "profondeur": "profondeur_cheminee",
+            "oui": {
+              "perimetre": "1.6",
+              "largeur": "0.4",
+              "profondeur": "0.4"
+            },
+            "tailles": [
+              {
+                "perimetre": "1.2",
+                "largeur": "0.3",
+                "profondeur": "0.3"
+              },
+              {
+                "perimetre": "1.8",
+                "largeur": "0.45",
+                "profondeur": "0.45"
+              },
+              {
+                "perimetre": "2",
+                "largeur": "0.6",
+                "profondeur": "0.4"
+              }
+            ],
+            "inconnu": {
+              "param": "feuilles_cheminee",
+              "regle": "feuilles_par_cheminee",
+              "dire": "1 feuille par cheminée, par défaut : ajuste selon la taille de la souche"
+            }
+          },
+          "toujoursDemandee": true,
+          "neverAsk": true
+        },
+        {
           "key": "longueur_pieces",
           "label": "Longueur des pièces pliées",
           "unit": "m",
@@ -21646,6 +21734,19 @@
           },
           "version": 1,
           "note": "« périmètre cheminée × 1,3 en ml de zinc » (§7)."
+        },
+        "feuilles_par_cheminee": {
+          "kind": "installation_condition",
+          "value": "1",
+          "unit": "u",
+          "source": "edilians-abergements-cheminee-2024",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2027-01-01",
+            "verifiedBy": "Fiche technique Edilians lue le 1er janvier 2027 (cotes extérieures des boisseaux, 26 × 26 à 60 × 40 cm) ; la feuille par cheminée est déduite de ces cotes et de celles de la recherche du 23 novembre 2026"
+          },
+          "version": 1,
+          "note": "Souches standard de 26 × 26 à 60 × 40 cm (Edilians) : devant, derrière et deux côtés tiennent dans une feuille de 2 × 1 m (environ 1 m² pour une 60 × 40)."
         },
         "retour_devant": {
           "kind": "installation_condition",

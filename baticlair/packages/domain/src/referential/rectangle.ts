@@ -10,7 +10,9 @@ export function reponsesDuRectangle(def: Pick<ParamDef, "key" | "rectangle"> | u
   const r = def?.rectangle;
   if (!r || valeur === null) return null;
   const v = valeur.trim();
-  if (v === r.oui.perimetre) return { [def.key]: r.oui.perimetre, [r.largeur]: r.oui.largeur, [r.profondeur]: r.oui.profondeur };
+  // Les tailles courantes en boutons (Greg, 1er janvier 2027) : le bouton « 40 × 40 cm » vaut ses deux cotes.
+  const bouton = [r.oui, ...(r.tailles ?? [])].find((t) => t.perimetre === v);
+  if (bouton) return { [def.key]: bouton.perimetre, [r.largeur]: bouton.largeur, [r.profondeur]: bouton.profondeur };
   const m = v.match(/^(\d+(?:[.,]\d+)?)\s*(cm|m)?\s*(?:[x×*]|sur|par)\s*(\d+(?:[.,]\d+)?)\s*(cm|m)?$/i);
   if (!m) return null;
   let [a, b] = [Number(m[1]!.replace(",", ".")), Number(m[3]!.replace(",", "."))];

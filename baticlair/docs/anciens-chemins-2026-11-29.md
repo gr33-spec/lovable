@@ -1321,3 +1321,11 @@ Ancien supprimé :
 - « Feuilles de zinc = 0 pièces » pour une cheminée dont la taille est dite.
 - « Sortie de toit : sur quelle couverture ? » sur un chantier en bac acier.
 - L'attendu allégé du cas T23 (31 décembre 2026) : l'ancien attendu (des feuilles de zinc) est remis, le code y répond.
+
+## 1er janvier 2027 : la souche de cheminée se demande (Greg : « en cas de doute, Mobiiz pose la question »)
+
+Ancien supprimé :
+
+- L'entourage de cheminée façonné, dit sans dimensions, qui restait « N abergements de cheminée, dimensions à préciser » sans jamais rien demander (règle du 28 décembre 2026) : remplacé par UNE question à boutons, « Souche de cheminée : quelles dimensions ? ». La ligne « dimensions à préciser » ne reste que le temps de la réponse.
+- « Je ne sais pas » sans effet sur cet entourage : une feuille de zinc 2 × 1 m par cheminée, dite sur la ligne et modifiable.
+- Test : domaine `souche-de-cheminee-1er-janvier` (la question une seule fois, plus jamais après « Je ne sais pas » ; les anciens tests `jamais-redemande-banc-7` et `conversation-un-tour` suivent la nouvelle règle).

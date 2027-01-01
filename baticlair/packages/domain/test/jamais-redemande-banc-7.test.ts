@@ -18,8 +18,8 @@ describe("jamais redemandé : le banc des 7", () => {
   });
   it("cas réel 2 : « une feuille » pour la cheminée, la taille de la cheminée ne se demande plus (avant comme après la réponse)", () => {
     const t = "abergement de cheminée en zinc, je façonne";
-    // Règle changée (Greg, 24 décembre 2026) : une feuille par cheminée, ⓘ ; le nombre ne se demande plus.
-    expect(questions(t)).toEqual([]);
+    // Règle changée (Greg, 1er janvier 2027) : sans dimensions, UNE question, celle de la souche ; jamais le nombre de feuilles.
+    expect(questions(t)).toEqual(["param:souche_cheminee"]);
     expect(questions(t, { "param:feuilles_cheminee": { value: "1", unit: "u" } })).toEqual([]);
     expect(achats(t, { "param:feuilles_cheminee": { value: "1", unit: "u" } })).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 pièce"]);
   });
@@ -97,8 +97,9 @@ describe("la quantité de l'artisan est finale : « N feuilles », une ligne par
     expect(achats(t)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces"]);
   });
   // RÈGLE CHANGÉE (Greg, 28 décembre 2026) : avant, une feuille → « dimensions à préciser », toujours sans question.
-  it("l'abergement de cheminée sans nombre ne demande rien : « dimensions à préciser »", () => {
-    expect(questions("abergement de cheminée en zinc, je façonne")).toEqual([]);
+  // RÈGLE CHANGÉE (Greg, 1er janvier 2027) : avant, sans question → une seule, les dimensions de la souche ; la liste n'attend pas.
+  it("l'abergement de cheminée sans nombre : une question (la souche), et « dimensions à préciser » en attendant", () => {
+    expect(questions("abergement de cheminée en zinc, je façonne")).toEqual(["param:souche_cheminee"]);
     expect(achats("abergement de cheminée en zinc, je façonne").join(" | ")).toMatch(/^1 abergement de cheminée, dimensions à préciser/);
   });
 });
