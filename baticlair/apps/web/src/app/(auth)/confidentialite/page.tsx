@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "28/12/2026";
+const VERSION = "01/01/2027";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -24,13 +24,13 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     finalite: "Ton compte artisan et le service (listes, devis, demandes de prix)",
     donnees: "Nom, e-mail, mot de passe chiffré, entreprise, SIRET, adresse, téléphone, chantiers, listes, devis déposés (anonymisés), fournisseurs",
     base: "Contrat (les CGU)",
-    duree: "Tant que le compte vit, puis 3 ans après la dernière connexion",
+    duree: "Tant que le compte vit. Un compte où plus personne ne se connecte pendant 3 ans est effacé, sans e-mail envoyé avant",
   },
   {
-    finalite: "Le fichier d'origine d'un devis client",
+    finalite: "Les fichiers que tu déposes (devis d'un client, croquis, devis d'un négoce)",
     donnees: "Le PDF ou la photo déposés",
     base: "Contrat",
-    duree: "30 jours ; seul le texte anonymisé reste ensuite",
+    duree: "Le fichier d'origine d'un devis client : 30 jours, seul le texte anonymisé reste ensuite. Un croquis ou le devis d'un négoce : tant que le compte vit",
   },
   {
     finalite: `Les listes et les devis du ${nom}`,
@@ -83,14 +83,8 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     duree: "3 relances au plus, puis effacé ; 12 mois au plus",
   },
   {
-    finalite: "Les bons de commande passés",
-    donnees: "Négoce, montant, date ; sans le nom de l'artisan une fois son compte supprimé",
-    base: "Obligation légale (conservation des documents commerciaux)",
-    duree: "10 ans",
-  },
-  {
     finalite: "L'abonnement et ses factures",
-    donnees: "Raison sociale, SIRET, adresse, n° de TVA, montants, dates de paiement ; jamais le numéro de carte (gardé par Stripe seul)",
+    donnees: "Raison sociale, SIRET, adresse, n° de TVA, montants, dates de paiement ; jamais le numéro de carte (gardé par Stripe seul). Une facture garde le nom et l'adresse de l'entreprise, même après la suppression du compte",
     base: "Contrat (les CGU) et obligation légale (comptabilité)",
     duree: "Factures : 10 ans, même après la suppression du compte",
   },
@@ -102,9 +96,15 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
   },
   {
     finalite: "Les e-mails envoyés et les journaux techniques",
-    donnees: "Destinataire, objet, date, erreurs, adresse IP des connexions à l'admin",
+    donnees: "E-mails envoyés : destinataire, objet, date. E-mails reçus : expéditeur, adresse visée, objet, date, dans un journal technique que l'équipe ne peut pas afficher. Erreurs, adresse IP des connexions à l'admin",
     base: "Intérêt légitime (sécurité, preuve d'envoi)",
     duree: "1 an",
+  },
+  {
+    finalite: "Tes connexions (te garder connecté, protéger ton compte)",
+    donnees: "Pour chaque connexion : la date, l'adresse IP et le navigateur. Quand tu choisis un mot de passe, une petite partie de son empreinte chiffrée (5 caractères, jamais le mot de passe) est comparée à la liste publique des mots de passe déjà volés",
+    base: "Contrat (te connecter) et intérêt légitime (sécurité)",
+    duree: "Une connexion ne vaut plus après 30 jours sans visite ; sa trace est effacée à la déconnexion ou avec le compte",
   },
   {
     // Greg, 14 novembre 2026 : l'espace d'administration (vue globale) et son journal des consultations.
@@ -115,16 +115,16 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
   },
   {
     finalite: "L'assistant (ce que tu écris, dictes ou photographies pour préparer ta liste)",
-    donnees: "Tes messages à l'assistant et les photos que tu lui joins. Ils sont envoyés tels quels à notre prestataire Anthropic (États-Unis) pour préparer la réponse : n'y mets pas le nom, l'adresse ni le téléphone d'un client. Mobiiz ne les enregistre pas : seule la liste que tu valides est enregistrée",
+    donnees: "Tes messages à l'assistant et les photos que tu lui joins. Ils sont envoyés tels quels à notre prestataire Anthropic (États-Unis) pour préparer la réponse : n'y mets pas le nom, l'adresse ni le téléphone d'un client. Mobiiz garde le texte de la discussion de chaque chantier (ce que tu as écrit ou dit, les réponses de Mobiiz, le nom du fichier joint) pour que tu la retrouves ; jamais la photo elle-même",
     base: "Contrat (les CGU)",
-    duree: "Chez Mobiiz : le temps de la réponse. Chez Anthropic : une durée limitée, fixée par son contrat. Le nombre d'appels et leur coût : tant que le compte existe, sans le nom de l'utilisateur après 1 an",
+    duree: "Chez Mobiiz : le texte de la discussion, tant que le chantier existe ; la photo, le temps de la réponse. Chez Anthropic : une durée limitée, fixée par son contrat. Le nombre d'appels et leur coût : tant que le compte existe, sans le nom de l'utilisateur après 1 an",
   },
   {
     // Greg, 24 décembre 2026 : la conversation à voix haute passe par OpenAI (API Realtime). On dit ce qui part, sans promesse de plus.
     finalite: "La conversation à voix haute avec Mobiiz (le micro jaune)",
-    donnees: "Quand tu parles à Mobiiz, ta voix part en direct chez notre prestataire OpenAI (États-Unis), qui l'écoute, la transcrit et te répond à voix haute. Il reçoit aussi ce qu'il lui faut pour te répondre : ta liste en cours, la question posée, ce qu'une photo montre. Ne dis pas le nom, l'adresse ni le téléphone d'un client. Mobiiz n'enregistre pas ta voix : seuls restent ce qui entre dans ta liste et la durée de la conversation. Si tu préfères, écris : rien ne part alors chez OpenAI",
+    donnees: "Quand tu parles à Mobiiz, ta voix part en direct chez notre prestataire OpenAI (États-Unis), qui l'écoute, la transcrit et te répond à voix haute. Il reçoit aussi ce qu'il lui faut pour te répondre : ta liste en cours, la question posée, ce qu'une photo montre. Ne dis pas le nom, l'adresse ni le téléphone d'un client. Mobiiz n'enregistre pas ta voix : restent le texte de ce qui a été dit, dans la discussion du chantier, ce qui entre dans ta liste et la durée de la conversation. Si tu préfères, écris : ta voix ne part alors nulle part, et ton texte est traité par Anthropic",
     base: "Contrat (les CGU) ; le micro ne s'ouvre que quand tu touches le bouton",
-    duree: "Chez Mobiiz : ta voix n'est pas gardée. Chez OpenAI : 30 jours au plus, pour repérer les abus, selon les conditions de son API ; rien ne sert à entraîner ses modèles. La durée et le coût de la conversation : tant que le compte existe",
+    duree: "Chez Mobiiz : ta voix n'est pas gardée ; le texte de la discussion reste tant que le chantier existe. Chez OpenAI : 30 jours au plus, pour repérer les abus, selon les conditions de son API ; rien ne sert à entraîner ses modèles. La durée et le coût de la conversation : tant que le compte existe",
   },
   {
     // Greg, 15 novembre 2026 : 12 mois, puis suppression automatique.
@@ -165,14 +165,19 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
 const SOUS_TRAITANTS: readonly { nom: string; role: string; pays: string; garantie: string }[] = [
   { nom: "Vercel Inc.", role: "Hébergement du site et de l'application", pays: "Serveurs à Francfort (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: HEBERGEUR_BASE.nom, role: "Base de données", pays: "Serveurs à Francfort (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types" },
-  { nom: "OpenAI", role: "La conversation à voix haute avec Mobiiz : ta voix pendant la conversation, sa transcription, ce que l'écran en dit à Mobiiz (ta liste, la question en cours, ce qu'une photo montre) et les phrases que dit Mobiiz", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles ; gardé 30 jours au plus par OpenAI pour repérer les abus" },
+  { nom: "OpenAI", role: "La conversation à voix haute avec Mobiiz : ta voix pendant la conversation, sa transcription, ce que l'écran en dit à Mobiiz (ta liste, la question en cours, ce qu'une photo montre) et les phrases que dit Mobiiz. Aujourd'hui, rien d'autre : la conversation écrite et la lecture des devis passent par Anthropic", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles ; gardé 30 jours au plus par OpenAI pour repérer les abus" },
   { nom: "Anthropic", role: "Lecture des listes et des devis (texte anonymisé) ; réponses de l'assistant à tes messages et à tes photos (envoyés tels quels) ; réponses aux questions de l'équipe sur l'activité du service, à partir de chiffres d'ensemble (le nom d'un négoce qui ne répond pas aux demandes peut y figurer)", pays: "États-Unis", garantie: "Clauses contractuelles types ; API commerciale : aucune donnée utilisée pour entraîner les modèles" },
   { nom: "Stripe", role: "Paiement de l'abonnement (carte bancaire, prélèvements, portail client)", pays: "Irlande (UE) ; société mère aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
-  { nom: "Resend", role: "Envoi des e-mails, et réception des e-mails écrits à contact@mobiiz.fr", pays: "Serveurs en Irlande (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
+  { nom: "Resend", role: "Envoi des e-mails ; réception de tous les e-mails écrits à une adresse mobiiz.fr : contact@ et l'adresse Mobiiz de chaque entreprise (réponses des négoces et des clients, pièces jointes comprises)", pays: "Serveurs en Irlande (UE) ; société aux États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "Brevo", role: "Envoi des SMS : le code qui valide ta participation à un achat groupé (ton numéro de portable et le texte du message)", pays: "France (UE)", garantie: "Contrat de sous-traitance (RGPD)" },
   { nom: "Cloudflare (Turnstile)", role: "Vérification anti-robots à l'inscription et sur les pages négoce, quand elle est activée (adresse IP et signaux du navigateur, sans cookie publicitaire)", pays: "UE et États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "API Sirene de l'INSEE", role: "Vérification du SIRET (le numéro seul)", pays: "France", garantie: "Service public, aucun transfert" },
   { nom: "API Adresse de l'État", role: "Distance de livraison (adresses du chantier et du dépôt)", pays: "France", garantie: "Service public, aucun transfert" },
+  { nom: "API Recherche d'entreprises de l'État", role: "Retrouver un négoce par son SIRET ou son nom (le numéro ou le nom cherché)", pays: "France", garantie: "Service public, aucun transfert" },
+  { nom: "API Géo de l'État", role: "Retrouver une commune par son nom ou son code postal", pays: "France", garantie: "Service public, aucun transfert" },
+  { nom: "Have I Been Pwned", role: "Vérifier qu'un mot de passe choisi n'est pas dans la liste publique des mots de passe volés : 5 caractères de son empreinte chiffrée, jamais le mot de passe ni ton e-mail", pays: "États-Unis", garantie: "Aucune donnée qui permette de te reconnaître n'est transmise" },
+  { nom: "GitHub (Microsoft)", role: "Sauvegarde de la base chaque nuit, chiffrée avant d'être déposée ; GitHub ne peut pas la lire. Gardée 30 jours, 90 jours pour celle du 1er du mois", pays: "États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework ; fichier chiffré" },
+  { nom: "Google (connexion)", role: "Seulement si tu choisis « Continuer avec Google », quand ce bouton est proposé : Google nous donne ton nom et ton e-mail, et sait que tu te connectes à Mobiiz", pays: "UE et États-Unis", garantie: "Clauses contractuelles types, Data Privacy Framework" },
   { nom: "Apple, Google", role: "Notifications sur ton téléphone, si tu les actives", pays: "UE et États-Unis", garantie: "Message transmis, jamais gardé" },
 ];
 
@@ -290,15 +295,20 @@ export default function ConfidentialitePage() {
         <h2 className={s.h2}>Tes droits, en libre-service</h2>
         <ul className={s.ul}>
           <li>
-            <strong>Accès et portabilité</strong> : Compte → Mes données → « Télécharger mes données » (un fichier JSON) ou « En PDF ». Côté négoce : Mon compte →
-            Mes données.
+            <strong>Accès et portabilité</strong> : Profil → Données et confidentialité → « Télécharger mes données » (un fichier JSON) ou « En PDF ». Tu y
+            retrouves ton compte, tes connexions, ton entreprise, tes chantiers et listes, tes demandes, ta messagerie (sans les pièces jointes), ton site, tes
+            achats groupés, ton abonnement et ses factures. Côté négoce : Mon compte → Mes données.
           </li>
           <li>
             <strong>Rectification</strong> : chaque information se corrige dans l&apos;application (Compte, ou Mon compte côté négoce).
           </li>
           <li>
-            <strong>Effacement</strong> : « Supprimer mon compte », immédiat. Seuls restent, sans ton nom, les bons de commande (10 ans) et la preuve de ton accord
-            (5 ans).
+            <strong>Effacement</strong> : « Supprimer mon compte », immédiat dans l&apos;application ; ton abonnement est arrêté avant. Restent ensuite : tes
+            factures d&apos;abonnement, avec le nom et l&apos;adresse de l&apos;entreprise (10 ans, obligation comptable) ; la preuve de ton accord, sans ton nom (5
+            ans) ; l&apos;adresse de ton site, sans rien d&apos;autre, pour qu&apos;elle ne soit jamais redonnée à une autre entreprise. Les photos de ton site
+            sont effacées du stockage dans la nuit qui suit. Tes données peuvent rester jusqu&apos;à 90 jours dans nos sauvegardes chiffrées, puis elles
+            disparaissent. Si d&apos;autres personnes utilisent la même entreprise, seul ton compte est supprimé : les données de l&apos;entreprise restent pour
+            elles.
           </li>
           <li>
             <strong>Opposition</strong> : « Ne plus recevoir ces e-mails » en bas de chaque e-mail, en un clic. Un négoce invité peut demander à ne plus jamais être
