@@ -1117,16 +1117,6 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
         for (const [cle, v] of Object.entries(cotes)) ajouts[`param:${cle}${m[1] ?? ""}`] = { value: v, unit: "m" };
         continue;
       }
-      // L'ARTISAN A DIT QU'IL FAÇONNE (attendus T29, C25 et P06 remis par Greg le 1er janvier 2027 : « un tour de cheminée = 1
-      // feuille ») : la règle du 24 décembre vaut pour lui, une feuille par cheminée, ⓘ, ajustable au + / − de la ligne. La règle
-      // du 28 décembre (« dimensions à préciser », aucune feuille) reste pour qui n'a pas dit qu'il plie (« j'ai pas mesuré la souche »).
-      const faconne =
-        Object.entries(answers).some(([cle, v]) => /^param:faconnage(?:@|$)/.test(cle) && v != null && (typeof v === "string" ? v : v.value) === "1") ||
-        input.lecture.lignes.some((l) => l.fournitures.some((f) => f.donnees.faconnage === "1") || (l.dite === true && /\bje (?:les? |la )?(?:faconne|plie)\b|\bque je faconne\b/.test(normalizeText(l.designation))));
-      if (faconne) {
-        ajouts[k] = { value: String(n), unit: "u" };
-        continue;
-      }
       // RÈGLE CHANGÉE (Greg, 28 décembre 2026, examen final) : avant, une feuille par cheminée → des abergements sans dimensions ne
       // se chiffrent pas : aucune feuille comptée pour eux, et la ligne « N abergements de cheminée, dimensions à préciser ».
       ajouts[k] = { value: "0", unit: "u" };
@@ -3141,10 +3131,15 @@ function finishPurchase(
   const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1").replace(/\b(blanc|gris|brun|noir|vert)(?:\s+\d+(?:[.,]\d+)?\s*m)?\s+(blanche|grise|brune|noire|verte)\b/giu, (t, a: string, b: string) => (normalizeText(b).startsWith(normalizeText(a)) ? b : t));
   // RÈGLE CHANGÉE (devis difficiles, D05, 1er janvier 2027) : avant, « Fenêtres de toit VELUX GGL SK06, avec leur raccord
   // d'étanchéité EDW pour tuiles · 3 » ET la ligne calculée des raccords → la ligne écrite ne redit pas le raccord que le
-  // calcul sort sur sa propre ligne (le négoce le lirait deux fois).
-  const raccordCompte = finished.toBuy.some((x) => x.kind === "computed" && /^raccords?\b/i.test(x.label));
+  // calcul sort sur sa propre ligne (le négoce le lirait deux fois). Seulement quand le calcul sort un vrai raccord
+  // d'étanchéité : « avec raccord ZWC » sur bac acier (D-2022-071, « à voir avec ton négoce ») reste écrit.
+  const raccordsComptes = finished.toBuy.filter((x) => x.kind === "computed" && /^raccords? d.[ée]tanch/i.test(x.label)).map((x) => x.label);
+  const raccordCompte = raccordsComptes.length > 0;
   const sansLeRaccordCompte = (label: string) => {
     const court = label.replace(/[,;]?\s*(?:\+|et|avec|y compris|compris)\s+(?:(?:son|ses|leurs?|les?|un|des)\s+)?raccords?\b[^,;()]*$/i, "").trim();
+    // Une référence écrite que le raccord calculé ne porte pas (« avec raccord ZWC ») n'est jamais perdue.
+    const codes = label.slice(court.length).match(/\b[A-Z]{3}\b/g) ?? [];
+    if (codes.some((c) => !raccordsComptes.some((r) => r.includes(c)))) return label;
     return court.length >= 6 ? court : label;
   };
   const toBuyPropre = finished.toBuy.map((b00) => {
