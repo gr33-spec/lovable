@@ -135,6 +135,27 @@ export function fusionnerLaPiece(ref: Referential, fiche: FicheDeChantier, vue: 
       if (!touche) out.identiques += 1;
       continue;
     }
+    // UNE SEULE SURFACE PAR TOIT (devis difficiles, D19 : l'artisan a dit 70 m² d'ardoise, le devis écrit « Liteaux 18x38 · 60 m² »
+    // puis « Ardoises · 60 m² »). Avant : les liteaux entraient avec leurs 60 m² à côté des 70 m² du toit ; le moteur, devant
+    // deux surfaces, redemandait « Surface du toit ? » et plus rien ne se calculait. Un article du même ouvrage qu'un toit
+    // déjà mesuré ne porte pas de surface à lui : la sienne est celle du toit. Si elle diffère, c'est LE conflit de la surface
+    // du toit (une seule question) ; l'article entre sans mesure et suit la surface gardée.
+    const toits = b.ouvrage && famille(b.unite) === "m2" && b.quantite !== null && /^\d+(?:[.,]\d+)?$/.test(b.quantite.trim()) ? vue.elements.filter((e) => e.ouvrage === b.ouvrage && e.quantite !== null && famille(e.unite) === "m2") : [];
+    if (toits.length === 1) {
+      const toit = toits[0]!;
+      const sansMesure = elementAAjouter(ref, vue, [b.mots, ...ligne.fournitures.map((f) => f.nom)], null, null);
+      if (sansMesure) {
+        if (!pareil(toit.quantite!, b.quantite!)) conflit({ cle: `mesure:${toit.id}`, libelle: nomDeLaMesure(toit.unite), element: toit.mots, ancienne: mesureDite(toit.quantite!, toit.unite), nouvelle: mesureDite(b.quantite!, b.unite), modifications: [{ type: "mesure", element: toit.id, quantite: b.quantite!, unite: toit.unite }] });
+        const repere = `${b.ouvrage ?? ""}|${motsCles(sansMesure.mots)}|${formats(sansMesure.mots).join(",")}`;
+        if (dejaAjoutes.has(repere)) out.identiques += 1;
+        else {
+          dejaAjoutes.add(repere);
+          out.modifications.push(sansMesure);
+          out.ajoutees.push({ libelle: sansMesure.mots, quantite: null, unite: null });
+        }
+        continue;
+      }
+    }
     // Un autre ouvrage principal pour la même mesure : la matière diffère (rien n'est remplacé sans la réponse de l'artisan).
     const autres = principal(b.ouvrage) ? vue.elements.filter((e) => principal(e.ouvrage) && e.ouvrage !== b.ouvrage) : [];
     const rival = autres.length === 1 && famille(autres[0]!.unite) === famille(b.unite) && (autres[0]!.quantite === null || b.quantite === null || pareil(autres[0]!.quantite, b.quantite)) ? autres[0]! : null;
@@ -226,6 +247,8 @@ export interface DouteDeConflit extends DouteDeFiche {
   source: SourceDePiece;
   ancienne: string;
   nouvelle: string;
+  /** La valeur nouvelle a été DITE par l'artisan après le devis (et non lue sur une pièce) : le premier bouton est la sienne. */
+  dit?: true;
 }
 
 const NOM_DE_SOURCE: Record<SourceDePiece, string> = { devis: "Le devis", photo: "La photo" };
@@ -294,8 +317,10 @@ export function choixDuConflit(d: DouteDeConflit, phrase: string): DouteDeFiche[
     if (aNouvelle !== aAncienne) return aNouvelle ? piece : fiche;
     if (aNouvelle && aAncienne) return undefined;
     const versPiece = /\b(?:devis|photo|document|pdf|papier)\b/.test(p);
-    const versFiche = /\b(?:j ai dit|je t ai dit|je te l ai dit|le mien|la mienne|ma valeur|j avais dit|j ai mis|j avais mis|comme avant|ne change rien)\b/.test(p);
-    if (versPiece !== versFiche) return versPiece ? piece : fiche;
+    const versFiche = /\b(?:j ai dit|je t ai dit|je te l ai dit|je viens de (?:te )?(?:le )?dire|le mien|la mienne|ma valeur|ma mesure|j avais dit|j ai mis|j avais mis|j ai mesure|comme avant|ne change rien)\b/.test(p);
+    // Un conflit né de ce que l'artisan vient de DIRE : le premier bouton est sa mesure, le second celle du devis.
+    if (d.dit && /\b(?:comme avant|ne change rien)\b/.test(p)) return fiche;
+    if (versPiece !== versFiche) return versPiece !== (d.dit === true) ? piece : fiche;
     return undefined;
   }
   if (/^(?:oui|ok|d accord|vas y|ajoute|oui ajoute)\b/.test(p)) return piece;

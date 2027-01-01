@@ -13,7 +13,7 @@ import { termesPerdus } from "../lexique/lexique.js";
 import { ficheDeCalcul } from "../referential/fiches/index.js";
 import { interpreterReponsesNumerotees, type QuestionNumerotee } from "../assistant/reponses-libres-numerotees.js";
 import { questionEnMotsSimples } from "../assistant/questions-simples.js";
-import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
+import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type DouteDeFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
 import { douteDesParties } from "../fiche-chantier/parties.js";
 import { SEPARATEUR } from "./consigne.js";
 
@@ -251,6 +251,35 @@ export function oublisProposes(ecran: EcranDuTour, donnees: Readonly<Record<stri
   // Ce qui manque presque toujours d'abord ; ce qui dépend du chantier (un angle, une sortie de VMC, un store) en dernier.
   const rang = (s: { label: string; quantite?: string }) => (/ventilation \(|angles?\b|jonction|store|habillage|volet|pare-vapeur|collerette|natte|clous d'ardoise|adhésif/i.test(s.label) ? 2 : s.quantite ? 0 : 1);
   return [...libres].map((s, i) => ({ s, i })).sort((a, b) => rang(a.s) - rang(b.s) || a.i - b.i).map(({ s }) => s).map((s) => ({ key: s.key, label: s.label, ...(s.quantite ? { quantite: s.quantite } : {}) }));
+}
+
+/**
+ * La mesure qu'une ligne ÉCRITE AU DEVIS porte déjà, et que l'artisan vient de dire autrement : « Le devis dit 22 m, tu viens de
+ * dire 30 m. Je garde lequel ? ». Le premier bouton vaut la mesure dite ; le second ne change rien. Jamais pour une ligne
+ * dite ou écrite par l'artisan (c'est sa mesure : il la corrige librement), ni pour une ligne sans mesure (rien à contredire).
+ */
+function conflitAvecLeDevis(fiche: FicheDeChantier, el: VueDeFiche["elements"][number], mods: readonly Modification[]): (DouteDeFiche & { conflit: true; source: "devis"; dit: true; ancienne: string; nouvelle: string }) | null {
+  const ligne = fiche.lecture.lignes.find((l) => l.ref === el.id);
+  const m = mods.find((x) => x.type === "mesure" && x.element === el.id);
+  if (!ligne || ligne.dite || ligne.alaMain || fiche.lecture.source === "dictee" || !m || m.type !== "mesure" || !el.quantite || !/^\d+(?:[.,]\d+)?$/.test(el.quantite.trim())) return null;
+  const famille = (u: string | null) => (/^(?:m²|m2)$/i.test(u ?? "") ? "m²" : /^(?:m|ml)$/i.test(u ?? "") ? "m" : (u ?? "").toLowerCase() === "u" || !u ? "" : (u ?? ""));
+  if (famille(el.unite) !== famille(m.unite) || Number(el.quantite.replace(",", ".")) === Number(m.quantite.replace(",", "."))) return null;
+  const dire = (q: string, u: string | null) => `${q.trim().replace(".", ",")}${famille(u) ? ` ${famille(u)}` : ""}`;
+  const ancienne = dire(el.quantite, el.unite);
+  const nouvelle = dire(m.quantite, m.unite);
+  const nom = famille(el.unite) === "m²" ? "surface" : famille(el.unite) === "m" ? "longueur" : "nombre";
+  return {
+    conflit: true,
+    source: "devis",
+    dit: true,
+    ancienne,
+    nouvelle,
+    question: `Le devis dit ${ancienne} (${nom}, ${el.mots}), tu viens de dire ${nouvelle}. Je garde lequel ?`,
+    boutons: [
+      { label: `Je garde ${nouvelle} (ce que tu viens de dire)`, modifications: [...mods] },
+      { label: `Je garde ${ancienne} (devis)`, modifications: [] },
+    ],
+  };
 }
 
 const EN_METRES = /^(?:gouttieres?|cheneaux?|noues?|aretiers?|faitages?|solins?|porte.solins?|bandes?|rives?)\b/;
@@ -1132,6 +1161,14 @@ export function appliquerLesGestes(
           break;
         }
         const { valides } = validerModifications(ref, vue, mods);
+        // CONFLIT DEVIS / ARTISAN (devis difficiles, D20 : le devis écrit 22 ml de gouttière, l'artisan dit ensuite « j'ai mesuré
+        // 30 mètres »). RÈGLE CHANGÉE : avant, la mesure dite remplaçait en silence celle du devis (ou, pire, ne changeait
+        // rien) → UNE question à deux boutons, une seule fois ; s'il le redit, sa mesure est prise.
+        const conflit = el && g.quantite ? conflitAvecLeDevis(fiche, el, valides) : null;
+        if (conflit && !doute && !questionsPosees(fiche.donnees).includes(`doute:${n(conflit.question)}`)) {
+          doute = conflit;
+          break;
+        }
         if (valides.length) poser(appliquerALaFiche(ref, fiche, valides));
         else if (!(g.g === "change" && el && g.mots && n(el.mots) === n(g.mots))) refus.push(`${g.g} ${g.id} : cet identifiant n'existe pas, ou la valeur n'est pas lisible`);
         break;

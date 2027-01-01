@@ -742,7 +742,24 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         lecture = {
           ...lecture,
           lignes: lecture.lignes.map((l) =>
-            l.ref !== m.element ? l : { ...l, quantite: m.quantite, unite: m.unite ?? l.unite, fournitures: l.fournitures.map((f) => (f.quantite !== null && (f.ouvrage || l.fournitures.length === 1 || normalizeText(f.nom) === normalizeText(l.designation)) ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite } : f)) },
+            l.ref !== m.element
+              ? l
+              : {
+                  ...l,
+                  quantite: m.quantite,
+                  unite: m.unite ?? l.unite,
+                  // LA DONNÉE SUIT LA MESURE (devis difficiles, D20 : le devis écrit « Gouttière · 22 ml », l'artisan dit « j'ai mesuré
+                  // 30 mètres »). Avant : la quantité de la ligne passait à 30, mais la donnée lue au devis (`longueur_gouttiere` : 22)
+                  // restait, et la liste gardait ses 6 longueurs en silence. La donnée qui portait l'ancienne mesure prend la nouvelle.
+                  fournitures: l.fournitures.map((f) => {
+                    const ancienne = l.quantite !== null && /^\d+(?:[.,]\d+)?$/.test(l.quantite.trim()) ? Number(num(l.quantite)) : null;
+                    const params = f.ouvrage ? (ref.workItems.find((w) => w.id === f.ouvrage!.split("#")[0]!.split("@")[0])?.params ?? []) : [];
+                    const mesure = (k: string) => params.some((x) => x.key === k && (x.fromLineQuantity || /^(?:m|ml|m2|m²|u)$/.test(x.unit)));
+                    const donnees = ancienne === null ? f.donnees : Object.fromEntries(Object.entries(f.donnees).map(([k, v]) => [k, mesure(k) && /^\d+(?:[.,]\d+)?$/.test(v.trim()) && Number(num(v)) === ancienne ? m.quantite : v]));
+                    const suit = f.quantite !== null && (f.ouvrage || l.fournitures.length === 1 || normalizeText(f.nom) === normalizeText(l.designation));
+                    return suit ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite, donnees } : JSON.stringify(donnees) === JSON.stringify(f.donnees) ? f : { ...f, donnees };
+                  }),
+                },
           ),
         };
         break;
