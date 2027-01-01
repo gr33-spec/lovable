@@ -31,7 +31,7 @@ import { avecLesDemandesPerdues, CLE_DEMANDE_PERDUE, texteDuChoix } from "./rien
 import { lesAccessoiresDeDescente } from "./accessoires-de-descente.js";
 import { lesPointesDuBois } from "./pointes-du-bois.js";
 import { sansAccent } from "./sans-accent.js";
-import { jamaisUnArticle } from "./devis-propre.js";
+import { jamaisUnArticle, sansMesure } from "./devis-propre.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -82,6 +82,11 @@ export interface LectureLigne {
   role: LectureRole;
   /** Vide : la ligne est sans fourniture (main-d'œuvre, accès, dépose). */
   fournitures: LectureFourniture[];
+  /**
+   * « PM » (pour mémoire) écrit au devis à la place de la quantité : l'article reste nommé, sans nombre, et n'est rangé dans
+   * aucun ouvrage (il va avec `alaMain`, que la lecture gardée en base ne porte pas seule). Devis difficiles, D09 et D10.
+   */
+  pourMemoire?: true;
   /** La suite d'une désignation coupée sur deux lignes, recollée à la ligne du dessus : jamais une ligne à elle seule. */
   suite?: true;
 }
@@ -170,7 +175,7 @@ export function parseLecture(raw: unknown): LectureDevis | null {
         precision: str(x.precision, 160),
       });
     }
-    lignes.push({ ref: str(l.ref, 20) ?? String(i + 1), ...(l.dite === true ? { dite: true as const } : {}), designation, quantite: str(l.quantite ?? l.qte, 20), unite: str(l.unite, 10), role, fournitures });
+    lignes.push({ ref: str(l.ref, 20) ?? String(i + 1), ...(l.dite === true ? { dite: true as const } : {}), ...(l.pourMemoire === true ? { pourMemoire: true as const, alaMain: true as const } : {}), designation, quantite: str(l.quantite ?? l.qte, 20), unite: str(l.unite, 10), role, fournitures });
   }
   const questions: LectureQuestion[] = [];
   for (const item of list(o.questions)) {
@@ -3120,7 +3125,16 @@ function finishPurchase(
   // à la taille de la fenêtre de toit » reste (le mot n'est pas redit juste derrière).
   // « Gouttière PVC blanc blanche » (P09) : la teinte écrite, puis la teinte calculée, accordée : une seule fois.
   const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1").replace(/\b(blanc|gris|brun|noir|vert)(?:\s+\d+(?:[.,]\d+)?\s*m)?\s+(blanche|grise|brune|noire|verte)\b/giu, (t, a: string, b: string) => (normalizeText(b).startsWith(normalizeText(a)) ? b : t));
-  const toBuyPropre = finished.toBuy.map((b0) => {
+  // RÈGLE CHANGÉE (devis difficiles, D05, 1er janvier 2027) : avant, « Fenêtres de toit VELUX GGL SK06, avec leur raccord
+  // d'étanchéité EDW pour tuiles · 3 » ET la ligne calculée des raccords → la ligne écrite ne redit pas le raccord que le
+  // calcul sort sur sa propre ligne (le négoce le lirait deux fois).
+  const raccordCompte = finished.toBuy.some((x) => x.kind === "computed" && /^raccords?\b/i.test(x.label));
+  const sansLeRaccordCompte = (label: string) => {
+    const court = label.replace(/[,;]?\s*(?:\+|et|avec|y compris|compris)\s+(?:(?:son|ses|leurs?|les?|un|des)\s+)?raccords?\b[^,;()]*$/i, "").trim();
+    return court.length >= 6 ? court : label;
+  };
+  const toBuyPropre = finished.toBuy.map((b00) => {
+    const b0 = raccordCompte && b00.kind === "direct" && !b00.parLArtisan && !/^raccords?\b/i.test(b00.label) && sansLeRaccordCompte(b00.label) !== b00.label ? { ...b00, label: sansLeRaccordCompte(b00.label) } : b00;
     const b = sansRedite(b0.label) === b0.label ? b0 : { ...b0, label: sansRedite(b0.label) };
     if (!b.precision) return b;
     const propre = precisionPropre(b.precision, b.label);
@@ -3236,7 +3250,16 @@ export function lectureRecaleeSurLesLignes(
   lecture: LectureDevis,
   lines: readonly { designation: string; quantity: string | null; unit: string | null }[],
 ): LectureDevis | null {
-  if (lecture.lignes.length === lines.length) return lecture;
+  // « PM », « forfait », « ens » écrits à la place de la quantité et que la lecture a laissés tomber : la ligne les garde
+  // (devis difficiles, D10 : « Ventilation : chatières | PM » sortait « 4 chatières », comptées sur la surface du toit).
+  const avecSansMesure = (lue: LectureLigne, l: { quantity: string | null; unit: string | null }): LectureLigne => {
+    const ecrit = [l.quantity, l.unit].find((x) => x && !/\d/.test(x) && sansMesure(x, null));
+    return ecrit && !sansMesure(lue.quantite, lue.unite) && !/\d/.test(lue.quantite ?? "") ? { ...lue, quantite: lue.quantite?.trim() ? lue.quantite : null, unite: ecrit } : lue;
+  };
+  if (lecture.lignes.length === lines.length) {
+    const lignes = lecture.lignes.map((lue, i) => avecSansMesure(lue, lines[i]!));
+    return lignes.some((l, i) => l !== lecture.lignes[i]) ? { ...lecture, lignes } : lecture;
+  }
   if (lecture.lignes.length > lines.length || lecture.lignes.length === 0) return null;
   const places = placesParRepere(lecture.lignes, lines) ?? placesParOrdre(lecture.lignes, lines);
   if (!places) return null;
@@ -3249,7 +3272,7 @@ export function lectureRecaleeSurLesLignes(
   lines.forEach((l, i) => {
     const lue = places.get(i + 1);
     if (lue) {
-      lignes.push(lue);
+      lignes.push(avecSansMesure(lue, l));
       return;
     }
     const designation = l.designation.trim();

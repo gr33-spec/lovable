@@ -272,7 +272,9 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
       continue;
     }
     if (fiche.donnees["param:surface_au_sol"] !== undefined) continue;
-    if (mesure?.unit !== "m2" || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
+    // Une surface que la fiche du métier ne demande jamais (le remaniage : « Remplacement d'ardoises cassées | 1 forfait »)
+    // ne se demande pas ici non plus : sa seule question est le nombre d'ardoises (devis difficiles, D09).
+    if (mesure?.unit !== "m2" || mesure.neverAsk || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
     // « Volige 200×18 », « crochets à agrafe » nommés avec un toit déjà mesuré : le toit donne leur compte.
     if (vue.elements.some((x) => x !== e && x.quantite && x.ouvrage && /^m(?:²|2)$/.test(x.unite ?? "") && ref.workItems.find((w) => w.id === x.ouvrage)?.section === "principal") && (!OUVRAGE.test(n(e.mots)) || vue.elements.some((x) => x !== e && x.ouvrage === e.ouvrage && x.quantite))) continue;
     const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;

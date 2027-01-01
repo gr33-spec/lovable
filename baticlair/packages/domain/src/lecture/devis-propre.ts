@@ -131,7 +131,8 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
   const metiersSortis = new Map<string, string>();
   let partie: { id: string; libelle: string } | null = null;
   const lignes = lecture.lignes.map((l): LectureLigne => {
-    if (l.dite || l.alaMain) return l;
+    if (l.dite || (l.alaMain && !l.pourMemoire)) return l;
+    if (l.pourMemoire) return l;
     const replie = (): LectureLigne => ({ ...l, role: "hors_quantitatif", fournitures: [] });
     if (jamaisUnArticle(l.designation, l.quantite)) {
       if (titreDePartie(l.designation) && !ligneDeMiseEnPage(l.designation)) partie = metierDuTitre(l.designation, ouverts);
@@ -165,7 +166,10 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
       return nom === f.nom ? f : { ...f, nom };
     });
     // Sans mesure : chaque article nommé est une ligne à son nom, sans nombre (jamais la quantité « 1 » du forfait).
-    return vide ? { ...l, quantite: null, unite: pm ? null : l.unite, role: "fourniture", fournitures } : { ...l, fournitures };
+    // « PM » : l'article reste nommé, sans nombre, et le code ne le range dans aucun ouvrage (jamais « 4 chatières » comptées
+    // sur la surface du toit, ni « 1 sortie de ventilation » pour « Ventilation : chatières | PM »).
+    if (pm) return { ...l, quantite: null, unite: null, role: "fourniture", pourMemoire: true as const, alaMain: true as const, fournitures };
+    return vide ? { ...l, quantite: null, role: "fourniture", fournitures } : { ...l, fournitures };
   });
   const attendues = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
   const avant = new Set(lecture.lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
