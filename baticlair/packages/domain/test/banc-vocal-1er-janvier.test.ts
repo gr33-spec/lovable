@@ -153,6 +153,45 @@ describe("banc vocal : les écarts rejoués avec les gestes du cerveau", () => {
   });
 });
 
+describe("banc historique rejoué avec d'autres réponses du cerveau : le code fait le calcul", () => {
+  it("M06 les cotes du toit arrivent après ses pièces, le cerveau ne note que les cotes : surface, gouttière des deux côtés et rives se calculent", () => {
+    const { liste } = converser([
+      { dit: "il me faut la gouttière en zinc demi-ronde de vingt-cinq, des deux côtés, avec les crochets", gestes: [pose("gouttiere", { matiere: "zinc", modele: "demi-ronde", developpe: "25", unite: "m de chaque côté", etat: "dit" }), pose("crochets_gouttiere", { etat: "dit" })] },
+      { dit: "et des rives zinc des deux côtés, celles-là je les achète toutes faites", gestes: [pose("rive_zinc", { facon: "tout_fait", etat: "dit" })] },
+      { dit: "le toit c'est de l'ardoise trente-deux vingt-deux, Espagne premier choix, avec des crochets inox de onze, à Paimpol", gestes: [{ g: "chantier", commune: "Paimpol" }, pose("toit_ardoise", { format: "32x22", etat: "dit" }), pose("crochets_ardoise", { matiere: "inox", taille: "11", etat: "dit" })] },
+      { dit: "neuf mètres de long, cinq mètres de rampant, et deux pans", gestes: [{ g: "chantier", longueur: 9, rampant: 5, pans: 2 }], sinon: "non c'est bon" },
+    ]);
+    expect(ligne(liste, /^Ardoises naturelles 32×22 = 3 989 pièces/)).toHaveLength(1);
+    expect(ligne(liste, /^Gouttière zinc demi-ronde dév\. 25 = 6 longueurs de 4 m/)).toHaveLength(1);
+    expect(ligne(liste, /^Crochets de gouttière.*= 38 pièces/)).toHaveLength(1);
+    expect(ligne(liste, /^Bande de rive zinc.*= 10 longueurs de 2 m/)).toHaveLength(1);
+    expect(liste.join(" | ")).not.toMatch(/= \?/);
+  });
+
+  it("M01 la question de la surface de la volige ne ferme pas celle du toit ; les cotes dites ensuite remplissent le toit et la volige", () => {
+    const { liste, questions } = converser([
+      { dit: "en dessous du zinc je mets de la volige de dix-huit", gestes: [pose("volige", { section: "18", etat: "dit" })] },
+      { dit: "le zinc c'est du naturel, zéro soixante-cinq, en bobine de six cent cinquante, je profile mes bacs", gestes: [pose("toit_zinc_joint_debout", { aspect: "naturel", epaisseur: "0,65", largeur: "650", facon: "je_faconne", etat: "dit" }), pose("bobine", { facon: "je_faconne", etat: "dit" })] },
+      { dit: "et le toit, ah oui, c'est du joint debout, douze mètres de long, quatre mètres de rampant, un seul pan, à Guingamp", gestes: [{ g: "chantier", longueur: 12, rampant: 4, pans: 1, commune: "Guingamp" }], sinon: "non c'est bon" },
+    ]);
+    expect(questions.map((q) => q.texte)).toContain("Surface du toit ?");
+    expect(ligne(liste, /^Bobine zinc naturel 0,65 mm, largeur 650 mm = 8\d m/)).toHaveLength(1);
+    expect(ligne(liste, /^Voliges?.*= 5\d m²/)).toHaveLength(1);
+    expect(ligne(liste, /^Couverture zinc/)).toHaveLength(0);
+  });
+
+  it("M05 le pliage laissé sans réponse (« tout fait » supposé), puis « tout ça je le façonne moi-même, les bacs aussi » : ce qu'il dit passe devant", () => {
+    const { liste } = converser([
+      { dit: "à Bégard, zinc joint debout, dix mètres de long sur cinq mètres de rampant, un seul pan, naturel zéro soixante-cinq en six cent cinquante de large", gestes: [{ g: "chantier", longueur: "10", rampant: "5", pans: "1", commune: "Bégard" }, pose("toit_zinc_joint_debout", { aspect: "naturel", epaisseur: "0,65", largeur: "650", quantite: "50", unite: "m²", etat: "deduit" })], sinon: "je sais pas" },
+      { dit: "et six mètres de bande porte-solin", gestes: [pose("porte_solin", { quantite: "6", unite: "m", etat: "dit" })], sinon: "je sais pas" },
+      { dit: "voilà, et tout ça je le façonne moi-même, les bacs aussi", gestes: [{ g: "chantier", faconnage: "je_faconne" }, pose("bobine", { etat: "dit" })] },
+    ]);
+    expect(ligne(liste, /^Bacs joint debout/)).toHaveLength(0);
+    expect(ligne(liste, /^Bobine zinc.*= \d+ m/)).toHaveLength(1);
+    expect(ligne(liste, /^Feuilles zinc.*= \d+ pièces?/)).toHaveLength(1);
+  });
+});
+
 describe("ce que la transcription invente n'a été dit par personne (B26)", () => {
   it.each([
     ["Sous-titres réalisés par la communauté d'Amara.org", ""],

@@ -1,0 +1,5 @@
+C'est corrigé, 11 m de long, soit 101,2 m².
+###
+{"g":"chantier","longueur":"11","rampant":"4.6","pans":"2"}
+{"g":"change","id":"ia1:1","quantite":"101.2","unite":"m²"}
+{"g":"change","id":"ia2:1","quantite":"11","unite":"m"}

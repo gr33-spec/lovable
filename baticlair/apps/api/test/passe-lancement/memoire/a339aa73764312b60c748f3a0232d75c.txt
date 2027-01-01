@@ -1,0 +1,9 @@
+Ok, les rives restent à confirmer. Gouttière zinc demi-ronde de 13,50 m de chaque côté et 2 descentes de 3,50 m, avec crochets, colliers, coudes et naissances.
+###
+{"g":"pose","id":"tuiles_de_rive","etat":"attente"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":13.5,"unite":"m de chaque côté","etat":"dit"}
+{"g":"pose","id":"descente","quantite":2,"unite":"pièces","longueur":3.5,"etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}
+{"g":"pose","id":"collier","etat":"dit"}
+{"g":"pose","id":"coude","etat":"dit"}
+{"g":"pose","id":"naissance","quantite":2,"unite":"pièces","etat":"deduit"}
