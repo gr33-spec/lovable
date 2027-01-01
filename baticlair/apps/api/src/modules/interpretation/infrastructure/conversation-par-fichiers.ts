@@ -18,13 +18,14 @@ export class ConversationParFichiers implements ModeleConversation {
   constructor(private readonly dossier: string, private readonly attenteMs = 15 * 60_000) {
     mkdirSync(dossier, { recursive: true });
     // Un serveur relancé sur le même dossier reprend la numérotation après les demandes déjà là (jamais une vieille réponse relue).
-    this.n = Math.max(0, ...readdirSync(dossier).map((f) => Number(/^(\d+)\.demande\.json$/.exec(f)?.[1] ?? 0)));
+    this.n = Math.max(0, ...readdirSync(dossier).map((f) => Number(/^(\d+)(?:-\d+)?\.demande\.json$/.exec(f)?.[1] ?? 0)));
   }
 
   async repondre(entree: Parameters<ModeleConversation["repondre"]>[0], surTexte: (morceau: string) => void): Promise<Replique> {
     const debut = Date.now();
     this.n += 1;
-    const nom = String(this.n).padStart(3, "0");
+    // Plusieurs serveurs de banc peuvent partager le même dossier (et les mêmes agents) : le nom porte le processus.
+    const nom = `${String(this.n).padStart(4, "0")}-${process.pid}`;
     if (!existsSync(join(this.dossier, "consigne.txt"))) writeFileSync(join(this.dossier, "consigne.txt"), entree.systeme);
     const reponse = join(this.dossier, `${nom}.reponse.txt`);
     const memoire = process.env.CERVEAU_MEMOIRE ? join(process.env.CERVEAU_MEMOIRE, `${createHash("sha256").update(process.env.CERVEAU_MEMOIRE_SANS_CONSIGNE === "1" ? entree.message : `${entree.systeme}\n${entree.message}`).digest("hex").slice(0, 32)}.txt`) : null;

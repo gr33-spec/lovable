@@ -24,7 +24,7 @@ export class LecteurParFichiers implements LecteurIa {
     private readonly attenteMs = 15 * 60_000,
   ) {
     mkdirSync(dossier, { recursive: true });
-    LecteurParFichiers.n = Math.max(LecteurParFichiers.n, ...readdirSync(dossier).map((f) => Number(/^L(\d+)\.demande\.json$/.exec(f)?.[1] ?? 0)));
+    LecteurParFichiers.n = Math.max(LecteurParFichiers.n, ...readdirSync(dossier).map((f) => Number(/^L(\d+)(?:-\d+)?\.demande\.json$/.exec(f)?.[1] ?? 0)));
   }
 
   async read<S extends z.ZodType>(request: ReadRequest<S>): Promise<ReadAttempt<z.infer<S>>> {
@@ -54,7 +54,7 @@ export class LecteurParFichiers implements LecteurIa {
       return { ...base, status: "provider_error", output: null, errorCode: "pas_d_enregistrement", durationMs: 1 };
     }
     LecteurParFichiers.n += 1;
-    const nom = `L${String(LecteurParFichiers.n).padStart(3, "0")}`;
+    const nom = `L${String(LecteurParFichiers.n).padStart(4, "0")}-${process.pid}`;
     const consigne = `consigne-${request.tag.replace(/[^\w.-]/g, "_")}.txt`;
     if (!existsSync(join(this.dossier, consigne))) writeFileSync(join(this.dossier, consigne), request.system);
     const pieces: string[] = [];
