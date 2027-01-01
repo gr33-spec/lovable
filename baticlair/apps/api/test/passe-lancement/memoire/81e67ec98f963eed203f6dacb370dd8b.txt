@@ -1,0 +1,3 @@
+C'est remis, l'écran est dans ta liste.
+###
+{"g":"pose","id":"ecran","etat":"dit"}

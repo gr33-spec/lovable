@@ -1,4 +1,4 @@
-import { motsEntendus } from "@baticlair/domain";
+import { motsEntendus, sansInventionDeTranscription } from "@baticlair/domain";
 import { api } from "@/lib/api";
 import { etrangerALaLecture, estUnEcho, justeUnArret, parleParDessus, pasDuFrancais, sansEcho, sansLIndice, uneVraieInterruption, veutLeCouper, voixTropCourte } from "@/lib/echo-voix";
 import { direJeRegarde, direUnAccuse, estUnAccuse, preparerLesAccuses, sansLAccuse, taireLAccuse } from "@/lib/accuses-voix";
@@ -389,7 +389,9 @@ export class SessionVoix {
   private entendu(id: string, transcrit: string) {
     const c = this.captees.get(id) ?? { enLecture: false, niveau: null, voixMs: undefined };
     this.captees.delete(id);
-    let t = motsEntendus(enClair(sansEcho(sansLIndice(transcrit, this.question), this.derniereLecture)), this.question);
+    let t = motsEntendus(sansInventionDeTranscription(enClair(sansEcho(sansLIndice(transcrit, this.question), this.derniereLecture))), this.question);
+    // Ce que la transcription invente sur un bruit (« Sous-titres réalisés par… ») : personne ne l'a dit.
+    if (transcrit.trim() && !t.trim()) return this.oublierSansUnMot(id);
     // Sur un silence, la transcription peut rendre son propre contexte : ce n'est pas l'artisan.
     const echo = estUnEcho(t, this.derniereLecture, c.enLecture) || /artisan couvreur français|^ses mots\b|porte-solin, solin|nombres s.écrivent|^communes\b|lannion, paimpol/i.test(t);
     const coupe = c.enLecture && veutLeCouper(t, this.derniereLecture);

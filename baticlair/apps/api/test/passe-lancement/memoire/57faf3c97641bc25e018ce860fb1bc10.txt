@@ -1,0 +1,3 @@
+Ok, j'ajoute une sortie de toit en 125.
+###
+{"g":"pose","id":"sortie_toit","diametre":"125","quantite":"1","unite":"pièces","etat":"dit"}

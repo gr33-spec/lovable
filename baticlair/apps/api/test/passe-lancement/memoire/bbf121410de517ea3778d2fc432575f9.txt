@@ -1,0 +1,3 @@
+Ok, 8 m de long sur un seul pan, je note.
+###
+{"g":"chantier","longueur":8,"pans":1}

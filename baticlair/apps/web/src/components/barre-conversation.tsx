@@ -2,6 +2,7 @@
 
 import { ArrowUp, Camera, Mic } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { motsEntendus, sansInventionDeTranscription } from "@baticlair/domain";
 import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
 import { conversationDisponible, direLeRepli } from "@/lib/voix-realtime";
 import { AideMicroBloque, COULEURS_CHAT, EcouteEnCours } from "./chat-mobiiz";
@@ -28,7 +29,8 @@ export function BarreConversation({
 }: {
   valeur: string;
   onChange: (v: string) => void;
-  onEnvoyer: (texte: string) => void;
+  /** `dicte` : le texte vient de la dictée (corrigé ou non au clavier) ; son origine est « voix ». */
+  onEnvoyer: (texte: string, dicte: boolean) => void;
   occupe: boolean;
   idPhoto: string;
   /** Ouvre la conversation à voix haute ; absente (ajout à une liste en cours) : le micro dicte. */
@@ -52,6 +54,7 @@ export function BarreConversation({
   }, []);
 
   const dit = useRef("");
+  const dicteDansLaCase = useRef(false);
   const annulee = useRef(false);
   const pause = useRef(false);
   const ecoutait = useRef(false);
@@ -78,9 +81,12 @@ export function BarreConversation({
   }, [dictee.reprendre]);
 
   const finir = useCallback(() => {
-    const brut = dit.current.trim();
+    // LA DICTÉE PASSE PAR LES MÊMES CORRECTIONS QUE LA CONVERSATION À VOIX HAUTE (1er janvier 2027) : ce que la transcription écorche
+    // (« 4 vingts », « voltige ») ou invente (« Sous-titres réalisés par… ») est remis au propre avant d'arriver dans la case.
+    const brut = motsEntendus(sansInventionDeTranscription(dit.current.trim())).trim();
     setDicte(false);
     if (!brut) return setRien(true);
+    dicteDansLaCase.current = true;
     onChange(brut);
   }, [onChange]);
 
@@ -136,7 +142,8 @@ export function BarreConversation({
   const plein = valeur.trim().length > 0;
   const envoyer = () => {
     if (!plein || occupe) return;
-    onEnvoyer(valeur.trim());
+    onEnvoyer(valeur.trim(), dicteDansLaCase.current);
+    dicteDansLaCase.current = false;
   };
   const probleme = dictee.probleme && dictee.probleme !== PHRASES_DICTEE.rien ? dictee.probleme : null;
   const bas = "shrink-0 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] lg:px-6";

@@ -44,6 +44,31 @@ export function nombreIncoherent(avant: FicheDeChantier, fiche: FicheDeChantier)
     : { fiche: sans, question: `${s} pour ${longueur ? `${nombreEcrit(longueur)} m de long` : `${nombreEcrit(rampant)} m de rampant`}, c'est bien ça ?`, boutons: [{ label: `Oui, ${s}`, modifications: mesure(surface) }, { label: "Non", modifications: [] }] };
 }
 
+/**
+ * LA SURFACE DITE CONTRE LES COTES DITES DANS LA MÊME PHRASE (banc vocal B37 et B38, 1er janvier 2027 : « deux pans de dix mètres de
+ * long et quatre mètres de rampant, ça fait quatre mètres carrés »). Selon le tour, le cerveau corrigeait de lui-même (80 m², sans
+ * rien demander) ou posait sa propre phrase. RÈGLE : quand la surface dite ne tient pas avec longueur × rampant × pans, le CODE pose
+ * la confirmation, toujours la même, courte, à deux boutons, une fois ; la surface attend la réponse.
+ */
+export function surfaceDiteIncoherente(fiche: FicheDeChantier, phrase: string): { fiche: FicheDeChantier; question: string; boutons: { label: string; modifications: Modification[] }[] } | null {
+  const dites = [...nombresDits(phrase).matchAll(/(?<![\d,.])(\d+(?:[.,]\d+)?)\s*(?:m ?(?:2|²)|m[èe]tres? carr[ée]s?)(?![a-z0-9])/giu)].map((m) => Number(m[1]!.replace(",", ".")));
+  const lignes = fiche.lecture.lignes;
+  const toits = lignes.filter((l) => COUVERTURE.test(l.designation) && l.role !== "pose" && (!l.quantite || m2(l)));
+  const l = toits[0];
+  if (dites.length !== 1 || toits.length !== 1 || !l || PARTIEL.test(l.designation) || PARTIEL.test(phrase)) return null;
+  const val = (cle: string) => {
+    const d = fiche.donnees[cle];
+    return d && typeof d === "object" && "value" in d ? Number(d.value) || 0 : 0;
+  };
+  const [longueur, rampant, pans] = [val("param:longueur_toit"), val("param:longueur_rampant"), val("param:nb_pans") || 1];
+  const dite = dites[0]!;
+  const calcul = Math.round(longueur * rampant * pans * 100) / 100;
+  if (!longueur || !rampant || !(dite > 0) || calcul === dite || (dite >= calcul / 2.5 && dite <= calcul * 2.5)) return null;
+  const mesure = (x: number): Modification[] => [{ type: "mesure", element: l.ref, quantite: String(x), unite: "m²" }];
+  const sans = { ...fiche, lecture: { ...fiche.lecture, lignes: lignes.map((x) => (x.ref === l.ref ? { ...x, quantite: null } : x)) } };
+  return { fiche: sans, question: `Ton toit fait ${nombreEcrit(calcul)} ou ${nombreEcrit(dite)} m² ?`, boutons: [{ label: `${nombreEcrit(calcul)} m²`, modifications: mesure(calcul) }, { label: `${nombreEcrit(dite)} m²`, modifications: mesure(dite) }] };
+}
+
 /** « Quatre-vingts », « c'est 80 » : le bouton qui porte ce nombre, quand un seul le porte. */
 export function boutonDuNombre<B extends { label: string }>(boutons: readonly B[], phrase: string): B | undefined {
   if (phrase.trim().split(/\s+/).length > 8) return undefined;

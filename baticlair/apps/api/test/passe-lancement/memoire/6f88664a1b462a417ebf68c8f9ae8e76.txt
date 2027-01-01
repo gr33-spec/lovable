@@ -1,0 +1,4 @@
+Ok, chevrons à 50 cm et un seul Velux 78x118.
+###
+{"g":"chantier","entraxe_cm":50}
+{"g":"pose","id":"fenetre","taille":"78x118","quantite":1,"unite":"pièces","etat":"dit"}

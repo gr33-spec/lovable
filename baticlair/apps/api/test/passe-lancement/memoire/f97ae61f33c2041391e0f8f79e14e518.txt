@@ -1,0 +1,3 @@
+Ok, j'enlève le mastic.
+###
+{"g":"retire","id":"ia5:1"}

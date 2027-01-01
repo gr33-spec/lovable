@@ -1,0 +1,5 @@
+Ok, je mets les faîtières sur 13,50 m, et je garde les tuiles de rive à confirmer.
+###
+{"g":"pose","id":"faitage","quantite":"13.5","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","etat":"attente"}
+{"g":"laisse","cle":"param:perimetre_cheminee"}

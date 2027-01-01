@@ -139,6 +139,10 @@ function lesCrochetsDesArdoisesDites(ref: Referential, dictee: boolean, lignes: 
     const ardoise = l.fournitures.find((f) => f.ouvrage === "couverture-ardoises-crochet" && f.emplacement === "ardoise" && f.quantite && enPieces(f.unite));
     const crochet = l.fournitures.find((f) => f.ouvrage === "couverture-ardoises-crochet" && f.emplacement === "crochet" && !f.quantite);
     if (!ardoise || !crochet) return l;
+    // SES CROCHETS SONT DITS AILLEURS, AVEC LEUR NOMBRE (banc vocal B15, 1er janvier 2027 : « deux boîtes de crochets et cinquante
+    // ardoises » sortait « 1 boîte de 500 » calculée ET « 2 boîtes ») : le nombre dit remplace le calcul, une seule ligne.
+    const dits = lignes.some((x) => x !== l && !!x.quantite && x.role !== "pose" && /^crochets?\b(?!.*\bgoutti)/.test(motsDeLaFiche(x.designation)));
+    if (dits) return { ...l, fournitures: l.fournitures.filter((f) => f !== crochet) };
     return { ...l, fournitures: l.fournitures.map((f) => (f === crochet ? { ...f, quantite: ardoise.quantite, unite: "u", precision: "1 crochet par ardoise" } : f)) };
   });
 }

@@ -1,0 +1,3 @@
+Ok, 10 m de faîtage zinc, tout fait.
+###
+{"g":"pose","id":"faitage_zinc","facon":"tout_fait","quantite":"10","unite":"m","etat":"dit"}

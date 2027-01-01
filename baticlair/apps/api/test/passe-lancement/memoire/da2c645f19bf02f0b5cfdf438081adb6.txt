@@ -1,0 +1,5 @@
+C'est corrigé, 7 m de long : 35 m² de zinc et de volige.
+###
+{"g":"chantier","longueur":7}
+{"g":"change","id":"ia1:1","quantite":35,"unite":"m²"}
+{"g":"change","id":"ia2:1","quantite":35,"unite":"m²"}

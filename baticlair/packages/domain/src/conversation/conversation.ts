@@ -4,7 +4,7 @@ import type { EngineAnswer } from "../trust/artisan-view.js";
 import type { PurchaseView } from "../trust/purchase-view.js";
 import { COMMUNE_KEY, cleDuMotInconnu, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, choixPossibles, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
 import { nombresDits, nombresPossibles } from "../lecture/nombres-dits.js";
-import { nombreIncoherent } from "./nombre-incoherent.js";
+import { nombreIncoherent, surfaceDiteIncoherente } from "./nombre-incoherent.js";
 import { nEstPasUneCommune } from "../lecture/dictee.js";
 import { parleDePente } from "../lecture/sans-pente.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
@@ -189,6 +189,9 @@ export function phrasePermise(phrase: string): boolean {
 
 /** LE CARNET DES QUESTIONS : chaque question posée, une fois pour toutes. */
 export const QUESTIONS_POSEES = "conversation:posees";
+/** Les pliages que Mobiiz a supposés « tout fait » faute de réponse : ce que l'artisan dit ensuite passe devant. */
+const PLIAGES_SUPPOSES = "conversation:pliages-supposes";
+const pliagesSupposes = (donnees: Readonly<Record<string, unknown>>): string[] => listeGardee(donnees, PLIAGES_SUPPOSES);
 /** La question que Mobiiz vient de poser, avec ses réponses toutes prêtes. */
 export const QUESTION_EN_COURS = "conversation:question";
 /** Les oublis dont il ne veut pas. */
@@ -208,6 +211,8 @@ export interface QuestionDeMobiiz {
   libre: boolean;
   /** Les oublis que cette question propose (clés de la fiche). */
   offerts?: string[];
+  /** LA MÊME CASE SOUS UNE AUTRE CLÉ (la longueur d'une ligne et la question du moteur sur son mot ; la surface du toit) : posée une fois pour toutes. */
+  memes?: string[];
 }
 
 function listeGardee(donnees: Readonly<Record<string, unknown>>, cle: string): string[] {
@@ -289,6 +294,15 @@ const motsCourts = (t: string) => t.replace(/\s*[,(].*$/, "").trim().toLowerCase
 /** Les cases vides qui changent la commande et que rien ne donne : les seules que Mobiiz a le droit de demander. */
 export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, vue: VueDeFiche = vueDeLaFiche(ref, fiche, ecran)): QuestionDeMobiiz[] {
   const vides: QuestionDeMobiiz[] = [];
+  const doubles = new Set<string>();
+  // LA MÊME LONGUEUR SOUS DEUX NOMS (banc vocal B39 : « Combien de mètres de faîtage ? » laissée, puis « Ton faîtage fait combien de
+  // mètres ? » pour le rang d'ardoises) : la donnée d'un autre ouvrage que le premier mot de la ligne nomme (`textLabels`).
+  const memeLongueur = (mots: string) => {
+    const tete = n(mots).split(/\s+/)[0] ?? "";
+    return tete ? [...new Set(ref.workItems.flatMap((w) => w.params.filter((p) => /^ml?$/.test(p.unit ?? "") && (p.textLabels ?? []).some((t) => n(t) === tete)).map((p) => `param:${p.key}`)))] : [];
+  };
+  const longueursLignes = new Map<string, string[]>();
+  for (const e of vue.elements) if (!e.quantite && EN_METRES.test(n(e.mots))) for (const k of memeLongueur(e.mots)) longueursLignes.set(k, [...(longueursLignes.get(k) ?? []), `mesure:${e.id}`]);
   // Une couverture dite sans sa surface : rien ne se calcule, et le moteur n'en dit rien.
   for (const e of vue.elements) {
     if (e.quantite || !e.ouvrage) continue;
@@ -297,7 +311,14 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     if (mesure && /^ml?$/.test(mesure.unit) && EN_METRES.test(n(e.mots))) {
       const sienne = (b: { lineIds: readonly string[] }) => b.lineIds.includes(e.id);
       const attendue = ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key));
-      if (!attendue && !ecran.purchase.toBuy.some((b) => sienne(b) && (b.quantity !== null || (b.waitsOn?.length ?? 0) > 0)) && ecran.purchase.toQuote.some(sienne)) vides.push({ cle: `mesure:${e.id}`, texte: `Combien de mètres de ${motsCourts(e.mots).split(/\s+/)[0]} ?`, boutons: [], unite: "m", libre: true });
+      if (!attendue && !ecran.purchase.toBuy.some((b) => sienne(b) && (b.quantity !== null || (b.waitsOn?.length ?? 0) > 0)) && ecran.purchase.toQuote.some(sienne)) {
+        // UNE CASE, UNE QUESTION (banc vocal B28 et B18, 1er janvier 2027 : « Combien de mètres de solin ? » posée deux fois, puis « de
+        // bande ? » et « de bande de rive ? ») : le moteur demande aussi la longueur de ce mot (`mot:solin zinc`). C'est la même case :
+        // sa phrase, plus précise, est gardée ; sa clé ne se pose plus à part.
+        const duMoteur = ecran.purchase.questions.find((q) => q.question && net(q.question.key) === cleDuMotInconnu(e.mots) && /^m(?:l|2|²)?$/.test(q.question.unit ?? ""))?.question;
+        if (duMoteur) doubles.add(net(duMoteur.key));
+        vides.push({ cle: `mesure:${e.id}`, texte: duMoteur ? questionEnMotsSimples(duMoteur.key, duMoteur.text, duMoteur.options ?? []).texte : `Combien de mètres de ${motsCourts(e.mots).split(/\s+/)[0]} ?`, boutons: [], unite: "m", libre: true, memes: [cleDuMotInconnu(e.mots), ...memeLongueur(e.mots)] });
+      }
       continue;
     }
     if (fiche.donnees["param:surface_au_sol"] !== undefined) continue;
@@ -307,19 +328,23 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     // « Volige 200×18 », « crochets à agrafe » nommés avec un toit déjà mesuré : le toit donne leur compte.
     if (vue.elements.some((x) => x !== e && x.quantite && x.ouvrage && /^m(?:²|2)$/.test(x.unite ?? "") && ref.workItems.find((w) => w.id === x.ouvrage)?.section === "principal") && (!OUVRAGE.test(n(e.mots)) || vue.elements.some((x) => x !== e && x.ouvrage === e.ouvrage && x.quantite))) continue;
     const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;
-    vides.push({ cle: `mesure:${e.id}`, texte: seul && /^(?:couverture|toit|toiture|ardoises?|tuiles?)\b/i.test(e.mots) ? "Quelle surface, ton toit ?" : `Quelle surface, ${motsCourts(e.mots)} ?`, boutons: [], unite: "m²", libre: true });
+    vides.push({ cle: `mesure:${e.id}`, texte: seul && /^(?:couverture|toit|toiture|ardoises?|tuiles?)\b/i.test(e.mots) ? "Quelle surface, ton toit ?" : `Quelle surface, ${motsCourts(e.mots)} ?`, boutons: [], unite: "m²", libre: true, memes: [...(COUVERTURE_DITE.test(n(e.mots)) ? [`param:${mesure.key}`] : []), `param:${mesure.key}@${e.ouvrage}`] });
   }
   for (const q of ecran.purchase.questions) {
     if (!q.question) continue;
     const cle = net(q.question.key);
+    if (doubles.has(cle)) continue;
     if (cle === COMMUNE_KEY || /^(?:param:(?:zone|situation|zone_vent|region_ardoise|pente|consommables)(?:@|$)|chantier:|ratio:|orthographe:|lexique:|a-preciser:)/.test(cle)) continue;
     // Un chantier tout en bac acier : « ardoise, tuile ou zinc ? » n'a pas de sens, sa sortie de toit part avec ses mots.
     if (/^param:support_sortie(?:@|$)/.test(cle) && vue.elements.some((e) => /^couverture-bac/.test(e.ouvrage ?? ""))) continue;
     const simple = questionEnMotsSimples(q.question.key, q.question.text, q.question.options ?? [], q.title);
     // Un mot dit par l'artisan se garde, il ne se demande pas (Greg : jamais « c'est quoi ? » pour un mot du métier).
     if (cle.startsWith("mot:") && (q.question.options ?? []).some((o) => o.value === "garder")) continue;
+    // La surface que le moteur demande lui-même (« Surface du toit ? ») : la même case que la mesure de la ligne du toit.
+    const toitSansSurface = /^param:surface(?:@|$)/.test(cle) ? vue.elements.filter((e) => !e.quantite && e.ouvrage && COUVERTURE_DITE.test(n(e.mots)) && ref.workItems.find((w) => w.id === e.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2" && `param:${p.key}` === cle.replace(/@.*$/, ""))) : [];
     vides.push({
       cle,
+      ...(toitSansSurface.length || longueursLignes.has(cle.replace(/@.*$/, "")) ? { memes: [...toitSansSurface.map((e) => `mesure:${e.id}`), ...(longueursLignes.get(cle.replace(/@.*$/, "")) ?? [])] } : {}),
       texte: simple.texte,
       boutons: choixPossibles(simple.options, vue.elements.map((e) => e.mots), simple.texte).map((o) => ({ label: o.label, valeur: o.value })),
       unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
@@ -336,17 +361,38 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
  */
 function changeLaCommande(fiche: FicheDeChantier, q: QuestionDeMobiiz, calculer?: (f: FicheDeChantier) => Ecran): boolean {
   if (q.cle.startsWith("mesure:")) return true;
+  // LA SURFACE DU TOIT CHANGE TOUJOURS LA COMMANDE (banc vocal B28, 1er janvier 2027) : rejouée seule, avec le pliage et le rampant
+  // encore inconnus, elle ne donnait aucun nombre et passait pour inutile ; elle arrivait en dernier, après quatre autres questions.
+  if (/^param:surface(?:@|$)/.test(q.cle)) return true;
   if (q.boutons.length === 1) return false;
   if (q.boutons.length === 0) return q.unite !== null || q.cle.startsWith("product:");
   if (!calculer || q.boutons.length > 6 || !/^(?:param|fiche):/.test(q.cle)) return true;
   const commande = (valeur: string) =>
     JSON.stringify(
       calculer({ ...fiche, donnees: { ...fiche.donnees, [q.cle]: q.cle.startsWith("param:") ? { value: valeur, unit: q.unite ?? "u" } : valeur } })
-        .purchase.toBuy.map((b) => [b.needIds.join("+") || b.key, b.order?.count ?? b.quantity, b.order?.unit ?? null])
+        // Un article sans nombre ne change pas la commande : une réponse qui ne fait que renommer une ligne vide ne se demande pas.
+        .purchase.toBuy.filter((b) => (b.order?.count ?? b.quantity) !== null).map((b) => [b.needIds.join("+") || b.key, b.order?.count ?? b.quantity, b.order?.unit ?? null])
         .sort(),
     );
   const premiere = commande(q.boutons[0]!.valeur);
   return q.boutons.slice(1).some((b) => commande(b.valeur) !== premiere);
+}
+
+/**
+ * UNE CASE ABANDONNÉE EMPORTE CE QUI NE SERVAIT QU'À ELLE (banc vocal B28, 1er janvier 2027 : « je sais pas » à la surface du toit, puis
+ * « Longueur du rampant ? » et « Pliage ? », six questions pour une liste sans un seul nombre). Une donnée du calcul (rampant, pliage,
+ * modèle) dont tous les ouvrages notés ont leur mesure laissée ne change plus rien : elle ne se demande pas.
+ */
+export function sansObjet(ref: Referential, vue: VueDeFiche, q: QuestionDeMobiiz, laissees: ReadonlySet<string>): boolean {
+  const m = /^param:([^@]+)(?:@(.+))?$/.exec(q.cle);
+  if (!m || /^surface/.test(m[1]!)) return false;
+  const ouvrage = (id: string) => ref.workItems.find((w) => w.id === id || id.startsWith(`${w.id}__`));
+  const siens = vue.elements.filter((e) => e.ouvrage && (!m[2] || e.ouvrage === m[2] || e.ouvrage.startsWith(`${m[2]}__`)) && ouvrage(e.ouvrage)?.params.some((p) => p.key === m[1]));
+  const mesureLaissee = (e: VueDeFiche["elements"][number]) => {
+    const mesure = ouvrage(e.ouvrage!)?.params.find((p) => p.fromLineQuantity);
+    return !e.quantite && !!mesure && [`mesure:${e.id}`, `param:${mesure.key}`, `param:${mesure.key}@${e.ouvrage}`, cleDuMotInconnu(e.mots)].some((k) => laissees.has(k));
+  };
+  return siens.length > 0 && siens.every(mesureLaissee);
 }
 
 /**
@@ -358,7 +404,12 @@ export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecra
   if (d[LISTE_SORTIE] || (fiche.lecture.lignes.length === 0)) return null;
   const posees = new Set(questionsPosees(d));
   const laissees = new Set(questionsLaissees(d).map(net));
-  const vide = casesVides(ref, fiche, ecran).find((q) => !posees.has(q.cle) && !laissees.has(q.cle) && changeLaCommande(fiche, q, calculer));
+  const vue = vueDeLaFiche(ref, fiche, ecran);
+  const fermee = (cle: string) => posees.has(cle) || laissees.has(cle);
+  const ouvertes = casesVides(ref, fiche, ecran, vue).filter((q) => !fermee(q.cle) && !(q.memes ?? []).some(fermee) && !posees.has(`texte:${n(q.texte)}`) && !sansObjet(ref, vue, q, laissees));
+  // LE PLUS GROS LEVIER D'ABORD : la surface d'un toit, dont tout le reste dépend, avant la longueur d'un solin ou la hauteur d'une descente.
+  const surface = (q: QuestionDeMobiiz) => (q.unite === "m²" && (q.cle.startsWith("mesure:") || /^param:surface(?:@|$)/.test(q.cle)) ? 0 : 1);
+  const vide = [...ouvertes].sort((a, b) => surface(a) - surface(b)).find((q) => changeLaCommande(fiche, q, calculer));
   if (vide) return vide;
   if (posees.has(ETAPE_OUBLIS)) return null;
   const oublis = oublisProposes(ecran, d).slice(0, OUBLIS_PROPOSES);
@@ -372,7 +423,8 @@ export function prochaineQuestion(ref: Referential, fiche: FicheDeChantier, ecra
 export function poserLaQuestion(fiche: FicheDeChantier, question: QuestionDeMobiiz | null): FicheDeChantier {
   const donnees = { ...fiche.donnees };
   if (question) {
-    avecDans(donnees, QUESTIONS_POSEES, question.cle);
+    // JAMAIS DEUX FOIS : sa clé, les autres clés de la même case, et sa phrase (deux clés qui diraient la même chose).
+    avecDans(donnees, QUESTIONS_POSEES, question.cle, ...(question.memes ?? []), ...(question.cle === ETAPE_OUBLIS ? [] : [`texte:${n(question.texte)}`]));
     donnees[QUESTION_EN_COURS] = JSON.stringify(question);
     if (question.offerts) donnees[OUBLIS_DITS] = JSON.stringify(question.offerts);
   } else delete donnees[QUESTION_EN_COURS];
@@ -765,6 +817,10 @@ function noterLaLigneDeDonnee(ref: Referential, donnees: Record<string, EngineAn
           // IL CHANGE D'AVIS (« je plie moi », puis « finalement je les prends toutes faites ») : le dernier dit l'emporte, pour toutes les pièces.
           const deja = donnees["param:faconnage"];
           if (deja && (typeof deja === "string" ? deja : deja.value) !== c.value) for (const k of Object.keys(donnees)) if (/^param:faconnage@/.test(k)) delete donnees[k];
+          // CE QU'IL DIT PASSE DEVANT CE QUE MOBIIZ AVAIT SUPPOSÉ (banc M05 rejoué, 1er janvier 2027 : la question du pliage restée sans
+          // réponse, « tout fait » pris par défaut, puis « tout ça je le façonne moi-même, les bacs aussi » : les bacs restaient commandés).
+          for (const k of pliagesSupposes(donnees)) if (k !== "param:faconnage") delete donnees[k];
+          delete donnees[PLIAGES_SUPPOSES];
           donnees["param:faconnage"] = { value: c.value, unit: "u" };
         }
     return true;
@@ -1017,7 +1073,43 @@ export function appliquerLesGestes(
     const article = { ...g.article, quantite: null, unite: null };
     return { ...g, article, ligne: ligneDuComptoir(article) };
   };
-  const gestes = avecLeSol.map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
+  // « TUILES VOLNAY » EST LA VOLNAY PV (banc vocal B08, 1er janvier 2027 : la ligne restait « Tuiles · 140 m² », non comptée, et « Quel
+  // modèle de tuile ? » était posée alors qu'il venait de le dire). Le modèle dit par un seul mot (« Volnay », « Alegra ») prend le nom
+  // du seul produit du référentiel qui porte ce nom ; deux produits possibles, ou aucun : ses mots restent.
+  const modeleConnu = (g: Geste): Geste => {
+    const id = g.g === "ajoute" && g.cle ? g.cle.split("|")[0]! : "";
+    if (!o.structure || g.g !== "ajoute" || !g.article || !/^toit_tuile/.test(id)) return g;
+    const champs = champsDeLaLigne(id, g.article.article);
+    const dit = champs?.modele ? n(champs.modele).replace(/^tuiles? /, "") : "";
+    if (!champs || !dit) return g;
+    const produits = ref.products.filter((p) => /^roof_tile(?:_canal)?$/.test(p.family) && (p.aliases.some((a) => n(a) === dit) || n(p.shortLabel ?? "").replace(/^tuiles? /, "") === dit));
+    const nom = produits.length === 1 ? (produits[0]!.shortLabel ?? "").replace(/^tuiles?\s+/i, "") : "";
+    if (!nom || n(nom) === dit) return g;
+    const article = { ...g.article, article: ligneDesChamps(id, { ...champs, modele: nom }) };
+    return { ...g, article, ligne: ligneDuComptoir(article), cle: `${id}|modele=${nom.toLowerCase()}` };
+  };
+  // « 18 M DE RIVE », PUIS « LA RIVE, JE LA PLIE MOI-MÊME » (banc vocal B18, 1er janvier 2027 : « rive · 18 m » d'un côté, « Bande de
+  // rive zinc » sans quantité de l'autre, et « Combien de mètres de bande ? »). La pièce du catalogue posée sans mesure reprend la
+  // ligne nue déjà notée dont elle redit tous les mots, avec sa mesure : une pièce, une ligne.
+  const ligneNueReprise = (g: Geste): Geste[] => {
+    const id = g.g === "ajoute" && g.cle ? g.cle.split("|")[0]! : "";
+    if (!o.structure || g.g !== "ajoute" || !g.article || g.article.quantite || g.article.attente || !id || id === "autre") return [g];
+    if (avant.lecture.lignes.some((l) => champsDeLaLigne(id, l.designation))) return [g];
+    const mots = new Set(n(g.article.article).split(/\s+/).map((m) => m.replace(/s$/, "")));
+    const nues = avant.lecture.lignes.filter((l) => {
+      const siens = n(l.designation).split(/\s+/).map((m) => m.replace(/s$/, "")).filter((m) => m.length > 2);
+      return !!l.quantite && l.role !== "pose" && /^m(?:l)?$/.test(l.unite ?? "") && siens.length > 0 && siens.length <= 2 && siens.every((m) => mots.has(m)) && !IDS_DU_CATALOGUE.some((x) => champsDeLaLigne(x, l.designation));
+    });
+    // LE TOIT NOTÉ AVEC SES MOTS, PUIS NOMMÉ (banc vocal B11 : « Couverture zinc (appentis) · 12 m² », puis « joint debout » : un second
+    // toit sans surface). Le toit du catalogue posé sans surface reprend le seul toit libre de la même matière.
+    const matiere = /\b(zinc|ardoise|tuile|bac acier|cuivre)/.exec(n(g.article.article))?.[1];
+    const toitsLibres = /^toit_/.test(id) && matiere ? avant.lecture.lignes.filter((l) => !!l.quantite && l.role !== "pose" && /^m ?(?:2|²)$/.test(l.unite ?? "") && /^(?:couverture|toit|toiture)\b/.test(n(l.designation)) && n(l.designation).includes(matiere) && !IDS_DU_CATALOGUE.some((x) => champsDeLaLigne(x, l.designation))) : [];
+    const nue = nues.length === 1 ? nues[0]! : toitsLibres.length === 1 && nues.length === 0 ? toitsLibres[0]! : null;
+    if (!nue) return [g];
+    const article = { ...g.article, quantite: nue.quantite!.replace(".", ","), unite: /^m ?(?:2|²)$/.test(nue.unite ?? "") ? "m²" : "m" };
+    return [{ g: "retire", id: nue.ref } as Geste, { ...g, article, ligne: ligneDuComptoir(article) }];
+  };
+  const gestes = avecLeSol.flatMap(ligneNueReprise).map(modeleConnu).map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
     if (dejaDansLeToit(g) || laisseTomber(g)) return [];
     if (o.structure && g.g === "donnee" && /^param:faconnage(?:@|$)/.test(g.cle) && !faconneDit) return [];
     // « Gouttière sur bandeau » (N01) : le bandeau est le support, pas un habillage à commander.
@@ -1153,7 +1245,12 @@ export function appliquerLesGestes(
         const mods: Modification[] = [];
         if (cible) {
           if (g.g === "change" && g.mots) mods.push({ type: "mots", element: cible, mots: g.mots });
-          if (g.quantite) mods.push({ type: "mesure", element: cible, quantite: g.quantite.replace(",", "."), unite: g.unite ?? null });
+          // « 8 M DE CHAQUE CÔTÉ » SE CHANGE COMME IL SE POSE (banc vocal B39, 1er janvier 2027 : la gouttière sortait « 8 m de chaqu »,
+          // l'unité prise telle quelle, sans longueurs ni crochets) : le total en mètres, et deux lignes de gouttière.
+          const chaque = /c[ôo]t[ée]/iu.test(g.unite ?? "") && /^(?:m|ml|m[èe]tres?)(?!\p{L})/iu.test((g.unite ?? "").trim());
+          const unite = chaque || /^(?:m|m[èe]tres?)$/iu.test((g.unite ?? "").trim()) ? "ml" : (g.unite ?? null);
+          if (g.quantite) mods.push({ type: "mesure", element: cible, quantite: chaque ? String(Math.round(Number(g.quantite.replace(",", ".")) * 200) / 100) : g.quantite.replace(",", "."), unite });
+          if (g.quantite && chaque && el && /^goutti/.test(n(el.mots))) poser({ ...fiche, donnees: { ...fiche.donnees, "param:nb_lignes": { value: "2", unit: "u" } } });
         } else if (article && g.quantite) mods.push({ type: "quantite_article", article: article.cle, quantite: g.quantite.replace(",", "."), unite: g.unite ?? null });
         const parties = douteDesParties(ref, vue, mods);
         if (parties) {
@@ -1376,14 +1473,44 @@ export function appliquerLesGestes(
     poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: r, quantite: q, unite: l.unite }]));
     fiche = { ...fiche, donnees: { ...fiche.donnees, [BORDS_DEDUITS]: JSON.stringify({ ...bordsDeduits(fiche.donnees), [r]: { nom: b.nom, q: fiche.lecture.lignes.find((x) => x.ref === r)?.quantite ?? q } }) } };
   }
+  // LES COTES DU TOIT ARRIVENT APRÈS SES PIÈCES (banc M06 et L03 rejoués, 1er janvier 2027 : « neuf mètres de long, cinq de rampant, deux
+  // pans », le cerveau ne note que les cotes, et la liste sortait sans un nombre). Le code fait le calcul : la surface du seul toit
+  // noté sans elle (longueur × rampant × pans), puis la gouttière, le faîtage et les rives notés sans longueur, comme à la pose.
+  if (o.structure && ref.trade === "roofing" && !doute) {
+    const toits = fiche.lecture.lignes.filter((l) => COUVERTURE_DITE.test(n(l.designation)) && l.role !== "pose");
+    const [longueur, rampant, pans] = [nombreDe(fiche.donnees["param:longueur_toit"]), nombreDe(fiche.donnees["param:longueur_rampant"]), nombreDe(fiche.donnees["param:nb_pans"]) || 1];
+    if (toits.length === 1 && !toits[0]!.quantite && longueur > 0 && rampant > 0) poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: toits[0]!.ref, quantite: String(Math.round(longueur * rampant * pans * 100) / 100), unite: "m²" }]));
+    for (const l of fiche.lecture.lignes.filter((x) => !x.quantite && x.role !== "pose" && !COUVERTURE_DITE.test(n(x.designation)))) {
+      const q = longueurDuBord(l.designation, o.dit, fiche);
+      if (!q) continue;
+      poser(appliquerALaFiche(ref, fiche, [{ type: "mesure", element: l.ref, quantite: q, unite: "ml" }]));
+      const donnees: Record<string, EngineAnswer> = { ...fiche.donnees, [BORDS_DEDUITS]: JSON.stringify({ ...bordsDeduits(fiche.donnees), [l.ref]: { nom: l.designation, q: fiche.lecture.lignes.find((x) => x.ref === l.ref)?.quantite ?? q } }) };
+      if (/^goutti/.test(n(l.designation)) && longueur > 0 && Number(q) === longueur * 2) donnees["param:nb_lignes"] = { value: "2", unit: "u" };
+      poser({ ...fiche, donnees });
+    }
+  }
   {
     const donneesDesToits = { ...fiche.donnees };
     chacunSonToit(ref, donneesDesToits, avant.donnees, fiche.lecture.lignes);
     if (Object.keys(donneesDesToits).length !== Object.keys(fiche.donnees).length || donneesDesToits["param:nb_pans"] !== fiche.donnees["param:nb_pans"]) poser({ ...fiche, donnees: donneesDesToits });
   }
   // Un nombre qui ne tient pas avec le chantier : confirmé en une phrase, jamais calculé tel quel ; une seule fois.
-  if (!doute && ref.trade === "roofing") {
-    const x = nombreIncoherent(avant, fiche);
+  // LA MESURE ARRIVE APRÈS COUP (banc vocal B39, 1er janvier 2027 : la gouttière dite sans longueur, liste sortie, puis « huit mètres
+  // de chaque côté » : elle restait « 16 m », sans longueurs ni crochets). La ligne refermée « telle que dite » faute de mesure se
+  // calcule dès que sa mesure est là : la case n'est pas redemandée, elle est remplie.
+  {
+    const sansMesure = new Set(avant.lecture.lignes.filter((l) => !l.quantite).map((l) => l.ref));
+    const rouvertes = fiche.lecture.lignes.filter((l) => l.quantite && sansMesure.has(l.ref)).map((l) => cleDuMotInconnu(l.designation)).filter((k) => fiche.donnees[k] === "garder");
+    const cles = [...new Set(rouvertes)];
+    if (cles.length) {
+      const donnees = { ...fiche.donnees };
+      for (const k of cles) delete donnees[k];
+      poser({ ...fiche, donnees });
+    }
+  }
+  const douteDeSurface = !!doute && /m ?(?:2|²)|m[èe]tres? carr/iu.test(doute.question);
+  if ((!doute || douteDeSurface) && ref.trade === "roofing") {
+    const x = (o.structure && o.phrase ? surfaceDiteIncoherente(fiche, o.phrase) : null) ?? (doute ? null : nombreIncoherent(avant, fiche));
     if (x && !questionsPosees(fiche.donnees).includes("doute:surface")) {
       poser(x.fiche);
       doute = { question: x.question, boutons: x.boutons };
@@ -1415,7 +1542,12 @@ export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChant
   // pas. La case reste vide, sans être fermée à « rien » : le moteur garde ses longueurs, la ligne dit ce qui reste à voir avec le
   // négoce (`lesQuestionsAbandonnees`). Avant (passe du 31 décembre 2026, E02) : « Gouttière · 34 m », sans longueurs.
   if (/^param:(?:modele|developpe)_gouttiere(?:@|$)/.test(net(cle))) return { ...fiche, donnees };
+  if (toutFait && donnees[net(cle)] === undefined) avecDans(donnees, PLIAGES_SUPPOSES, net(cle));
   if (/^(?:param|product):/.test(net(cle)) && donnees[net(cle)] === undefined) donnees[net(cle)] = toutFait ? { value: "2", unit: "u" } : null;
+  // DES ARÊTIERS EN ARDOISE SANS LEUR LONGUEUR (banc vocal B17, 1er janvier 2027 : « Arêtier ardoise · ? » partait au négoce) : ils se
+  // font avec les ardoises du toit, ce n'est pas un article. Longueur laissée : rien à compter, la ligne ne reste pas.
+  const aretierNu = (l: FicheDeChantier["lecture"]["lignes"][number]) => !l.quantite && /^aretiers? (?:\w+ )?ardoises?\b/.test(n(l.designation)) && (net(cle) === `mesure:${l.ref}` || net(cle) === cleDuMotInconnu(l.designation));
+  if (fiche.lecture.lignes.some(aretierNu)) return { lecture: { ...fiche.lecture, lignes: fiche.lecture.lignes.filter((l) => !aretierNu(l)) }, donnees };
   return { ...fiche, donnees };
 }
 

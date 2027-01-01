@@ -1,0 +1,5 @@
+Ok, gouttière 10 m de chaque côté, 2 descentes de 3 m avec 6 colliers et 4 coudes ; les tuiles de rive, on les verra avec le modèle.
+###
+{"g":"pose","id":"descente","quantite":2,"unite":"pièces","longueur":3,"etat":"dit"}
+{"g":"pose","id":"collier","quantite":6,"unite":"pièces","etat":"deduit"}
+{"g":"pose","id":"coude","quantite":4,"unite":"pièces","etat":"deduit"}

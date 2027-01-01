@@ -1,0 +1,4 @@
+Ok, 90 m² d'ardoise 32x22 à Lannion, je note.
+###
+{"g":"chantier","commune":"Lannion"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":90,"unite":"m²","etat":"dit"}

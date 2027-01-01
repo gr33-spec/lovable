@@ -1,8 +1,8 @@
 import type { Referential } from "../referential/model.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import type { PurchaseView } from "../trust/purchase-view.js";
-import type { FicheDeChantier } from "../fiche-chantier/fiche-de-chantier.js";
-import { casesVides, questionEnCours, type EcranDuTour } from "./conversation.js";
+import { vueDeLaFiche, type FicheDeChantier } from "../fiche-chantier/fiche-de-chantier.js";
+import { casesVides, questionEnCours, sansObjet, type EcranDuTour } from "./conversation.js";
 import { AVEC_LE_NEGOCE, questionsLaissees } from "../lecture/lecture.js";
 
 /**
@@ -52,7 +52,8 @@ const enMetres = (t: string | null | undefined) => (t ? t.replace(/(\d)\s*ml\b/g
 
 export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecran: EcranDuTour & { purchase: PurchaseView }): LigneDuTableau[] {
   const laissees = new Set(questionsLaissees(fiche.donnees).map((k) => k.replace(/^engine:/, "")));
-  const vides = casesVides(ref, fiche, ecran).filter((c) => !laissees.has(c.cle));
+  const vue = vueDeLaFiche(ref, fiche, ecran);
+  const vides = casesVides(ref, fiche, ecran, vue).filter((c) => !laissees.has(c.cle) && !(c.memes ?? []).some((k) => laissees.has(k)) && !sansObjet(ref, vue, c, laissees));
   const enCours = questionEnCours(fiche.donnees)?.cle ?? null;
   const p = ecran.purchase;
   const questionsDe = (lineIds: readonly string[], waits: readonly string[]) => {

@@ -1,0 +1,3 @@
+Ok, joint debout sur un pan, 12 m de long sur 4 m de rampant, soit 48 m², à Guingamp.
+###
+{"g":"chantier","longueur":12,"rampant":4,"pans":1,"commune":"Guingamp"}

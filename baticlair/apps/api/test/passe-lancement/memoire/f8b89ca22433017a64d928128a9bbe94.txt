@@ -1,0 +1,5 @@
+Ok, la noue reste en attente. Gouttière 17 m de chaque côté et 2 descentes, je les ajoute.
+###
+{"g":"pose","id":"noue","etat":"attente"}
+{"g":"pose","id":"gouttiere","quantite":17,"unite":"m de chaque côté","etat":"dit"}
+{"g":"pose","id":"descente","quantite":2,"etat":"dit"}

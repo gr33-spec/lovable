@@ -1,0 +1,3 @@
+Ok, les rives des deux côtés sur les deux pans, soit 4 rampants de 4,60 m : 18,4 m.
+###
+{"g":"pose","id":"rive_zinc","quantite":18.4,"unite":"m","etat":"deduit"}

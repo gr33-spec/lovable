@@ -1,0 +1,8 @@
+Ok, j'ajoute tout ça et la volige de 18 mm sur 35,28 m².
+###
+{"g":"change","id":"ia1:1","quantite":"35.28","unite":"m²"}
+{"g":"pose","id":"feuilles_zinc","etat":"dit"}
+{"g":"pose","id":"tasseaux","etat":"dit"}
+{"g":"pose","id":"pattes_zinc","etat":"dit"}
+{"g":"pose","id":"fixations_tasseaux","etat":"dit"}
+{"g":"pose","id":"volige","section":"18 mm","quantite":"35.28","unite":"m²","etat":"deduit"}

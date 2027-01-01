@@ -1,0 +1,4 @@
+Ok, je laisse le faîtage de côté et je te sors la liste ; pour les fixations j'ai ce qu'il faut : pattes pour 5 m de rampant et pointes de volige.
+###
+{"g":"suggestions","prend":[],"laisse":["couverture-zinc-joint-debout/faitage"]}
+{"g":"liste"}
