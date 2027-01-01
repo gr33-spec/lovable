@@ -253,9 +253,9 @@ export function Conversation({
                   deverrouillerLaVoix();
                   setVoix(true);
                 }}
-                onEnvoyer={(texte) => {
+                onEnvoyer={(texte, dicte) => {
                   setSaisie("");
-                  void dire({ texte });
+                  void dire(dicte ? { texte, canal: "voix" } : { texte });
                 }}
               />
               <input id={photo} type="file" accept="image/*,application/pdf" className="sr-only" aria-label="Une photo ou un PDF du chantier" onChange={(e) => {

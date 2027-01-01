@@ -1,0 +1,3 @@
+Je te sors la liste. Il me manque le modèle de tuile : il change le nombre de tuiles, les liteaux, les fixations et les rives, qui restent à préciser avec ton négoce.
+###
+{"g":"liste"}

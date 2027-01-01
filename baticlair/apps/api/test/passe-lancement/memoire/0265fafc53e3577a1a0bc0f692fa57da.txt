@@ -1,0 +1,4 @@
+Ok, de la volige en dessous, je l'ajoute.
+###
+{"g":"chantier","longueur":8,"pans":1}
+{"g":"pose","id":"volige","quantite":40,"unite":"m²","etat":"deduit"}

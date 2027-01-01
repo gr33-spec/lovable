@@ -1,0 +1,4 @@
+Ok, tu façonnes tout, bacs compris.
+###
+{"g":"chantier","faconnage":"je_faconne"}
+{"g":"pose","id":"bobine","etat":"dit"}

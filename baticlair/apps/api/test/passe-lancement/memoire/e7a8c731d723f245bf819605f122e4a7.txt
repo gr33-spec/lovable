@@ -1,0 +1,3 @@
+Ok, tu gardes le faîtage en place, je l'enlève de la liste.
+###
+{"g":"retire","id":"ia3:1"}

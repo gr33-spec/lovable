@@ -1,0 +1,3 @@
+Ok, des Velux en 114 x 118.
+###
+{"g":"donnee","cle":"param:taille_fenetre@fenetre-de-toit","valeur":"114118"}

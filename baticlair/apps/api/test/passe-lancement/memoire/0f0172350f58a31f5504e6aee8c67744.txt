@@ -1,0 +1,4 @@
+Ok, je prends les dimensions : 10 m de long, 2 rampants de 5,50 m, soit 110 m².
+###
+{"g":"chantier","longueur":10,"rampant":5.5,"pans":2}
+{"g":"change","id":"ia1:1","quantite":110,"unite":"m²"}

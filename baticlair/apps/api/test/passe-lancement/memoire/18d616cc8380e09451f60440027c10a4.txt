@@ -1,0 +1,4 @@
+Ok, j'ajoute les pointes de volige ; les fixations des tasseaux sont déjà comptées. Pour la pose, vois la documentation du fabricant : voilà ta liste.
+###
+{"g":"suggestions","prend":["bois/pointes-volige"],"laisse":[]}
+{"g":"liste"}

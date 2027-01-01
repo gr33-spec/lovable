@@ -1,0 +1,3 @@
+Promis, rien au hasard : je ne compte que ce qui se calcule avec tes mesures, le reste reste à préciser. Je te sors la liste.
+###
+{"g":"liste"}
