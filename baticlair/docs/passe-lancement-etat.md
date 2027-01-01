@@ -146,3 +146,4 @@ En cours : étape 3 (deux testeurs sur une pile locale, ports 3000 et 4000, base
 - Agents arrêtés par la limite d'usage, à relancer : recette artisan, recette négoce et admin, vérificateur indépendant, juriste RGPD.
 - Reste : étape 3 (rapports des testeurs, corrections), étape 4 (code mort), étape 5 (RGPD, limites de débit, vitesse, accessibilité), étape 6 (checklist), LIBRE dans COORDINATION.md, rapport final.
 - Serveurs locaux de recette (ports 3000 et 4000) à arrêter à la fin.
+- Greg (1er janvier 2027, soir) : une valeur technique se cherche sur le web (fiches fabricants, source notée) ; en cas de doute, Mobiiz pose la question à l'artisan (à boutons), jamais à Greg. À appliquer à l'entourage de cheminée sans dimensions (T25, T29, C25, G07, K06, P06).

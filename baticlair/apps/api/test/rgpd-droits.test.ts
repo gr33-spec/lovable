@@ -79,6 +79,70 @@ describe("export et suppression du compte artisan", { timeout: 60_000 }, () => {
     expect(preuve).not.toBeNull();
     expect(preuve!.email).not.toMatch(/@/);
   });
+
+  // Constat RGPD du 1er janvier 2027, écart 16 : « Télécharger mes données » ne rendait ni l'abonnement, ni la messagerie,
+  // ni le site, ni les achats groupés, ni le portable validé, ni les signalements, réglages, liste d'attente, invitations.
+  it("l'export rend aussi l'abonnement et ses factures, la messagerie, le site, les achats groupés, le portable validé, les réglages, la liste d'attente, les invitations, les signalements et les connexions ; jamais un fichier, un jeton ni les données d'une autre entreprise", async () => {
+    const { agent, companyId } = await signUpWithCompany(ctx.app, "complet@toitures.fr", "Toitures Complet");
+    const autre = await signUpWithCompany(ctx.app, "voisin@toitures.fr", "Toitures Voisin");
+    const p = ctx.prisma;
+    const userId = (await p.user.findFirstOrThrow({ where: { email: "complet@toitures.fr" } })).id;
+    const le = new Date("2026-12-01T09:00:00.000Z");
+    await p.company.update({ where: { id: companyId }, data: { telephoneVerifie: "0612345678", telephoneVerifieLe: le } });
+    await p.abonnement.create({ data: { companyId, statut: "actif", fournisseur: "stripe", formule: "pro", periodicite: "mensuel", stripeCustomerId: "cus_secret_export", stripeSubscriptionId: "sub_secret_export", tarif: "lancement" } });
+    await p.factureAbonnement.create({ data: { numero: "F-EXPORT-0001", serie: "F-EXPORT", rang: 1, companyId, raisonSociale: "Toitures Complet", periodeDebut: le, periodeFin: le, montantHtCentimes: 1990, tvaCentimes: 398, ttcCentimes: 2388, tauxTva: 20, emiseLe: le } });
+    const recu = await p.emailRecuArtisan.create({ data: { companyId, adresse: "toitures-complet@mobiiz.fr", de: "comptoir@negoce-export.fr", objet: "Votre devis ardoises", texte: "Bonjour, voici notre devis.", recuLe: le } });
+    await p.emailRecuFichier.create({ data: { emailId: recu.id, nom: "devis-negoce.pdf", type: "application/pdf", taille: 17, contenu: Buffer.from("CONTENU-DU-FICHIER") } });
+    await p.messageEnvoye.create({ data: { companyId, sorte: "reponse", destinataire: "comptoir@negoce-export.fr", objet: "Re: Votre devis ardoises", texte: "Merci, je regarde." } });
+    await p.pageEntreprise.create({ data: { companyId, adresse: "toitures-complet-export", accroche: "Couvreur à Paimpol", presentation: "Trois générations de couvreurs." } });
+    await p.realisationPage.create({ data: { companyId, titre: "Longère en ardoise", commune: "Paimpol" } });
+    await p.photoPage.create({ data: { companyId, legende: "Vue du faîtage", statut: "prete", largeur: 1600, hauteur: 1200 } });
+    await p.messageSite.create({ data: { companyId, nom: "Mme Le Goff", telephone: "0699887766", commune: "Lannion", message: "Pouvez-vous passer voir ma toiture ?" } });
+    const achat = await p.achatGroupeV1.create({ data: { type: "ardoise", cle: "ardoise-export", nom: "Ardoise 32 × 22", lot: "couverture", departement: "22", reception: "livraison", dateBesoin: le, ouvertJusquau: le } });
+    await p.besoinGroupeV1.create({ data: { achatId: achat.id, companyId, designation: "Ardoise 32 × 22", attributs: {}, quantite: 2500, quantiteSaisie: 2500, uniteSaisie: "ardoises", reception: "livraison", lieu: "Paimpol (22500)", dateBesoin: le, statut: "confirme" } });
+    await p.besoinGroupeV1.create({ data: { achatId: achat.id, companyId: autre.companyId, designation: "Ardoise du voisin", attributs: {}, quantite: 999, quantiteSaisie: 999, uniteSaisie: "ardoises", reception: "livraison", lieu: "Guingamp (22200)", dateBesoin: le, statut: "confirme" } });
+    await p.reglageAlertes.create({ data: { companyId, conseils: true, adresseNotifications: "alertes@toitures.fr" } });
+    await p.listeAttenteMetier.create({ data: { email: "complet@toitures.fr", metier: "missions", departement: "22", consentementLe: le, consentementVersion: "2026-12-12" } });
+    await p.signalement.create({ data: { origine: "artisan", page: "/chantiers", message: "Le bouton ne répond pas", email: "complet@toitures.fr", companyId, userId, capture: Buffer.from("CAPTURE-ECRAN") } });
+    await p.invitationArtisan.upsert({ where: { companyId }, create: { companyId, code: "CODEEXPORT" }, update: { code: "CODEEXPORT" } });
+    await p.invitationSuivi.create({ data: { inviteurId: companyId, inviteId: autre.companyId, code: "CODEEXPORT" } });
+
+    const res = await agent.get("/v1/me/export").expect(200);
+    const json = res.body as { sessions: { ipAddress: string | null }[]; listeAttente: { metier: string }[]; signalements: { message: string }[]; companies: Record<string, unknown>[] };
+    expect(json.sessions.length).toBeGreaterThan(0);
+    expect(json.listeAttente).toMatchObject([{ metier: "missions", departement: "22", consentementVersion: "2026-12-12" }]);
+    expect(json.signalements).toMatchObject([{ page: "/chantiers", message: "Le bouton ne répond pas" }]);
+    const c = json.companies[0]!;
+    expect(c).toMatchObject({
+      name: "Toitures Complet",
+      telephoneVerifie: "0612345678",
+      abonnement: { statut: "actif", formule: "pro", tarif: "lancement" },
+      factures: [{ numero: "F-EXPORT-0001", ttcCentimes: 2388 }],
+      emailsRecus: [{ de: "comptoir@negoce-export.fr", objet: "Votre devis ardoises", texte: "Bonjour, voici notre devis.", fichiers: [{ nom: "devis-negoce.pdf", type: "application/pdf", taille: 17 }] }],
+      messagesEnvoyes: [{ destinataire: "comptoir@negoce-export.fr", texte: "Merci, je regarde." }],
+      site: { adresse: "toitures-complet-export", accroche: "Couvreur à Paimpol" },
+      siteRealisations: [{ titre: "Longère en ardoise", commune: "Paimpol" }],
+      sitePhotos: [{ legende: "Vue du faîtage", largeur: 1600 }],
+      siteDemandes: [{ nom: "Mme Le Goff", message: "Pouvez-vous passer voir ma toiture ?" }],
+      achatsGroupes: [{ designation: "Ardoise 32 × 22", lieu: "Paimpol (22500)", statut: "confirme" }],
+      reglagesNotifications: { conseils: true, adresseNotifications: "alertes@toitures.fr" },
+      invitation: { code: "CODEEXPORT" },
+    });
+    expect(c.invitesLe).toHaveLength(1);
+    // Jamais le contenu d'un fichier, un identifiant du prestataire de paiement, un jeton, ni rien d'une autre entreprise.
+    const brut = JSON.stringify(json);
+    for (const interdit of ["CONTENU-DU-FICHIER", "CAPTURE-ECRAN", "cus_secret_export", "sub_secret_export", "Ardoise du voisin", "Toitures Voisin", "voisin@toitures.fr", "\"token\"", "\"jeton\""]) expect(brut).not.toContain(interdit);
+    // Le PDF lisible porte les mêmes rubriques.
+    const pdf = await agent.get("/v1/me/export.pdf").buffer(true).parse((r, cb) => {
+      const morceaux: Buffer[] = [];
+      r.on("data", (x: Buffer) => morceaux.push(x));
+      r.on("end", () => cb(null, Buffer.concat(morceaux)));
+    }).expect(200);
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
+    // L'autre entreprise ne reçoit rien de celle-ci.
+    const voisin = JSON.stringify((await autre.agent.get("/v1/me/export").expect(200)).body);
+    for (const interdit of ["Toitures Complet", "Mme Le Goff", "F-EXPORT-0001", "comptoir@negoce-export.fr", "CODEEXPORT"]) expect(voisin).not.toContain(interdit);
+  });
 });
 
 describe("e-mails : désabonnement en un clic", { timeout: 120_000 }, () => {
