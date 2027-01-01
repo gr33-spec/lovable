@@ -73,3 +73,9 @@ Trois chiffres par cas dans `notes.json` : `note` (celle de la première passe, 
 **Contrôles durs**, par cas et au total : `fausse` (ligne prête à quantité fausse ou inventée), `ligneInventee` (interdite ou pas demandée), `doublons`, `manuelEcrase`, `verifsRatees`, `repriseDifferente`, `boucle`. Le résumé donne la justesse et le guidage moyens, les cas sous 9 et sous 8 (la plus basse des deux notes), ceux qui ne sont pas arrivés au bout et ceux joués en partie.
 
 Une formule de fin de Mobiiz (« Autre chose ? ») n'est pas comptée comme une question.
+
+## Cas dictés en morceaux (1er janvier 2027)
+
+`W01` à `W05` : les 5 dictées de l'examen (`E01` à `E05`) dites en plusieurs fois ; même liste attendue. `M01` à `M14` : chantiers dictés en 3 à 6 morceaux, dans le désordre, avec des corrections et des annulations. Attendus écrits par un vérificateur qui n'a pas vu le code.
+
+Preuve à la vraie IA en une commande (crédit rechargé) : `bash apps/api/scripts/preuve-vraie-ia.sh`.

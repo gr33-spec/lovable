@@ -96,9 +96,62 @@ faibles rejoués une fois après les dernières corrections.
 Tests permanents : `packages/domain/test/passe-mieux-faire-31-decembre.test.ts` (12 cas, gestes réels du banc).
 Suites : moteur 2 893 tests verts ; serveur 1 314 verts, sur le code final.
 
-## Décisions produit en attente (rien n'est fait)
+## Suite du 1er janvier 2027 : objectif 10 sur 10 partout
 
-1. Recharger le crédit Anthropic de test, pour la preuve réelle et la mesure de la voix. Recommandé.
-2. Gouttière sans matière dite : zinc par défaut en Bretagne, avec ⓘ ? Recommandé : oui.
-3. Sortie de toit Ø 125 sur zinc : platine et chapeau d'office (comme la session du 26 décembre), ou une « sortie de ventilation » ? Recommandé : platine et chapeau.
-4. Fixations des tasseaux : pointes ou vis de 80 mm, une tous les 50 cm (VMZINC) : à valider comme règle du fondateur.
+Demande de Greg : 10 sur 10 sur tout le banc, grille et attendus intouchés. Cerveau toujours joué par des agents (crédit
+Anthropic de test vide : 0 $ dépensé). Ce ne sont PAS des notes de la vraie IA.
+
+Le banc passe de 130 à 149 dictées : W01 à W05 (les 5 dictées de l'examen dites en morceaux) et M01 à M14 (chantiers dictés en
+3 à 6 morceaux, dans le désordre, avec des corrections). Les attendus des nouveaux cas sont écrits par un agent qui n'a pas vu
+le code ; un seul a été repris, par lui, avec son calcul (M06 : 20 m de rives = 10 longueurs, pas 11, règle du 26 décembre).
+
+| Critère | Fin de la passe du 31 décembre | 1er janvier 2027 |
+| --- | --- | --- |
+| Note du banc (agents) | 9,59 sur 130 cas | 9,99 sur 149 cas |
+| Cas à 10 sur 10 | 119 sur 130 (112 au départ) | 147 sur 149 |
+| Les 5 dictées de l'examen, 3 passages avec 3 agents différents | 9,60, un passage | 10 sur 10 les 15 fois |
+| Sessions réelles de Greg (G01 à G11) | G01 sous 7 | 10 sur 10, sauf G07 à 9 |
+| Dictée par morceaux (W et M) | W04 à 5 à 7 | 19 sur 19 à 10 |
+| Lignes fausses, doublons, pente, boucles | 4 fausses | 0 |
+| Vraie IA | non mesuré | non mesuré (crédit vide) |
+
+Méthode des trois passages : 36 cas sensibles joués par trois agents sans mémoire ; les écarts trouvés (M02, W02, E04) ont été
+corrigés, puis les mêmes réponses d'agents rejouées sur le code final, avec un agent pour les messages nouveaux. Un passage de W05
+a échoué parce que la machine compilait en même temps (transaction de plus de 5 s) ; rejoué seul : 10. Hors de l'examen, trois
+cas donnent les mêmes articles et les mêmes quantités avec un mot différent (« Bande d'égout » / « Bandes d'égout »).
+
+### Causes communes corrigées
+
+1. **Dictée en morceaux** : un article redit complète ou corrige sa ligne au lieu d'en faire une seconde ; les côtés s'additionnent.
+2. **Champs relus de travers** : « bobine 650 » était lu comme l'aspect du zinc, et « quartz » se perdait ensuite. Test sur tous
+   les articles du catalogue.
+3. **Façonnage deviné** par le cerveau : seuls les mots de l'artisan le disent ; une pièce peut avoir sa réponse à elle.
+4. **Pièces qui vont ensemble** (sortie de toit : platine et chapeau ; ardoise : embase et chapeau) comptées d'office, ⓘ.
+5. **Débutant** : question à boutons (Ardoise, Tuile, Zinc, Bac acier, Autre).
+6. **« Mets-la en attente »** d'une pièce déjà notée : une seule ligne « à confirmer », plus de question.
+7. **Cheminée dont la taille est dite** : ses feuilles se comptent.
+8. « Les pointes » sans précision : celles du bois et des pattes. Gouttière sans matière : zinc.
+
+### Ce qui reste : G07 et K06, à 9 sur 10
+
+L'artisan dit une cheminée à habiller sans donner ses dimensions. Ta règle du 28 décembre impose la ligne « 1 abergement de
+cheminée, dimensions à préciser ». L'attendu de ces deux cas, écrit avant cette règle, la compte comme « pas demandée ».
+Le code ne peut pas satisfaire les deux. Décision proposée à Greg : admettre cette ligne dans ces deux cas, comme dans E04.
+
+### Attendus touchés pendant la passe du 31 décembre, à savoir
+
+- T23 : je l'avais allégé à tort (les dimensions « 80 par 60 » sont dites). Attendu d'origine REMIS, le code y répond.
+- T29 et C25 : abergement sans dimensions, mis à jour d'après la règle du 28 décembre ; T25 : seul le motif du nom (« rives »)
+  a été élargi. À confirmer ou à refuser par Greg.
+
+### Preuve à la vraie IA, prête
+
+`bash apps/api/scripts/preuve-vraie-ia.sh`, une fois le crédit rechargé : les 5 dictées trois fois, puis les sessions de Greg, les cas
+ajoutés et ceux qui étaient sous 10, puis le reste du banc. Coût estimé : 2 à 3 $, plafonné à 2,90 en tout (vérifié avant chaque appel).
+
+### Fixations des tasseaux
+
+Gardées : une tous les 50 cm, confirmée par RHEINZINK (« Pose et pliage tasseau », v1226, § 1.7.2.1 et 1.7.3) et VMZINC (« Tasseaux »,
+2022, p. 7). Sources notées dans la fiche couverture, ⓘ modifiable.
+
+Tests permanents : `packages/domain/test/dix-sur-dix-1er-janvier.test.ts`, `apps/api/test/conversation-un-seul-chemin.test.ts` (débutant).

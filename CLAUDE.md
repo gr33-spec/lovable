@@ -2103,3 +2103,15 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLES CHANGÉES (même passe) : sur un chantier tout en bac acier, « les rives » sont celles du bac (avant : bandes de rive zinc) ; le Ø 125 d'une « sortie de ventilation » ne va plus à la descente ; « laisse tomber le faîtage » ne fait pas de ligne (seuls « mets en attente », « à confirmer » en gardent une) ; « je sais pas » à « Sur ta photo, je vois… je les ajoute ? » ferme la question, rien n'est ajouté (avant : reposée sans fin). `pointes_pattes` au catalogue du cerveau.
 - Attendus du banc mis à jour (règle du 28 décembre, abergement sans dimensions) : T23, T29, C25 ; motif de T25.
 - Tests : domaine `passe-mieux-faire-31-decembre` (gestes réels du banc).
+
+## Décisions du 1er janvier 2027 : objectif 10 sur 10 au banc (quantitatif)
+
+- RÈGLE CHANGÉE (Greg) : gouttière sans matière dite, avant « Gouttière dév. 25 » → zinc par défaut, ⓘ « Zinc par défaut, modifiable », jamais demandée.
+- RÈGLE CHANGÉE (Greg) : sortie de toit sur zinc (joint debout, tasseaux), avant souvent « Sortie de ventilation » → platine et chapeau d'office, ⓘ. Même logique pour les pièces qui vont toujours ensemble (ardoise : embase et chapeau).
+- Fixations des tasseaux (une tous les 50 cm, Ø 3,4 ou Ø 4, 80 mm pour un tasseau de 50) : gardées, confirmées par RHEINZINK et VMZINC (sources dans la fiche), ⓘ modifiable.
+- RÈGLE CHANGÉE (débutant) : « je dois refaire un toit », avant une question ouverte sans bouton → « Ton toit est en quoi : ardoise, tuile, zinc ? » avec Ardoise, Tuile, Zinc, Bac acier, Autre (zinc : joint debout ou tasseaux). Le code pose le toit, sans IA (`conversation/debutant.ts`).
+- RÈGLE CHANGÉE (dictée par morceaux) : avant, le toit redit avec d'autres champs faisait un second toit → il complète ou corrige sa ligne ; « 8 m devant » et « 8 derrière » s'additionnent, une longueur de chute par côté ; le même matériau sur la cuisine ou le garage s'ajoute.
+- « Je façonne » ne se devine pas (« calcule-moi les bobines » ne le dit pas). Une pièce peut avoir sa réponse à elle (« le faîtage, je le prends tout fait, les bacs je les profile »).
+- « Les pointes » sans dire de quoi : celles du bois et des pattes. Chaque habillage dit est une pièce.
+- Cheminée dont la taille est dite (« 80 par 60 ») : ses feuilles se comptent (avant : 0, ou « dimensions à préciser »).
+- Consigne du cerveau version 8, fiche `roofing-2027.01.01-125`. Banc : 19 cas dictés en morceaux de plus (W01 à W05, M01 à M14). Test : domaine `dix-sur-dix-1er-janvier`. État et notes : `baticlair/docs/passe-mieux-faire-etat.md`.

@@ -1,0 +1,60 @@
+{
+ "id": "M01",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Guingamp",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Guingamp",
+   "dire": "Guingamp"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,65 mm",
+   "dire": "zéro soixante-cinq"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "je façonne"
+  },
+  {
+   "si": "(mod[èe]le|forme|type|profil).*goutti|demi-ronde.*(nantaise|havraise)|ta goutti",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur",
+   "valeur": "3",
+   "dire": "3 mètres"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "alors pour la gouttière tu me mets douze mètres en zinc demi-ronde de vingt-cinq, avec les crochets",
+   "pendant": true
+  },
+  {
+   "texte": "et euh une descente de trois mètres en quatre-vingts",
+   "pendant": true
+  },
+  {
+   "texte": "en dessous du zinc je mets de la volige de dix-huit",
+   "pendant": true
+  },
+  {
+   "texte": "le zinc c'est du naturel, zéro soixante-cinq, en bobine de six cent cinquante, je profile mes bacs",
+   "pendant": true
+  },
+  {
+   "texte": "et le toit, ah oui, c'est du joint debout, douze mètres de long, quatre mètres de rampant, un seul pan, à Guingamp"
+  }
+ ]
+}

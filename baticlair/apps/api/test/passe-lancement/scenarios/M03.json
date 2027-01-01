@@ -1,0 +1,55 @@
+{
+ "id": "M03",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Pordic",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pordic",
+   "dire": "Pordic"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,65 mm",
+   "dire": "zéro soixante-cinq"
+  },
+  {
+   "si": "(mod[èe]le|forme|type|profil).*goutti|demi-ronde.*(nantaise|havraise)|ta goutti",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "fa[cç]onn.*bac|bacs",
+   "valeur": "Je façonne",
+   "dire": "les bacs je les profile"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "J'achète tout fait",
+   "dire": "le faîtage tout fait"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "couverture zinc joint debout à Pordic, neuf mètres de long, quatre mètres cinquante de rampant, un seul pan",
+   "pendant": true
+  },
+  {
+   "texte": "zinc naturel zéro soixante-cinq en bobine de six cent cinquante",
+   "pendant": true
+  },
+  {
+   "texte": "la gouttière zinc demi-ronde de vingt-cinq, de chaque côté, avec les crochets",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, je me suis trompé, c'est deux pans, pas un",
+   "pendant": true
+  },
+  {
+   "texte": "et il me faut le faîtage zinc, celui-là je le prends tout fait, les bacs par contre je les profile moi-même"
+  }
+ ]
+}

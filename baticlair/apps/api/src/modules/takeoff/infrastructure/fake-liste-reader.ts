@@ -2,11 +2,18 @@ import type { ReadAttempt } from "../../../platform/ai/document-reader.js";
 import type { ListeLue, ListeReader, ListeRequest } from "../application/liste-reader.js";
 
 /**
- * Lecture SIMULÉE d'une liste (développement et tests, jamais en ligne ; crédit API à zéro). Trois listes enregistrées,
+ * Lecture SIMULÉE d'une liste (développement et tests, jamais en ligne ; crédit API à zéro). Quatre listes enregistrées,
  * choisies par le nom du fichier déposé : « manuscrite » (liste écrite à la main), « bon » (bon de négoce) et « tableau ».
  * Sans mot reconnu : la liste manuscrite. En ligne, seul le modèle lit.
  */
-export const LISTES_ENREGISTREES: Readonly<Record<"manuscrite" | "bon" | "tableau", ListeLue>> = {
+export const LISTES_ENREGISTREES: Readonly<Record<"manuscrite" | "bon" | "tableau" | "zinguerie", ListeLue>> = {
+  // Vraie lecture du 27 décembre 2026 de `pieces/photo-zinguerie.jpg` (cas L12 et A09 du banc), rejouée telle quelle.
+  zinguerie: {
+    lignes: [
+      { designation: "gouttière zinc demi-ronde de 25", quantite: "12", unite: "ml" },
+      { designation: "Descentes zinc Ø80 de 3 m", quantite: "2", unite: "u" },
+    ],
+  },
   manuscrite: {
     lignes: [
       { designation: "Tuile romane canal rouge", quantite: "1250", unite: "pièces" },
@@ -49,7 +56,7 @@ export class FakeListeReader implements ListeReader {
     if (nom.includes("panne")) {
       return { provider: this.provider, model: "claude-opus-5-5", usage: { inputTokens: 0, outputTokens: 0 }, status: "provider_error", output: null, errorCode: "http_400", durationMs: 1 };
     }
-    const cle = nom.includes("tableau") ? "tableau" : nom.includes("bon") ? "bon" : "manuscrite";
+    const cle = nom.includes("zinguerie") ? "zinguerie" : nom.includes("tableau") ? "tableau" : nom.includes("bon") ? "bon" : "manuscrite";
     return {
       provider: this.provider,
       model: "claude-opus-5-5",

@@ -17,8 +17,10 @@ import {
   phraseIaIndisponible,
   phrasePermise,
   poserLaQuestion,
+  premiereQuestion,
   prochaineQuestion,
   questionEnCours,
+  reponseDuDebutant,
   refermer,
   reponseSansModele,
   tableauDuChantier,
@@ -133,7 +135,9 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
     delete donnees[DOUTE_EN_ATTENTE];
     fiche = { ...fiche, donnees };
   }
-  const direct: Geste[] | null = d.touche && d.touche.cle !== "doute" ? gestesDuToucher(d.touche, enCours) : doute ? null : reponseSansModele(enCours, d.phrase);
+  // LE DÉBUTANT (Greg, 1er janvier 2027) : la fiche est vide, la question « en quoi est ton toit ? » a ses réponses toutes prêtes.
+  const debutant = ref.trade === "roofing" && d.fiche.lecture.lignes.length === 0 && d.accueil === undefined ? reponseDuDebutant(d.messages, d.phrase, d.touche) : null;
+  const direct: Geste[] | null = debutant ? ("gestes" in debutant ? debutant.gestes : []) : d.touche && d.touche.cle !== "doute" ? gestesDuToucher(d.touche, enCours) : doute ? null : reponseSansModele(enCours, d.phrase);
   if (d.accueil !== undefined) dire(d.accueil);
   else if (bouton && parLeCode) {
     if (bouton.modifications.length) fiche = appliquerLeBouton(ref, fiche, ecran, bouton.modifications);
@@ -145,6 +149,10 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
     const ajoute = direct.some((g) => g.g === "suggestions" && g.prend.length > 0);
     if (direct.length > 0 && direct.every((g) => g.g === "laisse")) dire("Ok, on passe.");
     if (ajoute) dire(phraseDesAjouts(depart.purchase, ecran.purchase) ?? "C'est ajouté.");
+    if (debutant) {
+      if ("dire" in debutant) dire(debutant.dire);
+      else if ("question" in debutant) question = debutant.question;
+    }
   } else {
     const cause = await (d.droits ?? ia.pourquoiPas(d.qui));
     if (cause) {
@@ -199,6 +207,9 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   let fini = false;
   if (douteApres) {
     question = { cle: "doute", texte: douteApres.question, boutons: douteApres.boutons.map((b) => ({ label: b.label, valeur: b.label })), unite: null, libre: true };
+  } else if (fiche.lecture.lignes.length === 0 && ref.trade === "roofing") {
+    // « Je dois refaire un toit », et rien d'autre : UNE question, des réponses toutes prêtes ; jamais deux fois.
+    question ??= debutant || d.accueil !== undefined ? null : premiereQuestion(d.messages, d.phrase);
   } else {
     question = prochaineQuestion(ref, fiche, ecran, calculer);
     if (!question && fiche.lecture.lignes.length > 0) {
@@ -211,11 +222,7 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   const deja = d.fiche.donnees[LISTE_SORTIE] !== undefined || enCours === null;
   if (question) dire(question.texte);
   else if (fini && (sortie || !deja || enCours?.cle === ETAPE_OUBLIS)) dire("Voilà ta liste.");
-  // « Je dois refaire un toit » et rien d'autre, quand le cerveau n'a fait que poser une question (jamais dite : les questions sont
-  // celles du code) : la relance du toit, pas « Raconte-moi ton chantier » qui la masquait (passe du 31 décembre 2026, L04).
-  else if (phrases.length === 0 && !(fiche.lecture.lignes.length === 0 && /toit|toiture|couverture|chantier|refaire/i.test(d.phrase))) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
-  // « Je dois refaire un toit », et rien d'autre : on enchaîne sur ce qui lance la liste, jamais un blanc.
-  if (!question && fiche.lecture.lignes.length === 0 && /toit|toiture|couverture|chantier|refaire/i.test(d.phrase) && !phrases.some((p) => /ardoise|tuile|zinc|en quoi|surface/i.test(p))) dire("Il est en quoi : ardoise, tuile, zinc ? Et quelle surface ?");
+  else if (phrases.length === 0) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
   emettre({ type: "tableau", lignes: tableauDuChantier(ref, fiche, ecran), question, fini });
   return { fiche, message: phrases.join(" "), question, fini, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
 }

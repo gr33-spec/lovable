@@ -9,6 +9,7 @@ import type { ModeleConversation, Replique } from "../application/conversation.s
  * `<n>.demande.json` (la vraie consigne, le vrai dossier du tour) et attend `<n>.reponse.txt`, lu comme la réponse d'un vrai
  * modèle (gestes structurés compris). `consigne.txt` garde la consigne, une fois. `CERVEAU_MEMOIRE=<dossier>` garde chaque réponse
  * sous l'empreinte de (consigne + dossier du tour) : rejouer le banc après une correction du code ne redemande que ce qui a changé.
+ * `CERVEAU_MEMOIRE_SANS_CONSIGNE=1` : la clé est le dossier du tour seul (après une retouche de la consigne, pour éprouver le CODE).
  */
 export class ConversationParFichiers implements ModeleConversation {
   readonly provider = "fake";
@@ -24,7 +25,7 @@ export class ConversationParFichiers implements ModeleConversation {
     const nom = String(this.n).padStart(3, "0");
     if (!existsSync(join(this.dossier, "consigne.txt"))) writeFileSync(join(this.dossier, "consigne.txt"), entree.systeme);
     const reponse = join(this.dossier, `${nom}.reponse.txt`);
-    const memoire = process.env.CERVEAU_MEMOIRE ? join(process.env.CERVEAU_MEMOIRE, `${createHash("sha256").update(`${entree.systeme}\n${entree.message}`).digest("hex").slice(0, 32)}.txt`) : null;
+    const memoire = process.env.CERVEAU_MEMOIRE ? join(process.env.CERVEAU_MEMOIRE, `${createHash("sha256").update(process.env.CERVEAU_MEMOIRE_SANS_CONSIGNE === "1" ? entree.message : `${entree.systeme}\n${entree.message}`).digest("hex").slice(0, 32)}.txt`) : null;
     if (memoire && existsSync(memoire)) {
       surTexte(readFileSync(memoire, "utf8"));
       return { usage: { inputTokens: 0, outputTokens: 0 }, status: "success", durationMs: 1, premierMs: 1, model: this.model };

@@ -1,0 +1,36 @@
+{
+ "id": "W03",
+ "genre": "dictee",
+ "canal": "voix",
+ "reponses": [],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "Bon, alors, je vais te faire bosser un peu. J'ai un pavillon à refaire, couverture en tuiles mécaniques, de la tuile à emboîtement classique. Alors la toiture…",
+   "pendant": true
+  },
+  {
+   "texte": "attends… elle fait cent vingt mètres carrés, à peu près. Non, en fait, je vais te donner les dimensions, ce sera mieux.",
+   "pendant": true
+  },
+  {
+   "texte": "Le bâtiment fait dix mètres de long, et j'ai deux rampants de cinq mètres cinquante. Tu prends les dimensions plutôt que les cent vingt mètres carrés que je viens de te dire. La pente, c'est trente-cinq degrés.",
+   "pendant": true
+  },
+  {
+   "texte": "Je veux des tuiles mécaniques terre cuite, mais j'ai pas encore choisi la marque ni le modèle. Tu me prévois les liteaux, les contre-liteaux, l'écran sous-toiture, les fixations, les faîtières, les rives, tout le bazar. Il y a un Velux de soixante-dix-huit par cent dix-huit sur le devant.",
+   "pendant": true
+  },
+  {
+   "texte": "Ah, et j'ai une sortie de ventilation aussi, une seule. Les gouttières, je voulais du PVC… non, finalement, mets du zinc demi-rond.",
+   "pendant": true
+  },
+  {
+   "texte": "Dix mètres de chaque côté. Pour les descentes, j'en veux deux, avec trois mètres de hauteur chacune, trois colliers par descente et deux coudes par descente. Les tuiles de rive, je sais pas encore si le modèle en propose.",
+   "pendant": true
+  },
+  {
+   "texte": "Tu me le signales. Et puis fais attention au nombre de tuiles, parce que d'un modèle à l'autre ça change complètement. Voilà, prépare-moi la liste et dis-moi ce qu'il te manque."
+  }
+ ]
+}

@@ -158,6 +158,7 @@ export * as Packs from "./packs/index.js";
 export * from "./conversation/catalogue.js";
 export * from "./conversation/consigne.js";
 export * from "./conversation/conversation.js";
+export * from "./conversation/debutant.js";
 export * from "./conversation/tableau.js";
 export * from "./conversation/mots-entendus.js";
 export * from "./conversation/nombre-incoherent.js";

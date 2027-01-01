@@ -53,7 +53,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Gouttière dév. 25 = 4 longueurs de 4 m",
+      "Gouttière zinc dév. 25 = 4 longueurs de 4 m",
       "Crochets de gouttière bandeau dév. 25 = 25 pièces",
       "Chatières = 2 pièces",
     ],
@@ -137,7 +137,7 @@ export const CONVERSATIONS: Conversation[] = [
     attendu: [
       // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 626).
       "Tuiles HP10 = 693 pièces",
-      "Gouttière dév. 33 = 5 longueurs de 4 m",
+      "Gouttière zinc dév. 33 = 5 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 18 m ÷ 0,5 + 1 = 37 (avant 40 cm en zone 3 : 46).
       "Crochets de gouttière sur chevron dév. 33 = 37 pièces",
       "Tubes de descente Ø80, longueur 2 m = 5 tubes de 2 m",
@@ -329,7 +329,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 337 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Gouttière dév. 25 = 4 longueurs de 4 m",
+      "Gouttière zinc dév. 25 = 4 longueurs de 4 m",
     ],
   },
   {

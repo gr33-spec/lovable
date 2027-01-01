@@ -1,0 +1,45 @@
+{
+ "id": "M11",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Perros-Guirec",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Perros-Guirec",
+   "dire": "Perros-Guirec"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,65 mm",
+   "dire": "zéro soixante-cinq"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "je façonne"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "j'ai un petit toit en zinc à tasseaux à Perros-Guirec, zinc naturel zéro soixante-cinq en bobine de six cent cinquante",
+   "pendant": true
+  },
+  {
+   "texte": "huit mètres de long, et un seul pan",
+   "pendant": true
+  },
+  {
+   "texte": "le rampant fait cinq mètres",
+   "pendant": true
+  },
+  {
+   "texte": "en dessous y'a de la volige à mettre",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, la longueur c'est sept mètres, pas huit"
+  }
+ ]
+}

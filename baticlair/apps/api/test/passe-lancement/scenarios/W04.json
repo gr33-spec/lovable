@@ -1,0 +1,32 @@
+{
+ "id": "W04",
+ "genre": "dictee",
+ "canal": "voix",
+ "reponses": [],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "Bon, écoute, j'ai une couverture en zinc à joint debout à faire. Le bâtiment fait dix-sept mètres de long, avec un rampant de cinq mètres. C'est un seul versant, hein, pas deux.",
+   "pendant": true
+  },
+  {
+   "texte": "Je pars sur du zinc naturel en six cent cinquante de développé, épaisseur zéro soixante-cinq. Je veux que tu me calcules les bobines, les pattes fixes et les pattes coulissantes. Fais bien attention aux pattes, je veux pas un chiffre sorti de nulle part.",
+   "pendant": true
+  },
+  {
+   "texte": "En dessous, je mets de la volige sapin de dix-huit par deux cents. Les fermettes sont espacées de soixante centimètres, et je veux trois pointes par volige à chaque appui. Les pointes, tu me mets des dimensions adaptées, pas des petites pointes qui tiennent rien.",
+   "pendant": true
+  },
+  {
+   "texte": "Il me faut aussi la natte structurée, la bande d'égout et les accessoires de finition. Pour la gouttière, dix-sept mètres de demi-ronde en zinc, avec les crochets. J'ai une descente de trois mètres, trois colliers et trois coudes.",
+   "pendant": true
+  },
+  {
+   "texte": "Ah oui, il me faut six mètres de bande porte-solin aussi, tu me les oublies pas. Et le faîtage… attends…",
+   "pendant": true
+  },
+  {
+   "texte": "non, laisse tomber le faîtage pour l'instant, je vais voir comment je termine en haut. Tu me fais le quantitatif, et tu me signales s'il te manque des renseignements pour les fixations."
+  }
+ ]
+}

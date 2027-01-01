@@ -1,0 +1,45 @@
+{
+ "id": "M02",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol",
+   "dire": "Paimpol"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,7 mm",
+   "dire": "zéro soixante-dix"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "je façonne"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "bon à Paimpol j'ai une couverture zinc à joint debout, quatorze mètres de long avec six mètres de rampant, un seul pan, c'est moi qui profile les bacs",
+   "pendant": true
+  },
+  {
+   "texte": "le zinc tu me le mets en bobine de six cent cinquante",
+   "pendant": true
+  },
+  {
+   "texte": "ah et c'est du zinc quartz, pas du naturel",
+   "pendant": true
+  },
+  {
+   "texte": "épaisseur zéro soixante-dix",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, la bobine c'est pas six cent cinquante, c'est cinq cents, cinq cents de large"
+  }
+ ]
+}

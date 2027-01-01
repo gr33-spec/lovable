@@ -1309,3 +1309,15 @@ Ancien supprimé :
 - Le solin au mortier pris pour un solin zinc ; le rang d'égout posé comme des ardoises à la pièce ; le closoir posé en « autre ».
 - La longueur du faîtage comptée deux fois quand le closoir est dit avec lui.
 - Le second appel au cerveau pour « souche », « versant », « rampant », « développé », « pan », « pente ».
+
+## 1er janvier 2027 : 10 sur 10 au banc (quantitatif)
+
+Ancien supprimé :
+
+- « Il est en quoi : ardoise, tuile, zinc ? Et quelle surface ? » sans bouton (`parler.ts`) : remplacée par la question à boutons du débutant.
+- « Gouttière dév. 25 » sans matière.
+- Le second toit créé quand l'artisan précise l'aspect, l'épaisseur ou le format du premier.
+- « Je façonne » deviné par le cerveau quand l'artisan ne l'a pas dit (refusé par le code).
+- « Feuilles de zinc = 0 pièces » pour une cheminée dont la taille est dite.
+- « Sortie de toit : sur quelle couverture ? » sur un chantier en bac acier.
+- L'attendu allégé du cas T23 (31 décembre 2026) : l'ancien attendu (des feuilles de zinc) est remis, le code y répond.

@@ -45,6 +45,27 @@ async function parler(agent: Agent, corps: Record<string, unknown>): Promise<Tou
 const ligne = (t: Tour, re: RegExp) => t.lignes.find((l) => re.test(l.nom));
 
 describe("la conversation, un seul chemin", () => {
+  it("le débutant (Greg, 1er janvier 2027) : « je dois refaire un toit » a des réponses toutes prêtes ; un toucher ouvre le chantier", async () => {
+    const agent = await artisan();
+    ConversationDouble.jouer("Je dois refaire un toit de 80 m²", { dit: "Ok, on y va.", gestes: [] });
+    const a = await parler(agent, { texte: "Je dois refaire un toit de 80 m²" });
+    expect(a.id).toBeNull();
+    expect(a.question?.boutons.map((b) => b.label)).toEqual(["Ardoise", "Tuile", "Zinc", "Bac acier", "Autre"]);
+    const fil = [{ de: "artisan", texte: "Je dois refaire un toit de 80 m²" }, { de: "mobiiz", texte: a.dit.join(" ") }];
+    // Le zinc demande lequel ; rien n'est encore créé.
+    const z = await parler(agent, { texte: "Zinc", touche: { cle: a.question!.cle, valeur: "zinc" }, fil });
+    expect(z.question?.boutons.map((b) => b.label)).toEqual(["Joint debout", "À tasseaux"]);
+    expect(z.id).toBeNull();
+    const b = await parler(agent, { texte: "Ardoise", touche: { cle: a.question!.cle, valeur: "toit_ardoise" }, fil });
+    expect(b.id).toBeTruthy();
+    expect(ligne(b, /^Ardoises/)).toBeTruthy();
+    expect(b.question?.texte).not.toMatch(/en quoi|surface/i);
+    // « Je sais pas » : jamais reposée.
+    const c = await parler(agent, { texte: "je sais pas", fil });
+    expect(c.question).toBeNull();
+    expect(c.dit.join(" ")).not.toMatch(/en quoi/);
+  }, 60_000);
+
   it("bavardage : aucun chantier n'est créé ; un chantier dit : il naît, son tableau se remplit", async () => {
     const agent = await artisan();
     ConversationDouble.jouer("Bonjour, tu m'entends ?", { dit: "Oui, je t'entends.", gestes: [] });

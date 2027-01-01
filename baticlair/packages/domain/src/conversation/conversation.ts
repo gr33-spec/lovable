@@ -26,7 +26,7 @@ import { SEPARATEUR } from "./consigne.js";
  *  4. le code choisit LA question suivante (`prochaineQuestion`) : une case vide que rien ne donne, posée une seule fois.
  */
 export type Geste =
-  | { g: "ajoute"; ligne: string; article?: ArticleDit; /** Posé par son identifiant du catalogue (`pose`) : sa clé de regroupement, son côté. */ cle?: string; cote?: string | null }
+  | { g: "ajoute"; ligne: string; article?: ArticleDit; /** Posé par son identifiant du catalogue (`pose`) : sa clé de regroupement, son côté. */ cle?: string; cote?: string | null; /** Le façonnage dit pour CETTE pièce. */ facon?: "je_faconne" | "tout_fait"; /** Calculé par le cerveau, pas dit. */ deduit?: true | null }
   | ({ g: "chantier" } & ChantierDuCerveau)
   | { g: "invalide"; raison: string }
   | { g: "change"; id: string; mots?: string | null; quantite?: string | null; unite?: string | null }
@@ -39,7 +39,7 @@ export type Geste =
   | { g: "recommence" }
   | { g: "doute"; question: string; choix: string[] };
 
-import { chantierLu, cleDeLaPose, ligneDeLaPose, poseLue, type ChantierDuCerveau, CATALOGUE_COUVERTURE } from "./catalogue.js";
+import { champsDeLaLigne, chantierLu, cleDeLaPose, ligneDesChamps, ligneDeLaPose, poseLue, type ChantierDuCerveau, CATALOGUE_COUVERTURE } from "./catalogue.js";
 
 const n = (t: string) => normalizeText(t);
 const net = (k: string) => k.trim().replace(/^\[|\]$/g, "").replace(/^engine:/, "");
@@ -58,7 +58,7 @@ export function gesteLu(o: unknown): Geste | null {
       // Ce qui n'est pas un article (« accessoires de finition », la souche) ne se note pas, sans rien redemander au cerveau.
       if ("refus" in p) return /^pose autre /.test(p.refus) ? null : { g: "invalide", raison: p.refus };
       const a: ArticleDit = { article: ligneDeLaPose(p), quantite: p.quantite, unite: p.unite, longueur: p.longueur, ...(p.etat === "attente" ? { attente: true } : {}) };
-      return { g: "ajoute", ligne: ligneDuComptoir(a), article: a, cle: cleDeLaPose(p), cote: p.cote };
+      return { g: "ajoute", ligne: ligneDuComptoir(a), article: a, cle: cleDeLaPose(p), cote: p.cote, ...(p.facon ? { facon: p.facon } : {}), ...(p.etat === "deduit" ? { deduit: true as const } : {}) };
     }
     case "chantier": {
       const c = chantierLu(x);
@@ -282,6 +282,8 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     if (!q.question) continue;
     const cle = net(q.question.key);
     if (cle === COMMUNE_KEY || /^(?:param:(?:zone|situation|zone_vent|region_ardoise|pente|consommables)(?:@|$)|chantier:|ratio:|orthographe:|lexique:|a-preciser:)/.test(cle)) continue;
+    // Un chantier tout en bac acier : « ardoise, tuile ou zinc ? » n'a pas de sens, sa sortie de toit part avec ses mots.
+    if (/^param:support_sortie(?:@|$)/.test(cle) && vue.elements.some((e) => /^couverture-bac/.test(e.ouvrage ?? ""))) continue;
     const simple = questionEnMotsSimples(q.question.key, q.question.text, q.question.options ?? [], q.title);
     // Un mot dit par l'artisan se garde, il ne se demande pas (Greg : jamais « c'est quoi ? » pour un mot du métier).
     if (cle.startsWith("mot:") && (q.question.options ?? []).some((o) => o.value === "garder")) continue;
@@ -951,8 +953,44 @@ export function appliquerLesGestes(
   // ligne « à confirmer ». Seul « laisse à confirmer », « mets en attente », « je te confirmerai » gardent la ligne (27 décembre).
   const abandonnees = [...n(o.phrase ?? "").matchAll(/\blaisse tomber (?:pour )?(?:le |la |les |l |l'|ce |cette )?([a-z]{4,})/g)].map((m) => m[1]!.replace(/s$/, ""));
   const laisseTomber = (g: Geste) => o.structure && g.g === "ajoute" && !!g.article?.attente && !g.article.quantite && abandonnees.some((mot) => n(g.article!.article).includes(mot));
-  const gestes = avecLeSol.map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
+  // « JE FAÇONNE » NE SE DEVINE PAS (E04 en morceaux, 1er janvier 2027) : « calcule-moi les bobines » devenait « je façonne » pour toutes
+  // les pièces, et le porte-solin partait en feuilles. Seuls ses mots le disent ; la pose `bobine` règle déjà les bacs.
+  const faconneDit = /fa[çc]onn|\bpli(?:e|er|age|é|ée|ées|és)\b|moi[- ]m[êe]me|profil|faire sonner|sur place|tout(?:es)? fait|tout(?:es)? pr[êe]t|d[ée]j[àa] fait|j['’ ]ach[èe]te|command[ée]|au n[ée]goce/i.test(o.dit);
+  // « LES POINTES », sans dire de quoi : toutes celles du bois et des pattes (G01, F06), même quand il ne pense qu'à la volige.
+  const motsDuTour = n(o.phrase ?? "");
+  const pointesSeules = /\bpointes?\b(?! (?:par|pour|de|des|du|a|en|qui fixent|dans)\b)/.test(motsDuTour) && !/\bpointes? (?:pour|de|des) (?:la |les |le )?(?:voliges?|liteaux?|contre|pattes?)/.test(motsDuTour);
+  const toutesLesPointes = (g: Geste): Geste => {
+    if (!o.structure || !pointesSeules || g.g !== "ajoute" || !g.article || g.article.quantite || !/^pointes_(?:volige|pattes|liteaux|contre_liteaux)\b/.test(g.cle ?? "")) return g;
+    return { g: "ajoute", ligne: "Pointes", article: { article: "Pointes", quantite: null, unite: null, longueur: null }, cle: "pointes|", cote: null };
+  };
+  // « METS-LA EN ATTENTE, JE TE CONFIRMERAI » (W02 en morceaux, 1er janvier 2027) : dit d'une pièce déjà notée, c'est la ligne « à
+  // confirmer », même quand le cerveau ne fait que laisser sa case.
+  const enAttente = (g: Geste): Geste => {
+    if (!o.structure || g.g !== "laisse" || !/^mesure:/.test(g.cle) || !/\ben attente\b|\bconfirm/i.test(o.phrase ?? "")) return g;
+    const l = avant.lecture.lignes.find((x) => x.ref === g.cle.slice(7));
+    const id = l ? IDS_DU_CATALOGUE.find((x) => champsDeLaLigne(x, l.designation)) : undefined;
+    return l && id ? { g: "ajoute", ligne: l.designation, article: { article: l.designation, quantite: null, unite: null, longueur: null, attente: true }, cle: `${id}|`, cote: null } : g;
+  };
+  // FILET : « entourage de cheminée 80 par 60 », la taille oubliée par le cerveau (T23).
+  const tailleDite = /(?:chemin[ée]e|entourage|abergement|souche)[^.;\n]{0,40}?(?<![\d,.])(\d{1,3}(?:[.,]\d+)?)\s*(?:cm|m)?\s*(?:par|sur|[x×])\s*(\d{1,3}(?:[.,]\d+)?)(?![\d,.])/iu.exec(o.phrase ?? "");
+  const avecSaTaille = (g: Geste): Geste => {
+    if (!o.structure || !tailleDite || g.g !== "ajoute" || g.cle !== "abergement|" || !g.article || g.article.attente) return g;
+    const p = poseLue({ id: "abergement", dimensions: `${tailleDite[1]}x${tailleDite[2]}` });
+    if ("refus" in p || !/^\d+x\d+$/.test(p.champs.dimensions ?? "")) return g;
+    const article = { ...g.article, article: ligneDeLaPose(p) };
+    return { ...g, article, ligne: ligneDuComptoir(article), cle: cleDeLaPose(p) };
+  };
+  // LA VOLIGE D'UN TOIT EN ZINC a la surface du toit : recalculée par le cerveau ou laissée au moteur, c'est la même ligne (E04, trois passages).
+  const voligeDuToit = (g: Geste): Geste => {
+    if (!o.structure || !toitEnZinc || g.g !== "ajoute" || !g.deduit || !g.article || !/^volige\b/.test(g.cle ?? "")) return g;
+    const article = { ...g.article, quantite: null, unite: null };
+    return { ...g, article, ligne: ligneDuComptoir(article) };
+  };
+  const gestes = avecLeSol.map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
     if (dejaDansLeToit(g) || laisseTomber(g)) return [];
+    if (o.structure && g.g === "donnee" && /^param:faconnage(?:@|$)/.test(g.cle) && !faconneDit) return [];
+    // « Gouttière sur bandeau » (N01) : le bandeau est le support, pas un habillage à commander.
+    if (o.structure && g.g === "ajoute" && /^habillage\b/.test(g.cle ?? "") && !/habill/i.test(o.dit)) return [];
     if (g.g !== "chantier") return [g];
     const fr = (x: string) => x.replace(".", ",");
     return [
@@ -963,7 +1001,7 @@ export function appliquerLesGestes(
       ...(g.entraxe_cm ? [donneeDuChantier(`Chevrons entraxe ${g.entraxe_cm} cm`)] : []),
       ...(g.pointes_par_volige ? [donneeDuChantier(`Pointes par volige ${g.pointes_par_volige}`)] : []),
       ...(g.commune ? [donneeDuChantier(`Chantier à ${g.commune}`)] : []),
-      ...(g.faconnage ? [donneeDuChantier(g.faconnage === "je_faconne" ? "Je façonne" : "Je commande façonné")] : []),
+      ...(g.faconnage && (!o.structure || faconneDit) ? [donneeDuChantier(g.faconnage === "je_faconne" ? "Je façonne" : "Je commande façonné")] : []),
     ];
   });
   let fiche: FicheDeChantier = { lecture: avant.lecture, donnees: { ...avant.donnees } };
@@ -979,6 +1017,65 @@ export function appliquerLesGestes(
   };
   const permis = nombresPermis(o.dit);
   const invente = (t: string) => nombresDe(t).find((x) => !permis(x));
+
+  // Avant : « Couverture zinc joint debout » puis « … naturel bobine 650 ép. 0,65 » faisaient deux toits, et le cerveau devait retirer
+  // le premier à la main (il perdait parfois le façonnage ou le porte-solin en route). Seules les lignes notées AVANT ce tour comptent.
+  const phrase = n(o.phrase ?? "");
+  const enPlusDit = /\b(?:en plus|encore|derriere|de l autre cote|autre cote|l autre pan|de plus|un autre|une autre|deuxieme|second[e]?|garage|appentis|auvent|annexe|extension|cuisine|veranda|dependance|aussi)\b/.test(phrase.replace(/['’]/g, " "));
+  const seCorrige = /\b(?:non|finalement|pardon|plutot|en fait|trompe|erreur|corrige|pas|attends|rectifi\w*|au lieu)\b/.test(phrase);
+  const notesAvant = new Set(avant.lecture.lignes.map((l) => l.ref));
+  const cotesDites = gestesBruts.find((g): g is Extract<Geste, { g: "chantier" }> => g.g === "chantier");
+  const coteDe = (x: string | null | undefined, k: string) => (x ? Number(x.replace(",", ".")) : nombreDe(avant.donnees[k]));
+  const surfaceDesCotes = coteDe(cotesDites?.longueur, "param:longueur_toit") * coteDe(cotesDites?.rampant, "param:longueur_rampant") * (coteDe(cotesDites?.pans, "param:nb_pans") || 1);
+  const completer = (cle: string, a: ArticleDit, cote: string | null): boolean => {
+    const id = cle.split("|")[0]!;
+    const neufs = champsDeLaLigne(id, a.article);
+    if (!neufs || a.attente) return false;
+    const lignes = fiche.lecture.lignes.filter((l) => notesAvant.has(l.ref)).flatMap((l) => {
+      const champs = champsDeLaLigne(id, l.designation);
+      return champs ? [{ l, champs }] : [];
+    });
+    const pareil = (x: string, y: string) => n(x).replace(/[^a-z0-9]/g, "") === n(y).replace(/[^a-z0-9]/g, "");
+    const compatibles = lignes.filter((x) => Object.entries(neufs).every(([k, v]) => !x.champs[k] || pareil(x.champs[k]!, v)));
+    // Un champ contredit (« c'est de la 30×20, pas de la 32×22 ») : la seule ligne de cet article est corrigée, jamais doublée.
+    const cible = compatibles.length === 1 ? compatibles[0]! : compatibles.length === 0 && lignes.length === 1 && seCorrige && !enPlusDit ? lignes[0]! : null;
+    if (!cible) return false;
+    const q = a.quantite ? Number(a.quantite.replace(",", ".")) : null;
+    if (q !== null && invente(a.quantite!) !== undefined) return false;
+    const deja = cible.l.quantite ? Number(cible.l.quantite) : null;
+    const toit = /^toit_/.test(id);
+    const enMetres = /^m(?:$| de chaque)/.test(a.unite ?? "");
+    let quantite: number | null = null;
+    if (q !== null && deja !== null) {
+      const totale = /chaque/.test(a.unite ?? "") ? 2 * q : q;
+      if (cote || enPlusDit) {
+        // « Et 8 derrière » : l'autre côté s'ajoute à la longueur ; un second toit, ou des pièces en plus, gardent leur chemin.
+        // Ardoises et tuiles se comptent à la surface : le même matériau sur la cuisine s'ajoute au toit ; un toit en bacs (sa longueur compte) reste à part.
+        const auM2 = /^toit_(?:ardoise|tuile)/.test(id);
+        if ((toit && !auM2) || (!toit && !enMetres) || totale === 2 * deja) return false;
+        quantite = Math.round((deja + totale) * 100) / 100;
+        if (/^gouttiere$/.test(id)) {
+          const donnees: Record<string, EngineAnswer> = { ...fiche.donnees, "param:nb_lignes": { value: "2", unit: "u" } };
+          if (q !== deja) donnees["param:premier_cote_gouttiere"] = { value: String(deja), unit: "m" };
+          poser({ ...fiche, donnees });
+        }
+      } else if (totale !== deja) {
+        // Une surface qui est le nouveau calcul de ses cotes (« deux pans, pas un ») remplace l'ancienne ; un autre toit reste un autre toit.
+        if (!seCorrige && !(toit && surfaceDesCotes > 0 && Math.abs(totale - surfaceDesCotes) / surfaceDesCotes < 0.01)) return false;
+        quantite = totale;
+      }
+    } else if (q !== null) {
+      // La ligne attendait sa mesure : le chemin habituel la lit (longueurs, côtés, pièces) et la remplit.
+      if (!toit) return false;
+      quantite = q;
+    }
+    const mods: Modification[] = [];
+    const mots = ligneDesChamps(id, { ...cible.champs, ...neufs });
+    if (n(mots) !== n(cible.l.designation)) mods.push({ type: "mots", element: cible.l.ref, mots });
+    if (quantite !== null) mods.push({ type: "mesure", element: cible.l.ref, quantite: String(quantite), unite: toit ? "m²" : "ml" });
+    if (mods.length) poser(appliquerALaFiche(ref, fiche, mods));
+    return true;
+  };
 
   if (gestes.some((g) => g.g === "recommence")) {
     poser({ lecture: { ...fiche.lecture, lignes: [] }, donnees: {} });
@@ -1048,13 +1145,24 @@ export function appliquerLesGestes(
           const deja = posees.get(g.cle);
           if (deja) {
             const a = g.article!;
-            if (g.cote && deja.cote && !deja.cote.split("+").includes(g.cote) && a.quantite && deja.article.quantite && (a.unite ?? "") === (deja.article.unite ?? "")) {
+            // « 8 mètres devant et autant derrière » : deux côtés de la même gouttière, chacun sa longueur de chute (24 décembre 2026).
+            if (/^gouttiere\|/.test(g.cle) && g.cote && deja.cote && g.cote !== deja.cote && !/\+/.test(deja.cote) && a.quantite && deja.article.quantite && /^m$/.test(a.unite ?? "") && /^m$/.test(deja.article.unite ?? "")) {
+              const [un, deux] = [deja.article.quantite, a.quantite].map((x) => Number(x.replace(",", "."))) as [number, number];
+              if (un === deux) deja.article.unite = "m de chaque côté";
+              else {
+                deja.article.quantite = String(Math.round((un + deux) * 100) / 100);
+                poser({ ...fiche, donnees: { ...fiche.donnees, "param:nb_lignes": { value: "2", unit: "u" }, "param:premier_cote_gouttiere": { value: String(un), unit: "m" } } });
+              }
+              deja.cote = `${deja.cote}+${g.cote}`;
+            } else if (g.cote && deja.cote && !deja.cote.split("+").includes(g.cote) && a.quantite && deja.article.quantite && (a.unite ?? "") === (deja.article.unite ?? "")) {
               deja.article.quantite = String(Math.round((Number(deja.article.quantite.replace(",", ".")) + Number(a.quantite.replace(",", "."))) * 100) / 100);
               deja.cote = `${deja.cote}+${g.cote}`;
             } else if (!deja.article.quantite && a.quantite) Object.assign(deja.article, { quantite: a.quantite, unite: a.unite, longueur: a.longueur });
             break;
           }
         }
+        // LA DICTÉE PAR MORCEAUX (Greg, 1er janvier 2027) : le même article redit plus tard avec d'autres champs COMPLÈTE sa ligne.
+        if (o.structure && g.cle && g.article && completer(g.cle, g.article, g.cote ?? null)) break;
         const dite = g.article ? { ...g.article } : lireLArticle(g.ligne);
         if (g.cle) posees.set(g.cle, { article: dite, cote: g.cote ?? null });
         if (g.article) for (const k of ["quantite", "longueur"] as const) if (dite[k] && invente(dite[k]!) !== undefined) dite[k] = null;
@@ -1149,6 +1257,10 @@ export function appliquerLesGestes(
         // Des tuiles de rive « à confirmer » ne citent pas les rives du toit : sinon le moteur les compterait quand même.
         const mots = `${/^tuiles? (?:de rives?|a rabat)/.test(n(a.article)) ? "Rives" : nomDuComptoir(a.article)} (à confirmer)`;
         if (!fiche.lecture.lignes.some((l) => n(l.designation) === n(mots))) {
+          // Déjà notée : elle attend À LA PLACE de sa ligne (avant : deux lignes, et « Combien de mètres de noue ? » reposée).
+          const id = o.structure ? IDS_DU_CATALOGUE.find((x) => !/^toit_/.test(x) && champsDeLaLigne(x, a.article)) : undefined;
+          const notee = id ? fiche.lecture.lignes.filter((l) => notesAvant.has(l.ref) && champsDeLaLigne(id, l.designation)) : [];
+          if (notee.length === 1) poser(appliquerALaFiche(ref, fiche, [{ type: "retirer", element: notee[0]!.ref }]));
           poser({ ...fiche, donnees: { ...fiche.donnees, [cleDuMotInconnu(mots)]: "garder" } });
           poser(appliquerALaFiche(ref, fiche, [{ type: "element", mots, quantite: null, unite: null }]));
           // Ni proposée dans les oublis, ni demandée : elle attend.
@@ -1199,6 +1311,19 @@ export function appliquerLesGestes(
       const neuf = bord ? fiche.lecture.lignes.find((l) => !refs.has(l.ref) && l.quantite) : undefined;
       if (neuf) fiche = { ...fiche, donnees: { ...fiche.donnees, [BORDS_DEDUITS]: JSON.stringify({ ...bordsDeduits(fiche.donnees), [neuf.ref]: { nom: a.article, q: neuf.quantite } }) } };
     }
+  }
+  // « LE FAÎTAGE, CELUI-LÀ JE LE PRENDS TOUT FAIT, LES BACS JE LES PROFILE » (M03, 1er janvier 2027) : une pièce garde sa réponse à elle.
+  const aPart = faconneDit ? gestes.filter((g): g is Extract<Geste, { g: "ajoute" }> => g.g === "ajoute" && !!g.facon && !!g.cle) : [];
+  if (aPart.length) {
+    const vue = vueDeLaFiche(ref, fiche, ecran());
+    const donnees = { ...fiche.donnees };
+    for (const g of aPart) {
+      const e = vue.elements.find((x) => x.ouvrage && champsDeLaLigne(g.cle!.split("|")[0]!, x.mots));
+      const general = donnees["param:faconnage"];
+      const valeur = g.facon === "je_faconne" ? "1" : "2";
+      if (e && String((general && typeof general === "object" ? general.value : general) ?? "") !== valeur) donnees[`param:faconnage@${e.ouvrage!}`] = { value: valeur, unit: "u" };
+    }
+    poser({ ...fiche, donnees });
   }
   // UNE LONGUEUR DÉDUITE DU TOIT SUIT LE TOIT (27 décembre 2026 : « finalement le rampant fait 7 m », les rives restaient à 6) : tant que
   // l'artisan ne l'a pas changée lui-même.
@@ -1295,7 +1420,7 @@ function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, c
  * proposé). Dits au cerveau, qui les ajoute sans parler. Une question, un refus ou une reprise ne commande rien.
  */
 export function oubliesParLeTour(phrase: string, ecran: Ecran, vue: VueDeFiche): string[] {
-  if (/\?|\b(?:pourquoi|comment|c['’ ]?est quoi|enl[èe]ve|retire|vire|supprime|pas de|pas d['’]|sans|aucune?|non|plut[ôo]t|tromp[ée]|d[ée]j[àa])\b/i.test(phrase)) return [];
+  if (/\?|(?<![\p{L}])(?:pourquoi|comment|c['’ ]?est quoi|enl[èe]ve|retire|vire|supprime|pas de|pas d['’]|sans|aucune?|non|plut[ôo]t|tromp[ée]|d[ée]j[àa])(?![\p{L}])/iu.test(phrase)) return [];
   const tout = [
     ...vue.elements.map((e) => e.mots),
     ...ecran.purchase.toBuy.map((b) => `${b.label} ${b.precision ?? ""} ${(b.hypotheses ?? []).join(" ")}`),

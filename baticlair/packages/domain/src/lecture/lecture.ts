@@ -1,3 +1,4 @@
+import { reponsesDuRectangle } from "../referential/rectangle.js";
 import { lectureSansPente, parleDePente, reponsesSansPente, sansPente } from "./sans-pente.js";
 import { ouvrageVagueDit, questionsDeFinDuMetier } from "../referential/guidage.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
@@ -1096,6 +1097,14 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
         const compte = /^(?:u|unites?|pieces?|pce|ens|ensembles?|)$/.test(normalizeText(l.unite ?? "")) ? Number(String(l.quantite ?? "").replace(",", ".")) : NaN;
         return Math.max(t, Number.isInteger(compte) && compte > 0 ? compte : dit > 0 ? dit : 1);
       }, 1);
+      // « Entourage de cheminée 80 par 60 » (T23, 1er janvier 2027 : « Feuilles de zinc = 0 ») : sa taille est écrite sur la ligne, elle se calcule.
+      const taille = cheminees.flatMap((l) => /(\d+(?:[.,]\d+)?\s*(?:cm|m)?\s*(?:[x×*]|sur|par)\s*\d+(?:[.,]\d+)?\s*(?:cm|m)?)(?![\p{L}\d])/iu.exec(l.designation)?.[1] ?? [])[0];
+      const def = taille ? input.ref.workItems.flatMap((w) => w.params).find((p) => p.rectangle && p.parDefautAvec?.param === "feuilles_cheminee") : undefined;
+      const cotes = def ? reponsesDuRectangle(def, taille!) : null;
+      if (cotes) {
+        for (const [cle, v] of Object.entries(cotes)) ajouts[`param:${cle}${m[1] ?? ""}`] = { value: v, unit: "m" };
+        continue;
+      }
       // RÈGLE CHANGÉE (Greg, 28 décembre 2026, examen final) : avant, une feuille par cheminée → des abergements sans dimensions ne
       // se chiffrent pas : aucune feuille comptée pour eux, et la ligne « N abergements de cheminée, dimensions à préciser ».
       ajouts[k] = { value: "0", unit: "u" };
@@ -1164,7 +1173,7 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return avecLesDemandesPerdues(sansPenteAffichee(sansVideEnDouble(laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation))), input), input.ref.trade);
+  return avecLesDemandesPerdues(sansPenteAffichee(sansVideEnDouble(laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}, (input.ref.workItems.find((w) => w.id === "gouttiere")?.params.find((p) => p.key === "modele_gouttiere")?.choices ?? []).map((c) => ({ label: c.label, value: c.value }))) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation))), input), input.ref.trade);
 }
 
 /**

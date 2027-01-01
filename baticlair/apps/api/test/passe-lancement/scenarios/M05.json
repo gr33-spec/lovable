@@ -1,0 +1,45 @@
+{
+ "id": "M05",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Bégard",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Bégard",
+   "dire": "Bégard"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,65 mm",
+   "dire": "zéro soixante-cinq"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "je façonne"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "à Bégard, zinc joint debout, dix mètres de long sur cinq mètres de rampant, un seul pan, naturel zéro soixante-cinq en six cent cinquante de large",
+   "pendant": true
+  },
+  {
+   "texte": "il me faut des rives zinc des deux côtés",
+   "pendant": true
+  },
+  {
+   "texte": "et six mètres de bande porte-solin",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, le rampant fait six mètres, pas cinq",
+   "pendant": true
+  },
+  {
+   "texte": "voilà, et tout ça je le façonne moi-même, les bacs aussi"
+  }
+ ]
+}

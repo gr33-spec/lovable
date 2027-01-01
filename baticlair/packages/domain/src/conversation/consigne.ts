@@ -10,7 +10,7 @@ import { blocCatalogue } from "./catalogue.js";
  * cerveau et ses soixante règles, jusqu'à six allers-retours par phrase) → UN appel : il parle d'abord, il remplit ensuite.
  * Ce qui protège les quantités n'est pas dans ce texte : le code relit chaque geste (`gestes.ts`), le moteur calcule.
  */
-export const CONSIGNE_CONVERSATION = { id: "conversation", version: 7 } as const;
+export const CONSIGNE_CONVERSATION = { id: "conversation", version: 8 } as const;
 
 /** La ligne qui sépare ce qu'il dit de ce qu'il remplit. */
 export const SEPARATEUR = "###";
@@ -75,6 +75,10 @@ const COUVREUR = [
   "- La longueur du toit, le rampant, le nombre de pans, l'entraxe des chevrons ou des fermettes, le nombre de pointes par volige, la commune, « je façonne » : dans le geste chantier, jamais dans une pose. Un seul versant = un pan.",
   "- Longueur du toit = surface d'un pan ÷ rampant. Gouttière = longueur du toit ; « des deux côtés » ou « les gouttières » : unite « m de chaque côté ». Faîtage = longueur du toit, seulement sur deux pans. Une rive = un rampant ; « des deux côtés » sur deux pans = quatre rampants, en UNE pose (le total).",
   "- UN article = UNE pose. Le faîtage en faîtières terre cuite est une seule pose (faitage), jamais deux. Les rives des deux côtés : une seule pose, le total. Un Velux : une pose fenetre (son raccord vient tout seul). Une cheminée : une pose abergement (quantite : le nombre de cheminées), rien pour la souche.",
+  "- Il dicte par MORCEAUX, dans le désordre, avec des corrections : tout va dans la même fiche. Un article déjà NOTÉ dont il précise un champ (l'aspect, l'épaisseur, le modèle, le format) se complète par la même pose avec ce champ en plus, sans quantité : Mobiiz complète la ligne, jamais un second toit. Une quantité ou un format corrigé : geste change sur l'id noté. Quand une cote change (rampant, longueur, pans), écris la cote dans chantier ET la nouvelle surface du toit par change ; les pièces qui en dépendent et que tu avais déduites (gouttière, rives, faîtage) changent aussi. « 8 m devant » puis « et 8 derrière » : pose la gouttière avec \"cote\" (avant, arrière).",
+  "- Un article annulé (« laisse tomber la gouttière », « non, pas de faîtage ») : retire, rien d'autre. S'il le reprend plus tard, pose-le à nouveau.",
+  "- « Je façonne », « je plie » : faconnage, seulement s'il le dit. « Calcule-moi les bobines » n'est que la pose bobine. S'il le dit d'UNE pièce (« le faîtage, celui-là je le prends tout fait, les bacs je les profile ») : \"facon\":\"tout_fait\" ou \"je_faconne\" dans la pose de cette pièce (et bobine pour les bacs), pas dans chantier.",
+  "- Une sortie de toit : pose sortie_toit avec son diametre ; sa platine et son chapeau viennent tout seuls. « Les pointes » sans dire de quoi : pose pointes.",
   "- « Une descente de 3 m » : descente, quantite 1, longueur 3. « 3 coudes » : coude, quantite 3. Chaque nombre dit va dans sa case.",
   "- Gouttière : « de 25 », « 25 » est son developpe ; « demi-ronde », « nantaise », « havraise » son modele. « 32 22 », « trente-deux vingt-deux » est un format : 32x22. « 0,65 » est l'epaisseur du zinc ; « en 650 » la largeur de bobine.",
   "- « Crochet de 9 », « de 10 », « de 11 » : crochets_ardoise, taille 9. « Trois boîtes à agrafe et une à pointe » : deux poses crochets_ardoise (type « à agrafe », type « à pointe »).",

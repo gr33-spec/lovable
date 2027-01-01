@@ -17,6 +17,8 @@ export interface PoseDuCerveau {
   /** « gauche », « droite », « avant », « arrière » : deux poses du même article sur deux côtés s'additionnent. */
   cote: string | null;
   champs: Record<string, string>;
+  /** « Celui-là je le prends tout fait », « la noue je la plie » : le façonnage de CETTE pièce, quand il diffère du reste. */
+  facon?: "je_faconne" | "tout_fait" | null;
 }
 
 interface Entree {
@@ -54,6 +56,8 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   faitage_zinc: { ligne: "Faîtage zinc", quoi: "faîtage en zinc", unites: M },
   tuiles_de_rive: { ligne: "Tuiles de rive", quoi: "tuiles de rive, tuiles à rabat", unites: M },
   rive_zinc: { ligne: "Bande de rive zinc", quoi: "rives en zinc : UNE seule pose, tous les côtés ensemble", unites: M },
+  // Session de Greg du 26 décembre 2026 : « habillage de rive sur la partie faîtage » et « habillage de rive gauche » sont deux pièces.
+  habillage: { ligne: "Habillage zinc[ {partie}]", quoi: "habillage en zinc, seulement s'il dit « habillage » (une gouttière « sur bandeau » n'en demande pas ; partie : « côté faîtage », « rive gauche »… ses mots) : une pose PAR habillage, avec sa longueur (le long du faîtage = la longueur du toit ; le long d'une rive = un rampant)", unites: M },
   noue: { ligne: "Noue zinc", quoi: "noue", unites: M },
   aretier: { ligne: "Arêtier[ {matiere}]", quoi: "arêtier (matiere : zinc, ardoise)", unites: M },
   egout: { ligne: "Bande d'égout zinc", quoi: "bande d'égout", unites: M },
@@ -61,7 +65,7 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   solin_mortier: { ligne: "Mortier pour solin", quoi: "solin AU MORTIER (jamais un solin zinc ; quantite : la longueur du solin)", unites: M },
   closoir: { ligne: "Closoir ventilé", quoi: "closoir de faîtage ou d'arêtier", unites: M },
   porte_solin: { ligne: "Bande porte-solin", quoi: "bande porte-solin", unites: M },
-  abergement: { ligne: "Abergement de cheminée en zinc", quoi: "abergement, entourage de cheminée (quantite : le nombre de cheminées)", unites: ["pièces"] },
+  abergement: { ligne: "Abergement de cheminée en zinc[ {dimensions}]", quoi: "abergement, entourage de cheminée (quantite : le nombre de cheminées ; dimensions : la taille de la cheminée s'il la dit, « 80 par 60 » = 80x60)", unites: ["pièces"] },
   gouttiere: { ligne: "Gouttière[ {matiere}][ {modele}][ dév. {developpe}]", quoi: "gouttière (matiere : zinc, PVC… ; modele : demi-ronde, nantaise, havraise ; developpe : 25, 33)", unites: M },
   crochets_gouttiere: { ligne: "Crochets de gouttière", quoi: "crochets de gouttière", unites: PIECES },
   naissance: { ligne: "Naissances de gouttière", quoi: "naissances", unites: ["pièces"] },
@@ -72,10 +76,13 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
   cuvette: { ligne: "Cuvettes de descente", quoi: "cuvette, jambon en tête de descente", unites: ["pièces"] },
   dauphin: { ligne: "Dauphins", quoi: "dauphin en pied de descente", unites: ["pièces"] },
   fenetre: { ligne: "Fenêtre de toit[ {taille}]", quoi: "fenêtre de toit, Velux (taille : 78x98, MK04…) ; son raccord vient avec elle, ne le pose pas", unites: ["pièces"] },
-  sortie_ventilation: { ligne: "Sortie de ventilation[ Ø{diametre}]", quoi: "sortie de toit, sortie de ventilation", unites: ["pièces"] },
+  // Greg, 1er janvier 2027 : la sortie de toit vient avec ses pièces (platine ou embase, chapeau), comptées d'office par le moteur.
+  sortie_toit: { ligne: "Sortie de toit[ pour {usage}][ Ø{diametre}]", quoi: "sortie de toit (diametre : 125… ; usage : ventilation ou conduit de fumée, seulement s'il l'a dit). Sa platine ou son embase et son chapeau viennent avec elle, ne les pose pas", unites: ["pièces"] },
+  sortie_ventilation: { ligne: "Sortie de ventilation[ Ø{diametre}]", quoi: "sortie de VENTILATION, sortie de VMC (il a dit « ventilation » ou « VMC »)", unites: ["pièces"] },
   chatiere: { ligne: "Chatières", quoi: "chatières", unites: ["pièces"] },
   crochets_ardoise: { ligne: "Crochets d'ardoise[ {matiere}][ {type}][ {taille} cm]", quoi: "crochets d'ardoise (matiere : inox… ; type : à agrafe, à pointe ; taille : 9, 10, 11)", unites: PIECES },
   fixations_tuiles: { ligne: "Fixations de tuiles", quoi: "fixations, crochets de tuiles", unites: PIECES },
+  pointes: { ligne: "Pointes", quoi: "« les pointes », « les pointes qui vont bien », sans dire de quoi : toutes celles du bois et des pattes, une seule pose", unites: [] },
   pointes_liteaux: { ligne: "Pointes pour liteaux", quoi: "pointes des liteaux", unites: ["boîtes", "kg"] },
   pointes_contre_liteaux: { ligne: "Pointes pour contre-liteaux", quoi: "pointes des contre-liteaux", unites: ["boîtes", "kg"] },
   pointes_pattes: { ligne: "Pointes annelées pour pattes de joint debout", quoi: "pointes des pattes du joint debout (« les pointes » dites avec les pattes)", unites: ["pièces", "boîtes", "kg"] },
@@ -93,6 +100,8 @@ export const CATALOGUE_COUVERTURE: Readonly<Record<string, Entree>> = {
 
 const ETATS: readonly EtatDePose[] = ["dit", "deduit", "defaut", "attente"];
 const CHAMPS_COMMUNS = ["g", "id", "quantite", "unite", "longueur", "etat", "cote"];
+/** Les pièces de zinc qui se plient, ou s'achètent toutes faites. */
+const PIECES_PLIEES = ["faitage_zinc", "rive_zinc", "habillage", "noue", "aretier", "egout", "solin", "porte_solin", "abergement"];
 const champsDe = (e: Entree) => [...e.ligne.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
 const txt = (x: unknown): string => (typeof x === "string" ? x.trim() : typeof x === "number" ? String(x) : "");
 /** Ce qui n'est jamais un article (examen final : « Souche de cheminée », « Fermettes espacées de 60 cm », « Accessoires de finition »). */
@@ -104,7 +113,8 @@ export function poseLue(x: Record<string, unknown>): PoseDuCerveau | { refus: st
   const e = CATALOGUE_COUVERTURE[id];
   if (!e) return { refus: `pose « ${id || "?"} » : cet identifiant n'est pas dans le catalogue (prends-en un de la liste, ou "autre" avec "nom")` };
   const permis = champsDe(e);
-  const inconnus = Object.keys(x).filter((k) => !CHAMPS_COMMUNS.includes(k) && !permis.includes(k));
+  const facon = txt(x.facon);
+  const inconnus = Object.keys(x).filter((k) => !CHAMPS_COMMUNS.includes(k) && !permis.includes(k) && k !== "facon");
   if (inconnus.length) return { refus: `pose ${id} : champ inconnu « ${inconnus.join(", ")} » (champs de ${id} : ${permis.join(", ") || "aucun"})` };
   const etat = (txt(x.etat) || "dit") as EtatDePose;
   if (!ETATS.includes(etat)) return { refus: `pose ${id} : état « ${txt(x.etat)} » inconnu (dit, deduit, defaut, attente)` };
@@ -112,8 +122,13 @@ export function poseLue(x: Record<string, unknown>): PoseDuCerveau | { refus: st
   if (unite && e.unites.length > 0 && !e.unites.includes(unite)) return { refus: `pose ${id} : unité « ${unite} » refusée (${e.unites.join(", ")})` };
   const champs: Record<string, string> = {};
   for (const k of permis) if (txt(x[k])) champs[k] = txt(x[k]).slice(0, 80);
+  // « 0,80 par 0,60 » s'écrit en centimètres : « 0,80 » à côté de « zinc » se lirait comme une épaisseur.
+  if (champs.dimensions) champs.dimensions = champs.dimensions.replace(/\s*(?:cm|m)\b/gi, "").split(/\s*(?:[x×*]|sur|par)\s*/i).map((d) => Number(d.replace(",", "."))).map((d) => (d > 0 && d < 10 ? Math.round(d * 100) : d)).filter((d) => d > 0).join("x");
+  // « 200 par 18 » et « 18 par 200 » sont la même section : l'épaisseur d'abord.
+  const cotes = /^(\d+)\s*[x×*]\s*(\d+)(.*)$/i.exec(champs.section ?? "");
+  if (cotes && Number(cotes[1]) > Number(cotes[2])) champs.section = `${cotes[2]}x${cotes[1]}${cotes[3]}`;
   if (id === "autre" && (!champs.nom || PAS_UN_ARTICLE.test(champs.nom))) return { refus: `pose autre « ${champs.nom ?? ""} » : ce n'est pas un article à commander (une consigne va dans le geste "chantier", le reste ne se note pas)` };
-  return { id, quantite: etat === "attente" ? null : txt(x.quantite) || null, unite: etat === "attente" ? null : unite, longueur: txt(x.longueur).replace(/\s*m[èe]?t?r?e?s?$/i, "") || null, etat, cote: txt(x.cote).toLowerCase() || null, champs };
+  return { id, quantite: etat === "attente" ? null : txt(x.quantite) || null, unite: etat === "attente" ? null : unite, longueur: txt(x.longueur).replace(/\s*m[èe]?t?r?e?s?$/i, "") || null, etat, cote: txt(x.cote).toLowerCase() || null, champs, ...(PIECES_PLIEES.includes(id) && (facon === "je_faconne" || facon === "tout_fait") ? { facon } : {}) };
 }
 
 /** La ligne que lit le moteur : toujours la même pour le même identifiant et les mêmes champs. */
@@ -128,6 +143,24 @@ export function ligneDeLaPose(p: PoseDuCerveau): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** Les champs d'une ligne déjà notée, relus par le gabarit de son identifiant ; `null` : ce n'est pas cet article. */
+export function champsDeLaLigne(id: string, designation: string): Record<string, string> | null {
+  const e = CATALOGUE_COUVERTURE[id];
+  if (!e || id === "autre") return null;
+  const brut = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  // Un champ ne mange pas le mot du suivant : « bobine 650 » n'est pas l'aspect du zinc (M02 : « quartz » et la largeur se perdaient).
+  const reperes = [...e.ligne.matchAll(/\[\s*([^{\]]*[^{\]\s])\s*\{/g)].map((m) => brut(m[1]!));
+  const pasRepere = reperes.length ? `(?!(?:${reperes.join("|")})(?![\\p{L}]))` : "";
+  const valeur = (k: string) => `(?<${k}>${pasRepere}\\S+(?:\\s+${pasRepere}\\S+)*?)`;
+  const motif = e.ligne
+    .split(/(\[[^\]]*\])/)
+    .map((bloc) => (bloc.startsWith("[") ? `(?:${bloc.slice(1, -1).split(/(\{\w+\})/).map((x) => (/^\{\w+\}$/.test(x) ? valeur(x.slice(1, -1)) : brut(x))).join("")})?` : brut(bloc)))
+    .join("");
+  const m = new RegExp(`^${motif}$`, "iu").exec(designation.trim());
+  return m ? Object.fromEntries(Object.entries(m.groups ?? {}).filter((x): x is [string, string] => !!x[1])) : null;
+}
+export const ligneDesChamps = (id: string, champs: Record<string, string>): string => ligneDeLaPose({ id, quantite: null, unite: null, longueur: null, etat: "dit", cote: null, champs });
 
 /** Le même article : même identifiant, mêmes champs (le regroupement se fait là, jamais sur les mots). */
 export const cleDeLaPose = (p: PoseDuCerveau): string => `${p.id}|${Object.keys(p.champs).sort().map((k) => `${k}=${p.champs[k]!.toLowerCase()}`).join("|")}`;

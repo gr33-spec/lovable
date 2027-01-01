@@ -1962,7 +1962,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.31-124",
+  version: "roofing-2027.01.01-125",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -5192,8 +5192,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // à douille et sa lanterne (Edilians, gamme HP 10) ; sur ardoise, l'embase plomb ; sur zinc, la platine soudée.
           // Avant : « ardoise ou tuile », une seule réponse, l'embase plomb pour les deux.
           fromWorks: [
-            { value: "2", workItems: ["couverture-zinc-joint-debout"] },
-            { value: "1", workItems: ["couverture-ardoises-crochet"] },
+            { value: "2", workItems: ["couverture-zinc-joint-debout", "couverture-zinc-tasseaux"] },
+            { value: "1", workItems: ["couverture-ardoises-crochet", "couverture-ardoises-fibres-ciment"] },
             { value: "3", workItems: ["couverture-tuiles-emboitement", "couverture-tuiles-canal"] },
           ],
           choices: [
@@ -5250,6 +5250,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Une embase par sortie, au diamètre du conduit.",
           precision: "{diametre_sortie}, pour ardoise ou tuile",
+          hypothese: "Pièce de ta sortie de toit : l'embase et son chapeau vont ensemble",
           precisionRequires: ["diametre_sortie"],
           source: FR_REPLY,
           verification: FOUNDER_REPLY,
@@ -5265,6 +5266,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Une platine zinc soudée par sortie, au diamètre du conduit.",
           precision: "{diametre_sortie}, soudée sur la couverture zinc",
+          hypothese: "Pièce de ta sortie de toit : la platine et son chapeau vont ensemble",
           precisionRequires: ["diametre_sortie"],
           source: FR_REPLY,
           verification: FOUNDER_REPLY,
@@ -5280,6 +5282,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Un chapeau par sortie.",
           precision: "{diametre_sortie}",
+          hypothese: "Pièce de ta sortie de toit, comptée avec elle",
           precisionRequires: ["diametre_sortie"],
           source: FR_REPLY,
           verification: FOUNDER_REPLY,
@@ -5295,6 +5298,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Une tuile à douille par sortie de ventilation, au modèle de la tuile posée.",
           precision: "{diametre_sortie}",
+          hypothese: "Pièce de ta sortie de toit : la tuile à douille et sa lanterne vont ensemble",
           precisionRequires: ["diametre_sortie"],
           source: "edilians-hp10",
           verification: FOUNDER_DOC,
@@ -5310,6 +5314,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Une lanterne par tuile à douille.",
           precision: "{diametre_sortie}",
+          hypothese: "Pièce de ta sortie de toit, comptée avec elle",
           precisionRequires: ["diametre_sortie"],
           source: "edilians-hp10",
           verification: FOUNDER_DOC,
@@ -5354,7 +5359,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       constants: {
         largeur_etroite: condition("500", "mm", "vmzinc-tasseaux", FOUNDER_REPLY_TASSEAUX, "Bobine de 500 : « parfois » (Greg) ; imposée en région 3 site exposé et en région 4 (VMZINC)."),
         entraxe_650: condition("620", "mm", FR_REPLY_TASSEAUX, FOUNDER_REPLY_TASSEAUX, "« entraxe 62 » (Greg) ; VMZINC : 620 mm pour une bobine de 650 et des tasseaux de 50."),
-        pas_fixation_tasseau: condition("0.5", "m", "vmzinc-tasseaux", GUIDES_TASSEAUX, "VMZINC : pattes à tasseaux tous les 50 cm, le tasseau fixé au droit de chaque patte."),
+        pas_fixation_tasseau: condition("0.5", "m", "vmzinc-tasseaux", GUIDES_TASSEAUX, "Confirmé le 1er janvier 2027 sur deux fabricants. RHEINZINK, « Pose et pliage tasseau » v1226, §1.7.2.1 : pattes « tous les 50 cm en partie courante » ; §1.7.3 : pointes Ø 3,4 ou vis Ø 4, 80 mm pour un tasseau de 50, 70 mm pour un de 40. VMZINC, « Tasseaux VMZINC » 2022, p. 7 : mêmes diamètres et longueurs. Des fixations en biais entre les pattes existent (VMZINC Delta) : non chiffrées, non comptées."),
         entraxe_500: condition("470", "mm", "vmzinc-tasseaux", FOUNDER_REPLY_TASSEAUX, "VMZINC : 470 mm pour une bobine de 500 et des tasseaux de 50."),
         seuil_070: ZINC_PLAT_CONSTANTS.seuil_070,
         surlongueur_bac: condition("0.15", "m", FR_REPLY, FOUNDER_REPLY, "Comme le joint debout : « 15 cm par bac (10 en égout, 5 en faîtage) » (réponse du fondateur, 2026-10-04)."),
@@ -5406,7 +5411,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: false,
           exclusions: "Une fixation tous les 50 cm sur chaque rang de tasseaux, plus une en bout ; pointes ou vis au choix du couvreur.",
           precision: "{nb_rangs} rangs × une tous les 50 cm",
-          hypothese: "Une fixation tous les 50 cm sur chaque tasseau (VMZINC), plus une en bout de rang",
+          hypothese: "Une fixation tous les 50 cm sur chaque tasseau (RHEINZINK, VMZINC), plus une en bout de rang, modifiable",
           source: "vmzinc-tasseaux",
           verification: GUIDES_TASSEAUX,
           version: 1,
@@ -6047,7 +6052,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Faux couvreur D46-r20 (juge : « ⓘ Hypothèse à confirmer » sans dire d'où vient la longueur).
           // Greg, 27 décembre 2026 : deux côtés, une seule ligne qui dit le calcul (« 2 × 10 m = 20 m »), jamais deux lignes
           // identiques ni la question des doublons ; un seul côté garde la phrase courte.
-          hypothese: ["Calculé sur {= nb_lignes} × {= longueur_gouttiere / si(nb_lignes > 1, nb_lignes, 0)} m = {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus", "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus"],
+          hypothese: ["Calculé sur {= premier_cote_gouttiere / si(premier_cote_gouttiere / regle.longueur_barre_gouttiere > 0, 1, 0)} m + {= longueur_gouttiere - premier_cote_gouttiere} m = {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus", "Calculé sur {= nb_lignes} × {= longueur_gouttiere / si(nb_lignes > 1, nb_lignes, 0)} m = {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus", "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus"],
           hypotheseCle: "longueur_gouttiere",
           covers: "longueur_gouttiere",
           // Greg, 22 novembre 2026 : sous la flèche, en clair, « 5 longueurs couvrent 19,88 m » (pour repasser à 5 d'un toucher).

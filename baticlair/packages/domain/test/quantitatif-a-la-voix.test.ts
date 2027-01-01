@@ -46,7 +46,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces", // table Cupa, crochet 10 cm (14 décembre 2026 ; avant 2 095)
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
-      "Gouttière dév. 25 = 4 longueurs de 4 m",
+      "Gouttière zinc dév. 25 = 4 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet tous les 50 cm, défaut de la région (avant 40 cm en zone 3 : 31).
       "Crochets de gouttière bandeau dév. 25 = 25 pièces",
       "Chatières = 2 pièces",
@@ -73,7 +73,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
   it("« goutière de 33 sur 15 mètres avec crocher sur chevrons, deux descentes de 5 mètres » : longueurs, crochets, tubes", () => {
     const r = discussion("60 m² de tuiles, une goutière de 33 sur 15 mètres avec crocher sur chevrons, deux descentes de 5 mètres", premierBouton());
     expect(r.propre.texte).toBe("60 m² de tuiles, une gouttière de 33 sur 15 mètres avec crochet sur chevrons, deux descentes de 5 mètres");
-    expect(r.liste).toEqual(expect.arrayContaining(["Gouttière dév. 33 = 4 longueurs de 4 m", "Crochets de gouttière sur chevron dév. 33 = 31 pièces"]));
+    expect(r.liste).toEqual(expect.arrayContaining(["Gouttière zinc dév. 33 = 4 longueurs de 4 m", "Crochets de gouttière sur chevron dév. 33 = 31 pièces"]));
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 15 m ÷ 0,5 + 1 = 31 (avant 40 cm en zone 3 : 39).
     expect(r.liste.some((x) => /^Tubes de descente/.test(x))).toBe(true);
     // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : le modèle de tuile se demande (avant : la valeur moyenne) ; ici, le premier bouton.

@@ -1,0 +1,36 @@
+{
+ "id": "W02",
+ "genre": "dictee",
+ "canal": "voix",
+ "reponses": [],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "Alors là, j'ai un chantier en ardoise naturelle, c'est une longère, un truc assez classique chez nous en Bretagne. Je vais te donner les dimensions parce que j'ai pas calculé la surface. La toiture fait dix-sept mètres de long, et les rampants font six mètres dix.",
+   "pendant": true
+  },
+  {
+   "texte": "Il y a deux côtés pareils. On est sur une pente de quarante degrés, enfin je crois, faudra que je revérifie. Je voudrais partir sur de l'ardoise naturelle, format trente-deux par vingt-deux, avec des crochets inox.",
+   "pendant": true
+  },
+  {
+   "texte": "Pour les crochets, tu me calcules la longueur qu'il faut par rapport au recouvrement, à la pente et à l'exposition. Le chantier est pas loin de la mer, donc fais attention. Les chevrons sont tous les cinquante centimètres.",
+   "pendant": true
+  },
+  {
+   "texte": "Il me faut les liteaux, les pointes, l'écran sous-toiture et les contre-liteaux. Ah, attends, il y a trois Velux sur le versant arrière. Deux en soixante-dix-huit par quatre-vingt-dix-huit, et un en cent quatorze par cent dix-huit.",
+   "pendant": true
+  },
+  {
+   "texte": "J'ai aussi une cheminée, avec un abergement zinc, mais j'ai pas mesuré la souche. Pour les rives, tu me prévois des bandes de rive zinc, et le faîtage, on va faire ça en terre cuite, avec les accessoires adaptés. Et puis il y a une noue sur le versant arrière…",
+   "pendant": true
+  },
+  {
+   "texte": "attends, je sais plus si elle fait quatre mètres ou cinq mètres. Mets-la en attente, je te confirmerai. Ah oui, il me faut une gouttière de chaque côté, sur toute la longueur, et deux descentes.",
+   "pendant": true
+  },
+  {
+   "texte": "Tu me calcules tout ça, mais me mets pas des quantités au hasard."
+  }
+ ]
+}
