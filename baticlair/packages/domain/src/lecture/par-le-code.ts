@@ -33,6 +33,10 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   if (ref.workItems.some((w) => w.id === "aretier") && lecture.lignes.some((l) => l.fournitures.length === 0 && estAretierArdoise(l))) {
     return lectureParLeCode(ref, { ...lecture, lignes: lecture.lignes.map((l) => (l.fournitures.length === 0 && estAretierArdoise(l) ? { ...l, role: "fourniture_et_pose" as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: "aretier", emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] } : l)) });
   }
+  if (lecture.source !== "dictee") {
+    const sans = sansDonneesDeduites(ref, lecture);
+    if (sans !== lecture) return lectureParLeCode(ref, sans);
+  }
   const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRangsDEgout(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true, lecture.metier !== null && lecture.source !== "dictee"))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
@@ -108,7 +112,7 @@ function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne
     const garde = l.fournitures
       .filter((f) => f.quantite || !cle(f) || !dites.has(cle(f)!) || dites.get(cle(f)!) === l.ref)
       .map((f) => (f.quantite && l.fournitures.length === 1 && f.quantite === l.quantite && /^(?:u|unites?|pieces?)$/.test(motsDeLaFiche(f.unite ?? "")) && CONTENANT.test(motsDeLaFiche(l.unite ?? "")) ? { ...f, unite: l.unite } : f))
-      .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));
+      .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 && !abregeDe(withoutLabour(l.designation), f.nom) ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));
     return garde.every((f, i) => f === l.fournitures[i]) && garde.length === l.fournitures.length ? l : { ...l, fournitures: garde };
   });
 }
@@ -124,7 +128,9 @@ function lesCrochetsDesArdoisesDites(ref: Referential, dictee: boolean, lignes: 
   const enPieces = (u: string | null | undefined) => /^(?:u|unite|piece|pce|pc)$/.test(motsDeLaFiche(u ?? ""));
   // « Remplacement d'ardoises cassées, 40 u » d'un devis (passe du 24 décembre 2026, P11) : des ardoises comptées, donc un crochet
   // chacune comme à la voix, sauf si le devis parle déjà de crochets ou de clous.
-  const fixees = lignes.some((l) => /\b(?:crochets?|clous?|clouees?)\b/.test(motsDeLaFiche(l.designation)));
+  // Seule une ligne de FOURNITURE qui parle des crochets ou des clous de l'ardoise compte : « Peinture antirouille sur les
+  // crochets existants » (un autre métier, repliée) ou des crochets de gouttière ne fixent aucune ardoise (devis difficiles, D17).
+  const fixees = lignes.some((l) => l.fournitures.length > 0 && l.role !== "pose" && l.role !== "hors_quantitatif" && /\b(?:crochets?|clous?|clouees?)\b/.test(motsDeLaFiche(l.designation).replace(/\bcrochets? (?:de |pour )?(?:la |les )?(?:gouttieres?|cheneaux?|descentes?)\b/g, " ")));
   return lignes.map((l) => {
     // Greg, 24 décembre 2026 : « les crochets doivent toujours être là » : que la lecture range l'ardoise dans un ouvrage ou non.
     const casse = !fixees && /\b(?:remplacement|remplacer|cassee?s?|reparation|remaniage)\b/.test(motsDeLaFiche(l.designation)) && l.role !== "pose" && l.alaMain !== true ? l.fournitures.find((f) => (f.ouvrage === "remaniage-ardoises" || f.ouvrage === "couverture-ardoises-crochet" || (!f.ouvrage && /^ardoises?\b/.test(motsDeLaFiche(f.nom)) && !/\bfibre|\bfibro/.test(motsDeLaFiche(f.nom)))) && f.quantite && enPieces(f.unite)) : undefined;
@@ -402,7 +408,9 @@ function lArticleQuiSeCalculeSurSaMesure(ref: Referential, lignes: readonly Lect
 function lesRaccordsDesFenetres(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const fenetre = ref.workItems.find((w) => w.id === "fenetre-de-toit");
   if (!fenetre) return [...lignes];
-  const nommeFenetre = (t: string) => /\b(?:velux|fenetre|fenetres|integra|roto|fakro|ggl|ggu|gpl|gpu)\b|\b[a-z]{1,2}k?\d{2}\b.*\bfenetre/.test(t);
+  // « velux » se lit « velu » une fois mis au singulier par `motsDeLaFiche` : « 2 velux 78x98 + raccords » (notes manuscrites,
+  // devis difficiles D14) était pris pour une ligne de raccord seul, et la fenêtre disparaissait de la liste.
+  const nommeFenetre = (t: string) => /\b(?:velux?|fenetre|fenetres|integra|roto|fakro|ggl|ggu|gpl|gpu)\b|\b[a-z]{1,2}k?\d{2}\b.*\bfenetre/.test(t);
   const estFenetre = (l: LectureLigne) => nommeFenetre(motsDeLaFiche(l.designation)) || l.fournitures.some((f) => f.ouvrage && baseOuvrage(f.ouvrage) === fenetre.id && f.emplacement !== "raccord");
   if (!lignes.some(estFenetre)) return [...lignes];
   const estRaccord = (l: LectureLigne) => {
@@ -1271,4 +1279,39 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
     ...l,
     fournitures: [article(principal, { nom, quantite: l.quantite, unite: l.unite, donnees, ...telQuel }), ...cites.map((s) => article(s, {}))],
   };
+}
+
+/**
+ * Des notes en abrégé (« crochets gout », devis difficiles D13) : chaque mot écrit est le début d'un mot du nom entier que la
+ * lecture en a tiré (« Crochets de gouttière ») ; le nom entier part au négoce, jamais l'abréviation.
+ */
+function abregeDe(ecrit: string, nom: string): boolean {
+  const mots = (t: string) => motsDeLaFiche(t).split(/\s+/).filter((m) => m.length > 1 && !/^(?:de|du|des|la|le|les|en|pour)$/.test(m));
+  const a = mots(ecrit);
+  const b = mots(nom);
+  return a.length > 0 && a.some((m) => !b.includes(m)) && a.every((m) => b.some((x) => x === m || (m.length >= 3 && x.startsWith(m))));
+}
+
+/**
+ * UNE DONNÉE QUE LA LECTURE N'A PAS LE DROIT DE DÉDUIRE (`jamaisDeduite` dans la fiche du métier) n'est gardée que si le devis
+ * l'écrit, sur sa ligne ou ailleurs : « rien n'est inventé, l'IA ne fait que remplir ». Jamais pour une ligne dite par l'artisan.
+ */
+function sansDonneesDeduites(ref: Referential, lecture: LectureDevis): LectureDevis {
+  const texte = lecture.lignes.filter((l) => !l.dite).map((l) => l.designation).join(" \n ");
+  let change = false;
+  const lignes = lecture.lignes.map((l) => {
+    if (l.dite || l.alaMain) return l;
+    const fournitures = l.fournitures.map((f) => {
+      const params = f.ouvrage ? (ref.workItems.find((w) => w.id === baseOuvrage(f.ouvrage!))?.params ?? []) : [];
+      const deduites = Object.keys(f.donnees).filter((k) => {
+        const p = params.find((x) => x.key === k && x.jamaisDeduite);
+        return !!p && donneesEcrites([p], texte)[k] !== f.donnees[k];
+      });
+      if (deduites.length === 0) return f;
+      change = true;
+      return { ...f, donnees: Object.fromEntries(Object.entries(f.donnees).filter(([k]) => !deduites.includes(k))) };
+    });
+    return fournitures.some((f, i) => f !== l.fournitures[i]) ? { ...l, fournitures } : l;
+  });
+  return change ? { ...lecture, lignes } : lecture;
 }

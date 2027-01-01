@@ -117,7 +117,7 @@ async function jouer(s, ici) {
         f.append("file", new Blob([readFileSync(resolve(ici, s.pdf))], { type: "application/pdf" }), basename(s.pdf));
         r = await fetch(`${api}/v1/quantitatifs?ecran=1`, { method: "POST", headers: { cookie, origin: ORIGINE }, body: f });
       } else {
-        const lignes = [...(s.entete ? [{ libelle: s.entete }] : []), ...s.lignes.map((l) => ({ libelle: l.libelle, ...(l.quantite ? { quantite: Number(String(l.quantite).replace(",", ".")) } : {}), ...(l.unite ? { unite: l.unite } : {}) }))];
+        const lignes = [...(s.entete ? [{ libelle: s.entete }] : []), ...s.lignes.map((l) => ({ libelle: l.libelle, ...(l.quantite ? { quantite: Number.isFinite(Number(String(l.quantite).replace(",", "."))) ? Number(String(l.quantite).replace(",", ".")) : String(l.quantite) } : {}), ...(l.unite ? { unite: l.unite } : {}) }))];
         r = await fetch(`${api}/v1/quantitatifs?ecran=1`, { method: "POST", headers: tete, body: JSON.stringify({ lignes, ...(s.genre === "main" ? { telleQuelle: true } : {}) }) });
       }
       const v = await r.json();

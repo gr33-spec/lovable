@@ -492,7 +492,7 @@ export class QuantitatifsService {
       donnees[CONFLITS_EN_FILE] = JSON.stringify(file);
       donnees[DOUTE_EN_ATTENTE] = JSON.stringify(suivant);
     }
-    return { fiche: { ...apres, donnees: valides.length > 0 ? avecLaFicheDAvant(donnees, fiche) : donnees }, note, suivant, origine: pourLaPiece && valides.length > 0 ? doute.source : null };
+    return { fiche: { ...apres, donnees: valides.length > 0 ? avecLaFicheDAvant(donnees, fiche) : donnees }, note, suivant, origine: pourLaPiece && valides.length > 0 && !doute.dit ? doute.source : null };
   }
 
   /** « Annuler » la dernière phrase passée par la fiche : la fiche d'avant revient, la liste se recalcule. */

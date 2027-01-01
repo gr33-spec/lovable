@@ -10504,6 +10504,7 @@
           "label": "Type de crochet",
           "unit": "u",
           "kind": "site_data",
+          "jamaisDeduite": true,
           "question": "Agrafe ou pointe ?",
           "hint": "À agrafe : le crochet s'agrafe sur le liteau. À pointe : il se plante (volige, ou au droit des chevrons).",
           "groupe": {

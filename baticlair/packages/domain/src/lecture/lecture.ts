@@ -31,6 +31,7 @@ import { avecLesDemandesPerdues, CLE_DEMANDE_PERDUE, texteDuChoix } from "./rien
 import { lesAccessoiresDeDescente } from "./accessoires-de-descente.js";
 import { lesPointesDuBois } from "./pointes-du-bois.js";
 import { sansAccent } from "./sans-accent.js";
+import { jamaisUnArticle, MENTION_A_VERIFIER, sansMesure } from "./devis-propre.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -81,6 +82,15 @@ export interface LectureLigne {
   role: LectureRole;
   /** Vide : la ligne est sans fourniture (main-d'œuvre, accès, dépose). */
   fournitures: LectureFourniture[];
+  /**
+   * « PM » (pour mémoire) écrit au devis à la place de la quantité : l'article reste nommé, sans nombre, et n'est rangé dans
+   * aucun ouvrage (il va avec `alaMain`, que la lecture gardée en base ne porte pas seule). Devis difficiles, D09 et D10.
+   */
+  pourMemoire?: true;
+  /** Une ligne que la photo n'a pas laissé lire (« ??? zinc dév ?? ») : gardée, signalée « à vérifier sur ton devis », jamais devinée. */
+  illisible?: true;
+  /** La suite d'une désignation coupée sur deux lignes, recollée à la ligne du dessus : jamais une ligne à elle seule. */
+  suite?: true;
 }
 
 export interface LectureQuestion {
@@ -167,7 +177,7 @@ export function parseLecture(raw: unknown): LectureDevis | null {
         precision: str(x.precision, 160),
       });
     }
-    lignes.push({ ref: str(l.ref, 20) ?? String(i + 1), ...(l.dite === true ? { dite: true as const } : {}), designation, quantite: str(l.quantite ?? l.qte, 20), unite: str(l.unite, 10), role, fournitures });
+    lignes.push({ ref: str(l.ref, 20) ?? String(i + 1), ...(l.dite === true ? { dite: true as const } : {}), ...(l.pourMemoire === true ? { pourMemoire: true as const, alaMain: true as const } : {}), ...(l.illisible === true ? { illisible: true as const } : {}), designation, quantite: str(l.quantite ?? l.qte, 20), unite: str(l.unite, 10), role, fournitures });
   }
   const questions: LectureQuestion[] = [];
   for (const item of list(o.questions)) {
@@ -822,6 +832,8 @@ const motsCourts = (t: string) => {
 /** La raison dite sur une ligne de fourniture que la lecture n'a pas su traduire en articles. */
 export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
 /** Une ligne que l'artisan a gardée telle qu'il l'a dite (« Garder tel quel », 14 décembre 2026) : le négoce la chiffrera. */
+/** Une ligne du devis mal lue (photo de travers) : signalée, jamais devinée. */
+export const LIGNE_ILLISIBLE = "À vérifier sur ton devis : je n'ai pas pu lire cette ligne en entier.";
 export const LIGNE_GARDEE = "Gardée telle que tu l'as dite : ton négoce la chiffrera.";
 /**
  * ÉTAPE « SUGGESTIONS » (Greg, 17 novembre 2026, points 13 à 17). Après la lecture et avant les questions de précision :
@@ -2489,7 +2501,7 @@ function ecranDeLectureBrut(input: {
   // n'est que la question du métier (« Ton toit, tu le refais en quoi ? »), jusqu'à la réponse.
   const enGuidage = (l: (typeof lignes)[number]) => !!l.ligne.dite && !l.ligne.alaMain && !!ouvrageVagueDit(ref.trade, l.ligne.designation);
   const aChiffrer = oubliees.filter((l) => !enGuidage(l));
-  const complet = aChiffrer.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...aChiffrer.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  const complet = aChiffrer.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...aChiffrer.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: l.ligne.illisible ? LIGNE_ILLISIBLE : l.ligne.alaMain ? LIGNE_GARDEE : LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
   // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
   // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
   const motsInconnus: Question[] = oubliees
@@ -3117,8 +3129,24 @@ function finishPurchase(
   // à la taille de la fenêtre de toit » reste (le mot n'est pas redit juste derrière).
   // « Gouttière PVC blanc blanche » (P09) : la teinte écrite, puis la teinte calculée, accordée : une seule fois.
   const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1").replace(/\b(blanc|gris|brun|noir|vert)(?:\s+\d+(?:[.,]\d+)?\s*m)?\s+(blanche|grise|brune|noire|verte)\b/giu, (t, a: string, b: string) => (normalizeText(b).startsWith(normalizeText(a)) ? b : t));
-  const toBuyPropre = finished.toBuy.map((b0) => {
-    const b = sansRedite(b0.label) === b0.label ? b0 : { ...b0, label: sansRedite(b0.label) };
+  // RÈGLE CHANGÉE (devis difficiles, D05, 1er janvier 2027) : avant, « Fenêtres de toit VELUX GGL SK06, avec leur raccord
+  // d'étanchéité EDW pour tuiles · 3 » ET la ligne calculée des raccords → la ligne écrite ne redit pas le raccord que le
+  // calcul sort sur sa propre ligne (le négoce le lirait deux fois). Seulement quand le calcul sort un vrai raccord
+  // d'étanchéité : « avec raccord ZWC » sur bac acier (D-2022-071, « à voir avec ton négoce ») reste écrit.
+  const raccordsComptes = finished.toBuy.filter((x) => x.kind === "computed" && /^raccords? d.[ée]tanch/i.test(x.label)).map((x) => x.label);
+  const raccordCompte = raccordsComptes.length > 0;
+  const sansLeRaccordCompte = (label: string) => {
+    const court = label.replace(/[,;]?\s*(?:\+|et|avec|y compris|compris)\s+(?:(?:son|ses|leurs?|les?|un|des)\s+)?raccords?\b[^,;()]*$/i, "").trim();
+    // Une référence écrite que le raccord calculé ne porte pas (« avec raccord ZWC ») n'est jamais perdue.
+    const codes = label.slice(court.length).match(/\b[A-Z]{3}\b/g) ?? [];
+    if (codes.some((c) => !raccordsComptes.some((r) => r.includes(c)))) return label;
+    return court.length >= 6 ? court : label;
+  };
+  const toBuyPropre = finished.toBuy.map((b00) => {
+    const b0 = raccordCompte && b00.kind === "direct" && !b00.parLArtisan && !/^raccords?\b/i.test(b00.label) && sansLeRaccordCompte(b00.label) !== b00.label ? { ...b00, label: sansLeRaccordCompte(b00.label) } : b00;
+    // Une donnée qui manque en fin de nom (« Raccords … (type EDL), » sans la taille de la fenêtre) ne laisse pas sa virgule.
+    const net = sansRedite(b0.label).replace(/\s*[,;]\s*$/, "");
+    const b = net === b0.label ? b0 : { ...b0, label: net };
     if (!b.precision) return b;
     const propre = precisionPropre(b.precision, b.label);
     if (propre === b.precision) return b;
@@ -3233,21 +3261,54 @@ export function lectureRecaleeSurLesLignes(
   lecture: LectureDevis,
   lines: readonly { designation: string; quantity: string | null; unit: string | null }[],
 ): LectureDevis | null {
-  if (lecture.lignes.length === lines.length) return lecture;
+  // « PM », « forfait », « ens » écrits à la place de la quantité et que la lecture a laissés tomber : la ligne les garde
+  // (devis difficiles, D10 : « Ventilation : chatières | PM » sortait « 4 chatières », comptées sur la surface du toit).
+  const avecSansMesure = (lue: LectureLigne, l: { quantity: string | null; unit: string | null }): LectureLigne => {
+    const ecrit = [l.quantity, l.unit].find((x) => x && !/\d/.test(x) && sansMesure(x, null));
+    return ecrit && !sansMesure(lue.quantite, lue.unite) && !/\d/.test(lue.quantite ?? "") ? { ...lue, quantite: lue.quantite?.trim() ? lue.quantite : null, unite: ecrit } : lue;
+  };
+  if (lecture.lignes.length === lines.length) {
+    const lignes = lecture.lignes.map((lue, i) => avecSansMesure(lue, lines[i]!));
+    return lignes.some((l, i) => l !== lecture.lignes[i]) ? { ...lecture, lignes } : lecture;
+  }
   if (lecture.lignes.length > lines.length || lecture.lignes.length === 0) return null;
   const places = placesParRepere(lecture.lignes, lines) ?? placesParOrdre(lecture.lignes, lines);
   if (!places) return null;
-  const lignes = lines.map((l, i): LectureLigne => {
+  // LE DEVIS, PAS SA MISE EN PAGE (passe avant lancement, 1er janvier 2027, D01 à D05). RÈGLE CHANGÉE : avant, toute ligne
+  // sautée sans quantité qui n'était pas un en-tête « Libellé : valeur » devenait une fourniture « à préciser » ; un titre
+  // (« 2. COUVERTURE TUILES »), « Page 2/3 », « Report page 1 », un montant seul (« 14 208,00 »), une lettre de lot et la
+  // suite d'une désignation coupée sur deux lignes sortaient dans la liste. Maintenant : ces lignes ne sont jamais des
+  // articles (`jamaisUnArticle`), et la suite d'une désignation est recollée à la ligne du dessus, jamais une ligne à elle seule.
+  const lignes: LectureLigne[] = [];
+  lines.forEach((l, i) => {
     const lue = places.get(i + 1);
-    if (lue) return lue;
-    const quantite = l.quantity?.trim() || null;
+    if (lue) {
+      lignes.push(avecSansMesure(lue, l));
+      return;
+    }
+    const designation = l.designation.trim();
+    const quantite = /\d/.test(l.quantity ?? "") ? l.quantity!.trim() : null;
+    const repliee = (): LectureLigne => ({ ref: String(i + 1), designation, quantite, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] });
+    if (jamaisUnArticle(designation, quantite)) {
+      lignes.push(repliee());
+      return;
+    }
     // SUGGÉRER SANS OUBLIER (Greg, 13 décembre 2026) : seul un EN-TÊTE sauté sans quantité (« Chantier : 51100 Reims »,
     // « Référence du devis… », une ligne en « Libellé : valeur ») est hors quantitatif. Une fourniture écrite sans quantité
     // (« Closoir ventilé ») reste, telle qu'écrite, « quantité à préciser » ; avant, elle disparaissait aussi.
-    const enTete = /:|^\s*(?:chantier|r[ée]f[ée]rence|r[ée]f\.?|devis|client|adresse|date|total|tva|sous-total|lot|objet)\b/i.test(l.designation);
-    if (!quantite && enTete) return { ref: String(i + 1), designation: l.designation.trim(), quantite: null, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] };
-    if (!quantite) return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: null, unit: l.unit?.trim() || null }]).lignes[0]!;
-    return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!;
+    const enTete = /:|^\s*(?:chantier|r[ée]f[ée]rence|r[ée]f\.?|devis|client|adresse|date|total|tva|sous-total|lot|objet)\b/i.test(designation);
+    if (!quantite && enTete) {
+      lignes.push(repliee());
+      return;
+    }
+    const dessus = lignes[lignes.length - 1];
+    if (!quantite && dessus && suiteDeDesignation(designation, lines[i - 1]?.designation ?? "", dessus)) {
+      // Recollée : la ligne du dessus porte toute la désignation (le modèle l'a souvent déjà recollée lui-même).
+      if (!contientLesMots(dessus.designation, designation)) lignes[lignes.length - 1] = { ...dessus, designation: `${dessus.designation} ${designation}` };
+      lignes.push({ ...repliee(), suite: true });
+      return;
+    }
+    lignes.push(lectureDepuisLignes([{ id: String(i + 1), designation, quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!);
   });
   // Un repère en double après le recalage (une ligne lue « 2 » et une ligne remise « 2 ») : chaque ligne garde le sien.
   if (new Set(lignes.map((l) => l.ref)).size !== lignes.length) return null;
@@ -3255,14 +3316,35 @@ export function lectureRecaleeSurLesLignes(
 }
 
 const motsDe = (t: string) => new Set(sansAccent(t).toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 3));
+/** Tous les mots de `partie` (ou presque : quatre sur cinq) se lisent dans `tout`. */
+function contientLesMots(tout: string, partie: string): boolean {
+  const a = motsDe(tout);
+  const b = [...motsDe(partie)];
+  return b.length > 0 && b.filter((m) => a.has(m)).length / b.length >= 0.8;
+}
+/**
+ * La suite d'une désignation coupée par la mise en page (« Gouttière zinc demi-ronde développé » / « 25, pose sur crochets ») :
+ * une ligne sans quantité, sous une ligne lue, que le modèle a déjà recollée à celle du dessus (ses mots s'y lisent), ou qui
+ * commence en minuscule ou par un chiffre, ou dont la ligne du dessus finit sur un mot de liaison ou une virgule.
+ */
+function suiteDeDesignation(ligne: string, ecriteAuDessus: string, dessus: LectureLigne): boolean {
+  if (dessus.role === "hors_quantitatif" && !dessus.suite && dessus.quantite === null) return false;
+  const texteLu = [dessus.designation, ...dessus.fournitures.flatMap((f) => [f.nom, f.precision ?? ""])].join(" ");
+  if (contientLesMots(texteLu, ligne) && !contientLesMots(ecriteAuDessus, ligne)) return true;
+  if (/^[\p{Ll}\d(]/u.test(ligne)) return true;
+  return /(?:[,;:]|\b(?:et|ou|de|du|des|d|en|sur|sous|par|pour|avec|sans|compris|y compris|à|a|au|aux|la|le|les|y)\s*['’]?)\s*$/iu.test(ecriteAuDessus.trim());
+}
 /** Une ligne lue est bien celle envoyée : la moitié au moins de ses mots (ou de ceux de l'envoi) s'y retrouvent. */
 function memeLigne(lue: string, envoyee: string): boolean {
-  const a = motsDe(lue);
+  // Une ligne à trous déjà remise au propre (« Gouttière zinc demi-ronde 25 (à vérifier sur ton devis) » pour « Goutt??re
+  // z?nc demi-r?nde 25 ») : ses mots entiers ne sont plus ceux de l'envoi ; un mot commun suffit.
+  const aTrous = lue.includes(MENTION_A_VERIFIER);
+  const a = motsDe(aTrous ? lue.replace(`(${MENTION_A_VERIFIER})`, " ") : lue);
   const b = motsDe(envoyee);
   if (a.size === 0 || b.size === 0) return false;
   let communs = 0;
   for (const m of a) if (b.has(m)) communs += 1;
-  return communs / Math.min(a.size, b.size) >= 0.5;
+  return aTrous ? communs >= 1 : communs / Math.min(a.size, b.size) >= 0.5;
 }
 /** Par le repère (« 3 », « L3 », « 1:003 »), chaque ligne vérifiée par ses mots. */
 function placesParRepere(lues: readonly LectureLigne[], lines: readonly { designation: string }[]): Map<number, LectureLigne> | null {

@@ -13,7 +13,7 @@ import { termesPerdus } from "../lexique/lexique.js";
 import { ficheDeCalcul } from "../referential/fiches/index.js";
 import { interpreterReponsesNumerotees, type QuestionNumerotee } from "../assistant/reponses-libres-numerotees.js";
 import { questionEnMotsSimples } from "../assistant/questions-simples.js";
-import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
+import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type DouteDeFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
 import { douteDesParties } from "../fiche-chantier/parties.js";
 import { SEPARATEUR } from "./consigne.js";
 
@@ -253,6 +253,35 @@ export function oublisProposes(ecran: EcranDuTour, donnees: Readonly<Record<stri
   return [...libres].map((s, i) => ({ s, i })).sort((a, b) => rang(a.s) - rang(b.s) || a.i - b.i).map(({ s }) => s).map((s) => ({ key: s.key, label: s.label, ...(s.quantite ? { quantite: s.quantite } : {}) }));
 }
 
+/**
+ * La mesure qu'une ligne ÉCRITE AU DEVIS porte déjà, et que l'artisan vient de dire autrement : « Le devis dit 22 m, tu viens de
+ * dire 30 m. Je garde lequel ? ». Le premier bouton vaut la mesure dite ; le second ne change rien. Jamais pour une ligne
+ * dite ou écrite par l'artisan (c'est sa mesure : il la corrige librement), ni pour une ligne sans mesure (rien à contredire).
+ */
+function conflitAvecLeDevis(fiche: FicheDeChantier, el: VueDeFiche["elements"][number], mods: readonly Modification[]): (DouteDeFiche & { conflit: true; source: "devis"; dit: true; ancienne: string; nouvelle: string }) | null {
+  const ligne = fiche.lecture.lignes.find((l) => l.ref === el.id);
+  const m = mods.find((x) => x.type === "mesure" && x.element === el.id);
+  if (!ligne || ligne.dite || ligne.alaMain || fiche.lecture.source === "dictee" || !m || m.type !== "mesure" || !el.quantite || !/^\d+(?:[.,]\d+)?$/.test(el.quantite.trim())) return null;
+  const famille = (u: string | null) => (/^(?:m²|m2)$/i.test(u ?? "") ? "m²" : /^(?:m|ml)$/i.test(u ?? "") ? "m" : (u ?? "").toLowerCase() === "u" || !u ? "" : (u ?? ""));
+  if (famille(el.unite) !== famille(m.unite) || Number(el.quantite.replace(",", ".")) === Number(m.quantite.replace(",", "."))) return null;
+  const dire = (q: string, u: string | null) => `${q.trim().replace(".", ",")}${famille(u) ? ` ${famille(u)}` : ""}`;
+  const ancienne = dire(el.quantite, el.unite);
+  const nouvelle = dire(m.quantite, m.unite);
+  const nom = famille(el.unite) === "m²" ? "surface" : famille(el.unite) === "m" ? "longueur" : "nombre";
+  return {
+    conflit: true,
+    source: "devis",
+    dit: true,
+    ancienne,
+    nouvelle,
+    question: `Le devis dit ${ancienne} (${nom}, ${el.mots}), tu viens de dire ${nouvelle}. Je garde lequel ?`,
+    boutons: [
+      { label: `Je garde ${nouvelle} (ce que tu viens de dire)`, modifications: [...mods] },
+      { label: `Je garde ${ancienne} (devis)`, modifications: [] },
+    ],
+  };
+}
+
 const EN_METRES = /^(?:gouttieres?|cheneaux?|noues?|aretiers?|faitages?|solins?|porte.solins?|bandes?|rives?)\b/;
 /** Un mot de l'ouvrage, court, pour la question de sa surface (« ta couverture ardoise »). */
 const motsCourts = (t: string) => t.replace(/\s*[,(].*$/, "").trim().toLowerCase();
@@ -272,7 +301,9 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
       continue;
     }
     if (fiche.donnees["param:surface_au_sol"] !== undefined) continue;
-    if (mesure?.unit !== "m2" || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
+    // Une surface que la fiche du métier ne demande jamais (le remaniage : « Remplacement d'ardoises cassées | 1 forfait »)
+    // ne se demande pas ici non plus : sa seule question est le nombre d'ardoises (devis difficiles, D09).
+    if (mesure?.unit !== "m2" || mesure.neverAsk || ecran.purchase.questions.some((q) => q.question && new RegExp(`param:${mesure.key}(?:@|$)`).test(q.question.key))) continue;
     // « Volige 200×18 », « crochets à agrafe » nommés avec un toit déjà mesuré : le toit donne leur compte.
     if (vue.elements.some((x) => x !== e && x.quantite && x.ouvrage && /^m(?:²|2)$/.test(x.unite ?? "") && ref.workItems.find((w) => w.id === x.ouvrage)?.section === "principal") && (!OUVRAGE.test(n(e.mots)) || vue.elements.some((x) => x !== e && x.ouvrage === e.ouvrage && x.quantite))) continue;
     const seul = vue.elements.filter((x) => ref.workItems.find((w) => w.id === x.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2")).length === 1;
@@ -1130,6 +1161,17 @@ export function appliquerLesGestes(
           break;
         }
         const { valides } = validerModifications(ref, vue, mods);
+        // CONFLIT DEVIS / ARTISAN (devis difficiles, D20 : le devis écrit 22 ml de gouttière, l'artisan dit ensuite « j'ai mesuré
+        // 30 mètres »). RÈGLE CHANGÉE : avant, la mesure dite remplaçait en silence celle du devis (ou, pire, ne changeait
+        // rien) → UNE question à deux boutons, une seule fois ; s'il le redit, sa mesure est prise.
+        // « Finalement deux Velux au lieu d'un », « en fait c'est 30, pas 22 » : il corrige en connaissance de cause, c'est
+        // déjà son arbitrage ; la question ne se pose que quand sa phrase ne dit rien de la valeur du devis (P13, D20).
+        const corrige = /\b(?:finalement|en fait|au lieu|plutot|remplace|corrige|rectifie|change|trompe|erreur|c est pas|ce n est pas|non pas)\b/.test(n(o.phrase ?? ""));
+        const conflit = el && g.quantite && !corrige ? conflitAvecLeDevis(fiche, el, valides) : null;
+        if (conflit && !doute && !questionsPosees(fiche.donnees).includes(`doute:${n(conflit.question)}`)) {
+          doute = conflit;
+          break;
+        }
         if (valides.length) poser(appliquerALaFiche(ref, fiche, valides));
         else if (!(g.g === "change" && el && g.mots && n(el.mots) === n(g.mots))) refus.push(`${g.g} ${g.id} : cet identifiant n'existe pas, ou la valeur n'est pas lisible`);
         break;
