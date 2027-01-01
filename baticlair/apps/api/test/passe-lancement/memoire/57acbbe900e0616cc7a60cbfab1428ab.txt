@@ -1,0 +1,3 @@
+Ok, 4 m de gouttière, je les ajoute.
+###
+{"g":"pose","id":"gouttiere","quantite":4,"unite":"m","etat":"dit"}

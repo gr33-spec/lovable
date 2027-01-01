@@ -1,0 +1,3 @@
+Pas de souci, le modèle de gouttière reste à voir avec ton négoce.
+###
+{"g":"laisse","cle":"param:modele_gouttiere"}

@@ -4,7 +4,7 @@ import type { EngineAnswer } from "../trust/artisan-view.js";
 import type { PurchaseView } from "../trust/purchase-view.js";
 import { COMMUNE_KEY, cleDuMotInconnu, lectureDepuisLignes, LIGNE_GARDEE, QUESTIONS_LAISSEES, questionsLaissees, SUGGESTIONS_DITES, choixPossibles, suggestionsChoisies, type EcranDeLecture } from "../lecture/lecture.js";
 import { nombresDits, nombresPossibles } from "../lecture/nombres-dits.js";
-import { nombreIncoherent } from "./nombre-incoherent.js";
+import { nombreIncoherent, surfaceDiteIncoherente } from "./nombre-incoherent.js";
 import { nEstPasUneCommune } from "../lecture/dictee.js";
 import { parleDePente } from "../lecture/sans-pente.js";
 import { ouvrageNomme } from "../lecture/par-le-code.js";
@@ -263,6 +263,14 @@ const motsCourts = (t: string) => t.replace(/\s*[,(].*$/, "").trim().toLowerCase
 export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, vue: VueDeFiche = vueDeLaFiche(ref, fiche, ecran)): QuestionDeMobiiz[] {
   const vides: QuestionDeMobiiz[] = [];
   const doubles = new Set<string>();
+  // LA MÊME LONGUEUR SOUS DEUX NOMS (banc vocal B39 : « Combien de mètres de faîtage ? » laissée, puis « Ton faîtage fait combien de
+  // mètres ? » pour le rang d'ardoises) : la donnée d'un autre ouvrage que le premier mot de la ligne nomme (`textLabels`).
+  const memeLongueur = (mots: string) => {
+    const tete = n(mots).split(/\s+/)[0] ?? "";
+    return tete ? [...new Set(ref.workItems.flatMap((w) => w.params.filter((p) => /^ml?$/.test(p.unit ?? "") && (p.textLabels ?? []).some((t) => n(t) === tete)).map((p) => `param:${p.key}`)))] : [];
+  };
+  const longueursLignes = new Map<string, string[]>();
+  for (const e of vue.elements) if (!e.quantite && EN_METRES.test(n(e.mots))) for (const k of memeLongueur(e.mots)) longueursLignes.set(k, [...(longueursLignes.get(k) ?? []), `mesure:${e.id}`]);
   // Une couverture dite sans sa surface : rien ne se calcule, et le moteur n'en dit rien.
   for (const e of vue.elements) {
     if (e.quantite || !e.ouvrage) continue;
@@ -277,7 +285,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
         // sa phrase, plus précise, est gardée ; sa clé ne se pose plus à part.
         const duMoteur = ecran.purchase.questions.find((q) => q.question && net(q.question.key) === cleDuMotInconnu(e.mots) && /^m(?:l|2|²)?$/.test(q.question.unit ?? ""))?.question;
         if (duMoteur) doubles.add(net(duMoteur.key));
-        vides.push({ cle: `mesure:${e.id}`, texte: duMoteur ? questionEnMotsSimples(duMoteur.key, duMoteur.text, duMoteur.options ?? []).texte : `Combien de mètres de ${motsCourts(e.mots).split(/\s+/)[0]} ?`, boutons: [], unite: "m", libre: true, memes: [cleDuMotInconnu(e.mots)] });
+        vides.push({ cle: `mesure:${e.id}`, texte: duMoteur ? questionEnMotsSimples(duMoteur.key, duMoteur.text, duMoteur.options ?? []).texte : `Combien de mètres de ${motsCourts(e.mots).split(/\s+/)[0]} ?`, boutons: [], unite: "m", libre: true, memes: [cleDuMotInconnu(e.mots), ...memeLongueur(e.mots)] });
       }
       continue;
     }
@@ -302,7 +310,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
     const toitSansSurface = /^param:surface(?:@|$)/.test(cle) ? vue.elements.filter((e) => !e.quantite && e.ouvrage && ref.workItems.find((w) => w.id === e.ouvrage)?.params.some((p) => p.fromLineQuantity && p.unit === "m2" && `param:${p.key}` === cle.replace(/@.*$/, ""))) : [];
     vides.push({
       cle,
-      ...(toitSansSurface.length ? { memes: toitSansSurface.map((e) => `mesure:${e.id}`) } : {}),
+      ...(toitSansSurface.length || longueursLignes.has(cle.replace(/@.*$/, "")) ? { memes: [...toitSansSurface.map((e) => `mesure:${e.id}`), ...(longueursLignes.get(cle.replace(/@.*$/, "")) ?? [])] } : {}),
       texte: simple.texte,
       boutons: choixPossibles(simple.options, vue.elements.map((e) => e.mots), simple.texte).map((o) => ({ label: o.label, valeur: o.value })),
       unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
@@ -1042,7 +1050,28 @@ export function appliquerLesGestes(
     const article = { ...g.article, article: ligneDesChamps(id, { ...champs, modele: nom }) };
     return { ...g, article, ligne: ligneDuComptoir(article), cle: `${id}|modele=${nom.toLowerCase()}` };
   };
-  const gestes = avecLeSol.map(modeleConnu).map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
+  // « 18 M DE RIVE », PUIS « LA RIVE, JE LA PLIE MOI-MÊME » (banc vocal B18, 1er janvier 2027 : « rive · 18 m » d'un côté, « Bande de
+  // rive zinc » sans quantité de l'autre, et « Combien de mètres de bande ? »). La pièce du catalogue posée sans mesure reprend la
+  // ligne nue déjà notée dont elle redit tous les mots, avec sa mesure : une pièce, une ligne.
+  const ligneNueReprise = (g: Geste): Geste[] => {
+    const id = g.g === "ajoute" && g.cle ? g.cle.split("|")[0]! : "";
+    if (!o.structure || g.g !== "ajoute" || !g.article || g.article.quantite || g.article.attente || !id || id === "autre") return [g];
+    if (avant.lecture.lignes.some((l) => champsDeLaLigne(id, l.designation))) return [g];
+    const mots = new Set(n(g.article.article).split(/\s+/).map((m) => m.replace(/s$/, "")));
+    const nues = avant.lecture.lignes.filter((l) => {
+      const siens = n(l.designation).split(/\s+/).map((m) => m.replace(/s$/, "")).filter((m) => m.length > 2);
+      return !!l.quantite && l.role !== "pose" && /^m(?:l)?$/.test(l.unite ?? "") && siens.length > 0 && siens.length <= 2 && siens.every((m) => mots.has(m)) && !IDS_DU_CATALOGUE.some((x) => champsDeLaLigne(x, l.designation));
+    });
+    // LE TOIT NOTÉ AVEC SES MOTS, PUIS NOMMÉ (banc vocal B11 : « Couverture zinc (appentis) · 12 m² », puis « joint debout » : un second
+    // toit sans surface). Le toit du catalogue posé sans surface reprend le seul toit libre de la même matière.
+    const matiere = /\b(zinc|ardoise|tuile|bac acier|cuivre)/.exec(n(g.article.article))?.[1];
+    const toitsLibres = /^toit_/.test(id) && matiere ? avant.lecture.lignes.filter((l) => !!l.quantite && l.role !== "pose" && /^m ?(?:2|²)$/.test(l.unite ?? "") && /^(?:couverture|toit|toiture)\b/.test(n(l.designation)) && n(l.designation).includes(matiere) && !IDS_DU_CATALOGUE.some((x) => champsDeLaLigne(x, l.designation))) : [];
+    const nue = nues.length === 1 ? nues[0]! : toitsLibres.length === 1 && nues.length === 0 ? toitsLibres[0]! : null;
+    if (!nue) return [g];
+    const article = { ...g.article, quantite: nue.quantite!.replace(".", ","), unite: /^m ?(?:2|²)$/.test(nue.unite ?? "") ? "m²" : "m" };
+    return [{ g: "retire", id: nue.ref } as Geste, { ...g, article, ligne: ligneDuComptoir(article) }];
+  };
+  const gestes = avecLeSol.flatMap(ligneNueReprise).map(modeleConnu).map(voligeDuToit).map(avecSaTaille).map(enAttente).map(toutesLesPointes).map(sansDoubleMesure).map(riveDuBac).flatMap((g): Geste[] => {
     if (dejaDansLeToit(g) || laisseTomber(g)) return [];
     if (o.structure && g.g === "donnee" && /^param:faconnage(?:@|$)/.test(g.cle) && !faconneDit) return [];
     // « Gouttière sur bandeau » (N01) : le bandeau est le support, pas un habillage à commander.
@@ -1401,8 +1430,22 @@ export function appliquerLesGestes(
     if (Object.keys(donneesDesToits).length !== Object.keys(fiche.donnees).length || donneesDesToits["param:nb_pans"] !== fiche.donnees["param:nb_pans"]) poser({ ...fiche, donnees: donneesDesToits });
   }
   // Un nombre qui ne tient pas avec le chantier : confirmé en une phrase, jamais calculé tel quel ; une seule fois.
-  if (!doute && ref.trade === "roofing") {
-    const x = nombreIncoherent(avant, fiche);
+  // LA MESURE ARRIVE APRÈS COUP (banc vocal B39, 1er janvier 2027 : la gouttière dite sans longueur, liste sortie, puis « huit mètres
+  // de chaque côté » : elle restait « 16 m », sans longueurs ni crochets). La ligne refermée « telle que dite » faute de mesure se
+  // calcule dès que sa mesure est là : la case n'est pas redemandée, elle est remplie.
+  {
+    const sansMesure = new Set(avant.lecture.lignes.filter((l) => !l.quantite).map((l) => l.ref));
+    const rouvertes = fiche.lecture.lignes.filter((l) => l.quantite && sansMesure.has(l.ref)).map((l) => cleDuMotInconnu(l.designation)).filter((k) => fiche.donnees[k] === "garder");
+    const cles = [...new Set(rouvertes)];
+    if (cles.length) {
+      const donnees = { ...fiche.donnees };
+      for (const k of cles) delete donnees[k];
+      poser({ ...fiche, donnees });
+    }
+  }
+  const douteDeSurface = !!doute && /m ?(?:2|²)|m[èe]tres? carr/iu.test(doute.question);
+  if ((!doute || douteDeSurface) && ref.trade === "roofing") {
+    const x = (o.structure && o.phrase ? surfaceDiteIncoherente(fiche, o.phrase) : null) ?? (doute ? null : nombreIncoherent(avant, fiche));
     if (x && !questionsPosees(fiche.donnees).includes("doute:surface")) {
       poser(x.fiche);
       doute = { question: x.question, boutons: x.boutons };
@@ -1435,6 +1478,10 @@ export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChant
   // négoce (`lesQuestionsAbandonnees`). Avant (passe du 31 décembre 2026, E02) : « Gouttière · 34 m », sans longueurs.
   if (/^param:(?:modele|developpe)_gouttiere(?:@|$)/.test(net(cle))) return { ...fiche, donnees };
   if (/^(?:param|product):/.test(net(cle)) && donnees[net(cle)] === undefined) donnees[net(cle)] = toutFait ? { value: "2", unit: "u" } : null;
+  // DES ARÊTIERS EN ARDOISE SANS LEUR LONGUEUR (banc vocal B17, 1er janvier 2027 : « Arêtier ardoise · ? » partait au négoce) : ils se
+  // font avec les ardoises du toit, ce n'est pas un article. Longueur laissée : rien à compter, la ligne ne reste pas.
+  const aretierNu = (l: FicheDeChantier["lecture"]["lignes"][number]) => !l.quantite && /^aretiers? (?:\w+ )?ardoises?\b/.test(n(l.designation)) && (net(cle) === `mesure:${l.ref}` || net(cle) === cleDuMotInconnu(l.designation));
+  if (fiche.lecture.lignes.some(aretierNu)) return { lecture: { ...fiche.lecture, lignes: fiche.lecture.lignes.filter((l) => !aretierNu(l)) }, donnees };
   return { ...fiche, donnees };
 }
 

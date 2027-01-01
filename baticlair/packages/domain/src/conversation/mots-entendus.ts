@@ -51,6 +51,33 @@ export function motsEntendus(texte: string, question = ""): string {
   return t.replace(/^\s*(\p{Ll})/u, (_, c: string) => (/^\s*\p{Lu}/u.test(texte) ? c.toUpperCase() : c));
 }
 
+/**
+ * CE QUE LA TRANSCRIPTION INVENTE SUR UN SILENCE OU UN BRUIT (banc vocal B26, 1er janvier 2027) : « Sous-titres réalisés par la
+ * communauté d'Amara.org », « Merci d'avoir regardé cette vidéo », « N'oubliez pas de vous abonner ». Personne ne l'a dit : ces
+ * morceaux sont retirés avant tout (ni appel au cerveau, ni réponse, ni ligne) ; ce qui reste de la phrase est gardé tel quel.
+ */
+const INVENTE = [
+  String.raw`sous[- ]?titr(?:es?|age)s?\b[^.!?,;]*\b(?:amara(?:\.org)?|soustitreur(?:\.com)?|st['’ ]?\s?501|radio[- ]canada|communaut[ée])[^.!?,;]*`,
+  String.raw`(?:❤️\s*)?par soustitreur\.com`,
+  String.raw`merci (?:à tous )?d['’ ]avoir (?:regard[ée]|visionn[ée]|suivi) (?:cette|la|ma|notre) (?:vid[ée]o|[ée]mission)[^.!?,;]*`,
+  String.raw`merci (?:de|pour) (?:votre|ton) (?:attention|visionnage)[^.!?,;]*`,
+  String.raw`n['’ ]oublie[zs]? pas de (?:vous|t['’ ])\s?abonner[^.!?,;]*`,
+  String.raw`abonne[zs]?[- ](?:vous|toi)(?: [àa] (?:la|ma|notre) cha[iî]ne)?[^.!?,;]*`,
+  String.raw`[àa] (?:bient[ôo]t|la prochaine) (?:pour|dans) une (?:prochaine|nouvelle) vid[ée]o[^.!?,;]*`,
+  String.raw`(?:like[zs]?|lâche[zs]? un pouce|mettez un pouce)[^.!?,;]*(?:vid[ée]o|pouce)[^.!?,;]*`,
+];
+const RE_INVENTE = new RegExp(String.raw`(?:^|(?<=[.!?,;…]))\s*(?:et |puis )?(?:${INVENTE.join("|")})\s*(?:[.!?,;…]+|$)`, "giu");
+
+export function sansInventionDeTranscription(texte: string): string {
+  if (!/sous[- ]?titr|vid[ée]o|abonne|soustitreur|visionnage|votre attention/i.test(texte)) return texte;
+  return texte
+    .replace(RE_INVENTE, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,!?;])/g, "$1")
+    .replace(/[,;]\s*$/, ".")
+    .trim();
+}
+
 /** « Ok, je note… » juste après « Ok. » : le petit mot déjà dit n'est pas redit. */
 export function sansPetitMot(phrase: string): string {
   const reste = phrase.replace(/^\s*(?:ok(?:ay)?|d['’]accord|bien|très bien|alors|parfait|entendu|c['’]est noté)\s*[,.!:…]+\s*/i, "");

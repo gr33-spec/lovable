@@ -1,0 +1,3 @@
+Ok, 1 rouleau d'écran sous-toiture, je l'ajoute.
+###
+{"g":"pose","id":"ecran","quantite":1,"unite":"rouleau","etat":"dit"}

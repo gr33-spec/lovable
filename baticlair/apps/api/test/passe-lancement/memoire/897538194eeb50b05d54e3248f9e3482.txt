@@ -1,0 +1,3 @@
+Ok, une descente de 2,50 m, je l'ajoute.
+###
+{"g":"pose","id":"descente","quantite":1,"longueur":2.5,"etat":"dit"}

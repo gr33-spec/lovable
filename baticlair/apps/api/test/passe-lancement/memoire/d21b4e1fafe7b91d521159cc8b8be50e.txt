@@ -1,0 +1,3 @@
+Ok, une gouttière zinc demi-ronde, 10 m.
+###
+{"g":"donnee","cle":"param:modele_gouttiere","valeur":1}

@@ -1,0 +1,4 @@
+Ok, j'ajoute l'écran et les contre-liteaux.
+###
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}

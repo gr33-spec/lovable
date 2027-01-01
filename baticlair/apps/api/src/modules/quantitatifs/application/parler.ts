@@ -23,6 +23,7 @@ import {
   reponseDuDebutant,
   refermer,
   reponseSansModele,
+  sansInventionDeTranscription,
   tableauDuChantier,
   validerModifications,
   vueDeLaFiche,
@@ -90,8 +91,18 @@ const appliquerLeBouton = (ref: Referential, fiche: FicheDeChantier, ecran: Retu
  * et remplit, en un appel. Le code vérifie, le moteur calcule, et la question suivante est posée une seule fois.
  * Rien n'est enregistré ici : la fiche rendue l'est par l'appelant.
  */
-export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, emettre: (e: EvenementDeConversation) => void): Promise<TourFait> {
+export async function unTourDeConversation(ia: ConversationIa, demande: TourDemande, emettre: (e: EvenementDeConversation) => void): Promise<TourFait> {
   const debut = Date.now();
+  // CE QUE LA TRANSCRIPTION INVENTE (« Sous-titres réalisés par la communauté d'Amara.org », « Merci d'avoir regardé cette vidéo ») n'a
+  // été dit par personne : retiré avant tout. Une phrase qui n'était que cela ne coûte aucun appel et ne touche à rien.
+  const entendu = sansInventionDeTranscription(demande.phrase);
+  const d: TourDemande = entendu === demande.phrase ? demande : { ...demande, phrase: entendu };
+  if (demande.phrase.trim() && !entendu && !d.touche && d.accueil === undefined) {
+    const message = "Je t'écoute.";
+    emettre({ type: "dit", texte: message });
+    emettre({ type: "tableau", lignes: d.fiche.lecture.lignes.length ? tableauDuChantier(d.ref, d.fiche, d.calculer(d.fiche)) : [], question: null, fini: false });
+    return { fiche: d.fiche, message, question: null, fini: false, gestes: [], refus: [], modele: null, microUsd: null, premierMs: null, dureeMs: Date.now() - debut };
+  }
   const { ref, calculer } = d;
   let ecran = calculer(d.fiche);
   const depart = ecran;
@@ -221,7 +232,8 @@ export async function unTourDeConversation(ia: ConversationIa, d: TourDemande, e
   }
   const deja = d.fiche.donnees[LISTE_SORTIE] !== undefined || enCours === null;
   if (question) dire(question.texte);
-  else if (fini && (sortie || !deja || enCours?.cle === ETAPE_OUBLIS)) dire("Voilà ta liste.");
+  // « Ok, voilà ta liste. Voilà ta liste. » (banc vocal, 1er janvier 2027) : ce que le cerveau vient de dire ne se redit pas.
+  else if (fini && (sortie || !deja || enCours?.cle === ETAPE_OUBLIS) && !phrases.some((p) => /voil[àa] ta liste/i.test(p))) dire("Voilà ta liste.");
   else if (phrases.length === 0) dire(fiche.lecture.lignes.length > 0 ? "C'est noté." : "Raconte-moi ton chantier : le toit, sa surface, ce que tu poses.");
   emettre({ type: "tableau", lignes: tableauDuChantier(ref, fiche, ecran), question, fini });
   return { fiche, message: phrases.join(" "), question, fini, gestes, refus, modele, microUsd, premierMs, dureeMs: Date.now() - debut };
