@@ -1166,7 +1166,7 @@ export function appliquerLesGestes(
         // rien) → UNE question à deux boutons, une seule fois ; s'il le redit, sa mesure est prise.
         // « Finalement deux Velux au lieu d'un », « en fait c'est 30, pas 22 » : il corrige en connaissance de cause, c'est
         // déjà son arbitrage ; la question ne se pose que quand sa phrase ne dit rien de la valeur du devis (P13, D20).
-        const corrige = /\b(?:finalement|en fait|au lieu|plutot|remplace|corrige|rectifie|change|trompe|erreur|c est pas|ce n est pas|non pas)\b/.test(n(o.phrase ?? ""));
+        const corrige = /\b(?:finalement|en fait|au lieu|plutot|remplace|corrige|rectifie|change|trompe|erreur|c est pas|ce n est pas|non pas|mets|mettre|passe (?:a|la|le|les))\b/.test(n(o.phrase ?? ""));
         const conflit = el && g.quantite && !corrige ? conflitAvecLeDevis(fiche, el, valides) : null;
         if (conflit && !doute && !questionsPosees(fiche.donnees).includes(`doute:${n(conflit.question)}`)) {
           doute = conflit;

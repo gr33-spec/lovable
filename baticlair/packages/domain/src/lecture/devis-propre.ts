@@ -104,10 +104,14 @@ export function metierDuTitre(titre: string, ouverts: readonly string[]): { id: 
 }
 
 /** Le métier fermé que nomme une ligne que le référentiel de couverture n'a pas su ranger, ou null. */
-export function metierDeLaLigne(designation: string, noms: readonly string[], ouverts: readonly string[]): { id: string; libelle: string } | null {
+export function metierDeLaLigne(designation: string, noms: readonly string[], ouverts: readonly string[], enParties = true): { id: string; libelle: string } | null {
   const textes = [nu(designation), ...noms.map(nu)];
   for (const m of AUTRES_METIERS) {
     if (!ferme(m.id, ouverts)) continue;
+    // La charpente lourde ne sort que d'un devis découpé en parties (D15, D02) ou d'une ligne sans mesure (« chevrons si
+    // nécessaire | PM », D09). Sur une simple liste de couvreur, ses chevrons mesurés
+    // restent dans sa liste (règle du 25 décembre 2026 : la charpente écrite par un couvreur reste chez lui).
+    if (m.id === "carpentry" && !enParties) continue;
     if (!textes.some((t) => m.mots.test(t))) continue;
     if (m.id === "carpentry" && noms.length > 0 && noms.every((n) => BOIS_DU_COUVREUR.test(nu(n)))) continue;
     return { id: m.id, libelle: m.libelle };
@@ -189,6 +193,7 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
   const dansUnLot = new Set(lecture.lots.length > 1 ? lecture.lots.filter((l) => tradeIdOf(l.metier) !== tradeIdOf(lecture.metier ?? "roofing")).flatMap((l) => l.lignes) : []);
   const sorties = new Set<string>();
   const metiersSortis = new Map<string, string>();
+  const enParties = lecture.lots.length > 1 || lecture.lignes.some((x) => titreDePartie(x.designation) && !ligneDeMiseEnPage(x.designation));
   let partie: { id: string; libelle: string } | null = null;
   let commune: string | null = null;
   const lignes = lecture.lignes.map((l): LectureLigne => {
@@ -225,15 +230,15 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
       // Dans une partie d'un autre métier, ou une ligne que la couverture ne sait pas ranger et qui nomme un autre métier.
       const sansOuvrage = l.fournitures.filter((f) => !f.ouvrage);
       const aucunOuvrage = sansOuvrage.length === l.fournitures.length;
-      const metier = aucunOuvrage ? (partie ?? metierDeLaLigne(l.designation, l.fournitures.map((f) => f.nom), ouverts)) : null;
+      const metier = aucunOuvrage ? (partie ?? metierDeLaLigne(l.designation, l.fournitures.map((f) => f.nom), ouverts, enParties || !/^\d/.test(l.quantite?.trim() ?? "") || sansMesure(l.quantite, l.unite) || pourMemoire(l))) : null;
       if (metier) {
         metiersSortis.set(metier.id, metier.libelle);
         sorties.add(l.ref);
         return replie();
       }
       // Une ligne du couvreur qui cite AUSSI un article d'un autre métier : seul cet article sort.
-      if (!aucunOuvrage && sansOuvrage.some((f) => metierDeLaLigne("", [f.nom], ouverts))) {
-        l = { ...l, fournitures: l.fournitures.filter((f) => f.ouvrage || !metierDeLaLigne("", [f.nom], ouverts)) };
+      if (!aucunOuvrage && sansOuvrage.some((f) => metierDeLaLigne("", [f.nom], ouverts, enParties))) {
+        l = { ...l, fournitures: l.fournitures.filter((f) => f.ouvrage || !metierDeLaLigne("", [f.nom], ouverts, enParties)) };
       }
     }
     if (l.fournitures.length === 0) return l;
@@ -244,6 +249,8 @@ export function lectureDeDevisPropre(lecture: LectureDevis, ouverts: readonly st
       // « 1 forfait » n'est jamais « 1 ardoise » : un nombre ne reste que s'il est écrit en chiffres dans la désignation.
       const ecrit = f.quantite !== null && !sansMesure(f.quantite, f.unite) && new RegExp(`(?<![\\d,.])${f.quantite.replace(/[.,]/g, "[.,]")}(?![\\d,.])`).test(l.designation.replace(/\s/g, " "));
       if (pm) return { ...f, nom, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [] };
+      // Un « jeu » ou un « kit » nommé par la lecture pour un forfait (§49.9, D.2026.105 : « 1 jeu » de fixations) reste le sien.
+      if (vide && !pm && f.quantite !== null && /^(?:jeux?|kits?)$/i.test(f.unite ?? "")) return { ...f, nom };
       if (vide) return { ...f, nom, quantite: ecrit ? f.quantite : null, unite: ecrit ? f.unite : sansMesure(null, f.unite) ? null : f.unite };
       return nom === f.nom ? f : { ...f, nom };
     });
