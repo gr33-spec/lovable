@@ -77,7 +77,8 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
       // Un NOMBRE qui manque (des naissances) ne montre jamais la mesure de l'ouvrage d'à côté (les 10 m de la gouttière).
       quantite: enMetres(b.quantity) ?? (cible && enUnMot(cible.cle) === "nombre" ? null : ditePour(b.lineIds)),
       etat: cible ? "a_completer" : negoce ? "negoce" : "remplie",
-      manque: cible ? enUnMot(cible.cle) : negoce ? (b.avecLeNegoce?.join(", ") || "quantité") : null,
+      // Un nombre déjà calculé (29 crochets pour 14 m de gouttière) n'est jamais dit « quantité à préciser » (D09, 2 janvier 2027).
+      manque: cible ? enUnMot(cible.cle) : negoce ? (b.avecLeNegoce?.join(", ") || (b.quantity === null ? "quantité" : b.asks?.[0]?.text.toLowerCase() || "précision")) : null,
       cle: cible?.cle ?? null,
       ...caseDe(cible),
       infos: (b.hypotheses ?? []).map((texte) => ({ texte, cle: choix.get(texte)?.cle ?? null, choix: choix.get(texte)?.choix ?? [] })),

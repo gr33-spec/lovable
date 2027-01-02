@@ -155,6 +155,17 @@ describe("vérificateur indépendant (2 janvier 2027)", () => {
     expect(conversation([{ dit: "Couverture en tuiles mécaniques, 110 m².", gestes }]).questions.some((q) => /^product:tuile/.test(q))).toBe(true);
   });
 
+  it("D09 : les crochets « 1 lot » sont comptés sur la gouttière ; un nombre calculé n'est jamais dit « quantité » à préciser", () => {
+    const c = devis("D09").tableau.find((l) => /^Crochets/.test(l.nom))!;
+    expect(c.quantite).toBe("29 pièces");
+    expect(c.manque).not.toBe("quantité");
+  });
+  it("B20 : les tasseaux comptés avec le toit disent pourquoi", () => {
+    const { tableau } = conversation([{ dit: "Terrasse zinc à tasseaux, 40 m², bacs de 4 m", gestes: [pose("toit_zinc_tasseaux", { quantite: "40", unite: "m²" }), { g: "chantier", rampant: "4" }] }]);
+    const t = tableau.find((l) => /^Tasseaux/.test(l.nom))!;
+    expect(t.quantite).toBe("72 m");
+    expect(t.infos.map((i) => i.texte).join(" ")).toContain("compté avec ta couverture à tasseaux");
+  });
   it("(9) D09 : un solin au mortier « au lot » ne fait pas demander la longueur de bande porte-solin", () => {
     const r = devis("D09");
     expect(r.questions.some((q) => /longueur_bande|porte-solin/.test(q))).toBe(false);

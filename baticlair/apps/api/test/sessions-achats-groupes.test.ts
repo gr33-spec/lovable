@@ -298,6 +298,10 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commande-declaree`)).status).toBe(404);
     expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: "2020-01-01" })).body.error.details.reason).toBe("date_passee");
     expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.commandeDeclaree).toBeNull();
+    // Le mail ne part pas : rien n'est noté, l'artisan le lit, il peut réessayer (2 janvier 2027).
+    ctx.emails.failNext = 1;
+    expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: dans10j })).status).toBe(502);
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.commandeDeclaree).toBeNull();
     const avantCommande = ctx.emails.sent.length;
     const commande = await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: dans10j }).expect(200);
     const bon = ctx.emails.sent.slice(avantCommande).find((e) => /^Bon de commande de /.test(e.subject))!;
@@ -308,6 +312,15 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect(bon.text).not.toMatch(/plus on est|prix des gros/i);
     expect(bon.attachments?.[0]).toMatchObject({ contentType: "application/pdf" });
     expect(bon.attachments![0]!.filename).toMatch(/^bon-de-commande-[0-9A-F]{8}\.pdf$/);
+    // Il est dans « Envoyés », et son PDF se rouvre (2 janvier 2027 ; avant, seul le bon d'un devis y était).
+    const envoyes = (await a.agent.get("/v1/messagerie/envoyes").expect(200)).body.items as { id: string; sorte: string; libelle: string }[];
+    const note = envoyes.filter((e) => e.sorte === "commande");
+    expect(note).toHaveLength(1);
+    expect(note[0]!.libelle).toBe("Bon de commande");
+    const relu = (await a.agent.get(`/v1/messagerie/envoyes/${note[0]!.id}`).expect(200)).body as { texte: string; fichiers: { id: string; type: string }[] };
+    expect(relu.texte).not.toMatch(/Ne plus recevoir/);
+    expect(relu.fichiers).toHaveLength(1);
+    await a.agent.get(`/v1/messagerie/envoyes/${note[0]!.id}/fichiers/${relu.fichiers[0]!.id}`).expect(200);
     // Le bon part au négoce retenu, à personne d'autre (jamais à un autre artisan).
     expect(ctx.emails.sent.slice(avantCommande).filter((e) => /^Bon de commande de /.test(e.subject))).toHaveLength(1);
     expect((await a.agent.post(`/v1/ag/besoins/${ba.id}/commander`).send({ chez: "groupe", livraisonSouhaitee: dans10j })).body.error.details.reason).toBe("deja_commande");

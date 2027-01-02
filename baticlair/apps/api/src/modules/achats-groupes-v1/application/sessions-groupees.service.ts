@@ -752,6 +752,12 @@ export class SessionsGroupeesService {
       subject: `Bon de commande de ${c?.name ?? "votre client"} (${euros(offre.totalHt)} HT)`,
       text: (await this.avecStop(vendeur.email, texte)).join("\n"),
       attachments: [{ filename: `bon-de-commande-${numero}.pdf`, contentType: "application/pdf", contentBase64: Buffer.from(pdf).toString("base64") }],
+      // RÈGLE CHANGÉE (2 janvier 2027) : avant, le bon d'un groupé n'était pas dans « Envoyés » → il y est, son PDF se rouvre.
+      envoi: { companyId: tenant.companyId, sorte: "commande", destinataire: vendeur.nom },
+      // Comme le bon d'un devis : un envoi refusé par le prestataire lève une erreur. Avant, la commande était notée quand même.
+      mustDeliver: true,
+      negoce: true,
+      ...(c?.contactEmail ? { replyTo: c.contactEmail } : {}),
     });
     const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { achatId: b.achatId, companyId: tenant.companyId, offreDecision: null, statut: { in: BESOIN_ACTIF } }, data: { offreDecision: "commandee", offreDecideeLe: maintenant } });
     if (fait.count) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "commande_declaree", detail: { chez: vendeur.nom, livraisonSouhaitee: choix.livraisonSouhaitee } } });

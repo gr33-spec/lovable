@@ -36,13 +36,8 @@ interface Ecran {
   titre: string;
   accent: string;
   texte: string;
-  /** « Exemple fictif » sous l'illustration (les prix de l'écran 1, le site de l'écran 4). */
+  /** « Exemple fictif » sous l'illustration (les négoces de l'écran 1, le site). */
   exemple: boolean;
-  /**
-   * La légende à la place d'« Exemple fictif » (recette du 1er janvier 2027, G9) : l'image de l'écran 1 est une illustration
-   * d'avant (« Comparer les offres », une liste de plaquiste) ; tant qu'elle n'est pas refaite, la légende dit ce qu'elle est.
-   */
-  legende?: string;
   mobile: { largeurs: number[]; ratio: number };
   pc: { largeurs: number[]; ratio: number };
 }
@@ -53,7 +48,6 @@ const ECRANS: readonly Ecran[] = [
     accent: "simple et rapide.",
     texte: "Importe ton devis, prends une photo de ta liste ou dicte tes besoins. Mobiiz t'aide à préparer ton quantitatif. Envoie tes demandes à plusieurs négoces, reçois toutes leurs réponses au même endroit.",
     exemple: true,
-    legende: "Image d'illustration, exemple fictif d'un autre métier. Dans Mobiiz, tu lis les réponses de tes négoces au même endroit.",
     mobile: { largeurs: [480, 800, 1290], ratio: 1290 / 1150 },
     pc: { largeurs: [720, 1100, 1450], ratio: 1450 / 1270 },
   },
@@ -266,7 +260,7 @@ function Onboarding({ fermer, missions }: { fermer: () => void; missions: boolea
                   className="h-full max-h-full w-auto max-w-full object-contain lg:h-auto lg:max-h-[72dvh] lg:w-auto"
                 />
               </picture>
-              {e.exemple ? <figcaption className="max-w-[44ch] text-center text-[13px] text-white/70 lg:text-[14px]">{e.legende ?? "Exemple fictif"}</figcaption> : null}
+              {e.exemple ? <figcaption className="max-w-[44ch] text-center text-[13px] text-white/70 lg:text-[14px]">Exemple fictif</figcaption> : null}
             </figure>
             <div className="mt-[clamp(10px,2dvh,24px)] lg:hidden">
               <Commandes page={i} total={total} aller={aller} />

@@ -1944,8 +1944,8 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
   await expect(tour.getByRole("heading", { name: "Ton quantitatif, simple et rapide." })).toBeInViewport();
   await expect(tour.getByText(/^Importe ton devis, prends une photo de ta liste ou dicte tes besoins\./)).toBeInViewport();
   await expect(tour.getByRole("img", { name: "Mobiiz" }).first()).toBeInViewport();
-  // G9 (recette du 1er janvier 2027) : l'image de l'écran 1 est d'avant ; sa légende le dit.
-  await expect(tour.getByText(/^Image d'illustration, exemple fictif d'un autre métier\./).first()).toBeInViewport();
+  // L’image de l’écran 1 est refaite (2 janvier 2027) : sa légende est « Exemple fictif ».
+  await expect(tour.getByText("Exemple fictif", { exact: true }).first()).toBeInViewport();
   await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeInViewport();
   await expect(tour.getByRole("button", { name: "Suivant" })).toBeInViewport();
   // La page derrière est inerte.

@@ -157,3 +157,6 @@ En cours : étape 3 (deux testeurs sur une pile locale, ports 3000 et 4000, base
 - Parcours rouge de GitHub (« feuilles de zinc ») : le test rechargeait la page pendant que la fiche rendait son étape d'historique ; test corrigé, 10 sur 10.
 - Voix : « Enlève un angle » et « Enlève le mastic » se perdaient ; corrigé.
 - Reste à prouver : la vraie IA (`apps/api/scripts/preuve-vraie-ia.sh`, 8,90 $ au plus, sur accord), un vrai iPhone, Firefox et Edge.
+
+## Petits restes corrigés (2 janvier 2027)
+- Cheminée 40 × 40 : 1 feuille comme « Je ne sais pas » ; tasseaux : la ligne dit pourquoi ils sont comptés ; D09 : les 29 crochets étaient justes (14 m de gouttière), seule l'étiquette « quantité à préciser » était fausse ; commande groupée dans « Envoyés », jamais notée si l'e-mail ne part pas ; image 1 du guide refaite.

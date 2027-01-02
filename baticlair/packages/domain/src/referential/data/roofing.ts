@@ -1344,8 +1344,16 @@ const partDeFeuille = (ml: string, dev: string, dites: string) => siFeuillesDite
 /** Une bande pliée de longueur `len`, dans la largeur de la feuille : sa part de feuille (bandes de 2 m, `dev` de large). */
 const partDeBande = (len: string, dev: string) => `arrondi_sup(${len} / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / ${dev}))`;
 const ABERG_DEVANT = `nb_cheminees * ${partDeBande("(largeur_cheminee + 2 * regle.retour_devant)", "regle.developpe_devant")}`;
-const ABERG_DERRIERE = `nb_cheminees * ${partDeBande("(largeur_cheminee + 2 * regle.retour_derriere)", "regle.developpe_derriere")}`;
-const ABERG_COTES = `nb_cheminees * 2 * ${partDeBande("(profondeur_cheminee + regle.allonge_cote)", "regle.developpe_cote")}`;
+/**
+ * LES CÔTÉS DANS LE RESTE DE LA BANDE DU DERRIÈRE (2 janvier 2027 ; RÈGLE CHANGÉE : avant, chaque pièce prenait une bande entière
+ * de 2 m, et une souche de 40 × 40 comptait 2 feuilles quand « Je ne sais pas » en comptait 1). Derrière et côté bout à bout dans
+ * 2 m (moins la chute de coupe) : les deux côtés de 25 cm se coupent l'un au-dessus de l'autre dans la bande de 50 cm du derrière.
+ */
+const ABERG_LONG_DERRIERE = "(largeur_cheminee + 2 * regle.retour_derriere)";
+const ABERG_LONG_COTE = "(profondeur_cheminee + regle.allonge_cote)";
+const siCotesDansLeReste = (oui: string, non: string) => `si((${ABERG_LONG_DERRIERE} + ${ABERG_LONG_COTE} + regle.chute_coupe) / regle.longueur_feuille <= 1, ${oui}, ${non})`;
+const ABERG_DERRIERE = `nb_cheminees * ${partDeBande(ABERG_LONG_DERRIERE, "regle.developpe_derriere")}`;
+const ABERG_COTES = siCotesDansLeReste("0", `nb_cheminees * 2 * ${partDeBande(ABERG_LONG_COTE, "regle.developpe_cote")}`);
 const ABERGEMENT_CALCULE = `${ABERG_DEVANT} + ${ABERG_DERRIERE} + ${ABERG_COTES}`;
 /** « Combien de feuilles de zinc pour … ? » : 1, 2, 3, 4 et « Autre ». Propre à sa pièce. */
 const feuillesDites = (quoi: string, key: string): ParamDef => ({
@@ -1976,7 +1984,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2027.01.02-127",
+  version: "roofing-2027.01.02-128",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -5092,6 +5100,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         developpe_derriere: condition("500", "mm", RECH_ABERGEMENT, ABERGEMENT_DEDUIT, "Relevé 10 à 15 cm + fond de 3 à 4 pureaux + recouvrement 6 cm : environ 50 cm (déduit ; Le Plomb Français : coupé ≈ 500 mm)."),
         developpe_cote: condition("250", "mm", RECH_ABERGEMENT, ABERGEMENT_DEDUIT, "Côté : couloir de 10 cm + relevé de 9 cm + pince (NF DTU 40.211 §5.5.8.1.1), ou noquets découpés dans une bande de 25 : environ 25 cm (déduit)."),
         allonge_cote: condition("0.2", "m", RECH_ABERGEMENT, ABERGEMENT_DEDUIT, "Côté : profondeur de la souche + recouvrement de la bavette en bas + retour de la besace en haut (déduit)."),
+        chute_coupe: condition("0.1", "m", RECH_ABERGEMENT, ABERGEMENT_DEDUIT, "Chute de coupe gardée entre deux pièces tirées de la même bande de 2 m (déduit)."),
         developpe_abergement: condition("330", "mm", F, FOUNDER_DOC, "« dév. 33 à 40 cm » (§7) : 33 cm retenu."),
       },
       derived: [
@@ -5131,7 +5140,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           partage: true,
           postes: [
             { id: "devant", libelle: "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DEVANT}, 0), 0)`, cle: "largeur_cheminee" },
-            { id: "derriere", libelle: "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DERRIERE}, 0), 0)` },
+            { id: "derriere", libelle: "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${siCotesDansLeReste("0", ABERG_DERRIERE)}, 0), 0)` },
+            { id: "derriere_cotes", libelle: "Cheminée, derrière ({largeur_cheminee|m} + 2 retours de 13,5 cm) et les deux côtés ({profondeur_cheminee|m} + 20 cm) dans la même bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${siCotesDansLeReste(ABERG_DERRIERE, "0")}, 0), 0)`, cle: "profondeur_cheminee" },
             { id: "cotes", libelle: "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_COTES}, 0), 0)`, cle: "profondeur_cheminee" },
             { id: "dites", libelle: "Tour de cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
           ],
@@ -5455,6 +5465,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Un rang entre deux bacs et un tasseau de rive par rive, sur la longueur du rampant ; aucun contre un mur. Pointes ou vis de 80 mm à part.",
           precision: "{nb_rangs} rangs × {longueur_rampant|m}",
+          // 2 janvier 2027 (B20) : comptés avec le toit sans que l'artisan les redise, la ligne dit pourquoi.
+          hypothese: "Un tasseau entre deux bacs, plus un par rive : compté avec ta couverture à tasseaux",
           source: "rheinzink-tasseau-pose-pliage",
           verification: GUIDES_TASSEAUX,
           version: 2,

@@ -39,4 +39,14 @@ describe("l'abergement de cheminée", () => {
     ]);
     expect((n.toConfirm ?? []).length).toBeGreaterThan(0);
   });
+
+  it("petites souches : les deux côtés se coupent dans le reste de la bande du derrière, une feuille (2 janvier 2027 ; avant 2, quand « Je ne sais pas » disait 1)", () => {
+    const pour = (l: string, p: string, nb = "1") => feuilles(computeWorkItem(ref, base({ nb_cheminees: { value: nb, unit: "u", origin: "devis" }, largeur_cheminee: { value: l, unit: "m", origin: "devis" }, profondeur_cheminee: { value: p, unit: "m", origin: "devis" } })));
+    // 40 × 40 : derrière 0,67 m + côté 0,60 m = 1,27 m dans une bande de 2 m : 1/3 + 1/2 = 0,83 feuille.
+    for (const [l, p] of [["0.3", "0.3"], ["0.4", "0.4"], ["0.45", "0.45"], ["0.6", "0.4"], ["0.8", "0.6"]] as const) expect(Number(pour(l, p).partage), `${l} × ${p}`).toBeCloseTo(0.8333, 3);
+    expect(Number(pour("0.4", "0.4", "2").partage)).toBeCloseTo(1.6667, 3);
+    expect(pour("0.4", "0.4").postes?.map((x) => x.texte)).toEqual(["Cheminée, devant : 0,4 m + 2 retours de 11 cm, bande de 30 cm", "Cheminée, derrière (0,4 m + 2 retours de 13,5 cm) et les deux côtés (0,4 m + 20 cm) dans la même bande de 50 cm"]);
+    // Trop grande pour tenir bout à bout : comme avant.
+    expect(Number(pour("1", "1").partage)).toBeCloseTo(1.3333, 3);
+  });
 });
