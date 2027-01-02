@@ -74,17 +74,28 @@ test("une phrase commencée attend sa suite", () => {
 });
 
 // LES VRAIES PHRASES DE CHANTIER DU DÉPÔT (dictées de Greg et du banc) : aucune ne se perd.
+// La première phrase raconte le chantier ; les suivantes répondent à Mobiiz, qui vient de demander ou de proposer quelque chose.
+const EN_COURS = "Il manque peut-être les crochets et les naissances : je les ajoute ?";
+const PIEGES = /disqueuse|mes clés|maman|Amara\.org|regardé cette vidéo/;
+test("enlever ou ajouter un petit article se comprend toujours (perdus sans un mot jusqu'au 2 janvier 2027)", () => {
+  for (const t of ["Enlève un angle.", "Enlève le mastic.", "Ajoute deux talons.", "Mets une baguette d'étain.", "Tu as oublié quelque chose ?"]) for (const question of QUESTIONS) assert.equal(pourMobiiz(t, { question }), "oui", `${t} / ${question}`);
+});
+
 test("toutes les dictées du banc passent", () => {
   const dossier = new URL("../../api/test/passe-lancement/scenarios/", import.meta.url);
   const rates = [];
   let n = 0;
   for (const f of readdirSync(dossier).filter((x) => x.endsWith(".json"))) {
     const s = JSON.parse(readFileSync(new URL(f, dossier), "utf8"));
-    const dits = [...(s.etapes ?? []).flatMap((e) => (typeof e.dire === "string" ? [[e.dire, QUESTIONS[0]]] : [])), ...(s.reponses ?? []).flatMap((r) => (typeof r.dire === "string" ? [[r.dire, `Laquelle ? ${String(r.valeur).replace(/-/g, " ")}. ${r.si.replace(/\W+/g, " ")} ?`]] : []))];
+    const dits = [...(s.etapes ?? []).filter((e) => typeof e.dire === "string").map((e, i) => [e.dire, i === 0 ? QUESTIONS[0] : EN_COURS]), ...(s.reponses ?? []).flatMap((r) => (typeof r.dire === "string" ? [[r.dire, `Laquelle ? ${String(r.valeur).replace(/-/g, " ")}. ${r.si.replace(/\W+/g, " ")} ?`]] : []))];
     for (const [t, question] of dits) {
       n++;
       // Ce qui n'est pas le chantier (la météo, une recette) : à voix haute, il l'ignore sans un mot.
       if (/météo|recette/.test(t)) continue;
+      // Les scénarios de bruit (B24 à B26) : la radio, l'ouvrier, la famille. Ce sont des pièges, pas ses mots.
+      if (PIEGES.test(t)) continue;
+      // « Voilà. » tout seul ne demande rien et se dit sans arrêt à la radio : l'ignorer ne perd rien.
+      if (/^voilà\.?$/i.test(t)) continue;
       if (pourMobiiz(t, { question }) !== "oui") rates.push(`${f} : ${t} / ${question}`);
     }
   }

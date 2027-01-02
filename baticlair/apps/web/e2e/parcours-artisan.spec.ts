@@ -1520,7 +1520,11 @@ test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans l
   await expect(list.getByRole("group", { name: /^Quantité : / })).toHaveCount(0);
   const crayon = list.getByRole("button", { name: /^Modifier la ligne : Feuilles/ }).first();
   const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
+  const etape = () => page.evaluate(() => (window.history.state as { feuille?: string } | null)?.feuille ?? null);
+  const etapeAvant = await etape();
   await crayon.click();
+  // La fiche pose bien SON étape (le retour du téléphone la ferme d'abord).
+  await expect.poll(etape).not.toBe(etapeAvant);
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026, point 5) : la quantité se tape dans la fiche, puis UN « Enregistrer ».
   const reglage = page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByLabel(`Quantité : ${nom}`);
   await expect(reglage).toBeVisible();
@@ -1531,6 +1535,10 @@ test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans l
   await reglage.fill(String(avant + 1));
   await page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByRole("button", { name: "Enregistrer", exact: true }).click();
   expect((await garde).status()).toBeLessThan(300);
+  // La fiche se ferme et rend son étape d'historique (« un retour = une sortie ») : on recharge une fois ce retour arrivé, sinon
+  // les deux navigations se croisent (ERR_ABORTED).
+  await expect(page.getByRole("group", { name: `Ligne ouverte : ${nom}` })).toHaveCount(0);
+  await expect.poll(etape).toBe(etapeAvant);
   await page.reload();
   await page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: `Modifier la ligne : ${nom}` }).click();
   await expect(page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByLabel(`Quantité : ${nom}`)).toHaveValue(String(avant + 1), { timeout: 30_000 });
