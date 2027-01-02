@@ -98,7 +98,7 @@ Chacun est une suite au hasard que tu fabriques toi-même (commande `openssl ran
      `GROUPE_ADMINS`).
 - Ne **pas** poser en production : `EMAILS_AUTORISES`, `EMAIL_REDIRECTION` (réservés au site de test, ignorés en
   production).
-- `REPONSES_DOMAINE` : n'est plus lu par aucun module (seulement déclaré dans la configuration). Rien à poser.
+- `REPONSES_DOMAINE` : retiré du code. Rien à poser.
 - Comment vérifier : une inscription reçoit son e-mail de confirmation ; un e-mail écrit à contact@ arrive dans ta
   boîte ; un e-mail d'essai passe SPF, DKIM et DMARC (en-têtes du message reçu).
 
@@ -312,9 +312,12 @@ Chacun est une suite au hasard que tu fabriques toi-même (commande `openssl ran
 
 ## Décisions qui t'attendent (produit ou prix)
 
+- **La preuve à la vraie IA** : recharger le crédit Anthropic, puis me dire « lance la preuve » (8,90 $ au plus). C'est le
+  dernier vrai test du quantitatif : jusqu'ici, des agents ont joué le cerveau.
 - **Le plafond de la voix** : 10 € par mois pour tous les comptes réunis, c'est vite atteint avec de vrais
   couvreurs. Une fois atteint, plus personne n'a la voix jusqu'au mois suivant. À toi de dire le montant.
 - **Connexion Google au lancement** : oui ou non.
+- **Compte inactif 3 ans** : il est effacé sans prévenir. L'avertir par e-mail 30 jours avant : oui ou non.
 - **Garder la sauvegarde du site de test** après le lancement : oui ou non.
 
 ---

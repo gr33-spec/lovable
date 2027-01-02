@@ -73,7 +73,10 @@ export function refuserNegoceDemo(model: string | undefined, operation: string, 
  */
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(connectionString: string, chiffreur: Chiffreur = new Chiffreur(null)) {
-    super({ adapter: new PrismaPg({ connectionString }) });
+    // SERVEUR CHARGÉ (banc du 2 janvier 2027, Prisma P2028). RÈGLE CHANGÉE : avant, les délais par défaut (2 s pour obtenir une
+    // connexion, 5 s de travail) ; une écriture groupée expirait et l'artisan lisait « Un souci de mon côté » → 10 s et 20 s partout,
+    // sauf là où un délai plus long est demandé.
+    super({ adapter: new PrismaPg({ connectionString }), transactionOptions: { maxWait: 10_000, timeout: 20_000 } });
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- le client étendu remplace l'instance rendue par `new`.
     const brut = this;
     const etendu = this.$extends({

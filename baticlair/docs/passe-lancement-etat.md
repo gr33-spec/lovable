@@ -147,3 +147,13 @@ En cours : étape 3 (deux testeurs sur une pile locale, ports 3000 et 4000, base
 - Reste : étape 3 (rapports des testeurs, corrections), étape 4 (code mort), étape 5 (RGPD, limites de débit, vitesse, accessibilité), étape 6 (checklist), LIBRE dans COORDINATION.md, rapport final.
 - Serveurs locaux de recette (ports 3000 et 4000) à arrêter à la fin.
 - Greg (1er janvier 2027, soir) : une valeur technique se cherche sur le web (fiches fabricants, source notée) ; en cas de doute, Mobiiz pose la question à l'artisan (à boutons), jamais à Greg. À appliquer à l'entourage de cheminée sans dimensions (T25, T29, C25, G07, K06, P06).
+
+## 2 janvier 2027 : fin de la passe
+
+- Fusionné : nettoyage du code mort, corrections des recettes négoce (7) et artisan (B1, G1 à G9), question de la souche de cheminée, erreurs du vérificateur, RGPD.
+- Banc : 9,92 sur 10 (justesse 9,94, guidage 9,98), 239 cas, deux rejeux stricts identiques, 0 manque. Cerveau joué par des agents, PAS par la vraie IA.
+- Cas sous 10 : T25, T29, C25, C22, B08, B10, B13, B14, B22, D02, D09. Aucun attendu modifié. C22 : l'attendu veut « Tuiles · 100 » sans modèle, la règle du 25 décembre dit « à préciser », sans nombre : la règle est suivie.
+- Limite de débit prouvée en ligne : un compteur par visiteur, aussi à travers le site.
+- Parcours rouge de GitHub (« feuilles de zinc ») : le test rechargeait la page pendant que la fiche rendait son étape d'historique ; test corrigé, 10 sur 10.
+- Voix : « Enlève un angle » et « Enlève le mastic » se perdaient ; corrigé.
+- Reste à prouver : la vraie IA (`apps/api/scripts/preuve-vraie-ia.sh`, 8,90 $ au plus, sur accord), un vrai iPhone, Firefox et Edge.
