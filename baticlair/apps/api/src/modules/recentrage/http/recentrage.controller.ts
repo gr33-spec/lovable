@@ -83,6 +83,8 @@ const chiffrageBody = z.object({
   dechargement: z.string().trim().max(200).nullable().optional(),
   // Greg, 30 novembre 2026 : la case « J'accepte les conditions », obligatoire à chaque version majeure.
   conditionsAcceptees: z.boolean().optional(),
+  // 1er janvier 2027 : « c'est bien le prix pour 1 pièce », après la question sur un prix unitaire hors d'échelle.
+  prixConfirmes: z.boolean().optional(),
 });
 
 /**
@@ -206,7 +208,7 @@ export class ChiffrageController {
   @Post(":jeton")
   @HttpCode(200)
   chiffrer(@Param("jeton") jeton: string, @Body(new ZodPipe(chiffrageBody)) body: z.infer<typeof chiffrageBody>) {
-    return this.demandes.chiffrer(jeton, { prix: body.prix, livraisonHt: body.livraisonHt, delaiJours: body.delaiJours ?? null, validiteJours: body.validiteJours, livraisons: body.livraisons ?? null, minimumCommandeHt: body.minimumCommandeHt ?? null, dechargement: body.dechargement?.trim() || null, conditionsAcceptees: body.conditionsAcceptees });
+    return this.demandes.chiffrer(jeton, { prix: body.prix, livraisonHt: body.livraisonHt, delaiJours: body.delaiJours ?? null, validiteJours: body.validiteJours, livraisons: body.livraisons ?? null, minimumCommandeHt: body.minimumCommandeHt ?? null, dechargement: body.dechargement?.trim() || null, conditionsAcceptees: body.conditionsAcceptees, prixConfirmes: body.prixConfirmes });
   }
 
   /** « Recevoir les prochaines demandes des artisans de votre secteur ? » (Greg, 13 décembre 2026) : oui, en un geste. */

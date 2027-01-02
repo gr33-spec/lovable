@@ -1,11 +1,15 @@
 import type { PrismaService } from "../database/prisma.service.js";
 import type { AppLogger } from "../logging/logger.js";
 import type { TransactionalEmail, TransactionalEmailSender } from "./email.port.js";
+import { sansLiensDuNegoce } from "./liens-du-negoce.js";
 
 /**
  * « ENVOYÉS », COMME GMAIL (Greg, 22 novembre 2026) : tout ce qui part au nom de l'artisan est noté, une fois parti pour de
  * vrai (jamais avant : un envoi refusé n'est pas « envoyé »). Le texte tel qu'écrit (pas la mise en page), le nom des
  * pièces jointes (jamais leur contenu). Une panne du journal ne bloque jamais l'envoi.
+ *
+ * RÈGLES CHANGÉES (recette du 1er janvier 2027) : la copie ne garde plus les liens personnels du négoce (`sansLiensDuNegoce`) ;
+ * le bon de commande PDF est gardé tel qu'il est parti (`message_envoye_fichier`), pour que l'artisan le rouvre.
  */
 export function avecJournalDesEnvois<T extends TransactionalEmailSender>(sender: T, prisma: PrismaService, logger: AppLogger): T {
   const envoyer = sender.send.bind(sender);
@@ -27,13 +31,25 @@ export function avecJournalDesEnvois<T extends TransactionalEmailSender>(sender:
           sorte: e.sorte,
           destinataire: e.destinataire ? `${e.destinataire} <${email.to}>` : email.to,
           objet: email.subject.slice(0, 500),
-          texte: email.text.slice(0, 50_000),
+          texte: sansLiensDuNegoce(email.text).slice(0, 50_000),
           pieces: (email.attachments ?? []).map((a) => a.filename).slice(0, 20),
+          ...(e.sorte === "commande" ? { fichiers: { create: fichiersDuBon(email) } } : {}),
         },
       })
       .catch((err: unknown) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, "Envoi non noté dans « Envoyés »"));
   };
   return sender;
+}
+
+/** Le bon de commande (PDF) joint à l'e-mail de commande : ses octets, tels qu'ils sont partis. */
+function fichiersDuBon(email: TransactionalEmail) {
+  return (email.attachments ?? [])
+    .filter((a) => a.contentType === "application/pdf")
+    .slice(0, 3)
+    .map((a) => {
+      const contenu = new Uint8Array(Buffer.from(a.contentBase64, "base64"));
+      return { nom: a.filename.slice(0, 200), type: a.contentType, taille: contenu.length, contenu };
+    });
 }
 
 /**

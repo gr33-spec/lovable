@@ -29,6 +29,8 @@ export const COLONNES_DE_FICHIERS: readonly (readonly [table: string, colonne: s
   ["ag_offre_morceau", "contenu"],
   // Le son des questions que Mobiiz pose à tout le monde (27 décembre 2026).
   ["voix_phrase", "son"],
+  // Le bon de commande tel qu'il est parti au négoce, relu par l'artisan dans « Envoyés » (1er janvier 2027).
+  ["message_envoye_fichier", "contenu"],
 ];
 
 export interface ReleveFichiers {

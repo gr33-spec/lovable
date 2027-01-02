@@ -10,7 +10,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { miseEnPage } from "../src/platform/email/mise-en-page.js";
 
-const INTERDIT = /plus on est|moins on paie|prix des gros|n[ée]gocier ensemble|face aux n[ée]goces|ach[eè]tent ensemble|plus on p[eè]se|gros client/i;
+// 1er janvier 2027 : « L'union fait la force. » (le slogan `SLOGAN_APP`) s'affichait au pied de la page d'accès des négoces.
+const INTERDIT = /plus on est|moins on paie|prix des gros|n[ée]gocier ensemble|face aux n[ée]goces|ach[eè]tent ensemble|plus on p[eè]se|gros client|union fait la force/i;
 
 const racine = path.resolve(import.meta.dirname, "../../..");
 function fichiers(dossier: string): string[] {
@@ -92,6 +93,10 @@ describe("le slogan n'apparaît dans aucun e-mail ni sur une page négoce", () =
         .map((l) => `${path.relative(racine, f)} : ${l.trim().slice(0, 140)}`),
     );
     expect(vrais).toEqual([]);
+    // La page d'accès des négoces n'a ni le pied des artisans (slogan, « Tarifs », « Revoir la démo ») ni leurs prix.
+    const acces = [...vus].filter((f) => /\(public\)\/negoce\/|vitrine-negoce/.test(f)).map((f) => sansCommentaires(readFileSync(f, "utf8"))).join("\n");
+    expect(acces).not.toMatch(/PiedVitrine|EnteteVitrine|\/tarifs|Revoir la démo|SLOGAN_APP|SIGNATURE_APP/);
+    expect([...vus].some((f) => f.endsWith("components/vitrine.tsx"))).toBe(false);
   });
 
   it("le pied d'un e-mail (négoce, artisan, client) est neutre, « Mentions légales » d'un seul tenant", () => {

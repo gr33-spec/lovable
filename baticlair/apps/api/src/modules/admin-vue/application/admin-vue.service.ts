@@ -1,4 +1,4 @@
-import { articlesLesPlusFrequents, formuleDe, type ArticleFrequent } from "@baticlair/domain";
+import { articlesLesPlusFrequents, formuleDe, negoceARepondu, type ArticleFrequent } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 
 /**
@@ -314,7 +314,7 @@ export class AdminVueService {
       const email = parFiche.get(e.supplierId)!;
       const x = sortie.get(email) ?? { recues: 0, repondues: 0 };
       x.recues++;
-      if (e.reponduLe || e.status === "received") x.repondues++;
+      if (negoceARepondu(e)) x.repondues++;
       sortie.set(email, x);
     }
     return sortie;

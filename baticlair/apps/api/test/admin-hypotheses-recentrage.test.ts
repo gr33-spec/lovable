@@ -47,7 +47,7 @@ describe("admin du recentrage", () => {
     // « Vos résultats » : demandes reçues, réponses, commandes gagnées, chiffre d'affaires via l'app.
     // Sa première réponse a créé son invitation (le compte, pas encore inscrit) : il s'inscrit.
     const compte = await ctx.prisma.compteNegoce.update({ where: { email: "x@negoce.fr" }, data: { inscritLe: new Date() } });
-    expect(await ctx.app.get(DemandePersoService).resultatsNegoce(compte.id)).toEqual({ demandesRecues: 1, reponses: 1, tauxReponse: 1, commandesGagnees: 1, caHt: 1100 });
+    expect(await ctx.app.get(DemandePersoService).resultatsNegoce(compte.id)).toEqual({ demandesRecues: 1, reponses: 1, commandesGagnees: 1, caHt: 1100 });
   });
 
   it("le coût IA d'un compte gratuit au-delà de 3 $ est signalé ; l'interrupteur coupe les inscriptions", async () => {

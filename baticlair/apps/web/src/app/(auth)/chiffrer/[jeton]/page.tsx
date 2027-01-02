@@ -33,6 +33,8 @@ const parUnite = (u: string) => {
   const singulier = t.replace(/^(\S+?)(aux|x|s)\b/, (_m, r: string, fin: string) => (fin === "aux" ? `${r}au` : r));
   return `€ / ${singulier}`;
 };
+/** « 1 ardoise », « 1 pièce », « 1 rouleau » : l'unité au singulier, pour la question sur un prix unitaire. */
+const uneUnite = (u: string) => parUnite(u).replace(/^€ \/ /, "");
 const DEVIS_MAX = 10 * 1024 * 1024;
 /** Une photo HEIC (iPhone) : par son type, sinon par son nom (certains navigateurs ne donnent aucun type). */
 const estHeic = (f: File) => /^image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
@@ -101,6 +103,8 @@ export default function ChiffrerPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   // Greg, 30 novembre 2026 : la case des conditions, obligatoire à chaque version majeure.
   const [conditions, setConditions] = useState(false);
+  // « Avertir sans imposer » (1er janvier 2027) : les prix unitaires que le serveur demande de confirmer avant l'envoi.
+  const [aConfirmer, setAConfirmer] = useState<{ cle: string; designation: string; quantite: number; unite: string; prixHt: number; totalHt: number }[] | null>(null);
   const [modifier, setModifier] = useState(false);
   // Greg, 11 décembre 2026 : le devis PDF d'abord ; la saisie ligne par ligne repliée (plan B), les options repliées.
   const [planB, setPlanB] = useState(false);
@@ -197,8 +201,8 @@ export default function ChiffrerPage() {
     };
   }, []);
 
-  async function envoyer(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function envoyer(event: React.FormEvent<HTMLFormElement> | null, confirme = false) {
+    event?.preventDefault();
     if (!page) return;
     const v = lireNombre(validite) ?? 0;
     if (v < page.validiteMin)
@@ -233,9 +237,10 @@ export default function ChiffrerPage() {
     setPending(true);
     setErreur(null);
     try {
-      await api<{ fait: boolean }>(chemin, {
+      const reponse = await api<{ fait: boolean; aConfirmer?: { cle: string; designation: string; quantite: number; unite: string; prixHt: number; totalHt: number }[] }>(chemin, {
         method: "POST",
         body: {
+          ...(confirme ? { prixConfirmes: true } : {}),
           prix: corps,
           livraisonHt: lireNombre(livraison) ?? 0,
           delaiJours: lireNombre(delai),
@@ -246,14 +251,16 @@ export default function ChiffrerPage() {
           ...(page.conditions?.aAccepter ? { conditionsAcceptees: conditions } : {}),
         },
       });
+      // Un prix unitaire hors d'échelle : rien n'est parti, le négoce confirme ou corrige (jamais un refus).
+      if (!reponse.fait && reponse.aConfirmer?.length) return setAConfirmer(reponse.aConfirmer);
+      setAConfirmer(null);
       setModifier(false);
       annonce.current = "prix";
       charger();
     } catch (e) {
+      setAConfirmer(null);
       setErreur(
         messageErreur(e, {
-          demande_close: "La demande est close : la date de besoin est passée.",
-          deja_commande: "La commande est déjà passée.",
           validite_trop_courte: `Validité de ${page.validiteMin} jours au moins.`,
           aucun_prix: "Indiquez au moins un prix.",
           conditions_a_accepter: "Cochez « J'accepte les conditions » pour envoyer votre offre.",
@@ -345,7 +352,6 @@ export default function ChiffrerPage() {
               : messageErreur(
                   err,
                   {
-                    demande_close: "La demande est close : la date de besoin est passée.",
                     deja_commande: "La commande est déjà passée.",
                     fichier_refuse: "Format non accepté : envoyez un PDF ou une photo (JPEG ou PNG).",
                     fichier_trop_lourd: "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.",
@@ -843,10 +849,9 @@ export default function ChiffrerPage() {
                     </span>
                     <input
                       inputMode="decimal"
+                      data-prix={l.cle}
                       value={prix[l.cle] ?? ""}
-                      onChange={(e) =>
-                        setPrix((p) => ({ ...p, [l.cle]: e.target.value }))
-                      }
+                      onChange={(e) => (setAConfirmer(null), setPrix((p) => ({ ...p, [l.cle]: e.target.value })))}
                       placeholder="—"
                       className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-[16px] outline-none focus-visible:border-accent"
                     />
@@ -977,9 +982,36 @@ export default function ChiffrerPage() {
                 </span>
               </label>
             ) : null}
-            <Button type="submit" pending={pending} className="w-full">
-              Envoyer mon offre
-            </Button>
+            {aConfirmer ? (
+              <div role="alertdialog" aria-label="Prix à confirmer" data-prix-a-confirmer className="flex flex-col gap-3 rounded-xl border border-warn bg-ground p-4">
+                {aConfirmer.map((l) => (
+                  <p key={l.cle} className="text-[15px] font-semibold">
+                    Ce prix unitaire paraît élevé : {prixUnitaire(l.prixHt)} HT pour 1 {uneUnite(l.unite)} de « {l.designation} », soit {euros(l.totalHt)} HT pour {l.quantite.toLocaleString("fr-FR")} {unite(l.unite, l.quantite)}. C&apos;est bien le prix pour 1 {uneUnite(l.unite)} ?
+                  </p>
+                ))}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button type="button" pending={pending} onClick={() => void envoyer(null, true)} className="w-full">
+                    Oui, envoyer mon offre
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => {
+                      const cle = aConfirmer[0]?.cle;
+                      setAConfirmer(null);
+                      document.querySelector<HTMLInputElement>(`[data-prix="${cle}"]`)?.focus();
+                    }}
+                  >
+                    Corriger mon prix
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button type="submit" pending={pending} className="w-full">
+                Envoyer mon offre
+              </Button>
+            )}
           </>
         ) : null}
       </form>

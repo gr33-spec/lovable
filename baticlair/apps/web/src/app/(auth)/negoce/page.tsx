@@ -244,7 +244,6 @@ function SupprimerCompte() {
 interface Resultats {
   demandesRecues: number;
   reponses: number;
-  tauxReponse: number | null;
   commandesGagnees: number;
   caHt: number;
 }
@@ -263,7 +262,8 @@ function VosResultats() {
   if (!r) return null;
   const tuiles: [string, string][] = [
     ["Demandes reçues", String(r.demandesRecues)],
-    ["Taux de réponse", r.tauxReponse == null ? "—" : `${Math.round(r.tauxReponse * 100)} %`],
+    // Le taux de réponse n'est visible que dans l'admin (Greg, 15 novembre 2026) : ici, le nombre de réponses envoyées.
+    ["Réponses envoyées", String(r.reponses)],
     ["Commandes gagnées", String(r.commandesGagnees)],
     ["Chiffre d'affaires", `${euros(r.caHt)} HT`],
   ];

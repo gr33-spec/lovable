@@ -1321,3 +1321,15 @@ Ancien supprimé :
 - « Feuilles de zinc = 0 pièces » pour une cheminée dont la taille est dite.
 - « Sortie de toit : sur quelle couverture ? » sur un chantier en bac acier.
 - L'attendu allégé du cas T23 (31 décembre 2026) : l'ancien attendu (des feuilles de zinc) est remis, le code y répond.
+
+## 1er janvier 2027 : recette négoce (passe complète avant lancement)
+
+Ancien supprimé :
+
+- Les liens personnels du négoce dans la copie « Envoyés » de l'artisan (lien de la demande, « Confirmez la commande », lien d'accès à l'espace négoce, « Ne plus recevoir ces e-mails ») : plus gardés à l'envoi, retirés à l'affichage pour les copies d'avant (Envoyés, fil du négoce, export des données). Test : API `recette-negoce-1er-janvier` (1 et 3).
+- Le nom du bon de commande affiché sans pouvoir l'ouvrir : le PDF gardé s'ouvre.
+- Un prix unitaire hors d'échelle enregistré sans question (page de la demande, « Saisir mes prix »).
+- Sur `/negoce/connexion` : « L'union fait la force. », les liens « Tarifs », « Revoir la démo », « Accès négoce » et « Se connecter » (la connexion des artisans) ; l'option `negoce` de `EnteteVitrine` ; l'aperçu de partage hérité du site des artisans sur les pages négoce.
+- La tuile « Taux de réponse » de l'espace négoce et le champ `tauxReponse` de `GET /v1/negoce/resultats` ; le second calcul d'une réponse (prix saisis seulement).
+- La question et le refus d'un négoce acceptés sur une demande close ; les prix, le devis et la question acceptés après « C'est réglé » ; le message « La demande est close : la date de besoin est passée. » affiché quelle que soit la cause (la phrase vient maintenant du serveur).
+- Le bref du chantier entier et l'objet « demande de prix couverture » dans la demande triée d'un négoce spécialiste qui ne reçoit pas ces lignes.

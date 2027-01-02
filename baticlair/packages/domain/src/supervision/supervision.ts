@@ -85,6 +85,29 @@ export function prixAVerifier(prix: number, reperes: readonly number[]): boolean
   return prixIncoherent(prix, valides);
 }
 
+/**
+ * UN PRIX UNITAIRE À CONFIRMER PAR LE NÉGOCE QUI LE SAISIT (recette du 1er janvier 2027 : 450 € l'ardoise, total de
+ * 1 125 350 € HT, parti sans un mot). « Avertir sans imposer » : une question, jamais un refus, et aucun prix de référence
+ * inventé. Le critère ne lit que SA saisie : la ligne se compte à la pièce (pas au mètre, au m², au kilo…), il en faut au
+ * moins 100, et le prix d'UNE pièce atteint à lui seul le total de toutes ses autres lignes chiffrées réunies. C'est la
+ * signature d'un prix tapé pour le mille, la boîte ou le lot à la place de l'unité. Sans autre ligne chiffrée, il n'y a
+ * aucun repère : rien n'est dit.
+ */
+export const PIECES_MIN_PRIX_A_CONFIRMER = 100;
+const UNITE_DE_MESURE = /^(m|ml|m2|m²|m3|m³|mm|cm|kg|g|l|t|h|heure|heures|jour|jours)$/i;
+export function prixUnitairesAConfirmer(lignes: readonly { cle: string; quantite: number; unite: string }[], prix: Readonly<Record<string, number>>): string[] {
+  const total = (l: { cle: string; quantite: number }) => (prix[l.cle] ?? 0) * (l.quantite > 0 ? l.quantite : 0);
+  const chiffrees = lignes.filter((l) => Number.isFinite(prix[l.cle]) && prix[l.cle]! > 0);
+  return chiffrees
+    .filter((l) => !UNITE_DE_MESURE.test(l.unite.trim()) && l.quantite >= PIECES_MIN_PRIX_A_CONFIRMER)
+    .filter((l) => {
+      const autres = chiffrees.filter((a) => a.cle !== l.cle);
+      const reste = autres.reduce((s, a) => s + total(a), 0);
+      return autres.length > 0 && reste > 0 && prix[l.cle]! >= reste;
+    })
+    .map((l) => l.cle);
+}
+
 /* ---------------------------------------------------------------------------------- le score de fiabilité */
 
 export interface FaitsNegoce {

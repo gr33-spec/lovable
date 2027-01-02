@@ -4,10 +4,10 @@ import { PAGES_LEGALES } from "@/lib/legal";
 import { NOM_APP, SLOGAN_APP } from "@/lib/nom";
 
 /**
- * L'en-tête et le pied des pages publiques « niveau studio » (Greg, 26 octobre 2026) : accueil, /couvreurs, la page négoce,
- * les mentions légales. Mêmes liens, même ligne ; les styles sont dans `app/(public)/landing.css`.
+ * L'en-tête et le pied des pages publiques « niveau studio » (Greg, 26 octobre 2026) : accueil, /couvreurs, les mentions
+ * légales. La page d'accès des négoces a les siens (`vitrine-negoce.tsx`, 1er janvier 2027). Mêmes liens, même ligne ; les styles sont dans `app/(public)/landing.css`.
  */
-export function EnteteVitrine({ negoce = false }: { negoce?: boolean }) {
+export function EnteteVitrine() {
   return (
     <header className="mz-entete">
       {/* La marque (Greg, 12 décembre 2026) : le nouveau logo, dont les « ii » sont déjà les deux casques ; avant, l'icône
@@ -16,11 +16,9 @@ export function EnteteVitrine({ negoce = false }: { negoce?: boolean }) {
         <Logo fond="sombre" hauteur={26} />
       </Link>
       <nav aria-label="Menu" className="mz-nav">
-        {negoce ? null : (
-          <Link href="/tarifs" className="mz-lien-nav" data-secondaire="">
-            Tarifs
-          </Link>
-        )}
+        <Link href="/tarifs" className="mz-lien-nav" data-secondaire="">
+          Tarifs
+        </Link>
         <Link href="/connexion" className="mz-lien-nav" style={{ textDecoration: "underline", textUnderlineOffset: 5, textDecorationThickness: 2 }}>
           Se connecter
         </Link>

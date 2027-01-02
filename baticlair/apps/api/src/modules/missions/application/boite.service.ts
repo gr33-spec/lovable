@@ -1,6 +1,7 @@
 import { adresseNue, apercuEmail, sansPrefixeMobiiz, alertePropositionNegoce, lireCanauxGroupe, REGLAGES_ALERTES_DEFAUT, type ElementBoite, type ReglagesAlertes } from "@baticlair/domain";
 import { memeExpediteur } from "../../adresse-mobiiz/index.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
+import { sansLiensDuNegoce } from "../../../platform/email/liens-du-negoce.js";
 import { notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import { isUuid } from "../../../platform/validation/ids.js";
@@ -8,6 +9,18 @@ import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { MissionsService } from "./missions.service.js";
 
 /** Ce qui est parti au nom de l'artisan, en mots simples. */
+/** Une pièce gardée d'un message envoyé (jamais son contenu dans une liste). */
+const FICHIER_ENVOYE = { id: true, nom: true, type: true, taille: true } as const;
+/** Les pièces d'un message envoyé dans un fil : celle qui est gardée s'ouvre (son identifiant), les autres ne disent que leur nom. */
+function piecesEnvoyees(noms: readonly string[], gardees: readonly { id: string; nom: string; type: string; taille: number }[]) {
+  const restantes = [...gardees];
+  return noms.map((nom) => {
+    const i = restantes.findIndex((f) => f.nom === nom);
+    const f = i >= 0 ? restantes.splice(i, 1)[0]! : null;
+    return { id: f?.id ?? null, nom, type: f?.type ?? null, taille: f?.taille ?? null };
+  });
+}
+
 const LIBELLE_ENVOI: Record<string, string> = { demande: "Demande de prix", commande: "Bon de commande", reponse: "Ta réponse", relance: "Relance automatique", prevenir: "Autres négoces prévenus", transfert: "Message transféré", client: "Ta réponse au client" };
 
 /** La corbeille garde un fil 30 jours (Greg, 11 décembre 2026), puis il disparaît de la messagerie. */
@@ -214,15 +227,25 @@ export class BoiteService {
     const liste = await this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId }, orderBy: { envoyeLe: "desc" }, take: 200 });
     const projets = await this.prisma.project.findMany({ where: { companyId: t.companyId, id: { in: [...new Set(liste.map((m) => m.projectId).filter((x): x is string => !!x))] } }, select: { id: true, name: true } });
     const nom = new Map(projets.map((p) => [p.id, p.name]));
-    return { items: liste.map((m) => ({ id: m.id, sorte: m.sorte, libelle: LIBELLE_ENVOI[m.sorte] ?? "E-mail envoyé", destinataire: m.destinataire, objet: sansPrefixeMobiiz(m.objet).trim(), extrait: apercuEmail(m.texte, 140), le: m.envoyeLe.toISOString(), projectId: m.projectId, chantier: m.projectId ? (nom.get(m.projectId) ?? null) : null, pieces: m.pieces })) };
+    return { items: liste.map((m) => ({ id: m.id, sorte: m.sorte, libelle: LIBELLE_ENVOI[m.sorte] ?? "E-mail envoyé", destinataire: m.destinataire, objet: sansPrefixeMobiiz(m.objet).trim(), extrait: apercuEmail(sansLiensDuNegoce(m.texte), 140), le: m.envoyeLe.toISOString(), projectId: m.projectId, chantier: m.projectId ? (nom.get(m.projectId) ?? null) : null, pieces: m.pieces })) };
   }
 
   async envoye(t: TenantContext, id: string) {
     if (!isUuid(id)) throw notFound("Message");
-    const m = await this.prisma.messageEnvoye.findFirst({ where: { id, companyId: t.companyId } });
+    const m = await this.prisma.messageEnvoye.findFirst({ where: { id, companyId: t.companyId }, include: { fichiers: { select: FICHIER_ENVOYE } } });
     if (!m) throw notFound("Message");
     const p = m.projectId ? await this.prisma.project.findFirst({ where: { id: m.projectId, companyId: t.companyId }, select: { name: true } }) : null;
-    return { id: m.id, sorte: m.sorte, libelle: LIBELLE_ENVOI[m.sorte] ?? "E-mail envoyé", destinataire: m.destinataire, objet: m.objet, texte: m.texte, le: m.envoyeLe.toISOString(), projectId: m.projectId, chantier: p?.name ?? null, pieces: m.pieces, repondA: m.repondA };
+    // Recette du 1er janvier 2027 : jamais un lien personnel du négoce dans la copie (les copies d'avant sont nettoyées ici,
+    // à l'affichage) ; le bon de commande gardé s'ouvre (`fichiers`), les autres pièces ne disent que leur nom.
+    return { id: m.id, sorte: m.sorte, libelle: LIBELLE_ENVOI[m.sorte] ?? "E-mail envoyé", destinataire: m.destinataire, objet: m.objet, texte: sansLiensDuNegoce(m.texte), le: m.envoyeLe.toISOString(), projectId: m.projectId, chantier: p?.name ?? null, pieces: m.pieces, fichiers: m.fichiers, repondA: m.repondA };
+  }
+
+  /** Une pièce gardée d'un message envoyé (le bon de commande), pour l'entreprise qui l'a envoyé seulement. */
+  async fichierEnvoye(t: TenantContext, id: string, fichierId: string): Promise<{ nom: string; type: string; contenu: Uint8Array }> {
+    if (!isUuid(id) || !isUuid(fichierId)) throw notFound("Fichier");
+    const f = await this.prisma.messageEnvoyeFichier.findFirst({ where: { id: fichierId, messageId: id, message: { companyId: t.companyId } }, select: { nom: true, type: true, contenu: true } });
+    if (!f) throw notFound("Fichier");
+    return { nom: f.nom, type: f.type, contenu: new Uint8Array(f.contenu) };
   }
 
   /** Le fil avec un négoce (comme une conversation Gmail) : ses messages reçus et ce qui lui est parti, dans l'ordre. */
@@ -237,11 +260,11 @@ export class BoiteService {
     const duNegoce = (de: string, authentifie: boolean) => authentifie && memeExpediteur(adresseNue(de), adresseNegoce);
     const [recus, partis] = await Promise.all([
       this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, recipientId, indesirable: false }, orderBy: { recuLe: "asc" }, take: 100, select: { id: true, de: true, authentifie: true, objet: true, texte: true, recuLe: true, fichiers: { select: { id: true, nom: true, type: true, taille: true } } } }),
-      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, recipientId }, orderBy: { envoyeLe: "asc" }, take: 100 }),
+      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, recipientId }, orderBy: { envoyeLe: "asc" }, take: 100, include: { fichiers: { select: FICHIER_ENVOYE } } }),
     ]);
     const items = [
       ...recus.map((e) => ({ sens: "recu" as const, id: e.id, libelle: duNegoce(e.de, e.authentifie) ? r.supplier.name : nomExpediteur(e.de), objet: e.objet, texte: e.texte ?? "", le: e.recuLe.toISOString(), fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille })) })),
-      ...partis.map((m) => ({ sens: "envoye" as const, id: m.id, libelle: LIBELLE_ENVOI[m.sorte] ?? "Envoyé", objet: m.objet, texte: m.texte, le: m.envoyeLe.toISOString(), fichiers: m.pieces.map((nom) => ({ id: null, nom, type: null, taille: null })) })),
+      ...partis.map((m) => ({ sens: "envoye" as const, id: m.id, libelle: LIBELLE_ENVOI[m.sorte] ?? "Envoyé", objet: m.objet, texte: sansLiensDuNegoce(m.texte), le: m.envoyeLe.toISOString(), fichiers: piecesEnvoyees(m.pieces, m.fichiers) })),
     ].sort((a, b) => a.le.localeCompare(b.le));
     return { recipientId: r.id, negoce: r.supplier.name, projectId: r.priceRequest.projectId, chantier: r.priceRequest.project.name, items };
   }
