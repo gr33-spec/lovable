@@ -55,7 +55,8 @@ export function Conversation({
   enVoix?: boolean;
   /** Déjà dit ailleurs (une photo confirmée, un exemple) : part tout de suite. */
   phrase?: string;
-  onFermer: () => void;
+  /** « Retour ». La promesse : ce qu'il vient de dire est rangé par le serveur (la liste derrière se relit à ce moment-là). */
+  onFermer: (enregistre: Promise<void>) => void;
   /** « Voir ma liste » : la liste à vérifier et à envoyer. */
   onListe: (projetId: string | null) => void;
   surChantier?: (q: Quantitatif) => void;
@@ -154,7 +155,7 @@ export function Conversation({
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Conversation du chantier" data-conversation="" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat
-        onFermer={onFermer}
+        onFermer={() => onFermer(c.enregistre())}
         libelleFermer="Retour"
         apres={
           <button type="button" onClick={() => setTableau(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[14px] min-[375px]:gap-2 min-[375px]:px-3.5 font-bold whitespace-nowrap lg:hidden" style={{ borderColor: "var(--chat-trait-fort)" }}>

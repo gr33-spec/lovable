@@ -372,10 +372,15 @@ export function ProjectTakeoff({
       <Conversation
         quantitatifId={quantitatif.id}
         projetId={projectId}
-        onFermer={() => {
+        onFermer={(enregistre) => {
           if (!depuisLaListe) return versMesQuantitatifs();
           setAssistant(false);
-          reload();
+          // Une phrase encore en route (2 janvier 2027) : la liste se relit une fois rangée, comme « Voir ma liste ». Avant, elle
+          // se relisait tout de suite et gardait l'ancien état, sans « Version 2 » ni l'article ajouté.
+          void enregistre.finally(() => {
+            reload();
+            refreshProgress();
+          });
         }}
         onListe={() => {
           setAssistant(false);

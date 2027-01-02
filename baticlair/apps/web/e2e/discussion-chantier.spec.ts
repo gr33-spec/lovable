@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { continuerSansSuggestionParApi, conversation, ecrireDansLaDiscussion, voirMaListe } from "./discussion";
+import { continuerSansSuggestionParApi, conversation, ecrireDansLaDiscussion } from "./discussion";
 
 /**
  * UNE DISCUSSION PAR CHANTIER, « MON CHANTIER » À CÔTÉ (Greg, 24 décembre 2026 : « comme une conversation avec ChatGPT »).
@@ -74,9 +74,13 @@ test("Après l'envoi, la conversation reste ; un ajout fait une version 2 et « 
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Reprendre la discussion" }).click();
   await expect(conversation(page)).toBeVisible();
-  await ecrireDansLaDiscussion(page, "ajoute 3 sacs de mortier");
-  await expect(voirMaListe(page)).toBeVisible({ timeout: 60_000 });
   await sansDefilementHorizontal(page);
+  // « Retour » pendant que le serveur travaille encore : la liste derrière se met quand même à jour (2 janvier 2027).
+  await page.route("**/v1/quantitatifs/parler", async (r) => {
+    await new Promise((ok) => setTimeout(ok, 2_000));
+    await r.continue();
+  });
+  await ecrireDansLaDiscussion(page, "ajoute 3 sacs de mortier");
   await conversation(page).getByRole("button", { name: "Retour", exact: true }).click();
   await expect(page.getByText("Version 2 · modifiée depuis l'envoi")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Envoyer la mise à jour aux négoces" }).click();
