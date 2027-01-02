@@ -1,0 +1,3 @@
+Ok, j'ajoute une naissance.
+###
+{"g":"pose","id":"naissance","quantite":"1","unite":"pièces","etat":"dit"}

@@ -1,0 +1,5 @@
+12 m de long : 110,4 m² de bac et 12 m de faîtière.
+###
+{"g":"chantier","longueur":"12"}
+{"g":"change","id":"ia1:1","quantite":"110.4","unite":"m²"}
+{"g":"change","id":"ia2:1","quantite":"12","unite":"m"}
