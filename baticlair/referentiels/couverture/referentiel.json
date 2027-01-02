@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2027.01.02-127",
+  "version": "roofing-2027.01.02-128",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -21852,6 +21852,19 @@
           "version": 1,
           "note": "Côté : profondeur de la souche + recouvrement de la bavette en bas + retour de la besace en haut (déduit)."
         },
+        "chute_coupe": {
+          "kind": "installation_condition",
+          "value": "0.1",
+          "unit": "m",
+          "source": "recherche-abergement-cheminee-2026-11-23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-11-23",
+            "verifiedBy": "Recherche base couverture : valeur déduite des minimums (DTU, guides du ministère de la Culture), à confirmer par Greg"
+          },
+          "version": 1,
+          "note": "Chute de coupe gardée entre deux pièces tirées de la même bande de 2 m (déduit)."
+        },
         "developpe_abergement": {
           "kind": "installation_condition",
           "value": "330",
@@ -21979,7 +21992,7 @@
           "id": "feuilles-abergement",
           "slot": "feuille",
           "when": "faconnage < 2",
-          "formula": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_devant) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_devant)) + nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)) + nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote)), feuilles_cheminee), feuilles_cheminee)",
+          "formula": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_devant) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_devant)) + nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)) + si(((largeur_cheminee + 2 * regle.retour_derriere) + (profondeur_cheminee + regle.allonge_cote) + regle.chute_coupe) / regle.longueur_feuille <= 1, 0, nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote))), feuilles_cheminee), feuilles_cheminee)",
           "partage": true,
           "postes": [
             {
@@ -21991,12 +22004,18 @@
             {
               "id": "derriere",
               "libelle": "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm",
-              "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)), 0), 0)"
+              "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, si(((largeur_cheminee + 2 * regle.retour_derriere) + (profondeur_cheminee + regle.allonge_cote) + regle.chute_coupe) / regle.longueur_feuille <= 1, 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere))), 0), 0)"
+            },
+            {
+              "id": "derriere_cotes",
+              "libelle": "Cheminée, derrière ({largeur_cheminee|m} + 2 retours de 13,5 cm) et les deux côtés ({profondeur_cheminee|m} + 20 cm) dans la même bande de 50 cm",
+              "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, si(((largeur_cheminee + 2 * regle.retour_derriere) + (profondeur_cheminee + regle.allonge_cote) + regle.chute_coupe) / regle.longueur_feuille <= 1, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)), 0), 0), 0)",
+              "cle": "profondeur_cheminee"
             },
             {
               "id": "cotes",
               "libelle": "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm",
-              "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote)), 0), 0)",
+              "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, si(((largeur_cheminee + 2 * regle.retour_derriere) + (profondeur_cheminee + regle.allonge_cote) + regle.chute_coupe) / regle.longueur_feuille <= 1, 0, nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote))), 0), 0)",
               "cle": "profondeur_cheminee"
             },
             {
@@ -23381,6 +23400,7 @@
           "core": true,
           "exclusions": "Un rang entre deux bacs et un tasseau de rive par rive, sur la longueur du rampant ; aucun contre un mur. Pointes ou vis de 80 mm à part.",
           "precision": "{nb_rangs} rangs × {longueur_rampant|m}",
+          "hypothese": "Un tasseau entre deux bacs, plus un par rive : compté avec ta couverture à tasseaux",
           "source": "rheinzink-tasseau-pose-pliage",
           "verification": {
             "status": "verified",

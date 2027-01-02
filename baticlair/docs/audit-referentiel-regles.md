@@ -1,8 +1,8 @@
 # Audit du référentiel couverture : une règle, une section, un test
 
-Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2027.01.02-127`.
+Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2027.01.02-128`.
 
-269 règles de calcul : 105 constantes, 6 tables, 29 valeurs intermédiaires, 129 besoins. Règles sans test qui les cite : 7.
+270 règles de calcul : 106 constantes, 6 tables, 29 valeurs intermédiaires, 129 besoins. Règles sans test qui les cite : 7.
 
 Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à défaut, ceux qui citent sa section (« par §x »).
 
@@ -34,6 +34,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | 3 u/m | Pattes de bande zinc (§1, §3) et vis de rive du bac acier (§8). |
 | 4 m | Barre de gouttière zinc (§25.2) et profil PVC ou alu (§15). |
 | 0,05 m | Recouvrement de 50 mm entre deux bandes d'égout ou de rive (VMZINC G3) et débord de la couverture au-delà du rampant (§8) : deux règles sans lien. |
+| 0,1 m | Recouvrement de 10 cm entre deux lés d'écran et chute de coupe de 10 cm dans la bande de zinc d'une souche : deux règles sans lien. |
 | 0,5 m | Espacement des crochets de gouttière (50 cm, fondateur) et pas de fixation d'un tasseau (50 cm, VMZINC) : deux ouvrages, deux sources. |
 | 0,5 m2/m | Ardoise de l'arêtier en bande zinc et ardoise de la noue (0,50 m² par mètre, Greg, 22 novembre 2026) : deux ouvrages. |
 
@@ -54,6 +55,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Constante | `bobineau_40` | 40 m | §1, §7, §25, §49.7, §36 | faitage-zinc, noue, aretier, bandes-zinc, bande-porte-solin, abergement-cheminee, cheneau-encaisse | chantier-test-45-5.test.ts (par §1, §7, §25, §49.7, §36), chatieres.test.ts (par §1, §7, §25, §49.7, §36), couverture-regions.test.ts (par §1, §7, §25, §49.7, §36) |
 | Constante | `bobineau_500` | 500 mm | §1, §7, §25, §49.7, §36 | faitage-zinc, noue, aretier, bandes-zinc, bande-porte-solin, abergement-cheminee, cheneau-encaisse | chantier-test-45-5.test.ts (par §1, §7, §25, §49.7, §36), chatieres.test.ts (par §1, §7, §25, §49.7, §36), couverture-regions.test.ts (par §1, §7, §25, §49.7, §36) |
 | Constante | `bobineau_650` | 650 mm | §1, §7, §25, §49.7, §36 | faitage-zinc, noue, aretier, bandes-zinc, bande-porte-solin, abergement-cheminee, cheneau-encaisse | chantier-test-45-5.test.ts (par §1, §7, §25, §49.7, §36), chatieres.test.ts (par §1, §7, §25, §49.7, §36), couverture-regions.test.ts (par §1, §7, §25, §49.7, §36) |
+| Constante | `chute_coupe` | 0,1 m | §7 | abergement-cheminee | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Constante | `closoirs_par_plaque` | 2 u | §8 | couverture-bac-acier | lot-couverture-4.test.ts (par §8) |
 | Constante | `clous_bord_ardoise` | 2 u | §5.1 | couverture-ardoises-crochet | **aucun test** |
 | Constante | `clous_par_ardoise` | 2,1 u | §4 | couverture-ardoises-fibres-ciment | lot-b-paquet-3.test.ts (par §4), lot-couverture-5.test.ts (par §4) |
@@ -235,7 +237,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `faitieres` | `arrondi_sup(longueur_faitage / regle.faitiere)` | §8 | couverture-bac-acier | dernier-recours.test.ts, lot-couverture-5.test.ts, orthographe-des-devis.test.ts, style-du-message.test.ts, discussion-chantier.test.ts |
 | Besoin | `faitieres-ardoise` | `longueur_faitiere * faitiere.pieces_par_ml` | §3, §34 | couverture-ardoises-crochet | ardoise-cupa.test.ts (par §3, §34), clous-ardoise.test.ts (par §3, §34), couvreur-ardoises-ouvrages-comptes.test.ts (par §3, §34) |
 | Besoin | `faitieres-fibres-ciment` | `arrondi_sup(longueur_faitage / si(faitiere_fc < 2, regle.utile_fc_demi_ronde, si(faitiere_fc < 3, regle.utile_fc_angulaire, regle.utile_fc_aeration)))` | §5 | faitage | lot-couverture-5.test.ts |
-| Besoin | `feuilles-abergement` | `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_devant) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_devant)) + nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)) + nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote)), feuilles_cheminee), feuilles_cheminee)` | §25.2 | abergement-cheminee | abergement-sur-mesure.test.ts, dernier-recours.test.ts |
+| Besoin | `feuilles-abergement` | `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_devant) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_devant)) + nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)) + si(((largeur_cheminee + 2 * regle.retour_derriere) + (profondeur_cheminee + regle.allonge_cote) + regle.chute_coupe) / regle.longueur_feuille <= 1, 0, nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote))), feuilles_cheminee), feuilles_cheminee)` | §25.2 | abergement-cheminee | abergement-sur-mesure.test.ts, dernier-recours.test.ts |
 | Besoin | `feuilles-aretier-zinc` | `si(developpe_aretier / regle.largeur_feuille > 1, feuilles_aretier, si(developpe_aretier / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_aretier / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier)), feuilles_aretier))` | §48.6 | aretier | calculateur-feuilles.test.ts |
 | Besoin | `feuilles-bandes` | `si(developpe / regle.largeur_feuille > 1, feuilles_bande, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), feuilles_bande))` | §25.2 | bandes-zinc | dernier-recours.test.ts, test-du-fournisseur.test.ts |
 | Besoin | `feuilles-cuivre` | `si(developpe_cuivre / regle.largeur_feuille > 1, feuilles_cuivre, si(developpe_cuivre / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(ml_cuivre / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre)), feuilles_cuivre))` | §12 | bandes-cuivre | lot-couverture-8.test.ts (par §12) |

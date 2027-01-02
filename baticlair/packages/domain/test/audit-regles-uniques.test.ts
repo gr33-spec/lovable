@@ -33,6 +33,7 @@ const MEME_VALEUR_AUTRE_REGLE: Record<string, string> = {
   // Greg, 22 novembre 2026 : l'arêtier en bande zinc est « compté comme la noue » (0,50 m²/m), mais ce sont deux ouvrages :
   // l'un peut changer sans l'autre (l'arêtier fermé en ardoises garde 0,66).
   "0.05 m": "Recouvrement de 50 mm entre deux bandes d'égout ou de rive (VMZINC G3) et débord de la couverture au-delà du rampant (§8) : deux règles sans lien.",
+  "0.1 m": "Recouvrement de 10 cm entre deux lés d'écran et chute de coupe de 10 cm dans la bande de zinc d'une souche : deux règles sans lien.",
   "0.5 m": "Espacement des crochets de gouttière (50 cm, fondateur) et pas de fixation d'un tasseau (50 cm, VMZINC) : deux ouvrages, deux sources.",
   "0.5 m2/m": "Ardoise de l'arêtier en bande zinc et ardoise de la noue (0,50 m² par mètre, Greg, 22 novembre 2026) : deux ouvrages.",
 };
