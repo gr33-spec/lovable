@@ -1,0 +1,3 @@
+Ok, j'ajoute 10 m de solin.
+###
+{"g":"pose","id":"solin","quantite":"10","unite":"m","etat":"dit"}

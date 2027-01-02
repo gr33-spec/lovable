@@ -1,0 +1,3 @@
+Ok, je te sors la liste ; il me manque le modèle de tuile pour compter les tuiles, les liteaux et les tuiles de rive.
+###
+{"g":"liste"}

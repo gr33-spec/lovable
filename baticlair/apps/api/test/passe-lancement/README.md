@@ -1,6 +1,25 @@
-# Passe « parfait avant lancement » (24 décembre 2026)
+# Le banc du quantitatif (passe avant lancement)
 
-86 cas de couvreur breton, un compte neuf par cas :
+239 cas de couvreur breton, un compte neuf par cas (`scenarios/<id>.json`, attendus dans `attendus.json`) :
+
+- `T` (30 dictées), `P` (17 devis), `S` (11 saisies à la main) : la première passe (24 décembre 2026) ;
+- `L` (19 cas « artisan perdu ou brouillon ») et `A` (9 cas « ajouts et corrections ») : la passe 2 ;
+- `C` (36 conversations), `K` (6 conversations mesurées), `G` (11, sessions réelles de Greg), `N` (4, rien de redemandé), `F` (7, fixations), `V` (5, Velux retirés du toit) ;
+- `E` (5 dictées de l'examen final), `W` (5, les mêmes en morceaux), `M` (14 chantiers dictés en morceaux) ;
+- `B` (40 cas à la voix) et `D` (20 devis difficiles) : la passe avant lancement (1er janvier 2027).
+
+## Rejouer tout le banc sans IA (aucune dépense)
+
+Les réponses du cerveau et les lectures de devis sont gardées dans `memoire/` (une réponse par fichier, sous l'empreinte du texte envoyé au cerveau). Avant tout : `service postgresql start`.
+
+- `bash outils/rejeu-complet.sh <nom>` : serveur en rejeu strict, les 239 cas, puis la note. Résultats dans `$DOSSIER_BANC` (défaut `/tmp/banc-mobiiz`) : `<nom>/` (`<id>.mesure.json`, `<id>.fin.json`, `notes.json`), `<nom>-notes.txt`, `<nom>-cerveau/manques.jsonl`. `PORT=` change le port (4400 par défaut), `PARALLELE=` le nombre de cas joués en même temps (6).
+- Un « manque » : le texte envoyé au cerveau a changé (une question de plus, une phrase de Mobiiz retouchée) et sa réponse n'est pas en mémoire ; le tour échoue et le cas n'arrive pas au bout. Une note basse avec des manques ne dit rien du moteur : il faut d'abord jouer les réponses.
+- Jouer les réponses absentes : `MODE=agents bash outils/rejeu-complet.sh <nom>` ; chaque réponse absente est demandée dans `$DOSSIER_BANC/<nom>-cerveau/<n>.demande.json` (la consigne réelle est dans `consigne.txt`) et attend `<n>.reponse.txt` (15 minutes au plus). `bash outils/cerveau-suivant.sh <dossier>` donne la demande suivante à un agent. Celui qui joue le cerveau suit la consigne à la lettre et ne regarde jamais l'attendu du cas ; la réponse est gardée dans `memoire/`. On rejoue ensuite en strict jusqu'à « manques: 0 ».
+- `bash outils/serveur-banc.sh rejeu|agents <dossier>` : le serveur seul (port 4100, base `baticlair_banc`), pour jouer quelques cas avec `scripts/banc-conversation.mjs`.
+- Sur une petite machine (4 cœurs), 6 cas à la fois font parfois expirer une transaction de la base (« Un souci de mon côté », un cas au hasard pas arrivé au bout, sans manque) : ce n'est pas le moteur. `PARALLELE=3` donne deux rejeux identiques (2 janvier 2027 : 9,92, 0 manque, mêmes listes).
+- Jamais d'appel à une vraie IA par ces outils (les clés sont retirées de l'environnement). La preuve à la vraie IA : `bash apps/api/scripts/preuve-vraie-ia.sh`, seulement avec l'accord de Greg.
+
+## Les deux premières passes (86 cas)
 
 - les 58 de la première passe : 30 dictées (T), 17 devis (P), 11 saisies à la main (S) ;
 - passe 2, 17 cas « artisan perdu ou brouillon » (L01 à L17) : débutant qui ne dit presque rien (ardoise, tuile, zinc, « je dois refaire un toit »), pressé à la voix, fautes et désordre, chiffres qui se contredisent, change d'avis, ne sait pas une mesure, répond à côté, voix puis photo puis devis, chantier mixte, dépannage, gros chantier, informations manquantes ;
