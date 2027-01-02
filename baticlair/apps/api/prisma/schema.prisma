@@ -2294,11 +2294,28 @@ model MessageEnvoye {
   messageSiteId String?  @map("message_site_id") @db.Uuid
   envoyeLe      DateTime @default(now()) @map("envoye_le") @db.Timestamptz(3)
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company  Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fichiers MessageEnvoyeFichier[]
 
   @@index([companyId, envoyeLe])
   @@index([recipientId])
   @@map("message_envoye")
+}
+
+/// Le bon de commande tel qu'il est parti au négoce (recette du 1er janvier 2027) : l'artisan le rouvre depuis « Envoyés ».
+/// Seul le bon de commande est gardé ; la demande de prix se relit dans l'aperçu du chantier.
+model MessageEnvoyeFichier {
+  id        String @id @default(uuid(7)) @db.Uuid
+  messageId String @map("message_id") @db.Uuid
+  nom       String
+  type      String
+  taille    Int
+  contenu   Bytes
+
+  message MessageEnvoye @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("message_envoye_fichier")
 }
 
 model EmailRecuFichier {

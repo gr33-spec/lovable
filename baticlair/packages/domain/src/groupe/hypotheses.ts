@@ -67,14 +67,23 @@ export function indicateursDuMois(c: ComptesDuMois): IndicateursDuMois {
 export const ALERTE_COUT_IA_GRATUIT_USD = 3;
 export const coutIaTropHaut = (coutUsd: number, seuil = ALERTE_COUT_IA_GRATUIT_USD) => coutUsd > seuil;
 
-/** « Vos résultats » du négoce : ce que Mobiiz lui rapporte. */
+/**
+ * UN NÉGOCE A RÉPONDU À UNE DEMANDE : des prix saisis, ou un devis reçu (déposé sur la page, ou joint à sa réponse par
+ * e-mail). UNE seule définition, pour l'admin et pour « Vos résultats » (recette du 1er janvier 2027 : l'espace négoce ne
+ * comptait que les prix saisis et disait « 0 % » à un négoce qui avait déposé deux devis, l'admin disait 100 %).
+ */
+export const negoceARepondu = (e: { reponduLe: Date | string | null; status: string }): boolean => !!e.reponduLe || e.status === "received";
+
+/**
+ * « Vos résultats » du négoce : ce que Mobiiz lui rapporte. Jamais son taux de réponse : il n'est visible que dans l'admin
+ * (Greg, 15 novembre 2026).
+ */
 export interface ResultatsNegoce {
   demandesRecues: number;
   reponses: number;
-  tauxReponse: number | null;
   commandesGagnees: number;
   caHt: number;
 }
 export function resultatsNegoce(c: { demandesRecues: number; reponses: number; commandesGagnees: number; caHt: number }): ResultatsNegoce {
-  return { ...c, tauxReponse: taux(c.reponses, c.demandesRecues), caHt: Math.round(c.caHt * 100) / 100 };
+  return { demandesRecues: c.demandesRecues, reponses: c.reponses, commandesGagnees: c.commandesGagnees, caHt: Math.round(c.caHt * 100) / 100 };
 }

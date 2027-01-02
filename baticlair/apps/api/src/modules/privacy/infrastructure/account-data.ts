@@ -1,5 +1,6 @@
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { empreinteEmail } from "../application/exclusion.js";
+import { sansLiensDuNegoce } from "../../../platform/email/liens-du-negoce.js";
 
 /**
  * RGPD (audit de lancement, B4) : ce que BatiClair garde d'un artisan, à emporter (article 20) ou à
@@ -105,7 +106,8 @@ export class AccountData {
           select: { adresse: true, de: true, objet: true, texte: true, recuLe: true, luLe: true, indesirable: true, raisons: true, fichiers: { select: { nom: true, type: true, taille: true } } },
           orderBy: { recuLe: "asc" },
         }),
-        messagesEnvoyes: await this.prisma.messageEnvoye.findMany({ where: { companyId }, select: { sorte: true, destinataire: true, objet: true, texte: true, pieces: true, envoyeLe: true }, orderBy: { envoyeLe: "asc" } }),
+        // Jamais un lien personnel d'un négoce dans la copie rendue à l'artisan (1er janvier 2027), même pour une copie d'avant.
+        messagesEnvoyes: (await this.prisma.messageEnvoye.findMany({ where: { companyId }, select: { sorte: true, destinataire: true, objet: true, texte: true, pieces: true, envoyeLe: true }, orderBy: { envoyeLe: "asc" } })).map((m) => ({ ...m, texte: sansLiensDuNegoce(m.texte) })),
         // « Mon site » : ses textes et réglages, ses chantiers, ses photos (leur description, pas le fichier) et les demandes de ses visiteurs.
         site: await this.prisma.pageEntreprise.findUnique({
           where: { companyId },

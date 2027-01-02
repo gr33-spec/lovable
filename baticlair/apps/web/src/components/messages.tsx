@@ -370,6 +370,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
           // Une pièce d'un e-mail bloqué ne s'ouvre jamais directement : « Débloquer » d'abord (Greg, 24 décembre 2026).
           if (e.bloque) return setRefus("Cet e-mail est bloqué : débloque-le d'abord pour ouvrir ses pièces jointes.");
           if (m.sens === "recu" && f.id) openFile({ url: `/v1/recus/${encodeURIComponent(m.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom });
+          // Le bon de commande tel qu'il est parti (1er janvier 2027) : le seul envoi dont la pièce est gardée.
+          if (m.sens === "envoye" && f.id) openFile({ url: `/v1/messagerie/envoyes/${encodeURIComponent(m.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom });
         }}
       />}
       {e.tropLourdes.length ? <Encart titre="Pièces trop lourdes, non gardées">{e.tropLourdes.join(", ")}. Demande au négoce de te les renvoyer plus légères.</Encart> : null}

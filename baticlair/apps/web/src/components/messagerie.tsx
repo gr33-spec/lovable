@@ -13,6 +13,7 @@ import { lireToastEnAttente } from "./actions-message";
 import { CARTE, EtatEcran, Puces, Recherche, TitreSection } from "./ux-kit";
 import { PageTitle } from "@/components/ui";
 import { CorpsEmail } from "./fil-email";
+import { openFile } from "@/lib/open-document";
 import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
 
 /**
@@ -879,7 +880,7 @@ function Indesirables({ res, items, q, ouvrir, actif, sansIntro = false, bloques
 
 /** Un message envoyé au nom de l'artisan, en lecture seule. */
 export function MessageEnvoye({ id, panneau = false }: { id: string; panneau?: boolean }) {
-  const fetcher = useCallback((signal: AbortSignal) => api<EnvoiVue & { texte: string; repondA: string | null }>(`/v1/messagerie/envoyes/${id}`, { signal }), [id]);
+  const fetcher = useCallback((signal: AbortSignal) => api<EnvoiVue & { texte: string; repondA: string | null; fichiers?: { id: string; nom: string }[] }>(`/v1/messagerie/envoyes/${id}`, { signal }), [id]);
   const { data: m, error, reload } = useResource(fetcher);
   if (!m) return <EtatEcran erreur={error} onReessayer={reload} retour={panneau ? undefined : { href: "/messages", libelle: "Revenir aux messages" }} />;
   const quand = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(m.le));
@@ -895,12 +896,32 @@ export function MessageEnvoye({ id, panneau = false }: { id: string; panneau?: b
       </section>
       {m.pieces.length ? (
         <ul aria-label="Pièces jointes envoyées" className="flex flex-col gap-2">
-          {m.pieces.map((p) => (
-            <li key={p} className={`flex items-center gap-3 p-3 ${CARTE}`}>
-              <FileText size={20} aria-hidden="true" className="shrink-0" />
-              <span className="min-w-0 text-[15px] font-bold break-words">{p}</span>
-            </li>
-          ))}
+          {m.pieces.map((p) => {
+            // Le bon de commande est gardé tel qu'il est parti au négoce (1er janvier 2027) : un toucher le rouvre. Les
+            // autres pièces (la demande de prix, qui se relit dans l'aperçu du chantier) ne disent que leur nom.
+            const garde = (m.fichiers ?? []).find((f) => f.nom === p);
+            return (
+              <li key={p} className={CARTE}>
+                {garde ? (
+                  <button
+                    type="button"
+                    aria-label={`Ouvrir ${p}`}
+                    onClick={() => openFile({ url: `/v1/messagerie/envoyes/${encodeURIComponent(m.id)}/fichiers/${encodeURIComponent(garde.id)}`, title: p, fileName: p })}
+                    className="pressable flex min-h-12 w-full items-center gap-3 p-3 text-left"
+                  >
+                    <FileText size={20} aria-hidden="true" className="shrink-0" />
+                    <span className="min-w-0 flex-1 text-[15px] font-bold break-words">{p}</span>
+                    <span className="shrink-0 text-[14px] font-extrabold underline underline-offset-4">Ouvrir</span>
+                  </button>
+                ) : (
+                  <span className="flex items-center gap-3 p-3">
+                    <FileText size={20} aria-hidden="true" className="shrink-0" />
+                    <span className="min-w-0 text-[15px] font-bold break-words">{p}</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {m.projectId ? (

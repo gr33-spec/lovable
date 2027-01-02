@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import { Button, Field } from "@/components/ui";
-import { EnteteVitrine, PiedVitrine } from "@/components/vitrine";
+import { EnteteNegoce, PiedNegoce } from "@/components/vitrine-negoce";
 import { api, ApiError } from "@/lib/api";
 import { NOM_APP } from "@/lib/nom";
 
@@ -47,7 +47,7 @@ export default function ConnexionNegocePage() {
   return (
     <div className="mz">
       <div className="mz-page">
-        <EnteteVitrine negoce />
+        <EnteteNegoce />
         <main className="mz-negoce-page">
           <section aria-labelledby="negoce-titre">
             <p className="mz-kicker mz-etiq">Pour les négoces</p>
@@ -90,7 +90,7 @@ export default function ConnexionNegocePage() {
             </p>
           </section>
         </main>
-        <PiedVitrine />
+        <PiedNegoce />
       </div>
     </div>
   );

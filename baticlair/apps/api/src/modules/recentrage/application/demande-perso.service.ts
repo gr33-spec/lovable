@@ -32,6 +32,8 @@ import {
   previensSms,
   prixAVerifier,
   prixIncoherent,
+  prixUnitairesAConfirmer,
+  negoceARepondu,
   resultatsNegoce,
   validiteAcceptee,
   zoneDuCodePostal,
@@ -649,8 +651,7 @@ export class DemandePersoService {
   async recevoirMorceau(jeton: string, envoi: string, rang: number, octets: Buffer | null) {
     const r = await this.parJeton(jeton);
     const maintenant = this.now();
-    if (r.priceRequest.closLe && maintenant >= r.priceRequest.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
-    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
+    await this.exigerOuverte(r);
     if (!octets || octets.length === 0) throw validationFailed("Chunk required", { reason: "fichier_requis", message: "Choisissez votre devis (PDF ou photo)." });
     if (rang < 0 || rang >= MORCEAUX_MAX || octets.length > DEVIS_MORCEAU_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Fichier trop lourd : 10 Mo maximum." });
     // Le ménage : les morceaux d'un envoi abandonné depuis plus de 24 heures.
@@ -686,9 +687,7 @@ export class DemandePersoService {
     }
     const d = r.priceRequest;
     const maintenant = this.now();
-    if (d.closLe && maintenant >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
-    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
-    if (await this.attribueeAilleurs(r)) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    await this.exigerOuverte(r);
     if (!fichier || fichier.octets.length === 0) throw validationFailed("File required", { reason: "fichier_requis", message: "Choisissez votre devis (PDF ou photo)." });
     if (fichier.octets.length > DEVIS_MAX_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe." });
     const type = typeDuDevis(fichier.octets);
@@ -760,7 +759,8 @@ export class DemandePersoService {
     const abonnement = await this.propositionAbonnement(r, d).catch(() => null);
     // 25 décembre 2026 : la commande est partie chez un autre négoce. La page le dit simplement (« Cette demande est
     // close »), jamais chez qui ni à quel prix.
-    const attribuee = await this.attribueeAilleurs(r);
+    // 1er janvier 2027 : « C'est réglé » (commandé ailleurs ou abandonné) ferme aussi la demande pour chaque négoce non retenu.
+    const attribuee = (await this.attribueeAilleurs(r)) || (!!d.regleLe && !r.commandeLe);
     // Recette du 25 décembre 2026 (rejeu) : après le dépôt, le négoce relit le NOM du fichier qu'il a envoyé (le dernier).
     const dernierDevis = r.devisDeposeLe
       ? await this.prisma.emailRecuFichier.findFirst({ where: { email: { recipientId: r.id } }, orderBy: { email: { recuLe: "desc" } }, select: { nom: true } }).catch(() => null)
@@ -793,8 +793,9 @@ export class DemandePersoService {
   async demanderPrecision(jeton: string, question: string) {
     const r = await this.parJeton(jeton);
     const d = r.priceRequest;
-    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
-    if (d.closLe && this.now() >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    // RÈGLE CHANGÉE (recette du 1er janvier 2027) : avant, une question passait encore après la commande chez un autre
+    // négoce ou après « C'est réglé » (seule la date de réponse la refusait) ; elle est refusée comme les prix.
+    await this.exigerOuverte(r);
     const texte = question.trim();
     if (texte.length < 3) throw validationFailed("Question required", { reason: "question_requise", message: "Écrivez votre question." });
     await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { precisionQuestion: texte, precisionDemandeeLe: this.now(), precisionReponse: null, precisionRepondueLe: null } });
@@ -866,18 +867,30 @@ export class DemandePersoService {
       await signalerException(this.prisma, { type: "prix_incoherent", cle: recipientId, titre: `Prix très éloignés des autres offres chez ${nom}`, detail: ecarts.map((l) => `${l.designation} : ${prix[l.cle]} € HT`).slice(0, 10).join(" ; "), companyId });
   }
 
-  async chiffrer(jeton: string, body: { prix: Record<string, number>; livraisonHt: number; delaiJours: number | null; validiteJours: number; livraisons?: "unique" | "plusieurs" | null; minimumCommandeHt?: number | null; dechargement?: string | null; conditionsAcceptees?: boolean }) {
+  async chiffrer(jeton: string, body: { prix: Record<string, number>; livraisonHt: number; delaiJours: number | null; validiteJours: number; livraisons?: "unique" | "plusieurs" | null; minimumCommandeHt?: number | null; dechargement?: string | null; conditionsAcceptees?: boolean; prixConfirmes?: boolean }) {
     const r = await this.parJeton(jeton);
     const d = r.priceRequest;
     const maintenant = this.now();
-    if (d.closLe && maintenant >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
-    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
-    if (await this.attribueeAilleurs(r)) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    await this.exigerOuverte(r);
     if (!validiteAcceptee(body.validiteJours)) throw validationFailed("Validity of at least 7 days", { reason: "validite_trop_courte", min: VALIDITE_MIN_JOURS });
     const cles = new Set(this.lignes(d.lines).map((l) => l.cle));
     const prix = Object.fromEntries(Object.entries(body.prix).filter(([k, v]) => cles.has(k) && Number.isFinite(v) && v >= 0));
     // Une grille partielle est acceptée ; une réponse vide, non.
     if (Object.keys(prix).length === 0) throw validationFailed("At least one price", { reason: "aucun_prix" });
+    // « AVERTIR SANS IMPOSER » (recette du 1er janvier 2027 : 450 € l'ardoise, 1 125 350 € HT, parti sans un mot). Un prix
+    // unitaire hors d'échelle (`prixUnitairesAConfirmer`) revient au négoce comme une question, une fois : rien n'est
+    // enregistré tant qu'il n'a pas dit « c'est bien ça » (`prixConfirmes`). Jamais un refus, jamais un prix corrigé.
+    if (!body.prixConfirmes) {
+      const douteux = new Set(prixUnitairesAConfirmer(this.lignes(d.lines), prix));
+      if (douteux.size > 0)
+        return {
+          fait: false as const,
+          aConfirmer: this.lignes(d.lines)
+            .filter((l) => douteux.has(l.cle))
+            .map((l) => ({ cle: l.cle, designation: l.designation, quantite: l.quantite, unite: l.unite, prixHt: prix[l.cle]!, totalHt: Math.round(Number((prix[l.cle]! * l.quantite * 100).toPrecision(12))) / 100 })),
+          abonnement: null,
+        };
+    }
     // La case des conditions : obligatoire tant que la version majeure n'est pas acceptée par cette adresse.
     if (!(await this.conditionsAJour(r.supplier.email))) {
       if (body.conditionsAcceptees !== true) throw validationFailed("Conditions must be accepted", { reason: "conditions_a_accepter", version: CONDITIONS_NEGOCE_VERSION });
@@ -910,7 +923,7 @@ export class DemandePersoService {
     await this.cfg.messages
       ?.signaler(d.company.id, `chiffrage:${r.id}`, { sorte: "negoce", expediteur: r.supplier.name, extrait: `A chiffré ta demande${d.project.name ? ` (${d.project.name})` : ""}. Compare les offres livraison comprise.`, href: `/chantiers/${d.projectId}` })
       .catch(() => undefined);
-    return { fait: true, abonnement: await this.propositionAbonnement({ ...r, reponduLe: maintenant }, d).catch(() => null) };
+    return { fait: true as const, abonnement: await this.propositionAbonnement({ ...r, reponduLe: maintenant }, d).catch(() => null) };
   }
 
   /** Après la première réponse : le lien d'inscription de l'espace négoce (le parcours existant), sauf compte déjà inscrit. */
@@ -953,6 +966,19 @@ export class DemandePersoService {
     return { phrase: PHRASE_COMPTE_APRES_REPONSE, lien: /^https?:\/\//.test(invitation) ? invitation : `${this.cfg.webAppUrl}/negoce/rejoindre/${invitation}` };
   }
 
+  /**
+   * UNE DEMANDE CLOSE NE REÇOIT PLUS RIEN DU NÉGOCE (recette du 1er janvier 2027) : ni prix, ni devis, ni question, ni
+   * refus. UNE seule règle pour les six gestes de sa page, et une phrase claire au vouvoiement. Close : la date de réponse
+   * est passée, la commande est partie (chez lui ou chez un autre), ou l'artisan a dit « C'est réglé ». Jamais chez qui
+   * ni à quel prix.
+   */
+  private async exigerOuverte(r: { id: string; priceRequestId: string; commandeLe: Date | null; priceRequest: { closLe: Date | null; regleLe: Date | null } }): Promise<void> {
+    const d = r.priceRequest;
+    if (d.closLe && this.now() >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close", message: "Cette demande est close : la date de réponse est passée." });
+    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande", message: "La commande est déjà passée : cette demande est close." });
+    if (d.regleLe || (await this.attribueeAilleurs(r))) throw new DomainError("conflict", "Request closed", { reason: "demande_close", message: "Cette demande est close : votre client n'attend plus de réponse." });
+  }
+
   /** La commande est partie chez un autre négoce : la demande est close pour celui-ci. */
   private async attribueeAilleurs(r: { id: string; priceRequestId: string; commandeLe: Date | null }): Promise<boolean> {
     return !r.commandeLe && (await this.prisma.priceRequestRecipient.count({ where: { priceRequestId: r.priceRequestId, commandeLe: { not: null }, id: { not: r.id } } })) > 0;
@@ -961,8 +987,7 @@ export class DemandePersoService {
   /** « Revenir sur mon refus » (Greg, 26 décembre 2026) : tant que la demande n'est pas close, le négoce peut de nouveau répondre. */
   async reprendre(jeton: string) {
     const r = await this.parJeton(jeton);
-    const close = r.priceRequest.closLe && this.now() >= r.priceRequest.closLe;
-    if (close || r.commandeLe || (await this.attribueeAilleurs(r))) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    await this.exigerOuverte(r);
     if (r.refuseLe) await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { refuseLe: null, refusMotif: null, status: r.reponduLe || r.devisDeposeLe || r.documentId ? "received" : "sent" } });
     return { fait: true };
   }
@@ -970,7 +995,9 @@ export class DemandePersoService {
   /** « Je ne peux pas chiffrer » : le motif (facultatif) va à l'artisan ; plus de relance. */
   async refuser(jeton: string, motif?: string | null) {
     const r = await this.parJeton(jeton);
-    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
+    // RÈGLE CHANGÉE (recette du 1er janvier 2027) : avant, un refus passait encore sur une demande close (l'artisan lisait
+    // « Ne chiffre pas » après sa commande) ; il est refusé comme les prix.
+    await this.exigerOuverte(r);
     const deja = !!r.refuseLe;
     const texte = motif?.trim() || null;
     await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { refuseLe: this.now(), status: "declined", refusMotif: texte } });
@@ -1150,7 +1177,7 @@ export class DemandePersoService {
     const ids = negoces.map((n) => n.id);
     const perso = await this.prisma.priceRequestRecipient.findMany({
       where: { OR: [{ negoceId: { in: ids } }, { supplier: { email: { equals: compte.email, mode: "insensitive" } } }], status: { not: "to_send" } },
-      select: { reponduLe: true, commandeLe: true, prix: true, livraisonHt: true, priceRequest: { select: { lines: true } } },
+      select: { reponduLe: true, status: true, commandeLe: true, prix: true, livraisonHt: true, priceRequest: { select: { lines: true } } },
     });
     let ca = 0;
     let gagnees = 0;
@@ -1159,6 +1186,6 @@ export class DemandePersoService {
       const prix = (r.prix as Record<string, number> | null) ?? {};
       ca += this.lignes(r.priceRequest.lines).reduce((s, l) => s + (prix[l.cle] ?? 0) * l.quantite, 0) + Number(r.livraisonHt ?? 0);
     }
-    return resultatsNegoce({ demandesRecues: perso.length, reponses: perso.filter((p) => p.reponduLe).length, commandesGagnees: gagnees, caHt: ca });
+    return resultatsNegoce({ demandesRecues: perso.length, reponses: perso.filter((p) => negoceARepondu(p)).length, commandesGagnees: gagnees, caHt: ca });
   }
 }

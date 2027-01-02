@@ -81,7 +81,7 @@ async function demandeEnvoyee(page: Page) {
   const negoces = [`ventes-${unique()}@tuilerie.example`, `devis-${unique()}@materiaux.example`];
   const ids: string[] = [];
   for (const [i, email] of negoces.entries()) ids.push((await apiJson<{ id: string }>(page, "POST", "/v1/suppliers", { name: i === 0 ? "Tuilerie de l'Ouest" : "Matériaux Dupont", email })).body.id);
-  const created = await apiJson<{ recipients: { id: string; supplier: { email: string; name: string } }[] }>(page, "POST", `/v1/projects/${q.body.projetId}/price-requests`, { supplierIds: ids });
+  const created = await apiJson<{ id: string; recipients: { id: string; supplier: { email: string; name: string } }[] }>(page, "POST", `/v1/projects/${q.body.projetId}/price-requests`, { supplierIds: ids });
   expect(created.status).toBe(201);
   const sorties: { nom: string; email: string; recipientId: string; etiquette: string; jeton: string; texte: string }[] = [];
   for (const r of created.body.recipients) {
@@ -91,7 +91,7 @@ async function demandeEnvoyee(page: Page) {
     const texte = mails.at(-1)!.text;
     sorties.push({ nom: r.supplier.name, email: r.supplier.email, recipientId: r.id, etiquette: sent.body.recipients.find((x) => x.id === r.id)!.etiquette!, jeton: /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(texte)![1]!, texte });
   }
-  return { projectId: q.body.projetId, negoces: sorties };
+  return { projectId: q.body.projetId, requestId: created.body.id, negoces: sorties };
 }
 
 /** La réponse d'un négoce par e-mail (webhook signé, PDF joint passé par la boîte de test). */
@@ -360,4 +360,77 @@ test("ESPACE NÉGOCE, CONNEXION (rejeu du 25 décembre 2026) : une adresse mal �
   await page.getByRole("button", { name: "Recevoir mon lien" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "adresse" })).toHaveText("Cette adresse e-mail n'est pas valide. Vérifiez-la (exemple : nom@entreprise.fr).");
   await expect(page.getByText("Ça n'a pas marché")).toHaveCount(0);
+  // RÈGLE CHANGÉE (recette du 1er janvier 2027) : avant, le pied des pages des artisans (« L'union fait la force. », « Tarifs »,
+  // « Revoir la démo ») ; un négoce ne lit ni slogan, ni prix des artisans, ni démo.
+  await expect(page.getByText(/union fait la force|plus on est|moins on paie/i)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Tarifs" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Revoir la démo" })).toHaveCount(0);
+  await expect(page.locator("footer").getByRole("link", { name: "Conditions négoces" })).toBeVisible();
+  expect(await page.locator('meta[property="og:description"]').getAttribute("content")).not.toMatch(/union|artisans, pour les artisans/i);
+});
+
+test("RECETTE NÉGOCE DU 1er JANVIER 2027 : un prix unitaire hors d'échelle se confirme (jamais refusé) ; dans « Envoyés », le bon de commande ne montre aucun lien du négoce et son PDF se rouvre ; une demande close refuse la question et le refus", async ({ page, browser }, info) => {
+  test.setTimeout(180_000);
+  await inscrire(page);
+  const { requestId, negoces } = await demandeEnvoyee(page);
+  const tuilerie = negoces.find((x) => x.nom === "Tuilerie de l'Ouest")!;
+  const dupont = negoces.find((x) => x.nom === "Matériaux Dupont")!;
+
+  // LE NÉGOCE saisit 450 € la tuile (le prix du mille) : une question, au vouvoiement, rien n'est parti.
+  const contexte = await browser.newContext({ viewport: page.viewportSize()!, isMobile: info.project.name === "telephone", hasTouch: info.project.name === "telephone" });
+  const n = await contexte.newPage();
+  await n.goto(`/chiffrer/${tuilerie.jeton}`);
+  await n.getByRole("button", { name: "Pas de devis PDF ? Saisir mes prix ici" }).click();
+  const tuiles = n.getByRole("textbox", { name: "Prix unitaire HT de Tuiles HP10" });
+  await tuiles.fill("450");
+  await n.getByRole("textbox", { name: "Prix unitaire HT de Chatières" }).fill("12");
+  await n.getByLabel("Livraison HT (€)").fill("80");
+  const conditions = n.getByRole("checkbox", { name: /J'accepte les/ });
+  if (await conditions.count()) await conditions.check();
+  await n.getByRole("button", { name: "Envoyer mon offre" }).click();
+  const question = n.getByRole("alertdialog", { name: "Prix à confirmer" });
+  await expect(question).toContainText("Ce prix unitaire paraît élevé : 450,00 € HT pour 1 pièce de « Tuiles HP10 », soit 562 950,00 € HT pour 1 251 pièces. C'est bien le prix pour 1 pièce ?");
+  await expect(n.locator('[data-confirmation="prix"]')).toHaveCount(0);
+  await capture(n, "7-prix-a-confirmer", info.project.name);
+  // « Corriger mon prix » : le curseur revient dans la case, la question s'efface ; le bon prix part sans question.
+  await question.getByRole("button", { name: "Corriger mon prix" }).click();
+  await expect(tuiles).toBeFocused();
+  await expect(question).toHaveCount(0);
+  await tuiles.fill("0,45");
+  await n.getByRole("button", { name: "Envoyer mon offre" }).click();
+  await expect(n.locator('[data-confirmation="prix"]')).toContainText("Votre offre est envoyée");
+
+  // L'ARTISAN commande chez la Tuilerie : le bon de commande part au négoce.
+  const commande = await apiJson(page, "POST", `/v1/demandes-perso/${requestId}/commander`, { recipientId: tuilerie.recipientId, livraisonSouhaitee: "2099-12-03" });
+  expect(commande.status, JSON.stringify(commande.body)).toBe(200);
+
+  // « ENVOYÉS » : la copie du bon de commande, sans aucun lien du négoce, et le PDF qui s'ouvre.
+  await page.goto("/messages");
+  await page.getByRole("group", { name: "Dossiers" }).getByRole("button", { name: "Envoyés" }).click();
+  await page.getByRole("list", { name: "Messages envoyés" }).getByRole("link", { name: /Bon de commande/ }).first().click();
+  const zone = info.project.name === "ordinateur" ? page.getByRole("region", { name: "Message ouvert" }) : page;
+  const texte = zone.getByRole("region", { name: "Texte envoyé" });
+  await expect(texte).toContainText("Confirmez la commande d'un clic :");
+  await expect(texte).toContainText("(lien personnel du négoce, non affiché ici)");
+  await expect(texte).not.toContainText(/\/chiffrer\/|\/negoce\/|Ne plus recevoir ces e-mails/);
+  expect(await texte.getByRole("link").count()).toBe(0);
+  await capture(page, "8-envoye-bon-de-commande", info.project.name);
+  const piece = zone.getByRole("button", { name: /^Ouvrir bon-de-commande-.*\.pdf$/ });
+  const pdf = page.waitForResponse((r) => /\/v1\/messagerie\/envoyes\/[^/]+\/fichiers\//.test(r.url()));
+  await piece.click();
+  const servi = await pdf;
+  expect([200, 206]).toContain(servi.status());
+  expect(servi.headers()["content-type"]).toBe("application/pdf");
+  await expect(page.getByRole("dialog", { name: /^bon-de-commande-.*\.pdf$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Fermer le document" }).click();
+
+  // L'AUTRE NÉGOCE, après la commande : sa page dit « close », et l'API refuse sa question et son refus, d'une phrase claire.
+  await n.goto(`/chiffrer/${dupont.jeton}`);
+  await expect(n.getByText(/Cette demande est close/)).toBeVisible();
+  for (const [chemin, corps] of [["precision", { question: "Et la livraison ?" }], ["refuser", { motif: "Pas en stock" }]] as const) {
+    const r = await n.request.post(`/v1/public/chiffrer/${dupont.jeton}/${chemin}`, { data: corps });
+    expect(r.status()).toBe(409);
+    expect((await r.json()).error.details).toEqual({ reason: "demande_close", message: "Cette demande est close : votre client n'attend plus de réponse." });
+  }
+  await contexte.close();
 });

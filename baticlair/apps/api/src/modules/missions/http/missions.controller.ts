@@ -380,6 +380,18 @@ export class BoiteController {
     return this.b.envoye(t, id);
   }
 
+  /** Le bon de commande tel qu'il est parti (recette du 1er janvier 2027) : servi à l'entreprise qui l'a envoyé, jamais comme une page. */
+  @Get("messagerie/envoyes/:id/fichiers/:fichierId")
+  async fichierEnvoye(@Tenant() t: TenantContext, @Param("id") id: string, @Param("fichierId") fichierId: string, @Res({ passthrough: true }) res: { setHeader(n: string, v: string): void }) {
+    const f = await this.b.fichierEnvoye(t, id, fichierId);
+    const pdf = f.type === "application/pdf";
+    res.setHeader("Content-Type", pdf ? f.type : "application/octet-stream");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Disposition", `${pdf ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(f.nom)}`);
+    res.setHeader("Cache-Control", "private, no-store");
+    return new StreamableFile(f.contenu);
+  }
+
   @Get("messagerie/fil/:recipientId")
   fil(@Tenant() t: TenantContext, @Param("recipientId") recipientId: string) {
     return this.b.fil(t, recipientId);

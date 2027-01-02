@@ -590,8 +590,9 @@ export class PriceRequestsService {
       throw validationFailed("Due date in the past", { reason: "date_passee", phrase: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas.", message: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas." });
     if (input.message?.trim() || input.tutoie !== undefined) await this.requests.saveModele(tenant, { message: input.message?.trim() || undefined, tutoie: input.tutoie ?? undefined });
     input = { ...input, dueDate };
-    const { takeoff, lines, packet, liste } = await this.order(tenant, projectId, input);
+    const { takeoff, lines, packet: entier, liste } = await this.order(tenant, projectId, input);
     await this.controleAvantEnvoi(tenant, takeoff.id, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
+    const packet = input.lot && input.articles && input.articles.length > 0 ? await this.packetDeSesLignes(tenant, takeoff, entier, input.articles) : entier;
     // LES VERSIONS APRÈS L'ENVOI (Greg, 24 décembre 2026 : « un ajout crée une nouvelle version de la liste, clairement
     // signalée, sans casser la demande déjà envoyée ») : la demande porte sa version et la liste entière du moment. Si la
     // liste s'écarte de celle déjà envoyée, c'est une MISE À JOUR : une nouvelle demande, qui le dit et liste ce qui change
@@ -617,6 +618,31 @@ export class PriceRequestsService {
       ...(input.lot ? { lot: input.lot } : {}),
     });
     return this.view(tenant, created);
+  }
+
+  /**
+   * LE TRI PAR MÉTIER NE PARLE QUE DE SES LIGNES (recette du 1er janvier 2027). RÈGLE CHANGÉE : avant, un zingueur qui ne
+   * recevait que ses deux lignes lisait « Le chantier en bref : Couverture en tuiles et en ardoises » et l'objet « demande
+   * de prix couverture ». Une demande triée qui ne porte qu'une partie de la liste dit le métier de SES lignes (objet,
+   * e-mail, bref du PDF), jamais le résumé du chantier entier. Qui reçoit toute la liste garde le bref du chantier.
+   */
+  private async packetDeSesLignes(tenant: TenantContext, takeoff: { id: string; trade: string }, packet: SupplierPacket, articles: readonly string[]): Promise<SupplierPacket> {
+    const choisis = new Set(articles);
+    const purchase = (await this.reviewedTakeoff(tenant, takeoff.id)).purchase;
+    if (purchase.toBuy.every((b) => choisis.has(b.key))) return packet;
+    const siens = purchase.toBuy.filter((b) => choisis.has(b.key));
+    const duCatalogue = await this.metiersDuCatalogue(siens.map((b) => b.label)).catch(() => new Map<string, string>());
+    const compte = new Map<string, number>();
+    for (const b of siens) {
+      const sp = specialiteDeLaLigne(b.label, takeoff.trade, duCatalogue.get(b.label) ?? null);
+      if (sp !== "generaliste" && sp !== "autre") compte.set(sp, (compte.get(sp) ?? 0) + 1);
+    }
+    // Le métier le plus présent d'abord : « zinguerie », « zinguerie et couverture ».
+    const metiers = [...compte.entries()].sort((a, b) => b[1] - a[1]).map(([sp]) => LIBELLES_SPECIALITES[sp as keyof typeof LIBELLES_SPECIALITES].toLowerCase());
+    const dit = metiers.length > 1 ? `${metiers.slice(0, -1).join(", ")} et ${metiers.at(-1)}` : (metiers[0] ?? null);
+    const { phrase: _phrase, ...sans } = packet;
+    void _phrase;
+    return { ...sans, famille: dit, resume: [], bref_negoce: dit ? `${dit.charAt(0).toUpperCase()}${dit.slice(1)}.` : null };
   }
 
   /**
