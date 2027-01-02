@@ -1321,3 +1321,28 @@ Ancien supprimé :
 - « Feuilles de zinc = 0 pièces » pour une cheminée dont la taille est dite.
 - « Sortie de toit : sur quelle couverture ? » sur un chantier en bac acier.
 - L'attendu allégé du cas T23 (31 décembre 2026) : l'ancien attendu (des feuilles de zinc) est remis, le code y répond.
+
+## 1er janvier 2027 : nettoyage du code mort (passe avant lancement, étape 4)
+
+Aucun comportement, prix, règle ni design changé : seulement du code que plus rien n'importait ni n'appelait (preuve : recherche du nom dans tout `apps/` et `packages/`, tests compris, puis compilation et suites vertes).
+
+Ancien supprimé :
+
+- Fichiers du site : `components/fil-du-chantier.tsx` (le fil de pièces et de notes d'un chantier, jamais affiché), `components/reprendre.tsx` (`CartesReprendre`, remplacée par « Reprendre : … » de l'accueil), `lib/date-session.ts` (`useDateSession`), `lib/ordinateur.ts` (`useOrdinateur`, en double dans la messagerie et l'éditeur).
+- Données de test du moteur jamais lues : `test/devis-reels/electricite-plomberie-7954.ts`, `piscine.ts`, `platrerie-lezardrieux.ts`, `test/support/devis-synthetique.ts`.
+- Site, composants et fonctions sans appelant : `BoutonDecouvrir` (`acces-demo.tsx`), `CarteAchat`, `LigneZone` (`ag-v1-commun.tsx`), `PHRASES_REFLEXION`, `Puce` (`chat-mobiiz.tsx`), `DemoCard`, `InviterCollegue`, `creerAvecLaMemeCle`, `offerFacts`, `ItemForm`, `SketchPicker`, `SketchHandlers` (l'ancienne fiche « Modifier l'article » et son croquis), `Proof` (`takeoff-view.tsx`), `Eyebrow`, `Avatar`, `CarteAction`, `doubtText`, `TRIBUNAL`, `useSitePayant`, `ConversationResume`, `departementValide` ; dans `lib/ag-v1.ts` : `lotPrincipal`, `FILTRES_V1`, `PHOTOS_ARTICLE`, `photoArticle`, `heureCourte`, `dansNJours`, `DELAI_MIN_JOURS_AG` ; dans `lib/discussion-chantier.ts` : `useDiscussionDuChantier`, `useFicheDuChantier`, `FicheDuChantier`, `ORIGINE_EN_MOTS`, `valeurDite`, `avantLeFil` ; dans `lib/exemple.ts` : `devis`, `commande` (« 3 palettes d'ardoises », « Clôture dans 9 j »), `lot`, `offre` (« −12 % ») de l'exemple, jamais affichés.
+- Styles sans usage : `.micro-pulse` (`globals.css`), `.mzo-rodage` (`onboarding.css`).
+- Serveur : `ETIQUETTE_CONVERSATION`, `ContexteDuDouble`, `DOMAINE_FACTICE`, `dateLimiteParDefaut`, `PIED_MAIL_NEGOCE`, `RULE_49_9`, `etatsDuChantier`.
+- Réglages du serveur lus par personne (variables d'environnement et champs de la configuration) : `FACTURE_TVA_POURCENT`, `REPONSES_DOMAINE`, `SEUIL_LIGNE_GROUPABLE`, `SEUIL_ANONYMAT`, `SEUIL_VOLUME_MIN`, `PRIX_REPERES`, `DELAI_REPONSE_NEGOCE_JOURS`, `ALERTES_ACHATS_GROUPES_JOUR`, `COMMISSION_LANCEMENT`, `COMMISSION_LANCEMENT_PREMIERS`, `COMMISSION_DEFAUT`, `VALIDATION_ADMIN_OFFRES`, `DELAI_VALIDATION_ADMIN_HEURES`, `DELAI_COMMANDE_JOURS`, `EXCLUSION_MOIS`, `RECONFIRMATION_GROUPE`, `SEUIL_SUGGESTION`, `DELAI_LIVRAISON_JOURS` (anciens groupés d'octobre et de novembre), et le champ `accesDemo`. Une de ces variables encore posée chez Vercel est maintenant ignorée (avant : lue, vérifiée, puis jamais utilisée) ; elles peuvent être retirées des projets Vercel. Retirées aussi de `playwright.config.ts` et de `coeur-metier-ecarts.test.ts`.
+- Moteur (hors `conversation/`, `lecture/`, `referential/`, `cerveau/`, `packs/`, non touchés) : `BOUTON_CONTINUER`, `LIEN_PAS_MAINTENANT`, `CHAMPS_APPRIS`, `PARTICIPATION_ACTIVE`, `LIBELLES_ETAT_LIGNE`, `commandeAvantLe`, `ReglageAlertes`, `deMois`, `LIBELLES_BUT`, `relanceDue`, `blocLienChiffrageListe`, `mailRelanceDemandePerso`, `phraseLignesManquantes`, `DELAI_REPONSE_JOURS`, `RayonKm`, `RAYONS_KM`, `RAYON_MAX_KM`, `nomSecteur`, `FenetreLivraison`, `enPourcent`, `leNom`, `auNom`, `SEUIL_INHABITUEL_M2_DEFAUT`, `CodeComparaison`, `ApercuFamille`, `HEURE_CLOTURE_UTC`, `eurosHt`, `phraseNegoceSilencieux`, `phraseNegoceHorsDelai`, `phraseNegoceNonParti`, `smsNegoceGroupe`, `PHRASE_PAS_ASSEZ`, `phraseEconomieGroupe`, `domaineDe`, `dureeJours`, `peutEcrire`, `EtatConversation`, `estCouleur`, `DEPARTEMENTS_ZONE_MAX`, `CompanionRule`, et les constantes locales devenues inutiles.
+- Dépendances du site jamais importées : `@fontsource-variable/bricolage-grotesque` (le fichier de police utilisé est dans le dépôt, `app/(public)/polices/`) et `@fontsource/instrument-serif`.
+- Imports inutilisés du site et du serveur ; commentaires périmés (« Pro 29 € HT et Pro Max 49 € », « à vie », « Bricolage Grotesque » pour les titres de l'appli).
+
+Gardé par doute (à trancher) :
+
+- `components/landing-lecture.tsx` (`LectureAnimee`) : plus importé, mais `decouvrir/landing.tsx` dit « les composants restent » ; ses styles sont dans `landing.css`.
+- `cerveau/cerveau.ts` et `packs/` : quelques exports sans appelant (`filDeLaConversation`, `packParId`…), gardés (bancs du domaine, multimétier en pause).
+- 83 classes de `decouvrir/premium.css` et 5 de `landing.css` que le code ne cite plus ; 63 images de `public/` (3,3 Mo) dont le nom n'apparaît pas tel quel (souvent construites par modèle : `landing/v3` à `v5`, `onboarding/*-pc-*`).
+- Les routes du serveur : aucune retirée (un lien d'e-mail ou une tâche planifiée peut encore les appeler).
+- `MODE_REGROUPEMENT` encore posé par deux tests du serveur, lu par personne ; `@vitest/coverage-v8` (outil documenté).
+- Les imports inutilisés des tests du moteur.

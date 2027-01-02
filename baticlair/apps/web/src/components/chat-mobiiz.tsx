@@ -144,13 +144,6 @@ export function TexteMobiiz({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Les phrases qui défilent pendant que Mobiiz travaille : courtes, jamais une promesse. */
-export const PHRASES_REFLEXION = {
-  reponse: ["Je lis ta réponse…", "Je mets ta fiche à jour…", "Je vérifie le reste…"],
-  calcul: ["Je calcule ta couverture…", "Je compte les crochets…", "Je compte le zinc…", "Je prépare ta liste…"],
-  verification: ["Je vérifie tes réponses…", "Je regarde ce qui manque…"],
-} as const;
-
 /**
  * MOBIIZ RÉFLÉCHIT (Greg, 12 décembre 2026 : « Je réfléchis… » figé, « on croit que c'est planté ») : trois points qui
  * respirent et une courte phrase qui change toutes les 1,8 s. Sous « réduire les animations », les points restent fixes et
@@ -235,23 +228,6 @@ export function AuFil({ texte, surAvance }: { texte: string; surAvance?: () => v
       <span aria-hidden={n < texte.length ? "true" : undefined}>{texte.slice(0, n)}</span>
       {n < texte.length ? <span className="sr-only">{texte}</span> : null}
     </>
-  );
-}
-
-/** Une proposition rapide (réponse d'un tap), compacte. */
-export function Puce({ children, onClick, disabled, discret = false }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; discret?: boolean }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      // Revue UX du 22 décembre 2026 (gros doigts, plein soleil) : 52 px, 16 px ; « Je ne sais pas » garde un contour en pointillé
-      // (avant : sans bordure, il ne ressemblait pas à un bouton).
-      className={`pressable min-h-13 rounded-full border-2 px-5 text-[16px] font-semibold disabled:opacity-50 ${discret ? "border-dashed text-[var(--chat-texte)]/80" : "text-[var(--chat-texte)]"}`}
-      style={{ borderColor: "var(--chat-trait-fort)" }}
-    >
-      {children}
-    </button>
   );
 }
 

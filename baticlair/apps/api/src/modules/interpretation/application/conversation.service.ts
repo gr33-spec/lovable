@@ -5,7 +5,6 @@ import type { BudgetInterpretation } from "./interpretation.service.js";
 import type { DroitsDeLaConversation } from "./droits-de-la-conversation.js";
 
 export const TACHE_CONVERSATION = "conversation";
-export const ETIQUETTE_CONVERSATION = `${CONSIGNE_CONVERSATION.id}-v${CONSIGNE_CONVERSATION.version}`;
 
 /** Ce qu'une réplique du cerveau a coûté et donné. */
 export interface Replique {

@@ -134,11 +134,6 @@ export function SectionTitle({ children, id }: { children: React.ReactNode; id?:
   );
 }
 
-/** Le petit titre gris en capitales d'une carte de réglages (« ENTREPRISE »). */
-export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <span className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">{children}</span>;
-}
-
 /**
  * Une ligne de liste (façon Linear / Airbnb) : une icône facultative, un titre, un sous-titre gris, un chevron. Un lien
  * ou un bouton ; 64 px ; fond gris 1 au toucher. À poser dans une `ListCard`.

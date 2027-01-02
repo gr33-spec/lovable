@@ -17,7 +17,6 @@ export const RAYONS_ZONE_KM = [10, 20, 30, 40, 50] as const;
 export const RAYON_ZONE_DEFAUT = 30;
 /** Les départements bretons, proposés en premier (la communication cible d'abord les couvreurs bretons). */
 export const DEPARTEMENTS_EN_PREMIER = ["22", "29", "35", "56"] as const;
-export const DEPARTEMENTS_ZONE_MAX = 12;
 
 export type ZoneIntervention = { mode: "ville"; ville: string; codePostal: string | null; rayonKm: number } | { mode: "departements"; departements: string[] };
 

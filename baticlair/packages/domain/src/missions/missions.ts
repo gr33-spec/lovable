@@ -292,9 +292,6 @@ export function budgetLisible(mode: string | null | undefined, min: number | nul
 export function titreMission(metier: string, lieu: string): string {
   return `${metier} · ${lieu}`;
 }
-export function dureeJours(debut: string, fin: string): number {
-  return Math.round((Date.parse(`${fin}T00:00:00Z`) - Date.parse(`${debut}T00:00:00Z`)) / 86_400_000) + 1;
-}
 /** « JM », comme l'avatar du menu. */
 export function initialesEntreprise(nom: string): string {
   const mots = nom.trim().split(/\s+/).filter(Boolean);
@@ -348,10 +345,6 @@ export const PHRASE_REFUS_OUVERTURE: Record<RefusOuverture, string> = {
   soi_meme: "C'est ta propre annonce.",
   trop: "Tu as ouvert beaucoup de conversations aujourd'hui. Réessaie demain.",
 };
-
-export interface EtatConversation { bloquee: boolean; archiveeParMoi: boolean }
-/** Écrire dans une conversation : seulement ses deux entreprises (vérifié par le serveur), jamais quand elle est bloquée. */
-export const peutEcrire = (e: EtatConversation) => !e.bloquee;
 
 export type EtatCoordonnees = "privees" | "proposees_par_moi" | "proposees_par_l_autre" | "partagees";
 /** Les coordonnées ne se montrent qu'après l'accord EXPLICITE des deux entreprises ; un seul accord ne montre rien. */

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api, messageErreur, setActiveCompanyId } from "@/lib/api";
+import { useState } from "react";
+import { api, setActiveCompanyId } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 /**
@@ -17,48 +17,6 @@ async function ouvrirLaDemo(): Promise<void> {
   // Rechargement complet voulu : « / » est servi par le proxy (landing sans session, app avec), la session repart de zéro.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign("/");
-}
-
-export function BoutonDecouvrir({ className = "btn btn-outline" }: { className?: string }) {
-  const [actif, setActif] = useState(false);
-  const [enCours, setEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  useEffect(() => {
-    let vivant = true;
-    api<{ actif: boolean }>("/v1/public/demo").then(
-      (r) => vivant && setActif(r.actif === true),
-      () => undefined,
-    );
-    return () => {
-      vivant = false;
-    };
-  }, []);
-  if (!actif) return null;
-  return (
-    <>
-      <button
-        type="button"
-        id="decouvrirDemo"
-        className={className}
-        disabled={enCours}
-        onClick={() => {
-          setEnCours(true);
-          setErreur(null);
-          ouvrirLaDemo().catch((e: unknown) => {
-            setEnCours(false);
-            setErreur(`La démonstration ne s'est pas ouverte : ${messageErreur(e)}`);
-          });
-        }}
-      >
-        {enCours ? "Ouverture…" : "Découvrir l'application"}
-      </button>
-      {erreur ? (
-        <p role="alert" style={{ width: "100%", margin: 0, fontSize: 14 }}>
-          {erreur}
-        </p>
-      ) : null}
-    </>
-  );
 }
 
 /** Dans l'app, sur chaque écran du visiteur : ce qui est fictif et ce qui ne part pas, se dit en une ligne. */

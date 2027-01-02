@@ -129,7 +129,7 @@ export function PaywallAbonnement() {
 
 /**
  * LE LIEN MAGIQUE (Greg, 10 décembre 2026) : un code gardé par `/code/MBZ-…` ouvre, une fois connecté, la fenêtre Pro avec
- * le code appliqué (« 3 mois offerts, puis 19,90 € HT/mois à vie », « Activer »). Code déjà utilisé ou désactivé : la phrase
+ * le code appliqué (« 3 mois offerts, puis 19,90 € HT/mois », garanti tant que l'abonnement reste actif, « Activer »). Code déjà utilisé ou désactivé : la phrase
  * du serveur (« Ce code a déjà été utilisé. Contacte Greg si besoin. »). Le code est oublié dès que la fenêtre s'ouvre.
  */
 export function CodeFondateurDuLien() {

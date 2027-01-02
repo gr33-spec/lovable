@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANALYSES_OFFERTES, NOM_APP, lireMetiersOuverts, lireTableNombres, lireZonesActives, type MetiersOuverts } from "@baticlair/domain";
+import { ANALYSES_OFFERTES, NOM_APP, lireMetiersOuverts, lireZonesActives, type MetiersOuverts } from "@baticlair/domain";
 
 /**
  * Configuration validée au démarrage : l'application refuse de démarrer si
@@ -280,16 +280,12 @@ const envSchema = z
     FACTURE_EMETTEUR_SIRET: z.string().min(9).optional(),
     FACTURE_EMETTEUR_ADRESSE: z.string().min(5).optional(),
     FACTURE_EMETTEUR_TVA: z.string().min(4).optional(),
-    /** La TVA sur la commission, en pour cent (assujettie : 20). */
-    FACTURE_TVA_POURCENT: z.coerce.number().min(0).max(100).default(20),
     /**
      * La facturation automatique des négoces (Greg, 24 octobre 2026 : plus de commission de 2 %). Éteinte par défaut : aucune
      * facture n'est émise ni relancée, aucun accord ne porte de taux. Le code reste, prêt pour une commission future
      * (« avec un préavis de 60 jours et l'accord du négoce »).
      */
     FACTURATION_NEGOCE: z.enum(["on", "off"]).default("off"),
-    /** Le domaine des adresses de réponse des lots (`lot-<n°>@<domaine>`, webhook Resend entrant). Vide : pas d'adresse de réponse. */
-    REPONSES_DOMAINE: z.string().min(3).optional(),
     /** Le secret de signature du webhook Resend (Svix, « whsec_… »). Vide : webhook fermé. */
     RESEND_WEBHOOK_SECRET: z.string().min(8).optional(),
     /** Les e-mails qui voient l'admin du groupé (étape 9) ; vides : les validateurs du référentiel (Greg). */
@@ -301,45 +297,16 @@ const envSchema = z
      * tous). Hors zone active, l'artisan a tout sauf les regroupements. `GROUPE_DEPARTEMENTS` (s'il n'est pas « * ») prime.
      */
     ZONES_ACTIVES: z.string().default("22"),
-    /** Le montant HT estimé (euros) sous lequel une ligne ne se regroupe pas. */
-    SEUIL_LIGNE_GROUPABLE: z.coerce.number().min(0).default(1000),
-    /** Sous ce nombre de participants, seulement « Regroupement en cours ». */
-    SEUIL_ANONYMAT: z.coerce.number().int().min(2).default(5),
-    /** Volume minimum par famille à la clôture, en euros HT estimés (« couverture=5000,charpente=4000 ») ; vide : défauts du domaine. */
-    SEUIL_VOLUME_MIN: z.string().optional(),
-    /** Les prix repères HT par type et unité, pour estimer une ligne (« ardoise:pieces=1.2,zinc:m=18 ») ; vide : aucun. */
-    PRIX_REPERES: z.string().optional(),
     /** Les familles dont les gros articles se regroupent (« couverture,charpente,second_oeuvre »). */
     FAMILLES_GROUPABLES: z.string().default("couverture,zinguerie,etancheite,charpente,second_oeuvre"),
     /** Sous ce nombre d'artisans actifs dans une zone, le payant y est offert. */
     SEUIL_ZONE_ACTIVE: z.coerce.number().int().min(1).default(10),
-    /**
-     * L'ACHAT GROUPÉ AUTOMATIQUE (Greg, 27 octobre 2026) : le délai de réponse des négoces (clôture = besoin − livraison −
-     * réponse), le maximum d'alertes par jour et par entreprise, la commission de lancement (0 possible) pour les N premiers
-     * achats groupés, le budget IA par jour pour lire les devis PDF des négoces (euros).
-     */
-    DELAI_REPONSE_NEGOCE_JOURS: z.coerce.number().int().min(1).max(30).default(3),
-    ALERTES_ACHATS_GROUPES_JOUR: z.coerce.number().int().min(0).max(20).default(2),
-    COMMISSION_LANCEMENT: z.coerce.number().min(0).max(20).optional(),
-    COMMISSION_LANCEMENT_PREMIERS: z.coerce.number().int().min(0).max(10_000).default(20),
+    /** Le budget IA par jour, en euros (20 par défaut) ; au-delà, le code répond seul jusqu'à minuit à Paris. */
     BUDGET_IA_JOUR: z.string().regex(/^\d+(\.\d+)?$/).default("20"),
-    /** Achat groupé par métier (Greg, 27 octobre 2026, 2e message) : 0 par défaut ; à 0, rien n'est calculé ni dit. */
-    COMMISSION_DEFAUT: z.coerce.number().min(0).max(20).default(0),
-    /** « oui » : l'admin valide les offres avant publication (point 14). */
-    VALIDATION_ADMIN_OFFRES: z.enum(["oui", "non"]).default("oui"),
-    DELAI_VALIDATION_ADMIN_HEURES: z.coerce.number().int().min(0).max(168).default(24),
-    DELAI_COMMANDE_JOURS: z.coerce.number().int().min(1).max(60).default(5),
-    EXCLUSION_MOIS: z.coerce.number().int().min(0).max(24).default(3),
-    /** Lot 4 (6 novembre 2026) : la reconfirmation avant clôture écarte une liste non reconfirmée ; « on » partout sauf les tests (où chaque test l'allume). */
-    RECONFIRMATION_GROUPE: z.enum(["on", "off"]).optional(),
     /** Les analyses offertes en tout à un compte gratuit, scans de liste compris (3, la valeur du
      * domaine). En ligne (Vercel), toujours 3 : la variable ne sert qu'aux tests et aux bancs (RÈGLE CHANGÉE, Greg,
      * 26 décembre 2026 ; avant, elle montait à 60 sur le site de test). */
     LECTURES_IA_GRATUIT_TOTAL: z.coerce.number().int().min(0).max(1000).default(ANALYSES_OFFERTES),
-    /** Le seuil de la suggestion « mets-les en achat groupé » par famille (« couverture=300,charpente=100 »). */
-    SEUIL_SUGGESTION: z.string().optional(),
-    /** Le délai de livraison avant la date de besoin. */
-    DELAI_LIVRAISON_JOURS: z.coerce.number().int().min(0).max(60).default(10),
     /** Codes NAF du commerce de matériaux acceptés à l'inscription d'un négoce (séparés par des virgules). */
     NAF_MATERIAUX: z.string().optional(),
     /** Vérification du SIRET des négoces par l'API Recherche d'entreprises : `on` en ligne, `fake` dans les tests. */
@@ -451,9 +418,7 @@ export interface AppConfig {
   aiCost: { usdToEur: string; monthlyBudgetEur: string; analysisMaxEur: string };
   /** E-mails (en minuscules) des validateurs du référentiel. */
   referentialValidators: string[];
-  /** L'accès démo « Découvrir l'application » (visiteur fictif, sans inscription). */
-  accesDemo: boolean;
-  /** Le point d'entrée PUBLIC de la démonstration (coupé par défaut ; il faut aussi `accesDemo`). */
+  /** Le point d'entrée PUBLIC de la démonstration (coupé par défaut ; il faut aussi `ACCES_DEMO=on`). */
   demoPublique: boolean;
   /** Le groupé par sessions : toujours allumé depuis le 30 novembre 2026 (les anciens groupés sont supprimés). */
   achatsGroupesV1: true;
@@ -489,16 +454,15 @@ export interface AppConfig {
     enabled: boolean;
     inseeApiKey: string | null;
     siretVerification: "insee" | "forme";
-    facture: { emetteur: { nom: string; forme: string | null; siret: string; adresse: string; tvaIntracom: string } | null; tvaPourcent: number; active: boolean };
-    reponsesDomaine: string | null;
+    facture: { emetteur: { nom: string; forme: string | null; siret: string; adresse: string; tvaIntracom: string } | null; active: boolean };
     resendWebhookSecret: string | null;
     admins: string[];
     /** `null` = tous les départements ; sinon la liste des départements ouverts. */
     departements: string[] | null;
     /** Recentrage (25 octobre 2026) : seuils et réglages des regroupements, du gratuit et du payant. */
-    recentrage: { seuilLigneHt: number; seuilAnonymat: number; seuilVolumeMin: Record<string, number> | null; prixReperes: Record<string, number>; familles: string[]; seuilZoneActive: number };
+    recentrage: { familles: string[]; seuilZoneActive: number };
     /** Le regroupement négocié par un humain (business model final, 25 octobre 2026). */
-    negocie: { delaiReponseJours: number; alertesJour: number; commissionLancement: number | null; commissionLancementPremiers: number; budgetIaJourEur: number; validationAdmin: boolean; delaiValidationAdminHeures: number; delaiCommandeJours: number; exclusionMois: number; reconfirmation: boolean; lecturesIaGratuitTotal: number; seuilSuggestion: Record<string, number> | null; commissionDefaut: number; delaiLivraisonJours: number; naf: string[] | null; rechercheEntreprises: "on" | "off" | "fake" };
+    negocie: { budgetIaJourEur: number; lecturesIaGratuitTotal: number; naf: string[] | null; rechercheEntreprises: "on" | "off" | "fake" };
     sirene: { departements: string[]; naf: string[] };
   };
   rateLimit: { enabled: boolean };
@@ -639,7 +603,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       .split(",")
       .map((x) => x.trim().toLowerCase())
       .filter((x) => x.length > 0),
-    accesDemo: e.ACCES_DEMO === "on",
     demoPublique: e.ACCES_DEMO === "on" && e.DEMO_PUBLIQUE === "on",
     achatsGroupesV1: true,
     alertesGroupe: e.ALERTES_GROUPE !== "off",
@@ -673,10 +636,8 @@ export function loadConfig(source: Record<string, string | undefined> = process.
           e.FACTURE_EMETTEUR_NOM && e.FACTURE_EMETTEUR_SIRET && e.FACTURE_EMETTEUR_ADRESSE && e.FACTURE_EMETTEUR_TVA
             ? { nom: e.FACTURE_EMETTEUR_NOM, forme: e.FACTURE_EMETTEUR_FORME ?? null, siret: e.FACTURE_EMETTEUR_SIRET, adresse: e.FACTURE_EMETTEUR_ADRESSE, tvaIntracom: e.FACTURE_EMETTEUR_TVA }
             : null,
-        tvaPourcent: e.FACTURE_TVA_POURCENT,
         active: e.FACTURATION_NEGOCE === "on",
       },
-      reponsesDomaine: e.REPONSES_DOMAINE ?? null,
       resendWebhookSecret: e.RESEND_WEBHOOK_SECRET ?? null,
       // La liste blanche de l'admin : GROUPE_ADMINS seule, jamais élargie en douce (Greg, 26 octobre 2026).
       admins: (e.GROUPE_ADMINS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
@@ -687,28 +648,12 @@ export function loadConfig(source: Record<string, string | undefined> = process.
             ? null
             : lireZonesActives(e.ZONES_ACTIVES),
       recentrage: {
-        seuilLigneHt: e.SEUIL_LIGNE_GROUPABLE,
-        seuilAnonymat: e.SEUIL_ANONYMAT,
-        seuilVolumeMin: e.SEUIL_VOLUME_MIN ? lireTableNombres(e.SEUIL_VOLUME_MIN) : null,
-        prixReperes: lireTableNombres(e.PRIX_REPERES),
         familles: e.FAMILLES_GROUPABLES.split(",").map((x) => x.trim()).filter(Boolean),
         seuilZoneActive: e.SEUIL_ZONE_ACTIVE,
       },
       negocie: {
-        commissionDefaut: e.COMMISSION_DEFAUT,
-        delaiLivraisonJours: e.DELAI_LIVRAISON_JOURS,
-        delaiReponseJours: e.DELAI_REPONSE_NEGOCE_JOURS,
-        alertesJour: e.ALERTES_ACHATS_GROUPES_JOUR,
-        commissionLancement: e.COMMISSION_LANCEMENT ?? null,
-        commissionLancementPremiers: e.COMMISSION_LANCEMENT_PREMIERS,
         budgetIaJourEur: Number(e.BUDGET_IA_JOUR),
-        validationAdmin: e.VALIDATION_ADMIN_OFFRES === "oui",
-        delaiValidationAdminHeures: e.DELAI_VALIDATION_ADMIN_HEURES,
-        delaiCommandeJours: e.DELAI_COMMANDE_JOURS,
-        exclusionMois: e.EXCLUSION_MOIS,
-        reconfirmation: e.RECONFIRMATION_GROUPE ? e.RECONFIRMATION_GROUPE === "on" : e.NODE_ENV !== "test",
         lecturesIaGratuitTotal: source.VERCEL_ENV ? ANALYSES_OFFERTES : e.LECTURES_IA_GRATUIT_TOTAL,
-        seuilSuggestion: e.SEUIL_SUGGESTION ? lireTableNombres(e.SEUIL_SUGGESTION) : null,
         naf: e.NAF_MATERIAUX ? e.NAF_MATERIAUX.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean) : null,
         rechercheEntreprises: e.RECHERCHE_ENTREPRISES ?? (e.NODE_ENV === "test" ? "fake" : "on"),
       },

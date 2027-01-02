@@ -54,7 +54,6 @@ export const UNITES_COMPARAISON = [
   { code: "m", libelle: "au mètre", court: "le mètre", depuis: "m", diviseur: 1 },
   { code: "m2", libelle: "au m²", court: "le m²", depuis: "m2", diviseur: 1 },
 ] as const;
-export type CodeComparaison = (typeof UNITES_COMPARAISON)[number]["code"];
 export const uniteComparaison = (code: string) => UNITES_COMPARAISON.find((u) => u.code === code) ?? null;
 
 /** Les unités de comparaison possibles pour un produit (une ardoise au mille ou à la pièce ; un liteau au mètre). */
@@ -164,19 +163,9 @@ export function nomDeReference(type: string, attributs: Readonly<Record<string, 
   return [p.libelle, ...morceaux].join(" · ");
 }
 
-/** Ce que voit l'artisan d'une famille (l'aperçu de l'admin) : son nom, ses références, la prochaine clôture. */
-export interface ApercuFamille {
-  nom: string;
-  references: string[];
-  prochaineCloture: Date | null;
-  minimum: number;
-}
-
 /* -------------------------------------------------------------------------------------------- le calendrier */
 
 const JOUR = 86_400_000;
-/** 18 h à Paris en hiver (17 h UTC). Gardé pour mémoire : l'heure se calcule maintenant à Paris (`a18hParis`). */
-export const HEURE_CLOTURE_UTC = 17;
 
 /**
  * LA PAUSE DES FÊTES (Greg, 19 décembre 2026) : aucune session ne clôture entre ces deux jours (inclus, « MM-JJ ») ; la
@@ -638,7 +627,6 @@ export const referenceMobiiz = (departement: string, sessionNumero: number, part
 /* ------------------------------------------------------------------------------------------- les textes */
 
 const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, " ")} €`;
-export const eurosHt = (n: number) => `${euros(n)} HT`;
 export function dateCourte(d: Date): string {
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 }

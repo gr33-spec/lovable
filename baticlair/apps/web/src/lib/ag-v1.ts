@@ -1,6 +1,5 @@
 "use client";
 
-import { dansNJoursAParis } from "@baticlair/domain";
 import { useCallback } from "react";
 import { api, ApiError } from "./api";
 import { useResource } from "./use-resource";
@@ -219,26 +218,12 @@ export const LOTS_V1: { id: string; libelle: string; dans?: string }[] = [
 ];
 /** Les lots de premier niveau, chacun avec ses sous-lots (aucun à ce jour). */
 export const LOTS_PRINCIPAUX_V1 = LOTS_V1.filter((l) => !l.dans).map((l) => ({ ...l, sous: LOTS_V1.filter((s) => s.dans === l.id) }));
-/** Le lot de premier niveau d'un lot (lui-même tant qu'aucun sous-lot n'existe). */
-export const lotPrincipal = (id: string) => LOTS_V1.find((l) => l.id === id)?.dans ?? id;
-/** Les filtres de l'accueil : Couverture · Zinguerie (à part depuis le 13 novembre 2026) · Isolation · Bois · Électricité. */
-export const FILTRES_V1 = LOTS_PRINCIPAUX_V1.slice(0, 5);
 /** « Couverture », « Zinguerie » (« Lot › Sous-lot » si un sous-lot existe un jour). */
 export const libelleLot = (id: string) => {
   const l = LOTS_V1.find((x) => x.id === id);
   if (!l) return id;
   return l.dans ? `${LOTS_V1.find((x) => x.id === l.dans)?.libelle ?? l.dans} › ${l.libelle}` : l.libelle;
 };
-
-/**
- * LA PLACE D'UNE PHOTO D'ARTICLE (Greg, 7 décembre 2026 : « plus aucune photo dans le catalogue du groupé, elles ne sont pas
- * assez belles, on verra plus tard »). RÈGLE CHANGÉE : avant, une photo ou une icône à gauche de chaque article → le nom seul,
- * en typographie (`nomDArticle`). Pour remettre une photo plus tard : déposer le fichier dans `public/site/groupe/` et ajouter
- * sa ligne ici (clé : « type » ou « type:format », par exemple « ardoise:32x22 »). Tant que la liste est vide, aucune image.
- */
-const PHOTOS_ARTICLE: Readonly<Record<string, string>> = {};
-export const photoArticle = (type: string, attributs: Record<string, string> = {}): string | null =>
-  PHOTOS_ARTICLE[`${type}:${attributs.format ?? ""}`] ?? PHOTOS_ARTICLE[type] ?? null;
 
 /**
  * LE NOM D'UN ARTICLE, EN DEUX ÉTAGES (Greg, 7 décembre 2026) : le matériau en gros (« Ardoise 32 × 22 », « Volige 18 × 200 »)
@@ -262,22 +247,11 @@ export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";
 const aParis = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
 export const dateLongue = (iso: string) => aParis(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
 export const dateCourte = (iso: string) => aParis(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long" });
-export const heureCourte = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ").replace(/ h 00$/, " h")}`;
-};
 export const zoneLisible = (z: { code: string; nom: string }) => `${z.nom} (${z.code})`;
 /** Les métiers qu'un négoce coche dans sa fiche (mêmes codes que le serveur, `SPECIALITES`, hors « généraliste » et « autre ») : sert à ne proposer que ceux qui vendent la famille d'un besoin. */
 export const FAMILLES_NEGOCE = ["couverture", "zinguerie", "etancheite", "charpente", "maconnerie", "isolation_platrerie", "plomberie", "electricite", "bois"] as const;
 /** « 15 déc. » : la date d'une session sur une ligne d'avancement (Greg, 5 décembre 2026). */
 export const dateAbregee = (iso: string) => aParis(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" });
-/**
- * Dans combien de jours (« dans 15 jours », « demain », « aujourd'hui ») : les jours du calendrier, à Paris (Greg, 7 décembre
- * 2026 ; avant : l'écart en heures arrondi au-dessus, « dans 16 jours » le 7 pour le 22).
- */
-export function dansNJours(iso: string, maintenant = new Date()): string {
-  return dansNJoursAParis(iso, maintenant);
-}
 /**
  * Le titre court d'un besoin (Greg, 5 décembre 2026 : « Ardoise 32 × 22 · Espagne · 1er choix ») : une caractéristique
  * laissée à la valeur du fabricant ou que le catalogue ne demande pas ne s'écrit pas (« épaisseur standard fabricant »,
@@ -290,8 +264,6 @@ export const titreCourt = (nom: string) =>
     .filter((x) => !/(standard fabricant|à préciser)$/i.test(x.trim()))
     .join(" · ")
     .replace(/^Ardoise naturelle(?: ·)? /, "Ardoise ");
-/** Le délai minimal d'un achat groupé (même valeur que le serveur, qui tranche) : 7 jours. Avant le 15 novembre 2026 : 21. */
-export const DELAI_MIN_JOURS_AG = 7;
 export const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 /** L'état du parcours V1 : `undefined` pendant le chargement, `null` quand le réglage est coupé (404). */

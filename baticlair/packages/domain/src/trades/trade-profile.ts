@@ -68,15 +68,6 @@ export interface MaterialFamily {
   lengthOfWork?: boolean;
 }
 
-export interface CompanionRule {
-  /** Famille présente… */
-  when: string;
-  /** …au moins une de ces familles est attendue. */
-  expectAnyOf: readonly string[];
-  /** Question posée à l'artisan (jamais un ajout automatique). */
-  message: string;
-}
-
 /** Minuscules, sans accents, apostrophes et tirets en espaces, espaces simples. */
 export function normalizeText(raw: string): string {
   return raw

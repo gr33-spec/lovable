@@ -26,14 +26,6 @@ export function shortName(designation: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Le doute de l'IA, sans l'étiquette « L'IA hésite : » (la carte dit déjà que c'est une question). */
-export function doubtText(message: string): string {
-  const text = message.replace(/^L['’]IA hésite\s*:\s*/i, "").trim();
-  // Le jargon de la lecture (« référentiel chargé », « aucun ouvrage ne correspond ») n'est pas pour l'artisan.
-  if (/r[ée]f[ée]rentiel|aucun ouvrage|ouvrage ne correspond/i.test(text)) return "Je ne sais pas encore calculer cet article : vérifie la ligne, elle partira telle quelle.";
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 /** « 9 200 pièces » → { quantity: "9 200", unit: "pièces" } ; « 6 longueurs de 4 m » → { "6", "longueurs de 4 m" }. */
 export function parseQuantity(text: string): { quantity: string; unit: string } | null {
   // Le nombre entier, séparateurs compris (« 30,000 », « 9 200 ») : il finit par un chiffre.

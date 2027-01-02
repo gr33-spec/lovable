@@ -68,7 +68,6 @@ export interface ReponseVue {
   envoyeeLe: string;
   annonce?: AnnonceVue;
 }
-export interface ConversationResume { id: string; entreprise: EntrepriseVue; sujet: string; extrait: string; le: string; nonLu: boolean; archivee: boolean; bloquee: boolean }
 export interface ConversationVue {
   id: string;
   entreprise: EntrepriseVue;
@@ -86,13 +85,6 @@ export function useMissionsActif(): boolean | undefined {
   const fetcher = useCallback(() => santeUneFois(), []);
   const { data, error } = useResource(fetcher);
   return error ? false : data === null ? undefined : data.features.missions === true;
-}
-
-/** La mise en ligne du site est-elle réservée au Pro (`SITE_PUBLICATION_PAYANTE`) ? Faux pendant le chargement. */
-export function useSitePayant(): boolean {
-  const fetcher = useCallback(() => santeUneFois(), []);
-  const { data } = useResource(fetcher);
-  return data?.features.sitePayant === true;
 }
 
 /**

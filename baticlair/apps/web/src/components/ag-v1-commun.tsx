@@ -3,12 +3,11 @@
 import { PHRASE_EMAIL_JETABLE } from "@baticlair/domain";
 import { PHRASE_POURQUOI_SIRET } from "../../../../packages/domain/src/inscription/essai";
 
-import { BadgeCheck, ChevronRight, CircleDashed, Info, MapPin } from "lucide-react";
-import Link from "next/link";
+import { BadgeCheck, CircleDashed, Info } from "lucide-react";
 import { useState } from "react";
 import { EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "@/components/envoi-negoces";
 import { api, messageErreur } from "@/lib/api";
-import { dateCourte, dateLongue, zoneLisible, type AchatV1, type EtatV1 } from "@/lib/ag-v1";
+import { dateLongue, type AchatV1, type EtatV1 } from "@/lib/ag-v1";
 
 /** Les éléments partagés des écrans d'achats groupés V1 (V5.2) : carte d'achat, volumes, vérification de l'entreprise. */
 
@@ -51,44 +50,6 @@ export function Volumes({ achat }: { achat: AchatV1 }) {
     <div className="flex flex-col gap-1">
       <p className="text-[16px] font-bold">{ligne}</p>
     </div>
-  );
-}
-
-/** Une carte d'achat ouvert, entièrement cliquable. */
-export function CarteAchat({ achat, href }: { achat: AchatV1; href: string }) {
-  return (
-    <Link href={href} className={`${CARTE} pressable flex items-center gap-3 p-4`}>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[17px] leading-snug font-bold break-words">{achat.nom}</span>
-        <span className="text-[15px] font-semibold">{achat.volumes.principale}</span>
-        <span className="text-[14px] text-muted">
-          {achat.volumes.sous ? `${achat.volumes.sous} · ` : ""}ouvert jusqu&apos;au {dateCourte(achat.ouvertJusquau)} · {achat.reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
-        </span>
-      </span>
-      <ChevronRight size={22} aria-hidden="true" className="shrink-0" />
-    </Link>
-  );
-}
-
-/** La zone de regroupement : le département de l'entreprise, non modifiable en V1. */
-export function LigneZone({ zone }: { zone: { code: string; nom: string } | null }) {
-  return (
-    <p className="flex items-center gap-2 text-[15px]">
-      <MapPin size={18} aria-hidden="true" className="shrink-0" />
-      {zone ? (
-        <span>
-          Zone du groupé <strong>{zoneLisible(zone)}</strong>, ton département
-        </span>
-      ) : (
-        <span>
-          Indique l&apos;adresse de ton entreprise avec son code postal dans{" "}
-          <Link href="/compte/entreprise" className="font-semibold underline underline-offset-4">
-            Profil
-          </Link>{" "}
-          : la zone du groupé est ton département.
-        </span>
-      )}
-    </p>
   );
 }
 

@@ -146,14 +146,4 @@ export function suiviSession(s: SessionSuivie, maintenant: Date): { etapes: Etap
   return { etapes, prochaine, enCours };
 }
 
-/** À mi-délai (une seule fois) : le négoce invité qui n'a pas encore répondu. */
-export const phraseNegoceSilencieux = (nom: string) => `Ton fournisseur ${nom} n'a pas encore répondu. Demande-lui de regarder ses spams.`;
-/** À la fin du délai. */
-export const phraseNegoceHorsDelai = (nom: string) => `${nom} n'a pas répondu à temps.`;
-/** L'e-mail n'est pas parti (refusé à l'envoi) : ce que Mobiiz sait vraiment, jamais une supposition. */
-export const phraseNegoceNonParti = (nom: string) => `L'e-mail n'a pas pu partir chez ${nom} : vérifie son adresse.`;
-/** Le SMS « regarde tes spams » (envoyé depuis le téléphone de l'artisan, jamais par Mobiiz). */
-export const smsNegoceGroupe = "Bonjour, Mobiiz t'a envoyé une demande de prix groupée de la part de plusieurs artisans, dont moi. Si tu ne la vois pas, regarde tes spams (e-mail « Demande de prix groupée »).";
 
-/** Pas assez d'artisans à la clôture : jamais un besoin perdu en silence. */
-export const PHRASE_PAS_ASSEZ = "Pas assez d'artisans cette fois.";

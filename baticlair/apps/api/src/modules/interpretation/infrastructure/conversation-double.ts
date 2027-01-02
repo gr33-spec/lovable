@@ -1,4 +1,4 @@
-import { comprendreEnCode, dicteeAuPropre, ficheDeLaDictee, normalizeText, SEPARATEUR, type Geste, type Modification, type Referential, type VueDeFiche } from "@baticlair/domain";
+import { comprendreEnCode, dicteeAuPropre, ficheDeLaDictee, normalizeText, SEPARATEUR, type Geste, type Modification, type Referential } from "@baticlair/domain";
 import type { ModeleConversation, Replique } from "../application/conversation.service.js";
 
 /** Ce que le double joue pour une phrase : ce qu'il dit, ses gestes. */
@@ -75,4 +75,3 @@ function geste(m: Modification, ref: Referential): Geste[] {
       return [];
   }
 }
-export type ContexteDuDouble = { ref: Referential; vue: VueDeFiche };

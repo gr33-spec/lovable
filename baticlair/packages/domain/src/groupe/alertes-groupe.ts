@@ -79,8 +79,6 @@ export function unArtisanDuMetier(metier: string): string {
 
 const jourMois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU_PARIS, day: "numeric", month: "long" }).format(d);
 const minusculeDebut = (t: string) => (/^[A-Z][a-zà-ÿ]/.test(t) ? t[0]!.toLowerCase() + t.slice(1) : t);
-/** « d'ardoise 32 × 22 », « de volige » (élision devant une voyelle ou un h). */
-const de = (t: string) => (/^[aeiouyhàâéèêëîïôöûüœ]/i.test(t) ? `d'${t}` : `de ${t}`);
 
 /** « Clôture dans 5 j. » (jours du calendrier, lus à Paris). */
 export function delaiCloture(cloture: Date, maintenant: Date): string {

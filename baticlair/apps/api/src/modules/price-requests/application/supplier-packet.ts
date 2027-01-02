@@ -133,12 +133,6 @@ function paragrapheDeMiseAJour(p: SupplierPacket): string[] {
   return [`${mentionDeMiseAJour(p.mise_a_jour.version)} : cette liste remplace celle que je ${tu ? "t'ai" : "vous ai"} déjà envoyée. Ce qui change :\n${p.mise_a_jour.changements.map((c) => `- ${c}`).join("\n")}`];
 }
 
-/**
- * Le pied du mail, discret. Greg, 12 novembre 2026 (dossier de corrections UX, point 5) : une demande de prix
- * individuelle ne porte jamais la signature des achats groupés (« des artisans qui achètent ensemble »).
- */
-export const PIED_MAIL_NEGOCE = `Demande de prix envoyée avec ${NOM_APP}.`;
-
 /** La signature : « Jean, Toitures Martin » (lot final, point 3). Jamais l'e-mail personnel de l'artisan. */
 export function packetSignature(p: SupplierPacket): string {
   const prenom = p.prenom?.trim() || p.expediteur?.nom?.trim().split(/\s+/)[0] || "";

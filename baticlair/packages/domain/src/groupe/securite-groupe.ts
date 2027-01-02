@@ -101,7 +101,6 @@ export const PHRASE_SIRET_NOM_DIFFERENT =
 
 /* -------------------------------------------------------------------------------------------- quantités inhabituelles */
 
-export const SEUIL_INHABITUEL_M2_DEFAUT = 3000;
 export const RAPPORT_QUANTITATIF_INHABITUEL = 3;
 export const PHRASE_QUANTITE_INHABITUELLE = "Quantité inhabituelle : c'est bien ça ?";
 

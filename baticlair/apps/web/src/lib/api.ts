@@ -901,7 +901,7 @@ export interface Abonnement {
   offreLancement?: boolean;
 }
 
-/** Les deux formules de l'abonnement (Greg, 15 novembre 2026) : Pro 29 € HT et Pro Max 49 € HT par mois. */
+/** Les formules de l'abonnement : Pro, et Pro Max (masqué au lancement) ; les prix viennent du serveur. */
 export type Formule = "pro" | "promax";
 export interface OffreAbonnement {
   formule: Formule;

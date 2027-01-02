@@ -13,17 +13,6 @@ const LISTE_COUVERTURE = [
 
 /** Le faux devis d'ardoise et ce que BatiClair en sort. Tous les chiffres sont inventés. */
 export const EXEMPLE = {
-  devis: { numero: "D-2026-042", client: "Maison Le Goff", adresse: "Ploubazlanec (22)", objet: "Couverture ardoise 32×22, 118 m²" },
-  /**
-   * Le regroupement du mois (Greg, 22 octobre 2026, au soir) : en QUANTITÉS, jamais en nombre d'entreprises ; remplace
-   * le compteur « 30 couvreurs, 15 demandes… ».
-   */
-  commande: {
-    de: "du 1er novembre",
-    toi: "Toi seul : 3 palettes d'ardoises 32×22, 400 m de liteaux",
-    tout: "Toute la commande du 1er novembre : 52 palettes d'ardoises 32×22, 6 000 m de liteaux",
-    cloture: "Clôture dans 9 j",
-  },
   liste: LISTE_COUVERTURE,
   /**
    * La démo ne montre que la couverture (Greg, 25 décembre 2026 ; RÈGLE CHANGÉE : avant, trois listes, avec la plomberie et
@@ -36,6 +25,4 @@ export const EXEMPLE = {
     { negoce: "Négoce Exemple B", livre: "3 520 € HT livré", detail: "Toutes les lignes · franco · 5 jours", meilleur: false },
     { negoce: "Négoce Exemple C", livre: "3 290 € HT livré", detail: "Il manque le faîtage zinc · 2 jours", meilleur: false },
   ],
-  lot: { numero: 12, departement: "Côtes-d'Armor", reference: "Ardoise naturelle 32×22 Espagne 1er choix", artisans: 3, volume: "8 200 pièces", negoces: 4 },
-  offre: { quantite: "2 760 pièces", prix: "0,92 € HT l'unité", negoce: "Négoce Exemple, Guingamp", baisse: "−12 %", livraison: "3 novembre", economie: "286 €", livre: "2 584 € HT livré à Ploubazlanec", fraisLivraison: "45 €", habituel: "1,04 €" },
 } as const;

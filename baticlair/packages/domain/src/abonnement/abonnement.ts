@@ -263,8 +263,6 @@ export function offresAbonnement(reglages: ReglagesAbonnement = REGLAGES_ABONNEM
 }
 /** Ce que l'annuel engage, dit en une phrase partout où il se choisit. */
 export const PHRASE_ANNUEL = "Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise.";
-export const BOUTON_CONTINUER = "Je continue";
-export const LIEN_PAS_MAINTENANT = "Pas maintenant";
 
 /**
  * L'économie réelle du premier cycle : l'écart entre le prix le plus cher reçu et celui que l'artisan a choisi (ou le moins

@@ -125,11 +125,6 @@ const PAR_CODE = new Map(DEPARTEMENTS.map((d) => [d.code, d]));
 /** Les régions, dans l'ordre alphabétique (outre-mer compris). */
 export const REGIONS: readonly string[] = [...new Set(DEPARTEMENTS.map((d) => d.region))].sort((a, b) => a.localeCompare(b, "fr"));
 
-/** Les rayons proposés autour de son secteur (km, entre chefs-lieux). 0 : son département seulement. */
-export const RAYONS_KM = [0, 50, 100, 150] as const;
-export type RayonKm = (typeof RAYONS_KM)[number];
-export const RAYON_MAX_KM = 150;
-
 export const departement = (code: string | null | undefined): Departement | null => (code ? (PAR_CODE.get(code.toUpperCase()) ?? null) : null);
 export const regionDe = (code: string | null | undefined): string | null => departement(code)?.region ?? null;
 export const departementsDeLaRegion = (region: string): string[] => DEPARTEMENTS.filter((d) => d.region === region).map((d) => d.code);
@@ -163,12 +158,6 @@ export function memeSecteur(a: string | null, b: string | null, rayonKm = 0): { 
   const km = distanceDepartements(a, b);
   return { ok: km !== null && rayonKm > 0 && km <= rayonKm, km };
 }
-
-/** « Département 22 (Côtes-d'Armor) » ; « Département 22 » si inconnu. */
-export const nomSecteur = (code: string) => {
-  const d = departement(code);
-  return d ? `${d.nom} (${d.code})` : `Département ${code}`;
-};
 
 /**
  * LA CARTE SANS TUILES : chaque département devient un point dans un cadre de `largeur` × `hauteur`, projection

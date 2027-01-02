@@ -7,15 +7,12 @@
  * artisan est comparé sur SES lignes ; l'admin valide avant de publier ; puis Mobiiz s'efface.
  */
 
-const JOUR = 86_400_000;
-const DELAI_COMMANDE_JOURS_DEFAUT = 5;
 
 /* --------------------------------------------------------------------------- le métier et le titre (A1) */
 
 /** Le libellé court du métier d'un achat groupé (une famille groupable). */
 const LIBELLES_METIER_ACHAT: Readonly<Record<string, string>> = { couverture: "Couverture", charpente: "Charpente", second_oeuvre: "Second œuvre" };
 export const libelleMetier = (famille: string) => LIBELLES_METIER_ACHAT[famille] ?? famille.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const commandeAvantLe = (publieLe: Date, delaiCommandeJours = DELAI_COMMANDE_JOURS_DEFAUT) => new Date(publieLe.getTime() + delaiCommandeJours * JOUR);
 export const exclu = (fin: Date | null, maintenant: Date) => !!fin && fin.getTime() > maintenant.getTime();
 
 /**

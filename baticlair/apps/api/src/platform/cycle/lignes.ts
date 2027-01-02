@@ -1,4 +1,4 @@
-import { etatLigne, LIBELLES_ETAT_LIGNE, peut, type ActionLigne, type EtatLigne, type FaitsLigne, type Verdict } from "@baticlair/domain";
+import { peut, type ActionLigne, type FaitsLigne, type Verdict } from "@baticlair/domain";
 import type { PrismaService } from "../database/prisma.service.js";
 import { DomainError } from "../errors/domain-error.js";
 
@@ -51,17 +51,6 @@ export function exiger(f: FaitsLigne, action: ActionLigne, designation: string):
   // `Refus` explicite : la compilation de Vercel (mode non strict) ne rétrécit pas l'union sur `permis`.
   const r = v as Refus;
   throw new DomainError("conflict", "Line state forbids this action", { reason: r.raison, message: r.message, ...(r.deblocage ? { deblocage: r.deblocage } : {}) });
-}
-
-/** L'état de chaque ligne d'un chantier, pour les écrans (Suivi, carte de recherche). */
-export async function etatsDuChantier(prisma: PrismaService, companyId: string, projectId: string, lignes: { key: string; designation: string }[], maintenant = new Date()) {
-  const faits = await faitsDesLignes(prisma, companyId, projectId, maintenant);
-  return lignes.map((l) => {
-    const f = faits(l.key);
-    const etat: EtatLigne = etatLigne(f);
-    const actions = (["envoyer_demande", "chercher", "rejoindre_groupe", "commander_seul"] as const).filter((a) => peut(f, a).permis);
-    return { key: l.key, designation: l.designation, etat, libelle: LIBELLES_ETAT_LIGNE[etat], groupe: f.groupe ? { titre: f.groupe.titre, avantCloture: f.groupe.avantCloture } : null, actions };
-  });
 }
 
 /** La clé du verrou d'un chantier : demande individuelle ET achat groupé la prennent avant d'engager une ligne. */

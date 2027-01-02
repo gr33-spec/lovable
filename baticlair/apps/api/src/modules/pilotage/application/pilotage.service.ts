@@ -1,4 +1,4 @@
-import { DOMAINE_DEMO, emailsDemo } from "../../../platform/demo-domaine.js";
+import { emailsDemo } from "../../../platform/demo-domaine.js";
 import { createHash, randomInt } from "node:crypto";
 import { NOM_APP, REGLAGES_PILOTAGE_DEFAUT, debutDuMoisAParis, eurosEntiers, eurosIa, jourAParis, flecheDe, rentabilite, revenuMensuelRecurrent, taux, type Formule, type ReglagesPilotage } from "@baticlair/domain";
 import { NO_ALERTS, type Alerter } from "../../../platform/alerts/alerter.js";
@@ -15,8 +15,6 @@ const JOUR = 86_400_000;
 /** Lot B : la base alerte à 70 % de sa place. */
 export const SEUIL_STOCKAGE = 0.7;
 const CLE_REGLAGES = "pilotage:reglages";
-/** Le domaine des comptes de démonstration et des faux comptes du jeu de test : jamais comptés. */
-export const DOMAINE_FACTICE = `@${DOMAINE_DEMO}`;
 const VALIDITE_CODE_MS = 10 * 60_000;
 /** 5 codes faux en 30 minutes : plus de code pendant 30 minutes, et un e-mail d'alerte (Greg, 26 octobre 2026). */
 const ECHECS_MAX = 5;
