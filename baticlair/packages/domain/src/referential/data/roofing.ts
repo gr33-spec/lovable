@@ -1122,6 +1122,12 @@ const FAITAGE_SUR_FC_PARAM: ParamDef = {
   neverAsk: true,
   silentDefault: true,
   fromWorks: [{ value: "1", workItems: ["couverture-ardoises-fibres-ciment"] }],
+  // Ce que la ligne écrit passe devant (vérificateur, 2 janvier 2027, D03 : maison en ardoise et garage en fibres-ciment, le faîtage
+  // « en faîtières terre cuite » sortait en faîtières fibres-ciment).
+  textValues: [
+    { value: "0", keywords: ["terre cuite", "faitieres terre cuite", "faîtières terre cuite"] },
+    { value: "1", keywords: ["faitieres fibres-ciment", "faitieres fibres ciment", "faîtières fibres-ciment", "faitiere fibres-ciment", "faitiere fibres ciment"] },
+  ],
   default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "pas de fibres-ciment au devis" },
 };
 const FAITIERE_FC_PARAM: ParamDef = {
@@ -1688,10 +1694,12 @@ const TEINTE_FC_PARAM: ParamDef = {
   ],
   textValues: [
     { value: "1", keywords: ["bleu noir", "bleu-noir", "bleue noire"] },
-    { value: "2", keywords: ["noire", "noires", "teinte noir", "coloris noir", "anthracite"] },
+    { value: "2", keywords: ["noire", "noires", "teinte noir", "coloris noir"] },
     { value: "3", keywords: ["brun", "brune", "brunes"] },
+    // Les mots du devis ne sont pas transformés (vérificateur, 2 janvier 2027, D03 : « anthracite » écrit, « noir » sur la ligne).
+    { value: "4", keywords: ["anthracite"] },
   ],
-  display: { "1": "bleu-noir", "2": "noir", "3": "brun" },
+  display: { "1": "bleu-noir", "2": "noir", "3": "brun", "4": "anthracite" },
   named: true,
 };
 /** §12 : largeur de la bande de plomb, lue au devis (« largeur 40 cm », « bande de 33 ») ; sinon 30 cm (réponse du fondateur). */
@@ -1968,7 +1976,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2027.01.01-126",
+  version: "roofing-2027.01.02-127",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],

@@ -1,5 +1,13 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2027.01.02-127 — Corrections du vérificateur indépendant (2 janvier 2027)
+
+- **Teinte de l'ardoise fibres-ciment** (`teinte_fc`) : « anthracite » écrit au devis reste « anthracite » sur la ligne (valeur 4) ;
+  avant, il devenait « noir ». Le bouton « Anthracite / noir » ne change pas.
+- **Faîtage sur fibres-ciment** (`faitage_sur_fc`) : ce que la ligne du faîtage écrit passe devant (« faîtières terre cuite » sur
+  une maison en ardoise avec un garage en fibres-ciment : des faîtières terre cuite, plus des faîtières fibres-ciment).
+- Aucune règle de quantité changée.
+
 ## roofing-2027.01.01-126 — La souche de cheminée se demande (Greg, 1er janvier 2027)
 
 - **Entourage de cheminée façonné, sans dimensions.** Avant (28 décembre 2026) : « N abergements de cheminée, dimensions à préciser »,

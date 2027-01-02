@@ -97,7 +97,7 @@ export function tableauDuChantier(ref: Referential, fiche: FicheDeChantier, ecra
       nom: q.label,
       quantite: /\d/.test(mesure) ? mesure : null,
       etat: cible ? "a_completer" : "negoce",
-      manque: cible ? enUnMot(cible.cle) : q.reason === AVEC_LE_NEGOCE ? enUnMot((q.manque ?? "modele").replace(/^engine:/, "")) : /\d/.test(mesure) ? "référence" : "quantité",
+      manque: cible ? enUnMot(cible.cle) : /^Modèle à préciser/.test(q.reason ?? "") ? "modèle" : q.reason === AVEC_LE_NEGOCE ? enUnMot((q.manque ?? "modele").replace(/^engine:/, "")) : /\d/.test(mesure) ? "référence" : "quantité",
       cle: cible?.cle ?? null,
       ...caseDe(cible),
       infos: [],

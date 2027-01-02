@@ -1285,6 +1285,9 @@ export function appliquerLesGestes(
           refus.push(`ajoute « ${g.ligne.slice(0, 60)} » : ce geste n'existe plus, écris {"g":"pose","id":…} avec un identifiant du catalogue`);
           break;
         }
+        // « DAUPHINS EN FONTE » (vérificateur, 2 janvier 2027, B12) : la matière dite dans la phrase reste sur la ligne, même quand le
+        // cerveau pose « Dauphins » tout court (le catalogue n'a pas ce champ).
+        if (g.cle && /^dauphin\b/.test(g.cle) && g.article && !/fonte/i.test(g.article.article) && /\bdauphins? (?:en )?fonte\b/.test(n(o.phrase ?? ""))) g.article = { ...g.article, article: `${g.article.article} fonte` };
         // UN MÊME ARTICLE NE PARAÎT PAS DEUX FOIS : même identifiant, mêmes champs. Deux côtés nommés s'additionnent ; sinon le premier suffit.
         if (g.cle) {
           const deja = posees.get(g.cle);
@@ -1334,7 +1337,12 @@ export function appliquerLesGestes(
         const dits = listeGardee(fiche.donnees, OUBLIS_DITS);
         const premiers = dits.length ? proposes.map((s) => s.key).filter((k) => dits.includes(k)) : proposes.slice(0, OUBLIS_PROPOSES).map((s) => s.key);
         const nomme = (label: string) => (n(label).match(/[a-z]{4,}/g) ?? []).slice(0, 1).some((m) => n(o.dit).includes(m.replace(/[sx]$/, "")));
-        const permisDe = (s: { key: string; label: string }) => !dits.length || dits.includes(s.key) || nomme(s.label);
+        // CE QUE MOBIIZ ANNONCE ENTRE DANS LA LISTE (vérificateur, 2 janvier 2027, B12 : « je t'ajoute les coudes et les cuvettes »,
+        // absents de la liste). Une fois les oublis offerts tous réglés (pris ou refusés), la question est close : un oubli que le
+        // cerveau nomme ensuite par sa clé entre. Tant qu'elle est ouverte, « mets-les » ne prend que ce qui a été dit.
+        const regles = new Set([...listeGardee(fiche.donnees, OUBLIS_REFUSES), ...suggestionsChoisies(fiche.donnees[SUGGESTIONS_DITES])]);
+        const close = dits.length > 0 && dits.every((k) => k.split("+").every((x) => regles.has(x)) || regles.has(k));
+        const permisDe = (s: { key: string; label: string }) => !dits.length || close || dits.includes(s.key) || nomme(s.label);
         const cles = (l: string[]) => [...new Set(l.flatMap((k) => (k === "*" ? premiers : proposes.filter((s) => (s.key === k || n(s.label) === n(k)) && permisDe(s)).map((s) => s.key))))];
         const prend = cles(g.prend);
         const laisse = cles(g.laisse).filter((k) => !prend.includes(k));
@@ -1531,12 +1539,22 @@ export function appliquerLesGestes(
     poser({ ...fiche, donnees });
   }
   if (sortie) poser(toutLaisser(ref, fiche, ecran()));
+  // « J'AI PAS ENCORE CHOISI LE MODÈLE » (vérificateur, 2 janvier 2027, E03 : « Quel modèle de tuile ? » posé juste après). Ce qu'il dit
+  // ne pas savoir ne se demande pas : la case du modèle est laissée, la ligne reste « à préciser avec ton négoce ». Un modèle dit
+  // plus tard la rouvre, comme toute réponse.
+  if (modelePasChoisi(o.phrase ?? "") && fiche.lecture.lignes.some((l) => /\btuiles?\b/.test(n(l.designation))) && !questionsLaissees(fiche.donnees).some((k) => net(k) === "product:tuile")) fiche = laisserLaCase(fiche, "product:tuile");
   return { fiche, refus, doute, sortie, change: JSON.stringify(avant) !== JSON.stringify(fiche) };
 }
 const IDS_DU_CATALOGUE = Object.keys(CATALOGUE_COUVERTURE);
 const ORDRE: Geste["g"][] = ["recommence", "invalide", "chantier", "retire", "change", "quantite", "ajoute", "donnee", "suggestions", "laisse", "doute", "liste"];
 
 /** Une case laissée l'est pour toujours : sa ligne dit « à préciser avec ton négoce ». */
+/** « Pas encore choisi la marque ni le modèle », « le modèle n'est pas choisi », « je sais pas encore quel modèle ». */
+export const modelePasChoisi = (phrase: string): boolean => {
+  const t = n(phrase);
+  return /\bpas (?:encore )?(?:choisi|decide|arrete|defini)\b[^.!?]{0,40}\b(?:modele|marque|reference)\b/.test(t) || /\b(?:modele|marque)\b[^.!?]{0,25}\bpas (?:encore )?(?:choisie?|decidee?|arretee?|definie?)\b/.test(t) || /\b(?:sais|connais) pas (?:encore )?(?:quel(?:le)? |le |la )(?:modele|marque)\b/.test(t);
+};
+
 export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChantier {
   const donnees = { ...fiche.donnees };
   avecDans(donnees, QUESTIONS_LAISSEES, net(cle));

@@ -1221,7 +1221,25 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return avecLesDemandesPerdues(sansPenteAffichee(sansVideEnDouble(laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}, (input.ref.workItems.find((w) => w.id === "gouttiere")?.params.find((p) => p.key === "modele_gouttiere")?.choices ?? []).map((c) => ({ label: c.label, value: c.value }))) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation))), input), input.ref.trade);
+  return avecLesDemandesPerdues(sansPenteAffichee(sansVideEnDouble(leZincPrepatineDit(input, laMatiereDite(lesOublisAcceptes(input, lesQuestionsAbandonnees(lesCrochetsALaBoite(lesCrochetsDeLArtisan(lesPointesDuBois(input.ref.trade === "roofing" ? lesAccessoiresDeDescente(e, input.answers ?? {}, (input.ref.workItems.find((w) => w.id === "gouttiere")?.params.find((p) => p.key === "modele_gouttiere")?.choices ?? []).map((c) => ({ label: c.label, value: c.value }))) : e, input.lecture, input.answers ?? {}, suggestionsDeLaFiche(input.answers ?? {}), (input.answers ?? {})[SUGGESTIONS_KEY] !== undefined), input), input.answers ?? {}), input)), input.lecture.lignes.map((l) => l.designation)))), input), input.ref.trade);
+}
+
+/**
+ * « ZINC PRÉPATINÉ » DIT, JAMAIS « ZINC NATUREL » ÉCRIT (vérificateur, 2 janvier 2027, B20). Le zinc naturel est la valeur par défaut
+ * quand rien n'est dit ; « prépatiné » dit ou écrit sans sa teinte (Quartz, Anthra) reste « zinc prépatiné » sur les lignes de zinc,
+ * la teinte se voit avec le négoce. Une teinte choisie ou « zinc naturel » répondu l'emporte.
+ */
+function leZincPrepatineDit(input: EntreeDeLEcran, e: EcranDeLecture): EcranDeLecture {
+  if (input.ref.trade !== "roofing" || Object.keys(input.answers ?? {}).some((k) => /^(?:engine:)?param:aspect_zinc(?:@|$)/.test(k) && (input.answers ?? {})[k] != null)) return e;
+  const dits = input.lecture.lignes.filter((l) => l.role !== "pose" && l.role !== "hors_quantitatif").map((l) => normalizeText(l.designation));
+  if (!dits.some((d) => /\bzinc\b/.test(d) && /\bpre ?-?patine/.test(d)) || dits.some((d) => /\bzinc naturel\b/.test(d))) return e;
+  let touche = false;
+  const toBuy = e.purchase.toBuy.map((b) => {
+    if (b.parLArtisan || b.edited?.length || !/\bzinc naturel\b/.test(b.label)) return b;
+    touche = true;
+    return { ...b, label: b.label.replace(/\bzinc naturel\b/, "zinc prépatiné") };
+  });
+  return touche ? { ...e, purchase: { ...e.purchase, toBuy } } : e;
 }
 
 /**

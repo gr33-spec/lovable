@@ -1329,3 +1329,14 @@ Ancien supprimé :
 - L'entourage de cheminée façonné, dit sans dimensions, qui restait « N abergements de cheminée, dimensions à préciser » sans jamais rien demander (règle du 28 décembre 2026) : remplacé par UNE question à boutons, « Souche de cheminée : quelles dimensions ? ». La ligne « dimensions à préciser » ne reste que le temps de la réponse.
 - « Je ne sais pas » sans effet sur cet entourage : une feuille de zinc 2 × 1 m par cheminée, dite sur la ligne et modifiable.
 - Test : domaine `souche-de-cheminee-1er-janvier` (la question une seule fois, plus jamais après « Je ne sais pas » ; les anciens tests `jamais-redemande-banc-7` et `conversation-un-tour` suivent la nouvelle règle).
+
+## Ancien supprimé le 2 janvier 2027 (vérificateur indépendant)
+
+- La surface du toit affichée à la place d'un nombre sur une ligne « modèle à préciser » (« Tuiles · 88 m² », « Crochets d'ardoise · 60 m² »).
+- La seconde ligne « à faire chiffrer » d'une ligne qui attend déjà sa mesure (« Gouttière zinc demi-ronde 25 cm » et « … 25 »).
+- La baguette d'étain calculée à la place des 2 baguettes écrites au devis.
+- « noir » écrit à la place d'« anthracite » ; les faîtières fibres-ciment d'un faîtage écrit en terre cuite.
+- « zinc naturel » écrit sur les lignes quand l'artisan a dit « zinc prépatiné ».
+- La question « Quel modèle de tuile ? » après « j'ai pas encore choisi le modèle ».
+- La question « Longueur de bande porte-solin ? » pour un solin au mortier compté « au lot ».
+- Test : `baticlair/packages/domain/test/verificateur-2-janvier.test.ts`.

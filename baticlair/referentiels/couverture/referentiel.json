@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2027.01.01-126",
+  "version": "roofing-2027.01.02-127",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -13220,8 +13220,7 @@
                 "noire",
                 "noires",
                 "teinte noir",
-                "coloris noir",
-                "anthracite"
+                "coloris noir"
               ]
             },
             {
@@ -13231,12 +13230,19 @@
                 "brune",
                 "brunes"
               ]
+            },
+            {
+              "value": "4",
+              "keywords": [
+                "anthracite"
+              ]
             }
           ],
           "display": {
             "1": "bleu-noir",
             "2": "noir",
-            "3": "brun"
+            "3": "brun",
+            "4": "anthracite"
           },
           "named": true
         },
@@ -13756,6 +13762,26 @@
               "value": "1",
               "workItems": [
                 "couverture-ardoises-fibres-ciment"
+              ]
+            }
+          ],
+          "textValues": [
+            {
+              "value": "0",
+              "keywords": [
+                "terre cuite",
+                "faitieres terre cuite",
+                "faîtières terre cuite"
+              ]
+            },
+            {
+              "value": "1",
+              "keywords": [
+                "faitieres fibres-ciment",
+                "faitieres fibres ciment",
+                "faîtières fibres-ciment",
+                "faitiere fibres-ciment",
+                "faitiere fibres ciment"
               ]
             }
           ],
