@@ -10,7 +10,7 @@ import { Button, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, newActionKey, setActiveCompanyId } from "@/lib/api";
 import { VERSION_CGU } from "@/lib/legal";
 import { MetierAbsent, useMetiersProposes } from "@/components/inscription-metier";
-import { metierInscription, type MetierInscription } from "@/lib/metiers-inscription";
+import { departementConnu, metierInscription, type MetierInscription } from "@/lib/metiers-inscription";
 import { choisirDepartement as retenirDepartement } from "@/lib/regions/departement-choisi";
 import { portableValide } from "../../../../../../packages/domain/src/groupe/identite-artisan";
 import { PHRASE_TELEPHONE_SMS } from "../../../../../../packages/domain/src/groupe/securite-groupe";
@@ -87,7 +87,14 @@ export default function Commencer() {
     const garde = lireInscription();
     const e = (window.history.state as { etapeCommencer?: Etape } | null)?.etapeCommencer;
     /* eslint-disable react-hooks/set-state-in-effect */
+    // Venu d'une page locale (`/commencer?departement=22`, recette du 1er janvier 2027, G9 ; avant, ces pages menaient à
+    // l'ancienne `/inscription`) : son département est déjà choisi sur la carte, il reste à toucher « Continuer ».
+    const duLien = departementConnu(new URLSearchParams(window.location.search).get("departement"));
     if (garde.departement) setDepartement(garde.departement);
+    else if (duLien) {
+      setDepartement({ code: duLien.code, nom: duLien.nom });
+      garderInscription({ departement: { code: duLien.code, nom: duLien.nom } });
+    }
     if (garde.metier && metierInscription(garde.metier)) setMetier(garde.metier);
     // Sans le département gardé, on repart vraiment de la carte : sinon, toucher un département passait seul à l'étape d'après.
     if (garde.departement && (e === "metier" || e === "compte")) setEtape(e);

@@ -1936,7 +1936,8 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
   await expect(tour.getByRole("heading", { name: "Ton quantitatif, simple et rapide." })).toBeInViewport();
   await expect(tour.getByText(/^Importe ton devis, prends une photo de ta liste ou dicte tes besoins\./)).toBeInViewport();
   await expect(tour.getByRole("img", { name: "Mobiiz" }).first()).toBeInViewport();
-  await expect(tour.getByText("Exemple fictif", { exact: true }).first()).toBeInViewport();
+  // G9 (recette du 1er janvier 2027) : l'image de l'écran 1 est d'avant ; sa légende le dit.
+  await expect(tour.getByText(/^Image d'illustration, exemple fictif d'un autre métier\./).first()).toBeInViewport();
   await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeInViewport();
   await expect(tour.getByRole("button", { name: "Suivant" })).toBeInViewport();
   // La page derrière est inerte.
@@ -2273,11 +2274,31 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await confirmDoubts(page);
   await expect(liste.getByRole("button", { name: /^(Modifier|Fermer) : Pointes inox 2,8x40/ })).toBeVisible();
   await closeOpenLine(page);
+  // G4 (recette du 1er janvier 2027), un retour = une sortie : fiche d'une ligne ouverte, le retour du téléphone la ferme
+  // d'abord (avant : on sortait du chantier).
+  const adresseDuChantier = page.url();
+  await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
+  await expect(page.getByRole("button", { name: "Fermer la fiche : Écran sous-toiture" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: /^Fermer la fiche/ })).toHaveCount(0);
+  expect(page.url()).toBe(adresseDuChantier);
+  await expect(liste.getByRole("button", { name: "Modifier : Écran sous-toiture" })).toBeVisible();
   // Check UX, point 12 (Greg, 8 décembre 2026) : « Ligne retirée · Annuler » pendant quelques secondes remet la ligne.
   await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
   await liste.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toHaveCount(0);
-  await page.getByRole("status").filter({ hasText: "Ligne retirée : Écran sous-toiture" }).getByRole("button", { name: "Annuler" }).click();
+  // G3 (recette du 1er janvier 2027) : « Ligne retirée · Annuler » reste à l'écran, en haut comme en bas de la liste
+  // (avant : en tête de la liste, hors de l'écran sur une liste longue), au-dessus de la barre d'envoi.
+  const retiree = page.getByRole("status").filter({ hasText: "Ligne retirée : Écran sous-toiture" });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(retiree).toBeInViewport({ ratio: 1 });
+  // Jamais posé sur le bouton d'envoi.
+  const t = (await retiree.boundingBox())!;
+  const b = (await page.getByRole("button", { name: "Demander les prix à mes négoces" }).boundingBox())!;
+  expect(t.y + t.height <= b.y || t.y >= b.y + b.height).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(retiree).toBeInViewport({ ratio: 1 });
+  await retiree.getByRole("button", { name: "Annuler" }).click();
   await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toBeVisible();
   await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
   await liste.getByRole("button", { name: "Retirer de la liste" }).click();

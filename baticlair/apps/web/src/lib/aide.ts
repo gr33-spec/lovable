@@ -10,8 +10,8 @@ export const AIDES: Record<SujetAide, { titre: string; lignes: readonly [string,
     titre: "Ton chantier",
     lignes: [
       "Cette liste, c'est ce que reçoit ton fournisseur : une ligne par fourniture, dans tes mots.",
-      "Une ligne orange attend un geste de toi : tape dessus, réponds ou corrige, elle passe au vert.",
-      `Tout vert ? Envoie à tes fournisseurs en bas, ou ajoute des lignes au ${nom}.`,
+      "Une ligne à vérifier attend un geste de toi : touche-la, réponds ou corrige, et elle est réglée.",
+      `Prête ? « Demander les prix », en bas, l'envoie à tes négoces ; tu peux aussi ajouter des lignes au ${nom}.`,
     ],
   },
   negoces: {
@@ -27,7 +27,7 @@ export const AIDES: Record<SujetAide, { titre: string; lignes: readonly [string,
     lignes: [
       `Ton entreprise, ton adresse et ton SIRET servent aux demandes de prix et au ${nom} (SIRET vérifié à l'INSEE).`,
       "Tes données se téléchargent ou s'effacent ici, tout de suite, sans rien demander à personne.",
-      `Les notifications te préviennent quand une liste est prête ou que ta ${nom} avance.`,
+      `Les notifications te préviennent quand une liste est prête ou que ton ${nom} avance.`,
     ],
   },
   // Greg, 12 novembre 2026 : le texte suit le parcours actuel (deux façons de créer, puis la vérification par l'artisan).

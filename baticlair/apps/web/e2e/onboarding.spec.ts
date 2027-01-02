@@ -170,8 +170,16 @@ test("le SIRET : rien ne part avant ; l'entreprise trouvée se confirme ; le dé
   const carte = page.getByRole("region", { name: "Ton identité auprès des négoces" }).or(page.locator('[aria-label="Ton identité auprès des négoces"]'));
   await carte.getByRole("button", { name: "Modifier" }).click();
   await expect(carte.getByText("Pour que les négoces sachent à qui ils répondent")).toBeVisible();
-  await carte.getByLabel("SIRET de ton entreprise").fill("73282932000074");
   const fiche = carte.locator('[aria-label="L\'entreprise trouvée"]');
+  // G6 (recette du 1er janvier 2027) : un numéro à la clé fausse est refusé sur place, jamais « C'est bien mon numéro ».
+  await carte.getByLabel("SIRET de ton entreprise").fill("12345678901234");
+  await expect(carte.getByText("Ce SIRET n'existe pas. Vérifie les 14 chiffres, sur ton Kbis ou une facture.")).toBeVisible();
+  await expect(fiche).toHaveCount(0);
+  await expect(carte.getByRole("button", { name: "C'est bien mon numéro" })).toHaveCount(0);
+  await carte.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(carte.getByText("Ce SIRET n'existe pas. Vérifie les 14 chiffres, sur ton Kbis ou une facture.")).toBeVisible();
+  await carte.getByLabel("SIRET de ton entreprise").fill("73282932000074");
+  await expect(carte.getByText("Ce SIRET n'existe pas.")).toHaveCount(0);
   await expect(fiche).toBeVisible();
   // « Ce n'est pas la mienne » vide le numéro.
   await fiche.getByRole("button", { name: "Ce n'est pas la mienne" }).click();

@@ -21,7 +21,15 @@ export const ANNUAIRE_COMMUNES = Symbol("ANNUAIRE_COMMUNES");
 
 type HttpGet = (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 const sansAccent = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const tri = (liste: Commune[]) => [...liste].sort((a, b) => a.nom.localeCompare(b.nom, "fr") || a.codePostal.localeCompare(b.codePostal));
+/**
+ * LA COMMUNE PRINCIPALE D'ABORD (recette du 1er janvier 2027, G5). RÈGLE CHANGÉE : avant, les communes d'un code postal par
+ * ordre alphabétique (22500 donnait « Kerfot » avant « Paimpol ») → la plus peuplée d'abord, puis l'ordre alphabétique.
+ */
+type Peuplee = Commune & { population?: number };
+const tri = (liste: Peuplee[]): Commune[] =>
+  [...liste]
+    .sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || a.nom.localeCompare(b.nom, "fr") || a.codePostal.localeCompare(b.codePostal))
+    .map(({ nom, codePostal }) => ({ nom, codePostal }));
 
 export class GeoApiCommunes implements AnnuaireCommunes {
   private readonly cache = new Map<string, { le: number; communes: Commune[] }>();
@@ -45,16 +53,17 @@ export class GeoApiCommunes implements AnnuaireCommunes {
     const garde = this.cache.get(cle);
     if (garde && this.now() - garde.le < 86_400_000) return garde.communes;
     try {
-      const res = await this.fetchImpl(`https://geo.api.gouv.fr/communes?${requete}&fields=nom,codesPostaux`, { signal: AbortSignal.timeout(4000) });
+      const res = await this.fetchImpl(`https://geo.api.gouv.fr/communes?${requete}&fields=nom,codesPostaux,population`, { signal: AbortSignal.timeout(4000) });
       if (!res.ok) return [];
-      const json = (await res.json()) as { nom?: unknown; codesPostaux?: unknown }[];
-      const communes: Commune[] = [];
+      const json = (await res.json()) as { nom?: unknown; codesPostaux?: unknown; population?: unknown }[];
+      const communes: Peuplee[] = [];
       for (const c of Array.isArray(json) ? json : []) {
         if (typeof c.nom !== "string" || !Array.isArray(c.codesPostaux)) continue;
         const cps = c.codesPostaux.filter((x): x is string => typeof x === "string" && /^\d{5}$/.test(x));
-        for (const cp of codes({ codesPostaux: cps })) communes.push({ nom: c.nom, codePostal: cp });
+        for (const cp of codes({ codesPostaux: cps })) communes.push({ nom: c.nom, codePostal: cp, ...(typeof c.population === "number" ? { population: c.population } : {}) });
       }
-      const resultat = cle.startsWith("cp:") ? tri(communes) : cle.startsWith("nom:complet:") ? communes : communes.slice(0, 12);
+      const sans = (l: Peuplee[]): Commune[] => l.map(({ nom, codePostal }) => ({ nom, codePostal }));
+      const resultat = cle.startsWith("cp:") ? tri(communes) : cle.startsWith("nom:complet:") ? sans(communes) : sans(communes.slice(0, 12));
       if (this.cache.size > 2000) this.cache.clear();
       this.cache.set(cle, { le: this.now(), communes: resultat });
       return resultat;
@@ -65,14 +74,14 @@ export class GeoApiCommunes implements AnnuaireCommunes {
 }
 
 /** Les communes des tests et des parcours : un code à une commune, un code à plusieurs communes, une commune à plusieurs codes. */
-const TABLE: Commune[] = [
+const TABLE: Peuplee[] = [
   { nom: "Plouha", codePostal: "22580" },
-  { nom: "Lannion", codePostal: "22300" },
+  { nom: "Lannion", codePostal: "22300", population: 20000 },
   { nom: "Ploubezre", codePostal: "22300" },
   { nom: "Ploulec'h", codePostal: "22300" },
   { nom: "Rospez", codePostal: "22300" },
   { nom: "Saint-Brieuc", codePostal: "22000" },
-  { nom: "Paimpol", codePostal: "22500" },
+  { nom: "Paimpol", codePostal: "22500", population: 7000 },
   { nom: "Kerfot", codePostal: "22500" },
   { nom: "Guingamp", codePostal: "22200" },
   { nom: "Brest", codePostal: "29200" },
@@ -88,6 +97,6 @@ export class TableCommunes implements AnnuaireCommunes {
   }
   async parNom(debut: string): Promise<Commune[]> {
     const q = sansAccent(debut);
-    return q.length < 2 ? [] : TABLE.filter((c) => sansAccent(c.nom).startsWith(q));
+    return q.length < 2 ? [] : TABLE.filter((c) => sansAccent(c.nom).startsWith(q)).map(({ nom, codePostal }) => ({ nom, codePostal }));
   }
 }

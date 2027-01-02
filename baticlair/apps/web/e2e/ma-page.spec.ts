@@ -806,11 +806,21 @@ test("DÉTAILS D'UN CHANTIER (Greg, 5 décembre 2026) : remplis dans la fiche, l
     await page.getByRole("tabpanel", { name: "Chantiers" }).getByRole("button", { name: "Modifier le chantier « Toiture ardoise »" }).click();
     const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
     await fiche.getByRole("textbox", { name: "Commune" }).fill("Paimpol");
+    // G7 (recette du 1er janvier 2027) : les photos sont juste sous le titre, avant les détails ; le refus de l'année se dit
+    // DANS la fiche, sous son champ, et s'efface dès qu'on la corrige.
+    const hauteur = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!.y;
+    expect(await hauteur(fiche.getByText("Photos", { exact: true }))).toBeLessThan(await hauteur(fiche.getByText("Détails du chantier (facultatif)")));
+    await fiche.getByRole("textbox", { name: "Année" }).fill("1850");
+    await fiche.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(fiche.getByTestId("erreur-annee")).toHaveText(/^L'année du chantier va de 1900 à \d{4}\.$/);
+    await expect(fiche).toBeVisible();
     await fiche.getByRole("textbox", { name: "Année" }).fill("2012");
+    await expect(fiche.getByTestId("erreur-annee")).toHaveCount(0);
     await fiche.getByRole("textbox", { name: "Type de travaux" }).fill("Rénovation de toiture");
     await fiche.getByRole("textbox", { name: "Court descriptif" }).fill("Ardoises naturelles neuves posées au crochet.");
     await fiche.getByRole("button", { name: "Enregistrer" }).click();
     await expect(fiche).toHaveCount(0);
+    await expect(page.getByText(/L'année du chantier va de/)).toHaveCount(0);
   } else {
     expect((await api(page, "PATCH", `/v1/ma-page/realisations/${id}`, { commune: "Paimpol", annee: 2012, typeTravaux: "Rénovation de toiture", descriptif: "Ardoises naturelles neuves posées au crochet." })).status).toBe(200);
   }

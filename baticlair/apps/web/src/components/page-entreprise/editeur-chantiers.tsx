@@ -41,7 +41,7 @@ export const detailsEnvoyes = (d: DetailsTapes) => ({
  * Les détails d'un chantier, tous facultatifs (Greg, 5 décembre 2026) : ils s'affichent dans la fiche qui s'ouvre au
  * toucher de la photo, sur le site.
  */
-export function ChampsDetailsChantier({ valeurs, onChange, onQuitter, sansDescriptif = false }: { valeurs: DetailsTapes; onChange: (v: DetailsTapes) => void; onQuitter?: (champ: keyof DetailsTapes) => void; /** Avant / après allumé : le descriptif devient sa « description courte », sous les deux photos. */ sansDescriptif?: boolean }) {
+export function ChampsDetailsChantier({ valeurs, onChange, onQuitter, sansDescriptif = false, erreurAnnee = null }: { valeurs: DetailsTapes; onChange: (v: DetailsTapes) => void; onQuitter?: (champ: keyof DetailsTapes) => void; /** Le refus de l'année, dit sous son champ (recette du 1er janvier 2027, G7). */ erreurAnnee?: string | null; /** Avant / après allumé : le descriptif devient sa « description courte », sous les deux photos. */ sansDescriptif?: boolean }) {
   const champ = "min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal";
   const maj = (k: keyof DetailsTapes) => (e: { target: { value: string } }) => onChange({ ...valeurs, [k]: e.target.value });
   return (
@@ -54,9 +54,14 @@ export function ChampsDetailsChantier({ valeurs, onChange, onQuitter, sansDescri
         </label>
         <label className="flex flex-col gap-1.5 text-[14px] font-bold">
           Année
-          <input value={valeurs.annee} onChange={maj("annee")} onBlur={() => onQuitter?.("annee")} inputMode="numeric" maxLength={4} placeholder="2024" className={champ} />
+          <input value={valeurs.annee} onChange={maj("annee")} onBlur={() => onQuitter?.("annee")} inputMode="numeric" maxLength={4} placeholder="2024" aria-invalid={erreurAnnee ? true : undefined} className={`${champ} ${erreurAnnee ? "border-danger" : ""}`} />
         </label>
       </div>
+      {erreurAnnee ? (
+        <p role="alert" data-testid="erreur-annee" className="text-[14px] font-semibold text-danger">
+          {erreurAnnee}
+        </p>
+      ) : null}
       <label className="flex flex-col gap-1.5 text-[14px] font-bold">
         Type de travaux
         <input value={valeurs.typeTravaux} onChange={maj("typeTravaux")} onBlur={() => onQuitter?.("typeTravaux")} maxLength={60} placeholder="Rénovation de toiture" className={champ} />
@@ -193,6 +198,9 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
   const [avantApres, setAvantApres] = useState(!!existant?.avantApres);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // G7 (recette du 1er janvier 2027). RÈGLE CHANGÉE : avant, le refus de l'année s'affichait derrière la fiche, en bas de
+  // l'étape, et y restait après correction → dans la fiche, sous le champ « Année », effacé dès qu'on la corrige.
+  const [erreurAnnee, setErreurAnnee] = useState<string | null>(null);
   const total = page.photos.filter((p) => p.role === "galerie" && p.statut !== "erreur").length;
   const nom = titre.trim();
 
@@ -246,19 +254,31 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
     }
     setPending(true);
     try {
-      if (details.annee.trim() && !/^\d{4}$/.test(details.annee.trim())) {
-        setMessage("Écris l'année en quatre chiffres (par exemple 2024).");
+      const annee = details.annee.trim();
+      const max = new Date().getFullYear() + 1;
+      if (annee && !/^\d{4}$/.test(annee)) {
+        setErreurAnnee("Écris l'année en quatre chiffres (par exemple 2024).");
         return;
       }
+      if (annee && (Number(annee) < 1900 || Number(annee) > max)) {
+        setErreurAnnee(`L'année du chantier va de 1900 à ${max}.`);
+        return;
+      }
+      setMessage(null);
       if (!id) {
         const r = await api<{ realisation: { id: string } }>("/v1/ma-page/realisations", { method: "POST", body: { titre: nom, ...detailsEnvoyes(details) } });
         if (avantApres) await api(`/v1/ma-page/realisations/${r.realisation.id}`, { method: "PATCH", body: { avantApres } });
       } else await api(`/v1/ma-page/realisations/${id}`, { method: "PATCH", body: { titre: nom, ...detailsEnvoyes(details), avantApres } });
       await onChange();
       void rafraichirPagePublique();
+      // Enregistré : un ancien refus affiché derrière la fiche ne reste pas.
+      onErreur(null);
       onFermer();
     } catch (e) {
-      erreur(e, "Le chantier n'a pas été enregistré. Réessaie.");
+      // Le refus du serveur sur l'année se dit aussi sous son champ, jamais derrière la fiche.
+      const phrase = (e as ApiError).phrase;
+      if (phrase && /^L'année du chantier/.test(phrase)) setErreurAnnee(phrase);
+      else erreur(e, "Le chantier n'a pas été enregistré. Réessaie.");
     } finally {
       setPending(false);
     }
@@ -306,23 +326,10 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
           Titre du chantier
           <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={80} placeholder="Toiture ardoise · Paimpol" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal" />
         </label>
-        <ChampsDetailsChantier valeurs={details} onChange={setDetails} sansDescriptif={avantApres} />
+        {/* G7 (recette du 1er janvier 2027). RÈGLE CHANGÉE : avant, les photos étaient tout en bas de la fiche, après les détails
+            et l'avant / après (on enregistrait un chantier à « 0 photo ») → juste sous le titre, avec leur case d'accord. */}
         <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">{AVERTISSEMENT_PHOTOS}</p>
         {accord}
-        <BlocAvantApres
-          allume={avantApres}
-          onBasculer={setAvantApres}
-          realisationId={id}
-          obtenirId={assurer}
-          photos={page.photos}
-          actif={actif}
-          stockage={page.choix.stockagePhotos}
-          titre={nom}
-          descriptif={details.descriptif}
-          onDescriptif={(v) => setDetails((d) => ({ ...d, descriptif: v }))}
-          onChange={onChange}
-          onErreur={(m) => (m ? erreur({ phrase: m }, m) : setMessage(null))}
-        />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           <span className="text-[15px] font-bold">{avantApres ? "Autres photos du chantier (facultatif)" : "Photos"}</span>
           {id ? (
@@ -355,9 +362,32 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
               />
             </label>
           ) : (
-            <p className="text-[14px] text-muted">{page.choix.stockagePhotos ? "Coche la case ci-dessus pour ajouter tes photos." : "L'envoi de photos n'est pas encore ouvert sur ce site."}</p>
+            <p className="text-[14px] text-muted">{page.choix.stockagePhotos ? "Coche la case juste au-dessus pour ajouter tes photos." : "L'envoi de photos n'est pas encore ouvert sur ce site."}</p>
           )}
         </div>
+        <BlocAvantApres
+          allume={avantApres}
+          onBasculer={setAvantApres}
+          realisationId={id}
+          obtenirId={assurer}
+          photos={page.photos}
+          actif={actif}
+          stockage={page.choix.stockagePhotos}
+          titre={nom}
+          descriptif={details.descriptif}
+          onDescriptif={(v) => setDetails((d) => ({ ...d, descriptif: v }))}
+          onChange={onChange}
+          onErreur={(m) => (m ? erreur({ phrase: m }, m) : setMessage(null))}
+        />
+        <ChampsDetailsChantier
+          valeurs={details}
+          onChange={(v) => {
+            if (v.annee !== details.annee) setErreurAnnee(null);
+            setDetails(v);
+          }}
+          sansDescriptif={avantApres}
+          erreurAnnee={erreurAnnee}
+        />
         {message ? (
           <p role="alert" className="text-[15px] font-semibold text-danger">
             {message}

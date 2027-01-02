@@ -1321,3 +1321,23 @@ Ancien supprimé :
 - « Feuilles de zinc = 0 pièces » pour une cheminée dont la taille est dite.
 - « Sortie de toit : sur quelle couverture ? » sur un chantier en bac acier.
 - L'attendu allégé du cas T23 (31 décembre 2026) : l'ancien attendu (des feuilles de zinc) est remis, le code y répond.
+
+## 1er janvier 2027 : recette artisan (B1, G1 à G9)
+
+Ancien supprimé :
+
+- Le refus « Decisions remain » avec un compte de 0 (une question du calcul ouverte sans ligne bloquait tout l'envoi), affiché « Un champ n'est pas correctement rempli ».
+- Un oubli accepté sans quantité présent dans les articles mais dans aucune ligne de la liste.
+- Groupés, département ouvert sans article : l'écran réduit à la ligne « Ouvert : … · Bientôt : … ».
+- « Ligne retirée · Annuler » en tête de la liste.
+- Le retour du téléphone qui sortait du chantier, fiche d'une ligne ouverte.
+- Les communes d'un code postal par ordre alphabétique (« Kerfot » d'office pour 22500).
+- « L'annuaire des entreprises ne dit pas encore le nom de ce SIRET » et « C'est bien mon numéro » pour un SIRET à la clé fausse ; « Ce SIRET n'a pas 14 chiffres valides : corrige-le dans Compte. ».
+- Mon site, fiche d'un chantier : les photos en bas de la fiche ; le refus de l'année affiché derrière la fiche ; « Coche la case ci-dessus » dans cette fiche.
+- Le lien des pages locales vers `/inscription` (`lienInscription`).
+- Tarifs : « des volumes engagés sur lesquels vous positionner ».
+- Page d'accueil, « Mon métier est-il concerné ? » : « ta liste saisie à la main, l'envoi à tes négoces et ton site marchent déjà. Inscris-toi… ».
+- Notifications : « Reconfirmation, offre et échéances » ; « Missions » affichée pendant le chargement, Mission coupée.
+- « E-mails Mobiiz » : « Conversations Missions… », « …, missions » quand Mission est coupée ; sous le logo : « tes conversations Missions ».
+- Aide : « elle passe au vert », « Tout vert ? », « ta groupé ».
+- Guide, écran 1 : la légende « Exemple fictif » seule sous l'image d'avant.

@@ -130,7 +130,7 @@ export function questionsLanding(): { q: string; r: string; lien?: { href: strin
     },
     {
       q: "Mon métier est-il concerné ?",
-      r: "Mobiiz s'ouvre métier par métier. Si le tien n'est pas encore ouvert, ta liste saisie à la main, l'envoi à tes négoces et ton site marchent déjà. Inscris-toi : on te prévient dès qu'il ouvre en entier.",
+      r: "Mobiiz s'ouvre métier par métier. Si le tien n'est pas encore ouvert, laisse ton e-mail à l'inscription (« Mon métier n'est pas là ») : on te prévient dès qu'il ouvre.",
     },
   ];
 }

@@ -402,3 +402,27 @@ test("4. un chantier dans un autre département : la zone suit le chantier (ferm
   await a.ctx.close();
   await g.ctx.close();
 });
+
+// G1 (recette artisan du 1er janvier 2027). RÈGLE CHANGÉE : avant, dans un département OUVERT où aucun article n'est encore
+// proposé (les familles sont en pause au lancement), l'onglet ne montrait que « Ouvert : … · Bientôt : … » → une explication
+// courte et deux actions, « Proposer un article » et « Inviter un collègue ».
+test("5. département ouvert, aucun article encore proposé : jamais un écran vide (explication, « Proposer un article », « Inviter un collègue »)", async ({ browser }) => {
+  test.setTimeout(120_000);
+  // La Lozère : ouverte ici, jamais de catalogue activé par aucun parcours.
+  const a = await artisan(browser, "Nolwenn", lieu("48", "Lozère", "Mende"));
+  await a.page.goto("/achats-groupes");
+  const vide = a.page.getByTestId("groupe-sans-article");
+  await expect(vide.getByRole("heading", { name: "Le premier groupé arrive bientôt" })).toBeVisible();
+  await expect(vide).toContainText("aucun article n'y est encore proposé");
+  await expect(a.page.getByTestId("groupe-bientot")).toHaveCount(0);
+  await expect(a.page.getByTestId("carte-groupe")).toHaveCount(0);
+  await expect(vide.getByRole("link", { name: "Inviter un collègue" }).or(vide.getByRole("button", { name: "Inviter un collègue" })).first()).toBeVisible();
+  await sansJargon(a.page);
+  await capture(a.page, "15-ouvert-sans-article");
+  // « Proposer un article » : grisé tant que rien n'est écrit, puis un merci.
+  await expect(vide.getByRole("button", { name: "Proposer cet article" })).toBeDisabled();
+  await vide.getByLabel("Proposer un article").fill("Ardoise 32 × 22");
+  await vide.getByRole("button", { name: "Proposer cet article" }).click();
+  await expect(vide.getByText("Merci pour ton retour ! On s'en sert pour choisir les prochains articles.")).toBeVisible();
+  await a.ctx.close();
+});

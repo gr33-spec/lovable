@@ -50,5 +50,6 @@ export function lienInscription(metier: string, departement: string | null, depu
   const p = new URLSearchParams({ metier });
   if (departement) p.set("departement", departement);
   p.set("depuis", depuis);
-  return `/inscription?${p.toString()}`;
+  // RÈGLE CHANGÉE (recette du 1er janvier 2027, G9) : avant, l'ancienne `/inscription` (formulaire long) → `/commencer`.
+  return `/commencer?${p.toString()}`;
 }
