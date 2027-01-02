@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Card, ErrorNotice, Field } from "@/components/ui";
+import { PHRASE_SIRET_FAUX, siretBienForme } from "@/lib/siret";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { TEXTE_LIBRE } from "@/lib/texte-libre";
@@ -58,8 +59,11 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
 
   // Quatorze chiffres : l'annuaire des entreprises dit le nom, l'adresse et l'activité, et préremplit le prénom du dirigeant.
   const annuaire = trouve && trouve.siret === chiffres ? trouve : null;
+  // G6 (recette du 1er janvier 2027). RÈGLE CHANGÉE : avant, un numéro à la clé fausse lisait « L'annuaire ne dit pas encore le
+  // nom de ce SIRET » et « C'est bien mon numéro » → refusé sur place, avec la vraie phrase, sans rien proposer.
+  const faux = /^\d{14}$/.test(chiffres) && !siretBienForme(chiffres);
   useEffect(() => {
-    if (!/^\d{14}$/.test(chiffres)) return;
+    if (!siretBienForme(chiffres)) return;
     const c = new AbortController();
     api<{ trouvee: boolean; entreprise: string | null; adresse: string | null; prenomDirigeant: string | null; activite?: string | null }>(
       `/v1/company/identite/annuaire?siret=${chiffres}`,
@@ -76,11 +80,12 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
 
   // La fiche se confirme d'un bouton quand l'annuaire nomme l'entreprise, ou toujours pour le nouveau parcours.
   const aConfirmer = !!identite.aConfirmer || !!annuaire?.entreprise;
-  const montrerFiche = /^\d{14}$/.test(chiffres) && aConfirmer && (annuaire || identite.aConfirmer);
+  const montrerFiche = /^\d{14}$/.test(chiffres) && !faux && aConfirmer && (annuaire || identite.aConfirmer);
 
   async function enregistrer(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErreur(null);
+    if (faux) return setErreur(PHRASE_SIRET_FAUX);
     const parLeBouton = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-confirmer") === "oui";
     if (montrerFiche && !parLeBouton) {
       setErreur(`Dis-nous si c'est bien ton entreprise : « ${annuaire?.entreprise ? "C'est bien mon entreprise" : "C'est bien mon numéro"} » ou « Ce n'est pas la mienne ».`);
@@ -99,7 +104,7 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
       setErreur(
         messageErreur(x, {
           portable_invalide: "Il me faut ton portable (06 ou 07), pour que ton négoce puisse t'appeler.",
-          siret_invalide: "Ce SIRET ne va pas : 14 chiffres.",
+          siret_invalide: /^\d{14}$/.test(chiffres) ? PHRASE_SIRET_FAUX : "Ce SIRET ne va pas : 14 chiffres.",
           prenom_requis: "Il me faut ton prénom.",
         }),
       );
@@ -125,10 +130,18 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
         autoComplete="off"
         placeholder="14 chiffres"
         value={siret}
-        onChange={(e) => setSiret(e.target.value)}
+        onChange={(e) => {
+          setSiret(e.target.value);
+          setErreur(null);
+        }}
         // Check UX, point 1 (Greg, 8 décembre 2026) : la fenêtre dit où trouver ce qu'elle demande.
         hint="Il est sur ton Kbis ou sur une de tes factures."
       />
+      {faux && !erreur ? (
+        <p role="alert" data-testid="siret-faux" className="text-[15px] font-bold text-danger">
+          {PHRASE_SIRET_FAUX}
+        </p>
+      ) : null}
       {montrerFiche ? (
         <Card className="flex flex-col gap-1 p-4 text-[15px]" aria-label="L'entreprise trouvée">
           {annuaire?.entreprise ? (

@@ -96,7 +96,7 @@ export default function TarifsPage() {
           <h2 id="negoces" className="relative font-display text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[48px]">
             Gratuit pour les négoces
           </h2>
-          <p className="relative max-w-[52ch] text-[17px] leading-relaxed">Une liste propre, prête à chiffrer ligne par ligne, et des volumes engagés sur lesquels vous positionner. Sans abonnement.</p>
+          <p className="relative max-w-[52ch] text-[17px] leading-relaxed">Une liste propre, prête à chiffrer ligne par ligne, et des demandes de prix regroupées sur lesquelles vous positionner. Sans abonnement, sans engagement.</p>
         </section>
 
         <section aria-labelledby="faq" className="grid grid-cols-1 gap-8 md:grid-cols-[0.8fr_1.2fr] md:gap-12">

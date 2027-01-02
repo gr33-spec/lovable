@@ -1357,3 +1357,22 @@ Ancien supprimé :
 - La tuile « Taux de réponse » de l'espace négoce et le champ `tauxReponse` de `GET /v1/negoce/resultats` ; le second calcul d'une réponse (prix saisis seulement).
 - La question et le refus d'un négoce acceptés sur une demande close ; les prix, le devis et la question acceptés après « C'est réglé » ; le message « La demande est close : la date de besoin est passée. » affiché quelle que soit la cause (la phrase vient maintenant du serveur).
 - Le bref du chantier entier et l'objet « demande de prix couverture » dans la demande triée d'un négoce spécialiste qui ne reçoit pas ces lignes.
+## 1er janvier 2027 : recette artisan (B1, G1 à G9)
+
+Ancien supprimé :
+
+- Le refus « Decisions remain » avec un compte de 0 (une question du calcul ouverte sans ligne bloquait tout l'envoi), affiché « Un champ n'est pas correctement rempli ».
+- Un oubli accepté sans quantité présent dans les articles mais dans aucune ligne de la liste.
+- Groupés, département ouvert sans article : l'écran réduit à la ligne « Ouvert : … · Bientôt : … ».
+- « Ligne retirée · Annuler » en tête de la liste.
+- Le retour du téléphone qui sortait du chantier, fiche d'une ligne ouverte.
+- Les communes d'un code postal par ordre alphabétique (« Kerfot » d'office pour 22500).
+- « L'annuaire des entreprises ne dit pas encore le nom de ce SIRET » et « C'est bien mon numéro » pour un SIRET à la clé fausse ; « Ce SIRET n'a pas 14 chiffres valides : corrige-le dans Compte. ».
+- Mon site, fiche d'un chantier : les photos en bas de la fiche ; le refus de l'année affiché derrière la fiche ; « Coche la case ci-dessus » dans cette fiche.
+- Le lien des pages locales vers `/inscription` (`lienInscription`).
+- Tarifs : « des volumes engagés sur lesquels vous positionner ».
+- Page d'accueil, « Mon métier est-il concerné ? » : « ta liste saisie à la main, l'envoi à tes négoces et ton site marchent déjà. Inscris-toi… ».
+- Notifications : « Reconfirmation, offre et échéances » ; « Missions » affichée pendant le chargement, Mission coupée.
+- « E-mails Mobiiz » : « Conversations Missions… », « …, missions » quand Mission est coupée ; sous le logo : « tes conversations Missions ».
+- Aide : « elle passe au vert », « Tout vert ? », « ta groupé ».
+- Guide, écran 1 : la légende « Exemple fictif » seule sous l'image d'avant.

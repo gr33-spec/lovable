@@ -1368,7 +1368,15 @@ function lesOublisAcceptes(input: EntreeDeLEcran, e: EcranDeLecture): EcranDeLec
     if (e.purchase.toQuote.some((q) => q.key.startsWith("need:") && /dépend du modèle/.test(q.reason ?? "") && racines(label).every((r) => racines(q.label).includes(r)))) continue;
     toBuy = [...toBuy, { key: `oubli:${cle}`, label, quantity: null, order: null, approx: null, kind: "computed", needIds: [], lineIds: [], state: enQuestion ? "ready" : "to_confirm", assumptionKeys: [], avecLeNegoce: ["quantité"] }];
   }
-  return { ...e, purchase: { ...e.purchase, toBuy } };
+  // SA LIGNE SE VOIT (recette du 1er janvier 2027, B1) : avant, un oubli accepté sans quantité était dans les articles mais dans
+  // aucune ligne de l'écran : l'artisan ne le voyait pas dans sa liste, et l'envoi était refusé sans dire pourquoi. Maintenant il
+  // a sa ligne « à préciser » : un point à régler, qui ne part pas tant qu'il n'a pas sa quantité ; le reste part.
+  const vus = new Set(e.purchase.screen.groups.flatMap((g) => g.rows.map((r) => r.itemKey)));
+  const nouvelles = toBuy.filter((b) => b.key.startsWith("oubli:") && b.quantity === null && !vus.has(b.key)).map((b) => ({ key: `item:${b.key}`, status: "check" as const, itemKey: b.key, reason: AVEC_LE_NEGOCE, lineIds: b.lineIds }));
+  if (nouvelles.length === 0 || e.purchase.screen.groups.length === 0) return { ...e, purchase: { ...e.purchase, toBuy } };
+  const groups = e.purchase.screen.groups.map((g, i, tous) => (i === tous.length - 1 ? { ...g, rows: [...g.rows, ...nouvelles] } : g));
+  const rows = groups.flatMap((g) => g.rows);
+  return { ...e, purchase: { ...e.purchase, toBuy, screen: { ...e.purchase.screen, groups, total: rows.length, toCheck: rows.filter((r) => r.status === "check").length } } };
 }
 
 type EntreeDeLEcran = Parameters<typeof ecranDeLecture>[0];

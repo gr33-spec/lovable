@@ -166,7 +166,7 @@ export function ImageProfilEditeur({ entreprise, onChange }: { entreprise: Entre
         <AvatarEntreprise entreprise={entreprise} jaune taille="grand" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-[16px] font-extrabold">Logo ou photo de l&apos;entreprise</h2>
-          <p className="text-[13px] leading-snug text-[#5c5648]">{entreprise.image ? "Visible avec ton nom dans tes annonces, tes réponses et tes conversations Missions." : "Sans image, tes initiales sont affichées."}</p>
+          <p className="text-[13px] leading-snug text-[#5c5648]">{entreprise.image ? "Visible avec ton nom dans Mobiiz." : "Sans image, tes initiales sont affichées."}</p>
         </div>
       </div>
       <input ref={fichier} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choisir une image" onChange={(e) => (choisir(e.target.files?.[0]), (e.target.value = ""))} />

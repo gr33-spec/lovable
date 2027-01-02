@@ -473,7 +473,7 @@ export const CATEGORIES_ALERTE: { id: CategorieAlerte; titre: string; detail: st
   // Greg, 18 novembre 2026 : les demandes reçues depuis « Mon site » ont leur rubrique (cloche et e-mail).
   // Greg, 6 décembre 2026 : « Client », distinct des négoces (avant : « Mon site »).
   { id: "site", titre: "Clients", detail: "Demandes reçues sur ton site et leurs réponses" },
-  { id: "groupe", titre: "Achats groupés", detail: "Reconfirmation, offre et échéances" },
+  { id: "groupe", titre: "Achats groupés", detail: "Ajout, envoi aux négoces et prix reçus" },
   { id: "missions", titre: "Missions", detail: "Réponses, messages et changements" },
   { id: "conseils", titre: "Conseils Mobiiz", detail: "Astuces utiles, jamais obligatoires" },
 ];

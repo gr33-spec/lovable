@@ -77,7 +77,7 @@ test("la carte : chaque département se touche, se retient, et dit ses regroupem
     if ((await bloc.getAttribute("data-etat")) === "aucun") await expect(bloc.getByText("Sois le premier à lancer un regroupement dans ton département.")).toBeVisible();
     await expect(bloc).not.toContainText(/\b0\b/);
     // Le bouton d'inscription suit le département.
-    await expect(page.locator("#heroPrimaryCTA")).toHaveAttribute("href", `/inscription?metier=roofing&departement=${d.code}&depuis=couvreurs-bretagne`);
+    await expect(page.locator("#heroPrimaryCTA")).toHaveAttribute("href", `/commencer?metier=roofing&departement=${d.code}&depuis=couvreurs-bretagne`);
   }
   // Les pastilles, au pouce ou au clavier, font la même chose.
   await page.locator('button[data-pastille="22"]').click();
@@ -88,23 +88,25 @@ test("la carte : chaque département se touche, se retient, et dit ses regroupem
   await expect(page.getByText("Je suis dans les Côtes-d'Armor")).toBeVisible();
 });
 
-test("le département touché arrive rempli à l'inscription et part avec l'entreprise", async ({ page }) => {
+// RÈGLE CHANGÉE (recette du 1er janvier 2027, G9) : avant, le bouton d'une page locale menait à l'ancienne `/inscription`
+// (formulaire long) → `/commencer`, le département déjà choisi sur la carte et le métier de la page déjà connu.
+test("le département touché arrive choisi sur /commencer et part avec l'entreprise", async ({ page }) => {
   await page.goto("/couvreurs-bretagne");
   await page.locator('g[data-departement="29"]').click();
   await page.locator("#heroPrimaryCTA").click();
-  await expect(page).toHaveURL(/\/inscription\?metier=roofing&departement=29/);
-  await expect(page.getByRole("button", { name: /^Couvreur/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByLabel("Ton département")).toHaveValue("29");
-  const email = `couvreur-${unique()}@example.fr`;
-  await page.getByLabel("Prénom et nom").fill("Yann Le Goff");
+  await expect(page).toHaveURL(/\/commencer\?metier=roofing&departement=29/);
+  await expect(page.getByText("Finistère (29)")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  // Le métier de la page est connu : son écran ne s'affiche pas.
+  await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
-  await page.getByLabel("E-mail professionnel").fill(email);
-  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByLabel("Ton e-mail").fill(`couvreur-${unique()}@example.fr`);
+  await page.getByLabel("Choisis ton mot de passe").fill("motdepasse-solide");
+  await page.getByLabel("Ton portable").fill("06 12 34 56 78");
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   const creation = page.waitForRequest((r) => r.url().endsWith("/v1/companies") && r.method() === "POST");
-  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
   expect((await creation).postDataJSON()).toMatchObject({ trades: ["roofing"], departement: "29" });
-  await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
 });
 
 test("sans passer par la carte, l'inscription générale ne choisit aucun métier d'office et reprend le département retenu", async ({ page }) => {

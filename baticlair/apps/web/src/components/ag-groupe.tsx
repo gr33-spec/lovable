@@ -11,6 +11,7 @@ import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { VignetteGroupe } from "@/components/vignette-groupe";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import type { BesoinV1, EtatV1 } from "@/lib/ag-v1";
+import { TEXTE_LIBRE } from "@/lib/texte-libre";
 import { useResource } from "@/lib/use-resource";
 import { PHRASE_AUTRES_ANONYMES, PHRASE_PAS_ASSEZ_CETTE_FOIS } from "@baticlair/domain";
 
@@ -120,6 +121,9 @@ export function OngletGroupe({ etat }: { etat: EtatV1 }) {
 
       {dep && !dep.ouvert ? <Bientot dep={dep} surChange={recharger} /> : null}
 
+      {/* JAMAIS UN ÉCRAN VIDE (recette du 1er janvier 2027, G1) : département ouvert, mais aucun article encore ouvert au groupé. */}
+      {catalogue && (!dep || dep.ouvert) && vue.cartes.length === 0 && !peutAjouter ? <PremierGroupe nom={dep?.nom ?? null} /> : null}
+
       {vue.cartes.map((c) => (
         <Carte key={c.cle} carte={c} besoins={besoins} peutAjouter={peutAjouter && c.etape === "inscrit" && c.departement.code === dep?.code} onAjouter={() => { setMessage(null); setAjout("libre"); }} onChange={recharger} onMessage={setMessage} />
       ))}
@@ -205,6 +209,60 @@ function Bientot({ dep, surChange }: { dep: NonNullable<VueGroupe["monDepartemen
         <Button onClick={() => void attendre()} pending={pending} className="self-start">
           <Bell size={18} aria-hidden="true" /> Me prévenir à l&apos;ouverture
         </Button>
+      )}
+      {erreur ? (
+        <p role="alert" className="text-[14px] font-semibold text-danger">
+          {erreur}
+        </p>
+      ) : null}
+      <Inviter libelle="Inviter un collègue" />
+    </section>
+  );
+}
+
+/**
+ * Département ouvert, aucun article encore ouvert au groupé (recette du 1er janvier 2027, G1). RÈGLE CHANGÉE : avant, l'écran
+ * ne montrait que la ligne « Ouvert : … · Bientôt : … » → une explication courte et deux actions : « Proposer un article »
+ * (la même route que « Autre » de l'ajout) et « Inviter un collègue ».
+ */
+function PremierGroupe({ nom }: { nom: string | null }) {
+  const [texte, setTexte] = useState("");
+  const [pending, setPending] = useState(false);
+  const [envoye, setEnvoye] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  async function proposer() {
+    if (texte.trim().length < 3 || pending) return;
+    setPending(true);
+    setErreur(null);
+    try {
+      await api("/v1/ag/propositions", { method: "POST", body: { texte: texte.trim() }, idempotencyKey: newActionKey() });
+      setEnvoye(true);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <section aria-label="Le premier groupé arrive bientôt" data-testid="groupe-sans-article" className="flex flex-col gap-3 rounded-[24px] bg-surface p-5 shadow-card">
+      <h2 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">Le premier groupé arrive bientôt</h2>
+      <p className="text-[16px] leading-snug">
+        Les achats groupés sont ouverts{nom ? ` dans ton département (${nom})` : " dans ton département"}, mais aucun article n&apos;y est encore proposé. Dis-nous ce que tu achètes le plus : on s&apos;en sert pour choisir les premiers articles.
+      </p>
+      {envoye ? (
+        <p role="status" className="inline-flex items-center gap-2 self-start rounded-2xl bg-ok-bg px-3 py-2 text-[15px] font-semibold text-ok">
+          <Check size={17} aria-hidden="true" /> Merci pour ton retour ! On s&apos;en sert pour choisir les prochains articles.
+        </p>
+      ) : (
+        <>
+          <label htmlFor="groupe-proposer" className="text-[15px] font-bold">
+            Proposer un article
+          </label>
+          <textarea {...TEXTE_LIBRE} id="groupe-proposer" value={texte} onChange={(e) => setTexte(e.target.value)} rows={2} maxLength={300} placeholder="Par exemple : ardoise 32 × 22, volige, écran sous-toiture…" className="w-full rounded-2xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-accent" />
+          <Button pending={pending} disabled={texte.trim().length < 3} onClick={() => void proposer()} className="self-start">
+            Proposer cet article
+          </Button>
+        </>
       )}
       {erreur ? (
         <p role="alert" className="text-[14px] font-semibold text-danger">

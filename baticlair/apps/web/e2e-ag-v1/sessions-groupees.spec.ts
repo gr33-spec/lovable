@@ -356,6 +356,12 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   await lieu.fill("22500");
   await expect(communes.getByRole("radio", { name: "Paimpol" })).toBeVisible();
   await expect(communes.getByRole("radio", { name: "Kerfot" })).toBeVisible();
+  // G5 (recette du 1er janvier 2027) : la commune principale du code postal d'abord, jamais « Kerfot » d'office.
+  await expect(communes.getByRole("radio").first()).toHaveAccessibleName("Paimpol");
+  await expect(communes.getByRole("radio", { name: "Paimpol" })).toHaveAttribute("aria-checked", "true");
+  await expect(feuille.getByText("22500 – Paimpol")).toBeVisible();
+  await communes.getByRole("radio", { name: "Kerfot" }).click();
+  await expect(feuille.getByText("22500 – Kerfot")).toBeVisible();
   await communes.getByRole("radio", { name: "Paimpol" }).click();
   await expect(feuille.getByText("22500 – Paimpol")).toBeVisible();
   await capture(a.page, "paimpol-communes");

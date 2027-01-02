@@ -1,6 +1,7 @@
 "use client";
 
 import { ETIQUETTE_GROUPE_BIENTOT } from "@baticlair/domain";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { api as apiGroupe } from "@/lib/api";
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
@@ -326,12 +327,16 @@ export function SupplyList({
 
   return (
     <section aria-label="Liste des fournitures" className="flex flex-col">
+      {/* TOUJOURS VISIBLE (recette du 1er janvier 2027, G3). RÈGLE CHANGÉE : avant, en tête de la liste (hors de l'écran quand
+          on retire une ligne du bas d'une liste longue) → collé en bas de l'écran, au-dessus de la barre d'envoi. */}
       {annulable ? (
-        <div role="status" className="mb-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 shadow-card">
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{`Ligne retirée : ${annulable.label}`}</span>
-          <button type="button" onClick={annulerRetrait} className="pressable inline-flex min-h-11 shrink-0 items-center text-[15px] font-extrabold text-accent-text underline underline-offset-4">
-            Annuler
-          </button>
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+var(--nav-gap)+92px)] z-[55] flex justify-center px-4 lg:bottom-24 lg:pl-64">
+          <div role="status" data-testid="ligne-retiree" className="pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-xl border border-line bg-surface px-4 shadow-float">
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{`Ligne retirée : ${annulable.label}`}</span>
+            <button type="button" onClick={annulerRetrait} className="pressable inline-flex min-h-11 shrink-0 items-center text-[15px] font-extrabold text-accent-text underline underline-offset-4">
+              Annuler
+            </button>
+          </div>
         </div>
       ) : null}
       {/* PROPOSITION 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré ; « N points à vérifier ·
@@ -1040,6 +1045,9 @@ function Row({
     setSansQuantite(false);
     setOpen(false);
   };
+  // UN RETOUR = UNE SORTIE (recette du 1er janvier 2027, G4). RÈGLE CHANGÉE : avant, le retour du téléphone, fiche ouverte,
+  // sortait du chantier → il ferme d'abord la fiche ; un second retour quitte l'écran.
+  useFermerAuRetour(open, fermer);
   // Échap referme la ligne ouverte, comme le voile et la croix (recette du 13 décembre 2026 : au clavier, elle restait ouverte).
   useEffect(() => {
     if (!open) return;

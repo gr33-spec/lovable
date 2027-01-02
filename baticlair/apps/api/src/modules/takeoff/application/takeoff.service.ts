@@ -1787,8 +1787,12 @@ export class TakeoffService {
     }
     // Une question qui porte sur une ligne du devis (ambiguïté, article inconnu) attend sa réponse : rien ne part sans elle.
     // Une question du calcul restée sans réponse ne bloque pas : l'article part « à faire chiffrer ».
-    if (!purchase.canValidate) {
-      const open = purchase.questions.filter((q) => q.lineIds.length > 0).length + purchase.toBuy.filter((b) => b.state !== "ready").length;
+    // MOBIIZ NE BLOQUE JAMAIS (recette du 1er janvier 2027, B1) : avant, une question du calcul restée ouverte sans viser de
+    // ligne (« Combien de descentes ? » passée par un message à côté) refusait tout l'envoi avec « Decisions remain », compte 0,
+    // et l'écran disait « Un champ n'est pas correctement rempli ». Maintenant seul ce qui vise une ligne du devis, ou un article
+    // pas prêt, retient la liste ; ce qui attend cette question reste sans quantité et ne part pas (`supplier-packet`).
+    const open = purchase.questions.filter((q) => q.lineIds.length > 0).length + purchase.toBuy.filter((b) => b.state !== "ready").length;
+    if (!purchase.canValidate && open > 0) {
       throw validationFailed("Decisions remain", { reason: "decisions_remaining", count: open });
     }
     // LE CONTRÔLE FINAL (Greg, 29 novembre 2026) : une phrase dite, des pièces en m², un doublon, une pente qui refuse le

@@ -288,7 +288,7 @@ export function ReglagesNotifications() {
         </div>
       ) : null}
       <TitreSection>Alertes</TitreSection>
-      {CATEGORIES_ALERTE.filter((c) => c.id !== "missions" || missions !== false).map((c) => (
+      {CATEGORIES_ALERTE.filter((c) => c.id !== "missions" || missions === true).map((c) => (
         <Fragment key={c.id}>
           <Interrupteur titre={c.titre} sous={c.detail} actif={data[c.id]} onChange={(v) => void regler({ [c.id]: v })} />
           {c.id === "groupe" && data.groupe ? <GrilleGroupe canaux={data.groupeCanaux} onChange={(groupeCanaux) => void regler({ groupeCanaux })} /> : null}
@@ -384,6 +384,8 @@ function GrilleGroupe({ canaux, onChange }: { canaux: CanauxGroupe; onChange: (c
 
 /** Capture 25 : la réception des réponses des négoces (réglages techniques, sans mélanger les messages). */
 export function OuLireLesReponses() {
+  // G9 (recette du 1er janvier 2027) : Mission coupée, plus un mot sur elle ici (avant : « Conversations Missions… », « …, missions »).
+  const missions = useMissionsActif() === true;
   return (
     <>
       <Encart titre="Où lire les réponses ?">Dans « Messages et réponses », filtre Négoces. Les propositions restent aussi dans leur quantitatif.</Encart>
@@ -404,8 +406,8 @@ export function OuLireLesReponses() {
           </div>
         ))}
       </div>
-      <CarteLien href="/messages" icone={Mail} titre="Ouvrir « Messages et réponses »" sous="Conversations Missions et réponses des négoces" />
-      <CarteLien href="/compte/notifications" icone={BellRing} titre="Régler les alertes" sous="Demandes de prix, achats groupés, missions" />
+      <CarteLien href="/messages" icone={Mail} titre="Ouvrir « Messages et réponses »" sous={missions ? "Conversations Missions et réponses des négoces" : "Réponses des négoces et demandes de tes clients"} />
+      <CarteLien href="/compte/notifications" icone={BellRing} titre="Régler les alertes" sous={missions ? "Demandes de prix, achats groupés, missions" : "Demandes de prix, clients, achats groupés"} />
     </>
   );
 }

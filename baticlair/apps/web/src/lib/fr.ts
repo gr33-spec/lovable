@@ -86,7 +86,7 @@ const reasonMessages: Record<string, string> = {
   groupe_ferme: `Le ${nom} n'est pas ouvert à ton entreprise pour l'instant : regarde l'onglet ${NOM}.`,
   sans_quantite: "Cette ligne n'a pas de quantité : indique-la d'abord.",
   sans_famille: `Ce métier n'a pas encore de famille dans le ${nom}.`,
-  siret_invalide: "Ce SIRET n'a pas 14 chiffres valides : corrige-le dans Compte.",
+  siret_invalide: "Ce SIRET n'existe pas. Vérifie les 14 chiffres, sur ton Kbis ou une facture.",
   // Le regroupement du mois (Greg, 22 octobre 2026).
   commande_close: "La commande est close : on ne peut plus rien retirer.",
   deja_commande: "Tu as déjà commandé pour cette commande.",
@@ -125,6 +125,9 @@ const reasonMessages: Record<string, string> = {
   takeoff_not_validated: "Valide d'abord la liste de matériaux.",
   // La fiche chantier (Greg, 29 novembre 2026) : le contrôle final avant l'envoi ; la question précise suit (« phrase »).
   controle_final: "Une chose ne va pas dans ta liste avant l'envoi : écris ta réponse à Mobiiz pour la régler.",
+  // Recette du 1er janvier 2027 (B1) : avant, ce refus s'affichait « Un champ n'est pas correctement rempli ».
+  decisions_remaining: "Une question de ta liste attend encore ta réponse : réponds-y sur sa ligne, ou retire la ligne. Le reste de ta liste est prêt.",
+  contradiction_open: "Deux de tes documents ne disent pas la même chose : choisis lequel garder, sur la ligne concernée.",
   lines_to_check: "Des lignes sont encore à vérifier : pour chacune, « C'est bon » ou « Corriger ».",
   blocking_issues: "Des lignes n'ont pas de quantité : indique-la ou retire la ligne.",
   no_material: "La liste ne contient aucun matériau à demander.",
