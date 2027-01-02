@@ -79,7 +79,7 @@ const param = z.object({
   toujoursDemandee: z.literal(true).optional(),
   parDefautAvec: z.object({ param: z.string(), valeur: z.string() }).optional(),
   autre: str.optional(),
-  rectangle: z.object({ largeur: str, profondeur: str, oui: z.object({ perimetre: str, largeur: str, profondeur: str }) }).optional(),
+  rectangle: z.object({ largeur: str, profondeur: str, oui: z.object({ perimetre: str, largeur: str, profondeur: str }), tailles: z.array(z.object({ perimetre: str, largeur: str, profondeur: str })).optional(), inconnu: z.object({ param: str, regle: str, dire: str }).optional() }).optional(),
   demandee: z.literal(true).optional(),
   luDansLesMots: z.literal(true).optional(),
   siEmplacement: z.array(z.string()).optional(),

@@ -344,7 +344,15 @@ export interface ParamDef {
    * Une réponse « 1,2 × 0,8 » (un rectangle, en mètres ou en centimètres) vaut le périmètre (4 m) et règle aussi la largeur et
    * la profondeur ; le bouton dont la valeur est `oui.perimetre` vaut `oui.largeur` × `oui.profondeur`.
    */
-  rectangle?: { largeur: string; profondeur: string; oui: { perimetre: string; largeur: string; profondeur: string } };
+  rectangle?: {
+    largeur: string;
+    profondeur: string;
+    oui: { perimetre: string; largeur: string; profondeur: string };
+    /** Les tailles courantes en boutons (Greg, 1er janvier 2027, souche de cheminée) : chaque bouton, par son périmètre, vaut sa largeur et sa profondeur. */
+    tailles?: { perimetre: string; largeur: string; profondeur: string }[];
+    /** « Je ne sais pas » ou question passée : `param` prend la valeur de la constante `regle` (une feuille par cheminée), dite par `dire` sur la ligne. */
+    inconnu?: { param: string; regle: string; dire: string };
+  };
   /**
    * LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026) : ce que l'artisan choisit en achetant (taille des crochets,
    * largeur de bobine, épaisseur) se DEMANDE, avec ses boutons et « Je ne sais pas », même quand une règle sait le déduire ;

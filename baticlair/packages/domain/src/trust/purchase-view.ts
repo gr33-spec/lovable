@@ -899,7 +899,9 @@ export function purchaseView(
       .sort((a, b) => Number(a.item.consumable === true) - Number(b.item.consumable === true) || a.at - b.at || Number(a.item.kind !== "direct") - Number(b.item.kind !== "direct") || a.i - b.i)
       .map((x) => x.item),
   );
-  const toQuote: ToQuoteItem[] = [...failedSupplierTest];
+  // UNE LIGNE, UNE FOIS (vérificateur, 2 janvier 2027, D11 et D12 : « Gouttière zinc demi-ronde 25 cm » et « … 25 ») : une ligne qui
+  // attend déjà sa mesure (« Info manquante ») ne ressort pas en plus « à faire chiffrer ».
+  const toQuote: ToQuoteItem[] = failedSupplierTest.filter((q) => !(q.lineIds.length > 0 && q.lineIds.every((id) => toBuy.some((b) => b.key.startsWith("manque:line:") && b.lineIds.includes(id)))));
   const customQuantity: Decision[] = [];
   // « Aucun de ces modèles » sur une pièce : BatiClair n'invente rien, le fournisseur chiffre pour la mesure du devis.
   for (const n of engine.needs) {
@@ -917,7 +919,10 @@ export function purchaseView(
       customQuantity.push({ key: `${A_PRECISER}${n.question!.key}`, state: "to_confirm", title: "Quantité", text: "Quantité à préciser : écris-la sur la ligne, ou laisse le fournisseur la compter.", lineIds: o ? [o.lineId] : [], primary: { action: "keep", label: "C'est bon" }, secondary: ["edit"] });
       continue;
     }
-    toQuote.push({ key: `need:${n.needId}`, label: o && !new RegExp(`^${n.slotLabel}\\b`, "i").test(withoutLabour(o.designation)) ? `${n.slotLabel} (${withoutLabour(o.designation)})` : n.slotLabel, measure, reason: "Modèle à préciser avec ton négoce.", lineIds: o ? [o.lineId] : [] });
+    // SANS MODÈLE, SANS NOMBRE (Greg, 25 décembre 2026 ; vérificateur, 2 janvier 2027, D12 : « Tuiles · 88 m² ») : la surface du toit
+    // n'est pas une quantité de tuiles ; seule une quantité écrite en pièces reste.
+    const enPieces = !/^(?:m2|m²|ml|m)$/i.test(o?.read.unit ?? "");
+    toQuote.push({ key: `need:${n.needId}`, label: o && !new RegExp(`^${n.slotLabel}\\b`, "i").test(withoutLabour(o.designation)) ? `${n.slotLabel} (${withoutLabour(o.designation)})` : n.slotLabel, measure: enPieces ? measure : "", reason: "Modèle à préciser avec ton négoce.", lineIds: o ? [o.lineId] : [] });
   }
   for (const o of view.ouvrages) {
     const measure = [o.read.quantity, o.read.unit].filter(Boolean).join(" ");

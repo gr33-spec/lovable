@@ -57,8 +57,10 @@ describe("couverture et zinguerie, un seul métier", () => {
     expect(texte).toMatch(/Ardoises naturelles/);
     expect(texte).toMatch(/Gouttière zinc demi-ronde/);
     expect(texte).toMatch(/descente/i);
-    // RÈGLE CHANGÉE (Greg, 28 décembre 2026) : un abergement sans dimensions ne compte plus une feuille, il reste « à préciser ».
-    expect(texte).toMatch(/1 abergement de cheminée, dimensions à préciser/);
+    // RÈGLE CHANGÉE (Greg, 1er janvier 2027) : un abergement façonné sans dimensions fait demander la souche (ici le premier
+    // bouton, 30 × 30 cm) ; ses feuilles sont comptées, plus de « dimensions à préciser » une fois la question répondue.
+    expect(texte).toMatch(/Feuilles zinc naturel 2 × 1 m, 0,65 mm = \d pièces?/);
+    expect(texte).not.toMatch(/dimensions à préciser/);
     // Le quantitatif reste celui d'un couvreur : jamais passé à un autre métier.
     const metiersDuCalcul = (await ctx.prisma.takeoff.findMany({ select: { trade: true } })).map((t) => t.trade);
     expect(metiersDuCalcul.length).toBeGreaterThan(0);

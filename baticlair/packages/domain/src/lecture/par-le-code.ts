@@ -46,7 +46,47 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const apres = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
   const rangees2 = new Set(lignes.filter((l) => l.fournitures.some((f) => f.ouvrage === "rang-egout-ardoises")).map((l) => l.ref));
   const questions = lecture.questions.filter((q) => !(avant.has(q.cle) && !apres.has(q.cle) && q.ligne !== null && rangees2.has(q.ligne)));
-  return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: laQuantiteDiteEstFinale(ref, lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))) });
+  return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: leLotSansMesure(ref, lesMotsEcritsDeLaTeinte(ref, laQuantiteDiteEstFinale(ref, lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))))) });
+}
+
+/**
+ * UN LOT N'OUVRE AUCUNE QUESTION DE MESURE (vérificateur, 2 janvier 2027, D09 : « Reprise des solins au mortier sur souche · lot »
+ * faisait demander « Longueur de bande porte-solin ? »). Une ligne au lot, au forfait ou à l'ensemble qui ne nomme qu'un article
+ * secondaire (le mortier) d'un ouvrage que le devis ne mesure nulle part : l'article reste nommé, sans nombre, comme un « PM », et
+ * ne demande rien. Un ouvrage mesuré ailleurs (la gouttière de 14 m) garde son calcul ; un article principal garde sa question.
+ */
+function leLotSansMesure(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    if (l.dite || l.alaMain || l.quantite || l.fournitures.length === 0 || !/^(?:ens|ensemble|fft|forfait|lot|lots)$/.test(motsDeLaFiche(l.unite ?? ""))) return l;
+    const secondaire = (f: LectureLigne["fournitures"][number]) => {
+      if (f.quantite || !f.ouvrage || !f.emplacement) return false;
+      const base = baseOuvrage(f.ouvrage);
+      const besoins = (ref.workItems.find((w) => w.id === base)?.needs ?? []).filter((n) => n.slot === f.emplacement);
+      if (besoins.length === 0 || besoins.some((n) => n.core !== false)) return false;
+      return !lignes.some((x) => x !== l && x.fournitures.some((g) => g.ouvrage && baseOuvrage(g.ouvrage) === base));
+    };
+    if (!l.fournitures.every(secondaire)) return l;
+    return { ...l, pourMemoire: true as const, alaMain: true as const, fournitures: l.fournitures.map((f) => ({ ...f, ouvrage: null, emplacement: null, donnees: {}, attend: [] })) };
+  });
+}
+
+/**
+ * LES MOTS DU DEVIS NE SONT PAS TRANSFORMÉS (vérificateur, 2 janvier 2027, D03 : « teinte anthracite » écrit, « noir » sur la ligne).
+ * Une donnée qui s'écrit par son nom sur la ligne (`named`, `display` : une teinte) et que la ligne écrit en toutes lettres prend la valeur écrite, même quand la
+ * lecture en a rendu une autre. Jamais pour une ligne dite ou écrite à la main.
+ */
+function lesMotsEcritsDeLaTeinte(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    if (l.alaMain) return l;
+    const fournitures = l.fournitures.map((f) => {
+      const params = f.ouvrage ? (ref.workItems.find((w) => w.id === baseOuvrage(f.ouvrage!))?.params ?? []).filter((p) => p.named && p.display && p.textValues?.length && f.donnees[p.key] !== undefined) : [];
+      if (params.length === 0) return f;
+      const ecrites = donneesEcrites(params, l.designation);
+      const changees = params.filter((p) => ecrites[p.key] !== undefined && ecrites[p.key] !== f.donnees[p.key]);
+      return changees.length === 0 ? f : { ...f, donnees: { ...f.donnees, ...Object.fromEntries(changees.map((p) => [p.key, ecrites[p.key]!])) } };
+    });
+    return fournitures.every((f, i) => f === l.fournitures[i]) ? l : { ...l, fournitures };
+  });
 }
 
 const estAretierArdoise = (l: LectureLigne): boolean =>
@@ -99,6 +139,12 @@ function lesFeuillesDitesSurLesLignes(ref: Referential, lignes: readonly Lecture
  * Tous métiers : un article donné avec sa quantité sur une ligne (« Crochets · 3 boîtes ») remplace le même article cité sans
  * quantité ailleurs (« ardoises posées au crochet ») : rien n'est calculé en plus, la quantité dite part telle quelle.
  */
+/** « soudure etain 2 bag » : la quantité écrite en fin de ligne n'est pas le nom de l'article (vérificateur, 2 janvier 2027, D13). */
+const quantiteEnFin = (designation: string, quantite: string, unite: string | null): boolean => {
+  const fin = new RegExp(`(?:^|\\s)${quantite.replace(".", "[.,]")}\\s*([a-zéèî]{2,12})\\.?\\s*$`, "i").exec(designation.trim())?.[1];
+  return !!fin && motsDeLaFiche(unite ?? "").startsWith(motsDeLaFiche(fin));
+};
+
 function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   lignes = lesFeuillesDitesSurLesLignes(ref, lignes);
   const cle = (f: LectureLigne["fournitures"][number]) => (f.ouvrage && f.emplacement ? `${baseOuvrage(f.ouvrage)}/${f.emplacement}` : null);
@@ -108,11 +154,11 @@ function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne
   return lignes.map((l) => {
     // « Tube descente PVC 80 4 m · 3 tubes » lu « 3 u » : le contenant écrit sur la ligne fait foi (passe du 24 décembre 2026, S06).
     // Dite en contenants (« 3 boîtes ») : elle part telle quelle, jamais reconvertie par le calcul.
-    const CONTENANT = /^(?:tubes?|barres?|longueurs?(?: de .+)?|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?|kg)$/;
+    const CONTENANT = /^(?:tubes?|barres?|longueurs?(?: de .+)?|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?|kg|baguettes?|bag|flacons?)$/;
     const garde = l.fournitures
       .filter((f) => f.quantite || !cle(f) || !dites.has(cle(f)!) || dites.get(cle(f)!) === l.ref)
       .map((f) => (f.quantite && l.fournitures.length === 1 && f.quantite === l.quantite && /^(?:u|unites?|pieces?)$/.test(motsDeLaFiche(f.unite ?? "")) && CONTENANT.test(motsDeLaFiche(l.unite ?? "")) ? { ...f, unite: l.unite } : f))
-      .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 && !abregeDe(withoutLabour(l.designation), f.nom) ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));
+      .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 && !abregeDe(withoutLabour(l.designation), f.nom) && !quantiteEnFin(l.designation, f.quantite, f.unite) ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));
     return garde.every((f, i) => f === l.fournitures[i]) && garde.length === l.fournitures.length ? l : { ...l, fournitures: garde };
   });
 }
@@ -898,7 +944,8 @@ const motsDEmplacement = (ref: Referential, w: WorkItemType, s: Slot) =>
 export function donneesEcrites(params: readonly ParamDef[], texte: string): Record<string, string> {
   // Un diamètre (« Ø 100 ») se lit à part ; il ne sépare jamais un mot de sa valeur (recette de lancement, V10 : « 3 descentes
   // PVC Ø 100 de 5 m » : la hauteur de 5 m redemandée).
-  const t = motsDeLaFiche(texte.replace(/[øØ]\s*\d{2,3}\b/g, " "));
+  // La nuance d'un inox (« inox 316 », « inox A4 ») n'est jamais une mesure : elle ne sépare pas un mot de sa valeur.
+  const t = motsDeLaFiche(texte.replace(/[øØ]\s*\d{2,3}\b/g, " ").replace(/\b(inox)\s+(?:3(?:04|16)\s?l?|a[24])\b/gi, "$1"));
   const out: Record<string, string> = {};
   for (const p of params) {
     // Un diamètre écrit en chiffres (« Ø125 ») passe devant un mot (« pour VMC ») : c'est le plus précis.
@@ -933,7 +980,9 @@ export function donneesEcrites(params: readonly ParamDef[], texte: string): Reco
       }
       // « crochets de 11 » : une donnée qui se dit sans son unité au comptoir (`bareNumber`), dans ses bornes (`textRange`).
       if (p.bareNumber && p.textRange) {
-        const nu = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ecart} (?:de |d )(\\d+(?:[.,]\\d+)?)(?= |$|[,.;)])`, "g");
+        // « crochet inox 10 » sans « de » (vérificateur, 2 janvier 2027, D11 : 10 écrit, 11 pris) ; la nuance de l'inox (« inox 316 de
+        // 10 cm », D01) n'est pas la taille ; jamais un nombre de boîtes ou de pièces.
+        const nu = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ecart} (?:de |d )?(\\d+(?:[.,]\\d+)?)(?![.,]?\\d)(?! ?(?:x|boites?|pieces?|pcs?|u|unites?|cartons?|sacs?|kg|m2|m)(?: |$))(?= |$|[,.;)])`, "g");
         for (const m of t.matchAll(nu)) {
           const n = Number(m[1]!.replace(",", "."));
           if (n >= Number(p.textRange.min) && n <= Number(p.textRange.max)) lus.add(`${m[1]!.replace(",", ".")} ${p.unit}`);

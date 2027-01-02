@@ -13,6 +13,7 @@ import { termesPerdus } from "../lexique/lexique.js";
 import { ficheDeCalcul } from "../referential/fiches/index.js";
 import { interpreterReponsesNumerotees, type QuestionNumerotee } from "../assistant/reponses-libres-numerotees.js";
 import { questionEnMotsSimples } from "../assistant/questions-simples.js";
+import { reponsesDuRectangle } from "../referential/rectangle.js";
 import { appliquerALaFiche, DOUTE_EN_ATTENTE, ficheDeLaDictee, validerModifications, vueDeLaFiche, type DouteDeFiche, type FicheDeChantier, type Modification, type VueDeFiche } from "../fiche-chantier/fiche-de-chantier.js";
 import { douteDesParties } from "../fiche-chantier/parties.js";
 import { SEPARATEUR } from "./consigne.js";
@@ -213,6 +214,8 @@ export interface QuestionDeMobiiz {
   offerts?: string[];
   /** LA MÊME CASE SOUS UNE AUTRE CLÉ (la longueur d'une ligne et la question du moteur sur son mot ; la surface du toit) : posée une fois pour toutes. */
   memes?: string[];
+  /** Toujours posée (`rectangle.tailles` de la fiche : les dimensions d'une souche), sans rejouer le calcul bouton par bouton. */
+  toujours?: true;
 }
 
 function listeGardee(donnees: Readonly<Record<string, unknown>>, cle: string): string[] {
@@ -349,6 +352,7 @@ export function casesVides(ref: Referential, fiche: FicheDeChantier, ecran: Ecra
       boutons: choixPossibles(simple.options, vue.elements.map((e) => e.mots), simple.texte).map((o) => ({ label: o.label, valeur: o.value })),
       unite: q.question.unit && q.question.unit !== "u" ? enM(q.question.unit) : null,
       libre: simple.options.length === 0 || !!q.question.named,
+      ...(donneeDe(ref, cle)?.rectangle?.tailles ? { toujours: true as const } : {}),
     });
   }
   return vides;
@@ -364,6 +368,8 @@ function changeLaCommande(fiche: FicheDeChantier, q: QuestionDeMobiiz, calculer?
   // LA SURFACE DU TOIT CHANGE TOUJOURS LA COMMANDE (banc vocal B28, 1er janvier 2027) : rejouée seule, avec le pliage et le rampant
   // encore inconnus, elle ne donnait aucun nombre et passait pour inutile ; elle arrivait en dernier, après quatre autres questions.
   if (/^param:surface(?:@|$)/.test(q.cle)) return true;
+  // Une question « toujours posée » de la fiche (les dimensions d'une souche : « Autre » peut tout changer) ne se rejoue pas bouton par bouton.
+  if (q.toujours) return true;
   if (q.boutons.length === 1) return false;
   if (q.boutons.length === 0) return q.unite !== null || q.cle.startsWith("product:");
   if (!calculer || q.boutons.length > 6 || !/^(?:param|fiche):/.test(q.cle)) return true;
@@ -1279,6 +1285,9 @@ export function appliquerLesGestes(
           refus.push(`ajoute « ${g.ligne.slice(0, 60)} » : ce geste n'existe plus, écris {"g":"pose","id":…} avec un identifiant du catalogue`);
           break;
         }
+        // « DAUPHINS EN FONTE » (vérificateur, 2 janvier 2027, B12) : la matière dite dans la phrase reste sur la ligne, même quand le
+        // cerveau pose « Dauphins » tout court (le catalogue n'a pas ce champ).
+        if (g.cle && /^dauphin\b/.test(g.cle) && g.article && !/fonte/i.test(g.article.article) && /\bdauphins? (?:en )?fonte\b/.test(n(o.phrase ?? ""))) g.article = { ...g.article, article: `${g.article.article} fonte` };
         // UN MÊME ARTICLE NE PARAÎT PAS DEUX FOIS : même identifiant, mêmes champs. Deux côtés nommés s'additionnent ; sinon le premier suffit.
         if (g.cle) {
           const deja = posees.get(g.cle);
@@ -1328,7 +1337,12 @@ export function appliquerLesGestes(
         const dits = listeGardee(fiche.donnees, OUBLIS_DITS);
         const premiers = dits.length ? proposes.map((s) => s.key).filter((k) => dits.includes(k)) : proposes.slice(0, OUBLIS_PROPOSES).map((s) => s.key);
         const nomme = (label: string) => (n(label).match(/[a-z]{4,}/g) ?? []).slice(0, 1).some((m) => n(o.dit).includes(m.replace(/[sx]$/, "")));
-        const permisDe = (s: { key: string; label: string }) => !dits.length || dits.includes(s.key) || nomme(s.label);
+        // CE QUE MOBIIZ ANNONCE ENTRE DANS LA LISTE (vérificateur, 2 janvier 2027, B12 : « je t'ajoute les coudes et les cuvettes »,
+        // absents de la liste). Une fois les oublis offerts tous réglés (pris ou refusés), la question est close : un oubli que le
+        // cerveau nomme ensuite par sa clé entre. Tant qu'elle est ouverte, « mets-les » ne prend que ce qui a été dit.
+        const regles = new Set([...listeGardee(fiche.donnees, OUBLIS_REFUSES), ...suggestionsChoisies(fiche.donnees[SUGGESTIONS_DITES])]);
+        const close = dits.length > 0 && dits.every((k) => k.split("+").every((x) => regles.has(x)) || regles.has(k));
+        const permisDe = (s: { key: string; label: string }) => !dits.length || close || dits.includes(s.key) || nomme(s.label);
         const cles = (l: string[]) => [...new Set(l.flatMap((k) => (k === "*" ? premiers : proposes.filter((s) => (s.key === k || n(s.label) === n(k)) && permisDe(s)).map((s) => s.key))))];
         const prend = cles(g.prend);
         const laisse = cles(g.laisse).filter((k) => !prend.includes(k));
@@ -1525,12 +1539,22 @@ export function appliquerLesGestes(
     poser({ ...fiche, donnees });
   }
   if (sortie) poser(toutLaisser(ref, fiche, ecran()));
+  // « J'AI PAS ENCORE CHOISI LE MODÈLE » (vérificateur, 2 janvier 2027, E03 : « Quel modèle de tuile ? » posé juste après). Ce qu'il dit
+  // ne pas savoir ne se demande pas : la case du modèle est laissée, la ligne reste « à préciser avec ton négoce ». Un modèle dit
+  // plus tard la rouvre, comme toute réponse.
+  if (modelePasChoisi(o.phrase ?? "") && fiche.lecture.lignes.some((l) => /\btuiles?\b/.test(n(l.designation))) && !questionsLaissees(fiche.donnees).some((k) => net(k) === "product:tuile")) fiche = laisserLaCase(fiche, "product:tuile");
   return { fiche, refus, doute, sortie, change: JSON.stringify(avant) !== JSON.stringify(fiche) };
 }
 const IDS_DU_CATALOGUE = Object.keys(CATALOGUE_COUVERTURE);
 const ORDRE: Geste["g"][] = ["recommence", "invalide", "chantier", "retire", "change", "quantite", "ajoute", "donnee", "suggestions", "laisse", "doute", "liste"];
 
 /** Une case laissée l'est pour toujours : sa ligne dit « à préciser avec ton négoce ». */
+/** « Pas encore choisi la marque ni le modèle », « le modèle n'est pas choisi », « je sais pas encore quel modèle ». */
+export const modelePasChoisi = (phrase: string): boolean => {
+  const t = n(phrase);
+  return /\bpas (?:encore )?(?:choisi|decide|arrete|defini)\b[^.!?]{0,40}\b(?:modele|marque|reference)\b/.test(t) || /\b(?:modele|marque)\b[^.!?]{0,25}\bpas (?:encore )?(?:choisie?|decidee?|arretee?|definie?)\b/.test(t) || /\b(?:sais|connais) pas (?:encore )?(?:quel(?:le)? |le |la )(?:modele|marque)\b/.test(t);
+};
+
 export function laisserLaCase(fiche: FicheDeChantier, cle: string): FicheDeChantier {
   const donnees = { ...fiche.donnees };
   avecDans(donnees, QUESTIONS_LAISSEES, net(cle));
@@ -1558,6 +1582,12 @@ export function toutLaisser(ref: Referential, fiche: FicheDeChantier, ecran: Ecr
   return { ...f, donnees: { ...f.donnees, [LISTE_SORTIE]: "oui" } };
 }
 
+/** La donnée de la fiche derrière une case (« param:souche_cheminee@… »). */
+const donneeDe = (ref: Referential, cle: string) => {
+  const nom = /^param:([^@]+)/.exec(cle)?.[1];
+  return nom ? ref.workItems.flatMap((w) => w.params).find((p) => p.key === nom) : undefined;
+};
+
 /** La réponse à une case : une question ouverte d'abord (ses boutons), sinon une donnée du chantier. Rend la raison d'un refus. */
 function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, cle: string, valeur: string, permis: (x: number) => boolean): FicheDeChantier | string {
   if (cle === "param:nb_pans" && Object.keys(fiche.donnees).some((k) => k.startsWith("param:nb_pans@"))) return fiche;
@@ -1572,6 +1602,16 @@ function noterLaDonnee(ref: Referential, fiche: FicheDeChantier, ecran: Ecran, c
   if (q) {
     const options = q.options ?? [];
     const b = options.find((x) => x.value === valeur) ?? options.find((x) => n(x.label) === n(valeur)) ?? options.find((x) => (x as { dit?: string[] }).dit?.some((m) => n(m) === n(valeur)));
+    // Les dimensions d'une souche (« 40 × 40 cm » en bouton, « 80 par 60 » dit) : le périmètre, la largeur et la profondeur, d'un coup.
+    const def = donneeDe(ref, cle);
+    if (def?.rectangle?.tailles) {
+      const cotes = reponsesDuRectangle(def, b?.value ?? valeur.replace(/\s*cm\s*$/i, "").trim());
+      if (!cotes) return "dimensions attendues : largeur × profondeur, par exemple 50 × 40";
+      const donnees: Record<string, unknown> = { ...fiche.donnees };
+      for (const [k, v] of Object.entries(cotes)) donnees[k === def.key ? cle : `param:${k}`] = { value: v, unit: "m" };
+      donnees[QUESTIONS_LAISSEES] = JSON.stringify(questionsLaissees(donnees).filter((k) => net(k) !== cle));
+      return { ...fiche, donnees } as FicheDeChantier;
+    }
     const unite = q.unit || "u";
     if (!b && nombre && !permis(Number(nombre))) return `${nombre} n'a pas été dit`;
     if (!b && !nombre && options.length > 0 && !q.named) return `réponses possibles : ${options.map((x) => x.value).join(", ")}`;

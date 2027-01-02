@@ -81,10 +81,14 @@ describe("examen final, test 2 : ardoises naturelles", () => {
 describe("examen final, test 3 : tuiles mécaniques sans modèle", () => {
   const r = jouer("E03");
   it("le modèle se demande une fois ; sans lui, rien n'est chiffré ni affiché en « 110 m² » à la place d'un nombre", () => {
-    expect(r.questions.filter((q) => /mod[èe]le de tuile/i.test(q))).toHaveLength(1);
+    // Vérificateur (2 janvier 2027, E03) : il a dit « j'ai pas encore choisi la marque ni le modèle » : le modèle ne se demande plus
+    // (avant : une fois). La ligne reste « à préciser », sans nombre.
+    expect(r.questions.filter((q) => /mod[èe]le de tuile/i.test(q))).toHaveLength(0);
     expect(r.texte).toMatch(/^Tuiles de rive gauches = \?$/m);
     expect(r.texte).not.toMatch(/\((?:Tuiles|Liteaux)\)/);
-    expect(r.liste.filter((l) => /110 m²/.test(l))).toEqual(["Tuiles = 110 m²"]);
+    // Vérificateur (2 janvier 2027, D12) : la ligne des tuiles non plus ne porte pas la surface du toit à la place d'un nombre.
+    expect(r.liste.filter((l) => /110 m²/.test(l))).toEqual([]);
+    expect(r.liste).toContain("Tuiles = ?");
     expect(r.liste.filter((l) => /^Tuiles de rive = /.test(l) || /^Fixation des tuiles/.test(l))).toEqual([]);
   });
   it("zinc demi-rond (pas PVC), 2 × 10 m, deux descentes de 3 m, 6 colliers, 4 coudes", () => {

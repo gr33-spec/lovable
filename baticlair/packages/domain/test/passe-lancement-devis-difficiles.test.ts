@@ -71,7 +71,9 @@ describe("devis difficiles : une désignation coupée sur plusieurs lignes est r
     expect(ligne(e, /^Fenêtres de toit/)).toEqual({ nom: "Fenêtres de toit VELUX GGL SK06 (114x118), finition confort", q: "3 pièces" });
     expect(ligne(e, /^Raccords/)).toEqual({ nom: "Raccords d'étanchéité pour tuiles (type EDW), SK06 (114 × 118)", q: "3 pièces" });
     // Jamais une ligne faite d'un bout de désignation.
-    expect(noms(e).filter((x) => /^(?:modèle|à sec|GGL|d.étanchéité|colliers à embase|naissances, talons)/i.test(x))).toEqual([]);
+    // (Vérificateur, 2 janvier 2027 : les colliers écrits « compris colliers à embase et coudes » restent, sous leur nom ; le bout de
+    // désignation « colliers à embase et … », lui, ne fait toujours pas une ligne : même motif que l'interdit du banc.)
+    expect(noms(e).filter((x) => /^(?:modèle|à sec|GGL|d.étanchéité|colliers à embase et|naissances, talons)/i.test(x))).toEqual([]);
     expect(e.purchase.questions.map((q) => q.question?.key)).toEqual([]);
   });
 });

@@ -1,5 +1,26 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2027.01.02-127 — Corrections du vérificateur indépendant (2 janvier 2027)
+
+- **Teinte de l'ardoise fibres-ciment** (`teinte_fc`) : « anthracite » écrit au devis reste « anthracite » sur la ligne (valeur 4) ;
+  avant, il devenait « noir ». Le bouton « Anthracite / noir » ne change pas.
+- **Faîtage sur fibres-ciment** (`faitage_sur_fc`) : ce que la ligne du faîtage écrit passe devant (« faîtières terre cuite » sur
+  une maison en ardoise avec un garage en fibres-ciment : des faîtières terre cuite, plus des faîtières fibres-ciment).
+- Aucune règle de quantité changée.
+
+## roofing-2027.01.01-126 — La souche de cheminée se demande (Greg, 1er janvier 2027)
+
+- **Entourage de cheminée façonné, sans dimensions.** Avant (28 décembre 2026) : « N abergements de cheminée, dimensions à préciser »,
+  aucune question, aucune feuille. Après : une question à boutons pour toutes les cheminées (donnée `souche_cheminee` : 30 × 30,
+  40 × 40, 45 × 45, 60 × 40 cm, « Autre ») ; une taille donnée règle `largeur_cheminee` et `profondeur_cheminee`, comptées par la
+  règle des feuilles du 23 novembre 2026 (inchangée) ; « Je ne sais pas » : nouvelle constante `feuilles_par_cheminee` = 1.
+- **Source** : Edilians, fiche technique « Abergements de cheminée, fixes et réglables » (2024,
+  edilians.eu/media/productattach/f/t/ft_-_abergements_-_cheminee.pdf) : cotes extérieures des boisseaux de 26 × 26 à 60 × 40 cm
+  (abergements fixes), 30 à 60 cm et 60 à 110 cm (réglables). Aucune fiche (Edilians, VMZINC, Rheinzink) ne chiffre le zinc à plat :
+  la feuille par cheminée est DÉDUITE (la plus grande souche standard, 60 × 40, demande environ 1 m² avec les cotes du 23 novembre).
+- **À trancher par Greg** : la règle des feuilles compte chaque pièce sur une bande entière de 2 m ; une souche de 40 × 40 donnée en
+  bouton sort donc 2 feuilles, quand « Je ne sais pas » en sort 1. Proposition : deux pièces de moins d'un mètre par bande.
+
 ## roofing-2026.12.28-123 — Les quatre décisions de l'examen final (Greg, 28 décembre 2026)
 
 - **Écran sous-toiture, par lés entiers.** Avant : surface du toit + 10 %, puis rouleaux. Après : quand la longueur du toit, le

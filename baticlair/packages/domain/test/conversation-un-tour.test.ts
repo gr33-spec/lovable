@@ -15,7 +15,7 @@ function tour(dit: string, articles: Article[]) {
   return { pendant: lignes(fiche), fermee: lignes(refermer(REF, fiche, ecran)), question: prochaineQuestion(REF, fiche, ecran, calculer)?.texte ?? null };
 }
 
-const CAS: { nom: string; dit: string; articles: Article[]; attendu: RegExp[]; jamais?: RegExp[]; question?: RegExp }[] = [
+const CAS: { nom: string; dit: string; articles: Article[]; attendu: RegExp[]; /** Une fois les questions fermées seulement. */ ferme?: RegExp[]; jamais?: RegExp[]; question?: RegExp }[] = [
   { nom: "le modèle de la gouttière laissé de côté garde ses longueurs", dit: "60 m² d'ardoise 32 22 à Paimpol, 12 m de gouttière zinc, deux descentes de 3 m", articles: [["Couverture ardoise 32x22", "60", "m²"], ["Gouttière zinc", "12", "m"], ["Descente zinc", "2", "pièces", "3"]], attendu: [/^Gouttière zinc.* = 4 longueurs de 4 m/, /^Tubes de descente zinc.* = 3 tubes/] },
   { nom: "« les pointes » : celles de tout le bois", dit: "tuiles HP10 100 m2, liteaux 27x40, contre-liteaux 27x40 et les pointes", articles: [["Couverture tuiles HP10", "100", "m²"], ["Liteaux 27x40"], ["Contre-liteaux 27x40"], ["Pointes"]], attendu: [/^Pointes 70 mm pour liteaux.* = 3 boîtes/, /^Pointes 70 mm pour contre-liteaux.* = 3 boîtes/] },
   { nom: "chevrons tous les 45", dit: "ardoise 32 22 60 m2 liteaux 18x38 chevrons tous les 45 cm et les pointes", articles: [["Couverture ardoise 32x22", "60", "m²"], ["Liteaux 18x38"], ["Chevrons entraxe 45 cm"], ["Pointes"]], attendu: [/^Pointes 50 mm pour liteaux.* = 3 boîtes/], jamais: [/chevron/i] },
@@ -25,7 +25,7 @@ const CAS: { nom: string; dit: string; articles: Article[]; attendu: RegExp[]; j
   { nom: "deux pans d'ardoise, la terrasse en zinc garde les siens", dit: "les deux pans 120 m² en ardoise 30 20 et la terrasse en zinc joint debout 3 m de rampant par 4 m, bobine de 650, je façonne", articles: [["Couverture ardoise 30x20", "120", "m²"], ["Deux pans"], ["Couverture zinc joint debout", "12", "m²"], ["Rampant 3 m"], ["Je façonne"]], attendu: [/^Bobine zinc.* = 23 m/] },
   { nom: "le feutre est celui du bac", dit: "20 m de long deux pans de 6 m bac acier avec le feutre", articles: [["Couverture bac acier gris anthracite", "240", "m²"], ["Rampant 6 m"], ["Longueur du toit 20 m"], ["Deux pans"], ["Feutre anti-condensation pour bac acier", "240", "m²"]], attendu: [/^Plaques bac acier.*feutre.* = 40 pièces/] },
   { nom: "les jouées suivent l'ardoise du toit", dit: "ardoise 30 20 85 m² toit compliqué, jouées en ardoise 3 m²", articles: [["Couverture ardoise 30x20, toit compliqué", "85", "m²"], ["Jouées de chien-assis en ardoise", "3", "m²"]], attendu: [/^Ardoises naturelles 30×20 = [45] \d{3} pièces/], jamais: [/ = 3 m²/] },
-  { nom: "ce qui est déjà en place ne se commande pas", dit: "le tour de la cheminée en zinc, le toit est en ardoise déjà en place, je façonne", articles: [["Abergement de cheminée zinc"], ["Couverture ardoise déjà en place"], ["Je façonne"]], attendu: [/^1 abergement de cheminée, dimensions à préciser/], jamais: [/ardoise/i] },
+  { nom: "ce qui est déjà en place ne se commande pas", dit: "le tour de la cheminée en zinc, le toit est en ardoise déjà en place, je façonne", articles: [["Abergement de cheminée zinc"], ["Couverture ardoise déjà en place"], ["Je façonne"]], attendu: [], ferme: [/^Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce/], jamais: [/ardoise/i], question: /^Souche de cheminée/ },
   { nom: "rives des deux côtés : un rampant chacune", dit: "ardoise 32x22, 50 m², longueur 10 m, rampant 5 m, rives zinc des deux côtés, je façonne", articles: [["Couverture ardoise 32x22", "50", "m²"], ["Longueur du toit 10 m"], ["Rampant 5 m"], ["Rives zinc des deux côtés"], ["Je façonne"]], attendu: [/^Feuilles zinc.* = 2 pièces/] },
   { nom: "« 3 m de tuyau de descente », « crochets standard », « un jeu de coudes »", dit: "ardoise 32x22 50 m², crochets inox 11 cm, crochets standard, descente zinc, 3 m de tuyau de descente, un jeu de coudes", articles: [["Couverture ardoise 32x22", "50", "m²"], ["Crochets inox 11 cm"], ["Crochets standard"], ["Descente zinc", "1", "pièces"], ["Tuyau de descente", "3", "m"], ["Jeu de coudes", "1", "pièces"]], attendu: [/^Tubes de descente zinc.* = 2 tubes/, /^Coudes de descente.* = 2/], jamais: [/^Crochets standard/, /^Jeu/, /^Tubes.*\?/] },
   { nom: "deux Velux côte à côte : un raccord combiné", dit: "60 m² d'ardoise 30 20 et deux Velux SK06 côte à côte", articles: [["Couverture ardoise 30x20", "60", "m²"], ["Velux SK06", "2", "pièces"]], attendu: [/^Raccords combinés.* = 1 pièce/] },
@@ -52,6 +52,7 @@ describe("un tour de conversation : la liste, juste et entière", () => {
         expect(r.pendant.join("\n")).toMatch(new RegExp(a.source, `${a.flags}m`));
         expect(r.fermee.join("\n")).toMatch(new RegExp(a.source, `${a.flags}m`));
       }
+      for (const a of c.ferme ?? []) expect(r.fermee.join("\n")).toMatch(new RegExp(a.source, `${a.flags}m`));
       for (const j of c.jamais ?? []) expect(r.fermee.join("\n")).not.toMatch(new RegExp(j.source, `${j.flags}m`));
       if (c.question) expect(r.question).toMatch(c.question);
     });
