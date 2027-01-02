@@ -1,0 +1,17 @@
+{
+ "id": "T04",
+ "genre": "dictee",
+ "commune": "Plougrescant",
+ "phrases": [
+  {
+   "texte": "alors sur un penty à Plougrescant couverture zingue joint debout naturel 0,65 en bobine de 650 un seul pan 8 mètres de long 4 mètres de rampant deux rives zinc de 4 mètres je façonne tout"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Plougrescant"
+  }
+ ],
+ "suggestions": "aucune"
+}

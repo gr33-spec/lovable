@@ -86,6 +86,29 @@ const CONVERSIONS: Record<string, readonly [Cle, number][]> = {
   "prise-tv": [["tv", 1], ["boite40", 1], ["coax", 12], ["gaine20", 12]],
 };
 
+/**
+ * Le point que nomme une ligne DITE ou écrite par l'artisan (dictée, conversation ; multimétier, Greg, 22 décembre 2026), avec
+ * les mots du §3 ; null quand rien ne le dit sûrement (la ligne reste telle quelle). Le devis lu, lui, est nommé par le modèle.
+ */
+export function pointDuTexte(texte: string): string | null {
+  const t = texte
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (/permutateur|3 points? de commande|trois points? de commande/.test(t)) return "va-et-vient-3";
+  if (/va[\s-]*et[\s-]*vient/.test(t)) return /2 points? lumineux|deux points? lumineux/.test(t) ? "va-et-vient-2" : "va-et-vient-1";
+  if (/telerupteur/.test(t)) return "telerupteur";
+  if (/\brj ?45\b|prise (?:reseau|ethernet|informatique)/.test(t)) return "prise-rj45";
+  if (/prise (?:tv|tele|television|antenne)/.test(t)) return "prise-tv";
+  if (/hotte/.test(t)) return "prise-hotte";
+  if (/radiateur|convecteur|fil pilote/.test(t)) return "alim-radiateur";
+  if (/\b32 ?a\b|cuisson|plaque|\bfour\b/.test(t)) return "prise-cuisson";
+  if (/\b20 ?a\b|lave[\s-]*(?:linge|vaisselle)|seche[\s-]*linge|chauffe[\s-]*eau|cumulus/.test(t)) return "prise-20a";
+  if (/points? (?:lumineux|lumiere|d'?eclairage)|\bdcl\b|simple allumage/.test(t)) return "point-lumineux";
+  if (/\bprises?\b/.test(t)) return "prise-16a";
+  return null;
+}
+
 /** Le point d'une fourniture (son `ouvrage`), ou null si ce n'en est pas un. */
 export function pointElectrique(ouvrage: string | null | undefined): string | null {
   if (!ouvrage) return null;

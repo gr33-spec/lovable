@@ -1,0 +1,3 @@
+C'est ajouté, 2 tubes de mastic.
+###
+{"g":"pose","id":"autre","nom":"tubes de mastic","quantite":"2","unite":"pièces","etat":"dit"}

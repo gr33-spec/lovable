@@ -1,0 +1,21 @@
+{
+ "id": "T13",
+ "genre": "dictee",
+ "commune": "Bégard",
+ "phrases": [
+  {
+   "texte": "ardoise 32 22 60 mètres carrés à Bégard mets trois boîtes de crochets à agrafe et une boîte à pointe et deux feuilles de zinc pour la cheminée"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Bégard"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,97 @@
+{
+ "id": "P06",
+ "genre": "devis",
+ "entete": "Chantier : 22300 Lannion",
+ "commune": "Lannion",
+ "lignes": [
+  {
+   "libelle": "Echafaudage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Dépose ardoises et tri",
+   "quantite": "130",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Écran HPV",
+   "quantite": "130",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux 18x38",
+   "quantite": "130",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises naturelles 32x22 Espagne 1er choix posées au crochet inox",
+   "quantite": "130",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Noues zinc dév. 50 (2 x 5 m)",
+   "quantite": "10",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Faîtage zinc",
+   "quantite": "13",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Fenêtre de toit VELUX GGL MK06",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Raccord ardoise EDL",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Entourage de cheminée zinc",
+   "quantite": "1",
+   "unite": "U"
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde 33",
+   "quantite": "26",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descentes zinc Ø100",
+   "quantite": "3",
+   "unite": "U"
+  },
+  {
+   "libelle": "Benne",
+   "quantite": "1",
+   "unite": "forfait"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "1"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur",
+   "valeur": "6"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  },
+  {
+   "si": "feuilles",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

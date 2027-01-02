@@ -1,0 +1,4 @@
+Ok, 40 m² d'ardoise 32x22 à Bégard, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"40","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Bégard"}

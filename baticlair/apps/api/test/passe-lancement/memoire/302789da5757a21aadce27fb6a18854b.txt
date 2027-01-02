@@ -1,0 +1,5 @@
+32 m² de joint debout à Plougrescant, 8 m sur 4 m, 8 m de rives zinc, et tu façonnes tout.
+###
+{"g":"chantier","longueur":"8","rampant":"4","pans":"1","commune":"Plougrescant","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","epaisseur":"0,65","largeur":"650","quantite":"32","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"rive_zinc","quantite":"8","unite":"m","etat":"deduit"}

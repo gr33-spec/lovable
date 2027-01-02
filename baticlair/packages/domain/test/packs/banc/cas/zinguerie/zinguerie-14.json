@@ -1,0 +1,98 @@
+{
+  "id": "zinguerie-14",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "negoce",
+  "titre": "Maison en L : gouttière avec un angle, deux descentes avec dauphin, bande de rive",
+  "tours": [
+    {
+      "dit": "maison en L : 26 m de gouttière demi-ronde zinc dev 25 d'un seul tronçon, un angle, 2 naissances"
+    },
+    {
+      "dit": "2 descentes zinc de 80, 2,80 m de haut, avec dauphin"
+    },
+    {
+      "dit": "et 9 m de bande de rive zinc dev 20 cm toute faite"
+    }
+  ],
+  "reponses": {
+    "gouttiere.longueur": "26 m",
+    "gouttiere.matiere": "Zinc",
+    "gouttiere.forme": "Demi-ronde",
+    "gouttiere.developpe": "25",
+    "gouttiere.troncons": "1",
+    "gouttiere.naissances": "2",
+    "gouttiere.angles": "1",
+    "descente.nombre": "2",
+    "descente.hauteur": "2,80 m",
+    "descente.matiere": "Zinc",
+    "descente.diametre": "Ø 80",
+    "descente.dauphin": "Oui",
+    "bande-de-rive.longueur": "9 m",
+    "bande-de-rive.matiere": "Zinc",
+    "bande-de-rive.developpe": "20 cm",
+    "bande-de-rive.faconnage": "Achetée toute faite"
+  },
+  "attendu": [
+    {
+      "designation": "Gouttière demi-ronde zinc, développé 25",
+      "texte": "7 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière demi-ronde zinc, développé 25",
+      "texte": "53 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière demi-ronde zinc, développé 25",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière demi-ronde zinc, développé 25",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Angles pour gouttière demi-ronde zinc, développé 25",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Tuyau de descente zinc Ø 80",
+      "texte": "3 longueurs de 2 m"
+    },
+    {
+      "designation": "Coudes zinc Ø 80",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Colliers de descente zinc Ø 80",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Dauphin Ø 80",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Bande de rive zinc façonnée, développé 20 cm",
+      "texte": "5 longueurs de 2 m"
+    }
+  ],
+  "jamaisDemander": [
+    "gouttiere.longueur",
+    "gouttiere.matiere",
+    "gouttiere.forme",
+    "gouttiere.developpe",
+    "gouttiere.troncons",
+    "gouttiere.naissances",
+    "gouttiere.angles",
+    "descente.nombre",
+    "descente.hauteur",
+    "descente.matiere",
+    "descente.diametre",
+    "descente.dauphin",
+    "bande-de-rive.longueur",
+    "bande-de-rive.matiere",
+    "bande-de-rive.developpe",
+    "bande-de-rive.faconnage"
+  ],
+  "questionsMax": 0
+}

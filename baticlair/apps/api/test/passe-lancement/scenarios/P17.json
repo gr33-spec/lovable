@@ -1,0 +1,35 @@
+{
+ "id": "P17",
+ "genre": "devis",
+ "commune": "Lannion",
+ "entete": "Chantier : 22300 Lannion",
+ "lignes": [
+  {
+   "libelle": "Mise en sécurité et recherche de fuite",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Ardoises 32x22 cassées à remplacer, fourniture et pose",
+   "quantite": "40",
+   "unite": "U"
+  },
+  {
+   "libelle": "Reprise ponctuelle écran HPV",
+   "quantite": "6",
+   "unite": "m²"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

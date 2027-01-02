@@ -1,0 +1,3 @@
+Ok, je passe en bobine de 650.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","largeur":"650"}

@@ -1,0 +1,4 @@
+Ok, 8 m par 3,50 m sur un pan, soit 28 m².
+###
+{"g":"chantier","longueur":"8","rampant":"3.5","pans":"1"}
+{"g":"change","id":"ia1:1","quantite":"28","unite":"m²"}

@@ -1,0 +1,5 @@
+HP10, 2 pans de 12 m avec 5 m de rampant, je note.
+###
+{"g":"chantier","longueur":"12","rampant":"5","pans":"2"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","etat":"dit"}
+{"g":"doute","question":"20 m², mais 2 pans de 12 m sur 5 m font 120 m² : ton toit fait combien ?","choix":["120 m²","20 m²"]}

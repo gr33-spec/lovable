@@ -1,0 +1,21 @@
+{
+ "id": "B32",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 5,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Alors dix trucs : vingt-quatre mètres de gouttière zinc demi-ronde de trente-trois, cinquante crochets de gouttière, quatre naissances, quatre descentes zinc de cent de trois mètres, huit coudes, douze colliers, quatre dauphins fonte, deux talons, six feuilles de zinc et deux boîtes de baguettes d'étain."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

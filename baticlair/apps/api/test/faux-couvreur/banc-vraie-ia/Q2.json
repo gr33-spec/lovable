@@ -1,0 +1,28 @@
+{
+ "id": "Q2",
+ "commune": "Perros-Guirec",
+ "phrases": [
+  {
+   "texte": "Petite réparation à Perros-Guirec, je remplace une trentaine d'ardoises 32 22 et je refais 6 mètres de faîtage en zinc"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Perros-Guirec"
+  },
+  {
+   "si": "xposition",
+   "valeur": "normale"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "façonn|plies",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

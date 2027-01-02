@@ -1,0 +1,27 @@
+{
+  "id": "peinture-05",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "perdu",
+  "titre": "Des murs à peindre, répond une à une, ne sait pas la finition",
+  "tours": [
+    {
+      "dit": "j'ai des murs à peindre chez un client"
+    }
+  ],
+  "reponses": {
+    "peinture-murs.surface": "45 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "10 m² au litre",
+    "peinture-murs.finition": "?",
+    "peinture-murs.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture murs intérieurs, finition à préciser, blanc",
+      "texte": "9 litres"
+    }
+  ],
+  "questionsMax": 5
+}

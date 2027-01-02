@@ -1,0 +1,21 @@
+{
+ "id": "G05",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "12 noquets zinc, 2 moignons zinc, 2 crapaudines et une besace zinc, avec 8 m de gouttière zinc demi-ronde de 25"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "chevron|bandeau",
+   "valeur": "Sur les chevrons"
+  }
+ ],
+ "suggestions": "aucune"
+}

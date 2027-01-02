@@ -1,0 +1,83 @@
+{
+ "id": "D19",
+ "genre": "dictee",
+ "commune": "Tréguier",
+ "canal": "texte",
+ "reponses": [
+  {
+   "si": "je garde lequel|garde lequel|le devis dit|tu m.a(vai)?s dit",
+   "dire": "je garde 70 m², ce que je t'ai dit"
+  },
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "modele_gouttiere|ta gouttière|(mod[èe]le|forme|type|profil) de (la |ta )?gouttière|demi-ronde.*(nantaise|havraise)",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "developpe_gouttiere|développé",
+   "valeur": "25",
+   "dire": "de 25"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  }
+ ],
+ "etapes": [
+  {
+   "dire": "ardoise 32 22 au crochet de 10, 70 m² à Tréguier",
+   "canal": "texte"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 2955,
+      "tolerance_pct": 6
+     }
+    ],
+    "sansDoublon": true
+   }
+  },
+  {
+   "piece": "../pieces/devis-ardoise.pdf"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^ardoises?(?!.*fibres).*32\\s?[x×/ ]\\s?22",
+      "quantite": 2990,
+      "tolerance_pct": 6
+     },
+     {
+      "motif": "^goutti[eè]re.*zinc",
+      "quantite": 3
+     },
+     {
+      "motif": "^(liteaux|lattes|lattage)"
+     }
+    ],
+    "sansDoublon": true
+   }
+  }
+ ],
+ "suggestions": "aucune"
+}

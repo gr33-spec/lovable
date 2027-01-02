@@ -1,0 +1,8 @@
+45 m² d'ardoise 30x20, 8 m de porte-solin, 4 m de solin et ta cheminée, que tu façonnes, je note.
+###
+{"g":"chantier","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"45","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","type":"à agrafe","etat":"dit"}
+{"g":"pose","id":"porte_solin","quantite":"8","unite":"m","etat":"dit"}
+{"g":"pose","id":"solin","quantite":"4","unite":"m","etat":"dit"}
+{"g":"pose","id":"abergement","quantite":"1","unite":"pièces","etat":"dit"}

@@ -1,0 +1,17 @@
+Ok, longère de 17 m avec 6,10 m de rampant des deux côtés, soit 207,4 m² d'ardoise 32x22, et je garde la noue en attente.
+###
+{"g":"chantier","longueur":"17","rampant":"6.1","pans":"2","entraxe_cm":"50"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"207.4","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox"}
+{"g":"pose","id":"liteaux"}
+{"g":"pose","id":"contre_liteaux"}
+{"g":"pose","id":"ecran"}
+{"g":"pose","id":"pointes"}
+{"g":"pose","id":"fenetre","taille":"78x98","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"114x118","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"abergement","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"rive_zinc","quantite":"24.4","unite":"m","etat":"deduit"}
+{"g":"pose","id":"faitage","matiere":"terre cuite","quantite":"17","unite":"m","etat":"deduit"}
+{"g":"pose","id":"noue","etat":"attente"}
+{"g":"pose","id":"gouttiere","quantite":"17","unite":"m de chaque côté","etat":"deduit"}
+{"g":"pose","id":"descente","quantite":"2","unite":"pièces","etat":"dit"}

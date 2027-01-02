@@ -1,0 +1,4 @@
+Ok, deux Velux avec leurs deux raccords.
+###
+{"g":"change","id":"4","quantite":"2","unite":"pièces"}
+{"g":"change","id":"5","quantite":"2","unite":"pièces"}

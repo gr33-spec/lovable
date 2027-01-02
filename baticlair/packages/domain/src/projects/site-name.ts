@@ -25,3 +25,14 @@ export function siteNameFromQuote(read: { client: string | null; commune: string
   if (read.commune && read.commune.trim().length >= 2) return `Chantier ${read.commune.trim()}`;
   return null;
 }
+
+/**
+ * SANS COMMUNE (Greg, 13 décembre 2026) : jamais « Nouveau chantier » ; le chantier prend la date du jour à Paris,
+ * mois abrégé (« Chantier du 13 déc. »). Le nom du client n'est jamais pris (RGPD, 24 octobre 2026 : le devis est
+ * anonymisé avant la lecture).
+ */
+export function nomDuJour(d: Date = new Date()): string {
+  const jour = d.toLocaleDateString("fr-FR", { day: "numeric", timeZone: "Europe/Paris" });
+  const mois = d.toLocaleDateString("fr-FR", { month: "short", timeZone: "Europe/Paris" });
+  return `Chantier du ${jour === "1" ? "1er" : jour} ${mois}`;
+}

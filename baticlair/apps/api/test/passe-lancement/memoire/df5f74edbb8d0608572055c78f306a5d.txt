@@ -1,0 +1,3 @@
+Ok, gouttière zinc nantaise, 12 m de chaque côté.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"nantaise","quantite":"12","unite":"m de chaque côté","etat":"deduit"}

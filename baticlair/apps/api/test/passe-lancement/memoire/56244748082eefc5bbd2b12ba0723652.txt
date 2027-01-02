@@ -1,0 +1,3 @@
+Ok, 120 m² de HP10.
+###
+{"g":"change","id":"ia1:1","quantite":"120","unite":"m²"}

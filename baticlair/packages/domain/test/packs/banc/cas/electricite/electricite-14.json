@@ -1,0 +1,86 @@
+{
+  "id": "electricite-14",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "negoce",
+  "titre": "Cuisine en rénovation, murs en brique : prises, 32 A de la plaque, 20 A, et les câbles",
+  "tours": [
+    {
+      "dit": "cuisine en rénovation, murs en brique : 8 prises de courant 16 A encastrées"
+    },
+    {
+      "dit": "une prise 32 A pour la plaque de cuisson"
+    },
+    {
+      "dit": "et aussi 2 prises 20 A pour le four et le lave-vaisselle"
+    },
+    {
+      "dit": "50 m de câble R2V 3G6 pour la plaque"
+    },
+    {
+      "dit": "et aussi 100 m de câble R2V 3G2,5"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "8",
+    "prise.pose": "Encastré en maçonnerie",
+    "prise-specialisee.nombre": "1",
+    "prise-specialisee.appareil": "Prise 32 A",
+    "prise-specialisee.pose": "Encastré en maçonnerie",
+    "prise-specialisee#2.nombre": "2",
+    "prise-specialisee#2.appareil": "Prise 20 A",
+    "prise-specialisee#2.pose": "Encastré en maçonnerie",
+    "cable.longueur": "50 m",
+    "cable.section": "6 mm²",
+    "cable.conducteurs": "Câble 3G",
+    "cable#2.longueur": "100 m",
+    "cable#2.section": "2,5 mm²",
+    "cable#2.conducteurs": "Câble 3G"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Prise de courant 2P+T 32 A à encastrer",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Prise de courant 2P+T 20 A à encastrer",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, à sceller (maçonnerie)",
+      "texte": "10 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement pour appareillage 32 A, à sceller (maçonnerie)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Câble U-1000 R2V 3G6 mm²",
+      "texte": "1 couronne de 100 m"
+    },
+    {
+      "designation": "Câble U-1000 R2V 3G2,5 mm²",
+      "texte": "1 couronne de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.nombre",
+    "prise.pose",
+    "prise-specialisee.nombre",
+    "prise-specialisee.appareil",
+    "prise-specialisee#2.nombre",
+    "prise-specialisee#2.appareil",
+    "cable.longueur",
+    "cable.section",
+    "cable.conducteurs",
+    "cable#2.longueur",
+    "cable#2.section",
+    "cable#2.conducteurs"
+  ],
+  "questionsMax": 2
+}

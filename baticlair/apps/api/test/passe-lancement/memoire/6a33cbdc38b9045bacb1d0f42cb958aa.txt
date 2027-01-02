@@ -1,0 +1,4 @@
+Ok, 8,40 m de gouttière zinc et 1 descente de 2,50 m ; pas besoin de la pente pour ta liste, on continue.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","quantite":8.4,"unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","quantite":1,"unite":"pièces","longueur":2.5,"etat":"dit"}

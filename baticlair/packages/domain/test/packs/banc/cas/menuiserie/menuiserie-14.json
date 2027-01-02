@@ -1,0 +1,82 @@
+{
+  "id": "menuiserie-14",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "negoce",
+  "titre": "Réno d'une maison : fenêtres identiques sur deux niveaux, une porte-fenêtre, les couvre-joints",
+  "tours": [
+    {
+      "dit": "Réno d'une maison : 4 fenêtres PVC à la française 2 vantaux 125 par 135 à l'étage."
+    },
+    {
+      "dit": "Au rez-de-chaussée, une autre série : 2 fenêtres PVC à la française 2 vantaux 125 par 135 aussi, et une porte-fenêtre PVC à la française 2 vantaux 145 par 215."
+    },
+    {
+      "dit": "Ajoute 38 m de couvre-joint PVC en barres de 6 m."
+    }
+  ],
+  "reponses": {
+    "fenetre.matiere": "PVC",
+    "fenetre.ouverture": "À la française",
+    "fenetre.largeur": "125 cm",
+    "fenetre.hauteur": "135 cm",
+    "fenetre.nombre": "4",
+    "fenetre.vantaux": "2",
+    "fenetre#2.matiere": "PVC",
+    "fenetre#2.ouverture": "À la française",
+    "fenetre#2.largeur": "125 cm",
+    "fenetre#2.hauteur": "135 cm",
+    "fenetre#2.nombre": "2",
+    "fenetre#2.vantaux": "2",
+    "porte-fenetre.matiere": "PVC",
+    "porte-fenetre.ouverture": "À la française",
+    "porte-fenetre.largeur": "145 cm",
+    "porte-fenetre.hauteur": "215 cm",
+    "porte-fenetre.nombre": "1",
+    "porte-fenetre.vantaux": "2",
+    "habillage.longueur": "38 m",
+    "habillage.type": "Couvre-joint",
+    "habillage.matiere": "PVC",
+    "habillage.barre": "6 m"
+  },
+  "attendu": [
+    {
+      "designation": "Fenêtre PVC à la française, 2 vantaux, 125 × 135 cm (largeur × hauteur)",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Porte-fenêtre PVC à la française, 2 vantaux, 145 × 215 cm (largeur × hauteur)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Couvre-joint PVC",
+      "texte": "7 barres de 6 m"
+    }
+  ],
+  "jamaisDemander": [
+    "fenetre.matiere",
+    "fenetre.ouverture",
+    "fenetre.largeur",
+    "fenetre.hauteur",
+    "fenetre.nombre",
+    "fenetre.vantaux",
+    "fenetre#2.matiere",
+    "fenetre#2.ouverture",
+    "fenetre#2.largeur",
+    "fenetre#2.hauteur",
+    "fenetre#2.nombre",
+    "fenetre#2.vantaux",
+    "porte-fenetre.matiere",
+    "porte-fenetre.ouverture",
+    "porte-fenetre.largeur",
+    "porte-fenetre.hauteur",
+    "porte-fenetre.nombre",
+    "porte-fenetre.vantaux",
+    "habillage.longueur",
+    "habillage.type",
+    "habillage.matiere",
+    "habillage.barre"
+  ],
+  "questionsMax": 1
+}

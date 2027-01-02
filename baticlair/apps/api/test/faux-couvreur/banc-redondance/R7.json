@@ -1,0 +1,36 @@
+{
+ "id": "R7",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Gouttière zinc de 25 : 4 longueurs de 4 m, et 2 descentes de 3 m."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

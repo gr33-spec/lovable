@@ -1,0 +1,32 @@
+{
+ "id": "L08",
+ "genre": "dictee",
+ "commune": "Guingamp",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "80.*90|90.*80|surface|m²|m2",
+   "dire": "90 mètres carrés"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Guingamp",
+   "dire": "Guingamp"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "toiture ardoise 32 22 de 80 m2 à Guingamp avec 10 m de faîtage zinc je façonne, ah et la surface c'est 90 m2 en fait pas 80"
+  }
+ ]
+}

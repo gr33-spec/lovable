@@ -1,0 +1,4 @@
+Ok, joint debout à Bégard, 10 m par 5 m sur un pan, soit 50 m².
+###
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","epaisseur":"0,65","largeur":"650","quantite":"50","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"10","rampant":"5","pans":"1","commune":"Bégard"}

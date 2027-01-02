@@ -1,0 +1,21 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "bea077afe23d1fdf": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "gouttiere",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

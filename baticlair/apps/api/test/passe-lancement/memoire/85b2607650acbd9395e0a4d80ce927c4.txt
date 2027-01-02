@@ -1,0 +1,6 @@
+16 m de gouttière PVC de 25 de chaque côté et quatre descentes de 80 en 2,50 m à Pontrieux, je note.
+###
+{"g":"chantier","commune":"Pontrieux"}
+{"g":"pose","id":"gouttiere","matiere":"PVC","developpe":"25","quantite":"16","unite":"m de chaque côté","etat":"dit"}
+{"g":"pose","id":"descente","matiere":"PVC","diametre":"80","quantite":"4","unite":"pièces","longueur":"2.5","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"8","unite":"pièces","etat":"deduit"}

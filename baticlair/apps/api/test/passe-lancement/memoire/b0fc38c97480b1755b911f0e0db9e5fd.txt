@@ -1,0 +1,3 @@
+Ok, 60 m² d'ardoise, je note.
+###
+{"g":"donnee","cle":"mesure:ia1:1","valeur":"60"}

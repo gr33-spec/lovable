@@ -1,0 +1,5 @@
+Ok, 84 m² de joint debout à Paimpol, un pan de 14 m sur 6 m de rampant, et tu profiles les bacs.
+###
+{"g":"chantier","longueur":"14","rampant":"6","pans":"1","commune":"Paimpol"}
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"84","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"bobine","facon":"je_faconne"}

@@ -1,0 +1,41 @@
+{
+ "id": "B12",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 11,
+ "reponses": [
+  {
+   "si": "ajoute|oubli|je (te )?les (mets|ajoute)",
+   "dire": "Je prends tout."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Remplacement de gouttière, vingt-quatre mètres en zinc développé trente-trois."
+  },
+  {
+   "dire": "Avec quatre descentes de six mètres, diamètre cent."
+  },
+  {
+   "dire": "Mets des dauphins en fonte."
+  },
+  {
+   "dire": "Deux angles aussi."
+  },
+  {
+   "dire": "Enlève un angle."
+  },
+  {
+   "dire": "Je prends tout."
+  },
+  {
+   "dire": "Voilà."
+  }
+ ]
+}

@@ -1,0 +1,287 @@
+{
+ "A": {
+  "voix": "nette",
+  "bruit": false,
+  "phrases": [
+   "J'ai un toit en ardoise trente-deux vingt-deux, quatre-vingts mètres carrés, à Paimpol, avec douze mètres de gouttière zinc demi-ronde de vingt-cinq.",
+   "Ajoute une descente zinc de trois mètres.",
+   "Et dix mètres de faîtage zinc.",
+   "Finalement, la gouttière fait quatorze mètres.",
+   "Pourquoi tu as mis autant de crochets ?",
+   "Enlève le faîtage.",
+   "Sors-moi la liste."
+  ]
+ },
+ "B": {
+  "voix": "pressee",
+  "bruit": false,
+  "phrases": [
+   "Alors j'ai un toit en HP dix, deux pans, rampant six mètres, soixante mètres carrés par côté, et une gouttière zinc demi-ronde de vingt-cinq.",
+   "Il y a une descente de trois mètres de haut.",
+   "Mets-moi aussi un écran sous-toiture.",
+   "Et deux Velux M K zéro quatre.",
+   "La gouttière, c'est des deux côtés.",
+   "C'est tout, sors-moi la liste."
+  ]
+ },
+ "C": {
+  "voix": "grave",
+  "bruit": false,
+  "phrases": [
+   "Bonjour, j'ai une terrasse en zinc joint debout à faire, dix-sept mètres de long, cinq mètres de rampant, je façonne, c'est à Paimpol.",
+   "Il me faut les pattes aussi.",
+   "Six mètres de bandes porte-solin.",
+   "Une rive à gauche.",
+   "De la volige dix-huit par deux cents.",
+   "Et les pointes.",
+   "Voilà, c'est bon."
+  ]
+ },
+ "D": {
+  "voix": "posee",
+  "bruit": false,
+  "phrases": [
+   "Juste une gouttière zinc de vingt mètres et deux descentes à changer.",
+   "Demi-ronde, développé vingt-cinq.",
+   "Les descentes font trois mètres.",
+   "Je sais pas pour le reste.",
+   "Mets trois boîtes de vis en plus.",
+   "Allez, sors la liste."
+  ]
+ },
+ "E": {
+  "voix": "telephone",
+  "bruit": false,
+  "phrases": [
+   "Bonjour, j'ai un toit à refaire mais je sais pas trop par où commencer.",
+   "C'est de l'ardoise.",
+   "Soixante mètres carrés à peu près.",
+   "Je sais pas.",
+   "Laisse tomber.",
+   "Je m'en fous, sors-moi la liste."
+  ]
+ },
+ "F": {
+  "voix": "vive",
+  "bruit": false,
+  "phrases": [
+   "J'ai trente ardoises cassées à remplacer, en trente-deux vingt-deux.",
+   "Et un tour de cheminée à refaire en zinc, je façonne.",
+   "C'est à Lannion.",
+   "Ajoute dix mètres de solin.",
+   "Non, huit mètres de solin.",
+   "C'est bon, merci."
+  ]
+ },
+ "G": {
+  "voix": "nette",
+  "bruit": true,
+  "phrases": [
+   "Toiture ardoise quarante vingt-deux, cent vingt mètres carrés, à Guingamp.",
+   "Deux pans, douze mètres de long.",
+   "Gouttière des deux côtés, en zinc nantaise.",
+   "Deux descentes de cinq mètres.",
+   "Mets quatre chatières.",
+   "Enlève une chatière.",
+   "Et les pointes ?",
+   "Sors-moi la liste."
+  ]
+ },
+ "H": {
+  "voix": "grave",
+  "bruit": true,
+  "phrases": [
+   "J'ai cent quarante mètres carrés de tuiles Volnay à poser, à Saint-Brieuc.",
+   "Le rampant fait sept mètres.",
+   "Le faîtage fait dix mètres.",
+   "Écran sous-toiture et contre-liteaux.",
+   "Des rives des deux côtés.",
+   "Non, enlève l'écran.",
+   "Remets l'écran.",
+   "C'est tout."
+  ]
+ },
+ "I": {
+  "voix": "telephone",
+  "bruit": true,
+  "phrases": [
+   "Bac acier sur un hangar, vingt mètres de long, huit mètres de rampant, un seul pan.",
+   "Couleur gris anthracite.",
+   "Vingt mètres de gouttière PVC.",
+   "Trois descentes de quatre mètres.",
+   "Les vis aussi.",
+   "Sors la liste."
+  ]
+ },
+ "J": {
+  "voix": "posee",
+  "bruit": false,
+  "phrases": [
+   "Une couverture en ardoise trente vingt, quatre-vingt-dix mètres carrés, à Tréguier.",
+   "Il y a deux noues de six mètres.",
+   "Et un Velux M K zéro six.",
+   "Le faîtage en terre cuite, onze mètres.",
+   "Le Velux, c'est pour de l'ardoise.",
+   "Ajoute quinze mètres de gouttière zinc.",
+   "Finalement, seize mètres.",
+   "C'est bon, sors-moi la liste."
+  ]
+ },
+ "K": {
+  "voix": "pressee",
+  "bruit": true,
+  "phrases": [
+   "Je refais un appentis en zinc, quatre mètres de long, trois mètres de rampant.",
+   "Joint debout, je façonne tout.",
+   "Quatre mètres de solin contre le mur.",
+   "Une gouttière de quatre mètres.",
+   "Une seule descente, deux mètres cinquante.",
+   "Je sais pas.",
+   "Vas-y, sors-moi la liste."
+  ]
+ },
+ "L": {
+  "voix": "vive",
+  "bruit": false,
+  "phrases": [
+   "Remplacement de gouttière, vingt-quatre mètres en zinc développé trente-trois.",
+   "Avec quatre descentes de six mètres, diamètre cent.",
+   "Mets des dauphins en fonte.",
+   "Deux angles aussi.",
+   "Enlève un angle.",
+   "Je prends tout.",
+   "Voilà."
+  ]
+ },
+ "M": {
+  "voix": "nette",
+  "bruit": false,
+  "phrases": [
+   "Salut, soixante-quinze mètres carrés d'ardoise trente-deux vingt-deux, crochets inox de neuf.",
+   "C'est à Perros-Guirec.",
+   "Liteaux dix-huit quarante.",
+   "Quatorze mètres de faîtage zinc.",
+   "Une cheminée d'un mètre sur un mètre.",
+   "Combien d'ardoises ça fait ?",
+   "Sors-moi la liste."
+  ]
+ },
+ "N": {
+  "voix": "grave",
+  "bruit": false,
+  "phrases": [
+   "Toit en tuiles canal, soixante-dix mètres carrés.",
+   "Neuf mètres de faîtage.",
+   "Trois mètres de solin.",
+   "Ajoute cent mètres de liteaux.",
+   "Non, quatre-vingts mètres.",
+   "Je sais pas.",
+   "C'est bon."
+  ]
+ },
+ "O": {
+  "voix": "posee",
+  "bruit": true,
+  "phrases": [
+   "Juste des crochets d'ardoise, deux boîtes, et cinquante ardoises trente-deux vingt-deux.",
+   "Et un rouleau d'écran sous-toiture.",
+   "Ajoute cinq mètres de zinc pour la rive.",
+   "Deux tubes de mastic.",
+   "Enlève le mastic.",
+   "Sors-moi la liste."
+  ]
+ },
+ "P": {
+  "voix": "telephone",
+  "bruit": false,
+  "phrases": [
+   "J'ai une longère à refaire, vingt-deux mètres de long, rampant cinq mètres cinquante, deux pans.",
+   "En ardoise d'Espagne, trente-deux vingt-deux.",
+   "Quatre Velux cinquante-cinq soixante-dix-huit.",
+   "Gouttières zinc des deux côtés.",
+   "Quatre descentes.",
+   "Trois mètres chacune.",
+   "Faîtage en terre cuite.",
+   "Tu as oublié quelque chose ?",
+   "Vas-y, mets-les.",
+   "Sors-moi la liste."
+  ]
+ },
+ "Q": {
+  "voix": "vive",
+  "bruit": true,
+  "phrases": [
+   "Toit ardoise soixante mètres carrés, à Paimpol, une croupe.",
+   "Les arêtiers en ardoise.",
+   "Dix mètres de gouttière.",
+   "Demi-ronde.",
+   "Une descente de trois mètres.",
+   "C'est tout, sors-moi la liste."
+  ]
+ },
+ "R": {
+  "voix": "pressee",
+  "bruit": false,
+  "phrases": [
+   "Ardoise fibres-ciment quarante vingt-quatre, cent mètres carrés.",
+   "Couleur noire.",
+   "Avec les crochets.",
+   "Douze mètres de faîtage.",
+   "Et dix-huit mètres de rive.",
+   "La rive, je la plie moi-même.",
+   "Sors-moi la liste."
+  ]
+ },
+ "S": {
+  "voix": "grave",
+  "bruit": true,
+  "phrases": [
+   "Une réparation, quinze tuiles HP dix cassées et trois faîtières.",
+   "Deux sacs de mortier.",
+   "Un closoir de cinq mètres.",
+   "Non, dix mètres de closoir.",
+   "C'est à Lannion.",
+   "Sors-moi la liste."
+  ]
+ },
+ "T": {
+  "voix": "nette",
+  "bruit": true,
+  "phrases": [
+   "Terrasse zinc à tasseaux, quarante mètres carrés, bacs de quatre mètres.",
+   "Zinc prépatiné.",
+   "Dix mètres de bande de rive.",
+   "Une naissance.",
+   "Et de la volige dessous.",
+   "Je façonne.",
+   "Allez, sors la liste."
+  ]
+ },
+ "U": {
+  "voix": "telephone",
+  "bruit": false,
+  "phrases": [
+   "Attends, je réfléchis. J'ai un garage, trente-cinq mètres carrés, en ardoise.",
+   "Trente-deux vingt-deux.",
+   "Six mètres de gouttière zinc.",
+   "Je me suis trompé, sept mètres.",
+   "Une descente.",
+   "Deux mètres cinquante de haut.",
+   "C'est combien les crochets ?",
+   "Sors-moi la liste."
+  ]
+ },
+ "V": {
+  "voix": "posee",
+  "bruit": false,
+  "phrases": [
+   "Deux toits, un en ardoise de cinquante mètres carrés et un auvent en zinc de douze mètres carrés.",
+   "L'ardoise, c'est du trente-deux vingt-deux.",
+   "L'auvent en joint debout.",
+   "Huit mètres de gouttière sur le grand toit.",
+   "Je façonne tout.",
+   "C'est à Paimpol.",
+   "Vas-y, sors-moi la liste."
+  ]
+ }
+}

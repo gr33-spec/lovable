@@ -1,0 +1,89 @@
+{
+  "id": "electricite-16",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "negoce",
+  "titre": "Studio en placo : prises en deux fois qui s'additionnent, prise frigo, va-et-vient, fil et gaine",
+  "tours": [
+    {
+      "dit": "studio en placo : 9 prises de courant encastrées"
+    },
+    {
+      "dit": "une prise frigo, encastrée placo aussi"
+    },
+    {
+      "dit": "et encore 4 prises de courant dans la mezzanine, encastrées placo"
+    },
+    {
+      "dit": "2 va et vient avec 2 DCL, en placo"
+    },
+    {
+      "dit": "150 m de fil rigide 1,5 mm² rouge"
+    },
+    {
+      "dit": "et 150 m de gaine ICTA de 16"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "9",
+    "prise.pose": "Encastré en cloison sèche",
+    "prise-specialisee.nombre": "1",
+    "prise-specialisee.appareil": "Prise 16 A",
+    "prise-specialisee.pose": "Encastré en cloison sèche",
+    "prise#2.nombre": "4",
+    "prise#2.pose": "Encastré en cloison sèche",
+    "va-et-vient.nombre": "2",
+    "va-et-vient.pose": "Encastré en cloison sèche",
+    "va-et-vient.dcl": "2",
+    "cable.longueur": "150 m",
+    "cable.section": "1,5 mm²",
+    "cable.conducteurs": "Fil (1 conducteur)",
+    "gaine-icta.longueur": "150 m",
+    "gaine-icta.diametre": "Ø 16"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "14 pièces"
+    },
+    {
+      "designation": "Interrupteur va-et-vient à encastrer",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "18 pièces"
+    },
+    {
+      "designation": "Boîte DCL pour point lumineux",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Fil rigide 1 conducteur 1,5 mm² rouge",
+      "texte": "2 couronnes de 100 m"
+    },
+    {
+      "designation": "Gaine ICTA Ø 16 mm",
+      "texte": "2 couronnes de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.nombre",
+    "prise.pose",
+    "prise-specialisee.nombre",
+    "prise-specialisee.appareil",
+    "prise-specialisee.pose",
+    "prise#2.nombre",
+    "prise#2.pose",
+    "va-et-vient.nombre",
+    "va-et-vient.pose",
+    "va-et-vient.dcl",
+    "cable.longueur",
+    "cable.section",
+    "cable.conducteurs",
+    "gaine-icta.longueur",
+    "gaine-icta.diametre"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,5 @@
+14 m de rang d'égout en 32x22 et 14 m de gouttière à Binic, je note.
+###
+{"g":"chantier","commune":"Binic"}
+{"g":"pose","id":"rang_egout","format":"32x22","quantite":"14","unite":"m","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"14","unite":"m","etat":"dit"}

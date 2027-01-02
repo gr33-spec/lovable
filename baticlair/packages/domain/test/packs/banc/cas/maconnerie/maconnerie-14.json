@@ -1,0 +1,57 @@
+{
+  "id": "maconnerie-14",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "negoce",
+  "titre": "Dallage de garage complet : hérisson, polyane, treillis, dalle",
+  "tours": [
+    {
+      "dit": "Pour un garage : hérisson 60 m² en 20 cm d'épaisseur et film polyane 60 m² en 200 microns, rouleau de 100"
+    },
+    {
+      "dit": "Dessus treillis soudé 60 m² en panneaux de 6 x 2,40 avec 10 % de chute pour les recouvrements, et la dalle béton 60 m² en 13 cm d'épaisseur, livrée en toupie"
+    }
+  ],
+  "reponses": {
+    "herisson.surface": "60 m²",
+    "herisson.epaisseur": "20 cm",
+    "film-polyane.surface": "60 m²",
+    "film-polyane.rouleau": "100 m² (4 × 25 m)",
+    "treillis-soude.surface": "60 m²",
+    "treillis-soude.panneau": "6 × 2,40 m",
+    "dalle-beton.surface": "60 m²",
+    "dalle-beton.epaisseur": "13 cm",
+    "dalle-beton.beton": "Livré en toupie"
+  },
+  "attendu": [
+    {
+      "designation": "Cailloux (pierre concassée) pour hérisson",
+      "texte": "12 m³"
+    },
+    {
+      "designation": "Film polyane (polyéthylène) 200 microns",
+      "texte": "1 rouleau de 100 m² (4 × 25 m)"
+    },
+    {
+      "designation": "Treillis soudé en panneaux de 6 × 2,40 m",
+      "texte": "5 panneaux de 6 × 2,40 m"
+    },
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "8 m³"
+    }
+  ],
+  "jamaisDemander": [
+    "herisson.surface",
+    "herisson.epaisseur",
+    "film-polyane.surface",
+    "film-polyane.rouleau",
+    "treillis-soude.surface",
+    "treillis-soude.panneau",
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton"
+  ],
+  "questionsMax": 0
+}

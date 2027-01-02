@@ -1,0 +1,3 @@
+Ok, gris anthracite.
+###
+{"g":"donnee","cle":"param:teinte_bac","valeur":"7016"}

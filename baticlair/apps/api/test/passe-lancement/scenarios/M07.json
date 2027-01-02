@@ -1,0 +1,41 @@
+{
+ "id": "M07",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lannion",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "je façonne"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "alors une couverture ardoise trente-deux vingt-deux, quatre-vingts mètres carrés",
+   "pendant": true
+  },
+  {
+   "texte": "c'est à Lannion, crochets inox de dix",
+   "pendant": true
+  },
+  {
+   "texte": "et un faîtage en zinc sur dix mètres, que je plie moi-même",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, je te dis des bêtises, c'est pas de la trente-deux vingt-deux, c'est de la trente vingt"
+  }
+ ]
+}

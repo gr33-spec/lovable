@@ -1,0 +1,124 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "a437d34903f65709": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-cuivre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "presentation",
+       "valeurs": [
+        "barre"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "eb907631619e945f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-cuivre",
+     "nom": "rez-de-chaussée",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "9"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "presentation",
+       "valeurs": [
+        "barre"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "9e62bf16fe3a914a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-cuivre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "presentation",
+       "valeurs": [
+        "couronne"
+       ]
+      },
+      {
+       "cle": "couronne",
+       "valeurs": [
+        "25"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

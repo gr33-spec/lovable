@@ -1,0 +1,1 @@
+{"id": "V03", "commune": "Lannion", "phrases": [{"texte": "Couverture zinc joint debout naturel 0,65, un pan de 12 m de long sur 5 m de rampant, à Lannion, je façonne moi-même"}], "reponses": [{"si": "commune", "valeur": "Lannion"}, {"si": "xposition", "valeur": "normale"}, {"si": "coudes par descente", "valeur": "2"}]}

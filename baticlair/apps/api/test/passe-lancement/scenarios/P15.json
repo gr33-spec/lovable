@@ -1,0 +1,46 @@
+{
+ "id": "P15",
+ "genre": "devis",
+ "entete": "Chantier : 29900 Concarneau",
+ "commune": "Concarneau",
+ "lignes": [
+  {
+   "libelle": "Forfait déplacement",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Bardelis ardoise en rive",
+   "quantite": "10",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Noquets zinc",
+   "quantite": "24",
+   "unite": "U"
+  },
+  {
+   "libelle": "Crochets cosinus inox 12 cm",
+   "quantite": "300",
+   "unite": "U"
+  },
+  {
+   "libelle": "Closoir ventilé",
+   "quantite": "3",
+   "unite": "rouleaux"
+  },
+  {
+   "libelle": "Naissances zinc Ø80",
+   "quantite": "2",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Concarneau"
+  }
+ ],
+ "suggestions": "aucune"
+}

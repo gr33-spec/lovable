@@ -1,0 +1,46 @@
+{
+  "id": "peinture-10",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "brouillon",
+  "titre": "Hauteur en cm, enlève les boiseries, puis rallonge les murs",
+  "tours": [
+    {
+      "dit": "tapisserie sur 14 m de murs, hauteur 250 cm, rouleaux standard, et peinture des boiseries 12 m2 satin blanc deux couches rendement 12 m2 au litre"
+    },
+    {
+      "dit": "en fait enlève la peinture des boiseries, le client la fait lui-même"
+    },
+    {
+      "dit": "finalement c'est 16 m de murs à tapisser"
+    }
+  ],
+  "reponses": {
+    "papier-peint.longueur": "16 m",
+    "papier-peint.hauteur": "2,50 m",
+    "papier-peint.rouleau": "10,05 × 0,53 m",
+    "peinture-boiseries.surface": "12 m²",
+    "peinture-boiseries.couches": "2",
+    "peinture-boiseries.rendement": "12 m²",
+    "peinture-boiseries.finition": "Satin",
+    "peinture-boiseries.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Papier peint, rouleau de 10,05 × 0,53 m",
+      "texte": "8 rouleaux"
+    }
+  ],
+  "jamaisDemander": [
+    "papier-peint.longueur",
+    "papier-peint.hauteur",
+    "papier-peint.rouleau",
+    "peinture-boiseries.surface",
+    "peinture-boiseries.couches",
+    "peinture-boiseries.rendement",
+    "peinture-boiseries.finition",
+    "peinture-boiseries.teinte"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,42 @@
+{
+  "id": "charpente-01",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "presse",
+  "titre": "Chevronnage deux pans et volige, tout dicté d'un coup",
+  "tours": [
+    {
+      "dit": "chevronage 2 pans de 12 m de long, entraxe 60, chevrons de 4 m en 63 75, et tu me mets 80 m2 de vollige de 18"
+    }
+  ],
+  "reponses": {
+    "chevronnage.longueur": "12 m",
+    "chevronnage.versants": "2",
+    "chevronnage.entraxe": "60 cm",
+    "chevronnage.longueur_piece": "4 m",
+    "chevronnage.section": "63 × 75 mm",
+    "voligeage.surface": "80 m2",
+    "voligeage.epaisseur": "18 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Chevron bois 63 × 75 mm, longueur 4 m",
+      "texte": "42 pièces"
+    },
+    {
+      "designation": "Volige bois, épaisseur 18 mm",
+      "texte": "80 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "chevronnage.longueur",
+    "chevronnage.versants",
+    "chevronnage.entraxe",
+    "chevronnage.longueur_piece",
+    "chevronnage.section",
+    "voligeage.surface",
+    "voligeage.epaisseur"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,26 @@
+{
+  "id": "plomberie-05",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "perdu",
+  "titre": "Des toilettes à changer, pipe inconnue",
+  "tours": [
+    {
+      "dit": "j'ai des toilettes à changer"
+    }
+  ],
+  "reponses": {
+    "wc.nombre": "deux",
+    "wc.type": "À poser",
+    "wc.pipe": "?"
+  },
+  "attendu": [
+    {
+      "designation": "WC à poser (cuvette et réservoir)",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 3
+}

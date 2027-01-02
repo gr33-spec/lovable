@@ -1,0 +1,6 @@
+Ok, 85 m² de joint debout en 0,65, 17 m par 5 m sur un pan, avec les deux habillages de rive.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","epaisseur":"0,65","quantite":"85","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"17","rampant":"5","pans":"1","faconnage":"je_faconne"}
+{"g":"pose","id":"habillage","partie":"rive gauche","quantite":"5","unite":"m","etat":"deduit"}
+{"g":"pose","id":"habillage","partie":"rive droite","quantite":"5","unite":"m","etat":"deduit"}

@@ -1,0 +1,51 @@
+{
+ "id": "M13",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Saint-Quay-Portrieux",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Saint-Quay-Portrieux",
+   "dire": "Saint-Quay-Portrieux"
+  },
+  {
+   "si": "mati|zinc.*(pvc|alu)|en quoi",
+   "valeur": "Zinc",
+   "dire": "en zinc"
+  },
+  {
+   "si": "(mod[èe]le|forme|type|profil).*goutti|demi-ronde.*(nantaise|havraise)|ta goutti",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur",
+   "valeur": "3",
+   "dire": "3 mètres"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "il me faut une gouttière demi-ronde de vingt-cinq, quatorze mètres, avec les crochets",
+   "pendant": true
+  },
+  {
+   "texte": "et deux descentes de trois mètres en quatre-vingts",
+   "pendant": true
+  },
+  {
+   "texte": "avec deux coudes et deux colliers par descente",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, c'est trois descentes, pas deux"
+  }
+ ]
+}

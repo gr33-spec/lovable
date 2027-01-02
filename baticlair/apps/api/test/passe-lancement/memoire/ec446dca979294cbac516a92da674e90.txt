@@ -1,0 +1,3 @@
+C'est ajouté, quatre descentes.
+###
+{"g":"pose","id":"descente","quantite":"4","unite":"pièces","etat":"dit"}

@@ -1,0 +1,7 @@
+Ok, 13,50 m par 5,20 m sur deux versants, ça fait 140,4 m².
+###
+{"g":"chantier","longueur":"13.5","rampant":"5.2","pans":"2"}
+{"g":"change","id":"ia1:1","quantite":"140.4","unite":"m²"}
+{"g":"pose","id":"liteaux"}
+{"g":"pose","id":"contre_liteaux"}
+{"g":"pose","id":"ecran","modele":"HPV"}

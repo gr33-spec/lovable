@@ -1,0 +1,35 @@
+{
+  "id": "maconnerie-09",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "brouillon",
+  "titre": "Mur : deux surfaces sans trancher, puis changement d'épaisseur",
+  "tours": [
+    {
+      "dit": "Mur en parpaings de 20, format 20x50, la surface je sais plus si c'est 42 ou 45 m²"
+    },
+    {
+      "dit": "en fait c'est des parpaings de 15 pour ce mur"
+    }
+  ],
+  "reponses": {
+    "mur-blocs-beton.surface": "45 m²",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)"
+  },
+  "tranche": {
+    "mur-blocs-beton.surface": "45 m²"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc béton, épaisseur 15 cm, face 20 × 50 cm",
+      "texte": "450 blocs"
+    }
+  ],
+  "jamaisDemander": [
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format"
+  ],
+  "questionsMax": 0
+}

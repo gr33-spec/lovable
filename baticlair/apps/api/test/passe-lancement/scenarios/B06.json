@@ -1,0 +1,44 @@
+{
+ "id": "B06",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lannion",
+ "tours_max": 10,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "Je façonne."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "J'ai trente ardoises cassées à remplacer, en trente-deux vingt-deux."
+  },
+  {
+   "dire": "Et un tour de cheminée à refaire en zinc, je façonne."
+  },
+  {
+   "dire": "C'est à Lannion."
+  },
+  {
+   "dire": "Ajoute dix mètres de solin."
+  },
+  {
+   "dire": "Non, huit mètres de solin."
+  },
+  {
+   "dire": "C'est bon, merci."
+  }
+ ]
+}

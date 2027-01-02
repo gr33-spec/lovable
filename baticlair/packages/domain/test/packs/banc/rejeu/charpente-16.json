@@ -1,0 +1,133 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "e2aa3bb14dd0a1ec": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "ossature-bois",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "45x95"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "125"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "8be7e5106a0be116": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "sabliere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "6d49d3475b2f3fd5": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "bois-a-la-piece",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "d462c6f1aef34ddd": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "panneaux-osb",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "9"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "250x125"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

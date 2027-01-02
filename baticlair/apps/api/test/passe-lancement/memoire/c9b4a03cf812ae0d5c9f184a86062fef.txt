@@ -1,0 +1,4 @@
+12 m de demi-ronde zinc de 25 de chaque côté à Paimpol, je note.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"12","unite":"m de chaque côté","etat":"dit"}

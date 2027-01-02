@@ -1,0 +1,3 @@
+Ok, j'ajoute 2 Velux MK04, le raccord vient avec.
+###
+{"g":"pose","id":"fenetre","taille":"MK04","quantite":"2","unite":"pièces","etat":"dit"}

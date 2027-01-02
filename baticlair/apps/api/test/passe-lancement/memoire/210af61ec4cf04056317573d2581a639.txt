@@ -1,0 +1,6 @@
+50 m² d'ardoise 32x22, deux pans de 10 m sur 2,50 m de rampant, et 10 m de gouttière de chaque côté, je note.
+###
+{"g":"chantier","longueur":"10","rampant":"2.5","pans":"2"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","developpe":"25","quantite":"10","unite":"m de chaque côté","etat":"deduit"}
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}

@@ -1,0 +1,3 @@
+Ok, deux pans de 4,60 m de rampant.
+###
+{"g":"chantier","rampant":"4.6","pans":"2"}

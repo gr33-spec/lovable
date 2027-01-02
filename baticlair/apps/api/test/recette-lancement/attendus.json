@@ -1,0 +1,202 @@
+{
+ "R01": {
+  "type": "Réfection ardoise naturelle 85 m²",
+  "attendu": "Écran 85 m² (rouleaux), contre-liteaux et liteaux 18x38 (ml), ardoises 32x22 ≈ 2 100-2 400 pièces, crochets inox 100 (≈ 1 par ardoise), faîtage zinc 12 ml, rives 14 ml (feuilles ou bandes), gouttière 24 ml (longueurs de 4 m), 2 descentes Ø80 + naissances/colliers",
+  "format": "propre"
+ },
+ "R02": {
+  "type": "Tuiles HP10 120 m²",
+  "attendu": "Écran 120 m², contre-liteaux, liteaux 27x40 ≈ 400 ml, tuiles HP10 ≈ 1 300-1 400, faîtières + closoir 15 ml, rives gauche/droite, 8 chatières",
+  "format": "scan"
+ },
+ "R03": {
+  "type": "Réparation 25 ardoises",
+  "attendu": "25 ardoises 32x22, 25 crochets (à pointe ou agrafe), mortier pour 3 ml de solin (1 sac)",
+  "format": "photo"
+ },
+ "R04": {
+  "type": "Gouttières et descentes seules",
+  "attendu": "Gouttière zinc 25 (≈ 5 longueurs de 4 m), crochets ≈ 37, 2 naissances, 2 descentes Ø80 (tubes + colliers + coudes), talons",
+  "format": "manuscrit"
+ },
+ "R05": {
+  "type": "Joint debout zinc 60 m² (fautes)",
+  "attendu": "Volige 60 m², natte 60 m², bobine zinc 0,65 (≈ 110 ml en 650), pattes fixes/coulissantes, faîtage, rives, égout en zinc (feuilles si façonné)",
+  "format": "propre"
+ },
+ "R06": {
+  "type": "Pose 2 Velux MK04 sur ardoise",
+  "attendu": "2 Velux MK04 (78x98), 2 raccords EDL MK04, ardoises pour 4 m² (≈ 100) + crochets",
+  "format": "propre"
+ },
+ "R07": {
+  "type": "Ardoise fibres-ciment 70 m²",
+  "attendu": "Ardoises fibres-ciment 40x24 (≈ 1 200), clous inox, crochets antivent, liteaux, faîtage 9 ml, gouttière PVC 18 ml + crochets/naissances",
+  "format": "scan"
+ },
+ "R08": {
+  "type": "Abergement cheminée + noue",
+  "attendu": "Feuilles de zinc pour abergement (≈ 2-3 feuilles), bande porte-solin 4 ml, noue zinc 6 ml (feuilles ou 3 longueurs de 2 m), mortier 1 sac",
+  "format": "photo"
+ },
+ "R09": {
+  "type": "Ardoise 45 m² (abréviations)",
+  "attendu": "Ardoises 30x20 (≈ 1 500), crochets 9 cm, liteaux 18x38, écran HPV 45 m², faîtage zinc 8 ml, gouttière 25 12 ml, 1 descente Ø80",
+  "format": "manuscrit"
+ },
+ "R10": {
+  "type": "Longère 220 m² ardoise, croupes, Velux",
+  "attendu": "Écran 220 m², volige 220 m², ardoises ≈ 6 000+, crochets, arêtiers (question ardoise/zinc → ardoise), noues zinc 12 ml, faîtage 18 ml, 3 Velux MK06 + 3 raccords EDL, gouttière 40 ml, 4 descentes Ø100",
+  "format": "propre"
+ },
+ "R11": {
+  "type": "Tuile romane 95 m² + PVC",
+  "attendu": "Tuiles Romane Sans ≈ 1 300, liteaux, faîtières 11 ml + mortier, rives à rabat 20 ml, gouttière PVC 20 ml, 2 descentes PVC Ø80",
+  "format": "scan"
+ },
+ "R12": {
+  "type": "Hangar bac acier 300 m²",
+  "attendu": "Plaques bac acier de 9,05 m (≈ 34 pour 300 m² à 1 m utile), vis ≈ 2 100+, faîtières 20 ml, closoirs, rives 18 ml",
+  "format": "propre"
+ },
+ "R13": {
+  "type": "Ardoise 40 m² + lignes vagues",
+  "attendu": "Ardoises 32x22 ≈ 1 000, crochets, liteaux ; les lignes vagues demandées ou laissées à préciser, jamais envoyées telles quelles",
+  "format": "propre"
+ },
+ "R14": {
+  "type": "Réfection partielle égout + gouttière PVC",
+  "attendu": "Ardoises pour 10 ml d'égout, bande d'égout zinc 10 ml, gouttière PVC 10 ml (3 longueurs de 4 m), crochets",
+  "format": "photo"
+ },
+ "R15": {
+  "type": "Faîtage scellé + chatières",
+  "attendu": "Faîtières 1/2 rondes (≈ 30), mortier, 4 chatières",
+  "format": "manuscrit"
+ },
+ "R16": {
+  "type": "Zinguerie (termes régionaux)",
+  "attendu": "Gouttière zinc 33 14 ml (4 longueurs), 2 cuvettes (jambons), 2 dauphins, tubes Ø80 6 ml, bardelis = ardoises de rive 8 ml",
+  "format": "propre"
+ },
+ "R17": {
+  "type": "Zinc à tasseaux 45 m² + chéneau",
+  "attendu": "Volige 45 m², bobine zinc quartz 0,65 en 650, tasseaux et couvre-joints, chéneau bobineau 8 ml",
+  "format": "scan"
+ },
+ "R18": {
+  "type": "Ardoise sur volige 60 m²",
+  "attendu": "Volige 18x200 60 m², écran 60 m², ardoises ≈ 1 600, crochets, faîtage 9 ml, rives 12 ml ; pas de liteaux",
+  "format": "propre"
+ },
+ "R19": {
+  "type": "Remplacement Velux SK06 sur tuiles",
+  "attendu": "1 Velux SK06 (114x118), 1 raccord EDW SK06, 1 volet roulant solaire SK06",
+  "format": "photo"
+ },
+ "R20": {
+  "type": "Lucarne jacobine zinc + ardoise",
+  "attendu": "Feuilles de zinc pour 6 m² de jouées, ardoises pour 4 m², noquets 20, faîtage 2 ml",
+  "format": "propre"
+ },
+ "R21": {
+  "type": "Descentes PVC Ø100",
+  "attendu": "Tubes PVC Ø100 pour 2 × 7 m (≈ 4 longueurs de 4 m), 4 coudes, colliers, 2 dauphins",
+  "format": "manuscrit"
+ },
+ "R22": {
+  "type": "Ardoise 70 m² (fautes)",
+  "attendu": "Ardoises ≈ 1 850, crochets noirs 110, liteaux, écran 70 m², faîtage 10 ml, gouttière 33 16 ml",
+  "format": "scan"
+ },
+ "R23": {
+  "type": "Tuile plate petit moule 40 m²",
+  "attendu": "Tuiles plates 17x27 (≈ 60-70 au m², ≈ 2 600), liteaux, faîtières 7 ml + mortier, écran 40 m²",
+  "format": "propre"
+ },
+ "R24": {
+  "type": "Faîtage zinc 14 ml",
+  "attendu": "Feuilles de zinc (ou 7-8 longueurs de 2 m) pour 14 ml, 2 abouts",
+  "format": "photo"
+ },
+ "R25": {
+  "type": "Gouttière nantaise + chéneau",
+  "attendu": "Gouttière nantaise 22 ml (6 longueurs), crochets, 3 naissances, 3 descentes Ø100",
+  "format": "propre"
+ },
+ "R26": {
+  "type": "Fibres-ciment 32x22 + Velux CK02",
+  "attendu": "Ardoises fibres-ciment ≈ 1 000, clous, crochets antivent, Velux CK02 + raccord EDL CK02",
+  "format": "scan"
+ },
+ "R27": {
+  "type": "HP10 + 2 Velux MK06 jumelés",
+  "attendu": "Tuiles HP10 ≈ 900, liteaux, 2 Velux MK06, 1 raccord combiné EKW",
+  "format": "propre"
+ },
+ "R28": {
+  "type": "Noues + arêtier zinc",
+  "attendu": "Noue zinc 12 ml (bobineau/feuilles ou 6 longueurs de 2 m), arêtier zinc 7 ml",
+  "format": "manuscrit"
+ },
+ "R29": {
+  "type": "Remplacement 1 Velux ancien code M04",
+  "attendu": "1 Velux MK04 (code actuel de M04), 1 raccord EDL MK04",
+  "format": "propre"
+ },
+ "R30": {
+  "type": "Maison ardoise 140 m² + garage tuiles 25 m²",
+  "attendu": "Ardoises ≈ 3 700 + crochets, liteaux 18x38, écran 140 m², tuiles HP10 ≈ 280, liteaux 27x40, faîtage 16 ml, gouttière 30 ml, 3 descentes",
+  "format": "propre"
+ },
+ "V01": {
+  "type": "Dictée ardoise 80 → 90 m²",
+  "attendu": "Ardoises pour 90 m² (pas 80), crochets, gouttière zinc 12 m",
+  "format": "dictée"
+ },
+ "V02": {
+  "type": "Dictée tuiles HP10",
+  "attendu": "Tuiles ≈ 1 200, écran, liteaux, faîtage à sec 13 m",
+  "format": "dictée"
+ },
+ "V03": {
+  "type": "Dictée zinc joint debout",
+  "attendu": "Bobine ≈ 120 ml, pattes, 60 m²",
+  "format": "dictée"
+ },
+ "V04": {
+  "type": "Dictée gouttières (correction)",
+  "attendu": "Gouttière 20 m, 3 descentes (pas 2)",
+  "format": "dictée"
+ },
+ "V05": {
+  "type": "Dictée réparation",
+  "attendu": "30 ardoises 30x20, crochets, faîtage 2 m",
+  "format": "dictée"
+ },
+ "V06": {
+  "type": "Dictée Velux",
+  "attendu": "2 MK04 + 1 SK06, 3 raccords EDL",
+  "format": "dictée"
+ },
+ "V07": {
+  "type": "Dictée fibres-ciment hésitations",
+  "attendu": "Ardoises fibres-ciment 40x24 pour 65 m², gouttière PVC 15 m",
+  "format": "dictée"
+ },
+ "V08": {
+  "type": "Dictée abergement + noue",
+  "attendu": "Feuilles de zinc pour l'abergement et la noue",
+  "format": "dictée"
+ },
+ "V09": {
+  "type": "Dictée longère (correction surface)",
+  "attendu": "Surface 2 × 15 × 7 = 210 m², faîtage 15 m",
+  "format": "dictée"
+ },
+ "V10": {
+  "type": "Dictée descentes PVC",
+  "attendu": "Tubes Ø100 pour 15 m, 6 coudes, colliers, 3 dauphins",
+  "format": "dictée"
+ }
+}

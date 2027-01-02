@@ -1,0 +1,5 @@
+8 m de noue et 10 m de rive zinc à Plouha, que tu plies toi-même, je note.
+###
+{"g":"chantier","commune":"Plouha","faconnage":"je_faconne"}
+{"g":"pose","id":"noue","quantite":"8","unite":"m","etat":"deduit"}
+{"g":"pose","id":"rive_zinc","quantite":"10","unite":"m","etat":"dit"}

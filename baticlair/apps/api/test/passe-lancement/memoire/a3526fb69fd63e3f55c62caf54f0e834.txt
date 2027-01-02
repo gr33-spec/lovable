@@ -1,0 +1,3 @@
+Ok, 14 m de faîtage zinc.
+###
+{"g":"pose","id":"faitage_zinc","quantite":"14","unite":"m","etat":"dit"}

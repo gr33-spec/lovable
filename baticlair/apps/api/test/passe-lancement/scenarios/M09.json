@@ -1,0 +1,36 @@
+{
+ "id": "M09",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Loudéac",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Loudéac",
+   "dire": "Loudéac"
+  },
+  {
+   "si": "mod[èe]le|quelle tuile",
+   "valeur": "HP10",
+   "dire": "HP dix"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "un toit en tuiles à refaire à Loudéac, douze mètres de long, deux pans, cinq mètres de rampant",
+   "pendant": true
+  },
+  {
+   "texte": "tu me mets les liteaux et l'écran sous-toiture",
+   "pendant": true
+  },
+  {
+   "texte": "et les faîtières",
+   "pendant": true
+  },
+  {
+   "texte": "ah au fait, la tuile c'est de la HP dix"
+  }
+ ]
+}

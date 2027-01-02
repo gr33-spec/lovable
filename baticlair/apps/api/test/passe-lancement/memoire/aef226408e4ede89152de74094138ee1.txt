@@ -1,0 +1,3 @@
+Ok, 10 m de faîtage zinc que tu plies toi-même.
+###
+{"g":"pose","id":"faitage_zinc","quantite":"10","unite":"m","facon":"je_faconne","etat":"dit"}

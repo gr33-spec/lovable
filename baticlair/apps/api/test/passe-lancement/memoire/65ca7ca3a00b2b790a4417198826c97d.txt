@@ -1,0 +1,4 @@
+12 m de demi-ronde zinc de 25 avec les crochets, c'est noté.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"12","unite":"m","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}

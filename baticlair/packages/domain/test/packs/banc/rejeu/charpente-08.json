@@ -1,0 +1,73 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "985ca97787a15a4f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "versants",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "45"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "3.5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "50x75"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "34797919fbf1e600": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "50"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

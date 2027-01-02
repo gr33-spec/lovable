@@ -1,0 +1,5 @@
+9 m de gouttière zinc demi-ronde de 25 et une descente de 80 en 3 m à Lézardrieux, je note.
+###
+{"g":"chantier","commune":"Lézardrieux"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"9","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"80","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}

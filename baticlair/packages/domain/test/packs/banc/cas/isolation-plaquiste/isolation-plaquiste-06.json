@@ -1,0 +1,26 @@
+{
+  "id": "isolation-plaquiste-06",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "perdu",
+  "titre": "Des combles à isoler, matière inconnue",
+  "tours": [
+    {
+      "dit": "j'ai des combles à isoler chez un client"
+    }
+  ],
+  "reponses": {
+    "combles-perdus.surface": "quatre-vingt mètres carrés",
+    "combles-perdus.technique": "En rouleaux ou panneaux",
+    "combles-perdus.matiere": "?",
+    "combles-perdus.epaisseur": "300 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant matière à préciser pour combles perdus, épaisseur 300 mm",
+      "texte": "80 m²"
+    }
+  ],
+  "questionsMax": 4
+}

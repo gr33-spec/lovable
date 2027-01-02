@@ -1,0 +1,5 @@
+88 m² d'ardoise 30x20 avec les jouées à Pléneuf-Val-André, et 5 m de noue zinc que tu plies, je note.
+###
+{"g":"chantier","commune":"Pléneuf-Val-André"}
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"88","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"noue","quantite":"5","unite":"m","facon":"je_faconne","etat":"deduit"}

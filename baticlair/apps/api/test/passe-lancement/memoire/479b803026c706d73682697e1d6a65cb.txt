@@ -1,0 +1,4 @@
+Ok, toit en tuiles à Loudéac : 12 m de long, deux pans de 5 m, soit 120 m².
+###
+{"g":"pose","id":"toit_tuile","quantite":"120","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"12","rampant":"5","pans":"2","commune":"Loudéac"}

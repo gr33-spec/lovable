@@ -1,0 +1,35 @@
+{
+  "id": "charpente-09",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "brouillon",
+  "titre": "Deux surfaces sans trancher, puis une marge ajoutée après coup",
+  "tours": [
+    {
+      "dit": "de l'osb pour un plancher, surface 40 m2 ou 45 m2 je sais plus, en dalles rainurées de 18"
+    },
+    {
+      "dit": "en fait pour l'osb mets-moi 8 % de chute"
+    }
+  ],
+  "reponses": {
+    "panneaux-osb.surface": "45 m2",
+    "panneaux-osb.format": "Dalles rainurées 2,50 × 0,675 m",
+    "panneaux-osb.epaisseur": "18 mm"
+  },
+  "tranche": {
+    "panneaux-osb.surface": "45 m²"
+  },
+  "attendu": [
+    {
+      "designation": "Panneau OSB épaisseur 18 mm, 2,50 × 0,675 m, rainuré",
+      "texte": "29 dalles de 2,50 × 0,675 m"
+    }
+  ],
+  "jamaisDemander": [
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,90 @@
+{
+  "id": "multi-03",
+  "metiers": [
+    "isolation-plaquiste",
+    "menuiserie",
+    "electricite"
+  ],
+  "persona": "multi",
+  "titre": "Combles aménagés dictés d'un coup : rampants, pare-vapeur, blocs-portes, stratifié, prises et points lumineux",
+  "tours": [
+    {
+      "dit": "Aménagement de combles : isolation des rampants 48 m² en laine de verre de 200 mm, rouleaux de 6 m², plus 48 m² de pare-vapeur. Trois blocs-portes de 73 poussant droit pour cloison de 72 mm, et 30 m² de parquet stratifié en colis de 2,22 m² sans sous-couche. En électricité, 8 prises de courant et 3 points lumineux en simple allumage avec 3 DCL, tout encastré en cloison sèche."
+    }
+  ],
+  "reponses": {
+    "rampants.surface": "48 m2",
+    "rampants.matiere": "Laine de verre",
+    "rampants.epaisseur": "200",
+    "pare-vapeur.surface": "48 m2",
+    "bloc-porte.type": "Bloc-porte complet",
+    "bloc-porte.largeur": "73 cm",
+    "bloc-porte.sens": "Poussant droit",
+    "bloc-porte.cloison": "72",
+    "bloc-porte.nombre": "3",
+    "parquet.surface": "30 m2",
+    "parquet.type": "Sol stratifié",
+    "parquet.colis": "2,22",
+    "parquet.souscouche": "Non",
+    "prise.nombre": "8",
+    "prise.pose": "Encastré en cloison sèche",
+    "point-lumineux.nombre": "3",
+    "point-lumineux.pose": "Encastré en cloison sèche",
+    "point-lumineux.dcl": "3"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant laine de verre pour rampants, épaisseur 200 mm",
+      "texte": "8 rouleaux ou paquets de 6 m²"
+    },
+    {
+      "designation": "Membrane pare-vapeur",
+      "texte": "48 m²"
+    },
+    {
+      "designation": "Bloc-porte intérieur, largeur de vantail 73 cm, poussant droit, huisserie pour cloison de 72 mm",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Sol stratifié",
+      "texte": "14 colis de 2,22 m²"
+    },
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "11 pièces"
+    },
+    {
+      "designation": "Interrupteur simple allumage à encastrer",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Boîte DCL pour point lumineux",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "rampants.surface",
+    "rampants.matiere",
+    "rampants.epaisseur",
+    "pare-vapeur.surface",
+    "bloc-porte.type",
+    "bloc-porte.largeur",
+    "bloc-porte.sens",
+    "bloc-porte.cloison",
+    "bloc-porte.nombre",
+    "parquet.surface",
+    "parquet.type",
+    "parquet.colis",
+    "parquet.souscouche",
+    "prise.nombre",
+    "prise.pose",
+    "point-lumineux.nombre",
+    "point-lumineux.pose",
+    "point-lumineux.dcl"
+  ],
+  "questionsMax": 0
+}

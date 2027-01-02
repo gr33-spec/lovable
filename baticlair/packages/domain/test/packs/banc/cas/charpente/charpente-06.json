@@ -1,0 +1,27 @@
+{
+  "id": "charpente-06",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "perdu",
+  "titre": "Un plancher en solives, il ne sait pas pour les sabots",
+  "tours": [
+    {
+      "dit": "j'ai un plancher à faire, des solives"
+    }
+  ],
+  "reponses": {
+    "solivage.longueur": "cinq mètres",
+    "solivage.entraxe": "50",
+    "solivage.longueur_piece": "4 m",
+    "solivage.section": "63 × 175 mm",
+    "solivage.sabots": "?"
+  },
+  "attendu": [
+    {
+      "designation": "Solive bois 63 × 175 mm, longueur 4 m",
+      "texte": "11 pièces"
+    }
+  ],
+  "questionsMax": 5
+}

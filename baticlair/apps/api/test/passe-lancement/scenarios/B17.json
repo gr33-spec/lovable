@@ -1,0 +1,44 @@
+{
+ "id": "B17",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Paimpol",
+ "tours_max": 10,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Paimpol",
+   "dire": "C'est à Paimpol."
+  },
+  {
+   "si": "mod[èe]le.*goutti|demi-ronde|ta goutti",
+   "valeur": "1",
+   "dire": "Demi-ronde."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Toit ardoise soixante mètres carrés, à Paimpol, une croupe."
+  },
+  {
+   "dire": "Les arêtiers en ardoise."
+  },
+  {
+   "dire": "Dix mètres de gouttière."
+  },
+  {
+   "dire": "Demi-ronde."
+  },
+  {
+   "dire": "Une descente de trois mètres."
+  },
+  {
+   "dire": "C'est tout, sors-moi la liste."
+  }
+ ]
+}

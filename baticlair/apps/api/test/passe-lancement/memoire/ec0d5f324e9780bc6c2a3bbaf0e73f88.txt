@@ -1,0 +1,4 @@
+10 m de long et deux rampants de 5,50 m, ça fait 110 m², je note.
+###
+{"g":"chantier","longueur":"10","rampant":"5.5","pans":"2"}
+{"g":"change","id":"ia1:1","quantite":"110","unite":"m²"}

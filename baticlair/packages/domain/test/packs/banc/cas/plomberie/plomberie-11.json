@@ -1,0 +1,41 @@
+{
+  "id": "plomberie-11",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "document",
+  "titre": "Évacuation PVC : les raccords arrivent sur la photo des notes",
+  "tours": [
+    {
+      "dit": "j'ai une évacuation pvc à faire"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "PVC diam 100 : 14 m\n6 coudes à 87°\nculottes : 2\nmanchons : 3"
+    }
+  ],
+  "reponses": {
+    "evacuation-pvc.diametre": "100",
+    "evacuation-pvc.longueur": "14 m"
+  },
+  "attendu": [
+    {
+      "designation": "Tube PVC d'évacuation Ø 100",
+      "texte": "4 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 100",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Culottes pour tube PVC d'évacuation Ø 100",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Manchons pour tube PVC d'évacuation Ø 100",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 2
+}

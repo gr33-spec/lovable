@@ -1,0 +1,42 @@
+{
+ "id": "B11",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 11,
+ "reponses": [
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "Je façonne tout."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Je refais un appentis en zinc, quatre mètres de long, trois mètres de rampant."
+  },
+  {
+   "dire": "Joint debout, je façonne tout."
+  },
+  {
+   "dire": "Quatre mètres de solin contre le mur."
+  },
+  {
+   "dire": "Une gouttière de quatre mètres."
+  },
+  {
+   "dire": "Une seule descente, deux mètres cinquante."
+  },
+  {
+   "dire": "Je sais pas."
+  },
+  {
+   "dire": "Vas-y, sors-moi la liste."
+  }
+ ]
+}

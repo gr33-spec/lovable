@@ -1,0 +1,7 @@
+70 m² d'ardoise 30x20 à Lannion, 12 m de gouttière zinc demi-ronde et une descente de 80, je note.
+###
+{"g":"chantier","commune":"Lannion"}
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"70","unite":"m²","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":"12","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"80","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","taille":"9","etat":"dit"}

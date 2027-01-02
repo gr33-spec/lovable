@@ -1,0 +1,3 @@
+C'est fait, j'ajoute les pointes de volige, et les fixations des tasseaux y sont déjà.
+###
+{"g":"pose","id":"pointes_volige"}

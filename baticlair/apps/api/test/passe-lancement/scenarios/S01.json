@@ -1,0 +1,26 @@
+{
+ "id": "S01",
+ "genre": "main",
+ "commune": "Paimpol",
+ "lignes": [
+  {
+   "libelle": "Ardoises 32x22 Espagne 1er choix",
+   "quantite": "2000",
+   "unite": "pièces"
+  },
+  {
+   "libelle": "Crochets inox à agrafe 10 cm",
+   "quantite": "4",
+   "unite": "boîtes"
+  },
+  {
+   "libelle": "Crochets inox à pointe 10 cm",
+   "quantite": "1",
+   "unite": "boîtes"
+  }
+ ],
+ "ajouts": [],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

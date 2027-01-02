@@ -1,0 +1,232 @@
+{
+ "id": "D01",
+ "genre": "devis",
+ "entete": "Chantier : 22500 Paimpol",
+ "commune": "Paimpol",
+ "lignes": [
+  {
+   "libelle": "LOT 1 - INSTALLATION DE CHANTIER",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Installation de chantier, panneau, branchements provisoires",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Échafaudage de pied façades avant et arrière, montage, location 4 semaines, démontage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Filets de protection et garde-corps en rive",
+   "quantite": "34",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Sous-total lot 1 : 3 180,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "LOT 2 - DÉPOSE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Dépose de la couverture ardoise existante, descente et tri",
+   "quantite": "118",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Dépose des liteaux et de l'ancien feutre bitumé",
+   "quantite": "118",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Dépose de la zinguerie (gouttières, descentes, faîtage)",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Évacuation des gravats en benne 15 m3, frais de décharge compris",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total lot 2 : 2 964,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "A reporter : 6 144,00 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Page 1 / 3",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Report page 1 : 6 144,00 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "LOT 3 - COUVERTURE ARDOISE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Fourniture et pose écran de sous-toiture HPV R2",
+   "quantite": "118",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Contre-lattage sapin traité 27x40 sur chevrons",
+   "quantite": "118",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux sapin traité classe 2, 18x38",
+   "quantite": "118",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Fourniture et pose ardoises naturelles d'Espagne 1er choix 32x22, pose au crochet inox 316 de 10 cm",
+   "quantite": "118",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage zinc naturel préfaçonné dév. 33",
+   "quantite": "11,5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Noues zinc naturel préfaçonnées dév. 50 (2 noues de 4,50 m)",
+   "quantite": "9",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Bandes de rive zinc naturel préfaçonnées",
+   "quantite": "21",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Sous-total lot 3 : 17 236,40 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "A reporter : 23 380,40 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Page 2 / 3",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Report page 2 : 23 380,40 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "LOT 4 - FENÊTRES DE TOIT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Fourniture et pose fenêtre de toit VELUX GGL MK04 (78x98), finition bois",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Raccord d'étanchéité VELUX EDL MK04 pour ardoises",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total lot 4 : 1 430,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "LOT 5 - ZINGUERIE, EAUX PLUVIALES",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Gouttière zinc naturel demi-ronde dév. 25, crochets sur chevrons",
+   "quantite": "23",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descentes EP zinc Ø80, hauteur 3,00 m, y compris 2 coudes par descente",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total lot 5 : 2 318,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Nettoyage de fin de chantier",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "TOTAL HT : 27 128,40 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "TVA 10 % : 2 712,84 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "TOTAL TTC : 29 841,24 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Acompte de 30 % à la commande : 8 952,37 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Page 3 / 3",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Paimpol",
+   "dire": "Paimpol"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur|descentes?.*(combien|quelle).*(haut|m[èe]tre|long)|longueur.*descente",
+   "valeur": "3",
+   "dire": "3 mètres"
+  }
+ ],
+ "suggestions": "aucune"
+}

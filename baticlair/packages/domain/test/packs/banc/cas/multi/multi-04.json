@@ -1,0 +1,93 @@
+{
+  "id": "multi-04",
+  "metiers": [
+    "maconnerie",
+    "charpente",
+    "zinguerie",
+    "electricite"
+  ],
+  "persona": "multi",
+  "titre": "Garage dicté d'un coup : dalle, treillis, polyane, planche de rive bois, bande de rive zinc, prises, câble et gaine",
+  "tours": [
+    {
+      "dit": "Garage : dalle béton de 36 m² en 12 cm, toupie, avec treillis soudé en panneaux de 6 x 2,40 et film polyane 150 microns en rouleau de 150. Planche de rive 14 m en planches de 4 m, et par-dessus une bande de rive zinc de 14 m, développé 25 cm, que je plie moi-même. Élec : 3 prises de courant en saillie sur le mur en parpaings, 50 m de câble 3G2,5 R2V et 50 m de gaine ICTA de 20."
+    }
+  ],
+  "reponses": {
+    "dalle-beton.surface": "36 m2",
+    "dalle-beton.epaisseur": "12 cm",
+    "dalle-beton.beton": "Livré en toupie",
+    "treillis-soude.surface": "36 m2",
+    "treillis-soude.panneau": "6 × 2,40 m",
+    "film-polyane.surface": "36 m2",
+    "film-polyane.rouleau": "150 m² (6 × 25 m)",
+    "planche-de-rive.longueur": "14 m",
+    "planche-de-rive.longueur_piece": "4 m",
+    "bande-de-rive.longueur": "14 m",
+    "bande-de-rive.matiere": "Zinc",
+    "bande-de-rive.developpe": "25 cm",
+    "bande-de-rive.faconnage": "Je plie moi-même",
+    "prise.nombre": "3",
+    "prise.pose": "En saillie",
+    "cable.longueur": "50 m",
+    "cable.section": "2,5 mm²",
+    "cable.conducteurs": "Câble 3G",
+    "gaine-icta.longueur": "50 m",
+    "gaine-icta.diametre": "Ø 20"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "5 m³"
+    },
+    {
+      "designation": "Treillis soudé en panneaux de 6 × 2,40 m",
+      "texte": "3 panneaux de 6 × 2,40 m"
+    },
+    {
+      "designation": "Film polyane (polyéthylène) 150 microns",
+      "texte": "1 rouleau de 150 m² (6 × 25 m)"
+    },
+    {
+      "designation": "Planche de rive bois",
+      "texte": "4 pièces de 4 m"
+    },
+    {
+      "designation": "Feuilles zinc 2 × 1 m, pour bande de rive (développé 25 cm)",
+      "texte": "2 feuilles de 2 × 1 m"
+    },
+    {
+      "designation": "Prise de courant 2P+T 16 A en saillie",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Câble U-1000 R2V 3G2,5 mm²",
+      "texte": "1 couronne de 100 m"
+    },
+    {
+      "designation": "Gaine ICTA Ø 20 mm",
+      "texte": "1 couronne de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton",
+    "treillis-soude.panneau",
+    "film-polyane.rouleau",
+    "planche-de-rive.longueur",
+    "planche-de-rive.longueur_piece",
+    "bande-de-rive.longueur",
+    "bande-de-rive.matiere",
+    "bande-de-rive.developpe",
+    "bande-de-rive.faconnage",
+    "prise.nombre",
+    "prise.pose",
+    "cable.longueur",
+    "cable.section",
+    "cable.conducteurs",
+    "gaine-icta.longueur",
+    "gaine-icta.diametre"
+  ],
+  "questionsMax": 2
+}

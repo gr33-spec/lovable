@@ -1,0 +1,27 @@
+{
+ "id": "T24",
+ "genre": "dictee",
+ "commune": "Plestin-les-Grèves",
+ "phrases": [
+  {
+   "texte": "ardoise 32 22 80 mètres carrés avec les liteaux 18 38 à Plestin les Grèves"
+  },
+  {
+   "texte": "c'est pas de la 32 22 c'est de la 30 20"
+  },
+  {
+   "texte": "ajoute 16 mètres de gouttière zinc demi-ronde de 25"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Plestin-les-Grèves"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

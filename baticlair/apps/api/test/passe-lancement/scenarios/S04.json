@@ -1,0 +1,32 @@
+{
+ "id": "S04",
+ "genre": "main",
+ "commune": "Loudéac",
+ "lignes": [
+  {
+   "libelle": "Tuiles HP10 rouge",
+   "quantite": "100",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtières HP10",
+   "quantite": "25",
+   "unite": "pièces"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Closoir ventilé",
+   "quantite": "3",
+   "unite": "rouleaux"
+  },
+  {
+   "libelle": "Ventilation 125 tuile",
+   "quantite": "2",
+   "unite": "pièces"
+  }
+ ],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

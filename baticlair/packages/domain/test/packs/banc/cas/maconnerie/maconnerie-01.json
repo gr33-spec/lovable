@@ -1,0 +1,44 @@
+{
+  "id": "maconnerie-01",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "presse",
+  "titre": "Mur en parpaings creux de 20 avec casse, chaînage en blocs U dessus",
+  "tours": [
+    {
+      "dit": "Mur en parpaings de 20, 35 m², blocs creux 20 x 50, avec 5 % de casse, et le chaînage dessus, 14 m, armatures toutes faites dans des blocs en U."
+    }
+  ],
+  "reponses": {
+    "mur-blocs-beton.surface": "35 m²",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)",
+    "chainage.longueur": "14 m",
+    "chainage.armature": "Oui",
+    "chainage.blocs_u": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc béton creux, épaisseur 20 cm, face 20 × 50 cm",
+      "texte": "368 blocs"
+    },
+    {
+      "designation": "Armature de chaînage toute faite",
+      "texte": "3 longueurs de 6 m"
+    },
+    {
+      "designation": "Bloc béton en U pour chaînage, longueur 50 cm",
+      "texte": "28 blocs"
+    }
+  ],
+  "jamaisDemander": [
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format",
+    "chainage.longueur",
+    "chainage.armature",
+    "chainage.blocs_u"
+  ],
+  "questionsMax": 0
+}

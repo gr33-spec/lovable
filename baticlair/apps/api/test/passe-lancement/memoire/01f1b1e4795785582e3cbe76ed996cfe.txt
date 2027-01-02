@@ -1,0 +1,5 @@
+Pas de souci, on laisse ça, je te sors la liste.
+###
+{"g":"retire","id":"ia3:1"}
+{"g":"change","id":"ia1:1","mots":"Gouttière zinc demi-ronde dév. 25"}
+{"g":"liste"}

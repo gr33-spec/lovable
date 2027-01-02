@@ -1,0 +1,27 @@
+{
+ "id": "S10",
+ "genre": "main",
+ "commune": "Paimpol",
+ "lignes": [
+  {
+   "libelle": "Ardoises 32x22 Espagne 1er choix au crochet inox 11 cm",
+   "quantite": "60",
+   "unite": "m²"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Crochets inox à agrafe 11 cm",
+   "quantite": "7",
+   "unite": "boîtes"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,4 @@
+C'est ajouté, et c'est bien 20 m de gouttière, je n'en garde qu'une.
+###
+{"g":"suggestions","prend":["gouttiere/crochet","gouttiere/naissance","gouttiere/talon","descente/coude","descente/collier","descente/dauphin"],"laisse":[]}
+{"g":"retire","id":"ia3:1"}

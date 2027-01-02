@@ -1,0 +1,40 @@
+{
+ "id": "P13",
+ "genre": "devis",
+ "entete": "Chantier : 29260 Lesneven",
+ "commune": "Lesneven",
+ "lignes": [
+  {
+   "libelle": "Dépose",
+   "quantite": "55",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Tuiles plates 17x27 terre cuite vieillie",
+   "quantite": "55",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Fenêtre de toit Velux GGL SK06",
+   "quantite": "1",
+   "unite": "U"
+  },
+  {
+   "libelle": "Raccord d'étanchéité",
+   "quantite": "1",
+   "unite": "U"
+  }
+ ],
+ "phrases": [
+  {
+   "texte": "finalement deux velux au lieu d'un"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lesneven"
+  }
+ ],
+ "suggestions": "aucune"
+}

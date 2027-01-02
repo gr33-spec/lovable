@@ -1,0 +1,155 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "40258087f6819772": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evier",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "bacs",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "5130e0b3eb7e9254": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "plomberie",
+     "ouvrage": "evier",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "bacs",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-per",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "bleu"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-per",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "rouge"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "vanne-arret",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "évier 2 bacs x1\nPER 16 gainé bleu 15 m\nPER 16 gainé rouge 15 m\nPVC 40 : 6 m, 2 coudes\n2 vannes d'arrêt"
+ }
+}

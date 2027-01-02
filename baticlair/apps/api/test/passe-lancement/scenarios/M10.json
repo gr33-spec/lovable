@@ -1,0 +1,50 @@
+{
+ "id": "M10",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Plérin",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Plérin",
+   "dire": "Plérin"
+  },
+  {
+   "si": "(mod[èe]le|forme|type|profil).*goutti|demi-ronde.*(nantaise|havraise)|ta goutti",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "hauteur",
+   "valeur": "3",
+   "dire": "3 mètres"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "à Plérin, quatre-vingt-seize mètres carrés de tuiles HP dix",
+   "pendant": true
+  },
+  {
+   "texte": "une gouttière zinc demi-ronde de vingt-cinq, huit mètres devant, avec les crochets",
+   "pendant": true
+  },
+  {
+   "texte": "et euh huit mètres derrière aussi, pareil",
+   "pendant": true
+  },
+  {
+   "texte": "deux descentes de trois mètres, une devant une derrière, en quatre-vingts",
+   "pendant": true
+  },
+  {
+   "texte": "avec deux coudes par descente, et les liteaux"
+  }
+ ]
+}

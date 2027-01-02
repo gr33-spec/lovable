@@ -1,0 +1,46 @@
+{
+ "id": "M06",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol",
+   "dire": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "J'achète tout fait",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "(mod[èe]le|forme|type|profil).*goutti|demi-ronde.*(nantaise|havraise)|ta goutti",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "il me faut la gouttière en zinc demi-ronde de vingt-cinq, des deux côtés, avec les crochets",
+   "pendant": true
+  },
+  {
+   "texte": "et des rives zinc des deux côtés, celles-là je les achète toutes faites",
+   "pendant": true
+  },
+  {
+   "texte": "le toit c'est de l'ardoise trente-deux vingt-deux, Espagne premier choix, avec des crochets inox de onze, à Paimpol",
+   "pendant": true
+  },
+  {
+   "texte": "neuf mètres de long, cinq mètres de rampant, et deux pans"
+  }
+ ]
+}

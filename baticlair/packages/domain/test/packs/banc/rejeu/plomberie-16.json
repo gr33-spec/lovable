@@ -1,0 +1,131 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "bad5a5e82553c4f1": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "wc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "suspendu"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "lavabo",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "genre",
+       "valeurs": [
+        "lave-mains"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "chauffe-eau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "thermodynamique"
+       ]
+      },
+      {
+       "cle": "capacite",
+       "valeurs": [
+        "270"
+       ]
+      },
+      {
+       "cle": "groupe",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "socle"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "67570f30c8863d0d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-per",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "600"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "gaine"
+       ]
+      },
+      {
+       "cle": "couronne",
+       "valeurs": [
+        "100"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

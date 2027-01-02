@@ -1,0 +1,17 @@
+85 m² de zinc joint debout, 17 m sur 5 m de rampant en un seul versant, je monte ça sans le faîtage.
+###
+{"g":"chantier","longueur":"17","rampant":"5","pans":"1","entraxe_cm":"60","pointes_par_volige":"3"}
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","largeur":"650","epaisseur":"0,65","quantite":"85","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"bobine","etat":"dit"}
+{"g":"pose","id":"pattes_fixes","etat":"dit"}
+{"g":"pose","id":"pattes_coulissantes","etat":"dit"}
+{"g":"pose","id":"volige","essence":"sapin","section":"18x200","etat":"dit"}
+{"g":"pose","id":"pointes","etat":"dit"}
+{"g":"pose","id":"natte","etat":"dit"}
+{"g":"pose","id":"egout","quantite":"17","unite":"m","etat":"deduit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":"17","unite":"m","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"collier","quantite":"3","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"3","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"porte_solin","quantite":"6","unite":"m","etat":"dit"}

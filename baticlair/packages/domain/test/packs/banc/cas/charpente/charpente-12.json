@@ -1,0 +1,41 @@
+{
+  "id": "charpente-12",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "document",
+  "titre": "Le devis contredit la longueur qu'il a dite de tête",
+  "tours": [
+    {
+      "dit": "chevronnage 2 versants de 10 m de long, entraxe 60"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Chevronnage - 2 versants\nLongueur à l'égout : 11,00 m\nEntraxe 60 cm\nChevrons 63x75, longueur 5 m"
+    }
+  ],
+  "reponses": {
+    "chevronnage.longueur": "11 m",
+    "chevronnage.versants": "2",
+    "chevronnage.entraxe": "60 cm",
+    "chevronnage.longueur_piece": "5 m",
+    "chevronnage.section": "63 × 75 mm"
+  },
+  "tranche": {
+    "chevronnage.longueur": "11 m"
+  },
+  "attendu": [
+    {
+      "designation": "Chevron bois 63 × 75 mm, longueur 5 m",
+      "texte": "40 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "chevronnage.longueur",
+    "chevronnage.versants",
+    "chevronnage.entraxe",
+    "chevronnage.longueur_piece",
+    "chevronnage.section"
+  ],
+  "questionsMax": 0
+}

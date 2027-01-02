@@ -1,0 +1,158 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "ffcbcbcc2d042eaf": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "baie-coulissante",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "240"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "215"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "depose-totale"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "porte-entree",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "90"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "215"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-gauche"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "modele",
+       "valeurs": [
+        "pleine"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "depose-totale"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "porte-fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "francaise"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "140"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "215"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "depose-totale"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

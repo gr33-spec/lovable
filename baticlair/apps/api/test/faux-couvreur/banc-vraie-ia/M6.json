@@ -1,0 +1,17 @@
+{
+ "id": "M6",
+ "metier": "masonry",
+ "commune": "Saint-Malo",
+ "phrases": [
+  {
+   "texte": "mur en parpaings de 20 sur 40 m², dalle béton 30 m² avec hérisson et polyane"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "chantier:commune",
+   "valeur": "Saint-Malo"
+  }
+ ],
+ "suggestions": "aucune"
+}

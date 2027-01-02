@@ -1,0 +1,81 @@
+{
+  "id": "peinture-14",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "negoce",
+  "titre": "Chambre neuve en plaques : impression, murs, plafond, boiseries, tout en pots",
+  "tours": [
+    {
+      "dit": "impression sur plaques de plâtre 42 m2, une couche, rendement 10 m2 au litre, en pots de 5 litres"
+    },
+    {
+      "dit": "peinture des murs 30 m2, deux couches, velours teinté, rendement 12 m2 au litre, en pots de 2,5 litres"
+    },
+    {
+      "dit": "peinture du plafond 12 m2, deux couches, mat blanc, rendement 10 m2 au litre, en pots de 2,5 litres"
+    },
+    {
+      "dit": "peinture des boiseries 6 m2, deux couches, satin blanc, rendement 12 m2 au litre, en pot de 1"
+    }
+  ],
+  "reponses": {
+    "impression.surface": "42 m²",
+    "impression.couches": "1",
+    "impression.rendement": "10 m²",
+    "peinture-murs.surface": "30 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "12 m²",
+    "peinture-murs.finition": "Velours",
+    "peinture-murs.teinte": "Teinté",
+    "peinture-plafond.surface": "12 m²",
+    "peinture-plafond.couches": "2",
+    "peinture-plafond.rendement": "10 m²",
+    "peinture-plafond.finition": "Mat",
+    "peinture-plafond.teinte": "Blanc",
+    "peinture-boiseries.surface": "6 m²",
+    "peinture-boiseries.couches": "2",
+    "peinture-boiseries.rendement": "12 m²",
+    "peinture-boiseries.finition": "Satin",
+    "peinture-boiseries.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Impression (sous-couche) pour plaques de plâtre",
+      "texte": "1 pot de 5 L"
+    },
+    {
+      "designation": "Peinture murs intérieurs, velours, teinté",
+      "texte": "2 pots de 2,5 L"
+    },
+    {
+      "designation": "Peinture plafond, mat, blanc",
+      "texte": "1 pot de 2,5 L"
+    },
+    {
+      "designation": "Peinture laque pour boiseries, satin, blanc",
+      "texte": "1 pot de 1 L"
+    }
+  ],
+  "jamaisDemander": [
+    "impression.surface",
+    "impression.couches",
+    "impression.rendement",
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte",
+    "peinture-plafond.surface",
+    "peinture-plafond.couches",
+    "peinture-plafond.rendement",
+    "peinture-plafond.finition",
+    "peinture-plafond.teinte",
+    "peinture-boiseries.surface",
+    "peinture-boiseries.couches",
+    "peinture-boiseries.rendement",
+    "peinture-boiseries.finition",
+    "peinture-boiseries.teinte"
+  ],
+  "questionsMax": 0
+}

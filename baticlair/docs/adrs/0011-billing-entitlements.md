@@ -1,6 +1,6 @@
 # ADR-0011 — Billing séparé des entitlements
 
-- **Date** : 2026-09-28 · **Statut** : Accepté
+- **Date** : 2026-09-28 · **Statut** : Remplacé (module `billing` retiré le 26 décembre 2026 ; l'abonnement est le module `abonnement`)
 
 ## Contexte
 BatiClair lit `user.plan` et un plafond codé en dur (3 analyses/mois). Le

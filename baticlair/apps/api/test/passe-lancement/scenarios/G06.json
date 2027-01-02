@@ -1,0 +1,17 @@
+{
+ "id": "G06",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "zingue joint debout 40 m2 rampant 4 m, je façonne, 0,65, 10 nokets, 1 crapodine et 8 m de closoire"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,11 @@
+Ok, je mets tout ça avec le Velux 78x118 ; le modèle de tuile, on verra plus tard.
+###
+{"g":"chantier","longueur":"10","rampant":"5.5","pans":"2"}
+{"g":"pose","id":"liteaux","etat":"dit"}
+{"g":"pose","id":"contre_liteaux","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}
+{"g":"pose","id":"fixations_tuiles","etat":"dit"}
+{"g":"pose","id":"faitage","quantite":"10","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","quantite":"22","unite":"m","etat":"deduit"}
+{"g":"pose","id":"fenetre","taille":"78x118","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"laisse","cle":"product:tuile"}

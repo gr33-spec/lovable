@@ -1,0 +1,3 @@
+Ok, 3 m de solin.
+###
+{"g":"pose","id":"solin","quantite":"3","unite":"m","etat":"dit"}

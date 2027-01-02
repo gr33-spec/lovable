@@ -1,0 +1,4 @@
+60 m² d'ardoise à Paimpol avec une croupe, je note.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_ardoise","quantite":"60","unite":"m²","etat":"dit"}

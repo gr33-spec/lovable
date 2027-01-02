@@ -1,0 +1,4 @@
+8 m de nantaise zinc de 40 devant et 8 m derrière, je note.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"nantaise","developpe":"40","quantite":"8","unite":"m","cote":"avant","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"nantaise","developpe":"40","quantite":"8","unite":"m","cote":"arrière","etat":"dit"}

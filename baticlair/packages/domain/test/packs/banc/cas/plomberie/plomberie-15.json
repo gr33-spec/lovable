@@ -1,0 +1,56 @@
+{
+  "id": "plomberie-15",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "negoce",
+  "titre": "Cuivre sur deux niveaux : le même tube s'additionne, plus du recuit",
+  "tours": [
+    {
+      "dit": "tube cuivre écroui de 16, 10 m pour l'étage avec 5 coudes"
+    },
+    {
+      "dit": "en plus, pour le rez-de-chaussée, encore 9 m de tube cuivre écroui de 16 avec 3 coudes"
+    },
+    {
+      "dit": "et aussi 20 m de cuivre recuit de 12 en couronne de 25"
+    }
+  ],
+  "reponses": {
+    "tube-cuivre.diametre": "16",
+    "tube-cuivre.longueur": "10 m",
+    "tube-cuivre.presentation": "Barres de 4 m",
+    "tube-cuivre#2.diametre": "16",
+    "tube-cuivre#2.longueur": "9 m",
+    "tube-cuivre#2.presentation": "Barres de 4 m",
+    "tube-cuivre#3.diametre": "12",
+    "tube-cuivre#3.longueur": "20 m",
+    "tube-cuivre#3.presentation": "Couronne"
+  },
+  "attendu": [
+    {
+      "designation": "Tube cuivre écroui Ø 16 (diamètre extérieur)",
+      "texte": "5 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube cuivre Ø 16",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Tube cuivre recuit Ø 12 (diamètre extérieur)",
+      "texte": "1 couronne de 25 m"
+    }
+  ],
+  "jamaisDemander": [
+    "tube-cuivre.diametre",
+    "tube-cuivre.longueur",
+    "tube-cuivre.presentation",
+    "tube-cuivre#2.diametre",
+    "tube-cuivre#2.longueur",
+    "tube-cuivre#2.presentation",
+    "tube-cuivre#3.diametre",
+    "tube-cuivre#3.longueur",
+    "tube-cuivre#3.presentation"
+  ],
+  "questionsMax": 0
+}

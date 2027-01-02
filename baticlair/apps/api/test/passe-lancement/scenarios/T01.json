@@ -1,0 +1,29 @@
+{
+ "id": "T01",
+ "genre": "dictee",
+ "commune": "Ploubazlanec",
+ "phrases": [
+  {
+   "texte": "bonjour alors euh je refais une longère à Ploubazlanec ardoize 32 22 deux pans de 14 mètres de long par 5 mètres de rampant euh faitage en zingue et autant de goutiere en zingue de chaque côté voilà je façonne moi-même"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Ploubazlanec"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere|ta gouttière",
+   "valeur": "1"
+  },
+  {
+   "si": "developpe_gouttiere|développé de la goutti|gouttière.*(25|33)",
+   "valeur": "25"
+  }
+ ],
+ "suggestions": "aucune"
+}

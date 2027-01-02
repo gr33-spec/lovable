@@ -1,0 +1,5 @@
+12 m de gouttière, une descente de 3 m et 4 chatières, je note.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"12","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"80","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"chatiere","quantite":"4","unite":"pièces","etat":"dit"}

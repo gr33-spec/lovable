@@ -1,0 +1,41 @@
+{
+  "id": "menuiserie-09",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "brouillon",
+  "titre": "Fenêtres alu : deux largeurs sans trancher, cm et m mêlés, puis triple vitrage",
+  "tours": [
+    {
+      "dit": "2 fenêtres alu coulissantes 2 vantaux, largeur 160 ou 180 cm je sais plus trop, hauteur 1,25 m"
+    },
+    {
+      "dit": "en fait pour les fenêtres c'est du triple vitrage"
+    }
+  ],
+  "reponses": {
+    "fenetre.matiere": "Aluminium",
+    "fenetre.ouverture": "Coulissante",
+    "fenetre.largeur": "180 cm",
+    "fenetre.hauteur": "125 cm",
+    "fenetre.nombre": "2",
+    "fenetre.vantaux": "2"
+  },
+  "tranche": {
+    "fenetre.largeur": "180 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Fenêtre aluminium coulissante, 2 vantaux, 180 × 125 cm (largeur × hauteur), triple vitrage",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "fenetre.matiere",
+    "fenetre.ouverture",
+    "fenetre.vantaux",
+    "fenetre.hauteur",
+    "fenetre.nombre"
+  ],
+  "questionsMax": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "zinguerie-09",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "brouillon",
+  "titre": "Deux développés dits sans trancher, puis une bande d'égout ajoutée",
+  "tours": [
+    {
+      "dit": "il me faut de la bande de rive en zinc toute faite, 18 m, en développé 25 cm ou 33 cm faut que je regarde"
+    },
+    {
+      "dit": "en fait rajoute aussi une bande d'égout zinc de 18 m, dev 20 cm, toute faite"
+    }
+  ],
+  "reponses": {
+    "bande-de-rive.longueur": "18 m",
+    "bande-de-rive.matiere": "Zinc",
+    "bande-de-rive.developpe": "33 cm",
+    "bande-de-rive.faconnage": "Achetée toute faite",
+    "bande-egout.longueur": "18 m",
+    "bande-egout.matiere": "Zinc",
+    "bande-egout.developpe": "20 cm",
+    "bande-egout.faconnage": "Achetée toute faite"
+  },
+  "tranche": {
+    "bande-de-rive.developpe": "33 cm"
+  },
+  "confirmations": {
+    "bande-de-rive.longueur": "non",
+    "bande-de-rive.developpe": "non"
+  },
+  "attendu": [
+    {
+      "designation": "Bande de rive zinc façonnée, développé 33 cm",
+      "texte": "9 longueurs de 2 m"
+    },
+    {
+      "designation": "Bande d'égout zinc façonnée, développé 20 cm",
+      "texte": "9 longueurs de 2 m"
+    }
+  ],
+  "jamaisDemander": [
+    "bande-de-rive.longueur",
+    "bande-de-rive.matiere",
+    "bande-de-rive.faconnage",
+    "bande-egout.longueur",
+    "bande-egout.matiere",
+    "bande-egout.developpe",
+    "bande-egout.faconnage"
+  ],
+  "questionsMax": 0
+}

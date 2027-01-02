@@ -1,0 +1,67 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "44c6cb2452c8b4d5": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "receveur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "90",
+        "120"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "80"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "baignoire",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "170"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "70"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

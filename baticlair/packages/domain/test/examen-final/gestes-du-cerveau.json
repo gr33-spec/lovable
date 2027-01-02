@@ -1,0 +1,693 @@
+{
+ "E01": {
+  "dit": "Bon, écoute, j'ai une couverture à refaire là, c'est une maison ancienne, on va repartir sur de la tuile plate terre cuite, de la petite tuile traditionnelle quoi. Alors attends, la maison fait douze mètres cinquante de long… non, excuse-moi, treize mètres cinquante, voilà. Et j'ai deux versants, les rampants font cinq mètres vingt chacun. La pente, on doit être à quarante-cinq degrés à peu près. Tu me prévois les tuiles, les liteaux, les contre-liteaux, l'écran sous-toiture HPV, tout ce qu'il faut pour faire ça proprement. Pour les liteaux, pars sur du vingt-sept par quarante, et les chevrons sont espacés de soixante centimètres. Il y a deux Velux, des soixante-dix-huit par quatre-vingt-dix-huit, avec les raccords adaptés aux tuiles plates. Ah oui, j'ai aussi deux cheminées, mais les abergements, je les ferai en zinc. Tu me prévois ce qu'il faut, enfin attends, je n'ai pas les dimensions des cheminées sous la main. Il me faut les faîtières aussi, et les tuiles de rive. Enfin, les rives, on va peut-être les faire au mortier… non, laisse les rives à confirmer. Pour les gouttières, j'ai treize mètres cinquante de chaque côté, en zinc demi-rond, avec deux descentes de trois mètres cinquante. Prévois les crochets, les colliers, les coudes et les naissances. Et surtout, oublie pas les pointes pour les liteaux et les contre-liteaux, avec les bonnes longueurs, hein. Voilà, tu me sors une liste complète, et si tu as besoin de précisions, tu me demandes.",
+  "gestes": [
+   {
+    "g": "donnee",
+    "cle": "param:longueur_rampant",
+    "valeur": "5.2"
+   },
+   {
+    "g": "donnee",
+    "cle": "param:nb_pans",
+    "valeur": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m²",
+    "article": "Couverture tuile plate terre cuite petite tuile traditionnelle",
+    "longueur": null,
+    "quantite": "140"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Rampant 5,20 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Longueur du toit 13,50 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Deux pans",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Liteaux 27x40",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Contre-liteaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Écran de sous-toiture HPV",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pointes pour liteaux et contre-liteaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Fenêtre de toit Velux 78x98",
+    "longueur": null,
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Raccord d'étanchéité de fenêtre de toit pour tuiles plates 78x98",
+    "longueur": null,
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Abergement de cheminée en zinc",
+    "longueur": null,
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Faîtières",
+    "longueur": null,
+    "quantite": "13.5"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Tuiles de rive à confirmer",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "m de chaque côté",
+    "article": "Gouttière zinc demi-ronde",
+    "longueur": null,
+    "quantite": "13.5"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Descente zinc",
+    "longueur": "3.5",
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Crochets de gouttière",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Colliers de descente",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Coudes de descente",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Naissances de gouttière",
+    "longueur": null,
+    "quantite": null
+   }
+  ]
+ },
+ "E02": {
+  "dit": "Alors là, j'ai un chantier en ardoise naturelle, c'est une longère, un truc assez classique chez nous en Bretagne. Je vais te donner les dimensions parce que j'ai pas calculé la surface. La toiture fait dix-sept mètres de long, et les rampants font six mètres dix. Il y a deux côtés pareils. On est sur une pente de quarante degrés, enfin je crois, faudra que je revérifie. Je voudrais partir sur de l'ardoise naturelle, format trente-deux par vingt-deux, avec des crochets inox. Pour les crochets, tu me calcules la longueur qu'il faut par rapport au recouvrement, à la pente et à l'exposition. Le chantier est pas loin de la mer, donc fais attention. Les chevrons sont tous les cinquante centimètres. Il me faut les liteaux, les pointes, l'écran sous-toiture et les contre-liteaux. Ah, attends, il y a trois Velux sur le versant arrière. Deux en soixante-dix-huit par quatre-vingt-dix-huit, et un en cent quatorze par cent dix-huit. J'ai aussi une cheminée, avec un abergement zinc, mais j'ai pas mesuré la souche. Pour les rives, tu me prévois des bandes de rive zinc, et le faîtage, on va faire ça en terre cuite, avec les accessoires adaptés. Et puis il y a une noue sur le versant arrière… attends, je sais plus si elle fait quatre mètres ou cinq mètres. Mets-la en attente, je te confirmerai. Ah oui, il me faut une gouttière de chaque côté, sur toute la longueur, et deux descentes. Tu me calcules tout ça, mais me mets pas des quantités au hasard.",
+  "gestes": [
+   {
+    "g": "donnee",
+    "cle": "param:longueur_rampant",
+    "valeur": "6.1"
+   },
+   {
+    "g": "donnee",
+    "cle": "param:nb_pans",
+    "valeur": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m²",
+    "article": "Couverture ardoise naturelle 32x22",
+    "longueur": null,
+    "quantite": "207.4"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Rampant 6,10 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Longueur du toit 17 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Deux pans",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Crochets d'ardoise inox",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Liteaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pointes",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Écran de sous-toiture",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Contre-liteaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Fenêtre de toit 78x98",
+    "longueur": null,
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Fenêtre de toit 114x118",
+    "longueur": null,
+    "quantite": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Abergement zinc de cheminée",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Bande de rive zinc",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Faîtage terre cuite, faîtières et accessoires",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Faîtière terre cuite",
+    "longueur": null,
+    "quantite": "17"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Noue zinc",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "m de chaque côté",
+    "article": "Gouttière zinc",
+    "longueur": null,
+    "quantite": "17"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Descente zinc",
+    "longueur": null,
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Souche de cheminée",
+    "longueur": null,
+    "quantite": null
+   }
+  ]
+ },
+ "E03": {
+  "dit": "Bon, alors, je vais te faire bosser un peu. J'ai un pavillon à refaire, couverture en tuiles mécaniques, de la tuile à emboîtement classique. Alors la toiture… attends… elle fait cent vingt mètres carrés, à peu près. Non, en fait, je vais te donner les dimensions, ce sera mieux. Le bâtiment fait dix mètres de long, et j'ai deux rampants de cinq mètres cinquante. Tu prends les dimensions plutôt que les cent vingt mètres carrés que je viens de te dire. La pente, c'est trente-cinq degrés. Je veux des tuiles mécaniques terre cuite, mais j'ai pas encore choisi la marque ni le modèle. Tu me prévois les liteaux, les contre-liteaux, l'écran sous-toiture, les fixations, les faîtières, les rives, tout le bazar. Il y a un Velux de soixante-dix-huit par cent dix-huit sur le devant. Ah, et j'ai une sortie de ventilation aussi, une seule. Les gouttières, je voulais du PVC… non, finalement, mets du zinc demi-rond. Dix mètres de chaque côté. Pour les descentes, j'en veux deux, avec trois mètres de hauteur chacune, trois colliers par descente et deux coudes par descente. Les tuiles de rive, je sais pas encore si le modèle en propose. Tu me le signales. Et puis fais attention au nombre de tuiles, parce que d'un modèle à l'autre ça change complètement. Voilà, prépare-moi la liste et dis-moi ce qu'il te manque.",
+  "gestes": [
+   {
+    "g": "ajoute",
+    "unite": "m²",
+    "article": "Couverture tuiles mécaniques à emboîtement terre cuite",
+    "longueur": null,
+    "quantite": "110"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Longueur du toit 10 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Rampant 5,50 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Deux pans",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "donnee",
+    "cle": "param:longueur_rampant",
+    "valeur": "5,5"
+   },
+   {
+    "g": "donnee",
+    "cle": "param:nb_pans",
+    "valeur": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Liteaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Contre-liteaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Écran de sous-toiture",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Fixations de tuiles",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Faîtières",
+    "longueur": null,
+    "quantite": "10"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Tuiles de rive",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Fenêtre de toit Velux 78x118",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Sortie de ventilation",
+    "longueur": null,
+    "quantite": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m de chaque côté",
+    "article": "Gouttière zinc demi-ronde",
+    "longueur": null,
+    "quantite": "10"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Descente zinc",
+    "longueur": "3",
+    "quantite": "2"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Colliers de descente",
+    "longueur": null,
+    "quantite": "6"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Coudes de descente",
+    "longueur": null,
+    "quantite": "4"
+   }
+  ]
+ },
+ "E04": {
+  "dit": "Bon, écoute, j'ai une couverture en zinc à joint debout à faire. Le bâtiment fait dix-sept mètres de long, avec un rampant de cinq mètres. C'est un seul versant, hein, pas deux. Je pars sur du zinc naturel en six cent cinquante de développé, épaisseur zéro soixante-cinq. Je veux que tu me calcules les bobines, les pattes fixes et les pattes coulissantes. Fais bien attention aux pattes, je veux pas un chiffre sorti de nulle part. En dessous, je mets de la volige sapin de dix-huit par deux cents. Les fermettes sont espacées de soixante centimètres, et je veux trois pointes par volige à chaque appui. Les pointes, tu me mets des dimensions adaptées, pas des petites pointes qui tiennent rien. Il me faut aussi la natte structurée, la bande d'égout et les accessoires de finition. Pour la gouttière, dix-sept mètres de demi-ronde en zinc, avec les crochets. J'ai une descente de trois mètres, trois colliers et trois coudes. Ah oui, il me faut six mètres de bande porte-solin aussi, tu me les oublies pas. Et le faîtage… attends… non, laisse tomber le faîtage pour l'instant, je vais voir comment je termine en haut. Tu me fais le quantitatif, et tu me signales s'il te manque des renseignements pour les fixations.",
+  "gestes": [
+   {
+    "g": "ajoute",
+    "unite": "m²",
+    "article": "Couverture zinc joint debout naturel dév. 650 ép. 0,65",
+    "longueur": null,
+    "quantite": "85"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Longueur du toit 17 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Rampant 5 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Un seul pan",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "donnee",
+    "cle": "param:longueur_rampant",
+    "valeur": "5"
+   },
+   {
+    "g": "donnee",
+    "cle": "param:nb_pans",
+    "valeur": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Bobines zinc naturel dév. 650 ép. 0,65",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pattes fixes zinc joint debout",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pattes coulissantes zinc joint debout",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Volige sapin 18x200 espacement fermettes 60 cm, 3 pointes par volige à chaque appui",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pointes pour voliges",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Natte structurée sous zinc",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Bande d'égout",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Accessoires de finition",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Gouttière zinc demi-ronde",
+    "longueur": null,
+    "quantite": "17"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Crochets de gouttière",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Descente zinc",
+    "longueur": "3",
+    "quantite": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Colliers de descente",
+    "longueur": null,
+    "quantite": "3"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Coudes de descente",
+    "longueur": null,
+    "quantite": "3"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Bande porte-solin",
+    "longueur": null,
+    "quantite": "6"
+   }
+  ]
+ },
+ "E05": {
+  "dit": "Alors, j'ai une toiture à faire en zinc à tasseaux, tu sais, le système traditionnel avec les couvre-joints. C'est une petite extension avec un toit assez peu pentu. Alors attends, elle fait huit mètres quarante de long, et le rampant… quatre mètres vingt, voilà. Il n'y a qu'un seul pan. Je voudrais du zinc naturel en zéro soixante-cinq, et pour le développé, je sais pas encore, faut voir ce qui est adapté. Tu me prévois les feuilles de zinc, les tasseaux bois, les couvre-joints, les pattes de fixation, les fixations des tasseaux et tout ce qui va avec. En dessous, on va voliger, avec de la volige de dix-huit millimètres. La largeur, je sais plus, je regarderai. Les chevrons, ils sont espacés de cinquante centimètres. Il y a deux Velux… enfin non, attends, un seul Velux, un soixante-dix-huit par cent dix-huit. Il me faut le raccord qui va avec le zinc, mais vérifie bien que c'est compatible avec le système à tasseaux. Sur le côté gauche, j'ai une rive de quatre mètres vingt, et de l'autre côté pareil. J'ai aussi un raccord contre un mur sur huit mètres quarante, donc il me faudra un solin adapté. Pour la gouttière, huit mètres quarante en zinc, avec une descente de deux mètres cinquante. Ah oui, j'ai oublié la pente, je dois être à cinq degrés, enfin je crois. Faut que je contrôle. Tu me calcules tout ça, mais si la pente pose problème pour le zinc à tasseaux, tu me le dis avant de me sortir une liste définitive. Et n'oublie pas les pointes de volige, les fixations des tasseaux et les accessoires de finition.",
+  "gestes": [
+   {
+    "g": "ajoute",
+    "unite": "m²",
+    "article": "Couverture zinc à tasseaux naturel 0,65",
+    "longueur": null,
+    "quantite": "35"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Rampant 4,20 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Longueur du toit 8,40 m",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Un pan",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "donnee",
+    "cle": "param:longueur_rampant",
+    "valeur": "4,20"
+   },
+   {
+    "g": "donnee",
+    "cle": "param:nb_pans",
+    "valeur": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Tasseaux bois pour zinc à tasseaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Couvre-joints zinc pour tasseaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pattes de fixation zinc",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Fixations des tasseaux",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Volige 18 mm",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": null,
+    "article": "Pointes de volige",
+    "longueur": null,
+    "quantite": null
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Fenêtre de toit 78x118",
+    "longueur": null,
+    "quantite": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Raccord de fenêtre de toit zinc, compatible zinc à tasseaux 78x118",
+    "longueur": null,
+    "quantite": "1"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m de chaque côté",
+    "article": "Rive zinc",
+    "longueur": null,
+    "quantite": "4,20"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Solin contre mur, bande porte-solin",
+    "longueur": null,
+    "quantite": "8,40"
+   },
+   {
+    "g": "ajoute",
+    "unite": "m",
+    "article": "Gouttière zinc",
+    "longueur": null,
+    "quantite": "8,40"
+   },
+   {
+    "g": "ajoute",
+    "unite": "pièces",
+    "article": "Descente zinc",
+    "longueur": "2,50",
+    "quantite": "1"
+   }
+  ]
+ }
+}

@@ -1,0 +1,4 @@
+Ok, un appentis en zinc de 4 m de long sur 3 m de rampant, soit 12 m².
+###
+{"g":"chantier","longueur":"4","rampant":"3","pans":"1"}
+{"g":"doute","question":"Ton appentis en zinc : à joint debout ou à tasseaux ?","choix":["Joint debout","Tasseaux"]}

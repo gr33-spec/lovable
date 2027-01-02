@@ -1,0 +1,32 @@
+{
+  "id": "isolation-plaquiste-03",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "presse",
+  "titre": "Doublage collé en complexe PSE, plaques de 2,60, 5 % de chute",
+  "tours": [
+    {
+      "dit": "Doublage collé, dix-huit mètres de mur, HSP 2,60 m, complexe PSE avec 100 mm d'isolant, en plaques de 2,60, et tu me mets 5 % de chute."
+    }
+  ],
+  "reponses": {
+    "doublage.pose": "Collé",
+    "doublage.longueur": "18 m",
+    "doublage.hauteur": "2,60 m",
+    "doublage.epaisseur": "100 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Complexe de doublage à coller, plaque de plâtre + isolant polystyrène 100 mm, 1,20 × 2,60 m",
+      "texte": "16 panneaux"
+    }
+  ],
+  "jamaisDemander": [
+    "doublage.pose",
+    "doublage.longueur",
+    "doublage.hauteur",
+    "doublage.epaisseur"
+  ],
+  "questionsMax": 0
+}

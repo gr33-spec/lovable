@@ -1,0 +1,28 @@
+{
+  "id": "menuiserie-07",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "perdu",
+  "titre": "Des portes intérieures, ni le type ni la cloison",
+  "tours": [
+    {
+      "dit": "il me faut des portes intérieures pour un pavillon"
+    }
+  ],
+  "reponses": {
+    "bloc-porte.type": "?",
+    "bloc-porte.largeur": "73 cm",
+    "bloc-porte.sens": "Poussant droit",
+    "bloc-porte.cloison": "?",
+    "bloc-porte.nombre": "trois"
+  },
+  "attendu": [
+    {
+      "designation": "Porte intérieure (bloc-porte ou porte seule à préciser), largeur de vantail 73 cm, poussant droit, épaisseur de cloison à préciser",
+      "texte": "3 pièces"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 5
+}

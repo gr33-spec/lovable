@@ -46,7 +46,9 @@ describe("devis D-2022-071 : 4 fenêtres 114 × 118 et 1 fenêtre 78 × 98 (fond
   it("« Oui, à la pièce » : 10 tôles partent telles qu'écrites, sans « Surface du toit ? » ni taille de fenêtre derrière", () => {
     const v = readQuote(D2022_071_LINES.map((l) => (l.ref === "10" ? { ...l, unit: "u" } : l)));
     const texts = v.questions.map((q) => q.question?.text ?? q.text);
-    expect(texts.filter((t) => /fenêtre|bac acier|surface du toit/i.test(t))).toEqual([]);
+    // Les tôles en pièces ne font plus du bac acier la couverture du chantier : le raccord des fenêtres se demande, UNE fois.
+    expect(texts.filter((t) => /taille de la fenêtre|bac acier|surface du toit/i.test(t))).toEqual([]);
+    expect(texts.filter((t) => /raccord/i.test(t))).toHaveLength(1);
     const toles = v.toBuy.find((b) => b.lineIds.includes("10"))!;
     expect([toles.label, toles.quantity]).toEqual(["Tôles bacs acier pour étanchéité du dessus de velux", "10 pièces"]);
   });

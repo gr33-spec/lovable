@@ -1,0 +1,121 @@
+{
+ "id": "D16",
+ "genre": "devis",
+ "entete": "Chantier : 22000 Saint-Brieuc",
+ "commune": "Saint-Brieuc",
+ "lignes": [
+  {
+   "libelle": "PEINTURE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Peinture façade : 2 couches acrylique",
+   "quantite": "120",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Peinture boiseries et dessous de toit",
+   "quantite": "34",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Lasure des volets",
+   "quantite": "8",
+   "unite": "U"
+  },
+  {
+   "libelle": "ÉLECTRICITÉ",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Déplacement de l'antenne et pose d'un parafoudre",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Câble R2V 3G2,5",
+   "quantite": "40",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Spots LED encastrés en sous-face de débord",
+   "quantite": "6",
+   "unite": "U"
+  },
+  {
+   "libelle": "MENUISERIE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Remplacement porte de garage sectionnelle",
+   "quantite": "1",
+   "unite": "U"
+  },
+  {
+   "libelle": "Fenêtre PVC double vitrage 120x135",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "COUVERTURE - ÉTANCHÉITÉ",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Tuiles plates terre cuite, fourniture et pose",
+   "quantite": "68",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Noue zinc préfaçonnée dév. 50",
+   "quantite": "6,5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Étanchéité membrane EPDM sur toit plat du garage",
+   "quantite": "18",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde 25",
+   "quantite": "13",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descente zinc Ø80 hauteur 3 m",
+   "quantite": "1",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Saint-Brieuc",
+   "dire": "Saint-Brieuc"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "quel(le)? tuile|mod[èe]le|format.*tuile|tuile.*format",
+   "dire": "de la 17 27"
+  },
+  {
+   "si": "m[ée]tier|lots?\\b",
+   "valeur": "Couverture",
+   "dire": "la couverture"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,6 @@
+Ok, naturel 0,65 en 650 ; les pattes viennent du tableau VMZINC pour 5 m de rampant : 187 fixes et 323 coulissantes.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","largeur":"650","epaisseur":"0,65"}
+{"g":"pose","id":"bobine"}
+{"g":"pose","id":"pattes_fixes"}
+{"g":"pose","id":"pattes_coulissantes"}

@@ -1,0 +1,3 @@
+Ok, 10 m de gouttière zinc demi-ronde de 25 de chaque côté.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"10","unite":"m de chaque côté","etat":"dit"}

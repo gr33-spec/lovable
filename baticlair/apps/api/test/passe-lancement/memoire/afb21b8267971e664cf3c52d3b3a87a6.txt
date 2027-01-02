@@ -1,0 +1,4 @@
+Ok, 8,40 m de rive en tout et 8,40 m de solin ; pour le raccord, vérifie sa compatibilité avec ton négoce ou la doc du fabricant.
+###
+{"g":"pose","id":"rive_zinc","quantite":"8.4","unite":"m","etat":"dit"}
+{"g":"pose","id":"solin","quantite":"8.4","unite":"m","etat":"dit"}

@@ -1,0 +1,55 @@
+{
+ "id": "K04",
+ "genre": "dictee",
+ "canal": "texte",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "ajoute aussi",
+   "dire": "Vas-y, mets-les."
+  },
+  {
+   "si": "mod[èe]le",
+   "dire": "Demi-ronde."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres."
+  }
+ ],
+ "suggestions": "toutes",
+ "phrases": [
+  {
+   "texte": "Juste une gouttière zinc de vingt mètres et deux descentes à changer.",
+   "pendant": true
+  },
+  {
+   "texte": "Demi-ronde.",
+   "pendant": true
+  },
+  {
+   "texte": "Demi-ronde, développé vingt-cinq.",
+   "pendant": true
+  },
+  {
+   "texte": "Vas-y, mets-les.",
+   "pendant": true
+  },
+  {
+   "texte": "Les descentes font trois mètres.",
+   "pendant": true
+  },
+  {
+   "texte": "Je sais pas pour le reste.",
+   "pendant": true
+  },
+  {
+   "texte": "Mets trois boîtes de vis en plus.",
+   "pendant": true
+  },
+  {
+   "texte": "Allez, sors la liste.",
+   "pendant": true
+  }
+ ]
+}

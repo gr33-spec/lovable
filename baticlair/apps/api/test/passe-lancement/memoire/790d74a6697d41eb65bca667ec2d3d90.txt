@@ -1,0 +1,12 @@
+24 m de demi-ronde zinc de 33 avec tout le reste, des naissances aux baguettes d'étain, c'est noté.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"33","quantite":"24","unite":"m","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere","quantite":"50","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"naissance","quantite":"4","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"descente","matiere":"zinc","diametre":"100","quantite":"4","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"8","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"collier","quantite":"12","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"dauphin","quantite":"4","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"talon","quantite":"2","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"feuilles_zinc","quantite":"6","unite":"feuilles","etat":"dit"}
+{"g":"pose","id":"autre","nom":"baguettes d'étain","quantite":"2","unite":"boîtes","etat":"dit"}

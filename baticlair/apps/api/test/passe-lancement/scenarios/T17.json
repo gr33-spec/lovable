@@ -1,0 +1,21 @@
+{
+ "id": "T17",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "alors à Paimpol 75 mètres carrés d'ardoise 32 22 crochet de 10 centimètres 9 mètres de fête âge zinc 4 mètres de bonnes portes zinc et 18 mètres de goûts tierce zinc de 25 demi ronde je façonne"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

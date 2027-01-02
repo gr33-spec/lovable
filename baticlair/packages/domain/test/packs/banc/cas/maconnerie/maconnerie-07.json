@@ -1,0 +1,30 @@
+{
+  "id": "maconnerie-07",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "perdu",
+  "titre": "Fondation de muret, largeur inhabituelle confirmée, béton pas décidé",
+  "tours": [
+    {
+      "dit": "j'ai une fondation à couler pour un muret"
+    }
+  ],
+  "reponses": {
+    "semelle-filante.longueur": "8 m",
+    "semelle-filante.largeur": "15 cm",
+    "semelle-filante.hauteur": "20 cm",
+    "semelle-filante.beton": "?"
+  },
+  "confirmations": {
+    "semelle-filante.largeur": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "Béton pour semelles de fondation (livré ou à gâcher : à préciser)",
+      "texte": "0,24 m³"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 4
+}

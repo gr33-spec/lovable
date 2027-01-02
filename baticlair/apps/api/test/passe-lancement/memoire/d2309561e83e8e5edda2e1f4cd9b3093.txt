@@ -1,0 +1,4 @@
+Ok, 35,7 m² de joint debout à Loudéac, un pan de 8,50 m sur 4,20 m de rampant, bobine de 650, tu façonnes.
+###
+{"g":"chantier","longueur":"8.5","rampant":"4.2","pans":"1","commune":"Loudéac","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","largeur":"650","quantite":"35.7","unite":"m²","etat":"deduit"}

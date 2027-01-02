@@ -1,0 +1,58 @@
+{
+  "id": "peinture-15",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "negoce",
+  "titre": "Extérieur : façade teintée avec 5 % de perte, et deux lasures teintées qui s'additionnent",
+  "tours": [
+    {
+      "dit": "peinture de façade 210 m2, deux couches, teinté, rendement 4 m2 au litre, en seaux de 15 litres, avec 5 % de perte"
+    },
+    {
+      "dit": "lasure teintée sur les volets, 16 m2, deux couches, rendement 12 m2 au litre, en pots de 2,5 litres"
+    },
+    {
+      "dit": "une autre lasure teintée sur le bardage du garage, 26 m2, deux couches, rendement 12 m2 au litre, en pots de 2,5 litres"
+    }
+  ],
+  "reponses": {
+    "peinture-facade.surface": "210 m²",
+    "peinture-facade.couches": "2",
+    "peinture-facade.rendement": "4 m²",
+    "peinture-facade.teinte": "Teinté",
+    "lasure.surface": "16 m²",
+    "lasure.couches": "2",
+    "lasure.rendement": "12 m²",
+    "lasure.aspect": "Teintée",
+    "lasure#2.surface": "26 m²",
+    "lasure#2.couches": "2",
+    "lasure#2.rendement": "12 m²",
+    "lasure#2.aspect": "Teintée"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture de façade, teinté",
+      "texte": "8 seaux de 15 L"
+    },
+    {
+      "designation": "Lasure bois, teintée",
+      "texte": "3 pots de 2,5 L"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-facade.surface",
+    "peinture-facade.couches",
+    "peinture-facade.rendement",
+    "peinture-facade.teinte",
+    "lasure.surface",
+    "lasure.couches",
+    "lasure.rendement",
+    "lasure.aspect",
+    "lasure#2.surface",
+    "lasure#2.couches",
+    "lasure#2.rendement",
+    "lasure#2.aspect"
+  ],
+  "questionsMax": 0
+}

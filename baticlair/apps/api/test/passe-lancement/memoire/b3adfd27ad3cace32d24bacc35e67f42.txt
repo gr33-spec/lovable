@@ -1,0 +1,4 @@
+Le raccord vient avec le Velux ; j'ajoute 8,40 m de rives en tout et 8,40 m de solin.
+###
+{"g":"pose","id":"rive_zinc","quantite":"8.4","unite":"m","etat":"deduit"}
+{"g":"pose","id":"solin","quantite":"8.4","unite":"m","etat":"dit"}

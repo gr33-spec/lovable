@@ -1,0 +1,70 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "bf50afcd73d315ec": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "cloison",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "pans",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "isolant",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "epaisseur_plaque",
+       "valeurs": [
+        "ba13"
+       ]
+      },
+      {
+       "cle": "type_plaque",
+       "valeurs": [
+        "hydrofuge"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

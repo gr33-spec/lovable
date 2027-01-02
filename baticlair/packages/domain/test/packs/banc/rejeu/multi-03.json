@@ -1,0 +1,176 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "87b30d2431495b67": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "rampants",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "48"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "verre"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "200"
+       ]
+      },
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "6"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "pare-vapeur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "48"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "73"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-droit"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "72"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "parquet",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "stratifie"
+       ]
+      },
+      {
+       "cle": "colis",
+       "valeurs": [
+        "2.22"
+       ]
+      },
+      {
+       "cle": "souscouche",
+       "valeurs": [
+        "non"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "point-lumineux",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "seche"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

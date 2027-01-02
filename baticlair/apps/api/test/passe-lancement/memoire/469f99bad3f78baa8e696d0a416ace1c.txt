@@ -1,0 +1,9 @@
+C'est ajouté : la natte, la bande d'égout, 17 m de gouttière avec ses crochets, la descente de 3 m, 3 colliers et 3 coudes.
+###
+{"g":"pose","id":"natte"}
+{"g":"pose","id":"egout"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":"17","unite":"m","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"collier","quantite":"3","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"coude","quantite":"3","unite":"pièces","etat":"dit"}

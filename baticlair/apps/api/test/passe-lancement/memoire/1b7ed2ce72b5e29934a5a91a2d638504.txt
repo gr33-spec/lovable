@@ -1,0 +1,5 @@
+48 m² de joint debout à Guingamp, 12 m par 4 m de rampant, volige comprise, je note.
+###
+{"g":"chantier","longueur":"12","rampant":"4","pans":"1","commune":"Guingamp"}
+{"g":"change","id":"ia4:1","quantite":"48","unite":"m²"}
+{"g":"change","id":"ia3:1","quantite":"48","unite":"m²"}

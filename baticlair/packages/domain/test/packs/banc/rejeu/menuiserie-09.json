@@ -1,0 +1,80 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "6b376c0087a513c1": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "alu"
+       ]
+      },
+      {
+       "cle": "ouverture",
+       "valeurs": [
+        "coulissant"
+       ]
+      },
+      {
+       "cle": "vantaux",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "160",
+        "180"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "125"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "8fc5b35f9f620e48": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "menuiserie",
+     "ouvrage": "fenetre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "vitrage",
+       "valeurs": [
+        "triple"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

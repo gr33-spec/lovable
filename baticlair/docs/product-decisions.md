@@ -458,14 +458,14 @@ fictives uniquement.
   (GET /v1/next-actions), sinon « Tout est à jour ».
 - **Plus de jargon** : ni IA, ni analyse, ni coûts techniques côté artisan
   (la carte de consommation IA quitte le compte ; l'API reste pour nous).
-- **Formules (PD-039 à venir pour le paiement)** : essai gratuit de
+- **REMPLACÉ le 26 décembre 2026 (ancien abonnement retiré du code ; le seul est `/v1/abonnement`). Formules (PD-039 à venir pour le paiement)** : essai gratuit de
   3 chantiers, puis Solo / Pro en chantiers par mois. Catalogue par défaut
   dans le code, remplaçable sans redéployer le code par BILLING_PLANS (JSON).
   La limite ne bloque que la création d'un nouveau chantier — jamais un
   chantier commencé, jamais la démonstration. « Choisir cette formule » note
   la demande (paiement en ligne à venir) ; PLAN_ACTIVATION_CODES permet
   d'activer une formule à la main (tests, premiers clients).
-- **Paywall en pause (fondateur, 2026-10-11)** : « fais en sorte que je
+- **REMPLACÉ le 26 décembre 2026 (retiré). Paywall en pause (fondateur, 2026-10-11)** : « fais en sorte que je
   puisse utiliser pour l'instant, on mettra le paywall actif plus tard ».
   PAYWALL=off par défaut : l'usage se compte, aucune formule ne bloque un
   chantier, l'écran de limite ne s'affiche plus. PAYWALL=on (variable

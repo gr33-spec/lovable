@@ -1,0 +1,27 @@
+{
+  "id": "maconnerie-06",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "perdu",
+  "titre": "Petite dalle gâchée à la main, dosage inconnu",
+  "tours": [
+    {
+      "dit": "faut que je coule une dalle pour un abri de jardin"
+    }
+  ],
+  "reponses": {
+    "dalle-beton.surface": "douze mètres carrés",
+    "dalle-beton.epaisseur": "10 cm",
+    "dalle-beton.beton": "Je le gâche moi-même",
+    "dalle-beton.dosage": "?"
+  },
+  "attendu": [
+    {
+      "designation": "Ciment pour béton de dalle",
+      "texte": null
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 4
+}

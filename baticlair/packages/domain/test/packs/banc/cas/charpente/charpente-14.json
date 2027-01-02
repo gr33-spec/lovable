@@ -1,0 +1,71 @@
+{
+  "id": "charpente-14",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "negoce",
+  "titre": "Charpente d'un garage : sablières, pannes, chevrons, volige",
+  "tours": [
+    {
+      "dit": "charpente d'un garage : 16 m de sablière en 75x100 en pièces de 4 m"
+    },
+    {
+      "dit": "2 pannes de 8 m en 75x225"
+    },
+    {
+      "dit": "chevronnage 2 versants de 8 m de long, entraxe 50 cm, chevrons de 3 m en 63x75"
+    },
+    {
+      "dit": "voligeage 50 m2 en volige de 18"
+    }
+  ],
+  "reponses": {
+    "chevronnage.longueur": "8 m",
+    "chevronnage.versants": "2",
+    "chevronnage.entraxe": "50 cm",
+    "chevronnage.longueur_piece": "3 m",
+    "chevronnage.section": "63 × 75 mm",
+    "sabliere.longueur": "16 m",
+    "sabliere.longueur_piece": "4 m",
+    "sabliere.section": "75 × 100 mm",
+    "pannes.nombre": "2",
+    "pannes.longueur": "8 m",
+    "pannes.section": "75 × 225 mm",
+    "voligeage.surface": "50 m2",
+    "voligeage.epaisseur": "18 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Sablière ou lisse bois 75 × 100 mm",
+      "texte": "4 pièces de 4 m"
+    },
+    {
+      "designation": "Panne bois 75 × 225 mm, longueur 8 m",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Chevron bois 63 × 75 mm, longueur 3 m",
+      "texte": "34 pièces"
+    },
+    {
+      "designation": "Volige bois, épaisseur 18 mm",
+      "texte": "50 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "chevronnage.longueur",
+    "chevronnage.versants",
+    "chevronnage.entraxe",
+    "chevronnage.longueur_piece",
+    "chevronnage.section",
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "sabliere.section",
+    "pannes.nombre",
+    "pannes.longueur",
+    "pannes.section",
+    "voligeage.surface",
+    "voligeage.epaisseur"
+  ],
+  "questionsMax": 0
+}

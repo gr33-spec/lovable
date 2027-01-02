@@ -1,0 +1,17 @@
+{
+ "id": "T06",
+ "genre": "dictee",
+ "commune": "Guingamp",
+ "phrases": [
+  {
+   "texte": "c'est du fibrociment losangé quarante quarante 48 mètres carrés à Guingamp avec les crochets cosinus inox de 15 et 8 mètres de fêtage zinc je l'achète tout fait"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Guingamp"
+  }
+ ],
+ "suggestions": "aucune"
+}

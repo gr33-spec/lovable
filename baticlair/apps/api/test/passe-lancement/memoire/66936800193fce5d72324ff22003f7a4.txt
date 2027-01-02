@@ -1,0 +1,7 @@
+Ok, 40 m² de joint debout, rampant 5 m, et 10 m d'habillage de rive.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"40","unite":"m²","etat":"dit"}
+{"g":"chantier","rampant":"5","faconnage":"je_faconne"}
+{"g":"pose","id":"pattes_fixes"}
+{"g":"pose","id":"pattes_coulissantes"}
+{"g":"pose","id":"habillage","partie":"rive","quantite":"10","unite":"m","etat":"dit"}

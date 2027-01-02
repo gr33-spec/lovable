@@ -1,0 +1,5 @@
+90 m² de HP10 et 15 m² de zinc joint debout en 3 m de rampant, que tu façonnes, je note.
+###
+{"g":"chantier","rampant":"3","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"90","unite":"m²","etat":"dit"}
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"15","unite":"m²","etat":"dit"}

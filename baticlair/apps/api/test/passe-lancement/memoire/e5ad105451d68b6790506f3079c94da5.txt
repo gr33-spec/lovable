@@ -1,0 +1,5 @@
+C'est corrigé, rampant de 6 m : le toit fait 60 m² et les rives 12 m.
+###
+{"g":"chantier","rampant":6}
+{"g":"change","id":"ia1:1","quantite":60,"unite":"m²"}
+{"g":"change","id":"ia2:1","quantite":12,"unite":"m"}

@@ -1,0 +1,54 @@
+{
+  "id": "plomberie-04",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "presse",
+  "titre": "Salle de bain dictée d'un trait",
+  "tours": [
+    {
+      "dit": "sdb complète : un wc suspendu sur bati support, une vasque, un receveur 120 par 90 et 22 m de per de 16 nu"
+    }
+  ],
+  "reponses": {
+    "wc.nombre": "1",
+    "wc.type": "Suspendu",
+    "lavabo.nombre": "1",
+    "lavabo.genre": "Vasque",
+    "receveur.nombre": "1",
+    "receveur.longueur": "120",
+    "receveur.largeur": "90",
+    "tube-per.diametre": "16",
+    "tube-per.longueur": "22 m"
+  },
+  "attendu": [
+    {
+      "designation": "WC suspendu (bâti-support, cuvette, plaque de commande)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Vasque",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Receveur de douche 120 × 90 cm",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Tube PER Ø 16 nu",
+      "texte": "22 m"
+    }
+  ],
+  "jamaisDemander": [
+    "wc.nombre",
+    "wc.type",
+    "lavabo.nombre",
+    "lavabo.genre",
+    "receveur.nombre",
+    "receveur.longueur",
+    "receveur.largeur",
+    "tube-per.diametre",
+    "tube-per.longueur"
+  ],
+  "questionsMax": 0
+}

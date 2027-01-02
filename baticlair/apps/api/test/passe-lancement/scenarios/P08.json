@@ -1,0 +1,45 @@
+{
+ "id": "P08",
+ "genre": "devis",
+ "entete": "Chantier : 22410 Saint-Quay-Portrieux",
+ "commune": "Saint-Quay-Portrieux",
+ "lignes": [
+  {
+   "libelle": "Echafaudage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Volige sapin 18 mm",
+   "quantite": "48",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Couverture zinc joint debout 0,65 naturel bacs de 500 préfaçonnés, un pan, rampant 4 m",
+   "quantite": "48",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Rive zinc préfaçonnée",
+   "quantite": "8",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Bande d'égout zinc préfaçonnée",
+   "quantite": "12",
+   "unite": "ml"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Saint-Quay-Portrieux"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

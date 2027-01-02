@@ -1,0 +1,30 @@
+{
+  "id": "charpente-07",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "perdu",
+  "titre": "Voligeage et planches de rive, épaisseur de volige inconnue",
+  "tours": [
+    {
+      "dit": "je dois refaire un voligeage et des planches de rive"
+    }
+  ],
+  "reponses": {
+    "voligeage.surface": "65 m2",
+    "voligeage.epaisseur": "?",
+    "planche-de-rive.longueur": "vingt-deux mètres",
+    "planche-de-rive.longueur_piece": "4 m"
+  },
+  "attendu": [
+    {
+      "designation": "Volige bois, épaisseur à préciser",
+      "texte": "65 m²"
+    },
+    {
+      "designation": "Planche de rive bois",
+      "texte": "6 pièces de 4 m"
+    }
+  ],
+  "questionsMax": 4
+}

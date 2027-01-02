@@ -1,0 +1,74 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "53ff4522d870a714": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "28",
+        "35"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "mat"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "9"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "8b4ed1542399b2a1": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "peinture",
+     "ouvrage": "peinture-plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "couches",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

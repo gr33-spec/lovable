@@ -1,0 +1,43 @@
+{
+  "id": "electricite-08",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "brouillon",
+  "titre": "Il se corrige dans la phrase (12, non 14), puis ajoute des RJ45",
+  "tours": [
+    {
+      "dit": "j'ai 12 prises de courant à poser en placo… non attends, 14"
+    },
+    {
+      "dit": "ajoute 3 prises RJ45 encastrées en placo aussi"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "14",
+    "prise.pose": "Encastré en cloison sèche",
+    "prise-rj45.nombre": "3",
+    "prise-rj45.pose": "Encastré en cloison sèche"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "14 pièces"
+    },
+    {
+      "designation": "Prise RJ45 à encastrer",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "17 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "prise.nombre",
+    "prise.pose",
+    "prise-rj45.nombre",
+    "prise-rj45.pose"
+  ],
+  "questionsMax": 0
+}

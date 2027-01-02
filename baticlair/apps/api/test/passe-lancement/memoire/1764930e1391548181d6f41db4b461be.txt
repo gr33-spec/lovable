@@ -1,0 +1,4 @@
+Ça marche, j'ajoute les pointes pour les liteaux et les contre-liteaux.
+###
+{"g":"pose","id":"pointes_liteaux","etat":"dit"}
+{"g":"pose","id":"pointes_contre_liteaux","etat":"dit"}

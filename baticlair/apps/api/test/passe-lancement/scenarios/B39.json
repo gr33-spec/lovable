@@ -1,0 +1,57 @@
+{
+ "id": "B39",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Paimpol",
+ "tours_max": 12,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Paimpol",
+   "dire": "C'est à Paimpol."
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "J'achète tout fait",
+   "dire": "Je l'achète tout fait."
+  },
+  {
+   "si": "\\bpans?\\b|longueur",
+   "dire": "Deux pans, huit mètres de long."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Il me faut la gouttière zinc demi-ronde de vingt-cinq des deux côtés, avec les crochets."
+  },
+  {
+   "dire": "Et un faîtage zinc que j'achète tout fait."
+  },
+  {
+   "dire": "Le toit c'est de l'ardoise trente-deux vingt-deux, cent dix mètres carrés, à Paimpol."
+  },
+  {
+   "dire": "Non attends, c'est pas cent dix, c'est quatre-vingt-seize mètres carrés."
+  },
+  {
+   "dire": "Deux pans, huit mètres de long."
+  },
+  {
+   "dire": "Ajoute deux Velux M K zéro quatre."
+  },
+  {
+   "dire": "Finalement un seul Velux."
+  },
+  {
+   "dire": "Et laisse tomber le faîtage, je le garde."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

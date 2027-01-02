@@ -1,0 +1,4 @@
+Ok, j'ajoute 13,50 m de faîtage, et je laisse les rives à confirmer entre tuiles de rive et mortier.
+###
+{"g":"pose","id":"faitage","quantite":"13.5","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","etat":"attente"}

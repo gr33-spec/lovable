@@ -1,0 +1,3 @@
+C'est ajouté, 100 m de liteaux.
+###
+{"g":"pose","id":"liteaux","quantite":"100","unite":"m","etat":"dit"}

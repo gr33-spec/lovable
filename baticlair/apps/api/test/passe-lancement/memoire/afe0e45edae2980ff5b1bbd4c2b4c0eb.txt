@@ -1,0 +1,4 @@
+Ok, Lannion et crochets inox de 10.
+###
+{"g":"chantier","commune":"Lannion"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","taille":"10","etat":"dit"}

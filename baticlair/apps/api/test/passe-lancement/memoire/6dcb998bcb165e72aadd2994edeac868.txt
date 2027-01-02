@@ -1,0 +1,5 @@
+Ok, 74 m² d'ardoise 32x22 au crochet de 10 à Paimpol.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"74","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","taille":"10"}

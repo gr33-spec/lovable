@@ -1,0 +1,86 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "45874eb685a75077": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-multicouche",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "gaine",
+       "valeurs": [
+        "bleu"
+       ]
+      },
+      {
+       "cle": "couronne",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "nourrice",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "departs",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "vanne-arret",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

@@ -1,0 +1,42 @@
+{
+ "id": "B20",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 11,
+ "reponses": [
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "Je façonne."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Terrasse zinc à tasseaux, quarante mètres carrés, bacs de quatre mètres."
+  },
+  {
+   "dire": "Zinc prépatiné."
+  },
+  {
+   "dire": "Dix mètres de bande de rive."
+  },
+  {
+   "dire": "Une naissance."
+  },
+  {
+   "dire": "Et de la volige dessous."
+  },
+  {
+   "dire": "Je façonne."
+  },
+  {
+   "dire": "Allez, sors la liste."
+  }
+ ]
+}

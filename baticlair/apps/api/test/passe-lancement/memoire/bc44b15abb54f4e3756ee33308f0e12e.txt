@@ -1,0 +1,4 @@
+28 m² de zinc, 8 m de long sur 3,50 m de rampant en un seul pan, je note.
+###
+{"g":"chantier","longueur":"8","rampant":"3.5","pans":"1"}
+{"g":"change","id":"ia1:1","quantite":"28","unite":"m²"}

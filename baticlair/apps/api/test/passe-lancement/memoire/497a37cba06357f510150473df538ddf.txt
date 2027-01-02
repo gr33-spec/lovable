@@ -1,0 +1,3 @@
+Ok, 6 m de gouttière zinc, je l'ajoute.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","quantite":"6","unite":"m","etat":"dit"}

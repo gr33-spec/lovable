@@ -1,0 +1,89 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "b153ccfdc1b60d65": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "maconnerie"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "ed5184b8b04966a9": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "electricite",
+     "ouvrage": "prise",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "maconnerie"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "va-et-vient",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "maconnerie"
+       ]
+      },
+      {
+       "cle": "dcl",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "12 prises de courant 2P+T 16 A encastrées maçonnerie\n3 va et vient encastrés maçonnerie - 3 DCL"
+ }
+}

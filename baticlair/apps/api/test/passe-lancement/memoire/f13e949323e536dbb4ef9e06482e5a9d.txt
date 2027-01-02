@@ -1,0 +1,7 @@
+96 m² d'ardoise 32x22 à Lannion, 16 m de gouttière et 2 descentes, je monte ça.
+###
+{"g":"chantier","longueur":"8","rampant":"6","pans":"2","commune":"Lannion"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"96","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","developpe":"25","quantite":"16","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"2","unite":"pièces","etat":"dit"}

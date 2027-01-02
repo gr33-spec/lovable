@@ -1,0 +1,32 @@
+{
+ "id": "S09",
+ "genre": "main",
+ "commune": "Fouesnant",
+ "lignes": [
+  {
+   "libelle": "Bobine zinc naturel 065 largeur 650",
+   "quantite": "60",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Pattes coulissantes inox",
+   "quantite": "2",
+   "unite": "boîtes"
+  },
+  {
+   "libelle": "Pattes fixes inox",
+   "quantite": "1",
+   "unite": "boîtes"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Bardelis",
+   "quantite": "15",
+   "unite": "ml"
+  }
+ ],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "B27",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 6,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Je refais un toit en tuiles, cent dix mètres carrés, avec une gouttière et deux descentes."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

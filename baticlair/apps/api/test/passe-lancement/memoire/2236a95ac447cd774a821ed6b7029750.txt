@@ -1,0 +1,3 @@
+Ok, j'ajoute la faîtière.
+###
+{"g":"pose","id":"faitage","etat":"dit"}

@@ -1,0 +1,64 @@
+{
+  "id": "plomberie-13",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "document",
+  "titre": "Cuisine : l'évier dit, le reste sur les notes",
+  "tours": [
+    {
+      "dit": "je refais une cuisine, je prends un évier 2 bacs"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "évier 2 bacs x1\nPER 16 gainé bleu 15 m\nPER 16 gainé rouge 15 m\nPVC 40 : 6 m, 2 coudes\n2 vannes d'arrêt"
+    }
+  ],
+  "reponses": {
+    "evier.nombre": "1",
+    "tube-per.diametre": "16",
+    "tube-per.longueur": "15 m",
+    "tube-per#2.diametre": "16",
+    "tube-per#2.longueur": "15 m",
+    "evacuation-pvc.diametre": "40",
+    "evacuation-pvc.longueur": "6 m",
+    "vanne-arret.nombre": "2"
+  },
+  "attendu": [
+    {
+      "designation": "Évier 2 bacs",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Tube PER Ø 16 gainé bleu",
+      "texte": "15 m"
+    },
+    {
+      "designation": "Tube PER Ø 16 gainé rouge",
+      "texte": "15 m"
+    },
+    {
+      "designation": "Tube PVC d'évacuation Ø 40",
+      "texte": "2 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 40",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Vanne d'arrêt",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "evier.nombre",
+    "tube-per.diametre",
+    "tube-per.longueur",
+    "tube-per#2.diametre",
+    "tube-per#2.longueur",
+    "evacuation-pvc.diametre",
+    "evacuation-pvc.longueur",
+    "vanne-arret.nombre"
+  ],
+  "questionsMax": 0
+}

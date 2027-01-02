@@ -1,0 +1,4 @@
+Ok, 100 m² d'ardoise 32x22, deux pans de 10 m sur 5 m de rampant, je note.
+###
+{"g":"chantier","longueur":"10","rampant":"5","pans":"2"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"100","unite":"m²","etat":"deduit"}

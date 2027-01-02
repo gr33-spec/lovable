@@ -1,0 +1,21 @@
+{
+ "id": "G04",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "gouttière zinc demi-ronde de 25, 12 mètres, 24 crochets de gouttière et 6 pattes de gouttière"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "chevron|bandeau",
+   "valeur": "Sur les chevrons"
+  }
+ ],
+ "suggestions": "aucune"
+}

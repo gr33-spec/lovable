@@ -1,0 +1,4 @@
+Ok, ardoise 32x22 à Loudéac, deux pans et 100 m² au sol, je note.
+###
+{"g":"chantier","surface_sol":"100","pans":"2","commune":"Loudéac"}
+{"g":"pose","id":"toit_ardoise","format":"32x22"}

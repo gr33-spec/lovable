@@ -1,0 +1,93 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "e14a291ba070ed97": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "descente",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "dauphin",
+       "valeurs": [
+        "non"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "85fe2b2dd502fdfc": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "zinguerie",
+     "ouvrage": "descente",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "pvc"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Descentes PVC Ø100 : 3 descentes de 3 m"
+ }
+}

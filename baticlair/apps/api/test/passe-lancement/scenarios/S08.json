@@ -1,0 +1,32 @@
+{
+ "id": "S08",
+ "genre": "main",
+ "commune": "Trébeurden",
+ "lignes": [
+  {
+   "libelle": "Velux GGL MK04",
+   "quantite": "1",
+   "unite": "pièces"
+  },
+  {
+   "libelle": "Raccord EDL MK04 ardoise",
+   "quantite": "1",
+   "unite": "pièces"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Bande porte-solin zinc",
+   "quantite": "8",
+   "unite": "ml"
+  },
+  {
+   "libelle": "BFX MK04",
+   "quantite": "1",
+   "unite": "pièces"
+  }
+ ],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

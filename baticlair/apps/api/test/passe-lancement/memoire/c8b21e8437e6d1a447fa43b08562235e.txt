@@ -1,0 +1,3 @@
+Ok, je commande les pièces zinc toutes faites.
+###
+{"g":"donnee","cle":"param:faconnage@pieces-pliees","valeur":"2"}

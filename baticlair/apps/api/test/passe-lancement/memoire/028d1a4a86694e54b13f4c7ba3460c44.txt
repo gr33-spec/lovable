@@ -1,0 +1,5 @@
+120 m² de HP10, rampant 6 m, je monte ça avec la gouttière demi-ronde : 10 m.
+###
+{"g":"chantier","longueur":"10","rampant":"6","pans":"2"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"120","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"10","unite":"m","etat":"deduit"}

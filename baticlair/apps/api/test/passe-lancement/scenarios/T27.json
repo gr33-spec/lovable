@@ -1,0 +1,17 @@
+{
+ "id": "T27",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "gouttière zinc demi ronde de vingt-cinq douze mètres de chaque côté de la maison à Paimpol"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,81 @@
+{
+  "id": "multi-11",
+  "metiers": [
+    "maconnerie",
+    "charpente",
+    "isolation-plaquiste"
+  ],
+  "persona": "multi",
+  "titre": "Document qui contredit : photo de notes d'une extension ossature bois, épaisseur de dalle différente de ce qu'il a dit",
+  "tours": [
+    {
+      "dit": "Extension en ossature bois : dalle béton de 24 m² en 15 cm d'épaisseur, livrée en toupie."
+    },
+    {
+      "dit": "Je t'envoie la photo de mes notes pour le reste.",
+      "document": "Extension ossature bois - notes chantier\ndalle béton 24 m2 ép 12 cm toupie\nhérisson 24 m2 ép 20 cm\nmur ossature bois 20 m, montants 45x145 entraxe 60, montants de 2,70 m\nlisse basse 20 m en 75x100, pièces de 5 m\ncombles perdus 24 m2 soufflé ouate R 7"
+    }
+  ],
+  "reponses": {
+    "dalle-beton.surface": "24 m2",
+    "dalle-beton.epaisseur": "15 cm",
+    "dalle-beton.beton": "Livré en toupie",
+    "herisson.surface": "24 m2",
+    "herisson.epaisseur": "20 cm",
+    "ossature-bois.longueur": "20 m",
+    "ossature-bois.entraxe": "60",
+    "ossature-bois.longueur_piece": "2,70 m",
+    "ossature-bois.section": "45 × 145 mm",
+    "sabliere.longueur": "20 m",
+    "sabliere.longueur_piece": "5 m",
+    "sabliere.section": "75 × 100 mm",
+    "combles-perdus.surface": "24 m2",
+    "combles-perdus.technique": "Soufflé",
+    "combles-perdus.matiere": "Ouate de cellulose",
+    "combles-perdus.resistance": "7"
+  },
+  "tranche": {
+    "dalle-beton.epaisseur": "15 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "4 m³"
+    },
+    {
+      "designation": "Cailloux (pierre concassée) pour hérisson",
+      "texte": "5 m³"
+    },
+    {
+      "designation": "Montant d'ossature bois 45 × 145 mm, longueur 2,7 m",
+      "texte": "35 pièces"
+    },
+    {
+      "designation": "Sablière ou lisse bois 75 × 100 mm",
+      "texte": "4 pièces de 5 m"
+    },
+    {
+      "designation": "Isolant ouate de cellulose à souffler pour combles perdus, résistance thermique R = 7",
+      "texte": "24 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton",
+    "herisson.surface",
+    "herisson.epaisseur",
+    "ossature-bois.longueur",
+    "ossature-bois.entraxe",
+    "ossature-bois.longueur_piece",
+    "ossature-bois.section",
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "sabliere.section",
+    "combles-perdus.surface",
+    "combles-perdus.technique",
+    "combles-perdus.matiere",
+    "combles-perdus.resistance"
+  ],
+  "questionsMax": 1
+}

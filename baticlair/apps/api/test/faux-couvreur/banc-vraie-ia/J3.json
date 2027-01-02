@@ -1,0 +1,24 @@
+{
+ "id": "J3",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Deux sandwichs au jambon pour les couvreurs."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "lexique:",
+   "valeur": "oui"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  }
+ ],
+ "suggestions": "aucune"
+}

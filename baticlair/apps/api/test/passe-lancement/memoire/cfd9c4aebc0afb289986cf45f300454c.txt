@@ -1,0 +1,4 @@
+Salut ! 75 m² d'ardoise 32x22 avec crochets inox de 9, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"75","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","taille":"9","etat":"dit"}

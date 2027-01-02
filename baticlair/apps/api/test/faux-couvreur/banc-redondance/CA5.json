@@ -1,0 +1,40 @@
+{
+ "id": "CA5",
+ "commune": "Perros-Guirec",
+ "phrases": [
+  {
+   "texte": "Couverture ardoise 32 22 de 70 m² à Perros-Guirec rampant 5 m, 8 m de fête âge zinc et 12 m de goûts tierce zinc de 25"
+  },
+  {
+   "texte": "finalement le fête âge fait 10 m",
+   "pendant": true
+  }
+ ],
+ "reponses": [
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

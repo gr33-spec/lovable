@@ -1,0 +1,5 @@
+12 m de gouttière zinc de 25, 24 crochets et 6 pattes, je note.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"12","unite":"m","etat":"dit"}
+{"g":"pose","id":"crochets_gouttiere","quantite":"24","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"autre","nom":"pattes de gouttière","quantite":"6","unite":"pièces","etat":"dit"}

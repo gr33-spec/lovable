@@ -1,0 +1,76 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "0237f51b5f4c0ca6": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "tableau",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "c85138ffe9e087b6": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "electricite",
+     "ouvrage": "tableau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "rangees",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "modules",
+       "valeurs": [
+        "13"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "75d277c862d4f28f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "df0c1a5f2cc69ce5": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "differentiel",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

@@ -1,0 +1,86 @@
+{
+  "id": "plomberie-14",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "negoce",
+  "titre": "Rénovation de salle de bain : appareils, multicouche, évacuation",
+  "tours": [
+    {
+      "dit": "rénovation salle de bain : une baignoire 170 par 75, une vasque, un wc à poser avec la pipe"
+    },
+    {
+      "dit": "pour l'alimentation je pars en multicouche de 16 nu, 30 m en couronne de 50, avec 10 coudes et 4 tés"
+    },
+    {
+      "dit": "et l'évacuation en pvc de 40, 8 m avec 5 coudes"
+    }
+  ],
+  "reponses": {
+    "baignoire.nombre": "1",
+    "baignoire.longueur": "170",
+    "baignoire.largeur": "75",
+    "lavabo.nombre": "1",
+    "lavabo.genre": "Vasque",
+    "wc.nombre": "1",
+    "wc.type": "À poser",
+    "wc.pipe": "Oui",
+    "tube-multicouche.diametre": "16",
+    "tube-multicouche.longueur": "30 m",
+    "evacuation-pvc.diametre": "40",
+    "evacuation-pvc.longueur": "8 m"
+  },
+  "attendu": [
+    {
+      "designation": "Baignoire 170 × 75 cm",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Vasque",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "WC à poser (cuvette et réservoir)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Pipe de raccordement de WC",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Tube multicouche Ø 16 nu",
+      "texte": "1 couronne de 50 m"
+    },
+    {
+      "designation": "Coudes pour tube multicouche Ø 16",
+      "texte": "10 pièces"
+    },
+    {
+      "designation": "Tés pour tube multicouche Ø 16",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Tube PVC d'évacuation Ø 40",
+      "texte": "2 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 40",
+      "texte": "5 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "baignoire.nombre",
+    "baignoire.longueur",
+    "baignoire.largeur",
+    "lavabo.nombre",
+    "lavabo.genre",
+    "wc.nombre",
+    "wc.type",
+    "wc.pipe",
+    "tube-multicouche.diametre",
+    "tube-multicouche.longueur",
+    "evacuation-pvc.diametre",
+    "evacuation-pvc.longueur"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,93 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "1f05f64d598a8590": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "chauffe-eau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "electrique"
+       ]
+      },
+      {
+       "cle": "capacite",
+       "valeurs": [
+        "200"
+       ]
+      },
+      {
+       "cle": "groupe",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "1e594157bce06834": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "plomberie",
+     "ouvrage": "chauffe-eau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "electrique"
+       ]
+      },
+      {
+       "cle": "capacite",
+       "valeurs": [
+        "300"
+       ]
+      },
+      {
+       "cle": "groupe",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "vertical"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Chauffe-eau électrique 300 L vertical mural - qté 1\nGroupe de sécurité - qté 1"
+ }
+}

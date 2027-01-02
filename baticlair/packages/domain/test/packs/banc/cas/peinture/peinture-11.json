@@ -1,0 +1,52 @@
+{
+  "id": "peinture-11",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "document",
+  "titre": "Appartement à repeindre, tout est sur la photo des notes",
+  "tours": [
+    {
+      "dit": "j'ai un appartement à repeindre, murs et plafonds"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Appart T3\nPeinture murs séjour + chambres : 48 m2 - 2 couches - velours blanc - rendement 10 m2/L\nPeinture plafond : 62 m2 - 2 couches - mat blanc - rendement 10 m2/L"
+    }
+  ],
+  "reponses": {
+    "peinture-murs.surface": "48 m²",
+    "peinture-murs.couches": "2",
+    "peinture-murs.rendement": "10 m²",
+    "peinture-murs.finition": "Velours",
+    "peinture-murs.teinte": "Blanc",
+    "peinture-plafond.surface": "62 m²",
+    "peinture-plafond.couches": "2",
+    "peinture-plafond.rendement": "10 m²",
+    "peinture-plafond.finition": "Mat",
+    "peinture-plafond.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture murs intérieurs, velours, blanc",
+      "texte": "10 litres"
+    },
+    {
+      "designation": "Peinture plafond, mat, blanc",
+      "texte": "13 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-murs.surface",
+    "peinture-murs.couches",
+    "peinture-murs.rendement",
+    "peinture-murs.finition",
+    "peinture-murs.teinte",
+    "peinture-plafond.surface",
+    "peinture-plafond.couches",
+    "peinture-plafond.rendement",
+    "peinture-plafond.finition",
+    "peinture-plafond.teinte"
+  ],
+  "questionsMax": 0
+}

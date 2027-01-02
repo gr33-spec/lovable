@@ -1,0 +1,26 @@
+{
+ "id": "C03",
+ "genre": "dictee",
+ "commune": "",
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "mod[eè]le de goutti",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "rampant",
+   "dire": "je sais pas"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "Toit en HP10, 2 pans, rampant 6 mètres, 60 m² par côté"
+  },
+  {
+   "dire": "et tu m'as oublié la gouttière d'un côté et les tuiles à rabat des deux côtés",
+   "pendant": true
+  }
+ ]
+}

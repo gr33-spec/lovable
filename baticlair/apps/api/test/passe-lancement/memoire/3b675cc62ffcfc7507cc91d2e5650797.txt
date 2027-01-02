@@ -1,0 +1,4 @@
+80 m² d'ardoise 32x22 à Rostrenen, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Rostrenen"}

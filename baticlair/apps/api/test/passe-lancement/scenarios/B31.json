@@ -1,0 +1,27 @@
+{
+ "id": "B31",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lamballe",
+ "tours_max": 5,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lamballe",
+   "dire": "Lamballe"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Note tout d'un coup : cent vingt mètres carrés de tuiles HP dix, deux rouleaux d'écran sous-toiture, quatre cents mètres de liteaux, trente faîtières, six chatières, deux Velux M K zéro quatre, vingt mètres de gouttière zinc demi-ronde de vingt-cinq, deux descentes zinc de trois mètres, quatre coudes, deux dauphins en fonte et trois sacs de mortier, c'est à Lamballe."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

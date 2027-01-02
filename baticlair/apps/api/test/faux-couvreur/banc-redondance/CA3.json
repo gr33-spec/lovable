@@ -1,0 +1,39 @@
+{
+ "id": "CA3",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "60 m² d'ardoise 32x22 à Paimpol, rampant 6 m, 2 Velux MK04"
+  },
+  {
+   "texte": "enlève les Velux"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

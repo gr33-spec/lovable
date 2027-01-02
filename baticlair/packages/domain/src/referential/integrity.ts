@@ -186,7 +186,9 @@ export function checkReferential(ref: Referential): string[] {
       if (p.default) {
         const dw = `${where}.${p.key} (hypothèse)`;
         provenance(dw, p.default);
-        if ((p.default.value === undefined) === (p.default.formula === undefined)) err(dw, "une valeur OU une formule");
+        // Une hypothèse seulement tirée d'une autre donnée (`whenGiven` seul : la gouttière sur la longueur du toit) n'a ni l'une ni l'autre.
+        const seulementTiree = !!p.default.whenGiven && p.default.value === undefined && p.default.formula === undefined;
+        if (!seulementTiree && (p.default.value === undefined) === (p.default.formula === undefined)) err(dw, "une valeur OU une formule");
         if (p.default.value !== undefined && !/^-?\d+(\.\d+)?$/.test(p.default.value)) err(dw, `valeur « ${p.default.value} » non décimale`);
         if (p.default.formula !== undefined) {
           try {

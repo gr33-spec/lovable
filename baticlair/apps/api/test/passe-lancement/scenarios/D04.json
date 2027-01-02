@@ -1,0 +1,87 @@
+{
+ "id": "D04",
+ "genre": "devis",
+ "entete": "Chantier : 22200 Guingamp",
+ "commune": "Guingamp",
+ "lignes": [
+  {
+   "libelle": "Dépose de la couverture existante, tri et",
+   "quantite": "84",
+   "unite": "m²"
+  },
+  {
+   "libelle": "évacuation en déchetterie professionnelle",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Fourniture et pose de couverture en ardoises naturelles",
+   "quantite": "84",
+   "unite": "m²"
+  },
+  {
+   "libelle": "d'Espagne 1er choix, format 33x23, crochets inox",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "de 10 cm, y compris doublis et rang de faîtage",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Écran de sous-toiture HPV posé tendu sur",
+   "quantite": "84",
+   "unite": "m²"
+  },
+  {
+   "libelle": "chevrons, recouvrement des lés 10 cm",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Liteaux sapin traité 18x38, fixation par",
+   "quantite": "84",
+   "unite": "m²"
+  },
+  {
+   "libelle": "pointes galvanisées",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde développé",
+   "quantite": "13",
+   "unite": "ml"
+  },
+  {
+   "libelle": "25, pose sur crochets",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Descentes d'eaux pluviales en zinc Ø80,",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "hauteur 3,50 m chacune",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Guingamp",
+   "dire": "Guingamp"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  }
+ ],
+ "suggestions": "aucune"
+}

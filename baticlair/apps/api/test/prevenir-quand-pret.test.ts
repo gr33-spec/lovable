@@ -67,6 +67,8 @@ async function until(done: () => boolean) {
 }
 
 async function deposit(agent: Agent) {
+  // Ce test branche un vrai nom de fournisseur : une analyse y demande une adresse e-mail vérifiée (Greg, 15 novembre 2026).
+  await ctx.prisma.user.updateMany({ data: { emailVerified: true } });
   const project = await agent.post("/v1/projects").send({ name: "Toiture Dupont" });
   const doc = await agent
     .post(`/v1/projects/${project.body.id}/documents`)
@@ -102,7 +104,7 @@ describe("je te préviens quand c'est prêt : le serveur envoie la notification"
     extractor.gate.open();
     await until(() => push.sent.length === 2);
     expect(push.sent.map((s) => s.target.endpoint).sort()).toEqual([device(1).endpoint, device(2).endpoint]);
-    expect(push.sent[0]!.message).toEqual({ title: "Ton devis est lu", body: "J'ai quelques questions pour toi avant de calculer.", url: `/chantiers/${projectId}`, tag: `chantier-${projectId}` });
+    expect(push.sent[0]!.message).toEqual({ title: "Ton devis est lu", body: "Il me manque quelques infos pour ta commande.", url: `/chantiers/${projectId}`, tag: `chantier-${projectId}` });
 
     expect(push.sent.every((s) => s.target.endpoint !== device(3).endpoint)).toBe(true);
     // Le calcul est du code (§51.3), instantané : la liste est prête tout de suite, rien à notifier.

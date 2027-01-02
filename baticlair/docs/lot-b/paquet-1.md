@@ -7,10 +7,10 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Métier | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Plâtrerie, isolation | 2 | 2 | 0 | 1 |
-| Carrelage | 0 | 5 | 0 | 0 |
-| Peinture | 0 | 5 | 0 | 0 |
-| Maçonnerie | 0 | 6 | 0 | 1 |
+| Plâtrerie, isolation | 2 | 1 | 0 | 0 |
+| Carrelage | 1 | 4 | 0 | 0 |
+| Peinture | 1 | 4 | 0 | 0 |
+| Maçonnerie | 0 | 5 | 0 | 1 |
 
 ## Plâtrerie, isolation
 
@@ -23,27 +23,21 @@ Devis de test :
 | 3 | Plafond suspendu BA13 sur fourrures F530 | 60 m² |
 | 4 | Isolation combles perdus laine soufflée R7 | 80 m² |
 
-**À l'ouverture : 2 vertes · 2 orange · 0 grise.**
+**À l'ouverture : 2 vertes · 1 orange · 0 grise.**
 
-Questions du comptoir :
-- Consommables de pose (pointes, vis, pattes, étain, silicone) : je les ajoute à la liste ? (Oui / Non)
+Questions du comptoir : aucune.
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Complexes de doublage BA13 + isolant | 20 complexes | Valeur par défaut à confirmer |
 | Laine de verre à souffler (type Comblissimo), sac de 17,3 kg, R 7 | 19 sacs de 17,3 kg | Quantité à confirmer : laine +5 % |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Plaques BA13 1,20 × 2,50 | 30 plaques |  | chiffrable |
-| Plaques BA13 1,20 × 2,50 | 21 plaques |  | chiffrable |
+| Plaques BA13 1,20 × 2,50 | 51 plaques |  | chiffrable |
 | Complexes de doublage BA13 + isolant | 20 complexes | longueur à la hauteur sous plafond | chiffrable |
 | Laine de verre à souffler (type Comblissimo), sac de 17,3 kg, R 7 | 19 sacs de 17,3 kg |  | chiffrable |
-| Vis à plaque 25 mm | 2 100 vis |  | chiffrable |
-| Bande à joint | 332 ml |  | chiffrable |
-| Enduit à joint | 74 kg |  | chiffrable |
 
 ## Carrelage
 
@@ -57,7 +51,7 @@ Devis de test :
 | 4 | Douche à l'italienne : SPEC sol et murs | 6 m² |
 | 5 | Ragréage autolissant | 42 m² |
 
-**À l'ouverture : 0 verte · 5 orange · 0 grise.**
+**À l'ouverture : 1 verte · 4 orange · 0 grise.**
 
 Questions du comptoir : aucune.
 
@@ -67,7 +61,6 @@ Questions du comptoir : aucune.
 | Faïence 25×40 | 13 cartons de 1,5 m² | Quantité à confirmer |
 | Plinthes carrelées 8×60 | 53 pièces | Quantité à confirmer |
 | SPEC liquide, seau 20 kg | 1 seau de 20 kg | Quantité à confirmer : SPEC +5 % |
-| Ragréage autolissant P3, sac 25 kg | 8 sacs de 25 kg | Valeur par défaut à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
@@ -92,16 +85,15 @@ Devis de test :
 | 5 | Papier peint intissé chambre | 25 m² |
 | 6 | Ravalement façade peinture D2 Pliolite | 120 m² |
 
-**À l'ouverture : 0 verte · 5 orange · 0 grise.**
+**À l'ouverture : 1 verte · 4 orange · 0 grise.**
 
 Questions du comptoir : aucune.
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
 | Peinture acrylique mate blanche, seau de 15 L | 2 seaux de 15 L | Quantité à confirmer |
-| Enduit de lissage poudre, sac 25 kg | 2 sacs de 25 kg | Valeur par défaut à confirmer |
+| Enduit de lissage poudre, sac 25 kg | 2 sacs de 25 kg | Quantité à confirmer : enduit +10 % |
 | Toile de verre, rouleau 50 m² | 1 rouleau de 50 m² | Quantité à confirmer |
-| Papier peint, rouleau 10,05 × 0,53 m | 7 rouleaux | Valeur par défaut à confirmer |
 | Peinture façade D2 blanc, seau 15 L | 3 seaux de 15 L | Quantité à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
@@ -127,7 +119,7 @@ Devis de test :
 | 5 | Enduit monocouche gratté | 60 m² |
 | 6 | Semelle filante 50x25 | 28 ml |
 
-**À l'ouverture : 0 verte · 6 orange · 0 grise.**
+**À l'ouverture : 0 verte · 5 orange · 0 grise.**
 
 Questions du comptoir :
 - Parpaings de 20, de 15 ou de 10 ? (Blocs béton creux de 20 (50×20) / Blocs béton creux de 15 (50×20) / Blocs béton creux de 10 (50×20))
@@ -136,9 +128,8 @@ Questions du comptoir :
 | --- | --- | --- |
 | Mur porteur en parpaings, garage blocs béton | — | Parpaings à préciser |
 | Briques rectifiées R20 | 252 briques | Quantité à confirmer |
-| Béton C25/30 (toupie) | 6 m³ | Valeur par défaut à confirmer |
-| Béton C25/30 (toupie) | 4 m³ | Valeur par défaut à confirmer |
-| Mortier de chape, sac 25 kg | 154 sacs de 25 kg | Valeur par défaut à confirmer |
+| Béton C25/30 (toupie) | 10 m³ | Quantité à confirmer |
+| Mortier de chape, sac 25 kg | 154 sacs de 25 kg | Quantité à confirmer : chape +10 % |
 | Enduit monocouche OC2, sac 25 kg | 59 sacs de 25 kg | Quantité à confirmer : enduit +10 % |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
@@ -147,8 +138,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | --- | --- | --- | --- |
 | Blocs béton creux de 20 (50×20) | 504 blocs (≈ 8 palettes de 70) | palettes avec blocs d'angle et de coupe | chiffrable |
 | Briques rectifiées R20 | 252 briques (≈ 5 palettes de 60) |  | chiffrable |
-| Béton C25/30 (toupie) | 6 m³ | livré toupie | chiffrable |
-| Béton C25/30 (toupie) | 4 m³ | livré toupie | chiffrable |
+| Béton C25/30 (toupie) | 10 m³ | livré toupie | chiffrable |
 | Mortier de chape, sac 25 kg | 154 sacs de 25 kg (3 850 kg) |  | chiffrable |
 | Enduit monocouche OC2, sac 25 kg | 59 sacs de 25 kg | teinte à préciser | chiffrable |
 
@@ -157,22 +147,24 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 **À l'ouverture : 1 verte · 3 orange · 0 grise.**
 
 Questions du comptoir :
-- Quelle ardoise : Espagne 1er choix, ou ardoise NF (type Cupa) ? (Espagne 1er choix / Ardoise NF (type Cupa))
-- Descentes en Ø 80, Ø 100 ou Ø 120 ? (Ø 80 / Ø 100 / Ø 120)
 - Combien de descentes pour cette gouttière ? (1 / 2 / 3 / 4)
+- Tes crochets d'ardoise : à agrafe ou à pointe ? (À agrafe / À pointe)
+- Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ? (Espagne 1er choix / Espagne 2e choix / Ardoise NF (type Cupa))
+- Descentes en Ø 80, Ø 100 ou Ø 120 ? (Ø 80 / Ø 100 / Ø 120)
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Ardoises naturelles 30×22 | 9 271 pièces | Qualité à préciser |
-| Crochets d'ardoise inox standard, longueur 11 cm | 9 457 pièces | Qualité à préciser |
+| Ardoises naturelles 30×22 | 9 376 pièces | Qualité à préciser |
+| Crochets d'ardoise inox standard, longueur 10 cm | 19 boîtes de 500 | Qualité, crochet à préciser |
 | Naissances | — | Descentes à préciser |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises naturelles Espagne 1er choix 30×22 | 9 271 pièces | 200 m² × 44,15 ardoises/m² (crochet 11 cm, pente 45°) + 5 % de marge | chiffrable |
-| Crochets d'ardoise inox standard, longueur 11 cm | 9 457 pièces | un par ardoise commandée, + 2 % de casse (référentiel : crochets = ardoises × 1,02) | chiffrable |
-| Gouttière zinc demi-ronde dév. 33 | 6 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |
-| Naissances dév. 33 Ø80 | 1 pièce |  | chiffrable |
+| Ardoises naturelles Espagne 1er choix 30×22 | 9 376 pièces | 200 m² × 44,1 ardoises/m² (crochet 10 cm), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
+| Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 16 boîtes de 500 (7 501 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
+| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 4 boîtes de 500 (1 876 pièces) |  | chiffrable |
+| Gouttière zinc demi-ronde dév. 33 | 7 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |
+| Naissances zinc demi-ronde dév. 33 Ø80 | 1 pièce |  | chiffrable |
 

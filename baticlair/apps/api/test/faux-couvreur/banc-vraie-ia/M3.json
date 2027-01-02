@@ -1,0 +1,17 @@
+{
+ "id": "M3",
+ "metier": "tiling",
+ "commune": "Vannes",
+ "phrases": [
+  {
+   "texte": "carrelage sol 60x60 45 m² pose droite, faïence salle de bain 20 m² en 25x40, plinthes 30 mètres"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "chantier:commune",
+   "valeur": "Vannes"
+  }
+ ],
+ "suggestions": "aucune"
+}

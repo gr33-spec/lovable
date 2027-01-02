@@ -1,0 +1,37 @@
+{
+ "id": "G01",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "Couverture zinc joint debout, longueur 17 m, rampant 5 m\nGouttière demi-ronde zinc dév. 25, 17 m\nCrochets de gouttière\nPattes\nVolige 200×18 mm\nSortie de toit Ø 125\nPointes\n6 m de bandes porte-solin\nHabillage de rive sur la partie faîtage\nHabillage de rive gauche\nDescente avec un jeu de coudes\n3 coudes\n3 colliers\n3 m de tuyau de descente"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "mati",
+   "valeur": "Zinc"
+  },
+  {
+   "si": "conduit de fum",
+   "valeur": "Ventilation"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne"
+  },
+  {
+   "si": "bandeau",
+   "valeur": "En façade (bandeau)"
+  },
+  {
+   "si": "paisseur",
+   "valeur": "0,65 mm"
+  }
+ ],
+ "suggestions": "aucune"
+}

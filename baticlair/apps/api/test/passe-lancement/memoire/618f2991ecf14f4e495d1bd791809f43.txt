@@ -1,0 +1,5 @@
+C'est noté, 6 m de porte-solin ; je t'écoute pour le faîtage.
+###
+{"g":"pose","id":"porte_solin","quantite":"6","unite":"m","etat":"dit"}
+{"g":"chantier","pointes_par_volige":"3"}
+{"g":"pose","id":"pointes_volige","etat":"dit"}

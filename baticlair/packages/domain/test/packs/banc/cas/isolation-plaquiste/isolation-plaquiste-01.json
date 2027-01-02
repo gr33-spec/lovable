@@ -1,0 +1,46 @@
+{
+  "id": "isolation-plaquiste-01",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "presse",
+  "titre": "Cloison 72/48 hydro avec laine, tout dicté",
+  "tours": [
+    {
+      "dit": "Cloison placo 72/48, douze mètres de long, 2,50 m de haut, entraxe 60 cm, un seul pan, en BA 13 hydro, avec laine dedans."
+    }
+  ],
+  "reponses": {
+    "cloison.longueur": "12 m",
+    "cloison.hauteur": "2,50 m",
+    "cloison.largeur": "48 mm",
+    "cloison.entraxe": "60 cm",
+    "cloison.pans": "1"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13 hydrofuge, 1,20 × 2,50 m",
+      "texte": "20 plaques"
+    },
+    {
+      "designation": "Rail métallique de 48 mm",
+      "texte": "8 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 48 mm, pour une hauteur de 2,50 m",
+      "texte": "21 pièces"
+    },
+    {
+      "designation": "Isolant en laine pour cloison sur ossature de 48 mm",
+      "texte": "30 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "cloison.longueur",
+    "cloison.hauteur",
+    "cloison.largeur",
+    "cloison.entraxe",
+    "cloison.pans"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,48 @@
+{
+  "id": "charpente-03",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "presse",
+  "titre": "Pannes, sablière et planches de rive en une phrase",
+  "tours": [
+    {
+      "dit": "5 panes de 6 m en 75 par 225, 24 m de sabliaire en 100 100 en longueurs de 4 m, et 18 m de planche de rive en planches de 4 m, largeur 200, épaisseur 22"
+    }
+  ],
+  "reponses": {
+    "pannes.nombre": "5",
+    "pannes.longueur": "6 m",
+    "pannes.section": "75 × 225 mm",
+    "sabliere.longueur": "24 m",
+    "sabliere.longueur_piece": "4 m",
+    "sabliere.section": "100 × 100 mm",
+    "planche-de-rive.longueur": "18 m",
+    "planche-de-rive.longueur_piece": "4 m"
+  },
+  "attendu": [
+    {
+      "designation": "Panne bois 75 × 225 mm, longueur 6 m",
+      "texte": "5 pièces"
+    },
+    {
+      "designation": "Sablière ou lisse bois 100 × 100 mm",
+      "texte": "6 pièces de 4 m"
+    },
+    {
+      "designation": "Planche de rive bois, largeur 200 mm, épaisseur 22 mm",
+      "texte": "5 pièces de 4 m"
+    }
+  ],
+  "jamaisDemander": [
+    "pannes.nombre",
+    "pannes.longueur",
+    "pannes.section",
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "sabliere.section",
+    "planche-de-rive.longueur",
+    "planche-de-rive.longueur_piece"
+  ],
+  "questionsMax": 0
+}

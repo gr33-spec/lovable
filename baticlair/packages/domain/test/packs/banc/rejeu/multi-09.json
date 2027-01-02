@@ -1,0 +1,166 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "548faa8121108a4a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-blocs-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "creux"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "20x50"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "chainage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "armature",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "blocs_u",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "couvertine",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "fait"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "403779b9c1ebb607": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "maconnerie",
+     "ouvrage": "mur-blocs-beton",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "bancher"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "e4172a9459789cbd": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "sabliere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x100"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [
+    3
+   ],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

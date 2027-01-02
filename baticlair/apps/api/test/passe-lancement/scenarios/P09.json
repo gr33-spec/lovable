@@ -1,0 +1,45 @@
+{
+ "id": "P09",
+ "genre": "devis",
+ "entete": "Chantier : 22260 Pontrieux",
+ "commune": "Pontrieux",
+ "lignes": [
+  {
+   "libelle": "Depose ancienne goutiere",
+   "quantite": "24",
+   "unite": ""
+  },
+  {
+   "libelle": "Goutiere PVC 28 blanc",
+   "quantite": "24",
+   "unite": ""
+  },
+  {
+   "libelle": "Descente PVC 100 blanc, 2 x 5,50 m",
+   "quantite": "2",
+   "unite": ""
+  },
+  {
+   "libelle": "Coudes PVC 100",
+   "quantite": "4",
+   "unite": ""
+  },
+  {
+   "libelle": "Déplacement",
+   "quantite": "1",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pontrieux"
+  },
+  {
+   "si": "mètres ou|en mètres",
+   "valeur": "m"
+  }
+ ],
+ "suggestions": "aucune"
+}

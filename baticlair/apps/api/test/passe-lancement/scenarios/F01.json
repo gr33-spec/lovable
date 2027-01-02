@@ -1,0 +1,21 @@
+{
+ "id": "F01",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "ardoise 32 22 espagne premier choix 60 m2 crochets à agrafe, liteaux 18x38, chevrons tous les 45 cm, et les pointes"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

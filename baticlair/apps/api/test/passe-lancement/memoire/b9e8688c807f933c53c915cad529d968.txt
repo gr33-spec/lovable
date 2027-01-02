@@ -1,0 +1,4 @@
+Pas de souci, je note 12 m² de zinc pour l'appentis, la façon de le poser reste à choisir.
+###
+{"g":"chantier","longueur":"4","rampant":"3","pans":"1"}
+{"g":"pose","id":"autre","nom":"Couverture zinc (appentis)","quantite":"12","unite":"m²","etat":"deduit"}

@@ -1,0 +1,3 @@
+C'est ajouté, 12 m de faîtage.
+###
+{"g":"pose","id":"faitage","quantite":"12","unite":"m","etat":"dit"}

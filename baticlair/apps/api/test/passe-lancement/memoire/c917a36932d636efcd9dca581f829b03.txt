@@ -1,0 +1,3 @@
+Ok, chevrons tous les 50 cm ; les crochets sont comptés en 11 cm, dis-moi si tu en veux une autre taille.
+###
+{"g":"chantier","entraxe_cm":"50"}

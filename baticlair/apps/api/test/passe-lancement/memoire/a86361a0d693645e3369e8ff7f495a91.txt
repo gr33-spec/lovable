@@ -1,0 +1,6 @@
+Ok, 45 m² d'ardoise côté rue, 9 m de gouttière et la descente de 4 m.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"45","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Lannion","pans":"1"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"9","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","diametre":"80","quantite":"1","unite":"pièces","longueur":"4","etat":"dit"}

@@ -1,0 +1,4 @@
+85 m² de joint debout, 17 m sur 5 m en un seul versant, je note.
+###
+{"g":"chantier","longueur":"17","rampant":"5","pans":"1"}
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"85","unite":"m²","etat":"deduit"}

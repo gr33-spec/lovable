@@ -1,0 +1,57 @@
+{
+  "id": "electricite-05",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "perdu",
+  "titre": "Une chambre : des prises, un point lumineux, puis des RJ45, réponses une à une",
+  "tours": [
+    {
+      "dit": "j'ai une chambre à refaire en élec"
+    },
+    {
+      "dit": "ben des prises de courant déjà"
+    },
+    {
+      "dit": "et un point lumineux aussi"
+    },
+    {
+      "dit": "ah et des prises RJ45"
+    }
+  ],
+  "reponses": {
+    "prise.nombre": "6 prises",
+    "prise.pose": "Encastré en cloison sèche",
+    "point-lumineux.nombre": "1",
+    "point-lumineux.pose": "?",
+    "point-lumineux.dcl": "1",
+    "prise-rj45.nombre": "deux",
+    "prise-rj45.pose": "en placo"
+  },
+  "attendu": [
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Interrupteur simple allumage, pose à préciser",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Boîte DCL pour point lumineux",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Prise RJ45 à encastrer",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "8 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "point-lumineux.nombre"
+  ],
+  "questionsMax": 6
+}

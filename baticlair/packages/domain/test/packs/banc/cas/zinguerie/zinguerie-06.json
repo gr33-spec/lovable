@@ -1,0 +1,38 @@
+{
+  "id": "zinguerie-06",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "perdu",
+  "titre": "Des descentes sur un petit immeuble : hauteur inhabituelle, diamètre et dauphin inconnus",
+  "tours": [
+    {
+      "dit": "faut que je mette des descentes"
+    }
+  ],
+  "reponses": {
+    "descente.nombre": "deux",
+    "descente.hauteur": "17 m",
+    "descente.matiere": "PVC",
+    "descente.diametre": "?",
+    "descente.dauphin": "?"
+  },
+  "confirmations": {
+    "descente.hauteur": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "Tuyau de descente pvc Ø à préciser",
+      "texte": "9 longueurs de 4 m"
+    },
+    {
+      "designation": "Coudes pvc Ø à préciser",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Colliers de descente pvc Ø à préciser",
+      "texte": "20 pièces"
+    }
+  ],
+  "questionsMax": 5
+}

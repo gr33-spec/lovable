@@ -1,0 +1,142 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "65fda03e8cc395c9": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "bloc-porte",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "type",
+       "valeurs": [
+        "bloc"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "83"
+       ]
+      },
+      {
+       "cle": "sens",
+       "valeurs": [
+        "poussant-gauche"
+       ]
+      },
+      {
+       "cle": "cloison",
+       "valeurs": [
+        "72"
+       ]
+      },
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "563cc1de877e4406": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "plinthes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "42"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "mdf"
+       ]
+      },
+      {
+       "cle": "barre",
+       "valeurs": [
+        "2.40"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "af8a832c04164a62": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-boiseries",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "2.5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

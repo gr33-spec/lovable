@@ -1,0 +1,2 @@
+###
+{"g":"pose","id":"ecran","quantite":1,"unite":"rouleaux","etat":"dit"}

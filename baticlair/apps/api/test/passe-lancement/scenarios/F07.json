@@ -1,0 +1,21 @@
+{
+ "id": "F07",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "Couverture tuiles HP10, 80 m²\nLiteaux 27x40\nPointes pour liteaux\nBandes porte-solin zinc 6 m\nEcran sous-toiture"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne"
+  }
+ ],
+ "suggestions": "aucune"
+}

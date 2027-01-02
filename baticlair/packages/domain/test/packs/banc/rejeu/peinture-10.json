@@ -1,0 +1,107 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "5e339fc9beab4d2c": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "papier-peint",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "2.5"
+       ]
+      },
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "standard"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-boiseries",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "fbb3f9c5f55b395e": {
+   "ouvrages": [],
+   "retirer": [
+    2
+   ],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "17a4cabde018678c": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "peinture",
+     "ouvrage": "papier-peint",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "16"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

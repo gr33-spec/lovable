@@ -1,0 +1,3 @@
+Ok, 40 m² de volige en dessous, je l'ajoute.
+###
+{"g":"pose","id":"volige","quantite":40,"unite":"m²","etat":"deduit"}

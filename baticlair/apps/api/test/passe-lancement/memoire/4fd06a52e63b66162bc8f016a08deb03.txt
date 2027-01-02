@@ -1,0 +1,3 @@
+Ok, 16 m de gouttière.
+###
+{"g":"change","id":"ia5:1","quantite":"16","unite":"m"}

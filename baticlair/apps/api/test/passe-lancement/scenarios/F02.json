@@ -1,0 +1,17 @@
+{
+ "id": "F02",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "tuiles HP10 100 m2, liteaux 27x40, contre-liteaux 27x40 et les pointes"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

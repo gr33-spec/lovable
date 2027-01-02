@@ -1,0 +1,44 @@
+{
+ "id": "M12",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Rostrenen",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Rostrenen",
+   "dire": "Rostrenen"
+  },
+  {
+   "si": "teinte|couleur",
+   "valeur": "Anthracite",
+   "dire": "gris anthracite"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "un hangar à Rostrenen, en bac acier gris anthracite RAL sept mille seize, des plaques d'un mètre utile",
+   "pendant": true
+  },
+  {
+   "texte": "deux pans avec quatre mètres soixante de rampant",
+   "pendant": true
+  },
+  {
+   "texte": "il me faut la faîtière",
+   "pendant": true
+  },
+  {
+   "texte": "douze mètres de long",
+   "pendant": true
+  },
+  {
+   "texte": "ah et les rives des deux côtés",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, la longueur c'est onze mètres, pas douze"
+  }
+ ]
+}

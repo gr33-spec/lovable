@@ -1,0 +1,115 @@
+{
+  "id": "multi-07",
+  "metiers": [
+    "charpente",
+    "menuiserie",
+    "isolation-plaquiste",
+    "peinture"
+  ],
+  "persona": "multi",
+  "titre": "Tour après tour : solivage, dalles OSB, stratifié avec sous-couche, plafond placo avec cornière de rive, peinture du plafond",
+  "tours": [
+    {
+      "dit": "Je fais un plancher bois : solivage sur 5 m, solives en 75 x 225 de 4 m tous les 40 cm, posées sur sabots."
+    },
+    {
+      "dit": "Dessus je mets des dalles OSB rainurées de 22 mm, 20 m²."
+    },
+    {
+      "dit": "Ah et j'ai aussi le parquet stratifié par-dessus, 20 m², colis de 2,4 m², avec sous-couche."
+    },
+    {
+      "dit": "Et en dessous un plafond placo sur fourrures : 5 m dans le sens des fourrures, 4 m de large, entraxe 50, suspentes tous les 120, avec cornière de rive."
+    },
+    {
+      "dit": "Pour finir la peinture du plafond, 20 m², 2 couches de mat blanc, rendement 8 m² par litre."
+    }
+  ],
+  "reponses": {
+    "solivage.longueur": "5 m",
+    "solivage.entraxe": "40",
+    "solivage.longueur_piece": "4 m",
+    "solivage.section": "75 × 225 mm",
+    "solivage.sabots": "Oui, sur sabots",
+    "panneaux-osb.surface": "20 m2",
+    "panneaux-osb.format": "Dalles rainurées 2,50 × 0,675 m",
+    "panneaux-osb.epaisseur": "22",
+    "parquet.surface": "20 m2",
+    "parquet.type": "Sol stratifié",
+    "parquet.colis": "2,4",
+    "parquet.souscouche": "Oui",
+    "plafond.longueur": "5 m",
+    "plafond.largeur": "4 m",
+    "plafond.entraxe": "50",
+    "peinture-plafond.surface": "20 m2",
+    "peinture-plafond.couches": "2",
+    "peinture-plafond.rendement": "8",
+    "peinture-plafond.finition": "Mat",
+    "peinture-plafond.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Solive bois 75 × 225 mm, longueur 4 m",
+      "texte": "14 pièces"
+    },
+    {
+      "designation": "Sabot de charpente pour solive 75 × 225 mm",
+      "texte": "28 pièces"
+    },
+    {
+      "designation": "Panneau OSB épaisseur 22 mm, 2,50 × 0,675 m, rainuré",
+      "texte": "12 dalles de 2,50 × 0,675 m"
+    },
+    {
+      "designation": "Sol stratifié",
+      "texte": "9 colis de 2,4 m²"
+    },
+    {
+      "designation": "Sous-couche pour parquet ou stratifié",
+      "texte": "20 m²"
+    },
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "7 plaques"
+    },
+    {
+      "designation": "Fourrure métallique de plafond",
+      "texte": "15 barres de 3 m"
+    },
+    {
+      "designation": "Suspente pour fourrure de plafond",
+      "texte": "54 pièces"
+    },
+    {
+      "designation": "Cornière de rive pour plafond",
+      "texte": "6 barres de 3 m"
+    },
+    {
+      "designation": "Peinture plafond, mat, blanc",
+      "texte": "5 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "solivage.longueur",
+    "solivage.entraxe",
+    "solivage.longueur_piece",
+    "solivage.section",
+    "solivage.sabots",
+    "panneaux-osb.surface",
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur",
+    "parquet.surface",
+    "parquet.type",
+    "parquet.colis",
+    "parquet.souscouche",
+    "plafond.longueur",
+    "plafond.largeur",
+    "plafond.entraxe",
+    "peinture-plafond.surface",
+    "peinture-plafond.couches",
+    "peinture-plafond.rendement",
+    "peinture-plafond.finition",
+    "peinture-plafond.teinte"
+  ],
+  "questionsMax": 0
+}

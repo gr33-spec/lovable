@@ -1,0 +1,2 @@
+###
+{"g":"pose","id":"bobine","facon":"je_faconne","etat":"dit"}

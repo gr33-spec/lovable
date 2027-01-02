@@ -1,0 +1,41 @@
+{
+  "id": "zinguerie-05",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "perdu",
+  "titre": "Une gouttière à changer, il ne connaît pas la forme",
+  "tours": [
+    {
+      "dit": "j'ai une gouttière à changer"
+    }
+  ],
+  "reponses": {
+    "gouttiere.longueur": "douze mètres",
+    "gouttiere.matiere": "en zinc",
+    "gouttiere.forme": "?",
+    "gouttiere.developpe": "25",
+    "gouttiere.troncons": "un seul",
+    "gouttiere.naissances": "1",
+    "gouttiere.angles": "0"
+  },
+  "attendu": [
+    {
+      "designation": "Gouttière forme à préciser zinc, développé 25",
+      "texte": "3 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière forme à préciser zinc, développé 25",
+      "texte": "25 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière forme à préciser zinc, développé 25",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière forme à préciser zinc, développé 25",
+      "texte": "2 pièces"
+    }
+  ],
+  "questionsMax": 7
+}

@@ -1,0 +1,25 @@
+{
+ "id": "T03",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "il me faut une goutière zinc demi ronde de 25 dix mètres et deux descentes de 3 mètres en 80 à Paimpol"
+  },
+  {
+   "texte": "euh attends c'est pas 10 mètres de gouttière c'est 12",
+   "pendant": true
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  }
+ ],
+ "suggestions": "aucune"
+}

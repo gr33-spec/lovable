@@ -1,0 +1,4 @@
+Ok, zinc naturel 0,65 en bobine de 650.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","largeur":"650","epaisseur":"0,65","etat":"dit"}
+{"g":"pose","id":"bobine","etat":"dit"}

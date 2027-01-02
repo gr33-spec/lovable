@@ -5,6 +5,12 @@ import { LECTURE_READER, type LectureRequest } from "../src/modules/takeoff/appl
 import type { ReadAttempt } from "../src/platform/ai/document-reader.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
+// Les autres métiers ouverts (Greg, 25 décembre 2026 : fermés à un compte normal, voir `autres-metiers-fermes`) : ce fichier éprouve leur calcul.
+process.env.METIERS_OUVERTS_DEPART = "tous";
+afterAll(() => {
+  delete process.env.METIERS_OUVERTS_DEPART;
+});
+
 /**
  * Retour du fondateur (2026-10-13, « Je lis ton devis » longtemps, puis « c'est bon mais ça a mis du temps ») : un devis
  * d'un autre métier ou à plusieurs lots était lu DEUX fois par le modèle le plus capable (le métier du compte, puis les

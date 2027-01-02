@@ -1,0 +1,6 @@
+Ok, 120 m² de HP10 à Merdrignac, avec les liteaux et 12 m de faîtage à sec.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"120","unite":"m²","etat":"dit"}
+{"g":"pose","id":"liteaux"}
+{"g":"pose","id":"faitage","quantite":"12","unite":"m","etat":"dit"}
+{"g":"chantier","commune":"Merdrignac"}

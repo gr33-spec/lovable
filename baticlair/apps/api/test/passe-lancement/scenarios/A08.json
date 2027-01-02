@@ -1,0 +1,46 @@
+{
+ "id": "A08",
+ "genre": "dictee",
+ "commune": "Merdrignac",
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Merdrignac",
+   "dire": "Merdrignac"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "100 m2 de tuiles HP10 à Merdrignac avec les liteaux et 10 mètres de faîtage à sec avec closoir"
+  },
+  {
+   "corriger": {
+    "ligne": "^closoir",
+    "retirer": true
+   }
+  },
+  {
+   "dire": "ajoute 6 chatières"
+  },
+  {
+   "verifier": {
+    "lignes": [
+     {
+      "motif": "^tuiles? hp ?10",
+      "quantite": 1155,
+      "tolerance_pct": 6
+     },
+     {
+      "motif": "^chati[eè]res?",
+      "quantite": 6
+     }
+    ],
+    "absents": [
+     "^closoir"
+    ],
+    "sansDoublon": true
+   }
+  }
+ ]
+}

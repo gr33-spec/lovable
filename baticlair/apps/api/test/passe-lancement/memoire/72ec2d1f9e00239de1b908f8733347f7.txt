@@ -1,0 +1,3 @@
+C'est fait, 4 chatières.
+###
+{"g":"pose","id":"chatiere","quantite":"4","unite":"pièces","etat":"dit"}

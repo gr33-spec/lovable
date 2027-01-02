@@ -1,0 +1,7 @@
+60 m² d'ardoise 32x22 Espagne premier choix, crochets à agrafe et liteaux 18x38, je monte ça.
+###
+{"g":"chantier","entraxe_cm":"45"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"60","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","type":"à agrafe","etat":"dit"}
+{"g":"pose","id":"liteaux","section":"18x38","etat":"dit"}
+{"g":"pose","id":"pointes","etat":"dit"}

@@ -23,15 +23,16 @@ describe("le chantier en bref", () => {
     expect(briefSentence(briefOf())).toBe(
       "Je vous envoie la liste des fournitures pour un chantier de couverture zinc à joint debout à Brest : 91 m² en monopente, rampant 7 m, largeur 13 m, zinc prépatiné gris quartz 0,65 mm, pose sur voligeage.",
     );
-    expect(briefFacts(briefOf())).toEqual(["Couverture zinc à joint debout", "91 m² en monopente", "rampant 7 m", "largeur 13 m", "zinc prépatiné gris quartz 0,65 mm", "pose sur voligeage", "Brest, bord de mer"]);
+    expect(briefFacts(briefOf())).toEqual(["Couverture zinc à joint debout", "91 m² en monopente", "rampant 7 m", "largeur 13 m", "zinc prépatiné gris quartz 0,65 mm", "pose sur voligeage", "Brest"]);
+    // Greg, 30 novembre 2026 (rappel du 9 décembre) : la zone du code postal ne dit jamais « bord de mer » ; seule la réponse « Exposé ».
   });
 
   it("une hypothèse non confirmée n'y figure pas : les descentes absentes du devis n'apparaissent qu'une fois répondues (§45.7 test 6)", () => {
     expect(briefFacts(briefOf()).join(" ")).not.toMatch(/descente/);
     expect(briefFacts(briefOf({ "param:nb_descentes": { value: "2", unit: "u" } }))).toContain("2 descentes");
-    // Pente par défaut (45°) : une hypothèse, pas un fait ; répondue : un fait.
+    // RÈGLE CHANGÉE (Greg, 25 décembre 2026) : la pente ne se dit plus jamais, même répondue autrefois.
     expect(briefFacts(briefOf()).join(" ")).not.toMatch(/\bpente \d/);
-    expect(briefFacts(briefOf({ "param:pente": { value: "35", unit: "°" } }))).toContain("pente 35°");
+    expect(briefFacts(briefOf({ "param:pente": { value: "35", unit: "°" } })).join(" ")).not.toMatch(/\bpente\b/);
   });
 
   it("jamais un paramètre interne (zone, poids posé, marge, largeur de bobine), au plus huit faits", () => {

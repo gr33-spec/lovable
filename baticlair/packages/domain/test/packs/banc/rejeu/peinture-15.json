@@ -1,0 +1,148 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "6d67f6f2777d5470": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-facade",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "210"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "teinte"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "15L"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "2008e69aeb3c70ea": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "lasure",
+     "nom": "volets",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "aspect",
+       "valeurs": [
+        "teinte"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "2.5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "cb210b563828048d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "lasure",
+     "nom": "bardage garage",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "26"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "aspect",
+       "valeurs": [
+        "teinte"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "2.5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

@@ -1,0 +1,4 @@
+Ok, 140 m² de Volnay à Saint-Brieuc, je note.
+###
+{"g":"pose","id":"toit_tuile","modele":"Volnay","quantite":"140","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Saint-Brieuc"}

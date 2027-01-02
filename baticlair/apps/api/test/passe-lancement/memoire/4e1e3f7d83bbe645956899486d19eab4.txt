@@ -1,0 +1,5 @@
+Zinc à tasseaux, 8,40 m de long, je note.
+###
+{"g":"chantier","longueur":"8.4"}
+{"g":"pose","id":"toit_zinc_tasseaux","etat":"dit"}
+{"g":"pose","id":"couvre_joints","etat":"dit"}

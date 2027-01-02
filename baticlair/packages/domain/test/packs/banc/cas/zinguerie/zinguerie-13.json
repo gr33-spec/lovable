@@ -1,0 +1,49 @@
+{
+  "id": "zinguerie-13",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "document",
+  "titre": "Le carnet contredit ce qu'il a dit : 3 descentes et pas 2",
+  "tours": [
+    {
+      "dit": "deux descentes PVC de 100, 3 m de haut, sans dauphin"
+    },
+    {
+      "dit": "tiens voilà la photo de mon carnet, j'avais tout noté",
+      "document": "Descentes PVC Ø100 : 3 descentes de 3 m"
+    }
+  ],
+  "reponses": {
+    "descente.nombre": "2",
+    "descente.hauteur": "3 m",
+    "descente.matiere": "PVC",
+    "descente.diametre": "Ø 100",
+    "descente.dauphin": "Non"
+  },
+  "tranche": {
+    "descente.nombre": "3"
+  },
+  "attendu": [
+    {
+      "designation": "Tuyau de descente pvc Ø 100",
+      "texte": "3 longueurs de 4 m"
+    },
+    {
+      "designation": "Coudes pvc Ø 100",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Colliers de descente pvc Ø 100",
+      "texte": "9 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "descente.nombre",
+    "descente.hauteur",
+    "descente.matiere",
+    "descente.diametre",
+    "descente.dauphin"
+  ],
+  "questionsMax": 0
+}

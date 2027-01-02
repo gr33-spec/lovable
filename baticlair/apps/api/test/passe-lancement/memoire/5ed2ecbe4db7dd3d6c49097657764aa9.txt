@@ -1,0 +1,7 @@
+60 m² d'ardoise 32x22 à Bégard, 3 boîtes à agrafe, 1 à pointe et 2 feuilles de zinc, je note.
+###
+{"g":"chantier","commune":"Bégard"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"60","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","type":"à agrafe","quantite":"3","unite":"boîtes","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","type":"à pointe","quantite":"1","unite":"boîtes","etat":"dit"}
+{"g":"pose","id":"feuilles_zinc","quantite":"2","unite":"feuilles","etat":"dit"}

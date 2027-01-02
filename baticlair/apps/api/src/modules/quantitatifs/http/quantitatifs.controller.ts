@@ -1,19 +1,37 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { AnalysisMeter } from "../../ai-usage/index.js";
+import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { memoryStorage } from "multer";
 import { z } from "zod";
-import { validationFailed } from "../../../platform/errors/domain-error.js";
+import { DomainError, validationFailed } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
+import { Idempotent } from "../../../platform/http/idempotency.interceptor.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import type { RequestWithUser } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
-import { chunkedFields, UploadParts } from "../../documents/index.js";
+import { assembleQuote, chunkedFields, MAX_PHOTOS_PAR_ENVOI, UploadParts } from "../../documents/index.js";
+import { CatalogueService } from "../../catalogue/index.js";
 import { QuantitatifsService } from "../application/quantitatifs.service.js";
+import { sansPetitMot } from "@baticlair/domain";
+import { VoixService } from "../../voix/index.js";
+import type { EvenementDeConversation } from "../application/parler.js";
 
 type LigneRecue = { libelle: string; quantite?: string | null; unite?: string | null; prix?: string | null; reference?: string | null };
 const ligneEntree = (l: LigneRecue) => ({ libelle: l.libelle, quantite: l.quantite ?? null, unite: l.unite ?? null, prix: l.prix ?? null, reference: l.reference ?? null });
+
+const parole = z.object({
+  id: z.string().uuid().nullish(),
+  texte: z.string().trim().max(4000).default(""),
+  ouvre: z.boolean().optional(),
+  touche: z.object({ cle: z.string().max(200), valeur: z.string().max(400).nullable() }).optional(),
+  canal: z.enum(["voix", "texte"]).optional(),
+  /** Il entend Mobiiz : la voix arrive avec la phrase. */
+  sonore: z.boolean().optional(),
+  projetId: z.string().uuid().optional(),
+  fil: z.array(z.object({ de: z.enum(["artisan", "mobiiz"]), texte: z.string().max(4000) })).max(60).optional(),
+});
 
 interface UploadedPdf {
   originalname: string;
@@ -34,11 +52,14 @@ const ligne = z.object({
   quantite: texteOuNombre,
   unite: z.string().trim().max(20).nullish().transform((v) => v || null),
   prix: texteOuNombre,
+  /** Un article ou un complément choisi au catalogue : l'artisan ne l'a pas écrit, il ne revient pas en « Déjà écrit par toi ». */
+  duCatalogue: z.boolean().optional(),
   reference: z.string().trim().max(80).nullish().transform((v) => v || null),
 });
 
 const contexte = {
   projetId: z.string().uuid().optional(),
+  brouillon: z.string().uuid().optional(),
   reference: z.string().trim().max(200).optional(),
   adresse: z.string().trim().max(300).optional(),
   /** Infos chantier facultatives (texte libre) : mesures nommées et contexte, lues sans IA. */
@@ -51,7 +72,9 @@ const contexte = {
  * Entrée « lignes » (Rappidos, §38) : le devis déjà découpé, sans IA. Entrée « documentId » (l'appli) :
  * un devis déjà déposé sur le chantier. Ni l'une ni l'autre en multipart (PDF).
  */
-const entree = z.object({ ...contexte, lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional() });
+// RÈGLE CHANGÉE (Greg, 27 décembre 2026) : avant, une dictée entrait aussi ici (`dictee`) → ce qui se dit ou s'écrit passe par `parler`, seul chemin.
+/** `telleQuelle` (Greg, 27 décembre 2026) : une liste composée au catalogue, ses compléments choisis : chaque ligne est finale. */
+const entree = z.object({ ...contexte, telleQuelle: z.boolean().optional(), lignes: z.array(ligne).min(1).max(500).optional(), documentId: z.string().uuid().optional(), confirmeGros: z.boolean().optional() });
 const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.string().optional() });
 
 /**
@@ -59,11 +82,22 @@ const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.strin
  * 2026-10-12, « Un champ n'est pas correctement rempli » sur une réponse écrite de plus de 120). `null` : la question est
  * retirée par l'artisan (la poubelle), sans réponse.
  */
-const reponseValeur = z.string().trim().max(300).nullable();
+const reponseValeur = z.string().trim().max(8000).nullable();
+
+/**
+ * Faux couvreur G2-r14 (5 décembre 2026) : sept cases « Suggestions » cochées dépassaient les 300 caractères d'une réponse
+ * écrite, et rien n'était pris (règle du 22 novembre : pas de limite de nombre). Les cases cochées ont leur propre plafond ;
+ * toute autre réponse garde ses 300 caractères.
+ */
+const uneReponse = z
+  .object({ question: z.string().min(1).max(200), valeur: reponseValeur, unite: z.string().max(20).optional() })
+  .superRefine((r, ctx) => {
+    if (r.question !== "suggestions:choisies" && r.valeur !== null && r.valeur.length > 300) ctx.addIssue({ code: "too_big", maximum: 300, origin: "string", inclusive: true, path: ["valeur"], message: "Too big" });
+  });
 
 const reponses = z.object({
   reponses: z
-    .array(z.object({ question: z.string().min(1).max(200), valeur: reponseValeur, unite: z.string().max(20).optional() }))
+    .array(uneReponse)
     .min(1)
     // « Tout est bon » : toutes les lignes qui n'attendent qu'une confirmation, en un envoi (gros devis : 180 lignes).
     .max(500),
@@ -71,7 +105,7 @@ const reponses = z.object({
 
 const calculBody = z.object({
   reponses: z
-    .array(z.object({ question: z.string().min(1).max(200), valeur: reponseValeur, unite: z.string().max(20).optional() }))
+    .array(uneReponse)
     .max(200)
     .optional(),
   // « On ajoute ? » (quincaillerie, consommables) répondu sur le même écran : oui / non par article proposé.
@@ -98,6 +132,10 @@ const correction = z.discriminatedUnion("action", [
   // §50.7 : une ligne du chantier en bref, réécrite (texte) ou retirée (texte vide).
   z.object({ action: z.literal("bref"), cle: z.string().min(1).max(80), texte: z.string().trim().max(200) }),
   z.object({ action: z.literal("retirer_article"), id: z.string().min(1).max(200) }),
+  z.object({ action: z.literal("annuler_fiche") }),
+  // Assistant Mobiiz (31 octobre 2026) : « Annuler » un retrait ; l'adresse du chantier et la livraison (PDF, points 9, 11).
+  z.object({ action: z.literal("remettre_article"), id: z.string().min(1).max(200) }),
+  z.object({ action: z.literal("chantier"), champ: z.enum(["adresse", "livraison"]), texte: z.string().trim().max(200) }),
   z.object({ action: z.literal("suggestion"), id: z.string().min(1).max(200), reponse: z.enum(["oui", "non"]) }),
 ]);
 
@@ -108,7 +146,12 @@ const correction = z.discriminatedUnion("action", [
 @Controller("v1/quantitatifs")
 @UseGuards(TenantGuard)
 export class QuantitatifsController {
-  constructor(@Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService) {}
+  constructor(
+    @Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService,
+    @Inject(CatalogueService) private readonly catalogue: CatalogueService,
+    @Inject(AnalysisMeter) private readonly meter: AnalysisMeter,
+    @Inject(VoixService) private readonly voix: VoixService,
+  ) {}
 
   @Throttle({ default: HOURLY(30) })
   @Post()
@@ -121,12 +164,15 @@ export class QuantitatifsController {
     @Res({ passthrough: true }) res: Response,
     @Req() req: RequestWithUser,
   ) {
-    const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
+    const ctx = { projetId: body.projetId, brouillon: req.apiKey ? undefined : body.brouillon, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
     const r = { ecran: query.ecran === "1" };
     if ([file, body.lignes, body.documentId].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
+    // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis refusé avant tout ; la liste écrite passe toujours.
+    if (file || body.documentId) await this.meter.verifierMetier(tenant.companyId);
     let result;
     if (body.documentId) {
-      result = await this.quantitatifs.fromDocument(tenant, body.documentId, ctx, r);
+      // Greg, 30 octobre 2026 (décision 3) : à l'écran, un devis de plus de 150 lignes attend le « Lancer » de l'artisan.
+      result = await this.quantitatifs.fromDocument(tenant, body.documentId, ctx, r, { confirmeGros: r.ecran ? body.confirmeGros === true : true });
     } else if (file) {
       result = await this.quantitatifs.fromPdf(
         tenant,
@@ -138,12 +184,104 @@ export class QuantitatifsController {
         r,
       );
     } else if (body.lignes) {
-      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r);
+      // LISTE À LA MAIN D'UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026) : elle passe telle quelle (désignation,
+      // quantité, unité), sans lecture ni calcul de couvreur ; les calculs ne valent que pour les métiers ouverts.
+      const telleQuelle = !(await this.meter.metierOuvert(tenant.companyId));
+      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r, body.telleQuelle && !req.apiKey ? { telleQuelle: true, parLArtisan: true } : { telleQuelle });
+      // « Écris ta liste » (Greg, 30 octobre 2026) : les intitulés de l'artisan nourrissent les suggestions ; jamais ceux
+      // d'un partenaire (clé API), et une panne ici ne retient jamais la liste.
+      if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes.filter((l) => !l.duCatalogue)).catch(() => undefined);
     } else {
       throw validationFailed("Missing quote", [{ path: "file", message: "send a PDF (file) or lines (lignes)" }]);
     }
     res.status(result.etat === "en_cours" ? 202 : 201);
     return result;
+  }
+
+  /**
+   * LA CONVERSATION, AU FIL DE L'EAU (Greg, 27 décembre 2026) : ses mots (dits ou écrits) ou une réponse touchée. La réponse est
+   * une suite d'événements, un objet JSON par ligne : ce que Mobiiz dit, la ligne qui apparaît, le tableau, puis la fin.
+   */
+  @Throttle({ default: HOURLY(600) })
+  @Post("parler")
+  @HttpCode(200)
+  async parler(@Tenant() tenant: TenantContext, @Body(new ZodPipe(parole)) b: z.infer<typeof parole>, @Res() res: Response): Promise<void> {
+    if (!b.texte && !b.ouvre) throw validationFailed("Say something", [{ path: "texte", message: "empty" }]);
+    if (!b.id) await this.meter.verifierMetier(tenant.companyId);
+    res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, no-transform");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders();
+    const ecrire = (e: EvenementDeConversation) => void (res.writableEnded || res.write(`${JSON.stringify(e)}\n`));
+    // LA VOIX PART AVEC LA PHRASE (vitesse, 27 décembre 2026). RÈGLE CHANGÉE : avant, le téléphone recevait la phrase, puis redemandait son son
+    // (un second aller-retour, ses droits relus) → la première phrase du tour est mise en voix ici, dès qu'elle est écrite.
+    let voix: Promise<unknown> | null = null;
+    const emettre = (e: EvenementDeConversation) => {
+      if (e.type !== "dit" || voix || !b.sonore || !this.voix.allumee) return ecrire(e);
+      const cle = sansPetitMot(e.texte);
+      ecrire({ ...e, son: cle });
+      voix = this.voix.phrase(tenant.companyId, tenant.userId, cle, (m) => ecrire({ type: "son", cle, pcm: Buffer.from(m).toString("base64") })).catch(() => null).then(() => ecrire({ type: "son", cle, fin: true }));
+    };
+    try {
+      await this.quantitatifs.parler(
+        tenant,
+        { id: b.id ?? null, texte: b.texte ?? "", ouvre: b.ouvre === true && !!b.id, canal: b.canal === "voix" ? "voix" : "texte", ...(b.touche ? { touche: { cle: b.touche.cle, valeur: b.touche.valeur ?? null } } : {}), ctx: { projetId: b.projetId }, fil: (b.fil ?? []).map((m) => ({ de: m.de, texte: m.texte })) },
+        emettre,
+      );
+    } catch (error) {
+      // La réponse a déjà commencé : l'erreur se dit dans le fil, jamais une coupure sans un mot.
+      const d = error instanceof DomainError ? error : null;
+      if (!d) console.error("conversation : un tour a échoué", error);
+      const details = (d?.details ?? {}) as { phrase?: unknown; reason?: unknown };
+      const phrase = typeof details.phrase === "string" ? details.phrase : "Un souci de mon côté. Redis-le-moi, rien n'est perdu.";
+      emettre({ type: "erreur", raison: typeof details.reason === "string" ? details.reason : "panne", phrase });
+    }
+    await voix;
+    res.end();
+  }
+
+  /**
+   * `POST /v1/quantitatifs/:id/pieces` (Greg, 24 décembre 2026) : une photo ou un devis PDF ajouté à la MÊME discussion.
+   * Multipart, champ `file`. La pièce est lue puis fusionnée dans la même fiche : jamais un second quantitatif, jamais un
+   * doublon, jamais une valeur écrasée en silence (un conflit devient une question à deux boutons).
+   */
+  @Throttle({ default: HOURLY(30) })
+  @Post(":id/pieces")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: HARD_MAX_UPLOAD_BYTES, files: 1 } }))
+  async piece(@Tenant() tenant: TenantContext, @Param("id") id: string, @UploadedFile() file: UploadedPdf | undefined, @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>) {
+    if (!file?.buffer?.length) throw validationFailed("A file is required", [{ path: "file", message: "required" }]);
+    return this.quantitatifs.ajouterUnePiece(tenant, id, { name: file.originalname || "piece", bytes: new Uint8Array(file.buffer) }, { ecran: query.ecran === "1" });
+  }
+
+  /** La conversation d'un chantier, telle qu'on la reprend : messages, tableau, question en cours. */
+  @Get(":id/conversation")
+  conversation(@Tenant() tenant: TenantContext, @Param("id") id: string) {
+    return this.quantitatifs.conversationDe(tenant, id);
+  }
+
+  /** La discussion du chantier, du plus ancien message au plus récent (contrat : `docs/contrat-discussion-chantier.md`). */
+  @Get(":id/discussion")
+  discussion(@Tenant() tenant: TenantContext, @Param("id") id: string, @Query(new ZodPipe(z.object({ limite: z.coerce.number().int().min(1).max(200).optional(), avant: z.string().uuid().optional() }))) query: { limite?: number; avant?: string }) {
+    return this.quantitatifs.laDiscussion(tenant, id, { limite: query.limite, avant: query.avant });
+  }
+
+  /** La fiche chantier structurée : rubriques, champs avec leur origine, ce qui manque. */
+  @Get(":id/fiche")
+  fiche(@Tenant() tenant: TenantContext, @Param("id") id: string) {
+    return this.quantitatifs.laFiche(tenant, id);
+  }
+
+  /** Un champ de la fiche modifié à la main : validé comme une correction dite, la liste est recalculée. */
+  @Throttle({ default: HOURLY(300) })
+  @Patch(":id/fiche")
+  modifierLaFiche(
+    @Tenant() tenant: TenantContext,
+    @Param("id") id: string,
+    @Body(new ZodPipe(z.object({ cle: z.string().trim().min(1).max(200), valeur: z.string().trim().max(300).nullable() }))) body: { cle: string; valeur: string | null },
+    @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>,
+  ) {
+    return this.quantitatifs.modifierLaFiche(tenant, id, body.cle, body.valeur ?? null, { ecran: query.ecran === "1" });
   }
 
   /** Le quantitatif le plus récent d'un chantier (`?projetId=`), et si la lecture IA est disponible. */
@@ -230,6 +368,39 @@ const croquisBody = z.object({
  * INFOS CHANTIER FACULTATIVES (docs/infos-chantier-facultatives.md) : la note de l'artisan et ses croquis vivent sur le
  * CHANTIER, pas sur un quantitatif ; chaque calcul les relit. Rien n'est obligatoire : le devis suffit.
  */
+/**
+ * « J'AI DÉJÀ MA LISTE » : `POST /v1/projects/:projetId/liste`, photo ou PDF en multipart (champ `file`, ou envoi en
+ * morceaux comme un devis). Les lignes sont lues telles qu'écrites : aucun calcul, aucune question.
+ */
+@Controller("v1/projects/:projetId/liste")
+@UseGuards(TenantGuard)
+export class ListeExistanteController {
+  constructor(
+    @Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService,
+    @Inject(UploadParts) private readonly uploads: UploadParts,
+  ) {}
+
+  @Throttle({ default: HOURLY(30) })
+  @Post()
+  @UseInterceptors(FilesInterceptor("file", MAX_PHOTOS_PAR_ENVOI, { storage: memoryStorage(), limits: { fileSize: HARD_MAX_UPLOAD_BYTES, files: MAX_PHOTOS_PAR_ENVOI } }))
+  async create(
+    @Tenant() tenant: TenantContext,
+    @Param("projetId") projetId: string,
+    @UploadedFiles() files: (UploadedPdf & { size: number })[] | undefined,
+    @Body(new ZodPipe(z.object({ ...chunkedFields }))) body: z.infer<z.ZodObject<typeof chunkedFields>>,
+    @Query(new ZodPipe(rendu)) query: z.infer<typeof rendu>,
+  ) {
+    // Plusieurs photos d'une liste papier (Greg, 7 novembre 2026) : un seul PDF, une page par photo, lu en une fois.
+    if ((files?.length ?? 0) > 1) {
+      const recus = await Promise.all(files!.map((f) => this.uploads.fileOf(tenant, f, {})));
+      const pdf = await assembleQuote(recus.map((r) => ({ fileName: r.name, bytes: r.bytes })));
+      return this.quantitatifs.fromListe(tenant, projetId, { name: pdf.fileName, bytes: pdf.bytes }, { ecran: query.ecran === "1" });
+    }
+    const received = await this.uploads.fileOf(tenant, files?.[0], body);
+    return this.quantitatifs.fromListe(tenant, projetId, { name: received.name, bytes: received.bytes }, { ecran: query.ecran === "1" });
+  }
+}
+
 @Controller("v1/projects/:projetId/infos")
 @UseGuards(TenantGuard)
 export class InfosChantierController {
@@ -260,5 +431,40 @@ export class InfosChantierController {
     const r = await this.quantitatifs.addSketch(tenant, projetId, received, body.commentaire, body.article);
     res.status(201);
     return r;
+  }
+}
+
+/**
+ * `POST /v1/assistant/document` (Greg, 12 novembre 2026 : « l'artisan doit pouvoir commencer manuellement, puis transmettre
+ * un devis, un PDF ou une autre liste pour compléter son quantitatif en cours ») : LA LECTURE SANS CRÉATION. Une photo ou un
+ * PDF (plusieurs photos : un seul PDF, lu en une fois) ; les lignes reviennent à l'écran, rien n'est créé ni gardé. Même
+ * lecteur, même quota et même journal que « J'ai déjà ma liste ». `Idempotency-Key` : un double clic ou un nouvel essai
+ * avec la même clé rend la même réponse, sans seconde lecture ni second décompte.
+ */
+@Controller("v1/assistant/document")
+@UseGuards(TenantGuard)
+export class DocumentDansLaListeController {
+  constructor(
+    @Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService,
+    @Inject(UploadParts) private readonly uploads: UploadParts,
+  ) {}
+
+  @Throttle({ default: HOURLY(30) })
+  @Post()
+  @HttpCode(200)
+  @Idempotent()
+  @UseInterceptors(FilesInterceptor("file", MAX_PHOTOS_PAR_ENVOI, { storage: memoryStorage(), limits: { fileSize: HARD_MAX_UPLOAD_BYTES, files: MAX_PHOTOS_PAR_ENVOI } }))
+  async lire(
+    @Tenant() tenant: TenantContext,
+    @UploadedFiles() files: (UploadedPdf & { size: number })[] | undefined,
+    @Body(new ZodPipe(z.object({ ...chunkedFields, brouillon: z.string().uuid().optional() }))) body: z.infer<z.ZodObject<typeof chunkedFields>> & { brouillon?: string | undefined },
+  ) {
+    if ((files?.length ?? 0) > 1) {
+      const recus = await Promise.all(files!.map((f) => this.uploads.fileOf(tenant, f, {})));
+      const pdf = await assembleQuote(recus.map((r) => ({ fileName: r.name, bytes: r.bytes })));
+      return this.quantitatifs.lireDocument(tenant, { name: pdf.fileName, bytes: pdf.bytes }, body.brouillon ?? null);
+    }
+    const received = await this.uploads.fileOf(tenant, files?.[0], body);
+    return this.quantitatifs.lireDocument(tenant, { name: received.name, bytes: received.bytes }, body.brouillon ?? null);
   }
 }

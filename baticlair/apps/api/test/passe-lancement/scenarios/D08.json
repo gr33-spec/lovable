@@ -1,0 +1,72 @@
+{
+ "id": "D08",
+ "genre": "devis",
+ "entete": "Chantier : 22800 Quintin",
+ "commune": "Quintin",
+ "lignes": [
+  {
+   "libelle": "echafodage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Ardoize naturel 32x22 1er chois croché inox de 9",
+   "quantite": "64",
+   "unite": "m2"
+  },
+  {
+   "libelle": "faitage zinc tout fait",
+   "quantite": "9",
+   "unite": "ml"
+  },
+  {
+   "libelle": "noquet zinc",
+   "quantite": "12",
+   "unite": "u"
+  },
+  {
+   "libelle": "solin zinc le long du pignon",
+   "quantite": "5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Velux GGL MK06 plus racord ardoise",
+   "quantite": "1",
+   "unite": "u"
+  },
+  {
+   "libelle": "goutiere zinc demi ronde de 25",
+   "quantite": "15",
+   "unite": "ml"
+  },
+  {
+   "libelle": "dessante zinc de 80 hauteur 3 m",
+   "quantite": "2",
+   "unite": "u"
+  },
+  {
+   "libelle": "netoyage",
+   "quantite": "1",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Quintin",
+   "dire": "Quintin"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  }
+ ],
+ "suggestions": "aucune"
+}

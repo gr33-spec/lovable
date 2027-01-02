@@ -1,0 +1,58 @@
+{
+  "id": "isolation-plaquiste-13",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "document",
+  "titre": "Combles aménagés : tout est sur les notes (rampants en 2 pans, pare-vapeur, plafond)",
+  "tours": [
+    {
+      "dit": "J'ai une isolation sous toiture à faire avec un plafond dessous, attends je retrouve mes notes"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "Isolation des rampants : 2 pans de 9 x 4,50 m\nlaine de verre épaisseur 200 mm\nPare-vapeur 81 m2, rouleaux de 75 m2\nPlafond placo sous faîtage : 9 m sens des fourrures, 2,40 m de large, entraxe 50 cm"
+    }
+  ],
+  "reponses": {
+    "rampants.surface": "81 m²",
+    "rampants.matiere": "Laine de verre",
+    "rampants.epaisseur": "200 mm",
+    "pare-vapeur.surface": "81 m²",
+    "plafond.longueur": "9 m",
+    "plafond.largeur": "2,40 m",
+    "plafond.entraxe": "50 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Isolant laine de verre pour rampants, épaisseur 200 mm",
+      "texte": "81 m²"
+    },
+    {
+      "designation": "Membrane pare-vapeur",
+      "texte": "2 rouleaux de 75 m²"
+    },
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "8 plaques"
+    },
+    {
+      "designation": "Fourrure métallique de plafond",
+      "texte": "18 barres de 3 m"
+    },
+    {
+      "designation": "Suspente pour fourrure de plafond",
+      "texte": null
+    }
+  ],
+  "jamaisDemander": [
+    "rampants.surface",
+    "rampants.matiere",
+    "rampants.epaisseur",
+    "pare-vapeur.surface",
+    "plafond.longueur",
+    "plafond.largeur",
+    "plafond.entraxe"
+  ],
+  "questionsMax": 0
+}

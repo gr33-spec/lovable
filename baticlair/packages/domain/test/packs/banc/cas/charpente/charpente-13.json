@@ -1,0 +1,50 @@
+{
+  "id": "charpente-13",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "document",
+  "titre": "Une réfection de toiture, tout est sur la photo des notes",
+  "tours": [
+    {
+      "dit": "je refais une toiture"
+    },
+    {
+      "dit": "je t'envoie la photo de mes notes",
+      "document": "4 pannes 75x200 de 7 m\nvoligeage 96 m2, volige de 18, largeur 150, avec 10 % de chute\nplanches de rive 28 m en planches de 4 m"
+    }
+  ],
+  "reponses": {
+    "pannes.nombre": "4",
+    "pannes.longueur": "7 m",
+    "pannes.section": "75 × 200 mm",
+    "voligeage.surface": "96 m2",
+    "voligeage.epaisseur": "18 mm",
+    "planche-de-rive.longueur": "28 m",
+    "planche-de-rive.longueur_piece": "4 m"
+  },
+  "attendu": [
+    {
+      "designation": "Panne bois 75 × 200 mm, longueur 7 m",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Volige bois, épaisseur 18 mm, largeur 150 mm",
+      "texte": "106 m²"
+    },
+    {
+      "designation": "Planche de rive bois",
+      "texte": "7 pièces de 4 m"
+    }
+  ],
+  "jamaisDemander": [
+    "pannes.nombre",
+    "pannes.longueur",
+    "pannes.section",
+    "voligeage.surface",
+    "voligeage.epaisseur",
+    "planche-de-rive.longueur",
+    "planche-de-rive.longueur_piece"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,4 @@
+Joint debout en zinc naturel 0,65, bobine de 650, à Lannion, je note.
+###
+{"g":"chantier","commune":"Lannion"}
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"naturel","largeur":"650","epaisseur":"0,65","etat":"dit"}

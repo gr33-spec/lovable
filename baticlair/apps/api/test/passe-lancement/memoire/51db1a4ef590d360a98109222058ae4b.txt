@@ -1,0 +1,3 @@
+70 m² d'ardoise 32x22, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"70","unite":"m²","etat":"dit"}

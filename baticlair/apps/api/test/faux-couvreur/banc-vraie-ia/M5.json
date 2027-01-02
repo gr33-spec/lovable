@@ -1,0 +1,17 @@
+{
+ "id": "M5",
+ "metier": "electrical",
+ "commune": "Lorient",
+ "phrases": [
+  {
+   "texte": "12 prises 16 ampères, 8 points lumineux en simple allumage, 2 va-et-vient, un tableau électrique"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "chantier:commune",
+   "valeur": "Lorient"
+  }
+ ],
+ "suggestions": "aucune"
+}

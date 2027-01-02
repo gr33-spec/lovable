@@ -1,0 +1,24 @@
+{
+ "id": "B34",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 6,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Ardoise trente-deux vingt-deux, deux pans de douze mètres de long, six mètres dix de rampant."
+  },
+  {
+   "dire": "Et deux descentes de trois mètres cinquante en zinc."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

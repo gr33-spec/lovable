@@ -1,0 +1,45 @@
+{
+ "id": "B40",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lannion",
+ "tours_max": 11,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Deux descentes zinc de trois mètres, avec les coudes."
+  },
+  {
+   "dire": "La gouttière c'est du zinc demi-ronde de vingt-cinq, douze mètres."
+  },
+  {
+   "dire": "C'est pour un toit en tuiles HP dix de quatre-vingt-dix mètres carrés, à Lannion."
+  },
+  {
+   "dire": "Je me suis trompé, la gouttière fait quatorze mètres."
+  },
+  {
+   "dire": "Mets aussi un écran sous-toiture et six chatières."
+  },
+  {
+   "dire": "Non, quatre chatières."
+  },
+  {
+   "dire": "Enlève l'écran, le client n'en veut pas."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

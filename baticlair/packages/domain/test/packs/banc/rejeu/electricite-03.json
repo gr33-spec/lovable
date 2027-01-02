@@ -1,0 +1,146 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "aae6d7c5b2592a9e": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "tableau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "rangees",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "modules",
+       "valeurs": [
+        "13"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "16"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "differentiel",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "a"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "differentiel",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "ac"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

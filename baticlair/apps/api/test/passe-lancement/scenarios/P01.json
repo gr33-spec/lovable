@@ -1,0 +1,73 @@
+{
+ "id": "P01",
+ "genre": "devis",
+ "entete": "Chantier : 22500 Paimpol",
+ "commune": "Paimpol",
+ "lignes": [
+  {
+   "libelle": "Echafaudage et protection",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Dépose couverture existante et mise en benne",
+   "quantite": "62",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Fourniture et pose écran sous-toiture HPV",
+   "quantite": "62",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Contre-lattage 27x40",
+   "quantite": "62",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux sapin 18x38",
+   "quantite": "62",
+   "unite": "m²"
+  },
+  {
+   "libelle": "F et P ardoises naturelles Espagne 1er choix 30x20 crochets inox 9 cm",
+   "quantite": "62",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage zinc dév. 33 façonné sur place",
+   "quantite": "9",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde de 25",
+   "quantite": "18",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descentes zinc Ø80 compris coudes",
+   "quantite": "2",
+   "unite": "U"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "hauteur.*descente|descente.*hauteur",
+   "valeur": "3"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

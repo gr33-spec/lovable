@@ -1,0 +1,31 @@
+{
+ "id": "L02",
+ "genre": "dictee",
+ "commune": "Loudéac",
+ "reponses": [
+  {
+   "si": "surface|m²|m2|mètres carrés|dimension|mesure",
+   "valeur": "100",
+   "dire": "100 mètres carrés"
+  },
+  {
+   "si": "quel(le)? tuile|mod[èe]le|type de tuile|marque",
+   "dire": "HP10"
+  },
+  {
+   "si": "liteau|écran|contre|fa[iî]tage|rive|accessoire|autre chose",
+   "dire": "non juste les tuiles"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Loudéac",
+   "dire": "Loudéac"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "je refais un toit en tuile"
+  }
+ ]
+}

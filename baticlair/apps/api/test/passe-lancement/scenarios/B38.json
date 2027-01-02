@@ -1,0 +1,27 @@
+{
+ "id": "B38",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 5,
+ "reponses": [
+  {
+   "si": "\\b120\\b|\\b20 ?m|cent vingt|surface|m²|m2|mètres carrés|confirm",
+   "valeur": "120",
+   "dire": "Cent vingt mètres carrés."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Vingt mètres carrés de tuiles HP dix, deux pans de douze mètres de long, rampant cinq mètres."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

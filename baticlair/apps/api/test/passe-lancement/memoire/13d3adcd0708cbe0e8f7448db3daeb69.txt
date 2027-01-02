@@ -1,0 +1,3 @@
+Tu as raison, je passe en zinc quartz.
+###
+{"g":"pose","id":"toit_zinc_joint_debout","aspect":"quartz","etat":"dit"}

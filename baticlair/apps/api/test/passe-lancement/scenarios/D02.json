@@ -1,0 +1,182 @@
+{
+ "id": "D02",
+ "genre": "devis",
+ "entete": "Chantier : 22400 Lamballe-Armor",
+ "commune": "Lamballe-Armor",
+ "lignes": [
+  {
+   "libelle": "1. TRAVAUX PRÉPARATOIRES",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Échafaudage fixe périphérique avec console et filet",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Bâchage provisoire pendant travaux",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Dépose des tuiles existantes et des liteaux, descente des gravats",
+   "quantite": "148",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Traitement préventif de la charpente par pulvérisation",
+   "quantite": "148",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Remplacement de chevrons abîmés 6x8 - PM, selon état après dépose",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Mise en décharge, 2 bennes de 10 m3",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total 1 : 5 412,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Montant à reporter : 5 412,00 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Page 1 sur 2",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Report de la page 1 : 5 412,00 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "2. COUVERTURE TUILES",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Fourniture et pose écran sous-toiture HPV",
+   "quantite": "148",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Contre-lattes sapin traité 27x40",
+   "quantite": "148",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux sapin traité 27x40",
+   "quantite": "148",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Tuiles HP10 Edilians ton rouge vieilli, fourniture et pose",
+   "quantite": "148",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage à sec : faîtières demi-rondes sur closoir ventilé",
+   "quantite": "14,5",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Rives : tuiles de rive droites et gauches",
+   "quantite": "20",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Chatières de ventilation",
+   "quantite": "8",
+   "unite": "U"
+  },
+  {
+   "libelle": "Solin zinc contre pignon voisin, bande à biseau",
+   "quantite": "6",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Sous-total 2 : 19 870,50 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "3. ZINGUERIE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde dév. 33",
+   "quantite": "29",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Descentes zinc Ø100 hauteur 5,50 m",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total 3 : 2 946,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "4. DIVERS",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Nettoyage du chantier et des abords",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Frais de déplacement",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "TOTAL GÉNÉRAL HT : 28 228,50 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "TVA 10 % : 2 822,85 €",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "NET À PAYER TTC : 31 051,35 €",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Lamballe-Armor",
+   "dire": "Lamballe-Armor"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  }
+ ],
+ "suggestions": "aucune"
+}

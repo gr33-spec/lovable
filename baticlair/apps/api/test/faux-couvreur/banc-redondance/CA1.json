@@ -1,0 +1,40 @@
+{
+ "id": "CA1",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Couverture zinc joint debout 60 m², rive zinc 10 m, noue zinc 6 m, je façonne moi-même, chantier à Lannion"
+  },
+  {
+   "texte": "Finalement est-ce que tu peux modifier je vais pas faire sonner moi-même je vais le déléguer j'ai pas envie de m'embêter avec ça donc est-ce que tu peux compter des des choses toute façon façonner",
+   "pendant": true
+  }
+ ],
+ "reponses": [
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

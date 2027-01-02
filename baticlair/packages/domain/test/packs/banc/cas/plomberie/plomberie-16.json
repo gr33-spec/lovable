@@ -1,0 +1,66 @@
+{
+  "id": "plomberie-16",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "negoce",
+  "titre": "Petit collectif : appareils en nombre et 600 m de PER à confirmer",
+  "tours": [
+    {
+      "dit": "petit collectif : 6 wc suspendus, 6 lave-mains, 2 chauffe-eau thermodynamiques de 270 litres sur socle avec groupe de sécurité"
+    },
+    {
+      "dit": "et 600 m de per de 16 gainé en couronnes de 100"
+    }
+  ],
+  "reponses": {
+    "wc.nombre": "6",
+    "wc.type": "Suspendu",
+    "lavabo.nombre": "6",
+    "lavabo.genre": "Lave-mains",
+    "chauffe-eau.nombre": "2",
+    "chauffe-eau.type": "Thermodynamique",
+    "chauffe-eau.capacite": "270",
+    "chauffe-eau.groupe": "Oui",
+    "tube-per.diametre": "16",
+    "tube-per.longueur": "600 m"
+  },
+  "confirmations": {
+    "tube-per.longueur": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "WC suspendu (bâti-support, cuvette, plaque de commande)",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Lave-mains",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Chauffe-eau thermodynamique, 270 L, vertical sur socle",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Groupe de sécurité pour chauffe-eau",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Tube PER Ø 16 gainé",
+      "texte": "6 couronnes de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "wc.nombre",
+    "wc.type",
+    "lavabo.nombre",
+    "lavabo.genre",
+    "chauffe-eau.nombre",
+    "chauffe-eau.type",
+    "chauffe-eau.capacite",
+    "chauffe-eau.groupe",
+    "tube-per.diametre",
+    "tube-per.longueur"
+  ],
+  "questionsMax": 0
+}

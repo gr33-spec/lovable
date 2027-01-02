@@ -1,0 +1,4 @@
+40,5 m² de joint debout à Pordic, 9 m sur 4,50 m de rampant en un seul pan, je note.
+###
+{"g":"chantier","longueur":"9","rampant":"4.5","pans":"1","commune":"Pordic"}
+{"g":"pose","id":"toit_zinc_joint_debout","quantite":"40.5","unite":"m²","etat":"deduit"}

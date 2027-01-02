@@ -1,0 +1,3 @@
+Ok, trois descentes de 4 m.
+###
+{"g":"pose","id":"descente","quantite":"3","unite":"pièces","longueur":"4","etat":"dit"}

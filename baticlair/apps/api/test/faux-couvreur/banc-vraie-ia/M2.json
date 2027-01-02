@@ -1,0 +1,28 @@
+{
+ "id": "M2",
+ "metier": "drywall",
+ "commune": "Brest",
+ "phrases": [
+  {
+   "texte": "cloison placo 72/48 sur 35 m², faux plafond 40 m², doublage collé 60 m²"
+  },
+  {
+   "texte": "il faut combien de vis par plaque à peu près ?"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "hauteur",
+   "valeur": "2.5"
+  },
+  {
+   "si": "consommables",
+   "valeur": "1"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Brest"
+  }
+ ],
+ "suggestions": "aucune"
+}

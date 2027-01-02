@@ -1,0 +1,75 @@
+{
+  "id": "menuiserie-15",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "negoce",
+  "titre": "Aménagement de combles : lambris, stratifié, plinthes assorties, deux blocs-portes",
+  "tours": [
+    {
+      "dit": "Combles à aménager. Lambris bois sous rampants : 45 m², bottes de 1,5 m², avec 8 % de chute."
+    },
+    {
+      "dit": "Au sol, 32 m² de stratifié, colis de 2,4 m², sans sous-couche, elle est intégrée."
+    },
+    {
+      "dit": "26 m de plinthes assorties en barres de 2,40 m."
+    },
+    {
+      "dit": "Et 2 blocs-portes de 73 poussant droit, cloison de 72."
+    }
+  ],
+  "reponses": {
+    "lambris.surface": "45 m²",
+    "lambris.matiere": "Bois",
+    "lambris.colis": "1,5 m²",
+    "parquet.surface": "32 m²",
+    "parquet.type": "Sol stratifié",
+    "parquet.colis": "2,4 m²",
+    "parquet.souscouche": "Non",
+    "plinthes.longueur": "26 m",
+    "plinthes.matiere": "Assortie au sol",
+    "plinthes.barre": "2,40 m",
+    "bloc-porte.type": "Bloc-porte complet",
+    "bloc-porte.largeur": "73 cm",
+    "bloc-porte.sens": "Poussant droit",
+    "bloc-porte.cloison": "72 mm",
+    "bloc-porte.nombre": "2"
+  },
+  "attendu": [
+    {
+      "designation": "Lambris bois",
+      "texte": "33 colis de 1,5 m²"
+    },
+    {
+      "designation": "Sol stratifié",
+      "texte": "14 colis de 2,4 m²"
+    },
+    {
+      "designation": "Plinthe assortie au sol",
+      "texte": "11 barres de 2,4 m"
+    },
+    {
+      "designation": "Bloc-porte intérieur, largeur de vantail 73 cm, poussant droit, huisserie pour cloison de 72 mm",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "lambris.surface",
+    "lambris.matiere",
+    "lambris.colis",
+    "parquet.surface",
+    "parquet.type",
+    "parquet.colis",
+    "parquet.souscouche",
+    "plinthes.longueur",
+    "plinthes.matiere",
+    "plinthes.barre",
+    "bloc-porte.type",
+    "bloc-porte.largeur",
+    "bloc-porte.sens",
+    "bloc-porte.cloison",
+    "bloc-porte.nombre"
+  ],
+  "questionsMax": 1
+}

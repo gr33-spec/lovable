@@ -1,0 +1,3 @@
+Ok, 70 m² de tuiles canal, je note.
+###
+{"g":"pose","id":"toit_tuile_canal","quantite":"70","unite":"m²","etat":"dit"}

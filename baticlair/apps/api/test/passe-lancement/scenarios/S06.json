@@ -1,0 +1,31 @@
+{
+ "id": "S06",
+ "genre": "main",
+ "commune": "Guingamp",
+ "lignes": [
+  {
+   "libelle": "Goutiere PVC 25 gris 4 m",
+   "quantite": "5",
+   "unite": "longueurs"
+  },
+  {
+   "libelle": "Tube descente PVC 80 4 m",
+   "quantite": "3",
+   "unite": "tubes"
+  },
+  {
+   "libelle": "Coudes PVC 80",
+   "quantite": "6",
+   "unite": "pièces"
+  },
+  {
+   "libelle": "Colliers PVC 80",
+   "quantite": "9",
+   "unite": "pièces"
+  }
+ ],
+ "ajouts": [],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

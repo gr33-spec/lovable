@@ -1,0 +1,84 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "42230d371bc5840f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "rampants",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "65"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "verre"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "epaisseur2",
+       "valeurs": [
+        "140"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "pare-vapeur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "65"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "frein-vapeur"
+       ]
+      },
+      {
+       "cle": "rouleau",
+       "valeurs": [
+        "75"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

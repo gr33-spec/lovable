@@ -1,0 +1,7 @@
+80 m² de HP10 et 6 m de porte-solin, je monte ça.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"pose","id":"liteaux","section":"27x40","etat":"dit"}
+{"g":"pose","id":"pointes_liteaux","etat":"dit"}
+{"g":"pose","id":"porte_solin","quantite":"6","unite":"m","etat":"dit"}
+{"g":"pose","id":"ecran","etat":"dit"}

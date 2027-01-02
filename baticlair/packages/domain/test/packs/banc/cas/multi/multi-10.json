@@ -1,0 +1,136 @@
+{
+  "id": "multi-10",
+  "metiers": [
+    "plomberie",
+    "electricite",
+    "menuiserie"
+  ],
+  "persona": "multi",
+  "titre": "Document : devis de rénovation d'appartement en trois lots (plomberie, électricité, menuiserie)",
+  "tours": [
+    {
+      "dit": "Je reprends un appartement en entier, y a de la plomberie, de l'élec et des menuiseries."
+    },
+    {
+      "dit": "Voilà le devis que j'ai fait au client.",
+      "document": "DEVIS - Rénovation appartement T3\nLot plomberie\n- Alimentation en multicouche Ø 16 : 35 m, en couronnes de 50 m\n- Évacuation PVC Ø 40 : 12 m, 8 coudes\n- WC à poser avec pipe : 1 u\n- Vasque : 2 u\nLot électricité\n- Prises de courant 16 A encastrées en cloison sèche : 18 u\n- Va-et-vient encastrés en cloison sèche : 3 u, avec 3 DCL\n- Tableau électrique 2 rangées de 13 modules : 1 u\n- Disjoncteurs 16 A : 6 u\nLot menuiserie\n- Fenêtres PVC oscillo-battantes 2 vantaux, largeur 120 cm, hauteur 135 cm : 4 u\n- Plinthes MDF : 55 m, barres de 2,40 m"
+    }
+  ],
+  "reponses": {
+    "tube-multicouche.diametre": "Ø 16",
+    "tube-multicouche.longueur": "35 m",
+    "evacuation-pvc.diametre": "Ø 40",
+    "evacuation-pvc.longueur": "12 m",
+    "wc.nombre": "1",
+    "wc.type": "À poser",
+    "wc.pipe": "Oui",
+    "lavabo.nombre": "2",
+    "lavabo.genre": "Vasque",
+    "prise.nombre": "18",
+    "prise.pose": "Encastré en cloison sèche",
+    "va-et-vient.nombre": "3",
+    "va-et-vient.pose": "Encastré en cloison sèche",
+    "va-et-vient.dcl": "3",
+    "tableau.rangees": "2",
+    "tableau.modules": "13 modules",
+    "disjoncteur.nombre": "6",
+    "disjoncteur.calibre": "16 A",
+    "fenetre.matiere": "PVC",
+    "fenetre.ouverture": "Oscillo-battante",
+    "fenetre.vantaux": "2",
+    "fenetre.largeur": "120",
+    "fenetre.hauteur": "135",
+    "fenetre.nombre": "4",
+    "plinthes.longueur": "55 m",
+    "plinthes.matiere": "MDF",
+    "plinthes.barre": "2,40 m"
+  },
+  "attendu": [
+    {
+      "designation": "Tube multicouche Ø 16",
+      "texte": "1 couronne de 50 m"
+    },
+    {
+      "designation": "Tube PVC d'évacuation Ø 40",
+      "texte": "3 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube PVC d'évacuation Ø 40",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "WC à poser (cuvette et réservoir)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Pipe de raccordement de WC",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Vasque",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Prise de courant 2P+T 16 A à encastrer",
+      "texte": "18 pièces"
+    },
+    {
+      "designation": "Boîte d'encastrement Ø 67 mm, 1 poste, pour cloison sèche",
+      "texte": "24 pièces"
+    },
+    {
+      "designation": "Interrupteur va-et-vient à encastrer",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Boîte DCL pour point lumineux",
+      "texte": "3 pièces"
+    },
+    {
+      "designation": "Coffret électrique 2 rangées de 13 modules",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 16 A",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Fenêtre PVC oscillo-battante, 2 vantaux, 120 × 135 cm (largeur × hauteur)",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Plinthe MDF",
+      "texte": "23 barres de 2,4 m"
+    }
+  ],
+  "jamaisDemander": [
+    "tube-multicouche.diametre",
+    "tube-multicouche.longueur",
+    "evacuation-pvc.diametre",
+    "evacuation-pvc.longueur",
+    "wc.nombre",
+    "wc.type",
+    "wc.pipe",
+    "lavabo.nombre",
+    "lavabo.genre",
+    "prise.nombre",
+    "prise.pose",
+    "va-et-vient.nombre",
+    "va-et-vient.pose",
+    "va-et-vient.dcl",
+    "tableau.rangees",
+    "tableau.modules",
+    "disjoncteur.nombre",
+    "disjoncteur.calibre",
+    "fenetre.matiere",
+    "fenetre.ouverture",
+    "fenetre.vantaux",
+    "fenetre.largeur",
+    "fenetre.hauteur",
+    "fenetre.nombre",
+    "plinthes.longueur",
+    "plinthes.matiere",
+    "plinthes.barre"
+  ],
+  "questionsMax": 0
+}

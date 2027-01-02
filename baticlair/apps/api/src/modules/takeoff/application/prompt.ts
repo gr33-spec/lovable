@@ -17,15 +17,6 @@
 export const RULE_51_1 = `RÈGLE §51.1 DU RÉFÉRENTIEL (ajoutée par le fondateur le 10 octobre 2026) : la fiche de chantier.
 L'IA (modèle le plus capable disponible, c'est ici que tout se joue) lit le devis entier et construit une fiche de chantier : type d'ouvrage, matériau, surface, dimensions (rampant, largeur, pente), nombre d'éléments (descentes, pénétrations, ouvertures), accessoires, et tout ce qui est propre au métier. Chaque donnée porte son origine : lue au devis, déduite (avec la règle), ou manquante. La règle numéro un s'applique à la fiche : rien n'y entre qui ne vienne du devis ou des réponses.`;
 
-/**
- * v14 : le §49.9 du référentiel (2026-10-09), tel que le fondateur l'a écrit, est donné au lecteur après le §41.1, qui ne
- * change pas : une ligne du quantitatif nomme une fourniture, jamais la phrase du devis.
- */
-export const RULE_49_9 = `RÈGLE §49.9 DU RÉFÉRENTIEL (ajoutée par le fondateur le 9 octobre 2026) : une ligne du quantitatif nomme une fourniture, jamais la phrase du devis.
-- Le lecteur extrait la fourniture contenue dans chaque prestation, d'abord dans les sous-lignes du devis (« – Tuile terre cuite mécanique »), puis dans le texte (« y compris les petites fournitures de fixation »).
-- Une ligne sans fourniture (heures, forfait, évacuation) est hors quantitatif : pas dans la liste, repliée sous « N lignes sans fourniture ». Une unité h, fft ou jour n'est jamais une fourniture.
-- Modèle et teinte de tuile : pas de question à boutons, ligne orange « à préciser », l'artisan complète à la voix ou laisse au fournisseur.`;
-
 /** Un ouvrage du référentiel chargé, avec ses synonymes (« vocabulaire.json », §29). */
 
 /**

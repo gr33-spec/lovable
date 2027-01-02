@@ -1,0 +1,4 @@
+Zinc à tasseaux en naturel 0,65, bobine de 650, à Perros-Guirec, je note.
+###
+{"g":"chantier","commune":"Perros-Guirec"}
+{"g":"pose","id":"toit_zinc_tasseaux","aspect":"naturel","largeur":"650","epaisseur":"0,65","etat":"dit"}

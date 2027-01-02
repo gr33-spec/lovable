@@ -1,0 +1,44 @@
+{
+  "id": "maconnerie-02",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "presse",
+  "titre": "Dalle dictée avec fautes et nombres en lettres, treillis et polyane",
+  "tours": [
+    {
+      "dit": "dale béton de quarante mètres carrés en quinze d'épaisseur livrée en toupi, avec le treilli soudé en grands panneaux et le polyanne en rouleaux de 150"
+    }
+  ],
+  "reponses": {
+    "dalle-beton.surface": "40 m²",
+    "dalle-beton.epaisseur": "15 cm",
+    "dalle-beton.beton": "Livré en toupie",
+    "treillis-soude.surface": "40 m²",
+    "treillis-soude.panneau": "6 × 2,40 m",
+    "film-polyane.surface": "40 m²",
+    "film-polyane.rouleau": "150 m² (6 × 25 m)"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "6 m³"
+    },
+    {
+      "designation": "Treillis soudé en panneaux de 6 × 2,40 m",
+      "texte": "3 panneaux de 6 × 2,40 m"
+    },
+    {
+      "designation": "Film polyane (polyéthylène)",
+      "texte": "1 rouleau de 150 m² (6 × 25 m)"
+    }
+  ],
+  "jamaisDemander": [
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton",
+    "treillis-soude.panneau",
+    "film-polyane.rouleau"
+  ],
+  "questionsMax": 2
+}

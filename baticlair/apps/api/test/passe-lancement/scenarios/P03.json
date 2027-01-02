@@ -1,0 +1,46 @@
+{
+ "id": "P03",
+ "genre": "devis",
+ "entete": "Chantier : 22110 Rostrenen",
+ "commune": "Rostrenen",
+ "lignes": [
+  {
+   "libelle": "Nacelle et sécurité",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Dépose fibro ciment existant (hors amiante)",
+   "quantite": "240",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Couverture bac acier simple peau RAL 7016 avec feutre anti-condensation, 2 pans, rampant 8 m",
+   "quantite": "240",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faitière bac acier",
+   "quantite": "15",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Visserie",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Closoirs mousse haut et bas",
+   "quantite": "1",
+   "unite": "lot"
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Rostrenen"
+  }
+ ],
+ "suggestions": "aucune"
+}

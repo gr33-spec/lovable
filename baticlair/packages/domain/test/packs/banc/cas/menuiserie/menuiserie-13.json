@@ -1,0 +1,64 @@
+{
+  "id": "menuiserie-13",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "document",
+  "titre": "Étage de bureaux : blocs-portes annoncés, puis le devis PDF",
+  "tours": [
+    {
+      "dit": "je refais les portes d'un étage de bureaux, des blocs-portes"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Lot menuiseries intérieures\n- Bloc-porte âme pleine 93 x 204 poussant droit, huisserie cloison 98 mm : 6 u\n- Bloc-porte âme pleine 83 x 204 poussant gauche, huisserie cloison 98 mm : 4 u\n- Couvre-joints MDF : 60 ml en barres de 2,20 m"
+    }
+  ],
+  "reponses": {
+    "bloc-porte.type": "Bloc-porte complet",
+    "bloc-porte.largeur": "93 cm",
+    "bloc-porte.sens": "Poussant droit",
+    "bloc-porte.cloison": "98 mm",
+    "bloc-porte.nombre": "6",
+    "bloc-porte#2.type": "Bloc-porte complet",
+    "bloc-porte#2.largeur": "83 cm",
+    "bloc-porte#2.sens": "Poussant gauche",
+    "bloc-porte#2.cloison": "98 mm",
+    "bloc-porte#2.nombre": "4",
+    "habillage.longueur": "60 m",
+    "habillage.type": "Couvre-joint",
+    "habillage.matiere": "MDF",
+    "habillage.barre": "2,20 m"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc-porte intérieur âme pleine, largeur de vantail 93 cm, hauteur 204 cm, poussant droit, huisserie pour cloison de 98 mm",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Bloc-porte intérieur âme pleine, largeur de vantail 83 cm, hauteur 204 cm, poussant gauche, huisserie pour cloison de 98 mm",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Couvre-joint MDF",
+      "texte": "28 barres de 2,2 m"
+    }
+  ],
+  "jamaisDemander": [
+    "bloc-porte.type",
+    "bloc-porte.largeur",
+    "bloc-porte.sens",
+    "bloc-porte.cloison",
+    "bloc-porte.nombre",
+    "bloc-porte#2.type",
+    "bloc-porte#2.largeur",
+    "bloc-porte#2.sens",
+    "bloc-porte#2.cloison",
+    "bloc-porte#2.nombre",
+    "habillage.longueur",
+    "habillage.type",
+    "habillage.matiere",
+    "habillage.barre"
+  ],
+  "questionsMax": 1
+}

@@ -1,0 +1,42 @@
+{
+  "id": "maconnerie-04",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "presse",
+  "titre": "Chape gâchée dosée à 350 et cloison en béton cellulaire avec chute",
+  "tours": [
+    {
+      "dit": "Chape traditionnelle 60 m² en 5 cm, gâchée à la bétonnière, dosée à 350 kg. Et une cloison en béton cellulaire, épaisseur 10 cm, 18 m², blocs de 62,5 x 25, avec 10 % de chute sur les blocs."
+    }
+  ],
+  "reponses": {
+    "chape.surface": "60 m²",
+    "chape.epaisseur": "5 cm",
+    "chape.type": "Gâchée sur place",
+    "chape.dosage": "350",
+    "mur-beton-cellulaire.surface": "18 m²",
+    "mur-beton-cellulaire.epaisseur": "10 cm",
+    "mur-beton-cellulaire.format": "62,5 × 25 cm"
+  },
+  "attendu": [
+    {
+      "designation": "Ciment pour chape, dosée à 350 kg par m³",
+      "texte": "1050 kg"
+    },
+    {
+      "designation": "Bloc de béton cellulaire, épaisseur 10 cm, format 62,5 × 25 cm",
+      "texte": "127 blocs"
+    }
+  ],
+  "jamaisDemander": [
+    "chape.surface",
+    "chape.epaisseur",
+    "chape.type",
+    "chape.dosage",
+    "mur-beton-cellulaire.surface",
+    "mur-beton-cellulaire.epaisseur",
+    "mur-beton-cellulaire.format"
+  ],
+  "questionsMax": 0
+}

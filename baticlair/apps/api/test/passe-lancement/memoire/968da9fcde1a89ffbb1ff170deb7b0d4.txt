@@ -1,0 +1,4 @@
+Ok, gouttière PVC grise de 25, 12 m de chaque côté, à Paimpol.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"gouttiere","matiere":"PVC gris","developpe":"25","quantite":"12","unite":"m de chaque côté","etat":"dit"}

@@ -1,0 +1,4 @@
+Ok, tuile plate et 13,50 m de long, je note.
+###
+{"g":"chantier","longueur":"13.5"}
+{"g":"pose","id":"toit_tuile_plate","etat":"dit"}

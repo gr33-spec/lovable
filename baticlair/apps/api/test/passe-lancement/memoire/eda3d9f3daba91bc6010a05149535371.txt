@@ -1,0 +1,16 @@
+Ok, je monte ton zinc à tasseaux : 8,40 m par 4,20 m sur un pan, soit 35,28 m², avec 8,40 m de gouttière et de solin.
+###
+{"g":"pose","id":"toit_zinc_tasseaux","aspect":"naturel","epaisseur":"0,65","quantite":"35.28","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"8.4","rampant":"4.2","pans":"1","entraxe_cm":"50"}
+{"g":"pose","id":"feuilles_zinc"}
+{"g":"pose","id":"tasseaux"}
+{"g":"pose","id":"couvre_joints"}
+{"g":"pose","id":"pattes_zinc"}
+{"g":"pose","id":"fixations_tasseaux"}
+{"g":"pose","id":"volige","section":"18 mm"}
+{"g":"pose","id":"pointes_volige"}
+{"g":"pose","id":"fenetre","taille":"78x118","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"rive_zinc","quantite":"8.4","unite":"m","etat":"deduit"}
+{"g":"pose","id":"solin","quantite":"8.4","unite":"m","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","quantite":"8.4","unite":"m","etat":"dit"}
+{"g":"pose","id":"descente","quantite":"1","unite":"pièces","longueur":"2.5","etat":"dit"}

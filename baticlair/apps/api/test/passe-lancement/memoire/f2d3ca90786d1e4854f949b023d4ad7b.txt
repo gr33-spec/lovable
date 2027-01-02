@@ -1,0 +1,4 @@
+Ok, 8,40 m de long sur 4,20 m de rampant, un seul pan, soit 35,28 m², en zinc naturel 0,65 ; pour le développé je garde la bobine de 650, tu peux la changer.
+###
+{"g":"chantier","longueur":8.4,"rampant":4.2,"pans":1}
+{"g":"pose","id":"toit_zinc_tasseaux","aspect":"zinc naturel","epaisseur":"0,65","etat":"dit"}

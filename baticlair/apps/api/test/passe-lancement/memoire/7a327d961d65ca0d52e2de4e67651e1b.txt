@@ -1,0 +1,3 @@
+Ok, 20 m de gouttière PVC.
+###
+{"g":"pose","id":"gouttiere","matiere":"PVC","quantite":"20","unite":"m","etat":"dit"}

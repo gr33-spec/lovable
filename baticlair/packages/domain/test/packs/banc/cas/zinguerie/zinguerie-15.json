@@ -1,0 +1,82 @@
+{
+  "id": "zinguerie-15",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "negoce",
+  "titre": "Deux gouttières alu identiques qui s'additionnent, et une couvertine pliée en 0,8",
+  "tours": [
+    {
+      "dit": "gouttière alu carrée de 33, 11 m sur la façade avant, un tronçon, une naissance, pas d'angle"
+    },
+    {
+      "dit": "et une autre gouttière alu carrée de 33 derrière, 9 m, un tronçon, une naissance, pas d'angle"
+    },
+    {
+      "dit": "plus une couvertine zinc de 8 m, développé 33 cm, je plie moi-même, en 0,8"
+    }
+  ],
+  "reponses": {
+    "gouttiere.longueur": "11 m",
+    "gouttiere.matiere": "Aluminium",
+    "gouttiere.forme": "Carrée",
+    "gouttiere.developpe": "33",
+    "gouttiere.troncons": "1",
+    "gouttiere.naissances": "1",
+    "gouttiere.angles": "0",
+    "gouttiere#2.longueur": "9 m",
+    "gouttiere#2.matiere": "Aluminium",
+    "gouttiere#2.forme": "Carrée",
+    "gouttiere#2.developpe": "33",
+    "gouttiere#2.troncons": "1",
+    "gouttiere#2.naissances": "1",
+    "gouttiere#2.angles": "0",
+    "couvertine.longueur": "8 m",
+    "couvertine.matiere": "Zinc",
+    "couvertine.developpe": "33 cm",
+    "couvertine.faconnage": "Je plie moi-même"
+  },
+  "attendu": [
+    {
+      "designation": "Gouttière carrée aluminium, développé 33",
+      "texte": "5 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière carrée aluminium, développé 33",
+      "texte": "42 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière carrée aluminium, développé 33",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière carrée aluminium, développé 33",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Feuilles zinc 0,8 mm 2 × 1 m, pour couvertine (développé 33 cm)",
+      "texte": "2 feuilles de 2 × 1 m"
+    }
+  ],
+  "jamaisDemander": [
+    "gouttiere.longueur",
+    "gouttiere.matiere",
+    "gouttiere.forme",
+    "gouttiere.developpe",
+    "gouttiere.troncons",
+    "gouttiere.naissances",
+    "gouttiere.angles",
+    "gouttiere#2.longueur",
+    "gouttiere#2.matiere",
+    "gouttiere#2.forme",
+    "gouttiere#2.developpe",
+    "gouttiere#2.troncons",
+    "gouttiere#2.naissances",
+    "gouttiere#2.angles",
+    "couvertine.longueur",
+    "couvertine.matiere",
+    "couvertine.developpe",
+    "couvertine.faconnage"
+  ],
+  "questionsMax": 0
+}

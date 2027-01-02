@@ -1,0 +1,4 @@
+50 m² de volige 22x200 avec les pointes, je note.
+###
+{"g":"pose","id":"volige","section":"22x200","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"pose","id":"pointes_volige","etat":"dit"}

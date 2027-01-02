@@ -1,0 +1,58 @@
+{
+  "id": "plomberie-01",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "presse",
+  "titre": "Cuivre écroui de 14 avec raccords et un cumulus de 200 L",
+  "tours": [
+    {
+      "dit": "25 mètres de cuivre écroui en 14 avec 12 coudes, 6 tés et 4 manchons, et un cumulus de 200 litres vertical mural avec le groupe de sécu"
+    }
+  ],
+  "reponses": {
+    "tube-cuivre.diametre": "14",
+    "tube-cuivre.longueur": "25 m",
+    "tube-cuivre.presentation": "Barres de 4 m",
+    "chauffe-eau.nombre": "1",
+    "chauffe-eau.type": "Électrique",
+    "chauffe-eau.capacite": "200",
+    "chauffe-eau.groupe": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Tube cuivre écroui Ø 14 (diamètre extérieur)",
+      "texte": "7 barres de 4 m"
+    },
+    {
+      "designation": "Coudes pour tube cuivre Ø 14",
+      "texte": "12 pièces"
+    },
+    {
+      "designation": "Tés pour tube cuivre Ø 14",
+      "texte": "6 pièces"
+    },
+    {
+      "designation": "Manchons pour tube cuivre Ø 14",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Chauffe-eau électrique, 200 L, vertical mural",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Groupe de sécurité pour chauffe-eau",
+      "texte": "1 pièce"
+    }
+  ],
+  "jamaisDemander": [
+    "tube-cuivre.diametre",
+    "tube-cuivre.longueur",
+    "tube-cuivre.presentation",
+    "chauffe-eau.nombre",
+    "chauffe-eau.type",
+    "chauffe-eau.capacite",
+    "chauffe-eau.groupe"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,48 @@
+{
+ "id": "L16",
+ "genre": "dictee",
+ "commune": "Pontrieux",
+ "reponses": [
+  {
+   "si": "hauteur.*descente|descente.*hauteur|descentes?.*(haut|m[èe]tre)",
+   "valeur": "null",
+   "dire": "je sais pas, faut que je retourne voir"
+  },
+  {
+   "si": "longueur|combien de m[èe]tres|m[èe]tres de goutti|mesure",
+   "valeur": "14",
+   "dire": "14 mètres"
+  },
+  {
+   "si": "modele_gouttiere|ta gouttière|(mod[èe]le|forme|type|profil) de (la |ta )?gouttière|demi-ronde.*(nantaise|havraise)",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  },
+  {
+   "si": "developpe_gouttiere|développé",
+   "valeur": "25",
+   "dire": "de 25"
+  },
+  {
+   "si": "diam|Ø",
+   "valeur": "80",
+   "dire": "de 80"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Pontrieux",
+   "dire": "Pontrieux"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "gouttière zinc et deux descentes à Pontrieux"
+  }
+ ]
+}

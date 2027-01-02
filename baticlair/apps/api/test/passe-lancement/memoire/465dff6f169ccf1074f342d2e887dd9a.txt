@@ -1,0 +1,6 @@
+Ok, on repart sur Plouézec : 45 m² d'ardoise 30x20 et 7 m de faîtage zinc tout fait.
+###
+{"g":"recommence"}
+{"g":"chantier","commune":"Plouézec"}
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"45","unite":"m²","etat":"dit"}
+{"g":"pose","id":"faitage_zinc","quantite":"7","unite":"m","etat":"dit","facon":"tout_fait"}

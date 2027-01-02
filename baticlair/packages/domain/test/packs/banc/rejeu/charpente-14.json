@@ -1,0 +1,145 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "25f40b9f9ea1b7c3": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "sabliere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x100"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "093b7da0c14e070e": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "pannes",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x225"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "db3571ae5ed7609a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "versants",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "3"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "63x75"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "0c1d481ffa533ae6": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "voligeage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "18"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

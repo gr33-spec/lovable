@@ -1,0 +1,78 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "f0e3299d44ef18a8": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "chape",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "gache"
+       ]
+      },
+      {
+       "cle": "dosage",
+       "valeurs": [
+        "350"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "maconnerie",
+     "ouvrage": "mur-beton-cellulaire",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "18"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "62.5x25"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

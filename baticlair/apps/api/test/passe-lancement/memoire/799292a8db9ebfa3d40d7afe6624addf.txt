@@ -1,0 +1,10 @@
+Ok, je monte tout ça, avec 10 m de faîtage, 22 m de rives et le Velux 78x118.
+###
+{"g":"chantier","longueur":"10"}
+{"g":"pose","id":"liteaux"}
+{"g":"pose","id":"contre_liteaux"}
+{"g":"pose","id":"ecran"}
+{"g":"pose","id":"fixations_tuiles"}
+{"g":"pose","id":"faitage","quantite":"10","unite":"m","etat":"deduit"}
+{"g":"pose","id":"tuiles_de_rive","quantite":"22","unite":"m","etat":"deduit"}
+{"g":"pose","id":"fenetre","taille":"78x118","quantite":"1","unite":"pièces","etat":"dit"}

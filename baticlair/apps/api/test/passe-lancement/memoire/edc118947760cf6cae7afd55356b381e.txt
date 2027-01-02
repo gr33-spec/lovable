@@ -1,0 +1,4 @@
+Ok, 90 m² de HP10, je te sors la liste.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"90","unite":"m²","etat":"dit"}
+{"g":"liste"}

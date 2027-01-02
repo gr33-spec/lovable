@@ -1,0 +1,52 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "992b4005c9a9456d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "parquet",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "62"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "contrecolle"
+       ]
+      },
+      {
+       "cle": "colis",
+       "valeurs": [
+        "2.22"
+       ]
+      },
+      {
+       "cle": "souscouche",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

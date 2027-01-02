@@ -1,0 +1,3 @@
+C'est ajouté, la volige sous le zinc.
+###
+{"g":"pose","id":"volige","etat":"dit"}

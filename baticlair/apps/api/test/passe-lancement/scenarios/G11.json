@@ -1,0 +1,17 @@
+{
+ "id": "G11",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "J'ai un chantier en ardoise 32x22 à Paimpol. Euh il y a 60 mètres carrés. Et 10 mètres de faîtage en zinc. Et puis 12 mètres de gouttière zinc, non pardon, 14 mètres."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  }
+ ],
+ "suggestions": "aucune"
+}

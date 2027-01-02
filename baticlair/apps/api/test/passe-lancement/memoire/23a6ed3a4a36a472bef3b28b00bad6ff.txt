@@ -1,0 +1,4 @@
+Ok, une toiture ardoise sur 2 pans, je note.
+###
+{"g":"chantier","pans":"2"}
+{"g":"pose","id":"toit_ardoise","etat":"dit"}

@@ -1,0 +1,4 @@
+100 m² en tout, 2 pans de 10 m sur 5 m, je note.
+###
+{"g":"chantier","longueur":"10","rampant":"5","pans":"2"}
+{"g":"change","id":"ia1:1","quantite":"100","unite":"m²"}

@@ -1,0 +1,33 @@
+{
+ "id": "B15",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 10,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Juste des crochets d'ardoise, deux boîtes, et cinquante ardoises trente-deux vingt-deux."
+  },
+  {
+   "dire": "Et un rouleau d'écran sous-toiture."
+  },
+  {
+   "dire": "Ajoute cinq mètres de zinc pour la rive."
+  },
+  {
+   "dire": "Deux tubes de mastic."
+  },
+  {
+   "dire": "Enlève le mastic."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+C'est corrigé : 3 descentes, donc 6 coudes et 6 colliers.
+###
+{"g":"change","id":"ia2:1","quantite":"3","unite":"pièces"}
+{"g":"change","id":"ia3:1","quantite":"6","unite":"pièces"}
+{"g":"change","id":"ia4:1","quantite":"6","unite":"pièces"}

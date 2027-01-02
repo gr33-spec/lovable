@@ -1,0 +1,3 @@
+Ok, 8 m de gouttière derrière aussi.
+###
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"8","unite":"m","etat":"dit","cote":"arrière"}

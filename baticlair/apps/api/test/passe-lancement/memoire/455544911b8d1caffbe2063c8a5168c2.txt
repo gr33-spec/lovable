@@ -1,0 +1,4 @@
+Ok, une sortie de ventilation, et les gouttières en zinc demi-rond : 10 m de chaque côté.
+###
+{"g":"pose","id":"sortie_ventilation","quantite":"1","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","quantite":"10","unite":"m de chaque côté","etat":"deduit"}

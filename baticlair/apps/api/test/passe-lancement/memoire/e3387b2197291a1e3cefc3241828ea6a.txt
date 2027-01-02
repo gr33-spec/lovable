@@ -1,0 +1,6 @@
+Ok, 48 m² de fibrociment losangé 40x40 à Guingamp, crochets cosinus inox de 15 et 8 m de faîtage zinc tout fait.
+###
+{"g":"chantier","commune":"Guingamp"}
+{"g":"pose","id":"toit_ardoise_fibro","format":"40x40","quantite":"48","unite":"m²","etat":"dit"}
+{"g":"pose","id":"crochets_ardoise","matiere":"inox","type":"cosinus","taille":"15"}
+{"g":"pose","id":"faitage_zinc","quantite":"8","unite":"m","etat":"dit","facon":"tout_fait"}

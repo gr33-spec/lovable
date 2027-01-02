@@ -1,0 +1,173 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "f1096876163ce046": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "bande-de-rive",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "fait"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "cab22c765cfb4c40": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "bande-egout",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "fait"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "9f82eca35987e92b": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "solin",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "15"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "feuilles"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "bd636f9552ea5c1b": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "zinguerie",
+     "ouvrage": "bande-de-rive",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "pack": "zinguerie",
+     "ouvrage": "bande-egout",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "pack": "zinguerie",
+     "ouvrage": "solin",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "marge",
+       "valeurs": [
+        "10"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

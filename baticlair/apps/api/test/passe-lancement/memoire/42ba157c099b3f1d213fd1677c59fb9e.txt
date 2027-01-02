@@ -1,0 +1,3 @@
+C'est ajouté, 18 m de rive.
+###
+{"g":"pose","id":"autre","nom":"rive","quantite":"18","unite":"m","etat":"dit"}

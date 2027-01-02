@@ -1,0 +1,21 @@
+{
+ "id": "G09",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "zinc joint debout 17 m de long par 5 m de rampant, un seul pan, je façonne en 0,65, habillage de rive à gauche et à droite"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "mati",
+   "valeur": "PVC"
+  }
+ ],
+ "suggestions": "aucune"
+}

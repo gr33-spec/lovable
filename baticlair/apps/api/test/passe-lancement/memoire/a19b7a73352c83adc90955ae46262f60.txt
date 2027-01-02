@@ -1,0 +1,3 @@
+Ok, j'ajoute les vis du bac acier.
+###
+{"g":"pose","id":"autre","nom":"vis pour bac acier","etat":"dit"}

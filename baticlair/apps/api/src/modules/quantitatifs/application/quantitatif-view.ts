@@ -1,4 +1,4 @@
-import { LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, questionsLaissees, LOTS_KEY, lotsRetenus, METIER_NAMES, phraseDHypothese, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -93,11 +93,21 @@ export function quantitatifView(
       ouvrage: groupOf.get(b.key) ?? null,
       origine: b.kind === "computed" ? "calcul" : "devis",
       a_confirmer: b.state === "to_confirm" || Boolean(b.toConfirm?.length),
+      /** Une règle « à vérifier » que Greg n'a pas encore validée (les pattes du joint debout) : dite même après « C'est bon ». */
+      a_verifier: Boolean(b.toConfirm?.length) || (b.rules ?? []).some((r) => /à vérifier|tu ne savais pas/i.test(r.text)),
       /** §47.3 : calculée avec une règle « à vérifier » : « Quantité à confirmer : colle 4 kg/m² » ; « C'est bon » la passe au vert. */
       ...(b.toConfirm?.length ? { raison: toConfirmText(b.toConfirm) } : {}),
       // Le prix d'une ligne de devis est celui de l'ouvrage (85 €/m² de couverture), pas d'un article calculé.
       ...(b.kind !== "computed" && line?.priceRaw ? { prix: line.priceRaw } : {}),
       hypotheses: b.assumptionKeys,
+      /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin », sous l'article. */
+      ...(b.hypotheses?.length ? { hypothese: phraseDHypothese(b, [])!.texte, ...(b.hypotheseCle ? { hypothese_question: b.hypotheseCle } : {}) } : (() => {
+        // Faux couvreur G1-r20 : une ligne « à vérifier » sans dimension supposée dit sa raison (« Développé 33 cm retenu »),
+        // jamais un « Hypothèse à confirmer » vide.
+        const raisons = [...(b.toConfirm ?? []).map((t) => t.text), ...(b.rules ?? []).filter((r) => /à vérifier|tu ne savais pas/i.test(r.text)).map((r) => r.text)];
+        const h = raisons.length ? phraseDHypothese(b, raisons) : null;
+        return h ? { hypothese: h.texte } : {};
+      })()),
       /** Ce que l'artisan a réécrit lui-même (§41.4) : « libelle », « quantite ». */
       modifie: (b.edited ?? []).map((e) => (e === "label" ? "libelle" : "quantite")),
       /** Chiffre approché (recouvrement hors table du fabricant…) : pourquoi, en une phrase ; sinon absent. */
@@ -112,7 +122,11 @@ export function quantitatifView(
             : { phrase: `${b.quantity ?? "?"} = repris tel quel du devis`, morceaux: [{ texte: "repris tel quel du devis", confiance: "devis" as const }] },
     };
   });
-  const questions = purchase.questions.map((d) => {
+  // UNE CASE ABANDONNÉE L'EST POUR TOUJOURS (banc vocal B27 et B28, 1er janvier 2027 : « je sais pas » à tout, « Voilà ta liste », et
+  // l'écran de la liste reposait les mêmes questions, sans jamais passer à « prêt »). La question laissée dans la conversation ne
+  // revient pas en question de l'écran : sa ligne dit « à préciser avec ton négoce » et se règle d'un toucher.
+  const laissees = new Set(questionsLaissees(takeoff.answers).map((k) => k.replace(/^engine:/, "")).filter((k) => (takeoff.answers[k] ?? null) === null));
+  const questions = purchase.questions.filter((d) => !laissees.has((d.question?.key ?? d.key).replace(/^engine:/, ""))).map((d) => {
     const q = d.question;
     const boutons = q?.options?.length
       ? q.options.map((o) => ({ label: o.label, valeur: o.value }))
@@ -126,11 +140,19 @@ export function quantitatifView(
       boutons,
       // « Je ne sais pas » : toujours possible pour une question du calcul (valeur par défaut gardée).
       je_ne_sais_pas: Boolean(q && q.kind === "param"),
-      ...(q?.unit ? { unite: q.unit } : {}),
+      // HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : le libellé de la saisie libre (« Non, je donne les dimensions »).
+      ...(q?.autre ? { autre: q.autre } : {}),
+      // Banc vraie IA du 11 décembre 2026 (D46, « Quelle ardoise pour les jouées de lucarnes ? ») : une réponse écrite (un modèle,
+      // une teinte) n'a pas d'unité ; « u » par défaut la faisait passer pour un nombre de pièces.
+      ...(q?.unit && !(q.unit === "u" && (q.named || q.key.startsWith("fiche:"))) ? { unite: q.unit } : {}),
       saisie_libre: Boolean(q && ((q.kind === "param" && !q.options?.length) || q.key.startsWith("fiche:"))),
     };
   });
   const etat: Etat = questions.length > 0 ? "questions" : "pret";
+  // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que Mobiiz attend la réponse à sa question (« tes
+  // 17 m, c'est la longueur du toit ou des bacs ? »), les questions de l'écran attendent : sa réponse les règle souvent
+  // (« Surface du toit ? », « Longueur des bacs ? »). Rien ne part pendant ce temps.
+  const enAttente = douteDeLaVue(takeoff.answers[DOUTE_EN_ATTENTE]);
   return {
     ...base,
     etat,
@@ -141,14 +163,34 @@ export function quantitatifView(
     compris: purchase.understood,
     /** Les lignes du devis telles que reçues (prix compris), pour que le partenaire retrouve les siennes. */
     devis: takeoff.lines.map((l) => ({ id: l.id, libelle: l.designation, quantite: l.quantityRaw, unite: l.unitRaw, ...(l.priceRaw ? { prix: l.priceRaw } : {}) })),
-    questions,
+    questions: enAttente ? [] : questions,
+    /** Livraison (Greg, 30 novembre 2026) : la commune du chantier, demandée en dernier, après les questions ; jamais bloquante. */
+    livraison: !enAttente && purchase.livraison?.question ? { id: purchase.livraison.key, texte: purchase.livraison.question.text, saisie_libre: true } : null,
     /** §51 : la fiche de chantier, chaque donnée avec son origine (devis, deduite, reponse, manquante) et sa preuve ou sa règle. */
+    /** Les habitudes appliquées sans question (« Épaisseur du zinc : 0,65 mm, comme d'habitude »), modifiables d'un toucher. */
+    habitudes: (reviewed.habits ?? []).map((h) => ({ id: h.key, texte: `${h.nom} : ${h.options.find((o) => o.value === h.value)?.label ?? h.value}, comme d'habitude` })),
     fiche: reviewed.fiche.donnees.map((d) => ({ cle: d.cle, libelle: d.libelle, valeur: d.valeur, origine: d.origine, regle: d.regle ?? null, preuve: d.preuve ?? null })),
     lignes,
     a_chiffrer: purchase.toQuote.map((q) => ({ id: q.key, libelle: q.label, mesure: q.measure, raison: q.reason })),
     hypotheses: purchase.assumptions.map((a) => ({ cle: a.key, libelle: a.label, valeur: a.value, unite: a.unit, choix: a.choices ?? [] })),
-    peut_partir: purchase.canValidate,
+    peut_partir: purchase.canValidate && !enAttente,
     /** L'artisan a validé la liste : elle peut partir en demande de prix. */
     valide: takeoff.status === "validated",
+    /**
+     * Le doute de la fiche chantier en attente (Greg, 29 novembre 2026) : la question du contrôle avant l'envoi, ou « en plus,
+     * ou à la place ? ». Ses boutons se touchent comme les autres questions ; chacun repart par `dire` (son libellé).
+     */
+    doute: enAttente,
   };
+}
+
+function douteDeLaVue(brut: unknown): { question: string; boutons: string[]; cerveau: boolean } | null {
+  if (typeof brut !== "string") return null;
+  try {
+    const d = JSON.parse(brut) as { question?: unknown; boutons?: { label?: unknown }[]; cerveau?: unknown };
+    if (typeof d.question !== "string") return null;
+    return { question: d.question, boutons: (d.boutons ?? []).map((b) => (typeof b.label === "string" ? b.label : "")).filter(Boolean), cerveau: d.cerveau === true };
+  } catch {
+    return null;
+  }
 }

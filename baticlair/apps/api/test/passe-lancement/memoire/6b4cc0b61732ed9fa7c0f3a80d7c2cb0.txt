@@ -1,0 +1,3 @@
+Ok, 10 m de gouttière, je note.
+###
+{"g":"donnee","cle":"mesure:ia1:1","valeur":"10"}

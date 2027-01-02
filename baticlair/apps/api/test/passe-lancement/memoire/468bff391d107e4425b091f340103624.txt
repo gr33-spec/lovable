@@ -1,0 +1,3 @@
+C'est fait, j'ajoute 6 chatières.
+###
+{"g":"pose","id":"chatiere","quantite":"6","unite":"pièces","etat":"dit"}

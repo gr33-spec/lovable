@@ -1,0 +1,32 @@
+{
+ "id": "S03",
+ "genre": "main",
+ "commune": "Tréguier",
+ "lignes": [
+  {
+   "libelle": "Feuilles zinc 2x1 065",
+   "quantite": "8",
+   "unite": "pièces"
+  },
+  {
+   "libelle": "Jambonneau zinc 80",
+   "quantite": "1",
+   "unite": "pièces"
+  },
+  {
+   "libelle": "Jambon zinc 80",
+   "quantite": "2",
+   "unite": "pièces"
+  }
+ ],
+ "ajouts": [
+  {
+   "libelle": "Crochets cosinus",
+   "quantite": "2",
+   "unite": "boîtes"
+  }
+ ],
+ "phrases": [],
+ "reponses": [],
+ "suggestions": "aucune"
+}

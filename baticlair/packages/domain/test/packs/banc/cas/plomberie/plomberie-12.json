@@ -1,0 +1,43 @@
+{
+  "id": "plomberie-12",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "document",
+  "titre": "Chauffe-eau : le devis dit 300 L, il avait dit 200",
+  "tours": [
+    {
+      "dit": "un chauffe-eau électrique de 200 litres avec groupe de sécurité"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Chauffe-eau électrique 300 L vertical mural - qté 1\nGroupe de sécurité - qté 1"
+    }
+  ],
+  "reponses": {
+    "chauffe-eau.nombre": "1",
+    "chauffe-eau.type": "Électrique",
+    "chauffe-eau.capacite": "200",
+    "chauffe-eau.groupe": "Oui"
+  },
+  "tranche": {
+    "chauffe-eau.capacite": "300 L"
+  },
+  "attendu": [
+    {
+      "designation": "Chauffe-eau électrique, 300 L, vertical mural",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Groupe de sécurité pour chauffe-eau",
+      "texte": "1 pièce"
+    }
+  ],
+  "jamaisDemander": [
+    "chauffe-eau.nombre",
+    "chauffe-eau.type",
+    "chauffe-eau.capacite",
+    "chauffe-eau.groupe"
+  ],
+  "questionsMax": 0
+}

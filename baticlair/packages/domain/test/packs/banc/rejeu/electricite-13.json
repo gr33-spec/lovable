@@ -1,0 +1,147 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "234405066dc16e63": {
+   "ouvrages": [],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "f2b53f7b172f645a": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "tableau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "rangees",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "modules",
+       "valeurs": [
+        "18"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "differentiel",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "a"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "9"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "16"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "cable",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "r2v"
+       ]
+      },
+      {
+       "cle": "conducteurs",
+       "valeurs": [
+        "3g"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "2.5"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "be7e7f4c2003c114": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "electricite",
+     "ouvrage": "disjoncteur",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "calibre",
+       "valeurs": [
+        "20"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Tableau électrique 4 rangées de 18 modules\n2 interrupteurs différentiels 40A type A\n9 disjoncteurs 16A\n100 m câble R2V 3G2,5"
+ }
+}

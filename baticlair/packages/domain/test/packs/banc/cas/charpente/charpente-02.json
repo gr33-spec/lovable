@@ -1,0 +1,48 @@
+{
+  "id": "charpente-02",
+  "metiers": [
+    "charpente"
+  ],
+  "persona": "presse",
+  "titre": "Solivage sur sabots et dalles OSB avec 10 % de chute sur l'OSB",
+  "tours": [
+    {
+      "dit": "sollivage sur sept mètres cinquante, entre axe quarante, solives en 75 225 de 4 m 50, sur sabots, et par dessus 34 m2 de dalles osb de 22 avec 10 % de chute sur l'osb"
+    }
+  ],
+  "reponses": {
+    "solivage.longueur": "7,50 m",
+    "solivage.entraxe": "40 cm",
+    "solivage.longueur_piece": "4,50 m",
+    "solivage.section": "75 × 225 mm",
+    "solivage.sabots": "Oui, sur sabots",
+    "panneaux-osb.surface": "34 m2",
+    "panneaux-osb.format": "Dalles rainurées 2,50 × 0,675 m",
+    "panneaux-osb.epaisseur": "22 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Solive bois 75 × 225 mm, longueur 4,5 m",
+      "texte": "20 pièces"
+    },
+    {
+      "designation": "Sabot de charpente pour solive 75 × 225 mm",
+      "texte": "40 pièces"
+    },
+    {
+      "designation": "Panneau OSB épaisseur 22 mm, 2,50 × 0,675 m, rainuré",
+      "texte": "23 dalles de 2,50 × 0,675 m"
+    }
+  ],
+  "jamaisDemander": [
+    "solivage.longueur",
+    "solivage.entraxe",
+    "solivage.longueur_piece",
+    "solivage.section",
+    "solivage.sabots",
+    "panneaux-osb.surface",
+    "panneaux-osb.format",
+    "panneaux-osb.epaisseur"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,4 @@
+Ok, 9 m de faîtage zinc tout fait, et les bacs tu les profiles.
+###
+{"g":"pose","id":"faitage_zinc","quantite":"9","unite":"m","etat":"deduit","facon":"tout_fait"}
+{"g":"pose","id":"bobine","facon":"je_faconne"}

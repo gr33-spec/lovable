@@ -1,0 +1,33 @@
+{
+  "id": "maconnerie-08",
+  "metiers": [
+    "maconnerie"
+  ],
+  "persona": "brouillon",
+  "titre": "Dalle : surface corrigée dans la phrase, épaisseur changée ensuite en mètres",
+  "tours": [
+    {
+      "dit": "Dalle béton de garage à couler, 30 m²… non attends, 25 m², épaisseur 12 cm, livrée en toupie"
+    },
+    {
+      "dit": "finalement mets 0,16 m d'épaisseur pour la dalle béton"
+    }
+  ],
+  "reponses": {
+    "dalle-beton.surface": "25 m²",
+    "dalle-beton.epaisseur": "12 cm",
+    "dalle-beton.beton": "Livré en toupie"
+  },
+  "attendu": [
+    {
+      "designation": "Béton prêt à l'emploi pour dalle",
+      "texte": "4 m³"
+    }
+  ],
+  "jamaisDemander": [
+    "dalle-beton.surface",
+    "dalle-beton.epaisseur",
+    "dalle-beton.beton"
+  ],
+  "questionsMax": 0
+}

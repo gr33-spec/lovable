@@ -1,0 +1,53 @@
+{
+  "id": "zinguerie-08",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "brouillon",
+  "titre": "Il se corrige dans la phrase (12 puis 14), puis encore au tour suivant (15)",
+  "tours": [
+    {
+      "dit": "gouttière zinc demi-ronde de 25, 12 m… non attends 14 m, un tronçon, une naissance, pas d'angle"
+    },
+    {
+      "dit": "finalement la gouttière c'est 15 m"
+    }
+  ],
+  "reponses": {
+    "gouttiere.longueur": "14 m",
+    "gouttiere.matiere": "Zinc",
+    "gouttiere.forme": "Demi-ronde",
+    "gouttiere.developpe": "25",
+    "gouttiere.troncons": "1",
+    "gouttiere.naissances": "1",
+    "gouttiere.angles": "0"
+  },
+  "attendu": [
+    {
+      "designation": "Gouttière demi-ronde zinc, développé 25",
+      "texte": "4 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière demi-ronde zinc, développé 25",
+      "texte": "31 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière demi-ronde zinc, développé 25",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière demi-ronde zinc, développé 25",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "gouttiere.longueur",
+    "gouttiere.matiere",
+    "gouttiere.forme",
+    "gouttiere.developpe",
+    "gouttiere.troncons",
+    "gouttiere.naissances",
+    "gouttiere.angles"
+  ],
+  "questionsMax": 0
+}

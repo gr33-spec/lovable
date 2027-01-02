@@ -1,0 +1,87 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "af04a9e04a25824b": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "versants",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "07fd83edb3ab4c0a": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "charpente",
+     "ouvrage": "chevronnage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "11"
+       ]
+      },
+      {
+       "cle": "versants",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "60"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "63x75"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Chevronnage - 2 versants\nLongueur à l'égout : 11,00 m\nEntraxe 60 cm\nChevrons 63x75, longueur 5 m"
+ }
+}

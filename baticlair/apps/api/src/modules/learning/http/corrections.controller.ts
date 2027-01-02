@@ -3,6 +3,7 @@ import type { Response } from "express";
 import { forbidden, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
+import { csvPourTableur, ligneCsv } from "../../../platform/csv/csv.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 
@@ -14,7 +15,6 @@ const numberIn = (text: unknown): number | null => {
   const n = Number(m[0].replace(/\s/g, "").replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
-const csv = (v: string | number | null) => (v === null ? "" : /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 /**
  * §45.6 : l'export mensuel PAR RÈGLE (nombre de corrections d'un tap, lignes « à préciser », écart moyen entre la
@@ -63,10 +63,12 @@ export class CorrectionsController {
     for (const [key, e] of [...byRule].sort((a, b) => b[1].corrections + b[1].aPreciser - (a[1].corrections + a[1].aPreciser))) {
       const regle = key.split("|")[1]!;
       const mean = e.gaps.length > 0 ? Math.round((e.gaps.reduce((s, g) => s + g, 0) / e.gaps.length) * 10) / 10 : null;
-      lines.push([month, e.metier, regle, e.version, e.corrections, e.bonsDeCommande, e.poids, e.aPreciser, mean].map(csv).join(";"));
+      // Le métier, la règle et la version viennent du contexte envoyé par l'écran : jamais de formule de tableur.
+      lines.push(ligneCsv([month, e.metier, regle, e.version, e.corrections, e.bonsDeCommande, e.poids, e.aPreciser, mean]));
     }
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="corrections-${month}.csv"`);
-    return `${lines.join("\n")}\n`;
+    // La marque UTF-8 en tête : Excel lit alors les accents.
+    return csvPourTableur(`${lines.join("\n")}\n`);
   }
 }

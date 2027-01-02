@@ -1,0 +1,38 @@
+{
+  "id": "peinture-07",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "perdu",
+  "titre": "Toile de verre puis un vernis en 5 couches, rendement inconnu",
+  "tours": [
+    {
+      "dit": "j'ai de la toile de verre à poser"
+    },
+    {
+      "dit": "et aussi un vernis à passer sur un parquet"
+    }
+  ],
+  "reponses": {
+    "toile-de-verre.surface": "38 m²",
+    "toile-de-verre.rouleau": "Rouleau de 25 m²",
+    "vernis.surface": "vingt mètres carrés",
+    "vernis.couches": "5",
+    "vernis.rendement": "?",
+    "vernis.finition": "Satin"
+  },
+  "confirmations": {
+    "vernis.couches": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "Toile de verre à peindre, rouleau de 25 m²",
+      "texte": "2 rouleaux de 25 m²"
+    },
+    {
+      "designation": "Vernis bois, satin",
+      "texte": null
+    }
+  ],
+  "questionsMax": 6
+}

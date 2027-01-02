@@ -51,7 +51,7 @@ Ces points demandent des informations que toi seul as. Je peux écrire les pages
    - le domaine de `EMAIL_FROM` doit être **vérifié** (SPF et DKIM), sinon les mails partent en spam ou sont refusés ;
    - avec la correction B1, un refus se voit maintenant à l'écran : c'est voulu.
 3. Alertes : `ALERT_WEBHOOK_URL` ou `ALERT_EMAIL` renseigné.
-4. `PAYWALL` absent (en pause) tant que tu ne veux pas le rallumer.
+4. (Sans objet depuis le 26 décembre 2026 : `PAYWALL` n'existe plus.)
 5. Neon : vérifier la durée de restauration (sauvegardes) de ton offre.
 6. Pour que je vérifie moi-même la production, autorise `*.vercel.app` dans l'accès réseau de cet environnement.
 

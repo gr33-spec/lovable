@@ -1,0 +1,42 @@
+{
+  "id": "peinture-03",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "presse",
+  "titre": "Ratissage en poudre puis impression sur plaques",
+  "tours": [
+    {
+      "dit": "ratisage 60 m2 en deux passes, enduit en poudre, consommation 0,8 kilo au m2, et derrière une impresion sur plaque de plâtre 60 m2 une couche rendement 8 m2 au litre"
+    }
+  ],
+  "reponses": {
+    "enduit-lissage.surface": "60 m²",
+    "enduit-lissage.passes": "2",
+    "enduit-lissage.consommation": "0,8",
+    "enduit-lissage.forme": "En poudre",
+    "impression.surface": "60 m²",
+    "impression.couches": "1",
+    "impression.rendement": "8 m²"
+  },
+  "attendu": [
+    {
+      "designation": "Enduit de lissage en poudre",
+      "texte": "96 kg"
+    },
+    {
+      "designation": "Impression (sous-couche) pour plaques de plâtre",
+      "texte": "8 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "enduit-lissage.surface",
+    "enduit-lissage.passes",
+    "enduit-lissage.consommation",
+    "enduit-lissage.forme",
+    "impression.surface",
+    "impression.couches",
+    "impression.rendement"
+  ],
+  "questionsMax": 0
+}

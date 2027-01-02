@@ -1,0 +1,30 @@
+{
+ "id": "L14",
+ "genre": "dictee",
+ "commune": "Perros-Guirec",
+ "canal": "voix",
+ "reponses": [
+  {
+   "si": "format|quelle ardoise|taille.*ardoise|type d'ardoise|dimensions? de l'ardoise",
+   "valeur": "ardoise-32x22",
+   "dire": "32 22"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Perros-Guirec",
+   "dire": "Perros-Guirec"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "tempête cette nuit à Perros-Guirec quarante ardoises cassées en trente-deux vingt-deux à remplacer et trois mètres de faîtage zinc envolé je façonne",
+   "canal": "voix"
+  }
+ ]
+}

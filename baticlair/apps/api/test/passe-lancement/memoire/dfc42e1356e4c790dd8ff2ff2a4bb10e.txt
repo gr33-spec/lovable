@@ -1,0 +1,5 @@
+Ok, j'ajoute les pattes, les fixations des tasseaux et la volige de 18 en dessous.
+###
+{"g":"pose","id":"pattes_zinc","etat":"dit"}
+{"g":"pose","id":"fixations_tasseaux","etat":"dit"}
+{"g":"pose","id":"volige","section":"18 mm","quantite":35.28,"unite":"m²","etat":"deduit"}

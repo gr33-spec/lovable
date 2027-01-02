@@ -1,0 +1,72 @@
+{
+  "id": "multi-12",
+  "metiers": [
+    "plomberie",
+    "isolation-plaquiste",
+    "peinture"
+  ],
+  "persona": "multi",
+  "titre": "Artisan perdu, très guidé : salle de bain, un ouvrage par tour, deux « je ne sais pas »",
+  "tours": [
+    {
+      "dit": "Bonjour, je refais une salle de bain et je sais pas trop par où commencer."
+    },
+    {
+      "dit": "Y a une baignoire à poser."
+    },
+    {
+      "dit": "Un lavabo aussi."
+    },
+    {
+      "dit": "Et une cloison en placo pour fermer le coin douche."
+    },
+    {
+      "dit": "Après y a la peinture des murs à faire."
+    }
+  ],
+  "reponses": {
+    "baignoire.nombre": "1",
+    "baignoire.longueur": "170 cm",
+    "baignoire.largeur": "70",
+    "lavabo.nombre": "1",
+    "lavabo.genre": "Lavabo",
+    "cloison.longueur": "deux mètres",
+    "cloison.hauteur": "2,50 m",
+    "cloison.largeur": "?",
+    "cloison.entraxe": "60 cm",
+    "cloison.pans": "1",
+    "peinture-murs.surface": "18 m2",
+    "peinture-murs.couches": "deux",
+    "peinture-murs.rendement": "?",
+    "peinture-murs.finition": "Satin",
+    "peinture-murs.teinte": "Blanc"
+  },
+  "attendu": [
+    {
+      "designation": "Baignoire 170 × 70 cm",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Lavabo",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "4 plaques"
+    },
+    {
+      "designation": "Rail métallique de largeur à préciser",
+      "texte": "2 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de largeur à préciser, pour une hauteur de 2,50 m",
+      "texte": "5 pièces"
+    },
+    {
+      "designation": "Peinture murs intérieurs, satin, blanc",
+      "texte": null
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 15
+}

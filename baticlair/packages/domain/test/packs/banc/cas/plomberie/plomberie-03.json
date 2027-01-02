@@ -1,0 +1,42 @@
+{
+  "id": "plomberie-03",
+  "metiers": [
+    "plomberie"
+  ],
+  "persona": "presse",
+  "titre": "Multicouche avec 10 % de chute, nourrices et vannes",
+  "tours": [
+    {
+      "dit": "soixante mètres de multi couche de 16 gainé bleu en couronnes de 50 avec 10 % de chute, deux nourrices 5 départs et 4 vannes d'arrêt"
+    }
+  ],
+  "reponses": {
+    "tube-multicouche.diametre": "16",
+    "tube-multicouche.longueur": "60 m",
+    "nourrice.departs": "5",
+    "nourrice.nombre": "2",
+    "vanne-arret.nombre": "4"
+  },
+  "attendu": [
+    {
+      "designation": "Tube multicouche Ø 16 gainé bleu",
+      "texte": "2 couronnes de 50 m"
+    },
+    {
+      "designation": "Nourrice (collecteur) 5 départs",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Vanne d'arrêt",
+      "texte": "4 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "tube-multicouche.diametre",
+    "tube-multicouche.longueur",
+    "nourrice.departs",
+    "nourrice.nombre",
+    "vanne-arret.nombre"
+  ],
+  "questionsMax": 0
+}

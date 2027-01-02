@@ -1,0 +1,38 @@
+{
+ "id": "L19",
+ "genre": "dictee",
+ "commune": "Loudéac",
+ "reponses": [
+  {
+   "si": "rampant",
+   "valeur": "6",
+   "dire": "6 mètres"
+  },
+  {
+   "si": "longueur|long\\b|largeur",
+   "valeur": "10",
+   "dire": "10 mètres"
+  },
+  {
+   "si": "pans?\\b",
+   "valeur": "2",
+   "dire": "deux pans"
+  },
+  {
+   "si": "qualit|1er choix|premier choix",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Loudéac",
+   "dire": "Loudéac"
+  }
+ ],
+ "suggestions": "aucune",
+ "etapes": [
+  {
+   "dire": "je refais ma couverture en ardoise 32 22 à Loudéac, la maison fait 100 mètres carrés au sol, deux pans"
+  }
+ ]
+}

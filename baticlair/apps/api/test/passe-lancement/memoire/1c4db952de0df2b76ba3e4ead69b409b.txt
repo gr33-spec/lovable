@@ -1,0 +1,6 @@
+Ok, longère à Ploubazlanec : 140 m² d'ardoise 32x22, 14 m de faîtage zinc et 14 m de gouttière zinc de chaque côté, tu façonnes.
+###
+{"g":"chantier","longueur":"14","rampant":"5","pans":"2","commune":"Ploubazlanec","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"140","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"faitage_zinc","quantite":"14","unite":"m","etat":"deduit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","quantite":"14","unite":"m de chaque côté","etat":"deduit"}

@@ -1,0 +1,4 @@
+Ok, un garage en HP10, 40 m² au sol, je note.
+###
+{"g":"chantier","surface_sol":"40"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","etat":"dit"}

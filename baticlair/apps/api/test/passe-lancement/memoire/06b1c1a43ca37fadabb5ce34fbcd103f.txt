@@ -1,0 +1,4 @@
+Ok, 80 m² de tuiles HP10 et 8,50 m de gouttière zinc demi-ronde de 25.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"80","unite":"m²","etat":"dit"}
+{"g":"pose","id":"gouttiere","matiere":"zinc","modele":"demi-ronde","developpe":"25","quantite":"8.5","unite":"m","etat":"dit"}

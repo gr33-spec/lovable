@@ -1,0 +1,17 @@
+{
+ "id": "T10",
+ "genre": "dictee",
+ "commune": "Loudéac",
+ "phrases": [
+  {
+   "texte": "à Loudéac une couverture en tuiles HP10 rouge deux pans de 11 mètres par 5 mètres 50 de rampant avec l'écran les contre lattes et les liteaux et le faitage scellé"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Loudéac"
+  }
+ ],
+ "suggestions": "aucune"
+}

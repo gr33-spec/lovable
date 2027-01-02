@@ -1,0 +1,143 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "7e5b49184c9f2138": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "gouttiere",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "16"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "forme",
+       "valeurs": [
+        "havraise"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "33"
+       ]
+      },
+      {
+       "cle": "troncons",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "naissances",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "angles",
+       "valeurs": [
+        "0"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "f366ce16073853f1": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "descente",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "hauteur",
+       "valeurs": [
+        "4.5"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "dauphin",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "zinguerie",
+     "ouvrage": "bande-de-rive",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "11"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "zinc"
+       ]
+      },
+      {
+       "cle": "developpe",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "faconnage",
+       "valeurs": [
+        "fait"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "Descente zinc Ø100 : 2 descentes, hauteur 4,50 m, avec dauphin\nBande de rive zinc dév 25 cm : 11 m, façonnée par le négoce"
+ }
+}

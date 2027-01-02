@@ -1,0 +1,58 @@
+{
+  "id": "menuiserie-02",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "presse",
+  "titre": "Appartement : deux séries de blocs-portes et les plinthes médium",
+  "tours": [
+    {
+      "dit": "appart à finir : cinq blocs portes de 83 poussant droit cloison de 72, plus deux blocs portes de 73 poussant gauche même cloison de 72, et 48 mètres de plintes médium en barres de 2,40 m"
+    }
+  ],
+  "reponses": {
+    "bloc-porte.type": "Bloc-porte complet",
+    "bloc-porte.largeur": "83 cm",
+    "bloc-porte.sens": "Poussant droit",
+    "bloc-porte.cloison": "72 mm",
+    "bloc-porte.nombre": "5",
+    "bloc-porte#2.type": "Bloc-porte complet",
+    "bloc-porte#2.largeur": "73 cm",
+    "bloc-porte#2.sens": "Poussant gauche",
+    "bloc-porte#2.cloison": "72 mm",
+    "bloc-porte#2.nombre": "2",
+    "plinthes.longueur": "48 m",
+    "plinthes.matiere": "MDF",
+    "plinthes.barre": "2,40 m"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc-porte intérieur, largeur de vantail 83 cm, poussant droit, huisserie pour cloison de 72 mm",
+      "texte": "5 pièces"
+    },
+    {
+      "designation": "Bloc-porte intérieur, largeur de vantail 73 cm, poussant gauche, huisserie pour cloison de 72 mm",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Plinthe MDF",
+      "texte": "20 barres de 2,4 m"
+    }
+  ],
+  "jamaisDemander": [
+    "bloc-porte.type",
+    "bloc-porte.largeur",
+    "bloc-porte.sens",
+    "bloc-porte.cloison",
+    "bloc-porte.nombre",
+    "bloc-porte#2.type",
+    "bloc-porte#2.largeur",
+    "bloc-porte#2.sens",
+    "bloc-porte#2.cloison",
+    "bloc-porte#2.nombre",
+    "plinthes.longueur",
+    "plinthes.matiere",
+    "plinthes.barre"
+  ],
+  "questionsMax": 1
+}

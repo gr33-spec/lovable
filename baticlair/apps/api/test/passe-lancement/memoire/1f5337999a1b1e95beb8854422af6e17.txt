@@ -1,0 +1,5 @@
+Ok, 120 m² d'ardoise 30x20 sur les deux pans et 12 m² de joint debout pour la terrasse, à Pleubian.
+###
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"120","unite":"m²","etat":"dit"}
+{"g":"pose","id":"toit_zinc_joint_debout","largeur":"650","quantite":"12","unite":"m²","etat":"deduit"}
+{"g":"chantier","rampant":"3","pans":"2","commune":"Pleubian","faconnage":"je_faconne"}

@@ -1,0 +1,21 @@
+{
+ "id": "G07",
+ "genre": "dictee",
+ "commune": "Paimpol",
+ "phrases": [
+  {
+   "texte": "sur mon toit en ardoise 30 20 espagne premier choix 45 m2 crochets à agrafe, il me faut 8 m de bandes porte-solin, 4 m de solin et un abergement de cheminée, tout en zinc 0,65, je façonne"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

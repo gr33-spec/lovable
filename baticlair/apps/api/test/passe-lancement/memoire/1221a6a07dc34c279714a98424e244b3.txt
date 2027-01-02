@@ -1,0 +1,3 @@
+C'est fait, 6 boîtes de crochets à agrafe.
+###
+{"g":"quantite","id":"product:Crochets d'ardoise inox à agrafe standard, longueur 11 cm","quantite":"6","unite":"boîtes"}

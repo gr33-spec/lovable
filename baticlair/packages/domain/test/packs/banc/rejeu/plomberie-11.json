@@ -1,0 +1,68 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "ee7ea5f8445d3351": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": []
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "51e99763d73b3dc7": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "plomberie",
+     "ouvrage": "evacuation-pvc",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "100"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "culottes",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "manchons",
+       "valeurs": [
+        "3"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {
+  "1": "PVC diam 100 : 14 m\n6 coudes à 87°\nculottes : 2\nmanchons : 3"
+ }
+}

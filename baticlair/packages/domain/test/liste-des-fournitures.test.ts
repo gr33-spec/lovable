@@ -44,7 +44,7 @@ describe("la liste des fournitures, une couleur par ligne", () => {
     // quand rien ne se calcule sans la réponse (le façonnage), sinon calculée avec un « ? » (le développé).
     expect(check.map((r) => [label(v, r), r.decisionKey])).toEqual([
       ["Couverture zinc à joint debout gris", "engine:param:faconnage@couverture-zinc-joint-debout"],
-      ["Bande zinc d'égout", "engine:param:faconnage@bandes-zinc"],
+      ["Bande zinc d'égout", "engine:param:faconnage@pieces-pliees"],
       ["Gouttière zinc demi-ronde", "engine:param:developpe_gouttiere"],
       ["Naissances", "engine:param:nb_descentes"],
     ]);
@@ -56,10 +56,15 @@ describe("la liste des fournitures, une couleur par ligne", () => {
   it("une réponse fait passer ses lignes au vert ; la question suivante d'un ouvrage (le développé) vient après", () => {
     // Je façonne, 13 ml : des feuilles 2 × 1 m estimées d'après le développé (§48.6), qui vient alors.
     const apres = readQuote(TEST, { "param:faconnage": u("1") });
+    // Règle changée (Greg, 22 novembre 2026) : une ligne écrite en mètres (13 ml) dont l'article se compte en pièces (les
+    // feuilles) et qui attend une réponse (le développé) n'affiche plus sa mesure comme quantité : elle reste orange avec la
+    // question du développé (avant : elle sortait de l'orange dès le façonnage répondu).
+    // Greg, 26 décembre 2026 : le développé vient de la base (33 cm) : la bande n'attend plus rien.
     expect(rows(apres).filter((r) => r.status === "check").map((r) => [label(apres, r), r.decisionKey])).toEqual([
       ["Gouttière zinc demi-ronde", "engine:param:developpe_gouttiere"],
       ["Naissances", "engine:param:nb_descentes"],
     ]);
+    expect(apres.questions.map((d) => d.key)).not.toContain("engine:param:developpe");
     const tout = readQuote(TEST, TOUT);
     expect(rows(tout).filter((r) => r.status === "check").map((r) => label(tout, r))).toEqual([]);
     expect(rows(tout).filter((r) => r.status === "ok").map((r) => label(tout, r))).toContain("Bobine Quartz-Zinc 0,65 mm, largeur 500 mm");
@@ -70,6 +75,6 @@ describe("la liste des fournitures, une couleur par ligne", () => {
     const sansDoute = readQuote(TEST.slice(0, 4).concat([{ ref: "5", designation: "Chatière de ventilation", quantity: "4", unit: "u" }]), {});
     expect(rows(sansDoute).every((r) => r.status !== "supplier" || r.quoteKey)).toBe(true);
     expect(tout.screen.groups.map((g) => g.kind)).not.toContain("consommables");
-    expect(rows(tout).map((r) => label(tout, r))).not.toContain("Pointes annelées 2,5 × 28 mm");
+    expect(rows(tout).map((r) => label(tout, r))).not.toContain("Pointes annelées 2,5 × 28 mm pour pattes de joint debout");
   });
 });

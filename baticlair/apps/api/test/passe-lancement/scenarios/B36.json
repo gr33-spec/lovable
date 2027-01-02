@@ -1,0 +1,35 @@
+{
+ "id": "B36",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Loudéac",
+ "tours_max": 6,
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Loudéac",
+   "dire": "Loudéac"
+  },
+  {
+   "si": "fa[cç]onn|pli",
+   "valeur": "Je façonne",
+   "dire": "Je façonne."
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Joint debout en zinc, je façonne, un pan de huit mètres et demi de long et quatre mètres vingt de rampant, bobine de six cent cinquante, à Loudéac."
+  },
+  {
+   "dire": "Un mètre quatre-vingts de solin contre le mur."
+  },
+  {
+   "dire": "Sors-moi la liste."
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "id": "K05",
+ "genre": "dictee",
+ "canal": "texte",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "fa[çc]onn|pliage|plie",
+   "dire": "Je façonne tout moi-même."
+  },
+  {
+   "si": "mod[èe]le.*goutti|demi-ronde",
+   "dire": "Demi-ronde."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres."
+  },
+  {
+   "si": "combien de descentes",
+   "dire": "Une seule."
+  },
+  {
+   "si": "taille",
+   "dire": "Du MK04."
+  },
+  {
+   "si": "surface|combien de m",
+   "dire": "Soixante mètres carrés."
+  },
+  {
+   "si": "format",
+   "dire": "Trente-deux vingt-deux."
+  },
+  {
+   "si": "qualit|choix",
+   "dire": "Espagne, premier choix."
+  },
+  {
+   "si": "commune",
+   "dire": "C'est à Paimpol."
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "Bonjour, j'ai un toit à refaire mais je sais pas trop par où commencer."
+  },
+  {
+   "texte": "C'est de l'ardoise."
+  },
+  {
+   "texte": "Soixante mètres carrés à peu près."
+  },
+  {
+   "texte": "Je sais pas."
+  },
+  {
+   "texte": "Laisse tomber."
+  },
+  {
+   "texte": "Je m'en fous, sors-moi la liste."
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "electricite-07",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "perdu",
+  "titre": "Un tableau chez un client : gros coffret à confirmer, disjoncteurs, différentiels au calibre inconnu",
+  "tours": [
+    {
+      "dit": "je dois changer un tableau chez un client"
+    },
+    {
+      "dit": "un tableau électrique oui"
+    },
+    {
+      "dit": "et des disjoncteurs"
+    },
+    {
+      "dit": "plus des interrupteurs différentiels"
+    }
+  ],
+  "reponses": {
+    "tableau.rangees": "8",
+    "tableau.modules": "13 modules",
+    "disjoncteur.nombre": "dix",
+    "disjoncteur.calibre": "16 A",
+    "differentiel.nombre": "2",
+    "differentiel.calibre": "?",
+    "differentiel.type": "Type A"
+  },
+  "confirmations": {
+    "tableau.rangees": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "Coffret électrique 8 rangées de 13 modules",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 16 A",
+      "texte": "10 pièces"
+    },
+    {
+      "designation": "Interrupteur différentiel calibre à préciser type A",
+      "texte": "2 pièces"
+    }
+  ],
+  "questionsMax": 7
+}

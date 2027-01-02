@@ -1,0 +1,3 @@
+C'est ajouté : crochets de gouttière, naissances, coudes et colliers.
+###
+{"g":"suggestions","prend":["gouttiere/crochet","gouttiere/naissance","descente/coude","descente/collier"]}

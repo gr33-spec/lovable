@@ -1,0 +1,42 @@
+{
+  "id": "menuiserie-10",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "brouillon",
+  "titre": "Lambris PVC au plafond, surface corrigée, bloc-porte retiré",
+  "tours": [
+    {
+      "dit": "lambris pvc au plafond de la salle de bain, 3 m par 2,5, et un bloc porte de 73 poussant gauche cloison de 7 cm"
+    },
+    {
+      "dit": "enlève le bloc-porte, le client garde sa porte. Et le lambris finalement c'est 9 m²"
+    }
+  ],
+  "reponses": {
+    "lambris.surface": "9 m²",
+    "lambris.matiere": "PVC",
+    "lambris.colis": "2,6 m²",
+    "bloc-porte.type": "Bloc-porte complet",
+    "bloc-porte.largeur": "73 cm",
+    "bloc-porte.sens": "Poussant gauche",
+    "bloc-porte.cloison": "70 mm",
+    "bloc-porte.nombre": "1"
+  },
+  "attendu": [
+    {
+      "designation": "Lambris PVC",
+      "texte": "4 colis de 2,6 m²"
+    }
+  ],
+  "jamaisDemander": [
+    "lambris.surface",
+    "lambris.matiere",
+    "bloc-porte.type",
+    "bloc-porte.largeur",
+    "bloc-porte.sens",
+    "bloc-porte.cloison",
+    "bloc-porte.nombre"
+  ],
+  "questionsMax": 2
+}

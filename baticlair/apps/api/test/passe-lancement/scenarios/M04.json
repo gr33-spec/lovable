@@ -1,0 +1,46 @@
+{
+ "id": "M04",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Lannion",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Lannion",
+   "dire": "Lannion"
+  },
+  {
+   "si": "[ée]paisseur",
+   "valeur": "0,65 mm",
+   "dire": "zéro soixante-cinq"
+  },
+  {
+   "si": "conduit|fum[ée]e|ventilation",
+   "valeur": "Ventilation",
+   "dire": "c'est une ventilation"
+  },
+  {
+   "si": "fa[cç]onn.*bac|bacs",
+   "valeur": "Je façonne",
+   "dire": "je profile les bacs"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "toiture zinc à joint debout à Lannion, zinc naturel zéro soixante-cinq en bobine de six cent cinquante",
+   "pendant": true
+  },
+  {
+   "texte": "ah et il y a une sortie de toit diamètre cent vingt-cinq à prévoir",
+   "pendant": true
+  },
+  {
+   "texte": "le toit fait huit mètres de long et trois mètres cinquante de rampant, un seul pan",
+   "pendant": true
+  },
+  {
+   "texte": "non attends, le rampant c'est quatre mètres cinquante, pas trois cinquante"
+  }
+ ]
+}

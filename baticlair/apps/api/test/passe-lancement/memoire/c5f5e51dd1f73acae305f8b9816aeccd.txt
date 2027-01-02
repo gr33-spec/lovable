@@ -1,0 +1,5 @@
+Ok, 90 m² de HP10 à Paimpol et trois fenêtres de toit 114x118.
+###
+{"g":"chantier","commune":"Paimpol"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"90","unite":"m²","etat":"dit"}
+{"g":"pose","id":"fenetre","taille":"114x118","quantite":"3","unite":"pièces","etat":"dit"}

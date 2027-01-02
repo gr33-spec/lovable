@@ -1,0 +1,51 @@
+{
+  "id": "zinguerie-10",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "brouillon",
+  "titre": "Millimètres et centimètres mélangés, un solin retiré, une longueur corrigée",
+  "tours": [
+    {
+      "dit": "couvertine zinc de 12 m, développé 400 mm, je plie moi-même, et un solin zinc de 6 m dev 15 cm"
+    },
+    {
+      "dit": "enlève le solin, en fait y en a pas"
+    },
+    {
+      "dit": "et la couvertine c'est 13,50 m pas 12"
+    }
+  ],
+  "reponses": {
+    "couvertine.longueur": "12 m",
+    "couvertine.matiere": "Zinc",
+    "couvertine.developpe": "40 cm",
+    "couvertine.faconnage": "Je plie moi-même",
+    "solin.longueur": "6 m",
+    "solin.matiere": "Zinc",
+    "solin.developpe": "15 cm",
+    "solin.faconnage": "Je plie moi-même"
+  },
+  "confirmations": {
+    "solin.longueur": "non",
+    "solin.developpe": "non",
+    "couvertine.longueur": "non",
+    "couvertine.developpe": "non"
+  },
+  "attendu": [
+    {
+      "designation": "Feuilles zinc 2 × 1 m, pour couvertine (développé 40 cm)",
+      "texte": "4 feuilles de 2 × 1 m"
+    }
+  ],
+  "jamaisDemander": [
+    "couvertine.longueur",
+    "couvertine.matiere",
+    "couvertine.developpe",
+    "couvertine.faconnage",
+    "solin.longueur",
+    "solin.matiere",
+    "solin.developpe"
+  ],
+  "questionsMax": 1
+}

@@ -1,0 +1,36 @@
+{
+ "id": "R4",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Couverture zinc joint debout 60 m², rampant 5 m, rive zinc 10 m, faîtage zinc 8 m. Je commande façonné."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "pan",
+   "valeur": "1"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "epaisseur",
+   "valeur": "0.65"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  },
+  {
+   "si": "modele_gouttiere",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

@@ -1,0 +1,6 @@
+72 m² de zinc à tasseaux à Pordic, 2 pans de 9 m sur 4 m, 16 m de rives, et tu façonnes.
+###
+{"g":"chantier","longueur":"9","rampant":"4","pans":"2","commune":"Pordic","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_tasseaux","largeur":"650","quantite":"72","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"tasseaux","etat":"dit"}
+{"g":"pose","id":"rive_zinc","quantite":"16","unite":"m","etat":"deduit"}

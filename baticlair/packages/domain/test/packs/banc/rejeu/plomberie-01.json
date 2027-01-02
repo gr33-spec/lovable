@@ -1,0 +1,96 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "9fa66f49e9e5310f": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "tube-cuivre",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "diametre",
+       "valeurs": [
+        "14"
+       ]
+      },
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "25"
+       ]
+      },
+      {
+       "cle": "presentation",
+       "valeurs": [
+        "barre"
+       ]
+      },
+      {
+       "cle": "coudes",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "tes",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "manchons",
+       "valeurs": [
+        "4"
+       ]
+      }
+     ]
+    },
+    {
+     "n": 0,
+     "pack": "plomberie",
+     "ouvrage": "chauffe-eau",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "nombre",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "electrique"
+       ]
+      },
+      {
+       "cle": "capacite",
+       "valeurs": [
+        "200"
+       ]
+      },
+      {
+       "cle": "groupe",
+       "valeurs": [
+        "oui"
+       ]
+      },
+      {
+       "cle": "pose",
+       "valeurs": [
+        "vertical"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

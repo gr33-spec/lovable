@@ -1,0 +1,71 @@
+{
+  "id": "electricite-13",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "document",
+  "titre": "Tableau d'un pavillon : le devis, puis des disjoncteurs ajoutés de vive voix",
+  "tours": [
+    {
+      "dit": "je refais le tableau d'un pavillon"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "Tableau électrique 4 rangées de 18 modules\n2 interrupteurs différentiels 40A type A\n9 disjoncteurs 16A\n100 m câble R2V 3G2,5"
+    },
+    {
+      "dit": "ajoute aussi 4 disjoncteurs 20 A"
+    }
+  ],
+  "reponses": {
+    "tableau.rangees": "4",
+    "tableau.modules": "18 modules",
+    "differentiel.nombre": "2",
+    "differentiel.calibre": "40 A",
+    "differentiel.type": "Type A",
+    "disjoncteur.nombre": "9",
+    "disjoncteur.calibre": "16 A",
+    "disjoncteur#2.nombre": "4",
+    "disjoncteur#2.calibre": "20 A",
+    "cable.longueur": "100 m",
+    "cable.section": "2,5 mm²",
+    "cable.conducteurs": "Câble 3G"
+  },
+  "attendu": [
+    {
+      "designation": "Coffret électrique 4 rangées de 18 modules",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Interrupteur différentiel 40 A type A",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 16 A",
+      "texte": "9 pièces"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 20 A",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Câble U-1000 R2V 3G2,5 mm²",
+      "texte": "1 couronne de 100 m"
+    }
+  ],
+  "jamaisDemander": [
+    "tableau.rangees",
+    "tableau.modules",
+    "differentiel.nombre",
+    "differentiel.calibre",
+    "differentiel.type",
+    "disjoncteur.nombre",
+    "disjoncteur.calibre",
+    "disjoncteur#2.nombre",
+    "disjoncteur#2.calibre",
+    "cable.longueur",
+    "cable.section",
+    "cable.conducteurs"
+  ],
+  "questionsMax": 0
+}

@@ -1,0 +1,4 @@
+90 m² d'ardoise 30x20 à Tréguier, je note.
+###
+{"g":"pose","id":"toit_ardoise","format":"30x20","quantite":"90","unite":"m²","etat":"dit"}
+{"g":"chantier","commune":"Tréguier"}

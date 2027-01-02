@@ -1,0 +1,45 @@
+{
+ "id": "M14",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "Tréguier",
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix",
+   "dire": "premier choix"
+  },
+  {
+   "si": "(mod[èe]le|forme|type|profil).*goutti|demi-ronde.*(nantaise|havraise)|ta goutti",
+   "valeur": "1",
+   "dire": "demi-ronde"
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "à Tréguier, un toit en ardoise trente vingt, soixante mètres carrés, crochets de onze",
+   "pendant": true
+  },
+  {
+   "texte": "une gouttière zinc demi-ronde de vingt-cinq sur dix mètres, d'un côté, avec les crochets",
+   "pendant": true
+  },
+  {
+   "texte": "y'a un Velux de soixante-dix-huit par quatre-vingt-dix-huit",
+   "pendant": true
+  },
+  {
+   "texte": "non, la gouttière laisse tomber",
+   "pendant": true
+  },
+  {
+   "texte": "ah si finalement remets-la, la gouttière, mais sur neuf mètres"
+  }
+ ]
+}

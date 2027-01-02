@@ -1,0 +1,72 @@
+{
+  "id": "electricite-03",
+  "metiers": [
+    "electricite"
+  ],
+  "persona": "presse",
+  "titre": "Tableau complet dicté : coffret, disjoncteurs par calibre, différentiels",
+  "tours": [
+    {
+      "dit": "tablo electrique 3 rangées de 13 modules, dedans 8 disjonteurs 16 ampères, 5 disjoncteurs de 10, 2 disjoncteurs 20A, deux inter diff 40A type A et un inter diff 40 A type AC"
+    }
+  ],
+  "reponses": {
+    "tableau.rangees": "3",
+    "tableau.modules": "13 modules",
+    "disjoncteur.nombre": "8",
+    "disjoncteur.calibre": "16 A",
+    "disjoncteur#2.nombre": "5",
+    "disjoncteur#2.calibre": "10 A",
+    "disjoncteur#3.nombre": "2",
+    "disjoncteur#3.calibre": "20 A",
+    "differentiel.nombre": "2",
+    "differentiel.calibre": "40 A",
+    "differentiel.type": "Type A",
+    "differentiel#2.nombre": "1",
+    "differentiel#2.calibre": "40 A",
+    "differentiel#2.type": "Type AC"
+  },
+  "attendu": [
+    {
+      "designation": "Coffret électrique 3 rangées de 13 modules",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 16 A",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 10 A",
+      "texte": "5 pièces"
+    },
+    {
+      "designation": "Disjoncteur divisionnaire 20 A",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Interrupteur différentiel 40 A type A",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Interrupteur différentiel 40 A type AC",
+      "texte": "1 pièce"
+    }
+  ],
+  "jamaisDemander": [
+    "tableau.rangees",
+    "tableau.modules",
+    "disjoncteur.nombre",
+    "disjoncteur.calibre",
+    "disjoncteur#2.nombre",
+    "disjoncteur#2.calibre",
+    "disjoncteur#3.nombre",
+    "disjoncteur#3.calibre",
+    "differentiel.nombre",
+    "differentiel.calibre",
+    "differentiel.type",
+    "differentiel#2.nombre",
+    "differentiel#2.calibre",
+    "differentiel#2.type"
+  ],
+  "questionsMax": 0
+}

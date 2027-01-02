@@ -1,0 +1,3 @@
+6 m de porte-solin, c'est ajouté.
+###
+{"g":"pose","id":"porte_solin","quantite":"6","unite":"m","etat":"dit"}

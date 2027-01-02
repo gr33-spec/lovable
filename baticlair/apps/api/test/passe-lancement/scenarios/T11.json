@@ -1,0 +1,17 @@
+{
+ "id": "T11",
+ "genre": "dictee",
+ "commune": "Rostrenen",
+ "phrases": [
+  {
+   "texte": "un hangar à Rostrenen vingt mètres de long deux pans de 6 mètres de rampant bac acier gris anthracite avec le feutre anti condensation la faîtière et les rives de chaque côté"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Rostrenen"
+  }
+ ],
+ "suggestions": "aucune"
+}

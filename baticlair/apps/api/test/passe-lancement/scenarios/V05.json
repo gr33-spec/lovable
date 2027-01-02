@@ -1,0 +1,44 @@
+{
+ "id": "V05",
+ "genre": "devis",
+ "entete": "Chantier : 22500 Paimpol",
+ "commune": "Paimpol",
+ "lignes": [
+  {
+   "libelle": "Dépose couverture existante",
+   "quantite": "100",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Écran sous-toiture HPV",
+   "quantite": "100",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux sapin 18x38",
+   "quantite": "100",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises naturelles 32x22 Espagne 1er choix, pose au crochet inox",
+   "quantite": "100",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Fenêtre de toit Velux GGL MK06 avec raccord ardoise",
+   "quantite": "3",
+   "unite": "U"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Paimpol"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

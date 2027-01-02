@@ -1,0 +1,4 @@
+Ok, les rives des deux côtés : 28 m en tout.
+###
+{"g":"chantier","pans":2}
+{"g":"pose","id":"tuiles_de_rive","quantite":28,"unite":"m","etat":"deduit"}

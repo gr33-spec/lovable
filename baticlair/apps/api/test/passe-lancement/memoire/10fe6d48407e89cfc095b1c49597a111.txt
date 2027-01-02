@@ -1,0 +1,7 @@
+Ok, 50 m² de joint debout en 0,65, deux pans de 5 m de rampant, les pattes et 20 m d'habillage de rive, tu façonnes tout.
+###
+{"g":"chantier","rampant":"5","pans":"2","faconnage":"je_faconne"}
+{"g":"pose","id":"toit_zinc_joint_debout","epaisseur":"0,65","quantite":"50","unite":"m²","etat":"dit"}
+{"g":"pose","id":"pattes_fixes"}
+{"g":"pose","id":"pattes_coulissantes"}
+{"g":"pose","id":"habillage","partie":"rive","quantite":"20","unite":"m","etat":"deduit"}

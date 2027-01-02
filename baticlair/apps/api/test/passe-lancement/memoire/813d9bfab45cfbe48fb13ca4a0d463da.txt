@@ -1,0 +1,5 @@
+Ok, 100 m² de HP10 à Paimpol (10 m, deux pans de 5 m) avec 20 m de rives zinc toutes faites.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"100","unite":"m²","etat":"deduit"}
+{"g":"chantier","longueur":"10","rampant":"5","pans":"2","commune":"Paimpol"}
+{"g":"pose","id":"rive_zinc","quantite":"20","unite":"m","etat":"deduit","facon":"tout_fait"}

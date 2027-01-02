@@ -1,0 +1,3 @@
+Ok, 10 m de closoir.
+###
+{"g":"change","id":"ia4:1","quantite":"10","unite":"m"}

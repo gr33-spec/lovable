@@ -1,0 +1,5 @@
+18 ardoises 32x22 et 3 m de solin au mortier à Tréguier, je note.
+###
+{"g":"chantier","commune":"Tréguier"}
+{"g":"pose","id":"ardoises_piece","format":"32x22","quantite":"18","unite":"pièces","etat":"dit"}
+{"g":"pose","id":"solin_mortier","quantite":"3","unite":"m","etat":"dit"}

@@ -1,0 +1,3 @@
+Ok, de la HP10, je note.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","etat":"dit"}

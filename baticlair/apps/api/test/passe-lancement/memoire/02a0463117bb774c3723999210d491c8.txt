@@ -1,0 +1,3 @@
+Ok, ça fait 3 chatières.
+###
+{"g":"change","id":"ia4:1","quantite":"3","unite":"pièces"}

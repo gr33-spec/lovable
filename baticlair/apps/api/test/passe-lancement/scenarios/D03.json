@@ -1,0 +1,201 @@
+{
+ "id": "D03",
+ "genre": "devis",
+ "entete": "Chantier : 22220 Tréguier",
+ "commune": "Tréguier",
+ "lignes": [
+  {
+   "libelle": "A - MAISON D'HABITATION",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Installation de chantier et échafaudage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Location nacelle 16 m",
+   "quantite": "3",
+   "unite": "jours"
+  },
+  {
+   "libelle": "Dépose couverture ardoise et liteaux",
+   "quantite": "96",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Écran sous-toiture HPV",
+   "quantite": "96",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Liteaux sapin 18x38",
+   "quantite": "96",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises naturelles Espagne 1er choix 30x20 posées au crochet inox de 9 cm",
+   "quantite": "96",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage en faîtières terre cuite demi-rondes scellées au mortier bâtard",
+   "quantite": "10",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Abergement de souche de cheminée en zinc",
+   "quantite": "2",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total A - couverture maison : 14 208,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Report page 1",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "14 208,00",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Page 2/3",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "B - GARAGE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Dépose plaques fibres-ciment (sans amiante, rapport joint)",
+   "quantite": "38",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Ardoises fibres-ciment 40x24 teinte anthracite",
+   "quantite": "38",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Rive zinc prépliée",
+   "quantite": "11",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Sous-total B - garage : 3 382,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "C - ZINGUERIE MAISON ET GARAGE",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Gouttière zinc demi-ronde dév. 25",
+   "quantite": "22",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Tuyaux de descente zinc Ø80",
+   "quantite": "9",
+   "unite": "ml"
+  },
+  {
+   "libelle": "Dauphins fonte 1 m Ø80",
+   "quantite": "3",
+   "unite": "U"
+  },
+  {
+   "libelle": "Sous-total C - zinguerie : 2 655,00 € HT",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Report page 2",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "20 245,00",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Page 3/3",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "D - MAIN-D'ŒUVRE ET FRAIS",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Main-d'œuvre couvreur qualifié",
+   "quantite": "86",
+   "unite": "h"
+  },
+  {
+   "libelle": "Main-d'œuvre aide-couvreur",
+   "quantite": "86",
+   "unite": "h"
+  },
+  {
+   "libelle": "Déplacements",
+   "quantite": "12",
+   "unite": "U"
+  },
+  {
+   "libelle": "Gestion des déchets",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "TOTAL HT 27 410,00",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "TVA 10 % 2 741,00",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "TOTAL TTC 30 151,00",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Tréguier",
+   "dire": "Tréguier"
+  },
+  {
+   "si": "faconn|façonn|plies|pliage|tout fait",
+   "valeur": "2",
+   "dire": "je les prends toutes faites"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  },
+  {
+   "si": "feuilles",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "aucune"
+}

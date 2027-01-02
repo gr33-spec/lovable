@@ -1,0 +1,39 @@
+{
+  "id": "peinture-09",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "brouillon",
+  "titre": "Deux surfaces sans trancher, puis passe à trois couches",
+  "tours": [
+    {
+      "dit": "peinture du plafond, 28 m2 ou 35 m2 je sais plus, mat blanc, deux couches, rendement 9 m2 par litre"
+    },
+    {
+      "dit": "finalement trois couches pour la peinture du plafond"
+    }
+  ],
+  "reponses": {
+    "peinture-plafond.surface": "35 m²",
+    "peinture-plafond.couches": "2",
+    "peinture-plafond.rendement": "9 m²",
+    "peinture-plafond.finition": "Mat",
+    "peinture-plafond.teinte": "Blanc"
+  },
+  "tranche": {
+    "peinture-plafond.surface": "35 m²"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture plafond, mat, blanc",
+      "texte": "12 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-plafond.couches",
+    "peinture-plafond.rendement",
+    "peinture-plafond.finition",
+    "peinture-plafond.teinte"
+  ],
+  "questionsMax": 1
+}

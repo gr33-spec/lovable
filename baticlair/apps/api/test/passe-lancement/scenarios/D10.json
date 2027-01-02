@@ -1,0 +1,65 @@
+{
+ "id": "D10",
+ "genre": "devis",
+ "entete": "Chantier : 22600 Loudéac",
+ "commune": "Loudéac",
+ "lignes": [
+  {
+   "libelle": "Échafaudage",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Écran sous-toiture HPV",
+   "quantite": "75",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Couverture tuiles HP10 rouge",
+   "quantite": "75",
+   "unite": "m²"
+  },
+  {
+   "libelle": "Faîtage : faîtières et closoir",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Rives : tuiles de rive droites et gauches",
+   "quantite": "1",
+   "unite": "lot"
+  },
+  {
+   "libelle": "Ventilation : chatières",
+   "quantite": "PM",
+   "unite": ""
+  },
+  {
+   "libelle": "Zinguerie : gouttières et descentes selon existant",
+   "quantite": "1",
+   "unite": "ens"
+  },
+  {
+   "libelle": "Main-d'œuvre",
+   "quantite": "1",
+   "unite": "forfait"
+  },
+  {
+   "libelle": "Frais de déplacement",
+   "quantite": "PM",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Loudéac",
+   "dire": "Loudéac"
+  }
+ ],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune"
+}

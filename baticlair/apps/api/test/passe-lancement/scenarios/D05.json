@@ -1,0 +1,77 @@
+{
+ "id": "D05",
+ "genre": "devis",
+ "entete": "Chantier : 22100 Dinan",
+ "commune": "Dinan",
+ "lignes": [
+  {
+   "libelle": "Fourniture et pose de tuiles terre cuite à emboîtement",
+   "quantite": "96",
+   "unite": "m²"
+  },
+  {
+   "libelle": "modèle HP10 Edilians, coloris ardoisé",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Faîtage : faîtières demi-rondes à emboîtement posées",
+   "quantite": "12",
+   "unite": "ml"
+  },
+  {
+   "libelle": "à sec sur closoir ventilé aluminium",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Fourniture et pose de fenêtres de toit VELUX",
+   "quantite": "3",
+   "unite": "U"
+  },
+  {
+   "libelle": "GGL SK06 (114x118), finition confort, avec leur raccord",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "d'étanchéité EDW pour tuiles",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Gouttière demi-ronde zinc de 25 y compris",
+   "quantite": "21",
+   "unite": "ml"
+  },
+  {
+   "libelle": "naissances, talons et jonctions",
+   "quantite": "",
+   "unite": ""
+  },
+  {
+   "libelle": "Tuyaux de descente zinc diamètre 80, compris",
+   "quantite": "8",
+   "unite": "ml"
+  },
+  {
+   "libelle": "colliers à embase et coudes",
+   "quantite": "",
+   "unite": ""
+  }
+ ],
+ "phrases": [],
+ "reponses": [
+  {
+   "si": "commune|chantier est où|quelle (ville|commune)|où est le chantier",
+   "valeur": "Dinan",
+   "dire": "Dinan"
+  },
+  {
+   "si": "coudes",
+   "valeur": "2",
+   "dire": "deux coudes par descente"
+  }
+ ],
+ "suggestions": "aucune"
+}

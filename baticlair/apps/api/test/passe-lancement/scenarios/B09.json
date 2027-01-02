@@ -1,0 +1,33 @@
+{
+ "id": "B09",
+ "genre": "dictee",
+ "canal": "voix",
+ "commune": "",
+ "tours_max": 10,
+ "reponses": [],
+ "sinon": {
+  "dire": "je sais pas"
+ },
+ "suggestions": "aucune",
+ "phrases": [],
+ "etapes": [
+  {
+   "dire": "Bac acier sur un hangar, vingt mètres de long, huit mètres de rampant, un seul pan."
+  },
+  {
+   "dire": "Couleur gris anthracite."
+  },
+  {
+   "dire": "Vingt mètres de gouttière PVC."
+  },
+  {
+   "dire": "Trois descentes de quatre mètres."
+  },
+  {
+   "dire": "Les vis aussi."
+  },
+  {
+   "dire": "Sors la liste."
+  }
+ ]
+}

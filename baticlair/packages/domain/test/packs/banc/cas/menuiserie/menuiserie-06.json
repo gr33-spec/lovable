@@ -1,0 +1,31 @@
+{
+  "id": "menuiserie-06",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "perdu",
+  "titre": "Du parquet dans un salon, colisage inconnu",
+  "tours": [
+    {
+      "dit": "j'ai du parquet à poser dans un salon"
+    }
+  ],
+  "reponses": {
+    "parquet.surface": "vingt-huit mètres carrés",
+    "parquet.type": "Sol stratifié",
+    "parquet.colis": "?",
+    "parquet.souscouche": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Sol stratifié",
+      "texte": "28 m²"
+    },
+    {
+      "designation": "Sous-couche pour parquet ou stratifié",
+      "texte": "28 m²"
+    }
+  ],
+  "jamaisDemander": [],
+  "questionsMax": 4
+}

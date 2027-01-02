@@ -1,0 +1,23 @@
+{
+ "id": "M1",
+ "metier": "painting",
+ "commune": "Rennes",
+ "phrases": [
+  {
+   "texte": "peinture murs et plafonds 170 m², 2 couches, avec impression, toile de verre 30 m² au salon"
+  },
+  {
+   "texte": "c'est quoi la différence entre une peinture velours et satin ?"
+  },
+  {
+   "texte": "finalement les murs et plafonds c'est 200 m²"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "chantier:commune",
+   "valeur": "Rennes"
+  }
+ ],
+ "suggestions": "aucune"
+}

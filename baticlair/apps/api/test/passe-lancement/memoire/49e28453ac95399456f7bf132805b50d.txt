@@ -1,0 +1,3 @@
+Ok, la rive zinc, c'est toi qui la plies.
+###
+{"g":"pose","id":"rive_zinc","facon":"je_faconne","etat":"dit"}

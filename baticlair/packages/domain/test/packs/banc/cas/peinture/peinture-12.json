@@ -1,0 +1,38 @@
+{
+  "id": "peinture-12",
+  "metiers": [
+    "peinture"
+  ],
+  "persona": "document",
+  "titre": "Façade : le devis dit 145 m², il avait dit 120",
+  "tours": [
+    {
+      "dit": "peinture de façade 120 m2, deux couches, blanc, rendement 6 m2 au litre"
+    },
+    {
+      "dit": "voilà le devis",
+      "document": "DEVIS\nRavalement pignon + façade rue\nPeinture de façade : 145 m2, 2 couches, blanc"
+    }
+  ],
+  "reponses": {
+    "peinture-facade.surface": "145 m²",
+    "peinture-facade.couches": "2",
+    "peinture-facade.rendement": "6 m²",
+    "peinture-facade.teinte": "Blanc"
+  },
+  "tranche": {
+    "peinture-facade.surface": "145 m²"
+  },
+  "attendu": [
+    {
+      "designation": "Peinture de façade, blanc",
+      "texte": "49 litres"
+    }
+  ],
+  "jamaisDemander": [
+    "peinture-facade.couches",
+    "peinture-facade.rendement",
+    "peinture-facade.teinte"
+  ],
+  "questionsMax": 1
+}

@@ -1,0 +1,5 @@
+Ok, volige sapin 18x200 sur les 85 m², fermettes à 60 cm, et 3 pointes par volige à chaque appui.
+###
+{"g":"chantier","entraxe_cm":"60","pointes_par_volige":"3"}
+{"g":"pose","id":"volige","essence":"sapin","section":"18x200","quantite":"85","unite":"m²","etat":"deduit"}
+{"g":"pose","id":"pointes_volige","etat":"dit"}

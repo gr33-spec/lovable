@@ -1,0 +1,205 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "98083aefb186be91": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "impression",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "42"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "1"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "support",
+       "valeurs": [
+        "plaque"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "e041515ad7537801": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-murs",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "30"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "velours"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "teinte"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "2.5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "3b5d9b1b518745bc": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "mat"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "10"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "2.5L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "6d2b13467aa3cc4d": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-boiseries",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "6"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "satin"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "12"
+       ]
+      },
+      {
+       "cle": "pot",
+       "valeurs": [
+        "1L"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

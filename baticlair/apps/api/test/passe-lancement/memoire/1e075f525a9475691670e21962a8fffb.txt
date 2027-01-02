@@ -1,0 +1,5 @@
+100 m² de HP10 à Plérin avec les liteaux, je note.
+###
+{"g":"chantier","commune":"Plérin"}
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"100","unite":"m²","etat":"dit"}
+{"g":"pose","id":"liteaux","etat":"dit"}

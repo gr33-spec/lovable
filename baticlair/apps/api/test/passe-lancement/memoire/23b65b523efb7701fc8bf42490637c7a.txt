@@ -1,0 +1,3 @@
+Ok, les rives zinc des deux côtés : 10 m en tout.
+###
+{"g":"pose","id":"rive_zinc","quantite":"10","unite":"m","etat":"deduit"}

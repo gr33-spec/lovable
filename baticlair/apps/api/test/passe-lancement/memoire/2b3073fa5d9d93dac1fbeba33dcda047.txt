@@ -1,0 +1,4 @@
+Ok, deux descentes zinc de 3 m avec les coudes.
+###
+{"g":"pose","id":"descente","matiere":"zinc","quantite":"2","unite":"pièces","longueur":"3","etat":"dit"}
+{"g":"pose","id":"coude"}

@@ -1,0 +1,4 @@
+C'est ajouté, 4 coudes et les liteaux.
+###
+{"g":"pose","id":"coude","quantite":"4","unite":"pièces","etat":"deduit"}
+{"g":"pose","id":"liteaux","etat":"dit"}

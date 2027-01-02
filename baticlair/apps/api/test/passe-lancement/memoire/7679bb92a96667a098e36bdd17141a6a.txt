@@ -1,0 +1,4 @@
+242 m² d'ardoise d'Espagne 32x22, je note.
+###
+{"g":"chantier","longueur":"22","rampant":"5.5","pans":"2"}
+{"g":"pose","id":"toit_ardoise","format":"32x22","quantite":"242","unite":"m²","etat":"deduit"}

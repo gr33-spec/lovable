@@ -3,10 +3,14 @@ name: CI BatiClair
 # Uniquement l'application BatiClair (dossier baticlair/).
 # patrimoine/ est une autre application, non concernée.
 on:
+  # Lancement à la main (une branche de travail, avant de pousser sur la branche de test).
+  workflow_dispatch:
   pull_request:
     paths: ["baticlair/**", ".github/workflows/ci.yml"]
+  # Audit du 18 décembre 2026 (paquet 1, point 1) : la vérification tourne aussi à chaque poussée sur la branche de test,
+  # celle que Vercel met en ligne sur test.mobiiz.fr. Avant : seulement sur `main` et les demandes de fusion.
   push:
-    branches: [main]
+    branches: [main, claude/saas-achat-artisans-prompt-1lyihx]
     paths: ["baticlair/**", ".github/workflows/ci.yml"]
 
 defaults:
@@ -18,10 +22,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Audit du 18 décembre 2026 (paquet 1, point 1) : avant, UN job faisait tout (lint, types, tests, construction) en
+  # 15 minutes ; la suite de l'API (≈ 1 150 tests) n'y tenait pas et les calculs du moteur, serrés, dépassaient leurs
+  # limites. Mêmes vérifications, rien de retiré, réparties en jobs parallèles.
   checks:
-    name: Lint, types, tests, build
+    name: Lint, types, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -48,12 +55,88 @@ jobs:
           cache: pnpm
           cache-dependency-path: baticlair/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint typecheck test build
+      - run: pnpm turbo run lint typecheck build
+
+  tests-moteur:
+    name: Tests du moteur et du site
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+      # `prisma generate` (postinstall) lit la config ; aucune connexion n'est ouverte.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run test --filter=@baticlair/domain --filter=@baticlair/web
+
+  tests-serveur:
+    name: Tests du serveur, part ${{ matrix.part }} sur 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+      # `prisma generate` (postinstall) lit la config ; aucune connexion n'est ouverte.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='@baticlair/api^...'
+      - run: pnpm --filter @baticlair/api exec vitest run --shard=${{ matrix.part }}/3
 
   e2e:
-    name: Parcours de bout en bout (téléphone + ordinateur)
+    name: Parcours de bout en bout (téléphone + ordinateur), part ${{ matrix.part }} sur 4
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Une seule passe depuis le 30 novembre 2026 (l'ancien regroupement par lots et sa passe sont supprimés). Audit du 18
+    # décembre 2026 : la suite dépassait 30 minutes et était coupée ; elle tourne en 4 parts en parallèle, chacune avec sa
+    # base, AUCUN parcours retiré (Playwright `--shard`).
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16
@@ -82,4 +165,80 @@ jobs:
       - run: pnpm --filter @baticlair/web exec playwright install --with-deps chromium
       # L'API tourne depuis ses sources (tsx) : ses paquets internes doivent être compilés.
       - run: pnpm turbo run build --filter=@baticlair/web --filter='@baticlair/api^...'
-      - run: pnpm --filter @baticlair/web e2e
+      - run: pnpm --filter @baticlair/web e2e --shard=${{ matrix.part }}/4 --trace off
+      # Un parcours rouge : ses captures et son contexte d'erreur restent consultables (7 jours).
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcours-part-${{ matrix.part }}
+          path: baticlair/apps/web/test-results
+          retention-days: 7
+
+  safari:
+    name: Parcours Safari (WebKit, format iPhone)
+    runs-on: ubuntu-latest
+    # Audit du 18 décembre 2026, paquet 5 : les parcours principaux (inscription, quantitatif, envoi aux négoces, groupé),
+    # étiquetés `@safari`, rejoués sur le vrai moteur de Safari (WebKit de Playwright), au format iPhone 13.
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_e2e
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_e2e
+      PW_SAFARI: "on"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/web exec playwright install --with-deps webkit
+      - run: pnpm turbo run build --filter=@baticlair/web --filter='@baticlair/api^...'
+      - run: pnpm --filter @baticlair/web exec playwright test --project=safari --trace off
+      - run: pnpm --filter @baticlair/web exec playwright test -c playwright.ag-v1.config.ts --project=safari --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcours-safari
+          path: baticlair/apps/web/test-results
+          retention-days: 7
+
+  # MISE EN LIGNE SEULEMENT SI TOUT EST VERT (Greg, 19 décembre 2026). Vercel ne met plus la branche de test en ligne à la
+  # poussée (`git.deploymentEnabled` des deux `vercel.json`) : c'est ce job, une fois les quatre vérifications vertes, qui
+  # appelle les deux liens de mise en ligne de Vercel (« deploy hooks » `ci-verte-test`, rangés dans les secrets GitHub
+  # VERCEL_HOOK_TEST_WEB et VERCEL_HOOK_TEST_API). Une vérification rouge : rien ne part. Plus tard, la production : même
+  # job sur `main`, avec ses propres liens (MISE-EN-PROD.md).
+  mise-en-ligne-test:
+    name: Mise en ligne du site de test (tout est vert)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/claude/saas-achat-artisans-prompt-1lyihx'
+    needs: [checks, tests-moteur, tests-serveur, e2e, safari]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          HOOK_WEB: ${{ secrets.VERCEL_HOOK_TEST_WEB }}
+          HOOK_API: ${{ secrets.VERCEL_HOOK_TEST_API }}
+        working-directory: .
+        run: |
+          if [ -z "$HOOK_WEB" ] || [ -z "$HOOK_API" ]; then
+            # Tant que Greg ne les a pas rangés, Vercel met encore en ligne à la poussée : rien à faire ici.
+            echo "::warning::Liens de mise en ligne absents des secrets GitHub (VERCEL_HOOK_TEST_WEB, VERCEL_HOOK_TEST_API) : la mise en ligne reste celle de Vercel."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK_API" -o /dev/null
+          curl -fsS -X POST "$HOOK_WEB" -o /dev/null
+          echo "Mise en ligne demandée à Vercel pour ${GITHUB_SHA::8} (site et API)."

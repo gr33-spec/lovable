@@ -1,0 +1,75 @@
+{
+  "id": "zinguerie-02",
+  "metiers": [
+    "zinguerie"
+  ],
+  "persona": "presse",
+  "titre": "Deux façades en nantaise de 33, nombres en lettres, deux descentes de 100 avec dauphin",
+  "tours": [
+    {
+      "dit": "deux tronçons de gouttière nantaise en zinc dév 33, vingt-quatre mètres en tout, deux naissances, et deux descentes zinc diamètre 100 de six mètres de haut avec dauphin"
+    }
+  ],
+  "reponses": {
+    "gouttiere.longueur": "24 m",
+    "gouttiere.matiere": "Zinc",
+    "gouttiere.forme": "Nantaise",
+    "gouttiere.developpe": "33",
+    "gouttiere.troncons": "2",
+    "gouttiere.naissances": "2",
+    "gouttiere.angles": "aucun",
+    "descente.nombre": "2",
+    "descente.hauteur": "6 m",
+    "descente.matiere": "Zinc",
+    "descente.diametre": "Ø 100",
+    "descente.dauphin": "Oui"
+  },
+  "attendu": [
+    {
+      "designation": "Gouttière nantaise zinc, développé 33",
+      "texte": "6 longueurs de 4 m"
+    },
+    {
+      "designation": "Crochets pour gouttière nantaise zinc, développé 33",
+      "texte": "50 pièces"
+    },
+    {
+      "designation": "Naissances pour gouttière nantaise zinc, développé 33",
+      "texte": "2 pièces"
+    },
+    {
+      "designation": "Fonds (talons) pour gouttière nantaise zinc, développé 33",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Tuyau de descente zinc Ø 100",
+      "texte": "6 longueurs de 2 m"
+    },
+    {
+      "designation": "Coudes zinc Ø 100",
+      "texte": "4 pièces"
+    },
+    {
+      "designation": "Colliers de descente zinc Ø 100",
+      "texte": "8 pièces"
+    },
+    {
+      "designation": "Dauphin Ø 100",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "gouttiere.longueur",
+    "gouttiere.matiere",
+    "gouttiere.forme",
+    "gouttiere.developpe",
+    "gouttiere.troncons",
+    "gouttiere.naissances",
+    "descente.nombre",
+    "descente.hauteur",
+    "descente.matiere",
+    "descente.diametre",
+    "descente.dauphin"
+  ],
+  "questionsMax": 1
+}

@@ -1,0 +1,214 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "e6fb6272217e54ba": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "solivage",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "40"
+       ]
+      },
+      {
+       "cle": "longueur_piece",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "section",
+       "valeurs": [
+        "75x225"
+       ]
+      },
+      {
+       "cle": "sabots",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "14565f9a06203665": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "panneaux-osb",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "format",
+       "valeurs": [
+        "250x67.5"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "22"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "8a54cc660466ebcf": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "menuiserie",
+     "ouvrage": "parquet",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "type",
+       "valeurs": [
+        "stratifie"
+       ]
+      },
+      {
+       "cle": "colis",
+       "valeurs": [
+        "2.4"
+       ]
+      },
+      {
+       "cle": "souscouche",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "6acee105de215d2b": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "longueur",
+       "valeurs": [
+        "5"
+       ]
+      },
+      {
+       "cle": "largeur",
+       "valeurs": [
+        "4"
+       ]
+      },
+      {
+       "cle": "entraxe",
+       "valeurs": [
+        "50"
+       ]
+      },
+      {
+       "cle": "suspentes",
+       "valeurs": [
+        "120"
+       ]
+      },
+      {
+       "cle": "rive",
+       "valeurs": [
+        "oui"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "753426f11da39207": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "peinture",
+     "ouvrage": "peinture-plafond",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "20"
+       ]
+      },
+      {
+       "cle": "couches",
+       "valeurs": [
+        "2"
+       ]
+      },
+      {
+       "cle": "rendement",
+       "valeurs": [
+        "8"
+       ]
+      },
+      {
+       "cle": "finition",
+       "valeurs": [
+        "mat"
+       ]
+      },
+      {
+       "cle": "teinte",
+       "valeurs": [
+        "blanc"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

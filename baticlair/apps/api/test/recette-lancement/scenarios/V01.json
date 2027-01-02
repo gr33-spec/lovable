@@ -1,0 +1,1 @@
+{"id": "V01", "commune": "Plérin", "phrases": [{"texte": "Alors j'ai une toiture en ardoise 32 22 de 80 m², euh non 90 m², à crochet, à Plérin, avec 12 mètres de gouttière zinc"}], "reponses": [{"si": "commune", "valeur": "Plérin"}, {"si": "rampant", "valeur": "5"}, {"si": "xposition", "valeur": "normale"}, {"si": "coudes par descente", "valeur": "2"}]}

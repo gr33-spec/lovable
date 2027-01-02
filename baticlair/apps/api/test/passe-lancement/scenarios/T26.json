@@ -1,0 +1,21 @@
+{
+ "id": "T26",
+ "genre": "dictee",
+ "commune": "Pontrieux",
+ "phrases": [
+  {
+   "texte": "petite réparation à Pontrieux dix-huit ardoises trente vingt cassées à remplacer"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "commune",
+   "valeur": "Pontrieux"
+  },
+  {
+   "si": "qualit",
+   "valeur": "Espagne 1er choix"
+  }
+ ],
+ "suggestions": "aucune"
+}

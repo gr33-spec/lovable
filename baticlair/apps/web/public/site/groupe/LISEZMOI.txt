@@ -1,0 +1,1 @@
+Photos du catalogue du groupé : vide pour l'instant (Greg, 7 décembre 2026). Pour en remettre une : déposer le fichier ici et ajouter sa ligne dans `PHOTOS_ARTICLE` (`apps/web/src/lib/ag-v1.ts`).

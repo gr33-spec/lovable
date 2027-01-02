@@ -1,0 +1,88 @@
+{
+ "modele": "claude-haiku-5-5",
+ "prompt": "packs_remplissage-v3",
+ "appels": {
+  "a22093af9a92aca5": {
+   "ouvrages": [
+    {
+     "n": 0,
+     "pack": "charpente",
+     "ouvrage": "combles-perdus",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "110"
+       ]
+      },
+      {
+       "cle": "technique",
+       "valeurs": [
+        "rouleaux"
+       ]
+      },
+      {
+       "cle": "matiere",
+       "valeurs": [
+        "roche"
+       ]
+      },
+      {
+       "cle": "epaisseur",
+       "valeurs": [
+        "200"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "874e8d4a4c651892": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "combles-perdus",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "surface",
+       "valeurs": [
+        "120"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  },
+  "4abd18404f9e7c04": {
+   "ouvrages": [
+    {
+     "n": 1,
+     "pack": "isolation-plaquiste",
+     "ouvrage": "combles-perdus",
+     "nom": "",
+     "donnees": [
+      {
+       "cle": "epaisseur2",
+       "valeurs": [
+        "100"
+       ]
+      }
+     ]
+    }
+   ],
+   "retirer": [],
+   "lignes": [],
+   "ne_sait_pas": []
+  }
+ },
+ "documents": {}
+}

@@ -1,0 +1,71 @@
+{
+  "id": "menuiserie-16",
+  "metiers": [
+    "menuiserie"
+  ],
+  "persona": "negoce",
+  "titre": "Pavillon neuf : porte d'entrée acier, grande baie de 6,50 m, deux châssis fixes",
+  "tours": [
+    {
+      "dit": "Pavillon neuf. Une porte d'entrée acier vitrée 90 par 215, tirant droit, pose en neuf."
+    },
+    {
+      "dit": "Une baie coulissante alu 4 vantaux, 6,50 m de large par 2,15 m de haut."
+    },
+    {
+      "dit": "Et 2 fenêtres alu fixes, largeur 80, hauteur 40."
+    }
+  ],
+  "reponses": {
+    "porte-entree.matiere": "Acier",
+    "porte-entree.largeur": "90 cm",
+    "porte-entree.hauteur": "215 cm",
+    "porte-entree.sens": "Tirant droit",
+    "porte-entree.nombre": "1",
+    "baie-coulissante.matiere": "Aluminium",
+    "baie-coulissante.vantaux": "4",
+    "baie-coulissante.largeur": "6,50 m",
+    "baie-coulissante.hauteur": "2,15 m",
+    "baie-coulissante.nombre": "1",
+    "fenetre.matiere": "Aluminium",
+    "fenetre.ouverture": "Fixe",
+    "fenetre.largeur": "80 cm",
+    "fenetre.hauteur": "40 cm",
+    "fenetre.nombre": "2"
+  },
+  "confirmations": {
+    "baie-coulissante.largeur": "oui"
+  },
+  "attendu": [
+    {
+      "designation": "Porte d'entrée acier vitrée, 90 × 215 cm (largeur × hauteur), tirant droit, pose en neuf",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Baie coulissante aluminium, 4 vantaux, 650 × 215 cm (largeur × hauteur)",
+      "texte": "1 pièce"
+    },
+    {
+      "designation": "Fenêtre aluminium fixe, 80 × 40 cm (largeur × hauteur)",
+      "texte": "2 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "porte-entree.matiere",
+    "porte-entree.largeur",
+    "porte-entree.hauteur",
+    "porte-entree.sens",
+    "porte-entree.nombre",
+    "baie-coulissante.matiere",
+    "baie-coulissante.vantaux",
+    "baie-coulissante.largeur",
+    "baie-coulissante.hauteur",
+    "baie-coulissante.nombre",
+    "fenetre.matiere",
+    "fenetre.ouverture",
+    "fenetre.largeur",
+    "fenetre.hauteur",
+    "fenetre.nombre"
+  ],
+  "questionsMax": 1
+}

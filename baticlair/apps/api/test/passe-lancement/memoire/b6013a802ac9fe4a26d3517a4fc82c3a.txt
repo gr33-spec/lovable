@@ -1,0 +1,3 @@
+60 m² de HP10, je note.
+###
+{"g":"pose","id":"toit_tuile","modele":"HP10","quantite":"60","unite":"m²","etat":"dit"}

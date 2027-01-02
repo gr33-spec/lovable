@@ -1,0 +1,68 @@
+{
+ "id": "K01",
+ "genre": "dictee",
+ "canal": "texte",
+ "commune": "Paimpol",
+ "reponses": [
+  {
+   "si": "fa[çc]onn|pliage|plie",
+   "dire": "Je façonne tout moi-même."
+  },
+  {
+   "si": "mod[èe]le.*goutti|demi-ronde",
+   "dire": "Demi-ronde."
+  },
+  {
+   "si": "hauteur",
+   "dire": "Trois mètres."
+  },
+  {
+   "si": "combien de descentes",
+   "dire": "Une seule."
+  },
+  {
+   "si": "taille",
+   "dire": "Du MK04."
+  },
+  {
+   "si": "surface|combien de m",
+   "dire": "Soixante mètres carrés."
+  },
+  {
+   "si": "format",
+   "dire": "Trente-deux vingt-deux."
+  },
+  {
+   "si": "qualit|choix",
+   "dire": "Espagne, premier choix."
+  },
+  {
+   "si": "commune",
+   "dire": "C'est à Paimpol."
+  }
+ ],
+ "suggestions": "aucune",
+ "phrases": [
+  {
+   "texte": "J'ai un toit en ardoise trente-deux vingt-deux, quatre-vingts mètres carrés, à Paimpol, avec douze mètres de gouttière zinc demi-ronde de vingt-cinq."
+  },
+  {
+   "texte": "Ajoute une descente zinc de trois mètres."
+  },
+  {
+   "texte": "Et dix mètres de faîtage zinc."
+  },
+  {
+   "texte": "Finalement, la gouttière fait quatorze mètres."
+  },
+  {
+   "texte": "Pourquoi tu as mis autant de crochets ?"
+  },
+  {
+   "texte": "Enlève le faîtage."
+  },
+  {
+   "texte": "Sors-moi la liste."
+  }
+ ]
+}

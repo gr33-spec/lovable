@@ -1,0 +1,70 @@
+{
+  "id": "multi-09",
+  "metiers": [
+    "maconnerie",
+    "zinguerie",
+    "charpente"
+  ],
+  "persona": "multi",
+  "titre": "Changements d'avis : mur creux de 15 qui passe en blocs à bancher de 20, couvertine retirée, sablière ajoutée",
+  "tours": [
+    {
+      "dit": "Mur d'appentis : 30 m² de mur en parpaings creux de 15, format 20 x 50, avec un chaînage de 15 m en blocs en U et armatures toutes faites, et une couvertine zinc de 15 m, développé 33 cm, achetée toute faite."
+    },
+    {
+      "dit": "En fait non, le mur je le monte en blocs à bancher de 20, pas en creux de 15."
+    },
+    {
+      "dit": "Et enlève la couvertine, y en a plus besoin. Par contre ajoute une sablière de 15 m en 75 x 100, en pièces de 5 m."
+    }
+  ],
+  "reponses": {
+    "mur-blocs-beton.surface": "30 m2",
+    "mur-blocs-beton.epaisseur": "20 cm",
+    "mur-blocs-beton.format": "20 × 50 (10 au m²)",
+    "chainage.longueur": "15 m",
+    "chainage.armature": "Oui",
+    "chainage.blocs_u": "Oui",
+    "couvertine.longueur": "15 m",
+    "couvertine.matiere": "Zinc",
+    "couvertine.developpe": "33 cm",
+    "couvertine.faconnage": "Achetée toute faite",
+    "sabliere.longueur": "15 m",
+    "sabliere.longueur_piece": "5 m",
+    "sabliere.section": "75 × 100 mm"
+  },
+  "attendu": [
+    {
+      "designation": "Bloc béton à bancher, épaisseur 20 cm, face 20 × 50 cm",
+      "texte": "300 blocs"
+    },
+    {
+      "designation": "Armature de chaînage toute faite",
+      "texte": "3 longueurs de 6 m"
+    },
+    {
+      "designation": "Bloc béton en U pour chaînage, longueur 50 cm",
+      "texte": "30 blocs"
+    },
+    {
+      "designation": "Sablière ou lisse bois 75 × 100 mm",
+      "texte": "3 pièces de 5 m"
+    }
+  ],
+  "jamaisDemander": [
+    "mur-blocs-beton.surface",
+    "mur-blocs-beton.epaisseur",
+    "mur-blocs-beton.format",
+    "chainage.longueur",
+    "chainage.armature",
+    "chainage.blocs_u",
+    "couvertine.longueur",
+    "couvertine.matiere",
+    "couvertine.developpe",
+    "couvertine.faconnage",
+    "sabliere.longueur",
+    "sabliere.longueur_piece",
+    "sabliere.section"
+  ],
+  "questionsMax": 0
+}

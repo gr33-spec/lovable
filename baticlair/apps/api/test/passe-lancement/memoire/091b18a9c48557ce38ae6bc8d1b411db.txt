@@ -1,0 +1,4 @@
+160 m² de bac acier, 20 m sur 8 m en un seul pan, je note.
+###
+{"g":"chantier","longueur":"20","rampant":"8","pans":"1"}
+{"g":"pose","id":"toit_bac_acier","quantite":"160","unite":"m²","etat":"deduit"}

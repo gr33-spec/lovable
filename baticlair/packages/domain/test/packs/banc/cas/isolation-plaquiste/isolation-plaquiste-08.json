@@ -1,0 +1,47 @@
+{
+  "id": "isolation-plaquiste-08",
+  "metiers": [
+    "isolation-plaquiste"
+  ],
+  "persona": "brouillon",
+  "titre": "Cloison en 70 : longueur corrigée, hauteur mal dictée, puis double peau",
+  "tours": [
+    {
+      "dit": "Cloison placo de 12 m de long... non attends, 14 m de long, hauteur 25, en 70, entraxe 60 cm, deux pans."
+    },
+    {
+      "dit": "finalement la cloison placo je la fais en double peau"
+    }
+  ],
+  "reponses": {
+    "cloison.longueur": "14 m",
+    "cloison.hauteur": "250 cm",
+    "cloison.largeur": "70 mm",
+    "cloison.entraxe": "60 cm",
+    "cloison.pans": "2"
+  },
+  "confirmations": {
+    "cloison.hauteur": "Non, je corrige"
+  },
+  "attendu": [
+    {
+      "designation": "Plaque de plâtre BA13, 1,20 × 2,50 m",
+      "texte": "47 plaques"
+    },
+    {
+      "designation": "Rail métallique de 70 mm",
+      "texte": "10 barres de 3 m"
+    },
+    {
+      "designation": "Montant métallique de 70 mm, pour une hauteur de 2,50 m",
+      "texte": "26 pièces"
+    }
+  ],
+  "jamaisDemander": [
+    "cloison.longueur",
+    "cloison.largeur",
+    "cloison.entraxe",
+    "cloison.pans"
+  ],
+  "questionsMax": 1
+}
