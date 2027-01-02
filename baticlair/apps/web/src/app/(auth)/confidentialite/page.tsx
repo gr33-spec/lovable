@@ -96,7 +96,7 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
   },
   {
     finalite: "Les e-mails envoyés et les journaux techniques",
-    donnees: "E-mails envoyés : destinataire, objet, date. E-mails reçus : expéditeur, adresse visée, objet, date, dans un journal technique que l'équipe ne peut pas afficher. Erreurs, adresse IP des connexions à l'admin",
+    donnees: "E-mails envoyés : destinataire, objet, date. E-mails reçus : expéditeur, adresse visée, date, dans un journal technique que l'équipe ne peut pas afficher. Erreurs, adresse IP des connexions à l'admin",
     base: "Intérêt légitime (sécurité, preuve d'envoi)",
     duree: "1 an",
   },
@@ -104,7 +104,7 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     finalite: "Tes connexions (te garder connecté, protéger ton compte)",
     donnees: "Pour chaque connexion : la date, l'adresse IP et le navigateur. Quand tu choisis un mot de passe, une petite partie de son empreinte chiffrée (5 caractères, jamais le mot de passe) est comparée à la liste publique des mots de passe déjà volés",
     base: "Contrat (te connecter) et intérêt légitime (sécurité)",
-    duree: "Une connexion ne vaut plus après 30 jours sans visite ; sa trace est effacée à la déconnexion ou avec le compte",
+    duree: "Une connexion ne vaut plus après 30 jours sans visite ; son adresse IP est alors effacée la nuit suivante, le navigateur 12 mois après ; la date reste avec le compte",
   },
   {
     // Greg, 14 novembre 2026 : l'espace d'administration (vue globale) et son journal des consultations.

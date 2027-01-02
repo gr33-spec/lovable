@@ -66,6 +66,8 @@ export async function supprimerCompteNegoce(prisma: PrismaService, compteId: str
 }
 
 export interface BilanPurge {
+  /** Connexions expirées dont l'adresse IP (tout de suite) ou le navigateur (12 mois après) vient d'être effacé. */
+  connexions: number;
   codesSms: number;
   negocesInactifs: number;
   invitesEffaces: number;
@@ -128,6 +130,12 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
   // « Proposer un article » (Greg, 7 décembre 2026) : 12 mois, puis suppression.
   const propositionsArticle = await prisma.agPropositionArticle.deleteMany({ where: { createdAt: { lt: ilYa(maintenant, { mois: DUREES.propositionsArticleMois }) } } });
   const j4 = await prisma.parametreGroupe.deleteMany({ where: { misAJourLe: { lt: limiteJournaux }, OR: ["ajouts:", "reponses:", "rappels-cloture:", "alerte:", "report:"].map((p) => ({ cle: { startsWith: p } })) } });
+
+  // LES CONNEXIONS EXPIRÉES (2 janvier 2027, RGPD). RÈGLE CHANGÉE : avant, l'adresse IP et le navigateur restaient jusqu'à la
+  // déconnexion ou la fin du compte → l'IP part dès que la connexion ne vaut plus, le navigateur 12 mois après. La ligne (sa date
+  // seule) reste avec le compte : elle dit la dernière connexion, et c'est elle qui compte les 3 ans d'inactivité.
+  const ip = await prisma.session.updateMany({ where: { expiresAt: { lt: maintenant }, ipAddress: { not: null } }, data: { ipAddress: null } });
+  const navigateur = await prisma.session.updateMany({ where: { expiresAt: { lt: limiteJournaux }, userAgent: { not: null } }, data: { userAgent: null } });
 
   // Les factures d'abonnement (obligation comptable) : 10 ans après leur émission.
   const factures = await prisma.factureAbonnement.deleteMany({ where: { emiseLe: { lt: ilYa(maintenant, { ans: DUREES.archivesAns }) } } });
@@ -216,6 +224,7 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     documentsAnciens: 0,
     reprises: reprises.count,
     evenementsWebhook: evenements.count,
+    connexions: ip.count + navigateur.count,
     journaux: j1.count + j2.count + j3.count + j4.count + j5.count + j6.count + j7.count + j8.count + j9.count,
     signalements: signalements.count,
     propositionsArticle: propositionsArticle.count,

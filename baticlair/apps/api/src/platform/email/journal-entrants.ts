@@ -26,7 +26,9 @@ export class JournalEntrants {
         adresse,
         companyId: e.companyId ?? null,
         de: e.recu.from.slice(0, 300),
-        objet: (e.recu.subject || "").slice(0, 300),
+        // RÈGLE CHANGÉE (2 janvier 2027, RGPD) : avant, l'objet de chaque e-mail reçu restait 12 mois dans ce journal technique, que
+        // personne n'affiche → il n'y est plus écrit (le message, lui, est chez l'artisan). La colonne reste, vide.
+        objet: "",
         suspect: e.verdict.suspect,
         raisons: e.verdict.raisons,
         piecesBloquees: e.verdict.piecesBloquees,

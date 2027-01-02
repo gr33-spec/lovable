@@ -78,5 +78,13 @@ describe("B1 : une question sans réponse ne bloque jamais l'envoi", () => {
     expect(parties.join(" | ")).toMatch(/Tuile romane canal/);
     expect(parties.join(" | ")).not.toMatch(/Naissances|Tuyaux de descente|Colliers de descente/);
     for (const l of envoi.body.lines as { quantity: string | null; basis?: string }[]) if (l.basis !== "work") expect(l.quantity).not.toBeNull();
+
+    // « PRÉCISER » SUR UNE DE CES LIGNES (point resté ouvert le 1er janvier) : la quantité dite s'enregistre, la ligne est réglée.
+    const naissances = sansQuantite.find((a) => a.label === "Naissances")!;
+    await agent.post(`/v1/quantitatifs/${id}/corrections?ecran=1`).send({ action: "fixer_quantite", id: naissances.key, quantite: "3", unite: "pièces" }).expect((r) => expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300));
+    const apres = (await agent.get(`/v1/projects/${projet}/takeoff`).expect(200)).body.takeoff;
+    expect((apres.purchase.toBuy as Article[]).find((a) => a.key === naissances.key)?.quantity).toMatch(/^3 /);
+    const reglee = (apres.purchase.screen.groups as { rows: Rangee[] }[]).flatMap((g) => g.rows).find((r) => r.itemKey === naissances.key);
+    expect(reglee?.status).toBe("ok");
   });
 });
